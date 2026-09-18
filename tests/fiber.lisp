@@ -1,0 +1,172 @@
+;;;; fiber.lisp --- fiber identity, lifecycle, and diagnostics
+
+(in-package #:cordis/tests)
+
+(in-suite cordis-suite)
+
+(defplugin fiber-plain-plugin () (ctx config)
+  (declare (ignore ctx config))
+  nil)
+
+(defplugin fiber-dep-consumer (:inject '(fiber-dep)) (ctx config)
+  (declare (ignore ctx config))
+  nil)
+
+(test fiber-identity-and-uids
+  (with-root (root)
+    (let ((first (context-plugin root 'fiber-plain-plugin))
+          (second (context-plugin root 'fiber-plain-plugin)))
+      (is (= 1 (fiber-uid first)))
+      (is (= 2 (fiber-uid second)))
+      (is (eq root (fiber-parent first)))
+      (is (eq :active (fiber-state first)))
+      (is (equal "fiber-plain-plugin" (fiber-name first)))
+      (is (equal "root" (fiber-name (context-fiber root))))
+      ;; both fibers share one runtime record keyed by the plugin callback
+      (is (eq (fiber-runtime first) (fiber-runtime second)))
+      (is (= 2 (length (dl-values
+                        (plugin-runtime-fibers (registry-get (context-registry root)
+                                                             'fiber-plain-plugin)))))))))
+
+(test fiber-name-inherits-the-nearest-named-ancestor
+  (with-root (root)
+    (let* ((outer (context-plugin root 'fiber-plain-plugin))
+           (inner nil))
+      (setf inner (context-plugin (fiber-ctx outer)
+                                  (lambda (child-ctx config)
+                                    (declare (ignore child-ctx config))
+                                    nil)))
+      (is (equal "fiber-plain-plugin" (fiber-name inner))))))
+
+(test fiber-lifecycle-follows-its-dependencies
+  (with-root (root)
+    (let ((dispose-dep (context-provide root 'fiber-dep 1)))
+      (let ((fiber (context-plugin root 'fiber-dep-consumer)))
+        (is (eq :active (fiber-state fiber)))
+        (is (equal ":0" (fiber-epoch fiber)))
+        ;; releasing the service parks the dependent
+        (funcall dispose-dep)
+        (is (eq :pending (fiber-state fiber)))
+        (is (eq :inactive (fiber-epoch fiber)))
+        ;; providing it again wakes the dependent
+        (context-provide root 'fiber-dep 2)
+        (is (eq :active (fiber-state fiber)))))))
+
+(test fiber-dispose-clears-uid-and-rejects-effects
+  (with-root (root)
+    (let ((fiber (context-plugin root 'fiber-plain-plugin)))
+      (fiber-dispose fiber)
+      (is (null (fiber-uid fiber)))
+      (is (eq :disposed (fiber-state fiber)))
+      (signals inactive-effect-error (fiber-assert-active fiber))
+      (signals inactive-effect-error (fiber-effect fiber (lambda () nil)))
+      ;; the runtime record is dropped once its last fiber goes away
+      (is (null (registry-get (context-registry root) 'fiber-plain-plugin))))))
+
+(test fiber-await-rethrows-startup-errors
+  (with-root (root)
+    (let ((fiber (context-plugin root
+                                 (lambda (ctx config)
+                                   (declare (ignore ctx config))
+                                   (error "startup failed")))))
+      (is (eq :failed (fiber-state fiber)))
+      (is (not (null (fiber-error fiber))))
+      (signals error (fiber-await fiber)))))
+
+(test fiber-restart-reruns-the-plugin
+  (with-root (root)
+    (let ((runs 0))
+      (let ((fiber (context-plugin root
+                                   (lambda (ctx config)
+                                     (declare (ignore ctx config))
+                                     (incf runs)))))
+        (is (= 1 runs))
+        (fiber-restart fiber)
+        (is (= 2 runs))
+        (is (eq :active (fiber-state fiber)))))))
+
+(test fiber-get-effects-reports-labels
+  (with-root (root)
+    (let ((fiber (context-plugin
+                  root
+                  (lambda (ctx config)
+                    (declare (ignore config))
+                    (context-effect ctx (lambda () nil) "inner")))))
+      (is (equal '("inner")
+                 (mapcar #'effect-meta-label (fiber-get-effects fiber))))
+      ;; the plugin ownership effect lives on the parent fiber
+      (is (member "ctx.plugin()"
+                  (mapcar #'effect-meta-label
+                          (fiber-get-effects (context-fiber root)))
+                  :test #'equal)))))
+
+(test fiber-get-effects-nests-nested-registrations
+  (with-root (root)
+    (let ((fiber (context-plugin
+                  root
+                  (lambda (ctx config)
+                    (declare (ignore config))
+                    (context-effect
+                     ctx
+                     (lambda ()
+                       ;; registered while the outer effect runs, so it is
+                       ;; reported as a child of the outer effect
+                       (context-on ctx "fiber-nested"
+                                   (lambda (&rest args)
+                                     (declare (ignore args))
+                                     nil)))
+                     "outer")))))
+      (let* ((outer (find "outer" (fiber-get-effects fiber)
+                          :key #'effect-meta-label
+                          :test #'equal)))
+        (is (not (null outer)))
+        (is (= 1 (length (effect-meta-children outer))))
+        (is (search "fiber-nested"
+                    (effect-meta-label (first (effect-meta-children outer)))))))))
+
+(test internal-status-reports-every-transition
+  (with-root (root)
+    (let ((transitions '()))
+      (context-on root 'internal/status
+                  (lambda (fiber old-state)
+                    (declare (ignore fiber))
+                    (push old-state transitions)))
+      (let ((dispose-dep (context-provide root 'fiber-dep 1)))
+        (let ((fiber (context-plugin root 'fiber-dep-consumer)))
+          (is (eq :active (fiber-state fiber)))
+          ;; pending -> loading -> active
+          (is (equal '(:pending :loading) (reverse transitions)))
+          (setf transitions '())
+          (funcall dispose-dep)
+          (is (eq :pending (fiber-state fiber)))
+          ;; active -> unloading -> pending, because only the dependency went
+          ;; away; the fiber itself is still alive
+          (is (equal '(:active :unloading) (reverse transitions))))))))
+
+(test fiber-update-defers-config-while-the-fiber-cannot-activate
+  ;; Config resolution may read injected services, so an update on a pending
+  ;; fiber is recorded and applied when the fiber can activate.
+  (with-root (root)
+    (let ((fiber (context-plugin root 'fiber-dep-consumer)))
+      (is (eq :pending (fiber-state fiber)))
+      (fiber-update fiber '(:deferred 1))
+      (is (eq :pending (fiber-state fiber)))
+      (is (equal '(:deferred 1) (fiber-raw-config fiber)))
+      (is (null (fiber-error fiber)))
+      (context-provide root 'fiber-dep 1)
+      (is (eq :active (fiber-state fiber)))
+      (is (equal '(:deferred 1) (fiber-config fiber))))))
+
+(test fiber-unload-releases-effects-in-reverse-order
+  (with-root (root)
+    (let ((order '()))
+      (let ((fiber (context-plugin
+                    root
+                    (lambda (ctx config)
+                      (declare (ignore config))
+                      (context-effect ctx (lambda () (lambda () (push :first order))))
+                      (context-effect ctx (lambda () (lambda () (push :second order))))))))
+        (is (null order))
+        (fiber-dispose fiber)
+        ;; PUSH reverses, so reading the run order back needs a REVERSE
+        (is (equal '(:second :first) (reverse order)))))))

@@ -1,0 +1,266 @@
+;;;; context.lisp --- root and child dependency containers
+;;;;
+;;;; Port of vendor/cordis/src/context.ts.
+;;;;
+;;;; The TypeScript original returns a Proxy from the constructor so that
+;;;; `ctx.foo` resolves a service and `Context.is` brands every context across
+;;;; realms.  Here a context is a plain CLOS object: services are read with
+;;;; CONTEXT-GET, and EXTEND/ISOLATE/INTERCEPT build child contexts that
+;;;; delegate to their parent.
+;;;;
+;;;; The original uses prototype chains for the metadata inheritance of
+;;;; `extend()`.  This port stores a PARENT pointer instead and walks it, which
+;;;; is the same relation expressed directly.
+
+(in-package #:cordis)
+
+(defclass context ()
+  ((parent :initarg :parent :initform nil :accessor context-parent)
+   ;; The eight slots below are inherited by CONTEXT-EXTEND.  They deliberately
+   ;; have no initform, so a child can tell "the caller passed NIL" from "the
+   ;; caller passed nothing" with SLOT-BOUNDP.
+   (root :initarg :root :accessor context-root)
+   (fiber :initarg :fiber :accessor context-fiber)
+   (shadow :initarg :shadow :accessor context-shadow)
+   (filter :initarg :filter :accessor context-filter)
+   (receiver :initarg :receiver :accessor context-receiver)
+   (events :initarg :events :accessor context-events)
+   (logger-service :initarg :logger :accessor context-logger-service)
+   (reflect :initarg :reflect :accessor context-reflect)
+   (registry :initarg :registry :accessor context-registry)
+   ;; These two are never inherited: a derived context must be able to add an
+   ;; isolation label or an intercept entry without writing to its parent.
+   (isolate-table :initarg :isolate :initform (make-hash-table :test 'equal)
+                  :accessor context-isolate-table)
+   (intercept-table :initarg :intercept :initform (make-hash-table :test 'equal)
+                    :accessor context-intercept-table))
+  (:documentation
+   "Dependency container for Cordis plugins.
+
+A context resolves service names to implementations, owns the fiber of the
+plugin running in it, and carries the isolate and intercept metadata that child
+contexts inherit."))
+
+(defmethod initialize-instance :after ((ctx context) &key parent)
+  "Copy every inherit slot PARENT holds that CTX was not given.
+
+The method takes no `&allow-other-keys`: that keyword, on any applicable
+method, makes MAKE-INSTANCE skip its initialization-argument validation, which
+is what reports an unknown override in CONTEXT-EXTEND."
+  (when parent
+    (dolist (slot '(root fiber shadow filter receiver events
+                    logger-service reflect registry))
+      (unless (slot-boundp ctx slot)
+        (when (slot-boundp parent slot)
+          (setf (slot-value ctx slot) (slot-value parent slot)))))))
+
+(defun make-context ()
+  "Create the root context and install the built-in services."
+  (let ((ctx (make-instance 'context :parent nil
+                                     :shadow nil :filter nil :receiver nil)))
+    (setf (context-root ctx) ctx)
+    ;; The root fiber comes first: the events and logger services register
+    ;; their own hooks as effects on it.
+    (setf (context-fiber ctx) (make-root-fiber ctx))
+    (setf (context-reflect ctx) (make-reflect-service ctx))
+    (setf (context-registry ctx) (make-registry-service ctx))
+    (setf (context-events ctx) (make-events-service ctx))
+    (setf (context-logger-service ctx) (make-logger-service ctx))
+    ctx))
+
+(defun context-p (value)
+  "Return T when VALUE is a Cordis context."
+  (typep value 'context))
+
+;;; ---------------------------------------------------------------------------
+;;; Derived contexts
+;;; ---------------------------------------------------------------------------
+
+(defun context-extend (ctx &rest overrides)
+  "Create a child context inheriting from CTX, with OVERRIDES applied.
+
+OVERRIDES is a plist of context initargs (:FIBER, :SHADOW, :FILTER, :RECEIVER,
+:ISOLATE, :INTERCEPT, :ROOT, :EVENTS, :LOGGER, :REFLECT, :REGISTRY).  An
+unknown key is a program error, which MAKE-INSTANCE already reports.  The
+parent is never mutated.
+
+The original expresses this relation with `Object.create` and a prototype
+chain.  Here MAKE-INSTANCE does the slot work and INITIALIZE-INSTANCE copies
+what the caller left out, while the isolate and intercept tables always start
+empty so a child can add entries without writing to its parent."
+  (apply #'make-instance 'context :parent ctx overrides))
+
+(defun context-isolate (ctx name &optional label)
+  "Create a child context with an independent service scope for NAME.
+
+Below the returned context, reads and writes of NAME resolve against LABEL
+instead of the parent's scope, so a different implementation can be provided
+without affecting the parent.  Passing the same LABEL to two ISOLATE calls
+joins their scopes."
+  (let ((child (context-extend ctx)))
+    (setf (gethash name (context-isolate-table child))
+          (or label (gensym (string name))))
+    child))
+
+(defun context-intercept (ctx name config)
+  "Create a child context adding intercept CONFIG for service NAME.
+
+Plugins loaded under the result see CONFIG merged into that service's resolved
+config; ancestor entries keep lower precedence."
+  (let ((child (context-extend ctx)))
+    (setf (gethash name (context-intercept-table child)) config)
+    child))
+
+(defun context-isolate-label (ctx name)
+  "Resolve the isolation label for NAME as seen from CTX.
+
+Walks toward the root and returns the nearest label, or NIL when NAME has no
+scope anywhere in the chain."
+  (loop for current = ctx then (context-parent current)
+        while current
+        do (let ((table (context-isolate-table current)))
+             (when table
+               (multiple-value-bind (label present) (gethash name table)
+                 (when present (return label)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Service access
+;;; ---------------------------------------------------------------------------
+
+(defparameter *built-in-properties*
+  '(("FIBER" . context-fiber)
+    ("PARENT" . context-parent)
+    ("ROOT" . context-root)
+    ("EVENTS" . context-events)
+    ("LOGGER" . context-logger-service)
+    ("REFLECT" . context-reflect)
+    ("REGISTRY" . context-registry))
+  "The context's own properties, keyed by the name the original spells.
+
+The original reads these off the context as string keys, so they are matched by
+name rather than by identity: a caller's symbol for `events` lives in the
+caller's package and is not EQ to this one.  Declared services are not
+affected, since those are matched by the caller's own symbol.")
+
+(defun context-slot-value (ctx name)
+  "Return (VALUES T VALUE) when NAME is a built-in context property of CTX."
+  (let ((accessor (serapeum:assocdr (string name) *built-in-properties*
+                                    :test #'string=)))
+    (if accessor
+        (values t (funcall accessor ctx))
+        (values nil nil))))
+
+(defun context-service-lookup (ctx name)
+  "Walk the fiber chain from CTX looking for an active implementation of NAME.
+
+Signals when the name is required by an inactive fiber, escapes the isolation
+scope, or reaches the root without a provider — the same three failure modes as
+the original proxy trap."
+  (let ((key (context-isolate-label ctx name))
+        (fiber (if (context-shadow ctx)
+                   (context-fiber (context-shadow ctx))
+                   (context-fiber ctx))))
+    (loop
+      (let ((impl (and (fiber-store fiber) (gethash name (fiber-store fiber)))))
+        (when impl
+          (return (impl-value impl))))
+      (when (hash-has-key-p (fiber-inject fiber) name)
+        (error 'cannot-get-error :name name
+                                 :reason "as a required service in an inactive context"))
+      (unless (fiber-runtime fiber)
+        (error 'cannot-get-error :name name))
+      (let ((parent (fiber-parent fiber)))
+        (unless (equal (context-isolate-label parent name) key)
+          (error 'cannot-get-error :name name))
+        (setf fiber (context-fiber parent))))))
+
+(defun context-get (ctx name &key (strict t))
+  "Read the property NAME from CTX.
+
+Built-in context properties resolve directly.  A declared accessor is invoked.
+Everything else is a service lookup: on the root context missing services
+return NIL, while under a plugin the lookup runs the `internal/get` waterfall
+and then walks the fiber chain, signalling when NAME cannot be resolved.
+
+STRICT, used only on the root context, restricts the result to implementations
+whose providing fiber is active."
+  (multiple-value-bind (known value) (context-slot-value ctx name)
+    (when known (return-from context-get value)))
+  (let* ((reflect (context-reflect ctx))
+         (prop (gethash name (reflect-props reflect))))
+    (when (and prop (eq (prop-kind prop) :accessor))
+      (return-from context-get (funcall (prop-getter prop) ctx)))
+    (if (null (fiber-runtime (context-fiber ctx)))
+        (reflect-get reflect ctx name :strict strict)
+        (context-waterfall ctx 'internal/get ctx name
+                           (lambda (target name next)
+                             (declare (ignore next))
+                             (context-service-lookup target name))))))
+
+(defun context-set (ctx name value)
+  "Write the property NAME on CTX.
+
+A declared accessor uses its own setter and returns that setter's boolean (NIL
+when the accessor is read-only).  Otherwise the name must be a provided service
+owned by CTX's fiber."
+  (let* ((reflect (context-reflect ctx))
+         (prop (gethash name (reflect-props reflect))))
+    (when (and prop (eq (prop-kind prop) :accessor))
+      (let ((setter (prop-setter prop)))
+        (return-from context-set
+          (if setter (funcall setter value ctx) nil))))
+    (reflect-set reflect ctx name value)))
+
+;;; ---------------------------------------------------------------------------
+;;; Registrations
+;;; ---------------------------------------------------------------------------
+
+(defun context-provide (ctx name value &optional check)
+  "Register VALUE as service NAME, owned by CTX's fiber.
+
+Returns a disposer unregistering the service.  NAME becomes visible to
+dependents in the same isolation scope once the fiber is active, and is
+unregistered when the disposer runs or the fiber unloads.
+
+CHECK, when supplied, is a zero-argument predicate deciding whether dependents
+may load against this service; it stands in for the original's `Service.check`
+symbol-keyed method."
+  (reflect-provide (context-reflect ctx) ctx name value check))
+
+(defun context-accessor (ctx name getter &optional setter)
+  "Define a computed context property NAME backed by GETTER and SETTER.
+
+GETTER is called with the reading context; SETTER with (VALUE CONTEXT) and
+returns a boolean.  Removed when CTX's fiber unloads."
+  (reflect-accessor (context-reflect ctx) ctx name getter setter))
+
+(defun context-mixin (ctx source keys)
+  "Expose selected members of a service as context properties.
+
+SOURCE is a service name; KEYS is a list whose elements are either a member
+name or a (MEMBER . CTX-NAME) cons.  Each created accessor forwards to
+SERVICE-MEMBER of the resolved service."
+  (reflect-mixin (context-reflect ctx) ctx source keys))
+
+(defun context-effect (ctx execute &optional (label "anonymous"))
+  "Register a cleanup-aware effect on CTX's fiber."
+  (fiber-effect (context-fiber ctx) execute label))
+
+;;; ---------------------------------------------------------------------------
+;;; Plugins
+;;; ---------------------------------------------------------------------------
+
+(defun context-plugin (ctx plugin &optional config)
+  "Load PLUGIN in CTX and return its fiber.
+
+PLUGIN is a name registered by DEFPLUGIN/DEFSERVICE, a function, a CLOS class
+(or class name), or an object with an APPLY method.  CONFIG is validated
+against the plugin's declared validator."
+  (registry-plugin (context-registry ctx) ctx plugin config))
+
+(defun context-inject (ctx deps callback)
+  "Run CALLBACK once the services in DEPS are available.
+
+Shorthand for loading `{ inject: deps, apply: callback }`: the callback is
+unloaded and re-run whenever a required service changes."
+  (registry-inject (context-registry ctx) ctx deps callback))
