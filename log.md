@@ -72,9 +72,27 @@ Common Lisp。原版 9 个文件里有一个是 barrel `index.ts`，实际模块
 
 6. **`events-parallel` 保持顺序执行**。原版 `events.ts` 是
    `await Promise.allSettled(dispatch(...).map(async cb => cb(...)))`，那个 `map`
-   本身是同步跑完的，监听器体是同步函数、没有 await 点，所以在 JS 里它们就是
-   一个跑完再跑下一个。本移植的顺序执行与它可观察的行为一致。引真线程不是还原
-   语义，而是引入原版不可能出现的非确定性，故不引入 bordeaux-threads / lparallel。
+   本身是同步跑完的。监听器体没有 await 点，就是一个跑完再跑下一个，`allSettled`
+   只负责收集失败。
+
+   上游的实际用法支持这个判断。生产代码里 `ctx.parallel(` 只有一处真调用
+   （`message-feedback/src/index.ts` 派发 `feedback/committed`），另两处命中是文档
+   字符串和注释。挂在 parallel 事件上的监听器全是同步函数，20 个生产插件的
+   `apply` 体里也只有 1 个是 `async`。
+
+   | 事件 | 监听器 | 是否 async |
+   |---|---|---|
+   | `feedback/committed` | `session-telemetry-otel/src/index.ts` | 否 |
+   | `session/flush` | `session-telemetry/src/coordinator.ts` | 否 |
+   | `session/flush` | `session-persistence-jsonl/src/storage.ts` | 否 |
+
+   所以 `parallel` 在这个代码库里实际承担的是**错误聚合**而不是并行。调用点也是这么
+   用的，`message-feedback` 把 AggregateError 捕获后降级成一条 warn 日志，OTel 的
+   测试特意注册一个会抛的监听器来验证聚合路径。**错误聚合是必须保留的契约，执行
+   顺序不是。**
+
+   引真线程不是还原语义，而是引入原版不可能出现的非确定性，故不引入
+   bordeaux-threads / lparallel。真需要并行的触发条件见第六节。
 
 其他两处：context 继承用 CLOS `:initarg` 加 `initialize-instance :after` 复制父槽，
 `isolate` 与 `intercept` 两张表永不继承；`disposable-list` 改成「一格一元素的链表
@@ -122,7 +140,17 @@ Common Lisp。原版 9 个文件里有一个是 barrel `index.ts`，实际模块
 ## 六、已知边界
 
 - **无线程安全保证**。容器里的哈希表与 fiber store 全无锁，多线程使用需自行串行化。
-  这是当前唯一未定义的契约。
+  这是当前唯一未定义的契约。并行的触发条件与届时代价见下条。
+- **什么时候会真需要并行**。只有一个触发点，某个监听器在 parallel 派发的事件上
+  `await` 真实 I/O，例如 OTel exporter 改成 await 一次网络上报。那时原版会交错执行
+  而本移植会把它前后一起堵住，差别体现为那条路径的尾延迟。届时不是引个库就完事，
+  要付的代价是容器级线程安全契约。所有哈希表与 fiber store 无锁，`fiber-drive` 的
+  重入保护也是单线程假设。要么全加锁，加完并行收益基本被吃掉，要么约定监听器不得
+  改动容器，后者是文档约定，违约即未定义行为。动态变量这一块倒是天然正确的，线程
+  局部就是所需语义。选型上 lparallel 优于 bordeaux-threads，因为事件派发是高频短
+  任务，常驻线程池比每次创建线程合适。`waterfall`、`bail`、`serial` 三种模式本身
+  就是顺序的，只有 `parallel` 是候选，插件启动并行也没有收益，20 个生产插件体里
+  只有 1 个是 async，其余都是注册动作。
 - `context-slot-value` 对 7 个内建属性仍按**字符串**匹配名字。这是符号模型决定的，
   跨包调用者传的是自己包里的符号，改成符号比较会破坏语义。
 - 传非 context 对象给 `context-get` 得到的是 CLOS 原生 `no-applicable-method` 报错，
@@ -138,6 +166,9 @@ Common Lisp。原版 9 个文件里有一个是 barrel `index.ts`，实际模块
 3. **补测试**。算导出符号与测试引用的差集定出空白，新增 `tests/utils.lisp`（10 个
    用例）钉住第 2 轮重写过的 `disposable-list` 与 `split-lines`；新增条件 code 与
    `registry-resolve` 形态分派的用例。顺带发现 `plugin-spec-invoke` 漏了导出并补上。
+4. **补并行的判断依据**。查了上游对 `ctx.parallel` 的实际用法，第三节第 6 条与第六节
+   第 2 条据此改写，「不引入线程」从语义推断变成有数据支撑的结论，并写明将来的触发
+   条件与届时代价。
 
 ### 测试文件对应
 
