@@ -26,7 +26,9 @@ become an explicit driver loop."
 
 (defsystem "cordis/tests"
   :description "FiveAM test suite for the Cordis Common Lisp port"
-  :depends-on ("cordis" "fiveam")
+  ;; SCHEMASTERY is here to exercise the config-validator seam against a real
+  ;; implementation; the framework itself takes any function of that shape.
+  :depends-on ("cordis" "fiveam" "schemastery")
   :serial t
   :components ((:module "tests"
                 :serial t
@@ -40,6 +42,7 @@ become an explicit driver loop."
                              (:file "events")
                              (:file "registry")
                              (:file "service")
+                             (:file "config")
                              (:file "logger"))))
   :perform (test-op (operation component)
              (symbol-call '#:cordis/tests '#:run-tests)))

@@ -1,0 +1,306 @@
+# Deepseek Harness 核心的 Common Lisp 移植日志
+
+记录于 2026-09-19
+
+## 一、项目概览
+
+把 `deepseek-harness/` 里以 TypeScript 写成的核心改写为 Common Lisp。上游的包分
+三层，`vendor/` 下是最底层的框架与伴生包，`packages/` 下是业务插件，本仓库目前
+覆盖第一层的三个系统。
+
+| 系统 | 对应上游 | src | tests | checks |
+|---|---|---|---|---|
+| `cordis/` | `vendor/cordis` | 2385 行 | 1659 行 | 355 |
+| `schemastery/` | `vendor/schemastery` | 1452 行 | 527 行 | 204 |
+| `cosmokit/` | `vendor/cosmokit`（子集） | 268 行 | 174 行 | 65 |
+| 合计 | | 4105 行 | 2360 行 | 624 |
+
+每个系统一个平级目录，各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
+`deepseek-harness/` 是 131M 的上游参考副本，与 `.trae/` 一同排除在版本控制之外。
+
+## 二、Cordis
+
+插件框架核心。上游 9 个文件里有一个是 barrel `index.ts`，实际模块 8 个，本移植
+编译成 9 个源文件，barrel 的角色由 `package.lisp` 承担。
+
+| 源文件 | 行数 | 对应原版 | 职责 |
+|---|---|---|---|
+| `src/package.lisp` | 99 | `index.ts` | 包定义、187 个导出符号、全局量的类型声明 |
+| `src/utils.lisp` | 323 | `utils.ts` | 条件体系、`disposable-list`、跨模块数据结构 |
+| `src/fiber.lisp` | 429 | `fiber.ts` | 插件生命周期状态机、effect 注册与逆序释放 |
+| `src/context.lisp` | 265 | `context.ts` | 依赖容器、context 继承与隔离域 |
+| `src/reflect.lisp` | 185 | `reflect.ts` | 服务注册表、accessor、mixin、可用性通知 |
+| `src/events.lisp` | 260 | `events.ts` | 五种派发模式、监听器生命周期 |
+| `src/logger.lisp` | 357 | `logger.ts` | 消息缓冲、exporter、256 色格式化 |
+| `src/service.lisp` | 162 | `service.ts` | 服务基类、配置合并与拦截 |
+| `src/registry.lisp` | 305 | `registry.ts` | 插件注册、形态解析、`defplugin` / `defservice` |
+
+依赖 `("alexandria" "serapeum" "cl-ppcre" "trivia")`，测试侧另加 `fiveam`。
+`serapeum` 是唯一重量级的（连带 closer-mop），压到只有两处调用。
+
+### 六处重写
+
+1. **Proxy 层取消**。原版用 Proxy 把属性访问劫持成 `context.events` / `ctx.foo`，
+   本移植改成显式穿参 `(context-get ctx 'events)`。代价是调用点啰嗦，收益是调用
+   关系完全可见。配套地 `@Inject` 装饰器不移植，因为「延迟到服务可用」的语义在
+   CLOS 下没有对应物（服务是读出来的，不是注入字段），只保留依赖声明的作用。
+
+2. **Promise 链换成显式状态机**。`fiber-drive` 用一个 driver 循环处理
+   pending / active / failed 的迁移与重入，取代原来的 `.then()` 链。这同时解决了
+   原版里 effect 重入的坑。
+
+3. **插件元数据挂名字符号**。JS 可以 `Object.assign(fn, {...})` 给函数挂属性，
+   CL 函数不能，所以 `defplugin` / `defservice` 把元数据注册在名字符号上。
+   `context-plugin` 接受名字、函数、CLOS 类与 `object-plugin` 实例四种形态。
+
+4. **失败用条件而不是字符串**。原版只有 `INACTIVE_EFFECT` 一个错误码，其余全是
+   带消息的裸 `Error`。这里统一成条件族，调用方按 `cordis-error-code` 分派而不是
+   匹配消息文本。
+
+   | 条件 | code | 基类 |
+   |---|---|---|
+   | `inactive-effect-error` | `:inactive-effect` | `cordis-error` |
+   | `invalid-effect-error` | `:invalid-effect` | `cordis-error` |
+   | `invalid-plugin-error` | `:invalid-plugin` | `cordis-error` |
+   | `validation-error` | `:invalid-config` | `cordis-error` |
+   | `aggregate-error` | `:aggregate` | `cordis-error` |
+   | `cannot-get-error` | `:cannot-get` | `property-error` |
+   | `cannot-set-error` | `:cannot-set` | `property-error` |
+   | `duplicate-property-error` | `:duplicate-property` | `property-error` |
+   | `duplicate-service-error` | `:duplicate-service` | `property-error` |
+
+   后四个继承 `property-error`，共享 `property-error-name` 读出出错的名字。
+
+5. **跨模块数据结构集中在 `utils.lisp`**。`prop`、`impl`、`plugin-spec` 三个 struct
+   定义在最先编译的 `utils.lisp`，而不是挨着各自的拥有者。原因是 `context.lisp`
+   在 `reflect.lisp` 编译前就要读 `prop` / `impl`，`service.lisp` 在 `registry.lisp`
+   编译前就要读 `plugin-spec`。**这一处安放之后，全部源文件都能按依赖顺序编译，
+   不需要任何前置函数声明**，原先 `package.lisp` 里约 250 个名字的 `ftype` 表与
+   整块 `notinline` 都删掉了。实测 `undefined function` 类警告为 0。
+
+6. **`events-parallel` 保持顺序执行**。原版 `events.ts` 是
+   `await Promise.allSettled(dispatch(...).map(async cb => cb(...)))`，那个 `map`
+   本身是同步跑完的。监听器体没有 await 点，就是一个跑完再跑下一个，`allSettled`
+   只负责收集失败。
+
+   上游的实际用法支持这个判断。生产代码里 `ctx.parallel(` 只有一处真调用
+   （`message-feedback/src/index.ts` 派发 `feedback/committed`），另两处命中是文档
+   字符串和注释。挂在 parallel 事件上的监听器全是同步函数，20 个生产插件的
+   `apply` 体里也只有 1 个是 `async`。
+
+   | 事件 | 监听器 | 是否 async |
+   |---|---|---|
+   | `feedback/committed` | `session-telemetry-otel/src/index.ts` | 否 |
+   | `session/flush` | `session-telemetry/src/coordinator.ts` | 否 |
+   | `session/flush` | `session-persistence-jsonl/src/storage.ts` | 否 |
+
+   所以 `parallel` 在这个代码库里实际承担的是**错误聚合**而不是并行。调用点也是
+   这么用的，`message-feedback` 把 AggregateError 捕获后降级成一条 warn 日志，
+   OTel 的测试特意注册一个会抛的监听器来验证聚合路径。**错误聚合是必须保留的
+   契约，执行顺序不是。**
+
+   引真线程不是还原语义，而是引入原版不可能出现的非确定性，故不引入
+   bordeaux-threads / lparallel。触发条件见第六节。
+
+另外两处。context 继承用 CLOS `:initarg` 加 `initialize-instance :after` 复制父槽，
+`isolate` 与 `intercept` 两张表永不继承。`disposable-list` 改成「一格一元素的链表
+加值到格的哈希」，删除是 O(1) 且天然保插入序。
+
+### 三处未采纳
+
+理由是实测而非偏好。
+
+- **uiop**。它的 `split-string` 无法把 CRLF 当作单个换行，传
+  `:separator '(#\Newline #\Return)` 对 `"a\r\na\r\n"` 给出 `("a" "" "a" "" "")`，
+  不传则把 `\r` 留在元素尾部。
+- **trivia 的 `type` pattern**。它 intern 在 `trivia.level2.impl`，不是 `:trivia` 的
+  导出符号，用它等于依赖 trivia 内部实现，故用公开的 `guard` 加 `typep`。
+- **bordeaux-threads / lparallel**。理由见上面第 6 条。
+
+## 三、Cosmokit
+
+上游 6 个模块 477 行，本移植只取 schemastery 读到的部分，array / string / time
+三个模块等有调用者再说。上游不含任何依赖，这一取舍让它保持无依赖。
+
+schemastery 用到的是 `isNullable`、`isPlainObject`、`clone`、`deepEqual`、
+`filterKeys`、`valueMap`、`pick` 与 `Binary` 的四组编解码。后者在这里是
+`(unsigned-byte 8)` 向量，上游的 ArrayBuffer 与视图两种形态在此合一，于是
+`binary-from-source` 无事可做，不再需要切片。
+
+`clone` 与 `deep-equal` 需要手工实现，代价是上游用 Map 保存已访问节点的环检测
+没有了。**配置数据成环是病态输入，故直接递归，不保存环。**
+
+**`plist-value` 是新增的**。上游在 `deepEqual`、`pick`、`filterKeys` 里直接写
+`data[key]`，那是语言内建，没有对应的库函数可译，所以补这一个访问器。它与 `getf`
+的差别是键按 `equal` 比较，因此字符串键也能用。
+
+## 四、Schemastery
+
+上游 `vendor/schemastery/src/index.ts` 单文件 902 行，全量移植，除 `schema-date`
+一处（见第六节）。
+
+核心是一个**可调用的 CLOS 实例**。原版依赖 JS「函数也是对象」这一点，于是
+`schema(data)` 做校验而 `schema.meta` / `schema.inner` 描述节点。CL 的对应物是
+`funcallable-standard-class`，`(funcall schema data)` 做校验，槽位装原来字段装的
+东西。类型名一律用关键字，resolver 与 formatter 两张表都以它为键。
+
+配置数据在这里是 plist、数组是向量，与 cordis 已经传的形态一致。类型集共 17 个，
+`any`、`never`、`const`、`string`、`number`、`boolean`、`bitset`、`function`、
+`is`、`array`、`dict`、`tuple`、`object`、`union`、`intersect`、`transform`、`lazy`，
+另加由此组合出的 `natural`、`percent`、`regexp`、`array-buffer`。
+
+### 与 cordis 的接缝
+
+cordis 的 config 槽收任何「答 `(VALUES CONFIG ISSUES)`」的函数，这正是
+`schema-validate` 的形状，所以 schema 能直接插进插件的 config 位置。三处用例
+（`cordis/tests/config.lisp`）把它跑通了，包括默认值填充与失败时 issue 的消息和
+路径都完整传到 cordis 自己的条件里。
+
+注意 schema 本身不能直接当 validator。`(funcall schema config)` 只答一个值，
+校验失败会抛条件而不是交出 issues，那样 cordis 就构造不出带 issues 的自己那个
+条件。要经 `schema-validate`。
+
+### 偏离上游之处
+
+| 项 | 说明 |
+|---|---|
+| 对象与数组的表示 | 对象是 plist，数组是向量。键是符号而非字符串，类型名是关键字 |
+| 空对象与 NIL | 二者同为 NIL。第五节记了这条带来的一个真缺陷 |
+| `schema-dict-entries` | 原版 `Schema.dict` 工厂与 `schema.dict` 字段同名，CL 无法靠调用位置区分，读取器让步改名 |
+| `schema-pattern` | 收 `(source flags)` 而非 RegExp 对象，因为没有对象能把 pattern 反读出来 |
+| `schema-regexp` | 产出 cl-ppcre scanner，且去掉 `is(RegExp)` 分支。scanner 就是函数，无法与普通函数区分 |
+| `schema-to-json` | 返回 JSON.stringify 本会产出的那个结构，不是 JSON 字符串 |
+| 错误消息 | 数据按 Lisp 语法打印，上游用 JSON.stringify |
+| `deprecated` / `experimental` | 不再写进基座的徽章表。上游把徽章推入基座也持有的那个数组，是别名 bug，没照抄 |
+| `schema-set` | 只影响被调用的那个 schema。上游与副本共享 dict，故其 set 会被副本感知 |
+| transform 回调 | 收一个参数。上游声明两个却在运行时只传一个，CL 的元数是硬契约 |
+| resolve 的第二个值 | 不写回输入。没有任何 resolver 会读回它，所以那步写入不可观测 |
+| `deep-equal` 的 strict | 惰性。null 与 undefined 在这里是同一个值，该标志无法改变任何答案 |
+| 数值边界 | 界缺失时跳过比较，不代入无穷。答案对每个输入都相同 |
+| `clone` 与 `to-json` | 不保留数据里的环；schema 自身的环由 uid 登记处理 |
+
+## 五、验证
+
+**冷缓存全量构建**。删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后从零编译，
+共 39 个文件（16 个源文件、20 个测试文件、3 个 `.asd`）。
+
+```
+cosmokit      65/65
+schemastery  204/204
+cordis       355/355
+```
+
+624 个 check 全部通过，`Fail: 0`、`Skip: 0`，三个系统各自 `PASSED`。
+
+**外部消费者冒烟**。用项目外的临时脚本，只用公开接口验证过 cordis，脚本已删。
+按系统名直接 `quickload` 即可找到，无需知道路径。消费者包内 `defservice` /
+`defplugin` 正常工作，释放服务后依赖方从 ACTIVE 回到 PENDING 且 effect 逆序回收，
+错误是可 `handler-case` 捕获的条件。
+
+### 关于构建期警告的一处更正
+
+早先记录写「构建期 warning 为 0」，**不准确**。那次统计用 `grep -v '^WARNING'`
+把这一类恰好滤掉了。冷构建实际会产生若干条 `redefining ... in DEFMACRO` 与
+`... in DEFMETHOD`。
+
+用一个只含单个 `defmacro` 的最小系统做对照，冷编译同样产生该警告，alexandria 与
+serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 时再定义」的固有
+产物，任何含宏或方法定义的文件冷编译都有，与代码质量无关。**这些警告没有任何
+一条来自本仓库的缺陷**，无 style-warning，无未定义函数或变量，无不可达代码。
+fasl 已存在时（热构建）一条也没有。
+
+## 六、已知边界与未决事项
+
+- **无线程安全保证**。容器里的哈希表与 fiber store 全无锁，多线程使用需自行串行化。
+  这是当前唯一未定义的契约。
+- **什么时候会真需要并行**。只有一个触发点，某个监听器在 parallel 派发的事件上
+  `await` 真实 I/O，例如 OTel exporter 改成 await 一次网络上报。那时原版会交错执行
+  而本移植会把它前后一起堵住，差别体现为那条路径的尾延迟。届时不是引个库就完事，
+  要付的代价是容器级线程安全契约。要么全加锁，加完并行收益基本被吃掉，要么约定
+  监听器不得改动容器，后者是文档约定，违约即未定义行为。动态变量这一块天然正确，
+  线程局部就是所需语义。选型上 lparallel 优于 bordeaux-threads，因为事件派发是高频
+  短任务，常驻线程池比每次创建合适。
+- **`schema-date` 未移植**，这是 schemastery 唯一缺的类型。上游的 date 接受 Date
+  对象、或把 datetime 字符串解析成 Date。CL 没有 Date 可接受，备选是 local-time、
+  universal-time 整数、或让日期保持字符串。这个选择会波及后面所有 `session-*` 包，
+  属项目级约定，需先定。
+- **loader 的配置格式未定**。上游读 `cordis.yml`，CL 侧要么引 YAML 库，要么改用
+  配置文件自己的表达。开工前需定。
+- `context-slot-value` 对 7 个内建属性仍按**字符串**匹配名字。这是符号模型决定的，
+  跨包调用者传的是自己包里的符号，改成符号比较会破坏语义。
+- 传非 context 对象给 `context-get` 得到的是 CLOS 原生 `no-applicable-method` 报错，
+  不是 cordis 条件。属使用者错误，热路径不加运行时类型检查。
+- 187 个导出符号同处一个包，没有内外之分，`dl-entries`、`reflect-store` 这类内部件
+  也在对外面。无 LICENSE 文件，无 README 与示例。
+
+## 七、变更过程
+
+### Cordis
+
+1. **初版移植**。9 个源文件加 10 个测试文件，106 个用例、300 个 check 全过。
+2. **风格重构**。引入四个第三方库，补条件体系，`context-extend` 由 30 行收成 1 行，
+   重写 `disposable-list`，删掉 `notinline` 块与约 250 个名字的 `ftype` 表。
+3. **补测试**。算导出符号与测试引用的差集定出空白，新增 `tests/utils.lisp` 钉住
+   第 2 轮重写过的 `disposable-list` 与 `split-lines`，并补条件 code 与
+   `registry-resolve` 形态分派的用例。顺带发现 `plugin-spec-invoke` 漏了导出。
+4. **补并行的判断依据**。查了上游对 `ctx.parallel` 的实际用法，上面的第 6 条与
+   第六节据此从语义推断改为有数据支撑。
+5. **仓库上移**。仓库根从 `cordis/` 移到 `dsh/`，以容纳后续系统。
+
+### 第一批插件包
+
+先按依赖关系侦察，纠正了原计划。**`vendor/` 下有 9 个包，原先只移植了 1 个。**
+其中 schemastery 与 cosmokit 是所有 harness 插件包的硬前置，故本批先做这两个
+（已完成的 2 个加 cordis 共 3 个），`loader` / `include` / `timer` /
+`logger-console` / `group` 待做。
+
+`hmr` 建议不做。热模块替换是 JS 模块系统的产物，CL 里换函数就是
+`(setf (symbol-function ...))`，没有对应的需求。
+
+### 本批测试逼出来的真缺陷
+
+1. **数组返回列表而不是向量**。`resolve-array` 用了 `loop collect`。这不只是形状
+   问题，空数组会退化成 NIL，与「缺失值」再也分不开。
+2. **空对象与 NIL 混同**。这正是选 plist 时预告的风险，它真的发作了。object 类型的
+   默认值是空 plist 即 NIL，于是「声明了空对象作默认」被读成「没声明默认」，插件
+   不传 config 时得到 NIL 而不是默认值被填上。修法是让**键的存在**而不是值来决定。
+   同一修复也纠正了「数组 schema 收到 NIL 应得空数组」。
+3. `pick` 的 `keys` 写成了必需参数，上游是可选。
+4. `plist-value` 遇到非 plist 容器会抛类型错误。
+5. `binary-to-hex` 输出大写，Node 的 `Buffer.toString('hex')` 是小写。
+
+另有若干失败是测试期望写错，逐条回查 TS 源码后改正，未为了让测试变绿而放宽断言。
+
+## 八、测试文件对应
+
+### Cordis（121 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/utils.lisp` | 10 | `disposable-list`、`split-lines`、`hyphenate`、`bailed-p` |
+| `tests/context.lisp` | 7 | context 继承、隔离域、属性读写 |
+| `tests/reflect.lisp` | 15 | 服务解析、accessor、mixin、条件 code |
+| `tests/fiber.lisp` | 11 | 生命周期迁移、配置校验、错误传播 |
+| `tests/effect.lisp` | 10 | effect 注册、逆序释放、嵌套归属 |
+| `tests/events.lisp` | 20 | 五种派发模式、监听器、内建钩子 |
+| `tests/registry.lisp` | 16 | 插件形态、注入、配置校验、形态分派 |
+| `tests/service.lisp` | 12 | 服务基类、配置合并、拦截 |
+| `tests/config.lisp` | 3 | 挂 schemastery 作 config 校验器的端到端接缝 |
+| `tests/logger.lisp` | 16 | 消息缓冲、exporter、格式化 |
+| `tests/suite.lisp` | 1 | 端到端服务生命周期 |
+
+`tests/package.lisp` 只有包定义。
+
+### Schemastery（42 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/types.lisp` | 25 | 17 个类型的接受与产出、报错路径、可空输入的默认值回退 |
+| `tests/structure.lisp` | 17 | 推断、扩展、issue 形状、类型字符串、构建器语义、simplify、i18n、to-json |
+
+### Cosmokit（13 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/misc.lisp` | 6 | 可空性、对象形状、plist 访问、`filter-keys`、`value-map`、`pick` |
+| `tests/types.lisp` | 7 | `clone`、`deep-equal`、hex 与 base64 编解码 |
