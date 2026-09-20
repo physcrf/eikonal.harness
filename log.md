@@ -26,7 +26,8 @@
 | `util/home-paths/` | `packages/util/home-paths` | 167 行 | 135 行 | 32 |
 | `util/launch-environment/` | `packages/util/launch-environment` | 185 行 | 181 行 | 34 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 1911 行 | 1339 行 | 246 |
-| 合计 | | 10554 行 | 6922 行 | 1485 |
+| `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
+| 合计 | | 10677 行 | 7032 行 | 1496 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`。各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
@@ -255,9 +256,10 @@ timeout            88/88
 home-paths         32/32
 launch-environment 34/34
 app-boot          246/246
+cmdline            11/11
 ```
 
-1485 个 check 全部通过，`Fail: 0`、`Skip: 0`，十四个系统各自 `PASSED`。
+1496 个 check 全部通过，`Fail: 0`、`Skip: 0`，十五个系统各自 `PASSED`。
 
 **新系统要 `(ql:register-local-projects)` 一次**。quicklisp 的本地项目扫描有缓存，
 新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。
@@ -286,7 +288,8 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 移植错误（`missing.join(', ') || 'unknown'` 里的空串判定），见第七节。两处都修掉
 之后，十三个系统冷编译**一条 note 也没有**。这一轮 `cordis-logger-console` 又逼出
 第三条同类 note，也是真缺陷（`(or config '())` 里的 `'()` 是 `or` 的恒等元），修掉
-后十四个系统同样一条也没有。
+后十四个系统同样一条也没有。`boot/cmdline` 那 123 行没有新增，十五个系统仍然
+一条也没有。
 
 ## 六、已知边界与未决事项
 
@@ -333,6 +336,12 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   清单格式也随之改了：profile 的清单是 Lisp 数据（`manifest.lisp`），用户的 patch
   层是 `cordis.patch.lisp`，与 `cordis.yml` 改 `cordis.lisp` 同因，理由见第七节。
   `package.json` 里的 `dependencies` 字段仍然照读，只是没有包管理器去填它。
+- **stdin 的 EOF 怎么到达启动器还没定**。`cmdline` 的 `exitOnStdinEnd` 订阅
+  `process.stdin` 的 `end` 事件，等成功启动提交后请求退出。CL 的流用「读返回 EOF」
+  报文件结束，不会把这件事通知给监听者，而同步的移植也没有事件循环可以投递它，
+  所以**没有事件可订阅**，这个函数不移植。它的两个上游调用方是 stdio 的两个 bundle
+  应用，本仓库还没做到那里。写 stdio 应用的人要先决定 EOF 怎么传出来——那是机制
+  而不是翻译，与 `util/timeout` 那次定取消模型同类。
 - **配置文件格式已定，供日后 boot 用**。一个 Lisp 数据文件，按数据 `read`、绝不
   `load`，且读在 `cordis-loader/config` 包内。这样 `(:expr FORM)` 是字面数据、标记
   天然保留，写回时不会把环境值烘焙进去——上游写回 raw 节点而非求值结果，正是为了
@@ -1082,6 +1091,36 @@ lambda list（SBCL 会报 style-warning）。`normalize-shipped-profile` 里上�
 
 25 个用例（cosmokit）+ 14 个用例（logger-console），明细见第八节。
 
+### cmdline：一个只有 123 行的系统，与它为什么不更大
+
+**这个包只剩一个函数，原因和上一轮一样：先数调用者与机制。** 上游 239 行里，`parseCmdline`
+与它的三个助手占了 100 行，全部是为了驱动 `commander`——解析本身、对私有 `_actionHandler`
+的结构性读取、它的退出与输出路由、以及一个不能用 `instanceof` 的 commander 错误判定（树外
+插件会带自己的一份 commander，身份判定会把已经打印好的帮助文本重新抛成致命错误）。本移植没有
+参数解析器可驱动，而启动器自己收哪些 flag 是启动器的事，不是这个包能提供的服务。
+
+剩下的是 `provideCmdline`，六行，加三个接口声明。它做的是**交接**：在树挂载之前，把启动器的
+三件事发布到宿主 context 上，任何 inject 它们的行都能读回来。这正是 app-boot 的
+`profile-context` 里那些「为启动器携带」的字段的去处，所以它值得存在。
+
+**服务值在这里是函数。** 上游的 `cmdlineArgs` 是一个带 `get` 方法的对象，`appExit` 与
+`appReady` 是回调；在 CL 里三者都是函数，这也是 boot glue 发布路径解析器时已经采用的写法
+（`dsh-home-path` 就是直接 provide 一个函数）。三个访问器就是那个写法的拼写，替掉原版从语言
+里得到的属性访问。`+cmdline-args-key+` 这类名字是符号而不是上游的字符串键，理由与
+`+dsh-launch-environment-key+` 相同：本移植的 context store 按恒等查找。
+
+**`Object.freeze` 那一层保不住。** 上游把参数快照包进 `Object.freeze`，于是「调用方事后改不
+到它」是运行时会报错的硬保证。CL 没有冻结，所以只留下「provide 时复制一份」，这正是全仓库
+一致的立场（第六节那条「没有冻结，共享数据的不可变性靠约定」）。用例因此改测复制本身：provide
+之后用 `nconc` 原地追加，读回来的仍是原来两个。
+
+不移植的第二处是 `exitOnStdinEnd`，理由写在第六节：它要订阅 stdin 的 `end` 事件，而本移植
+没有这样的事件。
+
+7 个用例 11 个 check，明细见第八节。`a-plugin-reads-the-handoff-from-the-context-it-runs-in`
+挂一个真的插件行，验的是「任何行都 inject 得到」这一条——服务的可见性走的是 fiber 链，不是
+构造上的断言。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -1258,3 +1297,12 @@ plugin is registered」。三个插件的名字带 `app-boot-` 前缀就是为�
 
 用例里可以用 `::` 取内部符号（`make-startup-outcome`、`make-inactive-entry`），与
 `cordis/tests/fiber.lisp` 里用 `cordis::root-fiber` 同一惯例。
+
+### dsh.boot.cmdline（7 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/cmdline.lisp` | 7 | 参数四条：provide 之后原地追加改不到快照、同一个快照回答每次调用、没有参数就是空、插件行读得到交接。退出请求一条：两个 code 都到达启动器。启动信号两条：启动器不给就什么都没提供、订阅经启动器实现且它返回的 disposer 能取消 |
+
+`suite.lisp` 里只有一个脚手架 `a-launcher`（在一个新 context 上发布启动器的三件事），
+`exit` 缺省成一个丢弃 code 的函数，因为多数用例关心的是参数而不是退出。
