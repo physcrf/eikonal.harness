@@ -12,6 +12,11 @@
   (declare (ignore config))
   (context-get ctx 'reflect-missing))
 
+(defplugin reflect-inherited-reader () (ctx config)
+  "Read a name this plugin never declared, so the lookup walks to its parent."
+  (declare (ignore config))
+  (context-get ctx 'reflect-inherited))
+
 (test provide-then-get
   (with-root (root)
     (context-provide root 'reflect-number 42)
@@ -30,6 +35,16 @@
     (let ((fiber (context-plugin root 'reflect-missing-reader)))
       (is (eq :failed (fiber-state fiber)))
       (signals cannot-get-error (fiber-await fiber)))))
+
+(test a-plugin-reads-an-ancestor-service-it-did-not-inject
+  ;; A provide has to reach the providing fiber's own store, not only the cache
+  ;; that fiber fills from its injects: the lookup a context does for a name it
+  ;; never declared walks those stores, so a plugin reading one it did not inject
+  ;; finds it only if the provide published it there.
+  (with-root (root)
+    (context-provide root 'reflect-inherited 7)
+    (let ((fiber (context-plugin root 'reflect-inherited-reader)))
+      (is (eq :active (fiber-state fiber))))))
 
 (test duplicate-provide-signals
   (with-root (root)

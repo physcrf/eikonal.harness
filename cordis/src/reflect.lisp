@@ -106,13 +106,19 @@ dependents may load against the service; it stands in for the original's
                                            :provider (fiber-name (impl-fiber existing))))
          (let ((impl (make-impl :name name :value value :fiber fiber :check check)))
            (setf (gethash key (reflect-store reflect)) impl)
-           (setf (gethash name (fiber-impl-store fiber)) impl)
+           ;; The provider's own published store is where a descendant's read of
+           ;; an undeclared name finds it: the walk reads FIBER-STORE, not the
+           ;; dependency cache.  FIBER-STORE is the fiber's live table once it is
+           ;; loading or active, which is the only state a provide can run in.
+           (when (fiber-store fiber)
+             (setf (gethash name (fiber-store fiber)) impl))
            (when (eq (fiber-state fiber) :active)
              (reflect-notify reflect ctx (list name)))
            (lambda ()
              (remhash key (reflect-store reflect))
              (reflect-notify reflect ctx (list name))
-             (remhash name (fiber-impl-store fiber))
+             (when (fiber-store fiber)
+               (remhash name (fiber-store fiber)))
              nil))))
      (format nil "ctx.provide(~s)" name))))
 

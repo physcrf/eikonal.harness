@@ -6,14 +6,14 @@
 
 把 `deepseek-harness/` 里以 TypeScript 写成的核心改写为 Common Lisp。上游的包分
 三层，`vendor/` 下是最底层的框架与伴生包，`packages/` 下是业务插件，本仓库目前
-覆盖第一层的六个系统，并从 `packages/util` 起做第二层。`vendor/` 下九个包里，
+覆盖第一层的六个系统，并从 `packages/util`、`packages/boot` 起做第二层。`vendor/` 下九个包里，
 `group` 是 loader 的 `Group` 三行再导出，已随 loader 一并覆盖；剩下的是 `hmr`
 （建议不做）与 `logger-console`（Node 终端 exporter，用 `util.inspect` 与
 `supports-color`）。六个系统的编译单元都已写完。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
-| `cordis/` | `vendor/cordis` | 2668 行 | 1830 行 | 411 |
+| `cordis/` | `vendor/cordis` | 2668 行 | 1830 行 | 412 |
 | `schemastery/` | `vendor/schemastery` | 1452 行 | 527 行 | 204 |
 | `cosmokit/` | `vendor/cosmokit`（子集） | 268 行 | 174 行 | 65 |
 | `cordis-loader/` | `vendor/loader` | 1711 行 | 852 行 | 145 |
@@ -23,10 +23,13 @@
 | `util/values/` | `packages/util/values` | 203 行 | 188 行 | 62 |
 | `util/crypto/` | `packages/util/crypto` | 143 行 | 136 行 | 37 |
 | `util/timeout/` | `packages/util/timeout` | 406 行 | 410 行 | 88 |
-| 合计 | | 7956 行 | 4965 行 | 1110 |
+| `util/home-paths/` | `packages/util/home-paths` | 167 行 | 135 行 | 32 |
+| `util/launch-environment/` | `packages/util/launch-environment` | 185 行 | 181 行 | 34 |
+| `boot/app-boot/` | `packages/boot/app-boot` | 1318 行 | 737 行 | 136 |
+| 合计 | | 9626 行 | 6018 行 | 1313 |
 
-`vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像成
-`util/atomic-write/`。各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
+`vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
+`util/atomic-write/`、`boot/app-boot/`。各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
 `deepseek-harness/` 是 131M 的上游参考副本，与 `.trae/` 一同排除在版本控制之外。
 
 ### packages 层的命名约定
@@ -226,7 +229,7 @@ cordis 的 config 槽收任何「答 `(VALUES CONFIG ISSUES)`」的函数，这�
 ```
 cosmokit           65/65
 schemastery       204/204
-cordis            411/411
+cordis            412/412
 cordis-loader     145/145
 cordis-include     40/40
 cordis-timer       30/30
@@ -234,9 +237,12 @@ atomic-write       28/28
 values             62/62
 crypto             37/37
 timeout            88/88
+home-paths         32/32
+launch-environment 34/34
+app-boot          136/136
 ```
 
-1110 个 check 全部通过，`Fail: 0`、`Skip: 0`，十个系统各自 `PASSED`。
+1313 个 check 全部通过，`Fail: 0`、`Skip: 0`，十三个系统各自 `PASSED`。
 
 **新系统要 `(ql:register-local-projects)` 一次**。quicklisp 的本地项目扫描有缓存，
 新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。
@@ -295,9 +301,14 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 - **配置文件的读写分两层**。上游的 loader 本身不读也不写文件，它的 `write()` 是
   文档化的空操作，注释就写着根树在内存里，因此 `entry-tree-persist` 对 loader 忠实
   实现为无操作。文件那一层由 `include` 承担，本移植已经做完（读、patch、写回、refresh）。
-  还没做的是 `packages/boot/app-boot` 那 1011 行：顶层 entry 数组、带来源注释的 dump、
-  以及 `dsh --dump-config` 这类离线工具——它们共用 include 导出的 `apply-entry-patches`，
-  与上游同因。
+  `packages/boot/app-boot` 那 1011 行里自足的部分也已做完：顶层 entry 数组、带来源注释的
+  dump，都共用 include 导出的 `apply-entry-patches`，与上游同因。`dsh --dump-config`
+  这类离线工具是 bin 那一层的事，还没动。
+- **`packages/boot/app-boot` 已做掉自足的那一半**，见第七节。剩下的分两类，都不是
+  「读一份配置并把它挂起来」：`profile-resolution/`（1178 行）与 `profile.ts` 一族管
+  profile 的物化与重放，`installFailLoud` 一族管 Node 的 `unhandledRejection` 与
+  `uncaughtException`。`addHarnessSourceSection` 与 `bareModuleBaseUrl` 也不移植，
+  前者给宿主的模块解析器加一节源映射，后者是本移植按插件表解析名字后失去对应物的选项。
 - **配置文件格式已定，供日后 boot 用**。一个 Lisp 数据文件，按数据 `read`、绝不
   `load`，且读在 `cordis-loader/config` 包内。这样 `(:expr FORM)` 是字面数据、标记
   天然保留，写回时不会把环境值烘焙进去——上游写回 raw 节点而非求值结果，正是为了
@@ -841,15 +852,121 @@ include) t))`。这里叠了两个 CL 语义陷阱，各造成一个 bug。
 的用例必须固定睡满一个窗口，因为计时器回调只会在那个窗口里触发；断言「已经中止」的
 用例则用轮询 helper 而不是固定睡眠，好让套件在正常机器上跑得快一些。
 
+### util/home-paths 与「用户数据只有一个根」
+
+**这个包只有 167 行，但它决定整个 harness 把用户数据放在哪，以及怎么在诊断里称呼那个位置。**
+上游 `packages/util/home-paths/src/index.ts` 的导出几乎都是路径拼装，真正需要拿主意的只有三处。
+
+- **路径是字符串，不是 pathname**。上游全程用字符串，消费方要么把它交给配置表达式，要么按相等
+  比较；pathname 在这两处都得再转回 namestring，而目录 pathname 的 namestring 带一个尾分隔符，
+  上游的值没有。所以 `join-path`、`normalize-path` 都返回字符串，`home-directory` 把
+  `user-homedir-pathname` 的尾分隔符在这里一次剪掉。
+- **`resolve-dsh-home` 每次调用都重读 `$DSH_HOME`**，不在加载时算一次。优先级是显式参数、
+  `$DSH_HOME`、`~/.dsh`，且**空白 `$DSH_HOME` 算未设**——否则一个空覆盖会把 home 解析到
+  工作目录。重读的代价换来两件事：boot 的 `.env` 层会改环境而 home 必须在读那两个文件之前定下来，
+  以及测试可以在同一个进程里换 home。
+- **`dsh-home-display` 只吐符号形式**，默认家目录显示 `~/.dsh`，其余一律 `$DSH_HOME`，
+  从不显示机器上的绝对路径。这是给人看的消息，不是给程序读的路径。
+
+不移植两处。`canonicalizeWatchPath` 是给原生文件监视器的 `realpath`，本仓库没有监视器，
+没有东西要规范化。Windows 盘符与 UNC 分支不移植，与全仓库同。
+
+11 个用例 32 个 check，见第八节。
+
+### util/launch-environment 与冻结的环境
+
+上游这个包做一件事：把一次启动继承到的环境与两个 `.env` 层拍成快照，此后任何 `chdir`、
+切换工作区或恢复会话都改不动它。四处在移植时要拿主意。
+
+- **层序是常量，不是调用顺序**。`+source-order+` 写死 `:process`、`:project-env`、`:user-env`，
+  因为快照本身按信任序排，构造时给的层顺序不该影响答案。`launch-environment-get-from` 只在
+  给定的名单里找，层不在名单里就等于不存在。
+- **每一层都复制**。上游每层一个 Map 并闭包持有它，本移植把调用方的 alist 抄进哈希表，
+  所以构造之后改动入参影响不到快照。这条就是「冻结」二字的全部内容。
+- **`lookup-key` 是恒等**。上游在 Windows 上把名字折成大写，POSIX 环境区分大小写，
+  本移植不面向 Windows。
+- **`launched-through-ssh` 只看进程层**。项目或用户 `.env` 里的 `SSH_CONNECTION` 说明不了
+  这个进程是怎么起来的，所以一个随仓库来的 `.env` 不能冒充 SSH 会话。值还必须非空，
+  空值是 shell 取消一个变量的方式。
+
+`+dsh-launch-environment-key+` 是符号而不是上游的字符串槽名，因为本移植的 context store 按恒等
+查找，字符串键只有同一个字符串对象才找得到，别的包里的消费者拿不到它。`launch-environment-of`
+在宿主没提供快照时退回「只有进程层」的快照，并在插件 context 上捕获 `cannot-get-error`。
+
+**这个包的一条用例逼出了 cordis 里一处真缺陷。** `a-plugin-context-finds-the-launcher-snapshot`
+断言宿主 provide 在根上的快照对依赖它的插件可见，起初失败，插件读到的是退回值。原因是
+`reflect-provide` 把实现登记进了**提供方 fiber 的依赖缓存**（`fiber-impl-store`，即上游的
+`_store`），而读取方对一个自己没 inject 的名字走的是 `context-service-lookup`，它沿着各级
+fiber **已发布**的表（`fiber-store`）往上找。上游写的是 `this.ctx.fiber.store![name] = impl`，
+释放时也从同一个表删，于是改成一致：登记与注销都落在 `fiber-store` 上，表为空时才跳过。
+cordis 侧另加了一条同因的用例 `a-plugin-reads-an-ancestor-service-it-did-not-inject`，
+它单独跑也能区分修前修后。
+
+12 个用例 34 个 check，见第八节。
+
+### boot/app-boot 与一次启动的完整路径
+
+**这是 `packages/` 下第一个非 util 包，也是第一次把前面几个系统串起来用。** 上游 `src/index.ts`
+1011 行，本移植拆成八个编译单元：`data`（按数据读配置，加四个路径操作）、`env`（分层 `.env`
+与 bootstrap 名单）、`config`（这次启动读哪个文件）、`patches`（patch 层）、`dump`（带来源注释
+的配置转写）、`audit`（启动审计）、`boot`（挂根 include 并启动树），以及 `package`。
+**只移植 `index.ts` 里自足的那部分**，取舍如下。
+
+- **不移植 `installFailLoud` 一族**（`FailLoudProcess`、`FAIL_LOUD_RELEASE_TIMEOUT_MS`、
+  `observeLoaderRejectionCheckpoint`、`assembledActivationRejections`）。它盯的是 Node 的
+  `unhandledRejection` 与 `uncaughtException`，因为 Promise 会静默吞掉失败。本移植的启动路径
+  全是同步的，失败当场以条件抛出，没有可漏的异步缝隙。
+- **推迟 `profile-resolution/`（1178 行）与 `profile.ts` 一族**（`profile`、`profile-plugins`、
+  `profile-sanitize`、`profile-context`）。它们管 profile 的物化与重放，与「读一份配置并把它
+  挂起来」是两件事。
+- **不移植 `addHarnessSourceSection` / `HARNESS_SOURCE_SECTION`**，`boot` 因此不接受
+  `bareModuleBaseUrl`：上游那个选项是给宿主的模块解析器用的，本移植的插件名按插件表解析。
+- **`.env` 的 bootstrap 名单保留解释器启动钩子**（`PERL5OPT`、`PYTHONPATH`、`RUBYOPT`、
+  `JAVA_*` 那几个）。容易以为这几项与 Node 无关可以删，但启动起来的 harness 会 spawn 子进程，
+  一个随仓库来的 `.env` 设了它们，正是这份名单要拒的那种重定向。
+- **`StartupError` 的不可枚举字段改成普通 reader**。上游用 `Object.defineProperty` 把
+  `entries`/`startup` 设成不可枚举，只为让 `JSON.stringify` 不吐出它们；CL 的条件没有可枚举性
+  这回事，两个槽直接读。
+
+四处需要记下来的移植决定。
+
+- **`.env` 分两层，且两层都先检查再应用**。优先级是继承环境、调用目录的 `.env`、harness home
+  的 `.env`，且**被接受的值不会覆盖继承来的值**。home 必须在这两个文件之前解析，而
+  `DSH_HOME` 本身是 bootstrap-only，所以没有任何 `.env` 能把这条豁免挪走。home 层额外允许四个
+  代理名（`HTTP_PROXY`、`HTTPS_PROXY`、`ALL_PROXY`、`NO_PROXY`）：代理决定每个请求走哪条路，
+  随克隆来的那份文件继续拒它，用户自己那份可以设。同组的 CA 与 TLS 名两处都拒，它们改的是
+  信任什么，不是流量去哪。
+- **`parseEnv` 的规则照 Node 钉住，不按「dotenv 应该怎样」重写**。`\r` 一律删除而不是当换行、
+  `export` 之后必须跟一个空格、引号值的收尾引号可以跨行、未闭合的引号回退到行尾且引号留着。
+  每一条都是想当然会写错的地方，所以都有用例。
+- **patch 层里「缺文件」与「不能应用」是两件事**。只有**文件不存在**才算「没有这一层」，
+  而且只有可选层能这样；调用方点名的 overlay 必须存在。文件在但内容不能应用是配置错误，
+  失败而不是跳过。
+- **插入的插件名若写成路径，锚定到 patch 文件所在目录**。上游把它转成 `file:` URL，因为它的
+  loader 解析模块标识符；本移植按插件表解析名字，留下的是锚定本身，也就是「一层自己的文件
+  无论从哪里启动都找得到」。group 行的 config 要递归进去，插入的 group 自己的行就住在那里。
+
+**测试逼出来的一处真缺陷在 audit 里。** `audit-startup-entries` 原先把 `required` 收集成
+**失败记录**（`inactive-entry` 结构体）的列表，而 `startup-diagnostic` 里判断「这个条目是不是
+必需的」、给 pending 排序、以及构造诊断，用的都是 `(member <entry> required :test #'eq)`，
+比的是**条目对象**。两边类型不同，于是诊断里 `(required)` 标记永远不出现、
+`startup-entry-diagnostic-required` 永远是 NIL。上游是 `ReadonlySet<Entry>`，由
+`failures.filter(...).map(({entry}) => entry)` 建成，装的是条目。改法就是照它收集条目：
+引导 include 本身，或 id 落在必需清单里的那些。
+
+59 个用例 136 个 check，分八个文件，明细见第八节。配置与 patch 类用例在 `/tmp` 下建临时目录，
+`run-tests` 结束时递归删掉；`.env` 类用例要动进程环境，用一个 `with-dsh-home` 把 `$DSH_HOME`
+恢复回去——变量无法从环境里删掉，所以「原来没设」这种情况只能恢复成默认 home，两者解析结果相同。
+
 ## 八、测试文件对应
 
-### Cordis（131 用例）
+### Cordis（132 用例）
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `tests/utils.lisp` | 10 | `disposable-list`、`split-lines`、`hyphenate`、`bailed-p` |
 | `tests/context.lisp` | 13 | context 继承、隔离域、属性读写、打印、继承槽表、改挂父 |
-| `tests/reflect.lisp` | 16 | 服务解析、可用性谓词与读取方 ctx、accessor、mixin、条件 code |
+| `tests/reflect.lisp` | 17 | 服务解析、可用性谓词与读取方 ctx、accessor、mixin、条件 code |
 | `tests/fiber.lisp` | 12 | 生命周期迁移、配置校验、错误传播、根/插件 fiber 类型 |
 | `tests/effect.lisp` | 10 | effect 注册、逆序释放、嵌套归属 |
 | `tests/events.lisp` | 20 | 五种派发模式、监听器、内建钩子 |
@@ -952,3 +1069,46 @@ loader 的测试不再用那棵树，而是直接建真 loader（写回次数靠
 `suite.lisp` 里有三个脚手架：`wait-until-aborted`（轮询，断言「已经中止」时用）、
 `aborted-with`（造一个已中止的信号）、`error-message-of`（取错误消息，断言消息文本时
 用）。另有两个造非有限数的：`a-nan` 直接构造位模式，`an-infinity` 用 SBCL 的常量。
+
+### dsh.util.home-paths（11 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/home-paths.lisp` | 11 | 操作系统家目录不带尾分隔符、默认 home 落在它下面、`$DSH_HOME` 覆盖默认、空白覆盖算未设、显式参数优先于变量、`~` 与 `~/x` 展开而 `~user` 不动、相对 home 按 cwd 变绝对、规范化丢掉冗余分量、`dsh-home-path` 拼段、`dsh-cache-path` 的两种入参形态、`dsh-home-display` 只给符号形式 |
+
+这个包不碰文件，套件不需要脚手架。`run-tests` 前后要用 `unwind-protect` 把 `$DSH_HOME`
+恢复成原值或默认 home，否则同一进程里后续断言会看到上一条用例设的值。
+
+### dsh.util.launch-environment（12 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/launch-environment.lisp` | 12 | 三层按信任序解析、过滤层不改序、构造复制每一层、空值是存在的值、构造顺序不影响答案、名字精确匹配、SSH 标记只认进程层、缺或空标记都不算、宿主提供时返回该快照、裸 context 退回继承环境、插件 context 在宿主没提供时也退回、插件 context 找得到根上的快照 |
+
+文件里只有一个测试文件加 `suite.lisp`，没有临时文件。最后三条要真的建 context 与插件，
+是本仓库第一次用 cordis 的 `context-provide` 与 `defplugin` 直接验一条服务可见性。
+
+### dsh.boot.app-boot（59 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/env.lisp` | 14 | `parse-env` 七条：普通赋值、注释与空行与没有赋值的行都跳过、`export` 必须跟一个空格、引号值留下引号里的内容、未闭合引号回退到行尾、重名保位置取末值、`\r` 一律删除而不当换行。`is-bootstrap-only` 一条：只有继承环境自己那批名字算 bootstrap-only。`load-env` 两条：找到文件就应用、文件缺失时不动环境。`load-layered-env` 四条：project 层设 bootstrap 名被拒、home 层仍可设代理名、快照记下每个值来自哪一层、home 就是调用目录时不重复读 |
+| `tests/config.lisp` | 4 | `resolve-config-path` 四条：相对路径按 cwd 解析、绝对路径忽略 cwd、只有 replay 模式换 basename、replay 下一个不带后缀的名字保持不动 |
+| `tests/patches.lisp` | 14 | 一个 patch 行列表原样读出、顶层非列表被拒、行不是 patch 行被拒、文件不可解析被拒、写成路径的插入名锚定在自己文件旁、普通插件名不动、插入 group 自己的行也逐个锚定、可选层缺失即无层、可选层存在即读出、调用方点名的 overlay 必须存在、overlay 的读法与可选层相同、没有 root include 的重放被拒、什么都没改的重放报无、必需条目不活跃则拒绝重放 |
+| `tests/dump.lisp` | 6 | 没有 layer 时的头部、被 patch 的行写出来源、新增行归属该 layer、没命中的 patch 经 warn sink 报出且带 `[label]`、配置缺失报错、配置非列表报错 |
+| `tests/audit.lisp` | 13 | `format-activation-error` 两条（普通值、聚合去重）、`failure-detail` 带阶段、`inactive-entries` 六条（active 不报、失败带自身错误、pending 带缺失服务、无 fiber 报导入失败、`:expr` 抛错报表达式失败、disabled 不算失败）、`audit-startup-entries` 四条（required 抛 startup-error 且带 entries 诊断、非 required 只 warn、required id 不在树中不算失败、空树不算失败） |
+| `tests/boot.lisp` | 8 | 成功路径（返回 ctx、插件收到 config、树含 `include` 与 `include:ok`、`dsh-home-path` 可解析）、`:patches` 生效、配置缺失→startup-error 且带 `:configuration-path`、非 required 失败只 warn、required 失败→startup-error、startup logs 被保留、`:prepare` 抛错→boot-error 报宿主准备失败、配置不可解析→startup-error |
+
+`suite.lisp` 里的脚手架比前几个包多：临时目录与配置文件的写入、`.env` 的写入、
+`with-dsh-home`（把 `$DSH_HOME` 换成给定值再恢复）、`unique-name`（用 `gensym` 造一个
+别的用例不会碰到的变量名）、`lines`（把若干行拼成以换行结尾的文本），以及三个测试插件
+`app-boot-ok`、`app-boot-fail`、`app-boot-pending` 和 `make-test-loader`、`mount-entry`。
+
+`lines` 不是可有可无的：**Common Lisp 的字符串字面量没有 `\n` 转义**，`"A=1\nB=2"` 得到的是
+`A=1nB=2`。第一版 `parse-env` 的用例就栽在这里，所有断言都在比较一个没有换行的字符串。
+
+测试插件名必须全局唯一，因为 `defplugin` 把元数据登记进全局插件表，重名会报「more than one
+plugin is registered」。三个插件的名字带 `app-boot-` 前缀就是为这个。
+
+用例里可以用 `::` 取内部符号（`make-startup-outcome`、`make-inactive-entry`），与
+`cordis/tests/fiber.lisp` 里用 `cordis::root-fiber` 同一惯例。
