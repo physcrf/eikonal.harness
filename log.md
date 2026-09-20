@@ -177,7 +177,7 @@ schemastery 用到的是 `isNullable`、`isPlainObject`、`clone`、`deepEqual`�
 ## 四、Schemastery
 
 上游 `vendor/schemastery/src/index.ts` 单文件 902 行，全量移植，除 `schema-date`
-一处（见第六节）。
+一处（已定不移植，见第六节）。
 
 核心是一个**可调用的 CLOS 实例**。原版依赖 JS「函数也是对象」这一点，于是
 `schema(data)` 做校验而 `schema.meta` / `schema.inner` 描述节点。CL 的对应物是
@@ -275,10 +275,23 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   监听器不得改动容器，后者是文档约定，违约即未定义行为。动态变量这一块天然正确，
   线程局部就是所需语义。选型上 lparallel 优于 bordeaux-threads，因为事件派发是高频
   短任务，常驻线程池比每次创建合适。
-- **`schema-date` 未移植**，这是 schemastery 唯一缺的类型。上游的 date 接受 Date
-  对象、或把 datetime 字符串解析成 Date。CL 没有 Date 可接受，备选是 local-time、
-  universal-time 整数、或让日期保持字符串。这个选择会波及后面所有 `session-*` 包，
-  属项目级约定，需先定。
+- **`schema-date` 已定不移植**，这是 schemastery 唯一缺的类型。上游的 date 接受 Date
+  对象、或把 datetime 字符串解析成 Date，产出 Date 对象。全仓库检索 `Schema.date`
+  只有它自己的定义一处命中，另一处是 typert 生成器给 zod 输出的 `z.date()`，与它
+  无关，没有任何配置、插件或测试用过它。时间在本仓库按层分三种表示。内存与遥测记录
+  用 epoch 毫秒整数，证据是 `session-telemetry` 的 `time: Date.now()` 与
+  `message-feedback`、`session-reference` 里「Unix epoch milliseconds」的字段注释。
+  持久化日志用规范 RFC 3339 UTC 字符串，证据是 `schedule` 的 `scheduledAt: string`
+  与 `decodeInstant`、`session-format` 的 `instantValue`。显示用带偏移与 IANA 名的
+  格式化文本，证据是 `time-context` 用 `Intl` 把 epoch 毫秒格成
+  `2026-01-15T12:00:00+08:00[Asia/Shanghai]`。真正需要历法的是
+  `schedule/src/domain.ts`，一个文件里 12 处引用 `UTC_INSTANT`、`OFFSET_INSTANT`、
+  `LOCAL_DATE`、`LOCAL_TIME`、`IANA_ZONE` 与四位年份上下界，其中「把日历字段转成
+  epoch 时拒绝归一化」说明它是真历法而非字符串比较，这一块与 schemastery 无关。
+  定成不移植的理由是**表示与格式化库是两件事**。数据里存整数与字符串，并不妨碍
+  格式化函数内部用 local-time 还是自备时区表，反过来用 local-time 建真日期对象会把
+  两个决定捆在一起，代价落在最贵的数据模型上，还让日期对象不是 JSON 值。所以历法
+  机器归 `schedule/`，schemastery 不设日期类型。
 - **配置文件的读写分两层**。上游的 loader 本身不读也不写文件，它的 `write()` 是
   文档化的空操作，注释就写着根树在内存里，因此 `entry-tree-persist` 对 loader 忠实
   实现为无操作。文件那一层由 `include` 承担，本移植已经做完（读、patch、写回、refresh）。
@@ -626,8 +639,9 @@ undefined，当前只有 create=T 的调用点，够不到）；`entry-tree-entr
 那一小块。真做时值得单独一轮。
 
 `util/time` 的 33 行全部围绕 `Intl.DateTimeFormat` 做 IANA 时区名规范化，CL 没有
-对应物。备选是本地维护一份时区表或直连 `tzdata`，属外部依赖决策，与 `schema-date`
-（第六节）同源，等日期表示定下来再一起处理。
+对应物。备选是本地维护一份时区表或直连 `tzdata`，属外部依赖决策。日期表示已定
+（第六节），但这是另一件事：表示是数据形状，时区表只被格式化函数用到，等动
+`time-context` 时再定，不必与数据模型一起拍。
 
 `util/chunked-list` 的切片语义依赖 zod 校验的输入形状，等 `core/session` 真正用到
 它时再回来看。

@@ -10,11 +10,14 @@
 ;;;; cannot.  The factory keeps SCHEMA-DICT and the reader became
 ;;;; SCHEMA-DICT-ENTRIES.
 ;;;;
-;;;; There is no SCHEMA-DATE.  The original's date type accepts a Date object or
-;;;; parses a datetime string into one, and CL has no date object to accept; the
-;;;; choice between a timestamp library, a universal time, and leaving dates as
-;;;; strings belongs to whoever ports the first package that needs one, so the
-;;;; type is left out rather than guessed at.
+;;;; There is no SCHEMA-DATE, and none is planned.  The original's date type
+;;;; accepts a Date object or parses a datetime string into one, and no ported
+;;;; package asks for either: time is stored in three layer-specific shapes
+;;;; instead, epoch milliseconds in memory and in telemetry records, canonical
+;;;; RFC 3339 UTC strings in the durable logs, and offset-plus-IANA-zone text
+;;;; only for display.  The calendar arithmetic those shapes imply belongs to
+;;;; the schedule port, so this package stays without a date type rather than
+;;;; guessing at one.
 
 (defpackage #:schemastery
   (:use #:cl)
