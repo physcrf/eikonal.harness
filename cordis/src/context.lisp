@@ -124,6 +124,25 @@ what the caller left out, while the isolate and intercept tables always start
 empty so a child can add entries without writing to its parent."
   (apply #'make-instance 'context :parent ctx overrides))
 
+(defun context-reparent (ctx parent)
+  "Point CTX at PARENT and refresh everything CTX inherits from it.
+
+Stands in for re-pointing a JavaScript context's prototype, which is what the
+loader does when it attaches an entry to its group and when it moves one entry
+between groups.  Under a prototype chain every property the object does not hold
+itself is delegated, so re-pointing re-resolves those properties for free.  Here
+a context copies what it inherits at construction, so the copies are refreshed
+here to the same effect.
+
+Only the inherited slots are touched.  PARENT itself and the isolate and
+intercept tables are CTX's own, which is what keeps a reparented context from
+writing to its new parent's scope.  PARENT is returned."
+  (setf (context-parent ctx) parent)
+  (dolist (slot (context-inherited-slots))
+    (when (slot-boundp parent slot)
+      (setf (slot-value ctx slot) (slot-value parent slot))))
+  ctx)
+
 (defun context-isolate (ctx name &optional label)
   "Create a child context with an independent service scope for NAME.
 

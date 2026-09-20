@@ -11,7 +11,12 @@ internal.ts probes Node's own ESM loader to support hot module replacement, and
 its config treats a YAML `!!js` tag as a JavaScript expression evaluated against
 the loader context.  Plugin resolution is by name against an in-image table
 instead of by module specifier, and configuration expressions are Lisp forms
-written as (:EXPR FORM).  See expr.lisp."
+written as (:EXPR FORM).  See expr.lisp.
+
+The system is being built up one compile unit at a time, and the components below
+are the ones that exist: the package definitions, configuration expressions, and
+the entry tree.  `isolate.lisp` and `loader.lisp` are still to come, and the
+components list grows with them."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("cordis" "cosmokit" "alexandria" "uiop")
@@ -20,9 +25,7 @@ written as (:EXPR FORM).  See expr.lisp."
                 :serial t
                 :components ((:file "package")
                              (:file "expr")
-                             (:file "entries")
-                             (:file "isolate")
-                             (:file "loader"))))
+                             (:file "entries"))))
   :in-order-to ((test-op (test-op "cordis-loader/tests"))))
 
 (defsystem "cordis-loader/tests"
@@ -34,8 +37,6 @@ written as (:EXPR FORM).  See expr.lisp."
                 :components ((:file "package")
                              (:file "suite")
                              (:file "expr")
-                             (:file "entries")
-                             (:file "isolate")
-                             (:file "loader"))))
+                             (:file "entries"))))
   :perform (test-op (operation component)
              (symbol-call '#:cordis-loader/tests '#:run-tests)))

@@ -39,7 +39,7 @@
    #:entry-tree-await #:entry-tree-ensure-id #:entry-tree-resolve
    #:entry-tree-resolve-group #:entry-tree-create #:entry-tree-remove
    #:entry-tree-update #:entry-tree-persist #:entry-tree-import
-   #:+entry-sep+ #:+entry-key+ #:+group-key+
+   #:*entry-sep*
    ;; isolation
    #:realm #:realm-p #:realm-store #:realm-suffix #:realm-access #:realm-delete
    #:realm-size

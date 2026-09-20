@@ -6,14 +6,15 @@
 
 把 `deepseek-harness/` 里以 TypeScript 写成的核心改写为 Common Lisp。上游的包分
 三层，`vendor/` 下是最底层的框架与伴生包，`packages/` 下是业务插件，本仓库目前
-覆盖第一层的三个系统。
+覆盖第一层的四个系统，其中 `cordis-loader` 尚在建设中。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
-| `cordis/` | `vendor/cordis` | 2544 行 | 1795 行 | 403 |
+| `cordis/` | `vendor/cordis` | 2564 行 | 1816 行 | 409 |
 | `schemastery/` | `vendor/schemastery` | 1452 行 | 527 行 | 204 |
 | `cosmokit/` | `vendor/cosmokit`（子集） | 268 行 | 174 行 | 65 |
-| 合计 | | 4264 行 | 2496 行 | 672 |
+| `cordis-loader/` | `vendor/loader`（进行中） | 867 行 | 379 行 | 73 |
+| 合计 | | 5151 行 | 2896 行 | 751 |
 
 每个系统一个平级目录，各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
 `deepseek-harness/` 是 131M 的上游参考副本，与 `.trae/` 一同排除在版本控制之外。
@@ -25,10 +26,10 @@
 
 | 源文件 | 行数 | 对应原版 | 职责 |
 |---|---|---|---|
-| `src/package.lisp` | 100 | `index.ts` | 包定义、188 个导出符号、全局量的类型声明 |
+| `src/package.lisp` | 101 | `index.ts` | 包定义、190 个导出符号、全局量的类型声明 |
 | `src/utils.lisp` | 345 | `utils.ts` | 条件体系、`disposable-list`、跨模块数据结构、MOP 包装 |
 | `src/fiber.lisp` | 481 | `fiber.ts` | 插件生命周期状态机、effect 注册与逆序释放 |
-| `src/context.lisp` | 303 | `context.ts` | 依赖容器、context 继承与隔离域 |
+| `src/context.lisp` | 322 | `context.ts` | 依赖容器、context 继承与隔离域、改挂父 |
 | `src/reflect.lisp` | 185 | `reflect.ts` | 服务注册表、accessor、mixin、可用性通知 |
 | `src/events.lisp` | 260 | `events.ts` | 五种派发模式、监听器生命周期 |
 | `src/logger.lisp` | 357 | `logger.ts` | 消息缓冲、exporter、256 色格式化 |
@@ -181,16 +182,16 @@ cordis 的 config 槽收任何「答 `(VALUES CONFIG ISSUES)`」的函数，这�
 
 ## 五、验证
 
-**冷缓存全量构建**。删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后从零编译，
-共 39 个文件（16 个源文件、20 个测试文件、3 个 `.asd`）。
+**冷缓存全量构建**。删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后从零编译。
 
 ```
-cosmokit      65/65
-schemastery  204/204
-cordis       403/403
+cosmokit        65/65
+schemastery    204/204
+cordis         409/409
+cordis-loader   73/73
 ```
 
-672 个 check 全部通过，`Fail: 0`、`Skip: 0`，三个系统各自 `PASSED`。
+751 个 check 全部通过，`Fail: 0`、`Skip: 0`，四个系统各自 `PASSED`。
 
 **外部消费者冒烟**。用项目外的临时脚本，只用公开接口验证过 cordis，脚本已删。
 按系统名直接 `quickload` 即可找到，无需知道路径。消费者包内 `defservice` /
@@ -224,13 +225,15 @@ fasl 已存在时（热构建）一条也没有。
   对象、或把 datetime 字符串解析成 Date。CL 没有 Date 可接受，备选是 local-time、
   universal-time 整数、或让日期保持字符串。这个选择会波及后面所有 `session-*` 包，
   属项目级约定，需先定。
-- **loader 的配置格式未定**。上游读 `cordis.yml`，CL 侧要么引 YAML 库，要么改用
-  配置文件自己的表达。开工前需定。
+- **loader 的配置文件格式未定**。上游读 `cordis.yml`。已定的是表达式的写法
+  （`(:expr FORM)`，见 `expr.lisp`）与求值作用域是 `cordis-loader/config` 包；
+  尚未定的是整个配置文件用什么承载，备选是就地读一个该包内的 Lisp 文件、或引
+  YAML 库再把值转成 plist。
 - `context-slot-value` 对 7 个内建属性仍按**字符串**匹配名字。这是符号模型决定的，
   跨包调用者传的是自己包里的符号，改成符号比较会破坏语义。
 - 传非 context 对象给 `context-get` 得到的是 CLOS 原生 `no-applicable-method` 报错，
   不是 cordis 条件。属使用者错误，热路径不加运行时类型检查。
-- 188 个导出符号同处一个包，没有内外之分，`dl-entries`、`reflect-store` 这类内部件
+- 190 个导出符号同处一个包，没有内外之分，`dl-entries`、`reflect-store` 这类内部件
   也在对外面。无 LICENSE 文件，无 README 与示例。
 
 ## 七、变更过程
@@ -279,6 +282,35 @@ fasl 已存在时（热构建）一条也没有。
 `hmr` 建议不做。热模块替换是 JS 模块系统的产物，CL 里换函数就是
 `(setf (symbol-function ...))`，没有对应的需求。
 
+### loader
+
+按依赖顺序做，一次一个编译单元。已完成 `package` / `expr` / `entries`
+（上游 `config/{entry,group,tree}.ts` 三合一，因为三者互相递归），
+`isolate` 与 `loader` 待做。`.asd` 只声明已存在的文件，所以系统随时可加载。
+
+四处 JS 构造的替代：`Entry.key` 这类 context 标记换成 `entry-context` 子类，
+`EntryGroup.key` 换成 `(typep plugin 'entry-group)`，`async` 换成同步加一个
+「进行中」标记，`Object.setPrototypeOf` 换成下面新增的 `context-reparent`。
+
+**为 loader 给 cordis 加了两处**。一是 `context-reparent`：上游把 entry 的
+context 原型改挂到所属 group（entry 在组间移动也靠它），而本移植的 context 是
+构造时拷贝而非原型委托，只改 `parent` 不够，继承来的槽仍是旧父的值。这个操作
+放在 cordis 里，loader 才不用伸手进内部。二是导出 `context-log-error`，loader
+在插件解析失败和组内单个条目失败两处都需要它。
+
+**plist 带来的三处偏离**。上游依赖对象可变性——`ensureId` 把生成的 id 写回调用者
+的对象，`sortKeys` 原地重排键以维持 entry 与 group `data` 的别名，`unlink` 用
+`indexOf` 按身份查找。plist 无法通过调用者的值新增键，故改为：id 在存入之前分配，
+group 按 `:id` 匹配。三处均有注释。
+
+**测试逼出来的两个真缺陷**。一是 `entry` 的 `parent` 槽漏了 `:initarg`，导致
+`make-entry` 一律报参数错。二是我的一个错误假设：以为 group 内的条目 id 带前缀。
+实测不是——`Group` 复用父树，其条目就是同一棵树里的普通条目；只有真正新建子树的
+嵌套 loader 才前缀。据此改写了测试，并另加一个手工构造子树的用例，把前缀与
+`resolve` 的子树递归两条逻辑都钉住。其余失败是断言写错，逐条回查上游后按上游
+行为改正（无 diff 时不重启；`stop` 保留 config 以便重新应用；插件体抛错记在
+fiber 上，需 `fiber-await` 读回）。
+
 ### 本批测试逼出来的真缺陷
 
 1. **数组返回列表而不是向量**。`resolve-array` 用了 `loop collect`。这不只是形状
@@ -295,12 +327,12 @@ fasl 已存在时（热构建）一条也没有。
 
 ## 八、测试文件对应
 
-### Cordis（129 用例）
+### Cordis（130 用例）
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `tests/utils.lisp` | 10 | `disposable-list`、`split-lines`、`hyphenate`、`bailed-p` |
-| `tests/context.lisp` | 12 | context 继承、隔离域、属性读写、打印与继承槽表 |
+| `tests/context.lisp` | 13 | context 继承、隔离域、属性读写、打印、继承槽表、改挂父 |
 | `tests/reflect.lisp` | 15 | 服务解析、accessor、mixin、条件 code |
 | `tests/fiber.lisp` | 12 | 生命周期迁移、配置校验、错误传播、根/插件 fiber 类型 |
 | `tests/effect.lisp` | 10 | effect 注册、逆序释放、嵌套归属 |
@@ -326,3 +358,14 @@ fasl 已存在时（热构建）一条也没有。
 |---|---|---|
 | `tests/misc.lisp` | 6 | 可空性、对象形状、plist 访问、`filter-keys`、`value-map`、`pick` |
 | `tests/types.lisp` | 7 | `clone`、`deep-equal`、hex 与 base64 编解码 |
+
+### Cordis-loader（24 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/expr.lisp` | 6 | 别名与作用域、`expr-p` 形状、求值、递归插值 |
+| `tests/entries.lisp` | 18 | 条目建立与更新、选项排序、禁用、组与子树、持久化次数 |
+
+测试用一个自己实现 `entry-tree-import` / `entry-tree-persist` 的树，因此不必依赖
+尚未移植的 loader；它把未注册的名字解析成一个记录用函数，把已注册的名字交给真插件，
+后一条是让 `group` 插件能在测试里真正加载的关键。

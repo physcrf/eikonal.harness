@@ -27,7 +27,7 @@
    #:context-events #:context-registry #:context-logger-service
    #:context-shadow #:context-filter #:context-receiver
    #:context-isolate-table #:context-intercept-table
-   #:context-extend #:context-isolate #:context-intercept
+   #:context-extend #:context-isolate #:context-intercept #:context-reparent
    #:context-isolate-label #:*built-in-properties*
    #:context-get #:context-set #:context-provide
    #:context-accessor #:context-mixin #:context-effect
@@ -77,7 +77,8 @@
    #:logger-service #:logger #:message #:exporter
    #:make-exporter #:make-message #:exporter-colors #:exporter-max-length
    #:exporter-levels #:exporter-formatters #:exporter-export-fn
-   #:context-logger #:logger-name #:logger-level #:logger-meta
+   #:context-logger #:context-log-error
+   #:logger-name #:logger-level #:logger-meta
    #:logger-error #:logger-info #:logger-warn #:logger-debug
    #:logger-service-add-exporter #:logger-service-buffer
    #:logger-service-buffer-size #:logger-service-sn-message

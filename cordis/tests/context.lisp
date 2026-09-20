@@ -75,6 +75,27 @@
       (is (equal '(:level 2) (gethash 'svc (context-intercept-table inner))))
       (is (eq outer (context-parent inner))))))
 
+(test reparenting-refreshes-inherited-state-and-keeps-own-tables
+  ;; CONTEXT-REPARENT stands in for re-pointing a JavaScript context's prototype,
+  ;; which the loader uses to attach an entry to its group.  A context copies what
+  ;; it inherits, so the copies have to be refreshed, and the tables it owns have
+  ;; to survive so a reparented context never writes to its new parent's scope.
+  (with-root (root)
+    (let* ((first-parent (context-extend root :receiver :first))
+           (second-parent (context-extend root :receiver :second))
+           ;; CTX takes no RECEIVER of its own, so it inherits one
+           (ctx (context-extend first-parent)))
+      (is (eq first-parent (context-parent ctx)))
+      (is (eq :first (context-receiver ctx)))
+      (setf (gethash 'svc (context-intercept-table ctx)) '(:from :ctx))
+      (context-reparent ctx second-parent)
+      (is (eq second-parent (context-parent ctx)))
+      ;; the inherited slot now reads through the new parent
+      (is (eq :second (context-receiver ctx)))
+      ;; the table CTX owns is untouched, and the new parent's stays empty
+      (is (equal '(:from :ctx) (gethash 'svc (context-intercept-table ctx))))
+      (is (zerop (hash-table-count (context-intercept-table second-parent)))))))
+
 (test built-in-properties-resolve-through-context-get
   (with-root (root)
     (is (eq (context-fiber root) (context-get root 'fiber)))
