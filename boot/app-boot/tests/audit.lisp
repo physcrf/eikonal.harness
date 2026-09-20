@@ -73,6 +73,25 @@
       (is (search "pending (waiting for service:"
                   (inactive-diagnostic failure))))))
 
+(test a-pending-entry-with-nothing-missing-still-gives-a-reason
+  ;; the original writes `missing.join(', ') || 'unknown'`: an empty list joins to
+  ;; the empty string, which JavaScript reads as absent.  A Common Lisp string is
+  ;; never false, so the emptiness has to be tested, and a reason has to appear
+  ;; whether or not any name is missing.
+  (multiple-value-bind (ctx loader) (make-test-loader)
+    (declare (ignore ctx))
+    (mount-entry loader '(:id "waiting" :name "app-boot-pending"))
+    (let* ((entry (first (cordis-loader:entry-tree-entries loader)))
+           (failure (dsh.boot.app-boot::make-inactive-entry
+                     :entry entry
+                     :outcome (dsh.boot.app-boot::make-startup-outcome
+                               :kind :pending :missing '()))))
+      (is (search "pending (waiting for services: unknown)"
+                  (inactive-diagnostic failure)))
+      ;; the grouped diagnostic prints the same text for the same reason
+      (is (search "unknown"
+                  (dsh.boot.app-boot::startup-diagnostic "test" (list failure) '()))))))
+
 (test an-entry-whose-plugin-name-does-not-resolve-has-no-fiber
   ;; a failed import leaves the entry without a fiber, which is the only trace a
   ;; host has of a name the plugin table does not hold

@@ -40,27 +40,6 @@ diagnostic is a single line."
   (write-char #\Newline *error-output*)
   (finish-output *error-output*))
 
-(defun %substitute-code (control arguments)
-  "CONTROL with each `%C` replaced by the next of ARGUMENTS, printed readably.
-
-The include logs through Cordis's printf-style logger, where `%C` is a code
-fragment.  A dump has no logger, so the argument is substituted inline, which is
-what the original's `message.replace(/%C/g, ...)` does."
-  (let ((index 0))
-    (with-output-to-string (out)
-      (loop with length = (length control)
-            for position = 0 then (1+ position)
-            while (< position length)
-            do (if (and (char= (char control position) #\%)
-                        (< (1+ position) length)
-                        (char= (char control (1+ position)) #\C)
-                        (< index (length arguments)))
-                   (progn
-                     (princ (prin1-to-string (nth index arguments)) out)
-                     (incf index)
-                     (incf position))
-                   (write-char (char control position) out))))))
-
 (defun %dump-snapshot (base layers count)
   "Compose the entry list BOOT would mount from the first COUNT layers.
 

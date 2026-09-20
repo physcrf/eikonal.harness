@@ -154,6 +154,16 @@ comparable stack text, so its message stands alone."
           (startup-outcome-phase outcome)
           (format-activation-error (startup-outcome-error outcome))))
 
+(defun %missing-services-text (missing)
+  "MISSING rendered for a diagnostic, or `unknown` when there are none.
+
+The original writes `missing.join(', ') || 'unknown'`, and JavaScript reads the
+empty string an empty list joins to as absent.  A Common Lisp string is never
+false, so the emptiness has to be tested here: without the test a pending entry
+whose services all resolve would report no reason at all."
+  (let ((text (format nil "~{~a~^, ~}" missing)))
+    (if (string= text "") "unknown" text)))
+
 (defun inactive-diagnostic (failure)
   "Stable per-entry text for reload comparisons and optional warnings."
   (let* ((entry (inactive-entry-entry failure))
@@ -166,7 +176,7 @@ comparable stack text, so its message stands alone."
                 (let ((missing (startup-outcome-missing outcome)))
                   (format nil "pending (waiting for ~:[services~;service~]: ~a)"
                           (= (length missing) 1)
-                          (or (format nil "~{~a~^, ~}" missing) "unknown")))))))
+                          (%missing-services-text missing)))))))
 
 (defun activation-diagnostic (bin-name failures)
   "Render optional-only failures as one warning, without changing startup policy."
@@ -224,7 +234,7 @@ which of them the application cannot start without."
               (let ((missing (startup-outcome-missing (inactive-entry-outcome failure))))
                 (emit (format nil "  ~va~a" width
                               (%required-label (inactive-entry-entry failure) required)
-                              (or (format nil "~{~a~^, ~}" missing) "unknown")))))))))
+                              (%missing-services-text missing)))))))))
     (format nil "~{~a~^~%~}" lines)))
 
 ;;; ---------------------------------------------------------------------------

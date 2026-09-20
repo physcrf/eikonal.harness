@@ -25,8 +25,8 @@
 | `util/timeout/` | `packages/util/timeout` | 406 行 | 410 行 | 88 |
 | `util/home-paths/` | `packages/util/home-paths` | 167 行 | 135 行 | 32 |
 | `util/launch-environment/` | `packages/util/launch-environment` | 185 行 | 181 行 | 34 |
-| `boot/app-boot/` | `packages/boot/app-boot` | 1318 行 | 737 行 | 136 |
-| 合计 | | 9626 行 | 6018 行 | 1313 |
+| `boot/app-boot/` | `packages/boot/app-boot` | 1911 行 | 1339 行 | 246 |
+| 合计 | | 10219 行 | 6620 行 | 1423 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`。各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
@@ -239,10 +239,10 @@ crypto             37/37
 timeout            88/88
 home-paths         32/32
 launch-environment 34/34
-app-boot          136/136
+app-boot          246/246
 ```
 
-1313 个 check 全部通过，`Fail: 0`、`Skip: 0`，十三个系统各自 `PASSED`。
+1423 个 check 全部通过，`Fail: 0`、`Skip: 0`，十三个系统各自 `PASSED`。
 
 **新系统要 `(ql:register-local-projects)` 一次**。quicklisp 的本地项目扫描有缓存，
 新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。
@@ -267,7 +267,9 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 那批 `redefining` 之外还有一类 note 值得单说，因为它是真缺陷而不是噪音。上面
 这句原写作「无不可达代码」，是错的：`cordis-include` 的 `%check-access` 冷编译
 会报一条 `deleting unreachable code`，顺着它查出一处死代码，见第七节。修掉之后
-这句才成立。
+这句仍不成立，`boot/app-boot` 的 `audit.lisp` 还有两条，同样顺着 note 查出一个
+移植错误（`missing.join(', ') || 'unknown'` 里的空串判定），见第七节。两处都修掉
+之后，十三个系统冷编译**一条 note 也没有**。
 
 ## 六、已知边界与未决事项
 
@@ -304,11 +306,16 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   `packages/boot/app-boot` 那 1011 行里自足的部分也已做完：顶层 entry 数组、带来源注释的
   dump，都共用 include 导出的 `apply-entry-patches`，与上游同因。`dsh --dump-config`
   这类离线工具是 bin 那一层的事，还没动。
-- **`packages/boot/app-boot` 已做掉自足的那一半**，见第七节。剩下的分两类，都不是
-  「读一份配置并把它挂起来」：`profile-resolution/`（1178 行）与 `profile.ts` 一族管
-  profile 的物化与重放，`installFailLoud` 一族管 Node 的 `unhandledRejection` 与
-  `uncaughtException`。`addHarnessSourceSection` 与 `bareModuleBaseUrl` 也不移植，
-  前者给宿主的模块解析器加一节源映射，后者是本移植按插件表解析名字后失去对应物的选项。
+- **profile 的层组合已做，模块解析那一半不做**。`profile.ts` 一族现在分成两半。
+  可移植的这半已落成四个编译单元：目录与清单、bundle 解析、层组合、恢复备份、
+  启动上下文。不做的这半全是 Node 的模块机制：`healProfilesModuleFallback` 往
+  `node_modules` 里物化符号链接或 ESM 代理，`profile-resolution/` 猴补 ESM 与 CJS
+  加载器并往 Worker 里塞解析表，`profile-plugins.ts` 的依赖清单从
+  `node_modules/<name>/package.json` 读版本。它们的目的都是让树外插件共享安装的
+  那一份模块实例，而本移植没有模块图，插件名按插件表解析，没有东西可共享。
+  清单格式也随之改了：profile 的清单是 Lisp 数据（`manifest.lisp`），用户的 patch
+  层是 `cordis.patch.lisp`，与 `cordis.yml` 改 `cordis.lisp` 同因，理由见第七节。
+  `package.json` 里的 `dependencies` 字段仍然照读，只是没有包管理器去填它。
 - **配置文件格式已定，供日后 boot 用**。一个 Lisp 数据文件，按数据 `read`、绝不
   `load`，且读在 `cordis-loader/config` 包内。这样 `(:expr FORM)` 是字面数据、标记
   天然保留，写回时不会把环境值烘焙进去——上游写回 raw 节点而非求值结果，正是为了
@@ -954,9 +961,66 @@ cordis 侧另加了一条同因的用例 `a-plugin-reads-an-ancestor-service-it-
 `failures.filter(...).map(({entry}) => entry)` 建成，装的是条目。改法就是照它收集条目：
 引导 include 本身，或 id 落在必需清单里的那些。
 
-59 个用例 136 个 check，分八个文件，明细见第八节。配置与 patch 类用例在 `/tmp` 下建临时目录，
-`run-tests` 结束时递归删掉；`.env` 类用例要动进程环境，用一个 `with-dsh-home` 把 `$DSH_HOME`
-恢复回去——变量无法从环境里删掉，所以「原来没设」这种情况只能恢复成默认 home，两者解析结果相同。
+配置与 patch 类用例在 `/tmp` 下建临时目录，`run-tests` 结束时递归删掉；`.env` 类用例要动进程
+环境，用一个 `with-dsh-home` 把 `$DSH_HOME` 恢复回去——变量无法从环境里删掉，所以「原来没设」
+这种情况只能恢复成默认 home，两者解析结果相同。
+
+### profile：层组合可移植，模块解析不可移植
+
+**这一轮把 `profile.ts` 一族按「是不是 Node 的模块机制」切成了两半。** 上游四个文件约 2400 行，
+其中 `profile-resolution/` 的四个文件（`resolver.ts` 975 行、`service.ts`、`worker-bootstrap.ts`、
+`legacy-links.ts`）与 `profile.ts` 里的 module-fallback 家族全部落在不做的那半。判断依据是它们
+在做什么，而不是行数：
+
+| 上游件 | 它在做什么 | 本移植 |
+|---|---|---|
+| `resolver.ts` | 猴补 `ModuleLoaderV1/V2`、`createRequire().resolve.paths`、`_nodeModulePaths`，按 profile 目录前缀改写模块路由 | 无模块图，插件名按插件表解析 |
+| `worker-bootstrap.ts` | 用 `worker_threads` 的 `setEnvironmentData` 把解析表继承给 Worker | 无 Worker |
+| `legacy-links.ts` | 检查符号链接指向、`realpath`、pkg 虚拟文件系统判定 | 无链接可检查 |
+| `profile.ts` 的 `healProfilesModuleFallback` 一族 | 往 `$DSH_HOME/profiles/node_modules` 与 profile 自己的 `node_modules` 物化链接或 ESM 代理 | 无 `node_modules` |
+| `profile-plugins.ts` 的 `readProfilePlugins` / `reconcileProfilePlugins` | 从 `node_modules/<name>/package.json` 读已装版本，按解析器的选择判断哪些依赖是 bundle | 同上，且没有包管理器操作可供对账 |
+
+留下的是**层组合**这一半，落成四个编译单元。`profile.lisp`（383 行）管目录、清单、bundle 解析、
+加载与 compose；`profile-context.lisp` 把启动器给的描述变成 patch 层；`profile-sanitize.lisp`
+做恢复备份；`profile-plugins.lisp` 只剩 `write-profile-bundles` 一个函数，文件头写清楚其余部分
+为什么不在这里。
+
+**清单格式改成 Lisp 数据，这是这一轮唯一影响外部文件格式的决定。** 上游的清单是
+`package.json`，用户的 patch 层是 `cordis.patch.yml`。本移植把它们改成 `manifest.lisp` 与
+`cordis.patch.lisp`。理由与 `cordis.yml` 改 `cordis.lisp` 完全相同，也就是第六节那条：仓库里
+没有任何 JSON 读取器，而**上游那个 `package.json` 是它并不存在的 npm 生态的产物**。本移植的
+`bundles` 名字要按插件表解析，`dependencies` 没有包管理器去填，所以照搬 JSON 只是把一个外来
+格式的解析器请进来，读的还是一份没有生态支撑的文件。清单的结构因此直接映射成 plist：
+`(:name ... :private t :dependencies (...) :dsh (:profile (:bundles (...))))`，可选链
+`manifest.dsh?.profile?.bundles ?? []` 落成两个读 accessor，缺键即 NIL。
+
+**bundle 解析只保留两个锚点，丢掉搜索路径。** 上游用 Node 的 `node_modules` 搜索从两个锚点找
+包，`installAnchor` 在前、profile 目录在后。这个顺序是**契约**：in-box 的 bundle 永远来自跑着的
+那个 dsh 安装，而不是 profile 里的副本。本移植没有 `node_modules`，所以搜索路径没了，但两个锚点
+与它们的先后照留：bundle 是安装清单旁边、或 profile 里面、以包名命名的一个目录。作用域名
+（`@scope/pkg`）自然落深一层，与上游的目录布局读起来一样。`resolve-bundle-dir` 的报错里少了
+上游那句「用 `dsh plugin ... install`」的补救建议，因为本移植没有那个命令，指一条不存在的命令
+比不指更糟。
+
+**两处取舍值得记下。** `load-profile` 的 `home` 从上游的第四个位置参数改成了关键字参数：上游
+第五个参数是 options 对象，本移植落成关键字，而 CL 不允许 `&optional` 与 `&key` 同处一个
+lambda list（SBCL 会报 style-warning）。`normalize-shipped-profile` 里上游区分「没有 `bundles`
+键」与「`bundles` 是空数组」，本移植两者都读成 NIL，而空列表不可能等于任何一条退役元组，
+所以这两种情形不可能给出不同答案，判定就合并成一条。
+
+**测试逼出来的第二个真缺陷在 audit 里，而且是被编译器的 note 指出来的。** 冷编译 `audit.lisp`
+报两条 `deleting unreachable code`，都指向 `(or (format nil "~{~a~^, ~}" missing) "unknown")`。
+上游写的是 `missing.join(', ') || 'unknown'`：空列表 join 出**空字符串**，而 JavaScript 认为
+空字符串是假，于是回退到 `unknown`。CL 的字符串永不为假，所以那个 `or` 的第二个分支永远取不到，
+`missing` 为空时报出来的是一个空串。也就是说这不只是死代码，是一个真的行为差异：一个 pending
+条目若其服务都能解析（`%service-missing-p` 对这些名字答 NIL），上游报 `unknown`，本移植报空。
+修法是把空串判定写出来，抽成一个 `%missing-services-text`，`inactive-diagnostic` 与
+`startup-diagnostic` 两处共用。修掉之后这两条 note 也消失了。
+
+97 个用例 246 个 check，明细见第八节。profile 类用例在 `/tmp` 下建一个 home，里面造
+`profiles/<name>/`、安装锚点与若干 bundle 目录，`suite.lisp` 里四个脚手架（`write-form-file`、
+`profile-home`、`make-bundle`、`make-profile-tree`）都为此。bundle 的清单里 patch 路径写成
+`./cordis.patch.lisp`，与上游 shipped bundle 的写法一致，用例顺带钉住 `./` 会被规范化掉。
 
 ## 八、测试文件对应
 
@@ -1088,7 +1152,7 @@ loader 的测试不再用那棵树，而是直接建真 loader（写回次数靠
 文件里只有一个测试文件加 `suite.lisp`，没有临时文件。最后三条要真的建 context 与插件，
 是本仓库第一次用 cordis 的 `context-provide` 与 `defplugin` 直接验一条服务可见性。
 
-### dsh.boot.app-boot（59 用例）
+### dsh.boot.app-boot（97 用例）
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
@@ -1096,13 +1160,21 @@ loader 的测试不再用那棵树，而是直接建真 loader（写回次数靠
 | `tests/config.lisp` | 4 | `resolve-config-path` 四条：相对路径按 cwd 解析、绝对路径忽略 cwd、只有 replay 模式换 basename、replay 下一个不带后缀的名字保持不动 |
 | `tests/patches.lisp` | 14 | 一个 patch 行列表原样读出、顶层非列表被拒、行不是 patch 行被拒、文件不可解析被拒、写成路径的插入名锚定在自己文件旁、普通插件名不动、插入 group 自己的行也逐个锚定、可选层缺失即无层、可选层存在即读出、调用方点名的 overlay 必须存在、overlay 的读法与可选层相同、没有 root include 的重放被拒、什么都没改的重放报无、必需条目不活跃则拒绝重放 |
 | `tests/dump.lisp` | 6 | 没有 layer 时的头部、被 patch 的行写出来源、新增行归属该 layer、没命中的 patch 经 warn sink 报出且带 `[label]`、配置缺失报错、配置非列表报错 |
-| `tests/audit.lisp` | 13 | `format-activation-error` 两条（普通值、聚合去重）、`failure-detail` 带阶段、`inactive-entries` 六条（active 不报、失败带自身错误、pending 带缺失服务、无 fiber 报导入失败、`:expr` 抛错报表达式失败、disabled 不算失败）、`audit-startup-entries` 四条（required 抛 startup-error 且带 entries 诊断、非 required 只 warn、required id 不在树中不算失败、空树不算失败） |
+| `tests/profile.lisp` | 23 | 目录三条：家目录与名字拼成 `<home>/profiles/<name>`、尾分隔符不重复、六个非法名字各自被拒、缺省参数走 `$DSH_HOME`。init 两条：写出清单与空 patch 层且不写 pnpm 配置、重跑不动已有文件。清单三条：写出再读回相等、非 plist 的三种形状被拒、读不到与读不动的两种诊断。accessor 一条。迁移两条：退役元组改写并落盘且保留其他字段、其他列表与无模板的名字都不动。bundle 三条：安装锚点优先、安装锚点没有则回退 profile、两边都没有则报错。加载五条：层的顺序与内容（含 `./` 被规范化）、声明无 `dsh.bundle` 的 bundle 报错、用户层可跳过且缺失不算失败、模板首次使用时被初始化、无模板的名字报错。compose 三条：层序生效、未命中的 patch 经 sink 报出且 `%C` 被替换、两次 compose 互不影响。写回一条 |
+| `tests/profile-context.lisp` | 9 | 遥测开关三条：未设与空串都不动作、`1`/`0`/`false` 等任何非空值都禁用、没有那一行时不生成补丁。结构一条：启动器给的字段都取得到，缺省是空而不是没有。层组合五条：bundle、用户层、home 层、命令行 overlay 的先后、home 层缺失不算一层、已加载的 profile 用它自己的层而不是重读文件、组合里有那一行时禁用补丁追加在最后、没有那一行时不追加 |
+| `tests/profile-sanitize.lisp` | 5 | 备份路径带 `.bak-` 与毫秒时间戳且文本原样留在备份里、清单的其他字段保留、没有清单时仍然移走 patch 层且不凭空造清单、没有 patch 层时答 NIL 而清单照写、第二次备份不覆盖第一次 |
+| `tests/audit.lisp` | 14 | `format-activation-error` 两条（普通值、聚合去重）、`failure-detail` 带阶段、`inactive-entries` 七条（active 不报、失败带自身错误、pending 带缺失服务、没有缺失服务时仍给 `unknown`、无 fiber 报导入失败、`:expr` 抛错报表达式失败、disabled 不算失败）、`audit-startup-entries` 四条（required 抛 startup-error 且带 entries 诊断、非 required 只 warn、required id 不在树中不算失败、空树不算失败） |
 | `tests/boot.lisp` | 8 | 成功路径（返回 ctx、插件收到 config、树含 `include` 与 `include:ok`、`dsh-home-path` 可解析）、`:patches` 生效、配置缺失→startup-error 且带 `:configuration-path`、非 required 失败只 warn、required 失败→startup-error、startup logs 被保留、`:prepare` 抛错→boot-error 报宿主准备失败、配置不可解析→startup-error |
 
 `suite.lisp` 里的脚手架比前几个包多：临时目录与配置文件的写入、`.env` 的写入、
 `with-dsh-home`（把 `$DSH_HOME` 换成给定值再恢复）、`unique-name`（用 `gensym` 造一个
 别的用例不会碰到的变量名）、`lines`（把若干行拼成以换行结尾的文本），以及三个测试插件
 `app-boot-ok`、`app-boot-fail`、`app-boot-pending` 和 `make-test-loader`、`mount-entry`。
+
+profile 的用例另有一组脚手架：`write-form-file`（把一份 plist 写成一个数据文件）、
+`profile-home`（一个空的 harness home）、`make-bundle`（一个带清单与 patch 文件的 bundle
+目录，可以选不带 `dsh.bundle`）、`make-profile-tree`（一个 home，里面有 `profiles/<name>/`、
+安装锚点与指定的 bundle 清单）。
 
 `lines` 不是可有可无的：**Common Lisp 的字符串字面量没有 `\n` 转义**，`"A=1\nB=2"` 得到的是
 `A=1nB=2`。第一版 `parse-env` 的用例就栽在这里，所有断言都在比较一个没有换行的字符串。

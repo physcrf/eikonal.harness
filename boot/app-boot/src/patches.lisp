@@ -112,6 +112,32 @@ is a misconfiguration rather than \"no overlay\", so every read failure signals.
     (parse-patch-list bin-name file text "overlay")))
 
 ;;; ---------------------------------------------------------------------------
+;;; Turning the include's diagnostics into a string
+;;; ---------------------------------------------------------------------------
+
+(defun %substitute-code (control arguments)
+  "CONTROL with each `%C` replaced by the next of ARGUMENTS, printed readably.
+
+The include logs through Cordis's printf-style logger, where `%C` is a code
+fragment.  A caller with no logger -- the configuration dump, and composing a
+profile's layers -- substitutes the argument inline instead, which is what the
+original's `message.replace(/%C/g, ...)` does."
+  (let ((index 0))
+    (with-output-to-string (out)
+      (loop with length = (length control)
+            for position = 0 then (1+ position)
+            while (< position length)
+            do (if (and (char= (char control position) #\%)
+                        (< (1+ position) length)
+                        (char= (char control (1+ position)) #\C)
+                        (< index (length arguments)))
+                   (progn
+                     (princ (prin1-to-string (nth index arguments)) out)
+                     (incf index)
+                     (incf position))
+                   (write-char (char control position) out))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; Applying a generation and comparing it with the last
 ;;; ---------------------------------------------------------------------------
 

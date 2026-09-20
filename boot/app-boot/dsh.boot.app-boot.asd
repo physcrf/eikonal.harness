@@ -15,10 +15,11 @@ Five parts of the original have no counterpart here:
     bootstraps a Worker.  This port resolves a plugin name against the plugin
     table, so there is no module graph to resolve and no package manager to drive.
 
-  profile.ts, profile-plugins.ts, profile-sanitize.ts, profile-context.ts
-    Manage the on-disk profile directories a Node runtime is installed into.
-    Deferred rather than dropped: they describe a packaging layout this port has
-    not committed to yet.
+  profile.ts's module fallback and profile-plugins.ts's dependency inventory
+    Materialize a node_modules tree of symlinks or ESM proxies, and list what a
+    package manager installed.  Both read the module graph this port does not
+    have.  The profile's own discovery, initialization, layer composition,
+    recovery and launch context are ported.
 
   installFailLoud and its checkpoint bookkeeping
     Turns a late unhandled rejection into one labelled diagnostic and exit(1),
@@ -37,7 +38,9 @@ Five parts of the original have no counterpart here:
 
 BOOT takes no `bareModuleBaseUrl`: the original uses it as the base for bare
 package names an installed host owns, and a port loader has no module pipeline to
-resolve a bare name against."
+resolve a bare name against.  A profile manifest is Lisp data rather than
+`package.json`, for the same reason the boot configuration is: the port reads
+data, never JSON, and never `load`."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("cordis" "cordis-loader" "cordis-include" "cosmokit"
@@ -52,6 +55,10 @@ resolve a bare name against."
                              (:file "audit")
                              (:file "patches")
                              (:file "dump")
+                             (:file "profile")
+                             (:file "profile-plugins")
+                             (:file "profile-context")
+                             (:file "profile-sanitize")
                              (:file "boot"))))
   :in-order-to ((test-op (test-op "dsh.boot.app-boot/tests"))))
 
@@ -67,6 +74,9 @@ resolve a bare name against."
                              (:file "config")
                              (:file "patches")
                              (:file "dump")
+                             (:file "profile")
+                             (:file "profile-context")
+                             (:file "profile-sanitize")
                              (:file "audit")
                              (:file "boot"))))
   :perform (test-op (operation component)
