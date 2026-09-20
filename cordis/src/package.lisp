@@ -33,6 +33,7 @@
    #:context-accessor #:context-mixin #:context-effect
 
    ;; events
+   #:updating-fiber
    #:context-on #:context-once
    #:context-emit #:context-parallel #:context-serial
    #:context-bail #:context-waterfall

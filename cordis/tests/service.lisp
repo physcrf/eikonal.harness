@@ -13,8 +13,8 @@
 
 (defservice service-gated (service) ())
 
-(defmethod service-available-p ((instance service-gated))
-  (declare (ignore instance))
+(defmethod service-available-p ((instance service-gated) ctx)
+  (declare (ignore instance ctx))
   *gated-available*)
 
 (defplugin service-gated-consumer (:inject '(service-gated)) (ctx config)

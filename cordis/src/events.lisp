@@ -26,6 +26,16 @@
 The TypeScript original passes it as the dispatch `this`; the built-in
 `internal/listener` listener reads `this.fiber` from it.")
 
+(defun updating-fiber ()
+  "The fiber whose config or update is being dispatched, or NIL.
+
+Stands in for the `this` the original hands a listener: it passes the fiber as the
+waterfall's receiver, and a listener reads `this.entry`, `this.runtime`, and
+`this.ctx` from it.  NIL means the dispatch is not a fiber transition, which is
+how a listener tells the two apart."
+  (or *updating-fiber*
+      (and *dispatch-ctx* (context-fiber *dispatch-ctx*))))
+
 (defclass events-service ()
   ((ctx :initarg :ctx :accessor events-ctx)
    (hooks :initform (make-hash-table :test 'equal) :accessor events-hooks))
@@ -240,9 +250,7 @@ disposer that removes it, or the replacement produced by an
     ;; first and is never filtered out.
     (context-on ctx 'internal/update
                 (lambda (config no-save next)
-                  (let* ((fiber (or *updating-fiber*
-                                    (and *dispatch-ctx*
-                                         (context-fiber *dispatch-ctx*))))
+                  (let* ((fiber (updating-fiber))
                          (callbacks (copy-list
                                      (and fiber
                                           (gethash 'internal/update

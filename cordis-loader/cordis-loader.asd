@@ -13,10 +13,10 @@ the loader context.  Plugin resolution is by name against an in-image table
 instead of by module specifier, and configuration expressions are Lisp forms
 written as (:EXPR FORM).  See expr.lisp.
 
-The system is being built up one compile unit at a time, and the components below
-are the ones that exist: the package definitions, configuration expressions, and
-the entry tree.  `isolate.lisp` and `loader.lisp` are still to come, and the
-components list grows with them."
+The package definitions, configuration expressions, the entry tree, the isolation
+hook, and the loader service are all here, which is every compile unit the port
+has.  What is left of the original is its Node module loader and the `!!js`
+configuration tag, both described above."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("cordis" "cosmokit" "alexandria" "uiop")
@@ -26,7 +26,8 @@ components list grows with them."
                 :components ((:file "package")
                              (:file "expr")
                              (:file "entries")
-                             (:file "isolate"))))
+                             (:file "isolate")
+                             (:file "loader"))))
   :in-order-to ((test-op (test-op "cordis-loader/tests"))))
 
 (defsystem "cordis-loader/tests"
@@ -39,6 +40,7 @@ components list grows with them."
                              (:file "suite")
                              (:file "expr")
                              (:file "entries")
-                             (:file "isolate"))))
+                             (:file "isolate")
+                             (:file "loader"))))
   :perform (test-op (operation component)
              (symbol-call '#:cordis-loader/tests '#:run-tests)))

@@ -279,9 +279,9 @@ Returns a disposer unregistering the service.  NAME becomes visible to
 dependents in the same isolation scope once the fiber is active, and is
 unregistered when the disposer runs or the fiber unloads.
 
-CHECK, when supplied, is a zero-argument predicate deciding whether dependents
-may load against this service; it stands in for the original's `Service.check`
-symbol-keyed method."
+CHECK, when supplied, is a predicate of the reading context deciding whether
+dependents may load against this service; it stands in for the original's
+`Service.check` symbol-keyed method, whose `this` is that context."
   (reflect-provide (context-reflect ctx) ctx name value check))
 
 (defun context-accessor (ctx name getter &optional setter)

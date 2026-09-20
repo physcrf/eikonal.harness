@@ -192,10 +192,24 @@ unique across a tree and not only inside one group."
                id)))))
 
 (defun entry-owner-entry (entry)
-  "The nearest entry that encloses ENTRY's group, or NIL."
+  "The entry that owns ENTRY's tree, or NIL.
+
+This is the original's `entry.parent.tree.ctx.fiber.entry`, which the id getter
+asks to qualify an id with the entry a nested loader hangs off."
   (let* ((group (entry-parent entry))
          (tree (and group (ignore-errors (entry-group-tree group)))))
     (and tree (fiber-entry (cordis:context-fiber (entry-tree-ctx tree))))))
+
+(defun entry-group-owner-entry (entry)
+  "The entry that owns the group ENTRY sits in, or NIL.
+
+This is the original's `entry.parent.ctx.fiber.entry`, the step it takes when
+walking toward the root.  The group's own context belongs to the entry that
+loaded it, where the tree's context belongs to whatever entry owns the whole
+tree; the two agree under the root group and part company under a group plugin,
+which is why the walk cannot use ENTRY-OWNER-ENTRY."
+  (let ((group (entry-parent entry)))
+    (and group (fiber-entry (cordis:context-fiber (entry-group-ctx group))))))
 
 (defun entry-evaluate (entry form)
   "Evaluate FORM as a configuration expression against ENTRY's context."
@@ -224,7 +238,7 @@ A group is always enabled: it is a container, so switching it off would be
 indistinguishable from switching off every entry it holds."
   (unless (getf (entry-options entry) :group)
     (loop for current = entry
-            then (entry-owner-entry current)
+            then (entry-group-owner-entry current)
           while current
           when (entry-disabled-of entry (entry-options current))
             do (return-from entry-disabled t)))
@@ -238,7 +252,7 @@ which splices them into the stack of an import that failed.  A Common Lisp
 condition carries no comparable stack text, and there is no base URL to render
 because plugins are resolved by name rather than by module specifier, so the ids
 alone remain, which is what makes the list useful as a diagnostic."
-  (loop for current = entry then (entry-owner-entry current)
+  (loop for current = entry then (entry-group-owner-entry current)
         while current
         collect (format nil "    at #~a" (getf (entry-options current) :id))))
 
@@ -275,6 +289,7 @@ it changed, which is what an explicit update from outside asks for."
                 (setf (entry-options entry) (option-remove (entry-options entry) key))
                 (setf (getf (entry-options entry) key) value)))))
     (setf (entry-options entry) (sort-entry-options (entry-options entry)))
+    (entry-share-options entry)
 
     (when (entry-disabled entry)
       (when (entry-fiber entry)
@@ -321,22 +336,29 @@ whether anything is still loading."
     ;; there is nothing here for the inner one to wait for.
     (return-from entry-init nil))
   (setf (entry-init-task entry) t)
-  (unwind-protect
-       (let ((plugin nil))
-         (handler-case
-             (setf plugin
-                   (entry-tree-import (entry-group-tree (entry-parent entry))
-                                      (getf (entry-options entry) :name)
-                                      (entry-outer-stack entry)))
-           (error (condition)
-             (cordis:context-log-error (entry-ctx entry) condition)
-             (return-from entry-init nil)))
-         (%entry-patch-context entry '())
-         (setf (entry-fiber entry)
-               (cordis:context-plugin (entry-ctx entry) plugin
-                                      (getf (entry-options entry) :config)))
-         (%entry-notify-loader entry))
-    (setf (entry-init-task entry) nil))
+  (let ((tree (entry-group-tree (entry-parent entry))))
+    (unwind-protect
+         (let ((plugin nil))
+           (handler-case
+               (setf plugin
+                     (entry-tree-import tree
+                                        (getf (entry-options entry) :name)
+                                        (entry-outer-stack entry)))
+             (error (condition)
+               (cordis:context-log-error (entry-ctx entry) condition)
+               (return-from entry-init nil)))
+           ;; The flag stands for the import, and the original clears it in the same
+           ;; place.  It has to be clear before the notification below reads the
+           ;; tree's task list: otherwise this entry alone keeps that list looking
+           ;; busy and the notification is never sent.
+           (setf (entry-init-task entry) nil)
+           (%entry-patch-context entry '())
+           (entry-tree-show-log tree entry "apply")
+           (setf (entry-fiber entry)
+                 (cordis:context-plugin (entry-ctx entry) plugin
+                                        (getf (entry-options entry) :config)))
+           (%entry-notify-loader entry))
+      (setf (entry-init-task entry) nil)))
   entry)
 
 ;;; ---------------------------------------------------------------------------
@@ -346,13 +368,18 @@ whether anything is still loading."
 (defclass entry-group ()
   ((ctx :initarg :ctx :accessor entry-group-ctx)
    (tree :initarg :tree :initform nil :accessor entry-group-tree)
-   (data :initform '() :accessor entry-group-data))
+   (data :initform '() :accessor entry-group-data)
+   (assigned :initform (make-hash-table :test 'eq) :accessor entry-group-assigned))
   (:documentation
    "Runtime owner of a list of child loader entries.
 
 DATA is the group's config: entry option plists in the order the tree persists
 them.  It is both the input applied to the tree and the record of what is applied,
-which is why an update reconciles it rather than replacing the entries outright."))
+which is why an update reconciles it rather than replacing the entries outright.
+
+ASSIGNED maps an option list a caller applied to the id the group minted for it,
+which is what lets a second application of the same config reconcile its entries
+instead of replacing them.  See ENTRY-GROUP-NORMALIZE."))
 
 (defun entry-group-p (value)
   "Return T when VALUE is an entry group."
@@ -376,15 +403,56 @@ the other side to find the ids a nested loader prefixes."
       (setf (entry-subgroup entry) group))))
 
 (defun entry-group-normalize (group options)
-  "Return OPTIONS with an :ID, assigning one when absent.
+  "Return a copy of OPTIONS carrying an :ID, assigning one when it has none.
 
-The original assigns the id by mutating the option object the caller passed.  A
-plist cannot take a new key that way, so the id is assigned to the copy the group
-goes on to store."
-  (let ((options (copy-list options)))
-    (unless (getf options :id)
-      (setf (getf options :id) (entry-tree-fresh-id (entry-group-tree group))))
-    options))
+The original assigns the id by mutating the option object the caller passed, so a
+second application of the same config finds the ids it minted the first time and
+updates those entries instead of restarting them.  A plist cannot take a new key
+that way: the pair lands on a fresh cons the caller's own list does not point at.
+The id is therefore remembered against the option list itself, which is the same
+relation the original leans on when the caller hands back the same object.  A
+caller that rebuilds its config still gets fresh ids, exactly as it does upstream
+with a freshly parsed object."
+  (let ((id (or (getf options :id)
+                (gethash options (entry-group-assigned group))
+                (setf (gethash options (entry-group-assigned group))
+                      (entry-tree-fresh-id (entry-group-tree group)))))
+        (copy (copy-list options)))
+    (setf (getf copy :id) id)
+    copy))
+
+(defun entry-group-forget-dropped-ids (group config)
+  "Forget the ids GROUP minted for option lists CONFIG no longer carries.
+
+Without this the group would remember one entry per option list it was ever
+applied, since a caller that rebuilds its config leaves the old list behind."
+  (let ((kept (make-hash-table :test 'eq))
+        (assigned (entry-group-assigned group)))
+    (dolist (options config)
+      (multiple-value-bind (id present) (gethash options assigned)
+        (when present
+          (setf (gethash options kept) id))))
+    (setf (entry-group-assigned group) kept)))
+
+(defun entry-share-options (entry)
+  "Hand ENTRY's option list to the group that holds it.
+
+The original keeps one option object shared by an entry and its group, so whatever
+the tree persists sees every change the entry makes to it.  A plist write may build
+a fresh list, so the group is given the new one instead."
+  (let ((group (entry-parent entry)))
+    (when group
+      (entry-group-store-options group (getf (entry-options entry) :id)
+                                 (entry-options entry))))
+  (entry-options entry))
+
+(defun entry-set-option (entry key value)
+  "Set KEY to VALUE on ENTRY's options, keeping the group's copy in step.
+
+Stands in for the original's direct writes into the option object the entry and its
+group share; the `internal/plugin` listener uses it to switch an entry off."
+  (setf (getf (entry-options entry) key) value)
+  (entry-share-options entry))
 
 (defun entry-group-create (group options)
   "Create or update the entry GROUP holds for OPTIONS, returning its id.
@@ -399,6 +467,18 @@ twice updates rather than duplicates."
     (setf (entry-parent entry) group)
     (entry-update entry options t t)
     (entry-id entry)))
+
+(defun entry-group-store-options (group id options)
+  "Replace the option list GROUP holds under ID with OPTIONS.
+
+The original hands an entry the very object its group holds, so the key order the
+entry settles on is the key order the tree persists.  A plist cannot be reordered
+in place, so the group takes the list the entry built in its place."
+  (loop for tail on (entry-group-data group)
+        when (equal id (getf (car tail) :id))
+          do (setf (car tail) options)
+             (return))
+  nil)
 
 (defun entry-group-unlink (group options)
   "Drop OPTIONS's element from GROUP's config list.
@@ -439,6 +519,7 @@ Ids present in CONFIG are created or updated, in the order the old config
 declared them followed by the new ones, and ids that CONFIG dropped are removed.
 A failure while creating one entry is logged and does not stop the rest, which is
 what the original's per-entry `catch` does."
+  (entry-group-forget-dropped-ids group config)
   (let* ((old (entry-group-data group))
          (new (mapcar (lambda (options) (entry-group-normalize group options))
                       config))
@@ -645,6 +726,18 @@ come from; OUTER-STACK is ENTRY-OUTER-STACK's list, for diagnostics."))
 
 An in-memory tree implements this as a no-op; a file-backed one rewrites its
 config.  Called whenever the tree changes, so it must be cheap when nothing did."))
+
+(defgeneric entry-tree-show-log (tree entry type)
+  (:documentation
+   "Report ENTRY's lifecycle TYPE through TREE.
+
+The original calls this on the loader, which an entry holds a reference to.  An
+entry here reaches its tree through its group instead, and a tree with no loader
+behind it reports nothing, which is what the default method does.  TYPE is the
+original's label: apply, reload, or unload.")
+  (:method ((tree entry-tree) entry type)
+    (declare (ignore entry type))
+    nil))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Groups as plugins

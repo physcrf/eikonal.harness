@@ -167,6 +167,24 @@ its scope when it is created."
                                                              'isolate-svc))))
         (is (not (null (gethash before (cordis:reflect-store reflect)))))))))
 
+(test a-dependent-outside-the-entry-is-woken-when-the-implementation-moves
+  ;; The implementation left the scope this consumer resolves, so the record it
+  ;; cached is stale and the plugin has to unload.  The notification is filtered,
+  ;; and the filter has to reach the side the implementation left: the dependents
+  ;; inside the entry keep the very record that moved with them and have nothing
+  ;; to re-resolve.
+  (with-isolated-tree (tree)
+    (with-fresh-log
+      (let* ((provider (entry-tree-create tree '(:name isolate-provider)))
+             (consumer (entry-tree-create tree '(:name isolate-consumer)))
+             (cfiber (entry-fiber (entry-tree-resolve tree consumer))))
+        ;; both are in the root scope, so the consumer resolved the service
+        (is (eq :active (cordis:fiber-state cfiber)))
+        ;; scoping the name to the provider carries the implementation out of the
+        ;; scope the consumer resolves
+        (entry-tree-update tree provider '(:isolate ((isolate-svc . t))))
+        (is (eq :pending (cordis:fiber-state cfiber)))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Releasing a named realm
 ;;; ---------------------------------------------------------------------------

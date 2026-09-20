@@ -67,14 +67,17 @@ the context slot is unbound until then, so neither part is assumed."
       (when fiber
         (format stream "#~a" (fiber-uid fiber))))))
 
-(defgeneric service-available-p (service)
+(defgeneric service-available-p (service ctx)
   (:documentation
-   "Return T when SERVICE may satisfy its dependents.
+   "Return T when SERVICE may satisfy a dependent reading from CTX.
 
 The original expresses this as the `Service.check` symbol-keyed method, bound
 to the service instance.  Returning a predicate from a generic function is the
-Common Lisp equivalent.")
-  (:method ((service service)) t))
+Common Lisp equivalent, and CTX is the reading context the original rebinds
+`this` to, which is what a service resolves its own intercept config against.")
+  (:method ((service service) ctx)
+    (declare (ignore ctx))
+    t))
 
 (defmethod initialize-instance :after ((service service) &key &allow-other-keys)
   "Register SERVICE under its name, owned by the constructing fiber."
@@ -85,7 +88,7 @@ Common Lisp equivalent.")
                    (hyphenate (class-name class)))))
     (setf (service-name service) name)
     (context-provide (service-ctx service) name service
-                     (lambda () (service-available-p service)))))
+                     (lambda (ctx) (service-available-p service ctx)))))
 
 (defgeneric service-merge-config (service configs)
   (:documentation

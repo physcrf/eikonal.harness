@@ -291,7 +291,9 @@ LABEL appears in FIBER-GET-EFFECTS diagnostics."
   "Refresh FIBER's cached implementation record for service NAME.
 
 The record is dropped when the implementation is missing, inactive, or fails
-its availability predicate."
+its availability predicate.  CTX is passed to that predicate because the original
+calls it with `this` rebound to the reading context, which is what a service
+resolves its own intercept config against."
   (let* ((ctx (fiber-ctx fiber))
          (impl (reflect-get-impl (context-reflect ctx) ctx name :strict t)))
     (cond
@@ -300,7 +302,7 @@ its availability predicate."
        (setf (gethash name (fiber-impl-store fiber)) impl))
       (t
        (handler-case
-           (if (funcall (impl-check impl))
+           (if (funcall (impl-check impl) ctx)
                (setf (gethash name (fiber-impl-store fiber)) impl)
                (remhash name (fiber-impl-store fiber)))
          (error (condition)

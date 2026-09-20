@@ -56,7 +56,8 @@
 (test availability-predicate-gates-dependents
   (with-root (root)
     (let ((available nil))
-      (context-provide root 'reflect-gate 1 (lambda () available))
+      (context-provide root 'reflect-gate 1
+                       (lambda (ctx) (declare (ignore ctx)) available))
       (let ((fiber (context-plugin root 'reflect-gated-consumer)))
         (is (eq :pending (fiber-state fiber)))
         (setf available t)
@@ -66,6 +67,19 @@
         (setf available nil)
         (reflect-notify (context-reflect root) root '(reflect-gate))
         (is (eq :pending (fiber-state fiber)))))))
+
+(test the-availability-predicate-sees-the-reading-context
+  ;; The original calls a service's check with `this` rebound to the reading
+  ;; context, which is what lets a service answer per dependent; the port passes
+  ;; that context as the predicate's argument.
+  (with-root (root)
+    (let ((asked '()))
+      (context-provide root 'reflect-gate 1
+                       (lambda (ctx) (push ctx asked) t))
+      (let ((fiber (context-plugin root 'reflect-gated-consumer)))
+        (is (eq :active (fiber-state fiber)))
+        ;; the predicate was asked about the dependent's own context
+        (is (member (fiber-ctx fiber) asked))))))
 
 (test accessor-get-and-set
   (with-root (root)

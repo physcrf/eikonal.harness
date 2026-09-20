@@ -72,7 +72,11 @@ Signals when NAME was never provided, or was provided by another fiber."
 
 Returns a disposer that unregisters the service, wakes dependents, and then
 drops the provider's own cached record — in that order, so the provider can
-still read itself while dependents unload."
+still read itself while dependents unload.
+
+CHECK, when supplied, is called with the reading context to decide whether
+dependents may load against the service; it stands in for the original's
+`Service.check` symbol-keyed method, whose `this` is rebound to that context."
   (let ((fiber (context-fiber ctx)))
     (fiber-effect
      fiber

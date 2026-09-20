@@ -6,15 +6,15 @@
 
 把 `deepseek-harness/` 里以 TypeScript 写成的核心改写为 Common Lisp。上游的包分
 三层，`vendor/` 下是最底层的框架与伴生包，`packages/` 下是业务插件，本仓库目前
-覆盖第一层的四个系统，其中 `cordis-loader` 尚在建设中。
+覆盖第一层的四个系统，四个的编译单元都已写完。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
-| `cordis/` | `vendor/cordis` | 2565 行 | 1816 行 | 409 |
+| `cordis/` | `vendor/cordis` | 2583 行 | 1830 行 | 411 |
 | `schemastery/` | `vendor/schemastery` | 1452 行 | 527 行 | 204 |
 | `cosmokit/` | `vendor/cosmokit`（子集） | 268 行 | 174 行 | 65 |
-| `cordis-loader/` | `vendor/loader`（进行中） | 1150 行 | 565 行 | 97 |
-| 合计 | | 5435 行 | 3082 行 | 775 |
+| `cordis-loader/` | `vendor/loader` | 1652 行 | 852 行 | 145 |
+| 合计 | | 5955 行 | 3383 行 | 825 |
 
 每个系统一个平级目录，各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
 `deepseek-harness/` 是 131M 的上游参考副本，与 `.trae/` 一同排除在版本控制之外。
@@ -26,14 +26,14 @@
 
 | 源文件 | 行数 | 对应原版 | 职责 |
 |---|---|---|---|
-| `src/package.lisp` | 102 | `index.ts` | 包定义、191 个导出符号、全局量的类型声明 |
+| `src/package.lisp` | 103 | `index.ts` | 包定义、192 个导出符号、全局量的类型声明 |
 | `src/utils.lisp` | 345 | `utils.ts` | 条件体系、`disposable-list`、跨模块数据结构、MOP 包装 |
-| `src/fiber.lisp` | 481 | `fiber.ts` | 插件生命周期状态机、effect 注册与逆序释放 |
+| `src/fiber.lisp` | 483 | `fiber.ts` | 插件生命周期状态机、effect 注册与逆序释放 |
 | `src/context.lisp` | 322 | `context.ts` | 依赖容器、context 继承与隔离域、改挂父 |
-| `src/reflect.lisp` | 185 | `reflect.ts` | 服务注册表、accessor、mixin、可用性通知 |
-| `src/events.lisp` | 260 | `events.ts` | 五种派发模式、监听器生命周期 |
+| `src/reflect.lisp` | 189 | `reflect.ts` | 服务注册表、accessor、mixin、可用性通知 |
+| `src/events.lisp` | 268 | `events.ts` | 五种派发模式、监听器生命周期 |
 | `src/logger.lisp` | 357 | `logger.ts` | 消息缓冲、exporter、256 色格式化 |
-| `src/service.lisp` | 185 | `service.ts` | 服务基类、配置合并与拦截 |
+| `src/service.lisp` | 188 | `service.ts` | 服务基类、配置合并与拦截 |
 | `src/registry.lisp` | 328 | `registry.ts` | 插件注册、形态解析、`defplugin` / `defservice` |
 
 依赖 `("alexandria" "serapeum" "cl-ppcre" "trivia")`，测试侧另加 `fiveam`。
@@ -187,11 +187,11 @@ cordis 的 config 槽收任何「答 `(VALUES CONFIG ISSUES)`」的函数，这�
 ```
 cosmokit        65/65
 schemastery    204/204
-cordis         409/409
-cordis-loader   97/97
+cordis         411/411
+cordis-loader  145/145
 ```
 
-775 个 check 全部通过，`Fail: 0`、`Skip: 0`，四个系统各自 `PASSED`。
+825 个 check 全部通过，`Fail: 0`、`Skip: 0`，四个系统各自 `PASSED`。
 
 **外部消费者冒烟**。用项目外的临时脚本，只用公开接口验证过 cordis，脚本已删。
 按系统名直接 `quickload` 即可找到，无需知道路径。消费者包内 `defservice` /
@@ -241,7 +241,7 @@ fasl 已存在时（热构建）一条也没有。
   跨包调用者传的是自己包里的符号，改成符号比较会破坏语义。
 - 传非 context 对象给 `context-get` 得到的是 CLOS 原生 `no-applicable-method` 报错，
   不是 cordis 条件。属使用者错误，热路径不加运行时类型检查。
-- 191 个导出符号同处一个包，没有内外之分，`dl-entries`、`reflect-store` 这类内部件
+- 192 个导出符号同处一个包，没有内外之分，`dl-entries`、`reflect-store` 这类内部件
   也在对外面。无 LICENSE 文件，无 README 与示例。
 
 ## 七、变更过程
@@ -292,9 +292,9 @@ fasl 已存在时（热构建）一条也没有。
 
 ### loader
 
-按依赖顺序做，一次一个编译单元。已完成 `package` / `expr` / `entries` / `isolate`
-（上游 `config/{entry,group,tree}.ts` 三合一因为互相递归，`isolate.ts` 独立），
-只剩 `loader.lisp`。`.asd` 只声明已存在的文件，所以系统随时可加载。
+按依赖顺序做，一次一个编译单元。已完成 `package` / `expr` / `entries` / `isolate` /
+`loader`（上游 `config/{entry,group,tree}.ts` 三合一因为互相递归，`isolate.ts` 与
+`index.ts` 各自独立）。`.asd` 只声明已存在的文件，所以系统随时可加载。
 
 四处 JS 构造的替代：`Entry.key` 这类 context 标记换成 `entry-context` 子类，
 `EntryGroup.key` 换成 `(typep plugin 'entry-group)`，`async` 换成同步加一个
@@ -342,6 +342,76 @@ isolate-provider)` 那个两元素列表而非符号，`lookup-plugin` 查不到
 **插件下的 `context-get` 只沿 fiber store 上溯**，而那是由 inject 集填充的，root 上
 才直接查 reflect store。上游 boot 测试的 consumer 正是写了 `inject`，测试据此改正。
 
+### loader 服务
+
+`loader.lisp` 是最后一个编译单元，上游 `index.ts` 一个文件。核心决定是**把 Loader
+同时做成 service**：上游并没有让它继承 Service，而是手工 `reflect.provide('loader',
+this, this[Service.check])`，再借 `Service.prototype[resolveConfig]` 来解析自己的
+intercept 配置。本移植用 `defservice loader (entry-tree service)` 拿到同一套东西——
+名字、自己的配置、以及 `service-available-p` 这个 check 协议——于是 `loader-check`
+就只是 `service-resolve-config` 加一句 `:await` 判断，不必再手写一遍 intercept 遍历
+（logger 服务是普通类，它那份遍历就是手写的）。CLOS 的 `:after` 方法按「最不特殊者
+先跑」执行，service 的 provide 因此在 `entry-tree` 建好树之前就落在**外层 ctx** 上，
+与上游一致。
+
+**又给 cordis 加了两处接缝**。一是 check 现在拿到读取方的 ctx：上游把 `this` 重绑到
+读取方，服务的 `Service.check` 正是靠它解析调用方的 intercept 配置；本移植原先的
+check 是零参谓词，`loader` 的 `:await` 就永远读不到依赖方自己的声明。改成
+`(service-available-p service ctx)`，`fiber-check-impl` 传读取 fiber 的 ctx。二是导出
+`updating-fiber`：`internal/config` 与 `internal/update` 的监听器在上游读的是
+`this`（正在更新的 fiber），本移植原先只有 events.lisp 内部那处自己拼
+`(or *updating-fiber* *dispatch-ctx*)`，现在收成一个函数，loader 也能用。
+
+**五处没有对应物**，都写在文件头：`internal`（Node ESM 加载器，HMR 用）、`baseUrl`
+（相对模块说明符，本移植按名解析）、`Service.tracker`、`unwrapExports`（保留为恒等，
+接口位置不变）、以及 `Config.simplify`——上游向插件自己的配置对象要 `simplify` 再写回
+配置，因为那个对象是 Schemastery schema；本移植的校验器是普通函数，没有这个方法，
+所以直接存解析后的配置，也就是上游自己的兜底分支。`entry-init` 里补上了
+`showLog('apply')` 的调用点，为此给树加了 `entry-tree-show-log`（默认空实现），
+与 `entry-tree-import` / `entry-tree-persist` 同一形状。
+
+**测试里两处「不回退就看不出」的地方**。一是 group 的条目表：上游要它保持字面
+（`EntryGroup.key` 那道守卫），因为行里的表达式属于各行自己的 fiber；本移植里
+`interpolate` 只走 plist 与 vector，而条目表是「plist 的 list」，本来就不会被走，所以
+那道守卫今天看不出差别——留着是照上游，测试只钉行为（行自己求值，组里存的形式不变）。
+二是 `fiber-disposed` 那条：把 fiber 直接 dispose 掉（不是删插件、也不是拆树）会让
+loader 把条目置为 `:disabled` 并落盘，这条路径靠 `internal/plugin` 的六个 case 里
+最后一个，回退它测试立刻失败。
+
+### 复核 isolate 与 entries：四处行为差异
+
+写完 isolate 后回头逐条对照上游，找到四处与上游不同的行为，三处是缺陷，都配了测试。
+每处都先用最小复现脚本确认旧行为，再把修复回退一次确认对应测试确实会失败。
+
+1. **祖先 `disabled` 的上溯走错了 ctx**。`entry-owner-entry` 走 tree 的 ctx（上游
+   id getter 用的正是 `parent.tree.ctx.fiber.entry`），而 `disabled` 与
+   `getOuterStack` 走的是 `parent.ctx.fiber.entry`，即 group 的 ctx。根 group 上
+   两者重合，Group 插件下不重合：group 的 ctx 属于加载它的条目，tree 的 ctx 属于
+   拥有整棵树的那一方，而顶层树上那不是条目。后果是 `group: true, disabled: true`
+   的条目不再关掉它挂出的行。新增 `entry-group-owner-entry` 供两处 walk 使用，
+   `entry-owner-entry` 留给 id 前缀。
+2. **`loader` 通知发不出去**。`entry-init` 在 `unwind-protect` 清理之前调
+   `%entry-notify-loader`，此刻本条目自己的 task 标记还是 T，`entry-tree-tasks`
+   永不为空，那个 guard 恒假。上游在 `_init` 的 finally 里就清掉 `_initTask`。把
+   清理挪到通知之前，`:await` 的 `loader` 消费者才能在装载结束后被唤醒。
+3. **作用域迁移只通知了一半依赖方**。原来直接用了 `reflect-notify` 的默认过滤器，
+   丢掉了上游 step 6 的自定义谓词。上游按「依赖方与实现是否同在本条目内」分成两半，
+   只通知分辨率真正变了的那一半：实现在本条目内时通知在外的依赖方，实现在外部时
+   通知在内的。少了这一半，实现搬走之后外部消费者的 fiber 仍停在 active，impl store
+   里留着旧记录。新增 `isolate-described-impl`（复刻上游 old→new 的选择规则）与
+   `isolate-notify-dependents`。
+4. **组配置的 id 与键序**。上游 `ensureId` 把 id 就地写回调用者的对象，于是第二次
+   应用同一份 config 能命中并协调；plist 做不到，原来每次重新分配 id，整组行被停掉
+   重建。改为按选项表本身记住 id（`entry-group-assigned`），每次应用时丢弃不再携带
+   的表项。同一根因下还有键序：上游 entry 与 group `data` 是同一个对象，`sortKeys`
+   原地重排后落盘的就是排过序的；本移植 group `data` 存的却是未排序的原表。改为
+   `entry-update` 排完序把新表交回组（`entry-group-store-options`），这样改键、删键
+   也一并同步到组里。
+
+两处小差异留档不改：`realm-access` 在 create 为 NIL 时也会建 global realm（上游返回
+undefined，当前只有 create=T 的调用点，够不到）；`entry-tree-entries` 用 maphash，
+顺序是哈希序而非上游的插入序。
+
 ### 本批测试逼出来的真缺陷
 
 1. **数组返回列表而不是向量**。`resolve-array` 用了 `loop collect`。这不只是形状
@@ -358,13 +428,13 @@ isolate-provider)` 那个两元素列表而非符号，`lookup-plugin` 查不到
 
 ## 八、测试文件对应
 
-### Cordis（130 用例）
+### Cordis（131 用例）
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `tests/utils.lisp` | 10 | `disposable-list`、`split-lines`、`hyphenate`、`bailed-p` |
 | `tests/context.lisp` | 13 | context 继承、隔离域、属性读写、打印、继承槽表、改挂父 |
-| `tests/reflect.lisp` | 15 | 服务解析、accessor、mixin、条件 code |
+| `tests/reflect.lisp` | 16 | 服务解析、可用性谓词与读取方 ctx、accessor、mixin、条件 code |
 | `tests/fiber.lisp` | 12 | 生命周期迁移、配置校验、错误传播、根/插件 fiber 类型 |
 | `tests/effect.lisp` | 10 | effect 注册、逆序释放、嵌套归属 |
 | `tests/events.lisp` | 20 | 五种派发模式、监听器、内建钩子 |
@@ -390,16 +460,21 @@ isolate-provider)` 那个两元素列表而非符号，`lookup-plugin` 查不到
 | `tests/misc.lisp` | 6 | 可空性、对象形状、plist 访问、`filter-keys`、`value-map`、`pick` |
 | `tests/types.lisp` | 7 | `clone`、`deep-equal`、hex 与 base64 编解码 |
 
-### Cordis-loader（33 用例）
+### Cordis-loader（49 用例）
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `tests/expr.lisp` | 6 | 别名与作用域、`expr-p` 形状、求值、递归插值 |
-| `tests/entries.lisp` | 18 | 条目建立与更新、选项排序、禁用、组与子树、持久化次数 |
-| `tests/isolate.lisp` | 9 | 本条目 realm、标签共享、条目间隔离、组作用域、实现随作用域迁移、realm 释放 |
+| `tests/entries.lisp` | 21 | 条目建立与更新、选项排序、禁用（含经 group 的祖先上溯）、组与子树、组配置协调、`loader` 通知、持久化次数 |
+| `tests/isolate.lisp` | 10 | 本条目 realm、标签共享、条目间隔离、组作用域、实现随作用域迁移、迁移后依赖方唤醒、realm 释放 |
+| `tests/loader.lisp` | 12 | 服务注册与 `locate`、按名与按 builtin 解析、失败带出条目 id 链、条目 inject、自 dispose 关条目、插值与组条目表的字面性、运行时改配置写回、`:await` 拦截、生命周期日志 |
 
 测试用一个自己实现 `entry-tree-import` / `entry-tree-persist` 的树，因此不必依赖
 loader 本身；它把未注册的名字解析成一个记录用函数，把已注册的名字交给真插件，
 后一条是让 `group` 插件能在测试里真正加载的关键。isolate 的测试另需声明 `inject`
 的 consumer，因为**插件下的 `context-get` 只沿 fiber store 上溯**，而 fiber store
 由 inject 集填充；root 上才直接查 reflect store。
+
+loader 的测试不再用那棵树，而是直接建真 loader（写回次数靠一个只重定义
+`entry-tree-persist` 的子类观察），因为这一批要钉的正是条目与插件之间的互动：
+注入合并、自 dispose、改配置写回、生命周期日志。

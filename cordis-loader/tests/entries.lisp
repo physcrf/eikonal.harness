@@ -35,14 +35,17 @@
 
 (test entry-options-are-ordered-for-a-stable-config
   ;; The stored order is what makes a written-back config diff cleanly, so it is
-  ;; asserted through the entry rather than on the helper that produces it.
+  ;; asserted through the entry rather than on the helper that produces it.  The
+  ;; group holds the same list, and that one is what a tree persists.
   (with-tree (tree)
     (with-fresh-log
-      (let ((id (entry-tree-create tree '(:config (:v 1) :group t :name :demo))))
+      (let* ((id (entry-tree-create tree '(:config (:v 1) :group t :name :demo)))
+             (keys (lambda (options)
+                     (loop for (key nil) on options by #'cddr collect key))))
         (is (equal '(:id :name :group :config)
-                   (loop for (key nil) on (entry-options (entry-tree-resolve tree id))
-                         by #'cddr
-                         collect key)))))))
+                   (funcall keys (entry-options (entry-tree-resolve tree id)))))
+        (is (equal '(:id :name :group :config)
+                   (funcall keys (first (entry-group-data (entry-tree-root tree))))))))))
 
 (test a-disabled-entry-never-loads
   (with-tree (tree)
@@ -70,6 +73,27 @@
         (is (expr-p (getf (entry-options (entry-tree-resolve tree off)) :disabled)))
         (is (null (entry-fiber (entry-tree-resolve tree off))))
         (is (not (null (entry-fiber (entry-tree-resolve tree on)))))))))
+
+(test a-disabled-group-entry-disables-the-rows-it-mounts
+  ;; A group is always enabled itself, because switching it off would be
+  ;; indistinguishable from switching off every entry it holds.  Its rows are not:
+  ;; each walks up to the entry that loaded the group, and that walk runs through
+  ;; the group's own context rather than the tree's.
+  (with-tree (tree)
+    (with-fresh-log
+      (let* ((outer (entry-tree-create tree (list :name 'group
+                                                  :group t
+                                                  :disabled t
+                                                  :config (list (list :id "row" :name :demo)))))
+             (entry (entry-tree-resolve tree outer)))
+        (is (null (entry-disabled entry)))
+        ;; the group mounted its rows, which is what makes the walk reachable
+        (is (not (null (entry-subgroup entry))))
+        (let ((row (entry-tree-resolve tree "row")))
+          (is (entry-disabled row))
+          ;; a disabled entry never resolves its plugin, so it has no fiber
+          (is (null (entry-fiber row)))
+          (is (null *started*)))))))
 
 (test updating-one-entry-leaves-the-others-running
   (with-tree (tree)
@@ -131,6 +155,24 @@
       (entry-tree-create tree '(:name :demo))
       (is (null (entry-tree-tasks tree)))
       (is (eq tree (entry-tree-await tree))))))
+
+(test the-loader-is-notified-once-the-entry-has-settled
+  ;; A plugin that reads `loader` with `:await` stays pending while entries are
+  ;; loading, so the notification is held back until the tree has no work in
+  ;; flight.  The entry doing the notifying has to be out of that count by then, or
+  ;; its own task flag keeps the tree looking busy and the notification never goes
+  ;; out at all.
+  (with-tree (tree)
+    (with-fresh-log
+      (let ((notified '()))
+        (cordis:context-on (entry-tree-ctx tree) 'internal/service
+                           (lambda (name value)
+                             (declare (ignore value))
+                             (when (eq name 'loader)
+                               (push name notified))))
+        (entry-tree-create tree '(:name :demo))
+        (is (equal '(loader) notified))
+        (is (null (entry-tree-tasks tree)))))))
 
 (test outer-stack-describes-the-id-chain
   (with-tree (tree)
@@ -241,3 +283,23 @@
         (entry-group-update group (list (list :id "b" :name :other)))
         (is (= 1 (length (entry-group-data group))))
         (is (equal "b" (getf (first (entry-group-data group)) :id)))))))
+
+(test a-group-config-without-ids-still-reconciles
+  ;; The original writes the id it mints into the option object the caller passed,
+  ;; so applying the same config again finds that id and updates those entries.  A
+  ;; plist cannot take the key that way, so the group remembers the id against the
+  ;; option list itself.  Without that the second application would mint fresh ids
+  ;; and stop and restart every row instead of reconciling them.
+  (with-tree (tree)
+    (with-fresh-log
+      (let* ((config (list (list :name :demo)))
+             (outer (entry-tree-create tree (list :name 'group :config config)))
+             (group (entry-subgroup (entry-tree-resolve tree outer)))
+             (id (getf (first (entry-group-data group)) :id)))
+        (is (stringp id))
+        (setf *started* '())
+        (entry-group-update group config)
+        (is (equal id (getf (first (entry-group-data group)) :id)))
+        ;; the same entry, still running its original fiber
+        (is (eq :active (cordis:fiber-state (entry-fiber (entry-tree-resolve tree id)))))
+        (is (null (plugin-start :demo)))))))

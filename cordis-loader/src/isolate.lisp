@@ -192,6 +192,21 @@ is this port's stand-in for the original prototypal copy of the parent's map."
           unless (equal old new)
             collect (list name old new))))
 
+(defun isolate-described-impl (entry reflect old new)
+  "The implementation the original's service diff describes for a moved name.
+
+The original walks the old label then the new one, keeps the last implementation
+that was provided from inside ENTRY, and stops at the first one provided from
+outside it.  An implementation from outside therefore wins when both labels have
+one, and that choice is what decides whose dependents the notification reaches."
+  (let ((chosen nil))
+    (dolist (label (list old new) chosen)
+      (let ((impl (and label (gethash label (cordis:reflect-store reflect)))))
+        (when (and impl (cordis:impl-fiber impl))
+          (setf chosen impl)
+          (unless (fiber-within-context-p (cordis:impl-fiber impl) (entry-ctx entry))
+            (return chosen)))))))
+
 (defun isolate-move-implementations (entry changes)
   "Re-key an implementation whose scope moved without its plugin restarting.
 
@@ -200,14 +215,22 @@ implementation registered under the label it was provided with and nothing under
 the new one.  The move happens only when the implementation was provided from
 inside this entry and the new scope is empty, which are the original's two guards:
 without the first, an implementation belonging to another entry that shares the
-same named realm could be carried off."
-  (let ((reflect (cordis:context-reflect (entry-ctx entry))))
+same named realm could be carried off.
+
+Returns (NAME OLD NEW . IMPLEMENTATION) for every name in CHANGES that had an
+implementation on either side, which is the set the notification that follows
+filters over.  A name with no implementation anywhere moved nothing and tells no
+one."
+  (let ((reflect (cordis:context-reflect (entry-ctx entry)))
+        (described '()))
     (dolist (change changes)
       (destructuring-bind (name old new) change
-        (declare (ignore name))
         (when (and old new)
           (let ((moving (gethash old (cordis:reflect-store reflect)))
-                (existing (gethash new (cordis:reflect-store reflect))))
+                (existing (gethash new (cordis:reflect-store reflect)))
+                (impl (isolate-described-impl entry reflect old new)))
+            (when impl
+              (push (list* name old new impl) described))
             (when (and moving
                        (null existing)
                        (cordis:impl-fiber moving)
@@ -215,7 +238,28 @@ same named realm could be carried off."
                                                (entry-ctx entry)))
               (remhash old (cordis:reflect-store reflect))
               (setf (gethash new (cordis:reflect-store reflect)) moving))))))
-    nil))
+    (nreverse described)))
+
+(defun isolate-notify-dependents (entry described)
+  "Wake the dependents a scope move left resolving the wrong way.
+
+The reload only restarts a plugin whose own config changed, so for a scope change
+it is the dependents that have to be told.  The original's filter splits them in
+two: when the implementation came from inside ENTRY it is the dependents outside
+that lost it, and when it came from outside it is the dependents inside, which now
+resolve the name through the entry's scope, that lost it there.  A dependent on the
+same side as the implementation keeps the very record it had, so waking it would
+reload it for nothing."
+  (let ((ctx (entry-ctx entry)))
+    (cordis:reflect-notify
+     (cordis:context-reflect ctx) ctx (mapcar #'car described)
+     (lambda (target name)
+       (destructuring-bind (old new . impl) (cdr (assoc name described :test #'equal))
+         (let ((label (cordis:context-isolate-label target name)))
+           (and (or (equal label old) (equal label new))
+                (not (eq (fiber-within-context-p (cordis:context-fiber target) ctx)
+                         (fiber-within-context-p (cordis:impl-fiber impl)
+                                                 ctx))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Realm release
@@ -270,13 +314,9 @@ name symbol which this package and a configuration package do not share."
          ;; the reload runs while the entry's context already carries the new
          ;; scope, which is what lets the plugin re-resolve it
          (funcall next)
-         (isolate-move-implementations entry changes)
-         ;; the reload only restarts a plugin whose own config changed, so for a
-         ;; scope change the dependents are the ones that have to be told
-         (when changes
-           (cordis:reflect-notify (cordis:context-reflect (entry-ctx entry))
-                                  (entry-ctx entry)
-                                  (mapcar #'car changes))))))
+         (let ((described (isolate-move-implementations entry changes)))
+           (when described
+             (isolate-notify-dependents entry described))))))
     (cordis:context-on
      ctx 'loader/partial-dispose
      (lambda (entry legacy active)
