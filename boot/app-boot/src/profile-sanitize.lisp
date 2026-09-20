@@ -15,18 +15,6 @@
 
 (in-package #:dsh.boot.app-boot)
 
-(defun %unix-milliseconds ()
-  "The current Unix time in milliseconds.
-
-The original's `Date.now()`, which names a backup so two recoveries of the same
-profile do not collide.  `GET-UNIVERSAL-TIME` counts whole seconds, so the
-operating system is asked for the sub-second part.  `UNIX-GETTIMEOFDAY` answers
-with a success flag ahead of the two time fields, which a real clock never
-clears, so it is ignored."
-  (multiple-value-bind (success seconds microseconds) (sb-unix:unix-gettimeofday)
-    (declare (ignore success))
-    (+ (* seconds 1000) (floor microseconds 1000))))
-
 (defun sanitize-profile (bin-name profile-dir bundles)
   "Back up the profile patch layer and retain only the caller's BUNDLES.
 
@@ -41,7 +29,7 @@ Returns the backup path, or NIL when there was no patch layer to move aside."
          (manifest (unless (file-absent-p manifest-path)
                      (read-profile-manifest bin-name profile-dir)))
          (patch-path (dsh.util.home-paths:join-path profile-dir +profile-patch-filename+))
-         (base (format nil "~a.bak-~d" patch-path (%unix-milliseconds)))
+         (base (format nil "~a.bak-~d" patch-path (cosmokit:now-milliseconds)))
          (backup base)
          (ordinal 0))
     ;; Caller-owned write exclusion keeps the selected destination absent until

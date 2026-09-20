@@ -6,19 +6,19 @@
 
 把 `deepseek-harness/` 里以 TypeScript 写成的核心改写为 Common Lisp。上游的包分
 三层，`vendor/` 下是最底层的框架与伴生包，`packages/` 下是业务插件，本仓库目前
-覆盖第一层的六个系统，并从 `packages/util`、`packages/boot` 起做第二层。`vendor/` 下九个包里，
-`group` 是 loader 的 `Group` 三行再导出，已随 loader 一并覆盖；剩下的是 `hmr`
-（建议不做）与 `logger-console`（Node 终端 exporter，用 `util.inspect` 与
-`supports-color`）。六个系统的编译单元都已写完。
+覆盖第一层的七个系统，并从 `packages/util`、`packages/boot` 起做第二层。`vendor/` 下九个包里，
+`group` 是 loader 的 `Group` 三行再导出，已随 loader 一并覆盖；只剩 `hmr` 没做，它要一个
+文件监视器，而本仓库没有（建议不做，理由见第七节）。七个系统的编译单元都已写完。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
 | `cordis/` | `vendor/cordis` | 2668 行 | 1830 行 | 412 |
 | `schemastery/` | `vendor/schemastery` | 1452 行 | 527 行 | 204 |
-| `cosmokit/` | `vendor/cosmokit`（子集） | 268 行 | 174 行 | 65 |
+| `cosmokit/` | `vendor/cosmokit`（子集） | 421 行 | 280 行 | 104 |
 | `cordis-loader/` | `vendor/loader` | 1711 行 | 852 行 | 145 |
 | `cordis-include/` | `vendor/include` | 470 行 | 336 行 | 40 |
 | `cordis-timer/` | `vendor/timer` | 364 行 | 257 行 | 30 |
+| `cordis-logger-console/` | `vendor/logger-console` | 182 行 | 196 行 | 23 |
 | `util/atomic-write/` | `packages/util/atomic-write` | 271 行 | 255 行 | 28 |
 | `util/values/` | `packages/util/values` | 203 行 | 188 行 | 62 |
 | `util/crypto/` | `packages/util/crypto` | 143 行 | 136 行 | 37 |
@@ -26,7 +26,7 @@
 | `util/home-paths/` | `packages/util/home-paths` | 167 行 | 135 行 | 32 |
 | `util/launch-environment/` | `packages/util/launch-environment` | 185 行 | 181 行 | 34 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 1911 行 | 1339 行 | 246 |
-| 合计 | | 10219 行 | 6620 行 | 1423 |
+| 合计 | | 10554 行 | 6922 行 | 1485 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`。各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
@@ -162,8 +162,8 @@
 
 ## 三、Cosmokit
 
-上游 6 个模块 477 行，本移植只取 schemastery 读到的部分，array / string / time
-三个模块等有调用者再说。上游不含任何依赖，这一取舍让它保持无依赖。
+上游 6 个模块 477 行，本移植只取有调用者的部分，array / string 两个模块等有调用者
+再说。上游不含任何依赖，这一取舍让它保持无依赖。
 
 schemastery 用到的是 `isNullable`、`isPlainObject`、`clone`、`deepEqual`、
 `filterKeys`、`valueMap`、`pick` 与 `Binary` 的四组编解码。后者在这里是
@@ -176,6 +176,20 @@ schemastery 用到的是 `isNullable`、`isPlainObject`、`clone`、`deepEqual`�
 **`plist-value` 是新增的**。上游在 `deepEqual`、`pick`、`filterKeys` 里直接写
 `data[key]`，那是语言内建，没有对应的库函数可译，所以补这一个访问器。它与 `getf`
 的差别是键按 `equal` 比较，因此字符串键也能用。
+
+`Time` 命名空间只落了两个成员，`template` 与 `format`，另加 `to-digits` 与六个
+单位常量。依据是把整棵上游树检索一遍的结论：**`Time` 的十五个成员里，全仓库只读
+了这两个**，都来自 `logger-console` 的渲染器。`parseTime`、`parseDate`、
+`getDateNumber`、`fromDateNumber` 与两个时区访问器一处调用也没有，因此不移植，其中
+`parseDate` 还要另作决定（见第七节）。这一条也解掉了依赖问题：`parseTime` 是唯一
+需要正则的成员，它不做，cosmokit 的无依赖就保住了。
+
+`template` 的本地时间取自 `decode-universal-time` 的缺省时区，而不是上游那个缓存
+在模块变量里的 `getTimezoneOffset()`。上游缓存它，是因为有 `setTimezoneOffset`
+要改；既然那个 setter 没有调用者，每次问宿主机既更简单，也能跟着夏令时走。
+
+`now-milliseconds` 是第二个新增。上游随处可用的 `Date.now()` 在 CL 里没有名字，
+而导出器构造与 `template` 的缺省值都需要一个。
 
 ## 四、Schemastery
 
@@ -227,12 +241,13 @@ cordis 的 config 槽收任何「答 `(VALUES CONFIG ISSUES)`」的函数，这�
 **冷缓存全量构建**。删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后从零编译。
 
 ```
-cosmokit           65/65
+cosmokit          104/104
 schemastery       204/204
 cordis            412/412
 cordis-loader     145/145
 cordis-include     40/40
 cordis-timer       30/30
+logger-console     23/23
 atomic-write       28/28
 values             62/62
 crypto             37/37
@@ -242,7 +257,7 @@ launch-environment 34/34
 app-boot          246/246
 ```
 
-1423 个 check 全部通过，`Fail: 0`、`Skip: 0`，十三个系统各自 `PASSED`。
+1485 个 check 全部通过，`Fail: 0`、`Skip: 0`，十四个系统各自 `PASSED`。
 
 **新系统要 `(ql:register-local-projects)` 一次**。quicklisp 的本地项目扫描有缓存，
 新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。
@@ -269,7 +284,9 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 会报一条 `deleting unreachable code`，顺着它查出一处死代码，见第七节。修掉之后
 这句仍不成立，`boot/app-boot` 的 `audit.lisp` 还有两条，同样顺着 note 查出一个
 移植错误（`missing.join(', ') || 'unknown'` 里的空串判定），见第七节。两处都修掉
-之后，十三个系统冷编译**一条 note 也没有**。
+之后，十三个系统冷编译**一条 note 也没有**。这一轮 `cordis-logger-console` 又逼出
+第三条同类 note，也是真缺陷（`(or config '())` 里的 `'()` 是 `or` 的恒等元），修掉
+后十四个系统同样一条也没有。
 
 ## 六、已知边界与未决事项
 
@@ -439,7 +456,7 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 先按依赖关系侦察，纠正了原计划。**`vendor/` 下有 9 个包，原先只移植了 1 个。**
 其中 schemastery 与 cosmokit 是所有 harness 插件包的硬前置，故本批先做这两个
 （已完成的 2 个加 cordis 共 3 个）。此后 `loader`、`include`、`timer` 依次做完，
-`group` 已随 loader 覆盖，只剩 `logger-console` 待做。
+`group` 已随 loader 覆盖，`logger-console` 这一轮做完，`vendor/` 至此收尾。
 
 `hmr` 建议不做。热模块替换是 JS 模块系统的产物，CL 里换函数就是
 `(setf (symbol-function ...))`，没有对应的需求。
@@ -1022,6 +1039,49 @@ lambda list（SBCL 会报 style-warning）。`normalize-shipped-profile` 里上�
 `profile-home`、`make-bundle`、`make-profile-tree`）都为此。bundle 的清单里 patch 路径写成
 `./cordis.patch.lisp`，与上游 shipped bundle 的写法一致，用例顺带钉住 `./` 会被规范化掉。
 
+### cosmokit/time 与 logger-console：先数调用者，再决定做多少
+
+**这一轮的第一个动作不是读 `time.ts`，而是数它有多少调用者，结论把工作量砍掉了大半。**
+`Time` 命名空间有十五个成员，全仓库检索下来只被读过两个：`logger-console` 的渲染器用
+`Time.template` 画时间戳、用 `Time.format` 画两条消息之间的间隔。`parseTime`、`parseDate`、
+`getDateNumber`、`fromDateNumber` 与 `setTimezoneOffset` / `getTimezoneOffset` 一处调用也
+没有，于是都不移植，cosmokit 的 public 面就只多了 `template`、`format`、`to-digits` 与六个
+单位常量。
+
+**这也顺手解掉了一个依赖问题。** cosmokit 的 `.asd` 里写着「上游不含任何依赖，本系统保持
+这一条」，而 `parseTime` 是唯一需要正则的成员，因为它上游就是一个正则表达式。它不做，就
+不必为 cosmokit 引入 `cl-ppcre`，那句话仍然成立。
+
+**`template` 有两处必须照抄而不是照「合理」写。** 一是**逐字段单次替换**：上游是八个
+`replace` 串起来，每个只换第一处，而且后一个在前一个的结果上换，于是模板 `"yyyy yyyy"`
+的结果是 `2026 26yy` 而不是两个年份——一个模板遍历一遍的实现会给出后者。用例专门钉了这一条。
+二是**缩进按模板长度算**，不按渲染出来的文本长度算：`"yy: "` 四个字符却渲染出六个，而
+`logger-console` 的续行缩进用的是模板长度。
+
+`format` 的半数进位也要另写一个：`Math.round` 是 `floor(x + 1/2)`，而 CL 的 `round` 把半数
+送给偶数，`(round 2.5)` 是 2、`Math.round(2.5)` 是 3。用例用 2500 ms 与 4500 ms 钉住了这一点。
+
+**`logger-console` 那边，真正的移植决定是类怎么落成结构。** 上游的 `ConsoleExporter` 是个类，
+实例上挂着 `timestamp`，`render` 是它的公开方法。本移植的 `exporter` 是带 `export-fn` 的
+**结构**，所以 `make-console-exporter` 造一个结构，而 `timestamp` 活在 `export-fn` 的闭包里，
+`render` 因此只能是私有的：调用者手上没有能装状态的物件。构造之后用 `setf` 填 `export-fn`
+而不是先 `(let ((exporter nil)) ...)` 再赋值，因为后者那个初值没有任何东西能读到，SBCL 会报
+`deleting unreachable code`——这是这一轮由编译器 note 指出来的第三处，见第五节。
+
+另外三处：
+
+- **默认不上色**。上游 Node 入口的默认值来自 `supports-color`，它去问终端；本移植没有终端探测，
+  所以底色是无色，由调用者显式给 `:colors`。
+- **`ConsoleExporter.Config` 不移植**。那是 schemastery 的 schema，供 loader 校验配置，也是两个
+  默认值的出处。目前没有任何已移植的插件声明 schema，默认值改在代码里给，配置按字段读。
+- **`index.ts` 整个不移植**。它把 `%o`/`%O` 换成 `util.inspect`，并覆盖颜色默认值；本移植的
+  `format-log` 本来就用 `princ-to-string` 打印值，Node 入口没有留下的理由。
+
+顺带把 `boot/app-boot` 里那个只为备份命名而写的 `%unix-milliseconds` 删掉，改调
+`cosmokit:now-milliseconds`：同一个 `Date.now()` 替身，两个系统不该各写一份。
+
+25 个用例（cosmokit）+ 14 个用例（logger-console），明细见第八节。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -1049,12 +1109,13 @@ lambda list（SBCL 会报 style-warning）。`normalize-shipped-profile` 里上�
 | `tests/types.lisp` | 25 | 17 个类型的接受与产出、报错路径、可空输入的默认值回退 |
 | `tests/structure.lisp` | 17 | 推断、扩展、issue 形状、类型字符串、构建器语义、simplify、i18n、to-json |
 
-### Cosmokit（13 用例）
+### Cosmokit（25 用例）
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `tests/misc.lisp` | 6 | 可空性、对象形状、plist 访问、`filter-keys`、`value-map`、`pick` |
 | `tests/types.lisp` | 7 | `clone`、`deep-equal`、hex 与 base64 编解码 |
+| `tests/time.lisp` | 12 | 六个单位常量、`now-milliseconds` 是合理的纪元读数且单调、`to-digits` 左补零且更宽的值原样返回、时长渲染三条（不足一秒保留毫秒、按最大单位取整、负号保留）、两个阈值各两侧、半数进位按 JavaScript 而非 CL 的 ROUND、模板四条（无字段原样、`SSS` 补三位、本地时区解码、逐字段单次替换） |
 
 ### Cordis-loader（49 用例）
 
@@ -1093,6 +1154,19 @@ loader 的测试不再用那棵树，而是直接建真 loader（写回次数靠
 
 这些用例跑真计时器，所以每条都要等够自己排的延时；延时取 20~50 ms，等待取它的三倍
 以上，以免受机器负载影响。
+
+### Cordis-logger-console（14 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/logger-console.lisp` | 14 | 行的形状四条（标签与名字与正文、四种类型的首字母、`%s`/`%d` 占位符、续行缩进）、颜色三条（默认关、开着不改变可见列、右对齐时标签在名字之后）、时间戳两条（按模板渲染、缩进按模板长度而非渲染宽度）、差值两条（第二条的增量、默认关）、截断一条（逐行截断）、注册两条（构造与插件名都挂到日志服务上） |
+
+`suite.lisp` 里三个脚手架：`console-context`（带日志服务的根 context）、
+`console-exporter`（在它上面造一个导出器，并把 `:show-time` 缺省成空串，好让断言
+与运行时刻无关）、`render`（把导出器写的行从 `*standard-output*` 里接出来）。
+另有 `strip-escapes`，把 ANSI 序列去掉，好断言「颜色不改变读者看到的列」。
+
+断言里那一行是带换行结尾的，因为 `console.log` 写的就是这样一行。
 
 ### dsh.util.atomic-write（13 用例）
 

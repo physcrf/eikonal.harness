@@ -1,11 +1,14 @@
 (defsystem "cosmokit"
   :description "Common Lisp port of the Cosmokit utilities Schemastery reads"
   :long-description
-  "Port of the parts of Cosmokit that Schemastery depends on: the binary
-helpers, plus the object, cloning and equality utilities.
+  "Port of the parts of Cosmokit that its callers read: the binary helpers, the
+object, cloning and equality utilities Schemastery depends on, and the two Time
+formatters the console logger exporter renders with.
 
-The array, string and time modules are deferred until a caller needs them.
-Cosmokit has no dependencies upstream, and this system keeps that property."
+The array and string modules are deferred until a caller needs them.  Cosmokit
+has no dependencies upstream, and this system keeps that property: the Time
+members the exporter reads need no regular expressions, because `parseTime` --
+the only member that would -- has no caller anywhere upstream."
   :version "0.1.0"
   :license "MIT"
   :serial t
@@ -13,7 +16,8 @@ Cosmokit has no dependencies upstream, and this system keeps that property."
                 :serial t
                 :components ((:file "package")
                              (:file "misc")
-                             (:file "types"))))
+                             (:file "types")
+                             (:file "time"))))
   :in-order-to ((test-op (test-op "cosmokit/tests"))))
 
 (defsystem "cosmokit/tests"
@@ -25,6 +29,7 @@ Cosmokit has no dependencies upstream, and this system keeps that property."
                 :components ((:file "package")
                              (:file "suite")
                              (:file "misc")
-                             (:file "types"))))
+                             (:file "types")
+                             (:file "time"))))
   :perform (test-op (operation component)
              (symbol-call '#:cosmokit/tests '#:run-tests)))
