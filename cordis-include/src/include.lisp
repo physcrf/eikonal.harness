@@ -119,14 +119,22 @@ The scope package is bound while printing, so an expression prints as
 
 The original asks the operating system with `access(W_OK)`.  A Common Lisp has no
 such call in the standard, so the file is opened for append and closed again, which
-neither creates nor truncates it."
-  (unless (with-open-file (stream (include-filename include)
-                                  :direction :output
-                                  :if-exists :append
-                                  :if-does-not-exist nil)
-            (declare (ignorable stream))
-            t)
-    (setf (include-readonly include) t))
+neither creates nor truncates it.
+
+The open is written out rather than spelled as WITH-OPEN-FILE, because that macro
+runs its body and returns the body's value even when the open returned NIL, so it
+cannot tell a refusal from an absent file.  A refusal signals rather than returning
+NIL, and an absent file is not writable either, so both mark the include."
+  (handler-case
+      (let ((stream (open (include-filename include)
+                          :direction :output
+                          :if-exists :append
+                          :if-does-not-exist nil)))
+        (if stream
+            (close stream)
+            (setf (include-readonly include) t)))
+    (file-error ()
+      (setf (include-readonly include) t)))
   nil)
 
 (defun include-read (include &optional forced)

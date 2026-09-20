@@ -17,11 +17,12 @@
 | `schemastery/` | `vendor/schemastery` | 1452 行 | 527 行 | 204 |
 | `cosmokit/` | `vendor/cosmokit`（子集） | 268 行 | 174 行 | 65 |
 | `cordis-loader/` | `vendor/loader` | 1711 行 | 852 行 | 145 |
-| `cordis-include/` | `vendor/include` | 462 行 | 308 行 | 35 |
+| `cordis-include/` | `vendor/include` | 470 行 | 336 行 | 40 |
 | `cordis-timer/` | `vendor/timer` | 364 行 | 257 行 | 30 |
 | `util/atomic-write/` | `packages/util/atomic-write` | 271 行 | 255 行 | 28 |
 | `util/values/` | `packages/util/values` | 203 行 | 188 行 | 62 |
-| 合计 | | 7399 行 | 4391 行 | 980 |
+| `util/crypto/` | `packages/util/crypto` | 143 行 | 136 行 | 37 |
+| 合计 | | 7550 行 | 4555 行 | 1022 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像成
 `util/atomic-write/`。各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
@@ -226,13 +227,14 @@ cosmokit           65/65
 schemastery       204/204
 cordis            411/411
 cordis-loader     145/145
-cordis-include     35/35
+cordis-include     40/40
 cordis-timer       30/30
 atomic-write       28/28
 values             62/62
+crypto             37/37
 ```
 
-980 个 check 全部通过，`Fail: 0`、`Skip: 0`，八个系统各自 `PASSED`。
+1022 个 check 全部通过，`Fail: 0`、`Skip: 0`，九个系统各自 `PASSED`。
 
 **新系统要 `(ql:register-local-projects)` 一次**。quicklisp 的本地项目扫描有缓存，
 新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。
@@ -251,8 +253,13 @@ values             62/62
 用一个只含单个 `defmacro` 的最小系统做对照，冷编译同样产生该警告，alexandria 与
 serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 时再定义」的固有
 产物，任何含宏或方法定义的文件冷编译都有，与代码质量无关。**这些警告没有任何
-一条来自本仓库的缺陷**，无 style-warning，无未定义函数或变量，无不可达代码。
-fasl 已存在时（热构建）一条也没有。
+一条来自本仓库的缺陷**，无 style-warning，无未定义函数或变量。fasl 已存在时
+（热构建）一条也没有。
+
+那批 `redefining` 之外还有一类 note 值得单说，因为它是真缺陷而不是噪音。上面
+这句原写作「无不可达代码」，是错的：`cordis-include` 的 `%check-access` 冷编译
+会报一条 `deleting unreachable code`，顺着它查出一处死代码，见第七节。修掉之后
+这句才成立。
 
 ## 六、已知边界与未决事项
 
@@ -305,6 +312,13 @@ fasl 已存在时（热构建）一条也没有。
 - **`WeakMapWithValues` 暂缓**，它是 `util/values` 里唯一还留在上游的导出。弱键加
   强持有值的集合，SBCL 能用 `:weakness :key` 的哈希表加一个有序集拼出来，但上游
   七个调用点全在 `client/` 树里，等那棵树动工再说。
+- **`defconstant` 不能持有字符串**。SBCL 重载 fasl 时按 `eql` 比较新旧值，而两个
+  内容相同的字符串永不 `eql`，于是报 `SB-EXT:DEFCONSTANT-UNEQL`。数字常量没有这个
+  问题。要一个编译期字符串字面量，把它绑在函数体内，随 fasl 重建，不放进全局。
+- **`with-open-file` 在 open 失败时仍执行 body**，并返回 body 的值。要区分「打开
+  成功」与「打开失败」只能自己写 `open` 再看它返回什么。`open` 的两条失败路径也
+  不同：文件不存在且给了 `:if-does-not-exist nil` 时返回 NIL，**权限被拒时报错**。
+  这两点合起来在 `%check-access` 里各造成一个 bug，见第七节。
 
 ## 七、变更过程
 
@@ -666,6 +680,66 @@ plain-array 那道检查。若照「向量都算数组」放行，二进制会�
 
 20 用例 62 个 check。
 
+### util/crypto
+
+**选目标的方法换了**。前两个包按「依赖少、体量小」挑，这次改按依赖闭包挑：以
+`packages/core/`、`packages/llm/`、`packages/tools/`、`packages/session*` 为入口
+（38 个包），按 package.json 的 dependencies 求传递闭包得 44 个包，再看里面有哪些
+util 包。核心路径上的 util 只有四个，`brand`（不移植）、`crypto`、`timeout`、
+`values`，前三个已做完两个。`deque` 与 `lazy-require` 的依赖方全落在 `api/`、
+`terminal/`、`subprocess/`、`sandbox/`、`attachment/` 树里，不在核心路径上，暂缓。
+
+**上游存在的一半理由在 CL 里不成立**。上游文件头写明：`crypto.randomUUID` 是
+secure-context API，局域网明文 HTTP 页面没有它，而 `getRandomValues` 处处可用，
+所以集中实现一份免得每个调用方各写各的 polyfill。CL 没有 secure context 这回事，
+这半条理由整段消失。实现里的另两处也是浏览器产物：`0x8000` 分块是为了绕开
+`String.fromCharCode(...)` 的 spread 参数上限，`btoa` 是 Web API。于是真正要写的
+只剩 base64 编码与 v4 的两个位钉。
+
+**留下的比上游严**。上游的 `Uuid` 是 `` `${string}-${string}-${string}-${string}-${string}` ``，
+任何带四个连字符的字符串都算，`type` 层几乎不设防。本移植的 `uuid` 钉住 36 字符、
+连字符在 8/13/18/23、第 15 个字符是 `4`、第 20 个在 `89ab`、其余是十六进制，比
+上游的模板类型严格得多。
+
+`defconstant` 那条教训出在这里，见第六节。`bytes-to-base64` 的字母表因此绑在函数
+体内。
+
+10 用例 37 个 check。base64 侧钉 RFC 4648 的七条标准向量、64 个字母表位置各一次
+（用 `(v*4 0 0)` 把待测字节顶到首位，否则只有首字节的 6 位进第一位）、全 256 个
+字节值、以及一条 32769 字节的输入跨过上游那个 `0x8000` 分块边界。UUID 侧钉形状、
+唯一性、`uuid` 类型对错形状的拒绝，以及对一个固定标识符的接受。
+
+### 一处既有缺陷：include 的 readonly 检查
+
+冷编译 `cordis-include` 时除了 `redefining` 还有一条
+`deleting unreachable code`。它是真缺陷，不是噪音。
+
+`%check-access` 原文用 `(unless (with-open-file (...) t) (setf (include-readonly
+include) t))`。这里叠了两个 CL 语义陷阱，各造成一个 bug。
+
+一是 `with-open-file` 在 `open` 返回 NIL 时**仍执行 body 并返回 body 的值**，所以
+`unless` 体整个被判为不可达，SBCL 因此报那条 note。就这一条而言，不存在的文件
+永远不会被标记 readonly。
+
+二是 `%check-access` 只在文件已存在时被调用，所以真正发生的是另一半：权限被拒时
+`open` **报错**而不是返回 NIL，而 `with-open-file` 不吞这个错。错误于是从
+`include-read` 冒到 `%mount`，被 loader 记在 fiber 上。结果是一个只读配置文件会让
+整个 include 挂载失败，而不是按上游那样标记 readonly 后继续把文件读进来。
+
+测试没能抓到它。`include-readonly` 全仓库只有那一个写入点，35 个 check 里没有一条
+碰过它，第 151 行的写保护因此从未触发过。
+
+修法是显式 `open` 加 `handler-case` 捕 `file-error`，两条失败路径都标记 readonly，
+成功则关掉流。与上游 `checkAccess` 的语义一致：失败即 readonly，成功不动它。
+
+新用例 `a-file-this-process-cannot-write-is-marked-readonly` 分两半。先确认一个可写
+文件不被标记，否则「标记一切」也能骗过测试。再把文件改成 `#o444`，断言只读文件
+仍然挂载出它的条目、readonly 为真、写回报 `cannot overwrite readonly config`，且
+文件内容一字未动。权限位用 `unwind-protect` 还回去，否则同目录下后续用
+`config.lisp` 的用例会被自己挡住。用例以普通用户身份跑，root 会写穿 `#o444` 而看
+不到任何东西，本机 uid 1000。这是本仓库第一条改权限位的用例，`tests/package.lisp`
+因此加了 `(require :sb-posix)`。
+
 ## 八、测试文件对应
 
 ### Cordis（131 用例）
@@ -719,14 +793,15 @@ loader 的测试不再用那棵树，而是直接建真 loader（写回次数靠
 `entry-tree-persist` 的子类观察），因为这一批要钉的正是条目与插件之间的互动：
 注入合并、自 dispose、改配置写回、生命周期日志。
 
-### Cordis-include（15 用例）
+### Cordis-include（16 用例）
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `tests/patches.lisp` | 5 | 字段覆盖、两种 insert、后一条 patch 命中前一条插入的行、匹配不上时的四种报告、入参不被改动 |
-| `tests/include.lisp` | 10 | 挂载文件、缺文件时写 `:initial`、缺文件且无 `:initial`、顶层形状、扩展名、写回文件、`refresh`、坏文件保留运行中的树、嵌套 include 的相对路径、行内表达式保持字面 |
+| `tests/include.lisp` | 11 | 挂载文件、缺文件时写 `:initial`、缺文件且无 `:initial`、顶层形状、扩展名、写回文件、只读文件被标记且拒绝写回、`refresh`、坏文件保留运行中的树、嵌套 include 的相对路径、行内表达式保持字面 |
 
-文件类用例在 `/tmp` 下建一个临时目录，`run-tests` 结束时删掉。
+文件类用例在 `/tmp` 下建一个临时目录，`run-tests` 结束时删掉。只读那条改权限位，
+用 `unwind-protect` 还原。
 
 ### Cordis-timer（13 用例）
 
@@ -757,3 +832,11 @@ loader 的测试不再用那棵树，而是直接建真 loader（写回次数靠
 | `tests/values.lisp` | 20 | 白名单六条：接受的标量、无 JSON 拼法的值（含二进制向量）、无 JSON 拼法的数、嵌套 plist 与向量、非 plist 的列表、非符号非字符串的键。环三条：数组自环、plist 自环、菱形共享可接受。快照五条：数组与 plist 脱离、字符串复制、项序保持、NIL 与拒绝的区分、空向量仍是向量。比较三条：结构比较、写明的 NIL 项算一个键、整数与同值浮点不等。其余三条：`assert-never` 的消息含值含上下文、缺上下文时不带，以及 `json-value` 类型与谓词一致 |
 
 这个包没有临时文件，套件不需要脚手架，`suite.lisp` 里只有套件定义与 `run-tests`。
+
+### dsh.util.crypto（10 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/crypto.lisp` | 10 | base64 六条：RFC 4648 七条标准向量、上游钉过的 `AH+A/w==`、末组补位到四字符、64 个字母表位置各一次、全 256 个字节值、32769 字节跨过上游分块边界。UUID 四条：v4 形状、连续多次互不相同、`uuid` 类型拒错形状、`uuid` 类型收固定标识符 |
+
+与 `util/values` 同，没有临时文件，`suite.lisp` 只有套件定义与 `run-tests`。

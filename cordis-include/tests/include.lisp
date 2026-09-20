@@ -86,6 +86,29 @@ a warning has to install one that reaches it."
       (is (equal '((:id "a" :name "include-probe" :disabled t))
                  (include-data include))))))
 
+(test a-file-this-process-cannot-write-is-marked-readonly
+  ;; The access check is an append-open, so the test takes the write bit away and
+  ;; puts it back.  It runs as an ordinary user: a root writes through a 0444 file
+  ;; and would see nothing at all.
+  (with-config-file (file "((:id \"a\" :name \"include-probe\"))")
+    (with-include (writable (list :path file))
+      ;; a writable file is not marked, or the check would be marking everything
+      (is (not (include-readonly writable))))
+    (sb-posix:chmod file #o444)
+    (unwind-protect
+         (with-include (include (list :path file))
+           ;; a read-only file still mounts the rows it holds
+           (is (include-readonly include))
+           (is (eq :active (cordis:fiber-state (entry-fiber (entry-tree-resolve include "a")))))
+           ;; and a write-back is refused before the file is touched
+           (is (search "readonly"
+                       (princ-to-string
+                        (handler-case (progn (entry-tree-update include "a" '(:disabled t)) nil)
+                          (error (condition) condition)))))
+           (is (equal "((:id \"a\" :name \"include-probe\"))"
+                      (uiop:read-file-string file))))
+      (sb-posix:chmod file #o644))))
+
 (test an-include-refreshes-when-the-file-changes
   (with-config-file (file "((:id \"a\" :name \"include-probe\"))")
     (with-include (include (list :path file))
