@@ -20,7 +20,8 @@
 | `cordis-include/` | `vendor/include` | 462 行 | 308 行 | 35 |
 | `cordis-timer/` | `vendor/timer` | 364 行 | 257 行 | 30 |
 | `util/atomic-write/` | `packages/util/atomic-write` | 271 行 | 255 行 | 28 |
-| 合计 | | 7196 行 | 4203 行 | 918 |
+| `util/values/` | `packages/util/values` | 203 行 | 188 行 | 62 |
+| 合计 | | 7399 行 | 4391 行 | 980 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像成
 `util/atomic-write/`。各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
@@ -28,7 +29,10 @@
 
 ### packages 层的命名约定
 
-上游包名是 npm 标识符 `@dsh/util-atomic-write`，本移植按两种格式落地。
+上游包名是 npm 标识符，且不统一。`packages/util/atomic-write` 叫
+`@deepseek-ai/dsh-atomic-write`，而 `packages/util/values` 叫
+`@deepseek-ai/dsh-util-values`，`crypto` 也带 `util-` 中缀。本移植按**目录路径**
+取名，不看 npm 名，于是两个都落在 `dsh.util.` 前缀下。
 
 | 用途 | 格式 | 例 |
 |---|---|---|
@@ -225,9 +229,10 @@ cordis-loader     145/145
 cordis-include     35/35
 cordis-timer       30/30
 atomic-write       28/28
+values             62/62
 ```
 
-918 个 check 全部通过，`Fail: 0`、`Skip: 0`，七个系统各自 `PASSED`。
+980 个 check 全部通过，`Fail: 0`、`Skip: 0`，八个系统各自 `PASSED`。
 
 **新系统要 `(ql:register-local-projects)` 一次**。quicklisp 的本地项目扫描有缓存，
 新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。
@@ -286,10 +291,20 @@ fasl 已存在时（热构建）一条也没有。
 - **packages 层的系统名没有自由度**。斜杠形在 quicklisp 下不可解析，只能是点号形
   `dsh.util.atomic-write`，包名与系统名同形，目录仍按上游路径镜像。理由与证据见
   第一节的命名约定。
+- **没有冻结，共享数据的不可变性靠约定**。上游用 `deepFreeze`（21 处调用，核心路径
+  占 13 处）把解析好的配置、消息、流记录冻住，再共享出去，谁改谁在严格模式下当场报错。
+  CL 无法把值变成不可变，所以本移植**不提供 `deep-freeze`**，也不给一个恒等的同名
+  替身——一个叫 freeze 的恒等函数会承诺它做不到的事。这些调用点真正要的是它旁边那个
+  `structuredClone` 的脱离副本，而 `snapshot-json-value` 本身就是脱离副本。此后凡上游
+  靠冻结保证的共享安全，在本移植里都是文档约定，违约即未定义行为，与无线程安全那条
+  同一性质。
 - **`util/brand` 建议不移植**，同 `hmr` 记档。上游 39 行是纯类型层，`brandString`
   与 `brandNumber` 都是恒等函数，运行时零内容。CL 没有编译期标称类型，两个函数
   搬过来就是 `identity`，107 处调用点在后续移植里直接去掉。`util/values` 与
   `util/time` 的处置见第七节。
+- **`WeakMapWithValues` 暂缓**，它是 `util/values` 里唯一还留在上游的导出。弱键加
+  强持有值的集合，SBCL 能用 `:weakness :key` 的哈希表加一个有序集拼出来，但上游
+  七个调用点全在 `client/` 树里，等那棵树动工再说。
 
 ## 七、变更过程
 
@@ -597,6 +612,60 @@ undefined，当前只有 create=T 的调用点，够不到）；`entry-tree-entr
 在等待期内释放锁，验证「释放早于超时则能拿到」，另两个验证超时方报
 `file-lock-timeout` 且**不碰持有者的锁文件**。
 
+### util/values
+
+先按反向依赖排序选目标。`util/values` 有 44 个依赖方，是 util 层最被依赖的包，其次
+是 `util/brand` 的 31 个（建议不移植）。逐个统计上游导出的实际引用面：
+
+| 导出 | 引用文件数 | 处置 |
+|---|---|---|
+| `JsonValue` | 41 + 9（`type` 形式） | 保留为 `deftype` |
+| `assertNever` | 28 | 保留 |
+| `deepFreeze` | 21 | 不移植，见第六节 |
+| `snapshotJsonValue` | 16 | 保留 |
+| `deepEqualJson` | 10 | 保留 |
+| `WeakMapWithValues` | 7 | 暂缓，见第六节 |
+| `isJsonValue` | 6 | 保留 |
+
+**掉掉的部分占了上游 306 行里的多数**，全是 JS 运行时防御。四个原型探针
+（`hasIntrinsicConstructor`、`isIntrinsicObjectPrototype`、`hasPlainArrayPrototype`、
+`hasPlainObjectPrototype`）为的是抓伪造原型与跨 realm 的原型，而 plist 与向量没有
+原型可伪造。`enumerableStringKeys` 用 `Reflect.ownKeys` 拒绝符号键与不可枚举键，
+plist 的键是符号或字符串且一律可见，于是只剩「键必须是符号或字符串」这一条。
+数组那条 `Reflect.ownKeys(current).length !== length + 1` 拒绝带额外自有属性的数组，
+向量带不了。稀疏数组的洞，向量没有。`-0` 的拒绝是因为 `JSON.stringify(-0)` 得 `"0"`，
+而这里浮点打印保留符号，往返不丢，情形不出现。上游用显式任务栈换来的「每个属性只读
+一次」，在 CL 里没有 getter 可防，于是改回递归。
+
+**留下的才是内容**：类型白名单、环拒绝、脱离副本。
+
+两处判断由数据模型决定。一是**带元素类型的向量被拒绝**。二进制在这里就是
+`(unsigned-byte 8)` 向量，上游也拒绝它，因为 typed array 不是 `Array`，过不了
+plain-array 那道检查。若照「向量都算数组」放行，二进制会以字节数组的形式悄悄写进
+会话文件。判据是 `(eq (array-element-type value) t)`，只认一般向量。二是 **plist 的键
+符号与字符串都接受**，因为 `plist-value` 与 `filter-keys` 都按 `equal` 比较键，两种
+写法在本仓库里都在用。
+
+`snapshot-json-value` **返回两个值**，因为上游靠 `undefined` 表示拒绝、`null` 表示
+合法的空值，而这里 NIL 同时是两者。第二个值就是全部区别所在，测试专门钉了这一条。
+`json-value` 是 `(satisfies is-json-value)`，因为形状是递归的而 `deftype` 说不出来，
+代价是每次 `typep` 走一遍全量遍历，所以只该出现在声明与 `check-type` 里。
+
+**环的判据是路径表而不是已见表**。上游的 `ancestors` 进容器时加入、离开时删除，
+于是 `{a: shared, b: shared}` 这种菱形结构合法，只有真环被拒。本移植照做，测试里
+菱形与自环各钉一条。
+
+`deep-equal-json` 保留为独立导出，**不与 `cosmokit:deep-equal` 合并**，因为上游两个
+函数确实不同。上游 `cosmokit.deepEqual` 用 `Object.keys({...a, ...b})` 取键的并集，
+缺的键读成 `undefined`，于是 `{a:1}` 与 `{a:1,b:undefined}` 相等；`deepEqualJson`
+比较 `Object.keys` 的长度，于是两者不等。前者对配置默认值是对的，后者对 JSON 是对的。
+测试里一条用例专门钉这个差别。
+
+一处测试写错值得记：FiveAM 的 `is` 不收裸符号，`(is present)` 报
+「Argument to IS must be a list, not PRESENT」，写成 `(is (not (null present)))`。
+
+20 用例 62 个 check。
+
 ## 八、测试文件对应
 
 ### Cordis（131 用例）
@@ -680,3 +749,11 @@ loader 的测试不再用那棵树，而是直接建真 loader（写回次数靠
 
 注意 `tests/suite.lisp` 里那组脚手架（scratch 目录、递归删除、读文件、读权限位、
 符号链接判定、目录列举）是为后续 packages 移植准备的，新包直接复用。
+
+### dsh.util.values（20 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/values.lisp` | 20 | 白名单六条：接受的标量、无 JSON 拼法的值（含二进制向量）、无 JSON 拼法的数、嵌套 plist 与向量、非 plist 的列表、非符号非字符串的键。环三条：数组自环、plist 自环、菱形共享可接受。快照五条：数组与 plist 脱离、字符串复制、项序保持、NIL 与拒绝的区分、空向量仍是向量。比较三条：结构比较、写明的 NIL 项算一个键、整数与同值浮点不等。其余三条：`assert-never` 的消息含值含上下文、缺上下文时不带，以及 `json-value` 类型与谓词一致 |
+
+这个包没有临时文件，套件不需要脚手架，`suite.lisp` 里只有套件定义与 `run-tests`。
