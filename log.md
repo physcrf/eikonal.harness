@@ -6,22 +6,49 @@
 
 把 `deepseek-harness/` 里以 TypeScript 写成的核心改写为 Common Lisp。上游的包分
 三层，`vendor/` 下是最底层的框架与伴生包，`packages/` 下是业务插件，本仓库目前
-覆盖第一层的六个系统。`vendor/` 下九个包里，`group` 是 loader 的 `Group` 三行再导
-出，已随 loader 一并覆盖；剩下的是 `hmr`（建议不做）与 `logger-console`（Node 终端
-exporter，用 `util.inspect` 与 `supports-color`）。六个系统的编译单元都已写完。
+覆盖第一层的六个系统，并从 `packages/util` 起做第二层。`vendor/` 下九个包里，
+`group` 是 loader 的 `Group` 三行再导出，已随 loader 一并覆盖；剩下的是 `hmr`
+（建议不做）与 `logger-console`（Node 终端 exporter，用 `util.inspect` 与
+`supports-color`）。六个系统的编译单元都已写完。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
-| `cordis/` | `vendor/cordis` | 2593 行 | 1830 行 | 411 |
+| `cordis/` | `vendor/cordis` | 2668 行 | 1830 行 | 411 |
 | `schemastery/` | `vendor/schemastery` | 1452 行 | 527 行 | 204 |
 | `cosmokit/` | `vendor/cosmokit`（子集） | 268 行 | 174 行 | 65 |
-| `cordis-loader/` | `vendor/loader` | 1670 行 | 852 行 | 145 |
+| `cordis-loader/` | `vendor/loader` | 1711 行 | 852 行 | 145 |
 | `cordis-include/` | `vendor/include` | 462 行 | 308 行 | 35 |
 | `cordis-timer/` | `vendor/timer` | 364 行 | 257 行 | 30 |
-| 合计 | | 6809 行 | 3948 行 | 890 |
+| `util/atomic-write/` | `packages/util/atomic-write` | 271 行 | 255 行 | 28 |
+| 合计 | | 7196 行 | 4203 行 | 918 |
 
-每个系统一个平级目录，各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
+`vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像成
+`util/atomic-write/`。各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
 `deepseek-harness/` 是 131M 的上游参考副本，与 `.trae/` 一同排除在版本控制之外。
+
+### packages 层的命名约定
+
+上游包名是 npm 标识符 `@dsh/util-atomic-write`，本移植按两种格式落地。
+
+| 用途 | 格式 | 例 |
+|---|---|---|
+| CL 包名 | 点号，`dsh.` 前缀 | `dsh.util.atomic-write` |
+| ASDF 系统名 | 与包名同形 | `dsh.util.atomic-write` |
+| 目录 | 上游路径 | `util/atomic-write/` |
+
+最初想把 ASDF 名写成斜杠形 `dsh/util/atomic-write`，实测走不通，**这不是偏好问题**。
+
+- ASDF 的 source-registry 按 `**/<name>.asd` 通配搜索，斜杠名要求 `.asd` 落在相对
+  树根的镜像路径 `dsh/util/atomic-write.asd`，即根上得有一个 `dsh.asd` 定义 primary
+  系统 `dsh`，否则报 `MISSING-COMPONENT`。那等于为每一层目录都造一个空系统。
+- 更要紧的是 quicklisp。`~/.quicklisp/quicklisp/local-projects.lisp` 的
+  `find-system-in-index` 用 `(string= system (pathname-name namestring))` 匹配，
+  只比 `.asd` 的 basename。于是 `ql:quickload "dsh/util/atomic-write"` 永远找不到，
+  只有 `dsh.util.atomic-write` 可以。
+
+排查时一度得到互相矛盾的结果，原因是 ASDF 的 source-registry 缓存
+（`~/.cache/common-lisp/**/source-registry*`）在两次实验之间没有失效，删掉后才复现
+一致。`util/atomic-write.asd` 与根上的 `dsh.asd` 两个试验产物已删。
 
 ## 二、Cordis
 
@@ -30,18 +57,20 @@ exporter，用 `util.inspect` 与 `supports-color`）。六个系统的编译单
 
 | 源文件 | 行数 | 对应原版 | 职责 |
 |---|---|---|---|
-| `src/package.lisp` | 103 | `index.ts` | 包定义、192 个导出符号、全局量的类型声明 |
-| `src/utils.lisp` | 345 | `utils.ts` | 条件体系、`disposable-list`、跨模块数据结构、MOP 包装 |
+| `src/package.lisp` | 102 | `index.ts` | 包定义、191 个导出符号、全局量的类型声明 |
+| `src/utils.lisp` | 355 | `utils.ts` | 条件体系、`disposable-list`、跨模块数据结构、MOP 包装 |
 | `src/fiber.lisp` | 483 | `fiber.ts` | 插件生命周期状态机、effect 注册与逆序释放 |
 | `src/context.lisp` | 322 | `context.ts` | 依赖容器、context 继承与隔离域、改挂父 |
-| `src/reflect.lisp` | 189 | `reflect.ts` | 服务注册表、accessor、mixin、可用性通知 |
-| `src/events.lisp` | 268 | `events.ts` | 五种派发模式、监听器生命周期 |
-| `src/logger.lisp` | 357 | `logger.ts` | 消息缓冲、exporter、256 色格式化 |
-| `src/service.lisp` | 188 | `service.ts` | 服务基类、配置合并与拦截 |
-| `src/registry.lisp` | 328 | `registry.ts` | 插件注册、形态解析、`defplugin` / `defservice` |
+| `src/reflect.lisp` | 207 | `reflect.ts` | 服务注册表、accessor、mixin、可用性通知 |
+| `src/events.lisp` | 273 | `events.ts` | 五种派发模式、监听器生命周期 |
+| `src/logger.lisp` | 370 | `logger.ts` | 消息缓冲、exporter、256 色格式化 |
+| `src/service.lisp` | 216 | `service.ts` | 服务基类、配置合并与拦截 |
+| `src/registry.lisp` | 340 | `registry.ts` | 插件注册、形态解析、`defplugin` / `defservice` |
 
-依赖 `("alexandria" "serapeum" "cl-ppcre" "trivia")`，测试侧另加 `fiveam`。
-`serapeum` 是唯一重量级的（连带 closer-mop），压到只有两处调用。
+依赖 `("alexandria" "serapeum" "cl-ppcre" "trivia" "closer-mop")`，测试侧另加
+`fiveam`。`serapeum` 压到只有两处调用。`closer-mop` 也是显式依赖，`cordis` 与
+`schemastery` 用它做 MOP 的八处调用，先前直连 `sb-mop` 并配 `#-sbcl` 守卫。
+`cordis-timer` 的 `sb-ext:make-timer` 是有意保留的 SBCL 直连。
 
 ### 六处重写
 
@@ -189,15 +218,16 @@ cordis 的 config 槽收任何「答 `(VALUES CONFIG ISSUES)`」的函数，这�
 **冷缓存全量构建**。删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后从零编译。
 
 ```
-cosmokit        65/65
-schemastery    204/204
-cordis         411/411
-cordis-loader  145/145
-cordis-include  35/35
-cordis-timer    30/30
+cosmokit           65/65
+schemastery       204/204
+cordis            411/411
+cordis-loader     145/145
+cordis-include     35/35
+cordis-timer       30/30
+atomic-write       28/28
 ```
 
-890 个 check 全部通过，`Fail: 0`、`Skip: 0`，六个系统各自 `PASSED`。
+918 个 check 全部通过，`Fail: 0`、`Skip: 0`，七个系统各自 `PASSED`。
 
 **新系统要 `(ql:register-local-projects)` 一次**。quicklisp 的本地项目扫描有缓存，
 新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。
@@ -251,8 +281,15 @@ fasl 已存在时（热构建）一条也没有。
   跨包调用者传的是自己包里的符号，改成符号比较会破坏语义。
 - 传非 context 对象给 `context-get` 得到的是 CLOS 原生 `no-applicable-method` 报错，
   不是 cordis 条件。属使用者错误，热路径不加运行时类型检查。
-- 192 个导出符号同处一个包，没有内外之分，`dl-entries`、`reflect-store` 这类内部件
+- 191 个导出符号同处一个包，没有内外之分，`dl-entries`、`reflect-store` 这类内部件
   也在对外面。无 LICENSE 文件，无 README 与示例。
+- **packages 层的系统名没有自由度**。斜杠形在 quicklisp 下不可解析，只能是点号形
+  `dsh.util.atomic-write`，包名与系统名同形，目录仍按上游路径镜像。理由与证据见
+  第一节的命名约定。
+- **`util/brand` 建议不移植**，同 `hmr` 记档。上游 39 行是纯类型层，`brandString`
+  与 `brandNumber` 都是恒等函数，运行时零内容。CL 没有编译期标称类型，两个函数
+  搬过来就是 `identity`，107 处调用点在后续移植里直接去掉。`util/values` 与
+  `util/time` 的处置见第七节。
 
 ## 七、变更过程
 
@@ -289,6 +326,32 @@ fasl 已存在时（热构建）一条也没有。
       `fiber-resolve-config` 一处被重复问。改为两个子类各写
       `initialize-instance :after`，那三处改成 `typep`。构造入口相应改为
       `make-root-fiber` / `make-plugin-fiber`，`make-fiber` 删除。
+7. **第二轮 CLOS 复查后的四处修正**。重数一遍使用面（8 个泛型函数、7 处
+   `initialize-instance :after`、schemastery 的可调用 schema），确认多态接缝是真的。
+   三个初始怀疑查上游源码后被否掉，未改：四个内建服务不继承 `service`（上游
+   `logger.ts` 同样不继承）；`logger-service` 自己走一遍 intercept 遍历（上游
+   `logger.ts` 与 `service.ts` 各写一遍，同因）；`plugin-apply` 无方法（文件里明写
+   「子类定义它」，是扩展点，全项目唯一实现在测试里）。改动的四处如下。
+   1. **`service-resolve-config` 改为泛型**。原先它是普通函数，`logger-service`
+      因为不继承 `service` 够不到它，另写了一个同形状的函数把父链遍历重抄一遍。
+      改为泛型加默认方法，遍历抽成 `%intercept-configs`，logger 那份改成
+      `logger-service` 方法，重复的遍历随之删除。`service.lisp` 因此排到
+      `logger.lisp` 之前，`logger-service-resolve-config` 不再导出。
+   2. **补 `print-object`**。四个内建服务与 loader 侧的 `entry`、`entry-group`、
+      `entry-tree`、`realm` 此前打印出来只有地址。计数词有一处坑，`~:p` 只追加 s，
+      「entry」的复数得用两路条件 `~:[entries~;entry~]` 写。`realm-suffix` 同时补了
+      默认方法，否则 `print-object` 对第三个 realm 子类无从分派。
+   3. **cordis 内部四处裸串换成条件**。`service-member` 与 `%resolve-slot-name` 的
+      「取不到成员」现在一律是 `cannot-get-error`，与 context 属性层同一个 code，
+      测试里三处 `(signals error ...)` 相应收紧。原先 `standard-object` 方法用
+      blanket `(error () ...)` 兜底，会把 `slot-value` 能抛的其他东西也报成缺成员，
+      收紧为 `unbound-slot`。
+   4. **`sb-mop` 换 `closer-mop`**。八处调用改完，`#-sbcl` 守卫删除，`cordis` 与
+      `schemastery` 两个 `.asd` 显式声明依赖。
+
+   另查出一个真缺陷。`cordis-loader` 的 `package.lisp` 导出了 `make-local-realm` 与
+   `make-global-realm`，两个都没有定义，而该文件其余每个类都配了导出的构造器。扫过
+   六个包的全部导出后确认只有这两个是悬空的，已补上并在两处构造点使用。
 
 ### 第一批插件包
 
@@ -359,10 +422,9 @@ isolate-provider)` 那个两元素列表而非符号，`lookup-plugin` 查不到
 this, this[Service.check])`，再借 `Service.prototype[resolveConfig]` 来解析自己的
 intercept 配置。本移植用 `defservice loader (entry-tree service)` 拿到同一套东西——
 名字、自己的配置、以及 `service-available-p` 这个 check 协议——于是 `loader-check`
-就只是 `service-resolve-config` 加一句 `:await` 判断，不必再手写一遍 intercept 遍历
-（logger 服务是普通类，它那份遍历就是手写的）。CLOS 的 `:after` 方法按「最不特殊者
-先跑」执行，service 的 provide 因此在 `entry-tree` 建好树之前就落在**外层 ctx** 上，
-与上游一致。
+就只是 `service-resolve-config` 加一句 `:await` 判断，不必再手写一遍 intercept 遍历。
+CLOS 的 `:after` 方法按「最不特殊者先跑」执行，service 的 provide 因此在
+`entry-tree` 建好树之前就落在**外层 ctx** 上，与上游一致。
 
 **又给 cordis 加了两处接缝**。一是 check 现在拿到读取方的 ctx：上游把 `this` 重绑到
 读取方，服务的 `Service.check` 正是靠它解析调用方的 intercept 配置；本移植原先的
@@ -491,6 +553,50 @@ undefined，当前只有 create=T 的调用点，够不到）；`entry-tree-entr
 
 另有若干失败是测试期望写错，逐条回查 TS 源码后改正，未为了让测试变绿而放宽断言。
 
+### packages/util 侦察与 atomic-write
+
+从 `packages/util` 起做第二层。先按「只依赖 cordis、体量小」筛出候选，再逐个读上游，
+原计划被推翻了一半：**四个候选里只有一个是真逻辑**。
+
+| 包 | 上游行数 | 结论 |
+|---|---|---|
+| `util/brand` | 39 | 不移植。纯类型层，两个函数都是恒等，见第六节 |
+| `util/values` | 306 | 约七成是 JS 运行时防御，可移植但收益低 |
+| `util/time` | 33 | 卡在外部依赖，暂缓 |
+| `util/chunked-list` | 58 | 依赖 zod，暂缓 |
+| `util/atomic-write` | 191 | 真逻辑，本批移植 |
+
+`util/values` 的三百行里，`Object.getPrototypeOf` 伪造原型检查、不可枚举键、`-0`、
+跨 realm 判断各自成段，这些在 CL 里整段消失，剩下的核心是「解包 thenable 与空值」
+那一小块。真做时值得单独一轮。
+
+`util/time` 的 33 行全部围绕 `Intl.DateTimeFormat` 做 IANA 时区名规范化，CL 没有
+对应物。备选是本地维护一份时区表或直连 `tzdata`，属外部依赖决策，与 `schema-date`
+（第六节）同源，等日期表示定下来再一起处理。
+
+`util/chunked-list` 的切片语义依赖 zod 校验的输入形状，等 `core/session` 真正用到
+它时再回来看。
+
+**atomic-write 的实现取舍**。上游用 `node:fs` 的 `writeFile` 排他创建加 `rename`
+替换，本移植走 SBCL POSIX 层。三处值得记。
+
+一是**两处 Windows 分支不移植**。上游的 rename 重试（`EACCES`/`EBUSY`/`EPERM` 退避
+重试九次）与 EPERM 争用探测（先 stat 锁文件再决定是否重试）都是为 Windows 文件锁
+语义写的，Linux 上 `rename` 本就原子且不因读者失败。上游的七条 Windows 用例对应
+这里零条。文件头写明了这件事。
+
+二是 `sb-posix:write` **没有 offset 参数**，实测只收三个，处理不了部分写，所以把
+`open` 返回的 fd 交给 `sb-sys:make-fd-stream` 包成字符流再 `write-string`。
+
+三是**权限位与 umask 的关系**。上游用 `mode` 明确指定权限，而 `ensure-directories-exist`
+建目录不带 mode，会吃 umask。为此加了 `dir-mode` 选项走 `sb-posix:mkdir` 自己逐级建，
+不传时仍退到 `ensure-directories-exist`。写测试时曾假定 umask 是 022，实测是 002，
+于是改为与 `ensure-directories-exist` 建出的参照目录比较，不再假设 umask。
+
+测试 13 用例 28 个 check，其中锁的三个用例要真造争用：一个用 `sb-thread:make-thread`
+在等待期内释放锁，验证「释放早于超时则能拿到」，另两个验证超时方报
+`file-lock-timeout` 且**不碰持有者的锁文件**。
+
 ## 八、测试文件对应
 
 ### Cordis（131 用例）
@@ -561,3 +667,16 @@ loader 的测试不再用那棵树，而是直接建真 loader（写回次数靠
 
 这些用例跑真计时器，所以每条都要等够自己排的延时；延时取 20~50 ms，等待取它的三倍
 以上，以免受机器负载影响。
+
+### dsh.util.atomic-write（13 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/atomic-write.lisp` | 13 | 替换六条：建文件与父目录并落实两个权限位、无 `dir-mode` 时与 mkdir 默认一致、替换内容并收窄更宽的权限、替换符号链接本身而不写穿、不留临时同级文件、多字节内容不变。锁七条：跑完操作即释放、操作抛错仍释放、锁文件记持有者 pid 且权限私有、父路径非法时报 syscall 错误且不跑操作、持有期间到调用者上限即超时、上限内释放则能拿到、超时方不删持有者的锁 |
+
+文件类用例在 `/tmp` 下建一个临时目录，`run-tests` 结束时递归删掉。锁的争用用例要
+真造并发，`a-lock-released-before-the-limit-is-acquired` 用 `sb-thread:make-thread`
+在等待期内释放锁，是本仓库唯一引入线程的测试。
+
+注意 `tests/suite.lisp` 里那组脚手架（scratch 目录、递归删除、读文件、读权限位、
+符号链接判定、目录列举）是为后续 packages 移植准备的，新包直接复用。
