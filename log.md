@@ -10,11 +10,11 @@
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
-| `cordis/` | `vendor/cordis` | 2564 行 | 1816 行 | 409 |
+| `cordis/` | `vendor/cordis` | 2565 行 | 1816 行 | 409 |
 | `schemastery/` | `vendor/schemastery` | 1452 行 | 527 行 | 204 |
 | `cosmokit/` | `vendor/cosmokit`（子集） | 268 行 | 174 行 | 65 |
-| `cordis-loader/` | `vendor/loader`（进行中） | 867 行 | 379 行 | 73 |
-| 合计 | | 5151 行 | 2896 行 | 751 |
+| `cordis-loader/` | `vendor/loader`（进行中） | 1150 行 | 565 行 | 97 |
+| 合计 | | 5435 行 | 3082 行 | 775 |
 
 每个系统一个平级目录，各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
 `deepseek-harness/` 是 131M 的上游参考副本，与 `.trae/` 一同排除在版本控制之外。
@@ -26,7 +26,7 @@
 
 | 源文件 | 行数 | 对应原版 | 职责 |
 |---|---|---|---|
-| `src/package.lisp` | 101 | `index.ts` | 包定义、190 个导出符号、全局量的类型声明 |
+| `src/package.lisp` | 102 | `index.ts` | 包定义、191 个导出符号、全局量的类型声明 |
 | `src/utils.lisp` | 345 | `utils.ts` | 条件体系、`disposable-list`、跨模块数据结构、MOP 包装 |
 | `src/fiber.lisp` | 481 | `fiber.ts` | 插件生命周期状态机、effect 注册与逆序释放 |
 | `src/context.lisp` | 322 | `context.ts` | 依赖容器、context 继承与隔离域、改挂父 |
@@ -188,10 +188,10 @@ cordis 的 config 槽收任何「答 `(VALUES CONFIG ISSUES)`」的函数，这�
 cosmokit        65/65
 schemastery    204/204
 cordis         409/409
-cordis-loader   73/73
+cordis-loader   97/97
 ```
 
-751 个 check 全部通过，`Fail: 0`、`Skip: 0`，四个系统各自 `PASSED`。
+775 个 check 全部通过，`Fail: 0`、`Skip: 0`，四个系统各自 `PASSED`。
 
 **外部消费者冒烟**。用项目外的临时脚本，只用公开接口验证过 cordis，脚本已删。
 按系统名直接 `quickload` 即可找到，无需知道路径。消费者包内 `defservice` /
@@ -225,15 +225,23 @@ fasl 已存在时（热构建）一条也没有。
   对象、或把 datetime 字符串解析成 Date。CL 没有 Date 可接受，备选是 local-time、
   universal-time 整数、或让日期保持字符串。这个选择会波及后面所有 `session-*` 包，
   属项目级约定，需先定。
-- **loader 的配置文件格式未定**。上游读 `cordis.yml`。已定的是表达式的写法
-  （`(:expr FORM)`，见 `expr.lisp`）与求值作用域是 `cordis-loader/config` 包；
-  尚未定的是整个配置文件用什么承载，备选是就地读一个该包内的 Lisp 文件、或引
-  YAML 库再把值转成 plist。
+- **loader 的配置文件这一层推后**。上游的 loader 本身不读也不写文件，它的 `write()`
+  是文档化的空操作，注释就写着根树在内存里。真正的 YAML 读写属 `packages/boot/app-boot`
+  的 1011 行（顶层 entry 数组、按 id 定向的 patch 覆盖层、insert 列表、带来源注释的
+  dump），其中 patch 机制又依赖尚未移植的 `include` 插件。因此 `entry-tree-persist`
+  对 loader 忠实实现为无操作，配置层与 boot 一起做。
+- **配置文件格式已定，供日后 boot 用**。一个 Lisp 数据文件，按数据 `read`、绝不
+  `load`，且读在 `cordis-loader/config` 包内。这样 `(:expr FORM)` 是字面数据、标记
+  天然保留，写回时不会把环境值烘焙进去——上游写回 raw 节点而非求值结果，正是为了
+  这件事。若改成 `load`，`(env "X")` 在加载时就求值了，标记丢失，再也恢复不出表达式。
+  作用域包已让 `env`/`cwd`/`ctx-get` 免前缀可用，那三个函数原本就是为此准备的。
+  不沿用 YAML 的理由：上游配置里的 `name` 是 npm 包标识符，本移植按符号解析，所以
+  上游文件无论格式如何都不能直接复用，YAML 的主要卖点不成立。
 - `context-slot-value` 对 7 个内建属性仍按**字符串**匹配名字。这是符号模型决定的，
   跨包调用者传的是自己包里的符号，改成符号比较会破坏语义。
 - 传非 context 对象给 `context-get` 得到的是 CLOS 原生 `no-applicable-method` 报错，
   不是 cordis 条件。属使用者错误，热路径不加运行时类型检查。
-- 190 个导出符号同处一个包，没有内外之分，`dl-entries`、`reflect-store` 这类内部件
+- 191 个导出符号同处一个包，没有内外之分，`dl-entries`、`reflect-store` 这类内部件
   也在对外面。无 LICENSE 文件，无 README 与示例。
 
 ## 七、变更过程
@@ -284,19 +292,20 @@ fasl 已存在时（热构建）一条也没有。
 
 ### loader
 
-按依赖顺序做，一次一个编译单元。已完成 `package` / `expr` / `entries`
-（上游 `config/{entry,group,tree}.ts` 三合一，因为三者互相递归），
-`isolate` 与 `loader` 待做。`.asd` 只声明已存在的文件，所以系统随时可加载。
+按依赖顺序做，一次一个编译单元。已完成 `package` / `expr` / `entries` / `isolate`
+（上游 `config/{entry,group,tree}.ts` 三合一因为互相递归，`isolate.ts` 独立），
+只剩 `loader.lisp`。`.asd` 只声明已存在的文件，所以系统随时可加载。
 
 四处 JS 构造的替代：`Entry.key` 这类 context 标记换成 `entry-context` 子类，
 `EntryGroup.key` 换成 `(typep plugin 'entry-group)`，`async` 换成同步加一个
 「进行中」标记，`Object.setPrototypeOf` 换成下面新增的 `context-reparent`。
 
-**为 loader 给 cordis 加了两处**。一是 `context-reparent`：上游把 entry 的
+**为 loader 给 cordis 加了三处**。一是 `context-reparent`：上游把 entry 的
 context 原型改挂到所属 group（entry 在组间移动也靠它），而本移植的 context 是
 构造时拷贝而非原型委托，只改 `parent` 不够，继承来的槽仍是旧父的值。这个操作
 放在 cordis 里，loader 才不用伸手进内部。二是导出 `context-log-error`，loader
-在插件解析失败和组内单个条目失败两处都需要它。
+在插件解析失败和组内单个条目失败两处需要它。三是导出 `impl-fiber`，isolate 的
+钩子要靠它判断某个实现是由哪条 fiber 提供的。
 
 **plist 带来的三处偏离**。上游依赖对象可变性——`ensureId` 把生成的 id 写回调用者
 的对象，`sortKeys` 原地重排键以维持 entry 与 group `data` 的别名，`unlink` 用
@@ -310,6 +319,28 @@ group 按 `:id` 匹配。三处均有注释。
 `resolve` 的子树递归两条逻辑都钉住。其余失败是断言写错，逐条回查上游后按上游
 行为改正（无 diff 时不重启；`stop` 保留 config 以便重新应用；插件体抛错记在
 fiber 上，需 `fiber-await` 读回）。
+
+### isolate
+
+先查上游用法再决定移植深度。生产配置里 `isolate` **只用 `true` 形态**，且总挂在
+group 条目上，作用是让组内的 provider 与 consumer 共用一个 realm 而不暴露给 root；
+标签形态在出厂配置里 0 处使用，`intercept` 作为条目选项也是 0 处。
+
+三处 JS 机制换成本移植的等价物，都写进了文件头：`loader/entry-init` 钩子**不需要**
+（`entry-context` 本就各持一张空表，查找是沿 parent 链走而非原型委托，构造时已做到）；
+delimiter 标记换成沿 parent 链显式上溯的 `fiber-within-context-p`；上游那张记住
+「条目曾经 scope 过哪些名字」的全局 `delims` 表，换成按条目记住上一次的名字集合。
+
+源码里写出来又在写测试时抓到一个真 bug：`:isolate`/`:intercept` 声明为 alist
+（跟 `inject` 的约定一致），却有三处按 plist 用 `by #'cddr` 迭代，而 alist 的每个
+元素本身就是一个 cons，于是整个 cons 被当成了名字。
+
+两个测试失败都是我写错，第二个有信息量。一是 `'(:name 'isolate-provider)`——整个
+plist 已被引用，内层引号又产生一个引用，于是 `:name` 的值是 `(quote
+isolate-provider)` 那个两元素列表而非符号，`lookup-plugin` 查不到，插件根本没加载。
+二是不声明 inject 就 `context-get` 拿不到东西，追下去确认了本移植的一条语义：
+**插件下的 `context-get` 只沿 fiber store 上溯**，而那是由 inject 集填充的，root 上
+才直接查 reflect store。上游 boot 测试的 consumer 正是写了 `inject`，测试据此改正。
 
 ### 本批测试逼出来的真缺陷
 
@@ -359,13 +390,16 @@ fiber 上，需 `fiber-await` 读回）。
 | `tests/misc.lisp` | 6 | 可空性、对象形状、plist 访问、`filter-keys`、`value-map`、`pick` |
 | `tests/types.lisp` | 7 | `clone`、`deep-equal`、hex 与 base64 编解码 |
 
-### Cordis-loader（24 用例）
+### Cordis-loader（33 用例）
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `tests/expr.lisp` | 6 | 别名与作用域、`expr-p` 形状、求值、递归插值 |
 | `tests/entries.lisp` | 18 | 条目建立与更新、选项排序、禁用、组与子树、持久化次数 |
+| `tests/isolate.lisp` | 9 | 本条目 realm、标签共享、条目间隔离、组作用域、实现随作用域迁移、realm 释放 |
 
 测试用一个自己实现 `entry-tree-import` / `entry-tree-persist` 的树，因此不必依赖
-尚未移植的 loader；它把未注册的名字解析成一个记录用函数，把已注册的名字交给真插件，
-后一条是让 `group` 插件能在测试里真正加载的关键。
+loader 本身；它把未注册的名字解析成一个记录用函数，把已注册的名字交给真插件，
+后一条是让 `group` 插件能在测试里真正加载的关键。isolate 的测试另需声明 `inject`
+的 consumer，因为**插件下的 `context-get` 只沿 fiber store 上溯**，而 fiber store
+由 inject 集填充；root 上才直接查 reflect store。

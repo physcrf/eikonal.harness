@@ -25,7 +25,8 @@ components list grows with them."
                 :serial t
                 :components ((:file "package")
                              (:file "expr")
-                             (:file "entries"))))
+                             (:file "entries")
+                             (:file "isolate"))))
   :in-order-to ((test-op (test-op "cordis-loader/tests"))))
 
 (defsystem "cordis-loader/tests"
@@ -37,6 +38,7 @@ components list grows with them."
                 :components ((:file "package")
                              (:file "suite")
                              (:file "expr")
-                             (:file "entries"))))
+                             (:file "entries")
+                             (:file "isolate"))))
   :perform (test-op (operation component)
              (symbol-call '#:cordis-loader/tests '#:run-tests)))

@@ -72,6 +72,7 @@
    #:context-reflect #:reflect-props #:reflect-store
    #:reflect-get #:reflect-get-impl #:reflect-set #:reflect-provide
    #:reflect-accessor #:reflect-mixin #:reflect-notify
+   #:impl-fiber
 
    ;; logger
    #:logger-service #:logger #:message #:exporter
