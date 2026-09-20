@@ -22,7 +22,8 @@
 | `util/atomic-write/` | `packages/util/atomic-write` | 271 行 | 255 行 | 28 |
 | `util/values/` | `packages/util/values` | 203 行 | 188 行 | 62 |
 | `util/crypto/` | `packages/util/crypto` | 143 行 | 136 行 | 37 |
-| 合计 | | 7550 行 | 4555 行 | 1022 |
+| `util/timeout/` | `packages/util/timeout` | 406 行 | 410 行 | 88 |
+| 合计 | | 7956 行 | 4965 行 | 1110 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像成
 `util/atomic-write/`。各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
@@ -232,9 +233,10 @@ cordis-timer       30/30
 atomic-write       28/28
 values             62/62
 crypto             37/37
+timeout            88/88
 ```
 
-1022 个 check 全部通过，`Fail: 0`、`Skip: 0`，九个系统各自 `PASSED`。
+1110 个 check 全部通过，`Fail: 0`、`Skip: 0`，十个系统各自 `PASSED`。
 
 **新系统要 `(ql:register-local-projects)` 一次**。quicklisp 的本地项目扫描有缓存，
 新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。
@@ -264,7 +266,8 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 ## 六、已知边界与未决事项
 
 - **无线程安全保证**。容器里的哈希表与 fiber store 全无锁，多线程使用需自行串行化。
-  这是当前唯一未定义的契约。
+  这是当前唯一未定义的契约。计时器那一路不在此列但另有麻烦，见下面那条：回调不在别的
+  线程里，却会抢占武装它的线程。
 - **什么时候会真需要并行**。只有一个触发点，某个监听器在 parallel 派发的事件上
   `await` 真实 I/O，例如 OTel exporter 改成 await 一次网络上报。那时原版会交错执行
   而本移植会把它前后一起堵住，差别体现为那条路径的尾延迟。届时不是引个库就完事，
@@ -319,6 +322,24 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   成功」与「打开失败」只能自己写 `open` 再看它返回什么。`open` 的两条失败路径也
   不同：文件不存在且给了 `:if-does-not-exist nil` 时返回 NIL，**权限被拒时报错**。
   这两点合起来在 `%check-access` 里各造成一个 bug，见第七节。
+- **SBCL 的计时器回调不是另一个线程，而是一次中断**。`sb-ext:schedule-timer` 在
+  **调用它的那个线程**里跑回调，不创建计时器线程。实测：回调里的
+  `sb-thread:*current-thread*` 就是武装计时器的线程，即使那个线程正在忙循环；从
+  工作线程武装则在那个工作线程里跑。两个后果。一是单线程契约不是被第二个线程跨越，
+  而是被**抢占**跨越，回调可以落在任意两个 form 之间。二是回调里抛出的条件会**从
+  中断点展开被打断的线程**，所以回调绝不能信号。另外中断不会截短 `sleep`，这正是
+  等待类 helper 要轮询而不能一睡到底的原因。这条更正了 cordis-timer 文件头原先的
+  说法，见第七节。
+- **取消原语由 `dsh.util.timeout` 提供，形态是可轮询的信号**。上游的 `AbortSignal`
+  是 Web API，本仓库没有任何对应物，vendor/cordis 也不用它，所以必须自造并指定归属。
+  上游消费者普遍是事后读 `aborted` 与 `reason` 做分类，所以信号必须是「可以被别人
+  查」的对象，而不是一次等待。`timeoutMs <= 0` 那一支尤其要小心：同步模型里最容易
+  犯的错是用阻塞等待去和计时器赛跑，那会让工具调用先返回而子进程漏在后台，正是上游
+  README 反对的那件事。
+- **`MAX_TIMER_DELAY_MS` 不移植**。它等于 2³¹−1 是因为 Node 的 `setTimeout` 会把更
+  大的值静默钳到 1 ms，常量的用途是让调用方自己先夹住并察觉。SBCL 既不钳也没有调用
+  方够得到的上限，实测 1e16 秒能正常排程，1e20 才是内部转换溢出的地方。照抄一个含义
+  不迁移的数字比丢掉它更糟，所以 `make-deadline` 只要求正且有限。
 
 ## 七、变更过程
 
@@ -490,11 +511,16 @@ loader 把条目置为 `:disabled` 并落盘，这条路径靠 `internal/plugin`
 （reflect 自己的 `ctx.get`/`ctx.on` 都改成了 `context-*` 函数），所以这条语义是随
 timer 才第一次被用到。
 
-调度按你的选择直连 SBCL 计时器（`sb-ext:make-timer`）。代价写在文件头：回调跑在
-计时器线程上，撞上第六节那条「无线程安全保证」的边界；回调里抛出的条件也无法传回
-调用方，因为那时调用方已经不在了。另外两处差异：时间单位是秒（SBCL 计时器如此）、
-throttle/debounce 返回的是 `scheduled` 结构而不是「带 dispose 属性的函数」。测试里
-计数用 special 变量，因为写它的是计时器线程，普通词法变量可能被读线程缓存在寄存器里。
+调度按你的选择直连 SBCL 计时器（`sb-ext:make-timer`）。另外两处差异：时间单位是秒
+（SBCL 计时器如此）、throttle/debounce 返回的是 `scheduled` 结构而不是「带 dispose
+属性的函数」。测试里计数用 special 变量，因为写它的回调是异步的，普通词法变量可能
+被读线程缓存在寄存器里。
+
+**文件头对计时器的说法后来被实测推翻，已更正**。原文写「回调跑在计时器线程上，撞上
+第六节那条无线程安全保证的边界」以及「回调里抛出的条件无法传回调用方，因为那时调用
+方已经不在了」，两句都不成立。实测见第六节：回调跑在武装计时器的那个线程里，是一次
+中断而非第二个线程，而条件确实会传回来，从任意中断点展开那个线程。所以边界不是数据
+竞争而是抢占，危险也不是错误丢失而是错误落在别人身上。文件头与第六节都已按实测改写。
 
 **两个重载按同步语义补上了**。上游 `timeout` / `interval` 各有两态：第一参是回调就
 返回 disposer，是数字就返回 promise / async iterator。本移植用同一套判别（`functionp`）
@@ -740,6 +766,67 @@ include) t))`。这里叠了两个 CL 语义陷阱，各造成一个 bug。
 不到任何东西，本机 uid 1000。这是本仓库第一条改权限位的用例，`tests/package.lisp`
 因此加了 `(require :sb-posix)`。
 
+### util/timeout 与取消模型
+
+**这一轮的主要产出不是那 190 行，而是把「取消模型」这条未决约定定下来了。** 上游五个
+导出里，纯算术那半（`clampTimeout`、`timeoutOf`、`TimeoutReason`）没有障碍，
+`TimeoutReason` 直接落成 `define-condition (error)`，因为它本来就是被**携带**而不是
+被抛出的，CL 的条件对象同样可以只造不发。真正的分叉是 `AbortSignal`。本仓库没有任何
+取消原语，vendor/cordis 也不用它，所以必须自造，而它放哪里、什么形态，属项目级约定。
+
+先把上游用到的那一面数清楚，按「本包用、核心路径用、外围树用」分开。
+
+| 能力 | 谁在用 | 本轮必须 |
+|---|---|---|
+| 读 `aborted` 轮询 | 本包自己、`guard/timeout-policy`、`lsp-stdio/abort.ts` | 是 |
+| 读 `reason` | 同上 | 是 |
+| 造 controller 并 `abort(reason)` | `lsp-stdio`（setup 与 lifetime）、`llm-mock-server`、大量测试 | 是 |
+| `AbortSignal.any` 融合 | `deadline` 自己、`lsp-stdio/src/index.ts:257` | 是 |
+| `addEventListener('abort')` | 86 处、20 个文件，生产代码全在 `skill/`、`api/`、`credentials/`、`web/`、`workflow/`、`context/` 这些还没动工的外围树里 | 否 |
+
+核心路径上的消费者全是**事后读**，一处都不监听。但有一个决定性发现：**融合不能靠
+惰性轮询实现**。上游 `deadline — fuse with upstream` 的第三条用例钉死了这点，计时器
+先于上游取消触发时，融合信号的 reason 必须是 `TimeoutReason`，且之后上游再 abort 不得
+改变分类。惰性轮询做不到，因为轮询时刻两个源都已 aborted，从结果里读不出谁先。所以
+融合必须急切锁存，每个源 abort 的那一刻要推给融合信号，而这需要信号内部有一张 abort
+钩子表。也就是说范围问题不是「要不要通知机制」，而是「这张钩子表要不要对外」。既然
+机制已经在，多一个导出函数几乎零成本，于是 `abort-signal-listen` 一并导出。
+
+**信号是可轮询的对象，不是一次等待**，依据是上游 README 反复强调的边界。原文说信号
+只通知、杀进程是能力自己的事，明确反对「把 promise 和 timer 赛跑」，理由是赛跑会让
+工具调用先返回而子进程漏在后台。同步模型里最容易犯的正是同一个错，即用阻塞等待去和
+计时器赛跑，所以信号必须是一个「可以被别人查」的对象。
+
+**归属由你拍板放在本包**，理由是上游 `AbortSignal` 是平台全局、无主，而本包是唯一
+需要它的地方，外围包本来就要 import `timeoutOf` 做分类，依赖本来就存在。放进
+`cosmokit` 会破坏它与上游 cosmokit 的对照关系，因为上游 cosmokit 里没有这个东西。
+
+其余四处取舍：
+
+- **单位是秒**，与 cordis-timer 同，不在边界上换算。
+- **`MAX_TIMER_DELAY_MS` 不移植**，理由与实测见第六节。
+- **`timeout-of` 多接受一个已信号的条件**。上游的裸载体 `{ reason }` 在这里没有对应物，
+  而 CL 里能力报告取消的方式就是 `error` 那个条件对象，所以直接收它。CODE 用 `equal`
+  比较，字符串、符号、关键字都能当能力自己的代号。
+- **`idle-watchdog` 的「未完成的迭代器需求」落成一个 thunk**。同步的读本来就是阻塞的，
+  所以 `idle-watchdog-next` 拿着那次读当 thunk 跑，计时器武装在它周围；iterator 协议里
+  「向挂起的 next 注入错误」那一半没有对应物，与 cordis-timer 同因。
+
+**测试逼出来的一个真缺陷**。`%positive-finite-number-p` 原先把 `plusp` 排在 NaN 检查
+之前，而 SBCL 对 NaN 的算术比较是**信号**而不是回答，`(plusp nan)` 报
+`FLOATING-POINT-INVALID-OPERATION`。于是这个「拒绝 NaN」的检查自己会在 NaN 上炸掉。
+同一轮还踩到两件事：`(/ 1.0 0.0)` 在 SBCL 里不是正无穷而是 `DIVISION-BY-ZERO`，
+`(/ 0.0 0.0)` 也不是 NaN 而是 `FLOATING-POINT-INVALID-OPERATION`，`(- inf inf)` 同样
+是信号。所以 `make-deadline` 现在把 NaN 的拒绝**放在哨兵判断之前**，否则 `(<= nan 0)`
+会先炸，报出来的条件也说不清是哪个参数错了。测试要拿到一个 NaN 只能直接构造位模式
+（`sb-kernel:make-double-float #x7ff80000 0`），因为 SBCL 既没有 NaN 常量，每一条算术
+路径也都带陷阱，这一点写在测试脚手架的 docstring 里。
+
+36 个用例 88 个 check，分两个文件，明细见第八节。计时相关的用例跑真计时器，延时取
+20~150 ms、等待取它的三倍以上，与 cordis-timer 的用例同一套余量。断言「没有中止」
+的用例必须固定睡满一个窗口，因为计时器回调只会在那个窗口里触发；断言「已经中止」的
+用例则用轮询 helper 而不是固定睡眠，好让套件在正常机器上跑得快一些。
+
 ## 八、测试文件对应
 
 ### Cordis（131 用例）
@@ -840,3 +927,14 @@ loader 的测试不再用那棵树，而是直接建真 loader（写回次数靠
 | `tests/crypto.lisp` | 10 | base64 六条：RFC 4648 七条标准向量、上游钉过的 `AH+A/w==`、末组补位到四字符、64 个字母表位置各一次、全 256 个字节值、32769 字节跨过上游分块边界。UUID 四条：v4 形状、连续多次互不相同、`uuid` 类型拒错形状、`uuid` 类型收固定标识符 |
 
 与 `util/values` 同，没有临时文件，`suite.lisp` 只有套件定义与 `run-tests`。
+
+### dsh.util.timeout（36 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/signal.lisp` | 9 | 初值未中止、首个原因锁存、监听收到原因、已中止时监听立即回调、退订后不再收到、融合跟随先触发者、融合锁存首个原因、融合收养已中止的源、融合按列表顺序读源 |
+| `tests/timeout.lisp` | 27 | 条件侧七条：携带 code 与秒数、只认给定 code、忽略非超时原因、读已信号的条件、符号代号、未中止时答 NIL、外层超时不被误认作内层。夹取六条：补默认、夹提示、留合法提示、夹默认本身、非有限带调用方名字、非正拒绝。deadline 九条：到期带原因、dispose 清计时器且可重复调用、拒绝非有限、上游取消不算超时、取消先触发则分类不变、超时先触发且后到的取消不改分类、已中止的上游、非正时间用上游信号本身、非正且无上游则永不中止。watchdog 五条：只在需求未完成期间武装、pulse 重臂、上游取消保持独立、dispose 清掉未完成的武装、拒绝非法上限与并发需求 |
+
+`suite.lisp` 里有三个脚手架：`wait-until-aborted`（轮询，断言「已经中止」时用）、
+`aborted-with`（造一个已中止的信号）、`error-message-of`（取错误消息，断言消息文本时
+用）。另有两个造非有限数的：`a-nan` 直接构造位模式，`an-infinity` 用 SBCL 的常量。

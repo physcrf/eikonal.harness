@@ -21,12 +21,24 @@
 ;;;;   Timers are SBCL timers
 ;;;;     The original calls the host's `setTimeout`, which runs the callback on the
 ;;;;     loop that owns the program.  This port calls SB-EXT:MAKE-TIMER, whose
-;;;;     callback runs on a timer thread, and that crosses the port's documented
-;;;;     single-threaded contract: a callback that touches a context, a fiber store,
-;;;;     or an effect list does so from another thread, so serializing it is the
-;;;;     host's business.  A callback that signals also cannot propagate the
-;;;;     condition to the caller, because there is no caller left by the time it
-;;;;     runs.
+;;;;     callback runs in the thread that armed the timer, delivered as an interrupt
+;;;;     rather than on a thread of its own.  Measured on SBCL 2.6.0: no timer
+;;;;     thread is created, and the callback's SB-THREAD:*CURRENT-THREAD* is the
+;;;;     arming thread even while that thread is in a busy loop.  So the port's
+;;;;     single-threaded contract is not crossed by a second thread, but it is
+;;;;     crossed by preemption, because the callback can land between any two forms.
+;;;;     One that touches a context, a fiber store, or an effect list must tolerate
+;;;;     being interrupted wherever that thread happens to be.
+;;;;
+;;;;     A callback that signals is the sharper hazard, and it does propagate.  A
+;;;;     condition raised in the callback unwinds the interrupted thread from
+;;;;     wherever the interrupt landed, which the original never does, because its
+;;;;     error goes to the loop instead.  A helper here hands its caller's callback
+;;;;     to a thread that may be in the middle of anything, so a callback that
+;;;;     signals takes that thread down with it.
+;;;;
+;;;;     An interrupt does not cut a `sleep` short either, which is why the waiting
+;;;;     helpers poll rather than sleep for the whole delay; see %POLL-INTERVAL+.
 ;;;;
 ;;;;   Waiting blocks instead of awaiting
 ;;;;     `timeout(delay)` returns a promise a caller awaits, and `interval(delay)`

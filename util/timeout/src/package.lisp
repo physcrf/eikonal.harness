@@ -1,0 +1,21 @@
+;;;; package.lisp --- package definition
+
+(defpackage #:dsh.util.timeout
+  (:use #:cl)
+  (:export
+   ;; the abort signal, which the original takes from the platform
+   #:abort-signal #:abort-signal-p #:make-abort-signal
+   #:abort-signal-aborted-p #:abort-signal-reason
+   #:abort-signal-abort #:abort-signal-listen
+   #:fuse-abort-signals
+   ;; classifying an abort
+   #:timeout-reason #:timeout-reason-code #:timeout-reason-seconds
+   #:timeout-of
+   #:clamp-timeout
+   ;; one unit of work under a deadline
+   #:deadline #:deadline-p #:make-deadline
+   #:deadline-signal #:deadline-dispose
+   ;; a rearmable idle watchdog around one outstanding read
+   #:idle-watchdog #:idle-watchdog-p #:make-idle-watchdog
+   #:idle-watchdog-signal #:idle-watchdog-next
+   #:idle-watchdog-pulse #:idle-watchdog-dispose))
