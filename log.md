@@ -12,13 +12,13 @@ exporter，用 `util.inspect` 与 `supports-color`）。六个系统的编译单
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
-| `cordis/` | `vendor/cordis` | 2583 行 | 1830 行 | 411 |
+| `cordis/` | `vendor/cordis` | 2593 行 | 1830 行 | 411 |
 | `schemastery/` | `vendor/schemastery` | 1452 行 | 527 行 | 204 |
 | `cosmokit/` | `vendor/cosmokit`（子集） | 268 行 | 174 行 | 65 |
-| `cordis-loader/` | `vendor/loader` | 1665 行 | 852 行 | 145 |
+| `cordis-loader/` | `vendor/loader` | 1670 行 | 852 行 | 145 |
 | `cordis-include/` | `vendor/include` | 462 行 | 308 行 | 35 |
-| `cordis-timer/` | `vendor/timer` | 239 行 | 189 行 | 20 |
-| 合计 | | 6669 行 | 3880 行 | 880 |
+| `cordis-timer/` | `vendor/timer` | 364 行 | 257 行 | 30 |
+| 合计 | | 6809 行 | 3948 行 | 890 |
 
 每个系统一个平级目录，各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
 `deepseek-harness/` 是 131M 的上游参考副本，与 `.trae/` 一同排除在版本控制之外。
@@ -194,10 +194,10 @@ schemastery    204/204
 cordis         411/411
 cordis-loader  145/145
 cordis-include  35/35
-cordis-timer    20/20
+cordis-timer    30/30
 ```
 
-880 个 check 全部通过，`Fail: 0`、`Skip: 0`，六个系统各自 `PASSED`。
+890 个 check 全部通过，`Fail: 0`、`Skip: 0`，六个系统各自 `PASSED`。
 
 **新系统要 `(ql:register-local-projects)` 一次**。quicklisp 的本地项目扫描有缓存，
 新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。
@@ -401,10 +401,22 @@ timer 才第一次被用到。
 
 调度按你的选择直连 SBCL 计时器（`sb-ext:make-timer`）。代价写在文件头：回调跑在
 计时器线程上，撞上第六节那条「无线程安全保证」的边界；回调里抛出的条件也无法传回
-调用方，因为那时调用方已经不在了。另外三处差异：时间单位是秒（SBCL 计时器如此）、
-promise 与 async iterator 两种形态不存在（本移植是同步的）、throttle/debounce 返回
-的是 `scheduled` 结构而不是「带 dispose 属性的函数」。测试里计数用 special 变量，
-因为写它的是计时器线程，普通词法变量可能被读线程缓存在寄存器里。
+调用方，因为那时调用方已经不在了。另外两处差异：时间单位是秒（SBCL 计时器如此）、
+throttle/debounce 返回的是 `scheduled` 结构而不是「带 dispose 属性的函数」。测试里
+计数用 special 变量，因为写它的是计时器线程，普通词法变量可能被读线程缓存在寄存器里。
+
+**两个重载按同步语义补上了**。上游 `timeout` / `interval` 各有两态：第一参是回调就
+返回 disposer，是数字就返回 promise / async iterator。本移植用同一套判别（`functionp`）
+把它们合在一个名字下，数字那一支改成阻塞：`timeout(delay)` 是 `timer-wait`（阻塞到
+期），`interval(delay)` 是 `ticker`，`ticker-next` 阻塞到下一个 tick、停止后答 NIL，
+对应 `for await` 循环的每一轮。iterator 协议里「向挂起的 next 注入错误」那一半没有
+对应物——这里的循环自己抛自己的错。
+
+这里踩到一个 cordis 的时序：`timer-wait` 若只靠 effect 的清理来取消，在**自己的
+fiber 体内**等待时不会被唤醒。因为 effect 的清理是在 fiber unload 时跑的，而一个
+body 还在跑的 fiber 不会 unload（`fiber-set-epoch` 见到 `inertia` 非空就先记下不动）。
+上游能中断是因为 await 让出了事件循环，而本移植是阻塞的。所以等待同时看 fiber 的
+`uid`——dispose 会立刻把它清空。这一点写在 `timer-wait` 的注释里。
 
 **include**（上游 343 行）是文件承载的 loader 子树。三块值得记：
 
@@ -541,11 +553,11 @@ loader 的测试不再用那棵树，而是直接建真 loader（写回次数靠
 
 文件类用例在 `/tmp` 下建一个临时目录，`run-tests` 结束时删掉。
 
-### Cordis-timer（9 用例）
+### Cordis-timer（13 用例）
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
-| `tests/timer.lisp` | 9 | 服务注册与六个成员混入、废弃别名、一次性 timeout 自清、随 fiber 取消、interval 随 fiber 停止、throttle 的首调与尾调、`no-trailing`、debounce 只跑一次、throttle 的显式 dispose |
+| `tests/timer.lisp` | 13 | 服务注册与六个成员混入、废弃别名、一次性 timeout 自清、随 fiber 取消、interval 随 fiber 停止、阻塞等待与它被 dispose 打断、ticker 逐 tick 阻塞、ticker 随 fiber 停止、throttle 的首调与尾调、`no-trailing`、debounce 只跑一次、throttle 的显式 dispose |
 
 这些用例跑真计时器，所以每条都要等够自己排的延时；延时取 20~50 ms，等待取它的三倍
 以上，以免受机器负载影响。

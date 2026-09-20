@@ -13,6 +13,9 @@
    ;; helpers, each taking the reading context first
    #:timer-timeout #:timer-interval #:timer-throttle #:timer-debounce
    #:timer-set-timeout #:timer-set-interval
+   ;; the two forms that block instead of awaiting
+   #:timer-wait #:timer-ticks
+   #:ticker #:ticker-p #:ticker-next #:ticker-stop
    ;; the names the helpers are mixed onto the context under, which a caller needs
    ;; in order to read them back
    #:timeout #:interval #:throttle #:debounce #:set-timeout #:set-interval

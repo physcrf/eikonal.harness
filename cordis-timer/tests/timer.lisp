@@ -25,6 +25,10 @@
       (is (functionp (cordis:context-get root 'throttle)))
       (is (functionp (cordis:context-get root 'debounce))))))
 
+(defun seconds ()
+  "Seconds on the same clock the timer helpers measure with."
+  (/ (get-internal-real-time) internal-time-units-per-second))
+
 (defvar *ticks* 0
   "What the timer callbacks of the current test have counted.
 
@@ -106,6 +110,70 @@ itself, so a test about a timeout counts only its own."
       ;; the count may have moved while the dispose ran, but not after it
       (sleep 0.1)
       (is (= after fired)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The two forms that block instead of awaiting
+;;; ---------------------------------------------------------------------------
+
+(test a-wait-blocks-for-its-delay
+  ;; The original's `timeout(delay)` returns a promise; the synchronous counterpart
+  ;; of awaiting it is to block.
+  (let* ((root (cordis:make-context))
+         (fiber (cordis:context-plugin root 'timer))
+         (ctx (cordis:fiber-ctx fiber)))
+    (let ((before (seconds)))
+      (is (null (timer-timeout ctx 0.05)))          ; the overload reads a number
+      (is (>= (- (seconds) before) 0.05)))))
+
+(test a-wait-ends-early-when-its-fiber-goes-away
+  ;; Disposing the context is what the original's promise rejects on, so the wait
+  ;; signals here rather than returning.
+  (let* ((root (cordis:make-context))
+         (timer (cordis:context-plugin root 'timer)))
+    (declare (ignore timer))
+    (let* ((fiber (cordis:context-plugin
+                   root
+                   (lambda (ctx config)
+                     (declare (ignore config))
+                     ;; a timer thread ends the wait while the body is blocked in it
+                     (timer-timeout ctx (lambda () (cordis:fiber-dispose
+                                                    (cordis:context-fiber ctx)))
+                                    0.02)
+                     (timer-wait ctx 5))))
+           (condition (handler-case (progn (cordis:fiber-await fiber) nil)
+                        (error (condition) condition))))
+      (is (not (null condition)))
+      (is (search "has been disposed" (princ-to-string condition))))))
+
+(test a-ticker-ticks-until-it-is-stopped
+  ;; The original's `interval(delay)` returns an async iterator a `for await` loop
+  ;; drives; the ticker blocks per tick instead.
+  (let* ((root (cordis:make-context))
+         (fiber (cordis:context-plugin root 'timer))
+         (ctx (cordis:fiber-ctx fiber))
+         (ticker (timer-interval ctx 0.03)))       ; the overload reads a number
+    (is (ticker-p ticker))
+    (let ((ticks 0)
+          (before (seconds)))
+      (loop while (and (< ticks 3) (ticker-next ticker))
+            do (incf ticks))
+      (is (= 3 ticks))
+      (is (>= (- (seconds) before) 0.09))
+      (ticker-stop ticker)
+      ;; a stopped ticker answers NIL at once rather than waiting for a tick
+      (is (null (ticker-next ticker)))
+      (is (null (ticker-next ticker))))))
+
+(test a-ticker-stops-when-its-fiber-goes-away
+  (let* ((root (cordis:make-context))
+         (fiber (cordis:context-plugin root 'timer))
+         (ctx (cordis:fiber-ctx fiber)))
+    (let* ((ticker (timer-ticks ctx 0.03))
+           (seen 0))
+      (timer-timeout ctx (lambda () (cordis:fiber-dispose fiber)) 0.05)
+      ;; the loop ends because the ticker stopped, not because a count ran out
+      (loop while (ticker-next ticker) do (incf seen))
+      (is (<= 1 seen 2)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Throttle and debounce

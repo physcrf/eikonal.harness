@@ -28,10 +28,12 @@
 ;;;;     condition to the caller, because there is no caller left by the time it
 ;;;;     runs.
 ;;;;
-;;;;   The promise forms are gone
-;;;;     `timeout(delay)` returns a promise and `interval(delay)` an async iterator.
-;;;;     This port is synchronous, so both forms are absent and the callback is
-;;;;     required.
+;;;;   Waiting blocks instead of awaiting
+;;;;     `timeout(delay)` returns a promise a caller awaits, and `interval(delay)`
+;;;;     an async iterator a `for await` loop drives.  A synchronous program waits
+;;;;     by blocking, so the first is TIMER-WAIT and the second a TICKER whose
+;;;;     TICKER-NEXT blocks until the next tick.  The iterator's error-injection
+;;;;     half has no counterpart, because a loop here signals its own errors.
 ;;;;
 ;;;;   A throttled or debounced helper is a SCHEDULED
 ;;;;     The original returns a callable function carrying a `dispose` property.  A
@@ -56,6 +58,24 @@ Returns a canceller.  FUNCTION runs on a timer thread; see the file header."
     (sb-ext:schedule-timer timer delay :repeat-interval (and repeat delay))
     (lambda () (sb-ext:unschedule-timer timer))))
 
+(defparameter +poll-interval+ 0.01
+  "How long a blocking wait sleeps between checks of the flag that ends it.
+
+A Common Lisp has no interruptible sleep in the standard, so a wait a disposer can
+end has to look for the flag itself.  This is also the longest a cancelled wait can
+take to notice.")
+
+(defun %wait-until (deadline cancelled)
+  "Sleep until DEADLINE, returning T when CANCELLED was set first.
+
+CANCELLED is a function of no arguments, so the waiter reads the flag itself rather
+than a copy of it."
+  (loop
+    (when (funcall cancelled) (return t))
+    (let ((remaining (- deadline (%now))))
+      (when (<= remaining 0) (return nil))
+      (sleep (min remaining +poll-interval+)))))
+
 (defstruct (scheduled (:constructor make-scheduled (call dispose)))
   "A timer helper's function together with the effect that cancels it.
 
@@ -64,6 +84,24 @@ whatever timer that helper has pending."
   (call nil)
   (dispose nil))
 
+(defstruct (ticker (:constructor %make-ticker))
+  "The blocking counterpart of the original's async iterator over ticks.
+
+`ctx.interval(delay)` with no callback returns an object a `for await` loop drives,
+resolving once per tick and finishing when the loop returns or throws.  A Common Lisp
+has no async iteration, so this object blocks instead: TICKER-NEXT waits for the next
+tick and answers NIL once the ticker stopped.  The error-injection half of the
+protocol has no counterpart, because a loop here signals its own errors.
+
+The ticker keeps its own schedule, so a consumer that runs long makes the next call
+return at once rather than shifting every later tick, which is what the original's
+`setInterval` does."
+  (ctx nil)
+  (delay 0)
+  (next-tick 0)
+  (stopped nil)
+  (disposer nil))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The helpers
 ;;; ---------------------------------------------------------------------------
@@ -71,7 +109,7 @@ whatever timer that helper has pending."
 ;;; mixed-in key has to be a member of the service object, so the six slots hold
 ;;; the helpers themselves.
 
-(defun timer-timeout (ctx callback delay)
+(defun %timeout-callback (ctx callback delay)
   "Run CALLBACK once after DELAY seconds.
 
 Returns the effect's disposer, which cancels a timer that has not fired yet.  The
@@ -90,7 +128,7 @@ name."
     (setf cancel (%schedule (lambda () (funcall disposer) (funcall callback)) delay))
     disposer))
 
-(defun timer-interval (ctx callback delay)
+(defun %interval-callback (ctx callback delay)
   "Run CALLBACK every DELAY seconds.
 
 Returns the effect's disposer, which stops the timer; the timer also stops when the
@@ -101,6 +139,90 @@ fiber that asked for it unloads."
                              (setf cancel (%schedule callback delay :repeat t))
                              (lambda () (when cancel (funcall cancel))))
                            "ctx.interval()")))
+
+(defun timer-timeout (ctx first &optional second)
+  "Run FIRST once after SECOND seconds, or block for FIRST seconds.
+
+The original's `timeout` has two overloads, told apart by the type of its first
+argument: a callback runs once and returns a disposer, and a number is a delay the
+promise form waits out.  This port keeps both under one name: a function runs once,
+a number blocks for that long; see TIMER-WAIT."
+  (if (functionp first)
+      (%timeout-callback ctx first second)
+      (timer-wait ctx first)))
+
+(defun timer-interval (ctx first &optional second)
+  "Run FIRST every SECOND seconds, or return a ticker ticking every FIRST seconds.
+
+The original's `interval` has two overloads: a callback runs repeatedly and returns a
+disposer, a number returns an async iterator.  A function repeats here, and a number
+returns a TICKER; see TIMER-TICKS."
+  (if (functionp first)
+      (%interval-callback ctx first second)
+      (timer-ticks ctx first)))
+
+(defun timer-wait (ctx delay)
+  "Block for DELAY seconds, returning NIL once the time passed.
+
+The original's `timeout(delay)` hands back a promise a caller awaits, and the
+synchronous counterpart of awaiting is to block.  The wait is registered as an
+effect like the other helpers, which is what lets a disposer end it early: the wait
+then signals, the way the original's promise rejects."
+  (let ((cancelled nil)
+        (fiber (cordis:context-fiber ctx))
+        (disposer nil))
+    (setf disposer (cordis:context-effect ctx
+                                          (lambda () (lambda () (setf cancelled t)))
+                                          "ctx.timeout()"))
+    (prog1 nil
+      ;; The effect is unregistered either way, because the wait is over; only a
+      ;; disposer that got there first makes the wait signal, which is what a
+      ;; promise that already resolved ignores when its cleanup rejects it.
+      ;;
+      ;; The fiber's uid is what a wait inside that fiber's own body watches: an
+      ;; effect's cleanup runs when the fiber unloads, and a fiber whose body is
+      ;; still running does not unload until it returns, so the cleanup alone could
+      ;; not end this wait.  Disposing clears the uid at once.
+      (let ((interrupted (%wait-until (+ (%now) delay)
+                                      (lambda ()
+                                        (or cancelled
+                                            (null (cordis:fiber-uid fiber)))))))
+        (funcall disposer)
+        (when interrupted
+          (error "Context has been disposed"))))))
+
+(defun timer-ticks (ctx delay)
+  "Return a TICKER that ticks every DELAY seconds.
+
+The counterpart of the original's `interval(delay)`, which returns an async iterator
+a `for await` loop drives.  The ticker belongs to CTX's fiber, so unloading it stops
+the ticker and ends a TICKER-NEXT that is waiting."
+  (let ((ticker (%make-ticker :ctx ctx :delay delay :next-tick (+ (%now) delay))))
+    (setf (ticker-disposer ticker)
+          (cordis:context-effect ctx
+                                 (lambda () (lambda () (setf (ticker-stopped ticker) t)))
+                                 "ctx.interval()"))
+    ticker))
+
+(defun ticker-next (ticker)
+  "Block until TICKER's next tick, or return NIL once it has stopped."
+  (loop
+    (when (ticker-stopped ticker) (return nil))
+    (let ((remaining (- (ticker-next-tick ticker) (%now))))
+      (when (<= remaining 0)
+        (setf (ticker-next-tick ticker)
+              (+ (ticker-next-tick ticker) (ticker-delay ticker)))
+        (return t))
+      (sleep (min remaining +poll-interval+)))))
+
+(defun ticker-stop (ticker)
+  "Stop TICKER, ending a TICKER-NEXT that is waiting.
+
+This is the counterpart of the original iterator's `return`, which finishes the loop
+and disposes the effect that kept the interval running."
+  (setf (ticker-stopped ticker) t)
+  (funcall (ticker-disposer ticker))
+  nil)
 
 (defun timer-set-timeout (ctx callback delay)
   "Run CALLBACK once after DELAY seconds.
