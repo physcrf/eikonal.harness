@@ -27,7 +27,8 @@
 | `util/launch-environment/` | `packages/util/launch-environment` | 185 行 | 181 行 | 34 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 1911 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
-| 合计 | | 10677 行 | 7032 行 | 1496 |
+| `boot/plugin-manager/` | `packages/boot/plugin-manager` | 406 行 | 296 行 | 121 |
+| 合计 | | 11083 行 | 7328 行 | 1617 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`。各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
@@ -257,9 +258,10 @@ home-paths         32/32
 launch-environment 34/34
 app-boot          246/246
 cmdline            11/11
+plugin-manager    121/121
 ```
 
-1496 个 check 全部通过，`Fail: 0`、`Skip: 0`，十五个系统各自 `PASSED`。
+1617 个 check 全部通过，`Fail: 0`、`Skip: 0`，十六个系统各自 `PASSED`。
 
 **新系统要 `(ql:register-local-projects)` 一次**。quicklisp 的本地项目扫描有缓存，
 新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。
@@ -289,7 +291,7 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 之后，十三个系统冷编译**一条 note 也没有**。这一轮 `cordis-logger-console` 又逼出
 第三条同类 note，也是真缺陷（`(or config '())` 里的 `'()` 是 `or` 的恒等元），修掉
 后十四个系统同样一条也没有。`boot/cmdline` 那 123 行没有新增，十五个系统仍然
-一条也没有。
+一条也没有。`boot/plugin-manager` 那 406 行也没有新增，十六个系统同样。
 
 ## 六、已知边界与未决事项
 
@@ -349,6 +351,12 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   作用域包已让 `env`/`cwd`/`ctx-get` 免前缀可用，那三个函数原本就是为此准备的。
   不沿用 YAML 的理由：上游配置里的 `name` 是 npm 包标识符，本移植按符号解析，所以
   上游文件无论格式如何都不能直接复用，YAML 的主要卖点不成立。
+- **重写 patch 层会丢掉注释**，这是上面那条格式决定的代价。上游
+  `plugin-manager/src/patch.ts` 的文件头写着「comment-preserving」，它用 YAML 的文档
+  API 编辑，好让用户手写的注释、`!!js` 表达式与无关配置原样留下。本移植的 patch 层是
+  按数据 `read` 的，重写只能整份写回，于是 `;;` 注释必然消失，连 `init-profile` 写进
+  新层的那段模板注释也在其中。语义（找最后一条同 id 的非 insert override、幂等、
+  追加时不动 insert 的行）都保住了，丢的只是排版。
 - `context-slot-value` 对 7 个内建属性仍按**字符串**匹配名字。这是符号模型决定的，
   跨包调用者传的是自己包里的符号，改成符号比较会破坏语义。
 - 传非 context 对象给 `context-get` 得到的是 CLOS 原生 `no-applicable-method` 报错，
@@ -1121,6 +1129,42 @@ lambda list（SBCL 会报 style-warning）。`normalize-shipped-profile` 里上�
 挂一个真的插件行，验的是「任何行都 inject 得到」这一条——服务的可见性走的是 fiber 链，不是
 构造上的断言。
 
+### plugin-manager：1327 行里只有四件事与包管理器无关
+
+**这个包的取舍比前几个都极端，因为它的绝大部分是为 pnpm 服务的。** `index.ts` 的 594 行是
+一个继承 `TypertRemoteService` 的远程服务，靠 host-plugin-inventory 列插件、靠 pnpm 装包、
+靠 HMR 重载、按 request id 取消；`tools.ts` 要 tools、sandboxPolicy、user-approval 三个服务才
+能注册；`build-approval.ts` 读写的是 pnpm 11 的 `allowBuilds`；`operations.ts` 的执行半
+（`runProfilePnpm`、`runPluginCommand`、`viewProfilePackage`）是 spawn、限流、流式转发、取消
+与对账。这些在本移植里都没有对象。
+
+留下的是四件与包管理器无关的事：
+
+| 落点 | 上游 | 做什么 |
+|---|---|---|
+| `install-spec.lisp` | `install-spec.ts` | 把输入的字符串读成 registry / path / git / tarball 四种形态，并拒掉 registry 不收的写法 |
+| `install-failure.lisp` | `install-failure.ts` | 从失败运行的输出尾部与结束方式判出十种失败类型 |
+| `operations.lisp` 的 `anchor-path-spec` | `operations.ts` | 把相对的包参数锚定到调用目录，保留 `file:` / `link:` 前缀 |
+| `operations.lisp` 的 `write-plugin-enabled` | `patch.ts` | 在 profile 的 patch 层里持久化一个插件的启用状态 |
+
+上游自己的测试文件标题就写着「Reading install specs and classifying pnpm failures: pure,
+table-driven」，这两个纯分类器占了 121 个 check 里的多数。它们的**顺序**是要紧的，两处都
+照抄了：`parse-install-spec` 先剥 `file:` 前缀再判绝对性、先把裸 `.`/`..` 判成相对路径、先
+认 git 主机再走通用 URL 分支；`classify-install-failure` 先看运行怎么结束（超时、没起来），
+再按「具体 code 先于通用网络家族」读输出，因为一次 fetch 失败会同时打印自己的 code 与底下
+的 errno。
+
+三处取舍记在这里：
+
+- **`cause` 改成 `:cause-code`**。上游从 spawn 错误对象上读 `.code` 是不是 `ENOENT`，CL 的
+  条件没有 errno 字段，而本移植没有子进程层去定义一个，所以由调用方把它看见的名字传进来。
+- **`patch.ts` 的注释保留交不出来**，理由写在第六节。语义全在，丢的是排版。
+- **`bundleManifest` 与 `saveManifest` 不移植**：前者是 `resolve-bundle-dir` 加一次 manifest
+  读再加一个 `dsh.bundle.patch` 判定，后者是 `write-profile-manifest`，两者 boot glue 都已经
+  有了。
+
+17 个用例 121 个 check，明细见第八节。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -1306,3 +1350,19 @@ plugin is registered」。三个插件的名字带 `app-boot-` 前缀就是为�
 
 `suite.lisp` 里只有一个脚手架 `a-launcher`（在一个新 context 上发布启动器的三件事），
 `exit` 缺省成一个丢弃 code 的函数，因为多数用例关心的是参数而不是退出。
+
+### dsh.boot.plugin-manager（17 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/install-spec.lisp` | 8 | `parse-install-spec` 五条：registry 名带可选 range（含作用域与 `@latest`）、绝对路径的三种前缀写法与磁盘上的 tarball、七种 git 主机写法与一个 tarball URL、十种拒绝（空串、三种相对路径、非 git 非 tarball 的 URL、四种坏包名、空 range）且 spec 与 reason 与报告都对、作用域名与边界长度。`classify-install-failure` 三条：结束方式先于输出（超时、没起来）、十一种输出各自归类、通用网络家族让位给具体 code |
+| `tests/operations.lisp` | 9 | `anchor-path-spec` 一条：`.` 与 `..` 被锚定、`file:`/`link:` 前缀保留、registry 名与 URL 与绝对路径原样返回。patch 层八条：改最后一条决定的行、已是要的值就不动文件（连排版都不变）、缺层时新建且权限私有、insert 永远不是决定的行、断言别的名字的行不动且之后追加的行接手、三条同名 override 时改第二条且表达式与其余字段存活、非 patch 层的三种形状被拒且文件原样、路径是目录时报错且不替换 |
+
+patch 层的用例在 `/tmp` 下建临时目录，`run-tests` 结束时递归删掉。用例读回文件用的是
+boot glue 的 `load-optional-patches`，也就是一次启动会用的同一个读法；权限位那条用
+`sb-posix`，与 `util/atomic-write` 的测试同一套写法。
+
+`the-last-matching-named-override-decides` 里那句断言写成
+`(list :expr (list 'cordis-loader/config:env "X"))` 而不是 `'(:expr (env "X"))`：读回层里的
+`env` 是配置作用域包的符号，测试包里的同名符号不是同一个对象，这一条正是要钉住「表达式按
+作用域包读回」。
