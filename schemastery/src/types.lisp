@@ -232,7 +232,7 @@ Walking the class precedence list is the counterpart of the original's walk up
 the prototype chain.  A nullish DATA never matches, and neither does a NAME that
 no ancestor carries."
   (when data
-    (loop for class in (sb-mop:class-precedence-list (class-of data))
+    (loop for class in (closer-mop:class-precedence-list (class-of data))
           thereis (let ((class-name (class-name class)))
                     (and class-name
                          (string-equal (symbol-name class-name) name))))))

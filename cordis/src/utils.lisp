@@ -51,6 +51,17 @@
   "Create an empty DISPOSABLE-LIST."
   (make-instance 'disposable-list))
 
+(defmethod print-object ((list disposable-list) stream)
+  "Print LIST as its live size.
+
+Deleted entries leave a cleared cell behind, so the order list overcounts and
+DL-LENGTH is what tells the truth."
+  (print-unreadable-object (list stream :type t :identity t)
+    ;; ~:P only appends an S, so it would print "1 entrys".  The two-way
+    ;; conditional is what gets the irregular plural right.
+    (let ((count (dl-length list)))
+      (format stream "~d ~:[entries~;entry~]" count (= count 1)))))
+
 (defun dl-values (list)
   "Values in insertion order, as a fresh list."
   (loop for cell in (reverse (dl-order list))
@@ -289,18 +300,17 @@ names.  Accepts a string or a symbol."
 ;;; compiled before the other, so the two wrappers are here.
 ;;;
 ;;; Every call site runs after the class has been instantiated at least once,
-;;; which is what finalizes its inheritance in SBCL; CLASS-SLOTS signals on a
-;;; class that has not been finalized yet.
+;;; which is what finalizes its inheritance; CLASS-SLOTS signals on a class that
+;;; has not been finalized yet.  That is a property of the MOP rather than of
+;;; any one implementation, so it holds through CLOSER-MOP too.
 
 (defun %class-slots (class)
   "Slot definitions of CLASS."
-  #+sbcl (sb-mop:class-slots class)
-  #-sbcl (error "this implementation lacks a MOP, which slot access requires"))
+  (closer-mop:class-slots class))
 
 (defun %slot-definition-name (slot)
   "Name of SLOT, a slot definition object."
-  #+sbcl (sb-mop:slot-definition-name slot)
-  #-sbcl (error "this implementation lacks a MOP, which slot access requires"))
+  (closer-mop:slot-definition-name slot))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Shared tables

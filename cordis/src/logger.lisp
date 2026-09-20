@@ -203,6 +203,14 @@ clamped to the exporter's MAX-LENGTH (10240 by default)."
    (service :initarg :service :accessor logger-service))
   (:documentation "Named logging facade for one subsystem."))
 
+(defmethod print-object ((logger logger) stream)
+  "Print LOGGER as its name and its own level.
+
+A NIL level means the facade defers to each exporter's threshold, so the part
+is omitted rather than printed as a level."
+  (print-unreadable-object (logger stream :type t :identity t)
+    (format stream "~a~@[ level ~a~]" (logger-name logger) (logger-level logger))))
+
 (defun %lookup-level (levels key)
   "Return (VALUES LEVEL T) when LEVELS declares KEY."
   (if levels
@@ -286,6 +294,13 @@ case is portable and that is all this port reproduces."
 Call CONTEXT-LOGGER to create a named facade.  A default exporter retains the
 last BUFFER-SIZE messages."))
 
+(defmethod print-object ((service logger-service) stream)
+  "Print SERVICE as its exporter count and how many messages it is holding."
+  (print-unreadable-object (service stream :type t :identity t)
+    (format stream "~d exporter~:p, ~d buffered"
+            (hash-table-count (logger-service-exporters service))
+            (length (logger-service-buffer service)))))
+
 (defun logger-service-push-message (service message)
   "Append MESSAGE to SERVICE's buffer, dropping the oldest beyond its size."
   (let ((buffer (nconc (logger-service-buffer service) (list message))))
@@ -311,18 +326,16 @@ CTX is explicit because the original relies on the traceable proxy to rebind
          nil)))
    "ctx.logger.exporter()"))
 
-(defun logger-service-resolve-config (ctx)
+(defmethod service-resolve-config ((service logger-service) ctx
+                                   &optional base head)
   "Merge the `logger` intercept entries visible from CTX.
 
-Entries nearer the root apply first, matching SERVICE-RESOLVE-CONFIG."
-  (let ((configs '()))
-    (loop for current = ctx then (context-parent current)
-          while current
-          do (let ((table (context-intercept-table current)))
-               (when table
-                 (multiple-value-bind (value present) (gethash 'logger table)
-                   (when present (push value configs))))))
-    (plist-merge configs)))
+The logging service extends nothing, so the default method has no service name
+to look up and would walk the chain for the wrong key.  The original hits the
+same wall and hardcodes `logger`; here it is a method.  No caller passes BASE
+or HEAD, and ignoring them is better than accepting values that do nothing."
+  (declare (ignore service base head))
+  (plist-merge (%intercept-configs ctx 'logger)))
 
 (defun make-logger-service (ctx)
   "Create the logging service for CTX with its default buffering exporter."
@@ -342,7 +355,7 @@ Entries nearer the root apply first, matching SERVICE-RESOLVE-CONFIG."
 NAME defaults to the `logger` intercept config's name, then to the hyphenated
 name of CTX's fiber.  The facade carries that fiber as metadata."
   (let* ((service (context-logger-service ctx))
-         (config (logger-service-resolve-config ctx))
+         (config (service-resolve-config service ctx))
          (fiber (context-fiber ctx)))
     (make-instance 'logger
                    :name (or name (getf config :name) (hyphenate (fiber-name fiber)))

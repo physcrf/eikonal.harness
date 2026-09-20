@@ -9,7 +9,7 @@ Proxy becomes (context-get ctx 'name), and Promise-driven lifecycle transitions
 become an explicit driver loop."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria" "serapeum" "cl-ppcre" "trivia")
+  :depends-on ("alexandria" "serapeum" "cl-ppcre" "trivia" "closer-mop")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -19,8 +19,11 @@ become an explicit driver loop."
                              (:file "context")
                              (:file "reflect")
                              (:file "events")
-                             (:file "logger")
+                             ;; SERVICE precedes LOGGER because the logging
+                             ;; service specialises SERVICE-RESOLVE-CONFIG,
+                             ;; a generic the service file defines.
                              (:file "service")
+                             (:file "logger")
                              (:file "registry"))))
   :in-order-to ((test-op (test-op "cordis/tests"))))
 

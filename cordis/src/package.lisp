@@ -85,7 +85,6 @@
    #:logger-service-add-exporter #:logger-service-buffer
    #:logger-service-buffer-size #:logger-service-sn-message
    #:logger-service-exporters #:logger-exporter-threshold
-   #:logger-service-resolve-config
    #:message-sn #:message-ts #:message-name #:message-type #:message-level
    #:message-args #:message-fiber
    #:format-log #:logger-color #:logger-code

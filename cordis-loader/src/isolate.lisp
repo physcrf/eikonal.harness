@@ -61,7 +61,18 @@
 
 (defgeneric realm-suffix (realm)
   (:documentation
-   "Text naming REALM, used in the labels it mints and in diagnostics."))
+   "Text naming REALM, used in the labels it mints and in diagnostics.
+
+Only the two subclasses are ever installed, so the default method exists to
+keep the generic total: PRINT-OBJECT dispatches on REALM and would otherwise
+have nothing to call for a realm of some third kind.")
+  (:method ((realm realm))
+    "realm"))
+
+(defmethod print-object ((realm realm) stream)
+  "Print REALM as the suffix its labels carry."
+  (print-unreadable-object (realm stream :type t :identity t)
+    (format stream "~a" (realm-suffix realm))))
 
 (defclass local-realm (realm)
   ((entry :initarg :entry :accessor local-realm-entry))
@@ -71,6 +82,10 @@
 (defmethod realm-suffix ((realm local-realm))
   (format nil "#~a" (getf (entry-options (local-realm-entry realm)) :id)))
 
+(defun make-local-realm (entry)
+  "Create the realm ENTRY keeps for itself."
+  (make-instance 'local-realm :entry entry))
+
 (defclass global-realm (realm)
   ((label :initarg :label :accessor global-realm-label))
   (:documentation
@@ -78,6 +93,10 @@
 
 (defmethod realm-suffix ((realm global-realm))
   (format nil "@~a" (global-realm-label realm)))
+
+(defun make-global-realm (label)
+  "Create the realm shared by every entry naming LABEL."
+  (make-instance 'global-realm :label label))
 
 (defun realm-access (realm name &optional create)
   "The isolation label REALM uses for NAME.
@@ -128,14 +147,14 @@ realm shared by that label, created on first use as well."
   (if (eq label t)
       (or (gethash entry (isolate-state-local-realms state))
           (setf (gethash entry (isolate-state-local-realms state))
-                (make-instance 'local-realm :entry entry)))
+                (make-local-realm entry)))
       (or (gethash label (isolate-state-realms state))
           (progn
             (unless (stringp label)
               (error "the :isolate label for ~a must be T or a string, got ~s"
                      name label))
             (setf (gethash label (isolate-state-realms state))
-                  (make-instance 'global-realm :label label))))))
+                  (make-global-realm label))))))
 
 (defun isolate-access (state entry name &optional create)
   "The label ENTRY scopes NAME in, or NIL when it does not scope it."

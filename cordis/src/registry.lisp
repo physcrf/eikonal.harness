@@ -34,6 +34,13 @@
   (make-instance 'plugin-runtime :name name :callback callback
                                  :config config :invoke invoke))
 
+(defmethod print-object ((runtime plugin-runtime) stream)
+  "Print RUNTIME as its name and how many fibers it is currently loading."
+  (print-unreadable-object (runtime stream :type t :identity t)
+    (format stream "~@[~a ~]~d fiber~:p"
+            (plugin-runtime-name runtime)
+            (dl-length (plugin-runtime-fibers runtime)))))
+
 (defclass object-plugin ()
   ()
   (:documentation
@@ -58,6 +65,11 @@ INTERNAL maps a plugin's executable callback to its runtime record."))
 (defun make-registry-service (ctx)
   "Create the plugin registry for CTX."
   (make-instance 'registry-service :ctx ctx))
+
+(defmethod print-object ((service registry-service) stream)
+  "Print SERVICE as the number of plugin callbacks it has registered."
+  (print-unreadable-object (service stream :type t :identity t)
+    (format stream "~d plugin~:p" (hash-table-count (registry-internal service)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Plugin metadata table

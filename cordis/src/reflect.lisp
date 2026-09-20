@@ -20,6 +20,14 @@ STORE maps an isolation label to the implementation registered under it.  PROPS
 records which names have been declared, and whether as a service or an
 accessor."))
 
+(defmethod print-object ((service reflect-service) stream)
+  "Print SERVICE as the number of names it has seen declared.
+
+STORE is keyed by isolation label, so its size counts one name once per scope
+that resolves it; PROPS counts declared names instead."
+  (print-unreadable-object (service stream :type t :identity t)
+    (format stream "~d name~:p" (hash-table-count (reflect-props service)))))
+
 (defun make-reflect-service (ctx)
   "Create the root reflection service for CTX.
 

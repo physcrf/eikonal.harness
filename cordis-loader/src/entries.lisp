@@ -170,6 +170,16 @@ from FIBER's parent context, which is what the original's
 PARENT is the ENTRY-GROUP holding it, and may change when a tree moves the entry.
 OPTIONS is the entry's option plist, which is also what the tree persists."))
 
+(defmethod print-object ((entry entry) stream)
+  "Print ENTRY as its own id and the plugin name it resolves.
+
+The raw :ID is read rather than going through ENTRY-ID, which walks the owning
+entries to qualify the id and would make printing depend on the tree around it
+still being intact."
+  (print-unreadable-object (entry stream :type t :identity t)
+    (let ((options (entry-options entry)))
+      (format stream "~@[~a~]~@[ ~a~]" (getf options :id) (getf options :name)))))
+
 (defun entry-p (value)
   "Return T when VALUE is a loader entry."
   (typep value 'entry))
@@ -392,6 +402,12 @@ ASSIGNED maps an option list a caller applied to the id the group minted for it,
 which is what lets a second application of the same config reconcile its entries
 instead of replacing them.  See ENTRY-GROUP-NORMALIZE."))
 
+(defmethod print-object ((group entry-group) stream)
+  "Print GROUP as the number of entries its config declares."
+  (print-unreadable-object (group stream :type t :identity t)
+    (let ((count (length (entry-group-data group))))
+      (format stream "~d ~:[entries~;entry~]" count (= count 1)))))
+
 (defun entry-group-p (value)
   "Return T when VALUE is an entry group."
   (typep value 'entry-group))
@@ -575,6 +591,12 @@ The tree runs its own child context so that its root group has a scope of its ow
 below whatever context the loader was installed on.  The original also carries a
 base URL on that context for resolving module specifiers; plugins are resolved by
 name here, so there is nothing to carry."))
+
+(defmethod print-object ((tree entry-tree) stream)
+  "Print TREE as the number of entries it currently holds."
+  (print-unreadable-object (tree stream :type t :identity t)
+    (let ((count (hash-table-count (entry-tree-store tree))))
+      (format stream "~d ~:[entries~;entry~]" count (= count 1)))))
 
 (defmethod initialize-instance :after ((tree entry-tree) &key ctx)
   "Give TREE its own context, its root group, and the enclosing entry's reference.

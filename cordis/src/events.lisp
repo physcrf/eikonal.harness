@@ -45,6 +45,11 @@ how a listener tells the two apart."
 Supports concurrent, synchronous, serial, bail, and waterfall dispatch and
 disposes listeners with their owning fiber."))
 
+(defmethod print-object ((service events-service) stream)
+  "Print SERVICE as the number of event names carrying listeners."
+  (print-unreadable-object (service stream :type t :identity t)
+    (format stream "~d event~:p" (hash-table-count (events-hooks service)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Hook storage
 ;;; ---------------------------------------------------------------------------

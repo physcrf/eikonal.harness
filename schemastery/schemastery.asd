@@ -11,7 +11,7 @@ Configuration data is a plist and an array is a vector, matching what Cordis
 already passes around.  Type names are keywords."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cosmokit" "cl-ppcre")
+  :depends-on ("cosmokit" "cl-ppcre" "closer-mop")
   :serial t
   :components ((:module "src"
                 :serial t

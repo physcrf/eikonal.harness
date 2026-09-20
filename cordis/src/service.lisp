@@ -100,23 +100,37 @@ consults `Config.merge`.")
   (:method ((service service) configs)
     (plist-merge configs)))
 
-(defun service-resolve-config (service ctx &optional base head)
-  "Merge the intercept config for SERVICE as seen from CTX.
+(defun %intercept-configs (ctx name)
+  "Intercept config values declared for NAME along CTX's parent chain.
 
-CTX is the reading context, which is what makes per-plugin intercept config
-work: entries declared nearer the root apply first, BASE is prepended with the
-lowest precedence, and HEAD is appended with the highest."
-  (let ((name (service-name service))
-        (configs '()))
+Returned lowest precedence first: an entry nearer the root is pushed first, so
+the result is already in the order SERVICE-MERGE-CONFIG expects."
+  (let ((configs '()))
     (loop for current = ctx then (context-parent current)
           while current
           do (let ((table (context-intercept-table current)))
                (when table
                  (multiple-value-bind (value present) (gethash name table)
                    (when present (push value configs))))))
-    (when base (push base configs))
-    (when head (setf configs (append configs (list head))))
-    (service-merge-config service configs)))
+    configs))
+
+(defgeneric service-resolve-config (service ctx &optional base head)
+  (:documentation
+   "Merge the intercept config for SERVICE as seen from CTX.
+
+CTX is the reading context, which is what makes per-plugin intercept config
+work: entries declared nearer the root apply first, BASE is prepended with the
+lowest precedence, and HEAD is appended with the highest.
+
+A generic function rather than a plain one because not every built-in service
+is a SERVICE.  The original keeps this on the Service prototype, so
+LoggerService, which extends nothing, cannot reach it and walks the chain again
+by hand.  Here the logging service specialises this generic instead.")
+  (:method ((service service) ctx &optional base head)
+    (let ((configs (%intercept-configs ctx (service-name service))))
+      (when base (push base configs))
+      (when head (setf configs (append configs (list head))))
+      (service-merge-config service configs))))
 
 (defun service-filter (service ctx)
   "Return T when CTX shares SERVICE's isolation scope for its own name.
@@ -149,7 +163,10 @@ declare its own CONFIG the bare name should still mean the framework's."
       (or (find key slots :key #'%slot-definition-name :test #'eq)
           (find (symbol-name key) slots :key #'unmarked :test #'string=)
           (find (symbol-name key) slots :key #'slot-name :test #'string=)
-          (error "no slot named ~s on ~s" key (class-name class))))))
+          (error 'cannot-get-error
+                 :name key
+                 :reason (format nil "which no slot of ~s provides"
+                                 (class-name class)))))))
 
 (defun service-extend (service &rest props)
   "Return a shallow copy of SERVICE with PROPS applied.
@@ -168,6 +185,14 @@ equivalent.  The copy is not registered as a service."
                    value))
     copy))
 
+(defun %no-member (key object)
+  "Signal the property failure for a member KEY that OBJECT does not carry.
+
+Reaching here means the name is not declared at all, which is the same
+`cannot-get` the context property layer reports for an undeclared name."
+  (error 'cannot-get-error :name key
+                           :reason (format nil "on ~s" object)))
+
 (defgeneric service-member (object key)
   (:documentation
    "Read the member KEY of OBJECT.
@@ -179,11 +204,14 @@ expose computed members add their own method.")
     (multiple-value-bind (value present) (gethash key object)
       (if present
           value
-          (error "no member ~s on ~s" key object))))
+          (%no-member key object))))
   (:method ((object standard-object) key)
     (let ((name (%slot-definition-name
                  (%resolve-slot-name (class-of object) key))))
+      ;; Only an unbound slot means "the member is not there".  A blanket catch
+      ;; would also swallow whatever else SLOT-VALUE can signal and report it as
+      ;; a missing member.
       (handler-case (slot-value object name)
-        (error () (error "no member ~s on ~s" key object)))))
+        (unbound-slot () (%no-member key object)))))
   (:method (object key)
-    (error "no member ~s on ~s" key object)))
+    (%no-member key object)))

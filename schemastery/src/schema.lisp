@@ -102,7 +102,7 @@ set open: the built-in types are not privileged.")
 (defvar *formatters* (make-hash-table :test 'eq)
   "Type name to the function rendering that type as a type string.")
 
-(defclass schema (sb-mop:funcallable-standard-object)
+(defclass schema (closer-mop:funcallable-standard-object)
   ((uid :initarg :uid :initform (incf *schema-index*) :accessor schema-uid)
    ;; `type` and `list` are slot names only; the accessors are SCHEMA-TYPE and
    ;; SCHEMA-LIST.  The slot names stay as the original fields are spelled.
@@ -119,7 +119,7 @@ set open: the built-in types are not privileged.")
    (value :initarg :value :initform nil :accessor schema-value)
    (preserve :initarg :preserve :initform nil :accessor schema-preserve)
    (refs :initarg :refs :initform nil :accessor schema-refs))
-  (:metaclass sb-mop:funcallable-standard-class)
+  (:metaclass closer-mop:funcallable-standard-class)
   (:documentation
    "One node of a schema, callable as (FUNCALL SCHEMA DATA &optional OPTIONS).
 
@@ -161,7 +161,7 @@ An existing key keeps its position, a new one goes last."
 The result is callable: (FUNCALL SCHEMA DATA) resolves DATA and returns the
 normalized output, which is the original's `schema(data)`."
   (let ((schema (apply #'make-instance 'schema initargs)))
-    (sb-mop:set-funcallable-instance-function
+    (closer-mop:set-funcallable-instance-function
      schema (lambda (data &optional options) (schema-resolve data schema options)))
     schema))
 
@@ -177,13 +177,13 @@ Fields holding structures are shared, matching the original's shallow assign:
 a copy's META is the same plist until a builder replaces it, and SCHEMA-SET
 writes into the same DICT the base holds."
   (let ((copy (allocate-instance (find-class 'schema))))
-    (dolist (slot (sb-mop:class-slots (find-class 'schema)))
-      (let ((name (sb-mop:slot-definition-name slot)))
+    (dolist (slot (closer-mop:class-slots (find-class 'schema)))
+      (let ((name (closer-mop:slot-definition-name slot)))
         (setf (slot-value copy name) (slot-value schema name))))
     (setf (slot-value copy 'uid) (incf *schema-index*))
     (loop for (name value) on initargs by #'cddr
           do (setf (slot-value copy name) value))
-    (sb-mop:set-funcallable-instance-function
+    (closer-mop:set-funcallable-instance-function
      copy (lambda (data &optional options) (schema-resolve data copy options)))
     copy))
 

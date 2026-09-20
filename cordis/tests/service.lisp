@@ -131,14 +131,14 @@
     (context-plugin root 'service-member-service)
     (let ((instance (context-get root 'service-member-service)))
       (is (eq :payload-value (service-member instance 'payload)))
-      (signals error (service-member instance 'no-such-member)))))
+      (signals cannot-get-error (service-member instance 'no-such-member)))))
 
 (test service-member-reads-hash-tables
   (let ((table (make-hash-table :test 'equal)))
     (setf (gethash 'key table) :value)
     (is (eq :value (service-member table 'key)))
-    (signals error (service-member table 'absent))
-    (signals error (service-member 42 'anything))))
+    (signals cannot-get-error (service-member table 'absent))
+    (signals cannot-get-error (service-member 42 'anything))))
 
 ;;; A subclass is expanded in its own package, and CLOS merges slots by EQ on
 ;;; the slot name, so an author slot spelled CTX is a *second* slot rather than
