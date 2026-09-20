@@ -1,0 +1,18 @@
+;;;; package.lisp --- package definition
+
+(defpackage #:dsh.util.workspace-path
+  (:use #:cl)
+  (:export
+   ;; path classification and joining
+   #:absolute-workspace-path-p
+   #:resolve-workspace-path
+   ;; display helpers
+   #:abbreviate-home-path
+   #:workspace-title-of
+   #:path-parts-of
+   #:relativize-to-cwd
+   ;; the dsh-resource://file/… address grammar
+   #:session-file-address
+   #:absolute-file-address
+   #:parse-file-address
+   #:file-address-for))

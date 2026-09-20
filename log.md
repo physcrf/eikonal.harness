@@ -25,10 +25,13 @@
 | `util/timeout/` | `packages/util/timeout` | 406 行 | 410 行 | 88 |
 | `util/home-paths/` | `packages/util/home-paths` | 167 行 | 135 行 | 32 |
 | `util/launch-environment/` | `packages/util/launch-environment` | 185 行 | 181 行 | 34 |
+| `util/chunked-list/` | `packages/util/chunked-list` | 131 行 | 141 行 | 224 |
+| `util/deque/` | `packages/util/deque` | 142 行 | 112 行 | 167 |
+| `util/workspace-path/` | `packages/util/workspace-path` | 381 行 | 289 行 | 125 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 1911 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager` | 406 行 | 296 行 | 121 |
-| 合计 | | 11083 行 | 7328 行 | 1617 |
+| 合计 | | 11737 行 | 7870 行 | 2133 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`。各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
@@ -235,6 +238,7 @@ cordis 的 config 槽收任何「答 `(VALUES CONFIG ISSUES)`」的函数，这�
 | transform 回调 | 收一个参数。上游声明两个却在运行时只传一个，CL 的元数是硬契约 |
 | resolve 的第二个值 | 不写回输入。没有任何 resolver 会读回它，所以那步写入不可观测 |
 | `deep-equal` 的 strict | 惰性。null 与 undefined 在这里是同一个值，该标志无法改变任何答案 |
+| `schema-resolve` 的 strict | 第 4 个参数的含义是「不合并未声明的键」，不是 zod `.strict()` 的「拒绝未声明的键」。所以上游用 `.strict()` 的地方，本移植里未声明的键是被**丢弃**而不是报错，这是库的固有限制 |
 | 数值边界 | 界缺失时跳过比较，不代入无穷。答案对每个输入都相同 |
 | `clone` 与 `to-json` | 不保留数据里的环；schema 自身的环由 uid 登记处理 |
 
@@ -243,28 +247,35 @@ cordis 的 config 槽收任何「答 `(VALUES CONFIG ISSUES)`」的函数，这�
 **冷缓存全量构建**。删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后从零编译。
 
 ```
-cosmokit          104/104
-schemastery       204/204
-cordis            412/412
-cordis-loader     145/145
-cordis-include     40/40
-cordis-timer       30/30
-logger-console     23/23
-atomic-write       28/28
-values             62/62
-crypto             37/37
-timeout            88/88
-home-paths         32/32
-launch-environment 34/34
-app-boot          246/246
-cmdline            11/11
-plugin-manager    121/121
+cosmokit            104/104
+schemastery         204/204
+cordis              412/412
+cordis-loader       145/145
+cordis-include       40/40
+cordis-timer         30/30
+logger-console       23/23
+atomic-write         28/28
+values               62/62
+crypto               37/37
+timeout              88/88
+home-paths           32/32
+launch-environment   34/34
+chunked-list        224/224
+deque               167/167
+workspace-path      125/125
+app-boot            246/246
+cmdline              11/11
+plugin-manager      121/121
 ```
 
-1617 个 check 全部通过，`Fail: 0`、`Skip: 0`，十六个系统各自 `PASSED`。
+2133 个 check 全部通过，`Fail: 0`、`Skip: 0`，十九个系统各自 `PASSED`。
 
 **新系统要 `(ql:register-local-projects)` 一次**。quicklisp 的本地项目扫描有缓存，
-新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。
+新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。重新注册要重写
+`~/.quicklisp/local-projects/system-index.txt`（先写 `.bak` 再改名），所以这个动作
+需要有那个目录的写权限。绕开的办法是在测试脚本里对每个 `.asd` 直接调
+`asdf:load-asd`，系统就注册进了本次会话，完全不必经过 quicklisp 的索引。本轮的
+冷构建用的就是这个办法。
 
 **外部消费者冒烟**。用项目外的临时脚本，只用公开接口验证过 cordis，脚本已删。
 按系统名直接 `quickload` 即可找到，无需知道路径。消费者包内 `defservice` /
@@ -292,6 +303,8 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 第三条同类 note，也是真缺陷（`(or config '())` 里的 `'()` 是 `or` 的恒等元），修掉
 后十四个系统同样一条也没有。`boot/cmdline` 那 123 行没有新增，十五个系统仍然
 一条也没有。`boot/plugin-manager` 那 406 行也没有新增，十六个系统同样。
+`util/chunked-list`、`util/deque`、`util/workspace-path` 这三个也没有，十九个系统
+同样一条也没有。
 
 ## 六、已知边界与未决事项
 
@@ -377,6 +390,12 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   与 `brandNumber` 都是恒等函数，运行时零内容。CL 没有编译期标称类型，两个函数
   搬过来就是 `identity`，107 处调用点在后续移植里直接去掉。`util/values` 与
   `util/time` 的处置见第七节。
+- **`util/package-manifest` 建议不移植**，与 `util/brand` 同类。上游两个文件共 90 行，
+  全是类型声明，零运行时导出，所以移植过来会是一个只有 `deftype` 与空函数的系统。
+  它的四个声明里，`DshBundleManifest` 与 `DshProfileManifest` 已被「profile 的清单是
+  Lisp 数据（`manifest.lisp`）」那个决定取代，`DshClientManifest` 描述客户端构建产物，
+  `DshEnginesManifest` 描述 npm 的 `engines` 字段，本移植两者都没有包管理器与客户端
+  构建，没有东西可声明。
 - **`WeakMapWithValues` 暂缓**，它是 `util/values` 里唯一还留在上游的导出。弱键加
   强持有值的集合，SBCL 能用 `:weakness :key` 的哈希表加一个有序集拼出来，但上游
   七个调用点全在 `client/` 树里，等那棵树动工再说。
@@ -1165,6 +1184,62 @@ table-driven」，这两个纯分类器占了 121 个 check 里的多数。它�
 
 17 个用例 121 个 check，明细见第八节。
 
+### 三个纯数据／路径包：chunked-list、deque、workspace-path
+
+**`util/chunked-list`**。上游 `index.ts` 58 行加测试 59 行，逻辑是一列最多 64 个值的
+chunk，每次 append 只复制最上面那一个，于是每个旧表都保有自己的值。测试的写法值得
+照抄：每追加一次就先把整条链校验一遍再继续追加，所以它同时钉住了「追加」与
+「读回」两个方向。
+
+**节点用 plist 而不是 `defstruct`**，这是本包唯一的设计决定。上游的节点是普通对象，
+JSON 往返透明。用 struct 的话，从 checkpoint 读回来的数据要多一个转换器才能变成
+节点，而「读回」正是调用方每次都要走的方向。代价是没有类型检查，换到的是往返无
+中间层。
+
+schema 那里踩到一个坑，值得记下来。`schema-array` 经 `make-typed-schema` 自动带上
+空向量 `#()` 作为默认值，于是「缺 `:values` 键」被解析成空向量，撞上 `schema-min 1`，
+报 `$.previous.values expected array length >= 1 but got 0`。第一次的修法是
+`schema-copy` 清掉 meta 里的默认值，结果报 `MISSING-SLOT :META`——`schema-copy` 的
+initargs 要的是**槽名符号**而不是关键字。最终修法是给 `:previous` 的惰性 schema 包
+一层 `schema-union`，第一个成员是 `(schema-const nil)`，缺省值在这一层就被吸收，
+不再进入递归对象。`chunked-list-schema` 的注释里写了这件事。
+
+另外 `.strict()` 那条分歧（见第四节）在测试里**显式钉住了**：一个带未声明键的
+checkpoint 是被丢弃该键后接受，不是被拒绝。假装一致不如把实际行为写进断言。
+
+**`util/deque`**。上游 95 行加测试 94 行，一个环形向量加头索引与活计数，给出摊还
+常数时间的 push-back / push-front / pop-front。两处细节照抄了：被移除的槽位在压缩
+**之前**就清成 NIL，所以存储不会替已死条目续命；活计数掉到容量的四分之一时容量
+减半，所以排空又装满的队列不会永远抱着峰值大小的向量。
+
+这个包在 `util/crypto` 那一轮曾被以「不在核心路径上」为由暂缓，本轮用户明确授权后
+重新取舍，理由变了：它的机制（环形缓冲、稀疏压缩、引用释放）在本移植里都有对应物，
+能做出完整的东西，而「在不在核心路径上」不是判据。落成 CLOS 类，槽是 `buffer`、
+`head`、`count`（只有 `count` 的读取器导出，前两个不导出），上游测试伸手进私有字段
+的地方本移植也照做，用 `dsh.util.deque::deque-buffer`。
+
+**`util/workspace-path`**。上游 `index.ts` 112 行、`file-address.ts` 112 行，加两个
+spec 216 行，全是纯字符串逻辑，不碰文件系统，也不解析 `.` 与 `..`。它的调用方
+100% 在 `packages/client/*`（React 网页 UI）与 `packages/api/workspace-files` 树里，
+但这一轮仍然做了，因为**机制都在**：分类、拼接、显示缩写、以及
+`dsh-resource://file/…` 的编解码与解析，没有一件需要浏览器或 Node。
+
+编解码是手写的，约 40 行。上游靠 `encodeURIComponent` 与 `decodeURIComponent`，而
+它们的 unreserved 集与「畸形转义必须拒绝」正是测试要钉的契约，CL 没有对应物，
+uiop 也没有转换助手。两点细节：`:` 留在 unreserved 集里而不是编码后再替换回来
+（上游是后者），因为字面的 `%` 自己会被编码，所以 `%3A` 只可能来自冒号；解析时先按
+`?` 与 `#` 截掉查询与片段后缀，再解各段，于是文件名里编码过的 `?`、`#`、`%` 能原样
+回来，而后缀里的畸形转义跟着后缀一起丢掉。
+
+私有助手按上游的正则分开写：`%strip-trailing-separators` 去两种分隔符（`/[/\\]+$/`），
+`%strip-trailing-slashes` 只去正斜杠（`/+$/`），`%strip-leading-separators` 去前导的
+两种（`^[/\\]+/`）。分开是必要的，`C:\` 这种根只有在「只去正斜杠」的修剪下才不会
+把自己削没。
+
+**`util/package-manifest` 不移植**，理由写在第六节。
+
+三个系统分别 224、167、125 个 check，明细见第八节。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -1366,3 +1441,33 @@ boot glue 的 `load-optional-patches`，也就是一次启动会用的同一个�
 `(list :expr (list 'cordis-loader/config:env "X"))` 而不是 `'(:expr (env "X"))`：读回层里的
 `env` 是配置作用域包的符号，测试包里的同名符号不是同一个对象，这一条正是要钉住「表达式按
 作用域包读回」。
+
+### dsh.util.chunked-list（6 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/chunked-list.lisp` | 6 | 空表与 NIL 值一条；200 个前缀在翻滚与分叉追加后仍可读、且第 64 个的 `previous` 就是第 65 个这一条；值按引用保留一条；130 个值、每追加一次校验一次的往返（3 个 chunk）一条；非法 checkpoint 被拒一条（空 chunk、65 个值、错类型值、`previous` 是字符串、递归层同样的错）；未声明键被丢弃而非拒绝这一条显式钉住 strict 的分歧 |
+
+辅助函数三个：`values-of` 收集遍历结果、`chain-length` 数链长、`read-checkpoint` 走
+`(schemastery:schema-resolve data schema nil t)`。读回的值是新造的向量，所以比较用
+`equalp` 而不是 `equal`——`equal` 不逐元素比较一般向量。
+
+### dsh.util.deque（7 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/deque.lisp` | 7 | 与上游七条一一对应：FIFO、前插顺序、跨存储边界不增长、环绕加增长加稀疏压缩后顺序与存储长度、被移除的引用在压缩前即已释放、clear 丢弃已增长的存储且仍可用、size 区分 NIL 条目与空队列 |
+
+`storage` 用 `(dsh.util.deque::deque-buffer deque)` 读私有槽，对应上游测试伸手进
+私有字段。在向量里找元素用 `find`，不能用 `member`（它要求 LIST）。
+
+### dsh.util.workspace-path（23 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/file-address.lisp` | 13 | 会话相对路径的编码往返、前导 `./` 与空路径（工作区根）、绝对路径进会话地址的五种写法、同一绝对路径在不同会话地址不同、`.` 与 `..` 原样保留、不带会话的绝对地址、编码只解一次、查询与片段后缀被忽略且不吞掉文件名里编码的 `?`/`#`/`%`、POSIX 绝对地址、Windows 盘符（冒号字面）、UNC 的空首段、`+` 的两种拼法、十八种拒绝 |
+| `tests/workspace-path.lisp` | 10 | 按会话寻址的十条断言、父相对地址在两种 cwd 下往返、绝对性分类、相对路径拼接且绝对路径不变、Windows 盘根与目录拼接保持全限定、只缩写 POSIX 家的后代、两种路径风格的末段、显示切分（分隔符归目录）、无分隔符与只有分隔符的路径全是名字、`relativizeToCwd` 十行表 |
+
+`path-parts-of` 返回两个值，断言用 `(multiple-value-list ...)` 与列表比较。两个文件都用
+`dolist` 加 `destructuring-bind` 走表，对应上游的 `it.each`，`is` 的第三个参数是失败时
+打印的格式串。
