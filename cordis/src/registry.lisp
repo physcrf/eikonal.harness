@@ -72,6 +72,28 @@ INTERNAL maps a plugin's executable callback to its runtime record."))
   "Registered plugin metadata for the symbol NAME, if any."
   (gethash name *plugins*))
 
+(defun find-plugin-by-name (name)
+  "Return (VALUES PLUGIN MATCHES) for the registrations matching NAME.
+
+Matching is by hyphenated name rather than by symbol identity, because a caller
+reading a name out of a configuration file interns a symbol of its own, which is
+never the symbol DEFPLUGIN registered.  NAME may be a string or a symbol, and it
+is normalized the same way a registration's name was.
+
+MATCHES reports how many registrations matched, so a caller can report an
+ambiguous name instead of silently taking whichever the table yielded last."
+  (let ((normalized (hyphenate name))
+        (found nil)
+        (matches 0))
+    (maphash (lambda (symbol spec)
+               (declare (ignore symbol))
+               (let ((registered (plugin-spec-name spec)))
+                 (when (and registered (string= registered normalized))
+                   (setf found spec)
+                   (incf matches))))
+             *plugins*)
+    (values found matches)))
+
 (defun plugin-intercept-for (class)
   "Declared INTERCEPT map of the plugin class CLASS."
   (let ((spec (plugin-spec-for-class class)))
@@ -247,7 +269,8 @@ INACTIVE-EFFECT-ERROR when CTX's fiber is already disposed."
                                :callback key
                                :config (plugin-spec-config spec)
                                :invoke (plugin-spec-invoke spec))))))
-      (make-fiber ctx config (inject-resolve (plugin-spec-inject spec)) runtime))))
+      (make-plugin-fiber ctx config (inject-resolve (plugin-spec-inject spec))
+                         runtime))))
 
 (defun registry-inject (registry ctx deps callback)
   "Run CALLBACK once the services in DEPS are available.

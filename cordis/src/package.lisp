@@ -49,6 +49,7 @@
    #:plugin-runtime-config #:plugin-runtime-invoke
    #:object-plugin #:plugin-apply
    #:registry-service #:registry-next-uid #:registry-size #:registry-resolve
+   #:find-plugin-by-name
    #:registry-get #:registry-has #:registry-delete
    #:registry-plugin #:registry-inject
    #:registry-keys #:registry-values #:registry-entries #:registry-foreach

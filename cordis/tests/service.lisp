@@ -139,3 +139,38 @@
     (is (eq :value (service-member table 'key)))
     (signals error (service-member table 'absent))
     (signals error (service-member 42 'anything))))
+
+;;; A subclass is expanded in its own package, and CLOS merges slots by EQ on
+;;; the slot name, so an author slot spelled CTX is a *second* slot rather than
+;;; the inherited one.  Before the framework's slots were marked, that left the
+;;; author's slot holding its :initform while the framework answered from its
+;;; own, with no error.  These three names are the natural ones to reach for, so
+;;; the collision is worth pinning.
+
+(defservice service-shadowing-subclass (service)
+    ((ctx :initform :author-ctx)
+     (config :initform :author-config)
+     (name :initform :author-name)))
+
+(test a-subclass-may-declare-slots-named-like-the-frameworks
+  (with-root (root)
+    (let ((fiber (context-plugin root 'service-shadowing-subclass '(:payload 1))))
+      (let ((instance (context-get root 'service-shadowing-subclass)))
+        ;; the framework's own view is intact
+        (is (eq (fiber-ctx fiber) (service-ctx instance)))
+        (is (equal '(:payload 1) (service-config instance)))
+        (is (eq 'service-shadowing-subclass (service-name instance)))
+        ;; and the author's slots kept their own initforms
+        (is (eq :author-ctx (slot-value instance 'ctx)))
+        (is (eq :author-config (slot-value instance 'config)))
+        (is (eq :author-name (slot-value instance 'name)))))))
+
+(test framework-slots-stay-reachable-by-bare-name
+  ;; SERVICE-EXTEND and SERVICE-MEMBER resolve a name the caller did not import
+  ;; against the marked slots, so a bare CONFIG still means the framework's.
+  (with-root (root)
+    (let ((fiber (context-plugin root 'service-topic)))
+      (let ((instance (context-get root 'service-topic)))
+        (is (null (service-member instance 'config)))
+        (is (eq (fiber-ctx fiber) (service-member instance 'ctx)))
+        (is (eq 'service-topic (service-member instance 'name)))))))

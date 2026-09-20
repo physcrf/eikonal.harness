@@ -281,6 +281,28 @@ names.  Accepts a string or a symbol."
     (substitute #\- #\_ (substitute #\- #\Space string))))
 
 ;;; ---------------------------------------------------------------------------
+;;; MOP access
+;;; ---------------------------------------------------------------------------
+;;; Reading a class's slots is what lets CONTEXT derive which of its slots a
+;;; derived context inherits, and what lets SERVICE-EXTEND and SERVICE-MEMBER
+;;; resolve a slot by name.  Those live in different files and neither can be
+;;; compiled before the other, so the two wrappers are here.
+;;;
+;;; Every call site runs after the class has been instantiated at least once,
+;;; which is what finalizes its inheritance in SBCL; CLASS-SLOTS signals on a
+;;; class that has not been finalized yet.
+
+(defun %class-slots (class)
+  "Slot definitions of CLASS."
+  #+sbcl (sb-mop:class-slots class)
+  #-sbcl (error "this implementation lacks a MOP, which slot access requires"))
+
+(defun %slot-definition-name (slot)
+  "Name of SLOT, a slot definition object."
+  #+sbcl (sb-mop:slot-definition-name slot)
+  #-sbcl (error "this implementation lacks a MOP, which slot access requires"))
+
+;;; ---------------------------------------------------------------------------
 ;;; Shared tables
 ;;; ---------------------------------------------------------------------------
 

@@ -16,9 +16,11 @@
 
 (defclass context ()
   ((parent :initarg :parent :initform nil :accessor context-parent)
-   ;; The eight slots below are inherited by CONTEXT-EXTEND.  They deliberately
-   ;; have no initform, so a child can tell "the caller passed NIL" from "the
-   ;; caller passed nothing" with SLOT-BOUNDP.
+   ;; Every slot below PARENT is inherited by CONTEXT-EXTEND, except those named
+   ;; in *CONTEXT-NON-INHERITED-SLOTS*.  The inherited ones deliberately have no
+   ;; initform, so a child can tell "the caller passed NIL" from "the caller
+   ;; passed nothing" with SLOT-BOUNDP: that is what lets a caller clear a
+   ;; shadow or receiver on a child while an omitted keyword still inherits.
    (root :initarg :root :accessor context-root)
    (fiber :initarg :fiber :accessor context-fiber)
    (shadow :initarg :shadow :accessor context-shadow)
@@ -28,8 +30,6 @@
    (logger-service :initarg :logger :accessor context-logger-service)
    (reflect :initarg :reflect :accessor context-reflect)
    (registry :initarg :registry :accessor context-registry)
-   ;; These two are never inherited: a derived context must be able to add an
-   ;; isolation label or an intercept entry without writing to its parent.
    (isolate-table :initarg :isolate :initform (make-hash-table :test 'equal)
                   :accessor context-isolate-table)
    (intercept-table :initarg :intercept :initform (make-hash-table :test 'equal)
@@ -41,15 +41,35 @@ A context resolves service names to implementations, owns the fiber of the
 plugin running in it, and carries the isolate and intercept metadata that child
 contexts inherit."))
 
+(defparameter *context-non-inherited-slots* '(parent isolate-table intercept-table)
+  "Slots a derived context never inherits from the parent context.
+
+PARENT is the child's own link upward, so inheriting it would reassign that link.
+ISOLATE-TABLE and INTERCEPT-TABLE each have an initform and belong to the context
+that declared them, so a child starts with its own empty tables and can add an
+isolation label or an intercept entry without writing to its parent.  This list
+is explicit rather than implied by \"has an initform\", because that is not a rule
+anyone reading the class would infer.")
+
+(defun context-inherited-slots ()
+  "Names of the slots CONTEXT-EXTEND copies from the parent.
+
+Derived from the class rather than written out, so that adding a slot to CONTEXT
+makes it inherit by default.  The hand-written list this replaces was a second
+copy of the slot list and had already drifted from it."
+  (loop for slot in (%class-slots (find-class 'context))
+        for name = (%slot-definition-name slot)
+        unless (member name *context-non-inherited-slots* :test #'eq)
+          collect name))
+
 (defmethod initialize-instance :after ((ctx context) &key parent)
-  "Copy every inherit slot PARENT holds that CTX was not given.
+  "Copy every inherited slot PARENT holds that CTX was not given.
 
 The method takes no `&allow-other-keys`: that keyword, on any applicable
 method, makes MAKE-INSTANCE skip its initialization-argument validation, which
 is what reports an unknown override in CONTEXT-EXTEND."
   (when parent
-    (dolist (slot '(root fiber shadow filter receiver events
-                    logger-service reflect registry))
+    (dolist (slot (context-inherited-slots))
       (unless (slot-boundp ctx slot)
         (when (slot-boundp parent slot)
           (setf (slot-value ctx slot) (slot-value parent slot)))))))
@@ -71,6 +91,20 @@ is what reports an unknown override in CONTEXT-EXTEND."
 (defun context-p (value)
   "Return T when VALUE is a Cordis context."
   (typep value 'context))
+
+(defmethod print-object ((ctx context) stream)
+  "Print CTX as ROOT or CHILD plus its fiber's lifecycle state.
+
+The type name comes from the printed object rather than a literal, so a subclass
+inherits the method and still prints its own class name.  A context is printed
+while MAKE-CONTEXT is still wiring its services in, and ROOT and FIBER have no
+initform, so both reads are guarded."
+  (print-unreadable-object (ctx stream :type t :identity t)
+    (let ((root-p (and (slot-boundp ctx 'root) (eq (context-root ctx) ctx)))
+          (fiber (and (slot-boundp ctx 'fiber) (context-fiber ctx))))
+      (format stream "~:[child~;root~]~@[ ~a~]"
+              root-p
+              (and fiber (fiber-state-name fiber))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Derived contexts
@@ -167,7 +201,9 @@ the original proxy trap."
       (when (hash-has-key-p (fiber-inject fiber) name)
         (error 'cannot-get-error :name name
                                  :reason "as a required service in an inactive context"))
-      (unless (fiber-runtime fiber)
+      ;; The walk is over: the root fiber declares no dependencies, so reaching
+      ;; it means nothing below provides NAME.
+      (when (typep fiber 'root-fiber)
         (error 'cannot-get-error :name name))
       (let ((parent (fiber-parent fiber)))
         (unless (equal (context-isolate-label parent name) key)
@@ -190,7 +226,9 @@ whose providing fiber is active."
          (prop (gethash name (reflect-props reflect))))
     (when (and prop (eq (prop-kind prop) :accessor))
       (return-from context-get (funcall (prop-getter prop) ctx)))
-    (if (null (fiber-runtime (context-fiber ctx)))
+    ;; The root context has no plugin fiber to run the waterfall against, so a
+    ;; lookup there reads the reflection store directly.
+    (if (typep (context-fiber ctx) 'root-fiber)
         (reflect-get reflect ctx name :strict strict)
         (context-waterfall ctx 'internal/get ctx name
                            (lambda (target name next)

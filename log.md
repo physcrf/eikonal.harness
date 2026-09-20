@@ -10,10 +10,10 @@
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
-| `cordis/` | `vendor/cordis` | 2385 行 | 1659 行 | 355 |
+| `cordis/` | `vendor/cordis` | 2544 行 | 1795 行 | 403 |
 | `schemastery/` | `vendor/schemastery` | 1452 行 | 527 行 | 204 |
 | `cosmokit/` | `vendor/cosmokit`（子集） | 268 行 | 174 行 | 65 |
-| 合计 | | 4105 行 | 2360 行 | 624 |
+| 合计 | | 4264 行 | 2496 行 | 672 |
 
 每个系统一个平级目录，各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
 `deepseek-harness/` 是 131M 的上游参考副本，与 `.trae/` 一同排除在版本控制之外。
@@ -25,15 +25,15 @@
 
 | 源文件 | 行数 | 对应原版 | 职责 |
 |---|---|---|---|
-| `src/package.lisp` | 99 | `index.ts` | 包定义、187 个导出符号、全局量的类型声明 |
-| `src/utils.lisp` | 323 | `utils.ts` | 条件体系、`disposable-list`、跨模块数据结构 |
-| `src/fiber.lisp` | 429 | `fiber.ts` | 插件生命周期状态机、effect 注册与逆序释放 |
-| `src/context.lisp` | 265 | `context.ts` | 依赖容器、context 继承与隔离域 |
+| `src/package.lisp` | 100 | `index.ts` | 包定义、188 个导出符号、全局量的类型声明 |
+| `src/utils.lisp` | 345 | `utils.ts` | 条件体系、`disposable-list`、跨模块数据结构、MOP 包装 |
+| `src/fiber.lisp` | 481 | `fiber.ts` | 插件生命周期状态机、effect 注册与逆序释放 |
+| `src/context.lisp` | 303 | `context.ts` | 依赖容器、context 继承与隔离域 |
 | `src/reflect.lisp` | 185 | `reflect.ts` | 服务注册表、accessor、mixin、可用性通知 |
 | `src/events.lisp` | 260 | `events.ts` | 五种派发模式、监听器生命周期 |
 | `src/logger.lisp` | 357 | `logger.ts` | 消息缓冲、exporter、256 色格式化 |
-| `src/service.lisp` | 162 | `service.ts` | 服务基类、配置合并与拦截 |
-| `src/registry.lisp` | 305 | `registry.ts` | 插件注册、形态解析、`defplugin` / `defservice` |
+| `src/service.lisp` | 185 | `service.ts` | 服务基类、配置合并与拦截 |
+| `src/registry.lisp` | 328 | `registry.ts` | 插件注册、形态解析、`defplugin` / `defservice` |
 
 依赖 `("alexandria" "serapeum" "cl-ppcre" "trivia")`，测试侧另加 `fiveam`。
 `serapeum` 是唯一重量级的（连带 closer-mop），压到只有两处调用。
@@ -187,10 +187,10 @@ cordis 的 config 槽收任何「答 `(VALUES CONFIG ISSUES)`」的函数，这�
 ```
 cosmokit      65/65
 schemastery  204/204
-cordis       355/355
+cordis       403/403
 ```
 
-624 个 check 全部通过，`Fail: 0`、`Skip: 0`，三个系统各自 `PASSED`。
+672 个 check 全部通过，`Fail: 0`、`Skip: 0`，三个系统各自 `PASSED`。
 
 **外部消费者冒烟**。用项目外的临时脚本，只用公开接口验证过 cordis，脚本已删。
 按系统名直接 `quickload` 即可找到，无需知道路径。消费者包内 `defservice` /
@@ -230,7 +230,7 @@ fasl 已存在时（热构建）一条也没有。
   跨包调用者传的是自己包里的符号，改成符号比较会破坏语义。
 - 传非 context 对象给 `context-get` 得到的是 CLOS 原生 `no-applicable-method` 报错，
   不是 cordis 条件。属使用者错误，热路径不加运行时类型检查。
-- 187 个导出符号同处一个包，没有内外之分，`dl-entries`、`reflect-store` 这类内部件
+- 188 个导出符号同处一个包，没有内外之分，`dl-entries`、`reflect-store` 这类内部件
   也在对外面。无 LICENSE 文件，无 README 与示例。
 
 ## 七、变更过程
@@ -246,6 +246,28 @@ fasl 已存在时（热构建）一条也没有。
 4. **补并行的判断依据**。查了上游对 `ctx.parallel` 的实际用法，上面的第 6 条与
    第六节据此从语义推断改为有数据支撑。
 5. **仓库上移**。仓库根从 `cordis/` 移到 `dsh/`，以容纳后续系统。
+6. **CLOS 风格审查后的四轮修正**。逐条统计了 CLOS 的实际使用面（11 个 `defclass`、
+   4 个 `defgeneric`、2 个 `defmethod`、0 个 `typecase`），对照 Keene 与 Recipes
+   找差距，按代价从小到大改了四处。
+   1. **`service` 的槽名加 `%` 标记**。CLOS 按槽名符号的 EQ 合并槽，而 `defservice`
+      的子类在作者自己的包内展开，所以作者写 `(defservice foo (service) ((name ...)))`
+      时 `theirpkg::name` 与 `cordis::name` 是两个槽，框架只初始化自己那个，作者那个
+      静默停在 `:initform`，不报错也不告警。实测一个声明了 ctx/config/name 三槽的
+      子类会有 6 个槽。改为 `%ctx`/`%name`/`%config`，公开访问器不变。
+   2. **加 `print-object`**。`context`、`fiber`、`service` 三个类此前打印出来只有地址。
+      纪律是「必须总能成功」，而 `make-context` 是在实例存在之后才赋 `root` 与 `fiber`
+      的，所以半构造状态下打印不能读这两个槽，逐个用 `slot-boundp` 兜住，并补三个
+      用例专门钉这一点。
+   3. **`context` 的继承槽表改为从类派生**。原先 `defclass` 的注释与
+      `initialize-instance :after` 各抄一份槽名表，且注释写「八个」实际列了九个。
+      改为由 `*context-non-inherited-slots*` 取补集，加槽即自动继承。为此把
+      `%class-slots`/`%slot-definition-name` 两个 MOP 包装从 `service.lisp` 移到
+      `utils.lisp`（`context.lisp` 编译更早，而两者都需要）。
+   4. **`fiber` 拆成 `root-fiber` / `plugin-fiber`**。原先 `make-fiber` 用
+      `(null runtime)` 当类型标签来分支初始化，同一个问题还在 `context.lisp` 两处、
+      `fiber-resolve-config` 一处被重复问。改为两个子类各写
+      `initialize-instance :after`，那三处改成 `typep`。构造入口相应改为
+      `make-root-fiber` / `make-plugin-fiber`，`make-fiber` 删除。
 
 ### 第一批插件包
 
@@ -273,18 +295,18 @@ fasl 已存在时（热构建）一条也没有。
 
 ## 八、测试文件对应
 
-### Cordis（121 用例）
+### Cordis（129 用例）
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `tests/utils.lisp` | 10 | `disposable-list`、`split-lines`、`hyphenate`、`bailed-p` |
-| `tests/context.lisp` | 7 | context 继承、隔离域、属性读写 |
+| `tests/context.lisp` | 12 | context 继承、隔离域、属性读写、打印与继承槽表 |
 | `tests/reflect.lisp` | 15 | 服务解析、accessor、mixin、条件 code |
-| `tests/fiber.lisp` | 11 | 生命周期迁移、配置校验、错误传播 |
+| `tests/fiber.lisp` | 12 | 生命周期迁移、配置校验、错误传播、根/插件 fiber 类型 |
 | `tests/effect.lisp` | 10 | effect 注册、逆序释放、嵌套归属 |
 | `tests/events.lisp` | 20 | 五种派发模式、监听器、内建钩子 |
 | `tests/registry.lisp` | 16 | 插件形态、注入、配置校验、形态分派 |
-| `tests/service.lisp` | 12 | 服务基类、配置合并、拦截 |
+| `tests/service.lisp` | 14 | 服务基类、配置合并、拦截、槽名与框架槽的区分 |
 | `tests/config.lisp` | 3 | 挂 schemastery 作 config 校验器的端到端接缝 |
 | `tests/logger.lisp` | 16 | 消息缓冲、exporter、格式化 |
 | `tests/suite.lisp` | 1 | 端到端服务生命周期 |

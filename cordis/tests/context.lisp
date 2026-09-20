@@ -82,3 +82,84 @@
     (is (eq (context-registry root) (context-get root 'registry)))
     (is (eq (context-reflect root) (context-get root 'reflect)))
     (is (eq (context-logger-service root) (context-get root 'logger)))))
+
+;;; PRINT-OBJECT has to succeed on anything it is handed, including objects that
+;;; are only half constructed.  MAKE-CONTEXT assigns ROOT and FIBER after the
+;;; instance exists, so a context printed mid-construction must not read those
+;;; unbound slots.  Nothing in the suite would notice a method that threw, so the
+;;; invariant is worth asserting directly.
+
+(defun print-of (object)
+  "Render OBJECT the way the REPL would, as a string."
+  (with-output-to-string (stream) (prin1 object stream)))
+
+(test printing-a-context-always-succeeds
+  (with-root (root)
+    (let ((child (context-extend root)))
+      ;; a fully built root and a derived child
+      (is (search "CONTEXT" (print-of root)))
+      (is (search "root" (print-of root)))
+      (is (search "child" (print-of child)))
+      ;; the state where ROOT and FIBER are still unbound
+      (let ((bare (allocate-instance (find-class 'context))))
+        (is (search "CONTEXT" (print-of bare)))))))
+
+(test printing-a-fiber-covers-every-state
+  (with-root (root)
+    (let ((fiber (context-plugin root 'integration-counter)))
+      (is (search "active" (print-of fiber)))
+      (is (search "integration-counter" (print-of fiber)))
+      (is (search (format nil "#~a" (fiber-uid fiber)) (print-of fiber)))
+      ;; the root fiber comes from MAKE-CONTEXT and reports itself as root
+      (is (search "root" (print-of (context-fiber root))))
+      (fiber-dispose fiber)
+      (is (search "disposed" (print-of fiber))))))
+
+(test printing-a-service-names-its-class-and-owner
+  (with-root (root)
+    (let ((fiber (context-plugin root 'integration-counter)))
+      (let ((instance (context-get root 'integration-counter))
+            (rendered nil))
+        (setf rendered (print-of instance))
+        ;; the class name identifies it, and the registered name matches so it is
+        ;; not repeated
+        (is (search "INTEGRATION-COUNTER" rendered))
+        (is (search (format nil "#~a" (fiber-uid fiber)) rendered))))))
+
+;;; The inherited-slot list is derived from the class rather than written out, so
+;;; this test pins the derivation: every shared accessor slot is covered, and the
+;;; three local ones are not.  A missing entry would silently stop inheriting,
+;;; which is exactly the drift the derivation is there to prevent.
+;;;
+;;; The slot names are spelled with the CORDIS package prefix because a slot is
+;;; matched by symbol identity, and an unqualified ROOT here would intern
+;;; CORDIS/TESTS::ROOT, which is a different symbol from the slot's name.
+
+(test inherited-slots-cover-the-shared-context-state
+  (let ((inherited (cordis::context-inherited-slots)))
+    (dolist (slot '(cordis::root cordis::fiber cordis::shadow cordis::filter
+                    cordis::receiver cordis::events cordis::logger-service
+                    cordis::reflect cordis::registry))
+      (is (member slot inherited :test #'eq)))
+    ;; PARENT is the child's own upward link and the two tables are per-context,
+    ;; so none of them may be copied from a parent
+    (dolist (slot '(cordis::parent cordis::isolate-table
+                    cordis::intercept-table))
+      (is (not (member slot inherited :test #'eq))))))
+
+(test every-inherited-slot-accessor-is-actually-shared
+  (with-root (root)
+    (context-provide root 'shared-thing :value)
+    (let ((child (context-extend root)))
+      ;; reading through the accessors is what proves the copy happened, rather
+      ;; than just that the names were listed
+      (is (eq (context-root root) (context-root child)))
+      (is (eq (context-fiber root) (context-fiber child)))
+      (is (eq (context-events root) (context-events child)))
+      (is (eq (context-registry root) (context-registry child)))
+      (is (eq (context-reflect root) (context-reflect child)))
+      (is (eq (context-logger-service root) (context-logger-service child)))
+      ;; the local tables are the child's own, not the parent's
+      (is (not (eq (context-isolate-table root) (context-isolate-table child))))
+      (is (not (eq (context-intercept-table root)
+                   (context-intercept-table child)))))))

@@ -38,6 +38,26 @@
                                     nil)))
       (is (equal "fiber-plain-plugin" (fiber-name inner))))))
 
+;;; A fiber's class, not the presence of a runtime, decides how it is set up and
+;;; whether config validation runs.  The two classes are what replaced a
+;;; (NULL (FIBER-RUNTIME ...)) test, so they are worth asserting directly: if the
+;;; constructors ever collapsed back into one class, the suite would otherwise
+;;; still pass.
+
+(test root-fibers-and-plugin-fibers-are-distinct-classes
+  (with-root (root)
+    (let ((root-fiber (context-fiber root))
+          (plugin-fiber (context-plugin root 'fiber-plain-plugin)))
+      (is (typep root-fiber 'fiber))
+      (is (typep plugin-fiber 'fiber))
+      (is (typep root-fiber 'cordis::root-fiber))
+      (is (not (typep root-fiber 'cordis::plugin-fiber)))
+      (is (typep plugin-fiber 'cordis::plugin-fiber))
+      (is (not (typep plugin-fiber 'cordis::root-fiber)))
+      ;; the runtime slot tracks the split without being what decides it
+      (is (null (fiber-runtime root-fiber)))
+      (is (not (null (fiber-runtime plugin-fiber)))))))
+
 (test fiber-lifecycle-follows-its-dependencies
   (with-root (root)
     (let ((dispose-dep (context-provide root 'fiber-dep 1)))

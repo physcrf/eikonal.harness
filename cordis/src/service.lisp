@@ -12,9 +12,18 @@
 (in-package #:cordis)
 
 (defclass service ()
-  ((ctx :initarg :ctx :initform nil :accessor service-ctx)
-   (name :initarg :name :initform nil :accessor service-name)
-   (config :initarg :config :initform nil :accessor service-config))
+  ;; The three framework-owned slots carry a `%` marker because CLOS merges
+  ;; slots by EQ on the slot name, and a subclass is expanded in its own
+  ;; package.  A plugin author writing `(defservice foo (service) ((name ...)))`
+  ;; interns NAME in *their* package, so without the marker the class silently
+  ;; ends up with two slots that print identically: the framework initializes
+  ;; its own and the author's keeps its :initform, with no error and no warning.
+  ;; SERVICE-NAME would then answer one value while the author's slot holds
+  ;; another.  Marking the framework's slots makes that collision unreachable
+  ;; for the natural spellings.
+  ((%ctx :initarg :ctx :initform nil :accessor service-ctx)
+   (%name :initarg :name :initform nil :accessor service-name)
+   (%config :initarg :config :initform nil :accessor service-config))
   (:documentation
    "Base class for services that expose a named API on a context.
 
@@ -41,6 +50,22 @@ unregistered automatically with the owning fiber."))
   "Declared display name of the plugin class CLASS."
   (let ((spec (plugin-spec-for-class class)))
     (and spec (plugin-spec-name spec))))
+
+(defmethod print-object ((service service) stream)
+  "Print SERVICE as its implementing class, plus two optional parts.
+
+The registered name appears only when it differs from the class name, which is
+what a :PROVIDE override makes it do, and the owner's fiber uid appears once the
+service is wired.  The name is NIL until INITIALIZE-INSTANCE :AFTER derives it and
+the context slot is unbound until then, so neither part is assumed."
+  (print-unreadable-object (service stream :type t :identity t)
+    (let ((fiber (and (slot-boundp service '%ctx)
+                      (context-fiber (service-ctx service))))
+          (name (service-name service)))
+      (when (and name (not (eq name (class-name (class-of service)))))
+        (format stream "~a " name))
+      (when fiber
+        (format stream "#~a" (fiber-uid fiber))))))
 
 (defgeneric service-available-p (service)
   (:documentation
@@ -102,28 +127,26 @@ listeners whose scope resolves that name the same way."
 ;;; Instance extension and member access
 ;;; ---------------------------------------------------------------------------
 
-(defun %class-slots (class)
-  "Slots of CLASS.  SBCL's MOP is used; other implementations must supply one."
-  #+sbcl (sb-mop:class-slots class)
-  #-sbcl (error "service-extend requires a MOP, which this implementation lacks"))
-
-(defun %slot-definition-name (slot)
-  "Name of SLOT, a slot definition object."
-  #+sbcl (sb-mop:slot-definition-name slot)
-  #-sbcl (error "service-extend requires a MOP, which this implementation lacks"))
-
 (defun %resolve-slot-name (class key)
   "Resolve KEY to the name of a slot of CLASS.
 
-An exact symbol match wins.  Otherwise the first slot whose name matches KEY by
-name wins, so a caller can name an inherited slot such as SERVICE's own CONFIG
-without importing the symbol from the package that declared it."
+An exact symbol match wins, which is how a caller reaches a slot it declared
+itself.  Failing that, KEY is matched by name against the framework-owned slots
+with their `%` marker ignored, then against the remaining slot names.
+
+The `%`-ignoring pass comes first on purpose: this fallback exists so a caller
+in another package can name an inherited slot such as SERVICE's own CONFIG
+without importing the symbol that declared it, and when a subclass happens to
+declare its own CONFIG the bare name should still mean the framework's."
   (let ((slots (%class-slots class)))
-    (or (find key slots :key #'%slot-definition-name :test #'eq)
-        (find (symbol-name key) slots
-              :key (lambda (slot) (symbol-name (%slot-definition-name slot)))
-              :test #'string=)
-        (error "no slot named ~s on ~s" key (class-name class)))))
+    (flet ((slot-name (slot) (symbol-name (%slot-definition-name slot)))
+           (unmarked (slot)
+             (let ((name (symbol-name (%slot-definition-name slot))))
+               (if (char= (char name 0) #\%) (subseq name 1) name))))
+      (or (find key slots :key #'%slot-definition-name :test #'eq)
+          (find (symbol-name key) slots :key #'unmarked :test #'string=)
+          (find (symbol-name key) slots :key #'slot-name :test #'string=)
+          (error "no slot named ~s on ~s" key (class-name class))))))
 
 (defun service-extend (service &rest props)
   "Return a shallow copy of SERVICE with PROPS applied.

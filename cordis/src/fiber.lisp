@@ -39,94 +39,122 @@ A fiber tracks dependency state, validated config, lifecycle effects, and the
 cleanup of the plugin context returned by CONTEXT-PLUGIN.  STATE is one of
 :PENDING (waiting for required services), :LOADING (the plugin body is
 running), :ACTIVE, :FAILED (the body or its config threw), :UNLOADING
-(disposers are running), or :DISPOSED (UID was cleared)."))
+(disposers are running), or :DISPOSED (UID was cleared).
+
+The two subclasses below exist because how a fiber is initialized and whether it
+has a plugin runtime are questions about what kind of fiber it is.  Asking them
+with (NULL (FIBER-RUNTIME FIBER)) made the slot stand in for the type, so the
+setup code had to branch before it could do anything, and the same question was
+reasked in CONTEXT- and FIBER-RESOLVE-CONFIG."))
+
+(defclass root-fiber (fiber)
+  ()
+  (:documentation
+   "The fiber of the root context, owning the built-in services' own effects.
+
+It is always active, has uid 0, and is never reloaded: its dispose function
+restarts the context's services rather than unloading the fiber.  Since there is
+no plugin, RUNTIME stays NIL and config validation is skipped."))
+
+(defclass plugin-fiber (fiber)
+  ()
+  (:documentation
+   "A fiber created by loading one plugin application.
+
+Its RUNTIME is the record shared with every other fiber of the same plugin
+callback; it carries the plugin's name, config validator, and entrypoint."))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Construction
 ;;; ---------------------------------------------------------------------------
 
-(defun make-fiber (parent config inject runtime)
-  "Create a fiber under PARENT.
+(defun make-plugin-fiber (parent config inject runtime)
+  "Create a fiber under PARENT for the plugin application RUNTIME.
 
-PARENT is the context the plugin was loaded from, CONFIG the raw config,
-INJECT the resolved dependency map (service name -> intercept config or NIL),
-and RUNTIME the shared plugin runtime, or NIL for the root fiber."
-  (let ((fiber (make-instance 'fiber :parent parent :raw-config config
-                                     :inject (or inject (make-hash-table :test 'equal))
-                                     :runtime runtime)))
-    (if (null runtime)
-        (setup-root-fiber fiber parent)
-        (setup-plugin-fiber fiber parent runtime))
-    fiber))
+PARENT is the context the plugin was loaded from, CONFIG the raw config, INJECT
+the resolved dependency map (service name -> intercept config or NIL), and
+RUNTIME the record shared with the plugin's other fibers."
+  (make-instance 'plugin-fiber :parent parent :raw-config config
+                               :inject (or inject (make-hash-table :test 'equal))
+                               :runtime runtime))
 
 (defun make-root-fiber (ctx)
   "Create the root fiber of CTX.
 
 The root fiber owns the built-in services' own effects and is always active."
-  (make-fiber ctx nil (make-hash-table :test 'equal) nil))
+  (make-instance 'root-fiber :parent ctx))
 
-(defun setup-root-fiber (fiber ctx)
-  "Initialize FIBER as the root fiber of CTX."
-  (setf (fiber-uid fiber) 0)
-  (setf (fiber-ctx fiber) ctx)
-  (setf (fiber-state fiber) :active)
-  (setf (fiber-store fiber) (make-hash-table :test 'equal))
-  (setf (fiber-epoch fiber) "")
-  (setf (fiber-dispose-fn fiber) (lambda () (fiber-restart fiber)))
-  fiber)
+(defmethod initialize-instance :after ((fiber root-fiber) &key)
+  (setup-root-fiber fiber))
 
-(defun setup-plugin-fiber (fiber parent runtime)
-  "Initialize FIBER as a plugin fiber under PARENT."
-  (setf (fiber-uid fiber) (registry-next-uid (context-registry parent)))
-  (let ((ctx (context-extend parent :fiber fiber)))
+(defmethod initialize-instance :after ((fiber plugin-fiber) &key)
+  (setup-plugin-fiber fiber))
+
+(defun setup-root-fiber (fiber)
+  "Initialize FIBER as the root fiber of the context it was created for."
+  (let ((ctx (fiber-parent fiber)))
+    (setf (fiber-uid fiber) 0)
     (setf (fiber-ctx fiber) ctx)
-    ;; Inject config becomes this fiber's intercept entries.
-    (let ((entries (alexandria:hash-table-alist (fiber-inject fiber))))
-      (when entries
-        (let ((table (make-hash-table :test 'equal)))
-          (dolist (entry entries)
-            (unless (null (cdr entry))
-              (setf (gethash (car entry) table) (cdr entry))))
-          (setf (context-intercept-table ctx) table)))))
+    (setf (fiber-state fiber) :active)
+    (setf (fiber-store fiber) (make-hash-table :test 'equal))
+    (setf (fiber-epoch fiber) "")
+    (setf (fiber-dispose-fn fiber) (lambda () (fiber-restart fiber)))
+    fiber))
 
-  ;; The fiber's dispose function is owned by the PARENT fiber, so unloading
-  ;; the parent tears the child down; the child's own disposables hold only the
-  ;; effects its plugin body registered.
-  (setf (fiber-dispose-fn fiber)
-        (fiber-effect (context-fiber parent)
-          (lambda ()
-            (let ((remove (dl-push (plugin-runtime-fibers runtime) fiber)))
-              (lambda ()
-                (setf (fiber-uid fiber) nil)
-                ;; Notify teardown without letting one observer break ownership
-                ;; cleanup.
-                (publish-plugin-disposed fiber)
-                (when (registry-has (context-registry (fiber-ctx fiber))
-                                    (plugin-runtime-callback runtime))
-                  (funcall remove)
-                  (when (zerop (dl-length (plugin-runtime-fibers runtime)))
-                    (registry-delete (context-registry (fiber-ctx fiber))
-                                     (plugin-runtime-callback runtime))))
-                (fiber-set-epoch fiber :inactive)
-                nil)))
-          "ctx.plugin()"))
+(defun setup-plugin-fiber (fiber)
+  "Initialize FIBER as a plugin fiber, under the context it was created for."
+  (let ((parent (fiber-parent fiber))
+        (runtime (fiber-runtime fiber)))
+    (setf (fiber-uid fiber) (registry-next-uid (context-registry parent)))
+    (let ((ctx (context-extend parent :fiber fiber)))
+      (setf (fiber-ctx fiber) ctx)
+      ;; Inject config becomes this fiber's intercept entries.
+      (let ((entries (alexandria:hash-table-alist (fiber-inject fiber))))
+        (when entries
+          (let ((table (make-hash-table :test 'equal)))
+            (dolist (entry entries)
+              (unless (null (cdr entry))
+                (setf (gethash (car entry) table) (cdr entry))))
+            (setf (context-intercept-table ctx) table)))))
 
-  ;; Publish only after the parent owns a fully assigned disposer: a
-  ;; synchronous observer may dispose either this fiber or its parent.
-  (handler-case
-      (context-emit (fiber-ctx fiber) 'internal/plugin fiber)
-    (error (condition)
-      (fiber-dispose fiber)
-      (error condition)))
+    ;; The fiber's dispose function is owned by the PARENT fiber, so unloading
+    ;; the parent tears the child down; the child's own disposables hold only the
+    ;; effects its plugin body registered.
+    (setf (fiber-dispose-fn fiber)
+          (fiber-effect (context-fiber parent)
+            (lambda ()
+              (let ((remove (dl-push (plugin-runtime-fibers runtime) fiber)))
+                (lambda ()
+                  (setf (fiber-uid fiber) nil)
+                  ;; Notify teardown without letting one observer break ownership
+                  ;; cleanup.
+                  (publish-plugin-disposed fiber)
+                  (when (registry-has (context-registry (fiber-ctx fiber))
+                                      (plugin-runtime-callback runtime))
+                    (funcall remove)
+                    (when (zerop (dl-length (plugin-runtime-fibers runtime)))
+                      (registry-delete (context-registry (fiber-ctx fiber))
+                                       (plugin-runtime-callback runtime))))
+                  (fiber-set-epoch fiber :inactive)
+                  nil)))
+            "ctx.plugin()"))
 
-  ;; Keep the initial notification's historical PENDING view.  The observer may
-  ;; also extend `inject`, so resolve dependencies only after publication.
-  (when (and (fiber-uid fiber)
-             (not (eq (fiber-state (context-fiber parent)) :unloading)))
-    (dolist (name (alexandria:hash-table-keys (fiber-inject fiber)))
-      (fiber-check-impl fiber name))
-    (fiber-refresh fiber))
-  fiber)
+    ;; Publish only after the parent owns a fully assigned disposer: a
+    ;; synchronous observer may dispose either this fiber or its parent.
+    (handler-case
+        (context-emit (fiber-ctx fiber) 'internal/plugin fiber)
+      (error (condition)
+        (fiber-dispose fiber)
+        (error condition)))
+
+    ;; Keep the initial notification's historical PENDING view.  The observer may
+    ;; also extend `inject`, so resolve dependencies only after publication.
+    (when (and (fiber-uid fiber)
+               (not (eq (fiber-state (context-fiber parent)) :unloading)))
+      (dolist (name (alexandria:hash-table-keys (fiber-inject fiber)))
+        (fiber-check-impl fiber name))
+      (fiber-refresh fiber))
+    fiber))
 
 (defun publish-plugin-disposed (fiber)
   "Dispatch `internal/plugin` for a fiber being torn down.
@@ -339,7 +367,8 @@ re-reads the epoch, because a disposer or observer may have changed it."
                                     (lambda (config next)
                                       (declare (ignore next))
                                       config))))
-  (if (fiber-runtime fiber)
+  ;; A root fiber runs no plugin, so it declares no validator to run.
+  (if (typep fiber 'plugin-fiber)
       (resolve-config (fiber-runtime fiber) config)
       config))
 
@@ -428,3 +457,26 @@ the restart by not calling `next`."
 (defun fiber-dispose (fiber)
   "Unload FIBER and settle it into the disposed state."
   (funcall (fiber-dispose-fn fiber)))
+
+;;; ---------------------------------------------------------------------------
+;;; Printing
+;;; ---------------------------------------------------------------------------
+
+(defun fiber-state-name (fiber)
+  "Lower-case name of FIBER's lifecycle state, for printing."
+  (string-downcase (symbol-name (fiber-state fiber))))
+
+(defmethod print-object ((fiber fiber) stream)
+  "Print FIBER as its lifecycle state, uid, and plugin name.
+
+The name comes from the fiber's own runtime rather than from FIBER-NAME, because
+PRINT-OBJECT has to succeed on a fiber that is still being wired up, and
+FIBER-NAME walks a parent chain that may not be filled in yet.  Every slot read
+here has an initform, so none of them can be unbound."
+  (print-unreadable-object (fiber stream :type t :identity t)
+    (format stream "~a~@[ #~a~]~@[ ~a~]"
+            (if (fiber-uid fiber) (fiber-state-name fiber) "disposed")
+            (fiber-uid fiber)
+            (if (typep fiber 'plugin-fiber)
+                (plugin-runtime-name (fiber-runtime fiber))
+                "root"))))
