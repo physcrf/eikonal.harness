@@ -21,6 +21,7 @@
    ;; configuration expressions
    #:expr-p #:expr-form #:+expr-tag+ #:evaluate #:interpolate
    ;; entries
+   #:entry-carrier
    #:entry #:entry-p #:make-entry
    #:entry-options #:entry-ctx #:entry-context #:entry-fiber #:entry-parent
    #:entry-subgroup #:entry-subtree #:entry-init-task #:entry-id
@@ -33,6 +34,7 @@
    #:entry-group-update #:entry-group-stop
    #:group #:group-p #:make-group #:group-config
    ;; entry trees
+   #:fiber-entry
    #:entry-tree #:entry-tree-p
    #:entry-tree-ctx #:entry-tree-context #:entry-tree-root #:entry-tree-store
    #:entry-tree-enable-logs #:entry-tree-entries #:entry-tree-tasks

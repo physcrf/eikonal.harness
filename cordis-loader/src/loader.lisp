@@ -110,13 +110,13 @@ fiber owned by the entry itself."
 (defun %tree-carrier-p (runtime)
   "Return T when RUNTIME's plugin carries other entries' configurations.
 
-A group plugin is loaded with the entry list it mounts, and the expressions in
-those rows belong to the rows' own fibers, so the list is left literal.  The
-original brands the class with `EntryGroup.key`; a class that is an ENTRY-GROUP
-here says the same thing."
+A group plugin and an include are both loaded with the entry list they mount, and
+the expressions in those rows belong to the rows' own fibers, so the list is left
+literal.  The original brands the two classes with `EntryGroup.key`; a class that
+is an ENTRY-CARRIER here says the same thing."
   (let ((callback (and runtime (cordis:plugin-runtime-callback runtime))))
     (and (typep callback 'class)
-         (subtypep callback 'entry-group))))
+         (subtypep callback 'entry-carrier))))
 
 (defun %loader-resolve-inject (entry fiber)
   "Add ENTRY's own inject declaration to FIBER's dependencies.

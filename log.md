@@ -6,15 +6,19 @@
 
 把 `deepseek-harness/` 里以 TypeScript 写成的核心改写为 Common Lisp。上游的包分
 三层，`vendor/` 下是最底层的框架与伴生包，`packages/` 下是业务插件，本仓库目前
-覆盖第一层的四个系统，四个的编译单元都已写完。
+覆盖第一层的六个系统。`vendor/` 下九个包里，`group` 是 loader 的 `Group` 三行再导
+出，已随 loader 一并覆盖；剩下的是 `hmr`（建议不做）与 `logger-console`（Node 终端
+exporter，用 `util.inspect` 与 `supports-color`）。六个系统的编译单元都已写完。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
 | `cordis/` | `vendor/cordis` | 2583 行 | 1830 行 | 411 |
 | `schemastery/` | `vendor/schemastery` | 1452 行 | 527 行 | 204 |
 | `cosmokit/` | `vendor/cosmokit`（子集） | 268 行 | 174 行 | 65 |
-| `cordis-loader/` | `vendor/loader` | 1652 行 | 852 行 | 145 |
-| 合计 | | 5955 行 | 3383 行 | 825 |
+| `cordis-loader/` | `vendor/loader` | 1665 行 | 852 行 | 145 |
+| `cordis-include/` | `vendor/include` | 462 行 | 308 行 | 35 |
+| `cordis-timer/` | `vendor/timer` | 239 行 | 189 行 | 20 |
+| 合计 | | 6669 行 | 3880 行 | 880 |
 
 每个系统一个平级目录，各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
 `deepseek-harness/` 是 131M 的上游参考副本，与 `.trae/` 一同排除在版本控制之外。
@@ -189,9 +193,14 @@ cosmokit        65/65
 schemastery    204/204
 cordis         411/411
 cordis-loader  145/145
+cordis-include  35/35
+cordis-timer    20/20
 ```
 
-825 个 check 全部通过，`Fail: 0`、`Skip: 0`，四个系统各自 `PASSED`。
+880 个 check 全部通过，`Fail: 0`、`Skip: 0`，六个系统各自 `PASSED`。
+
+**新系统要 `(ql:register-local-projects)` 一次**。quicklisp 的本地项目扫描有缓存，
+新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。
 
 **外部消费者冒烟**。用项目外的临时脚本，只用公开接口验证过 cordis，脚本已删。
 按系统名直接 `quickload` 即可找到，无需知道路径。消费者包内 `defservice` /
@@ -225,11 +234,12 @@ fasl 已存在时（热构建）一条也没有。
   对象、或把 datetime 字符串解析成 Date。CL 没有 Date 可接受，备选是 local-time、
   universal-time 整数、或让日期保持字符串。这个选择会波及后面所有 `session-*` 包，
   属项目级约定，需先定。
-- **loader 的配置文件这一层推后**。上游的 loader 本身不读也不写文件，它的 `write()`
-  是文档化的空操作，注释就写着根树在内存里。真正的 YAML 读写属 `packages/boot/app-boot`
-  的 1011 行（顶层 entry 数组、按 id 定向的 patch 覆盖层、insert 列表、带来源注释的
-  dump），其中 patch 机制又依赖尚未移植的 `include` 插件。因此 `entry-tree-persist`
-  对 loader 忠实实现为无操作，配置层与 boot 一起做。
+- **配置文件的读写分两层**。上游的 loader 本身不读也不写文件，它的 `write()` 是
+  文档化的空操作，注释就写着根树在内存里，因此 `entry-tree-persist` 对 loader 忠实
+  实现为无操作。文件那一层由 `include` 承担，本移植已经做完（读、patch、写回、refresh）。
+  还没做的是 `packages/boot/app-boot` 那 1011 行：顶层 entry 数组、带来源注释的 dump、
+  以及 `dsh --dump-config` 这类离线工具——它们共用 include 导出的 `apply-entry-patches`，
+  与上游同因。
 - **配置文件格式已定，供日后 boot 用**。一个 Lisp 数据文件，按数据 `read`、绝不
   `load`，且读在 `cordis-loader/config` 包内。这样 `(:expr FORM)` 是字面数据、标记
   天然保留，写回时不会把环境值烘焙进去——上游写回 raw 节点而非求值结果，正是为了
@@ -284,8 +294,8 @@ fasl 已存在时（热构建）一条也没有。
 
 先按依赖关系侦察，纠正了原计划。**`vendor/` 下有 9 个包，原先只移植了 1 个。**
 其中 schemastery 与 cosmokit 是所有 harness 插件包的硬前置，故本批先做这两个
-（已完成的 2 个加 cordis 共 3 个），`loader` / `include` / `timer` /
-`logger-console` / `group` 待做。
+（已完成的 2 个加 cordis 共 3 个）。此后 `loader`、`include`、`timer` 依次做完，
+`group` 已随 loader 覆盖，只剩 `logger-console` 待做。
 
 `hmr` 建议不做。热模块替换是 JS 模块系统的产物，CL 里换函数就是
 `(setf (symbol-function ...))`，没有对应的需求。
@@ -377,6 +387,49 @@ check 是零参谓词，`loader` 的 `:await` 就永远读不到依赖方自己�
 二是 `fiber-disposed` 那条：把 fiber 直接 dispose 掉（不是删插件、也不是拆树）会让
 loader 把条目置为 `:disabled` 并落盘，这条路径靠 `internal/plugin` 的六个 case 里
 最后一个，回退它测试立刻失败。
+
+### include 与 timer
+
+这两个包一起做，都是 `vendor/` 下的小包，且各自依赖已经就位的 loader 与 cordis。
+
+**timer**（上游 147 行）的四个 helpers 都实现为**取读取方 ctx** 的函数，服务本身只是
+名字、配置与那六个成员。这里为 cordis 动了 `reflect-mixin`：函数成员现在会被包一层，
+把读取方 ctx 作为第一个参数传进去，这正是上游 `value.bind(mixin)` 做的事——混入的
+方法读的是调用方的上下文，而不是服务构造时的上下文。本移植此前没有混入的调用方
+（reflect 自己的 `ctx.get`/`ctx.on` 都改成了 `context-*` 函数），所以这条语义是随
+timer 才第一次被用到。
+
+调度按你的选择直连 SBCL 计时器（`sb-ext:make-timer`）。代价写在文件头：回调跑在
+计时器线程上，撞上第六节那条「无线程安全保证」的边界；回调里抛出的条件也无法传回
+调用方，因为那时调用方已经不在了。另外三处差异：时间单位是秒（SBCL 计时器如此）、
+promise 与 async iterator 两种形态不存在（本移植是同步的）、throttle/debounce 返回
+的是 `scheduled` 结构而不是「带 dispose 属性的函数」。测试里计数用 special 变量，
+因为写它的是计时器线程，普通词法变量可能被读线程缓存在寄存器里。
+
+**include**（上游 343 行）是文件承载的 loader 子树。三块值得记：
+
+一是 `apply-entry-patches` 单独成文件并导出，与上游同因——同一份语义既用于挂载也用于
+离线 dump，放在一起才不会漂移。它的关键性质是**不改动入参**：上游的注释写明，原地改
+共享的条目对象会把上一层的值烘进缓存，于是热重载再也撤不掉一条被删掉的 patch。测试
+专门钉了这一点。另有一处细节：上游 `target[key] = value` 在 JS 对象上是**追加**新键，
+而 `(setf (getf row key) value)` 会把它放到最前，于是配置写回时键序会变；改为显式追加。
+
+二是文件格式按第一节定下的约定：Lisp 数据、在 `cordis-loader/config` 包内 `read`、
+`*read-eval*` 关掉，写回时也绑同一个包，于是 `(:expr (env "X"))` 打印出来仍是
+`(:EXPR (ENV "X"))`，读回来一模一样。上游认 `.json`/`.yaml`/`.yml`，本移植只认 `.lisp`。
+`read` 的顶层要求是「元素都是 cons 的 list」——plist 也是 list，只查 `listp` 会把
+`(:id "a")` 这种误收，所以按行形状判定。
+
+三是路径基准。上游靠 `baseUrl` 在 ctx 上链式传递，本移植的 ctx 不带这个，于是改成读
+外层树与 loader 自己的 `:base-url`。这里第一版写错了：把「解析路径用的基准」与「本
+include 给嵌套 include 用的基准」当成同一个值，于是嵌套 include 拿到的基准是最外层
+的 CWD 而不是它所在文件的目录。上游是 `new URL('.', pathToFileURL(filename))`，基准
+必须是**文件所在目录**，两处已分开。
+
+**顺带修了 entries 的落盘时机**。上游的 `write()` 是延到下一 tick 的，所以它写在
+`entry.update` **之前**也仍能看到合并后的选项；本移植的写是同步的，照抄这个顺序就会
+把旧内容写进文件（`entry-tree-create` / `entry-tree-update` 两处）。改为写放在改动之后，
+并在注释里说明为什么与上游的顺序不同。
 
 ### 复核 isolate 与 entries：四处行为差异
 
@@ -478,3 +531,21 @@ loader 本身；它把未注册的名字解析成一个记录用函数，把已�
 loader 的测试不再用那棵树，而是直接建真 loader（写回次数靠一个只重定义
 `entry-tree-persist` 的子类观察），因为这一批要钉的正是条目与插件之间的互动：
 注入合并、自 dispose、改配置写回、生命周期日志。
+
+### Cordis-include（15 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/patches.lisp` | 5 | 字段覆盖、两种 insert、后一条 patch 命中前一条插入的行、匹配不上时的四种报告、入参不被改动 |
+| `tests/include.lisp` | 10 | 挂载文件、缺文件时写 `:initial`、缺文件且无 `:initial`、顶层形状、扩展名、写回文件、`refresh`、坏文件保留运行中的树、嵌套 include 的相对路径、行内表达式保持字面 |
+
+文件类用例在 `/tmp` 下建一个临时目录，`run-tests` 结束时删掉。
+
+### Cordis-timer（9 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/timer.lisp` | 9 | 服务注册与六个成员混入、废弃别名、一次性 timeout 自清、随 fiber 取消、interval 随 fiber 停止、throttle 的首调与尾调、`no-trailing`、debounce 只跑一次、throttle 的显式 dispose |
+
+这些用例跑真计时器，所以每条都要等够自己排的延时；延时取 20~50 ms，等待取它的三倍
+以上，以免受机器负载影响。

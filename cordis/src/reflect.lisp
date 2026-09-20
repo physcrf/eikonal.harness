@@ -136,7 +136,12 @@ Returns a disposer removing the accessor."
 (defun reflect-mixin (reflect ctx source keys)
   "Expose selected members of the service named SOURCE as context properties.
 
-Returns a disposer removing every accessor it created."
+Returns a disposer removing every accessor it created.
+
+A member that is a function is returned wrapped so that the reading context is
+passed to it first.  That is what the original's `value.bind(mixin)` achieves: a
+mixed-in method reads its caller's context, not the context the service was created
+for.  A member that is not a function is returned as it stands."
   (fiber-effect
    (context-fiber ctx)
    (lambda ()
@@ -146,7 +151,12 @@ Returns a disposer removing every accessor it created."
                 reflect ctx (cdr pair)
                 (lambda (target)
                   (let ((object (context-get target source)))
-                    (and object (service-member object (car pair)))))
+                    (and object
+                         (let ((member (service-member object (car pair))))
+                           (if (functionp member)
+                               (lambda (&rest arguments)
+                                 (apply member target arguments))
+                               member)))))
                 nil)
                disposers))
        (nreverse disposers)))

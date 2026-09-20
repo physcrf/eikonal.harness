@@ -37,6 +37,17 @@
 
 (in-package #:cordis-loader)
 
+(defclass entry-carrier ()
+  ()
+  (:documentation
+   "Mixin marking a plugin whose configuration is a list of entries.
+
+A group plugin and an include both carry other rows' configurations, and the
+expressions in those rows belong to the rows' own fibers, so the loader leaves
+their lists literal; see the `internal/config` hook in loader.lisp.  The original
+marks the same classes with `EntryGroup.key`, one symbol shared between them
+because a JavaScript class has no other way to say it."))
+
 (defparameter *entry-sep* ":"
   "Separator between a nested entry's id and the id of the entry owning it.
 
@@ -679,8 +690,10 @@ caller passed."
     (setf (getf options :id) id)
     (setf (entry-group-data group)
           (list-insert (entry-group-data group) options position))
-    (entry-tree-persist (entry-group-tree group))
-    (entry-group-create group options)))
+    (prog1 (entry-group-create group options)
+      ;; The original writes on the next tick, so its write sees the options the
+      ;; entry settled on; a write here is synchronous, so it comes after them.
+      (entry-tree-persist (entry-group-tree group)))))
 
 (defun entry-tree-remove (tree id)
   "Stop and remove the entry named ID from its parent group.
@@ -702,16 +715,19 @@ leaves the entry where it is, which a plain NIL cannot say because the root grou
 is itself a destination.  The update is forced, so the plugin restarts even when
 OPTIONS changed nothing."
   (let* ((entry (entry-tree-resolve tree id))
-         (source (entry-parent entry)))
-    (when parent-supplied-p
-      (let ((target (entry-tree-resolve-group tree parent)))
-        (entry-group-unlink source (entry-options entry))
-        (setf (entry-group-data target)
-              (list-insert (entry-group-data target) (entry-options entry) position))
-        (entry-tree-persist (entry-group-tree target))
-        (setf (entry-parent entry) target)))
-    (entry-tree-persist (entry-group-tree source))
-    (entry-update entry options nil t)))
+         (source (entry-parent entry))
+         (target (when parent-supplied-p (entry-tree-resolve-group tree parent))))
+    (when target
+      (entry-group-unlink source (entry-options entry))
+      (setf (entry-group-data target)
+            (list-insert (entry-group-data target) (entry-options entry) position))
+      (setf (entry-parent entry) target))
+    (prog1 (entry-update entry options nil t)
+      ;; Both writes come after the update for the same reason the one in
+      ;; ENTRY-TREE-CREATE does: the original defers them past the merge.
+      (when target
+        (entry-tree-persist (entry-group-tree target)))
+      (entry-tree-persist (entry-group-tree source)))))
 
 (defgeneric entry-tree-import (tree name &optional outer-stack)
   (:documentation
@@ -743,7 +759,7 @@ original's label: apply, reload, or unload.")
 ;;; Groups as plugins
 ;;; ---------------------------------------------------------------------------
 
-(defclass group (entry-group)
+(defclass group (entry-group entry-carrier)
   ((config :initarg :config :initform '() :accessor group-config))
   (:documentation
    "A nested entry group, loadable as a plugin.
