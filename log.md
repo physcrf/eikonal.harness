@@ -10,6 +10,10 @@
 `group` 是 loader 的 `Group` 三行再导出，已随 loader 一并覆盖；只剩 `hmr` 没做，它要一个
 文件监视器，而本仓库没有（建议不做，理由见第七节）。七个系统的编译单元都已写完。
 
+`packages/util` 的十六个目录至此收束。十个已移植，三个定不移植（`brand`、
+`package-manifest`、`lazy-require`），`time` 并入 `crypto`，`http-proxy` 与 `native-command`
+暂缓，各自的理由见第六节。
+
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
 | `cordis/` | `vendor/cordis` | 2668 行 | 1830 行 | 412 |
@@ -408,6 +412,12 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   `bypassesProxy`、`isLoopbackHost`、`isSupportedProxyUrl`，以及 NO_PROXY 匹配与环境变量
   解析。`src/install.ts` 猴补 Node 的全局 dispatcher，机制不存在，不移植。策略那半等有
   宿主侧调用方落地时再做。
+- **`util/native-command` 暂缓**，调用方全在未移植的宿主与桌面层。323 行分两半。
+  `src/runner.ts` 免 shell 运行宿主可执行文件，捕获 utf8 输出、传播取消、隐藏 Windows
+  瞬时控制台。`src/path-opener.ts` 通过桌面打开路径，管默认应用与文本编辑器意图、WSL
+  转换、桌面可用性检查。三个调用方 `host/open-in-app`、`host/directory-picker-native`、
+  `api/session-controller` 一个都没移植，且真正的机制是桌面集成（`xdg-open`、`explorer`、
+  WSL 互操作、Windows 控制台标志），不是逐行翻译能补齐的。等宿主层动工再做。
 - **`WeakMapWithValues` 暂缓**，它是 `util/values` 里唯一还留在上游的导出。弱键加
   强持有值的集合，SBCL 能用 `:weakness :key` 的哈希表加一个有序集拼出来，但上游
   七个调用点全在 `client/` 树里，等那棵树动工再说。
