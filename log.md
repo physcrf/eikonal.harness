@@ -28,10 +28,11 @@
 | `util/chunked-list/` | `packages/util/chunked-list` | 131 行 | 141 行 | 224 |
 | `util/deque/` | `packages/util/deque` | 142 行 | 112 行 | 167 |
 | `util/workspace-path/` | `packages/util/workspace-path` | 381 行 | 289 行 | 125 |
+| `util/output-retention/` | `packages/util/output-retention` | 450 行 | 381 行 | 91 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 1911 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager` | 406 行 | 296 行 | 121 |
-| 合计 | | 11737 行 | 7870 行 | 2133 |
+| 合计 | | 12187 行 | 8251 行 | 2224 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`。各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
@@ -263,12 +264,13 @@ launch-environment   34/34
 chunked-list        224/224
 deque               167/167
 workspace-path      125/125
+output-retention     91/91
 app-boot            246/246
 cmdline              11/11
 plugin-manager      121/121
 ```
 
-2133 个 check 全部通过，`Fail: 0`、`Skip: 0`，十九个系统各自 `PASSED`。
+2224 个 check 全部通过，`Fail: 0`、`Skip: 0`，二十个系统各自 `PASSED`。
 
 **新系统要 `(ql:register-local-projects)` 一次**。quicklisp 的本地项目扫描有缓存，
 新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。重新注册要重写
@@ -304,7 +306,7 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 后十四个系统同样一条也没有。`boot/cmdline` 那 123 行没有新增，十五个系统仍然
 一条也没有。`boot/plugin-manager` 那 406 行也没有新增，十六个系统同样。
 `util/chunked-list`、`util/deque`、`util/workspace-path` 这三个也没有，十九个系统
-同样一条也没有。
+同样一条也没有。`util/output-retention` 也没有，二十个系统仍然一条也没有。
 
 ## 六、已知边界与未决事项
 
@@ -396,6 +398,16 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   Lisp 数据（`manifest.lisp`）」那个决定取代，`DshClientManifest` 描述客户端构建产物，
   `DshEnginesManifest` 描述 npm 的 `engines` 字段，本移植两者都没有包管理器与客户端
   构建，没有东西可声明。
+- **`util/lazy-require` 不移植**。上游 24 行只有一个 `createLazyRequire`，做的是相对调用方
+  文件解析的 CommonJS `require`，机制是 Node 的模块系统与 `module.parent`。本移植没有模块
+  图，插件名按插件表解析，所以没有东西可以懒加载。它的 13 个调用方全是 Node 或 Windows
+  专属件（`subprocess-local`、`win32-process`、`sharp`、`sandbox-windows-acl`、
+  `terminal-bash`），本身也不在这条路线上。
+- **`util/http-proxy` 只移植策略那一半**。681 行分成两个文件。`src/policy.ts` 是纯策略，
+  可移植，判据全在字符串上，不碰网络：`resolveProxyPolicy`、`proxyForUrl`、
+  `bypassesProxy`、`isLoopbackHost`、`isSupportedProxyUrl`，以及 NO_PROXY 匹配与环境变量
+  解析。`src/install.ts` 猴补 Node 的全局 dispatcher，机制不存在，不移植。策略那半等有
+  宿主侧调用方落地时再做。
 - **`WeakMapWithValues` 暂缓**，它是 `util/values` 里唯一还留在上游的导出。弱键加
   强持有值的集合，SBCL 能用 `:weakness :key` 的哈希表加一个有序集拼出来，但上游
   七个调用点全在 `client/` 树里，等那棵树动工再说。
@@ -1240,6 +1252,47 @@ uiop 也没有转换助手。两点细节：`:` 留在 unreserved 集里而不�
 
 三个系统分别 224、167、125 个 check，明细见第八节。
 
+### util/output-retention 与 UTF-8 边界
+
+**`util/output-retention`**。上游 `src/index.ts` 443 行加 spec 376 行，零依赖，纯逻辑，
+全部可移植。它只回答机械问题「留下了什么、省掉了什么」，工具语义（分组、行号、spill 文件、
+恢复措辞）全留给调用方。真正的消费者分布在五个包里，`terminal/tool-terminal`、
+`context/session-reference`、`fs/tool-fs-search`、`spill/spill-policy`、`jobs/tool-jobs`。
+
+**状态件落成 CLOS 类，纯数据落成 plist**。`item-retainer` 与 `text-retainer` 是仅有的两个
+有状态件，状态是每实例的，落成 CLOS 类。`RetainedItems`、`RetainedText`、`Omitted`、
+`RetentionNotice` 是上游的 interface，也就是纯数据，落成 plist，与 `util/chunked-list` 的
+节点同因，JSON 往返透明，另配访问器函数。push 的返回是两个值 `(values kept truncated)`，
+对应上游的 `{kept, truncated}`。构造器吃的是策略 plist，`(:kind :head :max-items N)` 与
+`(:kind :head-tail :head-bytes H :tail-bytes T)`，逐字对应上游的策略对象。
+
+**UTF-8 边界是这包唯一有分量的地方**。上游按字节工作，`TextEncoder`/`TextDecoder` 是 Web
+API，本移植用 `sb-ext:string-to-octets` 与 `sb-ext:octets-to-string`。解码必须是「非致命」
+的，外部格式写成 `(:utf-8 :replacement #\U+FFFD)` 让畸形序列解成替换字符而不是报错，对应
+上游的 `new TextDecoder()`。这样边界修剪器刻意留下的裸续字节与非法首字节才不会把解码炸掉。
+两个修剪器按上游逐行搬。`%trim-trailing-partial-utf8` 从尾部回扫最多三个续字节找首字节，
+剩余字节数不够首字节声明的长度就截掉，找不到首字节（全是续字节）或首字节非法（长度 0）
+就原样返回。`%trim-leading-continuation-utf8` 去前导续字节。
+
+一处**容易看错的地方**记下来。修剪器的入参是**被截出来的那一半**，不是整条流。
+`trimTrailingPartialUtf8` 里的 `bytes.length` 是这一半的长度，回扫条件
+`bytes.length - i <= 3` 也因此按这一半算。若误以为它是整流长度，`€€€` 那种 9 字节输入会
+得出「不修剪」的错误结论。
+
+**省略计数按实际返回的字节算，不按预算**。上游这条注释很明确，边界修剪会额外丢掉半个
+码点的字节，所以 `omittedBytes` 是 `total` 减去实际返回的 prefix 字节再减去实际返回的
+suffix 字节，从 `keptPrefix.length + keptSuffix.length` 得出，而不是从预算得出。否则
+「Omitted N bytes」会比真实留下的内容少报。测试里 `a€€b` 那条正是钉这个，断言
+`8 - 实际保留字节`。
+
+**还有一处反直觉的不变式**。当 head+tail 恰好覆盖整条流、实际什么都没省时，head|tail 的
+切分是人为的，一个多字节码点可能**跨过这条切分线**。所以此时不能分半修剪再分半解码，要把
+prefix 与 suffix 拼成一条连续缓冲整体解码，否则会把一个完好的码点截坏。只有真的省掉了中间
+一段，两侧才是真切口，才各自修剪到边界再分别解码。测试里 `éab`（C3 A9 61 62，head 1 加
+tail 3）那条钉这个。
+
+91 个 check，明细见第八节。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -1471,3 +1524,15 @@ boot glue 的 `load-optional-patches`，也就是一次启动会用的同一个�
 `path-parts-of` 返回两个值，断言用 `(multiple-value-list ...)` 与列表比较。两个文件都用
 `dolist` 加 `destructuring-bind` 走表，对应上游的 `it.each`，`is` 的第三个参数是失败时
 打印的格式串。
+
+### dsh.util.output-retention（36 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/output-retention.lisp` | 36 | 与上游 spec 一一对应。ItemRetainer 五条（head 保留、全部装得下、越过上限继续排空、零预算、拒绝非法 maxItems）。TextRetainer 十三条，head 三条、tail 三条、headTail 四条、零预算三条。UTF-8 边界十一条（head 截断半个码点、tail 去前导续字节、headTail 跨切分线的码点、计数按实际返回字节、整码点恰好装下、不跨省掉的中间重建码点、接受裸字节向量、2 字节与 4 字节码点各一条、裸续字节串与非法首字节各一条）。describeOmitted 三条。formatRetentionNotice 四条 |
+
+辅助函数四个。`decision` 把 push 的两个值收成列表，`item-retainer` 与 `text-retainer` 共用
+一个入口，对应上游两个类各自的 `push`。`omitted` 造省略元数据 plist，`notice` 造通知
+plist。`utf8` 与 `octets` 造字节向量，对应上游的 `TextEncoder` 与 `new Uint8Array`。
+断言里比较省略元数据与条目向量用 `equal` 与 `equalp`，`equal` 不逐元素比较一般向量，所以
+条目向量那一处用 `equalp`。
