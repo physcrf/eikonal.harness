@@ -40,6 +40,15 @@
 与两个 Remote 只读视图外的全部），`settings-file` 是文件后端（上游 371 行里去掉文件监视器
 与 YAML 的那部分）。
 
+`packages/fs` 的七个目录侦察完，本批落地三个。`fs` 是接缝与词汇表（上游 483 行里的
+`types.ts` 与 `index.ts`），`fs-local` 是宿主文件系统后端，含 `fsio.ts` 那套免 Cordis 的
+机制（上游 1246 行），`fs-observation-policy` 是观察状态策略插件（上游 159 行）。四个留在
+上游：`fs-sandbox` 要 `dsh-sandbox` 与 `dsh-sandbox-policy` 两层，`tool-fs`、
+`tool-fs-search`、`tool-str-replace-editor` 三个工具要 `dsh-tools`／`dsh-session`／
+`dsh-attachment`／`dsh-user-approval`／`dsh-system-prompt` 与 `@vscode/ripgrep` 那个 sidecar
+二进制，理由见第六节。`fs-local` 的 `win32.ts`（koffi FFI 复制 DACL、`ReplaceFileW` 发布）
+与四个 `invariant.ts` 伴生件同样不移植。
+
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
 | `cordis/` | `vendor/cordis` | 2668 行 | 1830 行 | 412 |
@@ -74,7 +83,10 @@
 | `credentials/credentials/` | `packages/credentials/credentials` | 518 行 | 399 行 | 79 |
 | `settings/settings/` | `packages/settings/settings` | 1363 行 | 979 行 | 126 |
 | `settings/settings-file/` | `packages/settings/settings-file` | 343 行 | 456 行 | 50 |
-| 合计 | | 27199 行 | 17841 行 | 4037 |
+| `fs/fs/` | `packages/fs/fs` | 752 行 | 332 行 | 37 |
+| `fs/fs-local/` | `packages/fs/fs-local` | 1503 行 | 1768 行 | 371 |
+| `fs/fs-observation-policy/` | `packages/fs/fs-observation-policy` | 237 行 | 348 行 | 41 |
+| 合计 | | 29691 行 | 20289 行 | 4486 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -323,9 +335,12 @@ anonymous-user-id    12/12
 credentials          79/79
 settings            126/126
 settings-file        50/50
+fs                   37/37
+fs-local            371/371
+fs-observation-policy 41/41
 ```
 
-4037 个 check 全部通过，`Fail: 0`、`Skip: 0`，三十二个系统各自 `PASSED`。
+4486 个 check 全部通过，`Fail: 0`、`Skip: 0`，三十五个系统各自 `PASSED`。
 
 `values` 从 62 涨到 68 是更早那批改动的结果，不是用例变多了：关键字从「没有 JSON
 拼法」改成「拼作自己的名字」，多了一条接受用例，少了一条拒绝用例，另加一处
@@ -384,6 +399,14 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 `open`／`close`／`stat` 与 `uiop:read-file-string`／`probe-file*` 用了进来，冷编译
 仍然干净。四个包里 `settings` 的 1363 行最长，它同时引了 `schemastery`、`dsh.util.json`
 与 `dsh.util.values`，也没有新增一条 note。
+
+`fs/fs`、`fs/fs-local`、`fs/fs-observation-policy` 这三个也没有，三十五个系统一条也没有。
+`fs-local` 的 1503 行用满了 `sb-posix`（`open`／`fsync`／`link`／`rename`／`chmod`／
+`fstat`／`opendir`／`readdir` 与七个 errno 常量）、`sb-alien` 的 `alien-sap`／`slot`／
+`deref`、`sb-unix:unix-realpath`、UIOP 的 `getcwd`／`delete-directory-tree`／
+`split-string`，冷编译同样干净。唯一一条 note 出现在编写过程中而非最终代码里：
+`(format nil "~{~a~^~%}" …)` 被 SBCL 的编译期 `formatter` 判成「没有对应的右花括号」，
+改成显式的逐行拼接（`JOIN-LINES`）后消失，它只存在于测试里。
 
 ## 六、已知边界与未决事项
 
@@ -699,13 +722,18 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   都没有。三个服务层落地之后这条理由不再成立，于是本批把它做完（`src/index.lisp`）。
   它与 `llm/llm-retry` 的处置同一条规矩：插件的先决条件不齐就先记下，齐了再补。
 - **`spill-local` 的测试收尾每跑一次漏一个 scratch 目录（未修，待办）**。那个套件的
-  `remove-tree` 用 `uiop:directory-files` 与 `uiop:subdirectories` 列目录项，两者都会解析
-  符号链接；而 `the-sweep-skips-a-symlink-inside-a-session-directory-and-unrelated-siblings`
+  `remove-tree` 用 `uiop:directory-files` 与 `uiop:subdirectories` 列目录项，而两者都传
+  `:resolve-symlinks nil`；`the-sweep-skips-a-symlink-inside-a-session-directory-and-unrelated-siblings`
   这个用例先删掉链接的目标，留下一个**断链**，断链列不出来，于是 `rmdir` 因为目录非空失败，
   而 `run-tests` 的收尾用 `ignore-errors` 包着——**整个树的删除就此中断，看起来像跑过了**。
-  实测每次运行（单独跑也一样）在 `/tmp` 留下一个 `dsh-spill-test-*`。改法要能列出断链
-  （`sb-posix:opendir`/`readdir`，或让那个用例自己收尾），本批没有动它——它与本批的主题无关，
-  记在这里免得下次冷构建看见 `/tmp` 有残留时重新排查一遍。
+  实测每次运行（单独跑也一样）在 `/tmp` 留下一个 `dsh-spill-test-*`。本批没有动它——它与
+  本批的主题无关，记在这里免得下次冷构建看见 `/tmp` 有残留时重新排查一遍。
+  **本批查清了根因，也找到了改法**（原先记的 `sb-posix:opendir`／`readdir` 那条路其实走得
+  通，见下面 `fs-local` 那条）。根因在 `uiop:directory-files` 用的 `directory*`：它按 UIOP
+  的注释「尽量不解析符号链接」传 `:resolve-symlinks nil`，而 **SBCL 在那一模式下会丢掉每一
+  个它 stat 不到的条目**，一个断链正好是这种条目。改法是把收尾的列举换成
+  `dsh.fs.fs-local:directory-entry-names`（真的 `readdir`，本批新写的），或就地用同样的
+  `opendir`／`readdir` 循环。
 - **JSON 是自己写的，没有引 quicklisp 的库**。候选是 `jzon` 与 `yason`，两者都把对象读成
   哈希表或 alist，而本移植的对象模型是 plist、数组是一般向量（`util/values` 定的），任何
   一个库都要在每一个边界上再转一道；`JSON.stringify` 的数字拼法与转义集也要逐条对齐，而
@@ -898,6 +926,75 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   拒绝或文档位置是个目录仍然照原样抛出来。要注意 `uiop:file-exists-p` 对目录返回 NIL，
   所以探针用的是 `uiop:probe-file*`——用错这一个函数，一个目录会被当成「文件不在」而让
   挂载静默成功，这是本轮修掉的一处。
+- **`packages/fs` 的四个目录不移植**。`fs-sandbox` 要 `dsh-sandbox` 与
+  `dsh-sandbox-policy` 两层（沙箱执行策略与它的解析器），两层都没有。`tool-fs`、
+  `tool-fs-search`、`tool-str-replace-editor` 是三个工具，共同要 `dsh-tools`（工具注册与
+  调用协议）、`dsh-session`（会话与工作区根）、`dsh-attachment`（图片附件）、
+  `dsh-user-approval`（升级审批）、`dsh-system-prompt`（提示词注入）与 `dsh-sandbox*`，
+  一个都没有；`tool-fs-search` 另要 `@vscode/ripgrep` 那个随包分发的二进制（sidecar），
+  本移植没有分发层。三个工具的 `search` 那半还要一个 `gitignore` 匹配器，同属未移植的
+  `util/` 之外。等工具层动工再做。
+- **`fs-local` 的 `win32.ts` 与四个 `invariant.ts` 不移植**。前者 134 行是 koffi FFI 调
+  `GetFileSecurityW`／`SetFileSecurityW`／`ReplaceFileW`，做的是「新文件继承目标目录 DACL」
+  与「替换时保住目标的安全描述符」，本移植只读 POSIX，与 `spill-local` 的
+  `win32-process`、`util/atomic-write` 的 Windows 重试同一边界。后四个是各包的
+  `invariant.ts` 伴生件，要 `dsh-invariants` 那个诊断服务，与 `settings`、`credentials`
+  两批记的是同一条。
+- **`fs` 的服务名是字符串 `"fs"`，不是符号**。上游 `super(ctx, 'fs')` 用的是字符串，而
+  `dsh.llm.llm` 的文件系统接缝早就按字符串 `"fs"` 读（`reflect-get` 按 `EQUAL` 匹配名字），
+  所以注册成符号会让那条接缝永远找不到任何后端——这正是「同一个服务名在两处必须同一个
+  拼法」那条规矩的反面：**这里同一个拼法恰好不是符号**。名字由
+  `file-system` 的 `initialize-instance :before` 钉住（与 `spill/spill` 同一处机制），
+  否则一个 `defservice` 子类会按自己的类名注册，`local-file-system` 就只会叫
+  `local-file-system`。
+- **`fs-local` 的版本令牌降到秒级**。上游是 `dev:ino:size:mtimeNs:ctimeNs`，那两个纳秒
+  字段是「同一秒内同尺寸重写仍能分辨」的全部依据。本移植的 `sb-posix` 与 `sb-unix` 的
+  stat 结构都只到整秒，这个 SBCL 里没有任何纳秒访问器，于是令牌是
+  `dev:ino:size:mtime:ctime`。**代价是有界的**：本后端每次写都换 inode，所以只有外部写者
+  能落进那个窗口，而那时的陈旧判定会弱整整一秒。这不是取舍而是平台事实，写在
+  `fsio.lisp` 的文件头。
+- **目录列举是真的 `readdir`，不是 `directory`**。`sb-posix:readdir` 在本仓库先前被记为
+  不可用（目录末尾它返回一个悬空 alien 值而不是 NIL，一解引用就崩），**这个结论是错的**：
+  那个值是一个**空指针**，而 `null` 检测不到它，因为 alien 值永远不 `eq` NIL。比较 sap
+  （`%READDIR-END-P`）就把它认出来了，名字从 dirent 自己的字段读出来再按 UTF-8 解码，
+  中文名与断链都正确。**SBCL 的 `directory` 两种模式都不能替代**：带 `:resolve-symlinks`
+  （默认）时符号链接被它的目标**替换**，指向同目录兄弟的链接会与兄弟合并成一条、指向别处
+  的会报出一个不在被列举目录里的路径；不带时，每一个 SBCL stat 不到的条目都被丢掉，而那
+  正好是一个断链。列举少一个断链、或多出一个不属于该目录的名字，都不是上游给的答案。这条
+  是本批第三个真缺陷，见第七节——它一开始是用 `directory` 写的，测试全绿，是清理 scratch
+  目录时留下 11 个残留才暴露出来。
+- **列举的排序是码点序**。上游用 `localeCompare`，答案取决于进程的 locale。`string<` 是
+  码点序：确定、可复现，且对列举里通常出现的 ASCII 名字与 `localeCompare` 逐条一致。
+- **`fs-local` 没有 per-target 锁**。上游按 targetKey 串一条 promise 链，让「读—判定—写」
+  这个窗口不交错，于是两个并发写里一个赢、其余看见新版本被判为陈旧。同步写在下一次调用
+  开始前就已经结束，没有可交错之处，锁表、它的释放记账与那条盯着锁数的用例一起消失。
+  锁要买的那件事——读判定写是一个原子窗口——在没有锁的情况下同样成立。
+- **`streamText` 是一般向量，且只有一块**。上游的 `AsyncIterable` 是为了不把大文件读进
+  内存；本移植没有惰性，读完整份文本再把它装进一个向量，块边界本来就没有含义（上游自己
+  也这么写）。要流式就必须先有协程或线程，那是机制问题而不是翻译问题，与 `util/timeout`
+  那次定取消模型同类。
+- **realpath 的失败在解析处归类，不留给列举归类**。上游让 `realpath` 的原始错误逃出
+  `resolveLocalTarget`，由 `listDirectory` 翻成 `FS_PERMISSION_DENIED`／`FS_IO_ERROR`。
+  这里解析自己就翻（`%RESOLUTION-IO-ERROR`），因为 `sb-unix:unix-realpath` 只回答一个
+  errno 而不是一个条件，让它逃出去就只剩一个没有分类的数字。**码完全相同**（两种失败
+  用例都照原样钉住），差别只在消息：一边说「cannot list …」，这边说「cannot resolve …」。
+- **沙箱策略只声明形状，不声明类型**。`SandboxExecutionPolicy` 属于 `dsh-sandbox`，而本批
+  没有任何后端会限制什么：上游自己的本地后端也收下这个参数、一次都不读。所以两个写入方法
+  收下 `SANDBOX-POLICY` 并忽略它，形状（`:MODE`／`:WORKSPACE-ROOT`／`:SESSION-ID`）写在
+  `FILE-SYSTEM-WRITE-TEXT` 的文档里，等真有沙箱后端时少一个待答的问题。
+- **严格 UTF-8 校验是自己写的**。`new TextDecoder('utf-8', {fatal: true})` 拒绝的是截断、
+  多余续字节、过长编码、代理区码位与 U+10FFFF 以上五类。SBCL 自己的解码器对每一类给的是
+  另一个条件，而 `sb-ext:octets-to-string` 走到那里时失败已经被归类过了，所以
+  `%VALID-UTF8-P` 先照那五类逐条判，随后的解码不可能失败。
+- **`fs-local` 与 `fs-observation-policy` 各有几类用例没有对应物**，都记在这里。并发类
+  （两个并发写／两个并发编辑／写与编辑相撞／锁数归零）随锁一起去掉，同步后端没有可发起的
+  竞争。`vi.doMock` 那一类（读中途取消、描述符 stat 之后文件被换掉／缩水／长大、块之间
+  取消、`Buffer.allocUnsafe` 计数）钉的是 Node 的异步读窗口与它注入替身的能力，本移植的
+  读是一条 `read-sequence`，没有窗口可插。Windows 类（DACL 继承与复制、`ReplaceFileW`
+  失败、目标消失后用已保护 temp 重建）随 `win32.ts` 一起去掉。`probe` 的「特殊条目」
+  用例上游造一个 unix 域套接字，这里用 `sb-posix:mkfifo` 造一个 FIFO——同一个类型判定
+  分支，一次系统调用，不必引套接字库。上游 `fs/fs` 的「brand 是编译期恒等」一条没有
+  对应物，两个 brand 构造函数本就丢掉了。
 
 ## 七、变更过程
 
@@ -2254,6 +2351,82 @@ root 上才直接查 reflect store。测试没照出来，是因为那些用例�
 `settings-file` 与 `credentials-local`；`boot` 返回 settings fiber，供回落那条用例释放它。
 启动环境显式提供一张快照，所以没有一条用例依赖这台机器继承到的环境。
 
+### packages/fs 的三个目录
+
+**接缝、后端、策略。** 上游 `packages/fs` 七个目录里，本批落地三个：`fs`（接缝与词汇表，
+`types.ts` 203 行加 `index.ts` 280 行）、`fs-local`（后端，`fsio.ts` 836 行加 `index.ts`
+276 行）、`fs-observation-policy`（策略插件，`index.ts` 130 行加 `types.ts` 29 行）。
+落地 2492 行源码与 2448 行测试，134 加 12 加 23 个用例、449 个 check。四个目录不移植、
+`win32.ts` 与四个 `invariant.ts` 伴生件不移植，理由见第六节。
+
+**这一批的机制清单先探后写。** 上游的 `fsio.ts` 用到的每个 Node 能力都先在这一版 SBCL 上
+探过一遍，六个结论直接决定了写法。`sb-unix:unix-realpath` 回答 `(values PATH ERRNO)`，
+ENOENT 是 2、ENOTDIR 是 20，于是上游那两条分支可以逐条照搬。`sb-posix` 在 Linux 上没有
+realpath，但有 `stat`／`lstat`／`open`／`fsync`／`link`／`rename`／`chmod`／`fstat` 与七个
+errno 常量。纳秒不可得（两个 stat 结构都只到秒）。`sb-posix:readdir` **能用**，只是它的
+结束值是空指针而 `null` 检测不到——探这一步时先照抄了旧记录（「不可用」），后来才发现
+（见第七节第三处真缺陷）。`uiop:delete-directory-tree` 在 SBCL 上走
+`sb-ext:delete-directory :recursive t`，正是 `rm -rf`。`file:` URI 的编码集是从
+`pathToFileURL` 逐字符读出来的，因为它是平台函数：留下的是
+`!$&'()*+,-./0-9:;=@A-Z_a-z`，**`~` 被编码而 `'` 不被**，RFC 3986 的 unreserved 与
+sub-delims 都推不出这一条。
+
+**第一处真缺陷：`ENSURE-DIRECTORIES` 收的是目录 pathname，不是路径。** `write-file-atomic`
+要造出目标的父目录（上游 `mkdir(dir, {recursive:true})`），本移植用
+`dsh.util.atomic-write:ensure-directories`——它按 `pathname-directory` 逐段 mkdir，而
+`(pathname "/tmp/x/nested/deep")` 的最后一段 `deep` 是 **name 部件**、不在
+`pathname-directory` 里，于是那一层不会被创建，随后的 `mkdir` 报 ENOENT。这处是被
+`creates-parent-directories-as-needed` 那条用例照出来的：该用例是上游十二个
+`writeFileAtomic` 用例里唯一一个不传任何替身的，也正是它抓到了唯一一处真错。改成
+`(uiop:ensure-directory-pathname directory)` 之后全绿。**同一个包先前也记过这条**——
+`uiop:directory-files` 必须收到目录 pathname——两处是同一个陷阱的两副面孔。
+
+**第二处真缺陷：子项权限失败会报错码。** 上游让 `realpath` 的原始错误逃出
+`resolveLocalTarget`，由 `listDirectory` 的 `listingIoError` 翻成
+`FS_PERMISSION_DENIED`；本移植最初在解析处直接包成 `FS_IO_ERROR`，于是
+`translates-child-permission-failures-into-permission-denied` 会看到错的码——一个包成
+`fs-error` 的失败在列举那一层会被「已是结构化错误」那条分支原样放行。改法是解析处自己按
+errno 分类（`%RESOLUTION-IO-ERROR`），两种失败的码都对上，只有消息措辞不同（见第六节）。
+
+**第三处真缺陷：目录列举漏条目、多条目。** 上游用 `readdir`，本移植先用
+`(directory (make-pathname :name :wild :type :wild :defaults DIR))` 再按目录自己的
+namestring 前缀切名字，因为旧记录说 `sb-posix:readdir` 不可用。**所有用例都绿**，包括
+上游那条带断链的列举用例——断链在默认的 `:resolve-symlinks` 下恰好被保留。暴露它的是
+**测试自己的收尾**：每跑一次 `/tmp` 里多 11 个 `dsh-fs-test-*`，而 `run-tests` 的收尾用
+`ignore-errors` 包着，所以看起来跑过了（与 `spill-local` 那条待办是同一副样子）。追下去
+才看清两件事。一是 `directory` 的默认模式会把符号链接**换成它的目标**：一个
+`link -> sub` 会以 `sub` 出现（与真 `sub` 合并成一条），一个指向别处的链接会报出一个不在
+被列举目录里的路径，于是前缀切名字切出 `"/nested"` 这种残缺名字，`remove-tree` 拿它去
+`lstat` 得 NIL 就什么都不删，`rmdir` 于是报目录非空。二是不带 `:resolve-symlinks` 时
+SBCL 会把每个它 stat 不到的条目丢掉，断链正好是这种条目。两条都不对，所以改用真的
+`readdir`：结束值是**空指针**，`null` 检测不到（alien 值永不 `eq` NIL），比较 sap 就行；
+名字从 dirent 自己的字段读出后按 UTF-8 解码，中文名与断链都对。**新增一条用例**
+（`lists-a-symbolic-link-as-an-entry-of-its-own`）钉住「链接本身是条目」这件事，因为上游
+的用例集里没有一条能区分这两种实现——这正是它值得单写一条的理由。`spill-local` 那条
+待办的根因也在这里，已写进第六节。
+
+**测试的形状。** `fsio.spec.ts` 的 66 条与 `filesystem.spec.ts` 的 67 条里，可移植的
+133 条照原样钉住，四类去掉的理由记在第六节（并发、`vi.doMock`、Windows、brand），另加
+一条钉上面第三处缺陷的（所以 `fs-local` 是 134 条）。两处
+换夹具：上游用一个 unix 域套接字钉「特殊条目是 `:OTHER`」，这里用 `sb-posix:mkfifo` 造
+一个 FIFO，同一个类型判定分支、一次系统调用；上游用 `utimes` 恢复 mtime 再断言版本变了，
+本移植照搬，并在这里说明它为什么仍然成立——本后端每次写都换 inode，身份那一段自己就变了，
+秒级令牌看不到的是**外部**写者在同一秒里的同尺寸改动。`fs-observation-policy` 的 23 条
+全部照原样，只有一条措辞变了：上游的 `{}` 空 actor 与本移植的 NIL 是同一个值，用例里注明
+两者是一回事，不再写两条重复断言。
+
+**两处小修在编写过程中被逼出来，都在测试里。** `(format nil "~{~a~^~%}" …)` 被 SBCL 的
+编译期 `formatter` 判成「没有对应的右花括号」（`~^` 紧跟 `~%` 那一处），改成显式的逐行
+拼接。`(is inspected)` 不是五 AM 的合法形状（`is` 要一个表），改成
+`(is (not (null inspected)))`。两条都不在最终代码里。
+
+**服务名那一处值得单说。** 本批先按 `defservice` 的默认（按类名注册）写，`llm-deepseek`
+的文件系统接缝会因此读不到任何后端——它是**按字符串** `"fs"` 读的，而注册名是符号时
+`reflect-get` 的 `EQUAL` 匹配不成立。改法与 `spill/spill` 同：一个
+`initialize-instance :before` 把名字钉成 `+FS-SERVICE-NAME+`，这样基类、每一个子类、
+以及测试里的假后端都落在同一个名字上，**一处改动同时修好了三处**（接缝可见、子类可见、
+测试可达）。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -2664,3 +2837,40 @@ ref，对应上游 spec 里的桩。辅助函数 `request` 按上游 helper 的�
 `dsh.util.json` 读回盘上的拼法、`permission-bits`、`symlink-p`）、装配五件
 （`boot-fiber`、`boot`、`boot-at`、`boot-error`、`error-text`），以及 `theme-schema` 与
 `theme-section`。挂载失败不抛错而记在 fiber 上，所以 `boot-error` 读的是 `fiber-error`。
+
+### dsh.fs.fs（12 用例，37 个 check）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/service.lisp` | 12 | 假后端注册在 `fs` 名字上并回答原语（两个基类默认：`sandboxMode` 与 `processPathFromHostPath` 都是 NIL）；第二个实现被拒且第一个仍在（`duplicate-service-error` 记在 fiber 上）；释放 fiber 撤掉服务；`streamText` 与 `readText` 同一份文本；字节窗口在文件末尾缩短、越过末尾为空；裸读原样返回并守住上限（`FS_TOO_LARGE`）；列举给出子项目标且不读内容；`stat` 对缺席目标答 NIL；`lstat` 在解析目标之前给出路径元数据；条件带稳定码且是 `harness-error`；条件链上底层 cause；封闭码集之外的码是编程错误（上游只在编译期拦这一条） |
+
+`tests/service.lisp` 里那个 `fake-file-system` 是接缝的最小后端：十四个原语都实现，两个
+基类默认留着——它同时是本接缝「一个后端至少欠什么」的演示。`tests/suite.lisp` 里是
+`mount-fake`、`fake-of`（按字符串 `"fs"` 读服务，与消费者同一条路）、`octets` 与
+`joined-text`。
+
+### dsh.fs.fs-local（134 用例，371 个 check）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/fsio.lisp` | 67 | 解析（相对 cwd 与 realpath、缺席文件用已 realpath 的父目录加 basename、符号链接两条路同一个键、中间目录缺席时用最近的已存在祖先、祖先变化时键不变、空白路径被拒、相对 cwd 先锚定再保留 `..`、`..` 穿过缺席目录被拒、`..` 穿过符号链接按物理路径解析、祖先是一般文件报结构化错误）；`probe`（缺席与文件、目录、FIFO 是 `:OTHER`、祖先是文件答 NIL）；`probe-no-follow`（符号链接不被跟进、缺席或祖先是文件答 NIL）；列举（显示路径保留物理遍历、稳定顺序且不读内容、**符号链接本身是条目**（上游没有对应用例，钉的是第三处真缺陷）、子项目标键来自被列举的父身份、缺席／非目录／已取消、目录权限失败、预检 IO 失败、子项解析失败、子项权限失败）；整文读（小文件、缺席与目录、二进制与非法 UTF-8、已取消信号、活信号）；裸读（原样返回并守上限、stat 之后文件长大时仍被界住、缺席与目录、两种信号态）；字节窗口（末尾缩短与越界为空、原样带 NUL 与非法 UTF-8、缺席／目录／已取消）；diff 基（严格小于上限才规范化、界住真正打开的文件、打开前消失答 NIL、二进制与非法 UTF-8 答 NIL、已取消信号）；流式读（整份、大文件、缺席／目录／二进制／非法 UTF-8、两种信号态）；原子写（私有 staging 目录与 0600 temp、非碰撞的发布失败、目标检查失败、竞态消失的碰撞、显示路径与目标类型、提交后清理失败不算写失败、新文件默认 0600、staging 路径独占、按需造父目录、活信号、已取消、最终改名失败时清理）；字面编辑（唯一匹配、零匹配、空 old、多匹配、replace-all、跨换行规范化）；编辑前读（CRLF 往返、二进制与非法 UTF-8、活信号） |
+| `tests/filesystem.lisp` | 67 | 注册（默认 cwd 与默认 diff 上限、只映射绝对宿主路径、非正／小数／超界／超安全整数的上限被拒且消息点名）；解析（调用方 cwd 压过配置 cwd、绝对路径忽略调用方 cwd、已取消信号、进程路径与 `file:` URI 与包含关系）；`stat`（文件元数据与目录类型与缺席 NIL、同尺寸重写后版本变了、已取消信号）；`lstat`（不跟进最后的符号链接、按调用方 cwd 解析、已取消与空白路径）；读（整文与流式同文、缺席／目录／二进制／非法 UTF-8、裸读不解码不拒 NUL、恰在上限通过而超一位被拒、stat 之后长大仍被界住、缺席与目录、活信号与已取消、字节窗口五种、NUL 与非法 UTF-8 原样）；列举（稳定顺序与子项目标、缺席、非目录、已取消）；写（`createIfAbsent` 建新文件／拒绝已存在／保住竞态对手／用未解析的显示路径报竞态／拒绝竞争的目录／拒绝并保住断链；`replaceIfVersion` 版本匹配则替换／陈旧被拒／目标被删按陈旧且不重建；写目录被拒；无条件建与无条件覆盖；建的 before 是 NIL；覆盖的 before 是旧内容；两侧都 LF 规范化；二进制与非法 UTF-8 的旧内容 before 是 NIL；旧内容或新内容触界时 before 是 NIL；新内容按 UTF-8 字节数而不是字符数判界；两侧都在界内时保住基；写后版本与重新 stat 一致；已取消信号不建文件）；编辑（版本匹配时落地、before/after 是 LF 规范化的基而盘上是 CRLF、陈旧判定先于字面匹配、无期望时无条件编辑、无期望时缺席报陈旧、无期望时字面错误照报、目标被删按陈旧、非一般文件被拒、零匹配与多匹配、replace-all、非法 UTF-8 不重写、已取消不重写、编辑成功后的版本可作下一次的守卫）；符号链接（两条路同一个版本且写的是真目标、跨两条路检测到陈旧）；释放 fiber 撤掉服务 |
+
+`tests/suite.lisp` 里是共用的辅助件：scratch 目录与 `remove-tree`（它的 `entries` 直接用
+后端自己的 `directory-entry-names`，所以断链也删得掉——第三处真缺陷就是在这里暴露的）、
+文件七件（`read-file-bytes`／
+`read-file`／`write-file`／`write-file-bytes`／`exists-p`／`permission-bits`／
+`make-directory`）、`octets`／`bytes`／`joined-text`／`join-lines`、`realpath`、
+`local-target`、`path-segments`／`relative-path`（为那条相对 cwd 的用例）、
+`abort-signal`／`live-signal`、`signalled`／`errno-of`／`is-fs-code`。
+
+### dsh.fs.fs-observation-policy（23 用例，41 个 check）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/policy.lisp` | 23 | 注册与释放（不提供任何服务 API；无注入也能挂载且监听器立刻生效）；写意图（未观察→`createIfAbsent`、无 owner→`createIfAbsent`、有 agent 无 session→`createIfAbsent`、已观察→按观察到的版本 `replaceIfVersion`、观察到缺席→`createIfAbsent`）；编辑意图（未读被拒且消息点名、无 owner 被拒、有 agent 无 session 被拒、已观察的版本成为 CAS 基、观察到缺席报 `FS_NOT_FOUND`）；记录本身就是先验观察（读过的目标可在该版本上就地写、写或编辑刷新基所以下一次编辑不必重读、无 owner 的观察什么都不记、同一个 owner 的 present→absent→present 三次迁移）；owner 隔离（A 观察不给 B 编辑权、两个 owner 各记自己的版本）；单槽先到先得（不调 continuation 就独占决定、后注册的第二个决定者到不了、写与编辑各一条）；释放后状态清空（重新挂载后同一个 owner 没有继承状态、释放后没有监听器所以落到裸默认） |
+
+`tests/suite.lisp` 里是 `target`、`owner-exec`、`present`／`absent`、`setup`，三个事件
+的分发助手（`write-intent`／`edit-intent`／`observed`，前两个的 continuation 要收下全部
+三个实参），以及 `signalled` 与 `is-fs-code`。策略不碰文件系统，所以这个套件不需要任何
+后端。
