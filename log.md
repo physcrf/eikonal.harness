@@ -644,10 +644,20 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   是 `4 + ceil(JSON.stringify(block).length / 4)`，需要**精确的 JSON 序列化长度**，而本
   移植只有 JSON 的校验与比较（`dsh.util.values`），没有写出器。为一个调用方全在未移植层
   的包新造一个 JSON 写出器不划算，所以整个包等 session 层动工再做。
-- **`llm/llm-pi-ai` 定不移植**。4090 行没有一行是自己的协议实现，全部委派给外部 SDK
+- **`llm/llm-pi-ai` 定不移植**。它是 `llm-deepseek` 的「设计验证孪生体」（上游
+  `package.json` 的 description 自己这么写），存在的意义是用同一套接缝再实现一遍以证明接缝
+  可独立实现。4090 行里没有一行是自己的协议实现，全部委派给外部 SDK
   `@earendil-works/pi-ai`（`openAICompletionsApi`、`anthropicMessagesApi`、
-  `openAIResponsesApi`、`builtinModels`、凭据存储、`ProviderStreams`）。移植它等于先移植
-  pi-ai 这个第三方库，而那个库在本仓库没有对应物，逐行翻译没有意义。
+  `openAIResponsesApi`、`builtinModels`、凭据存储、`ProviderStreams`）。
+  **更硬的一条是那个 SDK 不在本仓库**：`deepseek-harness/` 下没有 `node_modules`，
+  `@earendil-works/pi-ai` 只出现在 `package.json`、`pnpm-lock.yaml` 与依赖目录清单里，它是
+  npm 上的 `0.85.1`，连 `@google/genai` 与 `protobufjs` 都被它拉进来。所以这里连逐行翻译的
+  对象都没有，要从 npm 取一份才谈得上。十二个文件里每一个的产物类型都是 pi-ai 的类型
+  （`Provider`、`Model<Api>`、`ProviderStreams`、pi-ai 自己的流事件），没有一层是接缝中立的；
+  唯一有自己逻辑的是 `config.ts` 的提供方与模型 schema，而它的产物也是 pi-ai 的 `Model<Api>`，
+  落地等于为一个本仓库不存在的类型系统建形状。这与 `util/package-manifest` 那种「零运行时
+  导出」不同，也与 `util/native-command` 那种「机制在别处」不同：这里是**被依赖的东西本身
+  不存在**。
 - **`plugin-package-inventory-deepseek` 不移植**。224 行是打包清单工具，与本仓库的版本控制
   方式无关。
 - **`llm/llm-deepseek` 的 `index.ts` 不移植**，其余全部落地。`index.ts` 的 155 行是 Cordis
