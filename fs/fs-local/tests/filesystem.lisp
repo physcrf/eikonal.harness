@@ -82,7 +82,7 @@ Answers (VALUES DIR CTX FS FIBER), which is what a spec destructures."
   ;; The configured cwd is DIR; a call supplying a DIFFERENT cwd bases the
   ;; relative path there, which is the per-session workspace mapping.
   (multiple-value-bind (dir ctx fs fiber) (backend)
-    (declare (ignore ctx fiber))
+    (declare (ignore ctx fiber dir))
     (let ((other (make-scratch-dir)))
       (write-file (join other "x.txt") "in other")
       (let ((via-other (file-system-resolve fs "x.txt" :cwd other)))
