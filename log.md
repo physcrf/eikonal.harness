@@ -7,7 +7,8 @@
 把 `deepseek-harness/` 里以 TypeScript 写成的核心改写为 Common Lisp。上游的包分
 三层，`vendor/` 下是最底层的框架与伴生包，`packages/` 下是业务插件，本仓库目前
 覆盖第一层的七个系统，并从 `packages/util`、`packages/boot`、`packages/spill`、
-`packages/llm` 四处起做第二层。`vendor/` 下九个包里，
+`packages/llm`、`packages/identity`、`packages/credentials`、`packages/settings`、
+`packages/fs`、`packages/core` 九处起做第二层。`vendor/` 下九个包里，
 `group` 是 loader 的 `Group` 三行再导出，已随 loader 一并覆盖；只剩 `hmr` 没做，它要一个
 文件监视器，而本仓库没有（建议不做，理由见第七节）。七个系统的编译单元都已写完。
 
@@ -49,6 +50,13 @@
 二进制，理由见第六节。`fs-local` 的 `win32.ts`（koffi FFI 复制 DACL、`ReplaceFileW` 发布）
 与四个 `invariant.ts` 伴生件同样不移植。
 
+`packages/core` 先动一个：`scope` 整个落地（上游 `index.ts` 204 行加 `store.ts` 267 行，
+合计 471 行）。它是 `core/session` 与 `core/agent` 的共同前置——两个包都要用
+`scopeOf` 与 `scopeTarget` 决定「一条事件该路由给谁」。两个伴生件留在上游：
+`invariant.ts`（要 `dsh-invariants`）与它唯一消费的 `scoped-events.generated.ts`
+（50 行，`pnpm run gen-scoped-events` 生成的「事件名 → 路由主体」映射，唯一的读者就是
+那个 invariant）。`packages/typert` 的 `protocol` 定不移植，理由见第六节。
+
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
 | `cordis/` | `vendor/cordis` | 2668 行 | 1830 行 | 412 |
@@ -86,7 +94,8 @@
 | `fs/fs/` | `packages/fs/fs` | 752 行 | 332 行 | 37 |
 | `fs/fs-local/` | `packages/fs/fs-local` | 1503 行 | 1768 行 | 371 |
 | `fs/fs-observation-policy/` | `packages/fs/fs-observation-policy` | 237 行 | 348 行 | 41 |
-| 合计 | | 29691 行 | 20289 行 | 4486 |
+| `core/scope/` | `packages/core/scope` | 466 行 | 599 行 | 83 |
+| 合计 | | 30157 行 | 20888 行 | 4569 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -338,9 +347,15 @@ settings-file        50/50
 fs                   37/37
 fs-local            371/371
 fs-observation-policy 41/41
+core.scope           83/83
 ```
 
-4486 个 check 全部通过，`Fail: 0`、`Skip: 0`，三十五个系统各自 `PASSED`。
+4569 个 check 全部通过，`Fail: 0`、`Skip: 0`，三十六个系统各自 `PASSED`。
+
+本批只新增了 `core/scope` 一个系统，其余三十五个的源码未改动，表里那三十五行沿用
+上一轮的全量冷构建。新增的这一个单独冷编译过（删掉它在 `~/.cache/common-lisp` 下的
+fasl 再编译）：83 个 check 全过，零 warning、零 note。**全量 4569 个 check 是用热构建
+重跑确认的**，没有为这一批再删一次整个 fasl 缓存。
 
 `values` 从 62 涨到 68 是更早那批改动的结果，不是用例变多了：关键字从「没有 JSON
 拼法」改成「拼作自己的名字」，多了一条接受用例，少了一条拒绝用例，另加一处
@@ -407,6 +422,10 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 `split-string`，冷编译同样干净。唯一一条 note 出现在编写过程中而非最终代码里：
 `(format nil "~{~a~^~%}" …)` 被 SBCL 的编译期 `formatter` 判成「没有对应的右花括号」，
 改成显式的逐行拼接（`JOIN-LINES`）后消失，它只存在于测试里。
+
+`core/scope` 那 466 行也没有，三十六个系统一条也没有。它把 `:weakness :key` 的哈希表、
+`defstruct`、一个带三个方法的 `defgeneric` 与 `context-extend` 的 `:filter` 覆写都用
+了进来，冷编译同样干净。
 
 ## 六、已知边界与未决事项
 
@@ -995,6 +1014,48 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   用例上游造一个 unix 域套接字，这里用 `sb-posix:mkfifo` 造一个 FIFO——同一个类型判定
   分支，一次系统调用，不必引套接字库。上游 `fs/fs` 的「brand 是编译期恒等」一条没有
   对应物，两个 brand 构造函数本就丢掉了。
+- **`core/scope` 的 scope tag 存在弱表里，`scope-of` 走 parent 链**。上游把 tag 写成一个
+  symbol 键的 own property，靠 JS 的原型链读出「最近的 tag」；这里三张 `:weakness :key`
+  的表（key→parent、context→tag、carrier→key），`SCOPE-OF` 沿 `context-parent` 走。
+  两者都答「最近的 tag 胜」，但**只有后者能回答「有没有 tag」**：弱表读 `gethash` 的
+  第二值，而 NIL 在 JS 那边是「没有」、在这里得能表示「有 tag 且 tag 是 NIL」，所以 NIL
+  不能作 scope key（上游按键的同一性比较，`undefined` 扮缺席这个角色）。
+- **carrier 是派生的 context，不是一个不透明的 receiver 对象**。CL 监听器没有 `this`，
+  事件总线改从**派发 context 自己**读准入 filter（见 `events.lisp` 的文件头），于是
+  `SCOPE-TARGET` 收三参 `(ctx base key)`，答一个 `(context-extend ctx :filter …)`。
+  base 只贡献它自己的 filter：context 用 `context-filter`，service 用 `service-filter`
+  （上游 `Service[protected symbols.filter]` 的等价物），别的都放行。**副作用一条**：
+  scope-tagged 的 `internal/dispatch` 监听会被 carrier 过滤，而上游发那条诊断时根本不带
+  receiver。本地代码库里 `internal/dispatch` 的消费者只有各包的 `*.invariant.ts`
+  （惯例不移植）与测试，所以这条不可达。
+- **`Scoped<T>` 的 brand 是纯类型层**，没有运行期对应物；区分 carrier 与它的 subject 的
+  是 carrier 表。`create-scope` 也是同步的，因为 `context-plugin` 返回前插件体已经跑完，
+  上游「可用先于 backing fiber 激活」那个窗口在这里不存在。`dispose` 与 `raw-dispose`
+  都调 `fiber-dispose`（同步、幂等），上游那个让并发调用共享一次拆卸的 quiescence
+  promise 没有对应物。
+- **`store.ts` 的读者返回快照，不是活迭代器**。上游排空一张表会让先前取出的迭代器脱离
+  （`NamedEntries` 排空后换一张新 Map）；本移植按仓库既有惯例（`util/values`、
+  `assistant-stream`）返回快照，`insert` 用一个新 cons cell 的同一性做幂等 undo，
+  `entries` 返回新鲜 cons 供 `merge` 就地改写。名字按 `EQUAL` 比较，上游那边是字符串键。
+- **`store.ts` 的 `effect` 是手工驱动的**。上游那个生成器的两段语义要照搬：action 抛错
+  且新建的层是空的就回收该层；notify 抛错就先跑 disposer（undo＋回收＋二次 notify）再
+  抛出。CL 的 `fiber-effect` 不会 drain 一个 `EXECUTE` 从未返回的 disposer，所以这段
+  顺序写在 `SCOPED-LAYERS-EFFECT` 自己身上。
+- **`core/scope` 的 `invariant.ts` 与 `scoped-events.generated.ts` 不移植**。前者要
+  `dsh-invariants`，与 settings、credentials、fs 三批记的是同一条。后者 50 行是
+  「事件名 → 路由主体解析器」的映射，由 `scripts/gen-scoped-events.ts` 生成，唯一的读者
+  就是那个 `invariant.ts`；没有 invariants 服务，这张表没有消费者。
+- **`packages/typert/protocol` 不移植**。987 行里 573 行是 `types.ts`，**纯类型层**：
+  只有 `interface`／`type` 与三个 `declare const … unique symbol`，编译后不产生任何运行期
+  东西；而 `TypertLookupMap`、`TypertContextMap`、`TypertRemoteMap` 这几个空接口靠
+  `typert/generator` 的 `declare module` 增强来填，那是**构建期的 TS AST 代码生成器**
+  （依赖 `typescript` ^6.0.3），本仓库没有、也不该有。运行期那半（`Remote`／`RemoteScope`
+  装饰器、`remoteMethods`、`bindTypertRemote`、`TypertRemoteService`）的唯一生产者是 TS
+  标准装饰器协议（`ClassMethodDecoratorContext` 加 `context.addInitializer`），唯一消费者
+  是 `packages/api/*`（gateway、remotes、session-controller、settings-controller），四个
+  都未移植；CL 没有装饰器，模拟它要么改 MOP 要么改调用约定，而没有消费者。剩下唯一不依赖
+  这两半的是 `isTypertRemoteSegment`（判一个字符串里有没有 `.` 段），五行的判定不值得为
+  它单开一个系统。
 
 ## 七、变更过程
 
@@ -2427,6 +2488,50 @@ SBCL 会把每个它 stat 不到的条目丢掉，断链正好是这种条目。
 以及测试里的假后端都落在同一个名字上，**一处改动同时修好了三处**（接缝可见、子类可见、
 测试可达）。
 
+### core/scope：一个 scope 是一张 tag、一条链、一张路由表
+
+**为什么先动它。** `packages/core` 里 `scope` 是 `session` 与 `agent` 的共同前置。两个包
+都用 `scopeOf` 问「这个 context 属于哪个 scope」，用 `scopeTarget` 造一个「只把事件发给
+该 scope 的监听器」的派发对象。它自己只有两个文件：`index.ts` 204 行（身份、父链、
+carrier）与 `store.ts` 267 行（全局层、具名条目、匿名条目与层合并），合计 471 行。
+落地 466 行源码与 599 行测试，21 个用例、83 个 check。`invariant.ts` 与
+`scoped-events.generated.ts` 不移植，理由见第六节。
+
+**上游用三种 JS 机制，本移植各换一个。** 一是 `WeakMap`——三张 `:weakness :key` 的哈希表
+（key→父、context→tag、carrier→key）。二是**原型链**——`SCOPE-OF` 沿 `context-parent`
+往上走，找最近一个带 tag 的 context，与 JS 的「最近者胜」同解。三是**`this`**——上游把
+准入 filter 挂在一个不透明的 receiver 对象上，靠事件总线的 `args[0]` 传下去。CL 监听器
+没有 `this`，而本仓库的 `events.lisp` 早就把过滤改成「读派发 context 自己的
+`context-filter`」（`reflect.lisp` 里 `internal/service` 也用了同一招：把 filter 挂在派生
+context 上）。于是 `SCOPE-TARGET` 收三参 `(ctx base key)` 并答一个派生的 context，base 只
+贡献它自己的 filter——context 走 `context-filter`，service 走 `service-filter`（上游
+`Service[protected symbols.filter]` 的等价物），别的一律放行。这一处改动的代价写在第六节：
+scope-tagged 的 `internal/dispatch` 监听会被 carrier 过滤，而上游发那条诊断时不带
+receiver；本地没有可达的消费者。
+
+**`store.ts` 的两处按仓库惯例改。** 一是**读者返回快照**：上游的迭代器在表被排空后仍然
+是活的（它换了一张新 Map），而本仓库既有惯例（`util/values`、`assistant-stream`）是快照，
+所以 `entries` 返回新鲜 cons、`insert` 用一个新 cons cell 的同一性做幂等 undo。这处唯一
+需要改上游断言的地方是 `NamedEntries` 的第一条用例——它期望活迭代器看见之后插入的
+`"b"`，改成断言快照保持脱离。二是**`effect` 手工驱动**：上游那个生成器的两段语义要照搬
+（action 抛错且新层是空的就回收该层；notify 抛错就先跑 disposer 再抛出），而 CL 的
+`fiber-effect` 在 `EXECUTE` 抛错时只 drain 它已经收到的 disposer——一个从未返回的 disposer
+不在其中，所以这段顺序写在 `SCOPED-LAYERS-EFFECT` 自己身上。
+
+**本批没有从用例里逼出移植缺陷，唯一的红是自己的断言写反了。** 那条
+`THE-RAW-DISPOSER-NESTS-IN-AN-ORDERED-COMPOSITE-EFFECT` 断言「注册顺序即执行顺序」，而
+`fiber-effect` 的 disposer 是**逆注册顺序**跑的（`cordis` 自己的
+`effect-list-runs-in-reverse-registration-order` 早就钉住了这条）。写成
+`(reverse order)` 读回来的才是执行顺序，期望值因此是 `(:inner :scope :outer)` 而不是
+`(:outer :scope :inner)`。值得记下来的是这次误判的代价：我先写探针复核顺序，**读探针输出时
+把 `push` 的逆序算反了一次**，于是「源码与实测矛盾」的结论站了一小会儿，直到把 `cordis`
+自己的那条例用跑一遍才对上。断言本身是对的，错的是算式。
+
+**一处身份断言换了写法。** 上游有一条钉「`effect` 答的就是那个 disposer」的用例，做法是
+把返回值与 `ctx.effect` 内部登记的 wrapper 比同一性。CL 这边没有可伪造的 ctx 对象，改成
+在 fiber 自己的 `fiber-disposables` 里 `member … :test #'eq` 找它——同一个事实，一次
+列表遍历。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -2874,3 +2979,15 @@ ref，对应上游 spec 里的桩。辅助函数 `request` 按上游 helper 的�
 的分发助手（`write-intent`／`edit-intent`／`observed`，前两个的 continuation 要收下全部
 三个实参），以及 `signalled` 与 `is-fs-code`。策略不碰文件系统，所以这个套件不需要任何
 后端。
+
+### dsh.core.scope（21 用例，83 个 check）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/scope.lisp` | 11 | 身份（一个 scope 给它的 context 与派生 context 都打上 tag 且最近的胜、刚 mint 就能用）；拆卸（幂等、raw disposer 可以先跑、raw disposer 嵌在一个有序的复合 effect 里按逆注册顺序执行）；路由（carrier 按 key 分发带 tag 的监听器而不带 tag 的仍然全局可达、carrier 保住 base 自己的 filter、全局监听器仍是 cordis 的全局语义、carrier 与它的 subject 分开记账、祖先的 tag 准入后代的派发而反过来不行）；父链（mint 时连上、走到根、拒绝成环、只有原绑定者持有的那个 rebind 能重新连） |
+| `tests/store.lisp` | 10 | 具名条目（重复诊断、查到的顺序、精确的 undo、排空前取出的读者保持脱离）；匿名条目（相等的值各占一格、排空前取出的读者保持脱离）；层（全局层急切建好且读不产生任何东西、懒层归注册它的那个 context 所有）；`effect`（action 通知／undo／拆卸通知按序发生、答的就是那个 context effect 的 disposer、工厂失败与「空层的 action 失败」都不留层、通知抛错时这次插入回滚） |
+
+`tests/suite.lisp` 里是 `mint-scope`（在一个宿主插件体里 `create-scope`，与上游的辅助件
+同形）、`signalled-with`（按消息子串匹配，对应上游那两条按 `/cycle/` 与 `/already bound/`
+匹配的失败用例，因为两个失败都没有独立的错误类）与 `fresh-key`（上游写成对象字面量
+`{ name: 'outer' }`，这里是一个按同一性比较的列表，parts 让失败报告读得出来）。
