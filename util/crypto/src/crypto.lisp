@@ -9,8 +9,9 @@
 ;;;;
 ;;;; None of that survives the move.  /dev/urandom is readable from any context
 ;;;; this port runs in, so there is no gap to paper over and no polyfill to
-;;;; centralize.  What is left is two helpers that happened to live in the same
-;;;; file.
+;;;; centralize.  What is left is the two helpers that happened to live in the
+;;;; same file, plus the octet draw underneath RANDOM-UUID, which a later port
+;;;; needs for its own random names and which is exported rather than copied.
 ;;;;
 ;;;; Two further pieces of the original go with it.  BYTES-TO-BASE64 walks its
 ;;;; input in 0x8000-byte chunks because String.fromCharCode(...bytes) spreads
@@ -83,7 +84,7 @@ within the fasl and re-established with it."
 ;;; Random identifiers
 ;;; ---------------------------------------------------------------------------
 
-(defun %random-octets (count)
+(defun random-octets (count)
   "Return COUNT octets from the system random source.
 
 The original asks the platform for these through crypto.getRandomValues.  The
@@ -101,7 +102,7 @@ does not report a short read and does not reach end of file."
 Sixteen octets are drawn and two of them are pinned, the version 4 in the high
 nibble of the seventh and the variant 10 in the eighth, after which the octets
 are spelled in the 8-4-4-4-12 grouping the standard asks for."
-  (let ((octets (%random-octets 16)))
+  (let ((octets (random-octets 16)))
     (setf (aref octets 6) (logior (logand (aref octets 6) #x0f) #x40))
     (setf (aref octets 8) (logior (logand (aref octets 8) #x3f) #x80))
     (with-output-to-string (stream)

@@ -6,13 +6,19 @@
 
 把 `deepseek-harness/` 里以 TypeScript 写成的核心改写为 Common Lisp。上游的包分
 三层，`vendor/` 下是最底层的框架与伴生包，`packages/` 下是业务插件，本仓库目前
-覆盖第一层的七个系统，并从 `packages/util`、`packages/boot` 起做第二层。`vendor/` 下九个包里，
+覆盖第一层的七个系统，并从 `packages/util`、`packages/boot`、`packages/spill`
+三处起做第二层。`vendor/` 下九个包里，
 `group` 是 loader 的 `Group` 三行再导出，已随 loader 一并覆盖；只剩 `hmr` 没做，它要一个
 文件监视器，而本仓库没有（建议不做，理由见第七节）。七个系统的编译单元都已写完。
 
 `packages/util` 的十六个目录至此收束。十个已移植，三个定不移植（`brand`、
 `package-manifest`、`lazy-require`），`time` 并入 `crypto`，`http-proxy` 与 `native-command`
 暂缓，各自的理由见第六节。
+
+`packages/spill` 的三个目录都已移植。`spill` 是存储接缝与抽象服务，`spill-policy`
+是溢出通知的拼写与识别，`spill-local` 是落到本地文件系统的后端。两处留在上游，
+`spill-policy` 的 `src/index.ts` 与 `spill-local` 的 `loader-composition.spec.ts`，
+理由见第六节。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
@@ -36,7 +42,10 @@
 | `boot/app-boot/` | `packages/boot/app-boot` | 1911 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager` | 406 行 | 296 行 | 121 |
-| 合计 | | 12187 行 | 8251 行 | 2224 |
+| `spill/spill/` | `packages/spill/spill` | 190 行 | 92 行 | 12 |
+| `spill/spill-policy/` | `packages/spill/spill-policy` | 190 行 | 103 行 | 25 |
+| `spill/spill-local/` | `packages/spill/spill-local` | 862 行 | 901 行 | 94 |
+| 合计 | | 13429 行 | 9347 行 | 2355 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`。各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
@@ -272,9 +281,17 @@ output-retention     91/91
 app-boot            246/246
 cmdline              11/11
 plugin-manager      121/121
+spill                12/12
+spill-policy         25/25
+spill-local          94/94
 ```
 
-2224 个 check 全部通过，`Fail: 0`、`Skip: 0`，二十个系统各自 `PASSED`。
+2355 个 check 全部通过，`Fail: 0`、`Skip: 0`，二十三个系统各自 `PASSED`。
+
+`cordis-timer` 有一条**计时容差的用例是脆的**。`A-TICKER-TICKS-UNTIL-IT-IS-STOPPED`
+断言实际间隔不小于标称间隔的九成，冷构建时机器同时在编译二十三个系统，那一次读到
+0.09 对下界 0.089004，差 0.001 秒就翻。单独重跑该套件 `Fail: 0`。这条与本次改动
+无关，是负载下的抖动，记在这里以免下次冷构建见到它时误判为回归。
 
 **新系统要 `(ql:register-local-projects)` 一次**。quicklisp 的本地项目扫描有缓存，
 新建目录后 `quickload` 找不到系统，除非重新注册或重启 SBCL。重新注册要重写
@@ -311,6 +328,8 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 一条也没有。`boot/plugin-manager` 那 406 行也没有新增，十六个系统同样。
 `util/chunked-list`、`util/deque`、`util/workspace-path` 这三个也没有，十九个系统
 同样一条也没有。`util/output-retention` 也没有，二十个系统仍然一条也没有。
+`spill/spill`、`spill/spill-policy`、`spill/spill-local` 这三个也没有，二十三个系统
+一条也没有。`spill-local` 那 862 行用满了 POSIX、UIOP 与 `sb-md5`，冷编译同样干净。
 
 ## 六、已知边界与未决事项
 
@@ -446,6 +465,59 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   大的值静默钳到 1 ms，常量的用途是让调用方自己先夹住并察觉。SBCL 既不钳也没有调用
   方够得到的上限，实测 1e16 秒能正常排程，1e20 才是内部转换溢出的地方。照抄一个含义
   不迁移的数字比丢掉它更糟，所以 `make-deadline` 只要求正且有限。
+- **`spill-policy` 的 `src/index.ts` 不移植**。227 行里没有一件与「通知怎么拼」有关的事，
+  全是策略装配：把 `util/output-retention` 的保留器、`spill` 的存储服务与工具语义
+  （分组、行号、恢复措辞、`spill` 的调用名）缝在一起，导出一个 `spillPolicy` 插件。
+  本移植没有 `fs/tool-*`、`terminal/tool-terminal`、`jobs/tool-jobs` 这些调用方，
+  插件装配出来没有消费者。真正可移植的那半（`notice.ts` 52 行与 `types.ts` 26 行）
+  已经落地，`format-spill-notice` 与 `has-spill-notice` 是这条约定的两个方向。
+- **`spill-local` 的启动 sweep 是同步的，`await` 那半边没有对应物**。上游用
+  `ctx.effect(function* () { this.cleanup = this.runCleanup(warn); yield async () => { await this.cleanup } })`
+  做到两件事：activation 不等 sweep（服务立即可用），而 fiber 卸载要等到 sweep 静止
+  （没有 sweep I/O 活过 fiber）。本移植没有 promise 也没有 `await`，sweep 在 effect
+  体内跑到完，effect 的 disposer 是 NIL。**保住的是更要紧的那条**——没有 sweep I/O
+  活过 fiber——代价是 activation 要等 sweep 结束而不是与它重叠。上游 spec 里
+  `does not block activation but is awaited on disposal (quiescence)` 这一条因此没有
+  对应物，不移植；它验的是「activation 返回时旧文件还在」，而本移植的 activation
+  返回时 sweep 已经做完。sweep 的规模是几个临时根下的目录项，一个进程只跑一次。
+- **`spill-local` 的 Windows 分支不移植**。上游 `cleanup.ts` 有三处
+  `process.platform === 'win32'` 分支，其中两处（第 50、74 行）是属主与权限检查开头的
+  早退，条件写成 `'win32' || process.geteuid === undefined` 便返回真，第三处（第 60 行）
+  是 realpath 在 Windows 上退化成小写化路径。本仓库没有这样的平台，早退删掉，检查永远
+  跑。相应地 `spill-local.spec.ts` 里三处平台分支（会话目录可写、根可被替换这两条
+  `=== 'win32'` 早退，以及 symlink 别名在 Windows 上改用 junction）在本移植里都要按
+  POSIX 一侧跑，不是被跳过。
+- **会话目录的摘要是 MD5，不是 SHA-256**。上游用 `createHash('sha256')` 取前十二位
+  十六进制。这个摘要没有任何地方验签，它只是一个命名空间标签，要的是稳定与把不同
+  会话 id 散开，十二位十六进制是 48 位，哪个摘要算出来都一样。SBCL 自带 MD5
+  （`sb-md5` contrib，**必须先 `(require :sb-md5)`**，否则读 `sb-md5:` 会报包不存在），
+  所以就用它。`spill-local/src/package.lisp` 顶部连同 `sb-posix` 一起 require。
+- **配置键按本移植的规矩连字符化**。`cleanupPeriodDays` 写成 `:cleanup-period-days`。
+  `:root` 在 schema 里**故意不给默认值**：没有默认值的成员在键缺席时被丢掉，
+  这正是区分「没给 root」与「给了空 root」的办法。给 NIL 默认反而会让每一份省略
+  该键的配置校验失败，因为 NIL 不是字符串。
+- **`uiop:directory-files` 必须收到目录 pathname**。这条是本轮修掉的一个真 bug。
+  上游用 `readdir` 拿一个目录的直接子项，本移植用 `uiop:directory-files` 与
+  `uiop:subdirectories` 的并集（`sb-posix:readdir` 在本 SBCL 构建里不可用，它在目录末尾
+  返回一个悬空的 alien 值而不是 NIL，第一次解引用就崩）。而 UIOP 把路径的最后一段
+  当**文件名模式**读：传 `/tmp/x/session-aaa` 得到的是父目录里匹配 `session-aaa` 的项，
+  实测返回 NIL，于是 sweep 永远找不到任何文件、删不掉任何东西。修法是先
+  `(uiop:ensure-directory-pathname (%trim-slashes directory))`。`uiop:subdirectories`
+  没有这个毛病。另一个后果是 UIOP 在目录不存在时答 NIL 而不报错，所以「目录缺失」与
+  「目录为空」的区分要先问 `uiop:directory-exists-p`。
+- **`cordis:defservice` 补上了 `:config`**。上游 `Service` 类有 `static Config`
+  （`vendor/cordis/src/service.ts` 的 `declare [symbols.config]: T`），服务子类确实
+  声明配置 schema，`LocalSpillStore.Config` 就是 `z.object({root, cleanupPeriodDays})`。
+  本移植的 `defplugin` 一直有 `config` 关键字，`defservice` 却没有，于是服务类无法像
+  上游那样声明 schema。`registry.lisp` 的 `defservice` 因此加了 `config` 并把它传给
+  `make-plugin-spec`。这条改动同时跑过 `cordis` 与既有的全部系统，412 个 check 没有
+  变化。
+- **`loader-composition.spec.ts` 不移植**。它把 `root` 与 `cleanupPeriodDays: 30` 写进
+  一份 `cordis.yml`，经 vendored Loader 与 Include 加载 `LocalSpillStore`，再断言四十
+  天前的文件连同它的会话目录被删、一天前的文件与目录保留、root 本身保留。它验的确实是
+  「配置从 yml 到服务、再到启动 sweep」的整条通路，但本移植的配置树与插件表都在，那份
+  spec 依赖的 loader 装配语义已由 `cordis-loader` 自己的 145 个 check 覆盖。在这里再
+  抄一遍等于把 loader 的测试挪个地方，不增加覆盖面。
 
 ## 七、变更过程
 
@@ -1303,6 +1375,97 @@ tail 3）那条钉这个。
 
 91 个 check，明细见第八节。
 
+### spill/spill：一张词汇表与一个抽象服务
+
+**上游是 `types.ts` 加 `index.ts`，190 行源码、92 行 spec，零依赖。** `types.ts` 只有
+类型，一个带 brand 的 locator 字符串与四个纯数据接口。本移植落成 plist 加访问器，形状
+写在 `spill.lisp` 的文件头：`owner` 是 `(:session-id …)`，`source` 分 `:tool` 与
+`:session-reference` 两支，save 请求与 artifact 各一组键。这与 `util/chunked-list`、
+`util/output-retention` 是同一条规矩，纯数据不建类。
+
+**三处与上游不同。** locator 的 brand 丢掉，`spill-locator` 是恒等函数。brand 的存在
+只为让 TypeScript 拒绝把普通字符串当 locator 用，CL 的字符串就是字符串，留着它是因为
+它是调用方 import 的名字，也是上游测试调用的名字。抽象方法 `abstract saveText` 在 TS 里
+是编译期义务，这里落成一个泛型函数，`spill-store` 上的方法无条件 `error`，后端忘了实现
+就在调用点失败而不是编译期，这是动态类型语言能给的最接近的东西。
+
+**服务名由基类钉死。** 上游把字符串 `'spillStore'` 交给 `Service` 构造器，所以
+`new LocalSpillStore(ctx, config)` 无论子类叫什么都在这个名下注册。`defservice` 会按自己
+的类名注册，于是基类在 `initialize-instance :before` 里把名字设成 `spill-store`。位置
+有讲究：CLOS 的 `:after` 方法最不特定的先跑，`service` 自己那个负责注册的 `:after` 会
+跑在子类任何 `:after` 之前，来不及；基类上的 `:before` 跑在所有 `:after` 前面，而且在
+那里设的槽不会被同一个 `initialize-instance` 稍后执行的槽 initform 覆盖。名字要从
+`&key name` 读而不是从槽读，因为 `:before` 跑在槽 initargs 落盘之前，槽还没有绑定。
+这一条与 `spill-local` 的测试写法直接相关：测试子类只能走泛型方法接缝而不能靠子类覆写，
+因为子类继承同一个服务名。
+
+12 个 check，明细见第八节。
+
+### spill/spill-policy：一条存储约定，两个方向
+
+**只移植了 `notice.ts`（52 行）与 `types.ts`（26 行），`index.ts` 的 227 行不移植。**
+理由见第六节，那 227 行全是策略装配，本移植没有它的消费者。
+
+**通知的拼写是一份被持久化的约定，所以两个方向必须由同一组常量写出。**
+`format-spill-notice` 写，`has-spill-notice` 读回来。上游把 `EXACT_OMISSION` 定义为
+`describeOmitted({kind: 'exact', count: 0}, 'bytes')` 的返回值，再在它里面找
+`COUNT_OFFSET` 与 `COUNT_SUFFIX`，让读者解析出的数字正是写者写下的那个。这里照做，
+`+exact-omission+`、`+count-offset+`、`+count-suffix+` 在加载期从 `describe-omitted`
+派生，不写死。
+
+**数字读得比上游严。** 上游用 `Number(...)` 再要求 `Number.isSafeInteger`，于是
+`"0x1A"`、`"1e3"`、`" 42 "`、`"+42"` 与空串都被接受。这里的 `%decimal-integer` 只收
+一个可选负号加十进制数字，上限 2⁵³−1。这个差异不可观测，因为解析出的数字只用来格式化
+一段必须与原文逐字符相等的省略子句，而上面那些拼法没有一个是它们所表示值的规范拼法。
+
+**locator 与 retrieval hint 经访问器读。** 上游 import 两个类型后直接读 `ref.locator`
+与 `ref.retrievalHint`，这里是 plist 键，经 `dsh.spill.spill` 的访问器读，所以这个
+import 是真依赖而不是类型依赖。
+
+**扫描用 `search` 拼。** `text.indexOf(needle, start)` 与
+`(search needle text :start2 start)` 是同一条走法，上游的 `slice(start, -1)`（候选是
+到最后一个右括号为止的文本）就是停在倒数第二个字符的 `subseq`。测试里两万个两字符前缀
+那条钉的是「每一个前缀开头都像通知的开头」，扫描要把它们全走完才在末尾找到真通知。
+
+25 个 check，明细见第八节。
+
+### spill/spill-local：三个文件，三层职责
+
+**上游 726 行源码、584 行 spec，本移植 862 行、901 行测试。** 三个源文件各管一层。
+`store.lisp` 不认识 cordis，是私有会话目录选择、安全名派生、路径穿越防护与独占属主写。
+`cleanup.lisp` 是一次尽力而为的清扫。`index.lisp` 才是服务，把前两者接上配置、effect
+与日志。这样拆开是为了让存储策略与存储机制能分开读。
+
+**路径是字符串，手工拼接。** 上游靠 node 的 `path` 模块。UIOP 没有像 `path.join` 那样
+拼一段的东西，而 `merge-pathnames` 会把带通配符或点的段当语法读而不是当名字，所以这包
+需要的四个操作自己写出来，`%join`、`%parent`、`%basename`、`%trim-slashes`。会话目录
+的摘要是 MD5 而不是 SHA-256，理由见第六节。随机性来自
+`dsh.util.crypto:random-octets`，字母表是 `mkdtemp` 自己的，两个名字的形状与上游一致，
+私有根六个字符、spill 文件十二位十六进制。时间一律按 Unix 纪元秒计，`sb-posix` 的
+`stat-mtime` 与 `utimes` 就是秒，整包按秒走。`encode-segment` 的转义按 UTF-16 码元走，
+因为上游的 `charCodeAt` 如此，转义要在上游能编码的字符串上保持单射，U+FFFF 以上的字符
+在那里是两个码元，这里拆成代理对，两边拼出同样的 `~XXXX`。
+
+**清扫删的是 mtime 严格更旧的文件。** 恰好落在边界上的文件留下，有一条测试专门钉它。
+清扫器的每一次失败都被容纳并报给一个 sink，所以调用方可以在 activation 或 disposal
+期间跑它而不会被打断。上游每一个属主与权限检查在 Windows 上早退，本仓库没有这样的
+平台，早退删掉、检查永远跑。目录列举是两个 UIOP 走法的并集，因为 `sb-posix:readdir`
+在本 SBCL 构建里不可用（目录末尾返回悬空 alien 值而不是 NIL，第一次解引用就崩）。由此
+带出本轮修掉的那个真 bug，`uiop:directory-files` 把路径最后一段当文件名模式读，见第
+六节。
+
+**服务在 activation 时固定 root，只在天数大于零时注册 sweep。** root 固定而不在每次
+保存时读，这样配置变化不能中途移动文件。天数为零意味着一趟什么也删不掉的清扫，那就不
+注册。sweep 跑在 `context-effect` 体内，而 `context-effect` 立即执行 EXECUTE，所以
+`load-store` 返回时 sweep 已完成、警告已发出，上游的 quiescence 语义因此没有对应物，见
+第六节。两个测试接缝 `local-spill-store-gather-roots` 与
+`local-spill-store-default-roots-base` 是泛型函数而不是 protected 方法，测试写方法而不是
+子类，这也是唯一能到达它们的办法，因为子类会继承同一个服务名、注册成同一个服务。
+sweep 的失败经 `cordis:logger-warn` 走到服务自己 context 的 logger，与上游同一条路，
+消息作为参数而不是控制串传入，免得一个带波浪号的路径被当成格式语法读。
+
+94 个 check，明细见第八节。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -1546,3 +1709,37 @@ boot glue 的 `load-optional-patches`，也就是一次启动会用的同一个�
 plist。`utf8` 与 `octets` 造字节向量，对应上游的 `TextEncoder` 与 `new Uint8Array`。
 断言里比较省略元数据与条目向量用 `equal` 与 `equalp`，`equal` 不逐元素比较一般向量，所以
 条目向量那一处用 `equalp`。
+
+### dsh.spill.spill（4 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/spill.lisp` | 4 | 一个具体后端能注册并保存文本（记录请求、返回定长 ref）；同上下文第二个实现被拒且第一个仍在；dispose 释放服务；基类服务在调用点报「没有实现」 |
+
+测试文件里自带一个最小具体后端 `stub-store`，`save-text` 记录最后一次请求并返回固定
+ref，对应上游 spec 里的桩。辅助函数 `request` 按上游 helper 的拼法造保存请求 plist。
+
+### dsh.spill.spill-policy（5 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/notice.lisp` | 5 | 与上游 spec 一一对应。历史拼写与格式化器独立地对同一字面量；生产者能产出的每一种省略形式都被认出；locator 与 hint 保持不透明（含括号与空行）；两万个伪前缀扫完仍找到末尾的真通知；普通、局部、非末尾与畸形文本被拒 |
+
+### dsh.spill.spill-local（40 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/store.lisp` | 11 | encode-segment 四条（安全集字面、分隔符与波浪号转义、整段点标记、空串）；session-dir 一条（稳定性、父目录、十二位十六进制叶、两个 id 不同）；save-text-file 四条（内容与字节数、`../../evil` 消毒成单段、目录 0700 文件 0600、同名两次不同路径）；private-root 一条；is-errno 一条 |
+| `tests/cleanup.lisp` | 21 | 过期三条（删旧留新、边界只删严格更旧、零禁用）；剪枝四条（清空的活动会话目录、剪掉被发现的空默认根但绝不动活动根、仍有新文件的被发现根不剪、重复根去重且不可剪状态胜出）；清扫不碰的东西四条（会话目录内的符号链接与无关兄弟、不跟进符号链接目录、被他人可写的会话目录跳过、只认精确 `session-<12hex>` 名）；gather 五条（配置根加被发现根、活动根即被发现根时去重、符号链接别名按文件系统身份去重、缺失活动根省略、祖先可被替换的根跳过）；容纳三条（不安全根、抛错的 warn sink、不存在的根静默）；发现两条 |
+| `tests/service.lisp` | 8 | 以 `spill-store` 名注册并保存；相对 root 转绝对；无 root 回落 private-root；root 是文件时 signal；负值与 1.5 让 fiber failed；默认 30 天；默认发现根基是临时目录；sweep 失败经 context logger 报出 |
+
+`tests/suite.lisp` 里是共用的辅助件。路径五件 `strip-slashes`、`join`、`leaf`、`parent`
+与 `realpath`。目录四件 `make-directory`、`make-scratch-dir`、`remove-tree`、`exists-p`。
+文件与权限五件 `permission-bits`、`read-file`、`write-file`、`touch-aged`、`write-aged`。
+名字形状两件 `hex-leaf-p`、`hex-prefixed-p`。警告捕获三件 `capturing-warn`、
+`warned-about-p`、`capture-logger-warnings`，后者在 context 上挂一个只收 WARN 级别
+（`+log-warn+` 等于 2）的导出器。装配五件 `config-for`、`load-fiber`、`load-store`、
+`run-sweep`、`run-discovering-sweep`，其中 `load-fiber` 与 `load-store` 分开是因为配置
+校验失败时服务没有注册，读 `context-get` 会报错。两个测试后端 `swept-store` 与
+`discovering-store` 用 `cordis:defservice` 声明 `:config`，`active` 把根标成「可被清扫
+但不可剪」。

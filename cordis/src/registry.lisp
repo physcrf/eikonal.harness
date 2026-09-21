@@ -320,12 +320,17 @@ and INTERCEPT are evaluated at load time.  Returns the plugin name, so
      ',name))
 
 (defmacro defservice (name superclasses slots
-                      &key inject provide intercept documentation)
+                      &key inject provide intercept config documentation)
   "Define a class plugin NAME and register its metadata.
 
 SUPERCLASSES must include SERVICE.  The instance is constructed with :CTX and
 :CONFIG and registers itself under NAME unless PROVIDE overrides it.  Returns
-the class name."
+the class name.
+
+CONFIG is the validator run against a raw configuration before the instance is
+constructed, the counterpart of the original's static `Config` field on a
+service subclass.  DEFPLUGIN takes the same key, and a service declares its
+schema the same way."
   `(progn
      (defclass ,name ,superclasses ,slots
        ,@(when documentation `((:documentation ,documentation))))
@@ -336,6 +341,7 @@ the class name."
                         :invoke (lambda (ctx config)
                                   (make-instance ',name :ctx ctx :config config))
                         :inject ,inject
+                        :config ,config
                         :provide ,(or provide `',name)
                         :intercept ,intercept))
      ',name))

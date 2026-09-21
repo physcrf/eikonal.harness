@@ -4,5 +4,6 @@
   (:use #:cl)
   (:export
    #:bytes-to-base64
+   #:random-octets
    #:random-uuid
    #:uuid))

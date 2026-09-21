@@ -5,11 +5,13 @@
 
 BYTES-TO-BASE64 encodes an octet vector as canonical base64, and RANDOM-UUID
 mints an RFC 9562 version 4 identifier from the system random source.
+RANDOM-OCTETS is the draw underneath it, exported for callers that need random
+bytes of their own.
 
 The original exists because crypto.randomUUID is a secure-context Web API that a
 page served over plain HTTP does not have, while crypto.getRandomValues is
 available everywhere.  There is no such gap here: /dev/urandom is always
-readable, so the module reduces to the two helpers.  Its chunked encoding is
+readable, so the module reduces to these helpers.  Its chunked encoding is
 also not needed, that loop existing to keep a spread call under the argument
 limit."
   :version "0.1.0"
