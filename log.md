@@ -31,6 +31,15 @@
 本仓库此前只有 JSON 的校验与比较，没有读写，而两个协议都要解析响应、写出请求体。词汇与
 装配半那批的落地改过 `util/values` 的一处判定，让关键字成为合法的 JSON 值，理由在第六节。
 
+`packages/identity`、`packages/credentials`、`packages/settings` 三处这一批开做，为的是
+把 `llm-deepseek` 的 `index.ts` 那 155 行落地——它是 Cordis 插件，要一个 credentials
+服务、一个 settings 节、一个匿名用户 id 服务，三个都齐了才写得出来。identity 只有一个
+目录，`anonymous-user-id` 整个落地（上游 100 行）。credentials 做了 `credentials` 这一半
+（接缝与词汇表，上游 458 行），`authorization` 与 `credentials-local` 留在上游，理由见
+第六节。settings 的两个目录都落地：`settings` 是接缝本身（上游 1157 行里除 `invariant.ts`
+与两个 Remote 只读视图外的全部），`settings-file` 是文件后端（上游 371 行里去掉文件监视器
+与 YAML 的那部分）。
+
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
 | `cordis/` | `vendor/cordis` | 2668 行 | 1830 行 | 412 |
@@ -61,7 +70,11 @@
 | `spill/spill/` | `packages/spill/spill` | 190 行 | 92 行 | 12 |
 | `spill/spill-policy/` | `packages/spill/spill-policy` | 190 行 | 103 行 | 25 |
 | `spill/spill-local/` | `packages/spill/spill-local` | 862 行 | 901 行 | 94 |
-| 合计 | | 24530 行 | 15281 行 | 3709 |
+| `identity/anonymous-user-id/` | `packages/identity/anonymous-user-id` | 192 行 | 208 行 | 12 |
+| `credentials/credentials/` | `packages/credentials/credentials` | 518 行 | 399 行 | 79 |
+| `settings/settings/` | `packages/settings/settings` | 1363 行 | 979 行 | 126 |
+| `settings/settings-file/` | `packages/settings/settings-file` | 343 行 | 456 行 | 50 |
+| 合计 | | 26946 行 | 17323 行 | 3976 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -306,9 +319,13 @@ llm-retry            69/69
 api-extensions       30/30
 json                202/202
 llm-deepseek        424/424
+anonymous-user-id    12/12
+credentials          79/79
+settings            126/126
+settings-file        50/50
 ```
 
-3709 个 check 全部通过，`Fail: 0`、`Skip: 0`，二十八个系统各自 `PASSED`。
+3976 个 check 全部通过，`Fail: 0`、`Skip: 0`，三十二个系统各自 `PASSED`。
 
 `values` 从 62 涨到 68 是更早那批改动的结果，不是用例变多了：关键字从「没有 JSON
 拼法」改成「拼作自己的名字」，多了一条接受用例，少了一条拒绝用例，另加一处
@@ -360,6 +377,12 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 `llm/llm` 那 2846 行也没有，二十四个系统一条也没有。这一批把 `sb-ext` 的浮点谓词、
 `asdf:component-version`、`cl-ppcre` 的十几个扫描器与两个 `defgeneric` 都用了进来，
 冷编译仍然干净。
+
+`identity/anonymous-user-id`、`credentials/credentials`、`settings/settings`、
+`settings/settings-file` 这四个也没有，二十八个系统一条也没有。这一批把 `sb-posix` 的
+`open`／`close`／`stat` 与 `uiop:read-file-string`／`probe-file*` 用了进来，冷编译
+仍然干净。四个包里 `settings` 的 1363 行最长，它同时引了 `schemastery`、`dsh.util.json`
+与 `dsh.util.values`，也没有新增一条 note。
 
 ## 六、已知边界与未决事项
 
@@ -782,6 +805,82 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   `User-Agent` 里的版本不会和发布版本脱钩。对应物是 ASDF 系统的 `:version`，在加载期用
   `asdf:component-version` 读（ASDF 的访问器叫 `COMPONENT-VERSION`，没有
   `SYSTEM-VERSION`），数字仍然只写一遍，写在 `.asd` 里。
+- **`anonymous-user-id` 的环境接缝换成了家目录本身**。上游的 `AnonymousUserIdOptions.env`
+  只是为了让测试能注入 `DSH_HOME`，本移植直接把解析好的家目录交给 `RESOLVE-DSH-HOME`
+  的 `configured` 参数——优先级一样，显式值压过 `$DSH_HOME`。`AnonymousUserId` 品牌是
+  恒等转型，与 `SpillLocator` 同类，不移植。UUID 形状检查是手写的而不是正则：形状固定
+  36 字符，`digit-char-p` 本来就认大小写，不必为一个模式引正则引擎。独占创建用标准的
+  `open :if-exists nil`，是 O_CREAT|O_EXCL 的可移植写法，权限取 umask 默认，与上游一样。
+- **`credentials/credentials` 的两个品牌不移植，两个语法构造器保留**。`CredentialRef`
+  与 `CredentialKey` 都是恒等转型的字符串；留下的是会校验的那两个构造函数，拒绝时抛
+  `simple-type-error` 并带上游那句原文——普通 `type-error` 的报告文本由标准写死，
+  带不了自己的话。
+- **`credentials/credentials` 的服务名必须靠 `:import-from` 取到同一个符号**。上游把
+  字符串 `'credentials'` 交给 `Service` 构造函数，子类无论叫什么名都注册在它下面；本移植
+  按 `spill-store` 与 `loader` 的成例，让基类在 `INITIALIZE-INSTANCE :BEFORE` 里钉住名字。
+  要紧的是 Cordis **按调用方自己的符号**匹配服务（`cordis/src/context.lisp` 那句
+  「declared services are not affected, since those are matched by the caller's own symbol」），
+  所以消费者不能自己写一个 `credentials` 符号，必须从本包导入。`cordis-include` 用
+  `loader` 符号的理由与这条完全相同。
+- **`credentials/credentials` 的 INVARIANT 重抛不移植**。上游的容纳逐个监听器走完，只把
+  码为 `INVARIANT` 的那一个留到最后重抛。唯一的生产者是 `dsh-invariants` 那个诊断服务，
+  本移植已记档不做，而上游的判定是读任意抛出值上鸭子类型的 `code`，这一层没有可收窄的
+  条件类型，硬要收窄就得凭空造一个上游没有的条件类。逐个监听器容纳本身完整落地。
+- **`credentials/authorization` 与 `credentials/credentials-local` 留在上游**。前者 573 行
+  依赖 `dsh-invariants`，后者的 935 行依赖 `chokidar` 与 `yaml`——正是本批为
+  `settings-file` 记下的那两道边界（没有文件监视器，没有 YAML 库）。
+- **`settings/settings` 的空对象是 `+EMPTY-OBJECT+`，不是 NIL**。这是本批最要紧的一处
+  模型决定，也是唯一一处与 schemastery 不一致的地方。`mergeLayers` 让对象递归合并、其余
+  值整体替换，于是 `{ theme: null }` 必须抹掉下层而 `{ theme: {} }` 不能；NIL 兼两义就会
+  让一次写入静默失效——解析结果还是它本该替换掉的那个值。schemastery 的空对象仍是 NIL
+  （在它那里「省略」与「空」都到达为 nothing），两个拼法只在 `%SCHEMA-INPUT` 一处换算，
+  出口不换算：解析出来的是 schema 自己的输出，空对象在其中是 NIL，而文档与描述符的原始层
+  用 `+EMPTY-OBJECT+`，各自忠于自己的生产者。
+- **`settings/settings` 少了 `mergeLayers` 的第一条分支**。上游先判 `over === undefined`
+  就让 `under` 独立成立，也就是「有组合 base、没有用户节」时 base 仍然生效。NIL 在这里
+  不能同时是 null 和缺席，所以这条改由调用方先答：`RESOLVE-REGISTRATION` 多收一个
+  `present` 参数，节缺席时 base 就是全部候选。这是本轮测试逼出来的一个真缺陷——文件后端
+  上「有 base、文档里没有这个节」时 base 会被整个丢掉，见第七节。
+- **`settings/settings` 里「写了某个成员」用键的存在表示**。上游用 `undefined` 说「没给」，
+  本移植用 plist 里有没有那个键，`describe` 的 `:base` 与 `:user` 因此只在原来会写出来的
+  时候出现，调用方用 `member` 问同一件事。`+empty-object+` 也跟着重新导出，因为写一个空
+  补丁、空节、空 base 都要那个关键字，而 `NIL` 是 null。两个对象模型访问器
+  （`OBJECT-ENTRIES`、`OBJECT-SET`）同理导出：provider 必须能遍历和改写文档。
+- **`settings/settings` 没有写队列，也没有观察者的串行化**。上游的每命名空间写链是为了让
+  两个并发的异步写按调用顺序落地、且后者在前者已提交的节上合并；同步写在下一次调用开始
+  前就已经结束，写链没有可排序的对象。观察者那条 promise 链是为了让慢的旧调用不会压在
+  新调用之后生效，同步回调同样没有可交错之处，于是它在提交里同步调用，容纳方式与同步抛出
+  时完全一样。`stopped` 标志留着：服务 fiber 没了之后仍可能有写进来，那时要报「已释放」
+  而不是「未注册」。
+- **`settings/settings` 的注册、观察者与作用域都是类**。注册有版本号、已解析值、观察者表，
+  三处都会改，按本移植的规矩（有状态 → CLOS）用类；上游返回的对象字面量四个方法在这里是
+  一个 `SETTINGS-SCOPE` 加四个泛函数。作用域持有注册对象本身，所以注册方 fiber 消失之后
+  读到的仍是它最后提交的值——上游的闭包也是这样捕获的。
+- **`settings/settings` 的 `invariant.ts` 与两个 Remote 只读视图不移植**。前者要
+  `dsh-invariants`，与上面 credentials 那条同一个理由；后者（`SettingsNamespaceView`、
+  `SettingsDescribeValue`）只被未移植的 api 层消费，而 `describe` 已经把同样的事实给成
+  描述符。
+- **`settings-file` 没有文件监视器，也没有 YAML**。上游用 `chokidar` 热发布外部编辑，
+  用 `yaml` 的 Document 做保注释的叶级差分。本移植没有文件监视器（与 `util/home-paths`
+  记档的 `canonicalizeWatchPath` 同一边界），也没有 YAML 库，所以 `watch` 与
+  `debounceMs` 不是配置键——一个只有监视器会读的键就是没有读者的键——文档是 JSON，
+  一个节整体替换。默认文档因此是 `settings.json`，扩展名仍然判，`.yaml` 会被拒而不是
+  被当成别的东西读。从盘上核对（`reconcileFromDisk`）保留了，因为它同时是「写不复活
+  自己没读过的文档」的那条保证，与监视器无关。
+- **`settings-file` 写的是紧凑 JSON，没有缩进**。`JSON.stringify(root, null, 2)` 会缩进，
+  `dsh.util.json` 写紧凑文本，而在这里再写一个 JSON 写出器就是第二处转义规则会漂移的
+  地方。文档本来就是机器管的：没有 YAML 树就没有注释可保，保注释正是缩进值得为之服务的
+  那件事。
+- **`settings-file` 里一个节的键是关键字，文档自己的键仍是字符串**。上游文档的键全是
+  字符串。这里一个节的键是各配置 schema 声明的关键字（`llm-deepseek` 的 `:base-url` 等），
+  文档自己的键是命名空间名、是字符串。读入时把节的键 intern 成大写名，写出时关键字键按
+  小写名拼，所以小写连字符键精确往返；上游那种驼峰拼法（`apiKey`）会读成另一个没有声明
+  的键，于是被 schema 当额外键透传过去——本移植的配置键一律连字符化，文档也照这个规矩写。
+- **`settings-file` 的「文件不在」由文件系统判断，不是 errno**。上游判
+  `error.code === 'ENOENT'`。这里只有在路径确实不存在时才把读失败读成「不在」，所以权限
+  拒绝或文档位置是个目录仍然照原样抛出来。要注意 `uiop:file-exists-p` 对目录返回 NIL，
+  所以探针用的是 `uiop:probe-file*`——用错这一个函数，一个目录会被当成「文件不在」而让
+  挂载静默成功，这是本轮修掉的一处。
 
 ## 七、变更过程
 
@@ -1984,6 +2083,95 @@ LIST。`serialize-messages` 的 `results` 与 Files 页面数据都是 `remove-i
 端到端调用。假传输就是一个函数，回答一张响应 plist——这正是接缝的形状，测试与宿主写的是
 同一样东西。
 
+### 三个服务层：identity、credentials、settings
+
+**这一批不是照单移植，是先凑齐依赖。** `llm-deepseek` 的 `index.ts` 那 155 行要三个服务，
+所以先做它们：`anonymous-user-id`（上游 100 行）、`credentials`（458 行）、`settings`
+（1157 行）与 `settings-file`（371 行）。四个包一共落地 2416 行源码、2042 行测试，267 个
+check。做完这一批，整条栈第一次具备让那个插件落地的条件——那是下一批的事。
+
+**`anonymous-user-id` 只有一件事要拿主意：`env` 接缝怎么落。** 上游的
+`AnonymousUserIdOptions.env` 是 Node 的进程环境记录，存在的唯一理由是让测试能注入
+`DSH_HOME`。本移植的环境读取是 `RESOLVE-DSH-HOME` 里的 `uiop:getenv`，没有把一张环境表
+穿进去的通道，所以选项直接收解析好的家目录，交给那个函数的 `configured` 参数——优先级
+一样。独占创建用 `open :if-exists nil`，那是 O_CREAT|O_EXCL 的标准写法；`util/atomic-write`
+用的是 `sb-posix:open`，因为它还要在同一次调用里定权限位，这里不需要。
+
+**`credentials` 的一处陷阱是服务名的符号，不是字符串。** 上游把 `'credentials'` 交给
+`Service` 构造函数，Cordis 那边按字符串匹配，所以任何包写 `ctx.get('credentials')` 都找得到。
+本移植的服务表按符号匹配，而 Cordis 明说「declared services ... are matched by the caller's
+own symbol」——两个包各写一个同名的 `credentials` 符号是两个不同的键。所以服务名由基类在
+`INITIALIZE-INSTANCE :BEFORE` 里钉住，而且必须从本包 `:import-from` 出去给消费者用。
+`cordis-include` 当初 `:use #:cordis-loader` 只为拿到同一个 `loader` 符号，是同一件事。
+这不是本移植的怪癖，是符号匹配的必然结果，写下来免得下次又当成可以随便写。
+
+**`settings` 的一处决定花了最久：空对象用 `+EMPTY-OBJECT+` 还是 NIL。** 先是选了 NIL
+（schemastery 的模型），写 `mergeLayers` 时才发现站不住：上游先判 `over === undefined`
+就让下层独立成立、再判两边是不是对象、否则整体替换，而「一次补丁里 `{ theme: null }`」
+必须抹掉下层、「`{ theme: {} }`」不能。NIL 兼两义时前者会退化成后者，症状是写入静默失效
+——解析结果还是它本该替换掉的那个值，没有任何报错。所以文档层用 `+EMPTY-OBJECT+`，
+schemastery 层仍是 NIL，两个拼法只在 `%SCHEMA-INPUT` 一处换算，出口不换算。代价是描述符的
+`:value`（schema 的输出）与 `:user`（文档的原始层）在空对象上拼法不同，这一点写在
+`object.lisp` 的头部：各自忠于自己的生产者。
+
+**同一处还逼出一个真缺陷，是在文件后端上照出来的。** `RESOLVE-REGISTRATION` 起初只收一个
+`section`，`merge-layers` 拿 NIL 当「不是对象」于是返回 NIL——于是「注册时给了组合 base、
+文档里还没有这个节」的命名空间，base 会被整个丢掉。内存后端的用例都带着节，所以没照出来；
+文件后端上「刚挂载、文档还是空的」正是这个形状，用例立刻红了。修法是让
+`RESOLVE-REGISTRATION` 多收一个 `present`：节缺席时 base 就是全部候选，也就是上游
+`over === undefined` 那条分支。**NIL 不能同时是 null 和缺席，这条判断只能由知道的人来答。**
+
+**`context-effect` 的 thunk 与 disposer 弄反过一次。** `cordis:context-effect` 的第二个参数
+是**立刻执行**的 thunk，它要**返回**一个 disposer；服务 teardown 那一处第一版写成
+`(lambda () (setf (slot provider) t) nil)`，于是 thunk 一执行就把 `stopped` 置了真，
+之后每一次写入都报「服务已释放」。症状很好认（所有写用例一起红），但读代码时「看起来
+就是注册一个清理动作」，不跑一次看不出来。`context-inject` 的回调还多咬了一口：它是按
+`(ctx config)` 两个参数调用的，写成一个参数会落进 fiber 的 `:FAILED`，而
+`context-plugin` 不抛错、只把条件记在 fiber 上，于是表现成「回调根本没跑」。
+
+**`settings-file` 的两道边界是继承来的，不是新画的。** 文件监视器与 YAML 各是已经记过档的
+边界（`util/home-paths` 的 `canonicalizeWatchPath` 因为没有监视器而不移植；本仓库没有 YAML
+库）。所以 `watch` 与 `debounceMs` 不进配置 schema——一个只有监视器会读的键就是没有读者的
+键——默认文档改成 `settings.json`，扩展名仍然判，`.yaml` 会被拒。保注释的叶级差分跟着
+YAML 一起走，一个节整体替换；缩进也一起走，`dsh.util.json` 写紧凑文本，而在这里再写一个
+JSON 写出器就是第二处转义规则会漂移的地方。
+
+**「文件不在」这一处修掉一个静默失败。** 上游判 `error.code === 'ENOENT'`，本移植改判
+「路径确实不存在」，因为 errno 没有可移植的读法。第一版探针用的是 `uiop:file-exists-p`，
+而**它对目录返回 NIL**——于是「文档位置是个目录」被读成「文件不在」，挂载静默成功、
+读到空文档。上游为这个形状专门有一条用例（`fails loud when the document path names a
+directory`），照搬过来立刻红了。改用 `uiop:probe-file*` 之后两种形状分开：不在是空文档，
+是目录则照原样抛出来。
+
+**`push` 进函数参数只重绑那一帧，这条与 `setf getf` 是同一族。** `redact-secrets` 第一版
+把收集用的列表当参数一路传下去，每个分支 `push` 进它——每一帧改的都是自己那份副本，
+调用方拿到的永远是 NIL，于是「密钥位置」一个也报不出来，而值那边删得干干净净（那条路径
+不经过收集列表）。症状很别扭：脱敏**看起来**生效了，只是清单是空的。改成传一个单元素盒子
+（`(push x (car box))`）。测试里 `record-updates` 也踩了同一个坑，只是表现相反——它返回的
+是初始的 `'()`，闭包改的是另一个绑定，于是断言「事件为空」一直为真。**在 Common Lisp 里，
+往一个参数里 `push` 从来不是往调用方那里写东西。**
+
+**一处刻意的重新导出。** `dsh.settings.settings` 把 `+empty-object+`、`object-entries`、
+`object-set` 一起导出。前一个是写空补丁、空节、空 base 都要用的值（NIL 是 null），后两个是
+provider 遍历与改写文档必须用的访问器——`settings-file` 正是它们的第一个消费者。让
+`settings-file` 去写 `dsh.settings.settings::object-set` 这种内部访问，比多导出两个名字更糟。
+
+**收尾时发现一处 `let` 的体不是缩进暗示的那两行。** `anonymous-user-id` 测试套件的
+`remove-tree` 第一版把 `(sb-posix:rmdir ... base)` 写在了 `(let ((base ...)) ...)` 的
+**外面**——缩进看起来在里面，括号不在——于是每次收尾都报 `BASE` 未绑定，而 `run-tests` 的
+收尾用 `ignore-errors` 包着，所以症状只是 `/tmp` 下留了九个 `dsh-anon-id-*` 目录。冷构建与
+用例全绿都照不出来，是清 `/tmp` 时看见的。同一个错误还咬过第二次：`remove-tree` 第一版用
+`ensure-directory-pathname` 判「是不是目录」，而那个函数让**任何**名字都看起来像目录，于是
+目录里的文件被整个跳过。改法是先 `lstat` 再按文件类型分支（`spill-local` 的收尾函数一直是
+这么写的，这一处是抄简了）。**收尾用的 `ignore-errors` 会让一个坏掉的收尾看起来像没跑。**
+
+**测试的形状。** 上游 `settings.spec.ts` 有 1058 行，其中相当一部分钉的是异步行为：写队列
+的顺序、`persistDelayMs` 造出的交错、观察者 promise 链的串行、dispose 时的排空、
+`vi.waitFor` 等微任务。这些在本移植里没有对应物（没有 promise），所以那部分用例连同机制
+一起消失，留下的是注册、解析、校验、提交、事件容纳、路径写、版本冲突与脱敏。`settings-file`
+的 438 行里有 300 行以上是 YAML 保注释与监视器热发布的用例，同样整块消失，留下的是解析、
+权限、原子替换、符号链接、跨命名空间共用一份文档、从盘核对与失败恢复。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -2344,3 +2532,46 @@ ref，对应上游 spec 里的桩。辅助函数 `request` 按上游 helper 的�
 
 假传输 `fake-transport` 回答一张固定响应并记录收到的请求，`store-transport` 按方法回答上传、
 分页与删除三种形状——一个存储要读三种响应，一张固定响应服务不了。
+
+### dsh.identity.anonymous-user-id（9 用例，12 个 check）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/index.lisp` | 9 | 与上游 spec 一一对应。首次使用铸一个 id、按裸行写盘并返回；缺几层的家目录按需建出；已存的行被采信且两侧空白被修掉；损坏文件被修好而不是采信；并发赢家被采纳（生成器钩子就是那个窗口）；家目录放不下文件时仍给一个可用 id 且不落盘；按解析后的文件路径记忆（删掉文件仍答同一个）；两个家目录两个 id；不传选项时读 `$DSH_HOME` |
+
+`tests/suite.lisp` 里是共用的辅助件：`make-scratch-dir`（每个用例一个目录，因为 id 按路径
+记忆）、`remove-tree`、`id-file`、`read-text`、`write-text`，以及 `with-dsh-home`（设/清
+`DSH_HOME` 并在退出时还原）。
+
+### dsh.credentials.credentials（16 用例，79 个 check）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/credentials.lisp` | 16 | 两套语法与接缝。引用构造器接受三种 POSIX 标识符、拒绝五种其它形状（并断言条件是 `type-error`、文本带「must match」）；`credential-ref-name-p` 与构造器同判；段谓词接受四种、拒绝六种；键的两段与读回；任一段越界被拒；存储形式必须恰好两段（五种畸形）；服务以 `credentials` 名注册（而不是子类名）并解析出种子引用与来源；空存储值处处算缺席；`set`/`unset` 提交并发出事件（一次一个）；空 `set` 被拒、缺席的 `unset` 不发声；服务随 fiber 释放；抛错的监听器饿不死后面那个且两行警告都进了日志；记录读写往返（存在、判别式、枚举、读-决定-写、删除、第二次删除是空操作）；api-key 记录的环境表逐字保留大小写；既无 key 也无 env 的记录仍然算已配置 |
+
+`tests/memory.lisp` 是内存 provider，对应上游 `tests/memory.ts`：种子取自插件配置，两个键
+空间各一张表，`resolve`/`describe` 把空值当缺席，写路径用普通的 `context-emit`（与上游夹具
+一致），而容纳那条契约由 `credential-notify-updated` 的用例单独钉住。
+
+### dsh.settings.settings（48 用例，126 个 check）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/settings.lisp` | 32 | provider 元数据（基类两问都是 NIL）；命名空间五种畸形；注册的三层解析；已存节让 owner 的服务不了时注册本身失败；写被 owner 拒绝且保住上一个好值（写入与重载两个方向）；重名报错；已存节不合 schema 时注册失败；已存节不是对象时注册失败；`describe` 的注册顺序、schema 信封、值与生效时机；描述符的 base/user 只在有时出现且是分离副本；未注册读 NIL；更新只存用户层（base 不烘进去）；嵌套对象深合、数组整体替换；提交通知观察者并发出 `:update` 来源；非法补丁在任何落盘之前被拒且不毒化后续写；非对象补丁被拒；未注册被拒；只读 provider 在落盘前拒绝；`replace` 撤掉覆盖（含空对象重置）；写入对入参做快照；`publish` 用 `:provider` 来源通知；解析值深相等时保持沉默；坏节保住上一个好值而其它命名空间照常提交；修好后恢复；抛错的 `settings/updated` 监听器饿不死后面那个；观察者 disposer 生效；抛错的观察者被容纳且不挡提交；`installSection` 走完挂载、实时提交与卸载（entry 权威性、三次变更计数）；消费者自己卸载时保持沉默；脱敏走对象、字典与数组三种容器并记录每个位置；未设槽位与畸形容器；描述符在三层上都脱敏并列出槽位 |
+| `tests/mutate.lisp` | 16 | 路径写与版本。一条 `unset` 不碰调用方没见过的密钥（先读脱敏描述符再删别的字段）；一次写里 `set` 与 `unset` 按顺序生效；mutate 以队列前的节为准（读前一次写已提交的节）；嵌套 `set` 造出中间对象、缺席路径上的 `unset` 是空操作；改一个叶子不动兄弟；空路径寻址节本身（含 `unset` 后是空对象）；节根上非对象被拒且不改动任何东西；op 不是数组、op 畸形、路径含非键三类都在写入前被拒；比值、函数、哈希表、非有限浮点与环各有自己的路径与标签；版本过期被拒并带上码与两个版本号；不写期望值时不做比较；原始节变了而解析值没变的提交仍然宣告；同一节不推进版本；外部编辑推进版本并让过期编辑器被拒；存过的节不是对象时版本照样推进；抛错的 document 监听器被容纳且后面那个照跑 |
+
+`tests/memory.lisp` 是内存 provider，对应上游 `tests/memory.ts`：配置里的 `:doc` 就是存储，
+`:writable` 决定可写性，`push-external` 模拟外部改动。`tests/suite.lisp` 里是 `boot`、
+`booted`、`record-updates`/`recorded-updates`（事件记进一个特殊变量，因为闭包改的是它自己
+那份绑定）、`capture-logger-warnings` 与 `warned-about-p`，`same` 递归比较向量与 cons。
+
+### dsh.settings.settings-file（19 用例，50 个 check）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/file.lisp` | 19 | 解析出的文档路径（默认在家目录下、显式路径压过家目录、相对路径按工作目录解析）与不支持的扩展名四种；文件不在时挂载为空文档、可写、给出文档路径；JSON 文档按节读入；空文档读成没有节；不可读的文档挂载失败；文档位置是目录时挂载失败；不可解析的 JSON 挂载失败；根不是节映射的三种形状各自失败并说明理由；`prepare` 造出 0700 目录里的 0600 空文档且不改解析值；已有文档的内容被保住；写入造出 0600 文档且目录里不留临时产物；文档位置上的符号链接被替换而不是被跟进（受害者内容不变）；两个命名空间共用一份文档互不丢失；无人认领的节随文档往返；写入把进程没观察到的盘上改动折进来；不可解析的盘上文档让写入失败而不是被覆盖；一次失败的写入不毒化后续写；空文件与 `{}` 都读成空对象 |
+
+`tests/suite.lisp` 里是共用的辅助件：scratch 目录三件、文件五件（含 `document` 用
+`dsh.util.json` 读回盘上的拼法、`permission-bits`、`symlink-p`）、装配五件
+（`boot-fiber`、`boot`、`boot-at`、`boot-error`、`error-text`），以及 `theme-schema` 与
+`theme-section`。挂载失败不抛错而记在 fiber 上，所以 `boot-error` 读的是 `fiber-error`。

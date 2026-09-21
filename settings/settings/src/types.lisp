@@ -1,0 +1,197 @@
+;;;; types.lisp --- the namespace grammar and the data a surface reads
+;;;;
+;;;; Port of `packages/settings/settings/src/types.ts` and the vocabulary half of
+;;;; `src/index.ts`.
+;;;;
+;;;; A TypeScript interface has no runtime presence, so each shape is a plist
+;;;; here and the accessors below are what a reader uses in place of the
+;;;; original's property reads.  The shapes are:
+;;;;
+;;;;   descriptor  (:ns "ui-theme" :schema … :value … :revision 0
+;;;;                :base … :user … :applies :live :secrets …)
+;;;;   path op     (:op :set :path #(:retry :attempts) :value 5)
+;;;;               (:op :unset :path #(:reasoning))
+;;;;   redacted    (:value … :secrets #((:path #(:api-key) :set t)))
+;;;;
+;;;; Three notes on the shapes.
+;;;;
+;;;; An `applies` and an `op` are keywords.  `'live' | 'restart'` and
+;;;; `'set' | 'unset'` are closed unions, and every closed union tag in this port
+;;;; is a keyword.
+;;;;
+;;;; A descriptor's `:base` and `:user` members are present only when the
+;;;; original would have stated them: the composition base when the registrant
+;;;; declared one, and the raw user layer when the document holds a section for
+;;;; the namespace.  A caller that needs the difference between "absent" and
+;;;; "stated as nothing" asks with MEMBER, the way the original asks with
+;;;; `undefined`.
+;;;;
+;;;; A path segment is the key itself — a keyword for an object property or a
+;;;; dictionary entry, a string for an array index.  The original renders every
+;;;; segment as a string because a JavaScript object key is always one; a plist
+;;;; key is a symbol, and a path that could not be handed back to
+;;;; SETTINGS-MUTATE would be a path a surface cannot use.
+;;;;
+;;;; Two declarations of `types.ts` are not here.  `SettingsNamespaceView` and
+;;;; `SettingsDescribeValue` are the Remote read-half views, consumed only by the
+;;;; api layer this port does not have; `describe` already answers the same facts
+;;;; as descriptors.
+
+(in-package #:dsh.settings.settings)
+
+;;; ---------------------------------------------------------------------------
+;;; The namespace grammar
+;;; ---------------------------------------------------------------------------
+
+(defparameter +namespace-pattern-source+ "^[a-z][a-z0-9-]*$"
+  "What a settings namespace may look like.
+
+A regular expression rather than a character walk because it is the original's
+own named pattern, and because SETTINGS-NAMESPACE-P asks the same question of a
+name that arrived from somewhere else.")
+
+(defparameter +namespace-pattern+ (cl-ppcre:create-scanner +namespace-pattern-source+)
+  "The compiled `+NAMESPACE-PATTERN-SOURCE+`.
+
+A DEFPARAMETER rather than a DEFCONSTANT because a compiled scanner is a
+structure, which cannot be re-established by an EQL comparison on reload.")
+
+(defun settings-namespace-p (value)
+  "Return T when VALUE could name a settings namespace."
+  (and (stringp value)
+       (not (null (cl-ppcre:scan +namespace-pattern+ value)))))
+
+(defun parse-settings-namespace (value)
+  "Return VALUE as a namespace, refusing anything but a lowercase hyphenated word.
+
+The namespace stays a string.  It is the key a section is stored under and the
+name a user sees in a settings document, which the original types as a branded
+string; the brand itself is a compile-time cast and is not ported."
+  (unless (settings-namespace-p value)
+    (error 'simple-type-error
+           :datum value
+           :expected-type `(satisfies settings-namespace-p)
+           :format-control "settings namespace ~s must match ~a"
+           :format-arguments (list value +namespace-pattern-source+)))
+  value)
+
+;;; ---------------------------------------------------------------------------
+;;; A refused write
+;;; ---------------------------------------------------------------------------
+
+(defparameter +settings-conflict-code+ "SETTINGS_CONFLICT"
+  "Stable machine code for a write refused because the namespace moved.
+
+A wire layer maps this to its own taxonomy, which is why it is a code rather than
+a condition type alone.")
+
+(define-condition settings-conflict-error (error)
+  ((namespace :initarg :namespace :reader settings-conflict-error-namespace)
+   (expected :initarg :expected :reader settings-conflict-error-expected)
+   (actual :initarg :actual :reader settings-conflict-error-actual))
+  (:documentation
+   "A write refused because the namespace moved since the caller read it.
+
+The serialized write queue orders writes; it cannot tell a fresh writer from one
+holding a stale snapshot, which is what this reports.")
+  (:report
+   (lambda (condition stream)
+     (format stream "settings namespace ~s changed since it was read (expected revision ~d, now ~d)"
+             (settings-conflict-error-namespace condition)
+             (settings-conflict-error-expected condition)
+             (settings-conflict-error-actual condition)))))
+
+(defun settings-conflict-error-code (condition)
+  "The stable machine code of CONDITION, which is always SETTINGS_CONFLICT.
+
+A reader rather than a slot because the original carries it as a class field: it
+is a property of the condition type, not of one refusal."
+  (declare (ignore condition))
+  +settings-conflict-code+)
+
+;;; ---------------------------------------------------------------------------
+;;; One registered namespace
+;;; ---------------------------------------------------------------------------
+
+(defun settings-descriptor-ns (descriptor)
+  "The registered namespace DESCRIPTOR describes."
+  (getf descriptor :ns))
+
+(defun settings-descriptor-schema (descriptor)
+  "DESCRIPTOR's serialized schemastery schema.
+
+The value is the uid-and-refs envelope SCHEMA-TO-JSON produces, which is the
+shape a schema-driven form rebuilds from."
+  (getf descriptor :schema))
+
+(defun settings-descriptor-value (descriptor)
+  "DESCRIPTOR's current resolved value.
+
+This is the schema's own output, so an empty object inside it is the NIL
+schemastery spells one with; see OBJECT.LISP for why the two models differ."
+  (getf descriptor :value))
+
+(defun settings-descriptor-revision (descriptor)
+  "The monotonic revision of the raw user section DESCRIPTOR was read at.
+
+Send it back as EXPECTED-REVISION on a write to refuse a stale one."
+  (getf descriptor :revision))
+
+(defun settings-descriptor-base (descriptor)
+  "The registrant's composition base layer, detached, when one was declared.
+
+Absent from the plist when none was, which MEMBER answers."
+  (getf descriptor :base))
+
+(defun settings-descriptor-user (descriptor)
+  "The raw user section from the stored document, detached.
+
+A member's presence here is what marks it user-overridden.  Absent from the plist
+when the document states no section for the namespace."
+  (getf descriptor :user))
+
+(defun settings-descriptor-applies (descriptor)
+  "The owner's declared effect timing, :LIVE or :RESTART."
+  (getf descriptor :applies))
+
+(defun settings-descriptor-secrets (descriptor)
+  "The schema-declared secret positions, present only under `:redact-secrets`."
+  (getf descriptor :secrets))
+
+;;; ---------------------------------------------------------------------------
+;;; One path-addressed edit
+;;; ---------------------------------------------------------------------------
+
+(defun settings-path-op-kind (op)
+  "The kind of OP, :SET or :UNSET."
+  (getf op :op))
+
+(defun settings-path-op-path (op)
+  "The path OP addresses, as a vector of keys.
+
+The empty path addresses the section itself."
+  (getf op :path))
+
+(defun settings-path-op-value (op)
+  "The value OP writes at its path, which only a :SET op carries."
+  (getf op :value))
+
+;;; ---------------------------------------------------------------------------
+;;; Structural secret redaction
+;;; ---------------------------------------------------------------------------
+
+(defun redacted-value-value (redacted)
+  "The detached value REDACTED describes, with every secret field absent."
+  (getf redacted :value))
+
+(defun redacted-value-secrets (redacted)
+  "Every reachable secret position REDACTED records, as a vector."
+  (getf redacted :secrets))
+
+(defun redacted-secret-path (secret)
+  "The path from the section root to the removed field."
+  (getf secret :path))
+
+(defun redacted-secret-set (secret)
+  "Whether the field held a value before redaction."
+  (getf secret :set))

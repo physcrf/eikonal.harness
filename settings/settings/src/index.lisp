@@ -1,0 +1,698 @@
+;;;; index.lisp --- the settings service definition
+;;;;
+;;;; Port of `packages/settings/settings/src/index.ts`, the half that needs
+;;;; Cordis.
+;;;;
+;;;; A provider stores one raw document of per-namespace sections; the base class
+;;;; owns namespace registration, resolution, validation, change detection, and
+;;;; the two commit events.  A plugin registers a schema and reads the resolved
+;;;; value, which layers schema defaults, the registrant's composition base, and
+;;;; the user document section, in that order.
+;;;;
+;;;; Seven differences from the original:
+;;;;
+;;;;   Every entry point takes the reading context
+;;;;     The original reads `this.ctx`, which Cordis' traceable proxy rebinds to
+;;;;     the caller, so the registration a service makes belongs to the caller's
+;;;;     fiber and unloading that plugin withdraws it.  There is no proxy here, so
+;;;;     the context is an explicit argument — the convention DSH.LLM.LLM's
+;;;;     registry already follows.
+;;;;
+;;;;   There is no asynchrony, and with it no write queue
+;;;;     Every method that answered a promise answers its value.  What that
+;;;;     removes is the whole per-namespace write chain: it exists so two
+;;;;     concurrent asynchronous writes apply in call order with each merging over
+;;;;     the previous one's committed section, and a synchronous write has already
+;;;;     finished before the next call begins.  The same is true of the watcher
+;;;;     serialization, whose per-watcher promise chain existed so a slow stale
+;;;;     invocation could not apply after a newer one.  A watcher callback is
+;;;;     therefore invoked during the commit, contained exactly as a synchronous
+;;;;     throw was.  The `stopped` flag stays, because a write can still arrive
+;;;;     after the service's fiber is gone.
+;;;;
+;;;;   A registration is a class, and so is a watcher
+;;;;     Both are state several operations mutate — a revision, a resolved value,
+;;;;     a watcher list — which is the port's rule for choosing a class over a
+;;;;     plist.
+;;;;
+;;;;   The owner scope is a class with generic functions
+;;;;     The original returns an object literal of four methods.  Here it is a
+;;;;     SETTINGS-SCOPE holding the registration and the provider, with one
+;;;;     generic function per operation.
+;;;;
+;;;;   An empty object is +EMPTY-OBJECT+
+;;;;     See OBJECT.LISP's header: the seam has to tell a patch of `{}` from a
+;;;;     patch of null, and NIL is the port's null.
+;;;;
+;;;;   A stated member is a present key
+;;;;     `undefined` is how a JavaScript object says a member was never given, so
+;;;;     the descriptor's `base` and `user` appear only when the original would
+;;;;     have stated them.  A caller asks with MEMBER, which is the port's
+;;;;     spelling of the same question.
+;;;;
+;;;;   The INVARIANT rethrow is not ported
+;;;;     The commit fan-out contains every listener failure except one coded
+;;;;     `INVARIANT`, which is remembered and re-signalled once the rest have run.
+;;;;     The only producer of that code is the `dsh-invariants` diagnostic
+;;;;     service, which this port records as not ported, and the original's check
+;;;;     reads a duck-typed `code` off any thrown value, so there is no condition
+;;;;     type here for it to narrow to.  Containment itself — every listener runs,
+;;;;     and one broken observer cannot wedge the commit path — is ported in full.
+
+(in-package #:dsh.settings.settings)
+
+;;; ---------------------------------------------------------------------------
+;;; Shared helpers
+;;; ---------------------------------------------------------------------------
+
+(defun %unimplemented (provider operation)
+  "Report that PROVIDER implements nothing for OPERATION."
+  (error "~a does not implement ~a" (class-name (class-of provider)) operation))
+
+(defun detach (value)
+  "A copy of VALUE sharing no structure with it.
+
+`structuredClone` plus `deepFreeze` becomes this, which is the detaching copy both
+were taken for; DSH.UTIL.VALUES records that the freeze has no counterpart."
+  (nth-value 0 (snapshot-json-value value)))
+
+;;; ---------------------------------------------------------------------------
+;;; The service
+;;; ---------------------------------------------------------------------------
+
+(cordis:defservice settings (cordis:service)
+    ((registrations :initform (make-hash-table :test #'equal)
+                    :accessor settings-registrations)
+     (registration-order :initform '() :accessor settings-registration-order)
+     (document :initform '() :accessor settings-document)
+     (stopped :initform nil :accessor settings-stopped-p))
+  :documentation
+  "Abstract settings service, registered as the `settings` service.
+
+Subclass it, implement the four provider hooks, and load the subclass as a
+plugin.  One implementation per context: a second load fails, the framework's
+standard duplicate-service behavior.
+
+The `registration-order` slot exists because DESCRIBE promises registration
+order, which a JavaScript Map has and a Common Lisp hash table does not.  The
+`stopped` slot is set at teardown so a write arriving after the service's fiber is
+gone is reported as disposed rather than as unregistered.")
+
+;;; ---------------------------------------------------------------------------
+;;; The provider hooks
+;;; ---------------------------------------------------------------------------
+
+(defgeneric settings-provider-writable-p (provider)
+  (:documentation
+   "Whether SETTINGS-UPDATE may persist through PROVIDER.
+
+A read-only provider refuses every write before it reaches PERSIST, so a
+configuration surface can disable its write controls rather than fail a save.")
+  (:method ((provider settings))
+    (%unimplemented provider 'writable)))
+
+(defgeneric settings-provider-document-path (provider)
+  (:documentation
+   "The absolute path of PROVIDER's user-editable document, or NIL.
+
+Configuration surfaces use this only as availability metadata; the guarded open
+operation resolves the path again.  A non-file provider leaves it NIL and exposes
+no open-document affordance.")
+  (:method ((provider settings))
+    (declare (ignore provider))
+    nil))
+
+(defgeneric settings-provider-prepare-document (provider)
+  (:documentation
+   "Prepare PROVIDER's user-editable document for a native editor.
+
+A file provider may materialize an absent document before returning its path; a
+non-file provider answers the path it already has, which is NIL.")
+  (:method ((provider settings))
+    (settings-provider-document-path provider)))
+
+(defgeneric settings-provider-load (provider)
+  (:documentation
+   "Read PROVIDER's current raw document, as a detached map of namespace to section.
+
+The document's keys are namespace names and a section is an object of keys; see
+OBJECT.LISP for both spellings.")
+  (:method ((provider settings))
+    (%unimplemented provider 'load)))
+
+(defgeneric settings-provider-persist (provider ns section)
+  (:documentation
+   "Durably store NS's complete merged user SECTION.
+
+SECTION is the section to store, not the resolved value: the composition base and
+the schema's defaults are deliberately not baked into it, so a later change to
+either is felt by the namespace.")
+  (:method ((provider settings) ns section)
+    (declare (ignore ns section))
+    (%unimplemented provider 'persist)))
+
+;;; ---------------------------------------------------------------------------
+;;; Registrations and watchers
+;;; ---------------------------------------------------------------------------
+
+(defclass settings-registration ()
+  ((ns :initarg :ns :reader registration-ns)
+   (schema :initarg :schema :reader registration-schema)
+   (base :initarg :base :initform nil :reader registration-base)
+   (base-present :initarg :base-present :initform nil :reader registration-base-present)
+   (applies :initarg :applies :initform :live :reader registration-applies)
+   (validate :initarg :validate :initform nil :reader registration-validate)
+   (resolved :initarg :resolved :initform nil :accessor registration-resolved)
+   (revision :initform 0 :accessor registration-revision)
+   (watchers :initform '() :accessor registration-watchers))
+  (:documentation
+   "One live namespace registration, owned by a registrant fiber.
+
+REVISION is a monotonic counter over the namespace's RAW user section, bumped by
+any change to what is stored, including one whose resolved value is unchanged —
+adding an override equal to the composition base.  Editors carry it as an expected
+revision to detect a concurrent write, and the document event carries it so
+another editor learns a field went from inherited to overridden."))
+
+(defclass settings-watcher ()
+  ((callback :initarg :callback :reader watcher-callback)
+   (active :initform t :accessor watcher-active))
+  (:documentation
+   "One observer of a namespace's resolved value.
+
+ACTIVE is cleared by the disposer, and the invocation checks it, so an observer
+removed between two commits is never invoked."))
+
+(defclass settings-scope ()
+  ((registration :initarg :registration :reader scope-registration)
+   (provider :initarg :provider :reader scope-provider))
+  (:documentation
+   "One registrant's handle on its namespace.
+
+The registration is held rather than looked up, which is what makes a read after
+the registrant's fiber is gone still answer the last value it committed — the
+original's own closure captures the registration the same way."))
+
+;;; ---------------------------------------------------------------------------
+;;; Reading the stored document
+;;; ---------------------------------------------------------------------------
+
+(defun stored-section (provider ns)
+  "Return (VALUES SECTION PRESENT-P) for NS's raw user section.
+
+PRESENT-P is NIL when the document states no section for NS, which is how a
+descriptor tells \"no user layer\" from a section that resolved to nothing.  A
+stored value that is not an object of keys signals, because only a malformed
+document can produce one and every caller has a policy for it: a reload keeps the
+last good value, a descriptor reports no user layer, and a write fails loud."
+  (multiple-value-bind (section present) (object-field (settings-document provider) ns)
+    (when present
+      (unless (object-p section)
+        (error "settings section ~s must be an object of keys" ns))
+      (values section t))))
+
+(defun resolve-registration (registration section present)
+  "Resolve REGISTRATION's value from SECTION, which PRESENT says the document states.
+
+An absent section is the original's `undefined`, and the composition base stands
+alone then — which is why presence is an argument rather than a test on SECTION:
+NIL here is JSON null, and a null section never reaches this function, because
+STORED-SECTION refuses one.
+
+The merged candidate is untyped by construction; the schema call is the runtime
+validation that admits it into the namespace's type.  The owner's own check runs
+on the admitted value, so it sees the defaults and the composition base exactly as
+the owner will."
+  (let* ((base (if (registration-base-present registration)
+                   (registration-base registration)
+                   nil))
+         (value (funcall (registration-schema registration)
+                         (schema-input (if present
+                                           (merge-layers base section)
+                                           base)))))
+    (let ((validate (registration-validate registration)))
+      (when validate (funcall validate value)))
+    value))
+
+;;; ---------------------------------------------------------------------------
+;;; Contained-failure diagnostics
+;;; ---------------------------------------------------------------------------
+;;; Each message is passed as an argument rather than as the control string, so a
+;;; namespace holding a tilde cannot be read as format syntax.
+
+(defun warn-watcher-failure (provider ns condition)
+  "Report one contained watcher failure."
+  (let ((logger (cordis:context-logger (cordis:service-ctx provider))))
+    (cordis:logger-warn logger "~a" (format nil "settings: watcher for ~s failed" ns))
+    (cordis:logger-warn logger "~a" condition)))
+
+(defun warn-listener-failure (provider ns condition)
+  "Report one contained listener failure."
+  (let ((logger (cordis:context-logger (cordis:service-ctx provider))))
+    (cordis:logger-warn logger "~a"
+                        (format nil "settings: a settings/updated listener for ~s failed" ns))
+    (cordis:logger-warn logger "~a" condition)))
+
+(defun warn-invalid-section (provider ns condition)
+  "Report one stored section that the schema or the owner's check refused."
+  (let ((logger (cordis:context-logger (cordis:service-ctx provider))))
+    (cordis:logger-warn logger "~a"
+                        (format nil "settings: keeping last good ~s after invalid stored section"
+                                ns))
+    (cordis:logger-warn logger "~a" condition)))
+
+;;; ---------------------------------------------------------------------------
+;;; Contained fan-out
+;;; ---------------------------------------------------------------------------
+;;; Both reach the raw listener list rather than going through CONTEXT-EMIT,
+;;; because that function stops at the first throwing listener and starves the
+;;; ones behind it.  DSH.LLM.LLM's own notification does the same.
+
+(defun emit-document-updated (provider ns revision)
+  "Fan `settings/document-updated` out, containing every listener failure."
+  (let ((ctx (cordis:service-ctx provider)))
+    (dolist (listener (cordis::events-dispatch (cordis:context-events ctx)
+                                               :emit 'settings/document-updated
+                                               (list ns revision) ctx))
+      (handler-case (funcall listener ns revision)
+        (error (condition) (warn-listener-failure provider ns condition))))))
+
+(defun emit-updated (provider ns next prev source)
+  "Fan `settings/updated` out, containing every listener failure."
+  (let ((ctx (cordis:service-ctx provider)))
+    (dolist (listener (cordis::events-dispatch (cordis:context-events ctx)
+                                               :emit 'settings/updated
+                                               (list ns next prev source) ctx))
+      (handler-case (funcall listener ns next prev source)
+        (error (condition) (warn-listener-failure provider ns condition))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Commit
+;;; ---------------------------------------------------------------------------
+
+(defun bump-revision (provider registration before after)
+  "Advance REGISTRATION's revision when its raw section changed, and announce it.
+
+Deliberately independent of the resolved-value equality COMMIT-VALUE tests:
+storing an override equal to the composition base leaves the resolved value alone
+but changes what the document says, which is exactly what a configuration surface
+must re-read."
+  (unless (deep-equal-json before after)
+    (incf (registration-revision registration))
+    (emit-document-updated provider (registration-ns registration)
+                           (registration-revision registration))))
+
+(defun commit-value (provider registration next source)
+  "Commit NEXT when it differs from the registration's resolved value.
+
+The value is swapped, the observers are notified, and the event is emitted.  An
+observer is invoked synchronously here and contained, which is what its promise
+chain upstream amounts to once nothing can be interleaved."
+  (let ((prev (registration-resolved registration)))
+    (unless (deep-equal-json next prev)
+      (setf (registration-resolved registration) next)
+      (dolist (watcher (copy-list (registration-watchers registration)))
+        (when (watcher-active watcher)
+          (handler-case (funcall (watcher-callback watcher) next prev)
+            (error (condition)
+              (warn-watcher-failure provider (registration-ns registration) condition)))))
+      (emit-updated provider (registration-ns registration) next prev source))))
+
+;;; ---------------------------------------------------------------------------
+;;; Writing
+;;; ---------------------------------------------------------------------------
+
+(defun write-setting (provider ns input mode &optional expected-revision)
+  "Validate a write and apply it, in MODE, to NS's user section.
+
+Every mode derives from the section as it stands now, never from whatever the
+caller last saw, and the revision check belongs here for the same reason: the
+caller's snapshot is what it is being compared against."
+  (let* ((parsed (parse-settings-namespace ns))
+         (verb (ecase mode (:merge "update") (:replace "replace") (:mutate "mutate")))
+         (registration (gethash parsed (settings-registrations provider))))
+    (unless registration
+      (error "settings namespace ~s is not registered" parsed))
+    (when (settings-stopped-p provider)
+      (error "settings service is disposed: ~s cannot be written" parsed))
+    (unless (settings-provider-writable-p provider)
+      (error "settings provider is read-only: ~s cannot be updated in-process" parsed))
+    (unless (or (eq mode :mutate) (object-p input))
+      (error "settings ~a for ~s must be a plain object" verb parsed))
+    ;; One walk both detaches the caller's object and rejects values JSON cannot
+    ;; preserve, so nothing the caller may keep mutating reaches storage.
+    (let* ((snapshot (snapshot-input input
+                                     (lambda (label path)
+                                       (error "settings ~a for ~s must contain only JSON-compatible data (found ~a at ~a)"
+                                              verb parsed label path))))
+           (current (or (stored-section provider parsed) +empty-object+))
+           (next-section (ecase mode
+                           (:merge (merge-layers current snapshot))
+                           (:replace snapshot)
+                           (:mutate (reduce #'apply-path-op (getf snapshot :ops)
+                                            :initial-value current)))))
+      (when (and expected-revision
+                 (/= expected-revision (registration-revision registration)))
+        (error 'settings-conflict-error
+               :namespace parsed
+               :expected expected-revision
+               :actual (registration-revision registration)))
+      (let ((next (resolve-registration registration next-section t)))
+        (settings-provider-persist provider parsed next-section)
+        ;; The write reached storage either way; the cache must say so.  Commit
+        ;; only when this registration is still the namespace owner — a fiber
+        ;; disposed mid-persist must not receive the notification.
+        (setf (settings-document provider)
+              (object-set (settings-document provider) parsed next-section))
+        (when (and (eq (gethash parsed (settings-registrations provider)) registration)
+                   (not (settings-stopped-p provider)))
+          (bump-revision provider registration current next-section)
+          (commit-value provider registration next :update))))))
+
+(defun settings-update (provider ns patch &optional expected-revision)
+  "Merge PATCH into NS's user layer, validate, persist, then commit and emit.
+
+A validation failure signals before anything is persisted.  EXPECTED-REVISION is
+the descriptor revision the caller read; a namespace that moved past it signals a
+SETTINGS-CONFLICT-ERROR rather than being overwritten."
+  (write-setting provider ns patch :merge expected-revision))
+
+(defun settings-replace (provider ns section &optional expected-revision)
+  "Replace NS's user section wholesale, validate, persist, then commit and emit.
+
+Keys absent from SECTION fall back to the composition base and the schema
+defaults, so replacing with an empty object re-inherits everything."
+  (write-setting provider ns section :replace expected-revision))
+
+(defun settings-mutate (provider ns ops &optional expected-revision)
+  "Apply path-addressed edits to NS's user section, validate, persist, then commit.
+
+The ops are applied to the section as it stands when the write runs, so a caller
+never has to restate fields it did not touch — and cannot delete fields it never
+saw.  This is the write path for any caller holding a redacted view; REPLACE
+remains the wholesale reset."
+  (let ((parsed (parse-settings-namespace ns)))
+    (unless (and (vectorp ops) (eq (array-element-type ops) t))
+      (error "settings mutate for ~s must be an array of path ops" parsed))
+    (loop for op across ops
+          do (unless (and (object-p op)
+                          (member (settings-path-op-kind op) '(:set :unset)))
+               (error "settings mutate for ~s ops must be {:op :set|:unset, :path}" parsed))
+             (let ((path (settings-path-op-path op)))
+               (unless (and (vectorp path)
+                            (eq (array-element-type path) t)
+                            (loop for part across path
+                                  always (or (symbolp part) (stringp part))))
+                 (error "settings mutate for ~s op paths must be arrays of property keys"
+                        parsed))))
+    (write-setting provider parsed (list :ops ops) :mutate expected-revision)))
+
+;;; ---------------------------------------------------------------------------
+;;; The owner-facing handle
+;;; ---------------------------------------------------------------------------
+
+(defgeneric settings-scope-get (scope)
+  (:documentation
+   "SCOPE's current resolved value: schema defaults, then the composition base,
+then the user layer.")
+  (:method ((scope settings-scope))
+    (registration-resolved (scope-registration scope))))
+
+(defgeneric settings-scope-watch (scope callback)
+  (:documentation
+   "Observe committed changes to SCOPE's resolved value.
+
+CALLBACK is invoked with the next and previous values after each commit, and a
+throw is contained and logged rather than reaching the commit.  The result is the
+disposer that removes this observer; after it runs the callback is never invoked
+again.")
+  (:method ((scope settings-scope) callback)
+    (let* ((registration (scope-registration scope))
+           (watcher (make-instance 'settings-watcher :callback callback)))
+      (setf (registration-watchers registration)
+            (append (registration-watchers registration) (list watcher)))
+      (lambda ()
+        (setf (watcher-active watcher) nil)
+        (setf (registration-watchers registration)
+              (remove watcher (registration-watchers registration)))
+        nil))))
+
+(defgeneric settings-scope-update (scope patch &optional expected-revision)
+  (:documentation
+   "Merge PATCH into SCOPE's user layer and persist it.
+
+PATCH is an object of JSON-compatible data; a value that is not rejects with its
+path before anything persists.")
+  (:method ((scope settings-scope) patch &optional expected-revision)
+    (settings-update (scope-provider scope)
+                     (registration-ns (scope-registration scope))
+                     patch expected-revision)))
+
+(defgeneric settings-scope-replace (scope section &optional expected-revision)
+  (:documentation
+   "Replace SCOPE's user section wholesale.
+
+Keys absent from SECTION re-inherit the composition base and the schema defaults,
+which makes `replace` with an empty object the reset path a merge cannot express.")
+  (:method ((scope settings-scope) section &optional expected-revision)
+    (settings-replace (scope-provider scope)
+                      (registration-ns (scope-registration scope))
+                      section expected-revision)))
+
+;;; ---------------------------------------------------------------------------
+;;; Registration
+;;; ---------------------------------------------------------------------------
+
+(defun settings-register (provider ctx ns schema &optional options)
+  "Register SCHEMA for NS and answer the owner's SETTINGS-SCOPE.
+
+CTX is the registering context, so the registration is an effect on its fiber:
+disposing that fiber removes the namespace and its observers.  OPTIONS is a plist
+whose `:base` is the composition layer resolved below the user layer, `:applies`
+is the owner's effect timing, and `:validate` is a check for constraints the
+schema cannot express.
+
+A stored section the schema or the check refuses fails the registration itself,
+which is the earliest point where either can judge it and the only one at which
+there is no last good value to keep.  A duplicate namespace fails loud, because
+the second registrant would silently take the first one's place."
+  (let ((parsed (parse-settings-namespace ns)))
+    (when (gethash parsed (settings-registrations provider))
+      (error "settings namespace ~s is already registered" parsed))
+    (let ((registration
+            (make-instance 'settings-registration
+                           :ns parsed
+                           :schema schema
+                           :base (and options (getf options :base))
+                           :base-present (and options (not (null (member :base options))))
+                           :applies (or (and options (getf options :applies)) :live)
+                           :validate (and options (getf options :validate)))))
+      (setf (registration-resolved registration)
+            (multiple-value-bind (section present) (stored-section provider parsed)
+              (resolve-registration registration section present)))
+      (cordis:context-effect
+       ctx
+       (lambda ()
+         (setf (gethash parsed (settings-registrations provider)) registration)
+         (setf (settings-registration-order provider)
+               (append (settings-registration-order provider) (list parsed)))
+         (lambda ()
+           (remhash parsed (settings-registrations provider))
+           (setf (settings-registration-order provider)
+                 (remove parsed (settings-registration-order provider) :test #'equal))
+           nil))
+       (format nil "settings.register(~s)" parsed))
+      (make-instance 'settings-scope :registration registration :provider provider))))
+
+(defun unloading-p (ctx)
+  "Whether CTX's own fiber is tearing down, rather than losing the settings service.
+
+A consumer's teardown must not re-derive anything from the configuration it is
+releasing, so the fallback work below is suppressed while its fiber unloads.  A
+disposed fiber has no uid left, and one being unloaded still reports :UNLOADING
+while its disposers run."
+  (let ((fiber (cordis:context-fiber ctx)))
+    (or (null (cordis:fiber-uid fiber))
+        (member (cordis:fiber-state fiber) '(:unloading :disposed)))))
+
+(defun settings-install-section (provider ctx ns schema entry hooks &key owner)
+  "Attach one optional-settings consumer to PROVIDER.
+
+The consumer registers its composition ENTRY as the base layer while the provider
+is present, then falls back to that entry if the provider detaches.  HOOKS is a
+plist holding `:set-source`, which receives a thunk answering the currently
+authoritative value, and `:on-change`, which re-judges anything derived from it;
+`:validate` is passed through to SETTINGS-REGISTER.
+
+CTX is the registering context and OWNER the consumer whose unload suppresses the
+fallback, defaulting to CTX.  The two differ when a consumer installs its section
+from a narrower injection context, which is the original's own shape: the
+registration then belongs to the injection fiber while the unloading check follows
+the consumer."
+  (let* ((owner (or owner ctx))
+         (options (if (getf hooks :validate)
+                      (list :base entry :validate (getf hooks :validate))
+                      (list :base entry)))
+         (scope (settings-register provider ctx ns schema options)))
+    (funcall (getf hooks :set-source) (lambda () (settings-scope-get scope)))
+    (cordis:context-effect
+     ctx
+     (lambda ()
+       (lambda ()
+         ;; Losing the provider leaves the consumer running; unloading the
+         ;; consumer does not, so only the former needs fallback work.
+         (unless (unloading-p owner)
+           (funcall (getf hooks :set-source) (lambda () entry))
+           (funcall (getf hooks :on-change)))
+         nil))
+     (format nil "settings.installSection(~s)" ns))
+    (funcall (getf hooks :on-change))
+    (settings-scope-watch
+     scope
+     (lambda (next prev)
+       (declare (ignore next prev))
+       (unless (unloading-p owner)
+         (funcall (getf hooks :on-change)))))
+    scope))
+
+;;; ---------------------------------------------------------------------------
+;;; Description
+;;; ---------------------------------------------------------------------------
+
+(defun settings-describe (provider &optional options)
+  "Describe every registered namespace for a configuration surface.
+
+The result is a vector of descriptor plists in registration order, including the
+composition base and the raw user layers so a form can mark which fields the user
+overrode and what a reset returns to.  OPTIONS is a plist; `:redact-secrets` t
+strips every `role('secret')` field from all three layers and enumerates the
+positions instead, which every wire surface must pass.
+
+A malformed stored section already warned at publish and kept the last good
+resolved value; describing it as having no user layer keeps this read total."
+  (let ((redact (and options (eq (getf options :redact-secrets) t)))
+        (descriptors '()))
+    (dolist (ns (settings-registration-order provider))
+      (let* ((registration (gethash ns (settings-registrations provider)))
+             (base-present (registration-base-present registration))
+             (base (registration-base registration))
+             (descriptor (list :ns ns
+                               :schema (schemastery:schema-to-json
+                                        (registration-schema registration))
+                               :value (registration-resolved registration)
+                               :revision (registration-revision registration)
+                               :applies (registration-applies registration))))
+        (multiple-value-bind (user present)
+            (handler-case (stored-section provider ns)
+              (error () (values nil nil)))
+          (when base-present
+            (setf descriptor (object-set descriptor :base (detach base))))
+          (when present
+            (setf descriptor (object-set descriptor :user (detach user))))
+          (when redact
+            (let* ((schema (registration-schema registration))
+                   (redacted (redact-secrets schema (registration-resolved registration))))
+              (setf descriptor (object-set descriptor :value
+                                           (redacted-value-value redacted)))
+              (when base-present
+                (setf descriptor
+                      (object-set descriptor :base
+                                  (redacted-value-value
+                                   (redact-secrets schema (detach base))))))
+              (when present
+                (setf descriptor
+                      (object-set descriptor :user
+                                  (redacted-value-value
+                                   (redact-secrets schema (detach user))))))
+              (setf descriptor (object-set descriptor :secrets
+                                           (redacted-value-secrets redacted)))))
+          (push descriptor descriptors))))
+      (coerce (nreverse descriptors) 'vector)))
+
+(defun settings-get (provider ns)
+  "Read one registered namespace's resolved value, or NIL while unregistered."
+  (let ((registration (gethash (parse-settings-namespace ns)
+                               (settings-registrations provider))))
+    (and registration (registration-resolved registration))))
+
+;;; ---------------------------------------------------------------------------
+;;; Publishing
+;;; ---------------------------------------------------------------------------
+
+(defun settings-publish (provider document &optional (source :provider))
+  "Commit a complete raw document observed in storage.
+
+Each registered namespace re-resolves; a section the schema refuses keeps that
+namespace's last good value and warns, and the other namespaces still commit.  A
+section belonging to no registered namespace is preserved untouched, so a plugin
+that is unloaded and reloaded finds its stored configuration where it left it.
+
+SOURCE is the change origin, `:update` or `:provider`, and defaults to the
+provider because that is what a storage change is."
+  (let ((before (make-hash-table :test #'equal)))
+    ;; Every raw section is read BEFORE the document is swapped, so the revision
+    ;; bump below compares what was stored with what now is.
+    (dolist (ns (settings-registration-order provider))
+      (setf (gethash ns before)
+            (handler-case (stored-section provider ns)
+              ;; A malformed stored section is not a readable "before"; treating
+              ;; it as absent still bumps against any well-formed replacement.
+              (error () nil))))
+    (setf (settings-document provider) document)
+    (dolist (ns (settings-registration-order provider))
+      (let ((registration (gethash ns (settings-registrations provider))))
+        (block continue
+          (let ((next (handler-case
+                          (multiple-value-bind (section present)
+                              (stored-section provider ns)
+                            (resolve-registration registration section present))
+                        (error (condition)
+                          (warn-invalid-section provider ns condition)
+                          (return-from continue)))))
+            (bump-revision provider registration
+                           (gethash ns before) (stored-section provider ns))
+            (commit-value provider registration next source)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Mount and teardown
+;;; ---------------------------------------------------------------------------
+
+(defmethod initialize-instance :before ((provider settings) &key name &allow-other-keys)
+  "Pin the name every provider registers under, whether or not it is SETTINGS.
+
+The original hardcodes `'settings'` in the base constructor, so a subclass that
+calls `super` is registered under it no matter what the subclass is called.  A
+DEFSERVICE class would instead register under its own name, which would make a
+file-backed provider reachable only as itself and leave consumers unable to
+resolve the seam.
+
+The name has to be pinned here rather than in an :AFTER method.  CLOS runs :AFTER
+methods least-specific first, so SERVICE's own :AFTER — the one that registers —
+runs before any :AFTER written on a subclass, which would be too late.  A :BEFORE
+method on the base class runs ahead of every :AFTER, and a slot set there is not
+overwritten by the slot's initform later in the same INITIALIZE-INSTANCE.
+
+The caller's NAME is read from the keyword arguments rather than from the slot,
+because a :BEFORE method runs before the slot initargs are stored, so the slot is
+still unbound there.  An explicit :NAME is left alone."
+  (unless name
+    (setf (cordis:service-name provider) 'settings)))
+
+(defmethod initialize-instance :after ((provider settings) &key &allow-other-keys)
+  "Register the write-refusal teardown, then load and publish the provider's document.
+
+The original's `[Service.init]` yields the teardown before it publishes, so a
+disposal that arrives during the load still refuses new writes.  The load is
+deliberately not contained: a document that exists and cannot be read or parsed
+must fail the mount rather than be silently ignored or overwritten.
+
+A provider with its own initialization runs it in a :BEFORE method, because this
+:AFTER needs the resolved storage facts before it can load anything."
+  (cordis:context-effect
+   (cordis:service-ctx provider)
+   (lambda ()
+     (lambda ()
+       (setf (settings-stopped-p provider) t)
+       nil))
+   "settings provider teardown")
+  (settings-publish provider (settings-provider-load provider)))
