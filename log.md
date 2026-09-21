@@ -20,14 +20,12 @@
 `spill-policy` 的 `src/index.ts` 与 `spill-local` 的 `loader-composition.spec.ts`，
 理由见第六节。
 
-`packages/llm` 只有 `llm` 一个目录，至此两半都已移植：上游 3865 行里，
-`types.ts`、`message.ts`、`content.ts`、`assembler.ts`、`assistant-stream.ts`、
-`retry-policy.ts`、`error.ts`、`adapter-failure.ts`、`call-config.ts`、`api-key.ts`、
-`attribution.ts` 共 2526 行是词汇与装配半，`index.ts` 的 1151 行是服务半（适配器注册表、
-可拦截的流式调用、可配置 provider 目录、模型发现、抽象适配器、`LlmError` 与
-`assertUsableApiKey`）。只剩 `invariant.ts` 的 112 行与 `brand.ts` 的 76 行留在上游，
-理由见第六节。词汇与装配半那批的落地改过 `util/values` 的一处判定，让关键字成为合法的
-JSON 值，理由同样在第六节。
+`packages/llm` 的七个目录已移植三个。`llm` 两半都已落地（3865 行），
+`llm-retry` 落地了策略执行器（上游 531 行里的决策核心，插件本身要 agent 与 session 两层），
+`deepseek-llm-api-extensions` 整个落地（191 行）。`token-meter` 定不移植，`llm-deepseek`、
+`llm-pi-ai`、`plugin-package-inventory-deepseek` 暂缓，各自理由见第六节。只剩 `invariant.ts`
+的 112 行与 `brand.ts` 的 76 行留在 `llm` 里。词汇与装配半那批的落地改过 `util/values`
+的一处判定，让关键字成为合法的 JSON 值，理由同样在第六节。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
@@ -49,13 +47,15 @@ JSON 值，理由同样在第六节。
 | `util/workspace-path/` | `packages/util/workspace-path` | 381 行 | 289 行 | 125 |
 | `util/output-retention/` | `packages/util/output-retention` | 450 行 | 381 行 | 91 |
 | `llm/llm/` | `packages/llm/llm` | 4028 行 | 2912 行 | 623 |
+| `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心） | 301 行 | 386 行 | 69 |
+| `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 305 行 | 232 行 | 30 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 1911 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager` | 406 行 | 296 行 | 121 |
 | `spill/spill/` | `packages/spill/spill` | 190 行 | 92 行 | 12 |
 | `spill/spill-policy/` | `packages/spill/spill-policy` | 190 行 | 103 行 | 25 |
 | `spill/spill-local/` | `packages/spill/spill-local` | 862 行 | 901 行 | 94 |
-| 合计 | | 17457 行 | 12259 行 | 2984 |
+| 合计 | | 18063 行 | 12877 行 | 3083 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -296,14 +296,16 @@ spill                12/12
 spill-policy         25/25
 spill-local          94/94
 llm                 623/623
+llm-retry            69/69
+api-extensions       30/30
 ```
 
-2984 个 check 全部通过，`Fail: 0`、`Skip: 0`，二十四个系统各自 `PASSED`。
+3083 个 check 全部通过，`Fail: 0`、`Skip: 0`，二十六个系统各自 `PASSED`。
 
 `values` 从 62 涨到 68 是更早那批改动的结果，不是用例变多了：关键字从「没有 JSON
 拼法」改成「拼作自己的名字」，多了一条接受用例，少了一条拒绝用例，另加一处
-`json-value` 类型判定，见第六节。`llm` 从 391 涨到 623 是这一批的结果，服务半的
-两个测试文件新写了 232 个 check。
+`json-value` 类型判定，见第六节。`llm` 从 391 涨到 623、`llm-retry` 的 69、
+`api-extensions` 的 30 都是这两批新写的。
 
 `cordis-timer` 有一条**计时容差的用例是脆的**。`A-TICKER-TICKS-UNTIL-IT-IS-STOPPED`
 断言实际间隔不小于标称间隔的九成，冷构建时机器同时在编译二十四个系统，那一次读到
@@ -605,6 +607,39 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   `.replace` 数据属性，CL 的函数做不到。`register-adapter` 与
   `register-configurable-providers` 因此返回 `(values dispose replace)`，
   `register-model-discovery` 返回单个 disposer。
+- **`llm/llm-retry` 只移植决策核心，插件不移植**。上游 531 行里，`index.ts` 的
+  `apply` 注入 `agents` 与 `sessionProjections`，从 session projection 里读重试计数，
+  往 session log 里写两条持久记录；本移植没有 agent 循环、没有 session、也没有
+  projection 注册表，没有对象可以挂监听器，也没有地方数重试。剩下有分量的是决策本身
+  （哪些失败可重试、预算何时到顶、提供方的指示何时采信、等待多长、一条链怎么共用一个
+  身份），所以那部分是包的对外面，缺的那四个操作由 `ENVIRONMENT` 传入。上游把这四个
+  函数藏在 `apply` 的闭包里，本移植把它们提为对外面，这是本节唯一一处「提升内部件」。
+  同样不移植的还有四件：`invariant.ts`（要 `dsh-invariants` 与 `dsh-session`，与
+  `llm/llm` 的同类文件同一个理由）、session projection 单元（要 projection 注册表与
+  zod）、`history.ts` 的 `providerForOpenStep`（唯一的生产调用方就是那个 invariant
+  伴生件）、以及插件的配置校验器（只有插件配置能到达它）。`RetryId` 也不移植，它是恒等
+  转型，本移植直接铸 uuid。
+  - **`retryPolicyKey` 的拼法**。上游拼成 JSON 数组，因为 JavaScript 的对象键与 JSON
+    字段都需要。本移植用 `PRIN1` 拼同一份信息、同一个顺序（模式，normal 模式下还有上限
+    与排序后的可重试码，再加三个退避数字），并把整数值的浮点数归一成整数，因为
+    JavaScript 只有一个数字类型。这个键只在进程内做表键与进持久记录，没有东西解析回来；
+    若将来 session 层落地并把它写进 jsonl，那时要改成 JSON 拼法。
+  - **提供方指示的有限性检查并进「正实数」**。上游问 `Number.isFinite(...) && > 0`，
+    这里问 `(and (realp hint) (plusp hint))`。对每一个能走到延迟计算的取值两者答案相同：
+    无穷大的指示必然大于任何有限上限，于是由「超上限」那一支决定，NaN 不是正数。
+- **`llm/token-meter` 定不移植**。1478 行里只有三个文件不碰 session：
+  `client.ts`（9 行，纯再导出）、`projection.ts`（77 行，纯类型，与
+  `package-manifest` 同类，没有运行期导出）、`route-pricing.ts`（76 行，但它的输入类型
+  `MeterSurfaceNode` 来自 `surface-fold.ts`，那个走 session 事件）。其余七个文件都要
+  `dsh-session` 或 `dsh-session-projection` 或 `dsh-compaction`，本移植一个都没有。
+  更硬的一条是 `estimate.ts`：它确实只依赖 `dsh-llm` 的块与消息（本移植有），但结构计价
+  是 `4 + ceil(JSON.stringify(block).length / 4)`，需要**精确的 JSON 序列化长度**，而本
+  移植只有 JSON 的校验与比较（`dsh.util.values`），没有写出器。为一个调用方全在未移植层
+  的包新造一个 JSON 写出器不划算，所以整个包等 session 层动工再做。
+- **`llm/llm-deepseek` 与 `llm/llm-pi-ai` 暂缓**。前者 539 行要 SSE 客户端与 HTTP 传输层
+  （依赖 `eventsource-parser`），后者 4090 行建在外部 SDK `@earendil-works/pi-ai` 上，
+  逐行翻译没有意义。`plugin-package-inventory-deepseek` 224 行是打包清单工具，与本仓库的
+  版本控制方式无关，不移植。
 - **`util/values` 改了关键字值的判定，这是更早那批唯一动到已落地包的地方**。原先
   `is-json-value` 拒绝关键字，理由是上游 `JSON.stringify` 会把 symbol 值丢掉。但
   JavaScript 根本没有 symbol 值这个情形，而本移植的每一个封闭联合标签都是关键字，
@@ -1696,6 +1731,79 @@ INVARIANT 的判定比上游窄一点：上游读任意抛出值上鸭子类型�
 
 623 个 check，明细见第八节。
 
+### llm/llm-retry：插件不在，决策核心在
+
+**这个包的判断只有一条，但它决定了整包的形状。** 上游 `index.ts` 的 259 行是一个 Cordis
+插件：注入 `agents` 与 `sessionProjections`，在 `agent/request-error` 瀑布上挂监听器，
+从 session projection 里读某个「provider + 策略」已经重试过几次，往 session log 里写两条
+持久记录，等待用 `setTimeout` 加 `AbortSignal` 实现。本移植没有 agent 循环、没有 session、
+没有 projection 注册表，也就没有对象可以挂监听器、没有地方数重试、没有日志可写。按
+「先数调用者与机制」的规矩，插件不移植。
+
+**但把整包判为不移植也不对，因为决策本身有分量。** 可重试码的判定、预算到顶、提供方
+的 `Retry-After` 何时采信何时拒绝（normal 让给下游、always 回落到本地退避）、延迟的指数
+加倍与两次钳位、jitter 的对称区间、一条链共用一个 `retryId`、策略换了就从零数——这些是
+提供方中立的规则，且是 `dsh.llm.llm` 的 `retry-policy.lisp` 在文件头里点名的那一半
+（「the optional retry plugin executes it」）。所以决策核心提为包的对外面，
+`RECOVER-REQUEST-ERROR` 吃一个 `ENVIRONMENT`，里面放缺的那四个操作。这是本节唯一一处
+把上游的内部件提为对外面，也是与 `content.lisp` 的 `resolve-image-attachment-access`
+（吃两个函数而不是一个存储对象）同一个手法。
+
+**`ENVIRONMENT` 的 `:state-of` 吃一个键而不是整个状态。** 上游读整个 projection 状态
+再按 `retryStateKey(provider, policyKey)` 取一项。本移植让调用方按那个键答一项，于是本包
+永远看不见状态是怎么存的——那个键由本包算出并导出（`RETRY-STATE-KEY`），调用方拿它做表
+键。少了一层「状态长什么样」的约定，也就少了一层要维护的东西。
+
+**`retryPolicyKey` 的拼法是本批唯一需要解释的字符串。** 它必须是字符串（要做表键、要进
+持久记录），而 JavaScript 那份是 JSON 数组。本移植用 `PRIN1` 拼同一份信息与同一个顺序，
+并把整数值的浮点数归一成整数，因为 JavaScript 只有一个数字类型：上游对 `500` 与 `500.0`
+给同一个键，本移植也必须给同一个键，否则一次无害的配置改写会重置重试预算。排序
+`retryableCodes` 那一句照搬，它承载的语义是「同一组码换个顺序还是同一个策略」。
+
+**提供方指示的有限性检查可以并进「正实数」。** 上游问 `Number.isFinite(x) && x > 0`。
+本移植没有现成的有限实数谓词可用（`dsh.llm.llm` 的那个是内部件，`util/values` 里的是
+JSON 判定的一部分），但不需要新写一个：无穷大的指示必然大于任何有限上限，于是自然落进
+「超上限」那一支，而那一支的结论与上游一致；NaN 不是正数。所以
+`(and (realp hint) (plusp hint))` 对每个能到达延迟计算的取值都给出上游的答案。
+
+**测试换了形状。** `retry.spec.ts` 的 1045 行驱动整条栈（LlmRuntime + SessionStore +
+SessionProjectionRegistry + SystemPrompt + ToolRuntime + AgentRegistry + AgentLoop），
+一个都没有移植，所以那批端到端用例无法搬。补写的是 17 条直击决策的用例：一个自洽的
+harness 让「追加的 `llm/retry` 记录喂给 `:state-of`」，于是连着调用就像一条真的重试链，
+预算、身份延续、策略换键都能在几次调用内钉住。延迟与键另有直测，因为它们的算术是
+spec 间接钉的，直接钉更准。
+
+69 个 check，明细见第八节。
+
+### llm/deepseek-llm-api-extensions：线键是字符串
+
+**这个包完全可移植，而它的形状由一个细节定下：字段名是线上键。** 上游的
+`DeepSeekLlmApiExtensionMap` 是可声明合并的接口，字段名最终是 DeepSeek 请求体顶层的
+键，所以是字符串。本移植的 JSON 对象是 plist，而 plist 的字符串键**用 `getf` 读不到**
+（`getf` 走 `eql`）。请求体与准备好的字段都是这种对象，于是本包导出唯一一个读取器
+`API-EXTENSION-FIELD`，两处共用。这是本移植第一次遇到「字符串键的 JSON 对象」，之前
+`util/values` 只在校验与比较里见过它们。
+
+**分离与冻结分成两件事。** 上游 `freezeJson(structuredClone(value))` 先克隆再递归冻结。
+CL 不能冻结，而真正起作用的是克隆——它让提供方自己那个对象不再可达。
+`dsh.util.values:snapshot-json-value` 就是那个克隆，而且它还会拒绝没有无损 JSON 拼法的
+值，这比上游的编译期类型更严，方向与 `%DETACHED` 一致。
+
+**接受事务的记忆化。** 上游 `accept: () => acceptance ??= acceptAll(callbacks)` 记住的是
+那个 promise，于是重复调用会加入同一次结算。CL 没有 promise，本移植记住的是**结果**：
+回调只跑一次，失败也记住，重复调用把同一个条件重新抛出。测试同时钉住「只跑一次」与
+「第二次拿到同一个条件对象」。
+
+**多个接受失败用本包自己的条件。** 上游抛平台的 `AggregateError` 并带一句自定义消息。
+`cordis:aggregate-error` 在，但它的报告文本是「N listener(s) failed」，而这里失败的
+不是监听器，所以本包定义 `API-EXTENSION-ACCEPTANCE-ERROR`，形状一样是一或多项。
+
+**注册顺序要自己记。** 上游遍历 `Map`，所以准备好的字段与联合接受的失败都按注册顺序
+回来（测试钉住失败数组的顺序）。哈希表没有顺序，所以名字列表另存一份——与
+`dsh.llm.llm` 的两个注册表同一个手法。
+
+30 个 check，明细见第八节。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -2011,3 +2119,25 @@ ref，对应上游 spec 里的桩。辅助函数 `request` 按上游 helper 的�
 `provider-ids` 与 `directory-providers` 把注册表的答案收成好比较的形状，`entry` 对应
 上游的 `entry()` helper，`capture-warnings` 装一个阈值到 WARN 的 exporter，因为服务是
 经 context logger 报告的，不装就看不到它说了什么。
+
+### dsh.llm.llm-retry（17 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/retry.lisp` | 17 | 上游 `retry.spec.ts` 的端到端用例搬不动（要整条 agent 栈），这一份按决策语义补写。委托五条（没有策略服务这个请求、失败码不在可重试集、预算到顶、超上限的提供方指示在 normal 下让给下游、normal 从不跑下游策略）；一次调度一条（决策、延迟、两条记录的先后与字段逐项、身份是字符串）；链两条（一条链共用一个身份且 retry 递增、策略换了就从零数且身份与延迟都变）；提供方指示两条（在上限内原样采用、always 下超上限回落到本地退避）；always 一条（无上限、四次延迟 1.1/2.2/4/4、事件里没有 maxRetries）；下游两条（先跑下游且它的 retry 决策胜出、下游抛错被容纳并警告后回落到 always）；取消三条（等待被取消只剩调度记录、请求信号已中止则什么都不做、持有方中止则什么都不做）；延迟与键两条（jitter 的上下界与零下界、逐次加倍与两次钳位、2^1024 的指数上限、键的拼法与排序与整数浮点归一） |
+
+`tests/suite.lisp` 里是 `error-text` 与入口。`tests/retry.lisp` 自带 `normal-policy` 与
+`always-policy`（对应上游的 `normalConfig`/`alwaysConfig`）、`llm-failure`、`payload`，
+以及一个**自洽的 harness**：它造的 `ENVIRONMENT` 把追加的 `llm/retry` 记录喂回
+`:state-of` 的哈希表，于是连着调用就像一条真的重试链；`records`、`delays`、`warnings`
+三个盒子是测试读结果的窗口。
+
+### dsh.llm.deepseek-llm-api-extensions（8 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/registry.lisp` | 8 | 与 `registry.spec.ts` 一一对应，一条改成可移植的那半。准备与接受（分离的字段、改提供方的对象不影响已准备的、重复接受只结算一次、字段顺序）；读提供方拿到的请求事实（请求体、会话 id、用途、信号，以及两个可选成员缺席时读成 NIL、线键读不到时读成 NIL）；接受回调不带参数（上游的 `accept.bind(result)` 由提供方自己的闭包替代）；重复字段被拒且释放后能重注册；多个接受失败一次报出（两个失败按注册顺序、后来的也跑了、重复调用拿到同一个条件）；单个失败原样抛出且没有贡献的提供方被略过；非法字段名与准备失败在返回字段之前就拒；信号已中止的请求在跑提供方之前被拒（替换上游那条「无视取消的提供方」用例，那条要 promise 竞赛，本移植没有） |
+
+`tests/suite.lisp` 里是 `error-text` 与入口。`tests/registry.lisp` 自带 `setup`、
+`fresh-signal`、`request`、`signal-of`；`request` 把两个可选成员拼进去，上游的 spec 是
+内联写字面量。
