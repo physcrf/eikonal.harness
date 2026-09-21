@@ -80,8 +80,8 @@
 ;;;;     stay the original's strings, which work because a context resolves a
 ;;;;     name by symbol or by EQUAL string, and the two operations the service
 ;;;;     asks of them are generic functions a provider writes a method on.
-;;;;     A missing name answers NIL on a root context but signals on a plugin
-;;;;     context, so the probe catches that condition.
+;;;;     The read is `ctx.get`, the reflection store, so a sibling plugin's
+;;;;     service is visible; see %OPTIONAL-SERVICE.
 ;;;;
 ;;;;   Immutability is not re-implemented
 ;;;;
@@ -366,13 +366,16 @@ not keep.")
   (cordis:context-get ctx 'llm))
 
 (defun %optional-service (ctx name)
-  "The service NAME as CTX resolves it, or NIL when nothing provides it.
+  "The service NAME as CTX reads it with `ctx.get`, or NIL when nothing provides it.
 
-A missing name answers NIL on a root context and signals on a plugin context, so
-the probe catches that condition.  The original reads an absent `ctx.get` as
-undefined either way."
-  (handler-case (cordis:context-get ctx name)
-    (cordis:cannot-get-error () nil)))
+`ctx.get` reads the reflection store, which every context in one isolation scope
+shares, so a service a sibling plugin provided is visible and an unprovided name
+is simply absent.  The property read — CONTEXT-GET — walks the reading fiber's
+chain instead and so sees only what is provided at or above it, so it is not the
+counterpart of this call: a composition that mounts the attachment store as one
+plugin and this service as another would find nothing, which is exactly the
+composition the original's own harness boots."
+  (cordis:reflect-get (cordis:context-reflect ctx) ctx name))
 
 (defun %warn-adapters-listener-failure (ctx error)
   "Report one contained `llm/adapters-updated` listener failure.

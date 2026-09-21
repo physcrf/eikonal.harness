@@ -54,6 +54,21 @@
                  (list :base-url "https://configured.example")
                  (process-environment "DEEPSEEK_BASE_URL" "https://from-env.example"))))))
 
+(test an-environment-that-states-no-root-is-not-an-absence-of-environment
+  "An environment that simply does not carry $DEEPSEEK_BASE_URL resolves the
+default root rather than failing the whole resolution: the accessor is typed, so
+the absent entry has to be tested before it is read."
+  (is (string= +messages-base-url+
+               (connection-base-url
+                (resolve-adapter-options
+                 (list)
+                 (process-environment "SOMETHING_ELSE" "x")))))
+  (is (string= +public-base-url+
+               (connection-base-url
+                (resolve-adapter-options
+                 (list :protocol :chat-completions)
+                 (process-environment "SOMETHING_ELSE" "x"))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Refusals
 ;;; ---------------------------------------------------------------------------

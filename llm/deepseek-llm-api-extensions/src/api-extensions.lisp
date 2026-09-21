@@ -97,8 +97,14 @@ JavaScript Map and a hash table does not; both the prepared fields and the
 failures of a joint acceptance follow it.")
 
 (defun %service (ctx)
-  "The API extension registry CTX resolves."
-  (cordis:context-get ctx 'deepseek-llm-api-extensions))
+  "The API extension registry CTX resolves, the way `ctx.get` resolves it.
+
+`ctx.get` reads the reflection store, which every context in one isolation scope
+shares, so a registry a sibling plugin mounted is visible to a registering
+provider.  The property read — CONTEXT-GET — walks the reading fiber's chain
+instead and sees only what is provided at or above it, which is not what the
+original's callers ask."
+  (cordis:reflect-get (cordis:context-reflect ctx) ctx 'deepseek-llm-api-extensions))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the shapes

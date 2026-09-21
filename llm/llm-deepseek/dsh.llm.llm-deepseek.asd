@@ -20,18 +20,21 @@ dependency: the attachment store is an opaque value behind a caller-supplied
 bridge, and the request-projection geometry DSH-ATTACHMENT owns lives in
 REQUEST-PROJECTION.LISP until that package lands.
 
-The original's `index.ts` is not ported: it is the Cordis plugin, and it needs a
-credentials service, a settings section, and an anonymous-user-id service, none
-of which this port has.  Everything the plugin configures and everything the
-adapter does is here; what is missing is the wiring that reads a settings file
-and registers the result."
+INDEX.LISP is the original's `index.ts`, the Cordis plugin: it reads whichever
+configuration generation is authoritative — the composition entry, or the
+settings section a user committed over it — registers the one provider route,
+and hands the adapter the per-request credential, identity, attachment, and
+extension hooks.  Its three services are separate systems here, which is why
+this system depends on DSH.SETTINGS.SETTINGS, DSH.CREDENTIALS.CREDENTIALS, and
+DSH.IDENTITY.ANONYMOUS-USER-ID."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("dsh.util.values" "dsh.util.json" "dsh.util.timeout" "dsh.util.crypto"
                "dsh.util.atomic-write" "dsh.util.home-paths"
                "dsh.util.launch-environment" "dsh.llm.llm"
-               "dsh.llm.deepseek-llm-api-extensions" "cosmokit" "schemastery"
-               "cl-ppcre")
+               "dsh.llm.deepseek-llm-api-extensions" "dsh.settings.settings"
+               "dsh.credentials.credentials" "dsh.identity.anonymous-user-id"
+               "cosmokit" "schemastery" "cl-ppcre")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -60,7 +63,8 @@ and registers the result."
                              (:file "messages-translate")
                              (:file "messages-images")
                              (:file "messages-adapter")
-                             (:file "adapter"))))
+                             (:file "adapter")
+                             (:file "index"))))
   :in-order-to ((test-op (test-op "dsh.llm.llm-deepseek/tests"))))
 
 (defsystem "dsh.llm.llm-deepseek/tests"
@@ -76,6 +80,7 @@ and registers the result."
                              (:file "images")
                              (:file "files")
                              (:file "wire")
-                             (:file "adapter"))))
+                             (:file "adapter")
+                             (:file "index"))))
   :perform (test-op (operation component)
              (symbol-call '#:dsh.llm.llm-deepseek/tests '#:run-tests)))

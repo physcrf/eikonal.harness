@@ -390,11 +390,19 @@ and a request can never pair a stale endpoint with a newer key."
                      +default-file-quota-cleanup-batch+)))
       (unless (and (%safe-integer-p batch) (<= 1 batch 1000))
         (error "llm-deepseek: fileQuotaCleanupBatch must be an integer from 1 through 1000")))
+    ;; The entry is tested before it is read.  `environment.get(BASE_URL_ENV)
+    ;; ?.value` guards the inner absence as well as the outer one, and the
+    ;; accessor here is typed: an environment that simply does not state
+    ;; $DEEPSEEK_BASE_URL — the ordinary case for every deployment that
+    ;; configures its root in a settings section instead — would otherwise fail
+    ;; the whole resolution with a structure type error.
     (let* ((configured (getf config :base-url))
-           (ambient (and environment
+           (entry (and environment
+                       (dsh.util.launch-environment:launch-environment-get
+                        environment +base-url-env+)))
+           (ambient (and entry
                          (dsh.util.launch-environment:launch-environment-entry-value
-                          (dsh.util.launch-environment:launch-environment-get
-                           environment +base-url-env+))))
+                          entry)))
            (base-url (or configured
                          ambient
                          (if (eq protocol :messages) +messages-base-url+ +public-base-url+))))

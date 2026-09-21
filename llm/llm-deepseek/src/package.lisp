@@ -22,7 +22,16 @@
 
 (defpackage #:dsh.llm.llm-deepseek
   (:use #:cl)
+  ;; Four names are imported rather than written with a package prefix: each is
+  ;; the symbol a context matches a service by, and two packages writing the same
+  ;; spelling intern two different symbols.  See INDEX.LISP's header.
+  (:import-from #:dsh.llm.llm #:llm)
+  (:import-from #:dsh.settings.settings #:settings)
+  (:import-from #:dsh.credentials.credentials #:credentials)
+  (:import-from #:dsh.llm.deepseek-llm-api-extensions #:deepseek-llm-api-extensions)
   (:export
+   ;; the Cordis plugin, registered under this name
+   #:llm-deepseek
    ;; the transport seam, which the original takes from the platform
    #:no-http-transport
    #:http-response-status #:http-response-body #:http-response-header

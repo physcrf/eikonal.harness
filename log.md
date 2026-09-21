@@ -22,16 +22,16 @@
 
 `packages/llm` 的七个目录已移植四个。`llm` 两半都已落地（3865 行），
 `llm-retry` 落地了策略执行器（上游 531 行里的决策核心，插件本身要 agent 与 session 两层），
-`deepseek-llm-api-extensions` 整个落地（191 行），`llm-deepseek` 除插件装配那一半外全部落地
-（上游 4169 行）。`token-meter`、`llm-pi-ai`、`plugin-package-inventory-deepseek` 定不移植，
-理由见第六节。只剩 `invariant.ts` 的 112 行与 `brand.ts` 的 76 行留在 `llm` 里，
-`llm-deepseek` 的 `index.ts` 155 行留在上游。
+`deepseek-llm-api-extensions` 整个落地（191 行），`llm-deepseek` 整个落地
+（上游 4169 行，含 `index.ts` 那 155 行的插件装配）。`token-meter`、`llm-pi-ai`、
+`plugin-package-inventory-deepseek` 定不移植，理由见第六节。只剩 `invariant.ts` 的 112 行
+与 `brand.ts` 的 76 行留在 `llm` 里。
 
 `util/` 下多了一个 `json`，上游没有对应的包。它是本批为 `llm-deepseek` 造的地基：
 本仓库此前只有 JSON 的校验与比较，没有读写，而两个协议都要解析响应、写出请求体。词汇与
 装配半那批的落地改过 `util/values` 的一处判定，让关键字成为合法的 JSON 值，理由在第六节。
 
-`packages/identity`、`packages/credentials`、`packages/settings` 三处这一批开做，为的是
+`packages/identity`、`packages/credentials`、`packages/settings` 三处为的是
 把 `llm-deepseek` 的 `index.ts` 那 155 行落地——它是 Cordis 插件，要一个 credentials
 服务、一个 settings 节、一个匿名用户 id 服务，三个都齐了才写得出来。identity 只有一个
 目录，`anonymous-user-id` 整个落地（上游 100 行）。credentials 做了 `credentials` 这一半
@@ -59,11 +59,11 @@
 | `util/deque/` | `packages/util/deque` | 142 行 | 112 行 | 167 |
 | `util/workspace-path/` | `packages/util/workspace-path` | 381 行 | 289 行 | 125 |
 | `util/output-retention/` | `packages/util/output-retention` | 450 行 | 381 行 | 91 |
-| `llm/llm/` | `packages/llm/llm` | 4028 行 | 2912 行 | 623 |
+| `llm/llm/` | `packages/llm/llm` | 4031 行 | 2912 行 | 623 |
 | `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心） | 301 行 | 386 行 | 69 |
-| `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 305 行 | 232 行 | 30 |
+| `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 311 行 | 232 行 | 30 |
 | `util/json/` | 上游没有，本批新增 | 568 行 | 321 行 | 202 |
-| `llm/llm-deepseek/` | `packages/llm/llm-deepseek`（除 `index.ts`） | 5899 行 | 2083 行 | 424 |
+| `llm/llm-deepseek/` | `packages/llm/llm-deepseek` | 6152 行 | 2611 行 | 485 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 1911 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager` | 406 行 | 296 行 | 121 |
@@ -74,7 +74,7 @@
 | `credentials/credentials/` | `packages/credentials/credentials` | 518 行 | 399 行 | 79 |
 | `settings/settings/` | `packages/settings/settings` | 1363 行 | 979 行 | 126 |
 | `settings/settings-file/` | `packages/settings/settings-file` | 343 行 | 456 行 | 50 |
-| 合计 | | 26946 行 | 17323 行 | 3976 |
+| 合计 | | 27199 行 | 17841 行 | 4037 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -318,19 +318,20 @@ llm                 623/623
 llm-retry            69/69
 api-extensions       30/30
 json                202/202
-llm-deepseek        424/424
+llm-deepseek        485/485
 anonymous-user-id    12/12
 credentials          79/79
 settings            126/126
 settings-file        50/50
 ```
 
-3976 个 check 全部通过，`Fail: 0`、`Skip: 0`，三十二个系统各自 `PASSED`。
+4037 个 check 全部通过，`Fail: 0`、`Skip: 0`，三十二个系统各自 `PASSED`。
 
 `values` 从 62 涨到 68 是更早那批改动的结果，不是用例变多了：关键字从「没有 JSON
 拼法」改成「拼作自己的名字」，多了一条接受用例，少了一条拒绝用例，另加一处
 `json-value` 类型判定，见第六节。`llm` 从 391 涨到 623、`llm-retry` 的 69、
-`api-extensions` 的 30 都是这两批新写的，`json` 的 202 与 `llm-deepseek` 的 424 是本批新写的。
+`api-extensions` 的 30 都是那几批新写的，`json` 的 202 是那一批新写的，
+`llm-deepseek` 从 424 涨到 485 是本批新写的（25 个用例，其中 24 个是插件装配）。
 
 `cordis-timer` 有一条**计时容差的用例是脆的**。`A-TICKER-TICKS-UNTIL-IT-IS-STOPPED`
 断言实际间隔不小于标称间隔的九成，冷构建时机器同时在编译二十八个系统，那一次读到
@@ -621,9 +622,10 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 - **`llm/llm` 的附件与文件系统接缝是字符串**。`ctx.get('attachments')` 与 `ctx.get('fs')`
   指的是本移植没有的服务，上游注释自己说这是 structural face，`dsh-llm` 不能依赖
   其中任何一个。名字保持上游的字符串，这能成立是因为本移植的 context 按 symbol 或
-  按 `EQUAL` 的字符串解析名字；两个操作各是一个泛型函数，提供方写方法即可。名字缺失
-  时根 context 答 NIL 而插件 context 抛 `cannot-get-error`，所以查找用
-  `handler-case` 包住。
+  按 `EQUAL` 的字符串解析名字；两个操作各是一个泛型函数，提供方写方法即可。查找用
+  `cordis:reflect-get` 读 reflect store，也就是上游 `ctx.get` 的那条路——**这一处原本
+  写成了 `context-get`（属性读取），在插件 fiber 下看不到兄弟插件提供的服务**，
+  是 `llm-deepseek` 的插件装配那批照出来的，见第七节。
 - **`llm/llm` 的注册表要自己记顺序**。`listProviders` 与 `listConfigurableProviders`
   承诺声明顺序，那是 JavaScript Map 有的、CL 哈希表没有的。两个注册表因此各自带一张
   名字列表，且两次 commit 都是先删后加——Map 的「删了再加就挪到末尾」行为，也正是
@@ -683,12 +685,18 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   不存在**。
 - **`plugin-package-inventory-deepseek` 不移植**。224 行是打包清单工具，与本仓库的版本控制
   方式无关。
-- **`llm/llm-deepseek` 的 `index.ts` 不移植**，其余全部落地。`index.ts` 的 155 行是 Cordis
-  插件装配：它要一个 `credentials` 服务、一个 `settings` 分节、一个 `anonymous-user-id`
-  服务，三者本仓库都没有，所以没有对象可以挂 effect、没有地方读凭据、没有地方存匿名 id。
-  留下的 `adapter.ts` 与两个协议适配器把「选协议、建实现、派发」这件事做完了，缺的只是
-  「读一份配置、把结果注册进去」那一层。这与 `llm/llm-retry` 的处置同一条规矩：插件不在，
-  它配置与执行的东西都在。
+- **`llm/llm-deepseek` 的 `index.ts` 曾记作不移植，现已落地**。记下的理由是那 155 行要一个
+  `credentials` 服务、一个 `settings` 分节、一个 `anonymous-user-id` 服务，而三者当时本仓库
+  都没有。三个服务层落地之后这条理由不再成立，于是本批把它做完（`src/index.lisp`）。
+  它与 `llm/llm-retry` 的处置同一条规矩：插件的先决条件不齐就先记下，齐了再补。
+- **`spill-local` 的测试收尾每跑一次漏一个 scratch 目录（未修，待办）**。那个套件的
+  `remove-tree` 用 `uiop:directory-files` 与 `uiop:subdirectories` 列目录项，两者都会解析
+  符号链接；而 `the-sweep-skips-a-symlink-inside-a-session-directory-and-unrelated-siblings`
+  这个用例先删掉链接的目标，留下一个**断链**，断链列不出来，于是 `rmdir` 因为目录非空失败，
+  而 `run-tests` 的收尾用 `ignore-errors` 包着——**整个树的删除就此中断，看起来像跑过了**。
+  实测每次运行（单独跑也一样）在 `/tmp` 留下一个 `dsh-spill-test-*`。改法要能列出断链
+  （`sb-posix:opendir`/`readdir`，或让那个用例自己收尾），本批没有动它——它与本批的主题无关，
+  记在这里免得下次冷构建看见 `/tmp` 有残留时重新排查一遍。
 - **JSON 是自己写的，没有引 quicklisp 的库**。候选是 `jzon` 与 `yason`，两者都把对象读成
   哈希表或 alist，而本移植的对象模型是 plist、数组是一般向量（`util/values` 定的），任何
   一个库都要在每一个边界上再转一道；`JSON.stringify` 的数字拼法与转义集也要逐条对齐，而
@@ -2027,7 +2035,8 @@ double-float 又让单精度打印成 `1.0f0`——两个都不是 JSON。所以
 ### llm/llm-deepseek：地基、两个协议、与一条真缺陷
 
 **这一批切在插件那一层。** 上游 4169 行里 `index.ts` 的 155 行是 Cordis 插件装配，要
-credentials、settings、anonymous-user-id 三个服务，本仓库都没有，所以不移植；其余全部落地。
+credentials、settings、anonymous-user-id 三个服务，当时本仓库都没有，所以先记下不移植
+（三个服务层落地后已补上，见本节最后一段）；其余全部落地。
 `adapter.ts` 的协议选择是纯逻辑，落地后两个协议实现各是一个类，一个实例服务它注册过的每
 个模型名（harness 的模型名就是线模型名）。
 
@@ -2171,6 +2180,70 @@ provider 遍历与改写文档必须用的访问器——`settings-file` 正是�
 一起消失，留下的是注册、解析、校验、提交、事件容纳、路径写、版本冲突与脱敏。`settings-file`
 的 438 行里有 300 行以上是 YAML 保注释与监视器热发布的用例，同样整块消失，留下的是解析、
 权限、原子替换、符号链接、跨命名空间共用一份文档、从盘核对与失败恢复。
+
+### llm/llm-deepseek 的插件装配：两处真缺陷
+
+**这一批是上一批欠下的那一半。** 上游 `index.ts` 155 行，落地成 `src/index.lisp` 236 行
+（含 24 个用例 60 个 check）。它只做一件事：读当前权威的那一份配置，注册一条 provider 路由，
+把每请求的解析钩子交给适配器。协议、Files、目录这些都在别的文件里，这里一行都不碰。
+
+**三处必须用同一个符号。** `llm`、`settings`、`credentials`、`deepseek-llm-api-extensions`
+四个服务名由 `package.lisp` 的 `:import-from` 取来，不写自己的同名符号。Cordis 的服务表按
+调用方的符号匹配，另写一个同名符号就是另一个键——这条在 `credentials` 那一批已经记过，
+这里是第一批真正吃到它的地方（`inject` 表、`context-get`、`context-inject` 三处都要同一个）。
+
+**`settings` 走 `context-inject`，注册在注入 fiber 上。** 上游的
+`settingsCtx.settings.installSection(ctx, …)` 第一个参数是 owner，而注册本身挂在
+`this.ctx.effect` 上。本移植的 `settings-install-section` 因此收两个 ctx：注册用注入 fiber
+（settings 消失时那个 fiber 被释放，回落到组合条目就在此时发生），卸载判定用消费者自己的
+ctx。**`owner` 必须显式传**，否则两处都传注入 fiber，服务一消失 `unloading-p` 就为真，
+回落被跳过——症状是 settings 卸载后配置停在旧值上，不报任何错。
+
+**记忆化要两个旗标，不是一个哨兵。** 上游 `raw === lastRaw && lastGood !== undefined` 区分
+「还没解析过」与「解析出来就是这个」，而 NIL 同时是未绑定值和空配置，担不了这个区分。所以
+`raw-seen` 与 `good-seen` 各一个。`catch` 分支里也要写 `last-raw`，这正是「每份坏快照只报
+一次」的机制：下一次同样的快照在开头的记忆化检查就短路了。
+
+**第一处真缺陷：三处 `ctx.get(name)` 被读成了属性读取。** 插件要的四个服务里，`settings`
+走 `inject`，其余三个（`credentials`、`attachments`/`fs`、`deepseek-llm-api-extensions`）
+是上游的 `ctx.get`——**可选**读取。本移植先前两处已经落地的这种读取（`llm/llm` 的接缝
+助手、`deepseek-llm-api-extensions` 的 `%service`）都写成了 `context-get`，而 `context-get`
+是**属性读取**：插件 fiber 下它只沿 fiber store 上溯，而 fiber store 由 inject 集填充，
+root 上才直接查 reflect store。测试没照出来，是因为那些用例的读取方就是 root ctx，
+两条路径在 root 上等价。这一批的插件读取方是插件 fiber，而 `credentials` 在真实组合里
+是**兄弟插件**（上游的 `dynamic-config.spec.ts` 正是这么挂的），于是 `ctx.get('credentials')`
+恒为 NIL——症状是凭据服务挂着却报 `MISSING_CREDENTIAL`，而环境变量那条路照常可用。
+
+对照上游 `vendor/cordis/src/reflect.ts` 可以确认这不是本移植的取舍：proxy 的 `get` 陷阱
+（属性读取）在插件 fiber 下**同样**只沿 `fiber.store` 上溯，只有非插件上下文才走
+`ctx.reflect.get`；而 `ctx.get` 是 `ReflectService.get`，读的是全局 reflect store，
+任何上下文一视同仁。**所以 `context-get` 与属性读取是对的，错的是把 `ctx.get` 映射到它。**
+三处都改成 `cordis:reflect-get`（读 reflect store），Cordis 本身一行未动。这一处值得记下来：
+**同一个「读服务」在两处有两条语义，名字像不代表同一条。**
+
+**第二处真缺陷：启动环境里没有那个变量时，整条解析会抛类型错。** `config.lisp` 读
+`$DEEPSEEK_BASE_URL` 那一句写的是
+`(and environment (entry-value (get environment name)))`——只挡住了 `environment` 缺席，
+没挡条目缺席，而 `launch-environment-entry-value` 是带类型声明的结构访问器，收到 NIL 就报
+`TYPE-ERROR`。既有用例要么不传环境、要么传一个**确实带** `DEEPSEEK_BASE_URL` 的快照，
+所以从没走到过。插件每次都传环境（`launch-environment-of` 的返回值），而真实部署的根
+通常写在 settings 节里、环境里根本没有那个变量，于是插件一加载就落进 `:FAILED`。
+上游写的是 `environment.get(BASE_URL_ENV)?.value`，`?.` 挡的正是这第二种缺席。改成先取条目
+再读值，并补了一条用例钉住「环境存在但没有那个变量」。
+
+**测试的形状。** 上游 `dynamic-config.spec.ts` 九个用例，本移植留七个、改两个。改的两个
+（`routes the next request with the freshly resolved base URL and credential`、
+`applies changed request file limits to the next request`）整个主题是「一个 HTTP 请求带了
+什么」，而插件不接传输（上游用的是平台全局 `fetch`），本移植的 `:fetch` 默认是拒绝传输的
+`no-http-transport`，所以请求发不出去，改在适配器读这些事实的地方断言——同样是那对
+`options` 与 `resolve-api-key` 钩子，只是观察点从 mock server 挪到了钩子本身。留下的七个
+（活动目录、组合条目是基座、重试策略就地换路由、坏快照留上一份、整份快照一起拒、凭据优先
+级与不可用凭据不回声、settings 卸载回落）都照原样钉住，其中「重试策略就地换路由」那条
+断言的是拓扑事件里**从没出现过空路由集**，不只是终态。
+
+夹具是本包自己写的两个内存 provider（settings 与 credentials），对应上游挂的
+`settings-file` 与 `credentials-local`；`boot` 返回 settings fiber，供回落那条用例释放它。
+启动环境显式提供一张快照，所以没有一条用例依赖这台机器继承到的环境。
 
 ## 八、测试文件对应
 
@@ -2519,19 +2592,26 @@ ref，对应上游 spec 里的桩。辅助函数 `request` 按上游 helper 的�
 `tests/suite.lisp` 里是 `same`（向量逐元素、cons 逐对、原子回落 `equal`）、`error-text` 与
 入口。
 
-### dsh.llm.llm-deepseek（125 用例，424 个 check）
+### dsh.llm.llm-deepseek（150 用例，485 个 check）
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `tests/http.lisp` | 12 | 响应读取器（状态、体、2xx 判定、头名不分大小写）、无传输时的拒绝；SSE 分帧（单事件、事件名与一个前导空格、多个 `data` 行合并、CR/LF/CRLF 三种行尾、注释被略过、空 data 不分派、未终止的尾巴被丢掉、BOM 被剥掉、事件名在分派后重置） |
-| `tests/config.lisp` | 17 | 默认解析（协议、根、凭据引用、目录两份、各上限、默认重试策略）；chat-completions 用公开根；配置根优先于环境根；协议、思维、各数值上下界的拒绝；三个量子不得越界；Files 策略四条；Messages 根的六种拒绝与 chat 的不设防；目录默认（图片模型补上编码字节目标）与十条拒绝（含被移除的 `imageDetail`）；未编目模型只认文本；推理默认随努力等级；`messages-api-root` 不重复版本路径 |
+| `tests/config.lisp` | 18 | 默认解析（协议、根、凭据引用、目录两份、各上限、默认重试策略）；chat-completions 用公开根；配置根优先于环境根；环境在但**没有**那个变量时回落默认根（本批补的，见第七节）；协议、思维、各数值上下界的拒绝；三个量子不得越界；Files 策略四条；Messages 根的六种拒绝与 chat 的不设防；目录默认（图片模型补上编码字节目标）与十条拒绝（含被移除的 `imageDetail`）；未编目模型只认文本；推理默认随努力等级；`messages-api-root` 不重复版本路径 |
 | `tests/images.lisp` | 14 | 长边几何四种、请求几何贴合预算且保比例；视觉 token 的已公布取值（100x100 得 184、1024x1024 得 652）、五组几何下为正且不超上限、小图不被放大、超网格被解到长边；每路由目标（默认网格、像素预算、4096 单边上限、模型自己的字节目标）；计价四条（文本路由、未编目路由、图片路由按目标计价、已卸载按占位文本）与访问解析进入句柄文本 |
 | `tests/files.lisp` | 26 | Files 客户端：上传的 multipart 文档（三个文本字段、一个文件分片、顺序、头部）、Messages 的头部与派生到期时间、两条上传拒绝、响应字节不符、非成功响应成为 `deepseek-files-error`、配额错误可分类、两个协议的查询串、损坏页面被拒、删除确认的两种形状与不匹配、无传输时是 TRANSPORT；上传索引：往返与复用、删除精确、按命名空间清空、损坏文件被丢弃、重复映射被丢弃、不支持的格式、摘要命名空间；文件存储：只上传一次然后复用、超限图片被拒、配额恢复（一次回收加一次重试）、失效后重新上传、释放删掉并遗忘；一次请求的 Files 状态：过期 id 分类、occurrence 记录、归因诊断、解析失败是自有条件 |
 | `tests/wire.lisp` | 41 | chat 序列化（文本会话、工具结果独立成消息、空工具输出、助手轮的推理与工具调用、思维解析六条、不支持的等级、可选字段省略与 `temperature` 为零仍写出、文本路径拒图片）；chat 图片（内联与文件两种分片、工具结果图片跟在工具消息之后、非用户轮拒图片、装不下时报卸载数、未准备的图片）；chat 翻译（文本流、finish 与 usage 延后到哨兵、空推理 delta 不开块、工具调用身份只接受一次、退化完成为错误 finish、两条失败、finish 词汇、用量减去缓存读）；Messages 序列化（会话、in-history 系统更新、工具配对三条、非对象工具输入、努力等级、不支持的努力、图片输入、文件引用输入）；Messages 翻译（文本流与重放状态、工具参数由 delta 拼出、签名 delta 进重放、用量累计与总数、四条失败含空完成）；重放（往返、四种降级）；扩展字段（合并、冲突、准备与接受的失败包装、请求身份透传） |
 | `tests/adapter.lisp` | 15 | chat 适配器端到端（chunk 向量、URL 与头部、负载是序列化的请求且传输携带八位字节）、压缩标记、非成功响应的代码映射、提供方重试提示、无图片能力时拒图片输入、元数据四问、图片计价；Messages 适配器端到端（版本化根、无 beta 头、会话头）、带内错误映射、非成功响应映射、事件名不符被拒、元数据；协议选择（按协议派发、共享一个上传存储、不可达协议报 `assert-never`） |
+| `tests/index.lisp` | 24 | 插件装配，对应上游 `dynamic-config.spec.ts` 的九个用例（两个改成接缝层断言，见第七节）。注册一条路由并声明目录条目、只注入 `llm`、组合条目先过 schema（失败记在 fiber 上）、没有 settings 服务也能挂载；提交的 settings 节进下一次目录读取、组合条目是节所覆盖的基座、重试策略变了就地换路由（拓扑事件里没有空路由集）、策略没动就不换；坏快照留上一份且只报一次、整份快照一起拒（端点与凭据引用都不进）、settings 卸载回落到组合条目；托管凭据压过启动环境、没有凭据服务时环境就是全部、空环境值算缺席、缺凭据的拒绝报 `MISSING_CREDENTIAL` 且点名要改的变量、不可进头部的凭据报 `INVALID_CREDENTIAL` 且不回显、凭据引用随快照走；匿名 id 惰性铸出并按家目录记忆；附件存储每调用一次读一次、图片访问桥经文件系统服务映射；没有扩展注册表时不给字段、有则透传；重放降级只报路由与诊断 |
 
 假传输 `fake-transport` 回答一张固定响应并记录收到的请求，`store-transport` 按方法回答上传、
 分页与删除三种形状——一个存储要读三种响应，一张固定响应服务不了。
+
+`tests/index.lisp` 自带两个内存 provider（`llm-deepseek-memory-settings` 与
+`llm-deepseek-memory-credentials`）、两个接缝 provider（附件存储与文件系统各写一个方法）、
+`boot`（显式提供一张启动环境快照，返回 settings fiber）、以及读回插件注册事实的几个助手
+（`registered-adapter` 走 LLM 服务的注册表，`dependencies` 走适配器的依赖槽——服务没有公开
+的适配器访问器，所以这两处直接读内部符号）。
 
 ### dsh.identity.anonymous-user-id（9 用例，12 个 check）
 
