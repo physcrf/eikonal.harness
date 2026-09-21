@@ -6,8 +6,8 @@
 
 把 `deepseek-harness/` 里以 TypeScript 写成的核心改写为 Common Lisp。上游的包分
 三层，`vendor/` 下是最底层的框架与伴生包，`packages/` 下是业务插件，本仓库目前
-覆盖第一层的七个系统，并从 `packages/util`、`packages/boot`、`packages/spill`
-三处起做第二层。`vendor/` 下九个包里，
+覆盖第一层的七个系统，并从 `packages/util`、`packages/boot`、`packages/spill`、
+`packages/llm` 四处起做第二层。`vendor/` 下九个包里，
 `group` 是 loader 的 `Group` 三行再导出，已随 loader 一并覆盖；只剩 `hmr` 没做，它要一个
 文件监视器，而本仓库没有（建议不做，理由见第七节）。七个系统的编译单元都已写完。
 
@@ -20,6 +20,14 @@
 `spill-policy` 的 `src/index.ts` 与 `spill-local` 的 `loader-composition.spec.ts`，
 理由见第六节。
 
+`packages/llm` 只有 `llm` 一个目录，先移植了它的词汇与装配半：上游 3865 行里，
+`types.ts`、`message.ts`、`content.ts`、`assembler.ts`、`assistant-stream.ts`、
+`retry-policy.ts`、`error.ts`、`adapter-failure.ts`、`call-config.ts`、`api-key.ts`、
+`attribution.ts` 共 2526 行落地。`index.ts` 的 1151 行是服务半（适配器注册表、
+可拦截的流式调用、模型发现、`LlmError` 与 `assertUsableApiKey`），与 `invariant.ts`
+的 112 行、`brand.ts` 的 76 行一同留在上游，理由见第六节。这一批的落地同时改了
+`util/values` 的一处判定，让关键字成为合法的 JSON 值，理由同样在第六节。
+
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
 | `cordis/` | `vendor/cordis` | 2668 行 | 1830 行 | 412 |
@@ -30,7 +38,7 @@
 | `cordis-timer/` | `vendor/timer` | 364 行 | 257 行 | 30 |
 | `cordis-logger-console/` | `vendor/logger-console` | 182 行 | 196 行 | 23 |
 | `util/atomic-write/` | `packages/util/atomic-write` | 271 行 | 255 行 | 28 |
-| `util/values/` | `packages/util/values` | 203 行 | 188 行 | 62 |
+| `util/values/` | `packages/util/values` | 216 行 | 200 行 | 68 |
 | `util/crypto/` | `packages/util/crypto` | 143 行 | 136 行 | 37 |
 | `util/timeout/` | `packages/util/timeout` | 406 行 | 410 行 | 88 |
 | `util/home-paths/` | `packages/util/home-paths` | 167 行 | 135 行 | 32 |
@@ -39,16 +47,18 @@
 | `util/deque/` | `packages/util/deque` | 142 行 | 112 行 | 167 |
 | `util/workspace-path/` | `packages/util/workspace-path` | 381 行 | 289 行 | 125 |
 | `util/output-retention/` | `packages/util/output-retention` | 450 行 | 381 行 | 91 |
+| `llm/llm/` | `packages/llm/llm`（词汇与装配半） | 2846 行 | 1578 行 | 391 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 1911 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager` | 406 行 | 296 行 | 121 |
 | `spill/spill/` | `packages/spill/spill` | 190 行 | 92 行 | 12 |
 | `spill/spill-policy/` | `packages/spill/spill-policy` | 190 行 | 103 行 | 25 |
 | `spill/spill-local/` | `packages/spill/spill-local` | 862 行 | 901 行 | 94 |
-| 合计 | | 13429 行 | 9347 行 | 2355 |
+| 合计 | | 16275 行 | 10925 行 | 2752 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
-`util/atomic-write/`、`boot/app-boot/`。各有自己的 `.asd` 与 FiveAM 套件。仓库根在 `dsh/`，
+`util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
+仓库根在 `dsh/`，
 `deepseek-harness/` 是 131M 的上游参考副本，与 `.trae/` 一同排除在版本控制之外。
 
 ### packages 层的命名约定
@@ -269,7 +279,7 @@ cordis-include       40/40
 cordis-timer         30/30
 logger-console       23/23
 atomic-write         28/28
-values               62/62
+values               68/68
 crypto               37/37
 timeout              88/88
 home-paths           32/32
@@ -284,12 +294,17 @@ plugin-manager      121/121
 spill                12/12
 spill-policy         25/25
 spill-local          94/94
+llm                 391/391
 ```
 
-2355 个 check 全部通过，`Fail: 0`、`Skip: 0`，二十三个系统各自 `PASSED`。
+2752 个 check 全部通过，`Fail: 0`、`Skip: 0`，二十四个系统各自 `PASSED`。
+
+`values` 从 62 涨到 68 是这一批改动的结果，不是新写的用例变多了：关键字从「没有 JSON
+拼法」改成「拼作自己的名字」，多了一条接受用例，少了一条拒绝用例，另加一处
+`json-value` 类型判定，见第六节。`llm` 的 391 个 check 是新系统。
 
 `cordis-timer` 有一条**计时容差的用例是脆的**。`A-TICKER-TICKS-UNTIL-IT-IS-STOPPED`
-断言实际间隔不小于标称间隔的九成，冷构建时机器同时在编译二十三个系统，那一次读到
+断言实际间隔不小于标称间隔的九成，冷构建时机器同时在编译二十四个系统，那一次读到
 0.09 对下界 0.089004，差 0.001 秒就翻。单独重跑该套件 `Fail: 0`。这条与本次改动
 无关，是负载下的抖动，记在这里以免下次冷构建见到它时误判为回归。
 
@@ -330,6 +345,9 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 同样一条也没有。`util/output-retention` 也没有，二十个系统仍然一条也没有。
 `spill/spill`、`spill/spill-policy`、`spill/spill-local` 这三个也没有，二十三个系统
 一条也没有。`spill-local` 那 862 行用满了 POSIX、UIOP 与 `sb-md5`，冷编译同样干净。
+`llm/llm` 那 2846 行也没有，二十四个系统一条也没有。这一批把 `sb-ext` 的浮点谓词、
+`asdf:component-version`、`cl-ppcre` 的十几个扫描器与两个 `defgeneric` 都用了进来，
+冷编译仍然干净。
 
 ## 六、已知边界与未决事项
 
@@ -518,6 +536,77 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   「配置从 yml 到服务、再到启动 sweep」的整条通路，但本移植的配置树与插件表都在，那份
   spec 依赖的 loader 装配语义已由 `cordis-loader` 自己的 145 个 check 覆盖。在这里再
   抄一遍等于把 loader 的测试挪个地方，不增加覆盖面。
+- **`llm/llm` 的五个 branded id 不移植**。`brand.ts` 的 `MessageId`、`ToolCallId`、
+  `ProviderRequestId`、`LlmAttemptId`、`ReasoningEffortId` 各是一个 `Branded<…>` 字符串
+  加一个恒等转型，与 `util/brand` 同类。这一批里它们一个调用者也没有：上游仅有的两处
+  转型，一次是把 uuid 铸成消息 id，一次是给缺 id 的工具调用回落到 `call-<index>`，
+  本移植直接写那个字符串。留着还会**占掉读者的名字**，`MessageId(id)` 与 `message.id`
+  连字符化后都是 `MESSAGE-ID`，而 CL 没有调用位置可分辨，只能二者留一。这与
+  `dsh.spill.spill` 的 `SPILL-LOCATOR` 不同，那个有调用者（后端实现者要调它）。
+- **`llm/llm` 的 `invariant.ts` 不移植**。112 行做的是把流协议语法检查注册进
+  `dsh-invariants` 那个诊断服务，本移植没有这个服务，注册对象不存在。它检查的语法
+  本身（块索引非负、delta 要落在同类型的开块上、usage 只来一次、finish 之后不能再出
+  块）在 `assistant-stream.lisp` 的 `%VALIDATE-RECORD` 里已经有一条等价且更严的路径，
+  那是读回持久记录时走的。
+- **`llm/llm` 的服务半留到下一批**。`index.ts` 的 1151 行是适配器注册表、可拦截的
+  `llm/stream` 瀑布、模型发现、`LlmAdapter` 抽象类，以及 `LlmError` 与
+  `assertUsableApiKey`。前四件要 `cordis` 的服务与事件机制，本批的系统因此**完全不依赖
+  cordis**；后两件是纯错误与凭据诊断，但按上游的文件边界住在 `index.ts`，所以随服务
+  半一起落地。为此 `adapter-failure.lisp` 留了两个泛型函数接缝：`%CARRIED-FAILURE`
+  由 `LLM-ERROR` 提供方法（上游读的是 `error.failure` 这个自有数据属性），
+  `%HARNESS-CODE` 默认 NIL、`HARNESS-ERROR` 上返回自己的 code（上游用
+  `instanceof HarnessError` 表达同一件事）。`api-key.spec.ts` 里
+  `assertUsableApiKey` 那一段因此推迟到下一批。
+- **`util/values` 改了关键字值的判定，这是本批唯一动到已落地包的地方**。原先
+  `is-json-value` 拒绝关键字，理由是上游 `JSON.stringify` 会把 symbol 值丢掉。但
+  JavaScript 根本没有 symbol 值这个情形，而本移植的每一个封闭联合标签都是关键字，
+  `(:type :text)`、`(:kind :model)`、`(:mode :normal)` 都得住进持久记录，于是每个带标签
+  的形状一过 `snapshot-json-value` 就被拒。关键字是**唯一有自己拼法的 symbol**，它的名字
+  就是它的 JSON 拼法，所以现在接受它、其余 symbol 照旧拒绝。这与既有的键规则同一理由，
+  那里也已经因为「plist 键总是可见」而接受 symbol。
+- **`llm/llm` 的序列一律是一般向量**。`ContentBlock[]`、`Message[]`、记录里的 `dt`、
+  `texts`、`args` 都是 `#(...)`，因为 `util/values` 把列表读作 plist，只有一般向量才是
+  JSON 数组。由此带来一个测试上的坑：`equal` **不逐元素比较一般向量**，所以断言里
+  用了测试包自己的 `SAME`（向量逐元素、cons 逐对、原子回落 `equal`）。没有直接用
+  `equalp`，那个对字符串不分大小写，会让写错大小写的标签蒙混过关。
+- **`retry-policy` 的计时上限跟着 `util/timeout` 一起丢掉**。上游把
+  `initialDelayMs` 与 `maxDelayMs` 夹在 `MAX_TIMER_DELAY_MS` 以内，那个常量存在只是因为
+  Node 的 `setTimeout` 会把更大的值静默钳到 1 ms。第六节已有 `MAX_TIMER_DELAY_MS` 不移植
+  的决定，这里沿用：两个延迟只要求正且有限，测试里反而钉住「一个上游会拒绝的大延迟在
+  这里通过」。
+- **`assistant-stream` 的 `-0` 检查没有对应物**。上游的 `safeIndex` 除了要求非负安全整数，
+  还专门拒 `Object.is(value, -0)`，因为 JS 的 `-0` 与 `0` 是两个值而 `JSON.stringify(-0)`
+  写 `"0"`。CL 的整数没有负零，这一条无从表达，也就不存在。
+- **`assistant-stream` 的间隔检查只剩安全整数那半**。上游的 `safeGap` 除了
+  `Number.isSafeInteger(gap)` 还要求 `previous + gap === next`，防的是浮点减法丢精度。
+  CL 整数精确，第二条恒真。
+- **`error-chain` 不渲染 AggregateError 的成员**。那一段是把一次 `Promise.any` 的多个失败
+  一起带出来，本移植没有对应的构造，也就没有成员表可渲染。其余部分逐条照搬：环
+  在回路处标 `<circular cause>`，只有真正的祖先链算环（菱形共享的 cause 两次都完整渲染），
+  重复消息的 cause 不重复渲染，渲染抛错的那一个节点塌成 `<unrenderable value>` 而不带走
+  它的祖先。
+- **`error` 的分类器用 CL-PPCRE，`\s` 是 ASCII**。JavaScript 的 `\s` 还包含 U+00A0 与
+  Unicode 空格分隔符，CL-PPCRE 的不含。这些扫描器读的是提供方发来的线文，是 ASCII，
+  所以差别不可观测。同一批里的 `\S`（`%HAS-NON-WHITESPACE`）不能这样偷懒，它是判断
+  一个 delta 是不是「看得见的内容」，非断空格恰好是模型常整段吐出的东西，所以那张
+  码点表在 `types.lisp` 里写全了。
+- **附件引用的访问器暂住这里**。`content.lisp` 读 `:ATTACHMENT-ID`、`:NAME`、`:BYTES`、
+  `:WIDTH`、`:HEIGHT`、`:MEDIA-TYPE`，这些形状上游属于 `dsh-attachment`，而那个包本批没有
+  移植（`attachment/attachment` 677 行，只依赖 `dsh-brand` 与 cordis）。访问器因此先落在
+  `dsh.llm.llm` 的 `types.lisp`，等 `dsh.attachment` 落地时搬过去。同样地
+  `resolveImageAttachmentAccess` 不吃一个 `AttachmentStore` 对象，只吃
+  `attachments.imageHostPath(ref)` 这一个操作，因为那是它唯一问的东西；为一个本移植
+  没有的包造一套存储协议不划算。
+- **`content.ts` 的投影保留写时复制**。上游用 `next ??= blocks.slice(0, index)` 做到
+  「没改动就返回原数组」，测试据此断言 `projected[0]` 与 `messages[0]` 是同一个对象。
+  本移植逐块判断并返回原向量或一个新向量，调用方用 `eq` 就能跳过复制。
+- **`call-config` 的请求身份集是弱键表**。上游用 `WeakSet` 让请求只在自己还被别处持有时
+  留下标记，这里用 `:WEAKNESS :KEY` 的 `eq` 哈希表达到同一效果。长跑进程每次模型调用
+  都造一个请求，强表会把它们全留下。
+- **`attribution` 的版本号读自系统定义**。上游读自己的 `package.json`，为的是
+  `User-Agent` 里的版本不会和发布版本脱钩。对应物是 ASDF 系统的 `:version`，在加载期用
+  `asdf:component-version` 读（ASDF 的访问器叫 `COMPONENT-VERSION`，没有
+  `SYSTEM-VERSION`），数字仍然只写一遍，写在 `.asd` 里。
 
 ## 七、变更过程
 
@@ -1466,6 +1555,50 @@ sweep 的失败经 `cordis:logger-warn` 走到服务自己 context 的 logger，
 
 94 个 check，明细见第八节。
 
+### llm/llm：一个词汇表、三个算法与一条边界
+
+**这一批只做上游 3865 行里的 2526 行**，也就是不含 `index.ts`、`invariant.ts` 与
+`brand.ts` 的其余十一个文件。理由是它把系统切在了一条真实的接缝上：切下来的这半
+**完全不依赖 cordis**，是提供方中立的词汇与三条算法；留下的那半全是服务机制。三条算法
+各有分量。`assembler.ts` 是唯一一份「把原始 chunk 流装配成完整消息」的实现，代理循环
+边喂边记，最后读块、用量与停止原因。`assistant-stream.ts` 是一次尝试的无损紧凑表示，
+连续的 delta 按块打包成一条带首时间与间隔的记录，读回时逐个还原。`content.ts` 是两条
+投影，文件永远不原生到达提供方，图片在装不下它的路由上换成占位文本。
+
+**决定性的一个设计问题是标签值的类型。** 上游的每个联合都是字符串字面量联合，
+`'text'`、`'model'`、`'user'` 在线上与 JSON 里都是字符串。本移植的每个封闭联合标签是
+关键字，因为 CL 的 `case` 要用 `eql` 分派，用字符串就得分两步走。两件事凑在一起就撞了：
+`assistant-stream` 的 `snapshotChunk` 真的会把每个 chunk 过一遍 JSON 判定（上游的
+`snapshotJsonValue`，测试里钉着「带函数的 chunk 必须被拒」），而 `dsh.util.values` 当时
+拒绝关键字值。改法有两条，改词汇表用字符串，或者让关键字成为合法 JSON 值。选了后者：
+关键字是唯一有自己拼法的 symbol，它的名字就是它的 JSON 拼法；改一处判定比把整份词汇表
+降级成字符串、并让每个 `case` 变成 `cond` 加 `string=` 要小得多，也保住了与
+`util/output-retention` 的 `:kind :exact`、`dsh.spill.spill` 的 `:kind :tool` 一致。
+这是本批唯一动到已落地包的地方。
+
+**序列一律是一般向量。** `util/values` 把列表读作 plist（它要按 `(:key value)` 走），
+所以只有一般向量是 JSON 数组。这带来一个只在测试里显形的坑：`equal` 对一般向量只比
+同一性，不比内容，`(equal #("a") #("a"))` 是 NIL。测试包因此有一个自己的 `SAME`。
+没用 `equalp`，那个对字符串不分大小写，写错大小写的标签会蒙混过关。
+
+**两处「不可观测的差异」要分清楚，它们的结论相反。** `%SAFE-INTEGER-P` 保留了 2⁵³−1
+这个上限，因为记录的读者是 JavaScript，超过就丢精度；`MAX_TIMER_DELAY_MS` 的上限丢掉了，
+因为那只是 Node 的 `setTimeout` 会静默钳值。同一个「数字上限」的形状，一个含义会迁移，
+一个不会，所以一个留一个走。`safeIndex` 里专门拒 `-0` 的那一句没有对应物，CL 的整数没有
+负零；`safeGap` 里防浮点丢精度的 `previous + gap === next` 也没有，CL 整数精确。
+
+**`error-chain` 是本批少数逐条对着写的地方。** 它要渲染一条 cause 链给诊断面看，
+规则有四条且互相牵制：重复消息的 cause 不重复渲染，只有真正的祖先链算环（所以菱形共享
+的 cause 两次都完整渲染），渲染抛错的节点塌成 `<unrenderable value>` 而不带走它的祖先，
+渲染永远不把异常放出去。原版用闭包里一个可变 Set 记当前路径并在退出时删，本移植把路径
+作为递归参数传下去，语义一样而不用 `unwind-protect`。
+
+**两个泛型函数接缝留给下一批。** `adapter-failure` 的 `%CARRIED-FAILURE` 与
+`%HARNESS-CODE` 默认什么都不答，`LlmError` 落地时给前者写一个方法就接上了，与上游读
+`error.failure` 这个自有数据属性、用 `instanceof HarnessError` 认自己的 code 是同一件事。
+
+391 个 check，明细见第八节。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -1743,3 +1876,28 @@ ref，对应上游 spec 里的桩。辅助函数 `request` 按上游 helper 的�
 校验失败时服务没有注册，读 `context-get` 会报错。两个测试后端 `swept-store` 与
 `discovering-store` 用 `cordis:defservice` 声明 `:config`，`active` 把根标成「可被清扫
 但不可剪」。
+
+### dsh.llm.llm（104 用例）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/message.lisp` | 11 | 与上游 `message.spec.ts` 对应并加了几条。构造即铸身份且与调用方分离（改调用方的块不影响消息）；两次构造身份不同；`freeze-message` 保住既有身份；助手消息钉死角色与 `:model` 来源；没有 replay state 时不写这个键；系统消息把空提示记成空内容；工具结果消息把 call id 写两遍且两处一致；不能过 JSON 边界的消息被拒；`bound-context-summary` 的边界与省略号；读一个没声明 form 的来源；读 snapshot 来源的 sections |
+| `tests/content.lisp` | 19 | 与 `content.spec.ts` 一一对应。图片遍历按消息顺序走到任意 tool-result 深度；`project-offloaded-images` 三条（未改动的消息按同一性返回、标了标记的顶层与嵌套出现被替换、未改动的嵌套内容保住）；预算三条（无界预算与整量子的越过、跳过已卸载的出现并按 base64 计价、129 张 1 MiB 图在 128 MiB 预算下卸载最旧 65 张）；图片访问五条（`request-image-handle-text` 的两种文本逐字、`resolve-image-attachment-access` 只在有映射时给出路径、句柄按各自引用命名、`offloaded-image-text` 的两种文本逐字、四种媒体类型的扩展名、越出联合的媒体类型报 unreachable）；文本模型投影两条；文件四条（顶层与嵌套检测、每次调用读当前内容、句柄的两种文本、投影替换每一处且无文件的历史按同一性返回） |
+| `tests/assembler.lisp` | 20 | 与 `assembler.spec.ts` 对应。交错文本／推理／工具调用的装配；`block-end` 的块为准；没有块边界也容忍；没有 usage 时为 NIL；已跟踪索引复用既有 partial；未闭合的未知块标签报错；order 与 partial 表不一致时报错；重复 `block-start` 忽略；`block-end` 之后的 delta 忽略；缺 id 的工具调用回落到 `call-<index>`；首个 `block-end` 胜出；`push` 拒收联合之外的 chunk；replay 元数据五条（按 max-tokens 丢掉的工具调用同步剪掉、错位时整份丢弃、没丢东西时原样透传、无逐块条目时保住、纯文本 max-tokens 原样）；被打断的前缀三条（保住已闭合与未闭合的文本／推理、工具调用无论开闭都丢、空白与未知开块被丢） |
+| `tests/assistant-stream.lisp` | 17 | 与 `assistant-stream.spec.ts` 对应。压缩保住 delta 边界与时间戳；快照与更早的视图分离；展开时把原始记录也分离；不兼容的 delta 各自成段（含不可记录的时间间隔）；拒收不安全值与保住退化身份；畸形记录表 19 条；分块分类三条；成段时间重建三条（含扫描提前退出）；整流的读者五条（首 token／可见内容／可见文本／末个原始 chunk／按类型取 chunk／拼接文本）；`assemble-assistant-stream` 与逐成员展开结果一致 |
+| `tests/retry-policy.lisp` | 8 | 与 `retry-policy.spec.ts` 对应。默认值；空响应码排在默认可重试集首位；配置化 normal 策略解析并分离；always 模式与默认退避；切到 always 后忽略 normal 专属字段；上游会拒的大延迟在这里通过；非法策略表 15 条；报错带上配置路径 |
+| `tests/error.lisp` | 11 | 上游没有 `error.spec.ts`，这一份是补写的。条件的 code 与 message、报告文本；`is-harness-error` 只认自己人；五个常量；上下文溢出措辞正反 10 条；配额措辞正反 13 条；cause 链三条（外层在前、重复消息不重复、环在回路处标记、菱形共享两次都完整）；非条件的值三条；渲染抛错的节点塌成一个而不带走祖先 |
+| `tests/adapter-failure.lisp` | 7 | 与 `adapter-failure.spec.ts` 对应但大幅缩减：上游大半篇幅是反射防御，CL 里没有可防御的访问器。打印会抛的值被容纳；原始值与空串抛出的规范化；条件的 message 与 harness code（第三方条件的 code 是 UNKNOWN）；带事实的条件其 code 相符时被采信；不符时与畸形时整份拒绝（12 条畸形）；只保留它声明的成员 |
+| `tests/call-config.lisp` | 2 | 与 `call-config.spec.ts` 的 `callConfigEquals` 与请求身份两段对应（`deepFreeze` 那段没有对应物）。逐字段比较含 stop 列表逐元素；只标记那个确切的请求对象，内容相同的副本不算 |
+| `tests/api-key.lisp` | 5 | 与 `api-key.spec.ts` 的 `normalizeApiKey` 段对应。可打印 ASCII 原样接受；先修剪空白；空白键报 empty（含非断空格）；非法字符六种；边界字符 `!~` |
+| `tests/attribution.lisp` | 4 | 与 `attribution.spec.ts` 对应。版本读自系统定义；身份只有静态公开事实；`user-agent` 的渲染；自定义身份只映射到 `user-agent` 一个头 |
+
+`tests/suite.lisp` 里是共用的辅助件。`same` 是结构比较（向量逐元素、cons 逐对、原子回落
+`equal`），因为 `equal` 不比一般向量的内容而 `equalp` 对字符串不分大小写；`error-text`
+把一个 thunk 抛出的文本取出来，用来断言错误消息而不是只断言「抛了」。`tests/content.lisp`
+里另有五个夹具：`image-block`、`file-block`、`user-message`、`bytes-of` 与 `request-of`，
+对应上游 spec 里的同名 helper。`tests/assembler.lisp` 里有 `feed`、`start`、`delta`、`end`、
+`usage-chunk`、`finish-chunk`，`tests/assistant-stream.lisp` 里有 `timed`、`raw`、
+`text-run`、`reasoning-run`、`tool-run`、`accumulate`，都是把上游 spec 里散写的字面量
+收成一处。`tests/adapter-failure.lisp` 自带一个 `carrying-error` 条件与它的
+`%carried-failure` 方法，用来在 `LlmError` 落地前演练那条接缝。

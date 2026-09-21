@@ -17,12 +17,23 @@
   (is (is-json-value ""))
   (is (is-json-value "会话")))
 
+(test accepts-a-keyword-as-the-string-its-name-spells
+  ;; Every closed union tag in this port is a keyword, and a durable tagged shape
+  ;; has to cross this boundary; a keyword is the one symbol with a spelling of
+  ;; its own.
+  (is (is-json-value :keyword))
+  (is (is-json-value :|two words|))
+  (is (is-json-value '(:type :text :kind :model)))
+  (is (is-json-value (vector :a :b)))
+  (multiple-value-bind (snapshot present) (snapshot-json-value '(:type :text))
+    (is (not (null present)))
+    (is (equal '(:type :text) snapshot))))
+
 (test refuses-values-with-no-json-spelling
-  ;; A keyword is not JSON even though it is the usual plist key, and a character
-  ;; is not a string.  The octet vector is the one worth stating: it is a vector,
-  ;; so a port that accepted any vector would let binary into a session file as a
-  ;; list of byte values.
-  (is (not (is-json-value :keyword)))
+  ;; A symbol that is not a keyword has no spelling of its own, and a character is
+  ;; not a string.  The octet vector is the one worth stating: it is a vector, so a
+  ;; port that accepted any vector would let binary into a session file as a list
+  ;; of byte values.
   (is (not (is-json-value 'symbol)))
   (is (not (is-json-value #\a)))
   (is (not (is-json-value #'is-json-value)))
@@ -103,7 +114,7 @@
   (multiple-value-bind (snapshot present) (snapshot-json-value nil)
     (is (null snapshot))
     (is (not (null present))))
-  (multiple-value-bind (snapshot present) (snapshot-json-value :keyword)
+  (multiple-value-bind (snapshot present) (snapshot-json-value 'plain-symbol)
     (is (null snapshot))
     (is (not present)))
   (multiple-value-bind (snapshot present) (snapshot-json-value (vector 1))
@@ -158,5 +169,6 @@
 (test json-value-type-accepts-what-the-predicate-accepts
   (is (typep '(:a #(1 "x")) 'json-value))
   (is (typep nil 'json-value))
-  (is (not (typep :keyword 'json-value)))
+  (is (typep :keyword 'json-value))
+  (is (not (typep 'plain-symbol 'json-value)))
   (is (not (typep (make-array 1 :element-type '(unsigned-byte 8)) 'json-value))))

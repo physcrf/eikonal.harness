@@ -1,0 +1,178 @@
+;;;; package.lisp --- package definition
+;;;;
+;;;; The vocabulary is the original's, translated to CL data.  A TypeScript
+;;;; interface has no runtime presence, so each one is a plist here and the
+;;;; accessors below are what a reader uses in place of the original's property
+;;;; reads.  The shapes are spelled out in TYPES.LISP's header.
+;;;;
+;;;; The five branded-id constructors of `brand.ts` are not here.  See
+;;;; TYPES.LISP's header for why.
+;;;;
+;;;; Names follow the file that owns them: a message reader is MESSAGE-*, a
+;;;; content block reader CONTENT-BLOCK-*, a stream chunk reader STREAM-CHUNK-*.
+;;;; Where one plist serves two upstream types (a `chunk` record is also a
+;;;; TimedStreamChunk) there is one reader group rather than two.
+
+(defpackage #:dsh.llm.llm
+  (:use #:cl)
+  (:export
+   ;; a message and its source
+   #:message-id
+   #:message-role
+   #:message-content
+   #:message-source
+   #:message-source-kind
+   #:message-source-plugin
+   #:message-source-provider
+   #:message-source-model
+   #:message-source-replay-state
+   #:message-source-call-id
+   #:message-source-form
+   #:message-source-sections
+   #:message-source-summary
+   #:context-snapshot-section-name
+   #:context-snapshot-section-text
+   ;; message construction
+   #:+context-summary-max-chars+
+   #:bound-context-summary
+   #:freeze-message
+   #:create-message
+   #:create-user-message
+   #:create-assistant-message
+   #:create-system-message
+   #:create-tool-result-message
+   ;; content blocks
+   #:content-block-type
+   #:content-block-text
+   #:content-block-attachment
+   #:content-block-offloaded-p
+   #:content-block-id
+   #:content-block-name
+   #:content-block-arguments
+   #:content-block-tool-call-id
+   #:content-block-content
+   #:content-block-error-p
+   ;; attachment references, whose shapes dsh-attachment owns upstream
+   #:attachment-ref-attachment-id
+   #:attachment-ref-name
+   #:attachment-ref-bytes
+   #:attachment-ref-width
+   #:attachment-ref-height
+   #:attachment-ref-media-type
+   ;; content helpers
+   #:resolve-image-attachment-access
+   #:image-attachment-access-readonly-path
+   #:text-only-image-text
+   #:request-image-handle-text
+   #:offloaded-image-text
+   #:content-has-image
+   #:content-has-file
+   #:file-handle-text
+   #:project-files-to-text
+   #:project-offloaded-images
+   #:required-image-offload
+   #:project-images-for-text-model
+   ;; stream chunks
+   #:stream-chunk-type
+   #:stream-chunk-index
+   #:stream-chunk-block-type
+   #:stream-chunk-text
+   #:stream-chunk-id
+   #:stream-chunk-name
+   #:stream-chunk-arguments-delta
+   #:stream-chunk-block
+   #:stream-chunk-usage
+   #:stream-chunk-reason
+   #:stream-chunk-replay-state
+   #:finish-reason-kind
+   #:finish-reason-failure
+   #:token-usage-input-tokens
+   #:token-usage-output-tokens
+   #:token-usage-total-tokens
+   #:token-usage-cache-read-tokens
+   #:token-usage-cache-write-tokens
+   #:token-usage-reasoning-tokens
+   #:replay-envelope-response
+   #:replay-envelope-blocks
+   #:llm-failure-message
+   #:llm-failure-code
+   #:llm-failure-status
+   #:llm-failure-provider-retry-after-ms
+   #:llm-failure-request-id
+   #:llm-failure-offload-images
+   ;; the assembler
+   #:block-assembler
+   #:make-block-assembler
+   #:assembler-push
+   #:assembler-blocks
+   #:assembler-interrupted-blocks
+   #:assembler-usage
+   #:assembler-finish
+   #:assembler-replay-state
+   #:assembler-message
+   ;; the compact attempt stream
+   #:assistant-stream-accumulator
+   #:make-assistant-stream-accumulator
+   #:accumulator-push
+   #:accumulator-snapshot
+   #:record-type
+   #:record-time
+   #:record-chunk
+   #:record-time0
+   #:record-index
+   #:record-dt
+   #:record-texts
+   #:record-id
+   #:record-name
+   #:record-args
+   #:expand-assistant-stream
+   #:assemble-assistant-stream
+   #:is-token-delta
+   #:is-visible-chunk
+   #:chunk-has-visible-text
+   #:run-first-token-time
+   #:run-first-visible-time
+   #:assistant-stream-first-token-time
+   #:assistant-stream-has-visible-content
+   #:assistant-stream-has-visible-text
+   #:last-assistant-stream-chunk
+   #:assistant-stream-chunks
+   #:join-assistant-stream-text
+   ;; retry policy
+   #:+retry-policy-schema+
+   #:resolve-retry-policy
+   #:retry-policy-mode
+   #:retry-policy-max-retries
+   #:retry-policy-retryable-codes
+   #:retry-policy-initial-delay-ms
+   #:retry-policy-max-delay-ms
+   #:retry-policy-jitter-ratio
+   ;; errors
+   #:harness-error
+   #:harness-error-code
+   #:harness-error-message
+   #:harness-error-cause
+   #:+context-window-exceeded-code+
+   #:+quota-exceeded-code+
+   #:+empty-response-code+
+   #:+invalid-credential-code+
+   #:+image-offload-required-code+
+   #:is-context-window-exceeded-error
+   #:is-quota-exceeded-error
+   #:is-harness-error
+   #:error-chain
+   ;; normalizing a thrown adapter failure
+   #:normalize-llm-failure
+   ;; call configuration
+   #:call-config-equals
+   #:mark-agent-loop-request
+   #:is-agent-loop-request
+   ;; api keys
+   #:normalize-api-key
+   ;; attribution
+   #:+app-identity+
+   #:app-identity-product
+   #:app-identity-version
+   #:app-identity-url
+   #:user-agent
+   #:attribution-headers))

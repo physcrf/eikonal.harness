@@ -22,6 +22,16 @@
 ;;;; Kept, being the part with content: the type whitelist, cycle rejection, and
 ;;;; the detaching copy.
 ;;;;
+;;;; One thing is added rather than translated.  A keyword IS JSON here, spelled
+;;;; as its own name: `:text` denotes the string "text".  JavaScript has no symbol
+;;;; value to consider, so the original never faces the question; this port does,
+;;;; because every closed union tag is a keyword — `(:type :text)`, `(:kind
+;;;; :model)`, `(:mode :normal)` — and a durable tagged shape has to cross this
+;;;; boundary.  A keyword is the one symbol with a spelling of its own: its name
+;;;; and nothing else, which is why it is admitted and every other symbol is not.
+;;;; Keywords are equally the usual plist key, where the original's rule already
+;;;; admits symbols for the same reason, that a plist key is always visible.
+;;;;
 ;;;; Two exports are not ported.  DEEP-FREEZE has no counterpart, because Common
 ;;;; Lisp cannot make a value immutable, and an identity function named "freeze"
 ;;;; would promise what it cannot keep.  What its call sites are after is the
@@ -91,6 +101,8 @@ it is NIL, and NIL is what null is spelled with."
   (cond
     ((null value) (values nil t))
     ((eq value t) (values t t))
+    ;; A keyword denotes the string its name spells; see the file header.
+    ((keywordp value) (values value t))
     ((stringp value) (values (if detach (copy-seq value) value) t))
     ((numberp value) (if (%json-number-p value) (values value t) (values nil nil)))
     ((%json-array-p value)
@@ -137,10 +149,11 @@ it is NIL, and NIL is what null is spelled with."
 (defun is-json-value (value)
   "Return T when VALUE survives a JSON round trip without loss.
 
-NIL, T, integers, finite floats, strings, general vectors, and plists qualify, a
-plist key being a symbol or a string.  Refused are a cycle, a ratio, a complex,
-an infinity, a NaN, a vector with a declared element type, a list that is not a
-plist, and anything else with no JSON spelling."
+NIL, T, keywords, integers, finite floats, strings, general vectors, and plists
+qualify, a plist key being a symbol or a string.  Refused are a cycle, a ratio, a
+complex, an infinity, a NaN, a vector with a declared element type, a list that is
+not a plist, a symbol that is not a keyword, and anything else with no JSON
+spelling."
   (nth-value 1 (%json-walk value nil (make-hash-table :test #'eq))))
 
 (defun snapshot-json-value (value)
