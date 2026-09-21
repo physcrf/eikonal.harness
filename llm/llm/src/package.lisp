@@ -161,6 +161,11 @@
    #:is-quota-exceeded-error
    #:is-harness-error
    #:error-chain
+   ;; the typed LLM error
+   #:llm-error
+   #:make-llm-error
+   #:llm-error-failure
+   #:assert-usable-api-key
    ;; normalizing a thrown adapter failure
    #:normalize-llm-failure
    ;; call configuration
@@ -175,4 +180,33 @@
    #:app-identity-version
    #:app-identity-url
    #:user-agent
-   #:attribution-headers))
+   #:attribution-headers
+   ;; the service: the adapter seam
+   #:llm-adapter
+   #:adapter-provider-info
+   #:adapter-provider-retry-policy
+   #:adapter-image-request-pricing
+   #:adapter-list-models
+   #:adapter-resolve-model
+   #:adapter-prepare-call
+   #:adapter-stream
+   ;; the service: the attachment and filesystem seams
+   #:attachment-store-file-host-path
+   #:filesystem-process-path-from-host-path
+   ;; the service itself, registered under this name
+   #:llm
+   #:llm-runtime
+   #:llm-register-adapter
+   #:llm-list-providers
+   #:llm-provider-retry-policy
+   #:llm-image-request-pricing
+   #:llm-register-configurable-providers
+   #:llm-list-configurable-providers
+   #:llm-register-model-discovery
+   #:llm-discover-models
+   #:llm-list-models
+   #:llm-resolve-model-info
+   #:llm-resolve-call-config
+   #:llm-prepare-call
+   #:llm-file-request-text
+   #:llm-stream))

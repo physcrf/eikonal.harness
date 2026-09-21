@@ -20,13 +20,14 @@
 `spill-policy` 的 `src/index.ts` 与 `spill-local` 的 `loader-composition.spec.ts`，
 理由见第六节。
 
-`packages/llm` 只有 `llm` 一个目录，先移植了它的词汇与装配半：上游 3865 行里，
+`packages/llm` 只有 `llm` 一个目录，至此两半都已移植：上游 3865 行里，
 `types.ts`、`message.ts`、`content.ts`、`assembler.ts`、`assistant-stream.ts`、
 `retry-policy.ts`、`error.ts`、`adapter-failure.ts`、`call-config.ts`、`api-key.ts`、
-`attribution.ts` 共 2526 行落地。`index.ts` 的 1151 行是服务半（适配器注册表、
-可拦截的流式调用、模型发现、`LlmError` 与 `assertUsableApiKey`），与 `invariant.ts`
-的 112 行、`brand.ts` 的 76 行一同留在上游，理由见第六节。这一批的落地同时改了
-`util/values` 的一处判定，让关键字成为合法的 JSON 值，理由同样在第六节。
+`attribution.ts` 共 2526 行是词汇与装配半，`index.ts` 的 1151 行是服务半（适配器注册表、
+可拦截的流式调用、可配置 provider 目录、模型发现、抽象适配器、`LlmError` 与
+`assertUsableApiKey`）。只剩 `invariant.ts` 的 112 行与 `brand.ts` 的 76 行留在上游，
+理由见第六节。词汇与装配半那批的落地改过 `util/values` 的一处判定，让关键字成为合法的
+JSON 值，理由同样在第六节。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
@@ -47,14 +48,14 @@
 | `util/deque/` | `packages/util/deque` | 142 行 | 112 行 | 167 |
 | `util/workspace-path/` | `packages/util/workspace-path` | 381 行 | 289 行 | 125 |
 | `util/output-retention/` | `packages/util/output-retention` | 450 行 | 381 行 | 91 |
-| `llm/llm/` | `packages/llm/llm`（词汇与装配半） | 2846 行 | 1578 行 | 391 |
+| `llm/llm/` | `packages/llm/llm` | 4028 行 | 2912 行 | 623 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 1911 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager` | 406 行 | 296 行 | 121 |
 | `spill/spill/` | `packages/spill/spill` | 190 行 | 92 行 | 12 |
 | `spill/spill-policy/` | `packages/spill/spill-policy` | 190 行 | 103 行 | 25 |
 | `spill/spill-local/` | `packages/spill/spill-local` | 862 行 | 901 行 | 94 |
-| 合计 | | 16275 行 | 10925 行 | 2752 |
+| 合计 | | 17457 行 | 12259 行 | 2984 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -294,14 +295,15 @@ plugin-manager      121/121
 spill                12/12
 spill-policy         25/25
 spill-local          94/94
-llm                 391/391
+llm                 623/623
 ```
 
-2752 个 check 全部通过，`Fail: 0`、`Skip: 0`，二十四个系统各自 `PASSED`。
+2984 个 check 全部通过，`Fail: 0`、`Skip: 0`，二十四个系统各自 `PASSED`。
 
-`values` 从 62 涨到 68 是这一批改动的结果，不是新写的用例变多了：关键字从「没有 JSON
+`values` 从 62 涨到 68 是更早那批改动的结果，不是用例变多了：关键字从「没有 JSON
 拼法」改成「拼作自己的名字」，多了一条接受用例，少了一条拒绝用例，另加一处
-`json-value` 类型判定，见第六节。`llm` 的 391 个 check 是新系统。
+`json-value` 类型判定，见第六节。`llm` 从 391 涨到 623 是这一批的结果，服务半的
+两个测试文件新写了 232 个 check。
 
 `cordis-timer` 有一条**计时容差的用例是脆的**。`A-TICKER-TICKS-UNTIL-IT-IS-STOPPED`
 断言实际间隔不小于标称间隔的九成，冷构建时机器同时在编译二十四个系统，那一次读到
@@ -548,16 +550,62 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   本身（块索引非负、delta 要落在同类型的开块上、usage 只来一次、finish 之后不能再出
   块）在 `assistant-stream.lisp` 的 `%VALIDATE-RECORD` 里已经有一条等价且更严的路径，
   那是读回持久记录时走的。
-- **`llm/llm` 的服务半留到下一批**。`index.ts` 的 1151 行是适配器注册表、可拦截的
-  `llm/stream` 瀑布、模型发现、`LlmAdapter` 抽象类，以及 `LlmError` 与
-  `assertUsableApiKey`。前四件要 `cordis` 的服务与事件机制，本批的系统因此**完全不依赖
-  cordis**；后两件是纯错误与凭据诊断，但按上游的文件边界住在 `index.ts`，所以随服务
-  半一起落地。为此 `adapter-failure.lisp` 留了两个泛型函数接缝：`%CARRIED-FAILURE`
-  由 `LLM-ERROR` 提供方法（上游读的是 `error.failure` 这个自有数据属性），
-  `%HARNESS-CODE` 默认 NIL、`HARNESS-ERROR` 上返回自己的 code（上游用
-  `instanceof HarnessError` 表达同一件事）。`api-key.spec.ts` 里
-  `assertUsableApiKey` 那一段因此推迟到下一批。
-- **`util/values` 改了关键字值的判定，这是本批唯一动到已落地包的地方**。原先
+- **`llm/llm` 的服务半已落地，四处不移植**。`index.ts` 的 1151 行现在都在
+  `service.lisp` 里，包括 `LlmError` 与 `assertUsableApiKey`（按上游的文件边界它们住在
+  `index.ts`）。`adapter-failure.lisp` 留的两个泛型函数接缝也就此接上：`LLM-ERROR` 给
+  `%CARRIED-FAILURE` 写了方法（上游读的是 `error.failure` 这个自有数据属性），
+  `%HARNESS-CODE` 继续由 `HARNESS-ERROR` 上的方法回答（上游用 `instanceof HarnessError`
+  表达同一件事）。四处不移植，理由各自独立：
+  - **typert RPC 面**。`@Remote`、`remoteDiscoverModels` 与 `RemoteError` 属于
+    `dsh-typert-protocol`，本移植没有那个包，`remoteDiscoverModels` 那一条 spec 随之
+    不移植。它背后的本地方法 `discoverModels` 在，且失败原样透出，不再被包成
+    `RemoteError`。
+  - **`AsyncIterable` 的惰性机制**。本移植没有 promise 也没有异步迭代器，`stream`
+    直接返回整个 chunk 向量。由此没有对应物的是 `iterator.return` 的清理、下游提前
+    关闭（3 条 spec）、`Symbol.asyncIterator` 抛错、`IteratorResult` 的 `done`/`value`
+    getter 陷阱（2 条）、消费者自身抛错、异步监听器的 rejection。三条 spec 里有一条
+    「同步 dispatch 失败」保留了，`stream` 同步抛错与上游同一个结果。
+  - **`Object.isFrozen` 断言**。CL 无法把值变成不可变，两处冻结断言因此改断言别的：
+    「重建的请求不是调用者那一个」仍然钉着，只是不再问它冻没冻。
+  - **`Promise.withResolvers` 的交错用例**。「异步解析与 dispatch 之间换掉注册」那条
+    靠的是在两个 await 之间插入 `dispose`，本移植没有 await 可插。它要保证的性质
+    （一次 prepared 调用锁住一个注册）由另外三条用例覆盖。
+- **`llm/llm` 的服务入口一律吃读取 context**。上游读 `this.ctx`，那是 Cordis 的
+  traceable proxy 把它重绑到调用者的结果，所以服务注册的 effect 属于**调用者**的
+  fiber，卸载那个插件就撤回它自己的注册——`service.spec.ts` 与 `topology.spec.ts` 各有
+  一条 spec 钉这件事（「HMR safety」）。本移植没有 proxy，于是读取 context 是显式的
+  第一个参数，服务由它解析出来，这正是 `cordis-timer` 的 helper 已经在用的约定。
+  同一个 context 也是 `llm/stream` 瀑布的派发点，以及两个接缝服务的查找点，那里上游
+  同样是 `this.ctx`。这条不是风格选择：服务自己的 fiber 上注册 effect 会让那两条 spec
+  失去对象，实测过。
+- **`llm/llm` 的 `llm/adapters-updated` 逐个监听器容纳**。上游用
+  `ctx.events.dispatch('emit', …)` 拿原始监听器表，因为 Cordis 自己的 emit 让一个同步
+  抛错饿死它后面的监听器。本移植的 `context-emit` 忠实于那个行为，所以
+  `%EMIT-ADAPTERS-UPDATED` 伸手进**未导出**的 `CORDIS::EVENTS-DISPATCH` 拿同一张表。
+  这是整个移植里唯一一处用别的包内部符号的地方，替代方案是改 Cordis 的 emit，那是
+  一个有文档的框架行为。INVARIANT 的判定比上游窄：上游读任意抛出值上鸭子类型的
+  `code`，这里必须是 `HARNESS-ERROR` 才有 code 可读。
+- **`llm/llm` 的附件与文件系统接缝是字符串**。`ctx.get('attachments')` 与 `ctx.get('fs')`
+  指的是本移植没有的服务，上游注释自己说这是 structural face，`dsh-llm` 不能依赖
+  其中任何一个。名字保持上游的字符串，这能成立是因为本移植的 context 按 symbol 或
+  按 `EQUAL` 的字符串解析名字；两个操作各是一个泛型函数，提供方写方法即可。名字缺失
+  时根 context 答 NIL 而插件 context 抛 `cannot-get-error`，所以查找用
+  `handler-case` 包住。
+- **`llm/llm` 的注册表要自己记顺序**。`listProviders` 与 `listConfigurableProviders`
+  承诺声明顺序，那是 JavaScript Map 有的、CL 哈希表没有的。两个注册表因此各自带一张
+  名字列表，且两次 commit 都是先删后加——Map 的「删了再加就挪到末尾」行为，也正是
+  `replace` 会重排自己那批条目的原因。
+- **`llm/llm` 的 `LlmError` 由函数构造**。上游的构造函数先校验参数再调 `super`，参数
+  不合法时抛的是普通 Error 而不是 LlmError。这件事在 CL 里不能放在方法上：SBCL 的
+  `make-condition` 分配条件时**不跑** `initialize-instance`（实测过），写在那里的校验
+  永远不执行。构造函数的对应物因此是函数 `MAKE-LLM-ERROR`，本文件的每一处拒绝都走它。
+  可序列化的事实从条件的槽里**读出来**而不是另存一份，所以用 `make-condition` 直接造的
+  条件答的是同一张 plist。
+- **`llm/llm` 的句柄是两个返回值**。`AdapterRegistrationHandle` 是可调用对象加一个
+  `.replace` 数据属性，CL 的函数做不到。`register-adapter` 与
+  `register-configurable-providers` 因此返回 `(values dispose replace)`，
+  `register-model-discovery` 返回单个 disposer。
+- **`util/values` 改了关键字值的判定，这是更早那批唯一动到已落地包的地方**。原先
   `is-json-value` 拒绝关键字，理由是上游 `JSON.stringify` 会把 symbol 值丢掉。但
   JavaScript 根本没有 symbol 值这个情形，而本移植的每一个封闭联合标签都是关键字，
   `(:type :text)`、`(:kind :model)`、`(:mode :normal)` 都得住进持久记录，于是每个带标签
@@ -1555,15 +1603,16 @@ sweep 的失败经 `cordis:logger-warn` 走到服务自己 context 的 logger，
 
 94 个 check，明细见第八节。
 
-### llm/llm：一个词汇表、三个算法与一条边界
+### llm/llm：一个词汇表、三个算法、一条边界与一层服务
 
-**这一批只做上游 3865 行里的 2526 行**，也就是不含 `index.ts`、`invariant.ts` 与
-`brand.ts` 的其余十一个文件。理由是它把系统切在了一条真实的接缝上：切下来的这半
-**完全不依赖 cordis**，是提供方中立的词汇与三条算法；留下的那半全是服务机制。三条算法
-各有分量。`assembler.ts` 是唯一一份「把原始 chunk 流装配成完整消息」的实现，代理循环
-边喂边记，最后读块、用量与停止原因。`assistant-stream.ts` 是一次尝试的无损紧凑表示，
-连续的 delta 按块打包成一条带首时间与间隔的记录，读回时逐个还原。`content.ts` 是两条
-投影，文件永远不原生到达提供方，图片在装不下它的路由上换成占位文本。
+**词汇与装配半做的是上游 3865 行里的 2526 行**，也就是不含 `index.ts`、`invariant.ts`
+与 `brand.ts` 的其余十一个文件。理由是它把系统切在了一条真实的接缝上：切下来的这半
+**完全不依赖 cordis**，是提供方中立的词汇与三条算法；留下的那半全是服务机制，这一批
+补上了其中的 1151 行。三条算法各有分量。`assembler.ts` 是唯一一份「把原始 chunk 流装配
+成完整消息」的实现，代理循环边喂边记，最后读块、用量与停止原因。`assistant-stream.ts`
+是一次尝试的无损紧凑表示，连续的 delta 按块打包成一条带首时间与间隔的记录，读回时逐个
+还原。`content.ts` 是两条投影，文件永远不原生到达提供方，图片在装不下它的路由上换成
+占位文本。
 
 **决定性的一个设计问题是标签值的类型。** 上游的每个联合都是字符串字面量联合，
 `'text'`、`'model'`、`'user'` 在线上与 JSON 里都是字符串。本移植的每个封闭联合标签是
@@ -1574,7 +1623,7 @@ sweep 的失败经 `cordis:logger-warn` 走到服务自己 context 的 logger，
 关键字是唯一有自己拼法的 symbol，它的名字就是它的 JSON 拼法；改一处判定比把整份词汇表
 降级成字符串、并让每个 `case` 变成 `cond` 加 `string=` 要小得多，也保住了与
 `util/output-retention` 的 `:kind :exact`、`dsh.spill.spill` 的 `:kind :tool` 一致。
-这是本批唯一动到已落地包的地方。
+这是那一批唯一动到已落地包的地方。
 
 **序列一律是一般向量。** `util/values` 把列表读作 plist（它要按 `(:key value)` 走），
 所以只有一般向量是 JSON 数组。这带来一个只在测试里显形的坑：`equal` 对一般向量只比
@@ -1587,17 +1636,65 @@ sweep 的失败经 `cordis:logger-warn` 走到服务自己 context 的 logger，
 一个不会，所以一个留一个走。`safeIndex` 里专门拒 `-0` 的那一句没有对应物，CL 的整数没有
 负零；`safeGap` 里防浮点丢精度的 `previous + gap === next` 也没有，CL 整数精确。
 
-**`error-chain` 是本批少数逐条对着写的地方。** 它要渲染一条 cause 链给诊断面看，
+**`error-chain` 是那一批少数逐条对着写的地方。** 它要渲染一条 cause 链给诊断面看，
 规则有四条且互相牵制：重复消息的 cause 不重复渲染，只有真正的祖先链算环（所以菱形共享
 的 cause 两次都完整渲染），渲染抛错的节点塌成 `<unrenderable value>` 而不带走它的祖先，
 渲染永远不把异常放出去。原版用闭包里一个可变 Set 记当前路径并在退出时删，本移植把路径
 作为递归参数传下去，语义一样而不用 `unwind-protect`。
 
-**两个泛型函数接缝留给下一批。** `adapter-failure` 的 `%CARRIED-FAILURE` 与
-`%HARNESS-CODE` 默认什么都不答，`LlmError` 落地时给前者写一个方法就接上了，与上游读
-`error.failure` 这个自有数据属性、用 `instanceof HarnessError` 认自己的 code 是同一件事。
+**服务半的决断性问题是「谁注册 effect」。** 上游每个服务方法读 `this.ctx`，而 Cordis 的
+traceable proxy 把 `this.ctx` 重绑到**读取方**的 context 上，于是 `child.llm.registerAdapter(…)`
+注册的 effect 属于 `child` 的 fiber，卸载那个插件就撤回它自己那批路由。这是
+`service.spec.ts` 的「unregisters adapters when the owning fiber is disposed (HMR safety)」
+与 `topology.spec.ts` 的「withdraws entries when the contributing fiber disposes」两条 spec
+钉的性质。本移植的 `context-get` 直接返回服务对象，没有 proxy 可重绑，第一版把 effect
+挂在服务自己的 fiber 上，那两条 spec 当场失去对象（实测：卸载贡献方 fiber 后注册表原样）。
+改法是让每个入口**显式吃读取 context**，服务由它解析出来——这不是新发明的约定，
+`cordis-timer` 的六个 helper 已经是这么写的，它的文件头写着「读取 context 在前，是本移植
+对每个作用于某个 context 的入口的约定，也正是上游 traceable proxy 提供的 `this.ctx`」。
+同一个 context 顺带成了 `llm/stream` 瀑布的派发点与两个接缝服务的查找点，这两处上游同样
+是 `this.ctx`，所以一处改动同时解决三件事。
 
-391 个 check，明细见第八节。
+**第二个决断性问题是异步的缺席。** `stream` 返回的是整个 chunk 向量而不是迭代器，瀑布的
+`next` 也因此返回向量。上游 `adapterStream` 分两段 try：第一段选注册表、解析模型、装配请求、
+拿迭代器，第二段迭代。本移植只剩一段，因为「拿到迭代器」与「迭代完」是同一件事。留下的
+是那条最要紧的边界：适配器选的失败、模型元数据的校验失败、dispatch 抛错都变成末尾的
+`finish` chunk，而瀑布监听器的失败照旧抛出去——监听器在 `%ADAPTER-STREAM` **之上**运行，
+所以它的抛错不会经过那个 `handler-case`。`prepared` 那条路径上 `call-config-equals` 查了
+两次，上游如此，本移植也如此；第二次在移植里有了一个新的可达场景：监听器可以在 handle
+自己的检查之后改写请求，于是那次改写落在边界上被抓住，变成 `INVALID_PREPARED_CALL` 的
+终止 chunk，正是上游「late mutation」那条用例的结果。
+
+**注册表要自己记顺序。** `listProviders` 与 `listConfigurableProviders` 承诺声明顺序，
+JavaScript 的 Map 有、CL 的哈希表没有。两个注册表因此各自带一张名字列表，commit 一律
+先删后加：这不只是补齐顺序，还正好复现 Map 的「删了再加就挪到末尾」，而 `replace` 会
+重排自己那批条目正是这个行为的后果。删除与添加之间不留缝也是它要的：`replace([])` 与
+`replace(['a'])` 都只发一次事件，观察者看不到注册表空过。
+
+**`llm/adapters-updated` 的容纳要伸手进 Cordis 内部。** 上游绕开自己的 emit 去拿原始
+监听器表，因为 Cordis 的 emit 是 `Array.map`，一个同步抛错会饿死后面的监听器。本移植的
+`context-emit` 忠实于那个行为，所以 `%EMIT-ADAPTERS-UPDATED` 用未导出的
+`CORDIS::EVENTS-DISPATCH` 拿同一张表，逐个 `handler-case`，INVARIANT 码的第一个失败在
+其余都跑完之后重新抛出。这是整个移植里唯一一处用别的包的内部符号，写进了第六节。
+INVARIANT 的判定比上游窄一点：上游读任意抛出值上鸭子类型的 `code`，这里要求那个值是
+`HARNESS-ERROR`，否则没有 code 可读。
+
+**两个接缝保持字符串名字。** 附件存储与文件系统这两个服务本移植没有，上游的注释自己
+说明这是 structural face，`dsh-llm` 不能依赖它们中的任何一个。名字因此保持上游的
+`'attachments'` 与 `'fs'` 字符串，这能成立是因为本移植的 context 按 symbol 或按 `EQUAL`
+的字符串解析名字（`fiber-store`、`reflect-props`、`isolate-table` 三张表都是 `equal`），
+所以另一个包写同样的字符串就能提供。两个操作各是一个泛型函数，默认答 NIL，提供方写方法。
+名字缺失在根 context 上答 NIL、在插件 context 上抛 `cannot-get-error`，查找因此用
+`handler-case` 包住。
+
+**`LlmError` 的构造只能落在函数上。** 上游的构造函数先校验参数、再调 `super`，参数不合法
+时抛的是普通 Error 而非 LlmError。本移植原计划把这套校验写进 `initialize-instance :before`，
+写完发现根本不跑：SBCL 的 `make-condition` 分配条件时**不经过** `initialize-instance`
+（同一段代码用 `make-instance` 就跑了，实测对照过）。构造函数的对应物因此是函数
+`MAKE-LLM-ERROR`，本文件的每一处拒绝都走它；可序列化的事实从槽里读出来而不是另存一份，
+所以用 `make-condition` 直接造的条件答的是同一张 plist。
+
+623 个 check，明细见第八节。
 
 ## 八、测试文件对应
 
@@ -1877,7 +1974,7 @@ ref，对应上游 spec 里的桩。辅助函数 `request` 按上游 helper 的�
 `discovering-store` 用 `cordis:defservice` 声明 `:config`，`active` 把根标成「可被清扫
 但不可剪」。
 
-### dsh.llm.llm（104 用例）
+### dsh.llm.llm（176 用例）
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
@@ -1891,6 +1988,8 @@ ref，对应上游 spec 里的桩。辅助函数 `request` 按上游 helper 的�
 | `tests/call-config.lisp` | 2 | 与 `call-config.spec.ts` 的 `callConfigEquals` 与请求身份两段对应（`deepFreeze` 那段没有对应物）。逐字段比较含 stop 列表逐元素；只标记那个确切的请求对象，内容相同的副本不算 |
 | `tests/api-key.lisp` | 5 | 与 `api-key.spec.ts` 的 `normalizeApiKey` 段对应。可打印 ASCII 原样接受；先修剪空白；空白键报 empty（含非断空格）；非法字符六种；边界字符 `!~` |
 | `tests/attribution.lisp` | 4 | 与 `attribution.spec.ts` 对应。版本读自系统定义；身份只有静态公开事实；`user-agent` 的渲染；自定义身份只映射到 `user-agent` 一个头 |
+| `tests/service.lisp` | 53 | 与 `service.spec.ts` 对应，删掉惰性机制那几条后重排。`LlmError` 七条（code 与 harness 基类、构造校验 13 种畸形、事实快照、`assert-usable-api-key` 四条）；注册表十三条（路由到适配器、直调信任消息边界、重试策略捕获与缺省、换路由后 prepared 仍锁旧注册与旧策略、disposer、重复注册、空与内部重复全或无、释放后重注册、已释放的 replace 被拒、活注册可以 replace 空、非法 provider 元数据四种、fiber 释放撤回）；边界失败七条（未注册 provider、同步 dispatch 失败、基类未实现、结构化事实、任意失败落 UNKNOWN、信号已中止映射成 aborted、瀑布监听器失败照旧抛）；目录与精确解析十四条（分离的 provider 与模型元数据、缺省、非法精确元数据七种、模态透传、分离的 context、非法 context 四种、`:in-history` 与其余模式、非法目录元数据七种、重复 id、分离的 reasoning 与默认物化、maxTokens 默认与显式上限、非法 maxTokens 三种、非法 reasoning 六种、不支持的努力不夹取、瀑布之后才解析默认、取消透传）；prepared 四条；请求装配五条（文件句柄五种宿主路径结局、瀑布之后才投影图片、同适配器保 replay state、异适配器剥离、剥离时不复用调用方的 plist）；瀑布两条 |
+| `tests/topology.lisp` | 19 | 与 `topology.spec.ts` 对应，删掉 `remoteDiscoverModels` 那条后重排。注册表通知四条（两个 commit 点各发一次且注册表已可读、抛错监听器被容纳且不饿死后来者、`replace` 只发一次且不空过、INVARIANT 在通知其余之后重抛）；可配置 provider 目录八条（登记与分离副本与顺序、存的是副本、disposer 撤回、贡献方 fiber 撤回、空注册被拒、非法条目全或无四种、碰撞时整份不换且空 replace 合法、注册内与跨注册重复）；模型发现五条（一个命名空间一个 offer 且随 fiber 释放、空命名空间与重复注册、保住发现方的输入类型、取消传进去、不存在的命名空间与没有端点的草稿、失败原样透出）；图片定价一条 |
 
 `tests/suite.lisp` 里是共用的辅助件。`same` 是结构比较（向量逐元素、cons 逐对、原子回落
 `equal`），因为 `equal` 不比一般向量的内容而 `equalp` 对字符串不分大小写；`error-text`
@@ -1900,4 +1999,15 @@ ref，对应上游 spec 里的桩。辅助函数 `request` 按上游 helper 的�
 `usage-chunk`、`finish-chunk`，`tests/assistant-stream.lisp` 里有 `timed`、`raw`、
 `text-run`、`reasoning-run`、`tool-run`、`accumulate`，都是把上游 spec 里散写的字面量
 收成一处。`tests/adapter-failure.lisp` 自带一个 `carrying-error` 条件与它的
-`%carried-failure` 方法，用来在 `LlmError` 落地前演练那条接缝。
+`%carried-failure` 方法，演练那条接缝对**任意**带事实的条件都成立，而不只对 `LLM-ERROR`
+成立。`tests/service.lisp` 里另有服务半共用的夹具，`tests/topology.lisp` 直接用它们：
+`stub-adapter` 是一个可编程适配器，七个槽各存一个回答某个操作的闭包，没给闭包的
+操作 `call-next-method` 回落到基类方法（所以 `:stream nil` 就是「走到基类那个拒绝」）；
+上游 spec 每种行为子类化一次 `LlmAdapter`，一个闭包驱动的适配器说的是同一件事。
+`host-path-store` 与 `mapping-filesystem` 是那两个接缝的测试提供方，各写一个方法。
+`setup` 造根 context、可选地提供两个接缝服务、再挂上 `llm-runtime`；`signal-code` 取
+抛出的 `LLM-ERROR` 的 code，`request` 把 config 与 messages 拼成一个请求并能改写
+`provider`/`model`（prepared 漂移用例要的就是后者）。`tests/topology.lisp` 里
+`provider-ids` 与 `directory-providers` 把注册表的答案收成好比较的形状，`entry` 对应
+上游的 `entry()` helper，`capture-warnings` 装一个阈值到 WARN 的 exporter，因为服务是
+经 context logger 报告的，不装就看不到它说了什么。

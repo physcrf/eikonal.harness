@@ -1,0 +1,1148 @@
+;;;; service.lisp --- the LLM service: an adapter registry and a streaming call
+;;;;
+;;;; Port of @deepseek-ai/dsh-llm (src/index.ts), the half that needs Cordis.
+;;;;
+;;;; The service half is three things.  A registry maps a provider route to the
+;;;; adapter that streams it, and publishes an `llm/adapters-updated` notice
+;;;; whenever the route set changes.  A model-call API resolves one route's exact
+;;;; model metadata, materializes adapter-owned call defaults, and dispatches the
+;;;; request, with the whole call wrapped in the `llm/stream` waterfall so a
+;;;; listener can route, retry, or replay it.  Beside them sit the model-discovery
+;;;; directory and the two seams through which the service reads the attachment
+;;;; store and the filesystem without depending on either package.
+;;;;
+;;;; Twelve differences from the original:
+;;;;
+;;;;   Every entry point takes the reading context
+;;;;
+;;;;     The original reads `this.ctx`, which Cordis' traceable proxy rebinds to
+;;;;     the caller, so an effect a service registers belongs to the caller's
+;;;;     fiber and unloading that plugin withdraws its registrations.  There is no
+;;;;     proxy here, so the reading context is an explicit first argument — the
+;;;;     convention DSH.CORDIS.TIMER's helpers already follow — and the service
+;;;;     itself is resolved from it.  The same context is what the `llm/stream`
+;;;;     waterfall dispatches from and what the two seams are looked up on, which
+;;;;     is what `this.ctx` supplies there too.
+;;;;
+;;;;   There is no asynchrony
+;;;;
+;;;;     `Promise` and `AsyncIterable` have no counterpart here, and the port has
+;;;;     none anywhere: DSH.SPILL.SPILL-LOCAL's startup sweep, which the original
+;;;;     launches without awaiting, already runs synchronously.  So every method
+;;;;     that answered a promise answers its value, and a chunk stream is a
+;;;;     general vector of chunks — the shape this port spells a JSON array with.
+;;;;     What that removes is exactly the machinery around laziness: `stream`
+;;;;     returns the whole chunk vector instead of an iterator, so
+;;;;     `iterator.return` cleanup, downstream early close, and the consumer
+;;;;     failures that resume into the generator all have no corresponding case.
+;;;;     The `llm/stream` waterfall's `next` therefore returns a vector too.
+;;;;
+;;;;   The typert RPC face is not ported
+;;;;
+;;;;     `@Remote`, `remoteDiscoverModels`, and `RemoteError` belong to the
+;;;;     typert protocol package, which this port does not have.  The one spec
+;;;;     that pins `remoteDiscoverModels`' error mapping goes with them.
+;;;;     `discoverModels`, the local method behind them, is here.
+;;;;
+;;;;   An adapter is a class with generic functions
+;;;;
+;;;;     `LlmAdapter` is an abstract class whose methods a backend overrides.
+;;;;     Here it is a CLOS class and each overridable method is a generic
+;;;;     function with the same default, so a backend writes a method instead of
+;;;;     subclassing; `adapter-stream`, which the original declares abstract,
+;;;;     signals from its base method the way SAVE-TEXT does.
+;;;;
+;;;;   A registration handle is two values
+;;;;
+;;;;     `AdapterRegistrationHandle` is a callable carrying a `.replace` data
+;;;;     property, which a Common Lisp function cannot do.  `register-adapter`
+;;;;     and `register-configurable-providers` return (VALUES DISPOSE REPLACE)
+;;;;     instead, and `register-model-discovery` returns its single disposer.
+;;;;
+;;;;   A listener throw is contained by hand
+;;;;
+;;;;     `emitAdaptersUpdated` calls `ctx.events.dispatch('emit', …)` to reach the
+;;;;     raw listener list, because Cordis' own emit lets one synchronous throw
+;;;;     starve the listeners behind it.  `context-emit` is faithful to that
+;;;;     behaviour, so this file reaches for the unexported
+;;;;     `CORDIS::EVENTS-DISPATCH` to get the same raw list.  This is the only
+;;;;     place in the port that uses another package's internals; the alternative
+;;;;     was to change Cordis' emit, which is a documented framework behaviour.
+;;;;     The INVARIANT rethrow is narrower than the original's: that one reads a
+;;;;     duck-typed `code` off any thrown value, and a value here that is not a
+;;;;     HARNESS-ERROR has no code to read.
+;;;;
+;;;;   The attachment and filesystem seams are strings
+;;;;
+;;;;     `ctx.get('attachments')` and `ctx.get('fs')` name services this port
+;;;;     does not have, and the comment beside the original's call says it is a
+;;;;     structural face: DSH-LLM must not depend on either package.  The names
+;;;;     stay the original's strings, which work because a context resolves a
+;;;;     name by symbol or by EQUAL string, and the two operations the service
+;;;;     asks of them are generic functions a provider writes a method on.
+;;;;     A missing name answers NIL on a root context but signals on a plugin
+;;;;     context, so the probe catches that condition.
+;;;;
+;;;;   Immutability is not re-implemented
+;;;;
+;;;;     `structuredClone` plus `deepFreeze` becomes MESSAGE.LISP's `%DETACHED`,
+;;;;     which is the detaching copy both were taken for.  `Object.isFrozen` has
+;;;;     no counterpart and no caller in the port.
+;;;;
+;;;;   Registration order is kept explicitly
+;;;;
+;;;;     `listProviders` and `listConfigurableProviders` promise declaration
+;;;;     order, which a JavaScript Map has and a Common Lisp hash table does not.
+;;;;     Each registry therefore carries a list of names beside its table, and
+;;;;     both commits delete then re-add — the move-to-the-end a Map performs,
+;;;;     which is what makes a `replace` reorder its own entries.
+;;;;
+;;;;   A configuration key is hyphenated
+;;;;
+;;;;     `settingsNs` is `:settings-ns`, `settingsPath` is `:settings-path`,
+;;;;     `baseURL` is `:base-url`, and so on, which is how this port spells every
+;;;;     multi-word key.
+;;;;
+;;;;   A system prompt update mode is a keyword
+;;;;
+;;;;     `SystemPromptUpdate = 'in-history'` is a one-member union, and every
+;;;;     closed union tag in this port is a keyword, so the value is `:IN-HISTORY`.
+;;;;
+;;;;   LLM-ERROR is built by a function
+;;;;
+;;;;     The original's constructor validates its arguments before calling
+;;;;     `super`, and throws a plain Error rather than an LlmError when they are
+;;;;     malformed.  That cannot be a method here: SBCL's MAKE-CONDITION
+;;;;     allocates a condition without running INITIALIZE-INSTANCE, so a
+;;;;     validating method would never run.  The counterpart of the constructor is
+;;;;     the function MAKE-LLM-ERROR, and every refusal in this file goes through
+;;;;     it.  The serializable facts are read from the condition's slots rather
+;;;;     than stored beside them, so a condition built with MAKE-CONDITION
+;;;;     directly answers the same plist.
+
+(in-package #:dsh.llm.llm)
+
+;;; ---------------------------------------------------------------------------
+;;; The typed error
+;;; ---------------------------------------------------------------------------
+
+(define-condition llm-error (harness-error)
+  ((status :initarg :status :initform nil :accessor llm-error-status)
+   (provider-retry-after-ms :initarg :provider-retry-after-ms :initform nil
+                            :accessor llm-error-provider-retry-after-ms)
+   (request-id :initarg :request-id :initform nil :accessor llm-error-request-id)
+   (offload-images :initarg :offload-images :initform nil :accessor llm-error-offload-images))
+  (:documentation
+   "Typed error for LLM failures, carrying a stable provider-neutral code.
+
+The code — NO_ADAPTER, DUPLICATE_ADAPTER, RATE_LIMIT, AUTH — is shared taxonomy
+with HARNESS-ERROR, which this extends, and is what a caller routes on.  The
+provider facts beside it are what LLM-ERROR-FAILURE reads, so a provider's status
+and retry hint survive into the terminal finish chunk through the
+%CARRIED-FAILURE seam."))
+
+(defun make-llm-error (message code &key cause status provider-retry-after-ms
+                                         request-id offload-images)
+  "Build one LLM-ERROR, refusing malformed facts.
+
+MESSAGE is a non-empty human-readable summary, CODE a non-empty stable
+provider-neutral machine code, and the rest the optional structured provider
+facts.  Every check is the original's constructor's, and each signals a plain
+error naming the offending argument rather than an LLM-ERROR, which is what makes
+a bad code a programming error instead of a failure a caller might route on.
+
+A member the caller does not state stays absent from the failure snapshot, so the
+snapshot never claims a fact it was not given."
+  (unless (and (stringp message) (plusp (length message)))
+    (error "LlmError message must be a non-empty string"))
+  (unless (and (stringp code) (plusp (length code)))
+    (error "LlmError code must be a non-empty string"))
+  (when (and status (not (and (integerp status) (<= 100 status 599))))
+    (error "LlmError status must be an integer from 100 through 599"))
+  (when (and provider-retry-after-ms
+             (not (and (%finite-real-p provider-retry-after-ms)
+                       (plusp provider-retry-after-ms))))
+    (error "LlmError providerRetryAfterMs must be a positive finite number"))
+  (when (and request-id (not (and (stringp request-id) (plusp (length request-id)))))
+    (error "LlmError requestId must be a non-empty string"))
+  (make-condition 'llm-error :message message :code code :cause cause
+                             :status status
+                             :provider-retry-after-ms provider-retry-after-ms
+                             :request-id request-id
+                             :offload-images offload-images))
+
+(defun llm-error-failure (condition)
+  "The serializable facts CONDITION states, in the shape TYPES.LISP documents.
+
+Only the members the condition was given appear, so a caller reading the snapshot
+cannot mistake an absent status for a stated one."
+  (let ((failure (list :message (harness-error-message condition)
+                       :code (harness-error-code condition))))
+    (when (llm-error-status condition)
+      (setf failure (append failure (list :status (llm-error-status condition)))))
+    (when (llm-error-provider-retry-after-ms condition)
+      (setf failure (append failure (list :provider-retry-after-ms
+                                          (llm-error-provider-retry-after-ms condition)))))
+    (when (llm-error-request-id condition)
+      (setf failure (append failure (list :request-id (llm-error-request-id condition)))))
+    (when (llm-error-offload-images condition)
+      (setf failure (append failure (list :offload-images (llm-error-offload-images condition)))))
+    failure))
+
+(defmethod %carried-failure ((condition llm-error))
+  "The facts CONDITION carries, which is the original's own `failure` property."
+  (llm-error-failure condition))
+
+(defun assert-usable-api-key (raw pkg ref)
+  "Return the usable credential RAW holds, or refuse it as unusable.
+
+A stored key arrives from the credentials seam, a `.env` line, or a shell
+export, all of which pick up surrounding whitespace, so trimming is silent.
+Anything else fails here rather than inside the HTTP client, whose refusal would
+name a character instead of the setting to change.  The key never enters the
+message: REF names where to fix it, and echoing any part of a secret into a log
+or a UI is the failure this diagnosis exists to avoid.
+
+PKG is the refusing package's name, prefixed to the diagnostic.  The Models page
+is named as the writer it usually is, not as the only one, because the same value
+can arrive from a hand-edited `.env` or a shell export in a composition that
+mounts no credentials seam at all."
+  (let ((checked (normalize-api-key raw)))
+    (if (getf checked :ok)
+        (getf checked :value)
+        (error (make-llm-error
+                (if (eq (getf checked :reason) :empty)
+                    (format nil "~a: the API key resolved from ~a is blank; set ~a to the raw key (the web Models page writes it) or export it in the launching environment"
+                            pkg ref ref)
+                    (format nil "~a: the API key resolved from ~a contains characters no HTTP header can carry; set ~a to the raw key alone (the web Models page writes it)"
+                            pkg ref ref))
+                +invalid-credential-code+)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The structural seams
+;;; ---------------------------------------------------------------------------
+
+(defgeneric attachment-store-file-host-path (store ref)
+  (:documentation
+   "The host filesystem path of REF as STORE holds it, or NIL.
+
+The attachment store upstream is a package this port does not have, and DSH-LLM
+must not depend on it, so the service consumes this one operation through a
+generic function and a provider writes the method.  The default answers NIL,
+which is what an absent store answers.")
+  (:method ((store t) ref)
+    (declare (ignore store ref))
+    nil))
+
+(defgeneric filesystem-process-path-from-host-path (filesystem host-path)
+  (:documentation
+   "HOST-PATH as the current execution world spells it, or NIL when it has no mapping.
+
+The filesystem provider upstream is likewise a package this port does not have,
+and only this one mapping is consumed.  The default answers NIL.")
+  (:method ((filesystem t) host-path)
+    (declare (ignore filesystem host-path))
+    nil))
+
+;;; ---------------------------------------------------------------------------
+;;; The adapter
+;;; ---------------------------------------------------------------------------
+
+(defclass llm-adapter () ()
+  (:documentation
+   "Provider-wire adapter for the harness message and stream vocabulary.
+
+Register an instance with LLM-REGISTER-ADAPTER.  Every provider HTTP request must
+carry ATTRIBUTION-HEADERS; prove it in the wire request or a library header hook.
+The default methods below describe an adapter that knows nothing, and a backend
+writes a method for each one it can answer."))
+
+(defgeneric adapter-provider-info (adapter provider)
+  (:documentation
+   "Detached display metadata for one route ADAPTER owns.
+
+PROVIDER is a route passed to LLM-REGISTER-ADAPTER.  The returned id must equal
+PROVIDER, which the registry checks.")
+  (:method ((adapter llm-adapter) provider)
+    (declare (ignore adapter))
+    (list :id provider :name provider)))
+
+(defgeneric adapter-provider-retry-policy (adapter provider)
+  (:documentation
+   "The provider-owned retry policy captured with this route, or NIL for the defaults.")
+  (:method ((adapter llm-adapter) provider)
+    (declare (ignore adapter provider))
+    nil))
+
+(defgeneric adapter-image-request-pricing (adapter provider model)
+  (:documentation
+   "Provider-side request-image pricing for one exact route, or NIL when none is declared.
+
+Implementations answer synchronously and perform no I/O; the token meter resolves
+this per measurement.  NIL means the consumer falls back to its own neutral
+estimate.")
+  (:method ((adapter llm-adapter) provider model)
+    (declare (ignore adapter provider model))
+    nil))
+
+(defgeneric adapter-list-models (adapter provider)
+  (:documentation
+   "The models ADAPTER can currently advertise for one owned route, as a vector.
+
+The result is advisory: an adapter may accept unlisted model ids, and a consumer
+must not turn absence into request rejection.")
+  (:method ((adapter llm-adapter) provider)
+    (declare (ignore adapter provider))
+    #()))
+
+(defgeneric adapter-resolve-model (adapter provider model &optional signal)
+  (:documentation
+   "All metadata ADAPTER can supply for one exact model, as a resolved model plist.
+
+This query is independent of the advisory catalog and does not validate request
+routing.  SIGNAL is cancellation for this exact-model lookup; an implementation
+that waits on I/O must settle promptly after it aborts.")
+  (:method ((adapter llm-adapter) provider model &optional signal)
+    (declare (ignore adapter signal))
+    (list :provider provider :id model :name model)))
+
+(defgeneric adapter-prepare-call (adapter provider model &optional signal)
+  (:documentation
+   "Bind exact model metadata and the eventual dispatch to one adapter generation.
+
+Returns a plist carrying :MODEL, the resolved metadata, and :STREAM, a function of
+one request.  A dynamic adapter overrides this so a settings change between
+preparation and dispatch cannot combine one generation's capabilities with
+another's endpoint.  SIGNAL is cancellation for model resolution.")
+  (:method ((adapter llm-adapter) provider model &optional signal)
+    (list :model (adapter-resolve-model adapter provider model signal)
+          :stream (lambda (options) (adapter-stream adapter options)))))
+
+(defgeneric adapter-stream (adapter options)
+  (:documentation
+   "Stream one model call as raw chunks, as a vector.
+
+The only required method, and the only one with no useful default: the base
+method signals, the way SAVE-TEXT does for a spill backend that implements
+nothing.  Implementations must honor `options.signal` and obey the adapter
+contract documented on the stream chunk shape in TYPES.LISP.")
+  (:method ((adapter llm-adapter) options)
+    (declare (ignore options))
+    (error "~a does not implement STREAM" (class-name (class-of adapter)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The service
+;;; ---------------------------------------------------------------------------
+
+(cordis:defservice llm-runtime (cordis:service)
+    ((adapters :initform (make-hash-table :test 'equal)
+               :accessor llm-runtime-adapters)
+     (adapter-order :initform '() :accessor llm-runtime-adapter-order)
+     (directory :initform (make-hash-table :test 'equal)
+                :accessor llm-runtime-directory)
+     (directory-order :initform '() :accessor llm-runtime-directory-order)
+     (discoveries :initform (make-hash-table :test 'equal)
+                  :accessor llm-runtime-discoveries))
+  :provide 'llm
+  :documentation
+  "The abstract `llm` service: an adapter registry plus a streaming model-call API.
+
+Registered under the name `llm`, which is the original's context property.  Every
+entry point is a function taking the reading context first and resolving this
+service from it, which is what makes a registration belong to the fiber that
+asked for it; see the file header.
+
+The `llm/stream` waterfall wraps every call, and `llm/adapters-updated` is
+published whenever the route or directory set changes.  Both names are symbols;
+the event bus keys a listener by the name's printed form, so a listener in any
+package reaches the same list by writing the same symbol.
+
+The two order slots exist because LLM-LIST-PROVIDERS and
+LLM-LIST-CONFIGURABLE-PROVIDERS promise declaration order, which a hash table does
+not keep.")
+
+(defun %llm (ctx)
+  "The LLM service CTX resolves."
+  (cordis:context-get ctx 'llm))
+
+(defun %optional-service (ctx name)
+  "The service NAME as CTX resolves it, or NIL when nothing provides it.
+
+A missing name answers NIL on a root context and signals on a plugin context, so
+the probe catches that condition.  The original reads an absent `ctx.get` as
+undefined either way."
+  (handler-case (cordis:context-get ctx name)
+    (cordis:cannot-get-error () nil)))
+
+(defun %warn-adapters-listener-failure (ctx error)
+  "Report one contained `llm/adapters-updated` listener failure.
+
+Both lines go to the context logger, as they do in the original.  The message is
+passed as an argument rather than as the control string, so a failure whose text
+holds a tilde cannot be read as format syntax."
+  (let ((logger (cordis:context-logger ctx)))
+    (cordis:logger-warn logger "~a" "llm: an llm/adapters-updated listener failed")
+    (cordis:logger-warn logger "~a" error)))
+
+(defun %emit-adapters-updated (ctx)
+  "Notify topology observers without letting one broken listener veto the commit.
+
+Registry notifications are non-vetoing, so each listener is contained
+independently; an INVARIANT-coded failure is remembered and re-signalled once the
+rest have run.  See the file header for why this reaches past CONTEXT-EMIT."
+  (let ((invariant nil))
+    (dolist (listener (cordis::events-dispatch (cordis:context-events ctx)
+                                               :emit 'llm/adapters-updated '() ctx))
+      (handler-case (funcall listener)
+        (error (condition)
+          (if (and (typep condition 'harness-error)
+                   (equal "INVARIANT" (harness-error-code condition)))
+              (unless invariant (setf invariant condition))
+              (%warn-adapters-listener-failure ctx condition)))))
+    (when invariant (error invariant))))
+
+;;; ---------------------------------------------------------------------------
+;;; The adapter registry
+;;; ---------------------------------------------------------------------------
+
+(defun %registration (service provider)
+  "The adapter registration serving PROVIDER, or signal that none does."
+  (or (gethash provider (llm-runtime-adapters service))
+      (error (make-llm-error (format nil "no adapter registered for provider ~s" provider)
+                             "NO_ADAPTER"))))
+
+(defun %prepare-routes (service providers adapter owned)
+  "Validate one candidate route set for ADAPTER, treating OWNED as available.
+
+OWNED is the list of routes this registration already holds.  Nothing is mutated:
+a rejected candidate leaves the registry exactly as it was, which is what makes
+the whole set all-or-nothing.  The result is a list of registration plists in the
+order the routes were given."
+  (let ((unique '())
+        (registrations '()))
+    (dolist (provider providers)
+      (when (zerop (length provider))
+        (error (make-llm-error "adapter provider names must be non-empty"
+                               "INVALID_ADAPTER")))
+      (when (or (member provider unique :test #'equal)
+                (and (gethash provider (llm-runtime-adapters service))
+                     (not (member provider owned :test #'equal))))
+        (error (make-llm-error
+                (format nil "an adapter for provider ~s is already registered" provider)
+                "DUPLICATE_ADAPTER")))
+      (let* ((info (adapter-provider-info adapter provider))
+             (id (getf info :id))
+             (name (getf info :name)))
+        (unless (and (stringp id) (equal id provider)
+                     (stringp name) (plusp (length name)))
+          (error (make-llm-error
+                  (format nil "adapter metadata for provider ~s must preserve its id and have a non-empty name"
+                          provider)
+                  "INVALID_ADAPTER")))
+        (push provider unique)
+        (push (list :adapter adapter
+                    :provider (list :id id :name name)
+                    :retry-policy (or (adapter-provider-retry-policy adapter provider)
+                                      (resolve-retry-policy
+                                       nil
+                                       (format nil "llm: provider ~s retryPolicy" provider))))
+              registrations)))
+    (nreverse registrations)))
+
+(defun %commit-routes (service owned registrations)
+  "Swap SERVICE's routes for this registration to REGISTRATIONS, in one section.
+
+OWNED is read and rebound by the caller through the returned value: the released
+routes are deleted and the prepared ones added with no point in between at which
+an observer could see the registry, and the event is published once at the end.
+Deleting before adding is also what moves a re-registered route to the end of the
+declaration order, the way a JavaScript Map does."
+  (dolist (provider owned)
+    (remhash provider (llm-runtime-adapters service)))
+  (setf (llm-runtime-adapter-order service)
+        (delete-if (lambda (provider) (member provider owned :test #'equal))
+                   (llm-runtime-adapter-order service)))
+  (let ((next '()))
+    (dolist (registration registrations)
+      (let ((id (getf (getf registration :provider) :id)))
+        (setf (gethash id (llm-runtime-adapters service)) registration)
+        (setf (llm-runtime-adapter-order service)
+              (append (llm-runtime-adapter-order service) (list id)))
+        (push id next)))
+    (setf owned (nreverse next)))
+  (%emit-adapters-updated (cordis:service-ctx service))
+  owned)
+
+(defun llm-register-adapter (ctx providers adapter)
+  "Register ADAPTER for the provider routes PROVIDERS, owned by CTX's fiber.
+
+Signals LLM-ERROR with code DUPLICATE_ADAPTER when any route already has an
+adapter, or INVALID_ADAPTER for an empty set or bad metadata; the whole set is
+refused together, so nothing is registered.  Returns (VALUES DISPOSE REPLACE):
+DISPOSE releases every route the registration currently holds, and REPLACE swaps
+the route set in one section, which is what lets a settings section that emptied
+hold zero routes without ever publishing an empty registry.  REPLACE signals
+REGISTRATION_DISPOSED once the registration has been released, because its routes
+are gone and nothing would be left to release what it added."
+  (let ((service (%llm ctx))
+        (owned '())
+        (released nil))
+    (labels ((commit (registrations)
+               (setf owned (%commit-routes service owned registrations))))
+      (let ((dispose
+              (cordis:context-effect
+               ctx
+               (lambda ()
+                 (when (null providers)
+                   (error (make-llm-error "an adapter must register at least one provider"
+                                          "INVALID_ADAPTER")))
+                 (commit (%prepare-routes service providers adapter owned))
+                 (lambda ()
+                   (setf released t)
+                   (setf owned (%commit-routes service owned '()))
+                   nil))
+               "llm.registerAdapter()")))
+        (values (lambda () (funcall dispose))
+                (lambda (next)
+                  (when released
+                    (error (make-llm-error "a disposed adapter registration cannot replace its routes"
+                                           "REGISTRATION_DISPOSED")))
+                  (commit (%prepare-routes service next adapter owned))))))))
+
+(defun llm-list-providers (ctx)
+  "Describe CTX's provider routes, in registration order, detached."
+  (let ((service (%llm ctx)))
+    (map 'vector
+         (lambda (provider)
+           (let ((info (getf (gethash provider (llm-runtime-adapters service)) :provider)))
+             (list :id (getf info :id) :name (getf info :name))))
+         (llm-runtime-adapter-order service))))
+
+(defun llm-provider-retry-policy (ctx provider)
+  "The retry policy captured when PROVIDER was registered, with defaults resolved."
+  (getf (%registration (%llm ctx) provider) :retry-policy))
+
+(defun llm-image-request-pricing (ctx provider model)
+  "The owning adapter's image pricing for one exact route, or NIL.
+
+An unregistered provider degrades to NIL rather than signalling, because callers
+price durable history whose route may no longer be mounted."
+  (let ((registration (gethash provider (llm-runtime-adapters (%llm ctx)))))
+    (and registration
+         (adapter-image-request-pricing (getf registration :adapter) provider model))))
+
+;;; ---------------------------------------------------------------------------
+;;; The configurable-provider directory
+;;; ---------------------------------------------------------------------------
+
+(defun %directory-commit (service held candidates)
+  "Validate CANDIDATES in full, then publish them as this registration's entries.
+
+HELD is the list of entries the registration currently holds.  Nothing is written
+until the whole set passes, so a refused candidate leaves the current entries in
+place — the property that makes a replacement a swap rather than a
+delete-then-add that can strand the directory empty.  Returns the new HELD."
+  (let ((own (mapcar (lambda (entry) (getf entry :provider)) held))
+        (detached '()))
+    (dolist (entry candidates)
+      (let ((provider (getf entry :provider))
+            (display-name (getf entry :display-name))
+            (settings-ns (getf entry :settings-ns)))
+        (when (or (not (stringp provider)) (zerop (length provider))
+                  (not (stringp display-name)) (zerop (length display-name))
+                  (not (stringp settings-ns)) (zerop (length settings-ns)))
+          (error (make-llm-error
+                  "configurable providers need a non-empty provider, displayName, and settingsNs"
+                  "INVALID_DIRECTORY")))
+        (when (some (lambda (segment) (zerop (length segment))) (getf entry :settings-path))
+          (error (make-llm-error
+                  (format nil "configurable provider ~s has an empty settingsPath segment"
+                          provider)
+                  "INVALID_DIRECTORY")))
+        (when (or (and (gethash provider (llm-runtime-directory service))
+                       (not (member provider own :test #'equal)))
+                  (some (lambda (seen) (equal (getf seen :provider) provider)) detached))
+          (error (make-llm-error
+                  (format nil "configurable provider ~s is already declared" provider)
+                  "DUPLICATE_DIRECTORY")))
+        (push (%plist-put entry :settings-path (subseq (getf entry :settings-path) 0))
+              detached)))
+    (setf detached (nreverse detached))
+    (dolist (entry held)
+      (remhash (getf entry :provider) (llm-runtime-directory service)))
+    (setf (llm-runtime-directory-order service)
+          (delete-if (lambda (provider) (member provider own :test #'equal))
+                     (llm-runtime-directory-order service)))
+    (dolist (entry detached)
+      (let ((provider (getf entry :provider)))
+        (setf (gethash provider (llm-runtime-directory service)) entry)
+        (setf (llm-runtime-directory-order service)
+              (append (llm-runtime-directory-order service) (list provider)))))
+    (%emit-adapters-updated (cordis:service-ctx service))
+    detached))
+
+(defun llm-register-configurable-providers (ctx entries)
+  "Declare provider routes an adapter plugin can activate through configuration.
+
+Registration is all-or-nothing: an empty list, an invalid entry, or a provider
+another registration already declares signals LLM-ERROR — INVALID_DIRECTORY or
+DUPLICATE_DIRECTORY — without registering the rest.  Owned by CTX's fiber.
+Returns (VALUES DISPOSE REPLACE), the directory counterpart of
+LLM-REGISTER-ADAPTER's handle; an empty REPLACE is legal here, unlike an empty
+initial registration."
+  (let ((service (%llm ctx))
+        (held '())
+        (disposed nil))
+    (labels ((commit (candidates)
+               (setf held (%directory-commit service held candidates))))
+      (let ((dispose
+              (cordis:context-effect
+               ctx
+               (lambda ()
+                 (when (null entries)
+                   (error (make-llm-error
+                           "a configurable-provider registration must declare at least one provider"
+                           "INVALID_DIRECTORY")))
+                 (commit entries)
+                 (lambda ()
+                   (setf disposed t)
+                   (setf held (%directory-commit service held '()))
+                   nil))
+               "llm.registerConfigurableProviders()")))
+        (values (lambda () (funcall dispose))
+                (lambda (next)
+                  (when disposed
+                    (error (make-llm-error "this configurable-provider registration was disposed"
+                                           "REGISTRATION_DISPOSED")))
+                  (commit next)))))))
+
+(defun llm-list-configurable-providers (ctx)
+  "List every declared configurable provider, registered or dormant, detached.
+
+The entries come back in declaration order, with each one's path copied."
+  (let ((service (%llm ctx)))
+    (map 'vector
+         (lambda (provider)
+           (let ((entry (gethash provider (llm-runtime-directory service))))
+             (%plist-put entry :settings-path (subseq (getf entry :settings-path) 0))))
+         (llm-runtime-directory-order service))))
+
+;;; ---------------------------------------------------------------------------
+;;; Model discovery
+;;; ---------------------------------------------------------------------------
+
+(defun llm-register-model-discovery (ctx settings-ns discover)
+  "Offer to interrogate provider endpoints on behalf of one settings namespace.
+
+SETTINGS-NS is the key because that is what a configuration surface already holds
+from the configurable-provider directory, and because a provider being *added* has
+no route to name yet.  DISCOVER takes a request and an optional signal and returns
+a vector of discovered models.  Owned by CTX's fiber.  Returns the disposer that
+withdraws the offer."
+  (let ((service (%llm ctx)))
+    (let ((dispose
+            (cordis:context-effect
+             ctx
+             (lambda ()
+               (when (zerop (length settings-ns))
+                 (error (make-llm-error "model discovery needs a non-empty settings namespace"
+                                        "INVALID_DISCOVERY")))
+               (when (gethash settings-ns (llm-runtime-discoveries service))
+                 (error (make-llm-error
+                         (format nil "model discovery for ~s is already registered"
+                                 settings-ns)
+                         "DUPLICATE_DISCOVERY")))
+               (setf (gethash settings-ns (llm-runtime-discoveries service)) discover)
+               (lambda ()
+                 (remhash settings-ns (llm-runtime-discoveries service))
+                 nil))
+             "llm.registerModelDiscovery()")))
+      (lambda () (funcall dispose)))))
+
+(defun llm-discover-models (ctx settings-ns request &optional signal)
+  "Interrogate one provider endpoint for the models it advertises.
+
+REQUEST describes a draft, not a stored route, so nothing here reads or writes
+settings or credentials; the caller owns both, and the reply is candidate metadata
+a surface may offer for adoption.  The result is deduplicated in endpoint order,
+and a model with no usable id is dropped rather than refusing the rest."
+  (let ((discover (gethash settings-ns (llm-runtime-discoveries (%llm ctx)))))
+    (unless discover
+      (error (make-llm-error
+              (format nil "no model discovery is registered for ~s" settings-ns)
+              "NO_DISCOVERY")))
+    ;; One of the two identifies what to describe: a route the adapter knows, or
+    ;; an endpoint to ask.  Neither leaves nothing to answer about.
+    (when (and (or (null (getf request :provider))
+                   (zerop (length (getf request :provider))))
+               (or (null (getf request :base-url))
+                   (zerop (length (getf request :base-url)))))
+      (error (make-llm-error "model discovery needs a provider route or a baseURL"
+                             "INVALID_DISCOVERY")))
+    (let ((discovered (if signal (funcall discover request signal) (funcall discover request)))
+          (seen '())
+          (models '()))
+      (loop for model across discovered
+            for id = (getf model :id)
+            do (when (and (stringp id) (plusp (length id))
+                          (not (member id seen :test #'equal)))
+                 (push id seen)
+                 (let ((entry (list :id id)))
+                   (dolist (member (list (cons :name (getf model :name))
+                                         (cons :context-window (getf model :context-window))
+                                         (cons :max-tokens (getf model :max-tokens))))
+                     (when (cdr member)
+                       (setf entry (append entry (list (car member) (cdr member))))))
+                   (when (getf model :input-modalities)
+                     (setf entry (append entry (list :input-modalities
+                                                     (subseq (getf model :input-modalities) 0)))))
+                   (push entry models))))
+      (coerce (nreverse models) 'vector))))
+
+;;; ---------------------------------------------------------------------------
+;;; Exact model resolution
+;;; ---------------------------------------------------------------------------
+
+(defun %detached-modalities (modalities)
+  "MODALITIES as a fresh vector, or NIL when none was declared.
+
+The copy is the point: capability metadata an adapter owns must not be reachable
+from the caller's snapshot of it."
+  (and modalities (subseq modalities 0)))
+
+(defun %normalize-model-info (registration model resolved)
+  "Validate and detach one adapter-returned exact model result.
+
+REGISTRATION supplies the route the answer must name, and MODEL the exact id it
+must answer for.  Every member is checked against the shape TYPES.LISP documents,
+and capability metadata rides through unchanged: an explicit modality omission is
+negative capability downstream preflights act on."
+  (let* ((provider (getf (getf registration :provider) :id))
+         (resolved-provider (getf resolved :provider))
+         (resolved-id (getf resolved :id))
+         (name (getf resolved :name))
+         (description (getf resolved :description))
+         (context (getf resolved :context))
+         (default-max-tokens (getf resolved :default-max-tokens))
+         (system-prompt-update (getf resolved :system-prompt-update))
+         (reasoning (getf resolved :reasoning)))
+    (unless (and (stringp resolved-provider) (equal resolved-provider provider)
+                 (stringp resolved-id) (equal resolved-id model)
+                 (stringp name) (plusp (length name))
+                 (or (null description) (stringp description)))
+      (error (make-llm-error
+              (format nil "adapter returned invalid exact model metadata for provider ~s model ~s"
+                      provider model)
+              "INVALID_MODEL_INFO")))
+    (when (and context (not (and (integerp (getf context :context-window))
+                                 (plusp (getf context :context-window)))))
+      (error (make-llm-error
+              (format nil "adapter returned invalid context metadata for provider ~s model ~s"
+                      provider model)
+              "INVALID_MODEL_CONTEXT")))
+    (when (and system-prompt-update (not (eq system-prompt-update :in-history)))
+      (error (make-llm-error
+              (format nil "adapter returned invalid system prompt update mode for provider ~s model ~s"
+                      provider model)
+              "INVALID_MODEL_INFO")))
+    (when (and default-max-tokens
+               (not (and (%safe-integer-p default-max-tokens) (plusp default-max-tokens))))
+      (error (make-llm-error
+              (format nil "adapter returned invalid default maxTokens for provider ~s model ~s"
+                      provider model)
+              "INVALID_MODEL_MAX_TOKENS")))
+    (let ((info (list :provider provider :id model :name name)))
+      (when description
+        (setf info (append info (list :description description))))
+      (let ((modalities (%detached-modalities (getf resolved :input-modalities))))
+        (when modalities
+          (setf info (append info (list :input-modalities modalities)))))
+      (when context
+        (setf info (append info (list :context (list :context-window (getf context :context-window))))))
+      (when default-max-tokens
+        (setf info (append info (list :default-max-tokens default-max-tokens))))
+      (when system-prompt-update
+        (setf info (append info (list :system-prompt-update system-prompt-update))))
+      (if (null reasoning)
+          info
+          (let ((efforts (getf reasoning :efforts)))
+            (when (or (null efforts) (zerop (length efforts)))
+              (error (make-llm-error
+                      (format nil "adapter returned invalid reasoning metadata for provider ~s model ~s"
+                              provider model)
+                      "INVALID_MODEL_REASONING")))
+            (let ((seen '())
+                  (detached '()))
+              (loop for effort across efforts
+                    for id = (getf effort :id)
+                    for effort-name = (getf effort :name)
+                    for effort-description = (getf effort :description)
+                    do (when (or (not (stringp id)) (zerop (length id))
+                                 (not (stringp effort-name)) (zerop (length effort-name))
+                                 (and effort-description (not (stringp effort-description)))
+                                 (member id seen :test #'equal))
+                         (error (make-llm-error
+                                 (format nil "adapter returned invalid or duplicate reasoning effort metadata for provider ~s model ~s"
+                                         provider model)
+                                 "INVALID_MODEL_REASONING")))
+                       (push id seen)
+                       (let ((entry (list :id id :name effort-name)))
+                         (when effort-description
+                           (setf entry (append entry (list :description effort-description))))
+                         (push entry detached)))
+              (let ((default (getf reasoning :default-effort)))
+                (when (and default (not (member default seen :test #'equal)))
+                  (error (make-llm-error
+                          (format nil "adapter returned an unknown default reasoning effort for provider ~s model ~s"
+                                  provider model)
+                          "INVALID_MODEL_REASONING")))
+                (let ((result (list :efforts (coerce (nreverse detached) 'vector))))
+                  (when default
+                    (setf result (append result (list :default-effort default))))
+                  (append info (list :reasoning result))))))))))
+
+(defun %resolve-model-info-for (service registration model &optional signal)
+  "Resolve and validate one exact model through the adapter REGISTRATION names."
+  (%normalize-model-info
+   registration model
+   (adapter-resolve-model (getf registration :adapter)
+                          (getf (getf registration :provider) :id)
+                          model signal)))
+
+(defun llm-resolve-model-info (ctx provider model &optional signal)
+  "Resolve and validate all metadata the adapter owning PROVIDER has for MODEL.
+
+The result is detached from adapter-owned objects, and catalog membership remains
+advisory: it does not control request routing."
+  (%resolve-model-info-for (%llm ctx) (%registration (%llm ctx) provider) model signal))
+
+(defun %resolve-call-with-info (config info)
+  "Validate one call config against an already-bound exact model result.
+
+Unsupported explicit efforts are refused before any provider I/O; nothing is
+clamped or aliased.  The returned plist carries :CONFIG, the :MODEL-INFO it was
+resolved against, and :CONTEXT when the model declared one.  CONFIG comes back
+identical when no adapter-owned default had to be materialized, which is what
+lets a caller compare with EQ."
+  (let* ((defaulted (if (and (null (getf config :max-tokens))
+                             (getf info :default-max-tokens))
+                        (%plist-put config :max-tokens (getf info :default-max-tokens))
+                        config))
+         (reasoning (getf info :reasoning))
+         (requested (getf defaulted :reasoning-effort))
+         (resolved defaulted))
+    (if (null reasoning)
+        (when requested
+          (error (make-llm-error
+                  (format nil "provider ~s model ~s does not support reasoning effort ~s"
+                          (getf config :provider) (getf config :model) requested)
+                  "UNSUPPORTED_REASONING_EFFORT")))
+        (let ((effective (or requested (getf reasoning :default-effort))))
+          (when effective
+            (unless (some (lambda (effort) (equal (getf effort :id) effective))
+                          (getf reasoning :efforts))
+              (error (make-llm-error
+                      (format nil "provider ~s model ~s does not support reasoning effort ~s"
+                              (getf config :provider) (getf config :model) effective)
+                      "UNSUPPORTED_REASONING_EFFORT")))
+            (unless (equal requested effective)
+              (setf resolved (%plist-put defaulted :reasoning-effort effective))))))
+    (let ((result (list :config resolved :model-info info)))
+      (when (getf info :context)
+        (setf result (append result (list :context (getf info :context)))))
+      result)))
+
+(defun %resolve-call-for (service registration config &optional signal)
+  "Resolve one call config under one adapter registration."
+  (%resolve-call-with-info
+   config
+   (%resolve-model-info-for service registration (getf config :model) signal)))
+
+(defun llm-resolve-call-config (ctx config &optional signal)
+  "Validate CONFIG against its exact model capability, materializing adapter defaults.
+
+This standalone query does not bind a later dispatch; use LLM-PREPARE-CALL when
+logging and streaming must share one adapter registration."
+  (let ((service (%llm ctx)))
+    (getf (%resolve-call-for service (%registration service (getf config :provider))
+                             config signal)
+          :config)))
+
+(defun llm-list-models (ctx provider)
+  "Discover the models the adapter owning PROVIDER advertises, in its preferred order.
+
+Catalog membership is advisory and never changes routing or request validation.
+Every returned model must name PROVIDER and its own id, and a duplicate id refuses
+the whole catalog."
+  (let ((models (adapter-list-models (getf (%registration (%llm ctx) provider) :adapter)
+                                     provider))
+        (seen '())
+        (result '()))
+    (loop for model across models
+          for model-provider = (getf model :provider)
+          for id = (getf model :id)
+          for name = (getf model :name)
+          for description = (getf model :description)
+          do (when (or (not (stringp model-provider)) (not (equal model-provider provider))
+                       (not (stringp id)) (zerop (length id))
+                       (not (stringp name)) (zerop (length name))
+                       (and description (not (stringp description)))
+                       (member id seen :test #'equal))
+               (error (make-llm-error
+                       (format nil "adapter returned invalid or duplicate model metadata for provider ~s"
+                               provider)
+                       "INVALID_CATALOG")))
+             (push id seen)
+             (let ((entry (list :provider model-provider :id id :name name)))
+               (when description
+                 (setf entry (append entry (list :description description))))
+               (let ((modalities (%detached-modalities (getf model :input-modalities))))
+                 (when modalities
+                   (setf entry (append entry (list :input-modalities modalities)))))
+               (push entry result)))
+    (coerce (nreverse result) 'vector)))
+
+;;; ---------------------------------------------------------------------------
+;;; One prepared call
+;;; ---------------------------------------------------------------------------
+
+(defun llm-prepare-call (ctx config &optional signal)
+  "Resolve one call under its current adapter registration.
+
+The returned plist is a one-shot handle that keeps that registration across
+logging and dispatch, so a hot reload cannot combine one adapter's capability
+result with another's.  It carries :CONFIG, a detached config with adapter-owned
+defaults materialized, :RETRY-POLICY, :ADAPTER-DEFAULTS naming the fields the
+adapter rather than the caller supplied, :CONTEXT, :INPUT-MODALITIES,
+:SYSTEM-PROMPT-UPDATE, and :STREAM, the dispatch entry point.
+
+STREAM must be called with a request whose call-config fields equal :CONFIG; a
+mismatch, or a second call, signals INVALID_PREPARED_CALL."
+  (let* ((registration (%registration (%llm ctx) (getf config :provider)))
+         (adapter-call (adapter-prepare-call (getf registration :adapter)
+                                             (getf config :provider)
+                                             (getf config :model) signal))
+         (model-info (%normalize-model-info registration (getf config :model)
+                                            (getf adapter-call :model)))
+         (resolved (%resolve-call-with-info config model-info))
+         (resolved-config (%detached (getf resolved :config)))
+         (context (let ((declared (getf resolved :context)))
+                    (and declared (%detached declared))))
+         (defaults '()))
+    (when (and (null (getf config :reasoning-effort))
+               (getf resolved-config :reasoning-effort))
+      (setf defaults (append defaults (list :reasoning-effort t))))
+    (when (and (null (getf config :max-tokens))
+               (getf resolved-config :max-tokens))
+      (setf defaults (append defaults (list :max-tokens t))))
+    (let ((dispatched nil)
+          (handle (list :config resolved-config
+                        :retry-policy (getf registration :retry-policy)
+                        :adapter-defaults (%detached defaults))))
+      (when context
+        (setf handle (append handle (list :context context))))
+      (let ((modalities (getf model-info :input-modalities)))
+        (when modalities
+          (setf handle (append handle (list :input-modalities
+                                            (%detached-modalities modalities))))))
+      (when (getf model-info :system-prompt-update)
+        (setf handle (append handle (list :system-prompt-update
+                                          (getf model-info :system-prompt-update)))))
+      (append handle
+              (list :stream
+                    (lambda (options)
+                      (when dispatched
+                        (error (make-llm-error "a prepared LLM call can only be dispatched once"
+                                               "INVALID_PREPARED_CALL")))
+                      (unless (call-config-equals options resolved-config)
+                        (error (make-llm-error
+                                "prepared LLM call config changed before adapter dispatch"
+                                "INVALID_PREPARED_CALL")))
+                      (setf dispatched t)
+                      (%stream-with-registration
+                       ctx options
+                       (list :registration registration
+                             :config resolved-config
+                             :model-info model-info
+                             :dispatch (getf adapter-call :stream)))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Request assembly
+;;; ---------------------------------------------------------------------------
+
+(defun %plist-put (plist key value)
+  "PLIST with KEY bound to VALUE.
+
+KEY keeps its position when PLIST already states it and is appended otherwise,
+which is what the original's object spread `{...x, key: value}` does.  CONTENT.LISP
+has the replace-only half of this for a key it knows is present."
+  (if (loop for (existing) on plist by #'cddr thereis (eq existing key))
+      (%plist-set plist key value)
+      (append plist (list key value))))
+
+(defun %merge-call-config (options config)
+  "OPTIONS with every call-config field CONFIG states bound to CONFIG's value.
+
+The counterpart of `{...options, ...resolvedConfig}`: the resolved config wins
+field by field, and a field only it states is appended."
+  (let ((result options))
+    (loop for (key value) on config by #'cddr
+          do (setf result (%plist-put result key value)))
+    result))
+
+(defun %file-read-path (ctx ref)
+  "The current execution-world read path of one durable file REF, or NIL.
+
+The attachment store and the filesystem provider are reached by the original's
+own service names, as strings; see the file header for why that works here.  A
+malformed durable reference degrades this occurrence to the no-path handle
+instead of failing every later request over the same log, which is why the
+attachment read is guarded."
+  (let ((store (%optional-service ctx "attachments")))
+    (if (null store)
+        nil
+        (let ((host-path (handler-case (attachment-store-file-host-path store ref)
+                           (error () nil))))
+          (if (null host-path)
+              nil
+              (let ((filesystem (%optional-service ctx "fs")))
+                (and filesystem
+                     (filesystem-process-path-from-host-path filesystem host-path))))))))
+
+(defun llm-file-request-text (ctx ref)
+  "The exact text one durable file occurrence contributes to every provider request.
+
+This is the same deterministic handle text the adapter receives at dispatch, which
+is what a caller logging durable history needs."
+  (file-handle-text ref (%file-read-path ctx ref)))
+
+(defun %for-adapter (service options adapter)
+  "OPTIONS with replay state dropped from messages another adapter owns.
+
+Replay state is adapter-private, so a message whose historical route belongs to a
+different adapter instance keeps its provider and model but loses the state.  The
+request comes back identical when nothing was stripped."
+  (let ((messages (getf options :messages))
+        (changed nil))
+    (let ((filtered
+            (map 'vector
+                 (lambda (message)
+                   (let ((source (message-source message)))
+                     (if (or (not (eq (message-role message) :assistant))
+                             (not (eq (message-source-kind source) :model))
+                             (null (message-source-replay-state source))
+                             (let ((registration (gethash (message-source-provider source)
+                                                          (llm-runtime-adapters service))))
+                               (and registration
+                                    (eq (getf registration :adapter) adapter))))
+                         message
+                         (progn
+                           (setf changed t)
+                           (freeze-message
+                            (%plist-put message :source
+                                        (list :kind :model
+                                              :provider (message-source-provider source)
+                                              :model (message-source-model source))))))))
+                 messages)))
+      (if changed (%plist-put options :messages filtered) options))))
+
+;;; ---------------------------------------------------------------------------
+;;; Dispatching a call
+;;; ---------------------------------------------------------------------------
+
+(defun %adapter-failure-chunk (error signal)
+  "Convert one adapter throw into the stream protocol's terminal outcome.
+
+A request whose signal has aborted, or a failure that classifies itself as
+ABORTED, ends the stream as `aborted`; everything else ends it as `error`."
+  (let ((failure (normalize-llm-failure error)))
+    (list :type :finish
+          :reason (list :kind (if (or (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+                                      (equal "ABORTED" (getf failure :code)))
+                                  :aborted
+                                  :error)
+                        :failure failure))))
+
+(defun %adapter-stream (ctx options prepared)
+  "The final adapter boundary: selection, dispatch, and projection, in one vector.
+
+Adapter selection, dispatch, and iteration failures become one terminal failure
+chunk, so nothing a provider SDK threw escapes as a raw condition.  Middleware
+and downstream consumer failures are not caught here, because they happen outside
+this function: a listener runs in the waterfall above it.
+
+PREPARED, when given, is the dispatch record LLM-PREPARE-CALL captured.  The
+call-config comparison runs twice on that path — once in the prepared handle and
+once here — because a waterfall listener runs between them and may rewrite the
+request."
+  (handler-case
+      (let* ((service (%llm ctx))
+             (registration (or (getf prepared :registration)
+                               (%registration service (getf options :provider))))
+             (adapter (getf registration :adapter))
+             (model-info nil)
+             (resolved-config nil)
+             (dispatch nil))
+        (if (null prepared)
+            (let ((adapter-call (adapter-prepare-call adapter
+                                                      (getf options :provider)
+                                                      (getf options :model)
+                                                      (getf options :signal))))
+              (setf model-info (%normalize-model-info registration (getf options :model)
+                                                      (getf adapter-call :model)))
+              (setf resolved-config (getf (%resolve-call-with-info options model-info) :config))
+              (setf dispatch (getf adapter-call :stream)))
+            (setf model-info (getf prepared :model-info)
+                  resolved-config (getf prepared :config)
+                  dispatch (getf prepared :dispatch)))
+        (when (and prepared (not (call-config-equals options resolved-config)))
+          (error (make-llm-error "prepared LLM call config changed before adapter dispatch"
+                                 "INVALID_PREPARED_CALL")))
+        (let* ((resolved-options (if (call-config-equals options resolved-config)
+                                     options
+                                     (%merge-call-config options resolved-config)))
+               (messages (getf resolved-options :messages))
+               ;; Files are never dispatched natively: every route receives handle
+               ;; text.
+               (projected (if (some (lambda (message) (content-has-file (message-content message)))
+                                   messages)
+                              (project-files-to-text
+                               messages (lambda (ref) (%file-read-path ctx ref)))
+                              messages)))
+          (let ((modalities (getf model-info :input-modalities)))
+            (when (and modalities
+                       (not (find :image modalities))
+                       (some (lambda (message) (content-has-image (message-content message)))
+                             projected))
+              (setf projected (project-images-for-text-model projected))))
+          (let ((projected-options (if (eq projected messages)
+                                       resolved-options
+                                       (%plist-put resolved-options :messages projected))))
+            (funcall dispatch (%for-adapter service projected-options adapter)))))
+    (error (condition)
+      (vector (%adapter-failure-chunk condition (getf options :signal))))))
+
+(defun %stream-with-registration (ctx options prepared)
+  "Wrap one dispatch in the `llm/stream` waterfall.
+
+The last argument is the innermost continuation, which reaches the adapter's
+stream when every listener has passed the request along; a listener that returns
+without calling `next` replaces the stream instead.  A listener receives the
+request and the continuation, and returns the chunk vector."
+  (cordis:context-waterfall
+   ctx
+   'llm/stream
+   options
+   (lambda (options next)
+     (declare (ignore next))
+     (%adapter-stream ctx options prepared))))
+
+(defun llm-stream (ctx options)
+  "Stream one model call as raw chunks, as a vector.
+
+OPTIONS is the full request and its :PROVIDER selects the adapter.  Replay state
+is retained only when the same adapter instance owns its historical provider and
+the target provider.  Adapter selection, dispatch, and iteration failures become
+a terminal `error` or `aborted` finish chunk; middleware and consumer failures
+remain signalled."
+  (%stream-with-registration ctx options nil))
