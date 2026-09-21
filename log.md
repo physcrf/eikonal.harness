@@ -683,6 +683,15 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   落地等于为一个本仓库不存在的类型系统建形状。这与 `util/package-manifest` 那种「零运行时
   导出」不同，也与 `util/native-command` 那种「机制在别处」不同：这里是**被依赖的东西本身
   不存在**。
+
+  这一条后来又复核过一次，把「形状是不是藏在别处」也走了一遍，结论没变，证据落到每一处：
+  `src/` 十二个文件里十个直接 import 该 SDK（只有 `index.ts` 与 `discovery.ts` 是转手
+  import 前十个），运行时用的是 `builtinModels`、`builtinProviders`、`getBuiltinModels`、
+  `getBuiltinProviders`、`openAICompletionsApi`、`openAIResponsesApi`、
+  `anthropicMessagesApi`、`isContextOverflow`，其余才是 `import type`；`patches/` 里没有它
+  的补丁（只有 `@electron/osx-sign`、`@yao-pkg/pkg`、`node-pty` 三个），仓库里没有它的
+  `.d.ts`，`vendor/` 也没有。**所以「去别处找那份类型声明」这条路是走完的**，不是没找。
+  哪天要动它，前提只有一个：先把 SDK 的源码取进仓库。
 - **`plugin-package-inventory-deepseek` 不移植**。224 行是打包清单工具，与本仓库的版本控制
   方式无关。
 - **`llm/llm-deepseek` 的 `index.ts` 曾记作不移植，现已落地**。记下的理由是那 155 行要一个
