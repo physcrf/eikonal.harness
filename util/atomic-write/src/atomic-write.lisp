@@ -116,7 +116,7 @@ not a directory rather than waiting out a lock that was never taken."
           nil
           (error condition)))))
 
-(defun %ensure-directories (directory mode)
+(defun ensure-directories (directory mode)
   "Create DIRECTORY and its missing ancestors, each with permission bits MODE.
 
 The standard's ENSURE-DIRECTORIES-EXIST has no say over the mode, and a caller
@@ -124,7 +124,12 @@ asking for a private tree needs one: a credential or settings directory left at
 the umask's default is readable by every user on the machine.  Components that
 already exist keep their own mode, which is what the original's recursive MKDIR
 does too, since the kernel ignores the mode of a directory that is already
-there."
+there.
+
+This is exported because a caller that takes a writer lock before it writes
+anything needs the directory to exist first, and the rule for creating one is
+the same rule either way.  A second copy of it would be a second place for the
+missing-ancestors and existing-component cases to drift."
   (let ((base (first (pathname-directory directory)))
         (accumulated '()))
     (dolist (component (rest (pathname-directory directory)))
@@ -187,7 +192,7 @@ private.  State #o700 for a tree that does, such as one holding credentials.
 Returns no values."
   (let ((target (pathname filename)))
     (if dir-mode
-        (%ensure-directories (%parent-directory target) dir-mode)
+        (ensure-directories (%parent-directory target) dir-mode)
         (ensure-directories-exist target))
     (%replace-file target content (or mode +default-mode+))
     (values)))

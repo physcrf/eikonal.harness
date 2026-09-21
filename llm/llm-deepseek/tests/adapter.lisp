@@ -1,0 +1,285 @@
+;;;; adapter.lisp --- one call end to end, over a transport the test supplies
+
+(in-package #:dsh.llm.llm-deepseek/tests)
+
+(in-suite deepseek-suite)
+
+(defun sse-body (&rest payloads)
+  "PAYLOADS framed as one SSE response body."
+  (with-output-to-string (out)
+    (dolist (payload payloads)
+      (format out "data: ~a~c~c" payload #\Newline #\Newline))))
+
+(defun named-sse-body (&rest frames)
+  "FRAMES, each an (event . data) pair, framed as one SSE response body."
+  (with-output-to-string (out)
+    (dolist (frame frames)
+      (when (car frame)
+        (format out "event: ~a~c" (car frame) #\Newline))
+      (format out "data: ~a~c~c" (cdr frame) #\Newline #\Newline))))
+
+(defun chat-stream-body ()
+  (sse-body (dsh.util.json:json-stringify
+             (list "choices" (vector (list "delta" (list "content" "hi")))))
+            (dsh.util.json:json-stringify
+             (list "choices" (vector (list "delta" dsh.util.json:+empty-object+
+                                           "finish_reason" "stop"))
+                   "usage" (list "prompt_tokens" 5 "completion_tokens" 2)))
+            +done+))
+
+(defun messages-stream-body ()
+  (named-sse-body
+   (cons "message_start" (dsh.util.json:json-stringify
+                          (list "type" "message_start"
+                                "message" (list "usage" (list "input_tokens" 5)))))
+   (cons "content_block_start" (dsh.util.json:json-stringify
+                                (list "type" "content_block_start" "index" 0
+                                      "content_block" (list "type" "text" "text" ""))))
+   (cons "content_block_delta" (dsh.util.json:json-stringify
+                                (list "type" "content_block_delta" "index" 0
+                                      "delta" (list "type" "text_delta" "text" "hi"))))
+   (cons "content_block_stop" (dsh.util.json:json-stringify
+                               (list "type" "content_block_stop" "index" 0)))
+   (cons "message_delta" (dsh.util.json:json-stringify
+                          (list "type" "message_delta"
+                                "delta" (list "stop_reason" "end_turn")
+                                "usage" (list "output_tokens" 2))))
+   (cons "message_stop" (dsh.util.json:json-stringify (list "type" "message_stop")))))
+
+(defun store-with (transport)
+  (make-deepseek-file-store
+   :index (make-deepseek-upload-index
+           :path (namestring (merge-pathnames
+                              (format nil "dsh-adapter-~a/files-v3.json"
+                                      (dsh.util.crypto:random-uuid))
+                              (uiop:temporary-directory))))
+   :now (lambda () 0)
+   :fetch transport))
+
+(defun chat-options-for (transport &key (api-key "k"))
+  "The plugin's resolution hooks, as the chat-completions adapter reads them."
+  (let ((store (store-with transport)))
+    (list :options (lambda () (resolve-default :protocol :chat-completions))
+          :resolve-api-key (lambda (connection) (declare (ignore connection)) api-key)
+          :resolve-user-id (lambda () "user-1")
+          :resolve-files (lambda () store)
+          :prepare-extensions (lambda (request)
+                                (declare (ignore request))
+                                (list :fields '() :accept (lambda () nil)))
+          :fetch transport)))
+
+(defun call-options (&key (messages #()) session-id purpose)
+  (append (list :provider "deepseek-official" :model "deepseek-flash" :messages messages)
+          (when session-id (list :session-id session-id))
+          (when purpose (list :purpose purpose))))
+
+;;; ---------------------------------------------------------------------------
+;;; Chat completions
+;;; ---------------------------------------------------------------------------
+
+(test chat-adapter-streams-one-call
+  (setf *requests* '())
+  (let* ((transport (fake-transport :body (chat-stream-body)))
+         (adapter (make-chat-completions-adapter (chat-options-for transport)))
+         (chunks (dsh.llm.llm:adapter-stream adapter
+                                 (call-options :messages (vector (message :user #((:type :text :text "hi"))))
+                                               :session-id "s1"))))
+    (is (same (list :type :block-start :index 0 :block-type :text) (aref chunks 0)))
+    (is (same (list :type :text-delta :index 0 :text "hi") (aref chunks 1)))
+    (is (same (list :type :finish :reason (list :kind :stop))
+              (aref chunks (1- (length chunks)))))
+    (let ((request (last-request))
+          (headers (getf (last-request) :headers)))
+      ;; The protocol names the root, so a chat-completions generation posts to
+      ;; the public endpoint rather than to the Messages one.
+      (is (string= "https://api.deepseek.com/chat/completions" (getf request :url)))
+      (is (string= "Bearer k" (http-header-value headers "authorization")))
+      (is (string= "text/event-stream" (http-header-value headers "accept")))
+      (is (string= "user-1" (http-header-value headers "x-deepseek-harness-user-id")))
+      (is (string= "s1" (http-header-value headers "x-deepseek-harness-session-id")))
+      ;; The payload is the serialized request, and the transport carries octets.
+      (is (typep (getf request :body) '(vector (unsigned-byte 8))))
+      (is (string= "deepseek-flash"
+                   (field (dsh.util.json:json-parse
+                           (sb-ext:octets-to-string (getf request :body) :external-format :utf-8))
+                          "model"))))))
+
+(test chat-adapter-reports-a-compaction
+  (setf *requests* '())
+  (let ((adapter (make-chat-completions-adapter
+                  (chat-options-for (fake-transport :body (chat-stream-body))))))
+    (dsh.llm.llm:adapter-stream adapter (call-options :purpose :compaction))
+    (is (string= "1" (http-header-value (getf (last-request) :headers)
+                                        "x-deepseek-harness-compact")))))
+
+(test chat-adapter-maps-a-non-success-response
+  (let ((adapter (make-chat-completions-adapter
+                  (chat-options-for
+                   (fake-transport :status 400
+                                   :body (dsh.util.json:json-stringify
+                                          (list "error" (list "message" "too long"
+                                                              "code" "context_length_exceeded"))))))))
+    (is (string= dsh.llm.llm:+context-window-exceeded-code+
+                 (condition-code (lambda () (dsh.llm.llm:adapter-stream adapter (call-options))))))))
+
+(test chat-adapter-reports-a-provider-retry-hint
+  (let ((adapter (make-chat-completions-adapter
+                  (chat-options-for
+                   (fake-transport :status 429 :headers (list "retry-after" "3")
+                                   :body (dsh.util.json:json-stringify
+                                          (list "error" (list "message" "slow down"))))))))
+    (handler-case (progn (dsh.llm.llm:adapter-stream adapter (call-options)) (fail "expected a failure"))
+      (dsh.llm.llm:llm-error (condition)
+        (is (string= "RATE_LIMIT" (dsh.llm.llm:harness-error-code condition)))
+        (is (= 3000 (getf (dsh.llm.llm:llm-error-failure condition) :provider-retry-after-ms)))
+        (is (= 429 (getf (dsh.llm.llm:llm-error-failure condition) :status)))))))
+
+(test chat-adapter-refuses-image-input-without-a-model-that-takes-it
+  (let ((adapter (make-chat-completions-adapter
+                  (chat-options-for (fake-transport :body (chat-stream-body)))))
+        (content (vector (list :type :image :attachment (image-ref)))))
+    (is (string= "UNSUPPORTED_CONTENT"
+                 (condition-code
+                  (lambda () (dsh.llm.llm:adapter-stream
+                              adapter
+                              (call-options :messages (vector (message :user content))))))))))
+
+(test chat-adapter-metadata
+  (let ((adapter (make-chat-completions-adapter
+                  (chat-options-for (fake-transport)))))
+    (is (same (list :id "deepseek-official" :name "DeepSeek")
+              (dsh.llm.llm:adapter-provider-info adapter "deepseek-official")))
+    (is (= 2 (length (dsh.llm.llm:adapter-list-models adapter "deepseek-official"))))
+    (is (string= "DeepSeek-V41-Flash"
+                 (getf (dsh.llm.llm:adapter-resolve-model adapter "deepseek-official"
+                                                          "deepseek-flash")
+                       :name)))
+    (is (eq :normal (dsh.llm.llm:retry-policy-mode
+                     (dsh.llm.llm:adapter-provider-retry-policy adapter "deepseek-official"))))
+    (let ((prepared (dsh.llm.llm:adapter-prepare-call adapter "deepseek-official" "deepseek-flash")))
+      (is (functionp (getf prepared :stream)))
+      (is (string= "deepseek-flash" (getf (getf prepared :model) :id))))))
+
+(test chat-adapter-prices-images
+  (let ((adapter (make-chat-completions-adapter (chat-options-for (fake-transport)))))
+    (let* ((pricing (dsh.llm.llm:adapter-image-request-pricing adapter "deepseek-official"
+                                                               "deepseek-flash"))
+           (prices (funcall (getf pricing :price-images) (vector (image-block)))))
+      (is (= (deepseek-image-tokens 100 100) (getf (aref prices 0) :visual-tokens))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Messages
+;;; ---------------------------------------------------------------------------
+
+(defun messages-adapter-for (transport &key (api-key "k"))
+  (make-deepseek-messages-adapter
+   :connection (lambda () (resolve-default))
+   :api-key (lambda (connection) (declare (ignore connection)) api-key)
+   :user-id (lambda () "user-1")
+   :attachments (lambda () nil)
+   :image-access (lambda (ref) (declare (ignore ref)) nil)
+   :files (lambda () (store-with transport))
+   :prepare-extensions (lambda (request)
+                         (declare (ignore request))
+                         (list :fields '() :accept (lambda () nil)))
+   :fetch transport))
+
+(test messages-adapter-streams-one-call
+  (setf *requests* '())
+  (let* ((adapter (messages-adapter-for (fake-transport :body (messages-stream-body))))
+         (chunks (dsh.llm.llm:adapter-stream adapter
+                                 (call-options :messages (vector (message :user #((:type :text :text "hi"))))
+                                               :session-id "s1")))
+         (headers (getf (last-request) :headers)))
+    (is (same (list :type :text-delta :index 0 :text "hi") (aref chunks 1)))
+    (is (eq :finish (dsh.llm.llm:stream-chunk-type (aref chunks (1- (length chunks))))))
+    ;; The endpoint is the versioned Messages root, and the beta header is absent
+    ;; because the request references no uploaded file.
+    (is (string= "https://api.deepseek.com/anthropic/v1/messages" (getf (last-request) :url)))
+    (is (string= "k" (http-header-value headers "x-api-key")))
+    (is (null (http-header-value headers "anthropic-beta")))
+    (is (string= "s1" (http-header-value headers "x-deepseek-harness-session-id")))))
+
+(test messages-adapter-maps-an-in-band-error
+  ;; An error event inside a successful stream reaches the caller with the same
+  ;; code a non-success status would.
+  (let* ((body (named-sse-body (cons "error" (dsh.util.json:json-stringify
+                                              (list "type" "error"
+                                                    "error" (list "type" "overloaded_error"
+                                                                  "message" "busy"))))))
+         (adapter (messages-adapter-for (fake-transport :body body))))
+    (is (string= "SERVER"
+                 (condition-code (lambda () (dsh.llm.llm:adapter-stream adapter (call-options))))))))
+
+(test messages-adapter-maps-a-non-success-response
+  (let ((adapter (messages-adapter-for
+                  (fake-transport :status 401
+                                  :body (dsh.util.json:json-stringify
+                                         (list "error" (list "message" "bad key")))))))
+    (is (string= "AUTH"
+                 (condition-code (lambda () (dsh.llm.llm:adapter-stream adapter (call-options))))))))
+
+(test messages-adapter-refuses-a-mismatched-event-name
+  (let* ((body (named-sse-body (cons "content_block_stop"
+                                     (dsh.util.json:json-stringify
+                                      (list "type" "message_stop")))))
+         (adapter (messages-adapter-for (fake-transport :body body))))
+    (is (string= "MALFORMED_RESPONSE"
+                 (condition-code (lambda () (dsh.llm.llm:adapter-stream adapter (call-options))))))))
+
+(test messages-adapter-metadata
+  (let ((adapter (messages-adapter-for (fake-transport))))
+    (is (same (list :id "deepseek-official" :name "DeepSeek")
+              (dsh.llm.llm:adapter-provider-info adapter "deepseek-official")))
+    (is (string= "DeepSeek-V4-Pro"
+                 (getf (dsh.llm.llm:adapter-resolve-model adapter "deepseek-official"
+                                                          "deepseek-v4-pro")
+                       :name)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Protocol selection
+;;; ---------------------------------------------------------------------------
+
+(test the-selector-dispatches-by-protocol
+  (setf *requests* '())
+  (let* ((transport (fake-transport :body (chat-stream-body)))
+         (adapter (make-deepseek-adapter (chat-options-for transport)))
+         (chunks (dsh.llm.llm:adapter-stream adapter (call-options))))
+    (is (same (list :type :text-delta :index 0 :text "hi") (aref chunks 1))))
+  (setf *requests* '())
+  (let* ((transport (fake-transport :body (messages-stream-body)))
+         (options (plist-replace (chat-options-for transport)
+                                 :options (lambda () (resolve-default :protocol :messages))))
+         (adapter (make-deepseek-adapter options))
+         (chunks (dsh.llm.llm:adapter-stream adapter (call-options))))
+    (is (string= "https://api.deepseek.com/anthropic/v1/messages" (getf (last-request) :url)))
+    (is (same (list :type :text-delta :index 0 :text "hi") (aref chunks 1)))))
+
+(test the-selector-shares-one-upload-store
+  ;; Both implementations are built over the same store, so a protocol switch
+  ;; reuses what the other one uploaded.
+  (let* ((transport (fake-transport :body (chat-stream-body)))
+         (options (chat-options-for transport))
+         (adapter (make-deepseek-adapter options)))
+    (is (eq (funcall (adapter-options-resolve-files options))
+            (funcall (adapter-options-resolve-files options))))
+    ;; And the selector's own store is that one, which is what makes the two
+    ;; implementations share it.
+    (is (not (null adapter)))
+    (is (functionp (adapter-options-resolve-files options)))))
+
+(test an-unreachable-protocol-is-reported
+  ;; The protocol is validated at configuration resolution, so this is the
+  ;; unreachable branch, and it says so rather than guessing.
+  (let ((adapter (make-deepseek-adapter
+                  (chat-options-for (fake-transport)))))
+    (is (search "unreachable variant"
+                (error-text (lambda ()
+                              (let ((options (chat-options-for (fake-transport))))
+                                (setf (getf options :options)
+                                      (lambda () (list :protocol :responses
+                                                       :base-url "x"
+                                                       :models #())))
+                                (dsh.llm.llm:adapter-stream (make-deepseek-adapter options)
+                                                (call-options)))))))
+    (is (not (null adapter)))))

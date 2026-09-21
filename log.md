@@ -20,12 +20,16 @@
 `spill-policy` 的 `src/index.ts` 与 `spill-local` 的 `loader-composition.spec.ts`，
 理由见第六节。
 
-`packages/llm` 的七个目录已移植三个。`llm` 两半都已落地（3865 行），
+`packages/llm` 的七个目录已移植四个。`llm` 两半都已落地（3865 行），
 `llm-retry` 落地了策略执行器（上游 531 行里的决策核心，插件本身要 agent 与 session 两层），
-`deepseek-llm-api-extensions` 整个落地（191 行）。`token-meter` 定不移植，`llm-deepseek`、
-`llm-pi-ai`、`plugin-package-inventory-deepseek` 暂缓，各自理由见第六节。只剩 `invariant.ts`
-的 112 行与 `brand.ts` 的 76 行留在 `llm` 里。词汇与装配半那批的落地改过 `util/values`
-的一处判定，让关键字成为合法的 JSON 值，理由同样在第六节。
+`deepseek-llm-api-extensions` 整个落地（191 行），`llm-deepseek` 除插件装配那一半外全部落地
+（上游 4169 行）。`token-meter`、`llm-pi-ai`、`plugin-package-inventory-deepseek` 定不移植，
+理由见第六节。只剩 `invariant.ts` 的 112 行与 `brand.ts` 的 76 行留在 `llm` 里，
+`llm-deepseek` 的 `index.ts` 155 行留在上游。
+
+`util/` 下多了一个 `json`，上游没有对应的包。它是本批为 `llm-deepseek` 造的地基：
+本仓库此前只有 JSON 的校验与比较，没有读写，而两个协议都要解析响应、写出请求体。词汇与
+装配半那批的落地改过 `util/values` 的一处判定，让关键字成为合法的 JSON 值，理由在第六节。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
@@ -49,13 +53,15 @@
 | `llm/llm/` | `packages/llm/llm` | 4028 行 | 2912 行 | 623 |
 | `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心） | 301 行 | 386 行 | 69 |
 | `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 305 行 | 232 行 | 30 |
+| `util/json/` | 上游没有，本批新增 | 568 行 | 321 行 | 202 |
+| `llm/llm-deepseek/` | `packages/llm/llm-deepseek`（除 `index.ts`） | 5899 行 | 2083 行 | 424 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 1911 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager` | 406 行 | 296 行 | 121 |
 | `spill/spill/` | `packages/spill/spill` | 190 行 | 92 行 | 12 |
 | `spill/spill-policy/` | `packages/spill/spill-policy` | 190 行 | 103 行 | 25 |
 | `spill/spill-local/` | `packages/spill/spill-local` | 862 行 | 901 行 | 94 |
-| 合计 | | 18063 行 | 12877 行 | 3083 |
+| 合计 | | 24530 行 | 15281 行 | 3709 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -298,17 +304,19 @@ spill-local          94/94
 llm                 623/623
 llm-retry            69/69
 api-extensions       30/30
+json                202/202
+llm-deepseek        424/424
 ```
 
-3083 个 check 全部通过，`Fail: 0`、`Skip: 0`，二十六个系统各自 `PASSED`。
+3709 个 check 全部通过，`Fail: 0`、`Skip: 0`，二十八个系统各自 `PASSED`。
 
 `values` 从 62 涨到 68 是更早那批改动的结果，不是用例变多了：关键字从「没有 JSON
 拼法」改成「拼作自己的名字」，多了一条接受用例，少了一条拒绝用例，另加一处
 `json-value` 类型判定，见第六节。`llm` 从 391 涨到 623、`llm-retry` 的 69、
-`api-extensions` 的 30 都是这两批新写的。
+`api-extensions` 的 30 都是这两批新写的，`json` 的 202 与 `llm-deepseek` 的 424 是本批新写的。
 
 `cordis-timer` 有一条**计时容差的用例是脆的**。`A-TICKER-TICKS-UNTIL-IT-IS-STOPPED`
-断言实际间隔不小于标称间隔的九成，冷构建时机器同时在编译二十四个系统，那一次读到
+断言实际间隔不小于标称间隔的九成，冷构建时机器同时在编译二十八个系统，那一次读到
 0.09 对下界 0.089004，差 0.001 秒就翻。单独重跑该套件 `Fail: 0`。这条与本次改动
 无关，是负载下的抖动，记在这里以免下次冷构建见到它时误判为回归。
 
@@ -636,10 +644,84 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
   是 `4 + ceil(JSON.stringify(block).length / 4)`，需要**精确的 JSON 序列化长度**，而本
   移植只有 JSON 的校验与比较（`dsh.util.values`），没有写出器。为一个调用方全在未移植层
   的包新造一个 JSON 写出器不划算，所以整个包等 session 层动工再做。
-- **`llm/llm-deepseek` 与 `llm/llm-pi-ai` 暂缓**。前者 539 行要 SSE 客户端与 HTTP 传输层
-  （依赖 `eventsource-parser`），后者 4090 行建在外部 SDK `@earendil-works/pi-ai` 上，
-  逐行翻译没有意义。`plugin-package-inventory-deepseek` 224 行是打包清单工具，与本仓库的
-  版本控制方式无关，不移植。
+- **`llm/llm-pi-ai` 定不移植**。4090 行没有一行是自己的协议实现，全部委派给外部 SDK
+  `@earendil-works/pi-ai`（`openAICompletionsApi`、`anthropicMessagesApi`、
+  `openAIResponsesApi`、`builtinModels`、凭据存储、`ProviderStreams`）。移植它等于先移植
+  pi-ai 这个第三方库，而那个库在本仓库没有对应物，逐行翻译没有意义。
+- **`plugin-package-inventory-deepseek` 不移植**。224 行是打包清单工具，与本仓库的版本控制
+  方式无关。
+- **`llm/llm-deepseek` 的 `index.ts` 不移植**，其余全部落地。`index.ts` 的 155 行是 Cordis
+  插件装配：它要一个 `credentials` 服务、一个 `settings` 分节、一个 `anonymous-user-id`
+  服务，三者本仓库都没有，所以没有对象可以挂 effect、没有地方读凭据、没有地方存匿名 id。
+  留下的 `adapter.ts` 与两个协议适配器把「选协议、建实现、派发」这件事做完了，缺的只是
+  「读一份配置、把结果注册进去」那一层。这与 `llm/llm-retry` 的处置同一条规矩：插件不在，
+  它配置与执行的东西都在。
+- **JSON 是自己写的，没有引 quicklisp 的库**。候选是 `jzon` 与 `yason`，两者都把对象读成
+  哈希表或 alist，而本移植的对象模型是 plist、数组是一般向量（`util/values` 定的），任何
+  一个库都要在每一个边界上再转一道；`JSON.stringify` 的数字拼法与转义集也要逐条对齐，而
+  库的那一套是它自己的。自己写是 568 行，全部规则在一个文件里，与 `util/values` 的模型逐
+  条对得上，测试里有一批「读出来的值必须过 `is-json-value`」的往返断言钉住这件事。这与
+  `util/workspace-path` 自己写百分号编码、`spill-local` 用 `sb-md5` 同一个取舍。
+- **JSON 的两个字面量用关键字表示，这是 `util/values` 的模型之外的两处**。JS 的 `false`
+  与 `null` 是两个值，而 plist 模型的 NIL 只能担一个：`json-parse` 把 `null` 读成 NIL，
+  `false` 读成 `:false`。空对象同理——空 plist 就是 NIL，于是 `{}` 读成 `+empty-object+`。
+  两者都必须是关键字，因为关键字是 `util/values` 唯一承认的 symbol 值，这样它们能过
+  `snapshot-json-value`，`util/values` 一行也不用改。不这样做会出真错：模型用无参数调用
+  工具时发的是 `{}`，写成 `null` 就是另一个请求；工具参数里的 `false` 写成 `null` 会改掉
+  持久记录。
+- **传输接缝是一个函数，不是泛型函数**。上游三处直接调平台全局 `fetch`，本移植没有那个
+  全局，所以 `:fetch` 是适配器选项里的一个值，默认是 `no-http-transport`，它报错而不是假装
+  连上了。请求体是八位字节向量、响应体是文本：一个 `multipart/form-data` 上传要携带图片
+  字节，CL 字符串装不下任意字节，而每一条要读的响应都是 JSON 或 SSE。
+  `redirect: 'error'` 没有对应物，会跟随重定向的宿主得自己拒绝。
+- **SSE 分帧在本包内，没有另立系统**。上游用第三方包 `eventsource-parser`。本移植把分帧写
+  成 `parse-sse-frames`，只有两个调用者，两个都在本包里，按「先数调用者」的规矩留在原处。
+  它接受 CR/LF/CRLF 三种行尾、忽略注释、只在空行分派、空 `data` 不分派，并剥掉前导 BOM
+  （`TextDecoderStream` 上游做的那件事）。`id` 与 `retry` 两个字段上游解析了却没人读，
+  不保留。
+- **`util/atomic-write` 新增一个导出 `ensure-directories`**。上传索引要先取文件锁再写，而
+  锁是索引旁边的文件，所以目录得先存在；这个规则原来在 `%ensure-directories` 里，是内部件。
+  提为对外面而不是抄一份，理由是 `util/home-paths` 导出 `join-path` 的同一条：同一套
+  「缺的祖先按给定模式建、已有的组件不动」的规则，第二份就是第二个漂移点。
+- **流式与取消整体缺席，两个协议适配器因此只剩一次同步调用**。上游的适配器包着空闲看门狗
+  （`idleWatchdog`）、取消控制器（`AbortSignal.any`）、以及一个 `return` 会拆掉传输的异步
+  迭代器。本移植没有异步，于是没有「一次未完成的读」可以设上限、没有中途取消、没有迭代器
+  可关。`stream` 返回整个 chunk 向量，响应体一次分帧完。代价是 `streamIdleTimeoutMs` 与
+  `filesApiTimeoutMs` 两个配置项被校验、被记录、没有消费者，`RequestFiles` 的每张图片时限
+  与传输活动脉冲同理；这三条写在这里，免得下次读到配置项时以为丢了实现。
+- **上传索引的命名空间摘要用 MD5，不是 SHA-256**。它只是本机这张表里的一个键，没有任何地方
+  验签，要的是稳定与把不同端点、不同 key 散开。SBCL 自带 MD5，与 `spill-local` 的会话摘要
+  同一个取舍，记录里的 `scope` 因此是 32 位十六进制而不是 64 位。附件与变体标识仍按
+  `sha256:` 校验，那是本包**读**的摘要而不是它算的。
+- **`upload-index.ts` 的 JSON 缩进没有对应物**。上游 `JSON.stringify(index, undefined, 2)`
+  是两格缩进，`dsh.util.json` 只写紧凑形式。这个文件是缓存，读者只有一个程序，为一个调用方
+  再写一个缩进写出器不划算。
+- **请求投影几何暂住本包**。`requestImageDimensions` 与 `longEdgeDimensions` 上游属于
+  `dsh-attachment`，而那个包本批没有移植，本包的两个调用者（图片 token 与请求计价）只用这
+  两个纯函数，所以它们先在 `request-projection.lisp` 里，等 `dsh.attachment` 落地时搬过去。
+  这与 `llm/llm` 的附件引用访问器暂住 `types.lisp` 同一个安排。
+- **附件存储的 `readImageRequest` 是一个泛型函数接缝**。上游的附件存储本移植没有，而图片
+  输入只需要这一个操作，所以它是 `attachment-store-read-image-request`，提供方写方法，默认
+  报错（一个读不出请求字节的存储服务不了图片输入，上游也是让提供方的失败直接透出）。
+- **`(setf (getf plist key) value)` 在键缺席时会换掉那个局部变量，这是本批逼出来的一个真
+  缺陷**。`chat-translate` 的 `open-block` 造块时只有 `:index`、`:kind`、`:text`，随后
+  `(setf (getf block :call-id) ...)` 写工具调用的身份，而块已经先放进了按线索引取块的哈希
+  表：表里留下的是**旧的那一个 list**，于是第二个 delta 读到的身份是 NIL，`id` 落成 `""`。
+  `messages-translate` 的用量计数（`total-tokens`、两个 cache 计数）与重放块的 `signature`
+  是同一处毛病。修法是把这些键在造块时就写上 NIL，让 setf 走「已存在」那一支原地改。
+- **`dolist` 不能走一般向量，这一处也咬了两次**。`serialize-messages` 的 `results` 与
+  `messages-images` 的页面数据都是向量（JSON 数组在本移植里是一般向量），`dolist` 要求
+  LIST，两处都改成 `loop ... across`。
+- **Messages 协议的 `types.ts` 不移植**，与 `util/package-manifest` 同类：33 行全是类型声
+  明，零运行时导出，而它描述的只是本包要**写**的请求形状（响应事件上游自己也是
+  `Record<string, unknown>`，没有类型）。chat-completions 的 `types.ts` 反过来落了地，因为
+  它的响应形状需要读取器。请求形状的文档因此写在 `messages-serialize.lisp` 的文件头里。
+- **`messages-replay.lisp` 的校验按拼法比较块的种类**。重放信封的形状是 `dsh.llm.llm` 定的，
+  它用 `getf` 读，所以键是关键字；块种类在内存里也是关键字，两者 `eq` 就够。但信封是持久
+  JSON，而本移植的 JSON 把关键字键写成小写名字、读回来是字符串，所以一个过了 JSON 往返的
+  信封用 `getf` 读不到——它会被 `read-replay` 判成不可用并退化成提供方中立内容，而不是崩。
+  块种类的比较按拼法做，正是为了让这一支也能过。这一条同样适用于 `dsh.llm.llm` 自己带的
+  那个信封，本批没有动它。
 - **`util/values` 改了关键字值的判定，这是更早那批唯一动到已落地包的地方**。原先
   `is-json-value` 拒绝关键字，理由是上游 `JSON.stringify` 会把 symbol 值丢掉。但
   JavaScript 根本没有 symbol 值这个情形，而本移植的每一个封闭联合标签都是关键字，
@@ -1804,6 +1886,94 @@ CL 不能冻结，而真正起作用的是克隆——它让提供方自己那�
 
 30 个 check，明细见第八节。
 
+### util/json：上游没有的包
+
+**这个包的存在是一条接缝判断的结果，不是偏好。** 上游没有它，因为 `JSON.parse` 与
+`JSON.stringify` 是运行时的一部分；本仓库此前只有 `util/values`，它回答「一个值能不能无损
+过一趟 JSON」并给出脱离副本，按设计没有写出器。于是 `llm-deepseek` 的两件事都没有着落：
+SSE 载荷要读，请求体要写。造一个 `util/json` 比在每个调用点上各写一遍便宜。
+
+**值模型是 `util/values` 的，一处判定都不用改。** 对象是 plist、数组是一般向量、`null` 是
+NIL、`true` 是 T。两个 JS 有而 plist 装不下的值在这里各得一个关键字：`false` 是 `:false`，
+空对象是 `+empty-object+`。选关键字是因为它是 `util/values` 唯一承认的 symbol 值，这样两者
+都能过 `snapshot-json-value`，那个包一行也不用动——与更早那批「让关键字成为合法 JSON 值」
+同一个手法，只是这次改的是新包而不是旧包。
+
+**数字拼法花了两处功夫。** `JSON.stringify` 只有一个数字类型，CL 的浮点数却带格式标记：
+`1.0d0` 在默认 `*read-default-float-format*` 下打印成 `1.0d0`，而把那个变量绑成
+double-float 又让单精度打印成 `1.0f0`——两个都不是 JSON。所以打印每个浮点数时按它自己的
+类型绑那个变量，没有标记，位数是能读回同一个浮点的最短表示。整数原样写十进制。`1e400` 这
+种超出 double 范围的写法上游答 Infinity，而 `util/values` 拒绝无穷大，所以这里是一处
+`json-error` 而不是一个写不回去的值。孤立代理对同理：SBCL 的 `character` 是 Unicode 标量
+值，装不下一个孤立代理，所以文档里有它就没有读法。
+
+**两条行为是照抄而不是选的。** 重复的对象键保留最后一个值（`JSON.parse` 如此，所以是原地
+替换而不是追加），字符串里的 C0 控制字符必须转义（这是上游解析器比它自己的写出器更严的
+唯一一处）。写出的转义集与 `JSON.stringify` 相同，非 ASCII 原样写出——`content.lisp` 的
+`%quoted` 早就是这么做的，两处一致。
+
+**深度有上限。** `JSON.parse` 在平台栈上递归，太深答 RangeError；这里是一处 `json-error`，
+因为 SBCL 的栈耗尽在有些构建里不可恢复。上限 512 层，真实文档到不了。
+
+### llm/llm-deepseek：地基、两个协议、与一条真缺陷
+
+**这一批切在插件那一层。** 上游 4169 行里 `index.ts` 的 155 行是 Cordis 插件装配，要
+credentials、settings、anonymous-user-id 三个服务，本仓库都没有，所以不移植；其余全部落地。
+`adapter.ts` 的协议选择是纯逻辑，落地后两个协议实现各是一个类，一个实例服务它注册过的每
+个模型名（harness 的模型名就是线模型名）。
+
+**两个协议各是一套词汇，没有共享的中间层，这是上游的形状。** chat-completions 走
+OpenAI 兼容的 `messages` 数组，工具结果展开成独立的 `tool` 消息；Messages 走 Anthropic 的
+类型化块数组，工具调用必须被紧随其后的那一轮回答。共享的只有目录、凭据引用、Files 策略与
+两个纯算法（视觉 token 计价与请求图片几何）。
+
+**Messages 的工具配对校验是它最重的一段。** 每个 `tool_use` 都要有紧接其后的
+`tool_result`，没有配对的调用、没有调用的结果、重复的调用 id 各是一处
+`INVALID_REQUEST`；通过之后那一轮的内容还要重排成「结果在前、其余在后」，因为协议按这个
+顺序读。这条规则此前**静默失效**过一次：它用 `(getf block "type")` 读线键，而线键是字符串、
+`getf` 走 `eql`，于是 `calls` 永远是空的、`pending` 永远为空、校验从来不触发。是测试把它
+逼出来的——`%wire-field` 是唯一能读字符串键的读法。
+
+**一条真缺陷值得单独记：`(setf (getf plist key) value)` 会换掉局部变量。** 工具调用的身份
+（`call-id`、`name`）在上游是对象属性赋值，在本移植里是往 plist 上写一个**原本不存在的
+键**。SBCL 的 `setf getf` 在键缺席时把新的一对接到表尾并**重绑那个局部变量**，而块已经先
+放进了按线索引取块的哈希表：表里留下的是旧 list，于是第二个 delta 读到的身份是 NIL，
+`id` 落成 `""`、`name` 落成 `""`。测试钉的是「续传 delta 空身份意味着不变」，正是这条把
+它照出来的。用量计数（`total-tokens`、两个 cache 计数）与重放块的 `signature` 是同一处
+毛病，三处都改成「造块时就把键写上 NIL」。这类缺陷静态读代码看不出来，因为两处的写法都
+合法，只有「谁还持有那个 list」才知道。
+
+**`dolist` 不能走一般向量，咬了两次。** JSON 数组在本移植里是一般向量，而 `dolist` 要求
+LIST。`serialize-messages` 的 `results` 与 Files 页面数据都是 `remove-if-not` 在向量上的
+结果，两处都改成 `loop ... across`。
+
+**Messages 的块列表被 `append` 压平过一次。** `%message-blocks` 用 `loop ... append` 把每个
+内容块的线块拼成一个列表，一个工具结果只贡献**一个**块，`append` 一个裸 plist 会把它的键值
+对摊进块列表里、丢掉块的边界。症状是用户轮的 `content` 变成一个 plist 而不是「块列表」，
+配对校验随即认为那一轮没有结果。修法是把那一个块包进 `list`。上游这里是 `flatMap`，数组
+的边界是天然的，所以那边没有这个问题。
+
+**`util/atomic-write` 因此多了一个导出。** 上传索引要先取锁再写，锁是索引旁边的文件，目录
+得先存在，而那个规则住在内部的 `%ensure-directories` 里。提为 `ensure-directories` 而不是
+抄一份，与 `util/home-paths` 导出 `join-path` 同一条理由。改完 `atomic-write` 的 28 个 check
+没有变化。
+
+**`cl-ppcre` 的 `scan` 不收 `:case-insensitive-mode`。** `request-files` 的三条正则要不分
+大小写匹配提供方的错误文本，第一版把旗标当关键字参数传，运行时报「valid keys are
+:START, :END, :REAL-START-P」。改法是写进模式本身（`(?i)` 前缀），这也与版本无关。
+
+**`+reasoning-efforts+` 撞过一次名字。** `config.lisp` 用那个名字存四个字符串，`model-info.lisp`
+用同一个名字存四个努力等级的描述 plist，后者先加载于是把前者覆盖掉，症状是「Messages 不
+支持努力等级 off」这种不可能的错误。改名为 `+reasoning-effort-choices+`。同一个包内两个
+不同用途的同名参数，编译器一句话都不会说。
+
+**测试的形状换了。** 上游 specs 有 6968 行，大半用 mock server 走 HTTP 端到端，搬不动。
+补写的是 424 个 check，直击纯逻辑与接缝：配置解析的每一条拒绝、目录校验、视觉 token 的已
+公布取值、请求图片几何、Files 客户端的 multipart 文档与响应校验、上传索引的往返与损坏文件、
+文件存储的复用与配额恢复、两协议的序列化与翻译、重放信封的降级、以及一个用假传输跑通的
+端到端调用。假传输就是一个函数，回答一张响应 plist——这正是接缝的形状，测试与宿主写的是
+同一样东西。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -2141,3 +2311,26 @@ ref，对应上游 spec 里的桩。辅助函数 `request` 按上游 helper 的�
 `tests/suite.lisp` 里是 `error-text` 与入口。`tests/registry.lisp` 自带 `setup`、
 `fresh-signal`、`request`、`signal-of`；`request` 把两个可选成员拼进去，上游的 spec 是
 内联写字面量。
+
+### dsh.util.json（24 用例，202 个 check）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/json.lisp` | 24 | 标量（`null`、`true`、`false`、整数含 `-0`、字符串）；数字（指数三种写法、无小数点的字面量读成精确整数、`1e400` 被拒）；空白；容器（空数组、空对象、嵌套）；对象键是字符串（`getf` 读不到，`json-object-field` 读得到）；重复键保留最后一个；空对象是 `+empty-object+` 而不是 NIL；转义八种与代理对合成一个码点；原生非 ASCII 原样通过；24 条读取失败（含孤立代理、裸控制字符、深度上限）；写出（两个字面量、关键字按小写名字、浮点无格式标记、容器、符号键、转义、六条拒绝）；往返与不动点；「读出来的值必须过 `is-json-value`」的跨包一致断言；`json-object-p` 与 `json-object-field`（缺席、持有 NIL、不把值当键、`equal` 比较） |
+
+`tests/suite.lisp` 里是 `same`（向量逐元素、cons 逐对、原子回落 `equal`）、`error-text` 与
+入口。
+
+### dsh.llm.llm-deepseek（125 用例，424 个 check）
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/http.lisp` | 12 | 响应读取器（状态、体、2xx 判定、头名不分大小写）、无传输时的拒绝；SSE 分帧（单事件、事件名与一个前导空格、多个 `data` 行合并、CR/LF/CRLF 三种行尾、注释被略过、空 data 不分派、未终止的尾巴被丢掉、BOM 被剥掉、事件名在分派后重置） |
+| `tests/config.lisp` | 17 | 默认解析（协议、根、凭据引用、目录两份、各上限、默认重试策略）；chat-completions 用公开根；配置根优先于环境根；协议、思维、各数值上下界的拒绝；三个量子不得越界；Files 策略四条；Messages 根的六种拒绝与 chat 的不设防；目录默认（图片模型补上编码字节目标）与十条拒绝（含被移除的 `imageDetail`）；未编目模型只认文本；推理默认随努力等级；`messages-api-root` 不重复版本路径 |
+| `tests/images.lisp` | 14 | 长边几何四种、请求几何贴合预算且保比例；视觉 token 的已公布取值（100x100 得 184、1024x1024 得 652）、五组几何下为正且不超上限、小图不被放大、超网格被解到长边；每路由目标（默认网格、像素预算、4096 单边上限、模型自己的字节目标）；计价四条（文本路由、未编目路由、图片路由按目标计价、已卸载按占位文本）与访问解析进入句柄文本 |
+| `tests/files.lisp` | 26 | Files 客户端：上传的 multipart 文档（三个文本字段、一个文件分片、顺序、头部）、Messages 的头部与派生到期时间、两条上传拒绝、响应字节不符、非成功响应成为 `deepseek-files-error`、配额错误可分类、两个协议的查询串、损坏页面被拒、删除确认的两种形状与不匹配、无传输时是 TRANSPORT；上传索引：往返与复用、删除精确、按命名空间清空、损坏文件被丢弃、重复映射被丢弃、不支持的格式、摘要命名空间；文件存储：只上传一次然后复用、超限图片被拒、配额恢复（一次回收加一次重试）、失效后重新上传、释放删掉并遗忘；一次请求的 Files 状态：过期 id 分类、occurrence 记录、归因诊断、解析失败是自有条件 |
+| `tests/wire.lisp` | 41 | chat 序列化（文本会话、工具结果独立成消息、空工具输出、助手轮的推理与工具调用、思维解析六条、不支持的等级、可选字段省略与 `temperature` 为零仍写出、文本路径拒图片）；chat 图片（内联与文件两种分片、工具结果图片跟在工具消息之后、非用户轮拒图片、装不下时报卸载数、未准备的图片）；chat 翻译（文本流、finish 与 usage 延后到哨兵、空推理 delta 不开块、工具调用身份只接受一次、退化完成为错误 finish、两条失败、finish 词汇、用量减去缓存读）；Messages 序列化（会话、in-history 系统更新、工具配对三条、非对象工具输入、努力等级、不支持的努力、图片输入、文件引用输入）；Messages 翻译（文本流与重放状态、工具参数由 delta 拼出、签名 delta 进重放、用量累计与总数、四条失败含空完成）；重放（往返、四种降级）；扩展字段（合并、冲突、准备与接受的失败包装、请求身份透传） |
+| `tests/adapter.lisp` | 15 | chat 适配器端到端（chunk 向量、URL 与头部、负载是序列化的请求且传输携带八位字节）、压缩标记、非成功响应的代码映射、提供方重试提示、无图片能力时拒图片输入、元数据四问、图片计价；Messages 适配器端到端（版本化根、无 beta 头、会话头）、带内错误映射、非成功响应映射、事件名不符被拒、元数据；协议选择（按协议派发、共享一个上传存储、不可达协议报 `assert-never`） |
+
+假传输 `fake-transport` 回答一张固定响应并记录收到的请求，`store-transport` 按方法回答上传、
+分页与删除三种形状——一个存储要读三种响应，一张固定响应服务不了。

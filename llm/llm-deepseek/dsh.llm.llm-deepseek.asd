@@ -1,0 +1,81 @@
+(defsystem "dsh.llm.llm-deepseek"
+  :description "Common Lisp port of the DeepSeek LLM adapter"
+  :long-description
+  "Port of @deepseek-ai/dsh-llm-deepseek from TypeScript to Common Lisp.
+
+The DeepSeek provider for the harness LLM service: two wire protocols, chat
+completions and Messages, over one shared catalog, credential reference, and
+Files API policy.  CONFIG.LISP resolves one configuration generation into the
+connection facts every operation re-reads; MODEL-INFO.LISP answers capability;
+REQUEST-PRICING.LISP and IMAGE-TOKENS.LISP price request images with the
+provider's published calculator; the two protocol trees serialize a request and
+translate a response into the harness stream protocol; and the Files layer
+uploads, reuses, and reclaims request images.
+
+Two mechanisms the original takes from its platform are seams here.  HTTP.LISP
+declares the transport a host supplies, because there is no global `fetch`; and
+SSE.LISP frames server-sent events, which `eventsource-parser` did upstream.
+Two packages this port does not have are reached by value rather than by
+dependency: the attachment store is an opaque value behind a caller-supplied
+bridge, and the request-projection geometry DSH-ATTACHMENT owns lives in
+REQUEST-PROJECTION.LISP until that package lands.
+
+The original's `index.ts` is not ported: it is the Cordis plugin, and it needs a
+credentials service, a settings section, and an anonymous-user-id service, none
+of which this port has.  Everything the plugin configures and everything the
+adapter does is here; what is missing is the wiring that reads a settings file
+and registers the result."
+  :version "0.1.0"
+  :license "MIT"
+  :depends-on ("dsh.util.values" "dsh.util.json" "dsh.util.timeout" "dsh.util.crypto"
+               "dsh.util.atomic-write" "dsh.util.home-paths"
+               "dsh.util.launch-environment" "dsh.llm.llm"
+               "dsh.llm.deepseek-llm-api-extensions" "cosmokit" "schemastery"
+               "cl-ppcre")
+  :serial t
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "http")
+                             (:file "sse")
+                             (:file "common-constants")
+                             (:file "common-types")
+                             (:file "request-projection")
+                             (:file "image-tokens")
+                             (:file "request-pricing")
+                             (:file "config")
+                             (:file "model-info")
+                             (:file "upload-index")
+                             (:file "files-api")
+                             (:file "file-store")
+                             (:file "request-files")
+                             (:file "request-extensions")
+                             (:file "chat-types")
+                             (:file "chat-serialize")
+                             (:file "chat-translate")
+                             (:file "chat-adapter")
+                             (:file "messages-replay")
+                             (:file "messages-transport")
+                             (:file "messages-serialize")
+                             (:file "messages-translate")
+                             (:file "messages-images")
+                             (:file "messages-adapter")
+                             (:file "adapter"))))
+  :in-order-to ((test-op (test-op "dsh.llm.llm-deepseek/tests"))))
+
+(defsystem "dsh.llm.llm-deepseek/tests"
+  :description "FiveAM test suite for the DeepSeek LLM adapter Common Lisp port"
+  :depends-on ("dsh.llm.llm-deepseek" "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "package")
+                             (:file "suite")
+                             (:file "http")
+                             (:file "config")
+                             (:file "images")
+                             (:file "files")
+                             (:file "wire")
+                             (:file "adapter"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:dsh.llm.llm-deepseek/tests '#:run-tests)))
