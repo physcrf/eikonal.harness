@@ -32,12 +32,21 @@
 ;;;; Keywords are equally the usual plist key, where the original's rule already
 ;;;; admits symbols for the same reason, that a plist key is always visible.
 ;;;;
-;;;; Two exports are not ported.  DEEP-FREEZE has no counterpart, because Common
-;;;; Lisp cannot make a value immutable, and an identity function named "freeze"
-;;;; would promise what it cannot keep.  What its call sites are after is the
-;;;; detached copy they take alongside it, which SNAPSHOT-JSON-VALUE already
-;;;; returns.  WEAKMAPWITHVALUES is a weak-keyed association whose every caller
-;;;; sits in the client tree, so it waits for that tree.
+;;;; DEEP-FREEZE is the one export whose body could not be translated, and the
+;;;; first version of this file left it out on the grounds that an identity
+;;;; function named "freeze" promises what it cannot keep.  That reasoning was
+;;;; sound but incomplete: it assumed every call site is after the detached copy
+;;;; the original takes alongside the freeze, which SNAPSHOT-JSON-VALUE already
+;;;; returns.  The session log's call sites are not.  They publish one shared,
+;;;; derived structure to many readers and freeze it so that no reader can
+;;;; corrupt it for the others — a contract this port can state and cannot
+;;;; enforce.  Leaving the call out hides that contract from every reader of the
+;;;; ported code; keeping it, with the docstring below saying exactly what it
+;;;; does not do, at least puts the obligation where the caller can see it.  So
+;;;; it is kept as the identity, and what is lost is written down here rather
+;;;; than silently dropped.  WEAKMAPWITHVALUES is still not ported: it is a
+;;;; weak-keyed association whose every caller sits in the client tree, so it
+;;;; waits for that tree.
 
 (in-package #:dsh.util.values)
 
@@ -173,6 +182,27 @@ A SATISFIES type rather than a structural one, because the shape is recursive an
 DEFTYPE cannot say that.  It costs a full walk per TYPEP, so it belongs in
 declarations and CHECK-TYPE rather than in a hot path."
   '(satisfies is-json-value))
+
+;;; ---------------------------------------------------------------------------
+;;; The shared-structure contract
+;;; ---------------------------------------------------------------------------
+
+(defun deep-freeze (value)
+  "Return VALUE, marking the caller's intent that it be treated as immutable.
+
+This is the identity function, and it is the whole of what Common Lisp can do
+here: there is no way to make a plist or a vector immutable, so nothing about
+VALUE changes and a later write to it will succeed rather than throw the way
+`Object.freeze' makes it throw in the original.
+
+What it is for is the contract the original states at its call sites.  A caller
+that derives one structure and hands the same object to many readers freezes it
+so no reader can corrupt it for the others; that obligation survives the port and
+the enforcement does not.  Every call site therefore carries it, and every reader
+of this port is asked to keep the same promise the original enforced.  A port
+that needs the guarantee rather than the convention has to take the detached copy
+SNAPSHOT-JSON-VALUE returns instead."
+  value)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Structural comparison

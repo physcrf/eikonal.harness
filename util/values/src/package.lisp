@@ -7,4 +7,5 @@
    #:json-value
    #:is-json-value
    #:snapshot-json-value
-   #:deep-equal-json))
+   #:deep-equal-json
+   #:deep-freeze))

@@ -152,6 +152,29 @@
   (is (not (deep-equal-json 1.0 1.0d0))))
 
 ;;; ---------------------------------------------------------------------------
+;;; The shared-structure contract
+;;; ---------------------------------------------------------------------------
+
+(test deep-freeze-answers-the-value-it-was-given
+  (let ((object (list :a 1 :b (vector 2))))
+    (is (eq object (deep-freeze object)))
+    (is (eq object (deep-freeze (deep-freeze object)))))
+  (is (eq "text" (deep-freeze "text")))
+  (is (eq :keyword (deep-freeze :keyword)))
+  (is (null (deep-freeze nil))))
+
+(test deep-freeze-does-not-actually-hold-anything-still
+  ;; The honest half of the contract.  Common Lisp cannot make a value immutable,
+  ;; so this pins what the port actually does rather than what the name suggests:
+  ;; a write after DEEP-FREEZE succeeds, and the caller is the one keeping the
+  ;; promise.  Should a future port find a way to enforce it, this test is the
+  ;; one that has to change.
+  (let ((object (list :a 1)))
+    (deep-freeze object)
+    (setf (getf object :a) 2)
+    (is (equal '(:a 2) object))))
+
+;;; ---------------------------------------------------------------------------
 ;;; Unreachable variants and the declared type
 ;;; ---------------------------------------------------------------------------
 
