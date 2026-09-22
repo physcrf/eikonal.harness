@@ -140,6 +140,15 @@
   (is (not (deep-equal-json #(1 2) #(1 2 3))))
   (is (not (deep-equal-json #(1 2) '(:a 1)))))
 
+(test compares-strings-by-their-characters
+  ;; The reason this is a case at all: a string built twice from the same text is
+  ;; two objects, and a JSON comparison that answered "different" would be wrong
+  ;; for every caller that reads the same value from two places.
+  (is (deep-equal-json (copy-seq "text") (copy-seq "text")))
+  (is (not (deep-equal-json (copy-seq "text") (copy-seq "other"))))
+  (is (deep-equal-json '(:a (copy-seq "x")) '(:a (copy-seq "x"))))
+  (is (not (deep-equal-json '(:a (copy-seq "x")) '(:a (copy-seq "y"))))))
+
 (test counts-a-stated-nil-entry-as-a-key
   ;; This is what separates it from COSMOKIT:DEEP-EQUAL, which unions the key sets
   ;; and so calls these two the same.

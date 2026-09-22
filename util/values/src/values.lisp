@@ -22,6 +22,12 @@
 ;;;; Kept, being the part with content: the type whitelist, cycle rejection, and
 ;;;; the detaching copy.
 ;;;;
+;;;; One correction, found by the session port.  DEEP-EQUAL-JSON compared scalars
+;;;; with EQL, so two strings built from the same text compared unequal — two
+;;;; equal JSON values called different, which is the one answer a JSON
+;;;; comparison must never give.  The original's `===' compares strings by value,
+;;;; so the scalar test is EQUAL now; the docstring records the reasoning.
+;;;;
 ;;;; One thing is added rather than translated.  A keyword IS JSON here, spelled
 ;;;; as its own name: `:text` denotes the string "text".  JavaScript has no symbol
 ;;;; value to consider, so the original never faces the question; this port does,
@@ -212,15 +218,18 @@ SNAPSHOT-JSON-VALUE returns instead."
   "Return T when A and B hold the same JSON data.
 
 Arrays compare element by element, objects by key set with entry order
-disregarded.  Numbers compare with EQL, so an integer and a float of the same
-value differ; the original's === calls them the same, having only one number type
-to spend.
+disregarded.  Scalars compare with EQUAL: numbers therefore compare with EQL, so
+an integer and a float of the same value differ — the original's === calls them
+the same, having only one number type to spend — while two strings compare by
+their characters, which is what === does.
 
-This is not COSMOKIT:DEEP-EQUAL.  That one unions the two key sets and reads a
-missing entry as NIL, so an object stating a key and one omitting it compare
-equal.  Right for configuration defaults, wrong for JSON, where the original
-counts keys."
-  (cond ((eql a b) t)
+EQUAL rather than EQL for the scalars is a correction, not a translation detail.
+The original's === compares strings by value, and EQL compares them by identity,
+so a string built twice from the same text used to compare unequal here: two
+equal JSON values read from different places were called different, which is the
+one answer a JSON comparison must never give.  It went unnoticed because the
+callers and their tests pass the same string object around."
+  (cond ((equal a b) t)
         ((or (vectorp a) (vectorp b))
          (and (vectorp a) (vectorp b)
               (= (length a) (length b))
