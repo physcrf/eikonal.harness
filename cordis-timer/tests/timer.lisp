@@ -158,6 +158,8 @@ itself, so a test about a timeout counts only its own."
       (loop while (and (< ticks 3) (ticker-next ticker))
             do (incf ticks))
       (is (= 3 ticks))
+      ;; three ticks cannot finish before 0.09 s pass, and the bound needs no slack:
+      ;; the ticker's deadline is an exact rational, so a tick never fires early
       (is (>= (- (seconds) before) 0.09))
       (ticker-stop ticker)
       ;; a stopped ticker answers NIL at once rather than waiting for a tick

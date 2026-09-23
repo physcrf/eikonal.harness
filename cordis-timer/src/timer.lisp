@@ -107,7 +107,14 @@ protocol has no counterpart, because a loop here signals its own errors.
 
 The ticker keeps its own schedule, so a consumer that runs long makes the next call
 return at once rather than shifting every later tick, which is what the original's
-`setInterval` does."
+`setInterval` does.
+
+DELAY and NEXT-TICK are exact rationals.  The clock is read as one, and an absolute
+reading carried in a single-float loses precision as the process runs, because the
+float's spacing grows with the magnitude of the reading: a deadline kept that way
+would let a tick fire early — a fraction of a millisecond after an hour of uptime,
+several milliseconds after a day.  A tick that fires before its deadline is the one
+thing this schedule promises not to do."
   (ctx nil)
   (delay 0)
   (next-tick 0)
@@ -179,7 +186,9 @@ returns a TICKER; see TIMER-TICKS."
 The original's `timeout(delay)` hands back a promise a caller awaits, and the
 synchronous counterpart of awaiting is to block.  The wait is registered as an
 effect like the other helpers, which is what lets a disposer end it early: the wait
-then signals, the way the original's promise rejects."
+then signals, the way the original's promise rejects.  The deadline is an exact
+rational for the reason the ticker's is, and the cost of getting that wrong is the
+same one: a wait that ends before its delay."
   (let ((cancelled nil)
         (fiber (cordis:context-fiber ctx))
         (disposer nil))
@@ -195,7 +204,7 @@ then signals, the way the original's promise rejects."
       ;; effect's cleanup runs when the fiber unloads, and a fiber whose body is
       ;; still running does not unload until it returns, so the cleanup alone could
       ;; not end this wait.  Disposing clears the uid at once.
-      (let ((interrupted (%wait-until (+ (%now) delay)
+      (let ((interrupted (%wait-until (+ (%now) (rational delay))
                                       (lambda ()
                                         (or cancelled
                                             (null (cordis:fiber-uid fiber)))))))
@@ -209,7 +218,8 @@ then signals, the way the original's promise rejects."
 The counterpart of the original's `interval(delay)`, which returns an async iterator
 a `for await` loop drives.  The ticker belongs to CTX's fiber, so unloading it stops
 the ticker and ends a TICKER-NEXT that is waiting."
-  (let ((ticker (%make-ticker :ctx ctx :delay delay :next-tick (+ (%now) delay))))
+  (let* ((delay (rational delay))        ; an exact rational, see the struct's docstring
+         (ticker (%make-ticker :ctx ctx :delay delay :next-tick (+ (%now) delay))))
     (setf (ticker-disposer ticker)
           (cordis:context-effect ctx
                                  (lambda () (lambda () (setf (ticker-stopped ticker) t)))
