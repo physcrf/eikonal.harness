@@ -135,3 +135,29 @@
     (is (not (eq held (event-data (session-at session 1)))))
     (setf (getf held :context-window) 1)
     (is (eql 128000 (getf (event-data (session-at session 1)) :context-window)))))
+
+;;; ---------------------------------------------------------------------------
+;;; An empty object where a record is optional
+;;; ---------------------------------------------------------------------------
+
+(test treats-an-empty-object-as-no-record
+  ;; `{}` is what a request builder assembles when it materialized nothing and
+  ;; assembled nothing, and this port spells it `+EMPTY-OBJECT+` — an empty plist
+  ;; is NIL, which is null.  Dropping it is what this function is for, so a
+  ;; `getf' straight into it was reading a keyword as a property list.
+  (is (equal (list :config +config+)
+             (canonical-header (list :config +config+
+                                     :adapter-defaults +empty-object+
+                                     :tools +empty-object+))))
+  (is (header-equals (list :config +config+ :adapter-defaults +empty-object+)
+                     (list :config +config+)))
+  ;; An empty record marks nothing, so it is not the same as a marked one.
+  (is (not (header-equals (list :config +config+
+                                :adapter-defaults (list :max-tokens t))
+                          (list :config +config+ :adapter-defaults +empty-object+))))
+  (is (equal (list :config +config+)
+             (fold-request-header
+              (vector (list :type :request/header :seq 0 :time 1
+                            :data (list :header (list :config +config+
+                                                      :adapter-defaults +empty-object+)
+                                        :reason :initial)))))))

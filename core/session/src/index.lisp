@@ -260,14 +260,17 @@ SEED is a vector of events that are independently owned or already frozen, and
 HEADER storage metadata on the same terms; both are validated without being
 copied.  EVENT-STATE is :DETACHED or :SHARED-FROZEN, the aliasing state the
 operation that produced the seed reports.  INHERITED-EVENT-COUNT is the exact
-fork-inherited prefix length decoded from storage.  Embedded assistant streams
-stay opaque until a stream consumer or a storage verifier reads them."
+fork-inherited prefix length decoded from storage, or NIL when storage did not
+carry one — a seeded header then refuses for want of it, and an unseeded one
+proceeds with 0, which is what the original's `?? 0' plus its
+`suppliedInheritedEventCount === undefined' check amount to.  Embedded assistant
+streams stay opaque until a stream consumer or a storage verifier reads them."
   (%make-session id
                  :seed seed :seed-supplied-p t
                  :header header
                  :mode event-state
                  :inherited-event-count inherited-event-count
-                 :inherited-supplied-p t
+                 :inherited-supplied-p (not (null inherited-event-count))
                  :projections projections))
 
 ;;; ---------------------------------------------------------------------------
@@ -291,14 +294,21 @@ defaults to the current end.  A full current snapshot is reused until the next
 append, and every previously returned snapshot stays stable after later appends,
 so a caller may hold one across appends.
 
+Both ends are clamped to the log's bounds, so a range past either end answers the
+events that exist — empty, when none do — rather than signalling.  That is what
+`slice' does for the original, and a reader asking for a window it does not know
+the length of is the normal case, not a caller error.
+
 @deprecated As SESSION-AT: upstream prohibits new calls.  A caller that needs
 complete canonical history still starts at sequence 0."
   (let* ((log (%session-log session))
-         (end (min (or to-exclusive (length log)) (length log))))
-    (if (and (zerop from) (= end (length log)))
+         (limit (length log))
+         (start (min (max from 0) limit))
+         (end (min (or to-exclusive limit) limit)))
+    (if (and (zerop start) (= end limit))
         (or (%session-events-snapshot session)
             (setf (%session-events-snapshot session) (copy-seq log)))
-        (subseq log from end))))
+        (if (<= end start) (vector) (subseq log start end)))))
 
 (defun session-own-events (session)
   "SESSION's events after its fork-inherited prefix, in log order.

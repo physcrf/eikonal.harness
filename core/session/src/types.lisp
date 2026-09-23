@@ -13,7 +13,8 @@
 ;;;;             [:ignorable t])
 ;;;;   data     per event type; see the EVENT TYPES table below
 ;;;;   header   (:version 3 :id "session-1" :created-at 1699999999999
-;;;;             [:cwd "/work"] [:parent-session "session-0"] :is-seeded nil
+;;;;             :is-seeded :false
+;;;;             [:cwd "/work"] [:parent-session "session-0"]
 ;;;;             [:origin :subagent] [:delegation-depth 1]
 ;;;;             [:agent-preset "preset"])
 ;;;;   reason   (:kind :completed)  (:kind :blocked)  (:kind :max-tokens)
@@ -69,6 +70,14 @@
 ;;;;     with, so the one place a session event carries an empty object —
 ;;;;     `session/end-seed`'s data — uses `DSH.UTIL.JSON:+EMPTY-OBJECT+`, the
 ;;;;     keyword that package exists to spell it with.
+;;;;
+;;;;   A JSON boolean is T or `:FALSE`, and must be STATED
+;;;;     `true`/`false` are T and `DSH.UTIL.JSON`'s `:FALSE`, and NIL is null —
+;;;;     the distinction that package's own header insists on.  So a field whose
+;;;;     original type is `boolean` may not be read by value: `(getf header
+;;;;     :is-seeded)` merges a stored `false' with an absent field, which loses
+;;;;     exactly the bit a resume keys off.  `%STATED-KEY-P` tells the two
+;;;;     apart, and `%JSON-BOOLEAN-P` admits only the two spellings.
 ;;;;
 ;;;;   `SESSION_FORMAT_VERSION' is a constant, not a type member
 ;;;;     The original's header declares `version: typeof
@@ -150,6 +159,13 @@ distinction the original makes with `Object.hasOwn' and `getf' cannot."
 
 PLIST must be a record; see %RECORD-P."
   (and (member key (%plist-keys plist)) t))
+
+(defun %json-boolean-p (value)
+  "Whether VALUE is one of the two JSON booleans.
+
+T is `true` and `:FALSE` is `false`; see DSH.UTIL.JSON for why NIL is neither —
+it is null, and a field whose original type is `boolean` has no null."
+  (or (eq value t) (eq value :false)))
 
 (defun %array-p (value)
   "Whether VALUE is a general vector, which is what this port spells a JSON array with.
@@ -307,8 +323,13 @@ own keys to refuse a fourth entry, which is what the length test does here."
   (getf header :parent-session))
 
 (defun session-header-is-seeded-p (header)
-  "Whether the session HEADER belongs to contains a fork-inherited prefix."
-  (getf header :is-seeded))
+  "Whether the session HEADER belongs to contains a fork-inherited prefix.
+
+The durable field holds a JSON boolean — T or :FALSE — and this answers a Common
+Lisp one, the way a `-P' reader must.  Reading the raw entry instead would answer
+:FALSE, which is a truthy value in a `when' and would make every unseeded session
+look seeded."
+  (eq (getf header :is-seeded) t))
 
 (defun session-header-origin (header)
   "HEADER's coarse product classification, :SUBAGENT for a delegated child."

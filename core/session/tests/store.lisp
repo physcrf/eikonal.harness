@@ -373,3 +373,93 @@
     ;; A preparation with no provider state disposes harmlessly.
     (session-preparation-dispose (make-session-preparation session))
     (is (eql 1 releases))))
+
+(test contains-internal-dispatch-failure-after-session-detachment
+  (multiple-value-bind (ctx store) (mount-store)
+    (capture-logger-warnings ctx)
+    (let ((heard '()))
+      (cordis:context-on ctx 'internal/dispatch
+                         (lambda (mode name args this-arg)
+                           (declare (ignore mode args this-arg))
+                           (when (event-name-p name 'session/disposed)
+                             (error "disposed dispatch instrumentation"))))
+      (cordis:context-on ctx 'session/disposed (lambda (session) (push session heard)))
+      (let* ((session (session-store-prepare store "disposed-dispatch"))
+             (detach (session-store-enter store ctx session)))
+        (session-store-announce store session)
+        (funcall detach)
+        (is (null (session-store-get store "disposed-dispatch")))
+        (is (null heard))
+        (is (search "session/disposed dispatch threw"
+                    (first (recorded-warnings))))))))
+
+(test does-not-let-internal-dispatch-replace-the-disposed-tuple
+  ;; The dispatch tuple and the listener tuple are separate lists, as they are in
+  ;; the original: framework instrumentation is handed the first and may rewrite
+  ;; it, and an observer must not have the disposed session substituted under it.
+  (multiple-value-bind (ctx store) (mount-store)
+    (let ((heard '()))
+      (cordis:context-on ctx 'internal/dispatch
+                         (lambda (mode name args this-arg)
+                           (declare (ignore mode this-arg))
+                           (when (event-name-p name 'session/disposed)
+                             (setf (car args) (session-create "replacement")))))
+      (cordis:context-on ctx 'session/disposed (lambda (session) (push session heard)))
+      (let* ((session (session-store-prepare store "fixed-disposed-tuple"))
+             (detach (session-store-enter store ctx session)))
+        (session-store-announce store session)
+        (funcall detach)
+        (is (eql 1 (length heard)))
+        (is (eq session (first heard)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The inherited cut of a restored session
+;;; ---------------------------------------------------------------------------
+
+(test reads-a-restore-without-an-inherited-cut
+  ;; Storage that carries no cut is a header with no seed history, so it proceeds
+  ;; with 0.  A header that claims a seeded lineage without one refuses, with the
+  ;; message that names the missing cut rather than one about the offset.
+  (multiple-value-bind (ctx store) (mount-store)
+    (declare (ignore ctx))
+    (is (eql 0 (session-inherited-event-count
+               (session-store-prepare store "no-cut"
+                                      (list :seed (vector)
+                                            :meta (header-for "no-cut")
+                                            :event-state :detached)))))
+    (is (signalled-with "seeded session requires an inherited event count"
+                        (lambda () (session-store-prepare
+                                    store "no-cut-seeded"
+                                    (list :seed (vector)
+                                          :meta (header-for "no-cut-seeded" :is-seeded t)
+                                          :event-state :detached))))))
+  ;; The same two answers on the direct restore path.
+  (is (eql 0 (session-inherited-event-count
+              (session-from-restore "no-cut-direct" (vector) (header-for "no-cut-direct")
+                                    nil :detached))))
+  (is (signalled-with "seeded session requires an inherited event count"
+                      (lambda () (session-from-restore
+                                  "no-cut-direct-seeded" (vector)
+                                  (header-for "no-cut-direct-seeded" :is-seeded t)
+                                  nil :detached)))))
+
+(test writes-the-seeded-flag-as-a-json-boolean
+  ;; What the store publishes is what a persistence plugin serializes, so the flag
+  ;; has to be a value JSON holds as a boolean — not NIL, which is written null
+  ;; and which the original's header validation refuses.
+  (multiple-value-bind (ctx store) (mount-store)
+    (let* ((session (create-session ctx "flag-false"))
+           (serialized (dsh.util.json:json-stringify (session-header session))))
+      (is (eq :false (getf (session-header session) :is-seeded)))
+      (is (search "\"is-seeded\":false" serialized))
+      (is (null (search "\"is-seeded\":null" serialized))))
+    (let ((seeded (create-session ctx "flag-true"
+                                  (list :seed (vector)
+                                        :inherited-event-count 0
+                                        :meta (list :is-seeded t)))))
+      (is (eq t (getf (session-header seeded) :is-seeded))))
+    ;; A metadata flag that is not a boolean is carried to the header validation,
+    ;; which is where the original refuses it.
+    (is (signalled-with "isSeeded must be a boolean"
+                        (lambda () (session-store-prepare
+                                    store "flag-bad" (list :meta (list :is-seeded :yes))))))))

@@ -18,8 +18,15 @@
 ;;;;
 ;;;;   A decoded entry is admitted one at a time
 ;;;;     The original's `assertSeq' is a TypeScript assertion function that
-;;;;     narrows its argument's type in place; here each entry is checked by
-;;;;     %SAFE-INTEGER-P where it is read.
+;;;;     narrows its argument's type in place; here each entry is checked where
+;;;;     it is read, by %STORED-SEQ.
+;;;;
+;;;;   A stored position may be spelled as a float
+;;;;     `5' and `5.0' are one value to JavaScript, and `Number.isSafeInteger'
+;;;;     admits both, so a log holding `5.0' reads as the position 5 there.  This
+;;;;     port's JSON reader keeps the two apart, so %STORED-SEQ normalizes a
+;;;;     float that spells an integer back to one.  Refusing it would make the
+;;;;     port unable to read a log it can parse.
 
 (in-package #:dsh.core.session)
 
@@ -62,6 +69,26 @@ storage form."
                (setf start (1+ end))))
     (copy-seq encoded)))
 
+(defun %stored-seq (value)
+  "VALUE as the sequence number it spells, or NIL when it spells none.
+
+A JavaScript number has no integer/float split, so the original admits a stored
+`5.0` as the sequence 5 — `Number.isSafeInteger(5.0)' is true — and this port's
+JSON reader keeps `5' and `5.0` apart, so the value is normalized back to an
+integer before the admission test.  Without that, a log this port can read as
+JSON would be refused for holding a number that means a position exactly.
+
+A number that spells no position is refused: a fraction, an infinity, a NaN, and
+anything above the safe-integer bound, which is the boundary a JavaScript reader
+would round."
+  (let ((integer (cond ((integerp value) value)
+                       ((and (floatp value)
+                             (not (or (sb-ext:float-infinity-p value)
+                                      (sb-ext:float-nan-p value)))
+                             (= value (floor value)))
+                        (floor value)))))
+    (and integer (%safe-integer-p integer) integer)))
+
 (defun decode-seq-ranges (value &optional (max-entries +max-safe-integer+))
   "Expand a stored source-sequence array back into the in-memory sequence list.
 
@@ -69,25 +96,31 @@ VALUE is the parsed storage value: a vector of numbers and `#(start end)' pairs.
 MAX-ENTRIES is the largest list the owning event permits, which bounds a pair
 before it is expanded rather than after — the original's reason for the bound is
 that a two-element pair can name more events than the event it belongs to has.
-The answer is a fresh vector of sequence numbers."
+The answer is a fresh vector of sequence numbers.
+
+A bare entry is any number, and a number that does not spell a position is
+refused by the rule about numbers — the original's branch test is `typeof entry
+=== \"number\"', so a stored `5.5' is refused as an invalid sequence, not as a
+malformed pair."
   (unless (%array-p value)
     (error "sourceEventSeqs must be an array"))
   (let ((decoded (make-array 0 :adjustable t :fill-pointer 0))
         (has-range nil))
     (loop for entry across value
           do (cond
-               ((integerp entry)
-                (unless (%safe-integer-p entry)
-                  (error "sourceEventSeqs must contain non-negative safe integers"))
-                (when (>= (length decoded) max-entries)
-                  (error "sourceEventSeqs exceeds its event sequence"))
-                (setf decoded (%vector-push-extending decoded entry)))
-               ((and (%array-p entry) (= (length entry) 2))
-                (let ((start (aref entry 0))
-                      (end (aref entry 1)))
-                  (unless (%safe-integer-p start)
+               ((numberp entry)
+                (let ((seq (%stored-seq entry)))
+                  (unless seq
                     (error "sourceEventSeqs must contain non-negative safe integers"))
-                  (unless (%safe-integer-p end)
+                  (when (>= (length decoded) max-entries)
+                    (error "sourceEventSeqs exceeds its event sequence"))
+                  (setf decoded (%vector-push-extending decoded seq))))
+               ((and (%array-p entry) (= (length entry) 2))
+                (let ((start (%stored-seq (aref entry 0)))
+                      (end (%stored-seq (aref entry 1))))
+                  (unless start
+                    (error "sourceEventSeqs must contain non-negative safe integers"))
+                  (unless end
                     (error "sourceEventSeqs must contain non-negative safe integers"))
                   (when (< end start)
                     (error "sourceEventSeqs ranges require start <= end"))

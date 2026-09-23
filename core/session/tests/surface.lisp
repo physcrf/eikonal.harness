@@ -569,3 +569,87 @@ rule permits."
       (setf (getf message :source) (list :kind :user))
       (is (signalled-with "plugin source"
                           (lambda () (session-create "bad-source" :seed (vector bad))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; A result whose message carries no block
+;;; ---------------------------------------------------------------------------
+
+(defun bare-result-event (seq &key (surface-op :append) sources)
+  "A tool/result at SEQ whose message carries an EMPTY content vector.
+
+The durable schema permits it: what constrains a `tool/result' payload is the
+failure-metadata rule, not a minimum block count, so a live producer can write one
+and a replacement of one is a case the rewrite check has to compare."
+  (let ((event (list :type :tool/result :seq seq :time seq
+                     :data (list :turn 1 :step 1
+                                 :message (list :id "bare-result" :role :user
+                                                :source (list :kind :tool :call-id "c1")
+                                                :content (vector)))
+                     :surface-op surface-op)))
+    (when sources
+      (setf (getf event :source-event-seqs) (coerce sources 'vector)))
+    event))
+
+(test compares-a-result-whose-message-carries-no-block
+  ;; Reading the first block with an unguarded index signalled a raw array error
+  ;; here; the original's `content[0]' answers undefined and the comparison goes
+  ;; ahead, so an identical rewrite is ACCEPTED and only a divergent one is
+  ;; refused.
+  (let ((session (session-create "bare-result")))
+    (session-append session :tool/result
+                    (list :turn 1 :step 1
+                          :message (list :id "bare-result" :role :user
+                                         :source (list :kind :tool :call-id "c1")
+                                         :content (vector)))
+                    :surface-op :append)
+    (is (eql 1 (session-next-seq session))))
+  (is (equalp (vector 1)
+              (fold-nodes (vector (bare-result-event 0)
+                                  (bare-result-event 1
+                                                     :surface-op (make-replace-surface-op 0 0)
+                                                     :sources '(0))))))
+  (let* ((changed (bare-result-event 1 :surface-op (make-replace-surface-op 0 0)
+                                       :sources '(0)))
+         (message (getf (event-data changed) :message)))
+    (setf (getf message :id) "another-result")
+    (is (signalled-with "may change only content"
+                        (lambda () (fold-surface (vector (bare-result-event 0) changed)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; A marker stated as null
+;;; ---------------------------------------------------------------------------
+
+(test refuses-a-marker-stated-as-null-on-a-log-only-event
+  ;; A marker is read by key presence, so stating one as null is carrying
+  ;; metadata — not omitting it — and a log-only event may carry none.  Reading
+  ;; the value would fold both of these happily.
+  (is (signalled-with "not surface-eligible and cannot carry surfaceOp"
+                      (lambda () (fold-surface
+                                  (vector (list :type :turn/start :seq 0 :time 1
+                                                :data (list :turn 1) :surface-op nil))))))
+  (is (signalled-with "not surface-eligible and cannot carry sourceEventSeqs"
+                      (lambda () (fold-surface
+                                  (vector (list :type :turn/start :seq 0 :time 1
+                                                :data (list :turn 1)
+                                                :source-event-seqs nil)))))))
+
+(test refuses-a-surface-event-that-states-no-usable-marker
+  ;; A surface-eligible event that states a null marker has stated one and it is
+  ;; not usable, which the original reports as an invalid operation rather than as
+  ;; a missing marker.
+  (is (signalled-with
+       "carries an invalid surfaceOp"
+       (lambda () (fold-surface (vector (user-event 0 "a" :surface-op nil)))))))
+
+(test refuses-a-citation-stated-as-null
+  (let ((event (user-event 0 "a")))
+    (setf (getf event :source-event-seqs) nil)
+    (is (signalled-with "must be an array when present"
+                        (lambda () (fold-surface (vector event))))))
+  (let ((event (list :type :assistant/message :seq 0 :time 0
+                     :data (list :turn 1 :step 1 :stream (vector)
+                                 :message (empty-assistant))
+                     :surface-op :append)))
+    (setf (getf event :source-event-seqs) nil)
+    (is (signalled-with "embeds its source stream"
+                        (lambda () (fold-surface (vector event)))))))

@@ -43,3 +43,22 @@
                       (lambda () (decode-seq-ranges (vector 0) 0))))
   (is (signalled-with "exceeds its event sequence"
                       (lambda () (decode-seq-ranges (vector (vector 0 10)) 10)))))
+
+(test accepts-a-position-spelled-as-a-float
+  ;; A JavaScript number has no integer/float split, so a log holding 5.0 reads as
+  ;; the position 5 there and has to read as 5 here.  This port's JSON reader keeps
+  ;; the two apart, so this is the boundary where that difference would otherwise
+  ;; become a refusal of a log the port can parse.
+  (is (equalp (vector 5) (decode-seq-ranges (vector 5.0))))
+  (is (equalp (vector 5) (decode-seq-ranges (vector 5.0d0))))
+  (is (equalp (vector 1 2 3) (decode-seq-ranges (vector (vector 1.0 3.0)))))
+  (is (equalp (vector 1) (decode-seq-ranges (encode-seq-ranges (decode-seq-ranges (vector 1.0))))))
+  ;; A number that spells no position is refused by the rule about numbers — the
+  ;; original's branch test is `typeof entry === "number"' — not by the rule about
+  ;; pairs.
+  (is (signalled-with "non-negative safe integers"
+                      (lambda () (decode-seq-ranges (vector 5.5)))))
+  (is (signalled-with "non-negative safe integers"
+                      (lambda () (decode-seq-ranges (vector (vector 1.5 3.0))))))
+  (is (signalled-with "non-negative safe integers"
+                      (lambda () (decode-seq-ranges (vector (* 1.0d0 (+ +max-safe+ 1))))))))

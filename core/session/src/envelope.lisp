@@ -21,10 +21,14 @@
 ;;;;     That interning belongs to the persistence plugin, which is where the
 ;;;;     JSON-to-plist mapping happens anyway.
 ;;;;   A stated key holding NIL is visible
-;;;;     `Object.hasOwn' sees `{system: undefined}'; a value read does not.  The
-;;;;     envelope's `data' and the request header's `system' are both checked by
-;;;;     key presence, so a stated entry holding NIL is refused exactly as
-;;;;     upstream refuses it, while an absent one passes.
+;;;;     `Object.hasOwn' sees `{system: undefined}'; a value read does not.  Every
+;;;;     optional field this file checks is therefore read by KEY PRESENCE, not by
+;;;;     value: the envelope's `data' and `ignorable', the request header's
+;;;;     `system', and the header's `cwd', `parentSession', `isSeeded', `origin',
+;;;;     `delegationDepth', and `agentPreset'.  A stated entry holding NIL is
+;;;;     refused exactly as upstream refuses it, while an absent one passes.
+;;;;     `isSeeded' is also the one field whose original type is `boolean', so it
+;;;;     must be stated AND hold T or :FALSE — see %JSON-BOOLEAN-P.
 ;;;;   `Reflect.getPrototypeOf' has no counterpart
 ;;;;     The restored-header path probes a value's prototype to refuse a class
 ;;;;     instance; a plist has no prototype to forge, so the record check stands
@@ -64,26 +68,29 @@ a safe integer would make a later read reconstruct a different session."
     (error "session header id ~s does not match session id ~s" (getf input :id) id))
   (unless (%safe-integer-p (getf input :created-at))
     (error "session header createdAt must be a non-negative safe integer"))
-  (let ((cwd (getf input :cwd)))
-    (when cwd
+  (when (%stated-key-p input :cwd)
+    (let ((cwd (getf input :cwd)))
       (unless (stringp cwd) (error "session header cwd must be a string"))
       (unless (absolute-path-p cwd)
         (error "session header cwd must be an absolute path, got ~s" cwd))))
-  (let ((parent (getf input :parent-session)))
-    (when (and parent (not (stringp parent)))
-      (error "session header parentSession must be a string")))
-  (let ((is-seeded (getf input :is-seeded)))
-    (unless (or (null is-seeded) (eq is-seeded t))
-      (error "session header isSeeded must be a boolean")))
-  (let ((origin (getf input :origin)))
-    (when (and origin (not (eq origin :subagent)))
-      (error "session header origin must be \"subagent\"")))
-  (let ((depth (getf input :delegation-depth)))
-    (when (and depth (not (%safe-integer-p depth)))
-      (error "session header delegationDepth must be a non-negative safe integer")))
-  (let ((preset (getf input :agent-preset)))
-    (when (and preset (not (stringp preset)))
-      (error "session header agentPreset must be a string")))
+  (when (and (%stated-key-p input :parent-session)
+             (not (stringp (getf input :parent-session))))
+    (error "session header parentSession must be a string"))
+  ;; A JSON boolean is a stated field holding T or :FALSE — NIL is JSON null, and
+  ;; absence is absence.  This is the one header field a resume keys off, so the
+  ;; three must not collapse into each other; see the file header.
+  (unless (and (%stated-key-p input :is-seeded)
+               (%json-boolean-p (getf input :is-seeded)))
+    (error "session header isSeeded must be a boolean"))
+  (when (and (%stated-key-p input :origin)
+             (not (eq (getf input :origin) :subagent)))
+    (error "session header origin must be \"subagent\""))
+  (when (and (%stated-key-p input :delegation-depth)
+             (not (%safe-integer-p (getf input :delegation-depth))))
+    (error "session header delegationDepth must be a non-negative safe integer"))
+  (when (and (%stated-key-p input :agent-preset)
+             (not (stringp (getf input :agent-preset))))
+    (error "session header agentPreset must be a string"))
   (deep-freeze input))
 
 (defun validate-restored-session-header (id input)
@@ -104,7 +111,7 @@ current time, and no lineage.  A session therefore always has a header."
                    (list :version +session-format-version+
                          :id id
                          :created-at (cosmokit:now-milliseconds)
-                         :is-seeded nil))))
+                         :is-seeded :false))))
     (multiple-value-bind (snapshot present) (snapshot-json-value input)
       (unless present (error "session header is not losslessly JSON-serializable"))
       (validate-session-header id snapshot))))
@@ -288,8 +295,12 @@ place the original's `undefined' and `null' both matter."
                  (integerp time)
                  (<= (abs time) +max-safe-integer+)
                  (%stated-key-p value :data)
-                 (let ((ignorable (getf value :ignorable)))
-                   (or (null ignorable) (eq ignorable t))))
+                 ;; `ignorable' is read by presence: an absent marker means the
+                 ;; event is required, and a stated one must be exactly T.  The
+                 ;; original's `!== undefined && !== true' refuses a stated
+                 ;; `null' too, which a value read would silently accept.
+                 (or (not (%stated-key-p value :ignorable))
+                     (eq (getf value :ignorable) t)))
       (error "seed event at index ~d has an invalid event envelope" index))
     (validate-session-event-data value
                                  (format nil "seed ~a at index ~d"

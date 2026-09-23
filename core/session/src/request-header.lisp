@@ -27,19 +27,39 @@
 
 (in-package #:dsh.core.session)
 
+(defun %adapter-defaults (header)
+  "HEADER's adapter-default record, or NIL when it states none.
+
+An empty object is not a record here — it is `DSH.UTIL.JSON:+EMPTY-OBJECT+`, the
+keyword that package spells `{}` with — and it marks nothing, which is what the
+original's `adapterDefaults?.reasoningEffort` reads off `{}`.  Returning NIL for
+it is what keeps the three readers below total."
+  (let ((defaults (getf header :adapter-defaults)))
+    (and (%record-p defaults) defaults)))
+
+(defun %adapter-default-marker (header key)
+  "Whether HEADER's adapter defaults mark KEY as materialized by the adapter."
+  (let ((defaults (%adapter-defaults header)))
+    (and defaults (eq (getf defaults key) t))))
+
 (defun canonical-header (header)
   "Normalize HEADER to the one canonical form.
 
 An adapter-default record that marks nothing is dropped, and so is an empty tool
 list, matching how a request is built.  HEADER is not mutated; the answer is a
-fresh plist."
-  (let ((defaults (getf header :adapter-defaults))
+fresh plist.
+
+Both optional fields are read through tests that a `{}' fails rather than trips:
+this is the function a request builder runs on the header it just assembled, so an
+empty record reaching it is the ordinary case, not a malformed one."
+  (let ((defaults (%adapter-defaults header))
         (tools (getf header :tools))
         (canonical (list :config (getf header :config))))
-    (when (or (eq (getf defaults :reasoning-effort) t)
-              (eq (getf defaults :max-tokens) t))
+    (when (and defaults
+               (or (eq (getf defaults :reasoning-effort) t)
+                   (eq (getf defaults :max-tokens) t)))
       (setf canonical (append canonical (list :adapter-defaults defaults))))
-    (when (and tools (plusp (length tools)))
+    (when (and (%array-p tools) (plusp (length tools)))
       (setf canonical (append canonical (list :tools tools))))
     canonical))
 
@@ -57,10 +77,10 @@ Every field is compared: the call configuration through DSH.LLM.LLM's
 CALL-CONFIG-EQUALS, the two adapter-default markers, and the tool schemas in
 order.  An absent tool list and an empty one are the same canonical absence."
   (and (call-config-equals (getf a :config) (getf b :config))
-       (eq (getf (getf a :adapter-defaults) :reasoning-effort)
-           (getf (getf b :adapter-defaults) :reasoning-effort))
-       (eq (getf (getf a :adapter-defaults) :max-tokens)
-           (getf (getf b :adapter-defaults) :max-tokens))
+       (eq (%adapter-default-marker a :reasoning-effort)
+           (%adapter-default-marker b :reasoning-effort))
+       (eq (%adapter-default-marker a :max-tokens)
+           (%adapter-default-marker b :max-tokens))
        (let ((a-tools (or (getf a :tools) (vector)))
              (b-tools (or (getf b :tools) (vector))))
          (and (= (length a-tools) (length b-tools))

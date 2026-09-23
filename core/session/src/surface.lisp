@@ -257,22 +257,30 @@ differently, or make a failure look like a success."
 
 An unrecognized event type carrying the `ignorable' marker keeps whatever
 metadata it has: the marker says a reader may skip the record, and the metadata
-is opaque to the core.  Every other metadata violation is refused here."
-  (let ((op (event-surface-op event)))
+is opaque to the core.  Every other metadata violation is refused here.
+
+Both markers are read by KEY PRESENCE, not by value: the original's tests are
+`raw.surfaceOp !== undefined' and `raw.sourceEventSeqs !== undefined', so an event
+that states one as null carries metadata and is refused, while an event that omits
+it does not.  Reading the value would collapse those two into one case, and the
+collapsed reading is the permissive one — a log the original refuses would load."
+  (let ((op (event-surface-op event))
+        (op-stated (%stated-key-p event :surface-op))
+        (sources-stated (%stated-key-p event :source-event-seqs)))
     (if (not (surface-eligible-type-p (event-type event)))
         (progn
           (when (and (not (known-session-event-type-p (event-type event)))
                      (eq (event-ignorable event) t))
             (return-from surface-op-of nil))
-          (when op
+          (when op-stated
             (error "session event ~a is not surface-eligible and cannot carry surfaceOp"
                    (%type-name (event-type event))))
-          (when (event-source-event-seqs event)
+          (when sources-stated
             (error "session event ~a is not surface-eligible and cannot carry sourceEventSeqs"
                    (%type-name (event-type event))))
           nil)
         (progn
-          (unless op
+          (unless op-stated
             (error "session event ~a is surface-eligible and requires a surfaceOp marker"
                    (%type-name (event-type event))))
           (cond ((eq op :append) :append)
@@ -289,13 +297,17 @@ is opaque to the core.  Every other metadata violation is refused here."
 
 SHADOWED-SEQS is empty for an event-local check and holds the surface nodes a
 replacement removes for a fold-time one: a replacement must cite every node it
-shadows, or a reader replaying the log would not know what it derived from."
+shadows, or a reader replaying the log would not know what it derived from.
+
+A citation is read by key presence for the reason SURFACE-OP-OF's docstring
+gives: a stated `null' is a citation the reader cannot follow, not an absent one."
   (let ((raw (event-source-event-seqs event))
+        (stated (%stated-key-p event :source-event-seqs))
         (sources '())
         (non-earlier nil))
-    (when (and (eq (event-type event) :assistant/message) raw)
+    (when (and (eq (event-type event) :assistant/message) stated)
       (error "assistant/message embeds its source stream and cannot carry sourceEventSeqs"))
-    (when raw
+    (when stated
       (unless (%array-p raw)
         (error "sourceEventSeqs on event at seq ~d must be an array when present"
                (event-seq event)))
@@ -411,6 +423,17 @@ sequences in surface order."
             end-idx
             (coerce (subseq nodes start-idx (1+ end-idx)) 'list))))
 
+(defun %first-content-block (message)
+  "MESSAGE's first content block, or NIL when it carries none.
+
+A JavaScript `content[0]` answers undefined for an empty array, and this walks
+the same ground without signalling: the durable schema permits a `tool/result'
+whose message carries no block — only the failure-metadata rule constrains its
+content — so a reader comparing two such events has to compare them rather than
+fail on them."
+  (let ((content (getf message :content)))
+    (and (%array-p content) (plusp (length content)) (aref content 0))))
+
 (defun assert-tool-result-rewrite (event shadowed-seqs events base-seq)
   "Restrict a tool-result replacement to the content of one current result.
 
@@ -429,8 +452,8 @@ be the same call and disagree about which one it was."
              (replacement-data (event-data event))
              (original-message (getf original-data :message))
              (replacement-message (getf replacement-data :message))
-             (original-result (aref (getf original-message :content) 0))
-             (replacement-result (aref (getf replacement-message :content) 0))
+             (original-result (%first-content-block original-message))
+             (replacement-result (%first-content-block replacement-message))
              (original-rest (%plist-with original-data
                                          :message
                                          (%plist-with original-message

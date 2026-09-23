@@ -476,6 +476,25 @@
                                                          :reason :initial)))))
     (is (equalp (vector) (session-events session)))))
 
+(test clamps-a-half-open-range-to-the-log-bounds
+  ;; A reader asking for a window it has not measured is the ordinary case, and
+  ;; the original's `slice' answers the events that exist — empty, when none do.
+  ;; An unclamped `subseq' signalled on the same call.
+  (let ((session (session-create "clamped-range")))
+    (session-append session :turn/start (list :turn 1))
+    (session-append session :turn/end (list :turn 1 :reason (list :kind :completed)))
+    (let* ((all (session-events session))
+           (first-event (aref all 0)))
+      (is (eql 2 (length all)))
+      (is (equalp (vector) (session-events session 5)))
+      (is (equalp (vector) (session-events session 5 9)))
+      (is (equalp (vector) (session-events session 1 0)))
+      (is (equalp all (session-events session 0 99)))
+      (is (equalp (vector first-event) (session-events session 0 1)))
+      ;; A read that asked for more than exists did not disturb the cached
+      ;; full-log snapshot.
+      (is (eq all (session-events session))))))
+
 (test rejects-tool-failure-metadata-that-contradicts-its-message
   (let ((session (session-create "tool-error")))
     (is (signalled-with

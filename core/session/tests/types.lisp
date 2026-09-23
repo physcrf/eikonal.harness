@@ -9,9 +9,13 @@
   (loop for (key) on plist by #'cddr collect key))
 
 (defun header-for (id &rest overrides)
-  "A minimal valid header for ID with OVERRIDES applied."
+  "A minimal valid header for ID with OVERRIDES applied.
+
+The seeded flag is a stated JSON boolean, so it is `:FALSE` rather than NIL —
+this port spells JSON false that way, and a header holding NIL would be holding
+null, which is a value the field does not admit."
   (let ((header (list :version +session-format-version+ :id id :created-at 1
-                      :is-seeded nil)))
+                      :is-seeded :false)))
     (loop for (key value) on overrides by #'cddr
           do (setf (getf header key) value))
     header))
@@ -145,7 +149,7 @@
   (is (signalled-with "not losslessly JSON-serializable"
                       (lambda () (session-create "header-invalid"
                                                  :header (list :version 3 :id "header-invalid"
-                                                               :created-at 1 :is-seeded nil
+                                                               :created-at 1 :is-seeded :false
                                                                :extension (lambda () 0))))))
   (is (signalled-with "does not match session id"
                       (lambda () (session-create "header-invalid"
@@ -290,3 +294,86 @@
     (let ((reopened (session-create "reopened-empty" :seed (session-events resumed))))
       (is (eql 1 (session-first-live-seq reopened)))
       (is (equalp (session-events resumed) (session-events reopened))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The seeded flag is a stated JSON boolean
+;;; ---------------------------------------------------------------------------
+
+(test admits-a-stored-false-and-answers-a-lisp-boolean
+  ;; A header written by the original holds `"isSeeded": false`, and this port's
+  ;; JSON reader spells that `:FALSE` — not NIL, which is null.  So the value a
+  ;; durable log carries has to load, and the reader has to turn it into a Lisp
+  ;; boolean rather than pass the keyword through (a `-P' answering `:FALSE' would
+  ;; be truthy in every `when').
+  (let ((unseeded (session-create "js-false" :seed (vector)
+                                  :header (header-for "js-false")
+                                  :inherited-event-count 0)))
+    (is (eq :false (getf (session-header unseeded) :is-seeded)))
+    (is (null (session-header-is-seeded-p (session-header unseeded)))))
+  (let ((seeded (session-create "js-true" :seed (vector)
+                                :header (header-for "js-true" :is-seeded t)
+                                :inherited-event-count 0)))
+    (is (eq t (session-header-is-seeded-p (session-header seeded))))))
+
+(test refuses-a-seeded-flag-that-is-not-a-stated-boolean
+  ;; The three states must not collapse: absence is not false, and null is
+  ;; neither.  The original's `typeof record.isSeeded !== "boolean"' refuses both,
+  ;; and a header without the field is not a header it accepts.
+  (is (signalled-with "isSeeded must be a boolean"
+                      (lambda () (session-create
+                                  "js-null" :seed (vector)
+                                  :header (let ((header (header-for "js-null")))
+                                            (setf (getf header :is-seeded) nil)
+                                            header)
+                                  :inherited-event-count 0))))
+  (is (signalled-with "isSeeded must be a boolean"
+                      (lambda () (session-create
+                                  "js-absent" :seed (vector)
+                                  :header (list :version +session-format-version+
+                                                :id "js-absent" :created-at 1)
+                                  :inherited-event-count 0))))
+  (is (signalled-with "isSeeded must be a boolean"
+                      (lambda () (session-from-restore
+                                  "js-absent-restore" (vector)
+                                  (list :version +session-format-version+
+                                        :id "js-absent-restore" :created-at 1)
+                                  0 :detached)))))
+
+;;; ---------------------------------------------------------------------------
+;;; A stated null in an optional header field
+;;; ---------------------------------------------------------------------------
+
+(test refuses-a-stated-null-in-an-optional-header-field
+  ;; `record.cwd !== undefined' is the original's guard, so a field that is stated
+  ;; and holds null is a value the header cannot carry — it is not an absent
+  ;; field, and reading these by value would accept all five.
+  (dolist (case (list (list :cwd "cwd must be a string")
+                      (list :parent-session "parentSession must be a string")
+                      (list :origin "origin must be")
+                      (list :delegation-depth
+                            "delegationDepth must be a non-negative safe integer")
+                      (list :agent-preset "agentPreset must be a string")))
+    (destructuring-bind (key fragment) case
+      (let ((header (header-for "null-optionals")))
+        (setf (getf header key) nil)
+        (is (signalled-with fragment
+                            (lambda () (session-create "null-optionals" :header header))))))))
+
+(test refuses-a-stated-null-ignorable-marker
+  ;; An event states `ignorable' or it does not; a stated null is not a claim a
+  ;; reader may skip the event, and the original refuses it.  The seed boundary is
+  ;; the only public route for one, because SESSION-APPEND builds the envelope
+  ;; itself and never writes the marker.
+  (is (signalled-with
+       "invalid event envelope"
+       (lambda () (session-create "null-ignorable"
+                                  :seed (vector (list :type :turn/start :seq 0 :time 1
+                                                      :data (list :turn 1)
+                                                      :ignorable nil))))))
+  ;; A stated T is still the accepted marker.
+  (let ((marked (session-create "true-ignorable"
+                                :seed (vector (list :type :turn/start :seq 0 :time 1
+                                                    :data (list :turn 1)
+                                                    :ignorable t)))))
+    (is (eq t (event-ignorable (session-at marked 0))))
+    (is (eq :session/end-seed (event-type (session-at marked 1))))))

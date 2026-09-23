@@ -123,13 +123,19 @@ still holds, has a publication carrier and a disposal edge."
 ;;; ---------------------------------------------------------------------------
 
 (defun %emit-disposed (entry)
-  "Emit the paired teardown notification, containing every listener failure."
-  (let ((args (list (session-entry-session entry))))
+  "Emit the paired teardown notification, containing every listener failure.
+
+The dispatch arguments and the listener arguments are two SEPARATE lists, as they
+are in the original: the dispatch array is handed to the `internal/dispatch'
+listeners, which are framework instrumentation and may rewrite it, and an
+observer must not be able to have the disposed session substituted under it.
+SESSION-APPEND and SESSION-STORE-ANNOUNCE build their lists the same way."
+  (let ((session (session-entry-session entry)))
     (handler-case
         (%invoke-contained-session-observers
-         entry 'session/disposed args
+         entry 'session/disposed (list session)
          (%collect-session-callbacks (session-entry-carrier entry)
-                                     'session/disposed args))
+                                     'session/disposed (list session)))
       (error (condition)
         (cordis:logger-warn
          (cordis:context-logger (session-entry-emit-ctx entry))
@@ -303,12 +309,19 @@ already owns this event type."
 
 The store fills the version, the id, and — absent one — the creation time; every
 other field is present only when the caller stated it, which is what keeps an
-absent field absent in a durable header rather than written as null."
+absent field absent in a durable header rather than written as null.
+
+`isSeeded` is the exception: it is always written, as a JSON boolean, because a
+header without it is not a header the original accepts.  A meta that states
+neither, or states null, means false — which is what the original's
+`meta?.isSeeded ?? false` reads — while a meta that states something that is not a
+boolean is carried through for the header validation to refuse, exactly where the
+original refuses it."
   (let ((header (list :version +session-format-version+
                       :id id
                       :created-at (or (getf meta :created-at)
                                       (cosmokit:now-milliseconds))
-                      :is-seeded (getf meta :is-seeded))))
+                      :is-seeded (or (getf meta :is-seeded) :false))))
     (dolist (key '(:cwd :parent-session :origin :delegation-depth :agent-preset))
       (let ((value (getf meta key)))
         (when value
@@ -342,10 +355,16 @@ JSON record with valid scalar fields, or when `meta.cwd' is not an absolute path
           (inherited (getf options :inherited-event-count)))
       (case event-state
         ((:detached :shared-frozen)
+         ;; The inherited count is passed through UNCHANGED, including NIL: the
+         ;; constructor is what tells a supplied cut from an absent one, and it
+         ;; answers 0 for an unseeded header while refusing a seeded one with the
+         ;; message that names the missing cut.  Defaulting it here would hide
+         ;; that refusal, and validating it here would replace it with a message
+         ;; about the offset.
          (session-from-restore session-id
                                seed
                                (getf options :meta)
-                               (session-log-offset inherited)
+                               inherited
                                event-state
                                :projections (session-store-projections store)))
         ((nil)

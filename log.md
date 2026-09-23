@@ -99,8 +99,8 @@
 | `fs/fs-local/` | `packages/fs/fs-local` | 1503 行 | 1768 行 | 371 |
 | `fs/fs-observation-policy/` | `packages/fs/fs-observation-policy` | 237 行 | 348 行 | 41 |
 | `core/scope/` | `packages/core/scope` | 466 行 | 599 行 | 83 |
-| `core/session/` | `packages/core/session` | 3063 行 | 3074 行 | 1125 |
-| 合计 | | 33220 行 | 23994 行 | 5704 |
+| `core/session/` | `packages/core/session` | 3200 行 | 3399 行 | 1179 |
+| 合计 | | 33357 行 | 24319 行 | 5758 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -353,16 +353,16 @@ fs                   37/37
 fs-local            371/371
 fs-observation-policy 41/41
 core.scope           83/83
-core.session       1125/1125
+core.session       1179/1179
 ```
 
-5704 个 check 全部通过，`Fail: 0`、`Skip: 0`，三十七个系统各自 `PASSED`。
+5758 个 check 全部通过，`Fail: 0`、`Skip: 0`，三十七个系统各自 `PASSED`。
 
 本批新增 `core/session` 一个系统，并改了 `util/values` 的一处判定（`deep-equal-json`
 的标量比较从 `eql` 改成 `equal`，见第六节与第七节），其余三十五个系统的源码未改动。
 **这一批为两个改动的系统各删了一次 fasl 缓存**：`util/values` 与 `core/session` 单独
 冷编译过，78 与 1125 个 check 全过，零 warning、零 note、零「未定义函数」。全量
-5704 个 check 是随后删掉整个 `~/.cache/common-lisp/dsh` 后**冷构建**重跑确认的，
+5758 个 check 是随后删掉整个 `~/.cache/common-lisp/dsh` 后**冷构建**重跑确认的，
 三十七个系统一条不落。
 
 `values` 从 68 涨到 78 有两处：早先那批的 `deep-freeze` 与 `deep-equal-json` 的
@@ -458,7 +458,7 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 `defstruct`、一个带三个方法的 `defgeneric` 与 `context-extend` 的 `:filter` 覆写都用
 了进来，冷编译同样干净。
 
-`core/session` 那 3082 行也没有，三十七个系统一条也没有。它把 `defservice` 的
+`core/session` 那 3200 行也没有，三十七个系统一条也没有。它把 `defservice` 的
 `:provide`、`context-effect`、`events-dispatch` 的原始监听器表、`scope-target` 造出的
 carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次用 `cosmokit` 的
 `now-milliseconds` 与 `dsh.util.json` 的 `+empty-object+`，冷编译同样干净。这一批
@@ -1082,7 +1082,8 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
   顺序写在 `SCOPED-LAYERS-EFFECT` 自己身上。
 
 - **`core/session` 这一批的边界逐条列在下面。** 它是 `packages/core` 的第二个包，与
-  `scope` 共用同一条「伴生件要 `dsh-invariants`」的理由。
+  `scope` 共用同一条「伴生件要 `dsh-invariants`」的理由。下面这些边界是落地时的取舍；
+  2026-09-23 复核那一轮改掉了其中八条与本移植自己声明的规则相冲突的地方，见第七节。
 
 - **`invariant.ts`（254 行）不移植**，要 `dsh-invariants`，与 settings、credentials、fs、
   scope 四批记的是同一条。
@@ -1129,9 +1130,16 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
 - **节点向量可能被 `adjust-array` 搬迁**。JS 的数组是就地 splice／push；这里
   `SURFACE-MANAGER-NODES` 返回内部向量本身（上游的 getter 也返回同一个数组），但一次
   增长的 append 之后那个向量的同一性不保证。契约是内容与两个 generation 计数器。
-- **一处空 plist 与 NIL 的合并，两处判断因此更松**。`%RECORD-P` 要求非空 plist，所以
-  `null` 与「缺席」在 payload 上是两回事；但 `ignorable: false` 与「没写」仍然是一回事，
-  `isSeeded` 的缺席与 `false` 也是一回事。两处都写在文件头，用例里各留了一条说明。
+- **可选字段一律按「键是否写明」读，不按值读**。`%RECORD-P` 要求非空 plist，所以
+  `null` 与「缺席」在 payload 上是两回事；`data`、`ignorable`、`surfaceOp`、
+  `sourceEventSeqs`、`header.system`，以及 header 的 `cwd`／`parentSession`／`isSeeded`／
+  `origin`／`delegationDepth`／`agentPreset` 十处都按 `%STATED-KEY-P` 判定。原来的
+  `ignorable` 与五个 header 标量是按值读的，于是写明的 `null` 被静默当成「没写」——
+  那是复核那一轮修掉的第四条，见第七节。
+- **JSON 布尔是 T 与 `:FALSE`，两者都要写明**。`false` 与 `null` 在 `dsh.util.json` 里是
+  两个值，所以 `isSeeded` 既不能用 NIL 表示 false（那会写出 `null`，上游拒收），也不能读值
+  （那会把存下来的 `false` 与缺席合成一件事）。`SESSION-HEADER-IS-SEEDED-P` 负责把它答成
+  CL 布尔。这一条是复核那一轮修掉的第五条，见第七节。
 - **异步监听器的 rejection 没有对应物**（CL 监听器返回值），`Object.is(x, -0)`、
   `Reflect.getPrototypeOf`、`structuredClone` 三处各有替代，都写在文件头。
 - **`deep-equal-json` 的字符串比较是本批逼出来的既有缺陷**。上游 `isDeepEqualJson` 用
@@ -2708,14 +2716,78 @@ JS 的数组就地 splice／push，CL 的 `adjust-array` 有权搬迁，所以 `
 返回内部向量本身（上游 getter 也返回同一个数组），但契约写成「内容与两个 generation
 计数器」，不承诺跨增长的同一性。二是空对象：`{}` 在 plist 模型里是 NIL，而 NIL 是 null，
 所以 `session/end-seed` 的 data 用 `+empty-object+`，这个包重新导出它。三是
-`%RECORD-P` 要求非空 plist，于是 `null` 与「缺席」在 payload 上是两回事，而
-`ignorable: false` 与「没写」仍是一回事、`isSeeded` 的缺席与 `false` 也是一回事——两处
-都在文件头写明，用例各留一条说明。
+`%RECORD-P` 要求非空 plist，于是 `null` 与「缺席」在 payload 上是两回事。落地时六处
+可选字段（`ignorable` 与 header 的五个标量）漏了同一层区分，把写明的 `null` 当成「没写」，
+下一小节的复核里一并改掉。
 
 **上游的「已废弃」没有复制成本移植的负担。** `eventAt`／`snapshotEvents`／`ownEvents`
 三个日志读者上游标了禁止新调用，上一轮的侦察笔记里本来打算不移植。落地时改了主意：
 fork 路径与几乎每条日志用例都要读日志，一个读不了自己日志的包根本没法验证，而上游的
 废弃标记是为它自己的迁移留的。三个都落地，废弃写进 docstring。
+
+### core/session 的复核：八处「与自己的规则相冲突」
+
+**2026-09-23 复核那一轮**把前三个提交（`deep-freeze`、`core/session`、`cordis-timer`
+的有理数修复）整体过了一遍。做法是先派两个独立 agent 逐行比对上游 TS 并**实跑差分**
+（surface 层跑了 255 例语料，另有 20 步定向脚本走 `validate-next`→append 的候选交接），
+再自己把每一条复跑复核，最后把存活的清单交给两个独立 validator 各验一遍。结果是八条
+真缺陷，其中五条属于同一个根因。
+
+**根因：可选字段按「值」读，而该按「键是否写明」读。** 上游的守卫全是
+`record.cwd !== undefined` 那一类，所以**写明 `null` 是「有这个字段且值非法」**。本移植
+十一个可选字段里有六处读的是值，于是写明的 `null` 被静默当成「没写」——而合并后的那一侧
+是宽松的那侧：`surfaceOp: null` 的非 surface 事件被当 log-only 折进日志（上游拒收整个
+事件），`sourceEventSeqs: null` 当没引用，`ignorable: null` 收下，header 的 `cwd` 等五个
+标量写明 null 也全收。**讽刺的是本移植自己的文件头写着「A stated key holding NIL is
+visible」，`data` 与 `header.system` 用的正是 `%STATED-KEY-P`**——工具在手边，六处没跟上。
+六处一并改成读键。这一条如果留着，读日志的边界会比上游宽松，而这个包的整套说法是
+「宁可多拒，不要静默续上一个被掏空的会话」。
+
+**第五条是真缺陷里最重的一条：`isSeeded` 的校验与持久化格式是反的。** `dsh.util.json`
+的文件头专门解释过为什么 `false` 必须是 `:FALSE` 而不是 NIL——「JavaScript tells `false`
+from `null`, and so must a [reader]」——而 `validate-session-header` 恰恰放行 NIL、拒绝
+`:false`。上游要求 `typeof === 'boolean'`，且每个未 seed 的会话在盘上存的就是 `false`。
+两边的后果都实测过：上游写的日志（`"isSeeded": false`）本移植读不了，本移植写的头
+（`:is-seeded nil` → `"isSeeded": null`）上游也拒收。**一个会话头的往返是这个模块唯一
+自己拥有的持久化格式**，所以这条按 major 处理：判据改成「键必须写明，值只能是 T 或
+`:false`」，`SESSION-HEADER-IS-SEEDED-P` 负责答成 CL 布尔（读原始槽会答 `:FALSE`，
+而那在 `when` 里是真值，会让每个未 seed 会话看起来都是 seed 的），生产侧三处（合成头、
+meta、fork）改成写 JSON 布尔。
+
+**剩下三条各是一处「裸 Lisp 错误顶替了上游的正常答案」。** 一是 `session/disposed` 的
+回调元组与 `internal/dispatch` 的派发参数**共用同一个 list**，一个会改 `(car args)` 的
+instrumentation 监听器能让 disposed 监听收到被替换的会话——上游把两个数组分开，而且有
+专用用例 `does not let internal dispatch replace the disposed callback tuple`，本移植
+没移植那条（同文件的 `session/event` 恰好因为写了两次 `(list session event)` 而免疫）。
+二是工具结果改写校验对 `message.content` 直接取下标 0，而**空 content 的 `tool/result`
+是追加合法**的（`validate-session-event-data` 只查 `:error` 那一支），改写它就抛
+`INVALID-ARRAY-INDEX-ERROR`，上游两侧都构成 `{content: null}`、空对空**接受**。三是
+`canonical-header`／`header-equals`／`fold-request-header` 直接 `getf` 进
+`adapter-defaults`，而 `{}` 在这个模型里是 `+EMPTY-OBJECT+`（空 plist 是 NIL、NIL 是
+null），于是拿到关键字当属性表读；上游的 `adapterDefaults?.reasoningEffort` 把它当「什么
+都没标记」丢掉，而这正是 `canonical-header` 存在的理由——请求方刚拼出一个空记录就要过
+它。另外三条更轻：`session-events` 的 `subseq` 没夹范围（`from` 越过末尾抛
+`BOUNDING-INDICES-BAD-ERROR`，上游 `slice` 回 `[]`）、restore 路径漏传 inherited count
+时报的是「offset 必须是非负整数」而不是「seeded session requires an inherited event
+count」、`decode-seq-ranges` 拒浮点拼写的序号（`5.0`，JS 只有一个数字类型，
+`Number.isSafeInteger(5.0)` 为真）且报错还指错规则。
+
+**复核过程本身有两条误报，都是我的探针写错。** 一是 Cordis 按事件名的**原始字符串**做键，
+所以我写 `(equal (string name) "session/disposed")` 匹配不上（实际是 `"SESSION/DISPOSED"`），
+探针因此给出「元组没被共享」的反结论——改成 `string-equal` 后缺陷立现，这一条差点被我自己
+否掉。二是 `aref` 越界那条我第一次用错了夹具（造了一个「有一个块、块的 content 为空」的事件，
+那是合法的；真正越界的是「message.content 本身为空」）。这提醒一条：**复核别人的探针要
+自己重跑**，而复核自己的探针要检查夹具是否真的落在缺陷路径上。
+
+**一处我提出的、被两个 validator 一致否掉的**：我说 `event-surface-op` 的 docstring 声称
+上游把「写明 null」与「缺席」当一回事，因此文档有错。重读原文，它只说「缺席与写成
+`undefined` 同为一事」——那正是上游 `surfaceOp !== undefined` 的语义，陈述准确。这条
+撤掉了，只留行为差异本身。
+
+改完：源码 3200 行、测试 3399 行、188 个用例 / 1179 个 check，`core/session` 与
+`util/values` 各冷编译过，随后删掉整个 fasl 缓存**冷构建**重跑，三十七个系统 5758 个
+check、`Fail: 0`。八条各补了回归用例，其中 `does-not-let-internal-dispatch-replace-the-
+disposed-tuple` 是补上上游原本就有、本移植漏掉的那条。
 
 ## 八、测试文件对应
 
@@ -3177,7 +3249,7 @@ ref，对应上游 spec 里的桩。辅助函数 `request` 按上游 helper 的�
 匹配的失败用例，因为两个失败都没有独立的错误类）与 `fresh-key`（上游写成对象字面量
 `{ name: 'outer' }`，这里是一个按同一性比较的列表，parts 让失败报告读得出来）。
 
-### dsh.core.session（173 用例，1125 个 check）
+### dsh.core.session（188 用例，1179 个 check）
 
 上游十一个可移植的 spec 里，多数用例按 CL 的说法重写或合并，另外补了若干条只有本移植
 才需要说清楚的（`+empty-object+` 的位置、`ignorable` 的合并、`session-next-seq` 的名字、
@@ -3185,17 +3257,23 @@ ref，对应上游 spec 里的桩。辅助函数 `request` 按上游 helper 的�
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
-| `tests/seq-ranges.lisp` | 4 | 六种形状往返（含空、单元素、百万级连号、非递增）；只把三段以上的连续段折成对；不施加「只属于持久化」的长度上限（1,000,001 个连号折成一对）；七种畸形展开各报其错（非数组、负数、单元素对、start > end、不递增、单条超上限、整段超上限） |
-| `tests/request-header.lisp` | 10 | 规范化（空 tools 与空 adapterDefaults 变成缺席、有内容的原样保留）；逐字段比较（配置、两个 adapter 标记、工具顺序与内容、缺席与空工具等价）；`fold-request-header`（没有快照时答基线、取最新一份并跳过无关事件）；`request-context` 五条（任何记录之前是 NIL、种子日志首次读就折完、跨追加增量推进、两次读之间的一批一起折、答的是脱离日志的那一份） |
-| `tests/types.lisp` | 23 | 两个位置构造器收非负安全整数、拒三种非法值；事件身份与日志偏移各司其职；fork 血统（孩子带上标记、`ownEvents` 只有标记一条、`isOwnSeq` 三个边界、新鲜会话没有血统）；子会话在继承标记之后追加自己的东西；四条构造期约束（缺继承切点、缺显式种子、三种切点与血统／日志长度不符、切点要重新校验）；头（脱离并冻结、拒绝畸形与不匹配、十三个标量字段各拒一次、保留不透明扩展字段、restore 路径不复制）；信封（九种非法固定字段、唯一的 `ignorable` 取值、`data: null` 与缺 `data` 是两回事、种子不连续、种子无 JSON 拼法、种子缺 marker、合法种子、种子快照脱离、显式空种子打标记而新鲜会话不打） |
-| `tests/surface.lisp` | 39 | 来源引用（缺席／合法／覆盖完整可接受、非 surface 事件拒、assistant 的旧 chunk 引用拒、十种畸形各报其错）；工具结果重写（只改 content 可接受、跨多节点拒、指向非结果节点拒、改动 content 之外拒、改 callId 拒、改失败位拒、`meta` 数组按结构比较四种漂移各拒）；增量 manager（非零窗口按绝对序号折、按非零偏移校验重写、跨窗口头拒、与完整 fold 共享顺序与替换范围、fold 结果脱离、增量状态不留替换历史、与完整 fold 报同一个非法替换、候选失败时状态不动）；事件局部守卫（缺 marker 拒、非 surface 事件带元数据拒、八种非法 replace 形状拒）；类型守卫（四种可上 surface、origin 二分、log-only 与缺 marker 两者都不是）；派生（节点序、空 surface 无消息、增量接上新事件、种子重放一致、替换 splice、中段替换保序、区间替换保两端、两个端点找不到、start 在 end 之后）；替换计数；系统提示（node 0 受保护、后来的系统节点与「头不是系统消息」不受保护、系统节点投影成消息而空的不投影、种子里的系统消息角色与来源各拒一次） |
+| `tests/seq-ranges.lisp` | 5 | 六种形状往返（含空、单元素、百万级连号、非递增）；只把三段以上的连续段折成对；不施加「只属于持久化」的长度上限（1,000,001 个连号折成一对）；七种畸形展开各报其错（非数组、负数、单元素对、start > end、不递增、单条超上限、整段超上限） |
+| `tests/request-header.lisp` | 11 | 规范化（空 tools 与空 adapterDefaults 变成缺席、有内容的原样保留）；逐字段比较（配置、两个 adapter 标记、工具顺序与内容、缺席与空工具等价）；`fold-request-header`（没有快照时答基线、取最新一份并跳过无关事件）；`request-context` 五条（任何记录之前是 NIL、种子日志首次读就折完、跨追加增量推进、两次读之间的一批一起折、答的是脱离日志的那一份） |
+| `tests/types.lisp` | 27 | 两个位置构造器收非负安全整数、拒三种非法值；事件身份与日志偏移各司其职；fork 血统（孩子带上标记、`ownEvents` 只有标记一条、`isOwnSeq` 三个边界、新鲜会话没有血统）；子会话在继承标记之后追加自己的东西；四条构造期约束（缺继承切点、缺显式种子、三种切点与血统／日志长度不符、切点要重新校验）；头（脱离并冻结、拒绝畸形与不匹配、十三个标量字段各拒一次、保留不透明扩展字段、restore 路径不复制）；信封（九种非法固定字段、唯一的 `ignorable` 取值、`data: null` 与缺 `data` 是两回事、种子不连续、种子无 JSON 拼法、种子缺 marker、合法种子、种子快照脱离、显式空种子打标记而新鲜会话不打） |
+| `tests/surface.lisp` | 43 | 来源引用（缺席／合法／覆盖完整可接受、非 surface 事件拒、assistant 的旧 chunk 引用拒、十种畸形各报其错）；工具结果重写（只改 content 可接受、跨多节点拒、指向非结果节点拒、改动 content 之外拒、改 callId 拒、改失败位拒、`meta` 数组按结构比较四种漂移各拒）；增量 manager（非零窗口按绝对序号折、按非零偏移校验重写、跨窗口头拒、与完整 fold 共享顺序与替换范围、fold 结果脱离、增量状态不留替换历史、与完整 fold 报同一个非法替换、候选失败时状态不动）；事件局部守卫（缺 marker 拒、非 surface 事件带元数据拒、八种非法 replace 形状拒）；类型守卫（四种可上 surface、origin 二分、log-only 与缺 marker 两者都不是）；派生（节点序、空 surface 无消息、增量接上新事件、种子重放一致、替换 splice、中段替换保序、区间替换保两端、两个端点找不到、start 在 end 之后）；替换计数；系统提示（node 0 受保护、后来的系统节点与「头不是系统消息」不受保护、系统节点投影成消息而空的不投影、种子里的系统消息角色与来源各拒一次） |
 | `tests/repair.lisp` | 12 | 平衡与空日志都不补；只缺 turn／缺 step 各补一条；未记录启动的调用补 `TOOL_NOT_STARTED` 与其文案；已有结果的不补；step 已关的不补；只补仍然开着的那个 turn；多个未答调用按日志顺序补；记过 `tool/call` 的补 `TOOL_OUTCOME_UNKNOWN` 且带上 `sourceEventSeqs`；没有对应 assistant 条目的裸 `tool/call` 不补；合成事件沿用最后一个真实事件的时间并接着序号 |
-| `tests/session.lisp` | 29 | 视图稳定（同一个 manager）；从日志派生（角色序、原始 attempt 不入历史、工具结果块）；两种 `turn/end` 原因往返；注入上下文与用户消息都是普通 user 内容；带身份的上下文消息原样保留；种子重放一致；种子边界（旧 header 缺 provider／model、header 不是对象、无关键载荷原样收、十种 assistant settlement 字段非法、恢复的 assistant 消息不复制、三种 header 生命周期标记非法、reasoningEffort 两种非法、四种 adapterDefaults 非法、九种消息形状各拒一次）；追加（十种无 JSON 拼法的载荷、缺 marker、三种非法 surface 元数据、非 surface 事件带元数据、追加快照脱离）；读日志（整份快照缓存到下次追加、单条读与半开区间）；派生缓存（与从零重放逐值相等、替换后重建、每次答新向量而消息共享、单事件投影与整份派生一致、不产出消息的事件答 NIL、header fold 缓存） |
-| `tests/store.lisp` | 21 | 创建并发出两个事件；重复 id 与种子；stale 的 prepared 不能覆盖活的；prepare＋enter＋announce 三段各自的语义与幂等 detach；一个会话不能同时挂两个 store；重复 announce（含重入）；重入 detach 延到创建派发退栈；抛错的创建监听器回滚且同 id 可以再来一次；创建它的 fiber 被拆时会话跟着走；头（合成的、从 meta 取血统与委派、十三种非法 meta、非绝对 cwd 且不入库）；包含（`session/event` 监听器抛错后提交仍然成立且后面的监听器照跑、重入 append 被拒且不打扰后面的监听器、detach 延到追加发布走完、`session/disposed` 监听器失败逐个包含）；flush（无监听器答 NIL、有监听器答 T、第一个失败被抛出而其余照跑、未进入 store 的会话拒）；`session-preparation` 的释放只跑一次 |
+| `tests/session.lisp` | 30 | 视图稳定（同一个 manager）；从日志派生（角色序、原始 attempt 不入历史、工具结果块）；两种 `turn/end` 原因往返；注入上下文与用户消息都是普通 user 内容；带身份的上下文消息原样保留；种子重放一致；种子边界（旧 header 缺 provider／model、header 不是对象、无关键载荷原样收、十种 assistant settlement 字段非法、恢复的 assistant 消息不复制、三种 header 生命周期标记非法、reasoningEffort 两种非法、四种 adapterDefaults 非法、九种消息形状各拒一次）；追加（十种无 JSON 拼法的载荷、缺 marker、三种非法 surface 元数据、非 surface 事件带元数据、追加快照脱离）；读日志（整份快照缓存到下次追加、单条读与半开区间）；派生缓存（与从零重放逐值相等、替换后重建、每次答新向量而消息共享、单事件投影与整份派生一致、不产出消息的事件答 NIL、header fold 缓存） |
+| `tests/store.lisp` | 25 | 创建并发出两个事件；重复 id 与种子；stale 的 prepared 不能覆盖活的；prepare＋enter＋announce 三段各自的语义与幂等 detach；一个会话不能同时挂两个 store；重复 announce（含重入）；重入 detach 延到创建派发退栈；抛错的创建监听器回滚且同 id 可以再来一次；创建它的 fiber 被拆时会话跟着走；头（合成的、从 meta 取血统与委派、十三种非法 meta、非绝对 cwd 且不入库）；包含（`session/event` 监听器抛错后提交仍然成立且后面的监听器照跑、重入 append 被拒且不打扰后面的监听器、detach 延到追加发布走完、`session/disposed` 监听器失败逐个包含）；flush（无监听器答 NIL、有监听器答 T、第一个失败被抛出而其余照跑、未进入 store 的会话拒）；`session-preparation` 的释放只跑一次 |
 | `tests/fork.lisp` | 11 | 空会话叉出空孩子并带血统；默认叉到最近的已完成边界且种子脱离（改孩子不影响父）；闭 turn 之后追加的 log-only 事件也在内；父有开着尾巴时仍可从更早的边界叉；六种 `turn/end` 原因都能当边界；父还活着时子继承的方括号被标记；五种非法边界；被改坏的活日志拒；未知／过期的 fork 源三种；边界落在开着的 turn 里（五种最后事件）；孩子 id 已被占用（且先于边界校验） |
 | `tests/scoped.lisp` | 5 | 经 scoped context 进入的会话只路由给它自己的 scope 与祖先；无 scope 的会话只有全局监听器听得到；配对的拆卸通知复用捕获的那个 carrier；`flush` 也走 owning carrier；两个 scope 的 key 互不相同 |
 | `tests/projections.lisp` | 5 | 没有解释器时必需事件被拒（append／fold／种子三条路径，且没有提交）；通用决策原子生效并可经脱离 fold 重放（拒绝的决策不留痕、只改消息不加节点、`replaceGeneration` 不动而 `contentGeneration` 动、durable 事件不变）；带绝对序号的窗口也用得上解释器；没提交的候选不留解释器；按 fiber 注册、重复注册拒、拆掉 fiber 之后所有派生都拒且投影表清空 |
 | `tests/envelopes.lisp` | 14 | 同一批畸形载荷在五条入口路径（append／seed／restore／adopt／snapshot）上都要被拒，且报错要指明事件位置；合法载荷五条路径都收；嵌套扩展字段原样保留不被规范化；写明的 `header.system`（哪怕是 NIL）要拒；adopt 答的就是那个事件、snapshot 答等值的副本；seed 与 restore 上非对象的 config；四种畸形信封报错而不抛 TypeError；不认识的 `ignorable` 事件保留不透明元数据且不产出消息；五个已知的 log-only 类型即使带 `ignorable` 也要拒；系统消息的放置与数据保留；adopt 拒当前或未来的替换端点；adopt 只校验局部元数据；`prepare` 采用已拥有的恢复事件而不发布；被拒的 append 与 seed 都不发布任何东西 |
+
+复核那一轮补的回归用例分别落在：`tests/seq-ranges.lisp`（浮点拼写的序号）、
+`tests/request-header.lisp`（空对象不是记录）、`tests/surface.lisp`（无块的结果、写明的
+null）、`tests/types.lisp`（JSON 布尔、五个标量写明 null、`ignorable` 写明 null）、
+`tests/session.lisp`（范围夹取）、`tests/store.lisp`（元组分家、缺 inherited count、
+写入侧就是布尔）。
 
 `tests/suite.lisp` 里的脚手架比前几个包多，因为它们各自替掉一处上游有、CL 没有的东西：
 `text-block`／`user-text`／`assistant-text`／`empty-assistant`／`tool-text` 五个消息构造器
