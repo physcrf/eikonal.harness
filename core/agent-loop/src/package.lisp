@@ -67,4 +67,22 @@
    #:react-loop-inbox
    #:inbox-current
    #:inbox-claim
-   #:inbox-has-pending-p))
+   #:inbox-has-pending-p
+
+   ;; assistant-stream.lisp --- one attempt's framing and accumulation
+   #:make-assistant-stream-attempt
+   #:assistant-stream-attempt
+   #:attempt-id
+   #:attempt-turn
+   #:attempt-step
+   #:attempt-ended-p
+   #:attempt-start
+   #:attempt-push
+   #:attempt-settle
+   #:attempt-abandon
+   #:attempt-stream
+   #:attempt-blocks
+   #:attempt-interrupted-blocks
+   #:attempt-usage
+   #:attempt-finish
+   #:attempt-replay-state))

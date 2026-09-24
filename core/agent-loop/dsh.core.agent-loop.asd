@@ -15,6 +15,7 @@ invariants service."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("cordis"
+               "cosmokit"
                "schemastery"
                "dsh.llm.llm"
                "dsh.core.session"
@@ -26,7 +27,8 @@ invariants service."
                 :components ((:file "package")
                              (:file "constants")
                              (:file "runtime-context")
-                             (:file "inbox"))))
+                             (:file "inbox")
+                             (:file "assistant-stream"))))
   :in-order-to ((test-op (test-op "dsh.core.agent-loop/tests"))))
 
 (defsystem "dsh.core.agent-loop/tests"
@@ -44,6 +46,7 @@ invariants service."
                 :components ((:file "package")
                              (:file "suite")
                              (:file "runtime-context")
-                             (:file "inbox"))))
+                             (:file "inbox")
+                             (:file "assistant-stream"))))
   :perform (test-op (operation component)
              (symbol-call '#:dsh.core.agent-loop/tests '#:run-tests)))
