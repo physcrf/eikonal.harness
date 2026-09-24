@@ -13,6 +13,7 @@
         #:dsh.core.agent-loop)
   (:import-from #:dsh.llm.llm
                 #:content-block-text
+                #:create-assistant-message
                 #:create-system-message
                 #:create-user-message
                 #:message-content
@@ -24,4 +25,13 @@
                 #:message-source-sections)
   (:import-from #:dsh.util.json
                 #:json-object-field)
+  (:import-from #:dsh.util.timeout
+                #:make-abort-signal)
+  (:import-from #:dsh.core.tools
+                #:+run-code-name+
+                #:+tool-runtime-service-name+
+                #:define-content-tool-fixture
+                #:tool-runtime
+                #:tool-runtime-register
+                #:tool-runtime-execute)
   (:export #:run-tests))

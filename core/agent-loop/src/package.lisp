@@ -13,10 +13,14 @@
 (defpackage #:dsh.core.agent-loop
   (:use #:cl)
   (:import-from #:dsh.llm.llm
-                #:create-system-message
-                #:create-user-message
+                #:content-block-arguments
+                #:content-block-id
+                #:content-block-name
                 #:content-block-type
                 #:content-block-text
+                #:create-system-message
+                #:create-tool-result-message
+                #:create-user-message
                 #:message-content
                 #:message-id
                 #:message-source
@@ -85,4 +89,7 @@
    #:attempt-interrupted-blocks
    #:attempt-usage
    #:attempt-finish
-   #:attempt-replay-state))
+   #:attempt-replay-state
+
+   ;; tool-calls.lisp --- one assistant step's scheduler
+   #:execute-tool-calls))

@@ -165,6 +165,139 @@ out the empty list the listener is about to push onto."
     (lambda () (reverse collected))))
 
 ;;; ---------------------------------------------------------------------------
+;;; The tool-call scheduler
+;;; ---------------------------------------------------------------------------
+;;; The scheduler sits between the registry and the driver: it reads each call's
+;;; live concurrency mode from the registry and drives the registry's four staged
+;;; calls.  These fixtures mount the services it reaches and run it under a fresh
+;;; initiator boundary, which is the boundary a turn normally establishes.
+
+(defun loop-ctx ()
+  "A context with the session store, the prompt registry, the tool registry, and
+the agent registry — everything the scheduler reaches, and nothing more."
+  (let ((ctx (make-context)))
+    (context-plugin ctx 'session-store)
+    (context-plugin ctx 'dsh.core.system-prompt:system-prompt '())
+    (context-plugin ctx 'tool-runtime '())
+    (context-plugin ctx 'agent-registry)
+    ctx))
+
+(defun tools-of (ctx)
+  "The tool registry mounted on CTX."
+  (context-get ctx +tool-runtime-service-name+))
+
+(defun make-journal ()
+  "A mutable record several fixtures append their visits to.
+
+A cons rather than a list: Common Lisp passes values, so a tool that captured a
+plain list would push onto ITS OWN binding and the caller would see nothing.  The
+cons is shared by everything the caller hands it to."
+  (list '()))
+
+(defun journal-add (journal entry)
+  "Record ENTRY in JOURNAL."
+  (push entry (car journal))
+  nil)
+
+(defun journal-entries (journal)
+  "JOURNAL's entries, oldest first."
+  (reverse (car journal)))
+
+(defun note-tool (name &key journal parallel abort)
+  "A tool recording its visit to JOURNAL and answering one text block.
+
+PARALLEL makes it a parallel-safe sibling; ABORT, when supplied, is aborted from
+inside the body, which is how a case interrupts a group mid-flight."
+  (define-content-tool-fixture
+    (append (list :name name
+                  :description (format nil "note ~a" name)
+                  :parameters (list "id" (list "type" "string" "required" t))
+                  :execute (lambda (args exec)
+                             (declare (ignore exec))
+                             (let ((id (field args "id")))
+                               (journal-add journal (format nil "~a-start-~a" name id))
+                               (when abort (dsh.util.timeout:abort-signal-abort abort "user cancel"))
+                               (journal-add journal (format nil "~a-end-~a" name id))
+                               (vector (list :type :text
+                                             :text (format nil "~a-~a" name id))))))
+            (when parallel
+              (list :is-concurrency-safe (lambda (args)
+                                           (declare (ignore args))
+                                           t))))))
+
+(defun call-block (id name args)
+  "One assistant tool-call block over ARGS, a plist of argument name to value.
+
+The arguments are the raw JSON text a model emits, which is what the scheduler
+parses back into the tool's own value."
+  (list :type :tool-call :id id :name name
+        :arguments (dsh.util.json:json-stringify args)))
+
+(defun run-scheduled (ctx session blocks &key signal (accept-context nil accept-supplied-p))
+  "Run BLOCKS through the scheduler under a fresh initiator boundary.
+
+Answers `(VALUES RESULT CONTEXTS)': the scheduler's own answer, and a thunk
+answering the result contexts the group accepted, oldest first."
+  (let* ((agents (context-get ctx +agents-service-name+))
+         (agent (stub-agent "scheduler" session))
+         (collected '())
+         (acceptor (if accept-supplied-p
+                       accept-context
+                       (lambda (message) (push message collected)))))
+    (values (agent-registry-with-initiator
+             agents agent
+             (lambda ()
+               (execute-tool-calls ctx 1 1 blocks
+                                   (or signal (make-abort-signal))
+                                   acceptor)))
+            (lambda () (reverse collected)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Reading one session's tool rows
+;;; ---------------------------------------------------------------------------
+
+(defun event-call-ids (session type)
+  "The call ids SESSION's events of TYPE carry, oldest first."
+  (let ((ids '()))
+    (loop for event across (session-events session)
+          when (eq (event-type event) type)
+            do (push (if (eq type :tool/call)
+                         (getf (event-data event) :call-id)
+                         (getf (message-source (getf (event-data event) :message)) :call-id))
+                     ids))
+    (nreverse ids)))
+
+(defun session-result (session call-id)
+  "The `tool/result' event for CALL-ID, or NIL."
+  (loop for event across (session-events session)
+        when (and (eq (event-type event) :tool/result)
+                  (equal call-id (getf (message-source (getf (event-data event) :message))
+                                       :call-id)))
+          return event))
+
+(defun result-content (session call-id)
+  "CALL-ID's result message content, as a list."
+  (let ((event (session-result session call-id)))
+    (and event
+         (coerce (getf (aref (message-content (getf (event-data event) :message)) 0) :content)
+                 'list))))
+
+(defun result-text (session call-id)
+  "The first text CALL-ID's result carries, or NIL."
+  (let ((content (result-content session call-id)))
+    (and content (content-block-text (first content)))))
+
+(defun result-error-p (session call-id)
+  "Whether CALL-ID's result records a failure."
+  (let ((event (session-result session call-id)))
+    (and event (getf (aref (message-content (getf (event-data event) :message)) 0) :error-p))))
+
+(defun result-error (session call-id)
+  "CALL-ID's structured failure identity, or NIL for a success."
+  (let ((event (session-result session call-id)))
+    (and event (getf (event-data event) :error))))
+
+;;; ---------------------------------------------------------------------------
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 

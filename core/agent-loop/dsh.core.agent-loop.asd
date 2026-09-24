@@ -17,9 +17,13 @@ invariants service."
   :depends-on ("cordis"
                "cosmokit"
                "schemastery"
+               "dsh.util.values"
+               "dsh.util.json"
+               "dsh.util.timeout"
                "dsh.llm.llm"
                "dsh.core.session"
                "dsh.core.agent"
+               "dsh.core.tools"
                "dsh.session.session-projection")
   :serial t
   :components ((:module "src"
@@ -28,7 +32,8 @@ invariants service."
                              (:file "constants")
                              (:file "runtime-context")
                              (:file "inbox")
-                             (:file "assistant-stream"))))
+                             (:file "assistant-stream")
+                             (:file "tool-calls"))))
   :in-order-to ((test-op (test-op "dsh.core.agent-loop/tests"))))
 
 (defsystem "dsh.core.agent-loop/tests"
@@ -37,7 +42,10 @@ invariants service."
                "dsh.core.session"
                "dsh.core.agent"
                "dsh.core.scope"
+               "dsh.core.tools"
+               "dsh.sandbox.sandbox-policy"
                "dsh.session.session-projection"
+               "dsh.util.timeout"
                "dsh.llm.llm"
                "fiveam")
   :serial t
@@ -47,6 +55,7 @@ invariants service."
                              (:file "suite")
                              (:file "runtime-context")
                              (:file "inbox")
-                             (:file "assistant-stream"))))
+                             (:file "assistant-stream")
+                             (:file "tool-calls"))))
   :perform (test-op (operation component)
              (symbol-call '#:dsh.core.agent-loop/tests '#:run-tests)))
