@@ -1,0 +1,51 @@
+(defsystem "dsh.sandbox.sandbox-policy"
+  :description "Common Lisp port of the harness sandbox policy home"
+  :long-description
+  "Port of @deepseek-ai/dsh-sandbox-policy from TypeScript to Common Lisp.
+
+The single owner of the deployment's sandbox fallbacks plus per-session
+resolution: the file-effect mode, the `workspace-write' root, and the override kit
+(the `sandbox/mode' event, its fold, and its write path).  Before each agent
+request the owner also contributes the resolved policy to the cache-safe
+runtime-context snapshot.
+
+`invariant.ts' is not ported: it belongs to `dsh-invariants', which this port
+records as not ported, so there is nothing for it to declare.  See src/index.lisp
+for the deviations."
+  :version "0.1.0"
+  :license "MIT"
+  :depends-on ("cordis"
+               "schemastery"
+               "dsh.core.session"
+               "dsh.core.agent"
+               "dsh.core.system-prompt"
+               "dsh.session.session-projection"
+               "dsh.util.home-paths"
+               "dsh.util.json"
+               "uiop")
+  :serial t
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "session-mode")
+                             (:file "index"))))
+  :in-order-to ((test-op (test-op "dsh.sandbox.sandbox-policy/tests"))))
+
+(defsystem "dsh.sandbox.sandbox-policy/tests"
+  :description "FiveAM test suite for the sandbox policy port"
+  :depends-on ("dsh.sandbox.sandbox-policy"
+               "dsh.core.session"
+               "dsh.core.agent"
+               "dsh.core.system-prompt"
+               "dsh.session.session-projection"
+               "cordis"
+               "uiop"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "package")
+                             (:file "suite")
+                             (:file "policy"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:dsh.sandbox.sandbox-policy/tests '#:run-tests)))
