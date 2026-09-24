@@ -170,6 +170,11 @@ Service，组合入口是基座，挂了 settings 就实时读用户层，provid
 累加器与装配器上，没有别的接缝；`Date.now()` 用 `cosmokit:now-milliseconds`。CL 侧 157 行源码、
 164 行测试，6 个用例 / 28 个 check。余下三批是调度层、驱动层与工厂服务层。
 
+5c 落**调度层**：`tool-calls.ts`（290 行）的 `executeToolCalls`——一步助手回复里的工具调用按**活的**并发
+模式分组：独占调用自成一障，并行调用成一组并在启动前重新分类，结果一律按模型序提交，取消为跳过的
+调用补上合成结果。CL 侧 264 行源码、218 行测试，7 个用例 / 32 个 check。余下两批是驱动层
+（`agent`）与工厂服务层（`index`）。
+
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
 | `cordis/` | `vendor/cordis` | 2680 行 | 1845 行 | 412 |
@@ -221,8 +226,8 @@ Service，组合入口是基座，挂了 settings 就实时读用户层，provid
 | `core/tools/` | `packages/core/tools`（4c-2a schema 层＋4c-2b codegen 层＋4c-3 运行期层） | 4382 行 | 4531 行 | 2005 |
 | `core/agent-tool-presentation/` | `packages/core/agent-tool-presentation` | 110 行 | 271 行 | 13 |
 | `core/agent-default-model/` | `packages/core/agent-default-model` | 184 行 | 168 行 | 7 |
-| `core/agent-loop/` | `packages/core/agent-loop`（5a 投影层＋5b 流层） | 753 行 | 619 行 | 67 |
-| 合计 | | 46008 行 | 36490 行 | 8664 |
+| `core/agent-loop/` | `packages/core/agent-loop`（5a 投影层＋5b 流层＋5c 调度层） | 1024 行 | 980 行 | 99 |
+| 合计 | | 46279 行 | 36851 行 | 8696 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -496,17 +501,22 @@ user-approval        94/94
 core.tools         2005/2005
 agent-tool-presentation  13/13
 agent-default-model       7/7
-agent-loop               67/67
+agent-loop               99/99
 ```
 
-8664 个 check 全部通过，`Fail: 0`、`Skip: 0`，五十个系统各自 `PASSED`。
+8696 个 check 全部通过，`Fail: 0`、`Skip: 0`，五十个系统各自 `PASSED`。
+
+5c 在同一个系统里补上**调度层**（`tool-calls`），CL 侧源码从 753 涨到 1024 行、测试从 619 涨到
+980 行、check 从 67 涨到 99（新增 7 个用例、32 个 check）。单独冷编译过，零 warning、零 note、零
+「未定义函数」，随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后**冷构建**重跑，50 个系统、
+8696 个 check 一条不落。**这一批没有改动任何别的系统的源码**：合计 8664 → 8696。
 
 5b 在同一个系统里补上**流层**（`assistant-stream`），CL 侧源码从 578 涨到 753 行、测试从 455 涨到
 619 行、check 从 39 涨到 67（新增 6 个用例、28 个 check）。单独冷编译过，零 warning、零 note、零
 「未定义函数」，随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后**冷构建**重跑，50 个系统、
 8664 个 check 一条不落。**这一批没有改动任何别的系统的源码**：合计 8636 → 8664。
 
-**冷构建在满载编译时偶发把 `cordis-timer` 报红**（到 5b 为止共 5 次删 fasl 的冷构建里 2 次——4d
+**冷构建在满载编译时偶发把 `cordis-timer` 报红**（到 5c 为止共 6 次删 fasl 的冷构建里 2 次——4d
 与 5b 各一次），每次复跑都绿，单独跑该系统也绿。该系统是计时套件，上一节已记过它的根因（`%now`
 的浮点压缩）与「修后四种开工时间各 12 次无一早于标称值」，但 `ticker` 与 `timer-wait` 的断言
 仍然没有余量，满载编译时机器一忙就可能踩线。**与本批目录无关**，记在这里是为了下次看见它不再
@@ -1937,10 +1947,9 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
 - **`core/agent-loop` 的 `invariant.ts`（65 行）不移植**，理由与 settings、credentials、fs、`core/tools`
   几处同类：它唯一的读者是 `dsh-invariants`，而那个服务记档不移植。`index.ts` 里唯一用到
   `dsh-brand` 的地方是第 429 行那句 `brandString<SessionId>(…)`，是恒等转型，落成那个字符串即可。
-- **`core/agent-loop` 按文件切五批，5a／5b 已落投影层与流层。** 待落的是 `tool-calls.ts`（290 行）、
-  `agent.ts`（620 行）与 `index.ts`（945 行）；它们的边界随各自那一批补进本节。之所以能先落这两层：
-  投影层是纯同步折叠，流层只坐在 `llm` 已有的累加器与装配器上，而余下三份各有一处 JavaScript 语义
-  要重写（见下一条）。
+- **`core/agent-loop` 按文件切五批，5a／5b／5c 已落投影层、流层与调度层。** 待落的是 `agent.ts`
+  （620 行）与 `index.ts`（945 行）；它们的边界随各自那一批补进本节。前两批没碰 JavaScript 语义
+  之外的难处，5c 的主要重写是并发池变一条车道（见下一条）。
 - **投影层（5a）的边界逐条列在下面。**
   - **收件箱状态里的两个列表是向量**。`UserMessage[]` 是 JSON 数组，本仓的数组是 general vector；
     列表会被无损走查当成对象读，整份状态过不了自己的 schema。所以 `next-turn`／`next-step` 以及
@@ -1967,6 +1976,21 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
     因为那条结算事件的形状属于调用它的驱动。
   - **时间戳是 `cosmokit:now-milliseconds`**。`Date.now()` 的对应物，也是 session 给自己的事件盖的
     那个时间戳。
+- **调度层（5c）的边界逐条列在下面。**
+  - **并发池退化成一条车道**。上游把 parallel 分类的调用送进一个有界滚动池，用 `Promise.race` 与
+    head-of-line 游标按提交序收敛。本仓没有事件循环：一次 dispatch 是同步调用、直接答出结果，所以
+    任意时刻至多一个调用在飞，每个落定的调用都在下一个启动前提交。车道保留的是池买到的**顺序**：
+    `tool/call` 追加 → prepare → dispatch → 提交，全部按模型序；跨障重分类（后来者变独占就结束本
+    组、余下留给下一组）也在同一点、同一条检查。
+  - **`maxParallelToolCalls` 没有池可限**。上游的 `Promise.race` 池用 cap 限制在飞数；一条车道恒为
+    一。于是本文件不读它，部署级的 cap 在自己的配置边界解析与校验——与 `core/tools` 的
+    `maxParallelSubCalls` 同一次处理。
+  - **调度失败的书签去掉**。`schedulerFailure ??= …` 加 `Promise.allSettled(inFlight.values())` 是为
+    了在并发都落定后重抛**第一个**失败；一条车道没有并发可排空，第一个失败直接传播——带已提交的
+    `tool/call` 行、不造假结果，正是上游那一支保住的性质。
+  - **`parseArguments` 是 `json-parse`**。坏 JSON 保留为原文，空输入映射成空对象（模型侧的 `{}`）。
+  - **aborted 结果的 `"AbortError"` 是字面量**。名字照抄上游那一处，码从 `core/tools` 自己的导出读，
+    两处不会漂移。
 
 ## 七、变更过程
 
@@ -4234,6 +4258,39 @@ header 比对时的形状，所以不在本包另发明一个值类型。三是*
 `abandon` 自己就是终结；四个装配器访问器直答装配器的答案；一次没有 block-end 的中断保留部分块的
 可见前缀；没有 finish 的流读作 stop。驱动自己的那些用例随 5d 落地。
 
+### agent-loop 5c：调度层
+
+5c 落 `tool-calls.ts`（290 行）的 `executeToolCalls`：一步助手回复里的工具调用按活的并发模式分组，
+结果与结果自带的 context 都按模型序提交，取消为跳过的调用补上合成结果，内部失败只留下已记录的
+`tool/call` 而不造假结果。CL 侧 `src/tool-calls.lisp` 264 行。
+
+**一处决定决定了这份代码的形状：并发池变成一条车道**（理由与逐条影响见第六节）。真正要保住的是
+三样：**有序**（`tool/call` 追加 → prepare → dispatch → 提交，全按模型序）、**障**（后来者被重新
+分类成独占就结束本组、余下留给下一组），以及**取消的两种形态**（组开始前就已 aborted → 每个调用
+都拿合成结果；组中途 aborted → 已启动的提交、余下的拿合成结果）。所以代码保留了上游的
+`slots`／`commitReady`／`startCall` 三分与那条 `committed ≠ started` 的不变式，只是「填一个」之后
+立刻跟一次提交——车道里没有第二个可填。`Promise.race`、`inFlight`、`schedulerFailure` 的书签没有
+东西可做，去掉。
+
+**落地时踩到一处与用例写法有关的（不是源码缺陷）**：上游用 `defineTool` 的回调闭包记录工具被谁
+调用；本移植的测试夹具第一版把「记录用的列表」当参数传进夹具构造函数，于是夹具里的 `push` 改的是
+**它自己的形参**，调用方看到的永远是空表——Common Lisp 传的是值，不是引用。改成传一个 cons
+（`make-journal`）由两边共享。**它代表一类会静默骗过测试的错误**：断言「调用顺序」的用例会红，而
+断言「结果正确」的用例会绿（因为工具体确实跑了、值也对）。
+
+还有一处是被编译器逼出来的：`(or (getf result :additional-contexts) '())` 在 SBCL 里报一条
+`deleting unreachable code`，而本仓的标准是零 note；`getf` 本来就答 NIL、`coerce` 也收 NIL，所以
+那个空表分支直接去掉，note 随之消失。
+
+**测试。** `tool-calls.spec.ts`（780 行）整份经驱动测（`ctx.agentLoop.create`／`agent.followup`／
+`waitForIdle`），所以它随 5d／5e 落地；本批落的是**直接调用调度器的 7 条**
+（`tests/tool-calls.lisp`，218 行）：并行组里夹一个独占调用成三组、结果按模型序、组开始前已 aborted
+时每个调用都有合成的 call/result 对、组中途取消时已启动的提交而余下的合成、已启动调用的 context 被
+收下、结果 context 按模型序、以及 pre-execute 的拒绝与抛错有序且不派发。丢掉的是**池形**的三条
+（上限、`1` 即串行、按 cap 补位）与**失败静默**那条——后者注入的是调度器内部的不变式违规（直接改写
+`scheduler.prepare`／`dispatch`），而本仓的 `tool-runtime-scheduler` 每次调用现造一份，没有可改写的
+对象，经由公开契约也造不出这种失败。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -4981,20 +5038,26 @@ stand-in 驱动（本仓没有 PTC 后端），它把自己的六个成员都实
 `load`／`persist` 三个钩子，与 settings 套件自己的 `memory.lisp` 同形）与 `load-plugin`／`boot`／
 `shutdown`。
 
-### dsh.core.agent-loop（5a 投影层＋5b 流层，14 用例，67 个 check）
+### dsh.core.agent-loop（5a 投影层＋5b 流层＋5c 调度层，21 用例，99 个 check）
 
 `runtime-context.spec.ts`（45 行）与 `inbox.spec.ts`（278 行）各 1 条与 7 条 `it`，一条不落。
 `assistant-stream.ts` 上游没有常驻 spec，它的帧协议由这六条直接钉住（理由见第七节）。
+`tool-calls.spec.ts`（780 行）整份经驱动测，随 5d／5e 落地；本批的七条直接钉调度器自己的契约。
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `tests/runtime-context.lisp` | 1 | 恢复「最新的、仍在 surface 上的」owned 快照（被 replace 掉的那条跳过）；渲染文本未变时答 NIL，变了才答一条带 `form: snapshot` 与 sections 的消息；另一个 session 的 owned 消息不影响它 |
 | `tests/inbox.lisp` | 7 | 两个 inbox 读同一个投影且不拥有注册（卸载注册后读报「registration is not active」）；重建时拒绝越界坐标与重复身份（各自点名 session seq）；分叉 session 继承父的待办事件且能继续追加；变更先更新投影单元、后通知观察者；按身份在两个列表里就地替换（「找不到」答假、替换成已存在的身份报错）；splice 坐标钳制（越界起点、负数起点）与重复身份拒绝；清空两个列表是两条 `canceled` 的持久账（先 next-step 后 next-turn），空 inbox 清空不落事件 |
 | `tests/assistant-stream.lisp` | 6 | 一轮稠密尝试的帧协议（修订号连续、chunk 索引连续、终帧索引等于 chunk 数、结算结果带 eventType 与 seq、持久流展开逐 chunk 相同）；持久提交被拒时先放弃再抛；`abandon` 即终结；四个装配器访问器直答装配器；中断保留部分块的可见前缀；没 finish 的流读作 stop |
+| `tests/tool-calls.lisp` | 7 | 并行组里夹一个独占调用形成三组（逐条记下的调用序）；结果按模型序；组开始前已 aborted 时每个调用都留下同序的合成 call/result 对；组中途取消时已启动的提交而余下的合成（含已启动者的 ABORTED 归一与跳过者的 ABORTED_BEFORE_DISPATCH）；已启动调用的 context 被收下；结果 context 按模型序；pre-execute 的拒绝与抛错有序、不派发、且拒绝仍收到 post-execute |
 
 `tests/suite.lisp` 里的夹具：`same`（逐元素比向量）、`signals-p`／`signalled-with`／
 `signalled-condition`／`contains`／`field`、`store-ctx`／`with-projections`／`full-ctx`／`store-of`／
 `projections-of`／`create-session`／`register-inbox`、`user-text`／`stub-agent`／`inbox-agent`／
 `reconstruct-persisted-inbox`／`watch`，以及 `+owned-source+`（在测试里字面拼写，不从模块读——
-它与上游自己的用例一样，是一条会被恢复扫描比较的持久值）。
+它与上游自己的用例一样，是一条会被恢复扫描比较的持久值）。5c 又加了调度器要用的：`loop-ctx`／
+`tools-of`、`note-tool` 与 `make-journal`／`journal-add`／`journal-entries`（记录夹具改的是共享的
+cons，理由见第七节）、`call-block`、`run-scheduled`（在新建的 initiator 边界下调用调度器），以及
+读取会话工具行的 `event-call-ids`／`session-result`／`result-content`／`result-text`／
+`result-error-p`／`result-error`。
 
