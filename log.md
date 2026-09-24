@@ -157,6 +157,14 @@ Service，组合入口是基座，挂了 settings 就实时读用户层，provid
 对未移植包（`session-persistence-jsonl` 后端、subagent 族、`schedule`、`file-reference-local`、
 `testkit`、`llm-pi-ai`、`invariants`）的依赖，单独成批。
 
+5a 开始 `core` 最后的一个包 `agent-loop`（上游 `src` 2469 行、`tests` 13266 行），它按文件切五批
+落。5a 落**投影层**：`runtime-context.ts`（159 行）的两张投影（系统提示词那条的节点归一，与运行时
+上下文快照的保留判断）、`inbox.ts`（244 行）的收件箱投影定义与命令门面，以及 `constants.ts`
+（6 行）的一个默认值。这三份是纯同步折叠，没有事件循环要对付，前置也全齐：`llm` 的消息构造器与
+读取器、`session` 的 surface 与事件读取、`session-projection` 的注册与状态读取、`agent` 的 inbox
+契约与事件派发。CL 侧 578 行源码、455 行测试，8 个用例 / 39 个 check。余下四批是流层
+（`assistant-stream`）、调度层（`tool-calls`）、驱动层（`agent`）与工厂服务层（`index`）。
+
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
 | `cordis/` | `vendor/cordis` | 2680 行 | 1845 行 | 412 |
@@ -208,7 +216,8 @@ Service，组合入口是基座，挂了 settings 就实时读用户层，provid
 | `core/tools/` | `packages/core/tools`（4c-2a schema 层＋4c-2b codegen 层＋4c-3 运行期层） | 4382 行 | 4531 行 | 2005 |
 | `core/agent-tool-presentation/` | `packages/core/agent-tool-presentation` | 110 行 | 271 行 | 13 |
 | `core/agent-default-model/` | `packages/core/agent-default-model` | 184 行 | 168 行 | 7 |
-| 合计 | | 45255 行 | 35871 行 | 8597 |
+| `core/agent-loop/` | `packages/core/agent-loop`（5a 投影层） | 578 行 | 455 行 | 39 |
+| 合计 | | 45833 行 | 36326 行 | 8636 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -482,9 +491,15 @@ user-approval        94/94
 core.tools         2005/2005
 agent-tool-presentation  13/13
 agent-default-model       7/7
+agent-loop               39/39
 ```
 
-8597 个 check 全部通过，`Fail: 0`、`Skip: 0`，四十九个系统各自 `PASSED`。
+8636 个 check 全部通过，`Fail: 0`、`Skip: 0`，五十个系统各自 `PASSED`。
+
+5a 新增 `core/agent-loop` 一个系统（投影层）：`runtime-context`、`inbox`、`constants` 三个文件，
+CL 侧 578 行源码、455 行测试，8 个用例 / 39 个 check。单独冷编译过，零 warning、零 note、零
+「未定义函数」，随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后**冷构建**重跑，50 个系统、
+8636 个 check 一条不落。**这一批没有改动任何别的系统的源码**：49 个系统不变，合计 8597 → 8636。
 
 4d 新增 `core` 的两个小组件：`agent-tool-presentation`（上游 `index.ts` 72 行）与
 `agent-default-model`（上游 `index.ts` 109 行），CL 侧合计 294 行源码、439 行测试，12 个用例 /
@@ -1902,6 +1917,30 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
   `Config`）与那句 `declare module '@deepseek-ai/cordis' { interface Context { agentDefaultModel } }`
   通知没有运行期对应物：CL 没有声明合并，服务按名字解析，消费者的类型即它导入的那个符号。
   两个包都没有 `invariant.ts`／`types.ts` 伴生件，所以除上面两条外没有额外的「不移植为什么」。
+
+- **`core/agent-loop` 的 `invariant.ts`（65 行）不移植**，理由与 settings、credentials、fs、`core/tools`
+  几处同类：它唯一的读者是 `dsh-invariants`，而那个服务记档不移植。`index.ts` 里唯一用到
+  `dsh-brand` 的地方是第 429 行那句 `brandString<SessionId>(…)`，是恒等转型，落成那个字符串即可。
+- **`core/agent-loop` 按文件切五批，5a 只落了投影层。** 待落的是 `assistant-stream.ts`（140 行）、
+  `tool-calls.ts`（290 行）、`agent.ts`（620 行）与 `index.ts`（945 行）；它们的边界随各自那一批
+  补进本节。之所以能先落投影层：这三份是纯同步折叠，而余下四份各有一处 JavaScript 语义要重写
+  （见下一条）。
+- **投影层（5a）的边界逐条列在下面。**
+  - **收件箱状态里的两个列表是向量**。`UserMessage[]` 是 JSON 数组，本仓的数组是 general vector；
+    列表会被无损走查当成对象读，整份状态过不了自己的 schema。所以 `next-turn`／`next-step` 以及
+    每次 splice 的 `inserted` 都是向量，`init` 也答空向量。
+  - **`agent/inbox/spliced` 的 `:target` 是关键字**。上游是字符串（`'next-turn'`）；本仓的封闭联合
+    标签一律是关键字（`case` 按 EQL 派发，JSON 写出器把关键字拼成它的名字），所以线上仍是
+    `"next-turn"`，与 `sandbox/mode` 的 `:mode` 同一条。
+  - **`hasPending` 与 `claim` 在 agent-loop 里声明**。`dsh.core.agent` 的 inbox 契约只带了
+    `clear`／`append`／`prepend`／`replace`／`remove`／`splice` 六个（那个包落地时还没有实现者），
+    驱动要用的这两个于是在本包声明，名字仍按契约的 `INBOX-` 前缀。
+  - **`ReactLoopInbox` 专门化两个 reader**。基类把两个列表放成槽位（供静态实现直接读），这一个
+    的列表来自活跃投影，所以 `INBOX-NEXT-TURN`／`INBOX-NEXT-STEP` 是特化方法而不是槽位读取。
+  - **NaN 护栏去掉**。`Number.isNaN` 两支是给 JavaScript 算术的；日志与调用方给的都是整数，留下
+    的是截断与钳制（负数起点的语义照旧）。这一条测试也随之改写（用越界起点测钳制，不用 NaN）。
+  - **`sourceEventSeqs.includes(seq)` 是 `MEMBER`（EQL）**。上游 `includes` 是精确比较，与 `member`
+    的默认测试一致；序列号是整数，不需要 `equal`。
 
 ## 七、变更过程
 
@@ -4114,6 +4153,37 @@ header 比对时的形状，所以不在本包另发明一个值类型。三是*
 （`memory-settings`，实现 `writable-p`／`load`／`persist` 三个钩子，与 settings 套件自己的
 `memory.lisp` 同形）与 `boot`（先把 provider 挂上，再挂服务，这样注入当场解析）。
 
+### agent-loop 5a：投影层
+
+5a 落 `agent-loop` 的投影层：`runtime-context.ts`（159 行）、`inbox.ts`（244 行）、`constants.ts`
+（6 行），CL 侧 `src/runtime-context.lisp` 220 行、`src/inbox.lisp` 280 行、`src/constants.lisp`
+9 行，加 `src/package.lisp`。三份都没有事件循环要对付——`session-events` 是一份快照、
+`session-append` 是同步提交、收件箱的每次变更都是一条 `spliced` 事件——所以这一批的难处不在异步，
+而在把两边的值模型对齐。
+
+**三处决定最要紧，因为它们决定了这份代码读起来像不像本仓的其它包。** 一是**状态里的两个列表是
+向量**（`UserMessage[]` 是 JSON 数组，而列表会被无损走查当成对象读，整份状态过不了自己的 schema），
+二是**`agent/inbox/spliced` 的 `:target` 是关键字**（封闭联合标签一律关键字，线上仍是
+`"next-turn"`），三是**`hasPending`／`claim` 在本包声明**（`dsh.core.agent` 的 inbox 契约只带了六个
+方法，驱动要用的这两个没有）。三条都写进 `inbox.lisp` 的文件头与第六节。
+
+**落地时踩到一处真缺陷：`message-source-kind` 收的是 SOURCE，不是 message。** `%owned-p` 的第一版
+写成 `(message-source-kind message)`，于是它读的是 `(getf message :kind)`——恒为 NIL，
+`%owned-p` 恒为假，恢复扫描一个 owned 消息都找不到，`project` 于是每次都答一个候选而不是「没有
+变化」。**症状有欺骗性**：投影一声不响，只是永远「有更新」，而失败信息只说某个值不满足 `NULL`。修法
+是先 `(message-source message)` 再问 kind 与 plugin。**它代表一类错误**：本仓的读取器有的是「读一个
+对象」（`message-content`），有的是「读一个对象的成员」（`content-block-text`、`message-source-*`），
+拼错了不报错，只静默答 NIL。这条是「跑起来才发现」的典型。
+
+**测试是整份 `runtime-context.spec.ts`（45 行）与 `inbox.spec.ts`（278 行），各 1 条与 7 条 `it`，
+一条不落。** 落成 `tests/runtime-context.lisp` 与 `tests/inbox.lisp`，共用件在 `tests/suite.lisp`：
+`same`（`EQUAL` 不逐元素比 general vector，与 session-projection 的同名助手同形）、
+`signals-p`／`signalled-with`／`signalled-condition`、`store-ctx`／`with-projections`／`full-ctx`／
+`store-of`／`projections-of`／`create-session`——`store-ctx` 与 `with-projections` 特意分开，因为有一条
+用例要先灌日志、后挂注册表，才让「重建」而不是「追加」去读日志——`user-text`／`stub-agent`（`agent`
+是抽象基类，`inbox`／`ctx` 两个槽要补 `:initform`）、`inbox-agent`／`reconstruct-persisted-inbox`，
+以及 `watch`（答一个读取闭包；在订阅时就把列表交出去，交出去的是那个还没被 push 过的空表）。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -4860,4 +4930,19 @@ stand-in 驱动（本仓没有 PTC 后端），它把自己的六个成员都实
 `tests/suite.lisp` 里的夹具：`memory-settings`（最小的可写 settings provider，`writable-p`／
 `load`／`persist` 三个钩子，与 settings 套件自己的 `memory.lisp` 同形）与 `load-plugin`／`boot`／
 `shutdown`。
+
+### dsh.core.agent-loop（5a 投影层，8 用例，39 个 check）
+
+`runtime-context.spec.ts`（45 行）与 `inbox.spec.ts`（278 行）各 1 条与 7 条 `it`，一条不落。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/runtime-context.lisp` | 1 | 恢复「最新的、仍在 surface 上的」owned 快照（被 replace 掉的那条跳过）；渲染文本未变时答 NIL，变了才答一条带 `form: snapshot` 与 sections 的消息；另一个 session 的 owned 消息不影响它 |
+| `tests/inbox.lisp` | 7 | 两个 inbox 读同一个投影且不拥有注册（卸载注册后读报「registration is not active」）；重建时拒绝越界坐标与重复身份（各自点名 session seq）；分叉 session 继承父的待办事件且能继续追加；变更先更新投影单元、后通知观察者；按身份在两个列表里就地替换（「找不到」答假、替换成已存在的身份报错）；splice 坐标钳制（越界起点、负数起点）与重复身份拒绝；清空两个列表是两条 `canceled` 的持久账（先 next-step 后 next-turn），空 inbox 清空不落事件 |
+
+`tests/suite.lisp` 里的夹具：`same`（逐元素比向量）、`signals-p`／`signalled-with`／
+`signalled-condition`／`contains`／`field`、`store-ctx`／`with-projections`／`full-ctx`／`store-of`／
+`projections-of`／`create-session`／`register-inbox`、`user-text`／`stub-agent`／`inbox-agent`／
+`reconstruct-persisted-inbox`／`watch`，以及 `+owned-source+`（在测试里字面拼写，不从模块读——
+它与上游自己的用例一样，是一条会被恢复扫描比较的持久值）。
 
