@@ -1,0 +1,67 @@
+;;;; default-model.lisp --- the default selection over a real settings provider
+;;;;
+;;;; One test per upstream `it' in `agent-default-model.spec.ts'.  What the
+;;;; service owes its caller: the composition entry always resolves, a mounted
+;;;; provider's user layer is layered over it live, a wholesale save clears what
+;;;; it does not restate, and losing the provider falls back to the entry rather
+;;;; than stranding the last user value.
+
+(in-package #:dsh.core.agent-default-model/tests)
+
+(in-suite default-model-suite)
+
+(test resolves-the-user-layer-over-the-composition-entry
+  (let* ((bench (boot))
+         (model (getf bench :default-model)))
+    (is (equal (list :provider "deepseek-official" :model "deepseek-v4-flash")
+               (agent-default-model-current-selection model)))
+    (agent-default-model-save-selection
+     model (list :provider "acme-gateway" :model "acme-large" :reasoning-effort "high"))
+    (is (equal (list :provider "acme-gateway" :model "acme-large" :reasoning-effort "high")
+               (agent-default-model-current-selection model)))
+    (shutdown bench)))
+
+(test clears-a-stored-effort-when-the-saved-selection-has-none
+  (let* ((bench (boot))
+         (model (getf bench :default-model)))
+    (agent-default-model-save-selection
+     model (list :provider "acme-gateway" :model "acme-large" :reasoning-effort "high"))
+    (agent-default-model-save-selection
+     model (list :provider "acme-gateway" :model "acme-plain"))
+    ;; A wholesale replace with no effort re-inherits none rather than keeping the
+    ;; value the previous save stored.
+    (is (equal (list :provider "acme-gateway" :model "acme-plain")
+               (agent-default-model-current-selection model)))
+    (shutdown bench)))
+
+(test layers-a-hand-written-partial-section-over-the-entry
+  (let* ((bench (boot))
+         (model (getf bench :default-model)))
+    (settings-replace (context-get (getf bench :ctx) 'settings)
+                      +settings-ns+ (list :model "deepseek-reasoner"))
+    ;; The provider the section does not restate still comes from the entry.
+    (is (equal (list :provider "deepseek-official" :model "deepseek-reasoner")
+               (agent-default-model-current-selection model)))
+    (shutdown bench)))
+
+(test falls-back-to-the-composition-entry-when-the-settings-provider-detaches
+  (let* ((bench (boot))
+         (model (getf bench :default-model)))
+    (agent-default-model-save-selection
+     model (list :provider "acme-gateway" :model "acme-large"))
+    (is (equal "acme-gateway" (getf (agent-default-model-current-selection model) :provider)))
+    (fiber-dispose (getf bench :settings-fiber))
+    (is (equal (list :provider "deepseek-official" :model "deepseek-v4-flash")
+               (agent-default-model-current-selection model)))
+    (shutdown bench)))
+
+(test keeps-the-composition-entry-when-no-settings-provider-is-mounted
+  (let ((ctx (make-context)))
+    (load-plugin ctx 'agent-default-model-config (list :provider "p" :model "m"))
+    (let ((model (context-get ctx +default-model-service-name+)))
+      ;; The write has nowhere to go, so it is skipped rather than failing, and the
+      ;; entry stands.
+      (agent-default-model-save-selection model (list :provider "other" :model "other"))
+      (is (equal (list :provider "p" :model "m")
+                 (agent-default-model-current-selection model))))
+    (fiber-dispose (context-fiber ctx))))
