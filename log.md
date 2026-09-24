@@ -189,8 +189,8 @@ spec 是 `tools.spec`／`ptc.spec`／`execution-signal-types.spec`／`py-types.s
 | `sandbox/sandbox-policy/` | `packages/sandbox/sandbox-policy` | 390 行 | 478 行 | 43 |
 | `sandbox/sandbox/` | `packages/sandbox/sandbox` | 809 行 | 586 行 | 100 |
 | `interaction/user-approval/` | `packages/interaction/user-approval` | 383 行 | 793 行 | 94 |
-| `core/tools/` | `packages/core/tools`（4c-2a schema 层＋4c-2b codegen 层） | 1881 行 | 1642 行 | 473 |
-| 合计 | | 42460 行 | 32543 行 | 7045 |
+| `core/tools/` | `packages/core/tools`（4c-2a schema 层＋4c-2b codegen 层＋4c-3 运行期层） | 4382 行 | 4184 行 | 805 |
+| 合计 | | 44961 行 | 35085 行 | 7377 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -461,10 +461,21 @@ ptc-runtime          44/44
 sandbox-policy       43/43
 sandbox             100/100
 user-approval        94/94
-core.tools          473/473
+core.tools          805/805
 ```
 
-7045 个 check 全部通过，`Fail: 0`、`Skip: 0`，四十七个系统各自 `PASSED`。
+7377 个 check 全部通过，`Fail: 0`、`Skip: 0`，四十七个系统各自 `PASSED`。
+
+4c-3 在同两个文件里补上 `core/tools` 的**运行期层**（`index.ts` 的工具注册表与执行管道、
+`ptc.ts` 的 `run_code` 桥、`testing.ts` 的夹具工厂、以及 `schema.ts` 一直没有落地的
+`defineTool`），源码从 1881 行涨到 4382 行，测试从 1642 行涨到 4184 行，check 从 473 涨到
+805（新增 127 个用例、332 个 check），并给这个系统补了十一个运行期依赖（`cordis`、
+`schemastery`、`util/timeout`、`core/scope`、`core/system-prompt`、`core/session`、
+`core/agent`、`sandbox`、`sandbox-policy`、`ptc-runtime`、`user-approval`）。**这一批没有改动任何
+别的系统的源码**，所以全量数字只由这一个系统推动：46 个系统不变，`core/tools` 一个系统的 check
+从 473 变成 805，合计 7045 → 7377。`core/tools` 单独冷编译零 warning、零 note、零「未定义
+函数」，随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后**冷构建**重跑，47 个系统、7377 个
+check 一条不落。
 
 4c-2a 新增 `core/tools` 一个系统（schema 层），4c-2b 在同一个系统里补上它的 codegen 层，并改了
 `util/json` 写字符串的那一处（见第六节）；上一批新增的是 `interaction/user-approval`。除这两个
@@ -1642,6 +1653,72 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
   直接转 deny），`ApprovalService` 也不读 `agentLoop`——所以那个 mount 对这 7 个用例是
   **惰性的**，挂与不挂行为相同。4c 因此不把 `agent-loop`（上游 `src` 2469 行、`tests` 13266
   行）拉进闭包，测试里省掉这一句 mount 并在这里记档；同一夹具里的 `AgentRegistry` 同理。
+- **`core/tools` 的运行期层（4c-3）的边界逐条列在下面。** 落地的是 `index.ts`（1955 行）、
+  `ptc.ts`（763 行）、`testing.ts`（42 行），加上 `schema.ts` 里随它一起落地的 `defineTool`
+  （约 90 行）；`presentation.ts`（389 行）与 `types.ts`（60 行）是**纯类型层**，与前面几批的
+  处理一致，记档不移植——`types.ts` 的两个会话事件名 `tool/ptc-dispatch-start`／
+  `tool/ptc-dispatch` 已在 `core/session` 的已知事件词汇表里（4c 侦察时核实过，不必再补）。
+- **`index.ts` 与 `ptc.ts` 合成一个文件 `index.lisp`。** 两个上游模块互相 import：`ptc.ts` 取
+  `index.ts` 的 staged scheduler／`executionMode`／`schemas`，`index.ts` 经 `ptc.ts` 的
+  `createRunCodeTool` 造 transport。ES module 能解这个环，串行编译的 ASDF 不能，而本仓不用前向
+  声明（见 `cordis/src/package.lisp` 与 `cordis-loader/src/entries.lisp` 的两处同类说明）。接缝在
+  两个方向上都成了参数：工厂收注册表，注册表的构造器一次都不碰它。
+- **工具定义是「字符串键 plist」，不是关键字键 plist。** `ToolDefinition extends ToolSchema`，
+  而两个 SDK 投影读的是同一份对象，所以定义保留 `"name"`／`"description"`／`"parameters"` 与它
+  `"output"` 子 plist 的线上拼法，运行期专用的成员也作为字符串键搭车；这样一份定义能直接喂给
+  `render-tools-sdk` 与 `render-tools-sdk-py`（它们用 `%field` 读字符串键），正是上游靠共享
+  interface 拿到的那条性质。`defineTool` 的入参是**关键字** plist（`:name`／`:output`／…）。
+- **模型可见的 tool schema 是「关键字键 plist」，SDK 投影是「字符串键 plist」。** 两个消费者
+  要的形状不同，而这是本仓已有的约定而不是本批发明的：`core/system-prompt` 的工具 provider 用
+  `(getf tool :name)` 读，`core/session` 的 request header 也装 `(:name :description :parameters)`；
+  两个 SDK renderer 则读线上名。所以 `schemas()`／`wire-schemas` 答关键字键，`sdk-schemas` 答字符串键。
+- **运行期的「机会式服务读取」改成从根上下文读。** 上游用 `ctx.get('approval')` 一族，靠 Cordis 的
+  isolate 让**同级插件**的服务对每个上下文可见；本仓的服务查找是沿读取方自己的 fiber 链走的，
+  同级插件的服务在自己的上下文中**看不到**（实测：`cannot get property … without inject`）。
+  这三处（`ptcRuntime`／`approval`／`sandboxPolicy`）于是从 `(context-root ctx)` 读——那正是
+  `cordis-timer` 为同一目的用的上下文，且根上下文对查不到的名字答 NIL 而不 signal，与上游的
+  `undefined` 同义。不把它们放进服务的 `:inject` 是上游自己的决定（否则 `mode: native` 的部署
+  也会被一个不存在的 PTC runtime 拖住），照抄。
+- **注册／限制／守卫／`presentAs` 都多收一个「注册上下文」实参。** 上游读 `this.ctx`，Cordis 的
+  traceable proxy 会把它重绑到调用方；本仓没有 proxy，所以按 `core/system-prompt` 立下的约定
+  把上下文写成显式参数。`presentAs` 的复合 effect 也因此在注册失败时手工回滚（先撤 mode 再重抛），
+  因为 `fiber-effect` 只兜住自己那次 EXECUTE 收集到的 disposer。
+- **`Error.name` 是小写字符串，取消的两个规范结果除外。** 上游报告 `{ name, code }`，`name` 是
+  Error 子类的构造器名（字符串）。LLM 的错误单元早就记下本仓的拼法：`(class-name (class-of c))`
+  再 `string-downcase`，于是 `ToolNotFoundError` 报 `"tool-not-found-error"`。**它必须是字符串而
+  不是符号**——这份 info 搭在持久结果上，符号没有 JSON 拼法，带符号的结果根本过不了无损物化
+  （这条是本批落地时踩出来的，见第七节）。只有两个取消结果用字面量 `"AbortError"`，因为上游那两处
+  是手写的字面量而不是派生的，在这里派生就要凭空造一个上游没有的条件类。
+- **`additionalContexts` 恒为一般向量。** 上游是数组；本仓的数组是 general vector。列表会被无损
+  走查当成对象读（键是消息 plist，不是 JSON 键）而整份结果被拒，所以三处合流点（deferred 与
+  结果自身的、post-policy 决策的、wrapper 写回的）都在边界上 coerce 成向量。
+- **PTC 的 dispatch 车道是串行的。** 上游的 per-run scheduler 让 parallel 分类的子调用重叠、
+  用 head-of-line 游标按提交序提交；本仓没有事件循环，程序的 binding 调用在宿主自己的执行里
+  一个接一个跑完。队列、池上限、barrier 标志与 wakeup 协议都没有东西可协调，**保留的是车道买到的
+  顺序**：dispatch-start 追加 → prepare → body → finalize／finish → settle 追加，全部按提交序；
+  `maxParallelSubCalls` 配置仍然解析与校验（它同时是文档契约），只是不再有池可限。取消同理：一个
+  「已排队未开始」的子调用在串行执行里只可能是程序还没走到的那个。
+- **`TOOL_RUNTIME_SCHEDULER` 是导出的函数** `tool-runtime-scheduler`，答四段 plist；上游用一个
+  私有唯一符号把它挡在生成的服务 API 之外。取消是**观察**而不是赛跑：没有事件循环，只可能在
+  某一阶段开始前或它自己的同步工作期间观察到 abort，管道保留上游的检查点与两个规范结果
+  （`ABORTED`／`ABORTED_BEFORE_DISPATCH`），`fuseToolSignals` 是真实现。
+- **`tools/result` 用 `context-parallel` 派发。** 上游用 `emit`，而本仓的 emit 不兜抛出的监听器，
+  观察者失败绝不该让调用失败。代价是 `internal/dispatch` 诊断对这一事件报 `:PARALLEL` 而上游报
+  `emit`；每个失败监听器各记一条 warning（从 `aggregate-error` 里拆出来），与上游的逐条告警同形。
+- **escalation approver 是一个适配器类。** `approveEscalation` 需要一个 approval 对象，上游的
+  `escalationApprover` 是结构化 interface，所以 approval 服务零 import 就满足它。CL 没有结构化
+  类型，`dsh.sandbox.sandbox` 留下的抽象类 `ESCALATION-APPROVER` 正是为这件事（「工具层的 approval
+  对象靠继承满足它」），于是本文件定义那个子类并把每个请求转发给 `APPROVAL-SERVICE-REQUEST`。
+  代价是 `core/tools` 对 `user-approval` 多了一条**运行期**依赖，上游只需一个类型 import。
+- **`properties.spec.ts`（175 行）不移植。** 它是 schema 层的性质测试（fast-check 生成参数 spec，
+  再断言 `parameterSchemaSpecToJsonSchema` 的 `required` 逐层相符、转换与校验全不抛、以及
+  「满足 spec 的生成实参必过 `validateArgs`」这两条组合性质）。两份契约本身已在 4c-2a 的
+  `tests/schema.lisp` 里逐条钉住（参数校验器的六条诊断、`required` 的归属、类型相符的 enum／const），
+  而 fast-check 这一层在本仓没有对应物：要移植就得自己写一个随机 spec 生成器与一套收缩机制，
+  那是一件独立于本包的事。**`execution-signal-types.spec.ts`（104 行）也不移植**：整份文件是
+  `expectTypeOf`／`@ts-expect-error`，钉的是 TypeScript 的类型推断，本仓没有编译期类型。
+- **`gen-tool-catalog.spec.ts`（153 行）与 `invariant.spec.ts`（239 行）本批同样不移植**，理由与
+  4c-1 记的一致（前者测的是仓库脚本 `scripts/gen-tool-catalog.ts`，后者是伴生件）。
 - **`ptc-runtime` 这一批的边界逐条列在下面。** 它是 `packages/ptc-runtime` 的唯一目录，上游
   两个文件里 `index.ts` 落地、`types.ts` 不落地。
 - **`ptc-runtime` 的 `types.ts`（162 行）不移植**。与 `llm/messages` 的 `types.ts`、
@@ -3886,6 +3963,58 @@ document（CL 没有 V8 的 rope string，`~{~a~^ | ~}` 每层会重新物化整
 其余 52 条中 3 条按本移植的模型改写并逐条记档。改动过的两个系统都单独冷编译过，零 warning、零
 note、零「未定义函数」；随后全量四十七个系统冷构建复跑，7045 个 check、`Fail: 0`。
 
+### core/tools 的运行期层
+
+4c-3 把 `core/tools` 的运行期补齐：`index.ts` 的工具注册表与六段执行管道、`ptc.ts` 的 `run_code`
+桥、`testing.ts` 的夹具工厂、以及 `schema.ts` 里随它落地的 `defineTool`，合计上游源码约 2850 行
+（1955＋763＋42＋约 90），落成 `src/index.lisp` 2269 行、`src/testing.lisp` 43 行、`schema.lisp`
+末尾约 90 行，加上 `package.lisp` 与 `.asd` 的重写。**两个文件合成一个**的理由写在第六节：上游这两个
+模块互相 import，串行 ASDF 解不了环，而本仓不用前向声明。
+
+**形状上的三处决定最要紧，因为它们决定了这份代码读起来像不像本仓的其它包。** 一是**工具定义是字符串
+键 plist**（`ToolDefinition extends ToolSchema`，两个 SDK 投影读同一份对象），二是**模型可见的 tool
+schema 是关键字键 plist**（`core/system-prompt` 与 `core/session` 的 request header 早就这么读），
+三是**服务查找改成从根上下文读**（本仓的服务查找沿读取方自己的 fiber 链走，同级插件的服务在自己的
+上下文里看不到——实测过；`cordis-timer` 为同一目的也用根上下文）。三条都写进 `index.lisp` 的文件头
+与第六节。
+
+**落地时踩到的四处真缺陷，逐条记下来，因为它们都不是「上游如此」而是「本仓如此」。**
+
+- **`info.name` 若是符号，整份结果过不了无损物化。** 第一版按「`Error.name` 就是条件类」把
+  `(class-name (class-of c))` 直接放进 `:info`，于是任何 harness 错误的结果在物化边界被拒，最终
+  报给模型的是 `tool result must be losslessly JSON-serializable` 而不是真实错误——错误被替换成了
+  一个关于错误的错误。修法是 `string-downcase`：符号没有 JSON 拼法，而这份 info 搭在持久结果上。
+  这条是「跑起来才发现」的典型：单元层面 `%error-info` 完全正确，缺陷只在与物化边界的组合处出现。
+- **`additionalContexts` 用列表会被走查当成对象。** 列表是 cons 链，`%json-walk` 把它当 plist 读，
+  键是消息 plist 而不是 JSON 键，于是整份结果被拒（症状同上是「不是无损 JSON」）。上游是数组，本仓的
+  数组是 general vector，所以三处合流点都在边界上 coerce。**同一类错误的第二处**：`%merge-contexts`
+  的第一版把结果 plist 自己也当成了 contexts 值，于是 `:is-error` 成了「plist」——`malformed
+  property list: :IS-ERROR` 就是这么来的。
+- **`%layer-guard-reason` 的读取必须是真的 live。** 本仓的 `anonymous-entries-values` 答的是**快照**
+  （上游答的是活迭代器），所以「一个 guard 在运行时注册另一个 guard」这条用例第一版过不了：
+  快照里没有后来者。改法是每一步都重读最新列表再取下一个未访问位置——`core/system-prompt` 的变量
+  循环为同一原因就是这么写的。
+- **`(coerce list 'list)` 不是拷贝。** 限制过滤器的值「在注册时编译」这条契约，第一版用 `coerce`
+  从调用方的列表取，而 CLHS 允许 coerce 原样返回同一个对象，于是调用方之后 `nconc` 改自己的列表
+  就能改到已注册的过滤器。改成 `copy-list`。另有一条同源的：`sdk-schemas` 第一版答向量，而两个 SDK
+  renderer 的 lamlist 收的是**列表**（它们自己的用例传的就是列表），组装时直接 `not of type LIST`。
+
+**测试是 7 份 spec 里可移植的 4 份（另一份是同一层的 `properties.spec`，见第六节不移植的理由）。**
+上游这四份合计 6053 行、约 210 个 `it`；落地 127 个用例 / 332 个 check，落在 `tests/tools.lisp`（74）、
+`tests/ptc.lisp`（24）、`tests/scoped.lisp`（20）、`tests/execution-mode.lisp`（9），共用件加进
+`tests/suite.lisp`。丢掉的是三类，每份测试文件的文件头都逐条点过名：**取消赛跑**（约二十条：abort 落在
+监听器 promise 未决时看谁赢——没有事件循环，没有事件可描述；两个规范结果另有四条覆盖）、**对象模型
+探针**（冻结断言、计数 getter、`Map`／类实例实参、`toString` 会抛的抛出值、`structuredClone` 的嵌套
+上限）、**类型层**（`expectTypeOf`／`@ts-expect-error`）。
+
+`tests/suite.lisp` 这一批加的共用件：`mounted` 与 `load-plugin`（挂 system-prompt 与 tool-runtime，
+失败经 `fiber-await` 重抛）、`registry-of`、`string-tool`／`raw-tool`／`content-tool` 三种夹具、
+`call`／`text-of`／`ran`／`error-info`／`error-code`／`note`／`note-texts`、`agent-key`／`mint-scope`／
+`mint-child-scope`／`scope-names`，以及一个 `scripted-runtime`——本仓没有 PTC 后端，`run_code` 的每个
+用例都自带一个把 `run` 当函数收的 stand-in，它实现 `language`／`isolation`／`sandbox-mode`／
+`timeout`／`resolve`／`run` 六个成员，沙箱相关的用例另外挂 `session-projection` 与 `sandbox-policy`
+（一个 enforcing runtime 在程序跑之前要读 standing Session authority）。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -4563,7 +4692,7 @@ Cordis 记在 fiber 上的启动失败重抛出来，与 `sandbox-policy` 的同
 `policy-entry` 与折叠用的两个句子常量都在测试里**字面拼写**而不从模块读，正如上游自己的用例
 （理由见第七节）。
 
-### dsh.core.tools（93 用例，473 个 check）
+### dsh.core.tools（220 用例，805 个 check）
 
 4c-2a 的 schema 层对应 `json-schema.spec.ts` 与 `schema.spec.ts`：前者 25 条 `it`（子集 13、
 值校验 12）里 22 条可移植，后者 10 条里 6 条可移植，另补 2 条钉本批导出的两个契约。丢弃的 7 条与
@@ -4574,12 +4703,21 @@ Cordis 记在 fiber 上的启动失败重抛出来，与 `sandbox-policy` 的同
 3 条按本移植的模型改写（大小写是单字符映射、类名上限数的是字符、孤立代理走写出的 well-formed
 stringification）。丢弃与改写的理由在第六、七节，也写在两份测试文件的注释里。
 
+4c-3 的运行期层对应四份 spec：`tools.spec.ts`（143 条 `it`）、`ptc.spec.ts`、`scoped.spec.ts`、
+`execution-mode.spec.ts`。落地 127 个用例 / 332 个 check；丢掉的三类（取消赛跑、对象模型探针、
+类型层）在每份测试文件的文件头逐条点名，理由在第七节。`properties.spec.ts` 与
+`execution-signal-types.spec.ts` 整份不移植（第六节）。
+
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `tests/json-schema.lisp` | 22 | 子集（11 条）：每一个 JSON 根与每一种受支持节点；对象根守卫只在需要它的消费者那里；非 schema 节点／未知类型／type 数组三种拒绝；oneOf 的词汇表与最少分支数（`cannot declare both`、`beside oneOf`、分支内的非法类型按路径报出）；七个未支持关键字与四处放错位置的关键字；一次报出全部独立违规；object 的 properties／required 名／openness；标量 enum 与 const 的类型相符（含 const 必须在 enum 里，`-0` 那条按偏离反向钉）；标注的类型与无损 JSON（函数、比率、非有限数、哈希表、环五种载荷）；环与奇异结构被拒而兄弟复用被允许（含符号键的节点）；五千层 oneOf 的深度。值校验（11 条）：四种根；错的标量与有损数字；enum 与 const 一起生效（含 `["a","b"]` 的文本）；对象必填、嵌套与开放默认；`("x" . nil)` 算「有值」而不算缺席；按 index 逐项校验与有损数组；exactly-one 的 oneOf（含重叠报 matched 2）；五千层 exactly-one 的深度；无约束 schema 只收无损 JSON 值；`toString`／`constructor` 这类名字按键查（含空 properties／required 读成缺席）；`assertNever` 的兜底 |
 | `tests/schema.lisp` | 8 | 作者 DSL（6 条）：每一种根与 author-only `json` 节点的编译（含 `{}` 与空参数表编译成 `+EMPTY-OBJECT+`）；隐式参数根保持开放而显式的 openness 被保住（含嵌套对象的 `required` 归属）；运行期伪造的作者形态逐条被拒（缺 openness、单分支 oneOf、类型不符的 enum、`required: false`、无 JSON 拼法的 default、items 上带 required、items 不是对象、未知键、type 与 oneOf 并存、oneOf 不是数组、enum 不是数组、`{}`、NIL、符号键的参数表、类型化向量当 enum）；环的作者 schema 两种（items 指回自身、properties 指回自身）；五千层 oneOf 的编译与层数逐步走回来；字面名为 `__proto__` 的参数照旧是数据。参数校验器（2 条）：`validateArgs` 的六条诊断（含空路径报 `"arguments"`、属性名不进点号）；`ToolArgsError` 的码、violations 与文本 |
 | `tests/ts-types.lisp` | 11 | `json-schema-to-ts`（5 条）：每一种统一 schema 构造的映射（七种 type、enum／const、oneOf、数组、对象开放与闭合、`{}`）；带 required／可选键、嵌套形状与逐属性注释的对象；不支持或敌意的输入降为 `unknown` 从不抛；描述里的 `*/` 被拆开；五千层 oneOf（前缀与长度）。整节（6 条）：按字典序声明工具、外来名用引号作键（含 `ToolArgsMap`／`ToolOutputMap`／`ToolName`／`ToolCallError`／`run_code` 各片段与顺序）；两个必填调用参数都被点名；生成的绑定留在 `run_code` 程序内；只为声明能接受的 `bash` 出示例（七种不该出的形状）；同一工具集与输入顺序／重复无关且逐字节相同；空工具集出空声明 |
 | `tests/py-types.lisp` | 52 | 上下文无关的 `jsonSchemaToPy`：DSL 子集的映射；敌意输入降为 `Any` 从不抛；借 JSON 写出的转义（NUL、孤立代理、裸引号、尾反斜杠、裸换行）；NEL 与 LS／PS 原样通过；超出安全范围的整数按精确位数（含整值浮点 `1e21`）；上下文无关的对象 oneOf 降为 dict 联合；开放空对象降为 dict。`renderToolsSdkPy`：方法／外来名／保留字的名与注释行、`from typing import`；必填是普通字段、可选是 `NotRequired` 且带逐字段注释；非字母头加 `Tool` 前缀；无 `required` 数组时全可选；对象里的 enum 变 `Literal`；一层嵌套对象各自成 `TypedDict` 且先于父类声明；oneOf 的对象分支成命名 TypedDict 的联合；同一类基加计数后缀；上限保证单字段深链线性；兄弟占位时跳过已用后缀；保留字工具的 TypedDict 仍被引用；字段名不是合法属性时整只对象降为 dict；软关键字字段保留；非 ASCII 字段与派生类名；NFKC 不稳的字段名降级；U+200C 在尾部合法、在头部被拒；NFKC 不稳的工具名走下标；astral 类名按字符数封顶；`Tool` 前缀的接缝也要归一；两段各自稳定但拼接后组合的类名归一；折叠冲突走计数；oneOf 对象参数两侧都命名；闭合空对象成空 `TypedDict`；开放对象标 in-band 说明、闭合空对象 `pass`；docstring 与字典序；docstring 在自己方法体第一句；下标条目与方法按名字混排；输出与输入顺序／重复无关；空工具集的 `pass` 与最小 import；无描述时不发 docstring 也不发注释（含纯空白描述）；深数组链按括号上限封顶；恰在上限内的一片精确且每个字段重启层数；参数注解这个最坏位置的封顶（含 3 个 union 的脊柱与对象祖先）；十万层 oneOf 线性；六万层 oneOf-of-object 线性且类名有界；超长工具名的类名封顶；只有下标条目的工具集出 `pass`；名字会被 mangle 的对象降级（dunder 形除外）；`__debug__` 字段的对象降级；下划线开头的工具名一律走下标；工具名经同一个写出转义（孤立代理成 `\ud800`）；描述里的引号与反斜杠转义；不可打印控制字符的转义（NUL／bell／DEL／C1／NBSP／零宽／NEL）；孤立代理（高、低，以及合法对原样） |
+| `tests/tools.lisp` | 74 | 注册与投影（6 条）：一份定义注册后在 `schemas()` 与 prompt 组装里同时可见；投影丢掉宿主回调（`execute`／`finalizeContent`／两个 presenter／`output` 五个都点名）；投影丢掉 `timeoutMs`；一次普通调用连内容带 observer 一起钉；presentation meta 从规范值投影；无 projector 时不带 `meta`。输出契约与 projector（10 条）：meta 答出无损非数据算一次失败调用；快照非内容字段时发现的错误仍过 finalizer；抛错的 finalizer 只跑一次；裸注册必须声明 output（缺 render 也算）；有损与 schema 不符的 body 值在 post-execute 之前被拒；body 快照抛错归为 INVALID_TOOL_OUTPUT；render 抛错；meta 抛错；内容替换时 value 与 meta 不动；value 替换后两个投影都重算。post-execute 决策（6 条）：block 成无值失败；替换 value 不凭空造 context；非 JSON 的失败投影收成安全错误；失败结果不许替换 value；工具消失后替换 value 失败；wrapper 写回的失败元数据与 context 被规范化；wrapper 的成功规范化在工具消失时失败；meta 只在顶层调用上算；嵌套的 concludeTurn 搭在嵌套结果上。失败与 pre 门（4 条）：未知工具与抛错工具都答 isError；`ToolNotFoundError` 的文本与码（含 reachableFrom 那条）；pre-execute 的 deny；deny 带上结构化 info。经 approval 的 ask（7 条）：`allowed-once` 派发并转发 ask 各字段（含审计对落在请求会话里）；`rejected`／`cancelled`／`unavailable` 三个原因；无 agent 的调用不问；非规范返回值收成 isError。post-execute 与 deferred context（6 条）：内容替换；block 带上 corrective feedback 与 context；finalizer 在管道归一之后跑并看到完整结果；finalizer 答 NIL 保留内容；body／wrapper／post-policy 三段 context 按序；body 抛错时 context 留下、外层被 block 时丢掉。五段瀑布（9 条）：pre／body／post 的顺序两次；pre 的 deny 短路掉 execute；抛错的工具在 wrapper 看到 `next` 之前就已归一；wrapper 可以不调 `next` 直接短路；wrapper 给已 abort 的信号时跳过 dispatch；dispatch 之后归还 caller 的信号；跨 dispatch 的缓存结果会重新校验；wrapper 的额外 context 被保留；三个监听器各自抛错的兜底；pre 阶段抛 harness 错误时 info 被保住。注册拒绝与 disposer（7 条）：投影是快照不是注册表对象；两千层参数照样快照；裸注册的参数不是无损 JSON 时投影报错；timeout 非正／非有限被拒；重名被拒且 fiber dispose 会撤销注册；`register()` 答可调 disposer（幂等）；`tools/change` 监听器抛错时回滚条目。定义构建器（5 条）：`defineTool` 往返；裸 JSON Schema 定义直接可用；非 Error 抛出值的消息（带 `:message` 的 plist 与纯文本）；模型传错参数时答 violations；`ToolArgsError` 的码与列表；裸注册不受 `defineTool` 校验；timeout 挂上／省略／三种拒绝；两个 presenter 的接线与软校验。查找（1 条）。规范取消（4 条）：显式 `:cancel` 映射到 before-dispatch；已 abort 的调用不进管道且只发布一个结果；实参物化失败赢过已 abort；body 观察到取消后工具自己的失败仍被保住 |
+| `tests/scoped.lisp` | 20 | 作用域注册（4 条）：作用域工具只对该作用域可见可执行（含「不可见与不存在无法区分」）；同名时作用域遮蔽全局且与注册顺序无关；同层重名被拒（全局那条点名 `agent.ctx`）；dispose 作用域撤销注册。`restrict()`（5 条）：掩掉全局、事后并入作用域本地、视图与执行一致；快照过滤器对之后注册的全局也生效；多条按交并各自独立解除；过滤器值在注册时编译（调用方之后改自己的列表无效）；无作用域调用／空过滤器／不继承的名字三类报错。跨祖先层（3 条）：过滤子作用域**继承**来的工具；子作用域自己的注册不受自己的过滤器影响；祖先的过滤器管到它下面每个作用域。作用域派发（8 条）：agent.ctx 的 pre 监听器只管自己的 agent（且从不管无主体的调用）；作用域守卫在 pre 之后生效且各自独立解除（含 prepend 的监听器无法绕过单调解）；全局守卫的单调组合；运行时注册的守卫被同一趟读到；同一代里被替换掉的守卫延后生效；一次调用共享一个 token 与一份物化实参；有损实参被归一且只发布一个作用域结果；`tools/result` 观察者抛错不影响调用结果 |
+| `tests/execution-mode.lisp` | 9 | 只有显式答 T 的分类器才算 parallel；没声明分类器的工具是 exclusive；未知工具是 exclusive；分类器按实参拒绝时是 exclusive；`defineTool` 校验失败的实参算 exclusive 而不抛；裸注册的分类器抛错算 exclusive；裸注册答真值非布尔算 exclusive；裸注册拿到的是解析后的实参本身；分类器不进模型可见投影 |
+| `tests/ptc.lisp` | 24 | 模式与呈现（6 条）：native 模式下没有 transport；ptc 模式下视图仍知全部名字而投影只剩 transport；both 模式两者都有；ptc 下模型直接调用只能点名 transport（带路线提示）；嵌套子派发绕过塌缩；transport 名在注册与限制两处都被保留。两个 prompt 段（4 条）：塌缩段只在 ptc 下陈述规则；SDK 段按已加载 runtime 的语言出声明（TS／Python 两种）；对自选 native 的 agent SDK 段为空而部署视图仍有；`presentAs` 只改自己的工作域视图、第二次声明冲突、无作用域调用报错。配置错误（2 条）：ptc 模式没有 runtime 在组装时报错；runtime 的语言没有 renderer 时被拒而不猜。`run_code` 的 schema（3 条）：flavor 按 runtime 语言；controls 按 runtime 能力（不封锁也不报预算时两个都不广告）；预算与升级目标按 runtime 自身（含关键词词汇表跨到字符串 enum 那一处）。执行（5 条）：空白 description 与不支持的 `timeoutMs` 被拒；只给 `sandbox_permissions` 不给理由被拒；节目按规范输出返回（含 sandbox 缺席）；logs 与 sandbox 结果被渲染；被拒的 sandbox 结果带上升级指引；程序失败变成 CODE_RUN_FAILED 并带上捕获输出。子派发（4 条）：每次子派发记下 start／settle 两半（含 `subCallId`／名字／参数）；带图片的子派发结果变成 deferred context；失败的子派发以抛错到达程序且只带消息；dispatch 顺序 |
 
 `tests/suite.lisp` 里是共用的辅助件：`same`（`deep-equal-json`，因为编译结果要比整份结构而键序
 不是身份）、`field` 与 `stated-p`（wire 对象的读取与「有无」）、`signals-p`／`signalled-with`／
@@ -4588,5 +4726,12 @@ stringification）。丢弃与改写的理由在第六、七节，也写在两�
 NaN 会 signal，故用无穷代替）与 `a-ratio`／`a-cycle` 两个「没有 JSON 拼法」的语料。4c-2b 又加了
 codegen 层要用的几件：`tool` 与 `described-tool`（一份 SDK schema 与「描述同时落到 docstring 与
 字段注释」的夹具）、`has`／`lacks`（`toContain`／`not.toContain`）、`text-occurrences` 与
-`index-of`（计数与定位，用来钉顺序与括号数）。
+`index-of`（计数与定位，用来钉顺序与括号数）。4c-3 又加了运行期那一层要用的：`plist-keys` 与
+`put`（wire 对象是多键 plist，`GETF` 比较两个字符串用 EQ，所以改写一个成员要走 `put`）、
+`mounted`／`load-plugin`／`registry-of`／`tool-signal`、三种工具夹具（`string-tool`／`raw-tool`／
+`content-tool`）、结果读取的四个助手（`call`／`content`／`text-of`／`ran`）、失败身份的
+`error-info`／`error-code`、context 的 `note`／`note-texts`、作用域的 `agent-key`／`mint-scope`／
+`mint-child-scope`／`scope-names`，以及 `scripted-runtime` 与 `stand-in-of`／
+`scripted-runtime-set-program`／`bound-spec`／`ptc-session-events`——`run_code` 的用例都由这个
+stand-in 驱动（本仓没有 PTC 后端），它把自己的六个成员都实现了。
 

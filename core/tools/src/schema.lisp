@@ -1,18 +1,17 @@
 ;;;; schema.lisp --- the author-facing schema DSL, compiled to raw JSON Schema
 ;;;;
-;;;; Port of @deepseek-ai/dsh-tools (src/schema.ts, without DEFINE-TOOL).  One
-;;;; vocabulary an author writes a tool schema in: scalar nodes with type-correct
-;;;; `enum`/`const`, an array node, an object node whose openness must be
-;;;; declared, an author-only `json` node for unconstrained JSON, an exact-one
-;;;; `oneOf` union, and the four annotations.  Compiling it produces a node of
-;;;; the enforced raw subset in DSH.CORE.TOOLS's JSON-SCHEMA unit, so every
-;;;; author mistake is refused at compile time rather than enforced at run time.
+;;;; Port of @deepseek-ai/dsh-tools (src/schema.ts).  One vocabulary an author
+;;;; writes a tool schema in: scalar nodes with type-correct `enum`/`const`, an
+;;;; array node, an object node whose openness must be declared, an author-only
+;;;; `json` node for unconstrained JSON, an exact-one `oneOf` union, and the four
+;;;; annotations.  Compiling it produces a node of the enforced raw subset in
+;;;; DSH.CORE.TOOLS's JSON-SCHEMA unit, so every author mistake is refused at
+;;;; compile time rather than enforced at run time.
 ;;;;
-;;;; DEFINE-TOOL is not here.  It is the author-facing entry point of the same
-;;;; upstream file, but what it returns is a tool definition — INDEX.TS's type —
-;;;; so it lands with that file rather than ahead of it.  The upstream specs
-;;;; agree: the type-inference block below is the only part of `schema.spec.ts'
-;;;; that reaches DEFINE-TOOL, and none of them does.
+;;;; DEFINE-TOOL is the author-facing entry point of the same upstream file.  It
+;;;; was held back until the runtime layer landed, because what it answers is a
+;;;; tool definition — INDEX.TS's shape — and it now sits at the bottom of this
+;;;; file, against the shape that file's registry reads.
 ;;;;
 ;;;; Dropped, with the reason.
 ;;;;
@@ -254,3 +253,96 @@ The empty diagnostic path names the implicit argument object, so a violation of
 the root reads `\"arguments\"', and a property of it reads `\"path\"' — which is
 what the arguments a model sends are labelled with."
   (validate-json-schema-value (parameter-schema-spec-to-json-schema spec) args ""))
+
+;;; ---------------------------------------------------------------------------
+;;; Defining a tool
+;;; ---------------------------------------------------------------------------
+;;; A tool definition is a plist keyed by the wire field names — the same shape
+;;; RENDER-TOOLS-SDK and RENDER-TOOLS-SDK-PY already read with %FIELD, so a
+;;; definition passes straight to either projection — plus the runtime-only
+;;; members the registry reads by their own string keys.
+;;;
+;;; The original's type parameters (`const S', `const O') infer the argument and
+;;; value types from the schema literal.  Common Lisp has no inference over a
+;;; literal, so the two projections take the compiled schema and hand the
+;;; callbacks the raw plist: a tool validates what it needs in its own body,
+;;; which is what the original's declared types were documentation for.
+
+(defun define-tool (options)
+  "Build one registry-ready tool definition from OPTIONS.
+
+OPTIONS is a plist of:
+
+  :name        the tool name, which must be unique at registration
+  :description the human-readable description sent to the model
+  :parameters  the per-property parameter spec, compiled here to an implicit
+               open object root
+  :output      a plist (:schema SPEC :render FUNCTION [:presentation-meta FN]);
+               SPEC is compiled here, RENDER is a pure projection of validated
+               arguments and canonical value to model-facing content, and
+               PRESENTATION-META is the pure replayable projection computed only
+               for top-level calls
+  [:timeout-ms N]              a positive cooperative timeout budget
+  :execute     the body, called with arguments and the run context
+  [:finalize-content FN]       the last-mile content transform, called for every
+                               normalized outcome — including the invalid-input
+                               failure — with the execution and the result
+  [:present-call FN]           the pending-state presenter, called with arguments
+  [:present-result FN]         the completed-state presenter, called with
+                               arguments and the final result
+  [:is-concurrency-safe FN]    the sibling-overlap classifier, called with
+                               arguments
+
+The execute path validates the arguments and signals TOOL-ARGS-ERROR on any
+violation, so a body never sees model input that does not satisfy the tool's own
+schema.  The three soft readers — the two presenters and the classifier — never
+signal: they see a nonzero violation count as `no answer' instead (NIL, or a
+false classifier), because presentation runs on REPLAY of logged arguments that
+may predate the current schema.
+
+Answers the definition.  A definition carries live functions, so it is not a JSON
+value and is never handed to a JSON writer as one."
+  (let ((name (getf options :name))
+        (output (getf options :output))
+        (timeout-ms (getf options :timeout-ms)))
+    (when (and timeout-ms
+               (or (not (%json-number-p timeout-ms)) (not (plusp timeout-ms))))
+      (error "defineTool(~a): timeoutMs must be a positive finite number" name))
+    (let* ((parameters (parameter-schema-spec-to-json-schema (getf options :parameters)))
+           (output-schema (value-schema-spec-to-json-schema (getf output :schema)))
+           (validate (lambda (args) (validate-json-schema-value parameters args "")))
+           (execute (getf options :execute))
+           (finalize-content (getf options :finalize-content))
+           (present-call (getf options :present-call))
+           (present-result (getf options :present-result))
+           (is-concurrency-safe (getf options :is-concurrency-safe))
+           (presentation-meta (getf output :presentation-meta)))
+      (append
+       (list "name" name
+             "description" (getf options :description)
+             "parameters" parameters
+             "output" (append (list "schema" output-schema
+                                    "render" (getf output :render))
+                              (when presentation-meta
+                                (list "presentation-meta" presentation-meta)))
+             "execute" (lambda (args exec)
+                         (let ((violations (funcall validate args)))
+                           (when violations
+                             (error (make-tool-args-error violations))))
+                         (funcall execute args exec)))
+       (when timeout-ms (list "timeout-ms" timeout-ms))
+       (when finalize-content (list "finalize-content" finalize-content))
+       (when present-call
+         (list "present-call"
+               (lambda (args)
+                 (unless (funcall validate args) (funcall present-call args)))))
+       (when present-result
+         (list "present-result"
+               (lambda (args result)
+                 (unless (funcall validate args)
+                   (funcall present-result args result)))))
+       (when is-concurrency-safe
+         (list "is-concurrency-safe"
+               (lambda (args)
+                 (and (null (funcall validate args))
+                      (eq t (funcall is-concurrency-safe args))))))))))

@@ -3,7 +3,7 @@
 (in-package #:dsh.core.tools/tests)
 
 (def-suite tools-suite
-  :description "The enforced JSON Schema subset and the author schema DSL that compiles to it.")
+  :description "The enforced JSON Schema subset, the author schema DSL that compiles to it, and the tool registry that runs one call through its pipeline.")
 
 (in-suite tools-suite)
 
@@ -27,6 +27,25 @@ order it was built in is not the point of the comparison."
 (defun stated-p (object name)
   "Whether OBJECT states NAME, whether or not its value is NIL."
   (nth-value 1 (json-object-field object name)))
+
+(defun plist-keys (plist)
+  "PLIST's keys, in order."
+  (loop for (key) on plist by #'cddr collect key))
+
+(defun put (plist key value)
+  "PLIST with KEY bound to VALUE, an entry already present rewritten in place.
+
+The port's wire objects are keyed by field names, which GETF cannot compare (two
+equal strings are not EQL), so a case that rewrites one member of a fixture needs
+this instead of SETF GETF.  Editing in place is safe here because every caller
+built the plist it passes."
+  (let ((cursor plist))
+    (loop while cursor
+          do (when (equal (car cursor) key)
+               (setf (cadr cursor) value)
+               (return-from put plist))
+             (setf cursor (cddr cursor)))
+    (append plist (list key value))))
 
 (defun signals-p (thunk)
   "Call THUNK and answer whether it signalled an error at all."
@@ -121,6 +140,309 @@ the field comment in one rendering."
 (defun index-of (needle text)
   "Where NEEDLE first appears in TEXT, or NIL."
   (search needle text))
+
+;;; ---------------------------------------------------------------------------
+;;; Mounting the registry
+;;; ---------------------------------------------------------------------------
+;;; Cordis records a startup failure on the fiber instead of signalling out of
+;;; the load, so a case that means to observe the failure calls FIBER-AWAIT,
+;;; which rethrows it.
+
+(defun load-plugin (ctx plugin &optional config)
+  "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
+  (let ((fiber (if config
+                   (context-plugin ctx plugin config)
+                   (context-plugin ctx plugin))))
+    (when (eq :failed (fiber-state fiber))
+      (fiber-await fiber))
+    fiber))
+
+(defun mounted (&optional config)
+  "A fresh context with the prompt registry and the tool registry mounted.
+
+The prompt registry is mounted first because the tool registry injects it."
+  (let ((ctx (make-context)))
+    (load-plugin ctx 'dsh.core.system-prompt:system-prompt '())
+    (load-plugin ctx 'tool-runtime config)
+    ctx))
+
+(defun registry-of (ctx)
+  "The tool registry CTX provides, read by the name a consumer would use."
+  (context-get ctx +tool-runtime-service-name+))
+
+(defun tool-signal ()
+  "A fresh un-aborted signal, which is the caller-owned cancellation a call needs."
+  (make-abort-signal))
+
+;;; ---------------------------------------------------------------------------
+;;; Tool definitions
+;;; ---------------------------------------------------------------------------
+;;; Two builders, because upstream has two kinds of fixture.  STRING-TOOL is the
+;;; hand-written definition whose value is a string — the shape `scoped.spec'
+;;; registers — and PARAMETERIZED-TOOL is the same thing with a real parameter
+;;; map.  A definition is a plist keyed by the wire field names, so its readers
+;;; are the wire-object reader, not GETF.
+
+(defun string-tool (name &key (reply (format nil "ran:~a" name))
+                                (description (format nil "tool ~a" name))
+                                (parameters +empty-object+)
+                                (output-schema (list "type" "string"))
+                                (timeout-ms nil)
+                                (render nil)
+                                execute)
+  "One tool whose canonical value is a string, rendered as one text block.
+
+PARAMETERS is an author parameter schema specification, compiled here; an omitted
+one is the empty map, which is this port's spelling of `{}'."
+  (append (list "name" name
+                "description" description
+                "parameters" (parameter-schema-spec-to-json-schema parameters)
+                "output" (list "schema" output-schema
+                               "render" (or render
+                                            (lambda (args value)
+                                              (declare (ignore args))
+                                              (vector (list :type :text :text value)))))
+                "execute" (or execute
+                               (lambda (args exec)
+                                 (declare (ignore args exec))
+                                 reply)))
+          (when timeout-ms (list "timeout-ms" timeout-ms))))
+
+(defun content-tool (name value &key (description (format nil "tool ~a" name))
+                                      (parameters +empty-object+)
+                                      is-concurrency-safe
+                                      present-call
+                                      present-result
+                                      finalize-content)
+  "One fixture whose canonical value IS its rendered content array.
+
+A convenience wrapper over DEFINE-CONTENT-TOOL-FIXTURE, the port of the upstream
+`defineContentToolFixture' the registry cases register.  VALUE is the blocks the
+body answers, or a function of no arguments answering them."
+  (define-content-tool-fixture
+    (append (list :name name
+                  :description description
+                  :parameters parameters
+                  :execute (lambda (args exec)
+                             (declare (ignore args exec))
+                             (if (functionp value) (funcall value) value)))
+            (when is-concurrency-safe (list :is-concurrency-safe is-concurrency-safe))
+            (when present-call (list :present-call present-call))
+            (when present-result (list :present-result present-result))
+            (when finalize-content (list :finalize-content finalize-content)))))
+
+(defun raw-tool (name &key (description (format nil "tool ~a" name))
+                            (parameters (list "type" "object" "properties" +empty-object+))
+                            (output-schema (list "type" "null"))
+                            render
+                            is-concurrency-safe
+                            execute)
+  "One hand-written definition, the shape an MCP-style producer registers.
+
+Nothing is compiled or validated here beyond what the registry checks, which is
+exactly what these cases are about: a raw definition states raw JSON Schema and
+keeps its own argument handling."
+  (append (list "name" name
+                "description" description
+                "parameters" parameters
+                "output" (list "schema" output-schema
+                               "render" (or render
+                                            (lambda (args value)
+                                              (declare (ignore args value))
+                                              (vector))))
+                "execute" (or execute
+                               (lambda (args exec)
+                                 (declare (ignore args exec))
+                                 nil)))
+          (when is-concurrency-safe (list "is-concurrency-safe" is-concurrency-safe))))
+
+;;; ---------------------------------------------------------------------------
+;;; Calling and reading a result
+;;; ---------------------------------------------------------------------------
+
+(defun call (ctx name &key (arguments +empty-object+ arguments-supplied-p) agent parent tool-signal)
+  "Execute NAME through CTX's registry and answer the final result.
+
+An omitted ARGUMENTS is the empty object, which is what the upstream cases pass as
+`{}'; a stated NIL is JSON null, which is the shape a case means when it says so.
+An omitted TOOL-SIGNAL is a fresh un-aborted one."
+  (declare (ignore arguments-supplied-p))
+  (tool-runtime-execute
+   (registry-of ctx)
+   (append (list :call-id "c1" :name name :arguments arguments
+                 :signal (or tool-signal (tool-signal)))
+           (when agent (list :agent agent))
+           (when parent (list :parent parent)))))
+
+(defun content (result)
+  "RESULT's content blocks, as a list."
+  (coerce (getf result :content) 'list))
+
+(defun text-of (result)
+  "RESULT's first text block, or its whole content rendered as JSON.
+
+The upstream `run' helper's answer: a case asserting on a tool's reply reads the
+text, and one asserting on an unexpected shape reads the structure instead."
+  (let ((block (first (content result))))
+    (if (eq :text (getf block :type))
+        (getf block :text)
+        (json-stringify (getf result :content)))))
+
+(defun ran (ctx name &key agent)
+  "The text one call to NAME answers."
+  (text-of (call ctx name :agent agent)))
+
+(defun error-info (result)
+  "RESULT's structured failure identity, or NIL for a success."
+  (getf (getf result :error) :info))
+
+(defun error-code (result)
+  "RESULT's structured failure code, or NIL for a success."
+  (getf (error-info result) :code))
+
+(defun contains (needle haystack)
+  "Whether NEEDLE appears in HAYSTACK."
+  (and (search needle haystack) t))
+
+;;; ---------------------------------------------------------------------------
+;;; Scopes and agents
+;;; ---------------------------------------------------------------------------
+
+(defun open-session (id)
+  "A detached session named ID, inside an open turn."
+  (let ((session (session-create id)))
+    (session-append session :turn/start (list :turn 1))
+    session))
+
+(defun agent-key (id &optional (session (open-session id)))
+  "One live agent over an open session, usable as a scope key and a call's agent.
+
+The original mints the key as a plain `{ id }' object and casts it; an interface is
+a class here, so the key is an instance of it.  The session is what a sub-dispatch
+appends its durable record to."
+  (make-instance 'agent :id id :session session :inbox nil :ctx nil))
+
+(defun mint-scope (ctx key)
+  "Mint a scope whose key is KEY, resolving services through CTX.
+
+The minter injects the two services a scope holder reaches, which is the role the
+agent loop's own inject list plays in production: a scoped context resolves
+through the MINTING plugin's dependency chain."
+  (let ((scope nil))
+    (context-inject ctx (list +tool-runtime-service-name+ +system-prompt-service-name+)
+                    (lambda (inner config)
+                      (declare (ignore config))
+                      (setf scope (create-scope inner key))))
+    scope))
+
+(defun mint-child-scope (ctx key parent)
+  "Mint a child scope parented to PARENT, as a subagent's creation window does."
+  (bind-scope-parent key parent)
+  (mint-scope ctx key))
+
+(defun scope-names (ctx &optional key)
+  "The names CTX's registry presents to KEY's scope, or to the global view, sorted."
+  (sort (map 'list (lambda (schema) (getf schema :name))
+             (tool-runtime-schemas (registry-of ctx) key))
+        #'string<))
+
+;;; ---------------------------------------------------------------------------
+;;; The PTC runtime stand-in
+;;; ---------------------------------------------------------------------------
+;;; No backend is ported, so every `run_code' case supplies its own runtime: the
+;;; seam is a class with two abstract methods, and a backend answers the run's
+;;; outcome as a field rather than by signalling.  The stand-in's knobs ride in
+;;; its plugin config, which keeps one class covering the presentable and the
+;;; unpresentable cases alike.
+
+(cordis:defservice scripted-runtime (ptc-runtime)
+    ((spec :initform nil :accessor scripted-runtime-spec))
+  :provide +ptc-runtime-service-name+
+  :documentation
+  "A PTC runtime whose `run' is the function the mounting case passed.
+
+The resolved spec is kept so a case can assert on what the transport asked for.")
+
+(defun scripted-option (runtime key)
+  "One knob RUNTIME was mounted with."
+  (getf (service-config runtime) key))
+
+(defmethod ptc-runtime-language ((runtime scripted-runtime))
+  "The language this stand-in reports, for the schema-flavor cases."
+  (or (scripted-option runtime :language) "typescript"))
+
+(defmethod ptc-runtime-isolation ((runtime scripted-runtime))
+  "The substrate descriptor, which nothing in the transport reads."
+  "worker-thread")
+
+(defmethod dsh.ptc-runtime.ptc-runtime:ptc-runtime-sandbox-mode ((runtime scripted-runtime))
+  "The file-policy mode RUNTIME confines with, or NIL when it confines nothing."
+  (scripted-option runtime :sandbox))
+
+(defmethod dsh.ptc-runtime.ptc-runtime:ptc-runtime-timeout ((runtime scripted-runtime))
+  "The budget descriptor RUNTIME supports, or NIL when it supports none."
+  (scripted-option runtime :budget))
+
+(defmethod ptc-runtime-run ((runtime scripted-runtime) spec)
+  "Run RUNTIME's program and answer its outcome, keeping SPEC."
+  (setf (scripted-runtime-spec runtime) spec)
+  (let ((program (scripted-option runtime :program)))
+    (if program
+        (funcall program runtime spec)
+        (or (scripted-option runtime :outcome) (list :logs (vector))))))
+
+(defmethod dsh.ptc-runtime.ptc-runtime:ptc-runtime-resolve ((runtime scripted-runtime) request)
+  "Answer the spec RUNTIME's `run' takes.
+
+A real backend resolves a working directory and caps the budget here.  The
+stand-in has no filesystem and no cap, so it answers the request unchanged — which
+keeps every case about what the TRANSPORT asked for honest."
+  (declare (ignore runtime))
+  request)
+
+(defun scripted-run (ctx program &key (sandbox :workspace-write) budget language)
+  "Load a stand-in under CTX whose `run' is PROGRAM, answering the instance.
+
+SANDBOX, when non-NIL, is the file-policy mode the runtime confines with, which is
+what makes the escalation controls and the sandbox guidance appear; BUDGET, when
+non-NIL, is the timeout descriptor a `timeoutMs' case needs.  Both default to the
+capability being ABSENT, because a case that wants a control has to say so."
+  (load-plugin ctx 'scripted-runtime
+               (list :program program :sandbox sandbox
+                     :budget budget :language language)))
+
+(defun bound-spec (runtime key)
+  "One entry of the resolved spec RUNTIME's run received, or NIL."
+  (getf (scripted-runtime-spec runtime) key))
+
+(defun stand-in-of (ctx)
+  "The PTC runtime stand-in CTX provides, read by the name a consumer uses."
+  (context-get ctx +ptc-runtime-service-name+))
+
+(defun scripted-runtime-set-program (runtime program)
+  "Replace RUNTIME's `run' function.
+
+A case that needs the same mounting to run a different program per assertion
+rewrites the knob rather than remounting, because a context holds one runtime."
+  (setf (getf (service-config runtime) :program) program))
+
+(defun ptc-session-events (session)
+  "SESSION's `run_code' sub-dispatch events, oldest first, as `(TYPE DATA)' pairs."
+  (loop for event across (session-events session)
+        when (member (event-type event) '(:tool/ptc-dispatch :tool/ptc-dispatch-start)
+                     :test #'eq)
+          collect (list (event-type event) (event-data event))))
+
+;;; ---------------------------------------------------------------------------
+;;; Watching a dispatch
+;;; ---------------------------------------------------------------------------
+
+(defparameter +hidden-events+
+  '(internal/dispatch internal/get internal/service internal/listener)
+  "The framework's own diagnostics.
+
+A case that counts what a listener heard subscribes to a real event and would
+otherwise have to filter these out by hand.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

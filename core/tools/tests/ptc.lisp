@@ -1,0 +1,375 @@
+;;;; ptc.lisp --- the reserved `run_code' transport and the presentation modes
+;;;;
+;;;; One test per upstream `it' in `ptc.spec.ts' that has a counterpart here.
+;;;; That spec is 2366 lines, and the largest family of it does not survive the
+;;;; port: the per-run scheduler's OVERLAP cases.  The original's driver lane lets
+;;;; parallel-classified sub-calls run at once and orders their commits through a
+;;;; head-of-line cursor, so its cases watch two bodies interleave, a barrier hold
+;;;; behind an exclusive call, and `maxParallelSubCalls' throttle a pool.  There is
+;;;; no event loop here — a program's binding calls run one at a time inside the
+;;;; host's own execution — so what those cases pin about ORDER is covered here by
+;;;; the dispatch-pair case, and the overlap itself has no event to describe.
+;;;;
+;;;; The remaining dropped families are named where they stood: the sandbox
+;;;; escalation choreography (which `sandbox.sandbox' owns and tests), and the
+;;;; cases that observe a promise or a frozen object.
+
+(in-package #:dsh.core.tools/tests)
+
+(in-suite tools-suite)
+
+;;; ---------------------------------------------------------------------------
+;;; Fixtures
+;;; ---------------------------------------------------------------------------
+
+(defun ptc-mounted (&key (mode :ptc) (sandbox :workspace-write) budget language program)
+  "A registry presenting MODE, with a PTC runtime stand-in mounted.
+
+SANDBOX defaults to the confining mode, because most cases are about a deployment
+that can confine; a case about an unconfining runtime says so."
+  (let ((ctx (mounted (list :mode mode))))
+    (when sandbox
+      ;; A runtime that enforces file policy reads standing Session authority
+      ;; before a program runs, so the deployment it stands in for composes the
+      ;; policy seam — which itself needs the projection registry that drives its
+      ;; mode fold.
+      (load-plugin ctx 'dsh.session.session-projection:session-projection-registry)
+      (load-plugin ctx 'dsh.sandbox.sandbox-policy:sandbox-policy '()))
+    (scripted-run ctx program :sandbox sandbox :budget budget :language language)
+    ctx))
+
+(defun run-code-arguments (code &rest overrides)
+  "A `run_code' argument object carrying CODE and any OVERRIDES.
+
+OVERRIDES come first: the wire-object reader answers the FIRST entry of a name, so
+an override has to precede the default it replaces."
+  (append overrides (list "code" code "description" "a test program")))
+
+(defun program-binding (spec name)
+  "The program-visible binding NAME from the resolved SPEC."
+  (gethash name (getf (aref (getf spec :bindings) 0) :functions)))
+
+(defun run-code-schema (ctx)
+  "The projected `run_code' schema CTX's registry presents.
+
+The language-aware description and parameter texts are resolved by the
+PROJECTION, so that is what a case about a flavor reads."
+  (schema-named ctx +run-code-name+))
+
+(defun run-code-properties (ctx)
+  "The declared properties of CTX's `run_code' parameter schema."
+  (field (getf (run-code-schema ctx) :parameters) "properties"))
+
+(defun running (name &optional (arguments '()))
+  "A program that calls the binding NAME with ARGUMENTS and answers its value."
+  (lambda (runtime spec)
+    (declare (ignore runtime))
+    (list :logs (vector) :value (funcall (program-binding spec name) arguments))))
+
+(defun collapsing (error-message)
+  "A program that fails, as a backend reports a failed program: a result field."
+  (lambda (runtime spec)
+    (declare (ignore runtime spec))
+    (list :logs (vector "some output")
+          :error (list :kind :exception :message error-message))))
+
+(defun rendered (ctx &key scope)
+  "The assembled prompt's section texts, joined with blank lines."
+  (let ((assembly (system-prompt-assemble
+                   (context-get ctx +system-prompt-service-name+)
+                   ctx (if scope (list :scope scope) '()))))
+    (format nil "~{~a~^~%~%~}"
+            (map 'list (lambda (section) (getf section :text))
+                 (coerce (getf assembly :sections) 'list)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Which surface a mode presents
+;;; ---------------------------------------------------------------------------
+
+(test a-native-mode-presents-every-visible-tool-and-no-transport
+  (let ((ctx (ptc-mounted :mode :native)))
+    (registered ctx (echo-definition))
+    (is (equal '("echo") (scope-names ctx)))
+    (is (null (tool-runtime-get (registry-of ctx) +run-code-name+)))))
+
+(test a-ptc-mode-presents-only-the-transport
+  (let ((ctx (ptc-mounted :mode :ptc)))
+    (registered ctx (echo-definition))
+    ;; The registry VIEW still knows every name — that is what a presenter reads —
+    ;; while the model-facing projection collapses to one.
+    (is (equal (list "echo" +run-code-name+) (scope-names ctx)))
+    (let ((assembly (system-prompt-assemble
+                     (context-get ctx +system-prompt-service-name+) ctx '())))
+      (is (equal (list +run-code-name+)
+                 (map 'list (lambda (schema) (getf schema :name)) (getf assembly :tools)))))))
+
+(test a-both-mode-presents-every-tool-plus-the-transport
+  (let ((ctx (ptc-mounted :mode :both)))
+    (registered ctx (echo-definition))
+    (let ((assembly (system-prompt-assemble
+                     (context-get ctx +system-prompt-service-name+) ctx '())))
+      (is (equal (list "echo" +run-code-name+)
+                 (sort (map 'list (lambda (schema) (getf schema :name))
+                            (getf assembly :tools))
+                       #'string<))))))
+
+(test a-model-direct-call-under-ptc-may-only-name-the-transport
+  (let ((ctx (ptc-mounted :mode :ptc)))
+    (registered ctx (echo-definition))
+    ;; The transport itself resolves.
+    (is (not (null (tool-runtime-get (registry-of ctx) +run-code-name+))))
+    (let ((result (call ctx "echo")))
+      (is (getf result :is-error))
+      (is (contains "unknown tool" (text-of result)))
+      ;; The name IS visible, so the denial carries the route the model must take.
+      (is (contains "call `echo` from inside a `run_code` program instead" (text-of result))))))
+
+(test a-nested-sub-dispatch-bypasses-the-collapse
+  (let ((ctx (ptc-mounted :mode :ptc)))
+    (registered ctx (echo-definition))
+    (let ((result (call ctx "echo" :parent (make-symbol "outer"))))
+      (is (not (getf result :is-error)))
+      (is (equal "" (text-of result))))))
+
+(test the-transport-name-is-reserved-for-registration-and-restriction
+  (let* ((ctx (ptc-mounted :mode :ptc))
+         (scope (mint-scope ctx (agent-key "a"))))
+    (is (signalled-with "is reserved for the PTC mode presentation transport"
+                        (lambda ()
+                          (tool-runtime-register (registry-of ctx) ctx
+                                                 (string-tool +run-code-name+)))))
+    (is (signalled-with "cannot name reserved PTC mode presentation transport"
+                        (lambda ()
+                          (tool-runtime-restrict (registry-of ctx) (scope-ctx scope)
+                                                 (list :deny (list +run-code-name+))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The two prompt sections a collapse registers
+;;; ---------------------------------------------------------------------------
+
+(test the-collapse-section-states-the-rule-only-under-ptc
+  (let ((ctx (ptc-mounted :mode :ptc)))
+    (is (contains "is the only tool you can call directly" (rendered ctx))))
+  (let ((ctx (ptc-mounted :mode :both)))
+    ;; Native calls do execute under `both', so the rule would be false and the
+    ;; section renders empty.
+    (is (not (contains "is the only tool you can call directly" (rendered ctx))))))
+
+(test the-sdk-section-declares-the-loaded-runtimes-language
+  (let ((ctx (ptc-mounted :mode :ptc :language "typescript")))
+    (registered ctx (echo-definition))
+    (is (contains "interface ToolArgsMap" (rendered ctx))))
+  (let ((ctx (ptc-mounted :mode :ptc :language "python")))
+    (registered ctx (echo-definition))
+    (is (contains "from typing import" (rendered ctx)))))
+
+(test the-sdk-section-is-empty-for-an-agent-that-presents-natively
+  (let* ((ctx (ptc-mounted :mode :ptc :language "typescript"))
+         (key (agent-key "a"))
+         (scope (mint-scope ctx key)))
+    (registered ctx (echo-definition))
+    (tool-runtime-present-as (registry-of ctx) (scope-ctx scope) :native)
+    (is (not (contains "declare function" (rendered ctx :scope key))))
+    ;; The deployment's own scope still sees the SDK.
+    (is (contains "interface ToolArgsMap" (rendered ctx)))))
+
+(test present-as-changes-only-its-own-scopes-surface-and-refuses-a-second-declaration
+  (let* ((ctx (mounted))
+         (key (agent-key "a"))
+         (scope (mint-scope ctx key)))
+    (scripted-run ctx nil)
+    (registered ctx (echo-definition))
+    (is (equal '("echo") (scope-names ctx key)))
+    (let ((restore (tool-runtime-present-as (registry-of ctx) (scope-ctx scope) :ptc)))
+      (is (equal (list "echo" +run-code-name+) (scope-names ctx key)))
+      ;; A global view is untouched by a scoped declaration.
+      (is (equal '("echo") (scope-names ctx)))
+      ;; One composition selects one presentation.
+      (is (signalled-with "conflicts with"
+                          (lambda () (tool-runtime-present-as (registry-of ctx) (scope-ctx scope) :both))))
+      (funcall restore)
+      (is (equal '("echo") (scope-names ctx key))))
+    (is (signalled-with "requires a scoped context"
+                        (lambda () (tool-runtime-present-as (registry-of ctx) ctx :ptc))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Misconfiguration
+;;; ---------------------------------------------------------------------------
+
+(test a-ptc-mode-without-a-runtime-fails-loud-at-assembly
+  (let ((ctx (mounted (list :mode :ptc))))
+    ;; The registry mounts and registers its sections — nothing demands a runtime
+    ;; until a schema is projected through it.
+    (is (signalled-with "requires a PTC runtime"
+                        (lambda () (rendered ctx))))))
+
+(test an-unknown-runtime-language-is-refused-rather-than-guessed
+  (let ((ctx (ptc-mounted :mode :ptc :language "ruby")))
+    (registered ctx (echo-definition))
+    (is (signalled-with "no SDK renderer registered for runtime language"
+                        (lambda () (rendered ctx))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The run_code schema
+;;; ---------------------------------------------------------------------------
+
+(test the-flavors-follow-the-loaded-runtimes-language
+  (let ((ctx (ptc-mounted :mode :ptc :language "python")))
+    (registered ctx (echo-definition))
+    (is (contains "Execute a Python program" (getf (run-code-schema ctx) :description)))
+    (is (contains "the body of an async Python function"
+                  (field (field (run-code-properties ctx) "code") "description")))))
+
+(test the-controls-follow-the-runtimes-capabilities
+  ;; A runtime that confines nothing and supports no budget advertises neither
+  ;; control, which is what tells the model the lever does not exist.
+  (let ((ctx (ptc-mounted :mode :ptc :sandbox nil)))
+    (registered ctx (echo-definition))
+    (let ((properties (run-code-properties ctx)))
+      (is (not (stated-p properties "sandbox_permissions")))
+      (is (not (stated-p properties "timeoutMs"))))))
+
+(test the-controls-are-advertised-with-the-runtime-s-own-budget-and-targets
+  (let ((ctx (ptc-mounted :mode :ptc :sandbox :workspace-write
+                          :budget (list :default-ms 1000 :max-ms 2000))))
+    (registered ctx (echo-definition))
+    (let* ((properties (run-code-properties ctx))
+           (timeout (field properties "timeoutMs"))
+           (targets (field properties "sandbox_permissions")))
+      (is (contains "Default 1000; capped at 2000." (field timeout "description")))
+      ;; The escalation targets are advertised as the wire strings the model
+      ;; writes, which is where the keyword vocabulary crosses to the schema.
+      (is (same #("workspace-write" "danger-full-access") (field targets "enum"))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Executing a program
+;;; ---------------------------------------------------------------------------
+
+(test refuses-a-blank-description-and-an-unsupported-budget
+  (let ((ctx (ptc-mounted :mode :ptc :budget nil)))
+    (is (contains "invalid description"
+                  (text-of (call ctx +run-code-name+ :arguments (run-code-arguments "return 1"
+                                                                                    "description" "  ")))))
+    (is (contains "timeoutMs is not available for this PTC runtime"
+                  (text-of (call ctx +run-code-name+
+                                 :arguments (run-code-arguments "return 1" "timeoutMs" 10)))))))
+
+(test refuses-an-escalation-argument-pairing-a-schema-cannot-express
+  (let ((ctx (ptc-mounted :mode :ptc)))
+    (is (contains "sandbox_permissions requires a justification"
+                  (text-of (call ctx +run-code-name+
+                                 :arguments (run-code-arguments "return 1"
+                                                                "sandbox_permissions" "danger-full-access")))))))
+
+(test returns-the-programs-curated-output
+  (let ((ctx (ptc-mounted :mode :ptc :sandbox nil :program (running "echo" '()))))
+    (registered ctx (string-tool "echo" :reply "sub-result"))
+    (let* ((result (call ctx +run-code-name+
+                         :arguments (run-code-arguments "await tools.echo({})")))
+           (value (getf result :value)))
+      (is (not (getf result :is-error)))
+      (is (equal "sub-result" (text-of result)))
+      ;; The canonical output is a wire object keyed by the declared property
+      ;; names, which is what its own schema enforces.
+      (is (equal "sub-result" (field value "result")))
+      (is (not (stated-p value "sandbox"))))))
+
+(test logs-and-the-sandbox-outcome-are-rendered-for-the-model
+  (let ((ctx (ptc-mounted :mode :ptc)))
+    (scripted-runtime-set-program
+     (stand-in-of ctx)
+     (lambda (runtime spec)
+       (declare (ignore runtime spec))
+       (list :logs (vector "line one" "line two")
+             :value "done"
+             :sandbox (list :mode :workspace-write :denied :false :enforcement :partial))))
+    (is (equal (format nil "line one~%line two~%done~%File sandbox enforcement is partial on this host.")
+               (text-of (call ctx +run-code-name+ :arguments (run-code-arguments "return 1")))))))
+
+(test a-denied-sandbox-outcome-carries-the-escalation-guidance
+  (let ((ctx (ptc-mounted :mode :ptc)))
+    (scripted-runtime-set-program
+     (stand-in-of ctx)
+     (lambda (runtime spec)
+       (declare (ignore runtime spec))
+       (list :logs (vector)
+             :sandbox (list :mode :workspace-write :denied t))))
+    (let ((text (text-of (call ctx +run-code-name+ :arguments (run-code-arguments "return 1")))))
+      (is (contains "The workspace-write file sandbox denied an operation." text))
+      (is (contains "Programs are never replayed automatically." text)))))
+
+(test a-program-failure-becomes-the-code-run-failure-with-its-captured-output
+  (let ((ctx (ptc-mounted :mode :ptc :program (collapsing "boom"))))
+    (let ((result (call ctx +run-code-name+ :arguments (run-code-arguments "throw new Error()"))))
+      (is (getf result :is-error))
+      (is (equal "code-run-failed-error" (getf (error-info result) :name)))
+      (is (equal "CODE_RUN_FAILED" (error-code result)))
+      (is (contains "code run failed (EXCEPTION): boom" (text-of result)))
+      (is (contains "Captured output:" (text-of result))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Sub-dispatch
+;;; ---------------------------------------------------------------------------
+
+(test logs-both-halves-of-every-sub-dispatch-for-reconstruction
+  (let* ((ctx (ptc-mounted :mode :ptc :program (running "echo" (list "value" "hi"))))
+         (agent (agent-key "a")))
+    (registered ctx (string-tool "echo" :reply "sub-result"))
+    (let* ((result (call ctx +run-code-name+
+                         :arguments (run-code-arguments "await tools.echo({value: 'hi'})")
+                         :agent agent))
+           (events (ptc-session-events (agent-session agent))))
+      (is (not (getf result :is-error)))
+      ;; The pair, in order, inside the open turn.
+      (is (equal '(:tool/ptc-dispatch-start :tool/ptc-dispatch) (mapcar #'first events)))
+      (destructuring-bind (type data) (first events)
+        (declare (ignore type))
+        (is (equal "c1:ptc:1" (getf data :sub-call-id)))
+        (is (equal "echo" (getf data :name)))
+        (is (equal (list "value" "hi") (getf data :arguments))))
+      (destructuring-bind (type data) (second events)
+        (declare (ignore type))
+        (is (not (getf data :is-error)))
+        (is (equal "sub-result" (getf (aref (getf data :content) 0) :text)))))))
+
+(test an-image-bearing-sub-dispatch-result-becomes-deferred-context
+  (let* ((ctx (ptc-mounted :mode :ptc))
+         (agent (agent-key "a")))
+    (scripted-runtime-set-program
+     (stand-in-of ctx)
+     (lambda (runtime spec)
+       (declare (ignore runtime))
+       (funcall (program-binding spec "pictured") +empty-object+)
+       (list :logs (vector) :value "done")))
+    (registered ctx
+                (content-tool "pictured" (vector (list :type :image :attachment "a1"))))
+    (let ((result (call ctx +run-code-name+
+                        :arguments (run-code-arguments "await tools.pictured({})")
+                        :agent agent)))
+      ;; The image cannot ride a text-only tool result, so the composite carries
+      ;; it back as a fresh plugin-sourced message for the loop.
+      (is (equal '("tools-ptc")
+                 (map 'list (lambda (message) (getf (getf message :source) :plugin))
+                      (getf result :additional-contexts)))))))
+
+(test a-failing-sub-dispatch-reaches-the-program-as-a-thrown-error
+  (let* ((ctx (ptc-mounted :mode :ptc))
+         (seen nil))
+    (scripted-runtime-set-program
+     (stand-in-of ctx)
+     (lambda (runtime spec)
+       (declare (ignore runtime))
+       (handler-case (progn (funcall (program-binding spec "angry") '()) "no failure")
+         (error (condition) (setf seen (princ-to-string condition))))
+       (list :logs (vector) :value "handled")))
+    (registered ctx
+                (string-tool "angry"
+                             :execute (lambda (args exec)
+                                        (declare (ignore args exec))
+                                        (error "sub-tool exploded"))))
+    (let ((result (call ctx +run-code-name+
+                        :arguments (run-code-arguments "try { await tools.angry({}) } catch {}"))))
+      ;; The program sees the message and nothing else: native content and the
+      ;; internal error metadata stay outside its contract.
+      (is (equal "sub-tool exploded" seen))
+      (is (not (getf result :is-error))))))

@@ -1,0 +1,2270 @@
+;;;; index.lisp --- the tool registry, its execution pipeline, and the PTC bridge
+;;;;
+;;;; Port of @deepseek-ai/dsh-tools (src/index.ts and src/ptc.ts).  The registry
+;;;; is a Cordis service: it owns the tool registrations, resolves one visibility
+;;;; view per scope, executes calls through a six-listener waterfall pipeline,
+;;;; and builds the reserved `run_code` transport that presents a whole
+;;;; deployment as one program-running tool.
+;;;;
+;;;; index.ts and ptc.ts are one file here.  The two upstream modules import each
+;;;; other — ptc.ts reads the registry's staged scheduler and its `executionMode'
+;;;; and `schemas', while index.ts builds its reserved transport through ptc.ts's
+;;;; `createRunCodeTool' factory — which ES modules resolve and a serially
+;;;; compiled ASDF system cannot express without a forward declaration this port
+;;;; does not use.  The seam is a parameter in both directions: the factory takes
+;;;; the registry, and the registry's constructor never touches it.
+;;;;
+;;;; Differences from the original, in addition to the standing ones every batch
+;;;; records (plists for objects, general vectors for arrays, `:false' for false,
+;;;; keywords for closed vocabularies, no event loop):
+;;;;
+;;;;   A tool definition is a plist keyed by the wire field names
+;;;;     `ToolDefinition extends ToolSchema' and the SDK projections read the same
+;;;;     object, so the definition keeps `"name"'/`"description"'/`"parameters"'
+;;;;     and its `"output"' sub-plist in that spelling and the runtime-only
+;;;;     members ride as further string keys.  A definition therefore passes
+;;;;     straight to RENDER-TOOLS-SDK, which is the property the original gets
+;;;;     from the shared interface.
+;;;;
+;;;;   `Error.name' is the condition class
+;;;;     The original reports `{ name, code }' for a structured failure, where
+;;;;     `name' is the Error subclass constructor name — a string.  LLM's error
+;;;;     unit already records the port's answer for that spelling: the class name
+;;;;     `(class-name (class-of c))' rendered lowercase, so a `ToolNotFoundError'
+;;;;     reports "tool-not-found-error".  It has to be a string and not the
+;;;;     symbol, because the info rides the durable result and a symbol has no
+;;;;     JSON spelling.  The two canonical cancellation results are the
+;;;;     exception: their name is the literal string "AbortError", because
+;;;;     upstream writes that literal by hand rather than deriving it, and
+;;;;     deriving it here would invent a condition class the original has not.
+;;;;
+;;;;   A tool definition's lazy members are thunks
+;;;;     `createRunCodeTool' installs getters for `description' and `parameters'
+;;;;     so the model-facing schema matches the loaded runtime's language, which
+;;;;     is not known when the definition is minted.  A plist has no getter, so a
+;;;;     definition may carry a function under DESCRIPTION-SOURCE or
+;;;;     PARAMETERS-SOURCE instead of the literal, and the registry reads through
+;;;;     it; the two projections the definition feeds are recomputed per call,
+;;;;     which is the same laziness the original's `defineProperty' pair buys.
+;;;;
+;;;;   The PTC dispatch lane is serialized
+;;;;     The original's per-run scheduler overlaps parallel-classified sub-calls
+;;;;     and orders their commits through a head-of-line cursor.  There is no
+;;;;     event loop here, so a program's binding calls run one at a time inside
+;;;;     the host's own execution: every sub-dispatch starts and settles inside
+;;;;     its binding call, in submission order, and the pool, the barrier idle
+;;;;     flag, and the wakeup protocol have nothing left to coordinate.  What
+;;;;     survives is the ORDER the lane bought — the dispatch-start append, then
+;;;;     prepare, then the body, then finalize/finish, then the settle append,
+;;;;     all in submission order — and the abort of a queued call, which in a
+;;;;     sequential run can only mean a call the program had not reached yet.
+;;;;
+;;;;   `TOOL_RUNTIME_SCHEDULER' is a function
+;;;;     The original keys the staged scheduler interface with a private unique
+;;;;     symbol so it stays off the generated service API while the agent loop
+;;;;     can still reach it.  A Common Lisp caller reaches a staged interface
+;;;;     through an exported function, so TOOL-RUNTIME-SCHEDULER answers the
+;;;;     plist of four stages.
+;;;;
+;;;;   The escalation approver is an adapter class
+;;;;     `approveEscalation' takes an approval object, and upstream's
+;;;;     `escalationApprover' is a structural interface, so the approval service
+;;;;     satisfies it with no import in either direction.  Common Lisp has no
+;;;;     structural typing, and DSH.SANDBOX's abstract ESCALATION-APPROVER is
+;;;;     the seam it left for this ("a tool layer's approval object satisfies it
+;;;;     by subclassing"), so this file defines that subclass and forwards each
+;;;;     request to APPROVAL-SERVICE-REQUEST.  The cost is a runtime dependency
+;;;;     on `dsh.interaction.user-approval' where upstream needed a type import.
+;;;;
+;;;;   Cancellation is observed, not raced
+;;;;     The original's pipeline awaits listeners and races them against the
+;;;;     caller signal, so an abort landing while a listener is pending wins and
+;;;;     the late answer is discarded.  There is no event loop here: every
+;;;;     listener and every tool body runs to completion inside the call, so the
+;;;;     caller signal can only be observed BEFORE a stage begins or while its
+;;;;     own synchronous work runs.  The pipeline keeps the original's checks and
+;;;;     its canonical outcomes — a body that was not invoked reports
+;;;;     ABORTED_BEFORE_DISPATCH and an invoked one reports ABORTED — and it
+;;;;     keeps `fuseToolSignals' as a real fuse, because an around-dispatch
+;;;;     wrapper may hand the body a signal that aborts mid-call.
+;;;;
+;;;;   The observer notification contains failures instead of ignoring them
+;;;;     `tools/result' is dispatched by `context-parallel' rather than
+;;;;     `context-emit': the port's emit does not contain a throwing listener,
+;;;;     and an observer failure must never fail the call.  The cost is that an
+;;;;     `internal/dispatch' diagnostic reports mode :PARALLEL for this event
+;;;;     where the original reports `emit'.
+
+(in-package #:dsh.core.tools)
+
+;;; ---------------------------------------------------------------------------
+;;; Vocabulary
+;;; ---------------------------------------------------------------------------
+
+(defparameter +run-code-name+ "run_code"
+  "The model-facing name of the PTC mode tool.
+
+A parameter rather than a constant: SBCL compares a constant's new value with the
+old one by EQL when it reloads a fasl, and two strings built from the same text are
+never EQL, so a string constant cannot be reloaded.  See DSH.CORE.SYSTEM-PROMPT's
++PERSONA-PREFIX-SECTION+ for the same note.")
+
+(defconstant +tool-runtime-service-name+ 'tools
+  "The name the registry registers under, as a context key.
+
+See DSH.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+than the original's string: a consumer resolves the service by the name it was
+registered under.")
+
+(defparameter +tool-aborted+ "ABORTED"
+  "Canonical error code for cancellation after a tool body was invoked.")
+
+(defparameter +tool-aborted-before-dispatch+ "ABORTED_BEFORE_DISPATCH"
+  "Canonical error code for cancellation before a tool body was invoked.")
+
+(defparameter +unknown-tool-code+ "UNKNOWN_TOOL"
+  "Canonical code for a call naming a tool the caller cannot reach.")
+
+(defparameter +invalid-tool-output-code+ "INVALID_TOOL_OUTPUT"
+  "Canonical code for a body or policy value that violates its declared output.")
+
+(defparameter +code-run-failed-code+ "CODE_RUN_FAILED"
+  "Canonical code for a PTC program that did not complete successfully.")
+
+(defparameter +tool-presentation-modes+ '(:native :ptc :both)
+  "Every presentation mode, for option advertisement and runtime validation.")
+
+(defparameter +ptc-sdk-languages+ '("typescript" "python")
+  "The languages PTC mode ships a presentation for.
+
+Both per-language tables — this file's SDK renderers and PTC.LISP's `run_code'
+flavors — are checked against this list, so a language added to one and not the
+other is caught by a test instead of waiting for a runtime that reports it.")
+
+(defparameter +tool-execution-modes+ '(:parallel :exclusive)
+  "The two scheduling modes, as keywords.")
+
+;;; ---------------------------------------------------------------------------
+;;; Failures
+;;; ---------------------------------------------------------------------------
+
+(define-condition tool-not-found-error (harness-error)
+  ()
+  (:documentation
+   "A call naming a tool the caller cannot reach.
+
+The original raises this through the executor for an invisible name, and carries
+the code UNKNOWN_TOOL so retry, sandbox and replay code can distinguish it from a
+tool body's own failure.  A REACHABLE-FROM route is attached when the name IS
+visible and only the presentation denies calling it directly."))
+
+(defun make-tool-not-found-error (tool-name &optional reachable-from)
+  "Build one TOOL-NOT-FOUND-ERROR for TOOL-NAME.
+
+REACHABLE-FROM, when supplied, is appended after a colon: it names how the model
+reaches the tool instead, which is what turns a dead end into a correction."
+  (make-condition 'tool-not-found-error
+                  :code +unknown-tool-code+
+                  :message (if reachable-from
+                               (format nil "unknown tool ~s: ~a" tool-name reachable-from)
+                               (format nil "unknown tool ~s" tool-name))))
+
+(define-condition tool-output-error (harness-error)
+  ((violations :initarg :violations :reader tool-output-error-violations))
+  (:documentation
+   "A tool body or post-policy value that violates the tool's declared output.
+
+VIOLATIONS holds the schema diagnostics in validation order, so a caller can
+report them without parsing the message."))
+
+(defun make-tool-output-error (tool-name violations)
+  "Build one TOOL-OUTPUT-ERROR for TOOL-NAME from VIOLATIONS."
+  (make-condition 'tool-output-error
+                  :code +invalid-tool-output-code+
+                  :violations violations
+                  :message (format nil "tool ~s returned invalid output: ~{~a~^; ~}"
+                                   tool-name violations)))
+
+(define-condition code-run-failed-error (harness-error)
+  ()
+  (:documentation
+   "A `run_code' program that failed — an exception, a budget expiry, an abort, or
+substrate death.
+
+The pipeline converts this into a structured `isError' result whose text carries
+the failure kind plus the captured output, so the model can self-correct."))
+
+(defun make-code-run-failed-error (message)
+  "Build one CODE-RUN-FAILED-ERROR carrying MESSAGE."
+  (make-condition 'code-run-failed-error
+                  :code +code-run-failed-code+
+                  :message message))
+
+;;; ---------------------------------------------------------------------------
+;;; Reading an arbitrary thrown value
+;;; ---------------------------------------------------------------------------
+
+(defun %error-message (value)
+  "Best-effort human-readable message from an arbitrary thrown VALUE.
+
+A HARNESS-ERROR reports its message; any other condition reports itself; and
+anything else — a string, a keyword, a plist with a `:MESSAGE' — renders through
+PRINC-TO-STRING.  Total by construction, where the original arms a `catch' around
+`instanceof', a property read and a string coercion because a hostile thrown
+object can trap each."
+  (cond ((typep value 'harness-error) (harness-error-message value))
+        ((typep value 'condition) (princ-to-string value))
+        ((and (consp value) (stringp (getf value :message))) (getf value :message))
+        (t (princ-to-string value))))
+
+(defun %error-info (value)
+  "The structured `(:NAME TEXT :CODE TEXT)' for a HARNESS-ERROR, else NIL.
+
+The name is the condition class, which is this port's spelling of the original's
+`Error.name' — see LLM's error unit for the convention.  It is a lowercase string
+because the info rides the durable result: a class name is a symbol, a symbol has
+no JSON spelling, and a durable projection that carried one could not be
+materialized at all."
+  (when (typep value 'harness-error)
+    (list :name (string-downcase (class-name (class-of value)))
+          :code (harness-error-code value))))
+
+(defun %failure-message-from-content (content)
+  "Derive one failure message from policy feedback CONTENT.
+
+Every text block contributes its text and every other block a bracketed type
+name, joined with newlines; an empty rendering falls back to the canonical
+blocked-by-policy sentence."
+  (let ((text (format nil "~{~a~^~%~}"
+                      (loop for block across content
+                            collect (if (eq (content-block-type block) :text)
+                                        (content-block-text block)
+                                        (format nil "[~(~a~) content]"
+                                                (content-block-type block)))))))
+    (if (plusp (length text)) text "tool result blocked by post-execute policy")))
+
+;;; ---------------------------------------------------------------------------
+;;; Materializing a canonical value
+;;; ---------------------------------------------------------------------------
+
+(defun %snapshot-tool-value (tool-name candidate)
+  "Snapshot CANDIDATE as lossless JSON, or signal the canonical output failure.
+
+The original arms a `catch' because `snapshotJsonValue' can throw on a value it
+cannot walk; here a snapshot is total and answers `(values nil nil)' for a lossy
+value, so the two failure routes collapse into one check.  The presence flag is
+what tells a refused value from a legal null, which a tool body may well return."
+  (multiple-value-bind (detached present) (snapshot-json-value candidate)
+    (if present
+        detached
+        (error (make-tool-output-error tool-name (list "value is not lossless JSON"))))))
+
+(defun %projection-error (tool-name projector condition)
+  "Convert one projector exception into the canonical invalid-output failure.
+
+PROJECTOR is `\"render\"' or `\"presentationMeta\"', named so a failing tool can
+tell the two apart."
+  (make-tool-output-error
+   tool-name
+   (list (format nil "output.~a failed: ~a" projector (%error-message condition)))))
+
+(defun %project (tool-name projector projector-fn arguments value)
+  "Run one output projector and snapshot its answer, answering two values.
+
+The pair is the original's two nested arms: its caller wraps the projector call
+and `snapshotProjection' wraps the snapshot, and both rethrow a ToolOutputError
+untouched while converting everything else into the canonical failure."
+  (handler-case
+      (multiple-value-bind (detached present) (snapshot-json-value (funcall projector-fn arguments value))
+        (unless present
+          (error (make-tool-output-error
+                  tool-name
+                  (list (format nil "output.~a returned non-lossless JSON" projector)))))
+        (values detached t))
+    (tool-output-error (condition) (error condition))
+    (error (condition) (error (%projection-error tool-name projector condition)))))
+
+(defun %materialize-presentation (candidate)
+  "Snapshot and freeze one durable tool-result projection, or refuse lossy data."
+  (multiple-value-bind (detached present) (snapshot-json-value candidate)
+    (if present
+        (deep-freeze detached)
+        (error "tool result must be losslessly JSON-serializable"))))
+
+;;; ---------------------------------------------------------------------------
+;;; The escalation bridge
+;;; ---------------------------------------------------------------------------
+
+(defclass %tools-escalation-approver (dsh.sandbox.sandbox:escalation-approver)
+  ((service :initarg :service :reader %tools-escalation-approver-service))
+  (:documentation
+   "The ESCALATION-APPROVER an approval service satisfies structurally upstream.
+
+`escalationApprover' is a TypeScript interface with one `request' member, so the
+approval service satisfies it with no import in either direction.  DSH.SANDBOX
+left this abstract class in its place and documented that a tool layer's approval
+object satisfies it by subclassing, which is what this adapter does: it forwards
+each request to the approval service's own request path, so the audit pair and
+the policy gate stay in one owner."))
+
+(defmethod dsh.sandbox.sandbox:escalation-approver-request
+    ((approver %tools-escalation-approver) request)
+  "Forward one escalation approval request to the wrapped approval service."
+  (dsh.interaction.user-approval:approval-service-request
+   (%tools-escalation-approver-service approver) request))
+
+(defun %escalation-approver (service)
+  "The approval SERVICE as an ESCALATION-APPROVER, or NIL without one."
+  (and service (make-instance '%tools-escalation-approver :service service)))
+
+;;; ---------------------------------------------------------------------------
+;;; Presenting a canonical JSON value
+;;; ---------------------------------------------------------------------------
+
+(defparameter +json-indent+ "  "
+  "Two-space JSON presentation, matching the shallow `run_code' text contract.")
+
+(defparameter +max-json-indent-chars+ 10
+  "The total indentation, in characters, past which subtrees render compact.
+
+ECMAScript caps `JSON.stringify`'s `space' string at ten characters; capping the
+TOTAL indentation as well compacts deeper subtrees, which keeps formatted output
+linear in the canonical JSON size instead of quadratic in its depth.")
+
+(defun %json-indent (depth)
+  "DEPTH levels of the two-space JSON indent."
+  (make-string (* depth (length +json-indent+)) :initial-element #\Space))
+
+(defun %json-compact-p (depth compact)
+  "Whether a container at DEPTH renders without indentation.
+
+COMPACT is the enclosing container's answer, which every subtree inherits; the
+depth test is the cap that keeps the rendering linear."
+  (or compact (> (* (1+ depth) (length +json-indent+)) +max-json-indent-chars+)))
+
+(defun %json-separator (index child compact)
+  "The text introducing array item INDEX, whose children indent to CHILD."
+  (if compact
+      (if (zerop index) "" ",")
+      (format nil "~a~a"
+              (if (zerop index) (string #\Newline) (format nil ",~%"))
+              (%json-indent child))))
+
+(defun %json-key-separator (index child compact key)
+  "The text introducing object entry KEY at index INDEX, whose value indents to CHILD."
+  (if compact
+      (format nil "~a~a:" (if (zerop index) "" ",") (json-stringify key))
+      (format nil "~a~a~a: "
+              (if (zerop index) (string #\Newline) (format nil ",~%"))
+              (%json-indent child)
+              (json-stringify key))))
+
+(defun %render-json-value (value)
+  "Render one non-string JSON VALUE for the model-facing result text.
+
+Iterative, like the original: a work list of pending text and pending values
+keeps a deeply nested value from exhausting the call stack, and the indentation
+cap keeps the rendering linear.  Scalars go through the JSON writer, so the text
+spells a value exactly as the wire does — including the port's own spelling of a
+negative zero."
+  (with-output-to-string (out)
+    (let ((tasks (list (list :value value 0 nil))))
+      (loop while tasks
+            for task = (pop tasks)
+            do (if (eq (car task) :text)
+                   (write-string (second task) out)
+                   (let ((value (second task))
+                         (depth (third task))
+                         (compact (fourth task)))
+                     (cond
+                       ;; A scalar: JSON has one spelling for it, the writer's.
+                       ((or (null value) (eq value t) (eq value :false)
+                            (stringp value) (numberp value))
+                        (write-string (json-stringify value) out))
+                       ((is-plain-json-array value)
+                        (write-char #\[ out)
+                        (if (zerop (length value))
+                            (write-char #\] out)
+                            (let ((inner (%json-compact-p depth compact))
+                                  (child (1+ depth)))
+                              (push (list :text (if inner
+                                                    "]"
+                                                    (format nil "~%~a]" (%json-indent depth))))
+                                    tasks)
+                              (loop for index from (1- (length value)) downto 0
+                                    do (push (list :value (aref value index) child inner) tasks)
+                                       (push (list :text (%json-separator index child inner)) tasks)))))
+                       (t
+                        (let ((entries (%object-entries value)))
+                          (write-char #\{ out)
+                          (if (null entries)
+                              (write-char #\} out)
+                              (let ((inner (%json-compact-p depth compact))
+                                    (child (1+ depth)))
+                                (push (list :text (if inner
+                                                      "}"
+                                                      (format nil "~%~a}" (%json-indent depth))))
+                                      tasks)
+                                (loop for index from (1- (length entries)) downto 0
+                                      for entry = (nth index entries)
+                                      do (push (list :value (cdr entry) child inner) tasks)
+                                         (push (list :text (%json-key-separator
+                                                            index child inner (car entry)))
+                                               tasks)))))))))))))
+
+(defun render-value (value)
+  "Render one present program completion VALUE for the model-facing result text.
+
+A string root renders as itself, without JSON quoting; everything else goes
+through the pretty printer."
+  (if (stringp value) value (%render-json-value value)))
+
+;;; ---------------------------------------------------------------------------
+;;; Spelling one closed vocabulary
+;;; ---------------------------------------------------------------------------
+
+(defparameter +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
+  "The characters STRING-TRIM strips where the original calls `trim()'.
+
+JavaScript trims a wider class, including the Unicode space characters.  A
+`run_code' description made only of those is treated the same way by both — as
+blank — which is the outcome the original reaches.  A private copy, kept in step
+with the one `dsh.sandbox.sandbox' holds, as this port keeps JS-NUMBER-P in step
+between its own copies.")
+
+(defun %mode-name (mode)
+  "MODE spelled the way a model-facing text shows it: its lowercase name.
+
+A keyword is this port's spelling of a closed mode vocabulary, and every text the
+original interpolates a mode into spells it lowercase.  A string passes through,
+so a caller holding the wire spelling and one holding the keyword agree."
+  (string-downcase (string mode)))
+
+(defun %mode-keyword (name)
+  "NAME as one of this port's keyword modes, so the escalation ladder can match it.
+
+The tool schema advertises the wire spelling — the model sends \"workspace-write\"
+— while the ladder, the policy plists, and the runtime seam all speak keywords."
+  (intern (string-upcase (string name)) :keyword))
+
+;;; ---------------------------------------------------------------------------
+;;; Configuration
+;;; ---------------------------------------------------------------------------
+
+(defparameter +config-schema+
+  (schemastery:schema-object
+   (list :mode (schemastery:schema-default
+                (schemastery:schema-union
+                 (mapcar (lambda (mode) (schemastery:schema-const mode))
+                         +tool-presentation-modes+))
+                :native)
+         :max-parallel-sub-calls
+         (schemastery:schema-default
+          (schemastery:schema-min (schemastery:schema-natural) 1)
+          10)))
+  "The plugin's configuration shape: the presentation mode and the overlap cap.
+
+`MODE' states no schema default beyond the schema's own `:NATIVE', so a deployment
+that wants a collapse opts in; `MAX-PARALLEL-SUB-CALLS' defaults to ten, the loop
+scheduler's own default.")
+
+(defun validate-config (config)
+  "Validate CONFIG against the plugin's schema, for the service's CONFIG slot."
+  (schemastery:schema-validate +config-schema+ config))
+
+(defun %resolve-max-parallel-sub-calls (value)
+  "VALUE as the run's overlap cap, or the canonical refusal.
+
+The original resolves this at the owning config boundary because a direct
+construction — a test's `new ToolRuntime(ctx)' — never passes through the
+Loader's schema, so the bound has to hold on that path too."
+  (let ((max (or value 10)))
+    (unless (and (integerp max) (plusp max))
+      (error "maxParallelSubCalls must be a positive integer"))
+    max))
+
+;;; ---------------------------------------------------------------------------
+;;; One scope's registry contribution
+;;; ---------------------------------------------------------------------------
+
+(defstruct (%tool-layer (:constructor %make-tool-layer (scope tools restrictions guards mode)))
+  "One scope's complete tool-registry contribution.
+
+TOOLS is a named table, so a duplicate name earns the diagnostic SCOPE deserves
+and the undo removes exactly the insertion it made.  RESTRICTIONS and GUARDS are
+anonymous tables: two identical filters stay two registrations, each independently
+liftable.  MODE is the presentation this scope's agent declared for itself,
+shadowing the deployment default; one cell rather than an entry table, because two
+answers to \"which form does the model see\" is a contradiction, not a merge."
+  (scope nil)
+  (tools nil)
+  (restrictions nil)
+  (guards nil)
+  (mode nil))
+
+(defun make-tool-layer (scope)
+  "One registry contribution for SCOPE — a key, or NIL for the global layer."
+  (%make-tool-layer
+   scope
+   (make-named-entries
+    (lambda (name)
+      (format nil "tool ~s is already registered~a" name
+              (if (null scope)
+                  " (for a per-agent variant, register through that agent's `agent.ctx` instead)"
+                  " in this scope"))))
+   (make-anonymous-entries)
+   (make-anonymous-entries)
+   nil))
+
+(defmethod layer-empty-p ((layer %tool-layer))
+  "Return T when LAYER owns nothing, so its scope can be reclaimed."
+  (and (named-entries-empty-p (%tool-layer-tools layer))
+       (anonymous-entries-empty-p (%tool-layer-restrictions layer))
+       (anonymous-entries-empty-p (%tool-layer-guards layer))
+       (null (%tool-layer-mode layer))))
+
+(defun %layer-admits-p (layer name)
+  "Whether every compiled restriction in LAYER admits the global tool NAME.
+
+A stated `:ALLOW' holding no name admits nothing, which is what the original's
+compiled empty Set does; an absent one admits everything."
+  (loop for filter in (anonymous-entries-values (%tool-layer-restrictions layer))
+        always (and (or (not (%stated-p filter :allow))
+                        (member name (getf filter :allow) :test #'equal))
+                    (or (not (%stated-p filter :deny))
+                        (not (member name (getf filter :deny) :test #'equal))))))
+
+(defun %layer-guard-reason (layer exec)
+  "The first monotonic denial LAYER's live guards answer for EXEC.
+
+The pass is LIVE: a guard that registers a further guard while it runs is reached
+by it, which is the original's live iterator.  A single snapshot reader is not
+enough — the table's own reader answers a detached alist — so the newest list is
+re-read before every step and the next unvisited position is taken from it, the
+same shape DSH.CORE.SYSTEM-PROMPT's variable loop uses."
+  (let ((table (%tool-layer-guards layer))
+        (index 0))
+    (loop
+      (let ((guard (nth index (anonymous-entries-values table))))
+        (unless guard (return nil))
+        (let ((reason (funcall guard exec)))
+          (when reason (return reason)))
+        (incf index)))))
+
+(defun %alist-set (alist name value)
+  "ALIST with NAME bound to VALUE, an entry already present rewritten in place.
+
+The original's `Map.set': a name already present keeps the position it was first
+seen at, which is what makes one scope's visible order stable when a nearer scope
+shadows a farther scope's value."
+  (let ((existing (assoc name alist :test #'equal)))
+    (if existing
+        (progn (setf (cdr existing) value) alist)
+        (append alist (list (cons name value))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Reading a tool definition
+;;; ---------------------------------------------------------------------------
+;;; A definition is a plist keyed by the wire field names — the same shape the SDK
+;;; projections read — so every reader goes through the wire-object reader.  The
+;;; two members that may be lazily resolved carry a function under their own key
+;;; instead of a literal (see the file header).
+
+(defun %tool-name (tool)
+  "TOOL's model-facing name."
+  (%field tool "name"))
+
+(defun %tool-description (tool)
+  "TOOL's model-facing description, through its source function when it has one."
+  (let ((source (%field tool "description-source")))
+    (if source (funcall source) (%field tool "description"))))
+
+(defun %tool-parameters (tool)
+  "TOOL's model-facing parameter schema, through its source function when it has one."
+  (let ((source (%field tool "parameters-source")))
+    (if source (funcall source) (%field tool "parameters"))))
+
+(defun %tool-output (tool)
+  "TOOL's canonical output declaration."
+  (%field tool "output"))
+
+(defun %tool-execute (tool)
+  "TOOL's body, called with the parsed arguments and the run context."
+  (%field tool "execute"))
+
+(defun %tool-finalize-content (tool)
+  "TOOL's last-mile content transform, or NIL when it declares none."
+  (%field tool "finalize-content"))
+
+(defun %tool-is-concurrency-safe (tool)
+  "TOOL's overlap classifier, or NIL when it declares none."
+  (%field tool "is-concurrency-safe"))
+
+(defun %output-schema (output)
+  "OUTPUT's canonical JSON Schema."
+  (%field output "schema"))
+
+(defun %output-render (output)
+  "OUTPUT's model-facing projection."
+  (%field output "render"))
+
+(defun %peek-service (ctx name)
+  "The deployment's service NAME, or NIL when there is none.
+
+The two seams this registry consumes opportunistically — a PTC runtime, an
+approval channel, a sandbox policy — are deliberately NOT in its inject list:
+upstream says an inject entry would hold `tools' and every tool plugin behind it
+hostage to a capability existing even under `mode: native'.  The original reads
+them with `ctx.get(...)', which resolves through the isolate, where a sibling
+plugin's service is visible from every context.
+
+A lookup here is scoped to the READING plugin's fiber chain, so the read is made
+from the root context — the one context from which a deployment-wide service is
+visible, and the context DSH.CORDIS.TIMER reaches for the same reason.  The root
+answers NIL for a name it cannot resolve rather than signalling, which is exactly
+the original's `undefined'."
+  (cordis:context-get (cordis:context-root ctx) name))
+
+;;; ---------------------------------------------------------------------------
+;;; Normalizing a binding call's arguments
+;;; ---------------------------------------------------------------------------
+
+(defun %json-normalize-args (value)
+  "Snapshot one binding call's argument, answering (:DISPATCHED X :LOGGED X).
+
+The detached value is snapshotted a second time for the log, so a tool that
+mutates its own arguments cannot desync the durable record from what it received.
+The two are byte-identical JSON and separate conses, which is what the original's
+two `snapshotJsonValue' calls buy without structured clone's nesting limit."
+  (multiple-value-bind (snapshot present) (snapshot-json-value value)
+    (unless present
+      (error "tool arguments must be lossless JSON (call the tool with an arguments object, e.g. `{}`)"))
+    (multiple-value-bind (logged logged-present) (snapshot-json-value snapshot)
+      (unless logged-present
+        (error "tool arguments could not be detached for durable logging"))
+      (list :dispatched snapshot :logged logged))))
+
+;;; ---------------------------------------------------------------------------
+;;; Result plumbing
+;;; ---------------------------------------------------------------------------
+
+(defun %contexts (value)
+  "VALUE as a general vector of additional contexts.
+
+An array is a VECTOR in this port, so a caller — or a pipeline listener — that
+hands over a list is normalized here rather than reaching a durable projection as
+a cons chain, which the lossless walk would read as an object and refuse."
+  (cond ((null value) (vector))
+        ((vectorp value) value)
+        (t (coerce value 'vector))))
+
+(defun %merge-contexts (first second)
+  "The additional contexts of FIRST followed by those of SECOND, as a vector."
+  (coerce (append (coerce (%contexts first) 'list) (coerce (%contexts second) 'list))
+          'vector))
+
+(defun %with-field (plist key value)
+  "A copy of PLIST with KEY bound to VALUE, an existing entry dropped.
+
+The original spreads an overwritten member into a fresh object; a plist read by
+GETF would answer the first of two equal keys, so the old entry has to go."
+  (let ((copy (loop for (name item) on plist by #'cddr
+                    unless (eq name key)
+                      append (list name item))))
+    (append copy (list key value))))
+
+(defun %error-result (error)
+  "The canonical failed result for an arbitrary thrown ERROR."
+  (let ((info (%error-info error))
+        (message (%error-message error)))
+    (append (list :content (vector (list :type :text :text (format nil "Error: ~a" message)))
+                  :is-error t
+                  :error (append (list :message message)
+                                 (when info (list :info info)))))))
+
+(defun %aborted-result (message code prior)
+  "The canonical cancellation result for MESSAGE and CODE, keeping PRIOR's contexts.
+
+The info's name is the literal `\"AbortError\"' — see the file header for why the
+one member upstream writes by hand is not derived from a condition here."
+  (let ((additional (%contexts (and prior (getf prior :additional-contexts)))))
+    (append (list :content (vector (list :type :text :text (format nil "Error: ~a" message)))
+                  :is-error t
+                  :error (list :message message
+                               :info (list :name "AbortError" :code code)))
+            (when (plusp (length additional))
+              (list :additional-contexts additional)))))
+
+(defun tool-aborted-result (&optional prior)
+  "Canonical result when cancellation supersedes success after body invocation."
+  (%aborted-result "tool call aborted" +tool-aborted+ prior))
+
+(defun tool-aborted-before-dispatch-result (&optional prior)
+  "Canonical result when cancellation prevents tool body invocation."
+  (%aborted-result "tool call aborted before dispatch" +tool-aborted-before-dispatch+ prior))
+
+(defun %fuse-tool-signals (caller wrapper)
+  "Fuse caller and wrapper cancellation, answering (:SIGNAL S :DISPOSE FN).
+
+The original avoids nesting `AbortSignal.any' so the relay is dispatch-scoped and
+its listeners are removed when the work settles; the same relay is built here on
+the port's own signal, and the disposer is what reaches that quiescence."
+  (if (eq caller wrapper)
+      (list :signal caller :dispose (lambda () nil))
+      (let ((fused (make-abort-signal))
+            (unsubscribes '())
+            (listening nil))
+        (labels ((dispose ()
+                   (when listening
+                     (setf listening nil)
+                     (dolist (unsubscribe unsubscribes) (funcall unsubscribe))
+                     (setf unsubscribes '())))
+                 (abort-from (source)
+                   (abort-signal-abort fused (abort-signal-reason source))
+                   (dispose)))
+          (cond ((abort-signal-aborted-p wrapper) (abort-from wrapper))
+                ((abort-signal-aborted-p caller) (abort-from caller))
+                (t (setf listening t)
+                   (setf unsubscribes
+                         (list (abort-signal-listen caller (lambda (reason) (declare (ignore reason)) (abort-from caller)))
+                               (abort-signal-listen wrapper (lambda (reason) (declare (ignore reason)) (abort-from wrapper)))))))
+          (list :signal fused :dispose #'dispose)))))
+
+(defun %throw-if-aborted (signal)
+  "Signal SIGNAL's reason when it has aborted, the original's `throwIfAborted'."
+  (when (abort-signal-aborted-p signal)
+    (let ((reason (abort-signal-reason signal)))
+      (if (typep reason 'condition) (error reason) (error "~a" reason)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The registry
+;;; ---------------------------------------------------------------------------
+
+(cordis:defservice tool-runtime (cordis:service)
+    ((deferred-contexts :initform nil :accessor %deferred-contexts)
+     (concluding-executions :initform nil :accessor %concluding-executions)
+     (cancellation-states :initform nil :accessor %cancellation-states)
+     (content-finalizers :initform nil :accessor %content-finalizers)
+     (canonical-results :initform nil :accessor %canonical-results)
+     (layers :initform nil :accessor %layers)
+     (default-mode :initform :native :accessor %default-mode)
+     (max-parallel-sub-calls :initform 10 :accessor %max-parallel-sub-calls)
+     (transport :initform nil :accessor %transport))
+  :config #'validate-config
+  :provide +tool-runtime-service-name+
+  :inject (list +system-prompt-service-name+)
+  :documentation
+  "Tool registry and execution pipeline, registered as the `tools' service.
+
+Scoped registrations shadow globals; one visibility resolver feeds presentation,
+lookup, and dispatch.  The prompt registry is a mandatory injection because every
+deployment registers at least the native wire provider, and a non-native mode
+registers two sections besides.")
+
+(defmethod initialize-instance :after ((registry tool-runtime) &key &allow-other-keys)
+  "Build the layer store, cache the config, and wire the prompt contributions.
+
+Every identity table is weak: an execution or a result nobody else holds must not
+be kept alive by the registry's own bookkeeping, which is what the original's
+WeakMap and WeakSet buy."
+  (let* ((ctx (cordis:service-ctx registry))
+         (config (cordis:service-config registry))
+         (prompts (cordis:context-get ctx +system-prompt-service-name+)))
+    (setf (%deferred-contexts registry) (make-hash-table :test 'eq :weakness :key)
+          (%concluding-executions registry) (make-hash-table :test 'eq :weakness :key)
+          (%cancellation-states registry) (make-hash-table :test 'eq :weakness :key)
+          (%content-finalizers registry) (make-hash-table :test 'eq :weakness :key)
+          (%canonical-results registry) (make-hash-table :test 'eq :weakness :key)
+          (%default-mode registry) (or (getf config :mode) :native)
+          (%max-parallel-sub-calls registry)
+          (%resolve-max-parallel-sub-calls (getf config :max-parallel-sub-calls))
+          (%layers registry)
+          (make-scoped-layers #'make-tool-layer
+                              ;; The change notification is deliberately
+                              ;; unfiltered: a global change concerns every
+                              ;; agent's next assembly, so a scoped listener
+                              ;; subscribing here sees every change.
+                              (lambda () (cordis:context-emit ctx 'tools/change))))
+    (system-prompt-tools prompts ctx
+                         (lambda (context) (wire-schemas registry (getf context :scope))))
+    (unless (eq (%default-mode registry) :native)
+      (system-prompt-section prompts ctx (collapse-section registry))
+      (system-prompt-section prompts ctx (sdk-section registry))))
+  nil)
+
+;;; ---------------------------------------------------------------------------
+;;; Presentation
+;;; ---------------------------------------------------------------------------
+
+(defparameter +ptc-only-instruction+
+  (concatenate 'string
+               "`" +run-code-name+ "` is the only tool you can call directly"
+               " — a tool call naming any other tool fails. Reach every tool the"
+               " SDK declares below from inside the program.")
+  "The model-facing statement of the `ptc' collapse.
+
+Names the consequence (the call fails) and the route (inside the program),
+because a rule the model can only discover by being denied is one it corrects too
+late.")
+
+(defparameter +sdk-renderers+
+  (list (cons "typescript" #'render-tools-sdk)
+        (cons "python" #'render-tools-sdk-py))
+  "Language → SDK-section renderer, checked against +PTC-SDK-LANGUAGES+.
+
+The registry looks the loaded runtime's language up in this table when it
+assembles the `tools:sdk' section under a non-native mode; a runtime whose
+language has no entry fails the assembly loudly.  A table rather than a `case'
+because both `run_code' schema flavors and this table index the same vocabulary,
+so adding a backend language is one entry here and one there.  A hash table would
+have no prototype to defend against, so the original's `Object.hasOwn' guard has
+no counterpart to make.")
+
+(defun %sdk-renderer (language)
+  "The SDK-section renderer for LANGUAGE, or NIL when none is registered."
+  (cdr (assoc language +sdk-renderers+ :test #'equal)))
+
+(defun collapse-section (registry)
+  "The prompt statement of the `ptc' executor collapse, as a section registration.
+
+Registered wherever the SDK section is, and rendering empty outside an effective
+`ptc'.  Every tool contributes its own guidance section naming its tool, none of
+them qualify how that tool is reached, and they all render before the SDK; without
+this the model reads a catalog of tools it is told to use and no statement that
+only `run_code' may be called, so it emits a native call, receives `UNKNOWN_TOOL'
+for a tool the prompt just declared, and concludes the deployment is
+inconsistent.  `both' renders empty: native calls do execute there, so the rule
+would be false."
+  (let ((prompts (cordis:context-get (cordis:service-ctx registry) +system-prompt-service-name+)))
+    (list :name "tools:ptc-only"
+          :order (system-prompt-get-section-order prompts :ptc-only)
+          ;; The SAME predicate the executor denies by, so the prompt cannot
+          ;; state a rule the registry does not enforce.
+          :text (lambda (context)
+                  (if (eq (mode-for registry (getf context :scope)) :ptc)
+                      +ptc-only-instruction+
+                      "")))))
+
+(defun sdk-section (registry)
+  "The generated-SDK prompt section, as a section registration.
+
+Registered globally by a PTC-mode deployment and per scope by PRESENT-AS.  The
+body regenerates from the CALLING scope and renders empty for an agent presenting
+natively — an agent that opted out under a PTC-mode deployment still sees the
+global registration, and an empty section is dropped from the rendered prompt."
+  (let ((prompts (cordis:context-get (cordis:service-ctx registry) +system-prompt-service-name+)))
+    (list :name "tools:sdk"
+          :order (system-prompt-get-section-order prompts :tools-sdk)
+          :interpolate nil
+          :text (lambda (context)
+                  (let ((scope (getf context :scope)))
+                    (if (eq (mode-for registry scope) :native)
+                        ""
+                        (let* ((runtime (require-ptc-runtime registry (mode-for registry scope)))
+                               (render (%sdk-renderer (ptc-runtime-language runtime))))
+                          (unless render
+                            (error "dsh-tools: no SDK renderer for ~a" (ptc-runtime-language runtime)))
+                          (funcall render (sdk-schemas registry scope)))))))))
+
+(defun mode-for (registry &optional scope)
+  "The presentation one scope's agent sees: its own declaration, else the default.
+
+Nearest scope wins along the chain, so a preset's standing declaration covers
+every agent parented under it.  The mode decides what the model SEES, which is
+exactly the class of fact the chain inherits."
+  (dolist (layer (reverse (scoped-layers-chain-layers (%layers registry) scope))
+                 (%default-mode registry))
+    (let ((mode (%tool-layer-mode layer)))
+      (when mode (return mode)))))
+
+(defun require-ptc-runtime (registry mode)
+  "Resolve the PTC runtime or signal the actionable misconfiguration error.
+
+Read at use time — assembly or `run_code' execution — rather than through the
+service's inject list: an inject entry would hold `tools' and every tool plugin
+behind it hostage to a PTC runtime existing even under `mode: 'native''.  The
+runtime language is checked against the renderer table here, so a language with no
+renderer is refused at the same one place either way."
+  (let ((runtime (%peek-service (cordis:service-ctx registry) +ptc-runtime-service-name+)))
+    (unless runtime
+      (error (concatenate 'string
+                          "dsh-tools: mode \"" (%mode-name mode) "\" requires a PTC runtime"
+                          " — load a ctx.ptcRuntime implementation (e.g."
+                          " @deepseek-ai/dsh-ptc-runtime-node) or set tools mode to \"native\"")))
+    (unless (%sdk-renderer (ptc-runtime-language runtime))
+      (error "dsh-tools: no SDK renderer registered for runtime language ~s (known: ~{~s~^, ~})"
+             (ptc-runtime-language runtime)
+             (mapcar #'car +sdk-renderers+)))
+    runtime))
+
+(defun require-ptc-transport (registry)
+  "The reserved `run_code' transport, built on first need.
+
+It never enters the global layer: a per-agent restriction must not remove it, and
+a scoped registration must not shadow it.  The visibility resolver appends it
+after resolving the filterable layers, and only for a scope whose mode presents
+it.  Built lazily because which agents run a code mode is not known when the
+service is constructed, and the transport is stateless beyond its closures."
+  (or (%transport registry)
+      (setf (%transport registry)
+            (let ((ctx (cordis:service-ctx registry)))
+              (create-run-code-tool
+               registry
+               (list
+                :require-runtime (lambda () (require-ptc-runtime registry (%default-mode registry)))
+                ;; Read at use time: an unmount mid-session degrades the ask to
+                ;; a denial on the next call, as it does upstream.
+                :peek-approver (lambda () (%peek-service ctx +approval-service-name+))
+                :peek-runtime (lambda () (%peek-service ctx +ptc-runtime-service-name+))
+                :resolve-sandbox-policy
+                (lambda (exec)
+                  (let ((policy (%peek-service ctx +sandbox-policy-service-name+)))
+                    (unless policy
+                      (error "dsh-tools: confined PTC runtime requires sandboxPolicy"))
+                    (let ((agent (getf exec :agent)))
+                      (sandbox-policy-resolve
+                       policy
+                       (if agent (list :session (agent-session agent)) '())))))
+                :max-parallel (%max-parallel-sub-calls registry)
+                :shape-dispatch-log (lambda (dispatch) (shape-dispatch-log registry dispatch))))))))
+
+(defun tool-runtime-present-as (registry ctx mode)
+  "Present CTX's scope tools in MODE instead of the deployment default.
+
+Scoped only, and one declaration per scope: a process-global override would be
+the `mode' config field instead.  Answers the exact disposer that restores the
+deployment default.
+
+CTX is the registering context — the port's answer for the original's traceable
+`this.ctx`, which Cordis rebinds to the caller; see DSH.CORE.SYSTEM-PROMPT for the
+convention.  It is what decides both which scope hears the new presentation and
+which fiber owns the registration."
+  (when (null (scope-of ctx))
+    (error "tools.presentAs() requires a scoped context (agent.ctx): a context-global presentation is the `mode` config field on the tools row"))
+  (let ((prompts (cordis:context-get ctx +system-prompt-service-name+))
+        (restore (scoped-layers-effect
+                  (%layers registry) ctx
+                  (lambda (layer)
+                    (let ((existing (%tool-layer-mode layer)))
+                      (when existing
+                        (error "tools.presentAs(\"~a\") conflicts with \"~a\" already declared for this scope; one composition selects one presentation"
+                               (%mode-name mode) (%mode-name existing)))
+                      (setf (%tool-layer-mode layer) mode)
+                      (lambda () (setf (%tool-layer-mode layer) nil))))
+                  :label "tools.presentAs()"))
+        (sections '()))
+    (handler-case
+        (unless (eq mode :native)
+          ;; The SDK and collapse sections are per scope for the same reason the
+          ;; mode is.  Under a deployment that already defaults to PTC mode this
+          ;; shadows the global registration with an identical body, which costs
+          ;; nothing and keeps one rule instead of a case analysis.
+          (setf sections (list (system-prompt-section prompts ctx (collapse-section registry))
+                               (system-prompt-section prompts ctx (sdk-section registry)))))
+      (error (condition)
+        (dolist (dispose sections) (funcall dispose))
+        (funcall restore)
+        (error condition)))
+    (lambda ()
+      (dolist (dispose (reverse sections)) (funcall dispose))
+      (funcall restore)
+      nil)))
+
+;;; ---------------------------------------------------------------------------
+;;; One scope's view
+;;; ---------------------------------------------------------------------------
+
+(defun view (registry &optional scope)
+  "Resolve every registry fact one scope needs in one layer traversal.
+
+The visible alist applies restrictions to the INHERITED surface, then the scope's
+own registrations and the reserved transport; the other two answers retain the
+pre-restriction facts the restriction and prompt-order checks need.
+
+A restriction filters what a scope inherits — the global layer and every ancestor
+layer on its chain — and never what its OWN layer registers.  That exemption is
+what a per-child capability filter has to keep intact: the delegation runtime
+registers a child's structured-output tool into the child's own layer, and a
+filter naming the capabilities the child may use must not strip the machinery it
+answers through."
+  (let* ((layers (%layers registry))
+         (chain (scoped-layers-chain-layers layers scope))
+         (own (scoped-layers-peek layers scope))
+         ;; Inherited surface, nearest ancestor last: a nearer scope's same-name
+         ;; entry shadows a farther one's, and the global layer is the farthest.
+         (inherited (named-entries-entries (%tool-layer-tools (scoped-layers-global layers)))))
+    (dolist (layer chain)
+      (unless (eq layer own)
+        (dolist (cell (named-entries-entries (%tool-layer-tools layer)))
+          (setf inherited (%alist-set inherited (car cell) (cdr cell))))))
+    (let ((visible '())
+          (known '())
+          (restrictable (make-hash-table :test #'equal)))
+      (dolist (cell inherited)
+        (push (car cell) known)
+        (setf (gethash (car cell) restrictable) t)
+        ;; Restrictions intersect across the whole chain: any scope on it may
+        ;; mask an inherited name for everything nested inside it.
+        (when (every (lambda (layer) (%layer-admits-p layer (car cell))) chain)
+          (push cell visible)))
+      (setf visible (nreverse visible))
+      ;; The scope's own registrations last, shadowing an inherited name and
+      ;; outside the filter above.
+      (when own
+        (dolist (cell (named-entries-entries (%tool-layer-tools own)))
+          (push (car cell) known)
+          (setf visible (%alist-set visible (car cell) (cdr cell)))))
+      ;; Presentation infrastructure is resolved last and outside capability
+      ;; filtering.  Per scope: a native agent must not find `run_code' in its
+      ;; dispatch table because some other agent presents it.
+      (unless (eq (mode-for registry scope) :native)
+        (setf visible (%alist-set visible +run-code-name+ (require-ptc-transport registry))))
+      (list :visible visible
+            :known-names (nreverse known)
+            :restrictable-names restrictable))))
+
+(defun tool-runtime-get (registry name &optional scope)
+  "The definition NAME resolves to for SCOPE, or NIL when none is visible.
+
+Presenters pass the calling agent so the rendered card matches the definition
+that actually executed; an omitted scope is the global view."
+  (cdr (assoc name (getf (view registry scope) :visible) :test #'equal)))
+
+(defun %collapses-p (registry name scope nested)
+  "Whether the `ptc' collapse denies a MODEL-DIRECT call naming NAME.
+
+Only the reserved transport may be named; a nested sub-dispatch bypasses the
+collapse.  One home for the security-relevant predicate, shared by
+RESOLVE-EXECUTION and CREATE-EXECUTION so the two cannot drift apart.  Resolved
+through MODE-FOR, never the deployment default: an agent given `ptc' by a preset
+under a native deployment is the composition this exists for, and reading the
+default would leave exactly that agent uncollapsed — announcing one surface while
+executing another."
+  (and (not nested)
+       (eq (mode-for registry scope) :ptc)
+       (not (equal name +run-code-name+))))
+
+(defun resolve-execution (registry name scope nested)
+  "The definition that MAY EXECUTE for NAME, or NIL when the call must be rejected.
+
+The registry view is presentation-agnostic; here a model-direct call under `ptc'
+may only name the reserved transport, while a nested sub-dispatch may call any
+visible tool.  Denial surfaces as UNKNOWN_TOOL through the executor, which is what
+an absent definition does."
+  (let ((tool (tool-runtime-get registry name scope)))
+    (when (and tool (not (%collapses-p registry name scope nested)))
+      tool)))
+
+;;; ---------------------------------------------------------------------------
+;;; Projections
+;;; ---------------------------------------------------------------------------
+
+(defun schema-of (definition detach)
+  "DEFINITION projected onto the one tool schema its consumers share.
+
+The shape is `(:NAME TEXT :DESCRIPTION TEXT :PARAMETERS SCHEMA)', which is what
+DSH.CORE.SYSTEM-PROMPT's tool providers answer and what a request header carries
+in its `:TOOLS' — one shape, as upstream has one interface.
+
+DETACH decides whether the parameter object is snapshotted, which is what keeps
+one assembly's mutations from reaching the next one's."
+  (let ((name (%tool-name definition))
+        (parameters (%tool-parameters definition)))
+    (multiple-value-bind (detached present)
+        (if detach (snapshot-json-value parameters) (values parameters t))
+      (unless present
+        (error "tool ~s parameters must be lossless JSON before schema projection" name))
+      (list :name name
+            :description (%tool-description definition)
+            :parameters detached))))
+
+(defun tool-runtime-schemas (registry &optional scope)
+  "One deep-cloned model-facing schema per visible tool, in view order."
+  (map 'vector (lambda (definition) (schema-of definition t))
+       (mapcar #'cdr (getf (view registry scope) :visible))))
+
+(defun %sdk-schema-of (definition)
+  "DEFINITION projected onto the generated SDK contract's wire field names.
+
+The SDK projection is the one consumer that keeps the upstream spelling: its
+renderers read `name'/`description'/`parameters'/`output' by those names, because
+what they emit is a typed stub of the WIRE schema rather than this port's own
+tool-schema record."
+  (let ((name (%tool-name definition)))
+    (multiple-value-bind (parameters present) (snapshot-json-value (%tool-parameters definition))
+      (unless present
+        (error "tool ~s parameters must be lossless JSON before SDK projection" name))
+      (multiple-value-bind (output output-present)
+          (snapshot-json-value (%output-schema (%tool-output definition)))
+        (unless output-present
+          (error "tool ~s output schema must be lossless JSON before SDK projection" name))
+        (list "name" name
+              "description" (%tool-description definition)
+              "parameters" parameters
+              "output" output)))))
+
+(defun sdk-schemas (registry &optional scope)
+  "Visible callable tools projected onto the generated PTC mode SDK contract.
+
+Answers a LIST, which is what the two SDK renderers take: their own cases pass one,
+and the section body is text, so the registry does the coercion rather than each
+renderer.
+
+The reserved transport is excluded: it is the entry point, not a binding, and the
+SDK section is what a program calls the rest through."
+  (map 'list #'%sdk-schema-of
+       (remove-if (lambda (definition) (equal +run-code-name+ (%tool-name definition)))
+                  (mapcar #'cdr (getf (view registry scope) :visible)))))
+
+(defun wire-schemas (registry &optional scope)
+  "One scope's wire schemas and names, for prompt assembly and order validation.
+
+Restrictions do not make known tools invalid, but a mode collapse does: under
+`ptc' the only name the model may call is the transport, while `both' offers every
+known name plus it."
+  (let* ((resolved (view registry scope))
+         (mode (mode-for registry scope))
+         (known (getf resolved :known-names)))
+    (if (eq mode :native)
+        (list :schemas (map 'vector (lambda (definition) (schema-of definition nil))
+                            (mapcar #'cdr (getf resolved :visible)))
+              :known-names known)
+        (progn
+          ;; The runtime language is validated BEFORE projecting: SCHEMA-OF reads
+          ;; `run_code''s language-aware getters, whose own flavor-table guard
+          ;; would otherwise surface first, and the renderer-table rejection is
+          ;; the canonical assembly-time error.
+          (require-ptc-runtime registry mode)
+          (let ((schemas (map 'vector (lambda (definition) (schema-of definition nil))
+                              (mapcar #'cdr (getf resolved :visible)))))
+            (if (eq mode :ptc)
+                (list :schemas (remove-if-not (lambda (schema) (equal +run-code-name+ (getf schema :name)))
+                                              schemas)
+                      :known-names (list +run-code-name+))
+                (list :schemas schemas
+                      :known-names (append known (list +run-code-name+)))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Registration
+;;; ---------------------------------------------------------------------------
+
+(defun tool-runtime-register (registry ctx definition)
+  "Register DEFINITION through CTX, answering the exact disposer that removes it.
+
+CTX decides the layer — the context-global one, or the one for CTX's scope — and
+owns the registration: the port's answer for the original's traceable `this.ctx`,
+which Cordis rebinds to the caller and which a Common Lisp call passes explicitly
+(see DSH.CORE.SYSTEM-PROMPT).  Passing a scoped context is what makes a tool
+visible to that scope alone; a scoped tool shadows a global of the same name.
+
+A duplicate within one layer and the reserved `run_code' name are refused here
+rather than at dispatch."
+  (let* ((name (%tool-name definition))
+         (output (%tool-output definition)))
+    (unless (and (json-object-p output)
+                 (functionp (%field output "render"))
+                 (let ((projector (%field output "presentation-meta")))
+                   (or (null projector) (functionp projector))))
+      (error "tool ~s must declare output { schema, render, presentationMeta? }" name))
+    (assert-supported-json-schema (%output-schema output))
+    (let ((timeout (%field definition "timeout-ms")))
+      (when (and (%stated-p definition "timeout-ms")
+                 (or (not (%json-number-p timeout)) (not (plusp timeout))))
+        (error "tool ~s timeoutMs must be a positive finite number" name)))
+    ;; Reserved unconditionally: any agent may select a code mode for itself, so
+    ;; a name free to take under the deployment default would become a collision
+    ;; the moment a preset mounted.
+    (when (equal name +run-code-name+)
+      (error "tool name ~s is reserved for the PTC mode presentation transport and cannot be registered or shadowed"
+             +run-code-name+))
+    (scoped-layers-effect (%layers registry) ctx
+                          (lambda (layer)
+                            (named-entries-insert (%tool-layer-tools layer) name definition))
+                          :label "tools.register()")))
+
+(defun tool-runtime-restrict (registry ctx filter)
+  "Restrict global tools for CTX's scope, answering the exact lifting disposer.
+
+FILTER is a plist of `:ALLOW' (keep only these) and/or `:DENY' (remove these),
+each a sequence of global tool names.  Empty filters, unknown names, scope-local
+names, and the reserved transport name are refused; restrictions intersect and
+scoped registrations stay visible.  The values are compiled here, so a caller that
+mutates its own sequence afterwards cannot change the filter."
+  (unless (scope-of ctx)
+    (error "tools.restrict() requires a scoped context (agent.ctx): a context-global restriction would mask every agent — deny the tool for the intended agent instead"))
+  (when (and (not (%stated-p filter :allow)) (not (%stated-p filter :deny)))
+    (error "tools.restrict({}) is a no-op: pass `allow` and/or `deny` (an empty filter is almost always a materialized-empty-config bug)"))
+  (let ((allow (and (%stated-p filter :allow) (copy-list (coerce (getf filter :allow) 'list))))
+          (deny (and (%stated-p filter :deny) (copy-list (coerce (getf filter :deny) 'list)))))
+    (when (member +run-code-name+ (append allow deny) :test #'equal)
+      (error "tools.restrict() cannot name reserved PTC mode presentation transport ~s; restrict end-capability tools instead"
+             +run-code-name+))
+    (let ((known (getf (view registry (scope-of ctx)) :restrictable-names)))
+      (let ((unknown (remove-if (lambda (name) (gethash name known))
+                                (append allow deny))))
+        (when unknown
+          (error "tools.restrict() names unknown global tool~p ~{~s~^, ~}; known global tools: ~a"
+                 (length unknown) unknown
+                 (let ((names (sort (loop for name being the hash-keys of known collect name) #'string<)))
+                   (if names (format nil "~{~a~^, ~}" names) "(none)"))))))
+    (scoped-layers-effect
+     (%layers registry) ctx
+     (lambda (layer)
+       (anonymous-entries-append
+        (%tool-layer-restrictions layer)
+        (append (when (%stated-p filter :allow) (list :allow allow))
+                (when (%stated-p filter :deny) (list :deny deny)))))
+     :label "tools.restrict()")))
+
+(defun tool-runtime-guard (registry ctx guard)
+  "Register a monotonic guard after the extensible `tools/pre-execute' waterfall.
+
+CTX decides the layer: a context-global one applies to every call, while a guard
+registered through a scoped context applies only to that scope.  Any matching
+guard may deny by returning a reason, while no guard can force-allow a call
+another guard denied.  Answers the exact effect disposer, so an owner can nest it
+in an ordered composite effect."
+  (scoped-layers-effect (%layers registry) ctx
+                        (lambda (layer)
+                          (anonymous-entries-append (%tool-layer-guards layer) guard))
+                        :label "tools.guard()"
+                        :notify nil))
+
+(defun guard-reason (registry exec)
+  "The first monotonic denial from the global layer then EXEC's chain, farthest first."
+  (let ((global (%layer-guard-reason (scoped-layers-global (%layers registry)) exec)))
+    (when global (return-from guard-reason global)))
+  (let ((agent (getf exec :agent)))
+    (when agent
+      (dolist (layer (scoped-layers-chain-layers (%layers registry) agent))
+        (let ((reason (%layer-guard-reason layer exec)))
+          (when reason (return reason)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Classification
+;;; ---------------------------------------------------------------------------
+
+(defun tool-runtime-execution-mode (registry input)
+  "Classify a pending call through the caller's visible tool definition.
+
+Only an exact T is parallel; an unknown, hidden, undeclared, invalid, or throwing
+classifier is exclusive.  Fail-closed is the whole point: a tool that cannot say
+whether it tolerates overlap must not be overlapped."
+  (let ((tool (resolve-execution registry (getf input :name) (getf input :agent)
+                                 (not (null (getf input :parent))))))
+    (if (null tool)
+        (list :kind :exclusive)
+        (let ((classifier (%tool-is-concurrency-safe tool)))
+          (if (null classifier)
+              (list :kind :exclusive)
+              (handler-case
+                  (if (eq t (funcall classifier (getf input :arguments)))
+                      (list :kind :parallel)
+                      (list :kind :exclusive))
+                (error () (list :kind :exclusive))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The sub-dispatch log waterfall
+;;; ---------------------------------------------------------------------------
+
+(defun shape-dispatch-log (registry dispatch)
+  "Run the `tools/ptc-dispatch-log' waterfall over one settled sub-dispatch.
+
+Answers the content the bridge should log on `tool/ptc-dispatch'.  Contained: when
+a listener throws, the original settled content is logged, because that failure
+must not fail the dispatch or omit the settle event.  Private to the bridge this
+registry constructs, which receives it as a capability parameter — the waterfall,
+not this invoker, is the public extension point."
+  (handler-case
+      (cordis:context-waterfall
+       (scope-target (cordis:service-ctx registry) registry (getf dispatch :agent))
+       'tools/ptc-dispatch-log dispatch
+       (lambda (dispatch next)
+         (declare (ignore next))
+         (getf dispatch :content)))
+    (error (condition)
+      (cordis:logger-warn
+       (cordis:context-logger (cordis:service-ctx registry))
+       "tools: ptc-dispatch-log listener failed for ~a: ~a; logging the original settled content"
+       (getf dispatch :name) (%error-message condition))
+      (getf dispatch :content))))
+
+;;; ---------------------------------------------------------------------------
+;;; The execution pipeline
+;;; ---------------------------------------------------------------------------
+;;; One call crosses snapshot, ordered pre-policy, monotonic guards, an
+;;; around-dispatch waterfall, the body, ordered post-policy, a tool-owned content
+;;; transform, and final materialization.  The registry mints the execution object
+;;; once and keeps its identity in weak tables, so the pipeline's views are
+;;; readonly by convention: every phase reads the same plist the caller's input
+;;; produced.
+
+(defun %cancellation-state (registry exec)
+  "EXEC's caller cancellation and dispatch state, or the invariant failure."
+  (or (gethash exec (%cancellation-states registry))
+      (error "tool registry scheduler invariant violated: missing cancellation state")))
+
+(defun %deferred-contexts-of (registry exec)
+  "The growable list of contexts EXEC's body deferred, or the invariant failure."
+  (or (gethash exec (%deferred-contexts registry))
+      (error "tool registry scheduler invariant violated: unprepared execution")))
+
+(defun caller-cancelled-p (registry exec)
+  "Whether EXEC's ORIGINAL caller signal is currently aborted."
+  (abort-signal-aborted-p (getf (%cancellation-state registry exec) :caller-signal)))
+
+(defun mark-canonical (registry exec result)
+  "Mark RESULT as registry-normalized for EXEC's token only."
+  (setf (gethash result (%canonical-results registry)) (getf exec :token))
+  result)
+
+(defun materialize-final-result (result)
+  "Materialize the authoritative commit outcome once, immediately before notification.
+
+The presentation fields are snapshotted and the successful value rides outside
+that snapshot, as upstream's spread does: a failure carries no value at all, and a
+success carries the one the body produced rather than a copy of it."
+  (let ((presentation (append (list :content (getf result :content))
+                              (when (%stated-p result :meta)
+                                (list :meta (getf result :meta)))
+                              (when (%stated-p result :additional-contexts)
+                                (list :additional-contexts (getf result :additional-contexts))))))
+    (if (getf result :is-error)
+        (%materialize-presentation (append (list :is-error t
+                                                :error (getf result :error))
+                                          presentation))
+        (let ((detached (%materialize-presentation
+                         (append (list :is-error nil) presentation
+                                 (when (eq t (getf result :concludes-turn))
+                                   (list :concludes-turn t))))))
+          (deep-freeze (%with-field detached :value (getf result :value)))))))
+
+(defun create-success-result (registry exec tool candidate)
+  "Snapshot, validate, render, and optionally project one successful body value."
+  (let ((name (%tool-name tool))
+        (output (%tool-output tool)))
+    (let ((detached (%snapshot-tool-value name candidate)))
+      (let ((violations (validate-json-schema-value (%output-schema output) detached "value")))
+        (when violations
+          (error (make-tool-output-error name violations))))
+      (let* ((value (deep-freeze detached))
+             (content (nth-value 0 (%project name "render" (%output-render output)
+                                            (getf exec :arguments) value)))
+             (projector (%field output "presentation-meta"))
+             ;; Presentation metadata is computed only for a TOP-LEVEL call: a
+             ;; nested composite dispatch ferries its value, not its card.
+             (meta-present (and (null (getf exec :parent)) (not (null projector))))
+             (meta (when meta-present
+                     (nth-value 0 (%project name "presentationMeta" projector
+                                            (getf exec :arguments) value))))
+             (concludes (gethash exec (%concluding-executions registry))))
+        (mark-canonical
+         registry exec
+         (materialize-final-result
+          (append (list :is-error nil :value value :content content)
+                  (when meta-present (list :meta meta))
+                  (when concludes (list :concludes-turn t)))))))))
+
+(defun normalize-dispatch-result (registry exec result)
+  "Normalize an around-dispatch wrapper's authored result through the output contract."
+  (if (eq (gethash result (%canonical-results registry)) (getf exec :token))
+      result
+      (if (getf result :is-error)
+          (mark-canonical registry exec
+                          (append (list :is-error t
+                                        :error (getf result :error)
+                                        :content (getf result :content))
+                                  (when (%stated-p result :meta)
+                                    (list :meta (getf result :meta)))
+                                  (when (%stated-p result :additional-contexts)
+                                    (list :additional-contexts (getf result :additional-contexts)))))
+          (let ((tool (resolve-execution registry (getf exec :name) (getf exec :agent)
+                                         (not (null (getf exec :parent))))))
+            (unless tool
+              (error (make-tool-not-found-error (getf exec :name))))
+            (let ((normalized (create-success-result registry exec tool (getf result :value))))
+              (mark-canonical registry exec
+                              (if (%stated-p result :additional-contexts)
+                                  (%with-field normalized :additional-contexts
+                                               (%contexts (getf result :additional-contexts)))
+                                  normalized)))))))
+
+(defun cancellation-result (registry exec prior)
+  "The canonical cancellation outcome, selected by whether the body started."
+  (if (getf (%cancellation-state registry exec) :body-invoked)
+      (tool-aborted-result prior)
+      (tool-aborted-before-dispatch-result prior)))
+
+(defun service-ask (registry exec ask)
+  "Resolve an `ask' decision to allow or deny through the approval seam.
+
+The seam is consumed opportunistically: a deployment that composes no approval
+service keeps the historical degrade to deny, and an unmount mid-session degrades
+the same way on the next ask.  An agent-less execution also degrades — without an
+agent there is no session to audit to and no UI to route to.  Otherwise the
+outcome maps one-to-one: `:ALLOWED-ONCE' proceeds, and the three non-grants deny
+with distinct reasons so the model can tell a human \"no\" from an absent
+approval channel."
+  (let* ((approval (%peek-service (cordis:service-ctx registry) +approval-service-name+))
+         (name (getf exec :name)))
+    (cond
+      ((null approval)
+       (list :decision (list :kind :deny
+                             :reason (or (getf ask :reason)
+                                         (format nil "tool ~s requires approval (not yet supported)" name)))
+             :approval-cancelled nil))
+      ((null (getf exec :agent))
+       (list :decision (list :kind :deny
+                             :reason (format nil "tool ~s requires approval, but the call has no agent to route it through" name))
+             :approval-cancelled nil))
+      (t
+       (let ((outcome (approval-service-request
+                       approval
+                       (append (list :agent (getf exec :agent)
+                                     :tool-name name
+                                     :call-id (getf exec :call-id))
+                               (when (getf ask :reason) (list :reason (getf ask :reason)))
+                               (list :signal (getf exec :signal))))))
+         (case outcome
+           (:allowed-once (list :decision (list :kind :allow) :approval-cancelled nil))
+           (:rejected (list :decision (list :kind :deny
+                                            :reason (format nil "the user rejected tool ~s" name))
+                            :approval-cancelled nil))
+           (:cancelled (list :decision (list :kind :deny
+                                             :reason (format nil "approval for tool ~s was cancelled" name))
+                             :approval-cancelled t))
+           (:unavailable (list :decision (list :kind :deny
+                                               :reason (format nil "tool ~s requires approval, but no approval channel is available" name))
+                               :approval-cancelled nil))
+           (t (assert-never outcome "ApprovalOutcome"))))))))
+
+(defun create-execution (registry input)
+  "Materialize INPUT into a fresh execution, or the final result that ends it early.
+
+Two shortcuts bypass the policy pipeline.  A MISSING TOOL keeps the historical
+dispatch-stage UNKNOWN_TOOL path, so policy listeners still see every name that
+reaches the registry.  A MODE-COLLAPSED call is deterministically denied, so it
+terminates here: pre-execute listeners, approval `ask', and guards must never
+observe — let alone approve — a call that can only fail.  Its pre-dispatch abort
+still wins, because a collapse must not turn an already-cancelled call into a
+different failure."
+  (let* ((token (make-symbol "dsh.tool.execution"))
+         (call-id (getf input :call-id))
+         (name (getf input :name))
+         (agent (getf input :agent))
+         (parent (getf input :parent))
+         (signal (getf input :signal))
+         (visible (tool-runtime-get registry name agent))
+         (collapsed (and visible (%collapses-p registry name agent (not (null parent)))))
+         (deferred (make-array 4 :adjustable t :fill-pointer 0))
+         ;; Every key is built here, so the two thunks below can be installed
+         ;; in place: SETF GETF rewrites the existing pair rather than
+         ;; prepending a second one.
+         (base (append (list :token token
+                             :call-id call-id
+                             :root-call-id (or (getf input :root-call-id) call-id)
+                             :name name
+                             :signal signal)
+                       (when agent (list :agent agent))
+                       (when parent (list :parent parent))
+                       (when (%stated-p input :schema) (list :schema (getf input :schema)))
+                       (list :arguments nil
+                             :defer-context nil
+                             :conclude-turn nil)))
+         ;; The finalizer is captured BEFORE argument materialization: the
+         ;; contract snapshots the callback when the call starts, because an
+         ;; arguments getter can replace or clear the registered callback while
+         ;; the value is snapshotted.  The collapse only decides whether the
+         ;; CAPTURED callback is retained — the pre-dispatch abort keeps it, while
+         ;; a live collapsed call (denied, or invalid-args) drops it.
+         (captured (and visible (%tool-finalize-content visible))))
+    (flet ((finalizer-for ()
+             (if (and collapsed (not (abort-signal-aborted-p signal))) nil captured)))
+      (handler-case
+          (multiple-value-bind (detached present) (snapshot-json-value (getf input :arguments))
+            (unless present
+              (error "tool execution arguments must be losslessly JSON-serializable"))
+            (let ((exec (%with-field base :arguments (deep-freeze detached))))
+              (setf (gethash exec (%deferred-contexts registry)) deferred)
+              (setf (gethash exec (%content-finalizers registry)) (finalizer-for))
+              (let ((state (list :caller-signal signal :body-invoked nil)))
+                (setf (gethash exec (%cancellation-states registry)) state))
+              (setf (getf exec :defer-context)
+                    (lambda (context) (vector-push-extend context deferred) nil))
+              (setf (getf exec :conclude-turn)
+                    (lambda ()
+                      (setf (gethash exec (%concluding-executions registry)) t)
+                      nil))
+              (cond
+                (collapsed
+                 (if (abort-signal-aborted-p signal)
+                     (list :kind :final-result :exec exec
+                           :result (tool-aborted-before-dispatch-result))
+                     ;; The name IS visible, so the denial carries the route the
+                     ;; model must take instead.  Without it the model reads a
+                     ;; bare `unknown tool' for a tool the prompt just declared
+                     ;; and concludes the deployment is broken.
+                     (list :kind :final-result :exec exec
+                           :result (%error-result
+                                    (make-tool-not-found-error
+                                     name
+                                     (format nil "only `~a` is callable directly — call `~a` from inside a `~a` program instead"
+                                             +run-code-name+ name +run-code-name+))))))
+                (t (list :kind :ready :exec exec)))))
+        (error (condition)
+          (let ((exec (%with-field base :arguments nil)))
+            (setf (gethash exec (%content-finalizers registry)) (finalizer-for))
+            (list :kind :final-result :exec exec
+                  :result (%error-result condition))))))))
+
+(defun prepare-execution (registry input next)
+  "Snapshot INPUT and run the ordered pre-execute and guard stages.
+
+NEXT receives the scheduler step the caller should take, which is the original's
+continuation: `execute' completes the pipeline from it, while the staged
+scheduler's PREPARE answers it unchanged."
+  (let ((created (create-execution registry input)))
+    (unless (eq (getf created :kind) :ready)
+      (return-from prepare-execution (funcall next created)))
+    (let ((exec (getf created :exec)))
+      (when (caller-cancelled-p registry exec)
+        (return-from prepare-execution
+          (funcall next (list :kind :final-result :exec exec
+                              :result (tool-aborted-before-dispatch-result)))))
+      (handler-case
+          (let* ((carrier (scope-target (cordis:service-ctx registry) registry (getf exec :agent)))
+                 (gate (cordis:context-waterfall
+                        carrier 'tools/pre-execute exec
+                        (lambda (exec next)
+                          (declare (ignore exec next))
+                          (list :kind :allow))))
+                 (resolution (if (eq (getf gate :kind) :ask)
+                                 (service-ask registry exec gate)
+                                 (list :decision gate :approval-cancelled nil)))
+                 (decision (getf resolution :decision)))
+            (cond
+              ;; An abort that overtook the approval question wins over it; an
+              ;; abort observed after a decision that did not come from the
+              ;; approval channel is the ordinary check below.
+              ((and (caller-cancelled-p registry exec) (getf resolution :approval-cancelled))
+               (funcall next (list :kind :post-result :exec exec
+                                   :result (tool-aborted-before-dispatch-result))))
+              ((eq (getf decision :kind) :cancel)
+               (funcall next (list :kind :post-result :exec exec
+                                   :result (tool-aborted-before-dispatch-result))))
+              (t
+               (let ((reason (if (eq (getf decision :kind) :allow)
+                                 (guard-reason registry exec)
+                                 (getf decision :reason)))
+                     (info (if (eq (getf decision :kind) :deny)
+                               (getf decision :info)
+                               nil)))
+                 (cond
+                   (reason
+                    (funcall next
+                             (list :kind :post-result :exec exec
+                                   :result (materialize-final-result
+                                            (append (list :content (vector (list :type :text
+                                                                                 :text (format nil "Error: ~a" reason)))
+                                                          :is-error t
+                                                          :error (append (list :message reason)
+                                                                         (when info (list :info info)))))))))
+                   ((caller-cancelled-p registry exec)
+                    (funcall next (list :kind :post-result :exec exec
+                                        :result (tool-aborted-before-dispatch-result))))
+                   (t (funcall next (list :kind :dispatch :exec exec))))))))
+        (error (condition)
+          (funcall next (list :kind :final-result :exec exec
+                              :result (%error-result condition))))))))
+
+(defun dispatch-tool-body (registry exec)
+  "Dispatch the registered body with the original caller signal fused back in.
+
+Cancellation never abandons the body: a started call runs to completion inside
+this function before its outcome becomes ABORTED, and the fusion means an
+around-wrapper's replacement signal cannot detach caller cancellation."
+  (let* ((state (%cancellation-state registry exec))
+         (wrapper-signal (getf exec :signal))
+         (fused (%fuse-tool-signals (getf state :caller-signal) wrapper-signal))
+         (signal (getf fused :signal)))
+    (when (abort-signal-aborted-p signal)
+      (funcall (getf fused :dispose))
+      (return-from dispatch-tool-body (tool-aborted-before-dispatch-result)))
+    (setf (getf exec :signal) signal)
+    (unwind-protect
+         (handler-case
+             (let ((tool (resolve-execution registry (getf exec :name) (getf exec :agent)
+                                            (not (null (getf exec :parent))))))
+               (unless tool
+                 (error (make-tool-not-found-error (getf exec :name))))
+               (setf (getf state :body-invoked) t)
+               (let* ((returned (funcall (%tool-execute tool) (getf exec :arguments) exec))
+                      (result (create-success-result registry exec tool returned)))
+                 (if (abort-signal-aborted-p signal)
+                     (tool-aborted-result result)
+                     result)))
+           (error (condition) (%error-result condition)))
+      (funcall (getf fused :dispose))
+      (setf (getf exec :signal) wrapper-signal))))
+
+(defun dispatch-scheduled-execution (registry exec)
+  "Run around-dispatch and the body, then carry deferred context onto the result.
+
+Tool and unknown-tool failures still receive post-execute; only a pipeline failure
+is already final."
+  (handler-case
+      (let* ((carrier (scope-target (cordis:service-ctx registry) registry (getf exec :agent)))
+             (result (cordis:context-waterfall
+                      carrier 'tools/execute exec
+                      (lambda (inner next)
+                        (declare (ignore next))
+                        (dispatch-tool-body registry inner))))
+             (normalized (normalize-dispatch-result registry exec result))
+             (deferred (coerce (%deferred-contexts-of registry exec) 'list)))
+        (let ((carried (if (null deferred)
+                           normalized
+                           (mark-canonical registry exec
+                                           (%with-field normalized :additional-contexts
+                                                        (%merge-contexts deferred (getf normalized :additional-contexts)))))))
+          (list :kind :post-result
+                :result (if (and (caller-cancelled-p registry exec)
+                                 (not (getf carried :is-error)))
+                            (cancellation-result registry exec carried)
+                            carried))))
+    (error (condition)
+      (list :kind :final-result :result (%error-result condition)))))
+
+(defun post-execute (registry exec result)
+  "Run the `tools/post-execute' waterfall and apply its decision.
+
+`accept' keeps the call successful, replacing the content when one is given;
+`block' turns it into an `isError' whose content is the corrective feedback.
+Either may attach additional contexts, which ride on the returned result for the
+loop's active-batch FIFO.  Context deferred by the body survives an accepted
+result but is discarded when the outer call is blocked: a block exposes only what
+the blocking decision supplied."
+  (let* ((carrier (scope-target (cordis:service-ctx registry) registry (getf exec :agent)))
+         (decision (cordis:context-waterfall
+                    carrier 'tools/post-execute exec result
+                    (lambda (exec result next)
+                      (declare (ignore exec result next))
+                      (list :kind :accept))))
+         (decision-contexts (or (getf decision :additional-contexts) '())))
+    (if (eq (getf decision :kind) :block)
+        (let ((feedback (getf decision :feedback))
+              (message (%failure-message-from-content (getf decision :feedback))))
+          (mark-canonical registry exec
+                          (append (list :content feedback
+                                        :is-error t
+                                        :error (list :message message))
+                                  (let ((contexts (%contexts decision-contexts)))
+                                    (when (plusp (length contexts))
+                                      (list :additional-contexts contexts))))))
+        (progn
+          (when (and (%stated-p decision :content) (%stated-p decision :value))
+            (error "tools/post-execute accept decision cannot replace both value and content"))
+          (let ((additional (%merge-contexts (getf result :additional-contexts)
+                                             decision-contexts)))
+            (cond
+              ((%stated-p decision :value)
+               (when (getf result :is-error)
+                 (error "tools/post-execute cannot replace the value of a failed result"))
+               (let ((tool (resolve-execution registry (getf exec :name) (getf exec :agent)
+                                               (not (null (getf exec :parent))))))
+                 (unless tool
+                   (error (make-tool-not-found-error (getf exec :name))))
+                 (let ((replaced (create-success-result registry exec tool (getf decision :value))))
+                   (mark-canonical registry exec
+                                   (if (plusp (length additional))
+                                       (%with-field replaced :additional-contexts additional)
+                                       replaced)))))
+              (t
+               (let ((next (if (getf decision :content)
+                               (%with-field result :content (getf decision :content))
+                               result)))
+                 (mark-canonical registry exec
+                                 (if (plusp (length additional))
+                                     (%with-field next :additional-contexts additional)
+                                     next))))))))))
+
+(defun apply-final-content (registry exec result)
+  "Apply the snapshotted tool-owned content transform without exposing other fields.
+
+A NIL answer preserves the content, which is the original's `undefined'."
+  (let ((finalizer (gethash exec (%content-finalizers registry))))
+    (if (null finalizer)
+        result
+        (let ((content (funcall finalizer exec result)))
+          (if (null content) result (%with-field result :content content))))))
+
+(defun notify-result (registry exec result)
+  "Notify observers without exposing a mutation or error channel into the outcome.
+
+Dispatched in parallel rather than by emit because the port's emit does not
+contain a throwing listener, and an observer failure must never fail the call; see
+the file header for the `internal/dispatch' mode this costs."
+  (deep-freeze exec)
+  (let ((ctx (cordis:service-ctx registry)))
+    (handler-case
+        (cordis:context-parallel (scope-target ctx registry (getf exec :agent))
+                                 'tools/result exec result)
+      (error (condition)
+        (dolist (inner (if (typep condition 'cordis:aggregate-error)
+                           (cordis:aggregate-error-errors condition)
+                           (list condition)))
+          (cordis:logger-warn
+           (cordis:context-logger ctx)
+           "tool ~s (~a): tools/result observer failed: ~a"
+           (getf exec :name) (getf exec :call-id) (%error-message inner)))))))
+
+(defun finalize-scheduled-execution (registry exec result)
+  "Run ordered post-execute, then finalize, materialize, and notify."
+  (handler-case
+      (let ((post-result (post-execute registry exec result)))
+        (finish-scheduled-execution
+         registry exec
+         (if (and (caller-cancelled-p registry exec) (not (getf post-result :is-error)))
+             (cancellation-result registry exec post-result)
+             post-result)))
+    (error (condition)
+      (finish-scheduled-execution registry exec (%error-result condition)))))
+
+(defun finish-scheduled-execution (registry exec result)
+  "Materialize the candidate, apply the content transform, materialize, and notify.
+
+Two materializations, as upstream has: a failure discovered in either step is
+itself materialized, so what observers receive is always the frozen commit
+outcome."
+  (let* ((materialized (handler-case (materialize-final-result result)
+                         (error (condition) (materialize-final-result (%error-result condition)))))
+         (final (handler-case
+                    (materialize-final-result (apply-final-content registry exec materialized))
+                  (error (condition) (materialize-final-result (%error-result condition))))))
+    (notify-result registry exec final)
+    final))
+
+(defun complete-scheduled-execution (registry prepared)
+  "Complete the pipeline from the scheduler step PREPARE answered."
+  (case (getf prepared :kind)
+    (:dispatch
+     (let ((dispatched (dispatch-scheduled-execution registry (getf prepared :exec))))
+       (if (eq (getf dispatched :kind) :post-result)
+           (finalize-scheduled-execution registry (getf prepared :exec) (getf dispatched :result))
+           (finish-scheduled-execution registry (getf prepared :exec) (getf dispatched :result)))))
+    (:post-result
+     (finalize-scheduled-execution registry (getf prepared :exec) (getf prepared :result)))
+    (:final-result
+     (finish-scheduled-execution registry (getf prepared :exec) (getf prepared :result)))
+    (t (assert-never (getf prepared :kind) "scheduled tool preparation"))))
+
+;;; ---------------------------------------------------------------------------
+;;; The staged scheduler, and the one entry point
+;;; ---------------------------------------------------------------------------
+
+(defun prepare-scheduled-execution (registry input)
+  "Run the ordered pre-execute and guard stages for the scheduler.
+
+Internal: ordinary callers use TOOL-RUNTIME-EXECUTE, which completes from here."
+  (prepare-execution registry input (lambda (prepared) prepared)))
+
+(defun tool-runtime-scheduler (registry)
+  "The staged scheduler view of REGISTRY, as a plist of four stages.
+
+The original keys this interface with a private unique symbol so it stays off the
+generated service API while the agent loop can still reach it; an exported
+function is how a Common Lisp caller reaches a staged interface.
+
+  :PREPARE   materialize the input, run the ordered pre-execute/guard gate, and
+             answer what stage follows
+  :DISPATCH  run only the around-dispatch and body stage
+  :FINALIZE  run post-execute and the tool-owned content transform, then
+             materialize and notify
+  :FINISH    run the content transform, then materialize and notify, without
+             post-execute"
+  (list :prepare (lambda (input) (prepare-scheduled-execution registry input))
+        :dispatch (lambda (exec) (dispatch-scheduled-execution registry exec))
+        :finalize (lambda (exec result) (finalize-scheduled-execution registry exec result))
+        :finish (lambda (exec result) (finish-scheduled-execution registry exec result))))
+
+(defun tool-runtime-execute (registry input)
+  "Execute one same-process call through every pipeline stage.
+
+INPUT is a plist of `:CALL-ID', `:NAME', `:ARGUMENTS', `:SIGNAL', and optionally
+`:ROOT-CALL-ID', `:SCHEMA', `:AGENT', and `:PARENT'.  The registry assigns the
+correlation token before policy begins.  Answers the materialized final result —
+the same frozen outcome final observers receive."
+  (prepare-execution registry input
+                     (lambda (prepared) (complete-scheduled-execution registry prepared))))
+
+;;; ---------------------------------------------------------------------------
+;;; The run_code bridge
+;;; ---------------------------------------------------------------------------
+;;; The reserved transport presents a whole deployment as ONE program-running
+;;; tool.  Programs call the registry's agent-visible tools through nested
+;;; executions scheduled under the native contract; each sub-dispatch is logged
+;;; for reconstruction, while only the outer curated result enters model history.
+;;;
+;;; The bridge receives the registry-private capabilities it needs as closures —
+;;; the `requireRuntime' idiom: an operation only the owning registry can mint
+;;; stays off its public service API and flows here as a parameter instead.
+
+(defparameter +run-code-description-param-description+
+  (concatenate 'string
+               "Clear, concise description of what this program does in active"
+               " voice, 5-10 words (shown in the UI). Examples: \"Count TODO"
+               " markers across packages\"; \"Read failing test and its"
+               " fixture\"; \"Rename config key in every cordis.yml\".")
+  "The `description' parameter's model-facing text.
+
+Language-independent — the UI label contract is the same for every runtime — and
+shared between the static spec and the language-aware parameter getter, so the
+two emissions can never drift.")
+
+(defparameter +run-code-controls+
+  (list "timeoutMs"
+        (list "type" "number"
+              "description" "Positive elapsed-time budget in milliseconds, capped by the deployment maximum.")
+        "sandbox_permissions"
+        (list "type" "string"
+              "enum" (map 'vector #'%mode-name +escalation-targets+)
+              "description" "Wider sandbox mode for this complete program execution; requires justification and approval.")
+        "justification"
+        (list "type" "string"
+              "description" "Reason this complete program needs wider access, shown to the user for approval."))
+  "The three optional `run_code' controls, as a parameter-schema fragment.
+
+The escalation targets are advertised as the wire strings the model writes, which
+is this port's one crossing between the keyword mode vocabulary and the schema's
+string enum.")
+
+(defun control-parameters (runtime)
+  "The controls RUNTIME can actually honour.
+
+A deployment with no mounted runtime — the doc-catalog harvest, which never feeds
+a model — advertises all three; otherwise a control the runtime cannot support is
+omitted rather than advertised and then refused, which is what tells the model the
+lever does not exist instead of teaching it to try."
+  (if (null runtime)
+      +run-code-controls+
+      (let ((timeout (ptc-runtime-timeout runtime)))
+        (append
+         (when timeout
+           (list "timeoutMs"
+                 (list "type" "number"
+                       "description"
+                       (format nil (concatenate 'string
+                                                "Positive elapsed-time budget in milliseconds, including"
+                                                " nested tool and approval waits. Default ~a; capped at ~a."
+                                                " Zero does not disable the deadline.")
+                               (getf timeout :default-ms) (getf timeout :max-ms)))))
+         (when (ptc-runtime-sandbox-mode runtime)
+           (list "sandbox_permissions" (%field +run-code-controls+ "sandbox_permissions")
+                 "justification" (%field +run-code-controls+ "justification")))))))
+
+(defun escalation-guidance (runtime)
+  "The escalation sentence RUNTIME's programs earn, or the empty string.
+
+Every clause answers a question the model would otherwise ask only after being
+denied: what the grant covers, why nested tools still ask, when to request one,
+and whether retrying repeats side effects."
+  (if (or (null runtime) (null (ptc-runtime-sandbox-mode runtime)))
+      ""
+      (concatenate 'string
+                   " A sandbox escalation approves this complete program for one execution only."
+                   " Nested tools retain their own policies and approvals. Request wider access"
+                   " only after evidence of a denial. Earlier effects may already have completed:"
+                   " inspect them before explicitly retrying. Programs are never replayed automatically.")))
+
+(defparameter +typescript-flavor+
+  (list :description
+        (concatenate 'string
+                     "Execute a TypeScript program against the available tools. Takes two required "
+                     "arguments: `code`, the BODY of an async function (erasable syntax only; top-level "
+                     "`await` and `return` work), and `description`, a short summary of what the program "
+                     "does. Call tools as `await tools.name(args)` per the declarations in the system "
+                     "prompt. Only what you print or return is program output — curate it. Image-bearing "
+                     "subtool results are attached after the run.")
+        :code-description "The program: the body of an async TypeScript function.")
+  "The TypeScript `run_code' flavor, and the fallback for a schema read with no
+runtime mounted.
+
+A real assembly always resolves a runtime first, so the model never sees this
+fallback outside its own language.")
+
+(defparameter +python-flavor+
+  (list :description
+        (concatenate 'string
+                     "Execute a Python program against the available tools. Takes two required "
+                     "arguments: `code`, the BODY of an async function (top-level `await` and `return` "
+                     "work), and `description`, a short summary of what the program does. Call tools as "
+                     "`await tools.name(args)` per the declarations in the system prompt. Use "
+                     "`print(...)` and/or `return <value>` for program output — curate it. Image-bearing "
+                     "subtool results are attached after the run.")
+        :code-description "The program: the body of an async Python function.")
+  "The Python flavor, matching the Python SDK projection's own usage instructions.")
+
+(defparameter +run-code-flavors+
+  (list (cons "typescript" +typescript-flavor+)
+        (cons "python" +python-flavor+))
+  "Language → `run_code' schema flavor, mirroring +SDK-RENDERERS+.
+
+The emitted flavor MUST match the semantics the same language's SDK instructions
+promise, so the model never receives a TypeScript schema beside a Python SDK.  The
+two tables share +PTC-SDK-LANGUAGES+, so a language added to one and not the other
+is caught by a test instead of by a mounted runtime that reports it.")
+
+(defun resolve-flavor (peek-runtime)
+  "The flavor for the loaded runtime's language, read at schema-emission time.
+
+PEEK-RUNTIME answers the mounted runtime without demanding one.  No runtime
+degrades to TypeScript, which the readers and the catalog harvest rely on and
+which never feeds a model, because WIRE-SCHEMAS validates the runtime before
+projecting.  A mounted runtime whose language has no entry fails loud, exactly as
+the registry's assembly-time check rejects it."
+  (let ((runtime (funcall peek-runtime)))
+    (if (null runtime)
+        +typescript-flavor+
+        (or (cdr (assoc (ptc-runtime-language runtime) +run-code-flavors+ :test #'equal))
+            (error "dsh-tools: no run_code schema flavor registered for runtime language ~s (known: ~{~s~^, ~})"
+                   (ptc-runtime-language runtime)
+                   (mapcar #'car +run-code-flavors+))))))
+
+(defparameter +run-code-output-spec+
+  (list "type" "object" "additionalProperties" :false
+        "properties"
+        (list "logs" (list "type" "array" "required" t "items" (list "type" "string"))
+              "result" (list "type" "json")
+              "sandbox" (list "type" "object" "additionalProperties" :false
+                              "properties"
+                              (list "mode" (list "type" "string" "required" t
+                                                 "enum" (vector "read-only" "workspace-write" "danger-full-access"))
+                                    "denied" (list "type" "boolean" "required" t)
+                                    "enforcement" (list "type" "string"
+                                                        "enum" (vector "full" "partial"))))))
+  "The transport's canonical output contract, verbatim from the original.
+
+The sandbox mode is a string enum, so the runtime seam's keyword mode is converted
+to its wire spelling at the one place the two vocabularies meet (see
+%SANDBOX-OUTPUT).")
+
+(defun %sandbox-output (sandbox)
+  "One run's file-policy outcome, in the declared output's wire spelling."
+  (append (list "mode" (%mode-name (getf sandbox :mode))
+                "denied" (getf sandbox :denied))
+          (when (%stated-p sandbox :enforcement)
+            (list "enforcement" (%mode-name (getf sandbox :enforcement))))))
+
+(defun %run-code-output (runtime result)
+  "One run's canonical output, or the canonical code-run failure.
+
+A program failure is a field on the run result rather than a signal out of the
+runtime, so the conversion to a model-facing failure happens here: the text
+carries the failure kind, the program's own message, and whatever the substrate
+captured, which is what lets the model self-correct on the next attempt."
+  (let ((failure (getf result :error)))
+    (if failure
+        (let* ((logs (getf result :logs))
+               (sandbox (getf result :sandbox))
+               (logs-text (if (plusp (length logs))
+                              (format nil "~%Captured output:~%~{~a~^~%~}" (coerce logs 'list))
+                              ""))
+               (sandbox-text (if (null sandbox)
+                                 ""
+                                 (format nil "~%File sandbox: ~a~a~a."
+                                         (%mode-name (getf sandbox :mode))
+                                         (if (getf sandbox :enforcement)
+                                             (format nil "; enforcement: ~a"
+                                                     (%mode-name (getf sandbox :enforcement)))
+                                             "")
+                                         (if (getf sandbox :denied) "; operation denied" "")))))
+          (error (make-code-run-failed-error
+                  (format nil "code run failed (~a): ~a~a~a~a"
+                          (string-upcase (string (getf failure :kind)))
+                          (getf failure :message)
+                          logs-text
+                          sandbox-text
+                          (if (getf sandbox :denied) (escalation-guidance runtime) "")))))
+        (append (list "logs" (getf result :logs))
+                (when (getf result :sandbox)
+                  (list "sandbox" (%sandbox-output (getf result :sandbox))))
+                (when (%stated-p result :value)
+                  (list "result" (getf result :value)))))))
+
+(defun %forward-ptc-result (exec result)
+  "Forward one settled sub-dispatch's context and turn conclusion to EXEC.
+
+EXEC is the OUTER `run_code' execution, which is what the composite ferries the
+nested result's context and terminal marker back to; a sub-dispatch's own
+execution is read by nobody once it has settled.  Only an authoritative nested
+success can conclude the enclosing run.  A successful image-bearing result is
+carried as a fresh plugin-sourced message, because an image cannot ride a
+text-only tool result."
+  (when (and (not (getf result :is-error))
+             (some (lambda (block) (eq :image (content-block-type block)))
+                   (getf result :content)))
+    (funcall (getf exec :defer-context)
+             (create-user-message (getf result :content)
+                                  (list :kind :plugin :plugin "tools-ptc"))))
+  (dolist (context (coerce (%contexts (getf result :additional-contexts)) 'list))
+    (funcall (getf exec :defer-context) context))
+  (when (getf result :concludes-turn)
+    (funcall (getf exec :conclude-turn))))
+
+(defun %append-ptc-settle (parent agent name sub-call-id normalized result shape-dispatch-log)
+  "Append the sub-dispatch's settle event, whose content the log waterfall may reshape.
+
+Only the DURABLE copy is affected: the program already received the structured
+value, and the model sees neither.  The logged arguments are the sibling parse of
+the dispatched value — byte-identical JSON, a separate cons — so a tool that
+mutates its own arguments cannot desync the record from what it actually
+received."
+  (let ((logged (funcall shape-dispatch-log
+                         (list :exec parent
+                               :agent agent
+                               :sub-call-id sub-call-id
+                               :name name
+                               :is-error (getf result :is-error)
+                               :content (getf result :content)))))
+    (session-append
+     (agent-session agent) :tool/ptc-dispatch
+     (append (list :root-call-id (getf parent :root-call-id)
+                   :parent-call-id (getf parent :call-id)
+                   :sub-call-id sub-call-id
+                   :name name
+                   :arguments (getf normalized :logged)
+                   :is-error (getf result :is-error))
+             (let ((info (getf (getf result :error) :info)))
+               (when info (list :error info)))
+             (list :content logged)))))
+
+(defun %dispatch-ptc-sub-call (scheduler input parent name sub-call-id normalized shape-dispatch-log)
+  "Run one `run_code' sub-dispatch through the staged scheduler and log both halves.
+
+The ORDER is the native loop's: a start append, then prepare (pre-execute and the
+guards), then the body, then finalize or finish (post-execute and the content
+transform), then the settle append — in submission order.  What the original's
+driver lane additionally bought is overlap between the body stages, which a
+sequential host cannot have (see the file header)."
+  (let ((agent (getf parent :agent)))
+    (when agent
+      (session-append (agent-session agent) :tool/ptc-dispatch-start
+                      (list :root-call-id (getf parent :root-call-id)
+                            :parent-call-id (getf parent :call-id)
+                            :sub-call-id sub-call-id
+                            :name name
+                            :arguments (getf normalized :logged))))
+    (let ((prepared (funcall (getf scheduler :prepare) input)))
+      (multiple-value-bind (kind result exec)
+          (if (eq (getf prepared :kind) :dispatch)
+              (let ((dispatched (funcall (getf scheduler :dispatch) (getf prepared :exec))))
+                (values (getf dispatched :kind)
+                        (getf dispatched :result)
+                        (getf prepared :exec)))
+              (values (getf prepared :kind)
+                      (getf prepared :result)
+                      (getf prepared :exec)))
+        (let ((final (if (eq kind :post-result)
+                         (funcall (getf scheduler :finalize) exec result)
+                         (funcall (getf scheduler :finish) exec result))))
+          (%forward-ptc-result parent final)
+          (when agent
+            (%append-ptc-settle parent agent name sub-call-id normalized final shape-dispatch-log))
+          final)))))
+
+(defun %ptc-binding (scheduler parent schema name shape-dispatch-log run-signal counter)
+  "One program-visible binding for SCHEMA, as a function of the raw arguments.
+
+The binding is where the program's world meets the registry's: it validates and
+detaches the arguments before anything durable sees them, refuses to start work
+for a run that is already over, and discards a result that arrived after the run
+ended rather than handing the program a value from a run that no longer exists."
+  (lambda (raw-args)
+    (when (abort-signal-aborted-p run-signal)
+      (error "run_code run is over (~a); ~a not dispatched"
+             (abort-signal-reason run-signal) name))
+    (let ((normalized (%json-normalize-args raw-args)))
+      (incf (car counter))
+      (let* ((sub-call-id (format nil "~a:ptc:~d" (getf parent :call-id) (car counter)))
+             (input (append (list :call-id sub-call-id
+                                  :root-call-id (getf parent :root-call-id)
+                                  :name name
+                                  :schema schema
+                                  :arguments (getf normalized :dispatched))
+                            (when (getf parent :agent) (list :agent (getf parent :agent)))
+                            (list :parent (getf parent :token)
+                                  :signal run-signal)))
+             (result (%dispatch-ptc-sub-call scheduler input parent name
+                                             sub-call-id normalized shape-dispatch-log)))
+        (when (abort-signal-aborted-p run-signal)
+          (error "run_code run is over (~a); ~a result discarded"
+                 (abort-signal-reason run-signal) name))
+        (if (getf result :is-error)
+            ;; The program sees the message and the binding name only: native
+            ;; content and internal error metadata stay outside its contract.
+            (error "~a" (getf (getf result :error) :message))
+            (getf result :value))))))
+
+(defun %run-code-program (registry options args exec run-signal)
+  "Run one `run_code' program under RUN-SIGNAL and answer its canonical output.
+
+Everything that can refuse the call before a program exists happens here: the
+description must be a sentence, the escalation pairing must be well formed, and
+the budget must be one the runtime supports."
+  (let ((description (%field args "description")))
+    (when (or (not (stringp description))
+              (zerop (length (string-trim +whitespace+ description))))
+      (error "invalid description: expected a non-empty string")))
+  (let* ((runtime (funcall (getf options :require-runtime)))
+         (timeout (%field args "timeoutMs")))
+    (validate-escalation-args (%field args "sandbox_permissions") (%field args "justification"))
+    (when (%stated-p args "timeoutMs")
+      (when (null (ptc-runtime-timeout runtime))
+        (error "timeoutMs is not available for this PTC runtime"))
+      (unless (and (%json-number-p timeout) (plusp timeout))
+        (error "invalid timeoutMs: expected a positive finite number")))
+    (let* ((standing (when (ptc-runtime-sandbox-mode runtime)
+                       (funcall (getf options :resolve-sandbox-policy) exec)))
+           (policy standing))
+      (when (and (%stated-p args "sandbox_permissions") (%stated-p args "justification"))
+        (unless standing
+          (error "sandbox_permissions is not available for this PTC runtime"))
+        (setf policy
+              (%with-field standing :mode
+                          (approve-escalation
+                           (list :requested-mode (%mode-keyword (%field args "sandbox_permissions"))
+                                 :justification (%field args "justification")
+                                 :effective-mode (getf standing :mode)
+                                 :subject "program")
+                           (list :approver (funcall (getf options :peek-approver))
+                                 :agent (getf exec :agent)
+                                 :call-id (getf exec :call-id)
+                                 :tool-name +run-code-name+
+                                 :signal (getf exec :signal))))))
+      (%throw-if-aborted (getf exec :signal))
+      (let* ((agent (getf exec :agent))
+             (scheduler (tool-runtime-scheduler registry))
+             (shape-dispatch-log (getf options :shape-dispatch-log))
+             (functions (make-hash-table :test #'equal))
+             (counter (cons 0 nil)))
+        ;; The program can bind exactly what its prompt promised: the calling
+        ;; agent's visible set, minus the transport itself.  A hash table has no
+        ;; prototype chain, so a tool named `__proto__' is an ordinary key here,
+        ;; which is what the original's null-prototype table buys.
+        (dolist (schema (coerce (tool-runtime-schemas registry agent) 'list))
+          (let ((name (getf schema :name)))
+            (unless (equal name +run-code-name+)
+              (setf (gethash name functions)
+                    (%ptc-binding scheduler exec schema name
+                                  shape-dispatch-log run-signal counter)))))
+        (let* ((spec (append (list :program (%field args "code")
+                                   :bindings (vector (list :global "tools"
+                                                           :functions functions
+                                                           :error-class (list :name "ToolCallError"
+                                                                              :member-name-property "toolName")))
+                                   :signal run-signal)
+                             (let ((cwd (and agent
+                                             (session-header-cwd
+                                              (session-header (agent-session agent))))))
+                               (when cwd (list :cwd cwd)))
+                             (when policy (list :sandbox-policy policy))
+                             (when (%stated-p args "timeoutMs")
+                               (list :timeout-ms (getf args "timeoutMs")))))
+               (result (ptc-runtime-run runtime (ptc-runtime-resolve runtime spec))))
+          (%run-code-output runtime result))))))
+
+(defun run-code-execute (registry options args exec)
+  "The `run_code' body: a run-scoped abort around one program, with the outer
+signal's cancellation relayed in and the run's own settlement firing on exit.
+
+The run-scoped signal follows the OUTER signal in and fires when the run settles
+for ANY reason, so an in-flight sub-dispatch is aborted rather than orphaned.  A
+sequential host has nothing left to drain at that point — every sub-dispatch
+settled inside its own binding call — which is the one clause of the original's
+teardown this port cannot and need not reproduce."
+  (let ((run-signal (make-abort-signal)))
+    (let ((unlisten (abort-signal-listen
+                     (getf exec :signal)
+                     (lambda (reason) (abort-signal-abort run-signal reason)))))
+      (unwind-protect
+           (%run-code-program registry options args exec run-signal)
+        (abort-signal-abort run-signal "run_code settled")
+        (funcall unlisten)))))
+
+(defun create-run-code-tool (registry options)
+  "Build the `run_code' tool definition.
+
+The registry reserves it as presentation infrastructure under non-native modes,
+outside the filterable global and scoped capability layers.
+
+The static description and `code' parameter description below are placeholders:
+the language-aware sources installed at the end replace both at schema-emission
+time, so the schema the MODEL sees matches the SDK section's language.  Argument
+VALIDATION still keys off the static spec, which is language-independent — one
+required string `code'."
+  (let* ((peek-runtime (getf options :peek-runtime))
+         (definition
+           (define-tool
+             (list
+              :name +run-code-name+
+              :description (getf +typescript-flavor+ :description)
+              :parameters (append (list "code" (list "type" "string" "required" t
+                                                     "description" (getf +typescript-flavor+ :code-description))
+                                       "description" (list "type" "string" "required" t
+                                                           "description" +run-code-description-param-description+))
+                                  +run-code-controls+)
+              :output (list :schema +run-code-output-spec+
+                            :render
+                            (lambda (args value)
+                              (declare (ignore args))
+                              (let ((sandbox (%field value "sandbox"))
+                                    (parts '()))
+                                (dolist (part (list (format nil "~{~a~^~%~}"
+                                                            (coerce (%field value "logs") 'list))
+                                                    (if (%stated-p value "result")
+                                                        (render-value (%field value "result"))
+                                                        "")))
+                                  (unless (zerop (length part)) (push part parts)))
+                                (when (equal "partial" (and sandbox (%field sandbox "enforcement")))
+                                  (push "File sandbox enforcement is partial on this host." parts))
+                                (when (and sandbox (eq t (%field sandbox "denied")))
+                                  (push (concatenate 'string
+                                                     "The " (%field sandbox "mode")
+                                                     " file sandbox denied an operation."
+                                                     (escalation-guidance (funcall peek-runtime)))
+                                        parts))
+                                (vector (list :type :text
+                                              :text (if parts
+                                                        (format nil "~{~a~^~%~}" (nreverse parts))
+                                                        "(run_code completed with no output)"))))))
+              :execute (lambda (args exec) (run-code-execute registry options args exec))
+              ;; The model-authored description is the call's always-visible UI
+              ;; label; the program itself rides the raw input.
+              :present-call (lambda (args)
+                              (list :card :generic
+                                    :title (%field args "description")
+                                    :kind :execute
+                                    :raw-input (%field args "code")))))))
+    ;; Resolve the language flavor lazily, at the moment the registry projects the
+    ;; schema.  The definition is minted once at registration, before a runtime is
+    ;; known; deferring here is the least invasive point that still emits the
+    ;; loaded runtime's language.
+    (setf (getf definition "description-source")
+          (lambda ()
+            (let* ((runtime (funcall peek-runtime))
+                   (instructions (and runtime (ptc-runtime-execution-instructions runtime))))
+              (concatenate 'string
+                           (getf (resolve-flavor peek-runtime) :description)
+                           (if instructions (format nil " ~a" instructions) "")
+                           (if runtime " The working directory is the Session's current directory." "")
+                           (escalation-guidance runtime)))))
+    ;; Recompile through the same spec→schema projection DEFINE-TOOL used, so the
+    ;; emitted schema always matches the validated specification.
+    (setf (getf definition "parameters-source")
+          (lambda ()
+            (parameter-schema-spec-to-json-schema
+             (append (list "code" (list "type" "string" "required" t
+                                        "description" (getf (resolve-flavor peek-runtime) :code-description))
+                           "description" (list "type" "string" "required" t
+                                               "description" +run-code-description-param-description+))
+                     (control-parameters (funcall peek-runtime))))))
+    definition))
