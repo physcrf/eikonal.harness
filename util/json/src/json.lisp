@@ -59,9 +59,12 @@
 ;;;;     `JSON.parse("1e400")` answers Infinity, which `JSON.stringify` then
 ;;;;     writes back as `null`.  DSH.UTIL.VALUES refuses an infinity, so a value
 ;;;;     read here has to be one it admits, and an out-of-range literal is a
-;;;;     JSON-ERROR instead.  A lone surrogate escape is refused for the same
-;;;;     reason: SBCL's CHARACTER is a Unicode scalar value and cannot hold one,
-;;;;     so a document carrying a lone surrogate has no reading here at all.
+;;;;     JSON-ERROR instead.  A lone surrogate is refused on the way in for the
+;;;;     same kind of reason, not for want of a character to hold it — SBCL's
+;;;;     CHARACTER is wide enough — but because a lone surrogate is not encodable
+;;;;     text, so a document carrying one has no reading here.  The writer meets
+;;;;     the mirror of that: it escapes one as `\uXXXX', which is ES2019
+;;;;     well-formed stringification and what `JSON.stringify' does.
 ;;;;
 ;;;; Two behaviours are copied rather than chosen.  A duplicate object key keeps
 ;;;; the last value, as `JSON.parse` does, so an entry is replaced in place
@@ -439,9 +442,15 @@ downcased to come out right."
   "VALUE as a JSON string literal.
 
 The escape set is `JSON.stringify`'s: the two mandatory escapes, the five short
-control escapes, and \\uXXXX for the rest of C0.  Every other character is
-written as itself, which is what the original does — JSON permits raw non-ASCII,
-and so does the UTF-8 this port writes."
+control escapes, and \\uXXXX for the rest of C0 and for an unpaired surrogate —
+the ES2019 well-formed-stringification rule.  Every other character is written as
+itself, which is what the original does — JSON permits raw non-ASCII, and so does
+the UTF-8 this port writes.  A lone surrogate is the one non-ASCII code point
+that rule escapes, because it is not encodable text at all.
+
+A well-formed pair is one astral character here, so every code point in the
+surrogate block is unpaired by construction; SBCL's CHARACTER is wide enough to
+hold one, which is why the writer can meet one at all."
   (write-char #\" out)
   (loop for character across value
         do (case character
@@ -452,9 +461,12 @@ and so does the UTF-8 this port writes."
              (#\Newline (write-string "\\n" out))
              (#\Return (write-string "\\r" out))
              (#\Tab (write-string "\\t" out))
-             (t (if (< (char-code character) #x20)
-                    (format out "\\u~4,'0x" (char-code character))
-                    (write-char character out)))))
+             (t (let ((code (char-code character)))
+                  (if (or (< code #x20)
+                          (<= #xD800 code #xDFFF))
+                      ;; Lowercase, as `JSON.stringify' writes these.
+                      (write-string (string-downcase (format nil "\\u~v,'0x" 4 code)) out)
+                      (write-char character out))))))
   (write-char #\" out))
 
 (defun %write-float (value out)

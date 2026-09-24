@@ -126,6 +126,21 @@
 前面几处同类。落地之后 `core/tools` 的运行期前置已经全齐：`package.json` 里另外两个本仓没有
 的名字（`dsh-brand`、`dsh-invariants`）经复核都只是类型引用或恒等转型，记档不移植，见第六节。
 
+`core/tools` 本身太大，按文件层次切三小批。4c-2a 落地**schema 层**：`json-schema.ts`
+（656 行，那个被强制的 JSON Schema 子集）与 `schema.ts`（617 行里的作者侧 DSL 编译器，去掉
+`defineTool`）。`defineTool` 留下一批，它返回的是 `index.ts` 的 `ToolDefinition`，而四份用到它的
+spec 是 `tools.spec`／`ptc.spec`／`execution-signal-types.spec`／`py-types.spec`，
+`schema.spec.ts` 一次都没用。4c-2a 上游 1273 行源码（去掉 `defineTool` 那段约 155 行）、660 行
+测试，落地 CL 侧 808 行源码、636 行测试，30 个用例 / 173 个 check。
+
+4c-2b 落地同一支下游的 **codegen 层**：`ts-types.ts`（317 行）与 `py-types.ts`（818 行），两者
+生成的都只是喂给模型的 SDK 文本，运行期 import 也只有 `assertSupportedJsonSchema` 一个符号。
+难处全在 py-types 的标识符判定：它要问 `\p{XID_Start}`／`\p{XID_Continue}` 并要 NFKC 稳定，
+而 SBCL 只给 NFKC，前两者由 general-category 加 `Other_ID_*` 与 U+200C/200D 推导（见第六节）。
+上游两个文件合计 1135 行源码、1402 行测试；CL 侧是 `ts-types.lisp` 292 行＋`py-types.lisp`
+708 行，两个测试文件 977 行，另有共用的 `suite.lisp` 夹具与 `.asd`／`package` 的扩充。
+本系统两批合计现为 1881 行源码、1642 行测试，93 个用例 / 473 个 check。
+
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
 | `cordis/` | `vendor/cordis` | 2680 行 | 1845 行 | 412 |
@@ -148,7 +163,7 @@
 | `llm/llm/` | `packages/llm/llm` | 4031 行 | 2912 行 | 623 |
 | `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心） | 301 行 | 386 行 | 69 |
 | `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 311 行 | 232 行 | 30 |
-| `util/json/` | 上游没有，本批新增 | 568 行 | 321 行 | 202 |
+| `util/json/` | 上游没有，本批新增 | 580 行 | 321 行 | 202 |
 | `llm/llm-deepseek/` | `packages/llm/llm-deepseek` | 6153 行 | 2611 行 | 485 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 1899 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
@@ -174,12 +189,21 @@
 | `sandbox/sandbox-policy/` | `packages/sandbox/sandbox-policy` | 390 行 | 478 行 | 43 |
 | `sandbox/sandbox/` | `packages/sandbox/sandbox` | 809 行 | 586 行 | 100 |
 | `interaction/user-approval/` | `packages/interaction/user-approval` | 383 行 | 793 行 | 94 |
-| 合计 | | 40567 行 | 30901 行 | 6572 |
+| `core/tools/` | `packages/core/tools`（4c-2a schema 层＋4c-2b codegen 层） | 1881 行 | 1642 行 | 473 |
+| 合计 | | 42460 行 | 32543 行 | 7045 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
 仓库根在 `dsh/`，
-`deepseek-harness/` 是 131M 的上游参考副本，与 `.trae/` 一同排除在版本控制之外。
+`deepseek-harness/` 是上游参考副本，与 `.trae/` 一同排除在版本控制之外。**它钉在
+`dsh-v0.1.6-alpha.2`（commit `ddefc45f`）**：§一与 §六 里每一处「上游 N 行」都是这个
+版本下 `wc -l` 出来的，换版本就要重新核。这个版本号是 2026-09-24 补记的——那份副本在
+环境重建时丢过一次，而当时没有任何一处记着它是哪个版本，是靠十几个行数（`core/tools/src/
+index.ts` 1955、`tools.spec.ts` 2827、`core/agent/src` 1630、`core/session/src` 去
+`invariant.ts` 后 2891、`session-format/src` 945、`sandbox/src` 522、`sandbox-policy/src`
+281、`ptc-runtime/src` 315、`user-approval/src/index.ts` 303……）逐个对上才找回来的，故把
+它钉在这里。现在这份是在该 tag 上的 depth-1 克隆（158M，只带一个提交的历史；先前的
+131M 是带完整历史的那份）。要更早的版本得 `git fetch --unshallow` 或另取。
 
 ### packages 层的命名约定
 
@@ -437,15 +461,17 @@ ptc-runtime          44/44
 sandbox-policy       43/43
 sandbox             100/100
 user-approval        94/94
+core.tools          473/473
 ```
 
-6572 个 check 全部通过，`Fail: 0`、`Skip: 0`，四十六个系统各自 `PASSED`。
+7045 个 check 全部通过，`Fail: 0`、`Skip: 0`，四十七个系统各自 `PASSED`。
 
-本批新增 `interaction/user-approval` 一个系统（上一批新增 `ptc-runtime/ptc-runtime`、
-`sandbox/sandbox-policy`、`sandbox/sandbox` 三个），其余四十五个系统的源码未改动。**这批为新系统
-删过一次 fasl 缓存**：新系统单独冷编译过，94 个 check 全过，零 warning、零 note、零「未定义
-函数」。全量 6572 个 check 是随后删掉整个 `~/.cache/common-lisp/dsh` 后**冷构建**重跑确认的，
-四十六个系统一条不落。
+4c-2a 新增 `core/tools` 一个系统（schema 层），4c-2b 在同一个系统里补上它的 codegen 层，并改了
+`util/json` 写字符串的那一处（见第六节）；上一批新增的是 `interaction/user-approval`。除这两个
+系统外，其余四十五个系统的源码未改动。**4c-2b 为这两处删过 fasl 缓存**：`core/tools` 单独冷
+编译过，473 个 check 全过，零 warning、零 note、零「未定义函数」，`util/json` 也同样干净。
+全量 7045 个 check 是随后删掉整个本项目在 `~/.cache/common-lisp` 下的 fasl 后**冷构建**重跑确认
+的，四十七个系统一条不落。
 
 **这一批顺手更正了上面那张表的行数**：核对时发现 11 行的 src 或 tests 与磁盘上的实际行数
 不符（`cordis`、`schemastery`、`cordis-timer`、`util/atomic-write`、`util/crypto`、
@@ -467,7 +493,8 @@ user-approval        94/94
 免得下次看见它们再排查一遍。**上一批记的是「一处」，那是错的**：当时读的是
 `grep … | head -30` 的输出，后面的命中被截掉了。**这一批的清单是逐行核过的**：上一批把
 `cleanup.lisp` 记成 4 处、漏了 `spill-policy/tests/notice.lisp` 那 3 处，两处相加恰好还是 6，
-所以总数对而分布错。
+所以总数对而分布错。**4c-2b 按同一方式复核了这份清单：条数与分布都不变，没有一条来自
+`core/tools` 或 `util/json`（两处单独冷编译都是零）**。
 
 **note 那一段的记载也是错的，这里更正。** 前面几批写的「十五个系统一条也没有」一路加到
 「三十七个系统一条也没有」，都只对当时那一批新增的系统成立，而全量冷构建其实一直有 **4 条
@@ -928,7 +955,8 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
 - **JSON 是自己写的，没有引 quicklisp 的库**。候选是 `jzon` 与 `yason`，两者都把对象读成
   哈希表或 alist，而本移植的对象模型是 plist、数组是一般向量（`util/values` 定的），任何
   一个库都要在每一个边界上再转一道；`JSON.stringify` 的数字拼法与转义集也要逐条对齐，而
-  库的那一套是它自己的。自己写是 568 行，全部规则在一个文件里，与 `util/values` 的模型逐
+  库的那一套是它自己的。自己写是 580 行（4c-2b 在 `%write-string` 里补了孤立代理的转义，见
+  第六节），全部规则在一个文件里，与 `util/values` 的模型逐
   条对得上，测试里有一批「读出来的值必须过 `is-json-value`」的往返断言钉住这件事。这与
   `util/workspace-path` 自己写百分号编码、`spill-local` 用 `sb-md5` 同一个取舍。
 - **JSON 的两个字面量用关键字表示，这是 `util/values` 的模型之外的两处**。JS 的 `false`
@@ -1544,6 +1572,68 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
   合计 14532 行——比 4b 三个包加起来还大一个量级。`dsh-tool-bash`
   （`packages/shell/tool-bash`，2185 行）与 `dsh-tool-fs`（`packages/fs/tool-fs`，4496 行）
   是它的**消费者**而不是依赖，只影响端到端验证，各自单列。
+- **`core/tools` 按文件层次切三小批，schema 层已落地（4c-2a）。** 切点由 import 形态定：
+  `ts-types.ts` 与 `py-types.ts` 的运行期 import 只有 `assertSupportedJsonSchema`，所以它们与
+  `json-schema.ts`／`schema.ts` 同属「与运行期状态无关」的一层；`defineTool` 归 4c-4，因为它的
+  返回类型是 `index.ts` 的 `ToolDefinition`，而 `schema.spec.ts` 一次都没用到它（用到它的四份
+  spec 是 `tools.spec`／`ptc.spec`／`execution-signal-types.spec`／`py-types.spec`）。py-types
+  单独一批（4c-2b）：它的标识符判定读的是引擎的 Unicode 表（`\p{XID_Start}`／`\p{XID_Continue}`）
+  加 NFKC，那两样在 SBCL 下都没有对应物，需要单独拿主意。
+- **schema 层丢掉的都是 JavaScript 的对象模型机器，逐条如下。**
+  - **跨 realm 与伪造原型的探测**（`hasIntrinsicConstructor`、`isIntrinsicObjectPrototype`、
+    `runInNewContext` 那条 spec）：plist 与向量没有原型可伪造，整组消失。剩下的是「键必须是
+    字符串」一条 —— 上游的 `isPlainJsonRecord` 与 `isJsonSchemaRecord` 两个谓词因此合成一个，
+    因为后者只多一条「own enumerable 字符串键」，而在本移植里符号键会按自己的拼法被读到错误的
+    线上名（键是 `("type" "string")` 里的字符串，节点才是 schema）。
+  - **稀疏数组与装饰数组**：向量没有空洞、也带不上额外属性，`isPlainJsonArray` 只剩「一般向量」
+    一条判据，与 `util/values`、`core/session` 用的是同一条。
+  - **会抛的 getter 与 `Object.defineProperty` 安装**：plist 没有 getter，一个节点的属性不会被
+    读两次，上游那个 `catches` 帧没有东西可兜；`CompileRoot` 那层「先占位再填」的间接改成直接
+    返回。
+  - **显式任务栈**：上游三趟遍历（子集检查、值校验、作者 schema 编译）都用显式栈换栈安全。
+    **4c-2b 更正了这条**：原先写的是「一律递归，实测 10 万帧无碍」，而那个数并没有量过——py-types
+    的深链用例真的把子集检查推到 10 万层，控制栈在 2 万层上就没了（见第七节）。现在**子集检查**
+    （`%check-schema-node`）拿回显式任务栈，与上游同；它带的路径也从「每层拼一个越来越长的字符串」
+    改成「反序的段表」（`%path-string` 只在真要报 violation 时展开），于是那趟遍历既是栈安全又是
+    线性时间。**值校验**仍递归，与 `util/values` 是同一条决定；它最深的用例是 5000 层，控制栈
+    装得下。
+  - **`__proto__`**：上游用 `defineProperty` 让它成为数据而不是对原型的赋值；plist 键没有这层
+    含义，那条用例照旧成立（参数名就叫 `__proto__`）。
+- **schema 层有两处行为偏离，都是本移植的数值与键模型更宽。** 一是 **`-0` 是合法的 JSON
+  数字**：上游的 `isJsonNumber` 拒它，因为 `JSON.stringify(-0)` 是 `"0"`；本移植的写出保留符号、
+  读回不丢，所以 `-0.0` 在这里无损，schema 常量与它下面的值一律收下（`util/values` 的文件头早
+  就为同一件事写过理由）。二是 **符号键是合法的 JSON 键**：上游拒符号键（JSON 会丢掉它），这里
+  的键是 plist 的键、始终可见。
+- **`{}` 与「空的属性表」在编译结果里必须是 `+EMPTY-OBJECT+`。** 空 plist 是 NIL、NIL 是 null，
+  而 null 不是 schema 对象，所以「作者写 `type: 'json'` 且没有标注」与「参数表为空」两处若编译
+  成 NIL，结果会被自己的子集检查拒掉。这是本批落地时踩到的一处，见第七节。
+- **codegen 层（4c-2b）拿主意的四处，逐条如下。**
+  - **`\p{XID_Start}`／`\p{XID_Continue}` 是推出来的，不引依赖。** SBCL 的 `sb-unicode` 有 NFKC
+    （`normalize-string`），却没有这两个属性，`cl-unicode` 里也没有，所以按 general-category 推：
+    Start 是 Lu/Ll/Lt/Lm/Lo/Nl 加六个 `Other_ID_Start`；Continue 是 Start 加 Mn/Mc/Nd/Pc、加四个
+    `Other_ID_Continue`、再加 U+200C／U+200D（Unicode 15.1 起入选），`_` 按文法也可当头。NFKC
+    稳定用往返判定。读的是 SBCL 编译时那张表，与上游读引擎的表同性质，只是版本未必相同。
+  - **大小写是单字符映射。** `toUpperCase()` 可能返回多个字符（`ﬁ` 变成 `FI`），`char-upcase` 只
+    返回一个，于是从这种头派生的类名与上游不同：`ﬁnd` 在这里是 `FindArgs`，上游是 `FIndArgs`。
+    两边各自一致地把那个类名引用下去，所以生成的块仍然自洽。
+  - **类名上限数的是字符，不是 UTF-16 码元。** 上游在 120 码元处切、并把可能切半的代理对丢掉；
+    CL 字符串是码点序列，所以这里同样在 120 字符处切而**没有半对可丢**——同一个 astral 名字在上游
+    切到 60 个字符，这里 120 个。上限买到的性质（单字段对象深链是线性而非平方）不变。
+  - **上行「按大小写表派类名」那条用例整条丢弃。** 它钉的是「头的首字母大写读的表与裸名判定读的
+    表不是同一张」，而两份引擎在它的码点上不一致（SBCL 把 U+019B 映射到自己，Node 映射到
+    U+A7DC），按本批的决定丢弃而不是改写。
+- **`util/json` 的写字符串补上了 ES2019 的 well-formed stringification（4c-2b 查出的既有缺陷）。**
+  py-types 的 `Literal[...]` 与工具名注释都「借」`JSON.stringify` 的转义（上游那张 spec 就叫
+  `leans on JSON.stringify to keep a Literal parseable`），而本移植的写出只有 C0 转义，孤立代理
+  原样写出——那不是可编码文本，也不是上游的行为（上游转义成 `\ud800`）。现在 `%write-string` 把
+  U+D800–DFFF 也转义（小写，与 `JSON.stringify` 同）。**顺带更正一处既有偏差**：SBCL 的 `~x` 印
+  大写，而 `JSON.stringify` 的转义是小写，所以 C0 那一处也一并改小写；py-types 的 `%describe`
+  原来同样印出 `\uD800`／`\x1B`，改用自带的 `%py-hex` 印小写。
+- **`integer` 收下整值浮点，与上游的 `Number.isInteger` 对齐（4c-2b 更正）。** 上游的整数判据是
+  `Number.isInteger`，它收下从 `1e5` 这种字面量来的数（JS 里没有别的整数）；本移植原来要求
+  `integerp`，于是 `1e5` 读成的双精度 `100000.0` 会被自己的子集检查拒掉，与上游
+  `jsonSchemaToPy({ type: 'integer', const: 1e21 })` 那条用例对不上。现在子集检查与值校验共用
+  `%json-integer-p`（整数，或无小数部分的浮点），`1.5` 仍然被拒。
 - **`core/tools` 的测试里有一处 mount 是惰性的，本移植省略并记为偏离。**
   `tests/tools.spec.ts` 在运行期 import `dsh-agent-loop`，只用在那个 spec 的 `approvalSetup()`
   里（`await ctx.plugin(AgentLoop, { agents: [] })`），服务于 `ask routing through
@@ -2817,13 +2907,17 @@ NIL、`true` 是 T。两个 JS 有而 plist 装不下的值在这里各得一个
 double-float 又让单精度打印成 `1.0f0`——两个都不是 JSON。所以打印每个浮点数时按它自己的
 类型绑那个变量，没有标记，位数是能读回同一个浮点的最短表示。整数原样写十进制。`1e400` 这
 种超出 double 范围的写法上游答 Infinity，而 `util/values` 拒绝无穷大，所以这里是一处
-`json-error` 而不是一个写不回去的值。孤立代理对同理：SBCL 的 `character` 是 Unicode 标量
-值，装不下一个孤立代理，所以文档里有它就没有读法。
+`json-error` 而不是一个写不回去的值。孤立代理同理：它本身就不是可编码文本，所以文档里有它
+就没有读法。**4c-2b 更正了原先的理由**：早先写的是「SBCL 的 `character` 是 Unicode 标量值、
+装不下一个孤立代理」，而 `code-char` 造得出它——理由是编码，不是容量；写出器那一面因此也改
+对了（见第六节）。
 
 **两条行为是照抄而不是选的。** 重复的对象键保留最后一个值（`JSON.parse` 如此，所以是原地
 替换而不是追加），字符串里的 C0 控制字符必须转义（这是上游解析器比它自己的写出器更严的
 唯一一处）。写出的转义集与 `JSON.stringify` 相同，非 ASCII 原样写出——`content.lisp` 的
-`%quoted` 早就是这么做的，两处一致。
+`%quoted` 早就是这么做的，两处一致。**4c-2b 更正了「相同」二字**：原先只转 C0，孤立代理原样
+写出，而 `JSON.stringify` 会把它转义成 `\ud800`（ES2019 的 well-formed stringification）。现在
+`%write-string` 补上这一条，转义的小写也一并改对，见第六节。
 
 **深度有上限。** `JSON.parse` 在平台栈上递归，太深答 RangeError；这里是一处 `json-error`，
 因为 SBCL 的栈耗尽在有些构建里不可恢复。上限 512 层，真实文档到不了。
@@ -3709,6 +3803,89 @@ carrier 上）、`core/system-prompt`（策略文本那一段）、`llm/llm`（�
 `approvalSetup()` 里 mount 了 `AgentLoop`，但那个 mount 对它所服务的 7 个用例是惰性的，移植
 时省略，理由见第六节。
 
+### core/tools 的 schema 层
+
+**范围不是猜的，是逐个 import 核出来的。** 4c 的闭包只有 `core/tools` 一个包，而它上游 14532
+行；把十个源文件的 import 形态过一遍，`json-schema.ts` 的依赖是 `HarnessError` 加
+`util/values` 的判定，`schema.ts` 的运行期只多一个 `json-schema.ts`，`ts-types.ts` 与
+`py-types.ts` 只多一个 `assertSupportedJsonSchema`，而 `index.ts`／`ptc.ts`／`presentation.ts`
+三份互相咬合、还要 Cordis 服务。于是按「有没有 Cordis 与运行期状态」切成三小批：schema 层
+（本批）、codegen 层、运行期层。`defineTool` 归最后一批的理由更硬：它的返回类型
+`ToolDefinition` 是 `index.ts` 的，而 `schema.spec.ts` 里一条都用不到它——本批因此能一次做完
+而不用先造一个 `ToolDefinition` 的表示。
+
+**测试当场照出三处，两处是真缺陷。** 一是 **`vectorp` 又是向量**：子集检查里「`type` 是数组」
+那条写成 `(vectorp type)`，于是 `("type" "string")` 这种最普通的节点也报
+`type arrays are not supported`——`(vectorp "string")` 为真。判据必须与 `util/values`、
+`core/session` 用的是同一条「一般向量」。二是 **`find` 找到 NIL 与「没找到」同形**：`type: 'null'`
+的 `enum: [null]` 里合法值就是 NIL，`(find nil enum :test #'equal)` 返回 NIL，于是 `const` 被判
+成「不在 enum 里」；改用 `position`（0 是下标、非 NIL）。这与 `core/agent` 那批的
+`member` 会搜到值、以及第六节「`setf getf` 把新键放到表头」是同一条家族：**plist 的键与值、
+以及「缺席」与 NIL，在序列函数眼里是同一串元素。** 三是 **`required` 没接到对象节点上**：作者
+侧的 `required: true` 是属性上的标注，编译后要落在**持有它的那个对象节点**的 `required` 里，
+第一版只在根参数对象上接了，嵌套对象的 `required` 因此消失——测试比对整份编译结果，一次照出来。
+
+**两处断言是我自己写错。** 一是「稀疏数组」那条：上游的空洞在逐项遍历里被跳过，所以只剩容器
+一条诊断；我拿带 `items` 的 schema 去测一个装着函数的向量，先报的是**项**的诊断。换成不含
+`items` 的数组 schema 才是同一个形状。二是 `A-STATED-PROPERTY-HOLDING-NULL-IS-STATED` 本身就
+是对偏离的记档：上游那条用 `{ x: undefined }`，本移植没有 undefined，NIL 是 null 而不是缺席，
+所以同一形状在这里是**合规矩的参数**，这条用例反过来钉住了它。
+
+**一处必须记的落地细节是 `{}`。** 空 plist 是 NIL、NIL 是 null，而 null 不是 schema 对象，所以
+编译结果里凡是「空的属性表」与「没有标注的 author-only `json` 节点」都必须是 `+EMPTY-OBJECT+`，
+否则 `{ type: 'array', items: { type: 'json' } }` 编译出来的结果会被自己的子集检查拒掉（第一次
+跑就红在这条上）。
+
+**计数。** 源码 808 行（`json-schema.lisp` 508、`schema.lisp` 255、`package.lisp` 45）、测试 636 行、
+30 个用例 / 173 个 check。上游两份 spec 共 35 条 `it`，可移植 28 条（`json-schema.spec.ts` 25 条
+里 22 条、`schema.spec.ts` 10 条里 6 条），另补 2 条钉 `validateArgs` 的诊断契约与 `ToolArgsError`
+的码与文本。丢掉的 7 条逐条记在第六节与两份测试文件的注释里：跨 realm 一条、自有属性语义一条、
+会抛的 getter 一条（`json-schema.spec.ts`），类型层推断四条（`schema.spec.ts`）。新系统单独冷
+编译过，零 warning、零 note、零「未定义函数」；随后全量四十七个系统冷构建复跑，6745 个 check、
+`Fail: 0`。
+
+### core/tools 的 codegen 层
+
+**开工前先定的是标识符判定，因为那是这一批唯一没有现成答案的地方。** 上游 py-types 问
+`\p{XID_Start}`／`\p{XID_Continue}` 与 NFKC 稳定；SBCL 的 `sb-unicode` 四十七个外部符号里没有前
+两个属性，`cl-unicode` 里也没有。三条路里选的是**用 SBCL 已有的 Unicode 表推**：general-category
+的 Lu/Ll/Lt/Lm/Lo/Nl 作 Start，加 Mn/Mc/Nd/Pc、`Other_ID_*` 与 U+200C/200D 作 Continue，NFKC 交给
+`normalize-string`。不引依赖，代价是表的版本跟着 SBCL 走——而这一层正是上游自己 docstring 在讲
+的事（它列了四个「属性比 CPython 的表晚到」的码点），所以诚实的移植是写清读的是哪张表。
+
+**测试当场照出一处真缺陷，而且不在这一层里。** py-types 的深链用例把 `jsonSchemaToPy` 喂到 10 万
+层，第一次跑就从 `%check-schema-node` 的控制栈上炸下来——4c-2a 记的「一律递归，实测 10 万帧无碍」
+是错的（那趟遍历只被 5000 层的用例试过）。上游这份检查本来就是手写显式栈，所以修法是把栈拿回来，
+并把路径从「每层拼一个串」改成反序段表，否则 10 万层又是平方次字符拷贝。第二处是 py-types 自己的
+渲染 walk：它原来是递归，10 万层的 `oneOf` 链同样炸栈；改成上游那套显式帧机，并把 union 做成惰性
+document（CL 没有 V8 的 rope string，`~{~a~^ | ~}` 每层会重新物化整串，那是 Θ(depth²)）。
+
+**两处落地时漏掉的定义。** 一是 `%make-fresh-py-state`——`render-tools-sdk-py` 调它，可它根本
+不存在，冒烟只试过 `jsonSchemaToPy` 所以没照到，是 4c-2b 第一次真跑 `render-tools-sdk-py` 才红。
+二是 `%collapse-whitespace` 在 `ts-types.lisp` 与 `py-types.lisp` 各定义一次，冷编译报
+`redefining`；两处算法相同，把 py 那份改名 `%py-collapse-whitespace`，与文件里 `%py-*` 的惯例一致。
+
+**转义那一处是查出来的既有偏差。** py-types 的 `Literal[...]` 与工具名注释都借 `JSON.stringify`
+的转义，而本移植的写出只转 C0：孤立代理原样写出，既不编码也不是上游的行为（上游转义成
+`\ud800`）。写一个含 `(code-char #xD800)` 的字符串、把 `char-code` 打出来才看清——终端与日志管道
+会把裸代理显示成 U+FFFD，光看输出会以为它已经被替换掉了。顺手更正的小写问题同理：**SBCL 的 `~x`
+印大写**（`(format nil "~x" 27)` 是 `"1B"`），而 `JSON.stringify` 的转义是小写，所以 `util/json`
+的 C0 转义与 py-types 的 `%describe` 都改成显式小写。
+
+**测试侧自己有五处写错，都是对着上游 spec 逐条核出来的。** 一是 `caps-the-argument-annotation`
+的 boxed 用例把 `rooted(180).parameters` 写成了整只 tool（少了链本身与 `required`）；二是
+`caps-an-astral-class-name` 拿 `(search "class " text)` 取名字，先撞上 `ToolCallError`，要搜
+`"class "` 加 astral 字符；三是 `degrades-a-field-name-that-nfkc-normalizes...` 里
+`(string c "eld")` 是两参数的 `string`，得用 `concatenate`；四是 `leans-on-the-json-writer` 的 NUL
+用例 `(format nil "a~ca b" ...)` 多了一个 `a`；五是 `places-a-docstring...` 的「签名行以冒号结束」
+写成了比较首行与签名行的长度，照上游改成判最后一个字符。
+
+**计数。** codegen 层新增源码 1000 行（`ts-types.lisp` 292、`py-types.lisp` 708）、测试 977 行；
+`core/tools` 两批合计 1881 行源码、1642 行测试、93 个用例 / 473 个 check。上游两个 spec 共 64 条
+`it`（ts 11、py 53），落地 63 条：ts 的 11 条全可移植；py 的 53 条里丢掉 1 条（按大小写表派类名），
+其余 52 条中 3 条按本移植的模型改写并逐条记档。改动过的两个系统都单独冷编译过，零 warning、零
+note、零「未定义函数」；随后全量四十七个系统冷构建复跑，7045 个 check、`Fail: 0`。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -4385,4 +4562,31 @@ Cordis 记在 fiber 上的启动失败重抛出来，与 `sandbox-policy` 的同
 `capture-logger-warnings`／`recorded-warnings`／`warned-about` 一组日志助手。
 `policy-entry` 与折叠用的两个句子常量都在测试里**字面拼写**而不从模块读，正如上游自己的用例
 （理由见第七节）。
+
+### dsh.core.tools（93 用例，473 个 check）
+
+4c-2a 的 schema 层对应 `json-schema.spec.ts` 与 `schema.spec.ts`：前者 25 条 `it`（子集 13、
+值校验 12）里 22 条可移植，后者 10 条里 6 条可移植，另补 2 条钉本批导出的两个契约。丢弃的 7 条与
+三处改写的形状见第六、七节。
+
+4c-2b 的 codegen 层对应 `ts-types.spec.ts` 与 `py-types.spec.ts`：前者 11 条 `it` 一条不落；
+后者 53 条里丢掉 1 条（按大小写表派类名，两份引擎的表在它的码点上不一致），其余 52 条落地，其中
+3 条按本移植的模型改写（大小写是单字符映射、类名上限数的是字符、孤立代理走写出的 well-formed
+stringification）。丢弃与改写的理由在第六、七节，也写在两份测试文件的注释里。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/json-schema.lisp` | 22 | 子集（11 条）：每一个 JSON 根与每一种受支持节点；对象根守卫只在需要它的消费者那里；非 schema 节点／未知类型／type 数组三种拒绝；oneOf 的词汇表与最少分支数（`cannot declare both`、`beside oneOf`、分支内的非法类型按路径报出）；七个未支持关键字与四处放错位置的关键字；一次报出全部独立违规；object 的 properties／required 名／openness；标量 enum 与 const 的类型相符（含 const 必须在 enum 里，`-0` 那条按偏离反向钉）；标注的类型与无损 JSON（函数、比率、非有限数、哈希表、环五种载荷）；环与奇异结构被拒而兄弟复用被允许（含符号键的节点）；五千层 oneOf 的深度。值校验（11 条）：四种根；错的标量与有损数字；enum 与 const 一起生效（含 `["a","b"]` 的文本）；对象必填、嵌套与开放默认；`("x" . nil)` 算「有值」而不算缺席；按 index 逐项校验与有损数组；exactly-one 的 oneOf（含重叠报 matched 2）；五千层 exactly-one 的深度；无约束 schema 只收无损 JSON 值；`toString`／`constructor` 这类名字按键查（含空 properties／required 读成缺席）；`assertNever` 的兜底 |
+| `tests/schema.lisp` | 8 | 作者 DSL（6 条）：每一种根与 author-only `json` 节点的编译（含 `{}` 与空参数表编译成 `+EMPTY-OBJECT+`）；隐式参数根保持开放而显式的 openness 被保住（含嵌套对象的 `required` 归属）；运行期伪造的作者形态逐条被拒（缺 openness、单分支 oneOf、类型不符的 enum、`required: false`、无 JSON 拼法的 default、items 上带 required、items 不是对象、未知键、type 与 oneOf 并存、oneOf 不是数组、enum 不是数组、`{}`、NIL、符号键的参数表、类型化向量当 enum）；环的作者 schema 两种（items 指回自身、properties 指回自身）；五千层 oneOf 的编译与层数逐步走回来；字面名为 `__proto__` 的参数照旧是数据。参数校验器（2 条）：`validateArgs` 的六条诊断（含空路径报 `"arguments"`、属性名不进点号）；`ToolArgsError` 的码、violations 与文本 |
+| `tests/ts-types.lisp` | 11 | `json-schema-to-ts`（5 条）：每一种统一 schema 构造的映射（七种 type、enum／const、oneOf、数组、对象开放与闭合、`{}`）；带 required／可选键、嵌套形状与逐属性注释的对象；不支持或敌意的输入降为 `unknown` 从不抛；描述里的 `*/` 被拆开；五千层 oneOf（前缀与长度）。整节（6 条）：按字典序声明工具、外来名用引号作键（含 `ToolArgsMap`／`ToolOutputMap`／`ToolName`／`ToolCallError`／`run_code` 各片段与顺序）；两个必填调用参数都被点名；生成的绑定留在 `run_code` 程序内；只为声明能接受的 `bash` 出示例（七种不该出的形状）；同一工具集与输入顺序／重复无关且逐字节相同；空工具集出空声明 |
+| `tests/py-types.lisp` | 52 | 上下文无关的 `jsonSchemaToPy`：DSL 子集的映射；敌意输入降为 `Any` 从不抛；借 JSON 写出的转义（NUL、孤立代理、裸引号、尾反斜杠、裸换行）；NEL 与 LS／PS 原样通过；超出安全范围的整数按精确位数（含整值浮点 `1e21`）；上下文无关的对象 oneOf 降为 dict 联合；开放空对象降为 dict。`renderToolsSdkPy`：方法／外来名／保留字的名与注释行、`from typing import`；必填是普通字段、可选是 `NotRequired` 且带逐字段注释；非字母头加 `Tool` 前缀；无 `required` 数组时全可选；对象里的 enum 变 `Literal`；一层嵌套对象各自成 `TypedDict` 且先于父类声明；oneOf 的对象分支成命名 TypedDict 的联合；同一类基加计数后缀；上限保证单字段深链线性；兄弟占位时跳过已用后缀；保留字工具的 TypedDict 仍被引用；字段名不是合法属性时整只对象降为 dict；软关键字字段保留；非 ASCII 字段与派生类名；NFKC 不稳的字段名降级；U+200C 在尾部合法、在头部被拒；NFKC 不稳的工具名走下标；astral 类名按字符数封顶；`Tool` 前缀的接缝也要归一；两段各自稳定但拼接后组合的类名归一；折叠冲突走计数；oneOf 对象参数两侧都命名；闭合空对象成空 `TypedDict`；开放对象标 in-band 说明、闭合空对象 `pass`；docstring 与字典序；docstring 在自己方法体第一句；下标条目与方法按名字混排；输出与输入顺序／重复无关；空工具集的 `pass` 与最小 import；无描述时不发 docstring 也不发注释（含纯空白描述）；深数组链按括号上限封顶；恰在上限内的一片精确且每个字段重启层数；参数注解这个最坏位置的封顶（含 3 个 union 的脊柱与对象祖先）；十万层 oneOf 线性；六万层 oneOf-of-object 线性且类名有界；超长工具名的类名封顶；只有下标条目的工具集出 `pass`；名字会被 mangle 的对象降级（dunder 形除外）；`__debug__` 字段的对象降级；下划线开头的工具名一律走下标；工具名经同一个写出转义（孤立代理成 `\ud800`）；描述里的引号与反斜杠转义；不可打印控制字符的转义（NUL／bell／DEL／C1／NBSP／零宽／NEL）；孤立代理（高、低，以及合法对原样） |
+
+`tests/suite.lisp` 里是共用的辅助件：`same`（`deep-equal-json`，因为编译结果要比整份结构而键序
+不是身份）、`field` 与 `stated-p`（wire 对象的读取与「有无」）、`signals-p`／`signalled-with`／
+`signalled-condition`（`toThrow` 一族）、`violations-of`（上游同名助手：取出条件的 violations
+而不是消息）、`accepted-p`／`asserted`／`validated` 三个入口助手，以及 `+non-finite+`（SBCL 造
+NaN 会 signal，故用无穷代替）与 `a-ratio`／`a-cycle` 两个「没有 JSON 拼法」的语料。4c-2b 又加了
+codegen 层要用的几件：`tool` 与 `described-tool`（一份 SDK schema 与「描述同时落到 docstring 与
+字段注释」的夹具）、`has`／`lacks`（`toContain`／`not.toContain`）、`text-occurrences` 与
+`index-of`（计数与定位，用来钉顺序与括号数）。
 
