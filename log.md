@@ -141,6 +141,22 @@ spec 是 `tools.spec`／`ptc.spec`／`execution-signal-types.spec`／`py-types.s
 708 行，两个测试文件 977 行，另有共用的 `suite.lisp` 夹具与 `.asd`／`package` 的扩充。
 本系统两批合计现为 1881 行源码、1642 行测试，93 个用例 / 473 个 check。
 
+4c-3 在同一个系统里补上 `core/tools` 的**运行期层**（`index.ts` 的工具注册表与六段执行管道、
+`ptc.ts` 的 `run_code` 桥接、`testing.ts` 的夹具工厂，以及 `schema.ts` 随它一起落地的
+`defineTool`），本系统因此涨到 4382 行源码、4531 行测试、226 个用例 / 2005 个 check（见下表与
+第七节）。
+
+4d 落地 `core` 剩下的两个小组件。`agent-tool-presentation`（上游 `index.ts` 72 行）是预设携带的
+那一行：声明自己 scope 里的工具以 `native`／`ptc`／`both` 哪种形态给模型看，`native` 直接改呈现，
+`ptc`／`both` 先等 `ptc-runtime` 服务到位再改，所以在不组合 PTC runtime 的部署里也能以 `native`
+挂上。`agent-default-model`（上游 `index.ts` 109 行）是默认模型选择：一个不依赖任何 Host 的
+Service，组合入口是基座，挂了 settings 就实时读用户层，provider 脱落时回落到入口。两个的前置全齐
+（`cordis`、`schemastery`、`core/tools`／`core/agent`、`settings` 与 `ptc-runtime`），合计上游
+181 行源码、229 行测试；CL 侧 294 行源码、439 行测试，12 个用例 / 20 个 check。落地之后 `core`
+只剩 `agent-loop`（上游 `src` 2469 行、`tests` 13266 行）：它的 src 前置也已全齐，卡住的是测试面
+对未移植包（`session-persistence-jsonl` 后端、subagent 族、`schedule`、`file-reference-local`、
+`testkit`、`llm-pi-ai`、`invariants`）的依赖，单独成批。
+
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
 | `cordis/` | `vendor/cordis` | 2680 行 | 1845 行 | 412 |
@@ -190,7 +206,9 @@ spec 是 `tools.spec`／`ptc.spec`／`execution-signal-types.spec`／`py-types.s
 | `sandbox/sandbox/` | `packages/sandbox/sandbox` | 809 行 | 586 行 | 100 |
 | `interaction/user-approval/` | `packages/interaction/user-approval` | 383 行 | 793 行 | 94 |
 | `core/tools/` | `packages/core/tools`（4c-2a schema 层＋4c-2b codegen 层＋4c-3 运行期层） | 4382 行 | 4531 行 | 2005 |
-| 合计 | | 44961 行 | 35432 行 | 8577 |
+| `core/agent-tool-presentation/` | `packages/core/agent-tool-presentation` | 110 行 | 271 行 | 13 |
+| `core/agent-default-model/` | `packages/core/agent-default-model` | 184 行 | 168 行 | 7 |
+| 合计 | | 45255 行 | 35871 行 | 8597 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -462,9 +480,19 @@ sandbox-policy       43/43
 sandbox             100/100
 user-approval        94/94
 core.tools         2005/2005
+agent-tool-presentation  13/13
+agent-default-model       7/7
 ```
 
-8577 个 check 全部通过，`Fail: 0`、`Skip: 0`，四十七个系统各自 `PASSED`。
+8597 个 check 全部通过，`Fail: 0`、`Skip: 0`，四十九个系统各自 `PASSED`。
+
+4d 新增 `core` 的两个小组件：`agent-tool-presentation`（上游 `index.ts` 72 行）与
+`agent-default-model`（上游 `index.ts` 109 行），CL 侧合计 294 行源码、439 行测试，12 个用例 /
+20 个 check（13 与 7）。两个都单独冷编译过，零 warning、零 note、零「未定义函数」（单系统脚本：
+先按仓库里的每个 `.asd` 把目录压进 `asdf:*central-registry*`，再 `asdf:load-system … :force t`），
+随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后**冷构建**重跑，49 个系统、8597 个 check
+一条不落。**这一批没有改动任何别的系统的源码**，所以全量数字只由这两个系统推动：47 个系统不变，
+合计 8577 → 8597。
 
 4c-3 在同两个文件里补上 `core/tools` 的**运行期层**（`index.ts` 的工具注册表与执行管道、
 `ptc.ts` 的 `run_code` 桥、`testing.ts` 的夹具工厂、以及 `schema.ts` 一直没有落地的
@@ -1860,6 +1888,20 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
   都未移植；CL 没有装饰器，模拟它要么改 MOP 要么改调用约定，而没有消费者。剩下唯一不依赖
   这两半的是 `isTypertRemoteSegment`（判一个字符串里有没有 `.` 段），五行的判定不值得为
   它单开一个系统。
+
+- **`core/agent-tool-presentation` 的三个导出常量在 CL 里是宏元数据。** 上游是
+  `export const name`／`inject`／`Config` 加一个 `apply`；本仓的 `DEFPLUGIN` 把它们收成一个
+  已注册的插件（名字取自符号、`:inject` 是依赖表、`:config` 是校验器），所以没有 `inject` 这个
+  变量可读——一个要核「这个插件的 inject 恰是 `['tools']`」的用例读的是
+  `(plugin-spec-inject (lookup-plugin 'tool-presentation))`。运行时的服务键是 `ptc-runtime`（上游
+  的字符串 `'ptcRuntime'`），而它**不是**依赖：`native` 行必须能在不组合 PTC runtime 的部署里
+  挂上，所以等待写成 `apply` 内的 `context-inject`，只在 `ptc`／`both` 时执行。
+- **`core/agent-default-model` 的 `ReasoningEffortId` 不再是一次恒等转型。** 上游用
+  `ReasoningEffortId(settings.reasoningEffort)` 给它加一个 phantom 类型；brand 没有运行期对应物，
+  所以 selection 里就是那个字符串本身。同理，两个 TS interface（`AgentDefaultModelSettings`、
+  `Config`）与那句 `declare module '@deepseek-ai/cordis' { interface Context { agentDefaultModel } }`
+  通知没有运行期对应物：CL 没有声明合并，服务按名字解析，消费者的类型即它导入的那个符号。
+  两个包都没有 `invariant.ts`／`types.ts` 伴生件，所以除上面两条外没有额外的「不移植为什么」。
 
 ## 七、变更过程
 
@@ -4023,6 +4065,55 @@ schema 是关键字键 plist**（`core/system-prompt` 与 `core/session` 的 req
 `timeout`／`resolve`／`run` 六个成员，沙箱相关的用例另外挂 `session-projection` 与 `sandbox-policy`
 （一个 enforcing runtime 在程序跑之前要读 standing Session authority）。
 
+### agent-tool-presentation
+
+4d 的第一个系统是 `agent-tool-presentation`（上游 `index.ts` 72 行），CL 侧 `src/index.lisp` 一个
+文件加 `package.lisp`。它的四件导出（`name`／`inject`／`Config`／`apply`）收成一个 `DEFPLUGIN`
+（理由见第六节），模式词汇表、`presentAs` 入口与两个服务名全部从属主包 import，于是 `src` 里只剩
+一条判断：`native` 直接改呈现，`ptc`／`both` 先 `context-inject` 等 `ptc-runtime` 到位。
+
+**两处决定值得记。** 一是**模式词汇表不重声明**：配置 schema 用 `dsh.core.tools` 导出的
+`+tool-presentation-modes+`，`presentAs` 也收同一组关键字——「一个 runtime 上合法的模式名在另一个
+上也合法」这个承诺，只有共享同一张表才兑现得了。二是**模式必填由 schema 说出来**：上游
+`z.union([...]).required()` 在这里是 `(schema-required (schema-union …))`，一个不带模式的 row 在
+挂载处（配置校验）就被拒，而不是静默地什么都不做。
+
+**一处与用例写法有关的差异**：上游那条用例直接调 `Config({})` 并 `toThrow`，而本仓的
+`schema-validate` **不抛**——它答 `(values NIL issues)`，这正是 Cordis 的配置校验器要的形状，
+挂载路径再把它变成一次失败。所以那条用例改成两半：`schema-validate` 的 issues 里点名
+`$.mode missing required value`，以及挂一个空配置的 row 确实失败。这是「上游校验器是 zod、本仓是
+schemastery」的必然差异，不为它改源码。
+
+**测试是整份 `agent-tool-presentation.spec.ts`（131 行）的 7 条 `it`，一条不落**，落成
+`tests/presentation.lisp`。`tests/suite.lisp` 提供宿主夹具（`host` 挂 `system-prompt`、
+`tool-runtime` 与可选的 stub runtime，并注册一个 `echo`）、`mount-row`（在一个注入两个服务的 scope
+上挂 row，与上游的 `mount` 同形）、`assembly`／`assembly-tool-names`／`section-text`（读投影与段
+文本），以及一个只实现 `language`／`isolation`／`resolve`／`run` 四个成员的
+`stub-presentation-runtime`——呈现只读 runtime 的 `language`，所以 stand-in 不需要预算或沙箱。
+
+### agent-default-model
+
+4d 的第二个系统是 `agent-default-model`（上游 `index.ts` 109 行），CL 侧 `src/index.lisp` 一个
+文件加 `package.lisp`。`export default class … extends Service` 落成 `DEFSERVICE`（`:config` 是
+校验器、`:provide` 是服务名），`ctx.inject(['settings'], …)` 落成 `context-inject`。
+
+**三处决定。** 一是**服务名取 `agent-default-model`**：上游 `super(ctx, 'agentDefaultModel')`，
+本仓的服务键是符号，按已有约定把驼峰连字符化（`sessionProjections`→`session-projections`、
+`sandboxPolicy`→`sandbox-policy` 同例）。二是**selection 用 `core/agent` 的构造器**：
+`currentSelection()` 答的是 `make-model-selection` 建的那份 plist，正是 loop 拿它与落盘 request
+header 比对时的形状，所以不在本包另发明一个值类型。三是**settings 段装在注入 fiber 上、而
+`owner` 是消费者自己**：注册属于注入 fiber，「provider 脱落就回落组合入口」的判定却要跟着消费者，
+两者不同正是 `install-section` 的 `:owner` 存在的理由（`llm-deepseek` 是同一处用法）。
+
+**一处机会式读取的替代**：上游 `this.ctx.get('settings')?.replace(…)` 的 `?.`，本仓用反射存储读
+（`reflect-get`）——它答 NIL 而不 signal，正是 `?.` 的语义；若用沿 fiber 链走的 `context-get`，
+查不到的名字会 signal，与「没有 provider 就跳过写入、入口照旧」的契约不符。
+
+**测试是整份 `agent-default-model.spec.ts`（98 行）的 5 条 `it`，一条不落**，落成
+`tests/default-model.lisp`。`tests/suite.lisp` 提供一个最小的可写 settings provider
+（`memory-settings`，实现 `writable-p`／`load`／`persist` 三个钩子，与 settings 套件自己的
+`memory.lisp` 同形）与 `boot`（先把 provider 挂上，再挂服务，这样注入当场解析）。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -4744,4 +4835,29 @@ codegen 层要用的几件：`tool` 与 `described-tool`（一份 SDK schema 与
 `scripted-runtime-set-program`／`bound-spec`／`ptc-session-events`——`run_code` 的用例都由这个
 stand-in 驱动（本仓没有 PTC 后端），它把自己的六个成员都实现了。性质测试的随机源与生成器不进
 `suite.lisp`，留在 `tests/properties.lisp` 里：只有那一份文件用它。
+
+### dsh.core.agent-tool-presentation（7 用例，13 个 check）
+
+整份 `agent-tool-presentation.spec.ts`（131 行）的 7 条 `it` 一条不落，落成 `tests/presentation.lisp`。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/presentation.lisp` | 7 | 静态 inject 恰是 `['tools']`（不含 `ptcRuntime`）；ptc 行只让自己 agent 看 `run_code` 且 SDK 段含 `echo`、native 行仍看 `echo`；both 行两种形态并列；row dispose 后回到部署默认（`echo` 且无 SDK 段）；没有 runtime 时行停在那里、`ptcRuntime` 不可见且视图不变；runtime 到位后立刻生效；不带模式的 row 被拒（`schema-validate` 点名 `$.mode missing required value`，且挂载失败） |
+
+`tests/suite.lisp` 里的夹具：`host`（挂 `system-prompt`／`tool-runtime`／可选 stub runtime 并注册
+一个 `echo`）、`load-plugin`（失败经 `fiber-await` 重抛）、`registry-of`、`an-agent`、`echo-tool`、
+`mount-row`、`assembly`／`assembly-tool-names`／`section-text`、`provided-service`，以及
+`stub-presentation-runtime` 与 `contains`／`signals-p` 两个断言助手。
+
+### dsh.core.agent-default-model（5 用例，7 个 check）
+
+整份 `agent-default-model.spec.ts`（98 行）的 5 条 `it` 一条不落，落成 `tests/default-model.lisp`。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/default-model.lisp` | 5 | 用户层盖在组合入口之上（含带 effort 的保存）；没有 effort 的整份保存会清掉已存的 effort；手写的部分 section 盖在入口上（未重述的 provider 仍来自入口）；provider 释放后回落到组合入口；没有 provider 时保存被跳过、入口照旧 |
+
+`tests/suite.lisp` 里的夹具：`memory-settings`（最小的可写 settings provider，`writable-p`／
+`load`／`persist` 三个钩子，与 settings 套件自己的 `memory.lisp` 同形）与 `load-plugin`／`boot`／
+`shutdown`。
 
