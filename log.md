@@ -165,6 +165,11 @@ Service，组合入口是基座，挂了 settings 就实时读用户层，provid
 契约与事件派发。CL 侧 578 行源码、455 行测试，8 个用例 / 39 个 check。余下四批是流层
 （`assistant-stream`）、调度层（`tool-calls`）、驱动层（`agent`）与工厂服务层（`index`）。
 
+5b 落**流层**：`assistant-stream.ts`（140 行）的 `AssistantStreamAttempt`——一次模型尝试的两份
+折叠（活的帧与持久的紧凑流，都由同一次 push 喂）与两步结算（提交或放弃）。它只坐在 `llm` 的
+累加器与装配器上，没有别的接缝；`Date.now()` 用 `cosmokit:now-milliseconds`。CL 侧 157 行源码、
+164 行测试，6 个用例 / 28 个 check。余下三批是调度层、驱动层与工厂服务层。
+
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
 | `cordis/` | `vendor/cordis` | 2680 行 | 1845 行 | 412 |
@@ -216,8 +221,8 @@ Service，组合入口是基座，挂了 settings 就实时读用户层，provid
 | `core/tools/` | `packages/core/tools`（4c-2a schema 层＋4c-2b codegen 层＋4c-3 运行期层） | 4382 行 | 4531 行 | 2005 |
 | `core/agent-tool-presentation/` | `packages/core/agent-tool-presentation` | 110 行 | 271 行 | 13 |
 | `core/agent-default-model/` | `packages/core/agent-default-model` | 184 行 | 168 行 | 7 |
-| `core/agent-loop/` | `packages/core/agent-loop`（5a 投影层） | 578 行 | 455 行 | 39 |
-| 合计 | | 45833 行 | 36326 行 | 8636 |
+| `core/agent-loop/` | `packages/core/agent-loop`（5a 投影层＋5b 流层） | 753 行 | 619 行 | 67 |
+| 合计 | | 46008 行 | 36490 行 | 8664 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -491,10 +496,21 @@ user-approval        94/94
 core.tools         2005/2005
 agent-tool-presentation  13/13
 agent-default-model       7/7
-agent-loop               39/39
+agent-loop               67/67
 ```
 
-8636 个 check 全部通过，`Fail: 0`、`Skip: 0`，五十个系统各自 `PASSED`。
+8664 个 check 全部通过，`Fail: 0`、`Skip: 0`，五十个系统各自 `PASSED`。
+
+5b 在同一个系统里补上**流层**（`assistant-stream`），CL 侧源码从 578 涨到 753 行、测试从 455 涨到
+619 行、check 从 39 涨到 67（新增 6 个用例、28 个 check）。单独冷编译过，零 warning、零 note、零
+「未定义函数」，随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后**冷构建**重跑，50 个系统、
+8664 个 check 一条不落。**这一批没有改动任何别的系统的源码**：合计 8636 → 8664。
+
+**冷构建在满载编译时偶发把 `cordis-timer` 报红**（到 5b 为止共 5 次删 fasl 的冷构建里 2 次——4d
+与 5b 各一次），每次复跑都绿，单独跑该系统也绿。该系统是计时套件，上一节已记过它的根因（`%now`
+的浮点压缩）与「修后四种开工时间各 12 次无一早于标称值」，但 `ticker` 与 `timer-wait` 的断言
+仍然没有余量，满载编译时机器一忙就可能踩线。**与本批目录无关**，记在这里是为了下次看见它不再
+排查一遍。
 
 5a 新增 `core/agent-loop` 一个系统（投影层）：`runtime-context`、`inbox`、`constants` 三个文件，
 CL 侧 578 行源码、455 行测试，8 个用例 / 39 个 check。单独冷编译过，零 warning、零 note、零
@@ -1921,10 +1937,10 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
 - **`core/agent-loop` 的 `invariant.ts`（65 行）不移植**，理由与 settings、credentials、fs、`core/tools`
   几处同类：它唯一的读者是 `dsh-invariants`，而那个服务记档不移植。`index.ts` 里唯一用到
   `dsh-brand` 的地方是第 429 行那句 `brandString<SessionId>(…)`，是恒等转型，落成那个字符串即可。
-- **`core/agent-loop` 按文件切五批，5a 只落了投影层。** 待落的是 `assistant-stream.ts`（140 行）、
-  `tool-calls.ts`（290 行）、`agent.ts`（620 行）与 `index.ts`（945 行）；它们的边界随各自那一批
-  补进本节。之所以能先落投影层：这三份是纯同步折叠，而余下四份各有一处 JavaScript 语义要重写
-  （见下一条）。
+- **`core/agent-loop` 按文件切五批，5a／5b 已落投影层与流层。** 待落的是 `tool-calls.ts`（290 行）、
+  `agent.ts`（620 行）与 `index.ts`（945 行）；它们的边界随各自那一批补进本节。之所以能先落这两层：
+  投影层是纯同步折叠，流层只坐在 `llm` 已有的累加器与装配器上，而余下三份各有一处 JavaScript 语义
+  要重写（见下一条）。
 - **投影层（5a）的边界逐条列在下面。**
   - **收件箱状态里的两个列表是向量**。`UserMessage[]` 是 JSON 数组，本仓的数组是 general vector；
     列表会被无损走查当成对象读，整份状态过不了自己的 schema。所以 `next-turn`／`next-step` 以及
@@ -1941,6 +1957,16 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
     的是截断与钳制（负数起点的语义照旧）。这一条测试也随之改写（用越界起点测钳制，不用 NaN）。
   - **`sourceEventSeqs.includes(seq)` 是 `MEMBER`（EQL）**。上游 `includes` 是精确比较，与 `member`
     的默认测试一致；序列号是整数，不需要 `equal`。
+- **流层（5b）的边界逐条列在下面。**
+  - **`LlmAttemptId` 是那个字符串本身**。上游给它一个 phantom 类型；brand 没有运行期对应物，所以
+    attempt id 就是插值出来的 `"<session-id>:<attempt>"`。
+  - **帧是 plist**。`AssistantStreamFrame` 是可辨识联合，没有运行期对应物；一枚帧是
+    `(:TYPE :START|:CHUNK|:END …)`，结算结果嵌在 `:OUTCOME` 里，驱动再把它包成
+    `agent/assistant-stream` 的 payload。
+  - **`settle` 收一个 thunk**。上游的 `append` 是同步的持久追加；这里是答出已提交 seq 的零参函数，
+    因为那条结算事件的形状属于调用它的驱动。
+  - **时间戳是 `cosmokit:now-milliseconds`**。`Date.now()` 的对应物，也是 session 给自己的事件盖的
+    那个时间戳。
 
 ## 七、变更过程
 
@@ -4184,6 +4210,30 @@ header 比对时的形状，所以不在本包另发明一个值类型。三是*
 是抽象基类，`inbox`／`ctx` 两个槽要补 `:initform`）、`inbox-agent`／`reconstruct-persisted-inbox`，
 以及 `watch`（答一个读取闭包；在订阅时就把列表交出去，交出去的是那个还没被 push 过的空表）。
 
+### agent-loop 5b：流层
+
+5b 落 `assistant-stream.ts`（140 行）的 `AssistantStreamAttempt`：一次模型尝试的两份折叠——活的帧
+（`agent/assistant-stream`）与持久的紧凑流（结算事件带的 `stream`）——以及两步结算，`settle` 提交
+一条持久事件并把它的 seq 记进终帧，`abandon` 在提交不了时关掉活的那一行。CL 侧
+`src/assistant-stream.lisp` 157 行，全部坐在 `llm` 的累加器与装配器上。
+
+**三处决定。** 一是**两份折叠由同一次 push 喂**：`accumulator-push` 的时间戳与快照 chunk 同时进
+装配器与帧，所以「活的」与「持久的」不可能不一致——这正是上游那份用例第一条断言在钉的东西。二是
+**帧是 plist**（见第六节）。三是**`settle` 收 thunk**：上游的 `append` 同步返回 seq，本仓的持久追加
+也同步，但那条结算事件（`assistant/message` 还是 `assistant/attempt`）的形状属于驱动，所以本文件
+只管「提交了就把 seq 记进终帧」，不负责造事件。
+
+**没有踩到缺陷。** 这一层是薄薄一层委托：四个内部件（accumulator／assembler／index／terminal）都是
+现成的，唯一的判断是 `settle` 的失败路径——上游 `try { seq = append() } catch { abandon(); throw }`
+在这里是 `handler-case` 加 `error` 重抛，语义一致（先放弃，再把失败交给调用方）。
+
+**测试。** 上游没有 `assistant-stream.spec.ts`：这个类是通过驱动来测的，`loop.spec.ts` 与
+`cancel.spec.ts` 断言它发的帧。所以本批落的是**把那套帧协议直接钉住的六条用例**
+（`tests/assistant-stream.lisp`，164 行）：一轮稠密尝试的修订号与索引都连续、终帧索引等于 chunk 数、
+结算结果带上 eventType 与 seq、持久流展开回来逐 chunk 相同；持久提交被拒时先放弃再把错误交出去；
+`abandon` 自己就是终结；四个装配器访问器直答装配器的答案；一次没有 block-end 的中断保留部分块的
+可见前缀；没有 finish 的流读作 stop。驱动自己的那些用例随 5d 落地。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -4931,14 +4981,16 @@ stand-in 驱动（本仓没有 PTC 后端），它把自己的六个成员都实
 `load`／`persist` 三个钩子，与 settings 套件自己的 `memory.lisp` 同形）与 `load-plugin`／`boot`／
 `shutdown`。
 
-### dsh.core.agent-loop（5a 投影层，8 用例，39 个 check）
+### dsh.core.agent-loop（5a 投影层＋5b 流层，14 用例，67 个 check）
 
 `runtime-context.spec.ts`（45 行）与 `inbox.spec.ts`（278 行）各 1 条与 7 条 `it`，一条不落。
+`assistant-stream.ts` 上游没有常驻 spec，它的帧协议由这六条直接钉住（理由见第七节）。
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `tests/runtime-context.lisp` | 1 | 恢复「最新的、仍在 surface 上的」owned 快照（被 replace 掉的那条跳过）；渲染文本未变时答 NIL，变了才答一条带 `form: snapshot` 与 sections 的消息；另一个 session 的 owned 消息不影响它 |
 | `tests/inbox.lisp` | 7 | 两个 inbox 读同一个投影且不拥有注册（卸载注册后读报「registration is not active」）；重建时拒绝越界坐标与重复身份（各自点名 session seq）；分叉 session 继承父的待办事件且能继续追加；变更先更新投影单元、后通知观察者；按身份在两个列表里就地替换（「找不到」答假、替换成已存在的身份报错）；splice 坐标钳制（越界起点、负数起点）与重复身份拒绝；清空两个列表是两条 `canceled` 的持久账（先 next-step 后 next-turn），空 inbox 清空不落事件 |
+| `tests/assistant-stream.lisp` | 6 | 一轮稠密尝试的帧协议（修订号连续、chunk 索引连续、终帧索引等于 chunk 数、结算结果带 eventType 与 seq、持久流展开逐 chunk 相同）；持久提交被拒时先放弃再抛；`abandon` 即终结；四个装配器访问器直答装配器；中断保留部分块的可见前缀；没 finish 的流读作 stop |
 
 `tests/suite.lisp` 里的夹具：`same`（逐元素比向量）、`signals-p`／`signalled-with`／
 `signalled-condition`／`contains`／`field`、`store-ctx`／`with-projections`／`full-ctx`／`store-of`／
