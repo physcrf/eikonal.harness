@@ -1,0 +1,49 @@
+;;;; package.lisp --- package definition
+;;;;
+;;;; One package for the module, because upstream is one npm package with four
+;;;; source files: `index.ts' carries the service and the mode vocabulary,
+;;;; `escalation.ts' the approval choreography, `roots.ts' the writable-root
+;;;; derivation, and `diagnostics.ts' the runner-failure classifiers.  `index.ts'
+;;;; re-exports the last three, so the module is one namespace.
+;;;;
+;;;; DSH.UTIL.VALUES:ASSERT-NEVER is imported rather than reached through a package
+;;;; prefix: it is the exhaustiveness guard APPROVE-ESCALATION ends on.  The base of
+;;;; the fail-closed condition, DSH.LLM.LLM:HARNESS-ERROR, is written with its
+;;;; prefix, the way DSH.FS.FS writes it.
+;;;;
+;;;; `dsh-session' is a devDependency upstream for its `SessionId' type alone, and a
+;;;; session id is a string here, so nothing is imported from DSH.CORE.SESSION.
+
+(defpackage #:dsh.sandbox.sandbox
+  (:use #:cl)
+  (:import-from #:dsh.util.values
+                #:assert-never)
+  (:export
+   ;; the service and its seam
+   #:+sandbox-service-name+
+   #:sandbox-provider
+   #:sandbox-confine
+
+   ;; the fail-closed error
+   #:+sandbox-unavailable-code+
+   #:sandbox-unavailable-error
+   #:make-sandbox-unavailable-error
+
+   ;; the escalation vocabulary and choreography
+   #:+wider-modes+
+   #:+escalation-targets+
+   #:validate-escalation-args
+   #:sandbox-denial-marker
+   #:escalation-hint-marker
+   #:escalation-approver
+   #:escalation-approver-request
+   #:approve-escalation
+
+   ;; the writable-root derivation
+   #:canonical-path
+   #:writable-roots
+
+   ;; the runner diagnostics
+   #:is-runner-spawn-failure
+   #:classify-runner-failure
+   #:matches-signature))
