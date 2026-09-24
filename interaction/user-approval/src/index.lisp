@@ -1,0 +1,332 @@
+;;;; index.lisp --- the approval capability seam
+;;;;
+;;;; Port of @deepseek-ai/dsh-user-approval (src/index.ts).
+;;;;
+;;;; The single owner of the deployment's approval policy and of the ask/outcome
+;;;; audit pair: the request path applies the session policy before any answerer
+;;;; sees the question, dispatches the composed answerers through the requesting
+;;;; agent's own carrier, and logs both halves of the pair to the requesting
+;;;; session.  Missing answerers fail closed, and a grant applies only to the
+;;;; action that was asked about.
+;;;;
+;;;; Nine differences from the original:
+;;;;
+;;;;   The two closed unions are keyword vocabularies
+;;;;
+;;;;     `ApprovalOutcome' and `ApprovalPolicy' are keywords, so `cond' and
+;;;;     `member' can dispatch and validate by EQL.  `ApprovalRequestId' is a
+;;;;     branded string with an identity constructor; a brand is a type-level
+;;;;     device with no runtime counterpart, so an id is a plain string here.
+;;;;
+;;;;   `types.ts' has no runtime content
+;;;;
+;;;;     It declares the id brand, the outcome union, and the request-event
+;;;;     interface.  A Common Lisp package has no type-only module, so the shapes
+;;;;     live in the docstrings of the functions that carry them instead of in a
+;;;;     file of their own.
+;;;;
+;;;;   `invariant.ts' is not ported
+;;;;
+;;;;     Its declarations belong to `dsh-invariants', which this port records as
+;;;;     not ported, so there is nothing for it to register with.
+;;;;
+;;;;   Configuration keys are keywords
+;;;;
+;;;;     `static Config' becomes the service's CONFIG slot, as it does for every
+;;;;     other ported service, and `:POLICY' is the one key it carries.
+;;;;
+;;;;   The request-time contribution is an optional injection
+;;;;
+;;;;     `ctx.inject(['systemPrompt'], …)' runs its callback when that service
+;;;;     appears and again whenever its provider changes.
+;;;;     CORDIS:CONTEXT-INJECT is the same construct, so the service mounts and
+;;;;     answers requests with no prompt registry at all.
+;;;;
+;;;;   An absent optional member is NIL
+;;;;
+;;;;     The original spreads `callId' and `reason' in only when they are not
+;;;;     `undefined', so a member explicitly set to `null' still reaches the
+;;;;     event.  Here an absent member and a NIL one are the same thing, so the
+;;;;     spread is a `when' on the value and an explicit `null' is dropped where
+;;;;     the original would keep it.  No producer in this port emits one — the
+;;;;     case that pins the shape omits the members rather than nulling them —
+;;;;     and an empty string survives in both, because `""' is true in Common
+;;;;     Lisp just as it is not in JavaScript.
+;;;;
+;;;;   `request' is synchronous, and the abort race is a second check
+;;;;
+;;;;     The original awaits the answerer phase and races it against the request
+;;;;     signal, so an abort that lands while an answerer is still pending wins
+;;;;     and the late answer is discarded.  There is no event loop here: the
+;;;;     answerer phase completes inside the call, so an abort can only be
+;;;;     observed before the dispatch or during it, and the second check after
+;;;;     the dispatch is what decides the race.  An abort after the dispatch
+;;;;     returns is, by construction, too late to matter — which is exactly what
+;;;;     the original's settled-promise no-op does.
+;;;;
+;;;;   A throwing answerer is contained by `handler-case'
+;;;;
+;;;;     The original enters the promise chain before dispatching so that a
+;;;;     listener which throws before its first await lands in the same rejection
+;;;;     path as an async one.  A Common Lisp dispatch has one path, so
+;;;;     `handler-case' around the waterfall covers both, and a rogue return
+;;;;     value outside the vocabulary is normalized the same way.
+
+(in-package #:dsh.interaction.user-approval)
+
+;;; ---------------------------------------------------------------------------
+;;; Names this module owns
+;;; ---------------------------------------------------------------------------
+
+(defconstant +approval-service-name+ 'approval
+  "The name the approval service registers under, as a context key.
+
+See DSH.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+than the original's string.")
+
+(defparameter +approval-outcomes+ '(:allowed-once :rejected :cancelled :unavailable)
+  "Every outcome, for runtime normalization of answerer returns.")
+
+(defparameter +approval-policies+ '(:ask :never)
+  "Every policy, for option advertisement and runtime validation of untrusted input.")
+
+(defparameter +never-sentence+
+  (concatenate 'string
+               "Approval prompts are disabled in this session: actions that "
+               "require approval are rejected automatically — do not request "
+               "sandbox escalation (do not set `sandbox_permissions`).")
+  "The model-facing statement for the deterministic `never' policy, verbatim.")
+
+(defparameter +ask-sentence+
+  (concatenate 'string
+               "Approval policy: ask. Operations that require approval may ask "
+               "through the configured answerers; without an available answerer, "
+               "the request fails closed.")
+  "The model-facing statement for an interactive policy that may still fail closed.")
+
+(defparameter +policy-context-name+ "approval:policy"
+  "The runtime-context entry the current policy is rendered into.
+
+A string, because it is the name a model-facing snapshot shows and the name a
+composition would shadow.")
+
+(defparameter +policy-schema+
+  (schemastery:schema-union
+   (mapcar (lambda (policy) (schemastery:schema-const policy)) +approval-policies+))
+  "The closed policy vocabulary as a schema.")
+
+(defparameter +config-schema+
+  (schemastery:schema-object
+   (list :policy (schemastery:schema-default +policy-schema+ :ask)))
+  "The plugin's configuration shape: the deployment's default policy.
+
+`:POLICY' defaults to `:ASK' — delegate to the composed answerers, fail closed
+with none — so a deployment that wants the deterministic CI stance opts in
+explicitly.")
+
+(defun validate-config (config)
+  "Validate CONFIG against the plugin's schema, for the service's CONFIG slot."
+  (schemastery:schema-validate +config-schema+ config))
+
+;;; ---------------------------------------------------------------------------
+;;; The audit precondition
+;;; ---------------------------------------------------------------------------
+
+(defun %has-open-turn (session)
+  "Whether SESSION's log currently sits inside an open turn.
+
+A `:TURN/START' not yet closed by a `:TURN/END'.  The audit pair must be
+turn-enclosed: the turn is the durable log's commit/replay boundary, so a bare
+event appended between turns is indistinguishable from a crash tail and silently
+dropped on reload."
+  (loop for seq from (1- (session-next-seq session)) downto 0
+        for type = (let ((event (session-at session seq)))
+                     (and event (event-type event)))
+        do (cond ((eq type :turn/start) (return t))
+                 ((eq type :turn/end) (return nil)))
+        finally (return nil)))
+
+;;; ---------------------------------------------------------------------------
+;;; The policy write path
+;;; ---------------------------------------------------------------------------
+
+(defun set-approval-policy (session policy)
+  "Append the sole durable representation of a session policy override.
+
+An invalid value signals before the log changes; consumers fold the new value on
+each read."
+  (unless (member policy +approval-policies+ :test #'eq)
+    (error "approval policy must be one of \"ask\" or \"never\""))
+  (session-append session :approval/policy (list :policy policy)))
+
+(defun %policy-name (policy)
+  "POLICY spelled the way the original interpolates it into a notice."
+  (string-downcase (symbol-name policy)))
+
+;;; ---------------------------------------------------------------------------
+;;; The rendered policy
+;;; ---------------------------------------------------------------------------
+
+(defun %context-session (context)
+  "The session of the agent an assembly is for, or NIL without one.
+
+CONTEXT is the caller's per-assembly plist.  A context that states no agent, or
+states something that is not one, is an assembly with no session to state."
+  (let ((value (getf context :agent)))
+    (if (typep value 'agent) (agent-session value) nil)))
+
+(defun %policy-context-text (service context)
+  "The runtime-context text SERVICE renders for CONTEXT's agent.
+
+An agentless assembly contributes the empty string rather than omitting the
+entry, which is what the original's `?? \'\'' does."
+  (let ((session (%context-session context)))
+    (if session
+        (if (eq (%effective-policy service session) :never)
+            +never-sentence+
+            +ask-sentence+)
+        "")))
+
+;;; ---------------------------------------------------------------------------
+;;; The service
+;;; ---------------------------------------------------------------------------
+
+(cordis:defservice approval-service (cordis:service)
+    ()
+  :provide +approval-service-name+
+  :config #'validate-config
+  :documentation
+  "The approval service, registered as the `approval' service.
+
+Applies the session policy before answerers and logs every ask/outcome pair to
+the requesting session.  It exposes deterministic policy changes to the model
+through the runtime-context snapshot and switch notices.
+
+The prompt registry is an optional injection, because a deployment may answer
+approval requests without ever rendering the policy.")
+
+(defmethod initialize-instance :after ((service approval-service) &key &allow-other-keys)
+  "Join the runtime-context snapshot whenever a prompt registry is present.
+
+The complete current value travels after retained history, so switching policy
+does not rewrite the stable system-prompt cache prefix."
+  (let ((ctx (cordis:service-ctx service)))
+    (cordis:context-inject
+     ctx (list +system-prompt-service-name+)
+     (lambda (scope config)
+       (declare (ignore config))
+       (let ((prompts (cordis:context-get scope +system-prompt-service-name+)))
+         (system-prompt-context
+          prompts scope
+          (list :name +policy-context-name+
+                :order (system-prompt-get-context-order prompts :approval-policy)
+                :text (lambda (context) (%policy-context-text service context)))))))))
+
+(defun approval-service-override-of (service session)
+  "Read SESSION's override without applying the configured default.
+
+Answers the last logged policy, or NIL without one — the original's `undefined',
+which is also how this port spells an absent member."
+  (declare (ignore service))
+  (loop for seq from (1- (session-next-seq session)) downto 0
+        for event = (session-at session seq)
+        when (and event (eq (event-type event) :approval/policy))
+          return (getf (event-data event) :policy)))
+
+(defun %effective-policy (service session)
+  "SESSION's effective policy: its own override, else the configured default.
+
+The schema already defaulted an omitted policy to `:ASK'; the fallback here only
+narrows an optional CONFIG slot, which a direct construction can leave unset."
+  (or (approval-service-override-of service session)
+      (getf (cordis:service-config service) :policy)
+      :ask))
+
+(defun approval-service-set-policy (service agent policy)
+  "Switch one live agent's policy and queue the transition for its next model step.
+
+Session initialization uses SET-APPROVAL-POLICY directly, because there is no
+previously visible policy to change."
+  (let ((previous (%effective-policy service (agent-session agent))))
+    (unless (eq previous policy)
+      (set-approval-policy (agent-session agent) policy)
+      (agent-inject
+       agent
+       (create-user-message
+        (vector (list :type :text
+                      :text (format nil
+                                    "The approval policy changed from \"~a\" to \"~a\" (changed by the user)."
+                                    (%policy-name previous) (%policy-name policy))))
+        (list :kind :plugin :plugin "user-approval"))))))
+
+(defun %ask-answerers (service request)
+  "Dispatch the composed answerers for REQUEST, contained and normalized.
+
+A missing or throwing answerer answers `:UNAVAILABLE' (fail closed), and a rogue
+non-vocabulary return value is normalized the same way rather than leaking into
+callers' closed-union switches."
+  (let* ((ctx (cordis:service-ctx service))
+         (agent (getf request :agent)))
+    (handler-case
+        (let ((outcome (cordis:context-waterfall
+                        (scope-target ctx agent agent)
+                        'approval/request
+                        request
+                        (lambda (req next)
+                          (declare (ignore req next))
+                          :unavailable))))
+          (if (member outcome +approval-outcomes+ :test #'eq) outcome :unavailable))
+      (error () :unavailable))))
+
+(defun %decide (service request session)
+  "Decide REQUEST under the signal it carries and SESSION's policy.
+
+The `never' policy is decided here, before any dispatch: a listener registered
+with `:prepend' after this service mounts would sit ahead of any gate LISTENER,
+so a listener-shaped gate cannot keep the documented promise that `never'
+rejects deterministically regardless of registration order — only the service's
+own request path can."
+  (let ((signal (getf request :signal)))
+    (cond ((and signal (abort-signal-aborted-p signal)) :cancelled)
+          ((eq (%effective-policy service session) :never) :rejected)
+          (t (let ((answer (%ask-answerers service request)))
+               ;; An abort that landed during the question wins over the answer
+               ;; it raced; an abort after this point is too late to matter.
+               (if (and signal (abort-signal-aborted-p signal)) :cancelled answer))))))
+
+(defun approval-service-request (service request)
+  "Ask the composed answerers to decide one readonly same-process REQUEST.
+
+REQUEST is a plist of `:AGENT' (the agent on whose behalf the question is
+asked, whose session receives the audit events), `:TOOL-NAME' (the tool the
+question is about), and the optional `:CALL-ID' (the exact tool call being
+decided), `:REASON' (the asker's explanation of why it is asking), and
+`:SIGNAL' (an abort signal whose aborting withdraws the question).
+
+The request requires an open turn because the audit pair must be enclosed by the
+durable log's commit/replay boundary; an idle ask rejects before appending
+anything.  The answerer phase always produces an outcome.  A failure that
+prevents either audit append from committing still rejects, because returning an
+unlogged decision would violate the pair.  Session contains post-commit observer
+failures, so an authoritative append cannot reject the request or suppress its
+matching audit event.
+
+Answers the closed outcome; `:ALLOWED-ONCE' is the only grant."
+  (let* ((agent (getf request :agent))
+         (session (agent-session agent)))
+    (unless (%has-open-turn session)
+      (error (concatenate 'string
+                          "approval.request() outside an open turn: the approval/asked + "
+                          "approval/decided audit pair must be turn-enclosed (a bare event "
+                          "between turns is crash-tail garbage on reload). Ask from inside "
+                          "the turn that needs the decision.")))
+    (let ((id (random-uuid)))
+      (session-append session :approval/asked
+                      (append (list :id id :tool-name (getf request :tool-name))
+                              (when (getf request :call-id)
+                                (list :call-id (getf request :call-id)))
+                              (when (getf request :reason)
+                                (list :reason (getf request :reason)))))
+      (let ((outcome (%decide service request session)))
+        (session-append session :approval/decided (list :id id :outcome outcome))
+        outcome))))
