@@ -8,7 +8,7 @@
 三层，`vendor/` 下是最底层的框架与伴生包，`packages/` 下是业务插件，本仓库目前
 覆盖第一层的七个系统，并从 `packages/util`、`packages/boot`、`packages/spill`、
 `packages/llm`、`packages/identity`、`packages/credentials`、`packages/settings`、
-`packages/fs`、`packages/core` 九处起做第二层。`vendor/` 下九个包里，
+`packages/fs`、`packages/core`、`packages/session` 十处起做第二层。`vendor/` 下九个包里，
 `group` 是 loader 的 `Group` 三行再导出，已随 loader 一并覆盖；只剩 `hmr` 没做，它要一个
 文件监视器，而本仓库没有（建议不做，理由见第七节）。七个系统的编译单元都已写完。
 
@@ -50,7 +50,7 @@
 二进制，理由见第六节。`fs-local` 的 `win32.ts`（koffi FFI 复制 DACL、`ReplaceFileW` 发布）
 与四个 `invariant.ts` 伴生件同样不移植。
 
-`packages/core` 已动两个。`scope` 整个落地（上游 `index.ts` 204 行加 `store.ts` 267 行，
+`packages/core` 已动三个。`scope` 整个落地（上游 `index.ts` 204 行加 `store.ts` 267 行，
 合计 471 行），它是 `core/session` 与 `core/agent` 的共同前置——两个包都要用
 `scopeOf` 与 `scopeTarget` 决定「一条事件该路由给谁」。`session` 本批落地（上游八个源文件
 2891 行去掉 `invariant.ts` 后的全部），它是事件溯源的那一层：只追加的事件日志、持有活
@@ -61,18 +61,83 @@
 主体」映射），后者同样要 `dsh-invariants`。`packages/typert` 的 `protocol` 定不移植，
 理由见第六节。
 
+`core/system-prompt` 本批落地（上游 `index.ts` 638 行）。它是每次模型调用前那张提示词
+的注册表：全局与按 scope 的贡献合并（近的 scope 遮蔽同名）、按一份集中分配的位次排序，
+再渲染成两段面向模型的文本——提示词本身与运行时上下文快照。它的前置只有 `core/scope`、
+`schemastery` 与 `cordis`（`dsh-llm` 上游是 peer，但只被类型引用，见第六节），所以它
+先于 `agent` 与 `tools` 落地，是那两个包共同的依赖。上游的 `invariant.ts`（60 行）留在
+上游，理由与前面几处同类；它检查的东西里唯一会造成静默错误的那条（段文本不是字符串）
+改在渲染处拒绝，见第六节。
+
+`core/agent` 本批落地（上游 1630 行），它是这一层的接缝本身：活代理注册表、代理创建工厂的
+注册点、进程内的「发起者」作用域，以及代理族事件词汇表与两个从日志里读出来的纯折叠
+（`foldConsumedWork`、`installModelSelection`）。它只依赖 `cordis`、`core/scope`、
+`llm/llm`、`core/session` 与 `util/timeout`——`dsh-typert-protocol` 上游是 peer 而只有
+一段 `ctx.inject(['typert'], …)` 用到它，那段随协议包记档不移植；`core/system-prompt`
+只被类型引用，所以进的是测试系统的依赖。它的上游消费者是 `agent-loop` 与 `tools`。
+`core/tools` **本批不落地**：它整包需要 `packages/ptc-runtime/ptc-runtime`（315 行）、
+`packages/sandbox/sandbox`（522 行）与 `sandbox-policy`（281 行）三个尚未移植的包，
+`ptc.ts` 在运行期调 sandbox 的 `approveEscalation`／`validateEscalationArgs`，而
+`index.ts` 里 68 处与 PTC 相关，摘不干净。这三个包已在第 4b 批落地（见下一段），
+`core/tools` 本身留作第 4c 批，理由见第六节。
+`core` 剩余的四个包（`agent-loop`、`agent-default-model`、`agent-tool-presentation`、
+`tools`）都留在上游，理由见第六节。
+
+`packages/session` 的十七个目录里，上一批落地 `session-projection`。它是投影接缝的服务定义
+与驱动那一半：领域包贡献一个纯同步折叠加一个可选的客户端视图，注册表订阅 `session/created`
+与 `session/event`，把每条已提交事件推过每个已注册单元，并按值提供「日志派生的每会话
+状态」。上游 714 行加 `types.ts` 的 24 行纯类型出口，后者是声明合并表，没有运行期对应物。
+它只依赖 `core/session` 与 `schemastery`，是这一层里唯一前置全齐的包，而这一层有十一个包
+（`session-projection-cache`、`session-title`、`session-stats`、`session-turn-outline`、
+`session-reference`、`time-context`、`tmux-context`、`sandbox-policy`、`plan-mode`、
+`permission-presets`、`agent-instructions`）要用它，所以先做它。
+
+`session-format` 与 `session-persistence` 本批落地，两个互不依赖。前者是格式迁移那台机器
+（上游 945 行）：一份「相邻版本各一条边」的声明先编译成唯一、无缺口的链，再编译成一条
+有状态的流水线，物理行只读一遍就把当前事件交出去。它只依赖 `util/values`——`cordis` 上游
+是 peer，但源码里一次都没 import，所以本移植也不依赖它，而 `dsh.util.json` 是为「空对象」
+与那一条对象判定新加的（见第六节）。后者是持久化接缝的服务定义（上游源码 624 行，测试 1218 行
+里 896 行是给后端包用的两个契约执行器）：错误词汇表、每会话句柄的契约，以及每个后端
+都必须照做的存储校验——版本闸门、失败即拒的事件词汇表、追加批次的物化与连续性。它有两个
+上游 peer 不进依赖：`dsh-brand` 记档不移植，`dsh-timeout` 只是 `signal` 选项的类型而本移植
+从不读它。`session-format` 的下游是 `session-persistence-jsonl` 那一类后端。同层其余十四个
+目录都留在上游，理由见第六节。
+
+第 4b 批落地 `packages/ptc-runtime` 与 `packages/sandbox` 下的三个包，它们是 `core/tools`
+的闭包。`ptc-runtime` 只有一个目录，整个落地（上游 `src` 315 行）：一个「跑一段模型写的
+程序」的服务接缝（`run` 与 `resolve` 两个抽象方法、`language`／`isolation` 两个抽象描述
+符、`executionInstructions`／`sandboxMode`／`timeout` 三个带默认值的取值器），加四张可移植
+标识符排除表——后端 import 而不是各自重声明，因为「一个后端上合法的名字在另一个上也合法」
+这个承诺只有一张共享表才兑现得了。`types.ts` 那 162 行是纯类型层，没有运行期对应物。
+`sandbox-policy` 整个落地（上游 281 行）：沙箱回退的单一所有者——文件效果模式、`workspace-write`
+的根、以及按会话的覆盖套件，三处执行后端读的是同一份已解析策略。它的 `invariant.ts`（43 行）
+与伴生 spec（53 行）不移植，理由与前面几处同类。`sandbox` 整个落地（上游 522 行，四个运行期
+文件）：escalation 的严格加宽阶梯与审批编排、writable-root 推导、runner 失败归因与拒绝签名
+匹配，全部是两个执行族（bash 与 fs）共用的那一份，`dsh-session` 只被类型引用所以不进依赖。
+三个包合计上游 1118 行源码加 800 行测试。`core/tools`（上游 `src` 与 `tests` 合计 14532 行）
+比这三个加起来还大一个量级，且反过来依赖这三包，所以单列第 4c 批。
+
+第 4c 批从 `packages/interaction/user-approval` 开始，本批只落地这一个包（上游 `index.ts`
+303 行）。它是审批接缝本身：把「这次工具调用要升级权限」变成一次会话内的请求，按会话策略
+决定是问人还是直接拒，并把每次提问与每次裁决都写进会话日志，日志因此是这条通道的唯一账本。
+它的前置全在已落地的包里（`core/session`、`core/agent`、`core/scope`、`core/system-prompt`、
+`llm/llm`、`util/timeout`、`util/crypto` 与 `schemastery`），所以是 4c 里唯一能先做的一个。
+它的 `types.ts`（91 行）是纯类型层，`invariant.ts`（112 行）与两个伴生 spec 不移植，理由与
+前面几处同类。落地之后 `core/tools` 的运行期前置已经全齐：`package.json` 里另外两个本仓没有
+的名字（`dsh-brand`、`dsh-invariants`）经复核都只是类型引用或恒等转型，记档不移植，见第六节。
+
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
-| `cordis/` | `vendor/cordis` | 2668 行 | 1830 行 | 412 |
-| `schemastery/` | `vendor/schemastery` | 1452 行 | 527 行 | 204 |
+| `cordis/` | `vendor/cordis` | 2680 行 | 1845 行 | 412 |
+| `schemastery/` | `vendor/schemastery` | 1455 行 | 527 行 | 204 |
 | `cosmokit/` | `vendor/cosmokit`（子集） | 421 行 | 280 行 | 104 |
 | `cordis-loader/` | `vendor/loader` | 1711 行 | 852 行 | 145 |
 | `cordis-include/` | `vendor/include` | 470 行 | 336 行 | 40 |
-| `cordis-timer/` | `vendor/timer` | 364 行 | 257 行 | 30 |
+| `cordis-timer/` | `vendor/timer` | 386 行 | 259 行 | 30 |
 | `cordis-logger-console/` | `vendor/logger-console` | 182 行 | 196 行 | 23 |
-| `util/atomic-write/` | `packages/util/atomic-write` | 271 行 | 255 行 | 28 |
+| `util/atomic-write/` | `packages/util/atomic-write` | 278 行 | 255 行 | 28 |
 | `util/values/` | `packages/util/values` | 256 行 | 232 行 | 78 |
-| `util/crypto/` | `packages/util/crypto` | 143 行 | 136 行 | 37 |
+| `util/crypto/` | `packages/util/crypto` | 145 行 | 136 行 | 37 |
 | `util/timeout/` | `packages/util/timeout` | 406 行 | 410 行 | 88 |
 | `util/home-paths/` | `packages/util/home-paths` | 167 行 | 135 行 | 32 |
 | `util/launch-environment/` | `packages/util/launch-environment` | 185 行 | 181 行 | 34 |
@@ -84,23 +149,32 @@
 | `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心） | 301 行 | 386 行 | 69 |
 | `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 311 行 | 232 行 | 30 |
 | `util/json/` | 上游没有，本批新增 | 568 行 | 321 行 | 202 |
-| `llm/llm-deepseek/` | `packages/llm/llm-deepseek` | 6152 行 | 2611 行 | 485 |
-| `boot/app-boot/` | `packages/boot/app-boot` | 1911 行 | 1339 行 | 246 |
+| `llm/llm-deepseek/` | `packages/llm/llm-deepseek` | 6153 行 | 2611 行 | 485 |
+| `boot/app-boot/` | `packages/boot/app-boot` | 1899 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager` | 406 行 | 296 行 | 121 |
 | `spill/spill/` | `packages/spill/spill` | 190 行 | 92 行 | 12 |
 | `spill/spill-policy/` | `packages/spill/spill-policy` | 190 行 | 103 行 | 25 |
 | `spill/spill-local/` | `packages/spill/spill-local` | 862 行 | 901 行 | 94 |
-| `identity/anonymous-user-id/` | `packages/identity/anonymous-user-id` | 192 行 | 208 行 | 12 |
+| `identity/anonymous-user-id/` | `packages/identity/anonymous-user-id` | 192 行 | 218 行 | 12 |
 | `credentials/credentials/` | `packages/credentials/credentials` | 518 行 | 399 行 | 79 |
-| `settings/settings/` | `packages/settings/settings` | 1363 行 | 979 行 | 126 |
+| `settings/settings/` | `packages/settings/settings` | 1360 行 | 979 行 | 126 |
 | `settings/settings-file/` | `packages/settings/settings-file` | 343 行 | 456 行 | 50 |
 | `fs/fs/` | `packages/fs/fs` | 752 行 | 332 行 | 37 |
 | `fs/fs-local/` | `packages/fs/fs-local` | 1503 行 | 1768 行 | 371 |
 | `fs/fs-observation-policy/` | `packages/fs/fs-observation-policy` | 237 行 | 348 行 | 41 |
 | `core/scope/` | `packages/core/scope` | 466 行 | 599 行 | 83 |
 | `core/session/` | `packages/core/session` | 3200 行 | 3399 行 | 1179 |
-| 合计 | | 33357 行 | 24319 行 | 5758 |
+| `session/session-projection/` | `packages/session/session-projection` | 806 行 | 929 行 | 85 |
+| `core/system-prompt/` | `packages/core/system-prompt` | 839 行 | 1313 行 | 161 |
+| `session/session-format/` | `packages/session/session-format` | 1327 行 | 864 行 | 123 |
+| `session/session-persistence/` | `packages/session/session-persistence`（去掉两个共享夹具） | 820 行 | 379 行 | 61 |
+| `core/agent/` | `packages/core/agent` | 1350 行 | 924 行 | 103 |
+| `ptc-runtime/ptc-runtime/` | `packages/ptc-runtime/ptc-runtime` | 392 行 | 267 行 | 44 |
+| `sandbox/sandbox-policy/` | `packages/sandbox/sandbox-policy` | 390 行 | 478 行 | 43 |
+| `sandbox/sandbox/` | `packages/sandbox/sandbox` | 809 行 | 586 行 | 100 |
+| `interaction/user-approval/` | `packages/interaction/user-approval` | 383 行 | 793 行 | 94 |
+| 合计 | | 40567 行 | 30901 行 | 6572 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -354,25 +428,66 @@ fs-local            371/371
 fs-observation-policy 41/41
 core.scope           83/83
 core.session       1179/1179
+session-projection    85/85
+system-prompt       161/161
+session-format      123/123
+session-persistence  61/61
+core.agent          103/103
+ptc-runtime          44/44
+sandbox-policy       43/43
+sandbox             100/100
+user-approval        94/94
 ```
 
-5758 个 check 全部通过，`Fail: 0`、`Skip: 0`，三十七个系统各自 `PASSED`。
+6572 个 check 全部通过，`Fail: 0`、`Skip: 0`，四十六个系统各自 `PASSED`。
 
-本批新增 `core/session` 一个系统，并改了 `util/values` 的一处判定（`deep-equal-json`
-的标量比较从 `eql` 改成 `equal`，见第六节与第七节），其余三十五个系统的源码未改动。
-**这一批为两个改动的系统各删了一次 fasl 缓存**：`util/values` 与 `core/session` 单独
-冷编译过，78 与 1125 个 check 全过，零 warning、零 note、零「未定义函数」。全量
-5758 个 check 是随后删掉整个 `~/.cache/common-lisp/dsh` 后**冷构建**重跑确认的，
-三十七个系统一条不落。
+本批新增 `interaction/user-approval` 一个系统（上一批新增 `ptc-runtime/ptc-runtime`、
+`sandbox/sandbox-policy`、`sandbox/sandbox` 三个），其余四十五个系统的源码未改动。**这批为新系统
+删过一次 fasl 缓存**：新系统单独冷编译过，94 个 check 全过，零 warning、零 note、零「未定义
+函数」。全量 6572 个 check 是随后删掉整个 `~/.cache/common-lisp/dsh` 后**冷构建**重跑确认的，
+四十六个系统一条不落。
+
+**这一批顺手更正了上面那张表的行数**：核对时发现 11 行的 src 或 tests 与磁盘上的实际行数
+不符（`cordis`、`schemastery`、`cordis-timer`、`util/atomic-write`、`util/crypto`、
+`llm/llm-deepseek`、`boot/app-boot`、`identity/anonymous-user-id`、`settings/settings`、
+`session/session-projection`、`sandbox/sandbox-policy`）。两处短少要分开看：那些**行**本身
+比磁盘少 35 行 src 与 45 行 tests，而 `合计` 行又比那些行少 62 行 src 与 22 行 tests，
+所以相对磁盘一共少 97 行 src 与 67 行 tests。原因是那些包落地后又被后续批次改过（例如
+`sandbox-policy` 的收尾修复给它的 `suite.lisp` 加了 18 行，`cordis` 在 CLOS 复查里加了
+12 行，见第七节），而表里的数字停在落地那一刻，`合计` 行则停得更早。现在每一行都按
+`wc -l` 重新核过，`合计` 与三列各自的和也对得上。check 那一列本来就是对的。
+
+全量冷构建里有 **6 处既有的 style warning**，都在本批未改动的文件里：
+`llm/llm/src/service.lisp`（`SERVICE` 定义未用）1 处、
+`llm/llm-deepseek/src/messages-images.lisp`（`FILES`）1 处、
+`spill/spill-local/src/cleanup.lisp`（`MODE`）1 处、
+`spill/spill-policy/tests/notice.lisp`（`INDEX` 被声明为 ignore 却又被读写）3 处。它们与本批的
+目录无关，单独
+`asdf:compile-system` 就能复现。记在这里是因为本批的核对方式正是「删缓存全量重编译」，
+免得下次看见它们再排查一遍。**上一批记的是「一处」，那是错的**：当时读的是
+`grep … | head -30` 的输出，后面的命中被截掉了。**这一批的清单是逐行核过的**：上一批把
+`cleanup.lisp` 记成 4 处、漏了 `spill-policy/tests/notice.lisp` 那 3 处，两处相加恰好还是 6，
+所以总数对而分布错。
+
+**note 那一段的记载也是错的，这里更正。** 前面几批写的「十五个系统一条也没有」一路加到
+「三十七个系统一条也没有」，都只对当时那一批新增的系统成立，而全量冷构建其实一直有 **4 条
+`deleting unreachable code`**，都在本批未改动的文件里：`llm/llm-deepseek/src/chat-serialize.lisp`
+的 `SERIALIZE-REQUEST` 与 `SERIALIZE-REQUEST-WITH-IMAGES` 各 1 条（都在 `'NIL` 上）、
+`llm/llm-deepseek/tests/index.lisp` 的 `SETTINGS-PROVIDER-LOAD` 1 条、
+`settings/settings/tests/memory.lisp` 的 `SETTINGS-PROVIDER-LOAD` 1 条。删掉这两个系统的
+fasl 后单独 `asdf:compile-system` 就能复现，与本批的目录无关。本批新增的 `core/agent`
+（含它的 `/tests` 系统）冷编译**一条 note 也没有**，这一点是逐文件核对过的。
 
 `values` 从 68 涨到 78 有两处：早先那批的 `deep-freeze` 与 `deep-equal-json` 的
-字符串比较各带来一个新用例（6 与 4 个 check），前者见第六节，后者是本批逼出来的。
+字符串比较各带来一个新用例（6 与 4 个 check），前者见第六节，后者是 `core/session`
+那批逼出来的。
 
 `values` 从 62 涨到 68 是更早那批改动的结果，不是用例变多了：关键字从「没有 JSON
 拼法」改成「拼作自己的名字」，多了一条接受用例，少了一条拒绝用例，另加一处
 `json-value` 类型判定，见第六节。`llm` 从 391 涨到 623、`llm-retry` 的 69、
 `api-extensions` 的 30 都是那几批新写的，`json` 的 202 是那一批新写的，
-`llm-deepseek` 从 424 涨到 485 是本批新写的（25 个用例，其中 24 个是插件装配）。
+`llm-deepseek` 从 424 涨到 485 是它的插件装配那批新写的（25 个用例，其中 24 个是
+插件装配）。
 
 `cordis-timer` 的 `A-TICKER-TICKS-UNTIL-IT-IS-STOPPED` 曾在这里记为「计时容差的用例
 是脆的、是负载下的抖动」。**那个判断是错的**（2026-09-23 复核）。它不是抖动，认错了
@@ -465,6 +580,16 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
 **写代码时踩的坑都不是编译期的**：`vector-push-extend` 返回下标而不是向量、字符串
 也是 `vectorp`、`mapcar` 只吃列表、`loop ... across` 少了 `do`——四类都是运行期才
 炸，靠用例一条条逼出来，记在第七节。
+
+`session-format`、`session-persistence`、`core/agent` 这三个也没有（当时漏记在这里），
+`ptc-runtime`、`sandbox/sandbox-policy`、`sandbox/sandbox` 这三个也没有，本批的
+`interaction/user-approval` 也没有，四十六个系统一条也没有。这一批把 `cl-ppcre` 的
+`create-scanner`、`sb-posix` 的 `access`／`symlink`／`unlink`／`getpid`、
+`uiop:ensure-directory-pathname`／`directory-exists-p`／`temporary-directory`、一个
+`defservice` 加七个 `defgeneric` 用了进来，冷编译仍然干净。三个新系统里 `sandbox` 的 809 行
+最长，它同时引了 `cordis`、`dsh.llm.llm` 与 `dsh.util.values`，也没有新增一条 note。
+`user-approval` 那 383 行把 `defservice` 的 `:config` 校验器、`context-inject` 的可选注入、
+`context-waterfall` 的 scoped 派发与 `handler-case` 的兜底都用进来，冷编译同样干净。
 
 ## 六、已知边界与未决事项
 
@@ -792,6 +917,14 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
   个它 stat 不到的条目**，一个断链正好是这种条目。改法是把收尾的列举换成
   `dsh.fs.fs-local:directory-entry-names`（真的 `readdir`，本批新写的），或就地用同样的
   `opendir`／`readdir` 循环。
+- **`sandbox-policy` 的测试收尾漏 scratch 目录，已修**。原来那个套件**根本没有收尾**，
+  `make-scratch-dir` 造出 `/tmp/dsh-policy-<pid>-<n>/` 之后没人删，实测每跑一次留一个
+  （收尾前 `/tmp` 里积了两个）。已照同批 `sandbox/sandbox` 的写法补上：`*scratch-roots*`
+  记下造过的根，`run-tests` 里 `remove-scratch-roots` 删掉，`make-scratch-dir` 的 docstring
+  另外写明「名字末尾的分隔符使它成为目录形 pathname」——正是这一点让
+  `(merge-pathnames "probe" directory)` 把探针放进目录**里面**而不是旁边（同批
+  `sandbox/sandbox` 的**测试夹具**曾在这里栽过，见第七节）。修完单独冷编译重跑，43 个
+  check 全过、零 warning、零 note，且跑完 `/tmp` 里一个残留都没有。
 - **JSON 是自己写的，没有引 quicklisp 的库**。候选是 `jzon` 与 `yason`，两者都把对象读成
   哈希表或 alist，而本移植的对象模型是 plist、数组是一般向量（`util/values` 定的），任何
   一个库都要在每一个边界上再转一道；`JSON.stringify` 的数字拼法与转义集也要逐条对齐，而
@@ -1152,6 +1285,395 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
   `dsh-invariants`，与 settings、credentials、fs 三批记的是同一条。后者 50 行是
   「事件名 → 路由主体解析器」的映射，由 `scripts/gen-scoped-events.ts` 生成，唯一的读者
   就是那个 `invariant.ts`；没有 invariants 服务，这张表没有消费者。
+- **`session/session-projection` 这一批的边界逐条列在下面。** 它是 `packages/session` 的
+  第一个包，前置只有 `core/session` 与 `schemastery`，所以这一层其余十六个目录与
+  `core` 剩余的六个包都不在此列，它们各自要的 `dsh-tools`／`dsh-agent`／`dsh-invariants`
+  见各自的条目。
+
+- **`types.ts` 没有运行期对应物**。24 行里是两个空接口 `SessionProjectionMap` 与
+  `SessionProjectionStateMap`，靠领域包 `declare module` 增强来填，编译后不产生任何运行期
+  东西。CL 没有声明合并，也就没有东西要翻译：一个领域包用字符串命名它的键、用自己的一套
+  形状命名它的状态，这就是那两张表提供的信息。
+
+- **投影键是字符串，不是符号**。它同时是「服务出去的值对象」与「持久缓存行」的键，上游
+  按字符串拼、`session-projection-cache` 落盘也按字符串读回来，所以这里保持上游的拼法。
+  一行自己的字段（`ver`／`seq`／`val`）反过来是关键字，因为那是本模块的词汇而不是领域的：
+  JSON 写出器把关键字键拼成它的小写名字，于是 checkpoints 序列化出来正好是上游那份
+  `{"ver":…,"seq":…,"val":…}`。**代价在键那一层**：一份过了 JSON 往返的 checkpoint 外层键
+  仍是字符串（所以 `json-object-field` 读得到），内层字段变成字符串（所以 `getf` 读不到），
+  换算归 `session-projection-cache` 那个存储后端，与 `settings-file` 换算它自己文档的键
+  同一条规矩。两个值对象因此重新导出了 `+empty-object+` 与 `json-object-field`：前者是
+  空对象在本移植里的拼法（NIL 是 null），后者是读一个字符串键对象的那条路。
+
+- **`ErasedDefinition` 那一层去掉了**。上游在 `ProjectionDefinition` 旁边留一份类型抹除的
+  副本，因为它的驱动机制拿不住注册方给的泛型。CL 没有泛型，所以调用方建的那个定义就是
+  驱动持有的那个定义。
+
+- **`Object.is` 是 `EQ`**。两处都用它做引用比较：状态变了没有、原始视图变了没有，这正是
+  两道门要的东西。差别只在数字上：上游的 `Object.is` 还把两个相等的浮点算作同一个，所以
+  一个 `apply` 重新算出一个等值数字（而不是返回它的入参）的单位，在这里会通知、在上游被
+  抑制。单位契约是「不关心的事件返回同一个引用」，所以合规的单位不会落到那一支。
+
+- **视图槽的「缺席」是一个新 cons，不是 `undefined`**。NIL 扮不了那个角色：视图是 JSON，
+  而 JSON 的 null 在这里就是 NIL。标记是 `*NO-VIEW*`，一个没有任何视图能 `EQ` 上的新 cons。
+
+- **`structuredClone` 换成 `SNAPSHOT-JSON-VALUE`，并且非 JSON 的状态在 checkpoint 处被拒**。
+  两者都是 checkpoint 要的那份脱离副本。上游的 clone 什么都收，把「状态不再匹配它自己的
+  schema」留给读的一侧去拒；这里在写的一侧就拒，因为那份副本对非 JSON 状态是 null，而
+  null 会作为一个静默错值进入持久缓存。
+
+- **`keys` 过滤器区分「没给」与「给了空表」**。上游跟 `undefined` 比，空数组是「一个都不选」。
+  这里 NIL 兼两义，所以收过滤器的三个读入口（`snapshot`、`cached-snapshot`、
+  `view-checkpoint`）用 `&optional (keys nil keys-supplied-p)` 另外问一句有没有给。
+
+- **一个畸形的行（键在、值是 null）被读成「没有这一行」，上游会在读 `row.ver` 时抛。**
+  `json-object-field` 的第二个返回值才是「键在不在」，本移植只取第一个，于是这一支落到
+  「缺席」上：`restoreFloor` 把它算成 0、`restore` 从 `init` 重折整份日志。**答案是对的
+  而不是错的**（一次从 0 起的重折给出正确的值），所以这里不另加一道校验——行是对象是
+  类型契约，`ProjectionCheckpointRow` 里没有别的形状。
+
+- **注册顺序显式保存**。`Map` 与 `Set` 承诺插入顺序，而驱动顺序、快照里的键顺序与
+  checkpoint 的行顺序都跟着它。哈希表没有顺序，所以键表旁边另存一张键的列表，并且照
+  `Map` 的规矩做「删了再加就挪到末尾」。
+
+- **`register` 与 `onChanged` 收注册方 ctx**。上游读 `this.ctx`，那是 Cordis 的 traceable
+  proxy 把它重绑到调用者的结果，所以经 `scope.ctx.sessionProjections` 做的注册归那个 scope
+  的 fiber，卸载那个 scope 就撤回它。本移植没有 proxy，于是注册方 context 是显式的参数——
+  与 `core/session`、`settings`、`llm` 三处同一约定。服务自己装的那两个订阅是它自己 fiber
+  上的 effect，与上游构造函数里的 `ctx.on` 是同一条边。
+
+- **没有不变式伴生件，上游也没有**。它的 README 自己写着：驱动关系要重跑一遍驱动才能检查，
+  那是复制实现而不是发现漂移；服务出去的值那条关系住在每个 carrier 的线路上，那条线路
+  不发这个伴生件能观察到的事件。
+
+- **补了一条上游没有的用例**，钉 `keys` 过滤器「给了空表就是一个都不选」。上游的 spec 没有
+  覆盖 `keys` 参数，而本移植在这里与上游的差别正是那个「没给」与「空」的区分，所以它值得
+  一条自己的用例。其余 28 条与上游一一对应。
+
+- **`core/system-prompt` 这一批的边界逐条列在下面。**
+
+- **`assemble` 是同步的**。上游是 `async`，因为它的瀑布要 await 每个监听器。CL 的监听器
+  返回值而不是 promise，所以装配直接返回；监听器抛错沿瀑布的调用者传出，与上游的 rejection
+  落在同一处。
+
+- **每个入口收注册方 ctx**。上游读 `this.ctx`，那是 Cordis 的 traceable proxy 把它重绑到
+  调用者的结果，所以经 `scope.ctx.systemPrompt.section(…)` 注册的落在那个 scope 的层里、
+  卸载那个 scope 就撤回它。本移植没有 proxy，于是 ctx 是显式参数——与 `core/session`、
+  `settings`、`llm` 三处同一约定。`assemble` 也收它，理由相同：它是
+  `system-prompt/assemble` 瀑布的派发点。
+
+- **位次名是关键字，段名仍是调用方的字符串**。`SECTION_ORDERS` 与 `CONTEXT_ORDERS` 是本
+  模块拥有的封闭词汇，关键字是它在 CL 里的拼法（`TOOL_WEB_SEARCH` 写成 `:tool-web-search`，
+  与本仓库其余名字一样连字符化）；一个段自己的名字仍是上游那样的字符串。**上游的 spec 少
+  列了两个位次名**（`TOOL_COMPUTER_USE` 与 `MCP_SERVERS`），本移植的测试列全，因为它检查的
+  正是那张表。
+
+- **装配的三个数组是可增长向量**。瀑布监听器要往里 push（`assembly.sections.push(…)`），
+  而 CL 的向量不加 `:adjustable t` 与填充指针就长不大。
+
+- **变量是一张关键字键的 plist，存在性由键回答**。上游的对象按引用名作键，而一个引用名
+  可能「注册了但这次没有值」——渲染器要读的正是（在不在，值是什么）这一对。plist 的键总是
+  可见，于是 `member` 答存在、`getf` 答值，合起来正好是上游的 `Object.hasOwn` 加
+  `undefined`。引用名 intern 成关键字，诊断再把关键字拼回名字。**顺序**：`setf getf` 会把
+  一个新键放到表头，所以本移植用一个保持首次注册顺序的小函数写入，诊断里的名字列表因此
+  与上游的 `Object.keys` 同序。
+
+- **`Object.hasOwn` 没有对应物，也不需要**。上游要它，是为了让 `{{constructor}}` 摸不到
+  `Object.prototype`；plist 没有原型链可查，未注册的引用就是「不认识」——同一个答案，理由
+  在这个移植里不存在。
+
+- **变量循环是「活的」，工具提供者相反**。上游遍历一个 `Map`，所以一个提供者在运行中注册
+  的下一个变量会被同一个循环看到；本移植的读者是快照，于是重复遍历直到没有未访问的条目，
+  访问的集合与顺序相同。工具提供者是另一回事：上游先把它们摊成一个数组，本移植也一样。
+  **一处已知差异**：上游「排空的表换一代」会让迭代器看不到重新加进来的同名条目，本移植
+  靠「名字访问过就跳过」得到同一个答案——两者只在一个提供者删掉并重注册一个名字、而同一
+  张表里还有别的条目时不同。
+
+- **`stable-sort` 顶替 JavaScript 的稳定排序**。JS 的 `Array.sort` 是稳定的，所以同名工具
+  保持收集顺序、同位次的上下文保持合并顺序；CL 的 `sort` 不保证稳定，两处因此用
+  `stable-sort`。
+
+- **`structuredClone(parameters)` 换成 `SNAPSHOT-JSON-VALUE`**。两者都是工具提供者的参数
+  需要的那份脱离副本，一次装配的改动因此到不了下一次。
+
+- **变更通知从注册表自己的 ctx 发出**。上游经 `this.ctx` 发，而 proxy 把它重绑到调用者；
+  它自己的文档说这条通知是**不过滤**的（一次全局变更影响每个 scope），所以本移植从唯一一个
+  自己没有 scope 的 context 发它。
+
+- **非字符串的段文本在渲染处被拒**。上游的 `invariant.ts` 校验每次装配（名字非空且唯一、
+  文本是字符串、变量名合法）。那个伴生件属于 `dsh-invariants`，本移植记档不移植；其中唯一
+  会造成静默错误的一条（缺文本的段会被悄悄丢掉）改在渲染处拒绝，其余记在这里。
+
+- **`signal` 只是携带**。`AssembleContext.signal` 上游是一个 Web `AbortSignal`，本包一次
+  都不读它：它被交给监听器，本移植也照此办，所以不依赖 `util/timeout`。
+
+- **`dsh-llm` 只是类型引用**。上游把 `ContextSnapshotSection` 与 `ToolSchema` 从 `dsh-llm`
+  引进来，但都是 `import type`：段是 `(:name … :text …)`，工具是
+  `(:name … :description … :parameters …)`，本移植按 plist 读写，所以系统不依赖
+  `dsh.llm.llm`，也就没有一道检查钉住那个形状。
+
+- **`:interpolate` 按「键是否写明」读**。上游测 `interpolate === false`，所以写明的 NIL
+  保留字面文本、省略该键就插值。写明的 T 与省略都插值；写成 `:false` 的调用方不在契约内
+  （CL 的布尔拼法是 NIL）。
+
+- **两个开关的 schema 不声明默认值**。schema 的默认值是**替换给缺失值**的，而这里的 false
+  拼作 NIL，于是 `default(t)` 会把写明的 false 一并换成 T。构造函数改用「键是否写明」读
+  它们（`getf` 带默认值就是上游的 `??`），写明的 false 与省略的键因此分得开，省略的键再从
+  解析结果里被丢掉。**同一处陷阱的第二例**：`toolOrder` 用 `union` 而不是裸的 `array`，因为
+  array schema 会把省略的键解析成它自己的空数组，而那正是唯一无法与「写明空表」区分的答案。
+  两条都是本轮测试逼出来的，见第七节。
+
+- **`session-format` 的 `types.ts` 在本移植里是真实的**。上游 230 行全是 `interface` 与
+  `type`，编译后零运行期内容；这里它落成 `types.lisp`，因为一件 TypeScript 接口在编译期做
+  的事有两件必须由值来做：调用方要构造一条迁移、一个 codec、一个行解码器或一个编码器，而
+  一个迁移上下文回答的两个操作必须能按对象分派。前者是结构体（与 `session-projection` 的
+  投影定义、`spill` 的 save 请求同一条规矩），后者是两个泛型函数 `EMIT-EVENT` 与
+  `EMIT-RUN`，各在收集器、链上的一环、以及编译出的流上各有一个方法。纯类型的那几组
+  （`SessionFormatJsonPrimitive`／`Value`／`Object`）没有对应物：JSON 值在这里是
+  `dsh.util.values` 一个判定。其余形状都是 plist：artifact 是
+  `(:header H :inherited-event-count N :events #(…))`，读头结果是判别式在前的 plist，
+  恢复选项是 `(:recovery … :validation …)`，而两个构造函数吃 `&key`——上游那份 options
+  对象是摊进链构造函数的，这里调用方把名字写全。
+- **`session-format` 的两处 JavaScript 数值语义**。`-0` 不拒绝：它在 CL 里就是整数零，
+  `Object.is(value, -0)` 要防的那件事不存在（`core/session` 已记过同一条）。同理
+  `session.v9007199254740992.jsonl` 这种名字在 JS 里会被 `Number()` 抹平，这里整数精确，
+  于是按 `+max-safe-integer+` 显式拒绝，答案与上游一致。
+- **`session-format` 的两个恢复类是同一个结构体**。`CurrentSessionFormatRestore` 与
+  `MigratingSessionFormatRestore` 只差一件事：行解码器与收集器之间有没有一条编译出的流。
+  这里那是 `MIGRATION` 槽，当前格式时为 NIL，`DECODE-ROW` 有流就把流当 sink 传下去——
+  上游把 `this` 当上下文传，而它的 `emitEvent` 正是原样转发给流的，所以这是同一个对象。
+- **`session-format` 不依赖 `cordis`，但新依赖了 `dsh.util.json`**。上游把 cordis 列为 peer，
+  可七个源文件没有一个 import 它，本移植照此办。`dsh.util.json` 是为两件事新加的：空对象
+  `+empty-object+`（`{}` 在这里是那个关键字），以及对象判定——本包的
+  `IS-SESSION-FORMAT-JSON-OBJECT` 就是那个包的 `JSON-OBJECT-P`，只是保留上游的名字。
+- **`Object.freeze` 一律换成 `deep-freeze`**。读头结果与 artifact 是交给多个读者看的共享值，
+  上游靠冻结保证它们不被改写；CL 做不到，`deep-freeze` 是恒等函数，所以那是一条文档约定，
+  与前面几处同性质。库自己返回的结构体不冻结：它们是本移植自己的，没有第二个读者。
+- **`session-persistence` 的 brand 丢掉了，函数留下**。`SessionPersistenceRevision` 上游是
+  `Branded<…>` 的恒等转型，`util/brand` 记档不移植；它留下是因为它是调用方 import 的名字，
+  也是上游 spec 调用的名字——与 `spill-locator` 同一条理由。
+- **`session-persistence` 没有异步，`signal` 只是携带**。每个答 promise 的操作答它的值，
+  这与 `credentials`、`core/session` 的 store 是同一条读法。每个操作的选项里那个取消信号
+  本包一次都不读：它交给后端，后端自己去观察，所以本移植不依赖 `dsh-timeout`（上游把它列为
+  peer，只被 `import type` 用到）。`AsyncDisposable` 与 `Symbol.asyncDispose` 没有对应物，
+  `close` 就是直接调用。
+- **`session-persistence` 的接口是抽象类，抽象方法是会 signal 的方法**。`handle.ts` 上游是
+  纯接口、`index.ts` 的五个操作是 `abstract`，两者都是编译期义务；这里落成一个 `defclass`
+  `SESSION-HANDLE` 加四个泛型函数，每个在基类上的方法无条件 `error`，后端忘了实现就在调用点
+  失败而不是编译期——与 `credentials`、`spill-store` 同一个形状。服务名由基类在
+  `initialize-instance :before` 里钉死，理由与那三处一字不差。
+- **`session-persistence` 的事件类型必须是关键字**。已知词汇表按 `eq` 匹配，而
+  `core/session` 的边界写着「把解析出的类型 intern 是持久化插件的活」，所以后端交给
+  `VALIDATE-STORED-EVENTS` 的事件类型已经 intern 过；还是字符串的类型在这里算「不认识」，
+  于是整份日志被拒——这是安全的那一侧。同理 `request/header` 那条退役形状读的是关键字键
+  `:REASON`。被拒的参数 signal 的是 `simple-type-error`，格式控制里带上上游那句原话，
+  因为标准 `type-error` 的报告是固定的（`credentials` 记过同一条）。
+- **`session-persistence` 的两个共享测试夹具不移植**。`tests/contract.ts`（614 行）与
+  `tests/live-write-contract.ts`（282 行）不是 spec，而是给后端包用的契约执行器：一个后端
+  包 import `runPersistenceContract` 并交出一个「造一个空后端」的工厂，从此被同一个
+  create／open／句柄语义约束。它们的消费者是 `session-persistence-jsonl` 与 sqlite 那两个
+  后端，两个都还没移植，所以随它们那一批再落；spec 里用到的那个 `meta` 助手先写进本包
+  套件。夹具里的 `oneTurnLog` 之类的语料同批处理。
+- **`core/agent` 的发起者作用域是动态变量，不是 async store**。上游两个
+  `AsyncLocalStorage`（继承的 Agent 与边界链）加一套 run 记账（活跃计数、`initiatorDrain`、
+  重入排除、`isPromise` 判定）全部服务于一件事：一个返回的 promise 活得比建立它的调用久，
+  所以它必须被计数、被 drain、被排除在它自己发起的拆卸之外。CL 的边界不可能比调用久，
+  于是链、drain、重入排除**都没有对应物**；留下的是一条动态绑定的 registry→initiator
+  关联（`*INITIATOR-SCOPE*`），它顺带给出了上游每个实例一份 store 的效果：同一个 image 里
+  两个 registry 的边界互不可见。
+- **发起者生命周期的三个状态全留，但中间那个不可观察**。`:ACTIVE`、`:CLOSING`、
+  `:DISPOSED` 都在，语义也照旧（closing 拒绝新边界而读仍然答，disposed 两者都拒绝）。
+  上游的 closing 与 disposed 之间隔着一次异步 drain；这里两步之间什么都不跑，所以
+  `:CLOSING` 只对「正在卸载期间注册的监听器」可见。
+- **要注册的入口一律吃调用方的 context**。上游的 `register`、`setFactory` 把 effect 装在
+  `this.ctx` 上，而 Cordis 的 traceable proxy 把它重绑到**调用方**；`create`/`resume` 又把
+  那个 context 作为 `ownerCtx` 交给工厂。本移植没有 proxy，所以 context 是显式的第一个参数——
+  与 `core/session`、`llm/llm`、`settings` 同一条约定。
+- **没有 traceable 代理，所以服务规范化没有对应物**。上游用 `getTraceable` 把「已经过一个
+  context 读出来的工厂」重新追踪到调用方，用 `Reflect.apply` 提供调用方 receiver，再用
+  `symbols.original` 剥掉已经存在的影子层。CL 的服务就是它自己的对象，工厂直接调用，槽里
+  存的就是它本身。
+- **`Agent` 与 `Inbox` 两个接口落成抽象类**。`dsh-agent-loop` 是它们的实现者，而 CL 没有
+  「必须实现接口」这条编译期义务，所以每个方法在基类上无条件 `error`：后端忘了实现是
+  **调用点**失败，这是动态类型语言能给的最接近的东西（`credentials`、`spill-store`、
+  `session-handle` 同）。
+- **序列派发的返回值是 bail 值**。`context-serial` 遇到第一个非 NIL 返回值就停，所以一个
+  「只记录」的 `agent/created` 监听器必须显式以 NIL 结尾，否则它会把后面的监听器饿死——
+  上游写的是 `void lifecycle.push(...)`，`void` 就是这件事。`AGENT-DISPATCH-SERIAL` 的
+  docstring 记了这条。
+- **`model-selection` 是 plist**。它要与**日志里的** request header 的 `:config` 比较
+  （上游一个 `sameRoute` 同时读两边的 `provider`/`model`），而那个 config 在本移植里是
+  plist，所以选择也是 plist；`ModelSelectionRef` 是两个字段会被赋值，才是结构体。
+- **`core/agent` 的 typert 那段不移植**。`index.ts:257-270` 的 `ctx.inject(['typert'], …)`
+  注册两张查找表，`types.ts` 还有两处 `declare module` 增强；`typert/protocol` 记档不移植，
+  且这一段在本仓库里一个消费者都没有。这与 `llm/llm` 那批的「typert RPC 面不移植」是同一条。
+- **`core/agent` 的测试有四类没有对应物**，都记在第七节：`verify-export-jsdoc.spec.ts`
+  （561 行，测的是 `scripts/verify-export-jsdoc.ts` 这个 Node 脚本）、`invariant.spec.ts`
+  （45 行，测不移植的伴生件）、`agent.spec.ts` 的四条（typert 查找表、await 每个创建
+  监听器、返回 promise 的 rejection 被兜住、traced Service 规范化）、以及
+  `agent-initiator.spec.ts` 的七条（全部围绕「返回的 promise 活得比边界久」：重叠 await、
+  被覆盖的 `then`、抛错的 species、跨 realm 的 promise、以及分隔 closing 与 disposed 的
+  drain）。
+- **`core/tools` 及其闭包留作第 4b 批**。它不是「多一个依赖」而是「多三个包」：
+  `packages/ptc-runtime/ptc-runtime`（315 行，一个服务接缝加四张排除表）、
+  `packages/sandbox/sandbox`（522 行，escalation 编排、roots 推导、失败归因）、
+  `packages/sandbox/sandbox-policy`（281 行，策略接缝）。`ptc.ts`（763 行）在运行期调
+  `approveEscalation`／`validateEscalationArgs`／`ESCALATION_TARGETS`，`index.ts` 里 68 处
+  与 PTC 相关（呈现模式、`tools:ptc-only` 段、生成的 SDK 段、`tools/ptc-dispatch-log` 瀑布、
+  transport、run-code 注册），所以摘掉 PTC 等于改写约 1900 行源码与 3800 行测试。`tools`
+  的三个 spec 同样不可移植：`gen-tool-catalog.spec.ts`（153 行，测生成器）与
+  `invariant.spec.ts`（239 行，测伴生件）。
+- **`core/tools` 本身留作第 4c 批，而它 `package.json` 里三个本仓没有的名字复核下来只有
+  一个真要落地。** 4b 落地的三个包只解掉 `ptc.ts` 那一支，剩下三个名字逐个查过引用形态：
+  `dsh-user-approval`（`packages/interaction/user-approval`，源码 506 行、测试 626 行）在
+  `index.ts` 里是**运行期**依赖，`ToolRuntime` 用 `ctx.get('approval')` 读它并把 `ask` 决议
+  交给它，所以它是真前置，已在第 4c-1 批落地；`dsh-brand`（`packages/util/brand`）在
+  `core/tools/src` 里的唯一用法是 `ptc.ts` 的一处 `brandString<ToolCallId>(…)`，即一个恒等
+  转型，记档不移植（与第一节、以及 `core/session` 那批的处理一致）；`dsh-invariants`
+  （`packages/runtime-diagnostics/invariants`）在 `core/tools/src` 里**只有** `invariant.ts`
+  的 `import type`，而那个文件本身不移植，全仓 `src/` 里没有一处运行期 import 它。
+  **所以 4c 的实际闭包就是 `core/tools` 一个包**，`util/brand` 与
+  `runtime-diagnostics/invariants` 都留在上游。`invariant.ts`（129 行）与它的
+  `invariant.spec.ts`（239 行）不移植，理由与前面几处同类；`gen-tool-catalog.spec.ts`
+  （153 行）测的是生成器，也不移植。
+- **`core/tools` 是本仓库单批最大的一包，且「落地」与「测得动」是两件事。** 上游 `src` 十个
+  文件（`index.ts` 1955、`py-types.ts` 818、`ptc.ts` 763、`json-schema.ts` 656、`schema.ts`
+  617、`presentation.ts` 389、`ts-types.ts` 317、`invariant.ts` 129、`types.ts` 60、
+  `testing.ts` 42）加 `tests` 十三个 spec（`tools.spec.ts` 2827、`ptc.spec.ts` 2366、
+  `py-types.spec.ts` 1172、`scoped.spec.ts` 719、`json-schema.spec.ts` 455、其余八个），
+  合计 14532 行——比 4b 三个包加起来还大一个量级。`dsh-tool-bash`
+  （`packages/shell/tool-bash`，2185 行）与 `dsh-tool-fs`（`packages/fs/tool-fs`，4496 行）
+  是它的**消费者**而不是依赖，只影响端到端验证，各自单列。
+- **`core/tools` 的测试里有一处 mount 是惰性的，本移植省略并记为偏离。**
+  `tests/tools.spec.ts` 在运行期 import `dsh-agent-loop`，只用在那个 spec 的 `approvalSetup()`
+  里（`await ctx.plugin(AgentLoop, { agents: [] })`），服务于 `ask routing through
+  ctx.approval` 那 7 个 `it`。但 `ToolRuntime` 只 `static inject = ['systemPrompt']`，
+  `approval` 与 `sandboxPolicy` 都是 `ctx.get(…)` 的**机会式**读取（`approval` 缺席时 `ask`
+  直接转 deny），`ApprovalService` 也不读 `agentLoop`——所以那个 mount 对这 7 个用例是
+  **惰性的**，挂与不挂行为相同。4c 因此不把 `agent-loop`（上游 `src` 2469 行、`tests` 13266
+  行）拉进闭包，测试里省掉这一句 mount 并在这里记档；同一夹具里的 `AgentRegistry` 同理。
+- **`ptc-runtime` 这一批的边界逐条列在下面。** 它是 `packages/ptc-runtime` 的唯一目录，上游
+  两个文件里 `index.ts` 落地、`types.ts` 不落地。
+- **`ptc-runtime` 的 `types.ts`（162 行）不移植**。与 `llm/messages` 的 `types.ts`、
+  `session-format` 的 `types.ts` 不同，它**没有任何运行期常量**：全是 `interface`／`type` 与
+  一个 `declare const` 品牌，编译后不产生东西。四个运行期类型（请求、规格、结果、失败）在
+  本移植里是 plist，形状写在 `index.lisp` 的 docstring 里。
+- **四张排除表是「字符串列表加一个谓词」，不是集合**。`ReadonlySet<string>` 上游用 `.has`
+  问，这里用 `reserved-binding-global-p` 一族问，成员测试是 `STRING=`：两个相等的字符串
+  永不 `EQL`，默认测试会对表里每一个名字答 NIL。表本身是 `defparameter` 而不是
+  `defconstant`，理由与 `util/values` 的列表常量同——SBCL 重载 fasl 时按 `EQL` 比较常量，
+  读器造出的 cons 每次都是新的。
+- **`DUNDER_MEMBER` 的锚点是 `\z` 而不是 `$`**。上游 `/^__.+__$/` 在 ECMAScript 里（无 `m`
+  标志）只匹配输入的最末尾，而 PCRE 的 `$` 还匹配末尾换行之前，于是 `__x__` 后跟一个换行
+  的名字在上游被接受、在这里会被拒。`\z` 是 PCRE 的「最末尾」，两边由此一致。
+- **`ptc-runtime` 的服务名是符号 `PTC-RUNTIME`**，不是上游的字符串 `"ptcRuntime"`。上游
+  消费方写 `ctx.ptcRuntime`，本移植按注册名解析服务，camelCase 属性对应的拼法是 kebab-case
+  符号，所以名字是 `+PTC-RUNTIME-SERVICE-NAME+`，消费方 import 这个常量。
+- **抽象成员是泛函数**。`language` 与 `isolation` 上游是抽象只读成员，这里是无默认值的
+  泛函数（基础方法调 `%unimplemented`）；`executionInstructions`／`sandboxMode`／`timeout`
+  三个是带默认值的取值器，默认值留在基础方法里。
+- **`ptc-runtime` 没有异步，`signal` 只是携带**。`run` 上游答 promise，这里答它的值；
+  程序失败在两边都是结果里的一个字段，而不是从 `run` 里逃出来的信号。取消字段是一个
+  `DSH.UTIL.TIMEOUT:ABORT-SIGNAL`，本文件一次都不读它，所以类型只在 docstring 里点名。
+- **`sandbox-policy` 这一批的边界逐条列在下面。** 它是 `packages/sandbox` 的第一个目录，
+  上游三个源文件里 `index.ts` 与 `session-mode.ts` 落地。
+- **`sandbox-policy` 的 `invariant.ts`（43 行）与 `invariant.spec.ts`（53 行）不移植**。
+  它要 `dsh-invariants` 的注册面，与 `settings`、`credentials`、`fs`、`session`、
+  `system-prompt`、`agent` 那几处同类。它检查的东西里唯一会造成静默错误的那条（配置里的
+  模式不在封闭词汇表内）改在装配处拒绝，即 `validate-config`。
+- **`sandbox-policy` 的模式是关键字，配置键是连字符拼法**。`SandboxMode` 那个三元的封闭
+  联合在 `session-mode.lisp` 里是 `:READ-ONLY`／`:WORKSPACE-WRITE`／`:DANGER-FULL-ACCESS`，
+  于是 `cond` 按 `EQL` 分派；`workspaceRoot` 是 `:WORKSPACE-ROOT`，`static Config` 是服务的
+  `CONFIG` 槽，与其余每个已移植服务同形。
+- **`sandbox-policy` 的活 agent 是运行期依赖，不是类型依赖**。上游 import `dsh-agent` 只为
+  两处 `declare module` 增强，读 `agent.session` 是属性读；本移植的 `assemble-context-for`
+  把活 agent 放进 context，所以 `DSH.CORE.AGENT` 是真依赖。
+- **`sandbox-policy` 的请求期贡献是可选的注入**。上游 `ctx.inject(['systemPrompt'], …)` 在
+  那个服务出现时跑回调、并在提供者更换时重跑；`CORDIS:CONTEXT-INJECT` 是同一个构造，所以
+  策略服务在没有提示词注册表时也能挂载并工作——本包所有非提示词的用例都靠这一点。
+- **`sandbox-policy` 的根只查绝对拼法，不查宿主身份**。`isAbsolute` 换成
+  `DSH.UTIL.HOME-PATHS:ABSOLUTE-PATH-P`，即「有没有前导分隔符」而已。带 `..` 或 symlink 的
+  根原样保留，这正是要点：解析文件系统身份是执行后端在自己宿主上的事，这个所有者不该改写
+  它拿到的东西。`process.cwd()` 换成 UIOP 的工作目录去掉尾分隔符，`JSON.stringify` 换成
+  本仓的 `JSON-STRINGIFY`。
+- **`sandbox-policy` 的不可达模式分支是可达的，且保留**。上游的 `default` 臂收敛到 `never`，
+  只是一个静态穷尽性守卫（带 v8 ignore）。这里没有类型层挡住调用方把词汇表外的模式交给
+  `RESOLVE`，所以那一臂保留并 signal。
+- **`sandbox` 这一批的边界逐条列在下面。** 它是 `packages/sandbox` 的第二个目录，上游四个
+  运行期文件全部落地。
+- **`sandbox` 的模式是关键字，`EscalationOutcome` 也是**。所以 `approve-escalation` 末尾的
+  分派是 `case` 加 `EQL`，而 `assertNever` 换成 `DSH.UTIL.VALUES:ASSERT-NEVER`（import 而不是
+  重写）。模型可见的三处文本按 `%MODE-NAME` 渲染关键字（`string-downcase` 自己的名字）。
+- **`WIDER_MODES` 是点对 alist，`ESCALATION_TARGETS` 是向量**。前者 `Record<string, readonly
+  SandboxMode[]>`，键是关键字、值是向量，没有行就是上游的 `undefined` 行（这正是
+  `:DANGER-FULL-ACCESS` 的每一次加宽都 fail closed 的原因）；后者是数组，即本移植里 JSON
+  数组的形状。两者都是 `defparameter`。
+- **`sandbox` 的 `EscalationApprover` 是类加泛函数**。上游的结构化 `{ request }` 形状是
+  interface，这里是类加一个泛函数，基础方法 signal——子类忘了实现会响，而不是答 NIL（NIL
+  不是一个 outcome）。审批通道因此不依赖 approval 或 agent 包。
+- **`sandbox` 的 `undefined` 是 NIL，`trim()` 是 ASCII 空白上的 `STRING-TRIM`**。参数配对
+  校验靠 NIL 区分缺席，空串在两边都是「给了」；`trim()` 的差异是 JavaScript 还裁 `\v`、
+  `\f` 与 Unicode 空格，一个只由那些字符组成的理由在这里会被当成空白句拒掉，而上游的结局
+  相同。
+- **`sandbox` 的 Node spawn 错误对象是 plist**。`error.code`／`.path`／`.syscall` 是
+  `:CODE`／`:PATH`／`:SYSCALL`，「属性不在」是「键不在」，靠 `(member :path failure)` 问——
+  键在而值是 NIL 是「属性存在且为 null」，与上游一致。cwd 探测是
+  `UIOP:DIRECTORY-EXISTS-P` 加 `SB-POSIX:ACCESS`（`X-OK` 是整数 `1`），两步同在一个
+  `handler-case` 下，所以缺失或不可读的 workdir 是「不可用」而不是致命。
+- **`sandbox` 的 stderr 切分是手写的**。`stderr.split(/\r?\n/)` 是本文件唯一的正则，而
+  `CL-PPCRE` 不是本包的依赖，所以切分器按 `#\Newline` 走、遇到前一个 `#\Return` 就回退一格，
+  答案是一个列表（文件外没人看它，其余每个向量都是上游声明为数组的形状）。同理
+  `EXECUTABLE_SPAWN_CODES.has(code)` 是 `member` 加 `STRING=`。
+- **`sandbox` 的测试有三处移植判断**，都记在第七节：symlink 那条（Linux 上照跑，
+  `sb-posix:symlink` 在 `util/atomic-write` 已有先例）、TMPDIR 相关那条（靠
+  `uiop:temporary-directory` 而不是读环境变量）、以及 `is-runner-spawn-failure` 的
+  「cwd 不可用」那一族（上游的 win32 分支没有对应物）。
+- **`interaction/user-approval` 这一批的边界逐条列在下面。** 它是 `packages/interaction` 的
+  第一个目录，上游三个源文件里只有 `index.ts` 落地。
+- **`user-approval` 的 `types.ts`（91 行）不移植**。纯类型层：只声明 id 品牌、outcome 联合
+  与请求事件接口，编译后不产生东西。CL 没有「只有类型的模块」，所以那三个形状写在承载它们的
+  函数 docstring 里。`ApprovalRequestId` 上游是品牌字符串，而品牌是类型层装置（见第一节），
+  这里就是一个普通字符串，`random-uuid` 造它。
+- **`user-approval` 的 `invariant.ts`（112 行）与 `invariant.spec.ts`（106 行）不移植**。
+  它要 `dsh-invariants` 的注册面，与 `settings`、`credentials`、`fs`、`session`、
+  `system-prompt`、`agent`、`sandbox-policy` 那几处同类。
+- **`user-approval` 的两个封闭联合是关键字**。`ApprovalOutcome` 是
+  `:ALLOWED-ONCE`／`:REJECTED`／`:CANCELLED`／`:UNAVAILABLE`，`ApprovalPolicy` 是
+  `:ASK`／`:NEVER`，于是 `cond` 按 `EQL` 分派、`member` 校验、`case` 穷尽。一个不在词汇表里
+  的应答被归一成 `:UNAVAILABLE` 而不是原样透传，因为「应答者答了别的词」与「没有应答者」对
+  调用方是同一件事。策略名渲染成模型可见文本时按 `%POLICY-NAME` 走（`string-downcase`
+  自己的名字），与 `sandbox` 的 `%MODE-NAME` 同形。
+- **`user-approval` 的配置键是关键字**。`static Config` 是服务的 `CONFIG` 槽，`:POLICY` 是
+  它唯一的键，schema 给 `:ASK` 兜默认。`policy` 不在词汇表里时在**装配处**被拒，而不是等到
+  第一次请求。
+- **`user-approval` 的请求期贡献是可选注入**。与 `sandbox-policy` 同形
+  （`ctx.inject(['systemPrompt'], …)` 对 `CORDIS:CONTEXT-INJECT`），所以策略服务在没有提示词
+  注册表时也挂载并工作，本包非提示词的用例都靠这一点。
+- **`user-approval` 里缺席的可选成员是 NIL，而显式 `null` 会被丢掉**。上游按
+  `!== undefined` 展开 `callId` 与 `reason`，所以显式 `null` 与空串都会落进事件；这里「成员
+  不在」与「成员是 NIL」是同一件事，于是显式 `null` 被丢掉而空串两边都保留（CL 里 `""` 为真）。
+  本仓没有生产者发 `null`，钉形状的那条用例是省略成员而不是置 `null`。
+- **`user-approval` 的 `request` 是同步的，abort 赛跑是「派发后再查一次」**。上游 await
+  应答者阶段并与请求 signal 赛跑，所以「应答者还没回时 abort 落地」由 abort 胜出、迟到的应答
+  被丢弃。这里没有事件循环，应答者阶段在调用内完成，abort 只能在派发前或派发中被观察到，
+  于是 dispatch 之后的第二次检查就是那条 race。这也是本包唯一一处「行为等价但机制不同」的
+  地方，用例把它钉成：问题期间 abort 胜出且 `approval/decided` 只有一条。
+- **`user-approval` 把抛错的应答者兜成 `:UNAVAILABLE`**。上游靠 promise 的 rejection 被
+  `decide` 的 race 收敛；这里没有 promise，一个同步抛错的监听器会顺着 `context-waterfall`
+  冒出来，所以整段派发包在 `handler-case` 里，与 `sandbox-policy` 对可选注入的处理同一条
+  思路：接缝上的第三方代码不该让调用方拿到一个逃出来的条件。
+- **未修：`spill/spill-local` 的测试夹具每跑一次漏一个 `/tmp/dsh-spill-test-<hex>/`。**
+  本批跑全量冷构建时观察到 `/tmp` 里积了七个，逐个核对时间戳发现每跑一次套件恰好新增一个。
+  根因不在被测代码，而在夹具的 `remove-tree`（`tests/suite.lisp`）：它靠
+  `uiop:directory-files` 与 `uiop:subdirectories` 枚举一个目录的子项，而这两个函数在 SBCL 上
+  默认 `:resolve-symlinks t`，**一个断链（broken symlink）两个都不报**。`store.lisp` 那批用例
+  恰好会造出这种形状：`session-<id>/link.txt` 指向同一个根下的 `target.txt`，而后者并不存在。
+  于是 `remove-tree` 认为目录已空、`sb-posix:rmdir` 报 `Directory not empty`，这个条件又被
+  `run-tests` 里的 `ignore-errors` 吞掉，整棵 scratch 树留在 `/tmp`。修法是让枚举不解析符号
+  链接（`(directory … :resolve-symlinks nil)`，或直接走 `sb-posix` 的 `opendir`／`readdir`），
+  并且**别让 `ignore-errors` 把它盖住**——`sandbox-policy` 那处同类缺陷也是被保守分支盖过才
+  拖到收尾才发现的（见第七节）。本条未改，因为它落在上一批已验收的包里，改它要重跑那一包的
+  冷编译；留待用户定夺。
 - **`packages/typert/protocol` 不移植**。987 行里 573 行是 `types.ts`，**纯类型层**：
   只有 `interface`／`type` 与三个 `declare const … unique symbol`，编译后不产生任何运行期
   东西；而 `TypertLookupMap`、`TypertContextMap`、`TypertRemoteMap` 这几个空接口靠
@@ -2789,6 +3311,404 @@ count」、`decode-seq-ranges` 拒浮点拼写的序号（`5.0`，JS 只有一�
 check、`Fail: 0`。八条各补了回归用例，其中 `does-not-let-internal-dispatch-replace-the-
 disposed-tuple` 是补上上游原本就有、本移植漏掉的那条。
 
+### session/session-projection
+
+**侦察先数调用者，再决定做多少。** 上游 714 行加 24 行纯类型，先把 `types.ts` 摘出去
+（声明合并表，零运行期），再把 `index.ts` 的十个导出逐个看一遍调用面，确认没有一件是
+「为将来准备」的：`cachedSnapshot`、`restoreFloor`、`viewCheckpoint`、`restore`、`hydrate`
+五件都只有 `session-projection-cache` 与持久化那两个包会用，而它们是本包存在的理由而不是
+它的下游，所以一件不落。`invariant.ts` 上游本就没有，所以这一批是唯一一批没有「伴生件
+留在上游」这个尾巴的。
+
+**落地时四处是编译期或测试期当场暴露的**，都不是设计问题：
+
+1. **`(projection-definition-key registration)` 少了一层 `registration-definition`。**
+   SBCL 由 `defstruct` 访问器的参数类型反推出那个变量是 `projection-definition`，于是报
+   「Derived type of REGISTRATION is (VALUES PROJECTION-DEFINITION) conflicting with its
+   asserted type」，**并且整个编译单元就此 abort**（报的是 `caught 1 fatal ERROR condition`，
+   而且 `compile-file` 连那条错误正文都没打印，只有一个 `failure-p` 为真的返回值和一句
+   「compilation unit aborted」）。是 `uiop:compile-file*` 的三个返回值把范围缩到这一个
+   函数，再靠警告里那句类型推断定位的。**教训**：`compile-file` 返回 NIL 时不要去找
+   「哪条错误没打印」，直接看警告里有没有类型冲突——SBCL 的推导把错误写在警告里，正文
+   反而是空的。
+2. **测试脚手架的 `in-plugin` 写成 `(funcall inner)`**，`thunk` 从头到尾没被调用，于是
+   HMR-safety 那条用例的两处断言都拿到 NIL。`THUNK is defined but never used` 这条
+   style warning 就是它。
+3. **穷举那条用例的内层循环上界写成了 `(length state-sequence)`**（= 4），而它该是
+   `stateCount`（= 状态数，1 到 4）。上游写的是 `stateCount`。状态数小于 4 的那些语料
+   立刻以 `Invalid index 1 for (SIMPLE-VECTOR 1)` 暴露：`view-sequence` 只有
+   `stateCount` 长。
+4. **`package.lisp` 忘了 `:import-from #:dsh.core.session`**，七个日志读者被当成
+   本包的内部符号，编译期一串「undefined function」而不是报错。
+
+前两处是测试的错，第三处是照抄时的错，第四处是包定义的错；源码本身除了第 1 处之外
+一处未改。**第 1 处值得单独记一笔**：它是这个仓库里第一次由 SBCL 的类型推断当场抓出的
+真缺陷，而报错形式（警告里带推断、正文缺失）会让人以为「编译通过了」。
+
+改完：源码 806 行、测试 929 行、29 个用例 / 85 个 check。28 条与上游一一对应
+（上游 82 条断言，本移植 82 个 check），另补一条钉 `keys` 过滤器的「没给」与「空表」，
+带 3 个 check。`session/session-projection` 单独冷编译过（零 warning、零 note、零
+「未定义函数」），随后删掉整个 fasl 缓存**冷构建**重跑，三十八个系统 5843 个 check、
+`Fail: 0`、`Skip: 0`。
+
+### core/system-prompt
+
+**先数调用者。** 上游 638 行加 60 行伴生件；三个 spec 是 79 条用例（含 `it.each` 展开）。
+伴生件按第六节那条记档不移植，它检查的四类事实里只有一类会造成静默错误，改在渲染处拒绝。
+`dsh-llm` 上游是 peer，但只被 `import type` 引用，所以本移植的系统不依赖它——这一点是在读
+`src/index.ts` 的 import 清单时确认的，不是猜的。
+
+**这一批六处是编译期或测试期当场暴露的**：
+
+1. **`toolOrder` 的 schema 默认值陷阱，两处。** 先是裸的 `(schema-array (schema-string))`：
+   省略该键时 schema 把它解析成**它自己的空数组**，于是「省略」与「写明空表」不可分，
+   每一条用默认配置的用例都在构造期抛「必须含 rest 条目」。加 `(schema-default … nil)` 更糟：
+   schemastery 的默认值是**替换给缺失值、再拿去做解析**的，于是 `default(t)` 会把写明的
+   false 一并换成 T（三个用例的 `includeHarnessIdentity: false` 全失效），而
+   `default(array, nil)` 又把 NIL 解析成空数组。**根因是同一句话**：本移植的 false 是 NIL，
+   而 NIL 正是 schema 用来表示「缺失」的东西。修法因此不是调默认值，而是两个开关不声明默认
+   值、由构造函数按「键是否写明」读（`getf` 带默认值就是 `??`），`toolOrder` 用
+   `union(array, const nil)` 包一层——union 不声明默认值，省略的键因此保持 NIL 并被丢掉。
+   两处都记进了第六节。
+2. **三处 `dolist`／`member` 用在向量上。** SBCL 的类型推断报
+   「Derived type of TOOL-ORDER is (VALUES VECTOR) conflicting with its asserted type LIST」
+   并让整个编译单元 abort——与上一批那处同一个报错形式（正文不打印，只有 `failure-p` 为真）。
+   三处都是「上游的数组在这里是向量」的直接后果：`member` 换成 `find`、两处 `dolist` 换成
+   `loop … across`、一处先把可能为向量的 `knownNames` `coerce` 成 list。
+3. **测试助手 `variable-value` 拿字符串去 `getf` 一张关键字键的 plist。** `getf` 用 `eq` 比键，
+   于是两个断言读到 NIL。助手改成先 intern 名字——这正是本移植给消费者的约定（写
+   `(getf variables :model)`）。
+4. **`setf getf` 把新键放到表头**，于是「注册顺序」的断言拿到逆序。修法是本移植自己按顺序
+   追加（`%set-variable`），因为诊断里那句「registered variables: a, b」是给用户看的。
+5. **`(let ((dispose (f (lambda () (funcall dispose))))) …)` 在 CL 里不是 JS 的
+   `const dispose = f(() => dispose())`**：`let` 的初值在绑定建立**之前**求值，所以 lambda
+   里那个 `dispose` 是另一个（未定义的）引用，SBCL 的 `DISPOSE is defined but never used`
+   就是它。改成先绑定后 `setf`。
+6. **插件的构造期错误不抛出，只记在 fiber 上**（`fiber-state` 变 `:failed`、条件存进
+   `fiber-error`）。所以四条「装载时拒绝」的用例不能靠 `context-plugin` 观察，测试里加了
+   一个 `load-plugin` 助手把 fiber 记下的条件重新抛出——这也是 `cordis-include` 与
+   `spill-local` 的测试已经在用的观察方式。
+
+另有两处小的：`defconstant` 不能持字符串（第六节记着的那条，写第一版时就避开了，三个字符串
+常量都用 `defparameter`）；`(&optional context)` 加 `(or context '())` 会让 SBCL 报
+「deleting unreachable code」，改成给 lambda list 一个默认值就没有这条 note。
+
+改完：源码 839 行、测试 1313 行、73 个用例 / 161 个 check。上游 79 条用例里，6 条参数化的
+（4 组 complete×dynamic、2 组畸形引用）在本移植里是两条用例内部的 `dolist`，其余逐条对应；
+断言 149 条对 161 个 check，多出来的 12 个是那两条参数化用例展开后每条各多几个。
+`core/system-prompt` 单独冷编译过（零 warning、零 note、零「未定义函数」），随后删掉整个
+fasl 缓存**冷构建**重跑，三十九个系统 6004 个 check、`Fail: 0`、`Skip: 0`。
+
+### session/session-format
+
+**先数调用者，再决定做多少。** 上游 945 行分七个运行期文件加一个纯类型文件，四个 spec 共
+24 条用例（含一处 `it.each`）。`index.ts` 九行是七处 `export *`，CL 的一个 export 清单就是
+它，所以没有 `index.lisp`。`cordis` 上游是 peer 而七个源文件一次都没 import，所以系统不依赖
+它；`dsh.util.json` 是为空对象与对象判定新加的，两处都记进了第六节。形状那一层的判断（哪些
+接口在这里必须成为真实的值、哪些是 plist、哪两组纯类型没有对应物）写在 `types.lisp` 的文件头，
+第六节摘了一条。
+
+**这一批三处是测试当场逼出来的**：
+
+1. **`%PLAN` 答的是向量，而两个调用方 `dolist` 它。** 上游 `this.migrations.slice(from)`
+   是数组，本移植的链把迁移存成向量，于是 `(subseq …)` 也是向量，`dolist` 一碰就
+   `TYPE-ERROR expected-type: LIST datum: #(…)`——**28 条断言因此一起红**，因为几乎每条链
+   用例都要先编译一次流水线。这正是第六节那条「`dolist`／`member` 用在向量上」的第五例；
+   修法是 `%plan` 把切片 `coerce` 成 list，并在 docstring 里写明它为什么是 list 而不是向量。
+2. **`(apply #'create-session-format-catalog … :codecs codecs)` 把列表摊成了额外实参。**
+   `apply` 展开的是**最后一个**实参，所以 `:codecs` 只拿到第一个 codec，其余成了没有关键字的
+   实参。改成 `(apply #'f (list … :codecs codecs))`。
+3. **测试里造环的写法不成立。** `(setf (getf cyclic :self) cyclic)` 在 `:SELF` **缺席**时是
+   「往表头插一个新 cons、其值是旧的那张表」，于是得到的是一个菱形而不是环，`snapshot-json-value`
+   正确地接受了它（`session-format` 的 `cyclic-plist` 写对了，`session-persistence` 那份写错了，
+   所以只有后者的那条用例红）。改成先把 `:SELF` 写明为 NIL 再填，就是真的环。第六节
+   「`setf getf` 把新键放到表头」那条因此又多了一个后果值得记。
+
+另有两处是照着上游抄的时候要多想一步的：`deep-freeze` 在本移植里是恒等函数，所以上游那些
+「冻结了吗」的断言只能改断言别的（detach 与「就地」这两半仍然钉着）；`-0` 这个拒绝理由在
+CL 里不存在，两个 spec 里各出现一次，都按「不可能发生」记档而不是丢掉。
+
+改完：源码 1327 行、测试 864 行、24 个用例 / 123 个 check。上游四个 spec 的 24 条用例一一
+对应（22 个 `it` 加 2 个 `it.each`，两处参数化的值在本移植里各是一条用例内部的 `dolist`），
+源码里 94 处 `expect`（两处 `it.each` 展开后是 102 条断言）对 123 个 check，多出来的 21 个
+主要来自 `toMatchObject` 那种「部分匹配」在这里拆成逐字段断言，一条变三到四条。
+`session/session-format` 单独冷编译过
+（零 warning、零 note、零「未定义函数」），随后删掉整个 fasl 缓存**冷构建**重跑，四十一个
+系统 6188 个 check、`Fail: 0`、`Skip: 0`。
+
+### session/session-persistence
+
+**这一批的取舍几乎全在「上游是接口还是类」上。** 上游 624 行里 328 行是源码、896 行是给后端
+包用的两个契约执行器。五个运行期文件逐个看一遍调用面：`index.ts` 的服务定义与五个 `abstract`
+操作是接缝本身，`handle.ts` 的四个字段与四个操作是后端要实现的契约，`errors.ts` 是八个条件加
+一段方向感知的拒绝文案，`storage-contract.ts` 是每个后端都必须照做的六件事，`revision.ts`
+十八行只有一个恒等转型。`types.ts` 上游没有这个包，`SessionStorageMetadata` 与
+`SessionInspection` 这两个「后端产出、消费者读」的形状按 plist 记档，没有访问器——本包既不
+造也不读它们，第六节记了这条。两个夹具的处置见第六节。
+
+**一处是设计上要解释清楚的**：`handle.ts` 是纯接口、`index.ts` 的五个操作是 `abstract`，
+在 CL 里都落成「基类上无条件 `error` 的方法」，所以后端忘了实现是**调用点**失败而不是编译期。
+这不是偷懒：动态类型语言里这是能给的最接近的东西，`credentials` 与 `spill-store` 已经这么做了，
+理由也一字不差。
+
+**这一批一处真缺陷在测试里被逼出来，两处是写测试时的错**：
+
+1. **造环的写法**（与 `session-format` 那条同一处，见上）。它是**唯一一处源码没改而用例先红**
+   的地方，值得记：`setf getf` 在键缺席时插新 cons，于是「我以为造了环、其实造了菱形」，
+   而 `snapshot-json-value` 接受菱形是对的——它按「从根到这里的路径」判环，正是为了让一个
+   被两个父节点共享的子结构通过。测试错在假设，不在被测的代码。
+2. **`apply` 的最后一个实参**（同上）。
+3. **`validateStoredEvents` 的传递用例靠一个 JS getter 注入拒绝**。plist 没有会 signal 的
+   访问器，所以注入点挪了一层：用例在 `unwind-protect` 里临时换掉
+   `dsh.core.session:adopt-session-event` 的全局函数绑定，让它在同一个遍历的同一个位置抛出
+   同一个格式拒绝，跑完恢复。这样那条分支（「已是格式拒绝就不再包成 corruption」）是真的被
+   走到，而不是留一句注释说它走不到。这是本仓库第一次在用例里换全局函数绑定，记在这里是因为
+   它需要一个理由：上游的 getter 注入是同一件事，只是 JS 允许在对象上做。
+
+改完：源码 820 行、测试 379 行、18 个用例 / 61 个 check。上游 spec 的 18 条用例一一对应
+（断言 56 条对 61 个 check，多出来的 5 个是「同一个条件既查消息又查字段」在 CL 里拆成两条，
+以及 `it.each` 那类展开）。`session/session-persistence` 单独冷编译过（零 warning、零 note、
+零「未定义函数」），随后删掉整个 fasl 缓存**冷构建**重跑，四十一个系统 6188 个 check、
+`Fail: 0`、`Skip: 0`。
+
+### core/agent
+
+**先数依赖，再决定这一批装什么。** 上游 1630 行源码加 1602 行测试，六个运行期文件。逐个看
+依赖面：`index.ts` 的 peer 里有 `dsh-typert-protocol`，而唯一的用处是构造器里那段
+`ctx.inject(['typert'], …)` 加 `types.ts` 的两处声明合并，协议包已记档不移植，所以那段去掉；
+`dsh-session` 与 `dsh-util-values` 上游都只是 `import type`，但本移植读事件要调
+`EVENT-TYPE`／`EVENT-DATA`，所以 `dsh-session` 进依赖而 `dsh-util-values` 不进；
+`dsh-system-prompt` 只被 `AssembleContext` 类型引用，所以它只进测试系统的依赖。这一批因此
+是**一个系统、五个依赖**，比前几批都小。
+
+**范围那一处是侦察出来的，不是原计划的。** 第 4 步原本是 `core/tools` 加 `core/agent`，
+侦察 `core/tools` 时发现它整包需要 `ptc-runtime`、`sandbox`、`sandbox-policy` 三个未移植包，
+而 PTC 是织进 `index.ts` 的（68 处），摘不干净；于是与用户确认后把 tools 闭包留作 4b。
+这一段写在 §六，也写在 §一。
+
+**这一批五处是测试当场逼出来的**：
+
+1. **`defservice` 的访问器名与 `defstruct` 的构造器名。** 我把槽写成 `:accessor %factory`，
+   却在代码里调 `AGENT-REGISTRY-FACTORY`——一串「undefined function」而不是报错，因为
+   `defservice` 展开出的就是 `%FACTORY`（`session-projection` 的 `%registrations` 是同一
+   约定）。同一批里 `defstruct` 的四个库内结构体也要显式写 `(:constructor %make-…)`，
+   否则默认构造器叫 `MAKE-…` 而代码里调的是 `%MAKE-…`。
+2. **序列派发的返回值是 bail 值。** 「延迟 detach」那条用例里第二个 `agent/created` 监听器
+   从没跑到：第一个监听器 `(push … order)` 的返回值非 NIL，`context-serial` 就此中断。
+   上游写 `void lifecycle.push(...)` 正是为了这件事。修法是用例显式以 NIL 结尾，并把这条
+   写进 `AGENT-DISPATCH-SERIAL` 的 docstring 与第六节——它是这个仓库里第一次踩到
+   `serial` 的 bail 语义，而 `credentials` 那批用的是 `emit`（返回值被忽略），所以没暴露。
+3. **`member` 会搜到值。** 测试里的 `matches`（`toMatchObject` 的对应物）用
+   `(member key actual :test #'equal)` 找键，于是找 `:text` 时先撞上 `:type` 的**值**
+   `:text`，把 `:TEXT vs "continue"` 拿去比较，断言就红了——而两边的打印一模一样，肉眼看
+   不出差别。是往函数里插打印、逐层看递归输出才定位到。改成按 `cddr` 步进只访问键。
+   第六节「`setf getf` 把新键放到表头」那条是同一个家族：**plist 的键与值在
+   `member`／`getf` 眼里是同一串元素**。
+4. **插件的 lambda list 是两个参数。** 上游的 `ctx.plugin(fn)` 里 `fn` 是 `apply` 回调；
+   本移植的 `context-plugin` 对函数插件调 `(invoke ctx config)`，所以 `(lambda (inner) …)`
+   是「参数个数不对」→ 插件失败 → **而用例反而全绿**：`caller` 与 `factory-calls` 都是
+   NIL，几条断言比较 `NIL` 与 `NIL` 全部通过。这是一次**假通过**，改成
+   `(lambda (inner &optional config) …)` 之后才真的在测。
+5. **日志里的 request header config 必须是 JSON。** 用例把 `model-selection` 结构体当作
+   header 的 `:config` 追加，`session-append` 当场拒绝（结构体不是无损 JSON）。根因是
+   `ModelSelection` 在本移植里不该是结构体：上游拿一个 `sameRoute` 同时读**选择**与
+   **日志里的 config**，而后者在这里是 plist。改成 plist 之后两处同时解决，理由记进第六节。
+
+另有两处是编译期当场抓的：`%EMIT-DISPOSED` 少一个右括号（`end of file`，与上一批
+`chain.lisp` 那次同形）；同一个函数的 `REGISTRY` 参数没人用（style warning），
+去掉参数而不是加 `ignore`。
+
+改完：源码 1350 行、测试 924 行、33 个用例 / 103 个 check。上游四个 spec 共 44 条用例，
+可移植的 33 条（`consumed-work` 11、`model-selection` 4、`agent.spec` 13、`agent-initiator`
+5）本移植一一对应，不可移植的 11 条与两个整文件（`verify-export-jsdoc.spec.ts` 561 行、
+`invariant.spec.ts` 45 行）记在第六节。`core/agent` 单独冷编译过（零 warning、零 note、
+零「未定义函数」），随后删掉整个 fasl 缓存**冷构建**重跑，四十二个系统 6291 个 check、
+`Fail: 0`、`Skip: 0`。
+
+### ptc-runtime
+
+**范围先按「有没有运行期对应物」划。** 上游 `src` 两个文件 315 行、`tests` 两个 spec 148 行。
+`types.ts` 那 162 行里没有**任何运行期常量**：八个声明全是 `interface`／`type` 与一个
+`declare const` 品牌，编译后不产生东西，所以只有 `index.ts` 的 153 行落地。这与
+`llm/messages` 的 `types.ts`、`session-format` 的 `types.ts` 不同——那两处都有真实的常量要
+搬。四个运行期类型（请求、规格、结果、失败）在这里是 plist，形状写在 `PTC-RUNTIME-RESOLVE`
+与 `PTC-RUNTIME-RUN` 的 docstring 上，也就是读它们的那两个方法旁边。
+
+**依赖面是一处刻意的取舍。** `types.ts` 里唯一的外部名字 `SandboxMode` 是三个关键字的类型
+别名，本移植把它写在 `PTC-RUNTIME-SANDBOX-MODE` 的 docstring 里而不 import。若 import，
+`sandbox-policy` 就成了依赖，而那个包要 `core/agent`、`core/session`、`session-projection`、
+`core/system-prompt` 四个系统——**一个纯类型引用会把 153 行的接缝拖成六个包的闭包**。源码
+系统的依赖因此只有 `cordis` 与 `cl-ppcre` 两个。
+
+**服务名必须钉在基类的 `:before` 上，这是 CLOS 方法序逼出来的。** 上游的基类构造器把
+`'ptcRuntime'` 写死，子类无论叫什么名字都注册在那个键下；`DEFSERVICE` 的默认行为是按类名
+注册，于是子类会只以 `MY-RUNTIME` 可达，而读 `+PTC-RUNTIME-SERVICE-NAME+` 的消费方一个
+提供者都找不到。钉名不能写在子类的 `:after` 里：CLOS 的 `:after` 最具体优先，所以 `SERVICE`
+自己那个负责注册的 `:after` 会先跑，写在子类里已经太晚。写在**基类**的
+`initialize-instance :before` 上才管用——`:before` 跑在每一个 `:after` 之前，而且在那里设的
+槽不会被同一个 `INITIALIZE-INSTANCE` 后面的 initform 覆盖。`NAME` 从关键字参数里读而不是从
+槽里读，因为 `:before` 跑在槽 initargs 落盘之前，槽那时还没绑。这一段写进了那个方法的
+docstring，因为它看起来「应该」写在子类里。
+
+**一处偏离是正则引擎的差异，不是选择。** `DUNDER_MEMBER` 上游是 `/^__.+__$/`。ECMAScript
+里 `$` 不带 `m` 只匹配输入的最末尾，而 PCRE 的 `$` 还匹配末尾换行之前，于是 `__x__` 后跟
+一个换行的名字上游接受、这里会拒。用 `\z`（PCRE 的「最末尾」）两边就一致；`.` 在两个引擎
+里都不匹配换行，所以只有锚点这一处要改。
+
+**四张表是「字符串列表加一个谓词」。** `ReadonlySet<string>` 在这里是列表加一个 `STRING=`
+的成员谓词，因为 `member` 的默认测试对表里每一个名字都答 NIL——两个相等的字符串永不 `EQL`。
+四张表都用 `defparameter` 而不是 `defconstant`，理由与 `util/values` 的列表常量同一个：SBCL
+重载 fasl 时按 `EQL` 比较常量，而读器造出的 cons 每次都是新的。
+
+**计数。** 源码 392 行、测试 267 行、9 个用例 / 44 个 check。上游两个 spec 共 9 条用例
+（`reserved.spec.ts` 4 条、`service.spec.ts` 5 条），本移植一一对应；上游不发提供者，所以
+契约用「最小的具体子类」`stub-runtime` 来跑，它同时是「一个后端最少欠什么」的示范。单独冷
+编译零 warning、零 note、零「未定义函数」。
+
+### sandbox-policy
+
+**这一包要的前置最多，而它本身只有 281 行。** 上游 `src` 三个文件 281 行、`tests` 两个 spec
+304 行。`invariant.ts` 的 43 行与它的 53 行 spec 不移植：它要 `dsh-invariants` 的注册面，
+与 `settings`、`credentials`、`fs`、`session`、`system-prompt`、`agent` 那几处同类；它检查的
+东西里唯一会造成静默错误的那条（配置里的模式不在封闭词汇表内）改在装配处拒绝，即
+`validate-config`。落地这一包时 `core/agent`、`core/system-prompt`、`session-projection` 都
+已在，所以它是这一层里少见的「前置全齐」的一批。
+
+**活 agent 是运行期依赖，不是类型依赖。** 上游 import `dsh-agent` 只为两处
+`declare module` 增强，读 `agent.session` 是属性读；本移植的 `assemble-context-for` 把活
+agent 放进 context，所以 `DSH.CORE.AGENT` 是真依赖。这一条与 `system-prompt` 那批的处理相反
+（那里 `dsh-llm` 只进测试系统），区别是那边真的只有类型引用，这边要顺着 agent 读会话。
+
+**请求期贡献是可选注入，这正是「没有提示词注册表也能挂载」的来源。** 上游
+`ctx.inject(['systemPrompt'], …)` 在那个服务出现时跑回调、并在提供者更换时重跑；
+`CORDIS:CONTEXT-INJECT` 是同一个构造，所以策略服务在没有任何提示词注册表时也能工作——本包
+所有非提示词的用例都靠这一点，不必为此造一个假的注册表。
+
+**根只查绝对拼法，不查宿主身份。** `isAbsolute` 换成
+`DSH.UTIL.HOME-PATHS:ABSOLUTE-PATH-P`，即「有没有前导分隔符」而已。带 `..` 或 symlink 的根
+原样保留，这正是要点：解析文件系统身份是执行后端在自己宿主上的事，这个所有者不该改写它
+拿到的东西。同一处还有两个 Node 内建的对应物：`process.cwd()` 是 UIOP 的工作目录去掉尾
+分隔符（`BOOT.APP-BOOT` 与 `CORDIS-LOADER` 也这么裁），`JSON.stringify` 是本仓的
+`JSON-STRINGIFY`。
+
+**不可达的模式分支是可达的，且保留。** 上游的 `default` 臂收敛到 `never`，只是一个静态
+穷尽性守卫（带 v8 ignore）。这里没有类型层挡住调用方把词汇表外的模式交给 `RESOLVE`，所以
+那一臂保留并 signal，而不是删掉。
+
+**计数。** 源码 390 行、测试 478 行、17 个用例 / 43 个 check。上游 `policy.spec.ts` 是 15 条
+`it` 加 1 条 `it.each`（三个模式），本移植把那条 `it.each` 合成一条走词汇表的用例，所以是
+16 条对应 + **1 条本移植自己加的**：`preserves-symlink-sensitive-session-cwd-for-its-enforcing-provider`
+钉「会话记下的 cwd 原样传递」，含一条「经 symlink 再 `..`」的拼法——上游那条
+`resolves each session mode and cwd together` 用的是普通路径，没有钉住词法拼法必须保留。
+
+**一处缺陷是收尾漏掉的。** 那个套件的 `make-scratch-dir` 造出 `/tmp/dsh-policy-<pid>-<n>/`
+之后没有任何人删，每跑一次留一个（实测 `/tmp` 里积了两个）。本批落地 `sandbox/sandbox` 时
+写的是「记下来、`run-tests` 里删」的写法，于是回头把 `*scratch-roots*` 加
+`remove-scratch-roots` 补进 `sandbox-policy`，并给 `make-scratch-dir` 的 docstring 补上那句
+关键说明：名字末尾的分隔符使它成为目录形 pathname，这正是
+`(merge-pathnames "probe" directory)` 把探针放进目录**里面**而不是旁边的唯一原因——同批
+`sandbox/sandbox` 的测试夹具在这一点上栽过（见下节）。修完单独冷编译重跑，43 个 check 全
+过、零 warning、零 note，跑完 `/tmp` 里一个残留都没有。
+
+单独冷编译零 warning、零 note、零「未定义函数」。
+
+### sandbox
+
+**范围。** 上游 `src` 四个运行期文件 522 行（`index.ts` 181、`escalation.ts` 186、
+`diagnostics.ts` 100、`roots.ts` 55）、`tests` 四个 spec 348 行，全部落地。`package.json` 的
+四个依赖里，`cordis`、`dsh-llm`（`HarnessError`）、`dsh-util-values`（`assertNever`）进源码
+依赖，`dsh-session` 只被 `SessionId` 类型引用，所以不进。四个源文件各有一段「与上游的差异」
+写在文件头，共 27 条，逐条理由在第六节。
+
+**三处缺陷是测试当场逼出来的，都不在编译期。**
+
+1. **`+WIDER-MODES+` 的形状错了一层。** 原写成 `'((:read-only #(:workspace-write
+   :danger-full-access)) …)`，于是 `(cdr (assoc :read-only +wider-modes+))` 拿到的是「含一个
+   向量的**列表**」而不是那个向量，`find` 永远答 NIL，五条 escalation 用例一律误报
+   `not strictly wider than this call's current "read-only" mode`。改成点对
+   `(:read-only . #(…))` 之后全绿。**alist 的点对与两元素列表在这里是两种东西**，而 `assoc`
+   对两者都答，所以错的那版看起来完全正常。
+2. **`%FATAL-LINE` 对没给 `:informational-lines` 的规则用 `across`。** 上游是
+   `rule.informationalLines ?? []`，本移植漏了那个 `??`，于是 `across NIL` 抛
+   `TYPE-ERROR expected-type: VECTOR datum: NIL`——而这一条恰好只在「无出口码闸门的规则」
+   用例上炸，即上游那个 `{ fatalSignatures: ['runner failed'] }`。改成
+   `(or (getf rule :informational-lines) #())`。
+3. **测试夹具的 `make-scratch-dir` 从来没真的建出目录。** `(merge-pathnames "probe" dir)`
+   里 `dir` 是一个**文件形** pathname（`#P"/tmp/dsh-sandbox-1-1"`），而 `merge-pathnames`
+   只从 defaults 取**目录部分**，于是 `probe` 被拼到了 `/tmp/` 上，
+   `ensure-directories-exist` 建的是 `/tmp/probe`，那个 scratch 路径始终不存在。夹具随后把
+   这个不存在的 pathname 交给 `canonical-path`，`truename` 抛 `FILE-ERROR` 被
+   `handler-case` 吞掉、原样返回 pathname，调用方再 `(length resolved)` 才炸成
+   `TYPE-ERROR expected-type: SEQUENCE datum: #P"…"`——**报错的地方离根因两步远**，中途还被
+   那个「解析失败就原样返回」的保守分支盖了一层。改成 `uiop:ensure-directory-pathname` 把
+   路径变成目录形再建。这一条与被测代码无关，但它一度让人以为 `canonical-path` 有缺陷。
+
+**三处测试移植判断**，都在第六节另记：symlink 那条在 Linux 上照跑（`sb-posix:symlink` 在
+`util/atomic-write` 已有先例）；TMPDIR 那条用 `uiop:temporary-directory` 而不读 `$TMPDIR`，
+因为上游的 `os.tmpdir()` 也是平台报告而不是环境变量；`is-runner-spawn-failure` 的「cwd
+不可用」那一族只保留 POSIX 的 `access` 探测，上游在 win32 上的另一套记档不移植。
+
+**计数。** 源码 809 行、测试 586 行、30 个用例 / 100 个 check。上游四个 spec 共 30 条用例
+（`vocabulary` 3、`escalation` 11 加 1 条 `it.each`、`roots` 4、`diagnostics` 7 加 4 条
+`it.each`），一一对应：三处 `it.each` 各合成一条走词汇表或循环的用例。单独冷编译零
+warning、零 note、零「未定义函数」。
+
+### user-approval
+
+**范围。** 上游 `src` 三个文件 506 行（`index.ts` 303、`invariant.ts` 112、`types.ts` 91）、
+`tests` 两个 spec 626 行。只有 `index.ts` 落地，`types.ts` 是纯类型层、`invariant.ts` 与
+`invariant.spec.ts` 要 `dsh-invariants` 的注册面，两处理由都在第六节。源文件头部列了九处
+「与上游的差异」，逐条理由也在第六节。
+
+**这一包的前置是 4c 里唯一全齐的。** 它要 `core/session`（审计对落盘与 `hasOpenTurn`）、
+`core/agent`（请求里那个活 agent 与 `agent-inject`）、`core/scope`（把派发挂到请求者的
+carrier 上）、`core/system-prompt`（策略文本那一段）、`llm/llm`（策略切换时注入的用户消息）、
+`util/timeout`（请求 signal）、`util/crypto`（请求 id）与 `schemastery`（配置校验），八个全在。
+4b 那三包每一个都还在等别的包，所以这一包是 4c 的开路。
+
+**审批面是「会话策略先于任何应答者」。** `request` 的顺序是：开着的轮的前置检查 → 生成 id →
+写 `approval/asked` → `%decide` → 写 `approval/decided` → 答 outcome。`%decide` 里三件事按序
+发生：已 abort 的 signal 直接答 `:cancelled`（**不问任何人**）、`:never` 直接答 `:rejected`
+（也不问任何人）、其余才走应答者链。**门在链之前**，所以一个在服务之前注册的应答者、或一个用
+`:prepend` 插到链头的应答者，都绕不过 `:never`——两条用例专门钉这个顺序。审计对是两半都写的：
+`:never` 不咨询任何人，但 `approval/asked` 与 `approval/decided` 照落。
+
+**派发借用请求者自己的 carrier。** `(scope-target ctx agent agent)` 造出挂载点，
+`context-waterfall` 在那上面派 `approval/request`。上游的 `ctx.agent` 是属性读，这里 agent 是
+显式参数，所以「谁的问题在问谁」在两条路径上都成立，包括同一份 request 对象被复用两次的那条
+用例。`carrier-key-of` 与 `cordis::*dispatch-ctx*` 是钉这一点的两个观察口。
+
+**九处差异里只有一处是机制而非形状。** 形状那几处（两个联合是关键字、配置键是关键字、
+`types.ts` 不落地、缺席成员是 NIL、可选注入）都是本移植的常规做法；机制那一处是 abort 赛跑
+——上游 `await` 应答者阶段并与 signal 赛跑，这里同步完成，所以把「派发后再查一次 signal」当作
+那条 race，用例 `an-abort-during-the-question-wins-over-the-answer` 在监听器里 abort 并返回
+`:allowed-once`，断言拿到的仍是 `:cancelled` 且 `approval/decided` 只有一条。另有一处
+`handler-case` 兜住抛错的应答者，理由见第六节。
+
+**两处观察者抛错的用例靠 `core/session` 的 warning 通道。** `approval/asked` 与
+`approval/decided` 的观察者各自抛错，请求都照样返回、审计对照样齐全，warning 由
+`core/session` 的 `session/event` 监听器记下。断言只匹配那句
+`session/event listener threw: …`，不匹配前缀，因为 CL 的 `princ-to-string` 不带 JS 的
+`Error: ` 前缀。这两条测的是「观察者失败不能反过来弄坏一次已提交的裁决」，与
+`session` 那批的 `session/event` 契约是同一条。
+
+**坑只有一个，而且是导出面。** `+POLICY-CONTEXT-NAME+` 是本包的私有常量（上游那个名字只在
+`index.ts` 内部用），但测试要断言那段提示词的注册名，于是测试包里写了一个**同名但不同包**的
+符号，冷编译直接报 `UNBOUND-VARIABLE`，三条用例（context 贡献、最新开关、服务拆卸）一起红。
+这与 `sandbox-policy` 的测试是同一条：名字在测试里字面拼写（`"approval:policy"`），不从模块
+读，正如上游自己的用例也直接写字符串。改成字面量后 94/94。
+
+**计数。** 源码 383 行、测试 793 行、32 个用例 / 94 个 check。上游 `approval.spec.ts` 两个
+`describe` 共 32 条 `it`，一一对应。单独冷编译零 warning、零 note、零「未定义函数」。
+
+**两处记载与实测不符，本批更正。** 第六节原来把 `util/brand` 与
+`runtime-diagnostics/invariants` 都算进 4c 的闭包，逐文件核对引用形态后两者都不成立：
+`dsh-brand` 在本仓的唯一运行期用法是 `ptc.ts` 的一处恒等转型，`dsh-invariants` 在
+`core/tools/src` 里只有那个不移植的 `invariant.ts` 的一行 `import type`。所以 4c 的闭包只有
+`core/tools` 加本包，本包已落地。另新增一条偏离：`core/tools/tests/tools.spec.ts` 在
+`approvalSetup()` 里 mount 了 `AgentLoop`，但那个 mount 对它所服务的 7 个用例是惰性的，移植
+时省略，理由见第六节。
+
 ## 八、测试文件对应
 
 ### Cordis（132 用例）
@@ -3287,3 +4207,182 @@ null）、`tests/types.lisp`（JSON 布尔、五个标量写明 null、`ignorabl
 跨包的同名符号能到同一批监听器，而 `eq` 比不出来）；`mint-scope`／`scope-key-of` 两个
 scope 助手；`capture-logger-warnings`／`recorded-warnings` 两个日志助手（前者进函数先
 清空，因为上游的 `vi.fn()` 是每个用例一个新的）。
+
+### dsh.session.session-projection（29 用例，85 个 check）
+
+上游一个 spec 文件、28 条用例、82 条断言，本移植一对一（28 条用例对 82 个 check），
+另补一条钉 `keys` 过滤器「给了空表就是一个都不选」（3 个 check）。上游那些
+`expect(…).toBe(…)` 与 `toEqual(…)` 在这里都是 `(is (same …))` 或 `(is (eql …))`。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/registry.lisp` | 29 | 初始化（精确的继承切点交给 live／restore／hydrate 三处的 `init`）；驱动（已注册单位过已提交事件、注册晚于事件时从整份日志懒建、空日志答 `init` 状态与 `asOfSeq` 为 -1）；变更 feed（校验过的视图与导致变更的 seq、同引用的 `apply` 不通知、没有监听器时不计算视图、首个视图发布且同引用被抑制、监听器缺席期间的状态变化之后重新发布、四状态 × 视图身份序列 × 基线 × 监听器掩码的 960 个场景、按会话独立）；注册（host-only 单位不发布、同键共享一个单位、最后一个注册者才释放、跨 stateVersion 拒绝共享、非整数与负数 stateVersion 被拒、disposer 移除键并允许重新注册、fiber 卸载时注册与监听器一起走）；快照（只服务客户端可见的、`keys` 过滤器）；checkpoint（每个单位一行带 stateVersion 与水位、答的是脱离副本）；冷读（`restoreFloor` 的锚点、`restore` 越过可用行折尾与版本不匹配时从 `init` 重折、后缀读与空尾、`viewCheckpoint` 零 I/O、host-only 状态在视图里缺席而 checkpoint 保留、schema 不再匹配的行被拒、行越过日志末尾被拒、视图违反自己的 schema 时立即失败） |
+
+`tests/suite.lisp` 里的脚手架分四类：`same`／`signals-p`／`signalled-with` 三个断言
+（上游用 `toEqual` 与 `toThrow(/…/)`，这里对应「逐元素比较」与「消息含子串」）；
+`field`（读一个字符串键的对象，一行包住 `json-object-field`）；四个单位与它们的 schema
+（`marks-unit` 的整值折叠、`count-unit` 的 host-only 计数、`stable-view-unit` 的
+「状态变了但视图引用不变」、`cut-unit` 的 `init` 就是继承切点，schema 由
+`schemastery:schema-object` 一族拼出，`.nullable()` 是
+`(schema-union (list … (schema-const nil)))`）；`counting-view`（上游用 `vi.fn()` 数
+视图调用次数，这里是一个闭包加一个 cons 计数格）；以及穷举那条用例的语料
+（`+state-sequences+` 十五条、`identity-sequences` 按「已用过的索引或下一个新索引」递归
+生成、`same-identities` 逐元素 `eq`、`sequence-name` 拼诊断标签）。
+
+### dsh.core.system-prompt（73 用例，161 个 check）
+
+上游三个可移植的 spec 共 79 条用例（含 `it.each` 展开）与 149 条断言。其中 6 条参数化的
+（4 组 `complete`×`dynamic`、2 组畸形引用）在本移植里是两条用例内部的 `dolist`，所以
+`(test …)` 形式是 73 个；check 比断言多 12 个，是那两条展开后每条各多几个。第四个 spec
+（`invariant.spec.ts`）测的是不移植的伴生件。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/system-prompt.lisp` | 48 | 位次表（整数、唯一、相邻至少差十；上下文的位次唯一且整数）；可复用指令跨环境一致（两个环境各一次渲染，第三次只换 model）；内建段（环境段排在指引之后、插值失败报错、身份与 persona 的顺序、persona 为空时不渲染该段、可关掉身份、可关掉运行时上下文且不评估提供者也不接受瀑布添加、绕过 schema 的直接构造）；装配（按位次排段、同位次按名字、段文本提供者每次装配各求值一次、fiber 卸载撤走贡献、重复段名拒、非有限位次拒、重复与非有限上下文拒、变更监听器抛错时段／工具提供者／变量各自回滚、工具提供者在装配前快照、瀑布按序组合且拿到调用方的 context、不调 `next` 即短路、complete 段在瀑布之后恢复、多个 complete 段拒、一次装配的改动不泄漏到下一次）；渲染（丢掉空段、空上下文答空串、上下文插值、上下文插值失败归属到贡献者）；变更通知与拆卸（注册与拆卸各发一次、fiber 卸载清掉工具提供者、disposer 直接调用即移除）；变量（按装配上下文解析并记录「注册了但没值」、活的迭代、重复名与非法名拒、persona 里的引用也插值、四组 complete×dynamic 的字面文本、瀑布监听器可加变量、未注册变量的诊断列出已注册的、无变量时答 `(none)`、注册了但无值的诊断、畸形引用两种、孤立 `{{` 的字面处理、`{{constructor}}` 不认识、注册后即可用、替换进去的值不再扫描） |
+| `tests/scoped.lisp` | 13 | 段（scoped persona 只遮蔽自己那个 scope、只有 scoped 的段只属于它且随 scope 拆卸消失、重复名按层报错且全局那条点名 `agent.ctx`、遮蔽发生在任一文本提供者求值之前）；变量（scoped 遮蔽同名全局、同层重复拒且拆卸后重 mint 干净、提供者在运行中替换自己时推迟到下一次装配）；上下文（scoped 遮蔽一个 scope 并随它清理、一个 scope 抑制全部上下文且拆卸后恢复）；工具提供者（只在自己的 scope 被询问、拆卸后不留残留且同 scope 重注册是新层、`toolOrder` 里被本 scope 限制掉的条目算正常缺席而拼错仍抛）；派发（`agent.ctx` 的装配监听器只塑形自己 scope 的装配） |
+| `tests/tool-order.lisp` | 12 | 常量值钉一次；无配置时按名字字典序；与提供者注册顺序无关；配置的顺序（列出的位次 + rest 处按字典序）；未注册的工具名让装配失败（多个与单个、且列出已知工具）；提供者返回保留的 rest 名即失败（两种配置）；同名工具保持收集顺序（稳定排序）；规范化发生在瀑布之前而监听器追加的不再排序；装载时拒绝（空表、缺 rest 条目、重复工具名、重复 rest 条目）；直接构造也抛 |
+
+`tests/suite.lisp` 里的脚手架分四类：三个断言助手（`same` 逐元素比较、`signals-p`、
+`signalled-with` 按消息子串匹配——上游那 149 条断言里绝大多数是 `toEqual` 与
+`toThrow(/…/)`）；装配读取助手（`section-names`／`section-texts`／`tool-names`／
+`context-records`／`variable-value`／`variable-names`，以及 `contributed` 把内建段摘掉）；
+驱动助手（`mount`／`load-plugin`／`assembled`／`add-section`／`add-context`／`add-tools`／
+`add-variable`／`suppress-context`，其中 `load-plugin` 把 fiber 记下的装载错误重新抛出，
+理由见第七节）；以及 scoped 那两个（`mint-scope` 经一个声明了依赖的插件铸 scope，
+`scope-key-of`）。位次名与上游的一个字符串拆成两处拼法，`order-name` 把关键字拼回上游的
+`TOOL_BASH` 那种写法，可复用指令那条用例因此能一字不差地断言整段提示词。
+
+### dsh.session.session-format（24 用例，123 个 check）
+
+上游四个 spec 共 22 个 `it` 加 2 个 `it.each`，本移植 24 条用例，参数化的两处是各一条用例
+内部的 `dolist`。上游源码里 94 处 `expect` 与这里的 123 个 check 不是一一对应：`toMatchObject`
+的部分匹配在这里拆成逐字段断言，一处变三到四条。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/filename.lisp` | 2 | 零代不带世代分量而后续带 `.vN`（三处拼法、三种非法值）；只解析规范的原始世代名（三处合法、七种非规范） |
+| `tests/json.lisp` | 4 | 拒绝 JSON 存不下的值（八种，带标签的拒绝文案）；脱离副本保留重复出现的非环值与字符串键；拒绝非法标量坐标、环与自定义原型；拒绝非对象的头快照 |
+| `tests/chain.lisp` | 8 | 当前输入绕过相邻阶段（`createStage` 一次都没调）；组合一个相邻阶段与其头部转换；拒绝非法声明与不完整的链构造（六处）；组合「继承切点由正文推导」的阶段（`sourceKind` 为 `:transformed` 且只建一次）；拒绝更新的输入与版本不对的头部；阶段失败归为 unsupported 且显式拒绝原样透出（六种失败）；收集器把紧凑 run 展开成事件；校验每一条相邻目标头部与最终的当前头部 |
+| `tests/catalog.lisp` | 10 | 分类头部并经编译链恢复物理行；当前行不经迁移地恢复且逐条编码记录；迁移后的目标校验失败归为 unsupported（两种抛出值）；保留当前校验失败与显式的迁移拒绝；拒绝答非当前头部的编码器；拒绝重复、缺失与超前的 codec 声明；保留不受支持的头部与迁移失败；迁移头部拒绝归为 unsupported 而当前损坏归为 malformed；强制解码器、阶段与恢复器的生命周期结果（五处）；展开未被处理的紧凑 run |
+
+`tests/suite.lisp` 里的脚手架分四类：三个断言助手（`same` 逐元素比较、`signals-p`、
+`signalled-with` 按消息子串匹配、`signalled-condition` 拿回条件本体以比较身份）；头部助手
+（`with-version`、`with-seeded` 就是上游那两个对象展开）；声明助手（`edge` 是 `edge()`，
+`codec` 与 `current-encoder` 是上游那个「同时是 codec 与 encoder」的对象拆成的两个结构体，
+`identity-migration-stage` 带 `&rest overrides` 以复现 `{...identityStage(n), finish: …}`
+的「后面的键覆盖前面的」——CL 的关键字实参取最左的那一个，所以覆盖项要放前面）；以及
+`chain`／`catalog`／`restore`／`restore-with-version` 四个驱动。上游的 `discard` 上下文
+（两个空方法）没有对应物：这里传一个收集器、不看它的内容，就是「不在乎」。
+
+### dsh.session.session-persistence（18 用例，61 个 check）
+
+上游一个可移植的 spec（`storage-contract.spec.ts`），18 条用例、56 处 `expect`，本移植
+一一对应，61 个 check 里多出来的 5 个是「同一个条件既查消息又查字段」拆成两条的地方。
+`tests/contract.ts` 与 `tests/live-write-contract.ts` 两个共享契约执行器不移植，理由见第六节。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/storage-contract.lisp` | 18 | `assertStoredId`（接受绑定的头部、不匹配时点名两个 id）；`assertVersion`（接受当前版本、拒绝更新的版本并带上升级方向与工件位置、拒绝更旧的版本且没有位置后缀）；拒绝文案的方向（更新与更旧两处逐字）；`validateStoredEvents`（就地采用并答同一个向量、采用合并扩展的 `turn/end` 理由、在采用任何东西之前拒绝未知事件类型、保留被写作方标记为 ignorable 的未知类型、拒绝退役的 `request/header` `fallback` 理由而接受当前头部、把记录校验失败包成带 cause 的 corruption、让采用阶段的格式拒绝原样透出）；`materializeAppendBatch`（脱离的无损 JSON 快照、拒绝每一种非 JSON 值）；`assertContiguous`（正好接在游标上的批次、陈旧批次与中间缺口的报错文案）；错误词汇表（六个生命周期条件加 corruption 的消息、字段与 cause）；`SessionPersistenceRevision` 不改动后端令牌 |
+
+`tests/suite.lisp` 里的脚手架分三类：四个断言助手（同上）；`meta`／`meta-with-version`
+（上游 `contract.ts` 里那个共享助手，夹具本体不移植所以先写进套件）、`+location+`（一个
+变量，因为用例按身份比较它）、`user-message` 与 `turn-event` 两个语料构造器；以及
+`run-tests`。
+
+### dsh.core.agent（33 用例，103 个 check）
+
+上游四个 spec 共 44 条用例，可移植的 33 条一一对应；不可移植的 11 条（`agent.spec` 4 条、
+`agent-initiator.spec` 7 条）与两个整文件（`verify-export-jsdoc.spec.ts`、
+`invariant.spec.ts`）的理由见第六节。断言数不是一一对应的：`toEqual` 在这里是
+`deep-equal-json`，`toMatchObject` 是本套件的 `matches`。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/consumed-work.lisp` | 11 | 没消耗任何工作的日志答「没有账」；进入过模型步的最后一轮；取走输入后未进任何步就失败／被停的轮；没有取走任何输入的轮（停／失败／被拒）；被 pre-step 拒绝丢掉的已取输入；被自己清空的取用；没有开着的轮可归的取用；最后一轮之后被取消掉的工作（`droppedUnrun`）；替换而非丢弃；后一轮吸收更早的丢弃 |
+| `tests/model-selection.lisp` | 4 | 一起快照提示词变量与请求路由、然后拆掉监听器（含「装配后的第二次切换只影响下一步」与「空 effort 清掉继承的 effort」）；同 provider 与跨 provider 的路由变更都按**装配值**发通知；初始、同路由、只改 effort、被拒、已中止、已拆掉六种都不发；空的无调用决策保留而空的工具续接发通知 |
+| `tests/agent.lisp` | 13 | 精确入册、发生命周期事件、随 owner 拆卸注销；id 与会话 id 不一致即拒；运行时创建者归属与注册顺序分开；创建监听器抛错时回滚并配对已投递的创建；创建失败回滚且每个拆卸监听器失败都被兜住；入册与宣告分开且陈旧的 detach 删不掉替换者；创建监听器请求的 detach 推迟到该次派发收束；emit 的同步抛错逐个兜住；serial 派发带上融合的 agent 主体；载荷自带 `agent` 字段时仍以注入的主体为准；工厂缺失即拒且经调用方 context 委派；运行时 parent 留在 options 里与调用方 context 分开；第二个工厂被拒且槽随 owner 清空 |
+| `tests/initiator.lisp` | 5 | 没有发起者时报 NIL 而 require 抛；边界原样保留同步返回值；嵌套与显式清空后父边界恢复；同步抛错后父边界恢复；拆卸后拒绝新边界并让保留的引用失效 |
+
+`tests/suite.lisp` 里的脚手架分四类：`same`（`deep-equal-json`，即上游的 `toEqual`）与
+`matches`（`toMatchObject` 的对应物，逐键递归；它自己的键查找必须按 `cddr` 步进，
+理由见第七节）、`signals-p`／`signalled-with`／`signalled-condition` 三个断言助手；
+日志助手（`capture-logger-warnings`／`warned-about-p`，与 `credentials`、`settings` 同形）；
+夹具（`stub-agent` 是「只给注册表读的两个成员、其余取默认」的子类、`stub-factory` 记录每次
+调用、`boot`／`booted`／`agents` 三个驱动，以及 `message`／`accept`／`claim`／`cancel-pending`／
+`stepped-turn`／`turn-ends` 六个语料构造器——它们就是上游 `consumed-work.spec.ts` 里那六个
+助手，因为两份 spec 都要按同样的方式写日志）。
+
+### dsh.ptc-runtime.ptc-runtime（9 用例，44 个 check）
+
+上游两个 spec 共 9 条用例，一一对应。断言数不是一一对应的：`toEqual` 在这里是
+`deep-equal-json`，`toThrow` 一族是 `signals-p`／`signalled-with`。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/reserved.lisp` | 4 | 绑定全局表覆盖每个后端自有的槽（`console`、`__dsh_main__`、`__builtins__`、`__name__`、`__debug__`）而不误伤 `tools`；错误成员表覆盖 JS 的 `Error` 三个与 Python 异常协议的三个而不误伤 `code`；dunder 形只匹配 `__x__`（`_private` 与 `name` 都不算）；可移植保留字表是 ECMAScript 与 Python 的并集 |
+| `tests/service.lisp` | 5 | 以服务名注册并提供抽象 API（两个抽象描述符 + 三个带默认值的取值器，默认值一并钉住）；失败的运行是已解析结果上的一个错误字段、绝不是信号；预先已中止的 signal 报成中止失败；提供者 fiber 释放后服务消失；同一 context 里的第二个实现被拒 |
+
+`tests/service.lisp` 里的脚手架是 `stub-runtime` 一个类：它记录收到的规格、按声明顺序
+调用每个绑定一次算作「执行」，并让用例脚本化结果。它实现了两个抽象描述符与两个抽象方法，
+所以同时是「一个后端最少欠什么」的示范。`tests/suite.lisp` 里是 `boot`／`runtime-of` 两个
+驱动与 `callables`／`namespace`／`%without` 三个语料构造器——`callables` 造的是 `EQUAL`
+哈希表而不是 plist，因为键是程序自己拼的任意字符串，所以接缝自己的契约写着 `__proto__`
+与 `constructor` 是普通条目。
+
+### dsh.sandbox.sandbox-policy（17 用例，43 个 check）
+
+上游 `policy.spec.ts` 是 15 条 `it` 加 1 条 `it.each`（三个模式），本移植把那条 `it.each`
+合成一条走词汇表的用例，另加 1 条本移植自己的用例（理由见第七节）。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/policy.lisp` | 17 | 部署默认值：进程 cwd 下的 read-only、绝对执行世界根原样保留、相对根在装配处被拒、词汇表外的模式在装配处被拒；按会话解析：无 agent 的调用拿到部署策略、每个会话模式与 cwd 一起解析而不动回退值、经 symlink 再 `..` 的 cwd 词法拼法原样传递（本移植新增）、已批准的模式压过会话模式而保留它的根、会话没有 cwd 时用配置的根、子 fiber 释放时服务与 context 贡献一起拆掉；请求期贡献：三种模式各自渲染出精确的策略文本且不含能力清单、TMPDIR 变化下渲染出的提示词逐字节不变、下一次装配反映最新的持久开关而其余情况逐字节不变、从会话日志重建续跑策略且无 agent 时省掉诊断；`sandbox/mode` 会话套件：`+sandbox-modes+` 列出每个模式供广告与校验、`sandboxMode` 投影折叠到最后一次切换（没有切换时为 null）、`set-sandbox-mode` 每次切换恰好追加一条 `sandbox/mode` 事件 |
+
+`tests/suite.lisp` 里的脚手架分四类：`signals-p`／`signalled-with` 两个断言助手；
+`with-tmpdir`（设／清 `$TMPDIR` 并在结束时还原，包括「原本就没设」这个状态）与
+`make-scratch-dir`／`remove-scratch-roots` 两个临时目录夹具（后者在 `run-tests` 里收尾）；`load-plugin`／`mount-registry`／`mounted`／`prompt-mounted`／
+`policy-of` 五个挂载驱动——`load-plugin` 要 `fiber-await` 才能把 Cordis 记在 fiber 上的启动
+失败重抛出来，而 `mounted` 刻意不挂系统提示词，因为「一个部署可以不渲染策略而仍然执行它」；
+以及 `new-session`／`test-agent`／`agent-for`／`assemble-for`／`context-entry`／
+`policy-context` 六个语料与读取助手（`test-agent` 是只补上本模块真读的那两个成员的子类，
+上游那里是把一个对象字面量 cast 成 `Agent`）。
+
+### dsh.sandbox.sandbox（30 用例，100 个 check）
+
+上游四个 spec 共 30 条用例（`vocabulary` 3、`escalation` 11 加 1 条 `it.each`、`roots` 4、
+`diagnostics` 7 加 4 条 `it.each`），一一对应：三处 `it.each` 各合成一条走词汇表或循环的
+用例。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/vocabulary.lisp` | 3 | 结构化错误码是消费方据以路由的身份（`typep` 三重 + 类名 + code）；消息点名被拒的模式与操作员的逃生口（装 bubblewrap、Landlock 内核、sandbox-exec、ACL 受限令牌，否则改用 danger-full-access）；执行期才发现失败时消息带上 runner 细节 |
+| `tests/escalation.lisp` | 12 | 严格加宽阶梯（read-only 可到两者、workspace-write 只到 full-access、full-access 没有行）；目标枚举是封闭集且不含 read-only；参数配对的三种拒绝与两种接受；拒绝标记与提示标记的逐字文本；批准后返回请求的模式并经审批器带上审计理由；重复当前模式无需审批（连审批器与 agent 都不需要）；更窄或不受支持的目标不审批直接 fail closed；审批服务缺席与 agent 缺席各报不同的逐字文本；三种非授予结局各自的逐字文本；封闭联合之外的结局触发穷尽性守卫 |
+| `tests/roots.lisp` | 4 | 解析符号链接（既有的路径答真实路径、链接自身的拼法不是答案、目录的规范拼法不带尾分隔符）；解析不了时原样返回拼法（保守——在它存在之前匹配不上任何东西）；read-only 什么都不给；workspace-write 给工作区根加平台临时区，规范化后去重 |
+| `tests/diagnostics.lisp` | 11 | 已证实的可执行类 spawn 码归因到 argv[0]（cwd 歧义先排除）；未证实的码保持普通；分类前要求 cwd 可用（绝对／裸／相对三种 runner 拼法各一条，外加一个「路径是文件不是目录」）；资源类、非 spawn、程序不匹配与不成形的失败都拒（含 syscall-only 形状、`undefined` 与 `null` 两种缺席）；只接受能识别确切 runner 程序的 syscall 与错误路径事实（含带空格的路径）；空白签名的致命行被忽略而不把出口状态或通知文本当证据；被忽略的空项旁边的有效签名仍然有效；landlock 规则要求出口 125 加一条非通知的致命行并返回那条原行；已知与未来的 landlock 致命诊断都 fail closed（七种）；干净或信号出口被忽略而无闸门的致命规则被接受；拒绝签名只在失败出口上匹配 |
+
+`tests/suite.lisp` 里的脚手架：`make-scratch-dir`／`make-scratch-path`／`make-scratch-dir-name`
+三个临时路径夹具加 `remove-scratch-roots` 收尾（上游的 `afterAll`），`signals-p`／
+`signalled-with` 两个断言助手。`tests/diagnostics.lisp` 另有 `spawn-failure`（造一个 Node
+spawn 拒绝的 plist，`:ABSENT` 表示键不在）、`cwd`、`*runner-forms*` 与 `landlock-rule`。
+
+### dsh.interaction.user-approval（32 用例，94 个 check）
+
+上游 `approval.spec.ts` 的两个 `describe`（`ApprovalService.request` 20 条、`approval policy`
+12 条）共 32 条 `it`，一一对应；`invariant.spec.ts` 整文件不移植，理由见第六节。断言数不是
+一一对应的：对象是 plist，所以 `toEqual` 是 `equal` 加逐字段断言，值里的向量要 `equalp` 或逐
+元素比较；`toThrow` 一族是 `signals-p`／`signalled-with`。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/approval.lisp` | 32 | 请求路径（20 条）：空闲时拒绝且一个字都没落盘；闭合的轮不满足「审计对必须被轮包住」的前置；无人监听时 fail closed 到 `:unavailable` 而审计对仍落且两半 id 一致；省略缺席的可选字段（asked 只有 `:id` 与 `:tool-name`）；同一份 request 对象被借用做 scoped 派发；asked 与 decided 的观察者在 append 之后抛错各被兜住（请求照样返回，warning 走 `core/session` 的通道）；append 失败（数据不可 JSON 化）传播出去；第一个给出词汇表内应答的监听器胜出；不调续延的监听器不算应答、调了才委派给 fail-closed 默认；global 与匹配 agent 的 scoped 监听器都收到且顺序是 `global:A`／`scoped:A`／`global:B`／`scoped:B`；carrier key 精确到请求的那个 agent；抛错的应答者与词汇表外的应答者都归一成 `:unavailable`；已 abort 的 signal 直接 `:cancelled` 且不问任何人；问题期间 abort 胜出（监听器里 abort 后返回 `:allowed-once`，拿到的仍是 `:cancelled` 且 decided 只一条）；abort 后迟到的拒绝被丢弃；signal 从不 abort 时答原值；每次请求新 id；已释放插件的监听器掉出链。策略折叠（12 条）：折叠取最后一条 `approval/policy`；词汇表外的 policy 在 append 之前被拒；无 schema 构造默认 `:ask`；同步抛错的应答者；`:never` 配置不咨询任何应答者而审计对照落；注册在服务之前的应答者也让门先决；`:prepend` 到链头的应答者也绕不过 `:never`；会话覆盖双向压过配置默认；活切换排入下一步（注入一条用户消息，内容与 source 逐字段断言）；贡献完整的当前策略作为 cache-safe context；反映最新的持久开关且字节稳定；服务释放后 context 贡献消失 |
+
+`tests/suite.lisp` 里的脚手架分四类：`signals-p`／`signalled-with` 两个断言助手；
+`load-plugin`／`mounted`／`approval-of` 三个挂载驱动（`load-plugin` 要 `fiber-await` 才能把
+Cordis 记在 fiber 上的启动失败重抛出来，与 `sandbox-policy` 的同名助手同形）；`open-session`／
+`agent-for`／`request-of`／`approval-events`／`event-types`／`last-event`／`policy-entry`／
+`policy-context` 八个语料与读取助手（`agent-for` 用 `:inbox nil :ctx nil` 造一个只补上本模块
+真读的那几个成员的对象）；以及 `recording-agent`（覆写 `agent-inject` 记录每次注入）与
+`capture-logger-warnings`／`recorded-warnings`／`warned-about` 一组日志助手。
+`policy-entry` 与折叠用的两个句子常量都在测试里**字面拼写**而不从模块读，正如上游自己的用例
+（理由见第七节）。
+
