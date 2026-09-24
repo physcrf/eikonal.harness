@@ -189,8 +189,8 @@ spec 是 `tools.spec`／`ptc.spec`／`execution-signal-types.spec`／`py-types.s
 | `sandbox/sandbox-policy/` | `packages/sandbox/sandbox-policy` | 390 行 | 478 行 | 43 |
 | `sandbox/sandbox/` | `packages/sandbox/sandbox` | 809 行 | 586 行 | 100 |
 | `interaction/user-approval/` | `packages/interaction/user-approval` | 383 行 | 793 行 | 94 |
-| `core/tools/` | `packages/core/tools`（4c-2a schema 层＋4c-2b codegen 层＋4c-3 运行期层） | 4382 行 | 4184 行 | 805 |
-| 合计 | | 44961 行 | 35085 行 | 7377 |
+| `core/tools/` | `packages/core/tools`（4c-2a schema 层＋4c-2b codegen 层＋4c-3 运行期层） | 4382 行 | 4531 行 | 2005 |
+| 合计 | | 44961 行 | 35432 行 | 8577 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -461,20 +461,20 @@ ptc-runtime          44/44
 sandbox-policy       43/43
 sandbox             100/100
 user-approval        94/94
-core.tools          805/805
+core.tools         2005/2005
 ```
 
-7377 个 check 全部通过，`Fail: 0`、`Skip: 0`，四十七个系统各自 `PASSED`。
+8577 个 check 全部通过，`Fail: 0`、`Skip: 0`，四十七个系统各自 `PASSED`。
 
 4c-3 在同两个文件里补上 `core/tools` 的**运行期层**（`index.ts` 的工具注册表与执行管道、
 `ptc.ts` 的 `run_code` 桥、`testing.ts` 的夹具工厂、以及 `schema.ts` 一直没有落地的
-`defineTool`），源码从 1881 行涨到 4382 行，测试从 1642 行涨到 4184 行，check 从 473 涨到
-805（新增 127 个用例、332 个 check），并给这个系统补了十一个运行期依赖（`cordis`、
+`defineTool`），源码从 1881 行涨到 4382 行，测试从 1642 行涨到 4531 行，check 从 473 涨到
+2005（新增 133 个用例、1532 个 check），并给这个系统补了十一个运行期依赖（`cordis`、
 `schemastery`、`util/timeout`、`core/scope`、`core/system-prompt`、`core/session`、
 `core/agent`、`sandbox`、`sandbox-policy`、`ptc-runtime`、`user-approval`）。**这一批没有改动任何
 别的系统的源码**，所以全量数字只由这一个系统推动：46 个系统不变，`core/tools` 一个系统的 check
-从 473 变成 805，合计 7045 → 7377。`core/tools` 单独冷编译零 warning、零 note、零「未定义
-函数」，随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后**冷构建**重跑，47 个系统、7377 个
+从 473 变成 2005，合计 7045 → 8577。`core/tools` 单独冷编译零 warning、零 note、零「未定义
+函数」，随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后**冷构建**重跑，47 个系统、8577 个
 check 一条不落。
 
 4c-2a 新增 `core/tools` 一个系统（schema 层），4c-2b 在同一个系统里补上它的 codegen 层，并改了
@@ -1710,13 +1710,21 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
   类型，`dsh.sandbox.sandbox` 留下的抽象类 `ESCALATION-APPROVER` 正是为这件事（「工具层的 approval
   对象靠继承满足它」），于是本文件定义那个子类并把每个请求转发给 `APPROVAL-SERVICE-REQUEST`。
   代价是 `core/tools` 对 `user-approval` 多了一条**运行期**依赖，上游只需一个类型 import。
-- **`properties.spec.ts`（175 行）不移植。** 它是 schema 层的性质测试（fast-check 生成参数 spec，
-  再断言 `parameterSchemaSpecToJsonSchema` 的 `required` 逐层相符、转换与校验全不抛、以及
-  「满足 spec 的生成实参必过 `validateArgs`」这两条组合性质）。两份契约本身已在 4c-2a 的
-  `tests/schema.lisp` 里逐条钉住（参数校验器的六条诊断、`required` 的归属、类型相符的 enum／const），
-  而 fast-check 这一层在本仓没有对应物：要移植就得自己写一个随机 spec 生成器与一套收缩机制，
-  那是一件独立于本包的事。**`execution-signal-types.spec.ts`（104 行）也不移植**：整份文件是
-  `expectTypeOf`／`@ts-expect-error`，钉的是 TypeScript 的类型推断，本仓没有编译期类型。
+- **`properties.spec.ts`（175 行）落地，生成器是本仓自己写的**（`tests/properties.lisp`，
+  347 行）。它是 schema 层的性质测试：`parameterSchemaSpecToJsonSchema` 的 `required` 必须逐层与
+  spec 相符，**满足 spec 的生成实参必须过** `validateArgs`，另有四条 totality 性质。本仓没有
+  fast-check，所以随机源是自己写的 MMIX 线性同余发生器，**每次迭代从 `+PROPERTY-SEED+` 加迭代号
+  重新播种**：fast-check 买的是收缩（报最小的失败输入），这里买的是确定性——失败会报出迭代号与
+  种子，照那个数重跑就能重放，这正是收缩器存在的目的。每条性质跑 200 次（上游框架默认 100，
+  确定性源下次数越多越好）。**两处形状按本仓的模型改写**：生成布尔值时只在 `T` 与 `:FALSE` 两个
+  JSON 布尔里取（上游的 `fc.boolean()` 会给出 `NIL`，而 `NIL` 在这里是 null——合法的 `null`、
+  非法的 `boolean`）；负数零不过滤（上游过滤是因为 `JSON.stringify(-0)` 写成 `0`，本仓的写出保留
+  符号、读回不丢，过滤只会删掉合法值）。**落地时踩到一处「`{}` vs NIL」**：删掉唯一一个必填键后
+  剩下的应当是 `+EMPTY-OBJECT+` 而不是 NIL，否则报的是 `must be an object` 而不是
+  `missing required property`，性质会假失败（上游那条 `Object.fromEntries` 给的是 `{}`）——这是
+  本仓这类缺陷的第 N 次现身，见第七节。
+- **`execution-signal-types.spec.ts`（104 行）不移植**：整份文件是 `expectTypeOf`／
+  `@ts-expect-error`，钉的是 TypeScript 的类型推断，本仓没有编译期类型。
 - **`gen-tool-catalog.spec.ts`（153 行）与 `invariant.spec.ts`（239 行）本批同样不移植**，理由与
   4c-1 记的一致（前者测的是仓库脚本 `scripts/gen-tool-catalog.ts`，后者是伴生件）。
 - **`ptc-runtime` 这一批的边界逐条列在下面。** 它是 `packages/ptc-runtime` 的唯一目录，上游
@@ -3999,13 +4007,13 @@ schema 是关键字键 plist**（`core/system-prompt` 与 `core/session` 的 req
   就能改到已注册的过滤器。改成 `copy-list`。另有一条同源的：`sdk-schemas` 第一版答向量，而两个 SDK
   renderer 的 lamlist 收的是**列表**（它们自己的用例传的就是列表），组装时直接 `not of type LIST`。
 
-**测试是 7 份 spec 里可移植的 4 份（另一份是同一层的 `properties.spec`，见第六节不移植的理由）。**
-上游这四份合计 6053 行、约 210 个 `it`；落地 127 个用例 / 332 个 check，落在 `tests/tools.lisp`（74）、
-`tests/ptc.lisp`（24）、`tests/scoped.lisp`（20）、`tests/execution-mode.lisp`（9），共用件加进
+**测试是 7 份 spec 里可移植的 5 份。** 上游这几份合计 6228 行、约 216 个 `it`；落地 133 个用例 /
+1532 个 check，落在 `tests/tools.lisp`（74）、`tests/ptc.lisp`（24）、`tests/scoped.lisp`（20）、
+`tests/execution-mode.lisp`（9）、`tests/properties.lisp`（6 条性质 × 200 次迭代），共用件加进
 `tests/suite.lisp`。丢掉的是三类，每份测试文件的文件头都逐条点过名：**取消赛跑**（约二十条：abort 落在
 监听器 promise 未决时看谁赢——没有事件循环，没有事件可描述；两个规范结果另有四条覆盖）、**对象模型
 探针**（冻结断言、计数 getter、`Map`／类实例实参、`toString` 会抛的抛出值、`structuredClone` 的嵌套
-上限）、**类型层**（`expectTypeOf`／`@ts-expect-error`）。
+上限）、**类型层**（`expectTypeOf`／`@ts-expect-error`）。性质测试那一份的生成器与两处改写见第六节。
 
 `tests/suite.lisp` 这一批加的共用件：`mounted` 与 `load-plugin`（挂 system-prompt 与 tool-runtime，
 失败经 `fiber-await` 重抛）、`registry-of`、`string-tool`／`raw-tool`／`content-tool` 三种夹具、
@@ -4692,7 +4700,7 @@ Cordis 记在 fiber 上的启动失败重抛出来，与 `sandbox-policy` 的同
 `policy-entry` 与折叠用的两个句子常量都在测试里**字面拼写**而不从模块读，正如上游自己的用例
 （理由见第七节）。
 
-### dsh.core.tools（220 用例，805 个 check）
+### dsh.core.tools（226 用例，2005 个 check）
 
 4c-2a 的 schema 层对应 `json-schema.spec.ts` 与 `schema.spec.ts`：前者 25 条 `it`（子集 13、
 值校验 12）里 22 条可移植，后者 10 条里 6 条可移植，另补 2 条钉本批导出的两个契约。丢弃的 7 条与
@@ -4703,10 +4711,10 @@ Cordis 记在 fiber 上的启动失败重抛出来，与 `sandbox-policy` 的同
 3 条按本移植的模型改写（大小写是单字符映射、类名上限数的是字符、孤立代理走写出的 well-formed
 stringification）。丢弃与改写的理由在第六、七节，也写在两份测试文件的注释里。
 
-4c-3 的运行期层对应四份 spec：`tools.spec.ts`（143 条 `it`）、`ptc.spec.ts`、`scoped.spec.ts`、
-`execution-mode.spec.ts`。落地 127 个用例 / 332 个 check；丢掉的三类（取消赛跑、对象模型探针、
-类型层）在每份测试文件的文件头逐条点名，理由在第七节。`properties.spec.ts` 与
-`execution-signal-types.spec.ts` 整份不移植（第六节）。
+4c-3 的运行期层对应五份 spec：`tools.spec.ts`（143 条 `it`）、`ptc.spec.ts`、`scoped.spec.ts`、
+`execution-mode.spec.ts`，以及 schema 层的 `properties.spec.ts`（性质测试）。落地 133 个用例 /
+1532 个 check；丢掉的三类（取消赛跑、对象模型探针、类型层）在每份测试文件的文件头逐条点名，理由在
+第七节。`execution-signal-types.spec.ts` 整份不移植（第六节）。
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
@@ -4718,6 +4726,7 @@ stringification）。丢弃与改写的理由在第六、七节，也写在两�
 | `tests/scoped.lisp` | 20 | 作用域注册（4 条）：作用域工具只对该作用域可见可执行（含「不可见与不存在无法区分」）；同名时作用域遮蔽全局且与注册顺序无关；同层重名被拒（全局那条点名 `agent.ctx`）；dispose 作用域撤销注册。`restrict()`（5 条）：掩掉全局、事后并入作用域本地、视图与执行一致；快照过滤器对之后注册的全局也生效；多条按交并各自独立解除；过滤器值在注册时编译（调用方之后改自己的列表无效）；无作用域调用／空过滤器／不继承的名字三类报错。跨祖先层（3 条）：过滤子作用域**继承**来的工具；子作用域自己的注册不受自己的过滤器影响；祖先的过滤器管到它下面每个作用域。作用域派发（8 条）：agent.ctx 的 pre 监听器只管自己的 agent（且从不管无主体的调用）；作用域守卫在 pre 之后生效且各自独立解除（含 prepend 的监听器无法绕过单调解）；全局守卫的单调组合；运行时注册的守卫被同一趟读到；同一代里被替换掉的守卫延后生效；一次调用共享一个 token 与一份物化实参；有损实参被归一且只发布一个作用域结果；`tools/result` 观察者抛错不影响调用结果 |
 | `tests/execution-mode.lisp` | 9 | 只有显式答 T 的分类器才算 parallel；没声明分类器的工具是 exclusive；未知工具是 exclusive；分类器按实参拒绝时是 exclusive；`defineTool` 校验失败的实参算 exclusive 而不抛；裸注册的分类器抛错算 exclusive；裸注册答真值非布尔算 exclusive；裸注册拿到的是解析后的实参本身；分类器不进模型可见投影 |
 | `tests/ptc.lisp` | 24 | 模式与呈现（6 条）：native 模式下没有 transport；ptc 模式下视图仍知全部名字而投影只剩 transport；both 模式两者都有；ptc 下模型直接调用只能点名 transport（带路线提示）；嵌套子派发绕过塌缩；transport 名在注册与限制两处都被保留。两个 prompt 段（4 条）：塌缩段只在 ptc 下陈述规则；SDK 段按已加载 runtime 的语言出声明（TS／Python 两种）；对自选 native 的 agent SDK 段为空而部署视图仍有；`presentAs` 只改自己的工作域视图、第二次声明冲突、无作用域调用报错。配置错误（2 条）：ptc 模式没有 runtime 在组装时报错；runtime 的语言没有 renderer 时被拒而不猜。`run_code` 的 schema（3 条）：flavor 按 runtime 语言；controls 按 runtime 能力（不封锁也不报预算时两个都不广告）；预算与升级目标按 runtime 自身（含关键词词汇表跨到字符串 enum 那一处）。执行（5 条）：空白 description 与不支持的 `timeoutMs` 被拒；只给 `sandbox_permissions` 不给理由被拒；节目按规范输出返回（含 sandbox 缺席）；logs 与 sandbox 结果被渲染；被拒的 sandbox 结果带上升级指引；程序失败变成 CODE_RUN_FAILED 并带上捕获输出。子派发（4 条）：每次子派发记下 start／settle 两半（含 `subCallId`／名字／参数）；带图片的子派发结果变成 deferred context；失败的子派发以抛错到达程序且只带消息；dispatch 顺序 |
+| `tests/properties.lisp` | 6 | 六条性质，每条 200 次迭代（每次从 `+PROPERTY-SEED+` 加迭代号重新播种，失败报出迭代号）：编译结果的 `required` 逐层等于 spec 里 `required: true` 的名字集合（含嵌套对象递归）；转换对任何 spec 都不抛（最深三层）；`validateArgs` 对任何 spec 与任何输入都不抛（输入池含比率、函数、哈希表、无穷、容器）；**满足 spec 的生成实参必过** `validateArgs`（这是 DSL 与校验器的组合性质，两侧对着同一份 spec 互检）；删掉一个必填键必被拒且报出该名字（空下来时是 `+EMPTY-OBJECT+` 而不是 NIL）；非对象的顶层必被拒（七种非对象） |
 
 `tests/suite.lisp` 里是共用的辅助件：`same`（`deep-equal-json`，因为编译结果要比整份结构而键序
 不是身份）、`field` 与 `stated-p`（wire 对象的读取与「有无」）、`signals-p`／`signalled-with`／
@@ -4733,5 +4742,6 @@ codegen 层要用的几件：`tool` 与 `described-tool`（一份 SDK schema 与
 `error-info`／`error-code`、context 的 `note`／`note-texts`、作用域的 `agent-key`／`mint-scope`／
 `mint-child-scope`／`scope-names`，以及 `scripted-runtime` 与 `stand-in-of`／
 `scripted-runtime-set-program`／`bound-spec`／`ptc-session-events`——`run_code` 的用例都由这个
-stand-in 驱动（本仓没有 PTC 后端），它把自己的六个成员都实现了。
+stand-in 驱动（本仓没有 PTC 后端），它把自己的六个成员都实现了。性质测试的随机源与生成器不进
+`suite.lisp`，留在 `tests/properties.lisp` 里：只有那一份文件用它。
 

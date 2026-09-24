@@ -81,6 +81,7 @@ with the invariants service."
                              (:file "tools")
                              (:file "scoped")
                              (:file "execution-mode")
-                             (:file "ptc"))))
+                             (:file "ptc")
+                             (:file "properties"))))
   :perform (test-op (operation component)
              (symbol-call '#:dsh.core.tools/tests '#:run-tests)))
