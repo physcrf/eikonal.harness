@@ -272,9 +272,13 @@ cannot migrate at all fails at the open rather than halfway through the log."
                                        :source-kind (if entries :transformed :decoded)))
                       (error (condition) (%throw-unsupported-refusal migration condition)))))
         (setf header target-header)
-        (setf entries (append entries (list (cons migration stage))))
+        ;; PREPENDED and reversed at the end, so the spine is consed once per
+        ;; migration rather than copied once per migration.  The nil test above
+        ;; still tells the first stage from the rest.
+        (push (cons migration stage) entries)
         (setf inherited-event-count
               (session-format-migration-stage-header-inherited-event-count stage))))
+    (setf entries (nreverse entries))
     (let* ((count (length entries))
            (stages (make-array count))
            (downstream output))

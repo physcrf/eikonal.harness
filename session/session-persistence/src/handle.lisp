@@ -61,7 +61,9 @@ mutation carry no ordering promise beyond the valid contiguous prefix."))
 
 (defun %unimplemented (handle operation)
   "Report that HANDLE implements nothing for OPERATION."
-  (error "~a does not implement ~a" (class-name (class-of handle)) operation))
+  (error 'unimplemented-operation-error
+         :object-class (class-name (class-of handle))
+         :operation operation))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading

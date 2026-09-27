@@ -60,4 +60,30 @@
 
    ;; the empty object and the reader for a string-keyed object, re-exported
    #:+empty-object+
-   #:json-object-field))
+   #:json-object-field
+
+   ;; the refusals the registry authors itself
+   #:session-projection-error
+   #:session-projection-error-code
+   #:projection-key-shape-error
+   #:projection-key-shape-error-key
+   #:projection-state-version-shape-error
+   #:projection-state-version-shape-error-key
+   #:projection-state-version-shape-error-state-version
+   #:projection-view-pairing-error
+   #:projection-view-pairing-error-key
+   #:projection-key-version-conflict-error
+   #:projection-key-version-conflict-error-key
+   #:projection-key-version-conflict-error-existing-state-version
+   #:projection-key-version-conflict-error-state-version
+   #:projection-state-not-json-error
+   #:projection-state-not-json-error-key
+   #:projection-restore-row-unusable-error
+   #:projection-restore-row-unusable-error-key
+   #:projection-restore-row-unusable-error-base-seq
+   #:projection-restore-gap-error
+   #:projection-restore-gap-error-key
+   #:projection-restore-gap-error-seq
+   #:projection-advance-gap-error
+   #:projection-advance-gap-error-key
+   #:projection-advance-gap-error-seq))

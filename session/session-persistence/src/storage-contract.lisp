@@ -84,8 +84,9 @@ Error, and everything thrown in a Common Lisp image is a condition."
 A backend that resolved one session's artifact and read another's header would
 otherwise answer with a log the caller never asked for."
   (unless (equal (getf meta :id) id)
-    (error "stored session identity mismatch: requested \"~a\", header contains \"~a\""
-           id (getf meta :id))))
+    (error 'stored-session-identity-mismatch-error
+           :requested id
+           :stored (getf meta :id))))
 
 (defun assert-version (meta &optional location)
   "Refuse a header that has not been restored to the current logical format.
@@ -214,5 +215,8 @@ different problems."
   (loop for index from 0 below (length events)
         for event = (aref events index)
         do (unless (eql (getf event :seq) (+ cursor index))
-             (error "append seq mismatch for \"~a\": expected ~d at index ~d, got ~a"
-                    id (+ cursor index) index (getf event :seq)))))
+             (error 'append-seq-mismatch-error
+                    :session-id id
+                    :expected (+ cursor index)
+                    :index index
+                    :actual (getf event :seq)))))

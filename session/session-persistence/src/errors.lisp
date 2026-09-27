@@ -2,8 +2,9 @@
 ;;;;
 ;;;; Port of packages/session/session-persistence/src/errors.ts.
 ;;;;
-;;;; One condition per failure a backend or a handle can report, plus the two
-;;;; format refusals every backend shares: a stored log this build cannot
+;;;; One condition per failure a backend or a handle can report, the two format
+;;;; refusals every backend shares, and the three the seam's own interface and
+;;;; backend-shared storage contract author: a stored log this build cannot
 ;;;; faithfully interpret is refused, never misread, and the refusal points at
 ;;;; the raw artifact when the backend keeps one per session.
 ;;;;
@@ -16,10 +17,19 @@
 ;;;;     after the condition that holds it, the way DSH.UTIL.JSON's JSON-ERROR
 ;;;;     names its two.
 ;;;;   The message is a report, not a slot, wherever it is derived
-;;;;     Six of the eight failures have a message that is a function of their own
-;;;;     fields, so it is computed by the report rather than stored beside them —
-;;;;     one place a message can be wrong instead of two.  The two that carry a
-;;;;     message the caller built keep it in a slot.
+;;;;     Nine of the eleven failures have a message that is a function of their
+;;;;     own fields, so it is computed by the report rather than stored beside
+;;;;     them — one place a message can be wrong instead of two.  The two that
+;;;;     carry a message the caller built keep it in a slot.
+;;;;   No root and no `code', unlike the sibling modules' families
+;;;;     This file predates the collection: its eight classes are each named for
+;;;;     the failure and stand on the bare `error' directly, the way upstream's
+;;;;     `errors.ts' defines each as its own class, and the three added here keep
+;;;;     that shape.  A `session-persistence-error' root would have to either
+;;;;     adopt the eight ported classes — a rewrite of a ported file for no
+;;;;     behavioural gain, since the class is already the discriminator upstream's
+;;;;     `name' string stood in for — or leave `session-persistence-not-found-error'
+;;;;     and its siblings outside a root named for them.
 ;;;;   `location' is a plist
 ;;;;     `SessionLocation' is `{kind, path}' with no behaviour, which is what a
 ;;;;     plist is here.  It is carried, not read: its only use is a diagnostic
@@ -122,6 +132,66 @@ backend with no per-session artifact; the message already names the path, so a
 caller reads it only to do something with the file.")
   (:report (lambda (condition stream)
              (format stream "~a" (session-format-unsupported-error-message condition)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The refusals the shared storage contract authors
+;;; ---------------------------------------------------------------------------
+
+(define-condition stored-session-identity-mismatch-error (error)
+  ((requested :initarg :requested
+              :reader stored-session-identity-mismatch-error-requested)
+   (stored :initarg :stored
+           :reader stored-session-identity-mismatch-error-stored))
+  (:documentation
+   "Stored metadata is not bound to the session identity that was requested.
+
+REQUESTED is the id the caller asked for and STORED the id the header carries.  A
+backend that resolved one session's artifact and read another's header would
+otherwise answer with a log the caller never asked for.")
+  (:report (lambda (condition stream)
+             (format stream "stored session identity mismatch: requested \"~a\", header contains \"~a\""
+                     (stored-session-identity-mismatch-error-requested condition)
+                     (stored-session-identity-mismatch-error-stored condition)))))
+
+(define-condition append-seq-mismatch-error (error)
+  ((session-id :initarg :session-id :reader append-seq-mismatch-error-session-id)
+   (expected :initarg :expected :reader append-seq-mismatch-error-expected)
+   (index :initarg :index :reader append-seq-mismatch-error-index)
+   (actual :initarg :actual :reader append-seq-mismatch-error-actual))
+  (:documentation
+   "An appended batch does not contiguously continue the stored log.
+
+SESSION-ID is the log being appended to, EXPECTED the sequence number the batch's
+INDEX-th event must carry, and ACTUAL the number it carries.  Both numbers are
+named because a batch that is merely stale and one with a hole in the middle are
+different problems.")
+  (:report (lambda (condition stream)
+             (format stream "append seq mismatch for \"~a\": expected ~d at index ~d, got ~a"
+                     (append-seq-mismatch-error-session-id condition)
+                     (append-seq-mismatch-error-expected condition)
+                     (append-seq-mismatch-error-index condition)
+                     (append-seq-mismatch-error-actual condition)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The interface methods nothing overrides
+;;; ---------------------------------------------------------------------------
+
+(define-condition unimplemented-operation-error (error)
+  ((object-class :initarg :object-class
+                 :reader unimplemented-operation-error-object-class)
+   (operation :initarg :operation :reader unimplemented-operation-error-operation))
+  (:documentation
+   "An interface method was called on a backend or a handle that implements nothing
+for it.
+
+OBJECT-CLASS is the class the call reached and OPERATION the method's name, each
+interpolated exactly as the original interpolated it.  The generic defaults are
+here so a backend or a handle states the methods it does implement by overriding
+them and inherits a refusal for the rest.")
+  (:report (lambda (condition stream)
+             (format stream "~a does not implement ~a"
+                     (unimplemented-operation-error-object-class condition)
+                     (unimplemented-operation-error-operation condition)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The shared refusal text

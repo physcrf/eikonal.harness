@@ -267,14 +267,13 @@ a definition is functions."
   (let ((key (projection-definition-key definition))
         (state-version (projection-definition-state-version definition)))
     (unless (and (stringp key) (plusp (length key)))
-      (error "session projection key must be a non-empty string, got ~s" key))
+      (error 'projection-key-shape-error :key key))
     (unless (and (integerp state-version) (not (minusp state-version)))
-      (error "session projection ~s stateVersion must be a non-negative integer, got ~s"
-             key state-version))
+      (error 'projection-state-version-shape-error
+             :key key :state-version state-version))
     (unless (eq (and (projection-definition-wire-view definition) t)
                 (and (projection-definition-wire-view-schema definition) t))
-      (error "session projection ~s must state a wire view and its schema together, or neither"
-             key))
+      (error 'projection-view-pairing-error :key key))
     (cordis:context-effect
      ctx
      (lambda ()
@@ -284,11 +283,11 @@ a definition is functions."
                (unless (= (projection-definition-state-version
                            (registration-definition existing))
                           state-version)
-                 (error "session projection key ~s is already registered at stateVersion ~d; refusing to share it with stateVersion ~d"
-                        key
-                        (projection-definition-state-version
-                         (registration-definition existing))
-                        state-version))
+                 (error 'projection-key-version-conflict-error
+                        :key key
+                        :existing-state-version (projection-definition-state-version
+                                                 (registration-definition existing))
+                        :state-version state-version))
                (incf (registration-refs existing)))
              (progn
                (setf (gethash key (%registrations registry))
@@ -357,19 +356,21 @@ N is the sequence number of the last event every value reflects, -1 for an empty
 log."
   (let ((values '()))
     (%materialize-cells registry session)
+    ;; PREPENDED and reversed at the end, so the spine is consed once per served
+    ;; value rather than copied once per served value.
     (dolist (registration (%registrations-in-order registry))
       (let ((definition (registration-definition registration)))
         (when (and (projection-definition-wire-view definition)
                    (or (not keys-supplied-p)
                        (member (projection-definition-key definition) keys
                                :test #'equal)))
-          (setf values (append values
-                               (list (projection-definition-key definition)
-                                     (%view-cell registration
-                                                 (%cell-for session
-                                                            registration))))))))
+          (setf values
+                (revappend (list (projection-definition-key definition)
+                                 (%view-cell registration
+                                             (%cell-for session registration)))
+                           values)))))
     (list :as-of-seq (%cursor-before (session-next-seq session))
-          :values (if values values +empty-object+))))
+          :values (if values (nreverse values) +empty-object+))))
 
 (defun session-projection-registry-cached-snapshot (registry session
                                                     &optional (keys nil keys-supplied-p))
@@ -384,6 +385,8 @@ Answers two values: the cut, and whether any wire cell existed.  The cut's
 position every served value covers."
   (let ((values '())
         (as-of-seq nil))
+    ;; PREPENDED and reversed at the end, so the spine is consed once per served
+    ;; value rather than copied once per served value.
     (dolist (registration (%registrations-in-order registry))
       (let* ((definition (registration-definition registration))
              (key (projection-definition-key definition)))
@@ -391,12 +394,13 @@ position every served value covers."
                    (or (not keys-supplied-p) (member key keys :test #'equal)))
           (let ((cell (gethash session (registration-cells registration))))
             (when cell
-              (setf values (append values (list key (%view-cell registration cell))))
+              (setf values (revappend (list key (%view-cell registration cell))
+                                      values))
               (when (or (null as-of-seq) (< (unit-cell-observed-seq cell) as-of-seq))
                 (setf as-of-seq (unit-cell-observed-seq cell))))))))
     (when as-of-seq
       (values (list :as-of-seq as-of-seq
-                    :values (if values values +empty-object+))
+                    :values (if values (nreverse values) +empty-object+))
               t))))
 
 (defun session-projection-registry-checkpoint (registry session)
@@ -416,20 +420,21 @@ Signals when a unit's state is not lossless JSON.  The unit contract forbids tha
 state, and the copy such a state would otherwise produce is null, which would enter
 the durable cache as a silently wrong value."
   (let ((rows '()))
+    ;; PREPENDED and reversed at the end, so the spine is consed once per row
+    ;; rather than copied once per row.
     (dolist (registration (%registrations-in-order registry))
       (let* ((definition (registration-definition registration))
              (key (projection-definition-key definition))
              (cell (%cell-for session registration)))
         (multiple-value-bind (state json-p) (snapshot-json-value (unit-cell-state cell))
           (unless json-p
-            (error "session projection ~s state is not lossless JSON and cannot be checkpointed"
-                   key))
-          (setf rows (append rows
-                             (list key
-                                   (list :ver (projection-definition-state-version definition)
-                                         :seq (unit-cell-observed-seq cell)
-                                         :val state)))))))
-    (if rows rows +empty-object+)))
+            (error 'projection-state-not-json-error :key key))
+          (setf rows (revappend (list key
+                                      (list :ver (projection-definition-state-version definition)
+                                            :seq (unit-cell-observed-seq cell)
+                                            :val state))
+                                rows)))))
+    (if rows (nreverse rows) +empty-object+)))
 
 (defun session-projection-registry-restore-floor (registry checkpoint)
   "The stored sequence number a RESTORE tail read over CHECKPOINT must start at.
@@ -474,6 +479,8 @@ keys on the same terms as SNAPSHOT.
 This is the zero-I/O rung of the read ladder: values are as stale as their rows and
 never wrong.  The answer is +EMPTY-OBJECT+ when no key has a usable row."
   (let ((values '()))
+    ;; PREPENDED and reversed at the end, so the spine is consed once per served
+    ;; value rather than copied once per served value.
     (dolist (registration (%registrations-in-order registry))
       (let* ((definition (registration-definition registration))
              (key (projection-definition-key definition)))
@@ -489,8 +496,9 @@ never wrong.  The answer is +EMPTY-OBJECT+ when no key has a usable row."
                               t)
                     (error () (values nil nil)))
                 (when parsed-p
-                  (setf values (append values (list key (%view-of definition state)))))))))))
-    (if values values +empty-object+)))
+                  (setf values (revappend (list key (%view-of definition state))
+                                          values)))))))))
+    (if values (nreverse values) +empty-object+)))
 
 (defun session-projection-registry-restore (registry checkpoint events base-seq
                                             header inherited-event-count)
@@ -520,6 +528,8 @@ minus one for an empty tail."
          (before-base (%cursor-before base-seq))
          (values '())
          (refreshed '()))
+    ;; Both accumulators are PREPENDED and reversed at the end, so each spine is
+    ;; consed once per unit rather than copied once per unit.
     (dolist (registration (%registrations-in-order registry))
       (let* ((definition (registration-definition registration))
              (key (projection-definition-key definition))
@@ -530,8 +540,7 @@ minus one for an empty tail."
                           (>= (getf row :seq) before-base)
                           (<= (getf row :seq) end-seq))))
         (when (and (not usable) (plusp base-seq))
-          (error "session projection ~s cannot restore from seq ~d: its checkpoint row is missing, version-mismatched, or beyond the supplied log end; re-read from seq 0"
-                 key base-seq))
+          (error 'projection-restore-row-unusable-error :key key :base-seq base-seq))
         (let ((state (if usable
                          (funcall (projection-definition-state-schema definition)
                                   (getf row :val))
@@ -541,19 +550,19 @@ minus one for an empty tail."
                 below count
                 do (let ((event (aref events index)))
                      (unless (= (event-seq event) (+ base-seq index))
-                       (error "session projection ~s cannot restore across missing seq ~d"
-                              key (+ base-seq index)))
+                       (error 'projection-restore-gap-error
+                              :key key :seq (+ base-seq index)))
                      (setf state (funcall (projection-definition-apply definition)
                                           state event))))
           (when (projection-definition-wire-view definition)
-            (setf values (append values (list key (%view-of definition state)))))
-          (setf refreshed (append refreshed
-                                  (list key (list :ver state-version
-                                                  :seq end-seq
-                                                  :val state)))))))
+            (setf values (revappend (list key (%view-of definition state)) values)))
+          (setf refreshed (revappend (list key (list :ver state-version
+                                                     :seq end-seq
+                                                     :val state))
+                                     refreshed)))))
     (list :snapshot (list :as-of-seq end-seq
-                          :values (if values values +empty-object+))
-          :checkpoint (if refreshed refreshed +empty-object+))))
+                          :values (if values (nreverse values) +empty-object+))
+          :checkpoint (if refreshed (nreverse refreshed) +empty-object+))))
 
 (defun session-projection-registry-hydrate (registry session checkpoint events base-seq)
   "Restore an exact cut and install its states on the supplied prepared SESSION.
@@ -577,16 +586,19 @@ supplied rows are then not consulted."
           (return))))
     (if complete
         (let ((values '()))
+          ;; PREPENDED and reversed at the end, so the spine is consed once per
+          ;; served value rather than copied once per served value.
           (dolist (registration (%registrations-in-order registry))
             (when (projection-definition-wire-view (registration-definition registration))
-              (setf values (append values
-                                   (list (projection-definition-key
-                                          (registration-definition registration))
-                                         (%view-cell registration
-                                                     (gethash session
-                                                              (registration-cells
-                                                               registration))))))))
-          (list :as-of-seq end-seq :values (if values values +empty-object+)))
+              (setf values
+                    (revappend (list (projection-definition-key
+                                      (registration-definition registration))
+                                     (%view-cell registration
+                                                 (gethash session
+                                                          (registration-cells
+                                                           registration))))
+                               values))))
+          (list :as-of-seq end-seq :values (if values (nreverse values) +empty-object+)))
         (let* ((restored (session-projection-registry-restore
                           registry checkpoint events base-seq
                           (session-header session)
@@ -673,8 +685,8 @@ cannot be and a detached one can if it was built from a log with a gap."
     (loop for seq from (1+ (unit-cell-observed-seq cell)) to through-seq
           do (let ((event (session-at session seq)))
                (unless (and event (= (event-seq event) seq))
-                 (error "session projection ~s cannot advance across missing seq ~d"
-                        (projection-definition-key definition) seq))
+                 (error 'projection-advance-gap-error
+                        :key (projection-definition-key definition) :seq seq))
                (let* ((previous (unit-cell-state cell))
                       (next (funcall (projection-definition-apply definition)
                                      previous event)))

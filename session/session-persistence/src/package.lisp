@@ -72,6 +72,19 @@
    #:session-format-unsupported-error-location
    #:session-format-version-refusal
 
+   ;; the refusals the seam's own interface and storage contract author
+   #:stored-session-identity-mismatch-error
+   #:stored-session-identity-mismatch-error-requested
+   #:stored-session-identity-mismatch-error-stored
+   #:append-seq-mismatch-error
+   #:append-seq-mismatch-error-session-id
+   #:append-seq-mismatch-error-expected
+   #:append-seq-mismatch-error-index
+   #:append-seq-mismatch-error-actual
+   #:unimplemented-operation-error
+   #:unimplemented-operation-error-object-class
+   #:unimplemented-operation-error-operation
+
    ;; the backend-shared storage contract
    #:assert-stored-id
    #:assert-version

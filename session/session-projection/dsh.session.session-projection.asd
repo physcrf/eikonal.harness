@@ -27,6 +27,7 @@ this package either, so there is nothing to record as left behind."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "dsh.session.session-projection/tests"))))
 
