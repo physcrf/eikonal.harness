@@ -19,5 +19,7 @@
    ;; cross-process writer lock
    #:with-file-lock
    ;; failure
+   #:atomic-write-error #:atomic-write-error-code
+   #:temp-file-exists-error #:temp-file-exists-error-path
    #:file-lock-timeout
    #:file-lock-timeout-path))

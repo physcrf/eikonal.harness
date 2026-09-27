@@ -24,6 +24,7 @@ the same call.  See src/atomic-write.lisp."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "atomic-write"))))
   :in-order-to ((test-op (test-op "dsh.util.atomic-write/tests"))))
 

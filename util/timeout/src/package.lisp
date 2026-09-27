@@ -12,6 +12,10 @@
    #:timeout-reason #:timeout-reason-code #:timeout-reason-seconds
    #:timeout-of
    #:clamp-timeout
+   ;; failure
+   #:timeout-error #:timeout-error-code
+   #:invalid-timeout-error #:invalid-timeout-error-name
+   #:idle-watchdog-disposed-error #:idle-watchdog-busy-error
    ;; one unit of work under a deadline
    #:deadline #:deadline-p #:make-deadline
    #:deadline-signal #:deadline-dispose

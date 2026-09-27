@@ -15,4 +15,8 @@
    #:session-file-address
    #:absolute-file-address
    #:parse-file-address
-   #:file-address-for))
+   #:file-address-for
+   ;; failure
+   #:workspace-path-error #:workspace-path-error-code
+   #:malformed-escape-error #:malformed-escape-error-index
+   #:malformed-escape-error-segment))

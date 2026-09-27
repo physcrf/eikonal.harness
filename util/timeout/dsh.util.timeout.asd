@@ -20,6 +20,7 @@ as they are throughout this port."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "signal")
                              (:file "timeout"))))
   :in-order-to ((test-op (test-op "dsh.util.timeout/tests"))))

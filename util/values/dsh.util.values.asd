@@ -22,6 +22,7 @@ src/values.lisp for why."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "values"))))
   :in-order-to ((test-op (test-op "dsh.util.values/tests"))))
 

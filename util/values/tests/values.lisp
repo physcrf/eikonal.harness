@@ -189,14 +189,14 @@
 
 (test assert-never-names-the-value-and-the-context
   (let ((message (handler-case (assert-never :stray "the dispatch")
-                   (simple-error (condition) (princ-to-string condition)))))
+                   (unreachable-variant-error (condition) (princ-to-string condition)))))
     (is (search "the dispatch" message))
     (is (search ":STRAY" message))))
 
 (test assert-never-leaves-the-context-out-when-absent
   (is (string= "unreachable variant: :STRAY"
                (handler-case (assert-never :stray)
-                 (simple-error (condition) (princ-to-string condition))))))
+                 (unreachable-variant-error (condition) (princ-to-string condition))))))
 
 (test json-value-type-accepts-what-the-predicate-accepts
   (is (typep '(:a #(1 "x")) 'json-value))

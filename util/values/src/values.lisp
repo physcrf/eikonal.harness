@@ -67,7 +67,7 @@ CONTEXT names the switch site and is left out of the message when absent.  The
 original renders VALUE with JSON.stringify and falls back to String; PRIN1 is
 both at once here, a value that reached this call having no JSON spelling by
 definition."
-  (error "unreachable variant~@[ in ~a~]: ~s" context value))
+  (error 'unreachable-variant-error :context context :value value))
 
 ;;; ---------------------------------------------------------------------------
 ;;; What a JSON value is here

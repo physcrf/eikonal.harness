@@ -159,7 +159,7 @@ was, and the temp file is removed so a retry cannot trip over it."
          (progn
            (let ((stream (%create-exclusive temp mode)))
              (unless stream
-               (error "The temporary file ~a already exists." temp))
+               (error 'temp-file-exists-error :path temp))
              (unwind-protect
                   (write-string content stream)
                (close stream)))

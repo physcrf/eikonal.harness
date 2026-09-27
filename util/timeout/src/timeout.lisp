@@ -114,7 +114,7 @@ belongs to MAKE-DEADLINE's backend-owned sentinel and never to a model- or
 plugin-facing knob.  NAME is the caller's own field name, so the message says which
 input was bad."
   (when (and requested (not (%positive-finite-number-p requested)))
-    (error "~a must be a positive finite number" name))
+    (error 'invalid-timeout-error :name name))
   (min (or requested default) max))
 
 ;;; ---------------------------------------------------------------------------
@@ -145,13 +145,13 @@ is listed before the timer, so an upstream that had already aborted wins the fus
   ;; signals on (<= nan 0) instead of answering it, and a condition from inside the
   ;; arithmetic would say nothing about which argument was wrong.
   (when (and (floatp timeout) (sb-ext:float-nan-p timeout))
-    (error "deadline timeout must be a positive finite number"))
+    (error 'invalid-timeout-error :name "deadline timeout"))
   (cond
     ((<= timeout 0)
      (%make-deadline (or upstream (make-abort-signal)) nil))
     (t
      (unless (%positive-finite-number-p timeout)
-       (error "deadline timeout must be a positive finite number"))
+       (error 'invalid-timeout-error :name "deadline timeout"))
      (let* ((timer-signal (make-abort-signal))
             (timer (sb-ext:make-timer
                     (lambda ()
@@ -227,7 +227,7 @@ consumer spends between reads never counts as provider idle time.  TIMEOUT must 
 positive and finite, and there is no sentinel here: a watchdog that never fires is
 a watchdog nobody asked for."
   (unless (%positive-finite-number-p timeout)
-    (error "idle watchdog timeout must be a positive finite number"))
+    (error 'invalid-timeout-error :name "idle watchdog timeout"))
   (let ((timer-signal (make-abort-signal)))
     (%make-idle-watchdog (if upstream
                              (fuse-abort-signals (list upstream timer-signal))
@@ -245,9 +245,9 @@ because this layer only notifies.
 A watchdog that was disposed, or that already has a demand in flight, refuses
 rather than arming a second timer over the first."
   (when (idle-watchdog-disposed watchdog)
-    (error "idle watchdog is disposed"))
+    (error 'idle-watchdog-disposed-error))
   (when (idle-watchdog-outstanding watchdog)
-    (error "idle watchdog already has a demand outstanding"))
+    (error 'idle-watchdog-busy-error))
   (setf (idle-watchdog-outstanding watchdog) t)
   (%idle-watchdog-arm watchdog)
   (unwind-protect (funcall thunk)

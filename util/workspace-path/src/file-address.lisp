@@ -69,11 +69,11 @@ there: only `%XX` is an escape."
                (if (char= character #\%)
                    (progn
                      (when (> (+ index 2) (1- length))
-                       (error "malformed escape at ~d of ~s" index segment))
+                       (error 'malformed-escape-error :index index :segment segment))
                      (let ((high (digit-char-p (char segment (1+ index)) 16))
                            (low (digit-char-p (char segment (+ index 2)) 16)))
                        (unless (and high low)
-                         (error "malformed escape at ~d of ~s" index segment))
+                         (error 'malformed-escape-error :index index :segment segment))
                        (vector-push-extend (+ (* high 16) low) bytes))
                      (incf index 3))
                    (progn

@@ -24,6 +24,7 @@ letters, and refuses a malformed escape the way `decodeURIComponent` does."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "file-address")
                              (:file "workspace-path"))))
   :in-order-to ((test-op (test-op "dsh.util.workspace-path/tests"))))
