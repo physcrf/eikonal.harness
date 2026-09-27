@@ -85,8 +85,8 @@ and no watcher, so the spec is the filename and the extension is only judged."
          (filename (normalize-path path))
          (extension (pathname-type filename)))
     (unless (and extension (string-equal extension "json"))
-      (error "settings-file: extension ~s is not supported (this port reads .json only)"
-             (if extension (format nil ".~a" extension) "")))
+      (error 'extension-unsupported-error
+             :extension (if extension (format nil ".~a" extension) "")))
     filename))
 
 (defparameter +config-schema+
@@ -177,8 +177,7 @@ document is."
                   +empty-object+
                   (json-parse text))))
     (unless (json-object-p root)
-      (error "settings-file: ~a must be a map of namespace sections"
-             (file-settings-filename provider)))
+      (error 'document-shape-error :file (file-settings-filename provider)))
     (document-from-json root)))
 
 (defun reconcile-from-disk (provider)

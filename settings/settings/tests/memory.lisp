@@ -43,7 +43,7 @@ records but cannot act on, there being nothing to interleave.")
 
 (defmethod settings-provider-load ((provider memory-settings))
   "The configured document, detached so the caller cannot reach into the cache."
-  (dsh.settings.settings::detach (or (getf (cordis:service-config provider) :doc) '())))
+  (dsh.settings.settings::detach (getf (cordis:service-config provider) :doc)))
 
 (defmethod settings-provider-persist ((provider memory-settings) ns section)
   "Record the write; the base class has already cached the section."

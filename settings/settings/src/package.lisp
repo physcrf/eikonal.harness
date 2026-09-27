@@ -22,6 +22,37 @@
    ;; the object model a provider reads and writes a document with
    #:object-entries
    #:object-set
+   ;; the refusals the service authors itself
+   #:settings-error
+   #:settings-error-code
+   #:unimplemented-operation-error
+   #:unimplemented-operation-error-provider-class
+   #:unimplemented-operation-error-operation
+   #:stored-section-shape-error
+   #:stored-section-shape-error-namespace
+   #:namespace-unregistered-error
+   #:namespace-unregistered-error-namespace
+   #:service-disposed-error
+   #:service-disposed-error-namespace
+   #:provider-read-only-error
+   #:provider-read-only-error-namespace
+   #:write-shape-error
+   #:write-shape-error-verb
+   #:write-shape-error-namespace
+   #:write-data-error
+   #:write-data-error-verb
+   #:write-data-error-namespace
+   #:write-data-error-label
+   #:write-data-error-path
+   #:mutate-ops-shape-error
+   #:mutate-ops-shape-error-namespace
+   #:mutate-op-shape-error
+   #:mutate-op-shape-error-namespace
+   #:mutate-path-shape-error
+   #:mutate-path-shape-error-namespace
+   #:section-root-shape-error
+   #:namespace-duplicate-error
+   #:namespace-duplicate-error-namespace
    ;; a refused write
    #:settings-conflict-error
    #:settings-conflict-error-code

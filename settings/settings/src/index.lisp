@@ -67,7 +67,9 @@
 
 (defun %unimplemented (provider operation)
   "Report that PROVIDER implements nothing for OPERATION."
-  (error "~a does not implement ~a" (class-name (class-of provider)) operation))
+  (error 'unimplemented-operation-error
+         :provider-class (class-name (class-of provider))
+         :operation operation))
 
 (defun detach (value)
   "A copy of VALUE sharing no structure with it.
@@ -208,7 +210,7 @@ last good value, a descriptor reports no user layer, and a write fails loud."
   (multiple-value-bind (section present) (object-field (settings-document provider) ns)
     (when present
       (unless (object-p section)
-        (error "settings section ~s must be an object of keys" ns))
+        (error 'stored-section-shape-error :namespace ns))
       (values section t))))
 
 (defun resolve-registration (registration section present)
@@ -332,19 +334,20 @@ caller's snapshot is what it is being compared against."
          (verb (ecase mode (:merge "update") (:replace "replace") (:mutate "mutate")))
          (registration (gethash parsed (settings-registrations provider))))
     (unless registration
-      (error "settings namespace ~s is not registered" parsed))
+      (error 'namespace-unregistered-error :namespace parsed))
     (when (settings-stopped-p provider)
-      (error "settings service is disposed: ~s cannot be written" parsed))
+      (error 'service-disposed-error :namespace parsed))
     (unless (settings-provider-writable-p provider)
-      (error "settings provider is read-only: ~s cannot be updated in-process" parsed))
+      (error 'provider-read-only-error :namespace parsed))
     (unless (or (eq mode :mutate) (object-p input))
-      (error "settings ~a for ~s must be a plain object" verb parsed))
+      (error 'write-shape-error :verb verb :namespace parsed))
     ;; One walk both detaches the caller's object and rejects values JSON cannot
     ;; preserve, so nothing the caller may keep mutating reaches storage.
     (let* ((snapshot (snapshot-input input
                                      (lambda (label path)
-                                       (error "settings ~a for ~s must contain only JSON-compatible data (found ~a at ~a)"
-                                              verb parsed label path))))
+                                       (error 'write-data-error
+                                              :verb verb :namespace parsed
+                                              :label label :path path))))
            (current (or (stored-section provider parsed) +empty-object+))
            (next-section (ecase mode
                            (:merge (merge-layers current snapshot))
@@ -393,18 +396,17 @@ saw.  This is the write path for any caller holding a redacted view; REPLACE
 remains the wholesale reset."
   (let ((parsed (parse-settings-namespace ns)))
     (unless (and (vectorp ops) (eq (array-element-type ops) t))
-      (error "settings mutate for ~s must be an array of path ops" parsed))
+      (error 'mutate-ops-shape-error :namespace parsed))
     (loop for op across ops
           do (unless (and (object-p op)
                           (member (settings-path-op-kind op) '(:set :unset)))
-               (error "settings mutate for ~s ops must be {:op :set|:unset, :path}" parsed))
+               (error 'mutate-op-shape-error :namespace parsed))
              (let ((path (settings-path-op-path op)))
                (unless (and (vectorp path)
                             (eq (array-element-type path) t)
                             (loop for part across path
                                   always (or (symbolp part) (stringp part))))
-                 (error "settings mutate for ~s op paths must be arrays of property keys"
-                        parsed))))
+                 (error 'mutate-path-shape-error :namespace parsed))))
     (write-setting provider parsed (list :ops ops) :mutate expected-revision)))
 
 ;;; ---------------------------------------------------------------------------
@@ -478,7 +480,7 @@ there is no last good value to keep.  A duplicate namespace fails loud, because
 the second registrant would silently take the first one's place."
   (let ((parsed (parse-settings-namespace ns)))
     (when (gethash parsed (settings-registrations provider))
-      (error "settings namespace ~s is already registered" parsed))
+      (error 'namespace-duplicate-error :namespace parsed))
     (let ((registration
             (make-instance 'settings-registration
                            :ns parsed

@@ -30,6 +30,13 @@
                 #:with-file-lock
                 #:write-file-atomic)
   (:export
+   ;; the refusals the provider authors itself
+   #:settings-file-error
+   #:settings-file-error-code
+   #:extension-unsupported-error
+   #:extension-unsupported-error-extension
+   #:document-shape-error
+   #:document-shape-error-file
    #:+default-document-name+
    #:resolve-spec
    #:file-settings-provider

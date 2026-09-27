@@ -104,12 +104,20 @@ an absent layer answers it before calling: see RESOLVE-REGISTRATION, where an
 absent section means the composition base is the whole candidate."
   (if (not (and (object-p under) (object-p over)))
       over
-      (let ((merged (copy-list (object-entries under))))
+      (let ((merged (copy-list (object-entries under)))
+            (extra '()))
         (loop for (key value) on (object-entries over) by #'cddr
-              do (let ((tail (member key merged :test #'equal)))
+              ;; Both lists are consulted, so a key OVER repeats is merged into
+              ;; the same pair, as it was when a new key was appended onto the
+              ;; growing MERGED and the next lookup found it there.
+              do (let ((tail (or (member key merged :test #'equal)
+                                 (member key extra :test #'equal))))
                    (if tail
                        (setf (second tail) (merge-layers (second tail) value))
-                       (setf merged (append merged (list key value))))))
+                       ;; PREPENDED and reversed at the end, so the spine is
+                       ;; consed once per new key rather than copied once per key.
+                       (setf extra (revappend (list key value) extra)))))
+        (setf merged (nconc merged (nreverse extra)))
         (if merged merged +empty-object+))))
 
 ;;; ---------------------------------------------------------------------------
@@ -204,19 +212,22 @@ one object referenced twice without a cycle passes where a cycle is refused."
                         (funcall reject "a circular reference" path))
                       (setf (gethash value visiting) t)
                       (let ((result '()))
+                        ;; PREPENDED and reversed at the end, so the spine is
+                        ;; consed once per entry rather than copied once per entry.
                         (loop for (key item) on value by #'cddr
                               do (unless (or (symbolp key) (stringp key))
                                    (funcall reject
                                             (format nil "~s cannot be an object key" key)
                                             path))
                                  (setf result
-                                       (append result
-                                               (list key
-                                                     (walk item
-                                                           (format nil "~a.~a"
-                                                                   path (path-key key)))))))
+                                       (revappend
+                                        (list key
+                                              (walk item
+                                                    (format nil "~a.~a"
+                                                            path (path-key key))))
+                                        result)))
                         (remhash value visiting)
-                        result))
+                        (nreverse result)))
                      (t (funcall reject (describe-rejected value) path)))))
       (walk value "$"))))
 
@@ -238,7 +249,7 @@ satisfied and leaves SECTION alone."
            +empty-object+
            (progn
              (unless (object-p value)
-               (error "settings mutate: setting the section root requires a plain object"))
+               (error 'section-root-shape-error))
              (object-copy value))))
       ((zerop (length rest))
        (if (eq kind :set)

@@ -24,6 +24,7 @@ written by replacing it.  See src/index.lisp for the rest."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "dsh.settings.settings-file/tests"))))
 

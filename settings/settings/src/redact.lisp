@@ -75,17 +75,20 @@ secret absent rather than null."
   (let* ((properties (schemastery:schema-dict-entries node))
          (source (and (object-p value) value))
          (rebuilt '()))
+    ;; PREPENDED and reversed at the end, so the spine is consed once per kept
+    ;; entry rather than copied once per kept entry.
     (when source
       (loop for (key item) on (object-entries source) by #'cddr
             unless (nth-value 1 (object-field properties key))
-              do (setf rebuilt (append rebuilt (list key item)))))
+              do (setf rebuilt (revappend (list key item) rebuilt))))
     (loop for (key child) on properties by #'cddr
           do (multiple-value-bind (entry stated)
                  (if source (object-field source key) (values nil nil))
                (multiple-value-bind (stripped keep)
                    (walk-secrets child entry stated (append path (list key)) found)
                  (when keep
-                   (setf rebuilt (append rebuilt (list key stripped)))))))
+                   (setf rebuilt (revappend (list key stripped) rebuilt))))))
+    (setf rebuilt (nreverse rebuilt))
     ;; A value that is not an object, with nothing to rebuild, is returned as it
     ;; stands rather than being replaced by a container the walk invented.
     (if (and (null source) (null rebuilt))
@@ -97,13 +100,15 @@ secret absent rather than null."
   (if (not (object-p value))
       (values value present)
       (let ((rebuilt '()))
+        ;; PREPENDED and reversed at the end, so the spine is consed once per kept
+        ;; entry rather than copied once per kept entry.
         (loop for (key item) on (object-entries value) by #'cddr
               do (multiple-value-bind (stripped keep)
                      (walk-secrets (schemastery:schema-inner node) item t
                                    (append path (list key)) found)
                    (when keep
-                     (setf rebuilt (append rebuilt (list key stripped))))))
-        (values (if rebuilt rebuilt +empty-object+) t))))
+                     (setf rebuilt (revappend (list key stripped) rebuilt)))))
+        (values (if rebuilt (nreverse rebuilt) +empty-object+) t))))
 
 (defun walk-secret-array (node value present path found)
   "Walk one array-shaped value, keeping its length.

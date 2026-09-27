@@ -28,6 +28,7 @@ DSH.UTIL.VALUES already records.  See src/index.lisp for the rest."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "types")
                              (:file "object")
                              (:file "redact")
