@@ -18,32 +18,127 @@
                 #:content-block-name
                 #:content-block-type
                 #:content-block-text
+                #:create-assistant-message
                 #:create-system-message
                 #:create-tool-result-message
                 #:create-user-message
+                #:error-chain
+                #:harness-error-code
+                #:llm-error
+                #:llm-error-failure
+                #:llm-prepare-call
+                #:llm-stream
+                #:make-llm-error
+                #:mark-agent-loop-request
                 #:message-content
                 #:message-id
                 #:message-source
                 #:message-source-kind
                 #:message-source-plugin)
   (:import-from #:dsh.core.session
+                #:+sessions-service-name+
+                #:canonical-header
                 #:event-data
                 #:event-seq
                 #:event-source-event-seqs
                 #:event-type
+                #:header-equals
+                #:interrupted-turn-closers
                 #:is-replacement-surface-event
                 #:make-replace-surface-op
+                #:make-session-preparation
                 #:session-append
                 #:session-at
+                #:session-derive-messages
                 #:session-events
+                #:session-header
+                #:session-header-cwd
                 #:session-id
+                #:session-inherited-event-count
+                #:session-preparation
+                #:session-preparation-dispose
+                #:session-preparation-session
+                #:session-request-context
+                #:session-request-header
+                #:session-store-announce
+                #:session-store-enter
+                #:session-store-prepare
                 #:session-surface
+                #:surface-manager-content-generation
                 #:surface-manager-nodes)
+  (:import-from #:dsh.session.session-persistence
+                #:+session-persistence-service-name+
+                #:session-handle-append
+                #:session-handle-close
+                #:session-handle-header
+                #:session-handle-inherited-event-count
+                #:session-handle-read
+                #:session-persistence-create
+                #:session-persistence-not-found-error
+                #:session-persistence-open)
   (:import-from #:dsh.session.session-projection
+                #:+session-projections-service-name+
                 #:make-projection-definition
+                #:session-projection-registry-register
                 #:session-projection-registry-state-of)
+  (:import-from #:dsh.core.tools
+                #:+tool-runtime-service-name+)
+  (:import-from #:dsh.core.scope
+                #:create-scope
+                #:scope-ctx
+                #:scope-dispose
+                #:scope-raw-dispose)
+  (:import-from #:dsh.settings.settings
+                #:settings
+                #:settings-install-section)
+  (:import-from #:dsh.core.system-prompt
+                #:+system-prompt-service-name+
+                #:join-context-sections
+                #:render-context-sections
+                #:render-prompt
+                #:system-prompt-assemble
+                #:system-prompt-variable)
+  (:import-from #:dsh.util.crypto
+                #:random-uuid)
+  (:import-from #:dsh.util.timeout
+                #:abort-signal-abort
+                #:abort-signal-aborted-p
+                #:abort-signal-listen
+                #:abort-signal-reason
+                #:fuse-abort-signals
+                #:make-abort-signal)
   (:import-from #:dsh.core.agent
+                #:+agents-service-name+
+                #:agent
+                #:agent-cancel
+                #:agent-ctx
                 #:agent-dispatch-emit
+                #:agent-dispatch-serial
+                #:agent-dispatch-waterfall
+                #:agent-events
+                #:agent-factory-create-agent
+                #:agent-factory-resume
+                #:agent-followup
+                #:agent-id
+                #:agent-inbox
+                #:agent-inject
+                #:agent-options
+                #:agent-options-max-tokens
+                #:agent-options-model
+                #:agent-options-provider
+                #:agent-options-reasoning-effort
+                #:agent-registry-announce
+                #:agent-registry-enter
+                #:agent-registry-set-factory
+                #:agent-registry-with-initiator
+                #:agent-run-maintenance
+                #:make-agent-options
+                #:agent-send
+                #:agent-session
+                #:agent-status
+                #:agent-steer
+                #:agent-when-idle
+                #:assemble-context-for
                 #:inbox
                 #:inbox-append
                 #:inbox-clear
@@ -56,6 +151,52 @@
   (:export
    ;; constants.lisp --- the scheduler default
    #:+default-max-parallel-tool-calls+
+
+   ;; errors.lisp --- the refusals the loop signals on its own behalf
+   #:agent-loop-error
+   #:agent-loop-error-code
+   #:inactive-agent-loop-error
+   #:agent-busy-error
+   #:agent-busy-error-id
+   #:agent-phase-error
+   #:agent-phase-error-id
+   #:agent-phase-error-site
+   #:missing-agent-driver-error
+   #:missing-agent-driver-error-id
+   #:unconfigured-persistence-error
+   #:missing-agent-route-error
+   #:missing-agent-route-error-id
+   #:invalid-tool-call-cap-error
+   #:invalid-tool-call-cap-error-value
+   #:invalid-max-tokens-error
+   #:invalid-max-tokens-error-value
+   #:conflicting-agent-identity-error
+   #:conflicting-agent-identity-error-id
+   #:duplicate-agent-identity-error
+   #:duplicate-agent-identity-error-first
+   #:duplicate-agent-identity-error-id
+   #:duplicate-agent-identity-error-identity
+   #:stream-settlement-error
+   #:stream-settlement-error-failure
+   #:stream-settlement-error-settlement
+   #:duplicate-pending-message-error
+   #:duplicate-pending-message-error-id
+   #:invalid-inbox-splice-error
+   #:invalid-persisted-splice-error
+   #:invalid-persisted-splice-error-seq
+   #:invalid-persisted-splice-error-cause
+   #:inactive-inbox-error
+   #:inactive-inbox-error-session-id
+   #:uncommitted-tool-calls-error
+
+   ;; index.lisp --- the concrete plugin, its factory, and its projections
+   #:+agent-loop-service-name+
+   #:+agent-loop-settings-namespace+
+   #:+configured-agent-identities-key+
+   #:+turn-boundary-projection-definition+
+   #:agent-loop-service
+   #:agent-loop-config
+   #:agent-loop-create
 
    ;; runtime-context.lisp --- the two loop-owned surface messages
    #:make-system-prompt-projection
@@ -91,5 +232,13 @@
    #:attempt-finish
    #:attempt-replay-state
 
+   ;; dispatch-pool.lisp --- the workers a parallel tool group runs on
+   #:make-dispatch-pool
+   #:dispatch-pool-dispose
+
    ;; tool-calls.lisp --- one assistant step's scheduler
-   #:execute-tool-calls))
+   #:execute-tool-calls
+
+   ;; agent.lisp --- the default driver over queued turns and boundaries
+   #:make-react-loop-agent
+   #:react-loop-agent))

@@ -1,0 +1,764 @@
+;;;; agent.lisp --- the default driver over queued turns and step-boundary input
+;;;;
+;;;; Port of @deepseek-ai/dsh-agent-loop (src/agent.ts).
+;;;;
+;;;; Every request is derived from the session log.  The driver owns one session's
+;;;; turns and steps: it claims queued input at each boundary, assembles the prompt
+;;;; and the runtime context, proposes a call configuration, logs the envelope, and
+;;;; folds the model's stream into durable messages and scheduled tool calls.
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   The phase is a plist, and a signal stands in for the controller
+;;;;     `Phase' is a discriminated union with no run-time presence, so a phase is
+;;;;     a plist whose `:KIND' is `:IDLE', `:MAINTENANCE', or `:RUNNING'.  The
+;;;;     original carries an `AbortController' per active phase; its only two uses
+;;;;     are reading `.signal' and calling `.abort(cause)', which is exactly
+;;;;     DSH.UTIL.TIMEOUT's abort signal, so the signal itself is stored.
+;;;;     `SETF' on a `GETF' place mutates the phase in place, which is what the
+;;;;     original's `phase.wakeRequested = …' and `phase.step = …' do; every key
+;;;;     is therefore written out when the phase is built.
+;;;;
+;;;;   `activityDone' has no counterpart
+;;;;     Upstream resolves a void promise when a driver or maintenance task
+;;;;     converges, and `whenIdle' spins until the observed promise stops being
+;;;;     replaced.  A synchronous port has no work outliving its call, so
+;;;;     `AGENT-WHEN-IDLE' answers whether no active driver or maintenance task
+;;;;     remains — the reading that generic's own docstring states.
+;;;;
+;;;;   The constructor is a function, in two phases
+;;;;     The scope is keyed by the agent and the client context is the scope's, so
+;;;;     the dispatcher and the inbox can only be built after the instance exists.
+;;;;     `MAKE-REACT-LOOP-AGENT' therefore allocates, then installs them, which is
+;;;;     what the original's constructor body does; a Common Lisp class has no
+;;;;     way to reference `this' before it is allocated.
+;;;;
+;;;;   `agent-ctx' and `agent-inbox' are specialized readers
+;;;;     The base class stores both in slots, and the loop's inbox is a live
+;;;;     projection facade over the agent-scoped context.  Answering them from
+;;;;     the driver's own slots is the shape REACT-LOOP-INBOX already uses for the
+;;;;     base inbox's two lists, and it keeps the base class's own slots unused
+;;;;     rather than reaching into another package's slot names.
+;;;;
+;;;;   `AGGREGATE-ERROR' is a named error
+;;;;     The original throws an `AggregateError' carrying the stream failure and
+;;;;     the rejected settlement as `errors'.  A Common Lisp condition carries one
+;;;;     report, so the port signals `STREAM-SETTLEMENT-ERROR', which names both
+;;;;     in its report and keeps each as its own reader.
+;;;;
+;;;;   `structuredClone', `deepFreeze', and `WeakSet' are not ported
+;;;;     `DEEP-FREEZE' is the identity function here and `OBJECT.FREEZE' has no
+;;;;     counterpart, so the frozen-message bookkeeping goes with them.  The one
+;;;;     clone that is load-bearing is `REQUEST-PROPOSAL': it must hand out a
+;;;;     configuration detached from the logged header, which `%REQUEST-PROPOSAL'
+;;;;     builds a fresh.
+;;;;
+;;;;   The header reason marker is a keyword
+;;;;     `reason' is a string on the wire, and this port spells that vocabulary as
+;;;;     keywords, which is the spelling DSH.CORE.SESSION's envelope validates and
+;;;;     its own readers compare against.  A string would be refused the moment a
+;;;;     log this driver wrote was replayed through `SESSION-CREATE'.
+;;;;
+;;;;   `Infinity' is `MOST-POSITIVE-FIXNUM'
+;;;;     A splice at an unbounded position is an append, and that is the splice
+;;;;     implementation's own reading of an index past the end.
+;;;;
+;;;;   `AbortSignal.throwIfAborted' is `%THROW-IF-ABORTED'
+;;;;     DSH.UTIL.TIMEOUT's signal carries the abort state and the reason but no
+;;;;     throwing reader, so this file writes the one call the driver needs.
+
+(in-package #:dsh.core.agent-loop)
+
+;;; ---------------------------------------------------------------------------
+;;; Small readers
+;;; ---------------------------------------------------------------------------
+
+(defun %cause-kind (cause)
+  "The kind CAUSE names, or CAUSE itself when it is not a record.
+
+`AgentCancelCause' is a closed union whose tag is `kind'; this port spells that
+tag as a keyword, so a cancellation may arrive either as the keyword itself or as
+the `(:KIND …)' record.  Reading both here is what keeps the disposal test total."
+  (if (consp cause) (getf cause :kind) cause))
+
+(defun %throw-if-aborted (signal)
+  "Re-signal SIGNAL's abort reason when it has aborted."
+  (when (abort-signal-aborted-p signal)
+    (let ((reason (abort-signal-reason signal)))
+      (if (typep reason 'condition)
+          (error reason)
+          (error "~a" reason)))))
+
+(defun %request-proposal (header)
+  "HEADER's configuration with adapter-derived values removed.
+
+Plugins proposing the next request config must not be handed a value the adapter
+supplied, or the adapter's own default would be restated as a caller choice and
+never re-resolved.  An absent adapter-default record means nothing was derived,
+and the logged configuration is handed over as it stands."
+  (let ((defaults (getf header :adapter-defaults))
+        (config (getf header :config)))
+    (if (null defaults)
+        config
+        (let ((proposal '()))
+          ;; PREPENDED and reversed at the end, so the spine is consed once per
+          ;; kept field rather than copied once per kept field.
+          (loop for (key value) on config by #'cddr
+                unless (or (and (eq key :reasoning-effort)
+                                (eq (getf defaults :reasoning-effort) t))
+                           (and (eq key :max-tokens)
+                                (eq (getf defaults :max-tokens) t)))
+                  do (setf proposal (revappend (list key value) proposal)))
+          (nreverse proposal)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The driver
+;;; ---------------------------------------------------------------------------
+
+(defclass react-loop-agent (agent)
+  ((loop-ctx :initarg :loop-ctx :reader %agent-loop-ctx)
+   (phase :initarg :phase :accessor %agent-phase)
+   (request-surface-generation :initarg :request-surface-generation
+                               :accessor %agent-surface-generation)
+   (dispatch :initarg :dispatch :accessor %agent-dispatch)
+   (scope :initarg :scope :accessor %agent-scope)
+   (dispatch-pool :initarg :dispatch-pool :initform nil :reader %agent-dispatch-pool)
+   (agent-context :initarg :agent-context :initform nil :accessor %agent-context)
+   (agent-inbox :initarg :agent-inbox :initform nil :accessor %agent-inbox)
+   (runtime-context :initarg :runtime-context :initform nil
+                    :accessor %agent-runtime-context)
+   (system-prompt :initarg :system-prompt :initform nil
+                  :accessor %agent-system-prompt)
+   ;; Whether this loop instance has appended its initial/resume request anchor.
+   (request-header-logged :initform nil :accessor %agent-request-header-logged)
+   ;; Surface generation at attachment or the preceding built request.
+   (assistant-stream-revision :initform 0 :accessor %agent-stream-revision)
+   (assistant-attempt-counter :initform 0 :accessor %agent-attempt-counter))
+  (:documentation
+   "The default Agent: one session driven through turn and step boundaries.
+
+The agent-scoped context, its dispatcher, its inbox, and the two loop-owned
+projections are installed by MAKE-REACT-LOOP-AGENT once the instance exists,
+because the scope is keyed by the agent itself."))
+
+(defmethod agent-ctx ((agent react-loop-agent))
+  "The agent-scoped context, whose contributions unwind with its disposal."
+  (%agent-context agent))
+
+(defmethod agent-inbox ((agent react-loop-agent))
+  "The live durable inbox over this agent's session log."
+  (%agent-inbox agent))
+
+(defmethod agent-status ((agent react-loop-agent))
+  "The lifecycle state mirrored on every `agent/status' transition.
+
+A maintenance task owns the agent without driving a turn, and public status stays
+`idle' throughout, which is why the two are reported alike."
+  (if (member (getf (%agent-phase agent) :kind) '(:idle :maintenance))
+      :idle
+      :running))
+
+(defun make-react-loop-agent (loop-ctx id options session &key pool)
+  "One driver over SESSION, owned by LOOP-CTX, named ID, routed by OPTIONS.
+
+POOL is the worker pool each parallel-safe tool group dispatches through; NIL
+means every call runs on the caller's own thread, which is what a driver built
+outside the factory gets.
+
+The last turn is read from the session's own turn-boundary projection, so a
+resumed session continues its numbering; an unregistered projection reads as no
+turn boundary, which is the zero a fresh session starts from."
+  (let* ((projections (cordis:context-get
+                       loop-ctx
+                       dsh.session.session-projection:+session-projections-service-name+))
+         (boundary (session-projection-registry-state-of projections session "turnBoundary"))
+         (agent (make-instance 'react-loop-agent
+                               :id id
+                               :options options
+                               :session session
+                               :loop-ctx loop-ctx
+                               :dispatch-pool pool
+                               :phase (list :kind :idle
+                                            :last-turn (or (getf boundary :last-turn) 0))
+                               :request-surface-generation
+                               (surface-manager-content-generation (session-surface session)))))
+    (let* ((dispatch (agent-events loop-ctx agent))
+           (scope (create-scope loop-ctx agent))
+           (ctx (scope-ctx scope)))
+      (setf (%agent-dispatch agent) dispatch
+            (%agent-scope agent) scope
+            (%agent-context agent) ctx
+            (%agent-inbox agent)
+            (make-react-loop-inbox
+             (cordis:context-get
+              ctx dsh.session.session-projection:+session-projections-service-name+)
+             session dispatch))
+      (setf (%agent-runtime-context agent) (make-runtime-context-projection ctx session)
+            (%agent-system-prompt agent) (make-system-prompt-projection session)))
+    agent))
+
+(defun %set-phase (agent next)
+  "Commit NEXT as AGENT's phase and publish the status transition it caused."
+  (let ((previous (agent-status agent)))
+    (setf (%agent-phase agent) next)
+    (let ((status (agent-status agent)))
+      (when (not (eq status previous))
+        (agent-dispatch-emit (%agent-dispatch agent) :agent/status (list :status status)))))
+  nil)
+
+;;; ---------------------------------------------------------------------------
+;;; Submitting input
+;;; ---------------------------------------------------------------------------
+
+(defmethod agent-send ((agent react-loop-agent) message target wakeup)
+  "Route MESSAGE to an inbox boundary and optionally wake the driver.
+
+Waking input cannot join an aborted activity, so it starts the next turn.  The
+classification is captured before the insertion, so a reentrant cancel from a
+splice observer cannot reclassify it."
+  (let* ((phase (%agent-phase agent))
+         (waking-after-abort (and wakeup
+                                  (not (eq (getf phase :kind) :idle))
+                                  (abort-signal-aborted-p (getf phase :signal)))))
+    (inbox-splice (agent-inbox agent)
+                  (if waking-after-abort :next-turn target)
+                  most-positive-fixnum 0 (vector message))
+    (when wakeup (%wake-driver agent waking-after-abort)))
+  nil)
+
+(defmethod agent-followup ((agent react-loop-agent) message)
+  "Queue an ordinary follow-up turn and wake the driver."
+  (agent-send agent message :next-turn t))
+
+(defmethod agent-steer ((agent react-loop-agent) message)
+  "Submit steering for the nearest step."
+  (agent-send agent message :next-step t))
+
+(defmethod agent-inject ((agent react-loop-agent) message)
+  "Queue model-facing context for the next pre-step without waking the driver."
+  (agent-send agent message :next-step nil))
+
+(defmethod agent-cancel ((agent react-loop-agent) cause &optional options)
+  "Clear queued work and abort the active activity."
+  (unless (getf options :keep-inbox)
+    (inbox-clear (agent-inbox agent))
+    (let ((phase (%agent-phase agent)))
+      (unless (eq (getf phase :kind) :idle)
+        (setf (getf phase :wake-requested) nil))))
+  (let ((phase (%agent-phase agent)))
+    (unless (eq (getf phase :kind) :idle)
+      (abort-signal-abort (getf phase :signal) cause)))
+  nil)
+
+(defmethod agent-when-idle ((agent react-loop-agent))
+  "Whether no active driver or maintenance task remains."
+  (eq (getf (%agent-phase agent) :kind) :idle))
+
+(defmethod agent-run-maintenance ((agent react-loop-agent) task)
+  "Run one non-turn maintenance TASK from the true idle phase."
+  (unless (eq (getf (%agent-phase agent) :kind) :idle)
+    (error 'agent-busy-error :id (agent-id agent)))
+  (let* ((signal (make-abort-signal))
+         (maintenance (list :kind :maintenance
+                            :signal signal
+                            :last-turn (getf (%agent-phase agent) :last-turn)
+                            :wake-requested nil)))
+    (%set-phase agent maintenance)
+    (unwind-protect
+         (funcall task signal)
+      (%set-phase agent (list :kind :idle :last-turn (getf maintenance :last-turn)))
+      (when (and (not (eq (%cause-kind (abort-signal-reason signal)) :disposed))
+                 (getf maintenance :wake-requested)
+                 (inbox-has-pending-p (agent-inbox agent)))
+        (%wake-driver agent)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The driver boundary
+;;; ---------------------------------------------------------------------------
+
+(defun %wake-driver (agent &optional wake-after-abort)
+  "Start one driver, or latch its wake behind maintenance or an aborted activity.
+
+A wake sent while idle always opens its turn boundary, even when its message was
+cleared; only a latched replay is suppressed when the queue no longer holds the
+wake.  WAKE-AFTER-ABORT is the classification AGENT-SEND captured before the
+inbox insertion."
+  (let ((phase (%agent-phase agent)))
+    (if (not (eq (getf phase :kind) :idle))
+        ;; Maintenance and aborted drivers cannot deliver the wake: latch it for
+        ;; replay at convergence.  Live drivers claim queued work themselves, and
+        ;; disposal never latches, so teardown waits on no model turn.
+        (let ((reason (abort-signal-reason (getf phase :signal))))
+          (when (and (not (eq (%cause-kind reason) :disposed))
+                     (or (eq (getf phase :kind) :maintenance) wake-after-abort))
+            (setf (getf phase :wake-requested) t))
+          nil)
+        (let ((agents (cordis:context-get (%agent-loop-ctx agent)
+                                          dsh.core.agent:+agents-service-name+)))
+          (%set-phase agent (list :kind :running
+                                  :signal (make-abort-signal)
+                                  :turn (getf phase :last-turn)
+                                  :step 0
+                                  :wake-requested nil))
+          (agent-registry-with-initiator agents agent (lambda () (%kick agent)))))))
+
+(defun %throw-error (agent error)
+  "Report one failure at its live boundary, then preserve it for driver containment."
+  (let* ((phase (%agent-phase agent))
+         (running (eq (getf phase :kind) :running)))
+    (agent-dispatch-emit (%agent-dispatch agent) :agent/error
+                         (list :turn (if running (getf phase :turn) (getf phase :last-turn))
+                               :step (if running (getf phase :step) 0)
+                               :error error))
+    (if (typep error 'condition)
+        (error error)
+        (error "~a" error))))
+
+(defun %kick (agent)
+  "Drive AGENT's queued turns until none is left, containing every failure."
+  (unwind-protect
+       (handler-case (loop (unless (%turn agent) (return)))
+         ;; Reported failures and cancellation are contained at this boundary.
+         (error () nil))
+    (let ((phase (%agent-phase agent)))
+      (when (eq (getf phase :kind) :running)
+        (let ((turn (getf phase :turn))
+              (wake (getf phase :wake-requested)))
+          (%set-phase agent (list :kind :idle :last-turn turn))
+          (when (and wake (inbox-has-pending-p (agent-inbox agent)))
+            (%wake-driver agent))))))
+  nil)
+
+;;; ---------------------------------------------------------------------------
+;;; One proposed step
+;;; ---------------------------------------------------------------------------
+
+(defun %pre-step (agent target turn step)
+  "Claim one step's input and assemble the prompt and context it enters with."
+  (unless (eq (getf (%agent-phase agent) :kind) :running)
+    (error 'agent-phase-error :id (agent-id agent) :site "pre-step"))
+  (let* ((signal (getf (%agent-phase agent) :signal))
+         (claimed (inbox-claim (agent-inbox agent) target turn))
+         (assembly (system-prompt-assemble
+                    (cordis:context-get (%agent-loop-ctx agent)
+                                        dsh.core.system-prompt:+system-prompt-service-name+)
+                    (%agent-loop-ctx agent)
+                    (assemble-context-for agent signal))))
+    (%throw-if-aborted signal)
+    (let* ((sections (render-context-sections assembly))
+           (context (runtime-context-projection-project
+                     (%agent-runtime-context agent)
+                     (join-context-sections sections)
+                     sections))
+           (decision (agent-dispatch-waterfall
+                      (%agent-dispatch agent) :agent/pre-step
+                      (list :messages claimed :turn turn :step step :signal signal)
+                      (lambda ()
+                        (list :kind :enter
+                              :messages (if (null context)
+                                            claimed
+                                            (concatenate 'vector claimed
+                                                         (vector context))))))))
+      (%throw-if-aborted signal)
+      (if (eq (getf decision :kind) :reject)
+          decision
+          (append decision (list :assembly assembly))))))
+
+(defun %tools-changed (agent tools)
+  "Whether the assembled TOOLS differ from the logged request header's."
+  (let ((baseline (session-request-header (agent-session agent))))
+    (if (null baseline)
+        nil
+        (not (header-equals
+              baseline
+              (canonical-header (list :config (getf baseline :config)
+                                      :adapter-defaults (getf baseline :adapter-defaults)
+                                      :tools tools)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; One turn
+;;; ---------------------------------------------------------------------------
+
+(defun %turn (agent)
+  "Open one turn, run its steps, and answer whether queued work remains."
+  (unless (eq (getf (%agent-phase agent) :kind) :running)
+    (%throw-error agent (format nil "agent ~s: turn without driver reservation"
+                                (agent-id agent))))
+  (let* ((phase (%agent-phase agent))
+         (signal (getf phase :signal))
+         (session (agent-session agent)))
+    (%throw-if-aborted signal)
+    (let ((turn (1+ (getf phase :turn))))
+      (handler-case (session-append session :turn/start (list :turn turn))
+        (error (condition) (%throw-error agent condition)))
+      (setf (getf phase :turn) turn)
+      (let ((turn-ends nil)
+            (target :next-turn))
+        ;; An exit that answers NIL leaves the function, as the original's
+        ;; `return false' does: the cleanup still appends `turn/end', and the
+        ;; epilogue below — which re-arms the driver for another turn — is
+        ;; skipped, because no further turn is coming.
+        (let ((turn-exit
+                (lambda (value)
+                  (declare (ignore value))
+                  (return-from %turn nil))))
+          ;; The cleanup appends `turn/end' on every exit above, and a rejected
+          ;; append replaces whatever was in flight, which is the original's
+          ;; `finally' contract.
+          (unwind-protect
+            (handler-case
+                (loop
+                  (%throw-if-aborted signal)
+                  (let* ((step (1+ (getf phase :step)))
+                         (decision (%pre-step agent target turn step)))
+                    (when (eq (getf decision :kind) :reject)
+                      (setf turn-ends (list :kind :blocked))
+                      (funcall turn-exit nil))
+                    (when (and turn-ends
+                               (zerop (length (getf decision :messages))))
+                      (return))
+                    ;; A removed waking message, or an enter decision rewritten
+                    ;; to empty, still owns the initial turn boundary but spends
+                    ;; no model call.
+                    (when (and (zerop (getf phase :step))
+                               (zerop (length (getf decision :messages))))
+                      (setf turn-ends (list :kind :completed))
+                      (funcall turn-exit nil))
+                    (%throw-if-aborted signal)
+                    (session-append session :step/start (list :turn turn :step step))
+                    (setf (getf phase :step) step)
+                    (let ((step-end nil))
+                      (unwind-protect
+                           (progn
+                             (setf step-end (%step agent decision))
+                             ;; max-tokens is sticky: once any step hits the
+                             ;; ceiling, later steps that complete normally must
+                             ;; not downgrade the turn outcome.
+                             (when (or (null turn-ends)
+                                       (not (eq (getf turn-ends :kind) :max-tokens)))
+                               (setf turn-ends step-end)))
+                        (session-append session :step/end (list :turn turn :step step))))
+                    (%throw-if-aborted signal)
+                    (when (and turn-ends
+                               (zerop (length (inbox-next-step (agent-inbox agent)))))
+                      (agent-dispatch-serial (%agent-dispatch agent) :agent/turn-stopping
+                                             (list :turn turn :signal signal))
+                      (%throw-if-aborted signal))
+                    (when (and turn-ends
+                               (zerop (length (inbox-next-step (agent-inbox agent)))))
+                      (return))
+                    (setf target :next-step)))
+              (error (condition)
+                (if (abort-signal-aborted-p signal)
+                    (progn
+                      (setf turn-ends (list :kind :aborted
+                                            :reason (abort-signal-reason signal)))
+                      (error condition))
+                    ;; Every failure is structured: an LLM-ERROR keeps its
+                    ;; facts, anything else flattens to ERROR-CHAIN text under
+                    ;; the UNKNOWN code.
+                    (progn
+                      (setf turn-ends
+                            (list :kind :error
+                                  :error (if (typep condition 'llm-error)
+                                             (llm-error-failure condition)
+                                             (list :message (error-chain condition)
+                                                   :code "UNKNOWN"))))
+                      (%throw-error agent condition)))))
+            (handler-case (session-append session :turn/end
+                                          (list :turn turn :reason turn-ends))
+              (error (condition) (%throw-error agent condition))))
+          (unless (inbox-has-pending-p (agent-inbox agent))
+            (return-from %turn nil)))
+        (setf (getf phase :signal) (make-abort-signal)
+              ;; A fresh signal makes a latch set on the old one stale: the live
+              ;; driver claims the queue itself.
+              (getf phase :wake-requested) nil
+              (getf phase :step) 0)
+        t))))
+
+;;; ---------------------------------------------------------------------------
+;;; One step
+;;; ---------------------------------------------------------------------------
+
+(defun %step (agent decision)
+  "Run one admitted step, answering its end reason or NIL for a plain continuation."
+  (unless (eq (getf (%agent-phase agent) :kind) :running)
+    (error 'agent-phase-error :id (agent-id agent) :site "step"))
+  (let* ((phase (%agent-phase agent))
+         (turn (getf phase :turn))
+         (step (getf phase :step))
+         (signal (getf phase :signal))
+         (session (agent-session agent))
+         (rendered-prompt (render-prompt (getf decision :assembly)))
+         (first-attempt t))
+    (%throw-if-aborted signal)
+    (loop
+      (block attempt
+        (let ((prepared (%prepare-request agent turn step signal)))
+          (let* ((config (getf prepared :config))
+                 (prepared-call (getf prepared :prepared-call))
+                 (starts-request-series
+                   (and first-attempt (eq (getf decision :starts-request-series) t)))
+                 (commits (system-prompt-projection-project
+                           (%agent-system-prompt agent) rendered-prompt
+                           (list :in-history
+                                 (eq (getf prepared-call :system-prompt-update) :in-history)
+                                 :starts-series
+                                 (or starts-request-series
+                                     (not (eql (%agent-surface-generation agent)
+                                               (surface-manager-content-generation
+                                                (session-surface session))))
+                                     (%tools-changed agent (getf (getf decision :assembly)
+                                                                 :tools)))))))
+            (dolist (commit commits)
+              (apply #'session-append session :system/message
+                     (list :turn turn :step step :message (getf commit :message))
+                     (getf commit :intent)))
+            (when first-attempt
+              (loop for message across (getf decision :messages)
+                    do (session-append session :user/message message
+                                       :surface-op :append)))
+            (setf first-attempt nil)
+            (let* ((request (%build-request agent config prepared-call
+                                            (getf (getf decision :assembly) :tools)
+                                            starts-request-series signal))
+                   (live (make-assistant-stream-attempt
+                          (session-id session)
+                          (incf (%agent-attempt-counter agent))
+                          (lambda () (incf (%agent-stream-revision agent)))
+                          turn step
+                          (lambda (frame)
+                            (agent-dispatch-emit (%agent-dispatch agent)
+                                                 :agent/assistant-stream
+                                                 (list :frame frame)))))
+                   (started nil))
+              ;; First boundary: dispatch the stream and settle it durably.
+              (handler-case
+                  (progn
+                    (let ((stream (if prepared-call
+                                      (funcall (getf prepared-call :stream) request)
+                                      (llm-stream (%agent-loop-ctx agent) request))))
+                      (%throw-if-aborted signal)
+                      (attempt-start live)
+                      (setf started t)
+                      (loop for chunk across stream
+                            do (progn (%throw-if-aborted signal)
+                                      (attempt-push live chunk)))
+                      (%throw-if-aborted signal)))
+                (error (condition)
+                  (unless started (error condition))
+                  (%settle-failed-attempt agent live request signal condition)
+                  (error condition)))
+              ;; Second boundary: the terminal reason is authoritative.
+              (handler-case
+                  (let ((finish (attempt-finish live)))
+                    (if (or (eq (getf finish :kind) :error)
+                            (eq (getf finish :kind) :aborted))
+                        (progn
+                          (%settle-attempt agent live turn step)
+                          (let ((action (agent-dispatch-waterfall
+                                         (%agent-dispatch agent) :agent/request-error
+                                         (list :turn turn :step step
+                                               :provider (getf request :provider)
+                                               :failure (getf finish :failure)
+                                               :retry-policy (getf prepared-call :retry-policy)
+                                               :signal signal)
+                                         (lambda () nil))))
+                            (%throw-if-aborted signal)
+                            (unless (eq (getf action :kind) :retry)
+                              (error (make-llm-error
+                                      (getf (getf finish :failure) :message)
+                                      (getf (getf finish :failure) :code)
+                                      :cause (getf finish :failure))))
+                            (return-from attempt nil)))
+                        (let* ((usage (attempt-usage live))
+                               (message (create-assistant-message
+                                         (attempt-blocks live)
+                                         (getf request :provider)
+                                         (getf request :model)
+                                         (attempt-replay-state live))))
+                          (attempt-settle
+                           live :assistant/message
+                           (lambda ()
+                             (event-seq
+                              (session-append
+                               session :assistant/message
+                               (append (list :turn turn :step step :message message)
+                                       (when usage (list :usage usage))
+                                       (list :stream (attempt-stream live)))
+                               :surface-op :append))))
+                          (when (eq (getf finish :kind) :max-tokens)
+                            (return-from %step (list :kind :max-tokens)))
+                          (let ((tool-calls (remove-if-not
+                                             (lambda (block)
+                                               (eq (content-block-type block) :tool-call))
+                                             (coerce (message-content message) 'list))))
+                            (when (null tool-calls)
+                              (return-from %step (list :kind :completed)))
+                            (let ((outcome (execute-tool-calls
+                                            (%agent-loop-ctx agent) turn step tool-calls signal
+                                            (lambda (context)
+                                              (inbox-splice (agent-inbox agent) :next-step
+                                                            (length (inbox-next-step
+                                                                     (agent-inbox agent)))
+                                                            0 (vector context)))
+                                            (%agent-dispatch-pool agent))))
+                              (return-from %step
+                                (if (getf outcome :concluded)
+                                    (list :kind :completed)
+                                    nil)))))))
+                (error (condition)
+                  (unless (attempt-ended-p live) (attempt-abandon live))
+                  (error condition)))))))))
+  nil)
+
+(defun %settle-attempt (agent live turn step)
+  "Durably record that one attempt produced no message, and publish its settlement."
+  (let ((session (agent-session agent)))
+    (attempt-settle live :assistant/attempt
+                    (lambda ()
+                      (event-seq (session-append session :assistant/attempt
+                                                 (list :turn turn :step step
+                                                       :stream (attempt-stream live))))))))
+
+(defun %settle-failed-attempt (agent live request signal cause)
+  "Settle LIVE's durable account after its stream failed, then re-signal CAUSE.
+
+A cancellation keeps whatever the model already said: an interrupted message is
+recorded when any text or reasoning survived, and a bare attempt record otherwise.
+A rejected settlement and the stream failure are reported together, because the
+original throws both as one aggregate."
+  (let ((session (agent-session agent))
+        (turn (attempt-turn live))
+        (step (attempt-step live)))
+    (handler-case
+        (if (abort-signal-aborted-p signal)
+            (let ((content (attempt-interrupted-blocks live)))
+              (if (plusp (length content))
+                  (let ((usage (attempt-usage live)))
+                    (attempt-settle
+                     live :assistant/message
+                     (lambda ()
+                       (event-seq
+                        (session-append
+                         session :assistant/message
+                         (append (list :turn turn :step step
+                                       :message (create-assistant-message
+                                                 content
+                                                 (getf request :provider)
+                                                 (getf request :model)
+                                                 (attempt-replay-state live))
+                                       :interrupted t)
+                                 (when usage (list :usage usage))
+                                 (list :stream (attempt-stream live)))
+                         :surface-op :append)))))
+                  (%settle-attempt agent live turn step)))
+            (%settle-attempt agent live turn step))
+      (error (settlement)
+        (error 'stream-settlement-error :failure cause :settlement settlement)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Request resolution
+;;; ---------------------------------------------------------------------------
+
+(defun %prepare-request (agent turn step signal)
+  "Resolve the request configuration and bind its adapter, as `(:CONFIG … …)'.
+
+A loop instance starts from its declared route, restoring only an explicit effort
+owned by that exact model; later steps re-resolve marked defaults."
+  (let* ((session (agent-session agent))
+         (persisted-header (session-request-header session))
+         (persisted-config (getf persisted-header :config))
+         (options (agent-options agent))
+         (route-provider (or (agent-options-provider options) ""))
+         (route-model (or (agent-options-model options) ""))
+         (persisted-effort
+           (when (and (equal (getf persisted-config :provider) route-provider)
+                      (equal (getf persisted-config :model) route-model)
+                      (not (eq (getf (getf persisted-header :adapter-defaults)
+                                     :reasoning-effort)
+                               t)))
+             (getf persisted-config :reasoning-effort)))
+         (reasoning-effort (or (agent-options-reasoning-effort options) persisted-effort))
+         (max-tokens (agent-options-max-tokens options))
+         (seed-config (if (and (%agent-request-header-logged agent) persisted-header)
+                          (%request-proposal persisted-header)
+                          (append (list :provider route-provider :model route-model)
+                                  (when reasoning-effort
+                                    (list :reasoning-effort reasoning-effort))
+                                  (when max-tokens (list :max-tokens max-tokens)))))
+         (proposed-config (agent-dispatch-waterfall
+                           (%agent-dispatch agent) :agent/request
+                           (list :turn turn :step step :signal signal)
+                           (lambda () seed-config))))
+    (%throw-if-aborted signal)
+    (unless (and (getf proposed-config :provider) (getf proposed-config :model))
+      (error 'missing-agent-route-error :id (agent-id agent)))
+    (multiple-value-bind (config prepared-call)
+        (handler-case
+            (let ((prepared (llm-prepare-call (%agent-loop-ctx agent) proposed-config signal)))
+              (values (getf prepared :config) prepared))
+          (llm-error (condition)
+            ;; Middleware may serve an unregistered route; terminal dispatch still
+            ;; requires an adapter.
+            (if (not (equal (harness-error-code condition) "NO_ADAPTER"))
+                (error condition)
+                (values proposed-config nil))))
+      (%throw-if-aborted signal)
+      (if prepared-call
+          (list :config config :prepared-call prepared-call)
+          (list :config config)))))
+
+(defun %build-request (agent config prepared-call tools starts-request-series signal)
+  "Log the resolved envelope and derive a frozen request from the admitted surface."
+  (let* ((session (agent-session agent))
+         (surface-generation (surface-manager-content-generation (session-surface session)))
+         (header (canonical-header
+                  (append (list :config config)
+                          (when prepared-call
+                            (list :adapter-defaults (getf prepared-call :adapter-defaults)))
+                          (when (and tools (plusp (length tools)))
+                            (list :tools tools)))))
+         (baseline (session-request-header session))
+         (starts-series (or starts-request-series
+                            (not (eql (%agent-surface-generation agent)
+                                      surface-generation)))))
+    (cond
+      ((not (%agent-request-header-logged agent))
+       (session-append session :request/header
+                       (list :header header
+                             :reason (if (null baseline) :initial :resume)))
+       (setf (%agent-request-header-logged agent) t))
+      ((or (null baseline) (not (header-equals baseline header)))
+       (session-append session :request/header
+                       (append (list :header header :reason :change)
+                               (when starts-series (list :starts-series t)))))
+      (starts-series
+       (session-append session :request/header (list :header header :reason :series))))
+    (setf (%agent-surface-generation agent) surface-generation)
+
+    (let* ((context-window (getf (getf prepared-call :context) :context-window))
+           (system-prompt-update (getf prepared-call :system-prompt-update))
+           (request-context (append (list :provider (getf config :provider)
+                                          :model (getf config :model))
+                                    (when context-window
+                                      (list :context-window context-window))
+                                    (when system-prompt-update
+                                      (list :system-prompt-update system-prompt-update))))
+           (previous (session-request-context session)))
+      (when (or (not (equal (getf previous :provider) (getf request-context :provider)))
+                (not (equal (getf previous :model) (getf request-context :model)))
+                (not (equal (getf previous :context-window)
+                            (getf request-context :context-window)))
+                (not (equal (getf previous :system-prompt-update)
+                            (getf request-context :system-prompt-update))))
+        (session-append session :request/context request-context)))
+    (%throw-if-aborted signal)
+    (mark-agent-loop-request
+     (append (copy-list (getf header :config))
+             (list :messages (session-derive-messages session))
+             (when (getf header :tools)
+               (list :tools (getf header :tools)))
+             (list :session-id (session-id session)
+                   :signal signal)))))

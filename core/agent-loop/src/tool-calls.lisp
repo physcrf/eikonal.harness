@@ -2,38 +2,42 @@
 ;;;;
 ;;;; Port of @deepseek-ai/dsh-agent-loop (src/tool-calls.ts).
 ;;;;
-;;;; Exclusive calls form barriers; parallel calls run as one group and are
-;;;; reclassified before they start.  Dispatch, policy, results, and result
-;;;; context all stay in MODEL order.  Abort records synthetic error results for
-;;;; the calls it skipped so replay stays valid, and a terminal failure preserves
-;;;; the already-recorded `tool/call' events without fabricating results.
+;;;; Exclusive calls form barriers; parallel calls run as one overlapping group and
+;;;; are reclassified before each start.  Their bodies overlap on the pool's
+;;;; workers, while dispatch, policy, results, and result context all stay in MODEL
+;;;; order.  Abort records synthetic error results for the calls it skipped so
+;;;; replay stays valid, and a terminal failure preserves the already-recorded
+;;;; `tool/call' events without fabricating results.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   The pool is one lane
-;;;;     The original starts parallel-safe calls into a bounded rolling pool and
-;;;;     orders their commits through `Promise.race' and a head-of-line cursor.
-;;;;     There is no event loop here: a dispatch is a synchronous call returning
-;;;;     its outcome, so at most one call is ever in flight and every settled call
-;;;;     commits before the next one starts.  What the lane bought is kept exactly
-;;;;     — `tool/call' appended, prepare, dispatch, commit, all in model order —
-;;;;     and so is the barrier rule: a later call reclassified to exclusive ends
-;;;;     the group, leaving the rest for the caller's next group.
+;;;;   The pool is DSH.CORE.AGENT-LOOP's own, not the runtime's
+;;;;     The original reaches the platform's async functions and lets them overlap
+;;;;     on the event loop; this port hands each dispatch to a worker of
+;;;;     DSH.CORE.AGENT-LOOP's pool (see dispatch-pool.lisp) and drains the group
+;;;;     one settled dispatch at a time.  What stays untouched is the part the
+;;;;     ordering rules are about: a call is appended and prepared on the calling
+;;;;     thread, its commit is `%COMMIT-SETTLED's head-of-line cursor, and a later
+;;;;     call reclassified to exclusive still ends the group.  So `tool/call' and
+;;;;     `tool/result' rows are written in model order whatever order the bodies
+;;;;     settle in, and an exclusive barrier is a barrier.
 ;;;;
-;;;;   `maxParallelToolCalls' has no pool to bound
-;;;;     The cap bounds in-flight dispatches; a lane holds one.  This file
-;;;;     therefore does not read it.  The deployment cap is still resolved and
-;;;;     validated at its own config boundary, which is the same treatment
-;;;;     DSH.CORE.TOOLS gives `maxParallelSubCalls' now that its own scheduler is
-;;;;     a lane.
+;;;;   `maxParallelToolCalls' bounds a group, and only a parallel one
+;;;;     The cap is read per group through the pool's LIMIT thunk — an exclusive
+;;;;     barrier is one call and reads nothing.  A group with no pool, or a cap of
+;;;;     one, dispatches on the calling thread, which is the one-lane shape this
+;;;;     file had before the pool existed and is still what a deployment that sets
+;;;;     the cap to one asks for.  DSH.CORE.TOOLS gives its own
+;;;;     `maxParallelSubCalls' a scheduler that is one lane; this file's cap is
+;;;;     live.
 ;;;;
-;;;;   The scheduler-failure bookkeeping is gone
+;;;;   The scheduler-failure bookkeeping survives as a drain
 ;;;;     `schedulerFailure ??= …' plus `Promise.allSettled(inFlight.values())'
 ;;;;     exist to rethrow the FIRST failure after every concurrently started
-;;;;     dispatch has settled.  With one lane there is nothing to drain, so the
-;;;;     first failure simply propagates — with its `tool/call' row already
-;;;;     committed and no result fabricated, which is the property the original
-;;;;     preserves.
+;;;;     dispatch has settled, fabricating no results.  The same rule is here: on
+;;;;     the first failure every other in-flight dispatch is still drained, no
+;;;;     further result is committed, and the first failure is re-signalled.  The
+;;;;     started calls keep their `tool/call' rows and get no results.
 ;;;;
 ;;;;   `parseArguments' is `json-parse'
 ;;;;     Invalid JSON is kept as the raw text and an empty input maps to the empty
@@ -104,27 +108,34 @@
 ;;; The settled slot
 ;;; ---------------------------------------------------------------------------
 
-(defun %slot-for (prepared dispatch)
-  "The settled slot one PREPARE answer and the following DISPATCH stage produce.
+(defun %slot-stage (prepared)
+  "One PREPARE answer as what the scheduler holds until the call is settled.
 
-`:NEEDS-POST' records whether the result still owes the post-execute stage, which
-is the original's `outcome.kind === 'post-result'`."
+`:NEEDS-DISPATCH' is T only for the `:DISPATCH' kind, whose result the registry
+has not produced yet — that is the call a worker runs.  The other two kinds
+already carry the result the registry settled, and `:NEEDS-POST' records whether
+that result still owes the post-execute stage, which is the original's
+`outcome.kind === 'post-result'`."
   (let ((kind (getf prepared :kind)))
-    (cond
-      ((eq kind :dispatch)
-       (let ((outcome (funcall dispatch (getf prepared :exec))))
-         (list :exec (getf prepared :exec)
-               :result (getf outcome :result)
-               :needs-post (eq (getf outcome :kind) :post-result))))
-      ((eq kind :post-result)
-       (list :exec (getf prepared :exec)
-             :result (getf prepared :result)
-             :needs-post t))
-      ((eq kind :final-result)
-       (list :exec (getf prepared :exec)
-             :result (getf prepared :result)
-             :needs-post nil))
+    (case kind
+      (:dispatch (list :exec (getf prepared :exec) :needs-dispatch t))
+      (:post-result (list :exec (getf prepared :exec)
+                          :result (getf prepared :result)
+                          :needs-post t))
+      (:final-result (list :exec (getf prepared :exec)
+                           :result (getf prepared :result)
+                           :needs-post nil))
       (t (dsh.util.values:assert-never kind "tool-call scheduler prepare result")))))
+
+(defun %slot-dispatched (stage outcome)
+  "STAGE with the dispatch OUTCOME the worker produced folded into it.
+
+`:NEEDS-POST' comes from the outcome's own kind, so a registry that answered
+`post-result' still owes the post-execute stage and one that answered
+`final-result' does not."
+  (list :exec (getf stage :exec)
+        :result (getf outcome :result)
+        :needs-post (eq (getf outcome :kind) :post-result)))
 
 (defun %commit-settled (session turn step group slots committed call-seqs
                         finalize finish accept-context concluded)
@@ -132,8 +143,8 @@ is the original's `outcome.kind === 'post-result'`."
 
 Answers the new committed count and whether any committed result concluded the
 turn.  COMMITTED advances only across contiguous slots, so an unsettled earlier
-call holds every later result back — the head-of-line rule the original's pool
-needs and this lane keeps."
+call holds every later result back — the head-of-line rule that makes a pool whose
+bodies finish out of order still write its results in model order."
   (loop
     (when (>= committed (length group)) (return))
     (let ((slot (aref slots committed)))
@@ -156,8 +167,12 @@ needs and this lane keeps."
 ;;; One group
 ;;; ---------------------------------------------------------------------------
 
-(defun %run-group (registry session turn step group mode signal accept-context)
+(defun %run-group (registry session turn step group mode signal accept-context pool)
   "Run one exclusive barrier or one parallel group.
+
+MODE is the group's own classification.  POOL supplies the workers a parallel
+group's dispatch stage runs on, bounded by the pool's cap; NIL, an exclusive
+group, and a cap of one all dispatch on this thread, one call at a time.
 
 Answers `(:CONSUMED n :ABORTED p :CONCLUDED q)'.  CONSUMED is how many model-order
 calls this group took — fewer than the group's length when a later call was
@@ -171,67 +186,133 @@ instead signals, leaving the started calls' `tool/call' rows and no results."
          (finish (getf scheduler :finish))
          (count (length group))
          (slots (make-array count :initial-element nil))
+         ;; The stage each in-flight call was prepared into, kept so a settled
+         ;; dispatch can be folded into the call it belongs to.
+         (stages (make-array count :initial-element nil))
          (call-seqs (make-array count :initial-element nil))
+         ;; The cap is read once, when the group starts, which is what the
+         ;; original's `runGroup' does; a channel exists only when the cap leaves
+         ;; room for a second body to overlap the first.
+         (cap (if (and pool (eq mode :parallel))
+                  (max 1 (funcall (%pool-limit pool)))
+                  1))
+         (channel (and pool (> cap 1) (dispatch-pool-open pool)))
+         (next-to-start 0)
+         (in-flight 0)
          (started 0)
          (committed 0)
          (aborted (dsh.util.timeout:abort-signal-aborted-p signal))
+         (failure nil)
          (concluded nil))
-    (loop for index from 0 below count
-          while (not aborted)
-          do (progn
-               ;; Re-read later modes before start: a registry change can turn a
-               ;; parallel call into an exclusive barrier, which ends this group.
-               (when (and (plusp index)
-                          (eq mode :parallel)
-                          (not (eq (getf (dsh.core.tools:tool-runtime-execution-mode
-                                          registry (getf (nth index group) :exec))
-                                         :kind)
-                                   :parallel)))
-                 (return))
-               ;; The `tool/call' row precedes every stage below, so a failure
-               ;; leaves the call recorded and no result fabricated.
-               (let* ((call (nth index group))
-                      (prepared (progn
-                                  (setf (aref call-seqs index)
-                                        (%append-tool-call session turn step (getf call :block)))
-                                  (incf started)
-                                  (funcall prepare (getf call :exec)))))
-                 (setf (aref slots index) (%slot-for prepared dispatch)))
+    (labels ((commit-ready ()
                (multiple-value-setq (committed concluded)
                  (%commit-settled session turn step group slots committed call-seqs
-                                  finalize finish accept-context concluded))
-               ;; Abort may arrive while a pre-execute or the dispatch itself runs.
-               (when (dsh.util.timeout:abort-signal-aborted-p signal)
-                 (setf aborted t))))
-    (if aborted
-        ;; Started calls committed above; every remaining model call then receives
-        ;; an ordered synthetic result before the turn aborts.
-        (progn
-          (loop for index from started below count
-                do (%append-skipped-tool-call session turn step
-                                              (getf (nth index group) :block)))
-          (list :consumed count :aborted t :concluded concluded))
-        (progn
-          (unless (= committed started)
-            (error "tool-call scheduler: uncommitted settled calls"))
-          (list :consumed started :aborted nil :concluded concluded)))))
+                                  finalize finish accept-context concluded)))
+             (start-call (index)
+               "Append INDEX's call row, prepare it, and start its dispatch."
+               (let* ((call (nth index group))
+                      ;; The `tool/call' row precedes every stage below, so a
+                      ;; failure leaves the call recorded and no result fabricated.
+                      (stage (progn
+                               (setf (aref call-seqs index)
+                                     (%append-tool-call session turn step (getf call :block)))
+                               (incf started)
+                               (%slot-stage (funcall prepare (getf call :exec)))))
+                      ;; PREPARE mints the execution; its identity is what the
+                      ;; registry's own tables are keyed on, so the dispatch stage
+                      ;; and every later stage must be handed THIS one, never the
+                      ;; pending call the planner built.
+                      (exec (getf stage :exec)))
+                 (cond
+                   ((getf stage :needs-dispatch)
+                    (setf (aref stages index) stage)
+                    (if channel
+                        (progn
+                          (incf in-flight)
+                          (dispatch-pool-submit pool channel index
+                                                (lambda () (funcall dispatch exec))))
+                        ;; No pool, or no room in the cap: this thread is the lane.
+                        (setf (aref slots index)
+                              (%slot-dispatched stage (funcall dispatch exec)))))
+                   (t (setf (aref slots index) stage)))))
+             (fill-pool ()
+               "Start model-order calls while the cap allows and nothing forbids it."
+               (loop while (and (not aborted)
+                                (< next-to-start count)
+                                (< in-flight cap))
+                     do (when (and (plusp next-to-start)
+                                   (eq mode :parallel)
+                                   ;; Re-read later modes before start: a registry
+                                   ;; change can turn a parallel call into an
+                                   ;; exclusive barrier, which ends this group.
+                                   (not (eq (getf (dsh.core.tools:tool-runtime-execution-mode
+                                                   registry (getf (nth next-to-start group)
+                                                                  :exec))
+                                                  :kind)
+                                           :parallel)))
+                          (return))
+                        (start-call next-to-start)
+                        (incf next-to-start)
+                        (commit-ready)
+                        ;; Abort may arrive while a pre-execute or a body runs.
+                        (when (dsh.util.timeout:abort-signal-aborted-p signal)
+                          (setf aborted t)
+                          (return))))
+             (settle-one ()
+               "Fold one settled dispatch into its slot, and commit what that frees."
+               (let* ((report (dispatch-pool-receive channel))
+                      (index (car report))
+                      (status (cadr report))
+                      (value (cddr report)))
+                 (decf in-flight)
+                 (if (eq status :settled)
+                     ;; Once a failure is recorded nothing further commits: the
+                     ;; first failure is what the caller sees, and the started
+                     ;; calls it leaves behind keep only their `tool/call' rows.
+                     (unless failure
+                       (setf (aref slots index)
+                             (%slot-dispatched (aref stages index) value))
+                       (commit-ready))
+                     (unless failure (setf failure value))))))
+      (loop
+        (when (and (not aborted) (< next-to-start count)) (fill-pool))
+        (when (zerop in-flight) (return))
+        (settle-one))
+      (cond
+        ;; Every started body has settled; now the first failure surfaces.
+        (failure (error failure))
+        (aborted
+         ;; Started calls committed above; every remaining model call then receives
+         ;; an ordered synthetic result before the turn aborts.
+         (loop for index from started below count
+               do (%append-skipped-tool-call session turn step
+                                             (getf (nth index group) :block)))
+         (list :consumed count :aborted t :concluded concluded))
+        (t
+         (unless (= committed started)
+           (error 'uncommitted-tool-calls-error))
+         (list :consumed started :aborted nil :concluded concluded))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One assistant step
 ;;; ---------------------------------------------------------------------------
 
-(defun execute-tool-calls (ctx turn step tool-calls signal accept-context)
+(defun execute-tool-calls (ctx turn step tool-calls signal accept-context pool)
   "Schedule one assistant step's tool calls by their live concurrency mode.
 
 CTX is the loop context that reaches the tool registry and carries the initiating
 Agent that becomes each call's `:agent'.  TOOL-CALLS are the assistant's calls in
-model order, SIGNAL is the step's abort signal, and ACCEPT-CONTEXT receives every
-committed result's context for the next step boundary.  Answers `(:CONCLUDED p)'.
+model order, SIGNAL is the step's abort signal, ACCEPT-CONTEXT receives every
+committed result's context for the next step boundary, and POOL is the workers a
+parallel group's dispatch stage runs on — NIL runs every call on this thread.
+Answers `(:CONCLUDED p)'.
 
-Ordinary completion commits every started call's result in order.  Abort drains
-them, records synthetic results for the calls it never started, and returns with
-the signal still aborted.  An internal failure signals, leaving the started calls'
-rows and no fabricated results."
+Each group's live mode decides its own shape: a parallel-safe call takes the rest
+of the plan with it unless a later call's own mode says otherwise, and an
+exclusive call is a barrier of one.  Ordinary completion commits every started
+call's result in order.  Abort drains them, records synthetic results for the calls
+it never started, and returns with the signal still aborted.  An internal failure
+signals, leaving the started calls' rows and no fabricated results."
   (let* ((agents (cordis:context-get ctx dsh.core.agent:+agents-service-name+))
          (agent (dsh.core.agent:agent-registry-require-initiator agents))
          (session (dsh.core.agent:agent-session agent))
@@ -255,7 +336,8 @@ rows and no fabricated results."
                             registry (getf first :exec))
                            :kind)
           for group = (if (eq mode :parallel) (subseq planned next) (list first))
-          for outcome = (%run-group registry session turn step group mode signal accept-context)
+          for outcome = (%run-group registry session turn step group mode signal
+                                    accept-context pool)
           do (incf next (getf outcome :consumed))
              (when (getf outcome :concluded) (setf concluded t))
              (when (getf outcome :aborted)

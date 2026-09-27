@@ -44,9 +44,10 @@
 ;;;;     arithmetic.  Every index and count here comes from the log or from a
 ;;;;     caller's own integer, so the truncation-and-clamp is what remains.
 ;;;;
-;;;;   The deprecation wrapper has no counterpart
-;;;;     The original wraps a thrown fold error with `{ cause }'.  A Common Lisp
-;;;;     condition carries its own report, so the message names the seq instead.
+;;;;   The deprecation wrapper keeps its cause as a reader
+;;;;     The original wraps a thrown fold error with `{ cause }' and renders it
+;;;;     into the replacement message.  The message still names the seq, and the
+;;;;     original refusal is kept on the condition rather than only as text.
 
 (in-package #:dsh.core.agent-loop)
 
@@ -72,7 +73,7 @@ log, and the fold does not re-judge it.")
     (loop for message across messages
           for id = (message-id message)
           do (when (gethash id seen)
-               (error "message ~s is already pending" id))
+               (error 'duplicate-pending-message-error :id id))
              (setf (gethash id seen) t))))
 
 (defun %splice-vector (vector start delete-count inserted)
@@ -96,7 +97,7 @@ log, and the fold does not re-judge it.")
                  (integerp start) (not (minusp start)) (<= start (length inbox))
                  (integerp removed-count) (not (minusp removed-count))
                  (<= (+ start removed-count) (length inbox)))
-      (error "invalid inbox splice"))
+      (error 'invalid-inbox-splice-error))
     (let ((next (%splice-vector inbox start removed-count (getf splice :inserted))))
       (%inbox-assert-unique (if (eq target :next-turn)
                                 (concatenate 'vector next (getf state :next-step))
@@ -111,8 +112,8 @@ log, and the fold does not re-judge it.")
       state
       (handler-case (%splice-state state (event-data event))
         (error (condition)
-          (error "invalid persisted inbox splice at session seq ~a: ~a"
-                 (event-seq event) (princ-to-string condition))))))
+          (error 'invalid-persisted-splice-error
+                 :seq (event-seq event) :cause condition)))))
 
 (defparameter +inbox-projection-definition+
   (make-projection-definition
@@ -160,8 +161,8 @@ which is what the original's `undefined' check turns into."
                                             (%inbox-session box)
                                             +inbox-projection-key+)
     (unless present
-      (error "agent ~s cannot read inbox state: its projection registration is not active"
-             (session-id (%inbox-session box))))
+      (error 'inactive-inbox-error
+             :session-id (session-id (%inbox-session box))))
     state))
 
 (defmethod inbox-next-turn ((box react-loop-inbox))

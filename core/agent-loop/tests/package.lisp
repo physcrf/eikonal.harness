@@ -4,6 +4,8 @@
 ;;;; case mounts a session store and a projection registry, mints sessions, and
 ;;;; dispatches agent events.  The module under test is used too, so its classes
 ;;;; and operations read unqualified, as a consumer of the loop would spell them.
+;;;; The LLM vocabulary stays imported: the driver cases drive a scripted adapter,
+;;;; which is one class and one method rather than a whole vocabulary.
 
 (defpackage #:dsh.core.agent-loop/tests
   (:use #:cl #:fiveam #:cordis
@@ -12,26 +14,51 @@
         #:dsh.session.session-projection
         #:dsh.core.agent-loop)
   (:import-from #:dsh.llm.llm
+                #:adapter-resolve-model
+                #:adapter-stream
                 #:content-block-text
                 #:create-assistant-message
                 #:create-system-message
                 #:create-user-message
+                #:error-chain
+                #:is-agent-loop-request
+                #:llm-error-failure
+                #:make-llm-error
                 #:message-content
                 #:message-id
+                #:message-role
                 #:message-source
                 #:message-source-form
                 #:message-source-kind
                 #:message-source-plugin
-                #:message-source-sections)
+                #:message-source-sections
+                #:llm-adapter
+                #:llm-register-adapter)
+  (:import-from #:dsh.core.system-prompt
+                #:+persona-prefix-section+
+                #:+system-prompt-service-name+
+                #:+tool-order-rest+
+                #:system-prompt-assemble
+                #:system-prompt-section)
+  (:import-from #:dsh.settings.settings
+                #:settings
+                #:settings-describe
+                #:settings-provider-load
+                #:settings-provider-persist
+                #:settings-provider-writable-p
+                #:settings-update)
   (:import-from #:dsh.util.json
+                #:+empty-object+
                 #:json-object-field)
   (:import-from #:dsh.util.timeout
+                #:abort-signal-abort
                 #:make-abort-signal)
   (:import-from #:dsh.core.tools
                 #:+run-code-name+
                 #:+tool-runtime-service-name+
                 #:define-content-tool-fixture
                 #:tool-runtime
+                #:tool-runtime-get
                 #:tool-runtime-register
                 #:tool-runtime-execute)
   (:export #:run-tests))

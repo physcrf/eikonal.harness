@@ -17,23 +17,33 @@ invariants service."
   :depends-on ("cordis"
                "cosmokit"
                "schemastery"
+               "lparallel"
                "dsh.util.values"
                "dsh.util.json"
                "dsh.util.timeout"
+               "dsh.util.crypto"
                "dsh.llm.llm"
                "dsh.core.session"
                "dsh.core.agent"
+               "dsh.core.scope"
+               "dsh.core.system-prompt"
                "dsh.core.tools"
+               "dsh.settings.settings"
+               "dsh.session.session-persistence"
                "dsh.session.session-projection")
   :serial t
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
                              (:file "constants")
+                             (:file "errors")
+                             (:file "dispatch-pool")
                              (:file "runtime-context")
                              (:file "inbox")
                              (:file "assistant-stream")
-                             (:file "tool-calls"))))
+                             (:file "tool-calls")
+                             (:file "agent")
+                             (:file "index"))))
   :in-order-to ((test-op (test-op "dsh.core.agent-loop/tests"))))
 
 (defsystem "dsh.core.agent-loop/tests"
@@ -42,8 +52,11 @@ invariants service."
                "dsh.core.session"
                "dsh.core.agent"
                "dsh.core.scope"
+               "dsh.core.system-prompt"
                "dsh.core.tools"
                "dsh.sandbox.sandbox-policy"
+               "dsh.settings.settings"
+               "dsh.session.session-persistence"
                "dsh.session.session-projection"
                "dsh.util.timeout"
                "dsh.llm.llm"
@@ -56,6 +69,21 @@ invariants service."
                              (:file "runtime-context")
                              (:file "inbox")
                              (:file "assistant-stream")
-                             (:file "tool-calls"))))
+                             (:file "tool-calls")
+                             (:file "agent")
+                             (:file "plugin")
+                             (:file "tool-order")
+                             (:file "request-error")
+                             (:file "system-prompt-projection")
+                             (:file "settings")
+                             (:file "properties")
+                             (:file "request-reconstruction")
+                             (:file "system-prompt-admission")
+                             (:file "request-freeze")
+                             (:file "scope-lifecycle")
+                             (:file "cancel")
+                             (:file "interception")
+                             (:file "coverage-edges")
+                             (:file "agent-initiator"))))
   :perform (test-op (operation component)
              (symbol-call '#:dsh.core.agent-loop/tests '#:run-tests)))
