@@ -287,12 +287,12 @@ The observation policy decides this; a bare provider only reaches it through a
 
 MESSAGE is a non-empty human-readable summary, CODE one of the thirteen codes
 +FS-ERROR-CODES+ holds, and CAUSE the condition or value this one was raised
-over.  A malformed argument signals a plain error rather than an FS-ERROR, which
-is what makes it a programming error instead of a failure a caller might route
-on; the original enforces the same set at compile time only."
+over.  A malformed argument signals a refusal from the FS-VOCABULARY family rather
+than an FS-ERROR, which is what makes it a programming error instead of a failure
+a caller might route on; the original enforces the same set at compile time only."
   (unless (and (stringp message) (plusp (length message)))
-    (error "FsError message must be a non-empty string"))
+    (error 'fs-error-message-not-non-empty-string-error))
   (unless (and (stringp code) (member code +fs-error-codes+ :test #'string=))
-    (error "FsError code must be one of the ~d filesystem codes"
-           (length +fs-error-codes+)))
+    (error 'fs-error-code-outside-vocabulary-error
+           :count (length +fs-error-codes+)))
   (make-condition 'fs-error :message message :code code :cause cause))

@@ -83,4 +83,13 @@
    #:file-system-read-byte-range
    #:file-system-list-dir
    #:file-system-write-text
-   #:file-system-edit-text))
+   #:file-system-edit-text
+   ;; the refusals this module authors itself
+   #:fs-vocabulary-error
+   #:fs-vocabulary-error-code
+   #:fs-error-message-not-non-empty-string-error
+   #:fs-error-code-outside-vocabulary-error
+   #:fs-error-code-outside-vocabulary-error-count
+   #:unimplemented-operation-error
+   #:unimplemented-operation-error-object-class
+   #:unimplemented-operation-error-operation))

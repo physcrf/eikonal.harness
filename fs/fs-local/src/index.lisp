@@ -92,8 +92,8 @@ constructor runs."
     (unless (and (%safe-integer-p limit)
                  (plusp limit)
                  (<= limit +max-diff-basis-bytes+))
-      (error "fs-local: diff-basis-max-bytes must be a positive safe integer no greater than ~d"
-             +max-diff-basis-bytes+))
+      (error 'invalid-diff-basis-max-bytes-error
+             :max-bytes +max-diff-basis-bytes+))
     validated))
 
 (defun %safe-integer-p (value)

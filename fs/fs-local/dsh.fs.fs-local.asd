@@ -27,6 +27,7 @@ source file headers for each."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "fsio")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "dsh.fs.fs-local/tests"))))

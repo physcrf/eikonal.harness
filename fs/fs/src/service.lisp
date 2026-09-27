@@ -152,7 +152,9 @@ still unbound there.  An explicit :NAME is left alone."
 
 (defun %unimplemented (filesystem operation)
   "Report that FILESYSTEM implements nothing for OPERATION."
-  (error "~a does not implement ~a" (class-name (class-of filesystem)) operation))
+  (error 'unimplemented-operation-error
+         :object-class (class-name (class-of filesystem))
+         :operation operation))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Execution-world facts

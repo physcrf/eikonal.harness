@@ -92,4 +92,9 @@
    #:read-text-for-diff
    #:apply-literal-edit
    #:normalize-line-endings
-   #:restore-line-endings))
+   #:restore-line-endings
+   ;; the refusals this backend authors itself
+   #:fs-local-error
+   #:fs-local-error-code
+   #:invalid-diff-basis-max-bytes-error
+   #:invalid-diff-basis-max-bytes-error-max-bytes))
