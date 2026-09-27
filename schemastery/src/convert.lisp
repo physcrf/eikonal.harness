@@ -45,7 +45,11 @@ comparisons are made here."
                   ;; back on; an object drops one that reduced to nothing.
                   (when (or (eq (schema-type schema) :dict)
                             (not (cosmokit:is-nullable item)))
-                    (setf result (append result (list key item))))))
+                    ;; PREPENDED and reversed at the end.  Appending inside the
+                    ;; walk would copy the whole spine once per entry, which is
+                    ;; quadratic in a value with many keys.
+                    (setf result (list* item key result)))))
+       (setf result (nreverse result))
        (if (cosmokit:deep-equal result (getf (schema-meta schema) :default)
                                 (eq (schema-type schema) :dict))
            nil
@@ -235,10 +239,12 @@ pass would have produced."
         (unless (assoc uid *json-refs*)
           ;; The node is recorded before its fields are walked, so one that
           ;; contains itself finds its own uid already there and stops.
-          (setf *json-refs* (append *json-refs* (list (cons uid nil))))
+          ;; PREPENDED and reversed once at the outermost return, so the spine is
+          ;; consed once per node rather than copied once per node.
+          (push (cons uid nil) *json-refs*)
           (setf (cdr (assoc uid *json-refs*)) (schema-data schema)))
         uid)
       (let ((*json-refs* '()))
         (setf *json-refs* (list (cons (schema-uid schema) nil)))
         (setf (cdr (assoc (schema-uid schema) *json-refs*)) (schema-data schema))
-        (list :uid (schema-uid schema) :refs *json-refs*))))
+        (list :uid (schema-uid schema) :refs (nreverse *json-refs*)))))

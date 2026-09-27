@@ -32,6 +32,9 @@
    #:schema-resolve #:schema-extend #:schema-validate #:schema-to-string
    #:validation-error #:validation-error-message #:validation-error-path
    #:validation-error-text
+   ;; failures
+   #:schemastery-error #:schemastery-error-code
+   #:schema-inference-error #:schema-inference-error-source
    ;; bearers
    #:schema-any #:schema-never #:schema-const #:schema-string #:schema-number
    #:schema-natural #:schema-percent #:schema-boolean #:schema-function

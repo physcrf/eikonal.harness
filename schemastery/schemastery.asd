@@ -16,6 +16,7 @@ already passes around.  Type names are keywords."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "schema")
                              (:file "types")
                              (:file "convert"))))

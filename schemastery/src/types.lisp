@@ -219,7 +219,7 @@ built-in kind, and every other symbol is read as a class name."
                 (t (schema-function)))))
         ((or (symbolp source) (typep source 'class) (typep source 'function))
          (schema-required (schema-is source)))
-        (t (error "cannot infer schema from ~s" source))))
+        (t (error 'schema-inference-error :source source))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Instance checks
@@ -501,11 +501,13 @@ caller's loose handling is what turns that into a default."
                          ;; strict, and is fatal otherwise.
                          (if strict nil (error condition))))))
                (when resolved-key
+                 ;; PREPENDED and reversed at the end, so the spine is consed
+                 ;; once per entry rather than copied once per entry.
                  (setf entries
-                       (append entries
-                               (list resolved-key
-                                     (schema-property data key inner options)))))))
-    (values entries nil)))
+                       (list* (schema-property data key inner options)
+                              resolved-key
+                              entries)))))
+    (values (nreverse entries) nil)))
 
 (defun resolve-tuple (data schema options strict)
   (unless (vectorp data)
@@ -516,19 +518,29 @@ caller's loose handling is what turns that into a default."
                        for index from 0
                        collect (schema-property data index inner options))))
     ;; Members beyond the declared positions pass through unless strict, which
-    ;; is what lets a tuple tolerate a longer array.
+    ;; is what lets a tuple tolerate a longer array.  They are collected apart
+    ;; from the declared members, which are already in order, so the one reverse
+    ;; cannot reach them.
     (unless strict
-      (loop for index from (length members) below (length data)
-            do (setf result (append result (list (aref data index))))))
+      (let ((extra '()))
+        ;; PREPENDED and reversed at the end, so the spine is consed once per
+        ;; extra element rather than copied once per extra element.
+        (loop for index from (length members) below (length data)
+              do (push (aref data index) extra))
+        (setf result (nconc result (nreverse extra)))))
     (values (coerce result 'vector) nil)))
 
 (defun merge-plists (result data)
   "Return RESULT with the entries of DATA it does not already carry."
-  (let ((merged (copy-list result)))
+  (let ((merged (copy-list result))
+        (extra '()))
     (loop for (key value) on data by #'cddr
-          unless (member key merged :test #'equal)
-            do (setf merged (append merged (list key value))))
-    merged))
+          ;; Both lists are consulted, so a key DATA repeats is kept once, as it
+          ;; was when the entries were appended onto the growing result.
+          unless (or (member key merged :test #'equal)
+                     (member key extra :test #'equal))
+            do (setf extra (list* value key extra)))
+    (nconc merged (nreverse extra))))
 
 (defun js-type (value)
   "The `typeof` VALUE would have, which the intersect branch compares.
@@ -559,12 +571,13 @@ answer a question the original never asked."
                ;; property stays omitted rather than becoming NIL in the output.
                (when (or (not (cosmokit:is-nullable value))
                          (member key data :test #'equal))
-                 (setf entries (append entries (list key value))))))
+                 (setf entries (list* value key entries)))))
     (unless strict
       (loop for (key value) on data by #'cddr
             unless (member key declared :test #'equal)
-              do (setf entries (append entries (list key value)))))
-    (values entries nil)))
+              do (setf entries (list* value key entries))))
+    ;; Both walks prepend, so the reversal happens once, after the second one.
+    (values (nreverse entries) nil)))
 
 (defun resolve-union (data schema options strict)
   "Try each member in turn, reporting the union's type string when all fail.
@@ -707,21 +720,11 @@ and keeps the constructors free of side effects on load."
   (register-type :any #'resolve-any #'format-any)
   (register-type :never #'resolve-never #'format-never)
   (register-type :const #'resolve-const #'format-const)
-  (register-type :string #'resolve-string (lambda (schema inline)
-                                            (declare (ignore schema inline))
-                                            "string"))
-  (register-type :number #'resolve-number (lambda (schema inline)
-                                            (declare (ignore schema inline))
-                                            "number"))
-  (register-type :boolean #'resolve-boolean (lambda (schema inline)
-                                              (declare (ignore schema inline))
-                                              "boolean"))
-  (register-type :function #'resolve-function (lambda (schema inline)
-                                                (declare (ignore schema inline))
-                                                "function"))
-  (register-type :bitset #'resolve-bitset (lambda (schema inline)
-                                            (declare (ignore schema inline))
-                                            "bitset"))
+  (register-type :string #'resolve-string (constantly "string"))
+  (register-type :number #'resolve-number (constantly "number"))
+  (register-type :boolean #'resolve-boolean (constantly "boolean"))
+  (register-type :function #'resolve-function (constantly "function"))
+  (register-type :bitset #'resolve-bitset (constantly "bitset"))
   (register-type :is #'resolve-is #'format-is)
   (register-type :array #'resolve-array #'format-array)
   (register-type :dict #'resolve-dict #'format-dict)
