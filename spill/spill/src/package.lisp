@@ -24,4 +24,9 @@
    #:spill-ref-retrieval-hint
    ;; the service
    #:spill-store
-   #:save-text))
+   #:save-text
+   ;; failures
+   #:spill-error
+   #:spill-error-code
+   #:unimplemented-save-text-error
+   #:unimplemented-save-text-error-object-class))

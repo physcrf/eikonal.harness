@@ -23,6 +23,7 @@ header for each."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "spill"))))
   :in-order-to ((test-op (test-op "dsh.spill.spill/tests"))))
 

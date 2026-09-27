@@ -80,20 +80,41 @@ fixture that should be discovered."
   "Remove PATH and everything below it, without following a symlink.
 
 A scratch tree holds symlinks pointing at other scratch trees, and following one
-would delete the target, so every entry is inspected with LSTAT first."
+would delete the target, so every entry is inspected with LSTAT first.
+
+The children are listed with DIRECTORY-ENTRY-NAMES, which is `readdir'.  Neither
+mode of SBCL's DIRECTORY can stand in for it here: with `:resolve-symlinks' a
+symbolic link is replaced by its target, so a link pointing outside the scratch
+tree would hand the removal something it must not delete, and without it every
+entry SBCL cannot stat is dropped — which is exactly the dangling link the sweep
+case leaves behind."
   (let ((stats (handler-case (sb-posix:lstat path)
                  (sb-posix:syscall-error () nil))))
     (when stats
       (let ((mode (sb-posix:stat-mode stats)))
         (cond ((sb-posix:s-islnk mode) (sb-posix:unlink path))
               ((sb-posix:s-isdir mode)
-               (let ((base (uiop:ensure-directory-pathname path)))
-                 (dolist (entry (append (uiop:directory-files base)
-                                        (uiop:subdirectories base)))
-                   (remove-tree (strip-slashes (namestring entry)))))
+               (dolist (name (directory-entry-names path))
+                 (remove-tree (join path name)))
                (sb-posix:rmdir path))
               (t (sb-posix:unlink path))))))
   (values))
+
+(defun remove-scratch (path)
+  "Remove the scratch tree PATH, answering T when it is gone.
+
+A cleanup that cannot finish says so here and now rather than leaving a tree
+behind quietly: this fixture used to leak one tree per run, and the `ignore-errors'
+that covered it made the run look the same either way.
+
+The report is a side effect of the handler rather than an entry pushed onto a list
+the caller collects, because SBCL deletes that push as unreachable — the
+accumulator is a fresh list, and the deletion takes the caller's whole reporting
+branch with it, note and all."
+  (handler-case (progn (remove-tree path) t)
+    (error (condition)
+      (format *error-output* "~&scratch cleanup: cannot remove ~a: ~a~%" path condition)
+      nil)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Files
@@ -308,12 +329,18 @@ gather-roots."
 Signals an error when anything failed, so `asdf:test-system` and a non-interactive
 SBCL run both report the failure through their exit status.  Every scratch
 directory the run created is removed first, including the private root
-PRIVATE-ROOT memoizes."
+PRIVATE-ROOT memoizes.
+
+A scratch tree the cleanup cannot remove is reported by the removal and, when the
+suite itself passed, signalled too: this fixture used to leak one such tree per run
+and the `ignore-errors' that covered it made the run look the same either way."
   (let ((*scratch-dirs* '())
-        (*counter* 0))
+        (*counter* 0)
+        (passed nil)
+        (leaked 0))
     (unwind-protect
-         (let* ((results (run 'spill-local-suite))
-                (passed (results-status results)))
+         (let* ((results (run 'spill-local-suite)))
+           (setf passed (results-status results))
            (explain! results)
            (format t "~&~:[FAILED~;PASSED~]: Harness local spill backend Common Lisp port~%"
                    passed)
@@ -321,8 +348,10 @@ PRIVATE-ROOT memoizes."
              (error "The harness local spill backend test suite failed."))
            passed)
       (dolist (directory *scratch-dirs*)
-        (ignore-errors (remove-tree directory)))
+        (unless (remove-scratch directory) (incf leaked)))
       (let ((private dsh.spill.spill-local::*private-root*))
         (when private
-          (ignore-errors (remove-tree private))
-          (setf dsh.spill.spill-local::*private-root* nil))))))
+          (unless (remove-scratch private) (incf leaked))
+          (setf dsh.spill.spill-local::*private-root* nil))))
+    (when (plusp leaked)
+      (error "~d scratch dir(s) could not be removed" leaked))))

@@ -29,7 +29,7 @@ launch it without awaiting; see INDEX.LISP."
 
 (defsystem "dsh.spill.spill-local/tests"
   :description "FiveAM test suite for the harness local spill backend Common Lisp port"
-  :depends-on ("dsh.spill.spill-local" "fiveam")
+  :depends-on ("dsh.spill.spill-local" "dsh.fs.fs-local" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

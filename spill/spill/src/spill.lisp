@@ -160,4 +160,5 @@ a backend with no implementation reports itself."))
 (defmethod save-text ((store spill-store) input)
   "Report that STORE implements nothing, the stand-in for an abstract method."
   (declare (ignore input))
-  (error "~a does not implement SAVE-TEXT" (class-name (class-of store))))
+  (error 'unimplemented-save-text-error
+         :object-class (class-name (class-of store))))
