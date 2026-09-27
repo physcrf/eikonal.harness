@@ -61,11 +61,11 @@ its fields; a condition is what is caught here, and both are the same."
 Its `cwd' is stated only when given, which is what the original's spread does: an
 absent key and a stated one are two different headers, and the storage contract
 reads keys by presence."
-  (append (list :version +session-format-version+
-                :id id
-                :created-at 1000
-                :is-seeded :false)
-          (when cwd (list :cwd cwd))))
+  (list* :version +session-format-version+
+         :id id
+         :created-at 1000
+         :is-seeded :false
+         (when cwd (list :cwd cwd))))
 
 (defun meta-with-version (id version)
   "META for ID with its version replaced, for the version-gate cases."

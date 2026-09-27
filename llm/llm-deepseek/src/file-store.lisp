@@ -198,12 +198,12 @@ it arrived."
               (let ((candidate
                       (handler-case (upload)
                         (deepseek-files-error (condition)
-                          (if (not (is-files-quota-error condition))
-                              (error condition)
+                          (if (is-files-quota-error condition)
                               (let ((deleted (deepseek-file-store-reclaim-oldest-owned
                                               store connection
                                               (file-policy-quota-cleanup-batch policy))))
-                                (if (zerop deleted) (error condition) (upload))))))))
+                                (if (zerop deleted) (error condition) (upload)))
+                              (error condition))))))
                 (let ((commit (deepseek-upload-index-commit index candidate
                                                             (funcall (%store-now store))
                                                             margin-ms)))

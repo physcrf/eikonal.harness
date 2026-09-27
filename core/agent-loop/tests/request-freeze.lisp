@@ -255,7 +255,7 @@ from the store."
           (loop for index from 0 below 2
                 for request = (nth-served requests index)
                 do (is (eq (getf request :tools) (nth index (reverse schemas))))
-                   (when (not registered)
+                   (unless registered
                      (is (eq (request-stop request) (nth index (reverse stops))))))
           ;; The header is unchanged across the two sends, so it was logged once.
           (is (= 1 (length (header-events session))))

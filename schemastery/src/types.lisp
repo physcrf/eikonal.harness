@@ -334,14 +334,14 @@ path, exactly as the original does for its exponent form."
 (defun multiple-of-p (data min step)
   "Return T when DATA sits a whole number of STEPs above MIN."
   (let ((step (abs step)))
-    (if (not (decimal-fraction-p step))
-        (zerop (mod (- data min) step))
+    (if (decimal-fraction-p step)
         (let* ((digits (fraction-digits step))
                (shifted-data (decimal-shift data digits))
                (shifted-min (decimal-shift min digits))
                (shifted-step (decimal-shift step digits)))
           (and shifted-data shifted-min shifted-step
-               (zerop (mod (- shifted-data shifted-min) shifted-step)))))))
+               (zerop (mod (- shifted-data shifted-min) shifted-step))))
+        (zerop (mod (- data min) step)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Patterns

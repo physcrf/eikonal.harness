@@ -79,10 +79,10 @@ per-user platform temp dir — the real temp area for mkstemp-family tools, whic
 mode promises and omitting it would deny.
 
 Answers a vector of canonical root strings, empty exactly under :READ-ONLY."
-  (if (not (eq (getf policy :mode) :workspace-write))
-      #()
+  (if (eq (getf policy :mode) :workspace-write)
       (coerce (remove-duplicates
                (mapcar #'canonical-path
                        (list (getf policy :workspace-root) "/tmp" (%tmpdir)))
                :test #'equal)
-              'vector)))
+              'vector)
+      #()))

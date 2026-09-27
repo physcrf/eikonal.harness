@@ -71,8 +71,8 @@ valid and agree with any total the provider stated."
             ;; original's `!== undefined` distinguishes and `when` alone would
             ;; not: zero is a true value in CL, but the reader's NIL is what
             ;; stands for absence here.
-            (when (not (null cache-read)) (list :cache-read-tokens cache-read))
-            (when (not (null reasoning)) (list :reasoning-tokens reasoning)))))
+            (unless (null cache-read) (list :cache-read-tokens cache-read))
+            (unless (null reasoning) (list :reasoning-tokens reasoning)))))
 
 (defun %accept-identity (current incoming)
   "The tool-call identity in force after one delta.

@@ -539,7 +539,7 @@ token; otherwise the first non-empty fragment decides."
   "The time of RUN's first non-whitespace member, or NIL.
 
 A tool-call run has none, because tool calls are protocol rather than content."
-  (when (not (eq (record-type run) :tool-call-chunks))
+  (unless (eq (record-type run) :tool-call-chunks)
     (%first-run-member-time run #'%has-non-whitespace)))
 
 ;;; ---------------------------------------------------------------------------

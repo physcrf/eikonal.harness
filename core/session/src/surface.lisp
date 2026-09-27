@@ -266,7 +266,19 @@ collapsed reading is the permissive one — a log the original refuses would loa
   (let ((op (event-surface-op event))
         (op-stated (%stated-key-p event :surface-op))
         (sources-stated (%stated-key-p event :source-event-seqs)))
-    (if (not (surface-eligible-type-p (event-type event)))
+    (if (surface-eligible-type-p (event-type event))
+        (progn
+          (unless op-stated
+            (error 'surface-marker-missing-error
+                   :type (%type-name (event-type event))))
+          (cond ((eq op :append) :append)
+                ((consp op)
+                 (if (replace-surface-op-p op)
+                     op
+                     (error 'surface-op-replace-invalid-error
+                            :type (%type-name (event-type event)))))
+                (t (error 'surface-op-invalid-error
+                          :type (%type-name (event-type event))))))
         (progn
           (when (and (not (known-session-event-type-p (event-type event)))
                      (eq (event-ignorable event) t))
@@ -279,19 +291,7 @@ collapsed reading is the permissive one — a log the original refuses would loa
             (error 'surface-not-eligible-error
                    :type (%type-name (event-type event))
                    :marker "sourceEventSeqs"))
-          nil)
-        (progn
-          (unless op-stated
-            (error 'surface-marker-missing-error
-                   :type (%type-name (event-type event))))
-          (cond ((eq op :append) :append)
-                ((consp op)
-                 (if (replace-surface-op-p op)
-                     op
-                     (error 'surface-op-replace-invalid-error
-                            :type (%type-name (event-type event)))))
-                (t (error 'surface-op-invalid-error
-                          :type (%type-name (event-type event)))))))))
+          nil))))
 
 (defun assert-source-event-references (event shadowed-seqs)
   "Validate the seqs EVENT cites against the log and the range it shadows.

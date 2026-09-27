@@ -108,12 +108,12 @@ log, and the fold does not re-judge it.")
 
 (defun %inbox-apply (state event)
   "The standard fold: reconstruct pending input, refusing invalid splice history."
-  (if (not (eq (event-type event) :agent/inbox/spliced))
-      state
+  (if (eq (event-type event) :agent/inbox/spliced)
       (handler-case (%splice-state state (event-data event))
         (error (condition)
           (error 'invalid-persisted-splice-error
-                 :seq (event-seq event) :cause condition)))))
+                 :seq (event-seq event) :cause condition)))
+      state))
 
 (defparameter +inbox-projection-definition+
   (make-projection-definition

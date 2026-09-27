@@ -45,8 +45,8 @@ A plist rather than a structure, because the value it is compared against is the
 LOGGED request header's `:config' — a plist as well — and the original compares
 the two with one function that reads `provider' and `model' off either.  Both
 members are stated: the original's `ModelSelection' has no optional route."
-  (append (list :provider provider :model model)
-          (when reasoning-effort (list :reasoning-effort reasoning-effort))))
+  (list* :provider provider :model model
+         (when reasoning-effort (list :reasoning-effort reasoning-effort))))
 
 (defun model-selection-provider (selection)
   "SELECTION's registered provider route."
@@ -104,11 +104,11 @@ a cross-provider one needs both halves to be unambiguous."
 The pair is prepended and any inherited entry is dropped, because GETF answers the
 first match: the original's `{...variables, provider, model}' lets the later key
 win, which is the same answer read the other way round."
-  (append (list :provider (model-selection-provider selected)
-                :model (model-selection-model selected))
-          (loop for (key value) on variables by #'cddr
-                unless (member key '(:provider :model))
-                  append (list key value))))
+  (list* :provider (model-selection-provider selected)
+         :model (model-selection-model selected)
+         (loop for (key value) on variables by #'cddr
+               unless (member key '(:provider :model))
+                 append (list key value))))
 
 (defun %with-selected-call-config (resolved selected)
   "RESOLVED call configuration with the selected route and effort applied.

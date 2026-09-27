@@ -549,7 +549,7 @@ declared when its own block is emitted — declaration order is reference order.
                                           (%py-pad 1) field (%doc-flatten child-type)))))))
       ;; TypedDict syntax cannot express openness, so an open object states it
       ;; in-band.
-      (when (not (eq :false (%field node "additionalProperties")))
+      (unless (eq :false (%field node "additionalProperties"))
         (emit (format nil "~a# Additional keys beyond those declared are allowed." (%py-pad 1))))
       ;; A class body cannot be empty, and a declared emptiness is the
       ;; information.

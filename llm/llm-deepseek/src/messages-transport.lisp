@@ -28,12 +28,12 @@ Only code, type, and message are joined, and only when they are strings: nothing
 else about the response is trusted, and a non-string field is dropped rather than
 rendered."
   (let ((error (%wire-field raw "error")))
-    (if (not (%wire-object-p error))
-        ""
+    (if (%wire-object-p error)
         (format nil "~{~a~^ ~}"
                 (remove-if-not #'stringp (list (%wire-field error "code")
                                                (%wire-field error "type")
-                                               (%wire-field error "message")))))))
+                                               (%wire-field error "message"))))
+        "")))
 
 (defun %decimal-number (value)
   "VALUE read as a non-negative decimal number, or NIL.

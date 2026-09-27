@@ -359,13 +359,13 @@ reported as circular while one leaf shared by two parents is not."
        (let ((properties (when (%stated-p node "properties") (%field node "properties"))))
          (push (list :object-tail node path properties) (schema-task-stack-items stack))
          (when (%stated-p node "properties")
-           (if (not (is-json-schema-record properties))
-               (%log-violation log "~a.properties must be an object of schemas" (%path-string path))
-               ;; Properties are pushed in reverse so the first is popped first.
+           (if (is-json-schema-record properties)
                (loop for entry in (reverse (%object-entries properties))
                      do (push (list :enter (cdr entry)
                                     (cons (format nil ".properties.~a" (car entry)) path))
-                              (schema-task-stack-items stack)))))))
+                              (schema-task-stack-items stack)))
+               ;; Properties are pushed in reverse so the first is popped first.
+               (%log-violation log "~a.properties must be an object of schemas" (%path-string path))))))
       ((string= type "array")
        (when (%stated-p node "items")
          (push (list :enter (%field node "items") (cons ".items" path))
@@ -474,8 +474,7 @@ own reports those instead of the root rule, as the original does."
 Missing required properties come first, then each declared property that VALUE
 states, then the undeclared ones when the node is closed — the original's order,
 its tail checks running after its children."
-  (if (not (json-object-p value))
-      (list (format nil "\"~a\" must be an object" (%diagnostic-path path)))
+  (if (json-object-p value)
       (let ((properties (or (%field schema "properties") +empty-object+))
             (required (or (%field schema "required") #()))
             (violations '()))
@@ -501,12 +500,12 @@ its tail checks running after its children."
         (setf violations (nreverse violations))
         (cond (violations violations)
               ((is-json-value value) '())
-              (t (list (format nil "\"~a\" must be a lossless JSON object" (%diagnostic-path path))))))))
+              (t (list (format nil "\"~a\" must be a lossless JSON object" (%diagnostic-path path))))))
+      (list (format nil "\"~a\" must be an object" (%diagnostic-path path)))))
 
 (defun %check-array-value (schema value path)
   "Return the violations of array VALUE against an array node."
-  (if (not (is-plain-json-array value))
-      (list (format nil "\"~a\" must be an array" (%diagnostic-path path)))
+  (if (is-plain-json-array value)
       (let ((items (%field schema "items"))
             (violations '()))
         ;; PREPENDED and reversed at the end, so the spine is consed once per
@@ -521,7 +520,8 @@ its tail checks running after its children."
         (cond (violations violations)
               ((is-json-value value) '())
               (t (list (format nil "\"~a\" must be a dense lossless JSON array"
-                               (%diagnostic-path path))))))))
+                               (%diagnostic-path path))))))
+      (list (format nil "\"~a\" must be an array" (%diagnostic-path path)))))
 
 (defun %check-value (schema value path)
   "Return every violation of VALUE against SCHEMA, whose diagnostic path is PATH.

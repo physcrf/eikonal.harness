@@ -279,14 +279,14 @@ Unlike images, no provider receives file blocks natively, so this projection is
 unconditional in request assembly.  A history holding no file is returned as it
 stands; otherwise each message is a shallow copy whose content was rewritten,
 and a message that needed no rewrite keeps its identity."
-  (if (not (some (lambda (message) (content-has-file (message-content message))) messages))
-      messages
+  (if (some (lambda (message) (content-has-file (message-content message))) messages)
       (map 'vector
            (lambda (message)
              (let* ((content (message-content message))
                     (replaced (%replace-files-with-handles content resolve-path)))
                (if (eq replaced content) message (%plist-set message :content replaced))))
-           messages)))
+           messages)
+      messages))
 
 (defun %visit-image-blocks (content visit)
   "Call VISIT once per image occurrence of CONTENT, in order.
@@ -361,14 +361,14 @@ needed no rewrite keeps its identity."
 
 A history holding no image is returned as it stands; otherwise every message is
 visited and one that needed no rewrite keeps its identity."
-  (if (not (some (lambda (message) (content-has-image (message-content message))) messages))
-      messages
+  (if (some (lambda (message) (content-has-image (message-content message))) messages)
       (map 'vector
            (lambda (message)
              (let* ((content (message-content message))
                     (replaced (%replace-images-for-text-model content)))
                (if (eq replaced content) message (%plist-set message :content replaced))))
-           messages)))
+           messages)
+      messages))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Request-image budget

@@ -50,7 +50,7 @@ send, and :ACCEPT, the commit to invoke only after a successful HTTP response.
 
 Preparation and acceptance failures both keep the REQUEST_EXTENSION category, so
 a caller routes on one code across both DeepSeek protocols."
-  (let* ((extensions (handler-case (funcall prepare (append (list :body body) options))
+  (let* ((extensions (handler-case (funcall prepare (list* :body body options))
                        (error (condition)
                          (error (%extension-failure
                                  "DeepSeek request extension preparation failed"

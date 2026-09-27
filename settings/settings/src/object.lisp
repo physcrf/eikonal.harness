@@ -102,8 +102,7 @@ The original's third case — `over` is `undefined`, so UNDER stands alone — h
 counterpart here, because NIL cannot mean both null and absent.  A caller holding
 an absent layer answers it before calling: see RESOLVE-REGISTRATION, where an
 absent section means the composition base is the whole candidate."
-  (if (not (and (object-p under) (object-p over)))
-      over
+  (if (and (object-p under) (object-p over))
       (let ((merged (copy-list (object-entries under)))
             (extra '()))
         (loop for (key value) on (object-entries over) by #'cddr
@@ -118,7 +117,8 @@ absent section means the composition base is the whole candidate."
                        ;; consed once per new key rather than copied once per key.
                        (setf extra (revappend (list key value) extra)))))
         (setf merged (nconc merged (nreverse extra)))
-        (if merged merged +empty-object+))))
+        (if merged merged +empty-object+))
+      over))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The seam between the two object models

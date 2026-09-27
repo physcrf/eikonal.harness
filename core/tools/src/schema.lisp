@@ -119,30 +119,30 @@ reaches itself is refused as circular."
          (annotations (%author-annotations input)))
     (cond
       ((%stated-p input "oneOf")
-       (%assert-author-keys input path (append (list "oneOf" "type") author-keys))
+       (%assert-author-keys input path (list* "oneOf" "type" author-keys))
        (when (%stated-p input "type")
          (%author-error "~a cannot declare both type and oneOf" path))
        (let ((one-of (%field input "oneOf")))
          (unless (is-plain-json-array one-of)
            (%author-error "~a.oneOf must be an array of at least two value schemas" path))
-         (append (list "oneOf"
-                       (coerce (loop for index from 0 below (length one-of)
-                                     collect (%compile-value (aref one-of index)
-                                                             (format nil "~a.oneOf[~d]" path index)
-                                                             nil ancestors))
-                               'vector))
-                 annotations)))
+         (list* "oneOf"
+                (coerce (loop for index from 0 below (length one-of)
+                              collect (%compile-value (aref one-of index)
+                                                      (format nil "~a.oneOf[~d]" path index)
+                                                      nil ancestors))
+                        'vector)
+                annotations)))
 
       ((equal type "json")
-       (%assert-author-keys input path (append (list "type") author-keys))
+       (%assert-author-keys input path (list* "type" author-keys))
        ;; The annotation-only schema, and the empty object when there is no
        ;; annotation: an empty plist is NIL, which the raw subset reads as null
        ;; rather than as `{}'.
        (or (copy-list annotations) +empty-object+))
 
       ((equal type "object")
-       (%assert-author-keys input path (append (list "type" "properties" "additionalProperties")
-                                               author-keys))
+       (%assert-author-keys input path (list* "type" "properties" "additionalProperties"
+                                              author-keys))
        (unless (and (%stated-p input "additionalProperties")
                     (%json-boolean-p (%field input "additionalProperties")))
          (%author-error "~a.additionalProperties must be explicitly true or false" path))
@@ -158,11 +158,11 @@ reaches itself is refused as circular."
                      (%compile-property-map (%field input "properties")
                                             (format nil "~a.properties" path)
                                             ancestors)
-                   (append (list "properties" properties)
-                           (when required (list "required" required)))))))
+                   (list* "properties" properties
+                          (when required (list "required" required)))))))
 
       ((equal type "array")
-       (%assert-author-keys input path (append (list "type" "items") author-keys))
+       (%assert-author-keys input path (list* "type" "items" author-keys))
        (append (list "type" "array")
                annotations
                (when (%stated-p input "items")
@@ -171,7 +171,7 @@ reaches itself is refused as circular."
                                                nil ancestors)))))
 
       ((member type '("string" "number" "integer" "boolean" "null") :test #'equal)
-       (%assert-author-keys input path (append (list "type" "enum" "const") author-keys))
+       (%assert-author-keys input path (list* "type" "enum" "const" author-keys))
        (let ((enum (%field input "enum")))
          (when (%stated-p input "enum")
            (unless (is-plain-json-array enum)
@@ -240,8 +240,8 @@ own.  A property marked `required: true' becomes an entry in the root's
 `required' vector, in declaration order."
   (multiple-value-bind (properties required) (%compile-property-map spec "parameters" '())
     (assert-supported-json-schema
-     (append (list "type" "object" "properties" properties)
-             (when required (list "required" required))))))
+     (list* "type" "object" "properties" properties
+            (when required (list "required" required))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Validating model-generated arguments
@@ -323,10 +323,10 @@ value and is never handed to a JSON writer as one."
        (list "name" name
              "description" (getf options :description)
              "parameters" parameters
-             "output" (append (list "schema" output-schema
-                                    "render" (getf output :render))
-                              (when presentation-meta
-                                (list "presentation-meta" presentation-meta)))
+             "output" (list* "schema" output-schema
+                             "render" (getf output :render)
+                             (when presentation-meta
+                               (list "presentation-meta" presentation-meta)))
              "execute" (lambda (args exec)
                          (let ((violations (funcall validate args)))
                            (when violations

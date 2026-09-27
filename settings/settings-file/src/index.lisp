@@ -190,13 +190,13 @@ overwriting a user's manual edit."
   (multiple-value-bind (text present) (read-document-text provider)
     (when (and present (equal text (file-settings-text provider)))
       (return-from reconcile-from-disk nil))
-    (if (not present)
-        (progn
-          (setf (file-settings-text provider) nil)
-          (settings-publish provider +empty-object+))
+    (if present
         (let ((document (parse-document provider text)))
           (setf (file-settings-text provider) text)
-          (settings-publish provider document))))
+          (settings-publish provider document))
+        (progn
+          (setf (file-settings-text provider) nil)
+          (settings-publish provider +empty-object+))))
   (values))
 
 (defun render-document (provider ns section)
@@ -281,13 +281,13 @@ own content and its own permissions."
 (defmethod settings-provider-load ((provider file-settings-provider))
   "Read the document, or answer the empty object while the file is absent."
   (multiple-value-bind (text present) (read-document-text provider)
-    (if (not present)
-        (progn
-          (setf (file-settings-text provider) nil)
-          +empty-object+)
+    (if present
         (let ((document (parse-document provider text)))
           (setf (file-settings-text provider) text)
-          document))))
+          document)
+        (progn
+          (setf (file-settings-text provider) nil)
+          +empty-object+))))
 
 (defmethod settings-provider-persist ((provider file-settings-provider) ns section)
   "Store NS's SECTION, folding in whatever is on disk first.

@@ -194,19 +194,19 @@ The prompt registry is mounted first because the tool registry injects it."
 
 PARAMETERS is an author parameter schema specification, compiled here; an omitted
 one is the empty map, which is this port's spelling of `{}'."
-  (append (list "name" name
-                "description" description
-                "parameters" (parameter-schema-spec-to-json-schema parameters)
-                "output" (list "schema" output-schema
-                               "render" (or render
-                                            (lambda (args value)
-                                              (declare (ignore args))
-                                              (vector (list :type :text :text value)))))
-                "execute" (or execute
-                               (lambda (args exec)
-                                 (declare (ignore args exec))
-                                 reply)))
-          (when timeout-ms (list "timeout-ms" timeout-ms))))
+  (list* "name" name
+         "description" description
+         "parameters" (parameter-schema-spec-to-json-schema parameters)
+         "output" (list "schema" output-schema
+                        "render" (or render
+                                     (lambda (args value)
+                                       (declare (ignore args))
+                                       (vector (list :type :text :text value)))))
+         "execute" (or execute
+                        (lambda (args exec)
+                          (declare (ignore args exec))
+                          reply))
+         (when timeout-ms (list "timeout-ms" timeout-ms))))
 
 (defun content-tool (name value &key (description (format nil "tool ~a" name))
                                       (parameters +empty-object+)
@@ -242,19 +242,19 @@ body answers, or a function of no arguments answering them."
 Nothing is compiled or validated here beyond what the registry checks, which is
 exactly what these cases are about: a raw definition states raw JSON Schema and
 keeps its own argument handling."
-  (append (list "name" name
-                "description" description
-                "parameters" parameters
-                "output" (list "schema" output-schema
-                               "render" (or render
-                                            (lambda (args value)
-                                              (declare (ignore args value))
-                                              (vector))))
-                "execute" (or execute
-                               (lambda (args exec)
-                                 (declare (ignore args exec))
-                                 nil)))
-          (when is-concurrency-safe (list "is-concurrency-safe" is-concurrency-safe))))
+  (list* "name" name
+         "description" description
+         "parameters" parameters
+         "output" (list "schema" output-schema
+                        "render" (or render
+                                     (lambda (args value)
+                                       (declare (ignore args value))
+                                       (vector))))
+         "execute" (or execute
+                        (lambda (args exec)
+                          (declare (ignore args exec))
+                          nil))
+         (when is-concurrency-safe (list "is-concurrency-safe" is-concurrency-safe))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Calling and reading a result

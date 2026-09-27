@@ -27,7 +27,7 @@
         :width width :height height :name name))
 
 (defun image-block (&key offloaded)
-  (append (list :type :image :attachment (image-ref)) (when offloaded (list :offloaded t))))
+  (list* :type :image :attachment (image-ref) (when offloaded (list :offloaded t))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Request geometry

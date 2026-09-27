@@ -291,25 +291,25 @@ OBSERVE, when supplied, is called on whichever thread runs the body and its answ
 is journaled between the two entries, which is how a case reads a dynamic binding
 the body sees."
   (define-content-tool-fixture
-    (append (list :name name
-                  :description (format nil "note ~a" name)
-                  :parameters (list "id" (list "type" "string" "required" t))
-                  :execute (lambda (args exec)
-                             (declare (ignore exec))
-                             (let ((id (field args "id")))
-                               (journal-add journal (format nil "~a-start-~a" name id))
-                               (when observe
-                                 (journal-add journal (format nil "~a-saw-~a-~a"
-                                                              name id (funcall observe))))
-                               (journal-add journal
-                                            (format nil "~a-end-~a~@[-~a~]" name id
-                                                    (and meeting (meeting-meet meeting))))
-                               (vector (list :type :text
-                                             :text (format nil "~a-~a" name id))))))
-            (when parallel
-              (list :is-concurrency-safe (lambda (args)
-                                           (declare (ignore args))
-                                           t))))))
+    (list* :name name
+           :description (format nil "note ~a" name)
+           :parameters (list "id" (list "type" "string" "required" t))
+           :execute (lambda (args exec)
+                      (declare (ignore exec))
+                      (let ((id (field args "id")))
+                        (journal-add journal (format nil "~a-start-~a" name id))
+                        (when observe
+                          (journal-add journal (format nil "~a-saw-~a-~a"
+                                                       name id (funcall observe))))
+                        (journal-add journal
+                                     (format nil "~a-end-~a~@[-~a~]" name id
+                                             (and meeting (meeting-meet meeting))))
+                        (vector (list :type :text
+                                      :text (format nil "~a-~a" name id)))))
+           (when parallel
+             (list :is-concurrency-safe (lambda (args)
+                                          (declare (ignore args))
+                                          t))))))
 
 (defun call-block (id name args)
   "One assistant tool-call block over ARGS, a plist of argument name to value.

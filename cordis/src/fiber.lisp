@@ -489,7 +489,7 @@ The `internal/update` waterfall runs first, so update hooks can veto or replace
 the restart by not calling `next`."
   (fiber-assert-active fiber)
   (setf (fiber-raw-config fiber) config)
-  (when (not (eq (fiber-state fiber) :active))
+  (unless (eq (fiber-state fiber) :active)
     ;; Config resolution may read injected services, so defer it until the
     ;; fiber can activate.
     (setf (fiber-error fiber) nil)

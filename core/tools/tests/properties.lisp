@@ -143,14 +143,14 @@ deep shapes and stops exercising the flat ones."
   (case (source-below source 5)
     ((0 1 2) (source-leaf-prop source))
     (3 (let ((required (source-required source)))
-         (append (list "type" "object"
-                       "additionalProperties" (source-boolean source)
-                       "properties" (source-spec source (1- depth)))
-                 (when required (list "required" required)))))
+         (list* "type" "object"
+                "additionalProperties" (source-boolean source)
+                "properties" (source-spec source (1- depth))
+                (when required (list "required" required)))))
     (t (let ((required (source-required source)))
-         (append (list "type" "array"
-                       "items" (without-required (source-prop source (1- depth))))
-                 (when required (list "required" required)))))))
+         (list* "type" "array"
+                "items" (without-required (source-prop source (1- depth)))
+                (when required (list "required" required)))))))
 
 (defun source-spec (source depth)
   "One parameter schema specification: up to four named properties.
@@ -187,9 +187,9 @@ where the original filters it out.")
 false of it.")
 
 (defparameter +anything+
-  (append (list :message (list "a" 1) (vector) (make-hash-table)
-                sb-ext:single-float-positive-infinity #'car)
-          +json-corpus+)
+  (list* :message (list "a" 1) (vector) (make-hash-table)
+         sb-ext:single-float-positive-infinity #'car
+         +json-corpus+)
   "Inputs `validate-args' must survive, including values with no JSON spelling.
 
 The original generates from `fc.anything()'; a fixed corpus with the same reach —

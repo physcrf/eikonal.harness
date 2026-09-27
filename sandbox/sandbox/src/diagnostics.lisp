@@ -92,13 +92,13 @@ Answers whether the rejection has executable-specific runner evidence."
     (unless (stringp syscall)
       (return-from is-runner-spawn-failure nil))
     (let ((exact-syscall (concatenate 'string "spawn " runner-program)))
-      (if (not path-present)
-          (string= syscall exact-syscall)
+      (if path-present
           (and (stringp path)
                (plusp (length path))
                (string= path runner-program)
                (or (string= syscall "spawn")
-                   (string= syscall exact-syscall)))))))
+                   (string= syscall exact-syscall)))
+          (string= syscall exact-syscall)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Runner-failure classification

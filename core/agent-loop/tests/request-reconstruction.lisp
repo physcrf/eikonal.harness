@@ -253,8 +253,8 @@ which is what the case that clears a previous capacity turns on."))
                                  &optional signal)
   (declare (ignore signal))
   (let ((window (cdr (assoc model (capacity-adapter-windows adapter) :test #'equal))))
-    (append (list :provider provider :id model :name model)
-            (when window (list :context (list :context-window window))))))
+    (list* :provider provider :id model :name model
+           (when window (list :context (list :context-window window))))))
 
 (defun capacity-adapter (windows script)
   "One scripted adapter advertising WINDOWS, an alist of model id to capacity."

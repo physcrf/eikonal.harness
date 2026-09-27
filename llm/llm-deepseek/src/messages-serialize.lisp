@@ -76,11 +76,11 @@ models, and ON-REPLAY-DEGRADE reports metadata that had to be discarded."
                     (:text (list "type" "text"
                                  "text" (dsh.llm.llm:content-block-text block)))
                     (:reasoning
-                     (append (list "type" "thinking"
-                                   "thinking" (dsh.llm.llm:content-block-text block))
-                             (let ((signature (and replay
-                                                   (replay-block-signature (aref replay index)))))
-                               (when signature (list "signature" signature)))))
+                     (list* "type" "thinking"
+                            "thinking" (dsh.llm.llm:content-block-text block)
+                            (let ((signature (and replay
+                                                  (replay-block-signature (aref replay index)))))
+                              (when signature (list "signature" signature)))))
                     (:tool-call (list "type" "tool_use"
                                       "id" (dsh.llm.llm:content-block-id block)
                                       "name" (dsh.llm.llm:content-block-name block)
@@ -137,14 +137,14 @@ reference, so the model reads a description of what follows."
             ;; an APPEND of a bare plist would splice its entries into the block
             ;; list and lose the block boundary.
             append (if (eq (dsh.llm.llm:content-block-type block) :tool-result)
-                       (list (append (list "type" "tool_result"
-                                           "tool_use_id"
-                                           (dsh.llm.llm:content-block-tool-call-id block)
-                                           "content" (%input-parts
-                                                      (dsh.llm.llm:content-block-content block)
-                                                      images access file-ids))
-                                     (when (dsh.llm.llm:content-block-error-p block)
-                                       (list "is_error" t))))
+                       (list (list* "type" "tool_result"
+                                    "tool_use_id"
+                                    (dsh.llm.llm:content-block-tool-call-id block)
+                                    "content" (%input-parts
+                                               (dsh.llm.llm:content-block-content block)
+                                               images access file-ids)
+                                    (when (dsh.llm.llm:content-block-error-p block)
+                                      (list "is_error" t))))
                        (coerce (%input-parts (vector block) images access file-ids) 'list)))))
 
 (defun %join-system (parts)
@@ -295,7 +295,7 @@ instead of inline bytes, and every retained image must have one."
                                        (and model (catalog-model-max-tokens model))
                                        (connection-max-tokens connection))
                       "thinking" (list "type" (if (equal effort "off") "disabled" "enabled")))
-                (when (not (equal effort "off"))
+                (unless (equal effort "off")
                   (list "output_config" (list "effort" effort)))
                 (when (plusp (length system))
                   (list "system" system))

@@ -208,12 +208,12 @@ does when a property is assigned."
                  (equal purpose "user_data")
                  (or (null expires-at) (%non-negative-integer-p expires-at)))
       (error (%invalid-response operation)))
-    (append (list :id id
-                  :bytes bytes
-                  :created-at created-at
-                  :filename filename
-                  :purpose :user-data)
-            (when expires-at (list :expires-at expires-at)))))
+    (list* :id id
+           :bytes bytes
+           :created-at created-at
+           :filename filename
+           :purpose :user-data
+           (when expires-at (list :expires-at expires-at)))))
 
 (defun %parse-messages-file (value operation)
   "The file object VALUE states in the Messages shape.
@@ -470,13 +470,13 @@ quota recovery reads."
 (defun %provider-error-detail (value)
   "The provider's code, type, and message in VALUE, joined for classification."
   (let ((error (%wire-field value "error")))
-    (if (not (%wire-object-p error))
-        ""
+    (if (%wire-object-p error)
         (format nil "~{~a~^ ~}"
                 (remove-if #'null
                            (list (%wire-field error "code")
                                  (%wire-field error "type")
-                                 (%wire-field error "message")))))))
+                                 (%wire-field error "message"))))
+        "")))
 
 (defun %response-json (response)
   "The JSON body RESPONSE carries, or NIL when it is not a document."

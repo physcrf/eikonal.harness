@@ -202,7 +202,7 @@ turn boundary, which is the zero a fresh session starts from."
   (let ((previous (agent-status agent)))
     (setf (%agent-phase agent) next)
     (let ((status (agent-status agent)))
-      (when (not (eq status previous))
+      (unless (eq status previous)
         (agent-dispatch-emit (%agent-dispatch agent) :agent/status (list :status status)))))
   nil)
 
@@ -284,15 +284,10 @@ cleared; only a latched replay is suppressed when the queue no longer holds the
 wake.  WAKE-AFTER-ABORT is the classification AGENT-SEND captured before the
 inbox insertion."
   (let ((phase (%agent-phase agent)))
-    (if (not (eq (getf phase :kind) :idle))
+    (if (eq (getf phase :kind) :idle)
         ;; Maintenance and aborted drivers cannot deliver the wake: latch it for
         ;; replay at convergence.  Live drivers claim queued work themselves, and
         ;; disposal never latches, so teardown waits on no model turn.
-        (let ((reason (abort-signal-reason (getf phase :signal))))
-          (when (and (not (eq (%cause-kind reason) :disposed))
-                     (or (eq (getf phase :kind) :maintenance) wake-after-abort))
-            (setf (getf phase :wake-requested) t))
-          nil)
         (let ((agents (cordis:context-get (%agent-loop-ctx agent)
                                           dsh.core.agent:+agents-service-name+)))
           (%set-phase agent (list :kind :running
@@ -300,7 +295,12 @@ inbox insertion."
                                   :turn (getf phase :last-turn)
                                   :step 0
                                   :wake-requested nil))
-          (agent-registry-with-initiator agents agent (lambda () (%kick agent)))))))
+          (agent-registry-with-initiator agents agent (lambda () (%kick agent))))
+        (let ((reason (abort-signal-reason (getf phase :signal))))
+          (when (and (not (eq (%cause-kind reason) :disposed))
+                     (or (eq (getf phase :kind) :maintenance) wake-after-abort))
+            (setf (getf phase :wake-requested) t))
+          nil))))
 
 (defun %throw-error (agent error)
   "Report one failure at its live boundary, then preserve it for driver containment."
@@ -702,9 +702,9 @@ owned by that exact model; later steps re-resolve marked defaults."
           (llm-error (condition)
             ;; Middleware may serve an unregistered route; terminal dispatch still
             ;; requires an adapter.
-            (if (not (equal (harness-error-code condition) "NO_ADAPTER"))
-                (error condition)
-                (values proposed-config nil))))
+            (if (equal (harness-error-code condition) "NO_ADAPTER")
+                (values proposed-config nil)
+                (error condition))))
       (%throw-if-aborted signal)
       (if prepared-call
           (list :config config :prepared-call prepared-call)
@@ -732,8 +732,8 @@ owned by that exact model; later steps re-resolve marked defaults."
        (setf (%agent-request-header-logged agent) t))
       ((or (null baseline) (not (header-equals baseline header)))
        (session-append session :request/header
-                       (append (list :header header :reason :change)
-                               (when starts-series (list :starts-series t)))))
+                       (list* :header header :reason :change
+                              (when starts-series (list :starts-series t)))))
       (starts-series
        (session-append session :request/header (list :header header :reason :series))))
     (setf (%agent-surface-generation agent) surface-generation)

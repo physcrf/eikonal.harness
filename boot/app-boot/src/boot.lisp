@@ -35,8 +35,8 @@ chains and a random id would make startup diagnostics differ between runs."
     ;; configuration outside this workspace cannot reach the group plugin by
     ;; whatever name it happens to be registered under.
     (cordis-loader:register-builtin loader "group" (find-class 'cordis-loader:group))
-    (let* ((config (append (list :path absolute-config-path)
-                           (when patches (list :patches (copy-list patches)))))
+    (let* ((config (list* :path absolute-config-path
+                          (when patches (list :patches (copy-list patches)))))
            (id (cordis-loader:entry-tree-create
                 loader (list :id "include" :name "cordis:include" :config config))))
       (let ((loader (cordis:context-get ctx 'cordis-loader:loader)))

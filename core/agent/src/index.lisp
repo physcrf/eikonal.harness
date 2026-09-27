@@ -428,9 +428,9 @@ already began — including a reentrant call from a creation listener."
     (unwind-protect
          (cordis:context-serial (agent-entry-carrier entry)
                                 'agent/created
-                                (append (list :agent (agent-entry-agent entry)
-                                              :source source)
-                                        (when signal (list :signal signal))))
+                                (list* :agent (agent-entry-agent entry)
+                                       :source source
+                                       (when signal (list :signal signal))))
       (setf (agent-entry-announcing entry) nil)
       (when (agent-entry-detach-requested entry)
         (%detach-entered registry entry))))

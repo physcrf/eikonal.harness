@@ -97,7 +97,7 @@ and a case that does not, does not."
   "One agent created through the plugin, with ADAPTER serving the mock route."
   (llm-register-adapter ctx (list "mock") adapter)
   (agent-loop-create (loop-service ctx) id
-                     (append (list :provider "mock" :model "mock") options)
+                     (list* :provider "mock" :model "mock" options)
                      meta))
 
 (defun first-request (adapter)

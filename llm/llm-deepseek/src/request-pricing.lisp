@@ -98,9 +98,8 @@ the serializer uses.  Access paths resolve at pricing time, so a path that
 changes before the request only shifts the text price by its own length."
   (let ((catalog-model (find model (connection-models connection)
                              :key #'catalog-model-id :test #'equal)))
-    (if (not (and catalog-model
-                  (find :image (catalog-model-input-modalities catalog-model))))
-        (list :price-images (lambda (images) (map 'vector #'%text-only-price images)))
+    (if (and catalog-model
+             (find :image (catalog-model-input-modalities catalog-model)))
         (list :price-images
               (lambda (images)
                 (map 'vector
@@ -116,4 +115,5 @@ changes before the request only shifts the text price by its own length."
                                      :text (dsh.llm.llm:request-image-handle-text
                                             ref target
                                             (and resolve-access (funcall resolve-access ref))))))))
-                     images))))))
+                     images)))
+        (list :price-images (lambda (images) (map 'vector #'%text-only-price images))))))

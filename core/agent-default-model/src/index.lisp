@@ -151,8 +151,8 @@ skipped rather than failing."
   (let ((settings (%optional-service (cordis:service-ctx service) 'settings)))
     (when settings
       (settings-replace settings +settings-ns+
-                        (append (list :provider (getf next :provider)
-                                      :model (getf next :model))
-                                (when (getf next :reasoning-effort)
-                                  (list :reasoning-effort (getf next :reasoning-effort)))))))
+                        (list* :provider (getf next :provider)
+                               :model (getf next :model)
+                               (when (getf next :reasoning-effort)
+                                 (list :reasoning-effort (getf next :reasoning-effort)))))))
   (values))

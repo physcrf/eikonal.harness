@@ -227,8 +227,7 @@ configuration that names another file is left to the ordinary restart."
    (entry-tree-ctx include) 'internal/update
    (lambda (config no-save next)
      (declare (ignore no-save))
-     (if (not (equal (getf config :path) (getf (include-config include) :path)))
-         (funcall next)
+     (if (equal (getf config :path) (getf (include-config include) :path))
          (progn
            (setf (include-config include) config)
            (handler-case
@@ -238,7 +237,8 @@ configuration that names another file is left to the ordinary restart."
              (error (condition)
                (%log-warn include "config update at %C failed"
                           (include-filename include))
-               (%log-warn include condition))))))))
+               (%log-warn include condition))))
+         (funcall next)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The tree

@@ -10,8 +10,8 @@
 
 (defun assistant-with-source (content &key (model "deepseek-flash") replay-state)
   (append (message :assistant content)
-          (list :source (append (list :kind :model :provider "deepseek-official" :model model)
-                                (when replay-state (list :replay-state replay-state))))))
+          (list :source (list* :kind :model :provider "deepseek-official" :model model
+                               (when replay-state (list :replay-state replay-state))))))
 
 (defun chat-options (&key (messages #()) system tools temperature max-tokens stop
                             reasoning-effort purpose (model "deepseek-flash"))
@@ -275,8 +275,8 @@
 
 (defun chunk-json (delta &key finish usage)
   (dsh.util.json:json-stringify
-   (list "choices" (vector (append (list "delta" (dsh.util.json:json-parse delta))
-                                   (when finish (list "finish_reason" finish))))
+   (list "choices" (vector (list* "delta" (dsh.util.json:json-parse delta)
+                                  (when finish (list "finish_reason" finish))))
          "usage" (when usage (dsh.util.json:json-parse usage)))))
 
 (test chat-translates-a-text-stream

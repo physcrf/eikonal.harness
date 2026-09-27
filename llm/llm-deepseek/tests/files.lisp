@@ -31,9 +31,9 @@ implementation answers with too."
 (defun chat-file-json (&key (id "file-1") (bytes 4) (expires-at 2000000000))
   "One Chat Completions file object as JSON."
   (dsh.util.json:json-stringify
-   (append (list "id" id "object" "file" "bytes" bytes "created_at" 1000
-                 "filename" "dsh-x.png" "purpose" "user_data")
-           (when expires-at (list "expires_at" expires-at)))))
+   (list* "id" id "object" "file" "bytes" bytes "created_at" 1000
+          "filename" "dsh-x.png" "purpose" "user_data"
+          (when expires-at (list "expires_at" expires-at)))))
 
 (defun messages-file-json (&key (id "file-1"))
   "One Messages file object as JSON."

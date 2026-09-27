@@ -133,7 +133,7 @@ no update is needed."
                   (zerop (length rendered)))
               (let ((updates '()))
                 (dolist (node (rest nodes))
-                  (when (not (%dormant-p (getf node :text)))
+                  (unless (%dormant-p (getf node :text))
                     (push (%system-replace (getf node :seq) "") updates)))
                 (unless (equal (getf head :text) rendered)
                   (push (%system-replace (getf head :seq) rendered) updates))

@@ -144,5 +144,5 @@ its own `next' vetoes the rest of the chain.  Answers the composed result."
 The two are set here rather than by each caller, so an agent-scoped prompt or
 tool contribution cannot be silently omitted by passing one without the other.
 SIGNAL is stated only when the assembly belongs to a turn."
-  (append (list :agent agent :scope agent)
-          (when signal (list :signal signal))))
+  (list* :agent agent :scope agent
+         (when signal (list :signal signal))))

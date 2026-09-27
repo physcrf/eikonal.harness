@@ -53,8 +53,8 @@ violated it is not a usable refusal."
     (dolist (optional (list (list :tools (vector)) (list :adapter-defaults +empty-object+)))
       (setf cases (append cases
                           (list (list "must omit empty"
-                                      (request-event (list :header (append (list :config config)
-                                                                           optional)
+                                      (request-event (list :header (list* :config config
+                                                                          optional)
                                                            :reason :initial)))))))
     (dolist (system (list "" " " "system" nil (vector) +empty-object+))
       (setf cases (append cases
@@ -72,9 +72,9 @@ violated it is not a usable refusal."
                            (list :content (vector (list :error-p "true")))))
       (setf cases (append cases
                           (list (list "error requires"
-                                      (tool-event (append (list :turn 1 :step 1
-                                                                :message message)
-                                                          (list :error +failure+))))))))
+                                      (tool-event (list :turn 1 :step 1
+                                                        :message message
+                                                        :error +failure+)))))))
     cases))
 
 (defparameter +entry-paths+
@@ -194,9 +194,9 @@ violated it is not a usable refusal."
   (dolist (type (list :turn/start :assistant/attempt :request/context
                       :session/title :tool/ptc-dispatch))
     (dolist (metadata (list (list :surface-op :append) (list :source-event-seqs (vector 0))))
-      (let ((event (append (list :type type :seq 0 :time 1 :ignorable t
-                                 :data (list :turn 1 :step 1 :stream (vector)))
-                           metadata)))
+      (let ((event (list* :type type :seq 0 :time 1 :ignorable t
+                          :data (list :turn 1 :step 1 :stream (vector))
+                          metadata)))
         (dolist (entry +entry-paths+)
           (is (signalled-with "not surface-eligible"
                               (lambda () (funcall (cdr entry) event)))))))))

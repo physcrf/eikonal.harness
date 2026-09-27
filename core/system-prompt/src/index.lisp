@@ -679,10 +679,10 @@ them: a provider's extra fields are not part of a tool schema."
   "One section's assembled record: its resolved text, and its interpolation flag
 when the definition states one."
   (let ((text (getf definition :text)))
-    (append (list :name (getf definition :name)
-                  :text (if (functionp text) (funcall text context) text))
-            (when (member :interpolate definition)
-              (list :interpolate (getf definition :interpolate))))))
+    (list* :name (getf definition :name)
+           :text (if (functionp text) (funcall text context) text)
+           (when (member :interpolate definition)
+             (list :interpolate (getf definition :interpolate))))))
 
 (defun %assemble-contexts (entries context)
   "The assembled runtime context, ordered by placement.

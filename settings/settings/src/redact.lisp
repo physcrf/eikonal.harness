@@ -97,8 +97,7 @@ secret absent rather than null."
 
 (defun walk-secret-dict (node value present path found)
   "Walk one dictionary-shaped value, dropping an entry whose whole value is a secret."
-  (if (not (object-p value))
-      (values value present)
+  (if (object-p value)
       (let ((rebuilt '()))
         ;; PREPENDED and reversed at the end, so the spine is consed once per kept
         ;; entry rather than copied once per kept entry.
@@ -108,15 +107,15 @@ secret absent rather than null."
                                    (append path (list key)) found)
                    (when keep
                      (setf rebuilt (revappend (list key stripped) rebuilt)))))
-        (values (if rebuilt (nreverse rebuilt) +empty-object+) t))))
+        (values (if rebuilt (nreverse rebuilt) +empty-object+) t))
+      (values value present)))
 
 (defun walk-secret-array (node value present path found)
   "Walk one array-shaped value, keeping its length.
 
 An element that is itself a secret becomes null, because the original's `map`
 leaves the `undefined` its walk returned in place."
-  (if (not (and (vectorp value) (eq (array-element-type value) t)))
-      (values value present)
+  (if (and (vectorp value) (eq (array-element-type value) t))
       (values (coerce (loop for index from 0 below (length value)
                             collect (walk-secrets (schemastery:schema-inner node)
                                                   (aref value index) t
@@ -124,7 +123,8 @@ leaves the `undefined` its walk returned in place."
                                                           (list (princ-to-string index)))
                                                   found))
                       'vector)
-              t)))
+              t)
+      (values value present)))
 
 (defun redact-secrets (schema value)
   "Remove every `role('secret')` field SCHEMA declares from VALUE.

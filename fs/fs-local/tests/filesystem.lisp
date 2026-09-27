@@ -16,8 +16,8 @@
 
 (defun config-for (dir &optional limit)
   "The plugin configuration a mount passes."
-  (append (list :cwd dir)
-          (when limit (list :diff-basis-max-bytes limit))))
+  (list* :cwd dir
+         (when limit (list :diff-basis-max-bytes limit))))
 
 (defun backend (&optional limit)
   "Mount the backend over a fresh scratch directory.

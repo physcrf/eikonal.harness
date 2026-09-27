@@ -295,9 +295,9 @@ offloaded occurrences are already placeholder text."
     (labels ((flush ()
                (when pending
                  (push (list "role" "user"
-                             "content" (coerce (append (list (list "type" "text"
-                                                                   "text" +tool-result-image-text+))
-                                                       (nreverse pending))
+                             "content" (coerce (list* (list "type" "text"
+                                                            "text" +tool-result-image-text+)
+                                                      (nreverse pending))
                                                'vector))
                        wire)
                  (setf pending '()))))

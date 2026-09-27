@@ -85,14 +85,14 @@ anything else the 16-colour palette."
 (defun logger-color (exporter code value &optional (decoration ""))
   "Wrap VALUE in the ANSI colour for CODE, unless EXPORTER disables colours."
   (let ((colors (exporter-colors exporter)))
-    (if (not colors)
-        (princ-to-string value)
+    (if colors
         (format nil "~c[3~a~am~a~c[0m"
                 #\Escape
                 (if (< code 8) (princ-to-string code) (format nil "8;5;~a" code))
                 (if (>= colors 2) decoration "")
                 value
-                #\Escape))))
+                #\Escape)
+        (princ-to-string value))))
 
 (defun %to-number (value)
   "Coerce VALUE to a number, defaulting to 0.

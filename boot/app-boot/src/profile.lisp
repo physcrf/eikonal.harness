@@ -261,8 +261,8 @@ PACKAGE-NAME.  A scoped name keeps its separator and so lands one level deeper,
 which is how the original's `node_modules` layout reads too."
   (dolist (root (list (%dirname install-anchor) profile-dir))
     (let ((candidate (dsh.util.home-paths:join-path root package-name)))
-      (when (not (file-absent-p
-                  (dsh.util.home-paths:join-path candidate +profile-manifest-filename+)))
+      (unless (file-absent-p
+               (dsh.util.home-paths:join-path candidate +profile-manifest-filename+))
         (return-from resolve-bundle-dir candidate))))
   (error 'profile-bundle-resolution-error
          :bin-name bin-name :package-name package-name :profile-dir profile-dir))

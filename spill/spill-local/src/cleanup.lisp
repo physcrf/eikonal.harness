@@ -260,9 +260,7 @@ Only regular files expire.  A symlink or any other special entry is left
 untouched, and since the stat does not follow a link, a planted symlink can
 neither be deleted nor redirect the age check.  One unreadable entry does not
 abort the directory."
-  (if (not (uiop:directory-exists-p directory))
-      (progn (warn-safely warn (format nil "spill-local: failed to read ~a" directory))
-             nil)
+  (if (uiop:directory-exists-p directory)
       (let ((names (%directory-entries directory))
             (reclaimed 0))
         (dolist (name names)
@@ -279,7 +277,9 @@ abort the directory."
                     (incf reclaimed)
                     (warn-safely warn (format nil "spill-local: failed to stat ~a: ~a"
                                               path condition)))))))
-        (= reclaimed (length names)))))
+        (= reclaimed (length names)))
+      (progn (warn-safely warn (format nil "spill-local: failed to read ~a" directory))
+             nil)))
 
 (defun %sweep-root (root cutoff warn)
   "Sweep one resolved ROOT: its session directories, then the root itself.
@@ -290,9 +290,8 @@ to a readdir ENOENT: the common case of a root no spill was ever written to."
     (when (uiop:directory-exists-p path)
       (let ((emptiable t))
         (dolist (name (%directory-entries path))
-          (if (not (%session-dir-name-p name))
+          (if (%session-dir-name-p name)
               ;; an unrelated sibling blocks pruning the root but is not touched
-              (setf emptiable nil)
               (let ((directory (%join path name)))
                 (handler-case
                     (let* ((stats (sb-posix:lstat directory))
@@ -309,7 +308,8 @@ to a readdir ENOENT: the common case of a root no spill was ever written to."
                   (sb-posix:syscall-error (condition)
                     (unless (is-errno condition sb-posix:enoent)
                       (warn-safely warn (format nil "spill-local: failed to stat ~a: ~a"
-                                                directory condition))))))))
+                                                directory condition))))))
+              (setf emptiable nil)))
         (when (and (sweep-root-prune-when-empty root) emptiable)
           (%rmdir-contained path warn "prune root"))))))
 
@@ -344,15 +344,15 @@ failure is contained, so this never signals."
 Only names of the exact private-root shape are considered, and only real
 directories the backend could have created: a symlink or a plain file that
 happens to match is excluded."
-  (if (not (uiop:directory-exists-p base))
-      (progn (warn-safely warn (format nil "spill-local: failed to scan ~a for default roots"
-                                       base))
-             nil)
+  (if (uiop:directory-exists-p base)
       (loop for name in (%directory-entries base)
             when (%default-root-name-p name)
               append (multiple-value-bind (path identity)
                          (%resolve-sweep-root (%join base name) nil warn)
-                       (when path (list (list :path path :identity identity)))))))
+                       (when path (list (list :path path :identity identity)))))
+      (progn (warn-safely warn (format nil "spill-local: failed to scan ~a for default roots"
+                                       base))
+             nil)))
 
 (defun discover-default-roots (warn &optional base)
   "The canonical paths of the trusted prior default roots below BASE.

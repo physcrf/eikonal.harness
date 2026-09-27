@@ -129,9 +129,9 @@ The header is the minimal current one, and `:IS-SEEDED' is the stated JSON false
 this port spells `:FALSE' — a header holding NIL would be holding null, which the
 field does not admit."
   (session-create id
-                  :header (append (list :version +session-format-version+
-                                        :id id :created-at 0 :is-seeded :false)
-                                  (when cwd (list :cwd cwd)))))
+                  :header (list* :version +session-format-version+
+                                 :id id :created-at 0 :is-seeded :false
+                                 (when cwd (list :cwd cwd)))))
 
 (defclass test-agent (agent)
   ((inbox :initform nil)

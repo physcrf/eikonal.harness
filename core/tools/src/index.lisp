@@ -677,10 +677,10 @@ GETF would answer the first of two equal keys, so the old entry has to go."
   "The canonical failed result for an arbitrary thrown ERROR."
   (let ((info (%error-info error))
         (message (%error-message error)))
-    (append (list :content (vector (list :type :text :text (format nil "Error: ~a" message)))
-                  :is-error t
-                  :error (append (list :message message)
-                                 (when info (list :info info)))))))
+    (list :content (vector (list :type :text :text (format nil "Error: ~a" message)))
+          :is-error t
+          :error (list* :message message
+                                (when info (list :info info))))))
 
 (defun %aborted-result (message code prior)
   "The canonical cancellation result for MESSAGE and CODE, keeping PRIOR's contexts.
@@ -688,12 +688,12 @@ GETF would answer the first of two equal keys, so the old entry has to go."
 The info's name is the literal `\"AbortError\"' — see the file header for why the
 one member upstream writes by hand is not derived from a condition here."
   (let ((additional (%contexts (and prior (getf prior :additional-contexts)))))
-    (append (list :content (vector (list :type :text :text (format nil "Error: ~a" message)))
-                  :is-error t
-                  :error (list :message message
-                               :info (list :name "AbortError" :code code)))
-            (when (plusp (length additional))
-              (list :additional-contexts additional)))))
+    (list* :content (vector (list :type :text :text (format nil "Error: ~a" message)))
+           :is-error t
+           :error (list :message message
+                        :info (list :name "AbortError" :code code))
+           (when (plusp (length additional))
+             (list :additional-contexts additional)))))
 
 (defun tool-aborted-result (&optional prior)
   "Canonical result when cancellation supersedes success after body invocation."
@@ -1330,8 +1330,8 @@ success carries the one the body produced rather than a copy of it."
                               (when (%stated-p result :additional-contexts)
                                 (list :additional-contexts (getf result :additional-contexts))))))
     (if (getf result :is-error)
-        (%materialize-presentation (append (list :is-error t
-                                                :error (getf result :error))
+        (%materialize-presentation (list* :is-error t
+                                         :error (getf result :error)
                                           presentation))
         (let ((detached (%materialize-presentation
                          (append (list :is-error nil) presentation
@@ -1564,11 +1564,11 @@ scheduler's PREPARE answers it unchanged."
                     (funcall next
                              (list :kind :post-result :exec exec
                                    :result (materialize-final-result
-                                            (append (list :content (vector (list :type :text
-                                                                                 :text (format nil "Error: ~a" reason)))
-                                                          :is-error t
-                                                          :error (append (list :message reason)
-                                                                         (when info (list :info info)))))))))
+                                            (list :content (vector (list :type :text
+                                                                         :text (format nil "Error: ~a" reason)))
+                                                  :is-error t
+                                                  :error (list* :message reason
+                                                                        (when info (list :info info))))))))
                    ((caller-cancelled-p registry exec)
                     (funcall next (list :kind :post-result :exec exec
                                         :result (tool-aborted-before-dispatch-result))))
@@ -1654,12 +1654,12 @@ the blocking decision supplied."
         (let ((feedback (getf decision :feedback))
               (message (%failure-message-from-content (getf decision :feedback))))
           (mark-canonical registry exec
-                          (append (list :content feedback
-                                        :is-error t
-                                        :error (list :message message))
-                                  (let ((contexts (%contexts decision-contexts)))
-                                    (when (plusp (length contexts))
-                                      (list :additional-contexts contexts))))))
+                          (list* :content feedback
+                                 :is-error t
+                                 :error (list :message message)
+                                 (let ((contexts (%contexts decision-contexts)))
+                                   (when (plusp (length contexts))
+                                     (list :additional-contexts contexts))))))
         (progn
           (when (and (%stated-p decision :content) (%stated-p decision :value))
             (error 'post-execute-replaces-both-error))
@@ -1950,10 +1950,10 @@ to its wire spelling at the one place the two vocabularies meet (see
 
 (defun %sandbox-output (sandbox)
   "One run's file-policy outcome, in the declared output's wire spelling."
-  (append (list "mode" (%mode-name (getf sandbox :mode))
-                "denied" (getf sandbox :denied))
-          (when (%stated-p sandbox :enforcement)
-            (list "enforcement" (%mode-name (getf sandbox :enforcement))))))
+  (list* "mode" (%mode-name (getf sandbox :mode))
+         "denied" (getf sandbox :denied)
+         (when (%stated-p sandbox :enforcement)
+           (list "enforcement" (%mode-name (getf sandbox :enforcement))))))
 
 (defun %run-code-output (runtime result)
   "One run's canonical output, or the canonical code-run failure.
@@ -2208,11 +2208,11 @@ required string `code'."
              (list
               :name +run-code-name+
               :description (getf +typescript-flavor+ :description)
-              :parameters (append (list "code" (list "type" "string" "required" t
-                                                     "description" (getf +typescript-flavor+ :code-description))
-                                       "description" (list "type" "string" "required" t
-                                                           "description" +run-code-description-param-description+))
-                                  +run-code-controls+)
+              :parameters (list* "code" (list "type" "string" "required" t
+                                              "description" (getf +typescript-flavor+ :code-description))
+                                "description" (list "type" "string" "required" t
+                                                    "description" +run-code-description-param-description+)
+                                 +run-code-controls+)
               :output (list :schema +run-code-output-spec+
                             :render
                             (lambda (args value)
@@ -2263,9 +2263,9 @@ required string `code'."
     (setf (getf definition "parameters-source")
           (lambda ()
             (parameter-schema-spec-to-json-schema
-             (append (list "code" (list "type" "string" "required" t
-                                        "description" (getf (resolve-flavor peek-runtime) :code-description))
-                           "description" (list "type" "string" "required" t
-                                               "description" +run-code-description-param-description+))
-                     (control-parameters (funcall peek-runtime))))))
+             (list* "code" (list "type" "string" "required" t
+                                 "description" (getf (resolve-flavor peek-runtime) :code-description))
+                    "description" (list "type" "string" "required" t
+                                        "description" +run-code-description-param-description+)
+                    (control-parameters (funcall peek-runtime))))))
     definition))

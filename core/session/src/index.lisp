@@ -397,11 +397,11 @@ while another is being published."
         (let ((entry (gethash session *attachments*)))
           (when (and entry (session-entry-appending entry))
             (error 'append-reentered-error))
-          (let ((event (deep-freeze (append (list :type type
-                                                  :seq (session-next-seq session)
-                                                  :time (cosmokit:now-milliseconds)
-                                                  :data data-snapshot)
-                                            metadata-snapshot))))
+          (let ((event (deep-freeze (list* :type type
+                                           :seq (session-next-seq session)
+                                           :time (cosmokit:now-milliseconds)
+                                           :data data-snapshot
+                                           metadata-snapshot))))
             (validate-session-event-data
              event
              (format nil "session event ~a at seq ~a"

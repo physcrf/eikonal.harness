@@ -317,8 +317,7 @@ RAN is a cons, because a tool body is a closure and a case reads what it set."
     (context-on ctx :agent/pre-step
                 (lambda (payload next)
                   (declare (ignore payload))
-                  (if (not first)
-                      (funcall next)
+                  (if first
                       (progn
                         (setf first nil)
                         ;; Read with the claim already spent and the turn open.
@@ -335,7 +334,8 @@ RAN is a cons, because a tool body is a closure and a case reads what it set."
                                                        (event-types (agent-session agent))))
                                          t))
                               observed)
-                        (funcall next)))))
+                        (funcall next))
+                      (funcall next))))
     (agent-followup agent (user-text "entered prompt"))
     (is (same '((:running t 0) (2 t)) (nreverse observed)))
     (is (zerop (length (inbox-next-turn (agent-inbox agent)))))
@@ -487,7 +487,7 @@ RAN is a cons, because a tool body is a closure and a case reads what it set."
     (context-on ctx :agent/pre-step
                 (lambda (payload next)
                   (declare (ignore next))
-                  (when (not threw)
+                  (unless threw
                     (setf threw t)
                     ;; Queued at the same boundary the original queues it from.
                     (agent-followup agent (user-text "second"))

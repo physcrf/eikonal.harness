@@ -268,12 +268,12 @@ conditionally, so an agentless answer has no such member rather than a null one.
          (mode (or (getf request :mode)
                    (and session (sandbox-policy-override-of policy session))
                    (sandbox-policy-default-mode policy))))
-    (append (list :mode mode
-                  :workspace-root
-                  (%resolve-workspace-root
-                   (or (and session (session-header-cwd (session-header session)))
-                       (sandbox-policy-workspace-root policy))))
-            (when session (list :session-id (session-id session))))))
+    (list* :mode mode
+           :workspace-root
+           (%resolve-workspace-root
+            (or (and session (session-header-cwd (session-header session)))
+                (sandbox-policy-workspace-root policy)))
+           (when session (list :session-id (session-id session))))))
 
 (defun sandbox-policy-override-of (policy session)
   "Read SESSION's override without applying the deployment default.

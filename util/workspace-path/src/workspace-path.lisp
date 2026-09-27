@@ -163,8 +163,7 @@ absolute path inside the same session address, since the Host still resolves it
 against the root it holds.  Backslashes are normalized first, so a Windows path
 compares against a Windows root."
   (let ((normalized (substitute #\/ #\\ path)))
-    (if (not (absolute-workspace-path-p normalized))
-        (session-file-address session-id normalized)
+    (if (absolute-workspace-path-p normalized)
         (let ((root (if (null cwd)
                         ""
                         (%strip-trailing-slashes (substitute #\/ #\\ cwd)))))
@@ -173,4 +172,5 @@ compares against a Windows root."
                 ((and (not (string= root ""))
                       (uiop:string-prefix-p (concatenate 'string root "/") normalized))
                  (session-file-address session-id (subseq normalized (1+ (length root)))))
-                (t (session-file-address session-id normalized)))))))
+                (t (session-file-address session-id normalized))))
+        (session-file-address session-id normalized))))
