@@ -209,11 +209,13 @@ in declaration order, or NIL when none is."
           (%author-error "~a.~a.required must be true when present" path key))
         (when (eq t (%field property "required"))
           (push key required))
+        ;; PREPENDED and reversed at the end, so the spine is consed once per
+        ;; property rather than copied once per property.
         (setf properties
-              (append properties
-                      (list key (%compile-value property (format nil "~a.~a" path key)
-                                                t ancestors))))))
-    (values (or properties +empty-object+)
+              (revappend (list key (%compile-value property (format nil "~a.~a" path key)
+                                                   t ancestors))
+                         properties))))
+    (values (or (nreverse properties) +empty-object+)
             (when required (coerce (nreverse required) 'vector)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -307,7 +309,7 @@ value and is never handed to a JSON writer as one."
         (timeout-ms (getf options :timeout-ms)))
     (when (and timeout-ms
                (or (not (%json-number-p timeout-ms)) (not (plusp timeout-ms))))
-      (error "defineTool(~a): timeoutMs must be a positive finite number" name))
+      (error 'define-tool-timeout-error :name name))
     (let* ((parameters (parameter-schema-spec-to-json-schema (getf options :parameters)))
            (output-schema (value-schema-spec-to-json-schema (getf output :schema)))
            (validate (lambda (args) (validate-json-schema-value parameters args "")))

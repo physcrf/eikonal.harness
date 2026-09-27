@@ -170,4 +170,177 @@
    #:session-store-register-message-projection
    #:session-store-message-projections
    #:session-fork-error
-   #:session-fork-error-code))
+   #:session-fork-error-code
+
+   ;; the refusals this module authors itself
+   ;; The original throws an undifferentiated `Error' at each of these, so the
+   ;; classes are new information rather than a ported shape.  SESSION-ERROR-CODE
+   ;; is the stable programmatic tag, on the pattern DSH.UTIL.VALUES and the
+   ;; other condition families already set; no caller parses a report.
+   #:session-error
+   #:session-error-code
+
+   ;; an admitted log position
+   #:invalid-log-position-error
+   #:invalid-log-position-error-role
+   #:invalid-log-position-error-value
+
+   ;; stored source-sequence ranges
+   #:seq-ranges-not-array-error
+   #:seq-ranges-not-safe-integers-error
+   #:seq-ranges-exceeds-limit-error
+   #:seq-ranges-reversed-error
+   #:seq-ranges-range-exceeds-limit-error
+   #:seq-ranges-malformed-entry-error
+   #:seq-ranges-not-increasing-error
+
+   ;; the storage header
+   #:session-header-not-record-error
+   #:session-header-unknown-field-error
+   #:session-header-version-error
+   #:session-header-version-error-expected
+   #:session-header-version-error-actual
+   #:session-header-id-error
+   #:session-header-id-error-actual
+   #:session-header-id-error-expected
+   #:session-header-created-at-error
+   #:session-header-cwd-type-error
+   #:session-header-cwd-path-error
+   #:session-header-cwd-path-error-value
+   #:session-header-parent-session-error
+   #:session-header-is-seeded-error
+   #:session-header-origin-error
+   #:session-header-delegation-depth-error
+   #:session-header-agent-preset-error
+   #:session-header-not-serializable-error
+
+   ;; one message's shape
+   #:message-missing-id-error
+   #:message-missing-id-error-subject
+   #:message-role-error
+   #:message-role-error-subject
+   #:message-role-error-role
+   #:message-source-error
+   #:message-source-error-subject
+   #:message-content-error
+   #:message-content-error-subject
+   #:message-plugin-source-error
+   #:message-plugin-source-error-subject
+   #:message-model-source-error
+   #:message-model-source-error-subject
+   #:message-tool-source-error
+   #:message-tool-source-error-subject
+   #:message-tool-result-block-error
+   #:message-tool-result-block-error-subject
+   #:message-tool-call-id-error
+   #:message-tool-call-id-error-subject
+
+   ;; the seeded boundary, as an envelope
+   #:seed-settlement-fields-error
+   #:seed-settlement-fields-error-type
+   #:seed-settlement-fields-error-index
+   #:seed-adapter-defaults-error
+   #:seed-adapter-defaults-error-index
+   #:seed-provider-model-error
+   #:seed-provider-model-error-index
+   #:seed-reasoning-effort-error
+   #:seed-reasoning-effort-error-index
+   #:seed-reason-error
+   #:seed-reason-error-index
+   #:seed-starts-series-error
+   #:seed-starts-series-error-index
+   #:seed-envelope-error
+   #:seed-envelope-error-index
+   #:session-event-not-serializable-error
+
+   ;; the seeded boundary, as an index
+   #:seed-event-serialization-error
+   #:seed-event-serialization-error-index
+   #:seed-contiguity-error
+   #:seed-contiguity-error-index
+   #:seed-contiguity-error-actual
+   #:seed-contiguity-error-expected
+   #:seed-event-invalid-error
+   #:seed-event-invalid-error-index
+   #:seed-event-invalid-error-cause
+   #:seeded-without-seed-error
+   #:seeded-without-inherited-count-error
+   #:unseeded-inherited-count-error
+   #:inherited-count-exceeds-log-error
+   #:seed-prefix-mismatch-error
+   #:event-payload-not-serializable-error
+   #:event-payload-not-serializable-error-type
+   #:event-payload-not-serializable-error-part
+   #:append-reentered-error
+
+   ;; one event's payload
+   #:event-data-not-record-error
+   #:event-data-not-record-error-subject
+   #:event-header-not-record-error
+   #:event-header-not-record-error-subject
+   #:header-system-present-error
+   #:header-system-present-error-subject
+   #:header-empty-tools-error
+   #:header-empty-tools-error-subject
+   #:header-empty-adapter-defaults-error
+   #:header-empty-adapter-defaults-error-subject
+   #:tool-result-error-block-error
+   #:tool-result-error-block-error-subject
+
+   ;; one event's surface metadata
+   #:surface-not-eligible-error
+   #:surface-not-eligible-error-type
+   #:surface-not-eligible-error-marker
+   #:surface-marker-missing-error
+   #:surface-marker-missing-error-type
+   #:surface-op-replace-invalid-error
+   #:surface-op-replace-invalid-error-type
+   #:surface-op-invalid-error
+   #:surface-op-invalid-error-type
+   #:assistant-message-source-stream-error
+   #:source-seqs-not-array-error
+   #:source-seqs-not-array-error-seq
+   #:source-seqs-empty-error
+   #:source-seqs-not-safe-integers-error
+   #:source-seqs-not-safe-integers-error-type
+   #:source-seqs-duplicate-error
+   #:source-seqs-not-earlier-error
+   #:source-seqs-not-earlier-error-source
+   #:source-seqs-not-earlier-error-seq
+   #:source-seqs-missing-shadowed-error
+   #:source-seqs-missing-shadowed-error-missing
+
+   ;; the surface fold
+   #:replace-bounds-not-earlier-error
+   #:replace-bounds-not-earlier-error-seq
+   #:replace-seq-not-found-error
+   #:replace-seq-not-found-error-which
+   #:replace-seq-not-found-error-seq
+   #:replace-range-reversed-error
+   #:replace-range-reversed-error-start
+   #:replace-range-reversed-error-start-index
+   #:replace-range-reversed-error-end
+   #:replace-range-reversed-error-end-index
+   #:tool-rewrite-arity-error
+   #:tool-rewrite-target-error
+   #:tool-rewrite-content-error
+   #:system-head-rewrite-error
+   #:event-seq-not-contiguous-error
+   #:event-seq-not-contiguous-error-actual
+   #:event-seq-not-contiguous-error-expected
+   #:projection-required-error
+   #:projection-required-error-type
+   #:projection-removed-error
+   #:projection-removed-error-type
+
+   ;; the store
+   #:session-not-live-error
+   #:session-not-live-error-id
+   #:session-exists-error
+   #:session-exists-error-id
+   #:session-attached-error
+   #:session-attached-error-id
+   #:session-announced-error
+   #:session-announced-error-id
+   #:projection-registered-error
+   #:projection-registered-error-type))

@@ -34,6 +34,7 @@ enforce it.  The generator effect that `create()` uses to roll a throwing
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "types")
                              (:file "known-event-types")
                              (:file "seq-ranges")

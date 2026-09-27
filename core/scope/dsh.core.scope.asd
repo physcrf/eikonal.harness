@@ -22,6 +22,7 @@ Lisp listener has no receiver to filter against — see SCOPE-TARGET."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "index")
                              (:file "store"))))
   :in-order-to ((test-op (test-op "dsh.core.scope/tests"))))

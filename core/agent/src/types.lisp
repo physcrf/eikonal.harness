@@ -78,7 +78,8 @@
 
 (defun %unimplemented (object operation)
   "Report that OBJECT implements nothing for OPERATION."
-  (error "~a does not implement ~a" (class-name (class-of object)) operation))
+  (error 'unimplemented-operation-error
+         :object-class (class-name (class-of object)) :operation operation))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One live agent

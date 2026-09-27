@@ -177,7 +177,8 @@ this port does not have, so the check lives where the text is used — without i
 missing text would silently drop a section from the prompt."
   (let ((text (getf input :text)))
     (unless (stringp text)
-      (error "prompt ~a ~s text must be a string, got ~s" kind (getf input :name) text))
+      (error 'prompt-text-not-string-error
+             :kind kind :name (getf input :name) :text text))
     text))
 
 (defun %group-at (text open)
@@ -221,24 +222,26 @@ scanned again."
           do (let ((group (%group-at text open)))
                (if (null group)
                    (if (search "}}" text :start2 (+ open 2))
-                       (error "malformed prompt variable reference at \"~a…\" in ~a ~s (references are complete simple {{name}} groups)"
-                              (subseq text open (min (length text) (+ open 16)))
-                              kind name)
+                       (error 'prompt-reference-not-complete-error
+                              :preview (subseq text open (min (length text) (+ open 16)))
+                              :kind kind
+                              :name name)
                        (progn
                          (push (subseq text last (+ open 2)) pieces)
                          (setf last (+ open 2))))
                    (let ((reference (car group)))
                      (unless (cl-ppcre:scan +variable-name-scanner+ reference)
-                       (error "malformed prompt variable reference \"{{~a}}\" in ~a ~s (variable names match /^[a-z][a-z0-9_]*$/)"
-                              reference kind name))
+                       (error 'prompt-reference-name-invalid-error
+                              :reference reference :kind kind :name name))
                      (let ((key (%variable-key reference)))
                        (unless (member key variables)
-                         (error "unknown prompt variable \"{{~a}}\" in ~a ~s; registered variables: ~a"
-                                reference kind name (%registered-variables variables)))
+                         (error 'unknown-prompt-variable-error
+                                :reference reference :kind kind :name name
+                                :registered (%registered-variables variables)))
                        (let ((value (getf variables key)))
                          (when (null value)
-                           (error "prompt variable \"{{~a}}\" has no value for this assembly (~a ~s)"
-                                  reference kind name))
+                           (error 'prompt-variable-without-value-error
+                                  :reference reference :kind kind :name name))
                          (push (subseq text last open) pieces)
                          (push value pieces)
                          (setf last (+ open (cdr group)))))))))
@@ -342,11 +345,10 @@ NIL when it was omitted."
     (let ((seen '()))
       (loop for name across tool-order
             do (when (member name seen :test #'equal)
-                 (error "toolOrder lists ~s more than once" name))
+                 (error 'tool-order-duplicate-error :name name))
                (push name seen))
       (unless (member +tool-order-rest+ seen :test #'equal)
-        (error "toolOrder must contain the ~s rest entry (where unlisted tools are inserted)"
-               +tool-order-rest+))))
+        (error 'tool-order-missing-rest-error :rest +tool-order-rest+))))
   tool-order)
 
 (defun %order-tools (tools tool-order known-names)
@@ -357,8 +359,7 @@ Unknown configured names signal; known but restricted names may simply be absent
 The answer is a fresh adjustable vector, because a waterfall listener appends to
 it."
   (when (find-if (lambda (tool) (equal (%tool-name tool) +tool-order-rest+)) tools)
-    (error "tool provider returned reserved tool name ~s (reserved for toolOrder's rest entry)"
-           +tool-order-rest+))
+    (error 'reserved-tool-name-error :name +tool-order-rest+))
   (let ((sorted (stable-sort (copy-seq tools) #'%tool-name<)))
     (if (null tool-order)
         (let ((result (%tool-vector)))
@@ -370,8 +371,8 @@ it."
                                           (gethash name known-names)))
                                     (coerce tool-order 'list))))
             (when unknown
-              (error "toolOrder lists unregistered tool~p ~{~s~^, ~}; known tools: ~a"
-                     (length unknown) unknown (%known-tools known-names))))
+              (error 'tool-order-unregistered-tools-error
+                     :unknown unknown :known (%known-tools known-names))))
           (let ((result (%tool-vector)))
             (loop for name across tool-order
                   do (if (equal name +tool-order-rest+)
@@ -569,7 +570,8 @@ and disposal emit `system-prompt/change'.
 Answers the exact Cordis effect disposer, so an owner can nest it in an ordered
 composite effect."
   (unless (%finite-p (getf section :order))
-    (error "prompt section ~s order must be a finite number" (getf section :name)))
+    (error 'prompt-entry-order-not-finite-error
+           :role "section" :name (getf section :name)))
   (scoped-layers-effect
    (%layers registry) ctx
    (lambda (layer)
@@ -582,7 +584,8 @@ composite effect."
 CONTEXT is a plist of `:NAME', `:ORDER', and `:TEXT' (a string or a function of
 the assemble context).  Scoped entries shadow global ones with the same name."
   (unless (%finite-p (getf context :order))
-    (error "prompt context ~s order must be a finite number" (getf context :name)))
+    (error 'prompt-entry-order-not-finite-error
+           :role "context" :name (getf context :name)))
   (scoped-layers-effect
    (%layers registry) ctx
    (lambda (layer)
@@ -622,7 +625,7 @@ value, or NIL for \"registered but no value here\" — rendering a section that
 references it then fails.  Scoped values shadow globals; an invalid or duplicate
 name signals."
   (unless (cl-ppcre:scan +variable-name-scanner+ name)
-    (error "invalid prompt variable name ~s (must match /^[a-z][a-z0-9_]*$/)" name))
+    (error 'invalid-prompt-variable-name-error :name name))
   (scoped-layers-effect
    (%layers registry) ctx
    (lambda (layer)
@@ -756,8 +759,8 @@ a suppressed runtime context stays empty however a listener edited it."
                                            (eq (getf section :complete) t))
                                          definitions)))
           (when (> (length completes) 1)
-            (error "multiple complete prompt sections are active: ~{~s~^, ~}"
-                   (mapcar (lambda (section) (getf section :name)) completes)))
+            (error 'multiple-complete-sections-error
+                   :names (mapcar (lambda (section) (getf section :name)) completes)))
           (let ((assembled (%section-vector))
                 (complete-section nil))
             (dolist (definition definitions)

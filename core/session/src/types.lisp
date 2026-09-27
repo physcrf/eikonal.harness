@@ -208,7 +208,7 @@ VALUE must be a non-negative safe integer.  The answer is VALUE: a brand is a
 type-level device with no runtime counterpart, so this is the validation the
 original's `SessionSeq()` performs and nothing more."
   (unless (%safe-integer-p value)
-    (error "SessionSeq must be a non-negative safe integer, got ~s" value))
+    (error 'invalid-log-position-error :role "SessionSeq" :value value))
   value)
 
 (defun session-log-offset (value)
@@ -218,7 +218,7 @@ Same admission as SESSION-SEQ and the same answer; the two are separate
 functions because they name two roles the original also keeps apart, and a log
 offset may equal the event count while a sequence number never does."
   (unless (%safe-integer-p value)
-    (error "SessionLogOffset must be a non-negative safe integer, got ~s" value))
+    (error 'invalid-log-position-error :role "SessionLogOffset" :value value))
   value)
 
 ;;; ---------------------------------------------------------------------------

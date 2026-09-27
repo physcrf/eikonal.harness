@@ -46,4 +46,44 @@
    #:render-prompt
    #:render-context-snapshot
    #:render-context-sections
-   #:join-context-sections))
+   #:join-context-sections
+
+   ;; the refusals this module authors itself
+   #:system-prompt-error #:system-prompt-error-code
+   #:prompt-text-not-string-error
+   #:prompt-text-not-string-error-kind
+   #:prompt-text-not-string-error-name
+   #:prompt-text-not-string-error-text
+   #:prompt-reference-not-complete-error
+   #:prompt-reference-not-complete-error-preview
+   #:prompt-reference-not-complete-error-kind
+   #:prompt-reference-not-complete-error-name
+   #:prompt-reference-name-invalid-error
+   #:prompt-reference-name-invalid-error-reference
+   #:prompt-reference-name-invalid-error-kind
+   #:prompt-reference-name-invalid-error-name
+   #:unknown-prompt-variable-error
+   #:unknown-prompt-variable-error-reference
+   #:unknown-prompt-variable-error-kind
+   #:unknown-prompt-variable-error-name
+   #:unknown-prompt-variable-error-registered
+   #:prompt-variable-without-value-error
+   #:prompt-variable-without-value-error-reference
+   #:prompt-variable-without-value-error-kind
+   #:prompt-variable-without-value-error-name
+   #:invalid-prompt-variable-name-error
+   #:invalid-prompt-variable-name-error-name
+   #:prompt-entry-order-not-finite-error
+   #:prompt-entry-order-not-finite-error-role
+   #:prompt-entry-order-not-finite-error-name
+   #:multiple-complete-sections-error
+   #:multiple-complete-sections-error-names
+   #:tool-order-duplicate-error
+   #:tool-order-duplicate-error-name
+   #:tool-order-missing-rest-error
+   #:tool-order-missing-rest-error-rest
+   #:reserved-tool-name-error
+   #:reserved-tool-name-error-name
+   #:tool-order-unregistered-tools-error
+   #:tool-order-unregistered-tools-error-unknown
+   #:tool-order-unregistered-tools-error-known))

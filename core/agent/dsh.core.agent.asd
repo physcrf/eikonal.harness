@@ -28,6 +28,7 @@ the test system rather than of this one: the agent only names that package's
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "types")
                              (:file "dispatch")
                              (:file "consumed-work")

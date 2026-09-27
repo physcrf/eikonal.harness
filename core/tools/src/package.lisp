@@ -89,6 +89,60 @@
                 #:+approval-service-name+
                 #:approval-service-request)
   (:export
+   ;; errors.lisp --- the refusals this module authors itself
+   #:tools-error
+   #:tools-error-code
+   #:tool-result-not-lossless-error
+   #:execution-arguments-not-lossless-error
+   #:max-parallel-sub-calls-error
+   #:sdk-renderer-missing-error
+   #:sdk-renderer-missing-error-language
+   #:ptc-runtime-missing-error
+   #:ptc-runtime-missing-error-mode
+   #:unsupported-runtime-language-error
+   #:unsupported-runtime-language-error-table
+   #:unsupported-runtime-language-error-language
+   #:unsupported-runtime-language-error-known
+   #:sandbox-policy-missing-error
+   #:not-lossless-before-projection-error
+   #:not-lossless-before-projection-error-name
+   #:not-lossless-before-projection-error-subject
+   #:not-lossless-before-projection-error-projection
+   #:tool-output-declaration-error
+   #:tool-output-declaration-error-name
+   #:tool-timeout-not-finite-error
+   #:tool-timeout-not-finite-error-name
+   #:reserved-tool-name-error
+   #:reserved-tool-name-error-name
+   #:present-as-unscoped-error
+   #:present-as-conflict-error
+   #:present-as-conflict-error-mode
+   #:present-as-conflict-error-existing
+   #:restrict-unscoped-error
+   #:restrict-empty-filter-error
+   #:restrict-reserved-name-error
+   #:restrict-reserved-name-error-name
+   #:restrict-unknown-global-tools-error
+   #:restrict-unknown-global-tools-error-unknown
+   #:restrict-unknown-global-tools-error-known
+   #:missing-cancellation-state-error
+   #:unprepared-execution-error
+   #:post-execute-replaces-both-error
+   #:post-execute-replaces-failed-value-error
+   #:tool-arguments-not-lossless-error
+   #:tool-arguments-not-detachable-error
+   #:run-over-not-dispatched-error
+   #:run-over-not-dispatched-error-reason
+   #:run-over-not-dispatched-error-name
+   #:run-over-result-discarded-error
+   #:run-over-result-discarded-error-reason
+   #:run-over-result-discarded-error-name
+   #:description-invalid-error
+   #:timeout-unsupported-error
+   #:timeout-invalid-error
+   #:sandbox-permissions-unsupported-error
+   #:define-tool-timeout-error
+   #:define-tool-timeout-error-name
    ;; json-schema.lisp --- the enforced raw JSON Schema subset
    #:json-schema-error
    #:json-schema-error-violations

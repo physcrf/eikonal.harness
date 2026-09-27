@@ -222,22 +222,22 @@ differently, or make a failure look like a success."
   (let ((data (event-data event)))
     (case (event-type event)
       (:request/header
-       (unless (%record-p data) (error "~a data must be an object" subject))
+       (unless (%record-p data) (error 'event-data-not-record-error :subject subject))
        (let ((header (getf data :header)))
-         (unless (%record-p header) (error "~a header must be an object" subject))
+         (unless (%record-p header) (error 'event-header-not-record-error :subject subject))
          (when (%stated-key-p header :system)
-           (error "~a must omit header.system; use system/message" subject))
+           (error 'header-system-present-error :subject subject))
          (let ((tools (getf header :tools)))
            (when (and (%array-p tools) (zerop (length tools)))
-             (error "~a must omit empty tools" subject)))
+             (error 'header-empty-tools-error :subject subject)))
          (let ((defaults (getf header :adapter-defaults)))
            ;; An empty object is +EMPTY-OBJECT+ here, because an empty plist is
            ;; NIL and NIL is what null is spelled with.
            (when (or (eq defaults +empty-object+)
                      (and (%record-p defaults) (null (%plist-keys defaults))))
-             (error "~a must omit empty adapterDefaults" subject)))))
+             (error 'header-empty-adapter-defaults-error :subject subject)))))
       (:tool/result
-       (unless (%record-p data) (error "~a data must be an object" subject))
+       (unless (%record-p data) (error 'event-data-not-record-error :subject subject))
        (when (%stated-key-p data :error)
          (let* ((message (getf data :message))
                 (content (and (%record-p message) (getf message :content)))
@@ -245,8 +245,7 @@ differently, or make a failure look like a success."
                             (plusp (length content))
                             (aref content 0))))
            (unless (and (%record-p block) (eq (getf block :error-p) t))
-             (error "~a error requires message content[0] with :error-p t"
-                    subject))))))))
+             (error 'tool-result-error-block-error :subject subject))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Event-local surface metadata
@@ -273,24 +272,26 @@ collapsed reading is the permissive one — a log the original refuses would loa
                      (eq (event-ignorable event) t))
             (return-from surface-op-of nil))
           (when op-stated
-            (error "session event ~a is not surface-eligible and cannot carry surfaceOp"
-                   (%type-name (event-type event))))
+            (error 'surface-not-eligible-error
+                   :type (%type-name (event-type event))
+                   :marker "surfaceOp"))
           (when sources-stated
-            (error "session event ~a is not surface-eligible and cannot carry sourceEventSeqs"
-                   (%type-name (event-type event))))
+            (error 'surface-not-eligible-error
+                   :type (%type-name (event-type event))
+                   :marker "sourceEventSeqs"))
           nil)
         (progn
           (unless op-stated
-            (error "session event ~a is surface-eligible and requires a surfaceOp marker"
-                   (%type-name (event-type event))))
+            (error 'surface-marker-missing-error
+                   :type (%type-name (event-type event))))
           (cond ((eq op :append) :append)
                 ((consp op)
                  (if (replace-surface-op-p op)
                      op
-                     (error "session event ~a carries an invalid replace surfaceOp"
-                            (%type-name (event-type event)))))
-                (t (error "session event ~a carries an invalid surfaceOp"
-                          (%type-name (event-type event)))))))))
+                     (error 'surface-op-replace-invalid-error
+                            :type (%type-name (event-type event)))))
+                (t (error 'surface-op-invalid-error
+                          :type (%type-name (event-type event)))))))))
 
 (defun assert-source-event-references (event shadowed-seqs)
   "Validate the seqs EVENT cites against the log and the range it shadows.
@@ -306,30 +307,29 @@ gives: a stated `null' is a citation the reader cannot follow, not an absent one
         (sources '())
         (non-earlier nil))
     (when (and (eq (event-type event) :assistant/message) stated)
-      (error "assistant/message embeds its source stream and cannot carry sourceEventSeqs"))
+      (error 'assistant-message-source-stream-error))
     (when stated
       (unless (%array-p raw)
-        (error "sourceEventSeqs on event at seq ~d must be an array when present"
-               (event-seq event)))
+        (error 'source-seqs-not-array-error :seq (event-seq event)))
       (when (zerop (length raw))
-        (error "sourceEventSeqs must not be empty"))
+        (error 'source-seqs-empty-error))
       (loop for source across raw
             do (unless (%event-seq-p source)
-                 (error "session event ~a sourceEventSeqs must densely contain non-negative safe integers"
-                        (%type-name (event-type event))))
+                 (error 'source-seqs-not-safe-integers-error
+                        :type (%type-name (event-type event))))
                (unless (member source sources)
                  (push source sources))
                (when (and (null non-earlier) (>= source (event-seq event)))
                  (setf non-earlier source)))
       (when (/= (length sources) (length raw))
-        (error "sourceEventSeqs must not contain duplicates"))
+        (error 'source-seqs-duplicate-error))
       (when non-earlier
-        (error "sourceEventSeqs must reference earlier events: ~d >= current seq ~d"
-               non-earlier (event-seq event))))
+        (error 'source-seqs-not-earlier-error
+               :source non-earlier
+               :seq (event-seq event))))
     (let ((missing (remove-if (lambda (seq) (member seq sources)) shadowed-seqs)))
       (when missing
-        (error "surface replace: sourceEventSeqs must include every shadowed surface node; missing ~{~d~^, ~}"
-               missing)))))
+        (error 'source-seqs-missing-shadowed-error :missing missing)))))
 
 (defun validate-surface-metadata (event)
   "Validate EVENT's surface metadata without checking it against any log.
@@ -342,8 +342,7 @@ source sequences must be a complete non-empty set of earlier positions."
                (not (eq op :append))
                (or (>= (surface-op-start-seq op) (event-seq event))
                    (>= (surface-op-end-seq op) (event-seq event))))
-      (error "surface replace at seq ~d: startSeq and endSeq must reference earlier events"
-             (event-seq event)))
+      (error 'replace-bounds-not-earlier-error :seq (event-seq event)))
     (when op (assert-source-event-references event '()))
     op))
 
@@ -413,12 +412,13 @@ sequences in surface order."
          (start-idx (position start-seq nodes))
          (end-idx (position end-seq nodes)))
     (unless start-idx
-      (error "surface replace: start seq ~d not found in surface" start-seq))
+      (error 'replace-seq-not-found-error :which "start" :seq start-seq))
     (unless end-idx
-      (error "surface replace: end seq ~d not found in surface" end-seq))
+      (error 'replace-seq-not-found-error :which "end" :seq end-seq))
     (when (> start-idx end-idx)
-      (error "surface replace: start seq ~d (index ~d) is after end seq ~d (index ~d)"
-             start-seq start-idx end-seq end-idx))
+      (error 'replace-range-reversed-error
+             :start start-seq :start-index start-idx
+             :end end-seq :end-index end-idx))
     (values start-idx
             end-idx
             (coerce (subseq nodes start-idx (1+ end-idx)) 'list))))
@@ -443,11 +443,11 @@ metadata must be byte-identical, or the log would carry two events that claim to
 be the same call and disagree about which one it was."
   (unless (eq (event-type event) :tool/result) (return-from assert-tool-result-rewrite nil))
   (unless (= (length shadowed-seqs) 1)
-    (error "tool/result surface replacement must rewrite exactly one current node"))
+    (error 'tool-rewrite-arity-error))
   (dolist (original-seq shadowed-seqs)
     (let ((original (%events-at events (- original-seq base-seq))))
       (unless (and original (eq (event-type original) :tool/result))
-        (error "tool/result surface replacement must target a current tool/result"))
+        (error 'tool-rewrite-target-error))
       (let* ((original-data (event-data original))
              (replacement-data (event-data event))
              (original-message (getf original-data :message))
@@ -467,7 +467,7 @@ be the same call and disagree about which one it was."
                                                          (vector (%plist-with replacement-result
                                                                               :content nil))))))
         (unless (deep-equal-json original-rest replacement-rest)
-          (error "tool/result surface replacement may change only content"))))))
+          (error 'tool-rewrite-content-error))))))
 
 (defun assert-system-head-rewrite (event state start-idx shadowed-seqs events base-seq)
   "Protect the system prompt at surface node 0.
@@ -482,7 +482,7 @@ protection, and a compaction range may shadow them."
       (return-from assert-system-head-rewrite nil))
     (unless (and (eq (event-type event) :system/message)
                  (= (length shadowed-seqs) 1))
-      (error "surface replace: node 0 holds the system prompt and may be rewritten only by a system/message over exactly that node"))))
+      (error 'system-head-rewrite-error))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Planning and committing one transition
@@ -495,8 +495,9 @@ Answers a plan, or NIL for a log-only event.  Nothing is mutated: a failure here
 leaves the fold state exactly as it was, which is what lets a rejected append
 leave the surface untouched."
   (unless (eql (event-seq event) expected-seq)
-    (error "session event seq ~d is not contiguous; expected ~d"
-           (event-seq event) expected-seq))
+    (error 'event-seq-not-contiguous-error
+           :actual (event-seq event)
+           :expected expected-seq))
   (let ((surface-op (validate-surface-metadata event))
         (projection (projection-list-find projections (event-type event))))
     (cond
@@ -510,8 +511,8 @@ leave the surface untouched."
                                       :base-seq base-seq
                                       :messages (surface-fold-state-projected-messages state)))))
       ((message-projection-event-type-p (event-type event))
-       (error "session event ~a requires a message projection; load its owning plugin or supply its projection definition"
-              (%type-name (event-type event))))
+       (error 'projection-required-error
+              :type (%type-name (event-type event))))
       ((null surface-op) nil)
       ((eq surface-op :append) (list :kind :append :seq (event-seq event)))
       (t (multiple-value-bind (start-idx end-idx shadowed)
@@ -675,8 +676,8 @@ reads the log rather than trusting the pending plan."
                        (surface-fold-state-projections state))))
     (dolist (projection required)
       (unless (%projection-list-member-p (surface-manager-projections manager) projection)
-        (error "session message projection ~a was removed or replaced; restore the session with its owning plugin"
-               (%type-name (message-projection-type projection)))))))
+        (error 'projection-removed-error
+               :type (%type-name (message-projection-type projection)))))))
 
 (defun %process-pending-delta (manager)
   "Fold every log entry appended since the last fold."

@@ -58,39 +58,40 @@ checked here because the header is what a resume keys off: a cwd that is not
 absolute, a version this build does not write, or a delegation depth that is not
 a safe integer would make a later read reconstruct a different session."
   (unless (%record-p input)
-    (error "session header is not a plain JSON record"))
+    (error 'session-header-not-record-error))
   (when (%stated-key-p input :seed-length)
-    (error "session header has invalid field \"seed-length\""))
+    (error 'session-header-unknown-field-error))
   (unless (eql (getf input :version) +session-format-version+)
-    (error "session header version must be ~d, got ~s"
-           +session-format-version+ (getf input :version)))
+    (error 'session-header-version-error
+           :expected +session-format-version+
+           :actual (getf input :version)))
   (unless (equal (getf input :id) id)
-    (error "session header id ~s does not match session id ~s" (getf input :id) id))
+    (error 'session-header-id-error :actual (getf input :id) :expected id))
   (unless (%safe-integer-p (getf input :created-at))
-    (error "session header createdAt must be a non-negative safe integer"))
+    (error 'session-header-created-at-error))
   (when (%stated-key-p input :cwd)
     (let ((cwd (getf input :cwd)))
-      (unless (stringp cwd) (error "session header cwd must be a string"))
+      (unless (stringp cwd) (error 'session-header-cwd-type-error))
       (unless (absolute-path-p cwd)
-        (error "session header cwd must be an absolute path, got ~s" cwd))))
+        (error 'session-header-cwd-path-error :value cwd))))
   (when (and (%stated-key-p input :parent-session)
              (not (stringp (getf input :parent-session))))
-    (error "session header parentSession must be a string"))
+    (error 'session-header-parent-session-error))
   ;; A JSON boolean is a stated field holding T or :FALSE — NIL is JSON null, and
   ;; absence is absence.  This is the one header field a resume keys off, so the
   ;; three must not collapse into each other; see the file header.
   (unless (and (%stated-key-p input :is-seeded)
                (%json-boolean-p (getf input :is-seeded)))
-    (error "session header isSeeded must be a boolean"))
+    (error 'session-header-is-seeded-error))
   (when (and (%stated-key-p input :origin)
              (not (eq (getf input :origin) :subagent)))
-    (error "session header origin must be \"subagent\""))
+    (error 'session-header-origin-error))
   (when (and (%stated-key-p input :delegation-depth)
              (not (%safe-integer-p (getf input :delegation-depth))))
-    (error "session header delegationDepth must be a non-negative safe integer"))
+    (error 'session-header-delegation-depth-error))
   (when (and (%stated-key-p input :agent-preset)
              (not (stringp (getf input :agent-preset))))
-    (error "session header agentPreset must be a string"))
+    (error 'session-header-agent-preset-error))
   (deep-freeze input))
 
 (defun validate-restored-session-header (id input)
@@ -98,7 +99,7 @@ a safe integer would make a later read reconstruct a different session."
 
 See the file header for why the original's prototype probe has no counterpart."
   (unless (%record-p input)
-    (error "session header is not a plain JSON record"))
+    (error 'session-header-not-record-error))
   (validate-session-header id input))
 
 (defun snapshot-session-header (id &optional source)
@@ -113,7 +114,7 @@ current time, and no lineage.  A session therefore always has a header."
                          :created-at (cosmokit:now-milliseconds)
                          :is-seeded :false))))
     (multiple-value-bind (snapshot present) (snapshot-json-value input)
-      (unless present (error "session header is not losslessly JSON-serializable"))
+      (unless present (error 'session-header-not-serializable-error))
       (validate-session-header id snapshot))))
 
 ;;; ---------------------------------------------------------------------------
@@ -156,41 +157,42 @@ that refuses it."
       (unless (and (%record-p message)
                    (let ((id (getf message :id)))
                      (and (stringp id) (plusp (length id)))))
-        (error "~a lacks an identified message" subject))
+        (error 'message-missing-id-error :subject subject))
       (let ((expected (cdr (assoc type +message-role-by-type+))))
         (unless (eq (getf message :role) expected)
-          (error "~a message must have role ~a" subject (%type-name expected))))
+          (error 'message-role-error :subject subject
+                                     :role (%type-name expected))))
       (let ((source (getf message :source)))
         (unless (and (%record-p source)
                      (keywordp (getf source :kind))
                      (plusp (length (string (getf source :kind)))))
-          (error "~a message has invalid source" subject))
+          (error 'message-source-error :subject subject))
         (unless (%array-p (getf message :content))
-          (error "~a message has invalid content" subject))
+          (error 'message-content-error :subject subject))
         (case type
           (:system/message
            (let ((plugin (getf source :plugin)))
              (unless (and (eq (getf source :kind) :plugin)
                           (stringp plugin)
                           (plusp (length plugin)))
-               (error "~a message must have plugin source" subject))))
+               (error 'message-plugin-source-error :subject subject))))
           (:assistant/message
            (unless (and (eq (getf source :kind) :model) (has-provider-model source))
-             (error "~a message must have model source" subject)))
+             (error 'message-model-source-error :subject subject)))
           (:tool/result
            (let ((call-id (getf source :call-id)))
              (unless (and (eq (getf source :kind) :tool)
                           (stringp call-id)
                           (plusp (length call-id)))
-               (error "~a message must have tool source" subject))
+               (error 'message-tool-source-error :subject subject))
              (let* ((content (getf message :content))
                     (block (and (= (length content) 1) (aref content 0))))
                (unless (and (%record-p block)
                             (eq (getf block :type) :tool-result)
                             (%array-p (getf block :content)))
-                 (error "~a message must contain one tool-result block" subject))
+                 (error 'message-tool-result-block-error :subject subject))
                (unless (equal (getf block :tool-call-id) call-id)
-                 (error "~a message has mismatched tool call ids" subject))))))))))
+                 (error 'message-tool-call-id-error :subject subject))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The fixed envelope
@@ -221,7 +223,7 @@ and a step and carries a stream array, not what the stream holds."
   (unless (and (%safe-integer-p (getf data :turn))
                (%safe-integer-p (getf data :step))
                (%array-p (getf data :stream)))
-    (error "seed ~a at index ~d has invalid settlement fields" (%type-name type) index)))
+    (error 'seed-settlement-fields-error :type (%type-name type) :index index)))
 
 (defparameter +allowed-adapter-default-keys+ '(:reasoning-effort :max-tokens)
   "The config fields an adapter-default record may mark as materialized.")
@@ -234,7 +236,7 @@ the config does not state is refused: it would claim a provenance that is not
 there.  NIL is an absent record; see the file header."
   (when value
     (unless (%record-p value)
-      (error "seed request/header at index ~d has invalid adapterDefaults" index))
+      (error 'seed-adapter-defaults-error :index index))
     (when (or (some (lambda (key) (not (member key +allowed-adapter-default-keys+)))
                     (%plist-keys value))
               (loop for tail = value then (cddr tail)
@@ -244,7 +246,7 @@ there.  NIL is an absent record; see the file header."
                    (not (%stated-key-p config :reasoning-effort)))
               (and (eq (getf value :max-tokens) t)
                    (not (%stated-key-p config :max-tokens))))
-      (error "seed request/header at index ~d has invalid adapterDefaults" index))))
+      (error 'seed-adapter-defaults-error :index index))))
 
 (defun assert-current-llm-shape (event index)
   "Reject obsolete request headers and malformed messages at the seed boundary."
@@ -255,17 +257,16 @@ there.  NIL is an absent record; see the file header."
       (let* ((header (getf record :header))
              (config (getf header :config)))
         (unless (has-provider-model config)
-          (error "seed request/header at index ~d lacks provider/model" index))
+          (error 'seed-provider-model-error :index index))
         (let ((effort (getf config :reasoning-effort)))
           (when (and effort (or (not (stringp effort)) (zerop (length effort))))
-            (error "seed request/header at index ~d has an invalid reasoningEffort" index)))
+            (error 'seed-reasoning-effort-error :index index)))
         (assert-adapter-defaults (getf header :adapter-defaults) config index)
         (unless (member (getf record :reason) '(:initial :resume :change :series))
-          (error "seed request/header at index ~d has an invalid reason" index))
+          (error 'seed-reason-error :index index))
         (let ((starts-series (getf record :starts-series)))
           (when (and starts-series (not (eq starts-series t)))
-            (error "seed request/header at index ~d has an invalid startsSeries marker"
-                   index)))))
+            (error 'seed-starts-series-error :index index)))))
     (when (eq type :assistant/attempt)
       (assert-assistant-settlement-shape record type index)
       (return-from assert-current-llm-shape nil))
@@ -283,10 +284,10 @@ INDEX locates the event in a seed array.  The `data' key must be stated, which
 is what tells a payload that is null from a payload that is missing — the one
 place the original's `undefined' and `null' both matter."
   (unless (%record-p value)
-    (error "seed event at index ~d has an invalid event envelope" index))
+    (error 'seed-envelope-error :index index))
   (dolist (key (%plist-keys value))
     (unless (member key +event-envelope-keys+)
-      (error "seed event at index ~d has an invalid event envelope" index)))
+      (error 'seed-envelope-error :index index)))
   (let ((type (getf value :type))
         (seq (getf value :seq))
         (time (getf value :time)))
@@ -301,7 +302,7 @@ place the original's `undefined' and `null' both matter."
                  ;; `null' too, which a value read would silently accept.
                  (or (not (%stated-key-p value :ignorable))
                      (eq (getf value :ignorable) t)))
-      (error "seed event at index ~d has an invalid event envelope" index))
+      (error 'seed-envelope-error :index index))
     (validate-session-event-data value
                                  (format nil "seed ~a at index ~d"
                                          (%type-name type) index))
@@ -341,5 +342,5 @@ log, and this boundary has none."
 The answer shares no structure with EVENT, so a later write to the caller's
 value cannot reach the log; the message it carries is frozen in place."
   (multiple-value-bind (copy present) (snapshot-json-value event)
-    (unless present (error "session event is not losslessly JSON-serializable"))
+    (unless present (error 'session-event-not-serializable-error))
     (adopt-session-event copy)))

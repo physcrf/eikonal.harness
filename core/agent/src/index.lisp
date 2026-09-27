@@ -283,7 +283,7 @@ clearing nests at that position."
    ctx
    (lambda ()
      (when (%factory registry)
-       (error "an agent factory is already registered"))
+       (error 'factory-already-registered-error))
      (setf (%factory registry) factory)
      (lambda () (setf (%factory registry) nil)))
    "agents.setFactory()"))
@@ -348,12 +348,12 @@ The answer is an idempotent closure that removes this exact entry and emits
 listener, removal and disposal wait until that dispatch settles."
   (let ((id (agent-id agent)))
     (unless (equal id (session-id (agent-session agent)))
-      (error "agent id \"~a\" does not match session id \"~a\""
-             id (session-id (agent-session agent))))
+      (error 'agent-id-mismatch-error
+             :actual id :expected (session-id (agent-session agent))))
     ;; The authoritative collision boundary: concurrent create operations may
     ;; both prepare, but only one exact entry can publish.
     (when (gethash id (%store registry))
-      (error "agent \"~a\" is already registered" id))
+      (error 'agent-already-registered-error :id id))
     (let ((entry (%make-agent-entry id agent owner
                                     (agent-carrier (cordis:service-ctx registry) agent)))
           (entered t))
@@ -417,9 +417,9 @@ Signals when AGENT is not the exact live entry for its id, or its announcement
 already began — including a reentrant call from a creation listener."
   (let ((entry (gethash (agent-id agent) (%store registry))))
     (unless (and entry (eq (agent-entry-agent entry) agent))
-      (error "agent \"~a\" is not live in this registry" (agent-id agent)))
+      (error 'agent-not-live-error :id (agent-id agent)))
     (when (or (agent-entry-announced entry) (agent-entry-announcing entry))
-      (error "agent \"~a\" was already announced" (agent-entry-id entry)))
+      (error 'agent-already-announced-error :id (agent-entry-id entry)))
     ;; Marked before the dispatch so a listener cannot recursively create a
     ;; second lifecycle edge; a detach still pairs a partially delivered first
     ;; edge, because the announcement's :finally runs on a listener failure too.

@@ -262,16 +262,22 @@ input never carries a duplicate."
   (let* ((sorted (stable-sort (copy-list schemas) #'string< :key #'%tool-name-of))
          (args-members '())
          (output-members '()))
+    ;; Both member lists are PREPENDED and reversed at the end, so each spine is
+    ;; consed once per member rather than copied once per member.  An interface
+    ;; line follows its description lines in the final order, so it is pushed
+    ;; before the reversed description lines are prepended under it.
     (dolist (schema sorted)
+      (push (format nil "~a~a: ~a;" (%ts-pad 1) (%render-key (%field schema "name"))
+                    (json-schema-to-ts (%field schema "parameters") 1))
+            args-members)
       (setf args-members
-            (append args-members
-                    (%ts-doc-lines (%field schema "description") 1)
-                    (list (format nil "~a~a: ~a;" (%ts-pad 1) (%render-key (%field schema "name"))
-                                  (json-schema-to-ts (%field schema "parameters") 1)))))
-      (setf output-members
-            (append output-members
-                    (list (format nil "~a~a: ~a;" (%ts-pad 1) (%render-key (%field schema "name"))
-                                  (json-schema-to-ts (%field schema "output") 1))))))
+            (revappend (%ts-doc-lines (%field schema "description") 1)
+                       args-members))
+      (push (format nil "~a~a: ~a;" (%ts-pad 1) (%render-key (%field schema "name"))
+                    (json-schema-to-ts (%field schema "output") 1))
+            output-members))
+    (setf args-members (nreverse args-members))
+    (setf output-members (nreverse output-members))
     (flet ((interface-of (name members)
              (format nil "interface ~a {~a}" name
                      (if members (format nil "~%~{~a~^~%~}~%" members) ""))))

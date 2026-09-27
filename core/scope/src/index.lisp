@@ -61,7 +61,7 @@ them; the check is shared by the bind and every rebind."
   (loop for cursor = parent then (scope-parent-of cursor)
         while cursor
         do (when (eq cursor key)
-             (error "dsh-scope: scope parent link would form a cycle")))
+             (error 'scope-cycle-error)))
   (setf (gethash key *scope-parents*) parent))
 
 (defun bind-scope-parent (key parent)
@@ -72,7 +72,7 @@ re-link path, so a scope's ancestry cannot be moved by anyone but the original
 binder, who alone receives the rebind function.  That function takes the new
 parent and applies the same cycle check as this bind."
   (when (nth-value 1 (gethash key *scope-parents*))
-    (error "dsh-scope: scope key is already bound to a parent; re-linking requires the binding returned by the original bind"))
+    (error 'scope-already-bound-error))
   (%link-scope-parent key parent)
   (lambda (next) (%link-scope-parent key next)))
 

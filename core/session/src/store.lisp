@@ -115,7 +115,7 @@ still holds, has a publication carrier and a disposal edge."
   (let ((entry (gethash session *attachments*)))
     (unless (and entry
                  (eq (%store-entry store (session-entry-id entry)) entry))
-      (error "session ~s is not live in this store" (session-id session)))
+      (error 'session-not-live-error :id (session-id session)))
     entry))
 
 ;;; ---------------------------------------------------------------------------
@@ -179,9 +179,9 @@ wait until that creation dispatch unwinds."
   (let* ((id (session-id session))
          (carrier (dsh.core.scope:scope-target ctx session (dsh.core.scope:scope-of ctx))))
     (when (%store-entry store id)
-      (error "session ~s already exists" id))
+      (error 'session-exists-error :id id))
     (when (gethash session *attachments*)
-      (error "session ~s is already attached to a store" id))
+      (error 'session-attached-error :id id))
     (let ((entry (%make-session-entry :store store
                                       :id id
                                       :session session
@@ -214,7 +214,7 @@ announcement already began, including a reentrant call from a creation listener.
   (let ((entry (%live-entry-for store session)))
     (when (or (session-entry-announced entry)
               (session-entry-announcing entry))
-      (error "session ~s was already announced" (session-entry-id entry)))
+      (error 'session-announced-error :id (session-entry-id entry)))
     ;; Mark before emit: the dispatch may deliver to earlier listeners and then
     ;; throw, and the rollback must still pair that partial creation with a
     ;; disposal.  A listener cannot recursively create a second lifecycle edge.
@@ -291,8 +291,8 @@ answer from a cache the definition interpreted.  Signals when another definition
 already owns this event type."
   (when (projection-list-find (session-store-projections store)
                               (message-projection-type projection))
-    (error "session message projection ~a is already registered"
-           (%type-name (message-projection-type projection))))
+    (error 'projection-registered-error
+           :type (%type-name (message-projection-type projection))))
   (cordis:context-effect
    ctx
    (lambda ()
@@ -349,7 +349,7 @@ JSON record with valid scalar fields, or when `meta.cwd' is not an absolute path
                               unless (%store-entry store candidate)
                                 return candidate))))
     (when (%store-entry store session-id)
-      (error "session ~s already exists" session-id))
+      (error 'session-exists-error :id session-id))
     (let ((event-state (getf options :event-state))
           (seed (getf options :seed))
           (inherited (getf options :inherited-event-count)))

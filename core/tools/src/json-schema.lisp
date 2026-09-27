@@ -479,25 +479,26 @@ its tail checks running after its children."
       (let ((properties (or (%field schema "properties") +empty-object+))
             (required (or (%field schema "required") #()))
             (violations '()))
+        ;; PREPENDED and reversed at the end, so the spine is consed once per
+        ;; violation rather than copied once per violation.
         (loop for name across required
               unless (%stated-p value name)
-                do (setf violations
-                         (append violations
-                                 (list (format nil "missing required property \"~a\""
-                                               (%property-path path name))))))
+                do (push (format nil "missing required property \"~a\""
+                                 (%property-path path name))
+                         violations))
         (dolist (entry (%object-entries properties))
           (let ((key (car entry)))
             (when (%stated-p value key)
-              (setf violations (append violations
-                                       (%check-value (cdr entry) (%field value key)
-                                                     (%property-path path key)))))))
+              (setf violations (revappend (%check-value (cdr entry) (%field value key)
+                                                        (%property-path path key))
+                                          violations)))))
         (when (eq :false (%field schema "additionalProperties"))
           (dolist (entry (%object-entries value))
             (unless (%stated-p properties (car entry))
-              (setf violations
-                      (append violations
-                              (list (format nil "\"~a\" is not a declared property (additionalProperties: false)"
-                                            (%property-path path (car entry)))))))))
+              (push (format nil "\"~a\" is not a declared property (additionalProperties: false)"
+                            (%property-path path (car entry)))
+                    violations))))
+        (setf violations (nreverse violations))
         (cond (violations violations)
               ((is-json-value value) '())
               (t (list (format nil "\"~a\" must be a lossless JSON object" (%diagnostic-path path))))))))
@@ -508,11 +509,15 @@ its tail checks running after its children."
       (list (format nil "\"~a\" must be an array" (%diagnostic-path path)))
       (let ((items (%field schema "items"))
             (violations '()))
+        ;; PREPENDED and reversed at the end, so the spine is consed once per
+        ;; violation rather than copied once per violation.
         (when items
           (loop for index from 0 below (length value)
-                do (setf violations (append violations
-                                            (%check-value items (aref value index)
-                                                          (format nil "~a[~d]" path index))))))
+                do (setf violations
+                         (revappend (%check-value items (aref value index)
+                                                  (format nil "~a[~d]" path index))
+                                    violations))))
+        (setf violations (nreverse violations))
         (cond (violations violations)
               ((is-json-value value) '())
               (t (list (format nil "\"~a\" must be a dense lossless JSON array"

@@ -289,7 +289,7 @@ untouched while converting everything else into the canonical failure."
   (multiple-value-bind (detached present) (snapshot-json-value candidate)
     (if present
         (deep-freeze detached)
-        (error "tool result must be losslessly JSON-serializable"))))
+        (error 'tool-result-not-lossless-error))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The escalation bridge
@@ -480,7 +480,7 @@ construction — a test's `new ToolRuntime(ctx)' — never passes through the
 Loader's schema, so the bound has to hold on that path too."
   (let ((max (or value 10)))
     (unless (and (integerp max) (plusp max))
-      (error "maxParallelSubCalls must be a positive integer"))
+      (error 'max-parallel-sub-calls-error))
     max))
 
 ;;; ---------------------------------------------------------------------------
@@ -638,10 +638,10 @@ The two are byte-identical JSON and separate conses, which is what the original'
 two `snapshotJsonValue' calls buy without structured clone's nesting limit."
   (multiple-value-bind (snapshot present) (snapshot-json-value value)
     (unless present
-      (error "tool arguments must be lossless JSON (call the tool with an arguments object, e.g. `{}`)"))
+      (error 'tool-arguments-not-lossless-error))
     (multiple-value-bind (logged logged-present) (snapshot-json-value snapshot)
       (unless logged-present
-        (error "tool arguments could not be detached for durable logging"))
+        (error 'tool-arguments-not-detachable-error))
       (list :dispatched snapshot :logged logged))))
 
 ;;; ---------------------------------------------------------------------------
@@ -863,7 +863,8 @@ global registration, and an empty section is dropped from the rendered prompt."
                         (let* ((runtime (require-ptc-runtime registry (mode-for registry scope)))
                                (render (%sdk-renderer (ptc-runtime-language runtime))))
                           (unless render
-                            (error "dsh-tools: no SDK renderer for ~a" (ptc-runtime-language runtime)))
+                            (error 'sdk-renderer-missing-error
+                                   :language (ptc-runtime-language runtime)))
                           (funcall render (sdk-schemas registry scope)))))))))
 
 (defun mode-for (registry &optional scope)
@@ -887,14 +888,12 @@ runtime language is checked against the renderer table here, so a language with 
 renderer is refused at the same one place either way."
   (let ((runtime (%peek-service (cordis:service-ctx registry) +ptc-runtime-service-name+)))
     (unless runtime
-      (error (concatenate 'string
-                          "dsh-tools: mode \"" (%mode-name mode) "\" requires a PTC runtime"
-                          " — load a ctx.ptcRuntime implementation (e.g."
-                          " @deepseek-ai/dsh-ptc-runtime-node) or set tools mode to \"native\"")))
+      (error 'ptc-runtime-missing-error :mode (%mode-name mode)))
     (unless (%sdk-renderer (ptc-runtime-language runtime))
-      (error "dsh-tools: no SDK renderer registered for runtime language ~s (known: ~{~s~^, ~})"
-             (ptc-runtime-language runtime)
-             (mapcar #'car +sdk-renderers+)))
+      (error 'unsupported-runtime-language-error
+             :table "SDK renderer"
+             :language (ptc-runtime-language runtime)
+             :known (format nil "~{~s~^, ~}" (mapcar #'car +sdk-renderers+))))
     runtime))
 
 (defun require-ptc-transport (registry)
@@ -920,7 +919,7 @@ service is constructed, and the transport is stateless beyond its closures."
                 (lambda (exec)
                   (let ((policy (%peek-service ctx +sandbox-policy-service-name+)))
                     (unless policy
-                      (error "dsh-tools: confined PTC runtime requires sandboxPolicy"))
+                      (error 'sandbox-policy-missing-error))
                     (let ((agent (getf exec :agent)))
                       (sandbox-policy-resolve
                        policy
@@ -940,15 +939,15 @@ CTX is the registering context — the port's answer for the original's traceabl
 convention.  It is what decides both which scope hears the new presentation and
 which fiber owns the registration."
   (when (null (scope-of ctx))
-    (error "tools.presentAs() requires a scoped context (agent.ctx): a context-global presentation is the `mode` config field on the tools row"))
+    (error 'present-as-unscoped-error))
   (let ((prompts (cordis:context-get ctx +system-prompt-service-name+))
         (restore (scoped-layers-effect
                   (%layers registry) ctx
                   (lambda (layer)
                     (let ((existing (%tool-layer-mode layer)))
                       (when existing
-                        (error "tools.presentAs(\"~a\") conflicts with \"~a\" already declared for this scope; one composition selects one presentation"
-                               (%mode-name mode) (%mode-name existing)))
+                        (error 'present-as-conflict-error
+                               :mode (%mode-name mode) :existing (%mode-name existing)))
                       (setf (%tool-layer-mode layer) mode)
                       (lambda () (setf (%tool-layer-mode layer) nil))))
                   :label "tools.presentAs()"))
@@ -1073,7 +1072,8 @@ one assembly's mutations from reaching the next one's."
     (multiple-value-bind (detached present)
         (if detach (snapshot-json-value parameters) (values parameters t))
       (unless present
-        (error "tool ~s parameters must be lossless JSON before schema projection" name))
+        (error 'not-lossless-before-projection-error
+               :name name :subject "parameters" :projection "schema"))
       (list :name name
             :description (%tool-description definition)
             :parameters detached))))
@@ -1093,11 +1093,13 @@ tool-schema record."
   (let ((name (%tool-name definition)))
     (multiple-value-bind (parameters present) (snapshot-json-value (%tool-parameters definition))
       (unless present
-        (error "tool ~s parameters must be lossless JSON before SDK projection" name))
+        (error 'not-lossless-before-projection-error
+               :name name :subject "parameters" :projection "SDK"))
       (multiple-value-bind (output output-present)
           (snapshot-json-value (%output-schema (%tool-output definition)))
         (unless output-present
-          (error "tool ~s output schema must be lossless JSON before SDK projection" name))
+          (error 'not-lossless-before-projection-error
+                   :name name :subject "output schema" :projection "SDK"))
         (list "name" name
               "description" (%tool-description definition)
               "parameters" parameters
@@ -1165,18 +1167,17 @@ rather than at dispatch."
                  (functionp (%field output "render"))
                  (let ((projector (%field output "presentation-meta")))
                    (or (null projector) (functionp projector))))
-      (error "tool ~s must declare output { schema, render, presentationMeta? }" name))
+      (error 'tool-output-declaration-error :name name))
     (assert-supported-json-schema (%output-schema output))
     (let ((timeout (%field definition "timeout-ms")))
       (when (and (%stated-p definition "timeout-ms")
                  (or (not (%json-number-p timeout)) (not (plusp timeout))))
-        (error "tool ~s timeoutMs must be a positive finite number" name)))
+        (error 'tool-timeout-not-finite-error :name name)))
     ;; Reserved unconditionally: any agent may select a code mode for itself, so
     ;; a name free to take under the deployment default would become a collision
     ;; the moment a preset mounted.
     (when (equal name +run-code-name+)
-      (error "tool name ~s is reserved for the PTC mode presentation transport and cannot be registered or shadowed"
-             +run-code-name+))
+      (error 'reserved-tool-name-error :name +run-code-name+))
     (scoped-layers-effect (%layers registry) ctx
                           (lambda (layer)
                             (named-entries-insert (%tool-layer-tools layer) name definition))
@@ -1191,22 +1192,21 @@ names, and the reserved transport name are refused; restrictions intersect and
 scoped registrations stay visible.  The values are compiled here, so a caller that
 mutates its own sequence afterwards cannot change the filter."
   (unless (scope-of ctx)
-    (error "tools.restrict() requires a scoped context (agent.ctx): a context-global restriction would mask every agent — deny the tool for the intended agent instead"))
+    (error 'restrict-unscoped-error))
   (when (and (not (%stated-p filter :allow)) (not (%stated-p filter :deny)))
-    (error "tools.restrict({}) is a no-op: pass `allow` and/or `deny` (an empty filter is almost always a materialized-empty-config bug)"))
+    (error 'restrict-empty-filter-error))
   (let ((allow (and (%stated-p filter :allow) (copy-list (coerce (getf filter :allow) 'list))))
           (deny (and (%stated-p filter :deny) (copy-list (coerce (getf filter :deny) 'list)))))
     (when (member +run-code-name+ (append allow deny) :test #'equal)
-      (error "tools.restrict() cannot name reserved PTC mode presentation transport ~s; restrict end-capability tools instead"
-             +run-code-name+))
+      (error 'restrict-reserved-name-error :name +run-code-name+))
     (let ((known (getf (view registry (scope-of ctx)) :restrictable-names)))
       (let ((unknown (remove-if (lambda (name) (gethash name known))
                                 (append allow deny))))
         (when unknown
-          (error "tools.restrict() names unknown global tool~p ~{~s~^, ~}; known global tools: ~a"
-                 (length unknown) unknown
-                 (let ((names (sort (loop for name being the hash-keys of known collect name) #'string<)))
-                   (if names (format nil "~{~a~^, ~}" names) "(none)"))))))
+          (error 'restrict-unknown-global-tools-error
+                 :unknown unknown
+                 :known (let ((names (sort (loop for name being the hash-keys of known collect name) #'string<)))
+                          (if names (format nil "~{~a~^, ~}" names) "(none)"))))))
     (scoped-layers-effect
      (%layers registry) ctx
      (lambda (layer)
@@ -1302,12 +1302,12 @@ not this invoker, is the public extension point."
 (defun %cancellation-state (registry exec)
   "EXEC's caller cancellation and dispatch state, or the invariant failure."
   (or (gethash exec (%cancellation-states registry))
-      (error "tool registry scheduler invariant violated: missing cancellation state")))
+      (error 'missing-cancellation-state-error)))
 
 (defun %deferred-contexts-of (registry exec)
   "The growable list of contexts EXEC's body deferred, or the invariant failure."
   (or (gethash exec (%deferred-contexts registry))
-      (error "tool registry scheduler invariant violated: unprepared execution")))
+      (error 'unprepared-execution-error)))
 
 (defun caller-cancelled-p (registry exec)
   "Whether EXEC's ORIGINAL caller signal is currently aborted."
@@ -1483,7 +1483,7 @@ different failure."
       (handler-case
           (multiple-value-bind (detached present) (snapshot-json-value (getf input :arguments))
             (unless present
-              (error "tool execution arguments must be losslessly JSON-serializable"))
+              (error 'execution-arguments-not-lossless-error))
             (let ((exec (%with-field base :arguments (deep-freeze detached))))
               (setf (gethash exec (%deferred-contexts registry)) deferred)
               (setf (gethash exec (%content-finalizers registry)) (finalizer-for))
@@ -1649,7 +1649,7 @@ the blocking decision supplied."
                     (lambda (exec result next)
                       (declare (ignore exec result next))
                       (list :kind :accept))))
-         (decision-contexts (or (getf decision :additional-contexts) '())))
+         (decision-contexts (getf decision :additional-contexts)))
     (if (eq (getf decision :kind) :block)
         (let ((feedback (getf decision :feedback))
               (message (%failure-message-from-content (getf decision :feedback))))
@@ -1662,13 +1662,13 @@ the blocking decision supplied."
                                       (list :additional-contexts contexts))))))
         (progn
           (when (and (%stated-p decision :content) (%stated-p decision :value))
-            (error "tools/post-execute accept decision cannot replace both value and content"))
+            (error 'post-execute-replaces-both-error))
           (let ((additional (%merge-contexts (getf result :additional-contexts)
                                              decision-contexts)))
             (cond
               ((%stated-p decision :value)
                (when (getf result :is-error)
-                 (error "tools/post-execute cannot replace the value of a failed result"))
+                 (error 'post-execute-replaces-failed-value-error))
                (let ((tool (resolve-execution registry (getf exec :name) (getf exec :agent)
                                                (not (null (getf exec :parent))))))
                  (unless tool
@@ -1925,9 +1925,10 @@ the registry's assembly-time check rejects it."
     (if (null runtime)
         +typescript-flavor+
         (or (cdr (assoc (ptc-runtime-language runtime) +run-code-flavors+ :test #'equal))
-            (error "dsh-tools: no run_code schema flavor registered for runtime language ~s (known: ~{~s~^, ~})"
-                   (ptc-runtime-language runtime)
-                   (mapcar #'car +run-code-flavors+))))))
+            (error 'unsupported-runtime-language-error
+                   :table "run_code schema flavor"
+                   :language (ptc-runtime-language runtime)
+                   :known (format nil "~{~s~^, ~}" (mapcar #'car +run-code-flavors+)))))))
 
 (defparameter +run-code-output-spec+
   (list "type" "object" "additionalProperties" :false
@@ -2080,8 +2081,8 @@ for a run that is already over, and discards a result that arrived after the run
 ended rather than handing the program a value from a run that no longer exists."
   (lambda (raw-args)
     (when (abort-signal-aborted-p run-signal)
-      (error "run_code run is over (~a); ~a not dispatched"
-             (abort-signal-reason run-signal) name))
+      (error 'run-over-not-dispatched-error
+             :reason (abort-signal-reason run-signal) :name name))
     (let ((normalized (%json-normalize-args raw-args)))
       (incf (car counter))
       (let* ((sub-call-id (format nil "~a:ptc:~d" (getf parent :call-id) (car counter)))
@@ -2096,8 +2097,8 @@ ended rather than handing the program a value from a run that no longer exists."
              (result (%dispatch-ptc-sub-call scheduler input parent name
                                              sub-call-id normalized shape-dispatch-log)))
         (when (abort-signal-aborted-p run-signal)
-          (error "run_code run is over (~a); ~a result discarded"
-                 (abort-signal-reason run-signal) name))
+          (error 'run-over-result-discarded-error
+                 :reason (abort-signal-reason run-signal) :name name))
         (if (getf result :is-error)
             ;; The program sees the message and the binding name only: native
             ;; content and internal error metadata stay outside its contract.
@@ -2113,21 +2114,21 @@ the budget must be one the runtime supports."
   (let ((description (%field args "description")))
     (when (or (not (stringp description))
               (zerop (length (string-trim +whitespace+ description))))
-      (error "invalid description: expected a non-empty string")))
+      (error 'description-invalid-error)))
   (let* ((runtime (funcall (getf options :require-runtime)))
          (timeout (%field args "timeoutMs")))
     (validate-escalation-args (%field args "sandbox_permissions") (%field args "justification"))
     (when (%stated-p args "timeoutMs")
       (when (null (ptc-runtime-timeout runtime))
-        (error "timeoutMs is not available for this PTC runtime"))
+        (error 'timeout-unsupported-error))
       (unless (and (%json-number-p timeout) (plusp timeout))
-        (error "invalid timeoutMs: expected a positive finite number")))
+        (error 'timeout-invalid-error)))
     (let* ((standing (when (ptc-runtime-sandbox-mode runtime)
                        (funcall (getf options :resolve-sandbox-policy) exec)))
            (policy standing))
       (when (and (%stated-p args "sandbox_permissions") (%stated-p args "justification"))
         (unless standing
-          (error "sandbox_permissions is not available for this PTC runtime"))
+          (error 'sandbox-permissions-unsupported-error))
         (setf policy
               (%with-field standing :mode
                           (approve-escalation

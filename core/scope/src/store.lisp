@@ -170,14 +170,21 @@ PICK selects the named table from a layer.  The answer is an insertion-ordered
 alist with the nearest scope's value winning a name, while a name already
 present keeps the position it was first seen at."
   (let ((merged (named-entries-entries
-                 (funcall pick (scoped-layers-global layers)))))
+                 (funcall pick (scoped-layers-global layers))))
+        (extra '()))
     (dolist (layer (scoped-layers-chain-layers layers scope))
       (dolist (cell (named-entries-entries (funcall pick layer)))
-        (let ((existing (assoc (car cell) merged :test #'equal)))
+        ;; Both lists are consulted, so a name a later layer repeats keeps the
+        ;; position it was first seen at, as it did while new names were appended
+        ;; onto the growing MERGED and the next lookup found them there.
+        (let ((existing (or (assoc (car cell) merged :test #'equal)
+                            (assoc (car cell) extra :test #'equal))))
           (if existing
               (setf (cdr existing) (cdr cell))
-              (setf merged (append merged (list (cons (car cell) (cdr cell)))))))))
-    merged))
+              ;; PREPENDED and reversed at the end, so the spine is consed once
+              ;; per new name rather than copied once per new name.
+              (push (cons (car cell) (cdr cell)) extra)))))
+    (nconc merged (nreverse extra))))
 
 (defun scoped-layers-effect (layers ctx action &key (label "anonymous") (notify t))
   "Attach one synchronous layer mutation to its registration context.

@@ -176,20 +176,22 @@ Common Lisp default cannot."
                          (if (eq mode :snapshot)
                              (multiple-value-bind (copy present) (snapshot-json-value source)
                                (unless present
-                                 (error "seed event at index ~d is not losslessly JSON-serializable"
-                                        index))
+                                 (error 'seed-event-serialization-error :index index))
                                copy)
                              source)))
                    (assert-session-event-envelope snapshot index)
                    (unless (eql (event-seq snapshot) index)
-                     (error "seed event at index ~d has seq ~a (expected ~d); seed must be contiguous from 0"
-                            index (%seq-text (event-seq snapshot)) index))
+                     (error 'seed-contiguity-error
+                            :index index
+                            :actual (%seq-text (event-seq snapshot))
+                            :expected index))
                    ;; The candidate is planned before it enters the log, so a
                    ;; failure cannot partially mutate the surface.
                    (handler-case (surface-manager-validate-next manager snapshot)
                      (error (condition)
-                       (error "invalid seed event at index ~d: ~a"
-                              index (princ-to-string condition))))
+                       (error 'seed-event-invalid-error
+                              :index index
+                              :cause condition)))
                    (push-event snapshot))))
       (let* ((first-live-seq (length log))
              (session-header (if (eq mode :snapshot)
@@ -198,15 +200,15 @@ Common Lisp default cannot."
              (inherited (session-log-offset (if inherited-supplied-p inherited-event-count 0)))
              (seeded (session-header-is-seeded-p session-header)))
         (when (and seeded (not seed-supplied-p))
-          (error "seeded session requires an explicit constructor seed"))
+          (error 'seeded-without-seed-error))
         (when (and seeded (not inherited-supplied-p))
-          (error "seeded session requires an inherited event count"))
+          (error 'seeded-without-inherited-count-error))
         (when (and (not seeded) (plusp inherited))
-          (error "unseeded session inherited event count must be 0"))
+          (error 'unseeded-inherited-count-error))
         (when (> inherited (length log))
-          (error "session inherited event count exceeds its event log"))
+          (error 'inherited-count-exceeds-log-error))
         (when (and (eq mode :snapshot) seeded (/= inherited (length log)))
-          (error "seeded session constructor seed must equal its inherited prefix"))
+          (error 'seed-prefix-mismatch-error))
         (let ((session (make-instance 'session
                                       :log log
                                       :surface-manager manager
@@ -384,14 +386,17 @@ while another is being published."
       (setf metadata (append metadata (list :surface-op surface-op))))
     (multiple-value-bind (data-snapshot present) (snapshot-json-value data)
       (unless present
-        (error "session event ~a carries non-JSON-serializable data" (%type-name type)))
+        (error 'event-payload-not-serializable-error
+               :type (%type-name type)
+               :part "data"))
       (multiple-value-bind (metadata-snapshot metadata-present) (snapshot-json-value metadata)
         (unless metadata-present
-          (error "session event ~a carries non-JSON-serializable surface metadata"
-                 (%type-name type)))
+          (error 'event-payload-not-serializable-error
+                 :type (%type-name type)
+                 :part "surface metadata"))
         (let ((entry (gethash session *attachments*)))
           (when (and entry (session-entry-appending entry))
-            (error "session append cannot reenter while another append is being published"))
+            (error 'append-reentered-error))
           (let ((event (deep-freeze (append (list :type type
                                                   :seq (session-next-seq session)
                                                   :time (cosmokit:now-milliseconds)

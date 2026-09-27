@@ -103,7 +103,7 @@ refused by the rule about numbers — the original's branch test is `typeof entr
 === \"number\"', so a stored `5.5' is refused as an invalid sequence, not as a
 malformed pair."
   (unless (%array-p value)
-    (error "sourceEventSeqs must be an array"))
+    (error 'seq-ranges-not-array-error))
   (let ((decoded (make-array 0 :adjustable t :fill-pointer 0))
         (has-range nil))
     (loop for entry across value
@@ -111,26 +111,26 @@ malformed pair."
                ((numberp entry)
                 (let ((seq (%stored-seq entry)))
                   (unless seq
-                    (error "sourceEventSeqs must contain non-negative safe integers"))
+                    (error 'seq-ranges-not-safe-integers-error))
                   (when (>= (length decoded) max-entries)
-                    (error "sourceEventSeqs exceeds its event sequence"))
+                    (error 'seq-ranges-exceeds-limit-error))
                   (setf decoded (%vector-push-extending decoded seq))))
                ((and (%array-p entry) (= (length entry) 2))
                 (let ((start (%stored-seq (aref entry 0)))
                       (end (%stored-seq (aref entry 1))))
                   (unless start
-                    (error "sourceEventSeqs must contain non-negative safe integers"))
+                    (error 'seq-ranges-not-safe-integers-error))
                   (unless end
-                    (error "sourceEventSeqs must contain non-negative safe integers"))
+                    (error 'seq-ranges-not-safe-integers-error))
                   (when (< end start)
-                    (error "sourceEventSeqs ranges require start <= end"))
+                    (error 'seq-ranges-reversed-error))
                   (when (> (1+ (- end start)) (- max-entries (length decoded)))
-                    (error "sourceEventSeqs range exceeds its event sequence"))
+                    (error 'seq-ranges-range-exceeds-limit-error))
                   (loop for seq from start to end
                         do (setf decoded (%vector-push-extending decoded seq)))
                   (setf has-range t)))
                (t
-                (error "sourceEventSeqs range entries must be [start, end] pairs"))))
+                (error 'seq-ranges-malformed-entry-error))))
     (when (and has-range (not (%strictly-increasing-p decoded)))
-      (error "sourceEventSeqs ranges must be strictly increasing"))
+      (error 'seq-ranges-not-increasing-error))
     (copy-seq decoded)))

@@ -46,6 +46,7 @@ with the invariants service."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "json-schema")
                              (:file "schema")
                              (:file "ts-types")

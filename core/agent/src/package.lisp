@@ -111,4 +111,20 @@
    #:make-model-selection-ref
    #:model-selection-ref-current
    #:model-selection-ref-assembled
-   #:install-model-selection))
+   #:install-model-selection
+
+   ;; refusals this module authors itself
+   #:agent-error #:agent-error-code
+   #:factory-already-registered-error
+   #:agent-id-mismatch-error
+   #:agent-id-mismatch-error-actual
+   #:agent-id-mismatch-error-expected
+   #:agent-already-registered-error
+   #:agent-already-registered-error-id
+   #:agent-not-live-error
+   #:agent-not-live-error-id
+   #:agent-already-announced-error
+   #:agent-already-announced-error-id
+   #:unimplemented-operation-error
+   #:unimplemented-operation-error-object-class
+   #:unimplemented-operation-error-operation))
