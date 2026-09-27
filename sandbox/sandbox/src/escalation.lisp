@@ -107,16 +107,17 @@ reason, or a reason driving nothing, is a malformed ask — and the justificatio
 be a non-empty sentence.
 
 NIL means the argument was ABSENT; an empty string is present, which is what makes
-`(validate-escalation-args \"\" NIL)' a refusal.  Signals a plain error, because a
-malformed ask is a programming error at the tool boundary rather than a failure a
-caller routes on."
+`(validate-escalation-args \"\" NIL)' a refusal.  Signals one of
+ESCALATION-MISSING-JUSTIFICATION-ERROR, ESCALATION-ORPHAN-JUSTIFICATION-ERROR, or
+ESCALATION-BLANK-JUSTIFICATION-ERROR, because a malformed ask is a programming
+error at the tool boundary rather than a failure a caller routes on."
   (when (and sandbox-permissions (null justification))
-    (error "invalid escalation: sandbox_permissions requires a justification"))
+    (error 'escalation-missing-justification-error))
   (when (and justification (null sandbox-permissions))
-    (error "invalid escalation: justification is only valid together with sandbox_permissions"))
+    (error 'escalation-orphan-justification-error))
   (when (and justification
              (zerop (length (string-trim +whitespace+ justification))))
-    (error "invalid justification: expected a non-empty sentence")))
+    (error 'escalation-blank-justification-error)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; What the model sees
@@ -211,16 +212,17 @@ Answers the granted mode, consumed by the one call that asked."
     ;; deliberately not a schema constraint (the enum is the closed target
     ;; vocabulary; the effective mode is per-call truth).
     (unless (find mode (cdr (assoc effective +wider-modes+)) :test #'eq)
-      (error "sandbox escalation to \"~a\" is not strictly wider than this call's current \"~a\" mode"
-             (%mode-name mode) (%mode-name effective)))
+      (error 'escalation-not-wider-error
+             :target-name (%mode-name mode)
+             :effective-name (%mode-name effective)))
     (let ((approver (getf approval :approver))
           (agent (getf approval :agent)))
       (unless approver
-        (error "sandbox escalation to \"~a\" requires approval, but no approval service is composed"
-               (%mode-name mode)))
+        (error 'escalation-without-approval-service-error
+               :mode-name (%mode-name mode)))
       (unless agent
-        (error "sandbox escalation to \"~a\" requires approval, but the call has no agent to route it through"
-               (%mode-name mode)))
+        (error 'escalation-without-agent-error
+               :mode-name (%mode-name mode)))
       ;; Self-contained for the audit trail: the approval store keeps this reason,
       ;; and the target mode is part of the grant's identity.
       (let ((outcome
@@ -238,12 +240,13 @@ Answers the granted mode, consumed by the one call that asked."
           ;; the check above proved it is strictly wider.
           (:allowed-once mode)
           (:rejected
-           (error "the user rejected escalating this ~a to \"~a\""
-                  subject (%mode-name mode)))
+           (error 'escalation-rejected-error
+                  :subject subject
+                  :mode-name (%mode-name mode)))
           (:cancelled
-           (error "approval for escalating to \"~a\" was cancelled"
-                  (%mode-name mode)))
+           (error 'escalation-cancelled-error
+                  :mode-name (%mode-name mode)))
           (:unavailable
-           (error "sandbox escalation to \"~a\" requires approval, but no approval channel is available"
-                  (%mode-name mode)))
+           (error 'escalation-unavailable-channel-error
+                  :mode-name (%mode-name mode)))
           (t (assert-never outcome "EscalationOutcome")))))))

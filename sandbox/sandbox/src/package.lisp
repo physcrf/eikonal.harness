@@ -29,6 +29,30 @@
    #:sandbox-unavailable-error
    #:make-sandbox-unavailable-error
 
+   ;; the refusals this module authors
+   #:sandbox-error
+   #:sandbox-error-code
+   #:unimplemented-operation-error
+   #:unimplemented-operation-error-object-class
+   #:unimplemented-operation-error-operation
+   #:escalation-missing-justification-error
+   #:escalation-orphan-justification-error
+   #:escalation-blank-justification-error
+   #:escalation-not-wider-error
+   #:escalation-not-wider-error-target-name
+   #:escalation-not-wider-error-effective-name
+   #:escalation-without-approval-service-error
+   #:escalation-without-approval-service-error-mode-name
+   #:escalation-without-agent-error
+   #:escalation-without-agent-error-mode-name
+   #:escalation-unavailable-channel-error
+   #:escalation-unavailable-channel-error-mode-name
+   #:escalation-rejected-error
+   #:escalation-rejected-error-subject
+   #:escalation-rejected-error-mode-name
+   #:escalation-cancelled-error
+   #:escalation-cancelled-error-mode-name
+
    ;; the escalation vocabulary and choreography
    #:+wider-modes+
    #:+escalation-targets+

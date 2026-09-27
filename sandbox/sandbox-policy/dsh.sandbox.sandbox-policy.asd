@@ -27,6 +27,7 @@ for the deviations."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "session-mode")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "dsh.sandbox.sandbox-policy/tests"))))

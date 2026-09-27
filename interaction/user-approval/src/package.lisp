@@ -48,4 +48,9 @@
    #:approval-service
    #:approval-service-request
    #:approval-service-override-of
-   #:approval-service-set-policy))
+   #:approval-service-set-policy
+
+   ;; failures
+   #:user-approval-error
+   #:user-approval-error-code
+   #:invalid-approval-policy-error))

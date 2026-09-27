@@ -158,7 +158,7 @@ per-family knob: this is the one shared policy home.")
 The spelling is preserved rather than normalized, because enforcing providers
 resolve filesystem identity on their host."
   (unless (absolute-path-p path)
-    (error "sandbox-policy: workspace root must be an absolute execution-world path"))
+    (error 'workspace-root-not-absolute-error))
   path)
 
 (defun render-policy-context (policy)
@@ -173,7 +173,7 @@ POLICY is a resolved plist as SANDBOX-POLICY-RESOLVE answers it."
                         (json-stringify (getf policy :workspace-root))
                         +workspace-write-policy-suffix+))
           ((eq mode :danger-full-access) +danger-full-access-policy-text+)
-          (t (error "unreachable sandbox mode: ~a" mode)))))
+          (t (error 'unreachable-mode-error :mode mode)))))
 
 (defun %context-session (context)
   "The session of the agent an assembly is for, or NIL without one.

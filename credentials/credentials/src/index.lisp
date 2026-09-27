@@ -89,7 +89,9 @@ still unbound there.  An explicit :NAME is left alone."
 
 (defun %unimplemented (provider operation)
   "Report that PROVIDER implements nothing for OPERATION."
-  (error "~a does not implement ~a" (class-name (class-of provider)) operation))
+  (error 'unimplemented-operation-error
+         :object-class (class-name (class-of provider))
+         :operation operation))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The reference half

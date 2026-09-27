@@ -10,11 +10,13 @@ every enforcing consumer imports rather than re-declares — the escalation ladd
 and choreography, the writable-root derivation, and the runner-failure and denial
 diagnostics.
 
-The components load in the order PACKAGE, INDEX, ESCALATION, ROOTS, DIAGNOSTICS
-rather than upstream's declaration order.  INDEX owns the mode vocabulary the other
-three name — `SandboxMode' is declared in index.ts upstream — and the shared
-spelling helpers (the lowercase mode name and the whitespace set) that ESCALATION
-and DIAGNOSTICS both use, so it loads first.
+The components load in the order PACKAGE, ERRORS, INDEX, ESCALATION, ROOTS,
+DIAGNOSTICS rather than upstream's declaration order.  INDEX owns the mode
+vocabulary the other three name — `SandboxMode' is declared in index.ts upstream —
+and the shared spelling helpers (the lowercase mode name and the whitespace set)
+that ESCALATION and DIAGNOSTICS both use, so it loads first; ERRORS is the
+condition family the rest signal, so it loads before all of them and renders every
+mode name at the call site rather than through INDEX's helper.
 
 `dsh-session' is a dependency upstream for its `SessionId' type alone; a session id
 is a string here, so nothing is imported from DSH.CORE.SESSION.  See src/index.lisp
@@ -26,6 +28,7 @@ for the deviations."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "index")
                              (:file "escalation")
                              (:file "roots")

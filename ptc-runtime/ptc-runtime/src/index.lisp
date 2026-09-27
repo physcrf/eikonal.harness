@@ -197,7 +197,9 @@ still unbound there.  An explicit :NAME is left alone."
 
 (defun %unimplemented (runtime operation)
   "Report that RUNTIME implements nothing for OPERATION."
-  (error "~a does not implement ~a" (class-name (class-of runtime)) operation))
+  (error 'unimplemented-operation-error
+         :object-class (class-name (class-of runtime))
+         :operation operation))
 
 ;;; ---------------------------------------------------------------------------
 ;;; What a deployment can tell apart

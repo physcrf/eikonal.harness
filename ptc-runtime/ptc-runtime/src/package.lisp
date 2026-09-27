@@ -39,4 +39,11 @@
    #:ptc-runtime-sandbox-mode
    #:ptc-runtime-timeout
    #:ptc-runtime-resolve
-   #:ptc-runtime-run))
+   #:ptc-runtime-run
+
+   ;; failures
+   #:ptc-runtime-error
+   #:ptc-runtime-error-code
+   #:unimplemented-operation-error
+   #:unimplemented-operation-error-object-class
+   #:unimplemented-operation-error-operation))

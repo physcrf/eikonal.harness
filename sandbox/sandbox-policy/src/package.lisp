@@ -49,4 +49,11 @@
    #:sandbox-policy-default-mode
    #:sandbox-policy-workspace-root
    #:sandbox-policy-resolve
-   #:sandbox-policy-override-of))
+   #:sandbox-policy-override-of
+
+   ;; the refusals this module authors
+   #:sandbox-policy-error
+   #:sandbox-policy-error-code
+   #:workspace-root-not-absolute-error
+   #:unreachable-mode-error
+   #:unreachable-mode-error-mode))

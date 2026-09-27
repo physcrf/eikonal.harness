@@ -28,6 +28,7 @@ the deviations."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "dsh.interaction.user-approval/tests"))))
 

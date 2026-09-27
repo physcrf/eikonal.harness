@@ -156,7 +156,7 @@ dropped on reload."
 An invalid value signals before the log changes; consumers fold the new value on
 each read."
   (unless (member policy +approval-policies+ :test #'eq)
-    (error "approval policy must be one of \"ask\" or \"never\""))
+    (error 'invalid-approval-policy-error))
   (session-append session :approval/policy (list :policy policy)))
 
 (defun %policy-name (policy)

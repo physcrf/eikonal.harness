@@ -48,4 +48,10 @@
    #:credential-modify-record
    #:credential-delete-record
    #:credential-notify-updated
-   #:credential-notify-record-updated))
+   #:credential-notify-record-updated
+   ;; failures
+   #:credentials-error
+   #:credentials-error-code
+   #:unimplemented-operation-error
+   #:unimplemented-operation-error-object-class
+   #:unimplemented-operation-error-operation))
