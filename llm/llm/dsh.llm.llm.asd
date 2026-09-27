@@ -30,6 +30,7 @@ file headers for the shapes and for every deliberate difference."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "types")
                              (:file "message")
                              (:file "error")

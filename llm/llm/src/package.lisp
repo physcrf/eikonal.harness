@@ -161,6 +161,71 @@
    #:is-quota-exceeded-error
    #:is-harness-error
    #:error-chain
+   ;; the refusals this module authors itself
+   #:llm-vocabulary-error
+   #:llm-vocabulary-error-code
+   #:assistant-stream-time-not-safe-integer-error
+   #:assistant-stream-time-not-safe-integer-error-value
+   #:assistant-stream-index-not-safe-integer-error
+   #:assistant-stream-index-not-safe-integer-error-label
+   #:assistant-stream-chunk-not-lossless-error
+   #:assistant-stream-text-not-string-error
+   #:assistant-stream-text-not-string-error-type
+   #:tool-call-delta-member-not-string-error
+   #:tool-call-delta-member-not-string-error-member
+   #:assistant-stream-dt-not-safe-integers-error
+   #:assistant-stream-dt-not-safe-integers-error-label
+   #:assistant-stream-dt-length-error
+   #:assistant-stream-dt-length-error-label
+   #:assistant-stream-member-times-not-safe-integers-error
+   #:assistant-stream-member-times-not-safe-integers-error-label
+   #:assistant-stream-record-not-object-error
+   #:assistant-stream-record-keys-error
+   #:assistant-stream-record-keys-error-type
+   #:assistant-stream-record-keys-error-keys
+   #:assistant-stream-texts-not-string-array-error
+   #:assistant-stream-texts-not-string-array-error-type
+   #:assistant-stream-texts-empty-error
+   #:assistant-stream-texts-empty-error-type
+   #:tool-call-chunks-args-not-string-array-error
+   #:tool-call-chunks-args-empty-error
+   #:tool-call-chunks-member-not-non-empty-string-error
+   #:tool-call-chunks-member-not-non-empty-string-error-member
+   #:assistant-stream-raw-chunk-not-lossless-error
+   #:assistant-stream-record-unsupported-error
+   #:assistant-stream-record-unsupported-error-type
+   #:block-assembler-invariant-error
+   #:block-assembler-invariant-error-index
+   #:incomplete-block-type-error
+   #:incomplete-block-type-error-block-type
+   #:retry-policy-unknown-key-error
+   #:retry-policy-unknown-key-error-path
+   #:retry-policy-unknown-key-error-key
+   #:retry-policy-delay-not-positive-finite-error
+   #:retry-policy-delay-not-positive-finite-error-path
+   #:retry-policy-delay-not-positive-finite-error-member
+   #:retry-policy-delay-order-error
+   #:retry-policy-delay-order-error-path
+   #:retry-policy-jitter-ratio-error
+   #:retry-policy-jitter-ratio-error-path
+   #:retry-policy-max-retries-error
+   #:retry-policy-max-retries-error-path
+   #:retry-policy-codes-empty-error
+   #:retry-policy-codes-empty-error-path
+   #:retry-policy-codes-not-strings-error
+   #:retry-policy-codes-not-strings-error-path
+   #:retry-policy-codes-duplicate-error
+   #:retry-policy-codes-duplicate-error-path
+   #:retry-policy-mode-error
+   #:retry-policy-mode-error-path
+   #:message-not-lossless-error
+   #:message-not-lossless-error-message
+   #:llm-error-member-not-non-empty-string-error
+   #:llm-error-member-not-non-empty-string-error-member
+   #:llm-error-status-not-in-range-error
+   #:llm-error-retry-after-not-positive-finite-error
+   #:adapter-stream-not-implemented-error
+   #:adapter-stream-not-implemented-error-adapter-class
    ;; the typed LLM error
    #:llm-error
    #:make-llm-error

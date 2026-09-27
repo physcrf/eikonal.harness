@@ -43,7 +43,7 @@ The default value of every `:fetch` in this package, so a host that forgets to
 supply one is told which value is missing rather than reading a failed
 connection."
   (declare (ignore request))
-  (error "llm-deepseek: no HTTP transport is installed; supply a :FETCH function"))
+  (error 'missing-http-transport-error))
 
 (defun http-response-status (response)
   "The HTTP status RESPONSE reports."

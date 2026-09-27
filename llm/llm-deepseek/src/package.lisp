@@ -224,4 +224,56 @@
    #:make-deepseek-messages-adapter
    ;; protocol selection
    #:deepseek-adapter
-   #:make-deepseek-adapter))
+   #:make-deepseek-adapter
+   ;; the refusals this module authors itself
+   #:llm-deepseek-error #:llm-deepseek-error-code
+   #:catalog-image-detail-unsupported-error
+   #:catalog-model-id-empty-error
+   #:catalog-model-name-empty-error
+   #:catalog-model-name-empty-error-id
+   #:catalog-model-positive-integer-error
+   #:catalog-model-positive-integer-error-id
+   #:catalog-model-positive-integer-error-field
+   #:catalog-model-modalities-empty-error
+   #:catalog-model-modalities-empty-error-id
+   #:catalog-model-modality-unknown-error
+   #:catalog-model-modality-unknown-error-id
+   #:catalog-model-modality-duplicate-error
+   #:catalog-model-modality-duplicate-error-id
+   #:catalog-model-text-only-image-limits-error
+   #:catalog-model-text-only-image-limits-error-id
+   #:catalog-model-image-pixel-budget-error
+   #:catalog-model-image-pixel-budget-error-id
+   #:catalog-model-image-max-bytes-error
+   #:catalog-model-image-max-bytes-error-id
+   #:catalog-model-system-prompt-update-error
+   #:catalog-model-system-prompt-update-error-id
+   #:catalog-model-duplicate-error
+   #:catalog-model-duplicate-error-id
+   #:unsupported-protocol-error
+   #:reasoning-effort-with-thinking-disabled-error
+   #:reasoning-effort-invalid-error
+   #:thinking-mode-invalid-error
+   #:default-context-window-invalid-error
+   #:configuration-not-positive-safe-integer-error
+   #:configuration-not-positive-safe-integer-error-name
+   #:configuration-not-positive-finite-error
+   #:configuration-not-positive-finite-error-name
+   #:configuration-exceeds-cap-error
+   #:configuration-exceeds-cap-error-name
+   #:configuration-exceeds-cap-error-cap
+   #:configuration-not-in-range-error
+   #:configuration-not-in-range-error-name
+   #:configuration-not-in-range-error-low
+   #:configuration-not-in-range-error-high
+   #:file-refresh-margin-invalid-error
+   #:messages-base-url-invalid-error
+   #:missing-http-transport-error
+   #:attachment-store-read-error
+   #:attachment-store-read-error-store
+   #:image-token-grid-unavailable-error
+   #:image-token-grid-unavailable-error-width
+   #:image-token-grid-unavailable-error-height
+   #:image-resize-nonconvergence-error
+   #:image-resize-nonconvergence-error-width
+   #:image-resize-nonconvergence-error-height))

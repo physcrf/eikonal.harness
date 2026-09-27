@@ -116,7 +116,7 @@ for a fixed aspect ratio is a quadratic."
         direct
         (let ((solved (%solve-resize-ratio height width +max-image-tokens+)))
           (when (> (%resize-num-tokens solved) +max-image-tokens+)
-            (error "deepseek image tokens: no grid fits the token budget for ~ax~a" width height))
+            (error 'image-token-grid-unavailable-error :width width :height height))
           solved))))
 
 (defun %resize-once (width height)
@@ -172,4 +172,4 @@ path too."
                (when (%same-resize-p next result)
                  (return-from deepseek-image-tokens (%resize-num-tokens result)))
                (setf result next)))
-    (error "deepseek image tokens: resize did not converge for ~ax~a" width height)))
+    (error 'image-resize-nonconvergence-error :width width :height height)))

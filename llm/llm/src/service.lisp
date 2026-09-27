@@ -115,10 +115,13 @@
 ;;;;     malformed.  That cannot be a method here: SBCL's MAKE-CONDITION
 ;;;;     allocates a condition without running INITIALIZE-INSTANCE, so a
 ;;;;     validating method would never run.  The counterpart of the constructor is
-;;;;     the function MAKE-LLM-ERROR, and every refusal in this file goes through
-;;;;     it.  The serializable facts are read from the condition's slots rather
-;;;;     than stored beside them, so a condition built with MAKE-CONDITION
-;;;;     directly answers the same plist.
+;;;;     the function MAKE-LLM-ERROR, and every LlmError this file raises is built
+;;;;     through it.  The refusals that are not LlmErrors — the constructor's five
+;;;;     argument checks and ADAPTER-STREAM's unimplemented default method — keep
+;;;;     the original's wording and are typed conditions in ERRORS.LISP.  The
+;;;;     serializable facts are read from the condition's slots rather than stored
+;;;;     beside them, so a condition built with MAKE-CONDITION directly answers the
+;;;;     same plist.
 
 (in-package #:dsh.llm.llm)
 
@@ -154,17 +157,17 @@ a bad code a programming error instead of a failure a caller might route on.
 A member the caller does not state stays absent from the failure snapshot, so the
 snapshot never claims a fact it was not given."
   (unless (and (stringp message) (plusp (length message)))
-    (error "LlmError message must be a non-empty string"))
+    (error 'llm-error-member-not-non-empty-string-error :member "message"))
   (unless (and (stringp code) (plusp (length code)))
-    (error "LlmError code must be a non-empty string"))
+    (error 'llm-error-member-not-non-empty-string-error :member "code"))
   (when (and status (not (and (integerp status) (<= 100 status 599))))
-    (error "LlmError status must be an integer from 100 through 599"))
+    (error 'llm-error-status-not-in-range-error))
   (when (and provider-retry-after-ms
              (not (and (%finite-real-p provider-retry-after-ms)
                        (plusp provider-retry-after-ms))))
-    (error "LlmError providerRetryAfterMs must be a positive finite number"))
+    (error 'llm-error-retry-after-not-positive-finite-error))
   (when (and request-id (not (and (stringp request-id) (plusp (length request-id)))))
-    (error "LlmError requestId must be a non-empty string"))
+    (error 'llm-error-member-not-non-empty-string-error :member "requestId"))
   (make-condition 'llm-error :message message :code code :cause cause
                              :status status
                              :provider-retry-after-ms provider-retry-after-ms
@@ -328,7 +331,8 @@ nothing.  Implementations must honor `options.signal` and obey the adapter
 contract documented on the stream chunk shape in TYPES.LISP.")
   (:method ((adapter llm-adapter) options)
     (declare (ignore options))
-    (error "~a does not implement STREAM" (class-name (class-of adapter)))))
+    (error 'adapter-stream-not-implemented-error
+           :adapter-class (class-name (class-of adapter)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service

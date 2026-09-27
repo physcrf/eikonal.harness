@@ -96,7 +96,7 @@ The original keeps the same accessor for the same reason: a missing partial mean
 the two structures disagree, which is a bug in this file rather than a malformed
 stream."
   (or (gethash index (%assembler-partials assembler))
-      (error "BlockAssembler invariant violated: no partial for index ~a" index)))
+      (error 'block-assembler-invariant-error :index index)))
 
 (defun %assembler-assemble (partial index)
   "The block PARTIAL describes, completing it from its deltas when it is open.
@@ -119,7 +119,7 @@ never closed it produces."
                              (format nil "call-~a" index))
                      :name (or (partial-block-tool-call-name partial) "")
                      :arguments (partial-block-tool-call-arguments partial)))
-              (t (error "cannot assemble incomplete block of type ~s" block-type))))))
+              (t (error 'incomplete-block-type-error :block-type block-type))))))
 
 (defun assembler-push (assembler chunk)
   "Feed one CHUNK into ASSEMBLER's state, in stream order.

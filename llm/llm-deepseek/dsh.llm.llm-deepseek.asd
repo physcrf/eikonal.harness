@@ -39,6 +39,7 @@ DSH.IDENTITY.ANONYMOUS-USER-ID."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "http")
                              (:file "sse")
                              (:file "common-constants")

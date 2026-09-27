@@ -24,6 +24,7 @@ difference."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "api-extensions"))))
   :in-order-to ((test-op (test-op "dsh.llm.deepseek-llm-api-extensions/tests"))))
 

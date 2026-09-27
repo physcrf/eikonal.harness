@@ -292,4 +292,4 @@ cannot serve image input at all; the original calls `readImageRequest` and lets
 the provider's own failure escape.")
   (:method ((store t) ref target)
     (declare (ignore ref target))
-    (error "llm-deepseek: attachment store ~s cannot read a request image" store)))
+    (error 'attachment-store-read-error :store store)))

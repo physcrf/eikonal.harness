@@ -166,20 +166,20 @@ snapshot."
 (defun %safe-time (value)
   "VALUE as a stream timestamp, or a signal when it cannot be one."
   (unless (%safe-integer-p value)
-    (error "Assistant stream time must be a safe integer, got ~a" value))
+    (error 'assistant-stream-time-not-safe-integer-error :value value))
   value)
 
 (defun %safe-index (value label)
   "VALUE as a block index, or a signal when it cannot be one."
   (unless (and (%safe-integer-p value) (not (minusp value)))
-    (error "~a index must be a non-negative safe integer" label))
+    (error 'assistant-stream-index-not-safe-integer-error :label label))
   value)
 
 (defun %snapshot-chunk (chunk)
   "A detached copy of CHUNK, which has to survive the JSON boundary."
   (multiple-value-bind (copy lossless) (dsh.util.values:snapshot-json-value chunk)
     (unless lossless
-      (error "Assistant stream chunk must be losslessly JSON-serializable"))
+      (error 'assistant-stream-chunk-not-lossless-error))
     copy))
 
 (defun %safe-gap (previous next)
@@ -224,7 +224,7 @@ a new run.  The gap is what lets a reader reconstruct every member's timestamp
 from the first one, so an unrecordable gap starts a new run instead."
   (%safe-index (stream-chunk-index chunk) (stream-chunk-type chunk))
   (unless (stringp (stream-chunk-text chunk))
-    (error "~a text must be a string" (stream-chunk-type chunk)))
+    (error 'assistant-stream-text-not-string-error :type (stream-chunk-type chunk)))
   (let* ((run-type (if (eq (stream-chunk-type chunk) :text-delta)
                        :text-chunks
                        :reasoning-chunks))
@@ -257,11 +257,11 @@ can be packed: the id is what correlates the call, and an empty name is how a
 provider reports that no tool is being called."
   (%safe-index (stream-chunk-index chunk) :tool-call-delta)
   (unless (stringp (stream-chunk-id chunk))
-    (error "tool-call-delta id must be a string"))
+    (error 'tool-call-delta-member-not-string-error :member "id"))
   (when (and (%has-key-p chunk :name) (not (stringp (stream-chunk-name chunk))))
-    (error "tool-call-delta name must be a string"))
+    (error 'tool-call-delta-member-not-string-error :member "name"))
   (unless (stringp (stream-chunk-arguments-delta chunk))
-    (error "tool-call-delta argumentsDelta must be a string"))
+    (error 'tool-call-delta-member-not-string-error :member "argumentsDelta"))
   (let ((id (stream-chunk-id chunk))
         (name (stream-chunk-name chunk))
         (arguments (stream-chunk-arguments-delta chunk))
@@ -348,14 +348,15 @@ written by a newer producer is refused rather than silently half-read."
   (%safe-index (record-index record) label)
   (let ((dt (record-dt record)))
     (unless (and (vectorp dt) (every #'%safe-integer-p dt))
-      (error "~a dt must contain safe integers" label))
+      (error 'assistant-stream-dt-not-safe-integers-error :label label))
     (unless (= (length dt) (1- members))
-      (error "~a dt length must be one less than its members" label))
+      (error 'assistant-stream-dt-length-error :label label))
     (let ((time (record-time0 record)))
       (loop for gap across dt
             do (setf time (+ time gap))
                (unless (%safe-integer-p time)
-                 (error "~a member times must stay safe integers" label))))))
+                 (error 'assistant-stream-member-times-not-safe-integers-error
+                        :label label))))))
 
 (defun %validate-record (value)
   "Return VALUE as a validated record, or signal.
@@ -364,18 +365,18 @@ A record read at a durable boundary is checked before anything reads it, because
 the readers above trust their input and would otherwise carry a malformed
 timestamp or a misaligned gap into a reconstruction."
   (unless (consp value)
-    (error "Assistant stream record must be an object"))
+    (error 'assistant-stream-record-not-object-error))
   (let ((type (record-type value)))
     (case type
       ((:text-chunks :reasoning-chunks)
        (unless (%exact-keys-p value '(:type :time0 :index :dt :texts))
-         (error "~a Assistant stream record must contain exactly ~{~a~^, ~}"
-                type '(:type :time0 :index :dt :texts)))
+         (error 'assistant-stream-record-keys-error :type type
+                :keys '(:type :time0 :index :dt :texts)))
        (let ((texts (record-texts value)))
          (unless (%string-array-p texts)
-           (error "~a texts must be a string array" type))
+           (error 'assistant-stream-texts-not-string-array-error :type type))
          (when (zerop (length texts))
-           (error "~a texts must be non-empty" type))
+           (error 'assistant-stream-texts-empty-error :type type))
          (%validate-run value (length texts) type)
          value))
       (:tool-call-chunks
@@ -384,32 +385,32 @@ timestamp or a misaligned gap into a reconstruction."
                         '(:type :time0 :index :dt :id :name :args)
                         '(:type :time0 :index :dt :id :args))))
          (unless (%exact-keys-p value keys)
-           (error "~a Assistant stream record must contain exactly ~{~a~^, ~}" type keys))
+           (error 'assistant-stream-record-keys-error :type type :keys keys))
          (let ((args (record-args value))
                (id (record-id value))
                (name (record-name value)))
            (unless (%string-array-p args)
-             (error "tool-call-chunks args must be a string array"))
+             (error 'tool-call-chunks-args-not-string-array-error))
            (when (zerop (length args))
-             (error "tool-call-chunks args must be non-empty"))
+             (error 'tool-call-chunks-args-empty-error))
            (unless (and (stringp id) (plusp (length id)))
-             (error "tool-call-chunks id must be a non-empty string"))
+             (error 'tool-call-chunks-member-not-non-empty-string-error :member "id"))
            (when (and named (or (not (stringp name)) (zerop (length name))))
-             (error "tool-call-chunks name must be a non-empty string"))
+             (error 'tool-call-chunks-member-not-non-empty-string-error :member "name"))
            (%validate-run value (length args) type)
            value)))
       (:chunk
        (unless (%exact-keys-p value '(:type :time :chunk))
-         (error "chunk Assistant stream record must contain exactly ~{~a~^, ~}"
-                '(:type :time :chunk)))
+         (error 'assistant-stream-record-keys-error :type "chunk"
+                :keys '(:type :time :chunk)))
        (%safe-time (record-time value))
        (unless (consp (record-chunk value))
-         (error "Assistant stream raw chunk must be a lossless JSON object"))
+         (error 'assistant-stream-raw-chunk-not-lossless-error))
        (handler-case
            (let ((chunk (%snapshot-chunk (record-chunk value))))
              (list :type :chunk :time (record-time value) :chunk chunk))
-         (error () (error "Assistant stream raw chunk must be a lossless JSON object"))))
-      (t (error "Unsupported Assistant stream record ~s" type)))))
+         (error () (error 'assistant-stream-raw-chunk-not-lossless-error))))
+      (t (error 'assistant-stream-record-unsupported-error :type type)))))
 
 (defun %run-member-chunk (record fragment)
   "The delta one packed RECORD's member FRAGMENT stands for.

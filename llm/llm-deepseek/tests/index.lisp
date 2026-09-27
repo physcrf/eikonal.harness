@@ -44,7 +44,7 @@ either way.")
 (defmethod dsh.settings.settings:settings-provider-load
     ((provider llm-deepseek-memory-settings))
   "The configured document, copied so a caller cannot reach into the cache."
-  (copy-tree (or (getf (cordis:service-config provider) :doc) '())))
+  (copy-tree (getf (cordis:service-config provider) :doc)))
 
 (defmethod dsh.settings.settings:settings-provider-persist
     ((provider llm-deepseek-memory-settings) ns section)

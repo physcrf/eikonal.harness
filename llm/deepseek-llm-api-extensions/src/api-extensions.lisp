@@ -182,12 +182,12 @@ function of one request returning an answer plist or NIL.  Returns the disposer
 that releases the field."
   (let ((service (%service ctx)))
     (unless (%trimmed-p field)
-      (error "deepseek-llm-api-extensions: field must be a non-blank trimmed string"))
+      (error 'invalid-field-name-error))
     (cordis:context-effect
      ctx
      (lambda ()
        (when (gethash field (api-extensions-providers service))
-         (error "deepseek-llm-api-extensions: field ~s is already registered" field))
+         (error 'field-already-registered-error :field field))
        (setf (gethash field (api-extensions-providers service)) provider)
        (setf (api-extensions-provider-order service)
              (append (api-extensions-provider-order service) (list field)))
@@ -223,8 +223,7 @@ object unreachable, and the snapshot is that clone here.  A value with no lossle
 JSON spelling is refused rather than half-copied."
   (multiple-value-bind (copy lossless) (dsh.util.values:snapshot-json-value value)
     (unless lossless
-      (error "deepseek-llm-api-extensions: field ~s is not a lossless JSON value: ~s"
-             field value))
+      (error 'field-not-lossless-json-error :field field :value value))
     copy))
 
 (defun %accept-all (callbacks)
@@ -261,15 +260,19 @@ see the file header for why the check cannot also abandon a provider mid-flight.
               answers))
       (let ((fields '())
             (callbacks '()))
+        ;; PREPENDED and reversed at the end, so the spine is consed once per
+        ;; contributed field rather than copied once per contributed field.
         (dolist (answer (nreverse answers))
           (let ((result (second answer)))
             (when result
-              (setf fields (append fields
-                                   (list (first answer)
-                                         (%detached-field-value (first answer)
-                                                                (api-extension-value result)))))
+              (setf fields (revappend (list (first answer)
+                                            (%detached-field-value
+                                             (first answer)
+                                             (api-extension-value result)))
+                                      fields))
               (let ((accept (api-extension-accept result)))
                 (when accept (push accept callbacks))))))
+        (setf fields (nreverse fields))
         (let ((callbacks (nreverse callbacks))
               (settled nil)
               (failure nil))

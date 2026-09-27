@@ -145,7 +145,7 @@ durable log imposes, so a message that cannot is refused here rather than at the
 write.  See the file header for why this stands in for `structuredClone`."
   (multiple-value-bind (copy lossless) (dsh.util.values:snapshot-json-value message)
     (unless lossless
-      (error "message is not losslessly JSON-serializable: ~s" message))
+      (error 'message-not-lossless-error :message message))
     copy))
 
 (defun freeze-message (message)

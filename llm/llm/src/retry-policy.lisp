@@ -127,7 +127,7 @@ The check is what turns a typo into a diagnostic naming the path it is under,
 rather than a silently ignored setting."
   (loop for (key) on value by #'cddr
         unless (member key allowed :test #'eq)
-          do (error "~a: unknown key ~s" path key)))
+          do (error 'retry-policy-unknown-key-error :path path :key key)))
 
 (defun %resolve-backoff (config path)
   "Resolve and detach the backoff CONFIG declares under PATH.
@@ -142,13 +142,15 @@ see the file header."
         (max-delay-ms (or (getf config :max-delay-ms) +default-max-delay-ms+))
         (jitter-ratio (or (getf config :jitter-ratio) +default-jitter-ratio+)))
     (unless (and (%finite-real-p initial-delay-ms) (plusp initial-delay-ms))
-      (error "~a.initial-delay-ms must be a positive finite number" path))
+      (error 'retry-policy-delay-not-positive-finite-error
+             :path path :member "initial-delay-ms"))
     (unless (and (%finite-real-p max-delay-ms) (plusp max-delay-ms))
-      (error "~a.max-delay-ms must be a positive finite number" path))
+      (error 'retry-policy-delay-not-positive-finite-error
+             :path path :member "max-delay-ms"))
     (when (> initial-delay-ms max-delay-ms)
-      (error "~a.initial-delay-ms must be less than or equal to max-delay-ms" path))
+      (error 'retry-policy-delay-order-error :path path))
     (unless (and (%finite-real-p jitter-ratio) (<= 0 jitter-ratio 1))
-      (error "~a.jitter-ratio must be between 0 and 1" path))
+      (error 'retry-policy-jitter-ratio-error :path path))
     (list :initial-delay-ms initial-delay-ms
           :max-delay-ms max-delay-ms
           :jitter-ratio jitter-ratio)))
@@ -173,15 +175,15 @@ plus :MAX-RETRIES and :RETRYABLE-CODES in normal mode."
                (retryable-codes (or (getf config :retryable-codes)
                                     +default-retryable-codes+)))
            (unless (and (%safe-integer-p max-retries) (not (minusp max-retries)))
-             (error "~a.max-retries must be a non-negative safe integer" path))
+             (error 'retry-policy-max-retries-error :path path))
            (when (zerop (length retryable-codes))
-             (error "~a.retryable-codes must not be empty" path))
+             (error 'retry-policy-codes-empty-error :path path))
            (unless (every (lambda (code) (and (stringp code) (plusp (length code))))
                           retryable-codes)
-             (error "~a.retryable-codes must contain only non-empty strings" path))
+             (error 'retry-policy-codes-not-strings-error :path path))
            (unless (= (length (remove-duplicates retryable-codes :test #'equal))
                       (length retryable-codes))
-             (error "~a.retryable-codes must not contain duplicates" path))
+             (error 'retry-policy-codes-duplicate-error :path path))
            (list* :mode :normal
                   :max-retries max-retries
                   :retryable-codes (subseq retryable-codes 0)
@@ -191,7 +193,7 @@ plus :MAX-RETRIES and :RETRYABLE-CODES in normal mode."
          (%validate-keys config +always-policy-keys+ path)
          (list* :mode :always
                 (%resolve-backoff (getf config :backoff) (format nil "~a.backoff" path))))
-        (t (error "~a.mode must be :NORMAL or :ALWAYS" path)))))
+        (t (error 'retry-policy-mode-error :path path)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading a resolved policy

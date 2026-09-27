@@ -26,4 +26,13 @@
    #:api-extensions-accept
    ;; several acceptance failures at once
    #:api-extension-acceptance-error
-   #:api-extension-acceptance-errors))
+   #:api-extension-acceptance-errors
+   ;; the refusals this module authors itself
+   #:deepseek-llm-api-extensions-error
+   #:deepseek-llm-api-extensions-error-code
+   #:invalid-field-name-error
+   #:field-already-registered-error
+   #:field-already-registered-error-field
+   #:field-not-lossless-json-error
+   #:field-not-lossless-json-error-field
+   #:field-not-lossless-json-error-value))

@@ -388,7 +388,7 @@ omitted rather than sent as null so provider defaults apply."
       (push (list "role" "system" "content" (getf options :system)) messages))
     (setf messages (append (nreverse messages)
                            (coerce (serialize-messages (getf options :messages)) 'list)))
-    (%request-with-messages options (coerce messages 'vector) (or defaults '()))))
+    (%request-with-messages options (coerce messages 'vector) defaults)))
 
 (defun %assert-retained-images-fit (messages images)
   "Reject a request whose retained occurrences still exceed the route budget.
@@ -438,4 +438,4 @@ the route budget at their exact request-version byte lengths."
     (setf messages (append (nreverse messages)
                            (coerce (serialize-messages-with-images request-messages images)
                                    'list)))
-    (%request-with-messages options (coerce messages 'vector) (or defaults '()))))
+    (%request-with-messages options (coerce messages 'vector) defaults)))
