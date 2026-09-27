@@ -177,57 +177,57 @@ Service，组合入口是基座，挂了 settings 就实时读用户层，provid
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
-| `cordis/` | `vendor/cordis` | 2680 行 | 1845 行 | 412 |
-| `schemastery/` | `vendor/schemastery` | 1455 行 | 527 行 | 204 |
+| `cordis/` | `vendor/cordis` | 2808 行 | 1877 行 | 418 |
+| `schemastery/` | `vendor/schemastery`（B1 逐簇之十一） | 1529 行 | 527 行 | 204 |
 | `cosmokit/` | `vendor/cosmokit`（子集） | 421 行 | 280 行 | 104 |
-| `cordis-loader/` | `vendor/loader` | 1711 行 | 852 行 | 145 |
-| `cordis-include/` | `vendor/include` | 470 行 | 336 行 | 40 |
-| `cordis-timer/` | `vendor/timer` | 386 行 | 259 行 | 30 |
+| `cordis-loader/` | `vendor/loader`（B1 逐簇之四） | 1882 行 | 852 行 | 145 |
+| `cordis-include/` | `vendor/include`（B1 逐簇之四） | 608 行 | 336 行 | 40 |
+| `cordis-timer/` | `vendor/timer`（B1 逐簇之四） | 452 行 | 259 行 | 30 |
 | `cordis-logger-console/` | `vendor/logger-console` | 182 行 | 196 行 | 23 |
-| `util/atomic-write/` | `packages/util/atomic-write` | 278 行 | 255 行 | 28 |
-| `util/values/` | `packages/util/values` | 256 行 | 232 行 | 78 |
+| `util/atomic-write/` | `packages/util/atomic-write`（B1 逐簇之七） | 343 行 | 255 行 | 28 |
+| `util/values/` | `packages/util/values`（B1 逐簇之七） | 317 行 | 232 行 | 78 |
 | `util/crypto/` | `packages/util/crypto` | 145 行 | 136 行 | 37 |
-| `util/timeout/` | `packages/util/timeout` | 406 行 | 410 行 | 88 |
+| `util/timeout/` | `packages/util/timeout`（B1 逐簇之七） | 512 行 | 410 行 | 88 |
 | `util/home-paths/` | `packages/util/home-paths` | 167 行 | 135 行 | 32 |
 | `util/launch-environment/` | `packages/util/launch-environment` | 185 行 | 181 行 | 34 |
 | `util/chunked-list/` | `packages/util/chunked-list` | 131 行 | 141 行 | 224 |
 | `util/deque/` | `packages/util/deque` | 142 行 | 112 行 | 167 |
-| `util/workspace-path/` | `packages/util/workspace-path` | 381 行 | 289 行 | 125 |
+| `util/workspace-path/` | `packages/util/workspace-path`（B1 逐簇之七） | 452 行 | 289 行 | 125 |
 | `util/output-retention/` | `packages/util/output-retention` | 450 行 | 381 行 | 91 |
-| `llm/llm/` | `packages/llm/llm` | 4031 行 | 2912 行 | 623 |
+| `llm/llm/` | `packages/llm/llm`（B1 逐簇之一） | 4621 行 | 2912 行 | 623 |
 | `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心） | 301 行 | 386 行 | 69 |
-| `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 311 行 | 232 行 | 30 |
+| `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions`（B1 逐簇之九） | 447 行 | 232 行 | 30 |
 | `util/json/` | 上游没有，本批新增 | 580 行 | 321 行 | 202 |
-| `llm/llm-deepseek/` | `packages/llm/llm-deepseek` | 6153 行 | 2611 行 | 485 |
-| `boot/app-boot/` | `packages/boot/app-boot` | 1899 行 | 1339 行 | 246 |
+| `llm/llm-deepseek/` | `packages/llm/llm-deepseek`（B1 条件族收编） | 6617 行 | 2611 行 | 485 |
+| `boot/app-boot/` | `packages/boot/app-boot`（B1 逐簇之二） | 2262 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
-| `boot/plugin-manager/` | `packages/boot/plugin-manager` | 406 行 | 296 行 | 121 |
-| `spill/spill/` | `packages/spill/spill` | 190 行 | 92 行 | 12 |
+| `boot/plugin-manager/` | `packages/boot/plugin-manager`（B1 逐簇之二） | 479 行 | 296 行 | 121 |
+| `spill/spill/` | `packages/spill/spill`（B1 逐簇之十一） | 258 行 | 92 行 | 12 |
 | `spill/spill-policy/` | `packages/spill/spill-policy` | 190 行 | 103 行 | 25 |
-| `spill/spill-local/` | `packages/spill/spill-local` | 862 行 | 901 行 | 94 |
+| `spill/spill-local/` | `packages/spill/spill-local` | 862 行 | 936 行 | 94 |
 | `identity/anonymous-user-id/` | `packages/identity/anonymous-user-id` | 192 行 | 218 行 | 12 |
-| `credentials/credentials/` | `packages/credentials/credentials` | 518 行 | 399 行 | 79 |
-| `settings/settings/` | `packages/settings/settings` | 1360 行 | 979 行 | 126 |
-| `settings/settings-file/` | `packages/settings/settings-file` | 343 行 | 456 行 | 50 |
-| `fs/fs/` | `packages/fs/fs` | 752 行 | 332 行 | 37 |
-| `fs/fs-local/` | `packages/fs/fs-local` | 1503 行 | 1768 行 | 371 |
+| `credentials/credentials/` | `packages/credentials/credentials`（B1 逐簇之十一） | 592 行 | 399 行 | 79 |
+| `settings/settings/` | `packages/settings/settings`（B1 逐簇之三） | 1645 行 | 979 行 | 126 |
+| `settings/settings-file/` | `packages/settings/settings-file`（B1 逐簇之三） | 426 行 | 456 行 | 50 |
+| `fs/fs/` | `packages/fs/fs`（B1 逐簇之十） | 752 行 | 894 行 | 37 |
+| `fs/fs-local/` | `packages/fs/fs-local`（B1 逐簇之十） | 1503 行 | 1585 行 | 371 |
 | `fs/fs-observation-policy/` | `packages/fs/fs-observation-policy` | 237 行 | 348 行 | 41 |
-| `core/scope/` | `packages/core/scope` | 466 行 | 599 行 | 83 |
-| `core/session/` | `packages/core/session` | 3200 行 | 3399 行 | 1179 |
-| `session/session-projection/` | `packages/session/session-projection` | 806 行 | 929 行 | 85 |
-| `core/system-prompt/` | `packages/core/system-prompt` | 839 行 | 1313 行 | 161 |
-| `session/session-format/` | `packages/session/session-format` | 1327 行 | 864 行 | 123 |
-| `session/session-persistence/` | `packages/session/session-persistence`（去掉两个共享夹具） | 820 行 | 379 行 | 61 |
-| `core/agent/` | `packages/core/agent` | 1350 行 | 924 行 | 103 |
-| `ptc-runtime/ptc-runtime/` | `packages/ptc-runtime/ptc-runtime` | 392 行 | 267 行 | 44 |
-| `sandbox/sandbox-policy/` | `packages/sandbox/sandbox-policy` | 390 行 | 478 行 | 43 |
-| `sandbox/sandbox/` | `packages/sandbox/sandbox` | 809 行 | 586 行 | 100 |
-| `interaction/user-approval/` | `packages/interaction/user-approval` | 383 行 | 793 行 | 94 |
-| `core/tools/` | `packages/core/tools`（4c-2a schema 层＋4c-2b codegen 层＋4c-3 运行期层） | 4382 行 | 4531 行 | 2005 |
+| `core/scope/` | `packages/core/scope`（B1 逐簇之五） | 551 行 | 599 行 | 83 |
+| `core/session/` | `packages/core/session`（B1 条件族收编） | 4315 行 | 3399 行 | 1179 |
+| `session/session-projection/` | `packages/session/session-projection`（B1 逐簇之六） | 1027 行 | 929 行 | 85 |
+| `core/system-prompt/` | `packages/core/system-prompt`（B1 条件族收编） | 1118 行 | 1313 行 | 161 |
+| `session/session-format/` | `packages/session/session-format` | 1331 行 | 864 行 | 123 |
+| `session/session-persistence/` | `packages/session/session-persistence`（去掉两个共享夹具＋B1 逐簇之六） | 911 行 | 379 行 | 61 |
+| `core/agent/` | `packages/core/agent`（B1 逐簇之五） | 1516 行 | 924 行 | 103 |
+| `ptc-runtime/ptc-runtime/` | `packages/ptc-runtime/ptc-runtime`（B1 逐簇之十一） | 467 行 | 267 行 | 44 |
+| `sandbox/sandbox-policy/` | `packages/sandbox/sandbox-policy`（B1 逐簇之八） | 475 行 | 478 行 | 43 |
+| `sandbox/sandbox/` | `packages/sandbox/sandbox`（B1 逐簇之八） | 1037 行 | 586 行 | 100 |
+| `interaction/user-approval/` | `packages/interaction/user-approval`（B1 逐簇之十一） | 445 行 | 793 行 | 94 |
+| `core/tools/` | `packages/core/tools`（4c-2a schema 层＋4c-2b codegen 层＋4c-3 运行期层＋B1 条件族收编） | 4971 行 | 4531 行 | 2005 |
 | `core/agent-tool-presentation/` | `packages/core/agent-tool-presentation` | 110 行 | 271 行 | 13 |
 | `core/agent-default-model/` | `packages/core/agent-default-model` | 184 行 | 168 行 | 7 |
-| `core/agent-loop/` | `packages/core/agent-loop`（5a 投影层＋5b 流层＋5c 调度层） | 1024 行 | 980 行 | 99 |
-| 合计 | | 46279 行 | 36851 行 | 8696 |
+| `core/agent-loop/` | `packages/core/agent-loop`（5a 投影层＋5b 流层＋5c 调度层＋5d 驱动层＋5e 工厂层＋5f 测试五小件＋5g 三份大 spec＋5h scope-lifecycle＋B1 工具调度真并发＋C1 取消落地窗口＋I1 拦截缝＋J1 覆盖面边角＋J2 initiator 边界＋B1′ 条件族收编＋B4 累加器惯用化第二刀） | 3463 行 | 8386 行 | 2424 |
+| 合计 | | 54958 行 | 44324 行 | 11027 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -276,22 +276,23 @@ index.ts` 1955、`tools.spec.ts` 2827、`core/agent/src` 1630、`core/session/sr
 
 | 源文件 | 行数 | 对应原版 | 职责 |
 |---|---|---|---|
-| `src/package.lisp` | 102 | `index.ts` | 包定义、191 个导出符号、全局量的类型声明 |
-| `src/utils.lisp` | 355 | `utils.ts` | 条件体系、`disposable-list`、跨模块数据结构、MOP 包装 |
-| `src/fiber.lisp` | 483 | `fiber.ts` | 插件生命周期状态机、effect 注册与逆序释放 |
+| `src/package.lisp` | 103 | `index.ts` | 包定义、192 个导出符号、全局量的类型声明 |
+| `src/utils.lisp` | 363 | `utils.ts` | 条件体系、`disposable-list`、跨模块数据结构、MOP 包装 |
+| `src/fiber.lisp` | 533 | `fiber.ts` | 插件生命周期状态机、effect 注册与逆序释放 |
 | `src/context.lisp` | 322 | `context.ts` | 依赖容器、context 继承与隔离域、改挂父 |
-| `src/reflect.lisp` | 207 | `reflect.ts` | 服务注册表、accessor、mixin、可用性通知 |
-| `src/events.lisp` | 273 | `events.ts` | 五种派发模式、监听器生命周期 |
+| `src/reflect.lisp` | 213 | `reflect.ts` | 服务注册表、accessor、mixin、可用性通知 |
+| `src/events.lisp` | 342 | `events.ts` | 五种派发模式、监听器生命周期 |
 | `src/logger.lisp` | 370 | `logger.ts` | 消息缓冲、exporter、256 色格式化 |
 | `src/service.lisp` | 216 | `service.ts` | 服务基类、配置合并与拦截 |
-| `src/registry.lisp` | 340 | `registry.ts` | 插件注册、形态解析、`defplugin` / `defservice` |
+| `src/registry.lisp` | 346 | `registry.ts` | 插件注册、形态解析、`defplugin` / `defservice` |
 
 依赖 `("alexandria" "serapeum" "cl-ppcre" "trivia" "closer-mop")`，测试侧另加
-`fiveam`。`serapeum` 压到只有两处调用。`closer-mop` 也是显式依赖，`cordis` 与
+`fiveam`。`serapeum` 压到只有一处调用（`context.lisp` 读内建属性表的 `assocdr`）。
+`closer-mop` 也是显式依赖，`cordis` 与
 `schemastery` 用它做 MOP 的八处调用，先前直连 `sb-mop` 并配 `#-sbcl` 守卫。
 `cordis-timer` 的 `sb-ext:make-timer` 是有意保留的 SBCL 直连。
 
-### 六处重写
+### 七处重写
 
 1. **Proxy 层取消**。原版用 Proxy 把属性访问劫持成 `context.events` / `ctx.foo`，
    本移植改成显式穿参 `(context-get ctx 'events)`。代价是调用点啰嗦，收益是调用
@@ -300,7 +301,13 @@ index.ts` 1955、`tools.spec.ts` 2827、`core/agent/src` 1630、`core/session/sr
 
 2. **Promise 链换成显式状态机**。`fiber-drive` 用一个 driver 循环处理
    pending / active / failed 的迁移与重入，取代原来的 `.then()` 链。这同时解决了
-   原版里 effect 重入的坑。
+   原版里 effect 重入的坑。一轮循环做两件事。`fiber-next-transition` 按 epoch 与
+   store 判出还缺哪一个迁移，`fiber-transition` 是完成它的泛函数，于是子类只要认识
+   装载与卸载两个方法，不必重写循环。判据里另有一支管「被打断的迁移」。
+   `internal/status` 的观察者不在任何 handler-case 里，它抛出的错误会停在迁移的开头，
+   那时 epoch 与 store 已经一致而 `fiber-state` 还留着被截断的那个名字，循环会把它
+   续做完，并且只从最外层的那次 drive 续做——迁移进行中看到的同一个状态只表示
+   「还在跑」。
 
 3. **插件元数据挂名字符号**。JS 可以 `Object.assign(fn, {...})` 给函数挂属性，
    CL 函数不能，所以 `defplugin` / `defservice` 把元数据注册在名字符号上。
@@ -315,6 +322,7 @@ index.ts` 1955、`tools.spec.ts` 2827、`core/agent/src` 1630、`core/session/sr
    | `inactive-effect-error` | `:inactive-effect` | `cordis-error` |
    | `invalid-effect-error` | `:invalid-effect` | `cordis-error` |
    | `invalid-plugin-error` | `:invalid-plugin` | `cordis-error` |
+   | `invalid-inject-error` | `:invalid-inject` | `cordis-error` |
    | `validation-error` | `:invalid-config` | `cordis-error` |
    | `aggregate-error` | `:aggregate` | `cordis-error` |
    | `cannot-get-error` | `:cannot-get` | `property-error` |
@@ -323,6 +331,8 @@ index.ts` 1955、`tools.spec.ts` 2827、`core/agent/src` 1630、`core/session/sr
    | `duplicate-service-error` | `:duplicate-service` | `property-error` |
 
    后四个继承 `property-error`，共享 `property-error-name` 读出出错的名字。
+   后续整理把 `cordis/src` 里最后一条字面量 `(error "…")`——`inject-resolve` 的兜底
+   分支——也归了队，九个源文件里现在没有裸 `Error`。
 
 5. **跨模块数据结构集中在 `utils.lisp`**。`prop`、`impl`、`plugin-spec` 三个 struct
    定义在最先编译的 `utils.lisp`，而不是挨着各自的拥有者。原因是 `context.lisp`
@@ -353,7 +363,25 @@ index.ts` 1955、`tools.spec.ts` 2827、`core/agent/src` 1630、`core/session/sr
    契约，执行顺序不是。**
 
    引真线程不是还原语义，而是引入原版不可能出现的非确定性，故不引入
-   bordeaux-threads / lparallel。触发条件见第六节。
+   bordeaux-threads / lparallel。触发条件见第六节。**转向之后这一条已经改了**：
+   真并发改用 lparallel，理由与代价记在第六节，本条留下的是移植期的判断。
+
+7. **事件名归一为关键字**。原版把每个事件名拼成字符串、按字符串比较，端口照抄成
+   `(string name)`；而符号进 `string` 会 **upcase**，于是 `internal/update` 这类名字
+   拿到的是 `"INTERNAL/UPDATE"`，与字面量 `"internal/update"` 的 `equal` 比不中
+   （`internal-event-p` 当初靠 `string-equal` 才能过）。现在键是关键字：符号取
+   `symbol-name`、字符串 upcase 后 intern 进 `:keyword`，于是「调用方的包里的符号」
+   「关键字」「字符串」三种写法落同一个键。判内部事件随之改看符号名的 `INTERNAL/`
+   前缀，钩子表从 `:test 'equal` 换成 `'eq`。
+
+   顺带把钩子链换成带尾指针的单链。追加成了 O(1)——原版数组的 `push` 本来就是
+   O(1)，端口是因为要整体替换哈希表的值才退化成每次 `append` 复制整份列表；派发
+   直接走节点，不再先物化一层 hook 列表。`prepend` 不再存进 hook 记录，插入位置
+   本身就是它的语义（上游的 hook 记录同样只有 `ctx` / `callback` / `global`）。
+
+   B1 批次把这张钩子表改成 `:synchronized t`。派发在此之前恒在调用线程上，
+   现在工具调用体可能落在 lparallel 的工作线程，`tool/result` 这类事件就会从
+   池里发出，注册与会话期摘除因而必须能跨线程。收尾语义不变。
 
 另外两处。context 继承用 CLOS `:initarg` 加 `initialize-instance :after` 复制父槽，
 `isolate` 与 `intercept` 两张表永不继承。`disposable-list` 改成「一格一元素的链表
@@ -368,7 +396,7 @@ index.ts` 1955、`tools.spec.ts` 2827、`core/agent/src` 1630、`core/session/sr
   不传则把 `\r` 留在元素尾部。
 - **trivia 的 `type` pattern**。它 intern 在 `trivia.level2.impl`，不是 `:trivia` 的
   导出符号，用它等于依赖 trivia 内部实现，故用公开的 `guard` 加 `typep`。
-- **bordeaux-threads / lparallel**。理由见上面第 6 条。
+- **bordeaux-threads / lparallel**。理由见上面第 6 条；**转向之后真并发改用 lparallel**，见第六节。
 
 ## 三、Cosmokit
 
@@ -454,7 +482,7 @@ cordis 的 config 槽收任何「答 `(VALUES CONFIG ISSUES)`」的函数，这�
 ```
 cosmokit            104/104
 schemastery         204/204
-cordis              412/412
+cordis              418/418
 cordis-loader       145/145
 cordis-include       40/40
 cordis-timer         30/30
@@ -501,10 +529,86 @@ user-approval        94/94
 core.tools         2005/2005
 agent-tool-presentation  13/13
 agent-default-model       7/7
-agent-loop               99/99
+agent-loop             2094/2094
 ```
 
-8696 个 check 全部通过，`Fail: 0`、`Skip: 0`，五十个系统各自 `PASSED`。
+10697 个 check 全部通过，`Fail: 0`、`Skip: 0`，五十个系统各自 `PASSED`。
+
+5h 在同一个系统里补上**余下清单里第一份依赖齐备的大 spec**：`scope-lifecycle.spec.ts`（上游 1188 行、
+40 条 `it`，落地 33 条，七条不移植），落成 `tests/scope-lifecycle.lisp`（1200 行）。CL 侧测试从
+4342 涨到 5546 行，check 从 1942 涨到 2094（新增 152）。单独冷编译过，零 warning、零 note；随后删掉
+本项目在 `~/.cache/common-lisp` 下的 fasl 后**冷构建**重跑，50 个系统、10691 个 check 一条不落。
+
+**这一批改了 `core/agent-loop` 自己的两处源码，两处都是「同步端口把上游的时机差压成同一刻」留下的。**
+第一处是 `src/index.lisp` 的 `%prepare` 里两个 `abort-signal-listen` 钩子按上游的单参签名写，回调
+却收两个参数，SBCL 在真正触发中止时才报错。第二处同在该文件，owner 的 lifecycle effect 在
+`disposing`／`dispose-deferred` 期间仍提前执行 `scope-raw-dispose`，于是「发布期内的重入卸载」会
+提前拆掉 scope——这正是本批三条 reentrant 用例整批照出来的那一处。**两处都只在「卸载与铸造交叉」
+的那一瞬可见**，5a 至 5g 的用例各自把 ctx 声明得足够早，走不到。修后 `src` 从 2886 涨到 2902 行。
+
+**结算过程里另有两处一度被判成端口缺陷，最后都归到测试写法上，端口未再改。** 一是 setup 的**返回值**
+会被 `%setup-and-publish` 当作 commit thunk 调用（上游 `setupCommit?.commit()`），而
+`system-prompt-section` 答的恰是它自己的 disposer，于是「末尾不写 `nil`」会让刚注册的 section 被
+立刻注销。二是 structural co-owner 那条要在 `fiber-dispose` **之前**捕获 `loop-service`，否则卸载后重读
+得 NIL、报 `no applicable method` 而不是片段里的 `inactive context`。两处都用 `/tmp` 探针单独跑过
+正常路径与失败路径才定案（见第七节）。
+
+5g 在同一个系统里补上**余下清单里最大的三份 spec**，落成三个测试文件：
+`request-reconstruction.spec.ts`（上游 987 行、29 条 `it`，落地 26 条，三条不移植）、
+`system-prompt-admission.spec.ts`（308 行、9 条，一条不落全部落地）、
+`request-freeze.spec.ts`（232 行、4 条，落地 3 条，一条不移植）。CL 侧测试从 2489 涨到 4342 行，
+check 从 1540 涨到 1942（新增 402）。单独冷编译过，零 warning、零 note；随后删掉本项目在
+`~/.cache/common-lisp` 下的 fasl 后**冷构建**重跑，50 个系统、10539 个 check 一条不落。
+
+**这一批与前面各批不同：它动了两个系统的源码，两处都是「同一件事的口径必须一致」的问题。**
+
+第一处是 `core/agent-loop` 自己的真缺陷，在 `src/index.lisp` 的 `%prepare` 里。构造 disposer 列表时
+写成了 `(list (scope-raw-dispose (%agent-scope machine)) (lambda () …))`，于是每个 agent 的 scope
+fiber 在 `MAKE-REACT-LOOP-AGENT` 一返回就已经 `disposed`，此后任何在 `(agent-ctx agent)` 上挂的
+`context-on` 都抛 `INACTIVE-EFFECT-ERROR`。上游对应的是 `yield machine.scope.rawDispose`——yield 的
+是函数本身，不是调用结果，所以处置器要包一层 lambda。症状只在**经插件工厂建起的** agent 上出现：
+5a／5d 的用例自己声明 ctx，走不到这条路，5g 的九条准入用例整批把它照了出来。修后 agent-loop 从
+1682 个 check（9 条 error）变成全过。
+
+第二处横跨 `core/agent-loop` 与 `core/session`：请求头的 `reason` 记号。上游是字符串枚举
+（`'initial'`／`'resume'`／`'change'`／`'series'`），本仓按通则把这类枚举一律拼作关键字，
+`DSH.CORE.SESSION` 的封套按关键字校验，`session-persistence` 读那条退役的 `fallback` 记号时也按
+关键字比较。两处口径此前没有相遇过——5a／5d 的用例不重放日志，5f 的五个小件也不重放。5g 的准入
+用例第一次把**驱动自己写下的日志**喂回 `SESSION-CREATE`（`(session-create … :seed (session-events …))`），
+封套立刻拒绝。当时的处理是把封套放宽到字符串，代价是 `core/session` 的七条既有用例（它们按关键字播种）
+随即变红，这一点是全量冷构建报出来的。**最终的改法反过来：写出方改用关键字，封套恢复原样**，
+于是 `core/session` 的净改动为零、`envelope.lisp` 与 HEAD 一致，三个新测试文件的断言随之从字符串
+改成关键字。口径的这一条记在 `agent.lisp` 的差异清单里。
+
+5f 在同一个系统里补上**余下 spec 里最先能同步落地的五个小件**，落成五个测试文件、24 个用例：
+`tool-order.spec.ts` 4 条、`request-error.spec.ts` 4 条、`system-prompt-projection.spec.ts` 8 条、
+`settings.spec.ts` 6 条、`properties.spec.ts` 3 条（折算为 2 条）。CL 侧测试从 1625 涨到 2489 行，
+check 从 162 涨到 1540。单独冷编译过，零 warning、零 note、零「未定义函数」，随后删掉本项目在
+`~/.cache/common-lisp` 下的 fasl 后**冷构建**重跑，50 个系统、10137 个 check 一条不落。**这一批
+没有改动任何别的系统的源码**：合计 8759 → 10137，`core/agent-loop` 一行的 src 停在 2880、
+tests 1625 → 2489，其余四十九个系统不变。
+
+**这 1378 个新增 check 里 1290 个来自 `properties.spec.ts` 的那两条用例**，这是折算方式造成的、
+不是覆盖面突然翻了八倍：上游用 `fast-check` 随机采样、每次采样内部若干条断言，本仓换成了对小定义域的
+**穷举**（长 1 至 4 的三词序列 120 个，加 84 个调度），每条序列都断言七个不变量，于是 120×7 与
+84×约 5.5 直接乘进了 check 数。取舍记在第七节：穷举把「抽样」换成「在这个域上的证明」，代价是断言数
+与运行时间随定义域线性增长，好处是失败直接点名一条能手工重跑的调度。另外两条 spec 本批**整批跳过**，
+它们依赖尚未移植的后端：`shutdown-drain.spec.ts`（1 条，要排干真实的异步卸载）与
+`serial-listener-review.spec.ts`（3 条，要 file-reference-local 与 subagent 族），第六节末尾那份清单
+里各自记了原因。
+
+5e 在同一个系统里补上**工厂层**（`index`），CL 侧源码从 1831 涨到 2880 行、测试从 1285 涨到
+1625 行、check 从 121 涨到 162（新增 16 个用例、41 个 check）。单独冷编译过，零 warning、零 note、
+零「未定义函数」，随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后**冷构建**重跑，50 个系统、
+8759 个 check 一条不落。**这一批没有改动任何别的系统的源码**：合计 8718 → 8759，`core/agent-loop`
+一行的 src 1831 → 2880、tests 1285 → 1625，其余四十九个系统不变。**这一批之后 agent-loop 的上游
+源码全部落地**（只剩 `invariant.ts` 按记录不移植），余下的是测试分批，见第六节末尾那份清单。
+
+5d 在同一个系统里补上**驱动层**（`agent`），CL 侧源码从 1024 涨到 1831 行、测试从 980 涨到
+1285 行、check 从 99 涨到 121（新增 9 个用例、22 个 check）。单独冷编译过，零 warning、零 note、
+零「未定义函数」，随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 后**冷构建**重跑，50 个系统、
+8718 个 check 一条不落。**这一批没有改动任何别的系统的源码**：合计 8696 → 8718，`core/agent-loop`
+一行的 src 1024 → 1831、tests 980 → 1285，其余四十九个系统不变。
 
 5c 在同一个系统里补上**调度层**（`tool-calls`），CL 侧源码从 753 涨到 1024 行、测试从 619 涨到
 980 行、check 从 67 涨到 99（新增 7 个用例、32 个 check）。单独冷编译过，零 warning、零 note、零
@@ -585,6 +689,29 @@ check 一条不落。
 fasl 后单独 `asdf:compile-system` 就能复现，与本批的目录无关。本批新增的 `core/agent`
 （含它的 `/tests` 系统）冷编译**一条 note 也没有**，这一点是逐文件核对过的。
 
+**5d 的全量冷构建里 note 实测 6 条，不是上面那一段的 4 条；这 6 条随后一并清掉了。** 多出的两条
+来自那一段之后才落地的两个系统：`core/tools/src/index.lisp` 的 `POST-EXECUTE`
+（`(or (getf decision :additional-contexts) '())`）与 `core/agent-default-model/tests/suite.lisp`
+的 `SETTINGS-PROVIDER-LOAD`（`(or (getf … :doc) '())`）。全仓同形的 `(or X '())` 恰好 6 处、
+一处一条 `deleting unreachable code`，另四处就是上面那一段列的四条。
+
+**用户裁定先清掉这 6 条，于是六处一起改。** 改法是按第七节 5c 的先例**去掉那个冗余分支**：`getf`
+本来就答 NIL，而读它的几个函数都在自己的 docstring 里写明了「NIL 就是没有」——`%contexts` 收 NIL
+答空向量，`copy-tree` 收 NIL 答 NIL，`request-defaults-thinking`／`request-defaults-reasoning-effort`
+都是 `getf`。写成 `(or X nil)` 也能消掉这条 note（实测如此，虽然 `'()` 与 `nil` 是同一个对象，
+SBCL 对字面的 `'()` 仍然报），但那个分支本身没有信息量，留着只是噪声。六处各自的替代：
+`defaults`（两处，`chat-serialize.lisp` 的 `serialize-request` 与
+`serialize-request-with-images`，最后交给 `%request-with-messages`）、
+`(copy-tree (getf … :doc))`（三处，`llm-deepseek/tests/index.lisp`、`settings/tests/memory.lisp`、
+`core/agent-default-model/tests/suite.lisp` 的 `SETTINGS-PROVIDER-LOAD`）、
+`(getf decision :additional-contexts)`（一处，`core/tools/src/index.lisp` 的 `POST-EXECUTE`）。
+
+**四处包的行数一个都没变**（都是同一行内的缩短，没有增删行），所以第一节那张表不受影响，
+check 数也不变。清后逐个冷编译 `llm/llm-deepseek`、`settings`、`core/tools`、
+`core/agent-default-model` 四个系统：note 全为零，check 一条不落（485、126、2005、7）。随后的
+**全量冷构建一条 note 也没有**，8718 个 check、五十个系统一条不落，6 处 style warning 的条数与
+分布都与上面那份清单相同。
+
 `values` 从 68 涨到 78 有两处：早先那批的 `deep-freeze` 与 `deep-equal-json` 的
 字符串比较各带来一个新用例（6 与 4 个 check），前者见第六节，后者是 `core/session`
 那批逼出来的。
@@ -645,6 +772,14 @@ serapeum 自身也有几十条。这是 SBCL「编译期已定义、加载 fasl 
 一条来自本仓库的缺陷**，无 style-warning，无未定义函数或变量。fasl 已存在时
 （热构建）一条也没有。
 
+**再订一处：这句「无 style-warning」不确，`cordis-include` 冷编译有一条。** 报的是
+`undefined type: CORDIS-INCLUDE:INCLUDE`，来自 `%base-directory`（`include.lisp:56`）里那句
+`(typep tree 'include)`，而 `include` 这个 `defclass` 在同一个文件的 `:247` 才出现，先引用后定义，
+SBCL 基编译必报。它长期没被记下，是因为先前几次统计都没单独冷编过这个系统，而全量冷构建的
+日志只留测试输出、不留编译输出，所以一次也没露头。它**不是缺陷**（同文件内的前向类型引用不影响
+运行期），但确实是本仓唯一一条 style-warning，故留档在此：除它之外，五十个系统冷编译无
+style-warning、无未定义函数或变量。
+
 那批 `redefining` 之外还有一类 note 值得单说，因为它是真缺陷而不是噪音。上面
 这句原写作「无不可达代码」，是错的：`cordis-include` 的 `%check-access` 冷编译
 会报一条 `deleting unreachable code`，顺着它查出一处死代码，见第七节。修掉之后
@@ -698,18 +833,711 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
 `user-approval` 那 383 行把 `defservice` 的 `:config` 校验器、`context-inject` 的可选注入、
 `context-waterfall` 的 scoped 派发与 `handler-case` 的兜底都用进来，冷编译同样干净。
 
+**这一批（cordis A1 与 A2）没有新增系统，只动了 `cordis` 的六个源文件与两个测试文件。** 单独冷编译
+（删掉该系统的 fasl 后 `:force t` 载入九个 src 文件与十一个测试文件）零 warning、零 note。套件从 412
+涨到 414 个 check，全过，`Fail: 0`、`Skip: 0`，`PASSED`。增量与测试改动一一对应：`registry.lisp` 里
+那条原本一条 `signals error` 的断言拆成了三条。随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 做
+**全量冷构建**重跑，五十个系统一条不落、10693 个 check、`Fail: 0`、`Skip: 0`，6 处既有的 style warning
+条数与分布不变（逐条清单在下面「关于构建期警告的一处更正」那节），另有 `session-persistence` 那条
+既有的 `redefining %UNIMPLEMENTED in DEFUN`；cordis 自身一条告警也没有。
+
+**这一批（cordis A3）同样没有新增系统，只动了 `cordis` 的 `src/fiber.lisp` 与 `tests/fiber.lisp`。**
+单独冷编译零 warning、零 note。套件从 414 涨到 418 个 check，全过。增量是那条新用例的四条断言。
+随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 做**全量冷构建**重跑，五十个系统一条不落、10697 个
+check、`Fail: 0`、`Skip: 0`，50 份「100%」摘要逐份对上，6 处 style warning 与 `session-persistence` 的
+`redefining` 一条不多一条不少。**新用例对着旧驱动跑过一遍反证**：把 `fiber-next-transition` 与
+`fiber-drive` 按旧写法在运行期重新定义，同一条用例四个 check 里失败一条（`fiber-state` 停在 `:UNLOADING`，
+期望 `:ACTIVE`），而相邻的两条状态用例仍 4/4 与 5/5 全过——差别只在这一条上，说明它钉住的正是本次的
+改动而不是别的什么。
+
+**这一批（B1 工具调度真并发）没有新增系统，只动了 `core/agent-loop` 的五个源文件（其中
+`src/dispatch-pool.lisp` 是新件）、测试夹具与用例两个文件以及 `.asd`，外加 `cordis` 的
+`src/events.lisp` 一处。**
+`dsh.core.agent-loop` 单独冷编译（`:force t`
+载入九个 src 与九个测试文件）零 warning、零 note。套件从 2094 涨到 2111 个 check，`Fail: 0`、
+`Skip: 0`。`tests/tool-calls.lisp` 写了 `7 个用例 / 32 条断言`的上一版，本批三条按真并发改写、三条
+新增，用例数到 10、断言到 49——正好对上那 +17 个 check。cordis 单独冷编译同样零 warning 零
+note，套件仍是 418 个 check 全过（那一处只是把哈希表改成 `:synchronized t`，无新用例）。随后删掉
+本项目在 `~/.cache/common-lisp` 下的 fasl 做**全量冷构建**重跑，五十个系统一条不落、**10714 个
+check**、`Fail: 0`、`Skip: 0`，50 份「100%」摘要逐份对上，6 处 style warning 与
+`session-persistence` 的 `redefining` 一条不多一条不少。上面 5h 那份逐系统清单是那一批的读数，
+本批只动其中一行（agent-loop 2094 → 2111），其余四十九行不变。
+
+三处失败在查因时各写了一支探针（`/tmp` 下，已删）。其中一支查出的 SBCL 行为值得记下：
+**`sb-thread:condition-wait` 带 `:timeout` 在超时后不把互斥量收回来**，探针输出
+`held after timed-out wait: NIL`，随后同线程第二次 wait 报 `The current thread is not holding
+#<SB-THREAD:MUTEX ...>.`。测试夹具原有的「条件变量 + 超时」等待因此在超时路径上抛错，改为轮询加
+死线。另有一支证明 `(loop ... do (return "alone") finally (return "joined"))` 得 `"alone"`，即
+`finally` 不覆盖显式 `return`，排除了那处写法。
+
+**这一批（C1 取消落地窗口）同样没有新增系统，只加了一个测试文件与 `.asd` 里的一行；一行源码也没
+动。** `dsh.core.agent-loop` 单独冷编译（`:force t`）零 warning、零 note——中间出过一条
+`&OPTIONAL and &KEY found in the same lambda list`，把夹具改成纯 `&key` 后消掉。套件从 2111 涨到
+2239 个 check，`Fail: 0`、`Skip: 0`。随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 做**全量冷
+构建**重跑，五十个系统一条不落、**10842 个 check**、`Fail: 0`、`Skip: 0`，50 份「100%」摘要逐份
+对上，6 处既有的 style warning 与 `session-persistence` 的 `redefining` 一条不多一条不少。
+
+**上闩规则做了反向验证**：把 `%wake-driver` 里的上闩条件（`(or (eq kind :maintenance)
+wake-after-abort)`）在运行期改成永不上闩后重跑，恰好四条重放用例失败、共 14 个 check，相邻的用例
+一条不动。另一支反向验证把 `agent-cancel` 的 `keep-inbox` 分支整个换成普通清理，33 条新用例里
+30 条失败——后一支的影响面溢出到 disposal 相关的旧用例（disposal 本身是一次 disposed 起因的取消），
+所以它是「这批用例不空转」的证据，不是一条精确定位到某处代码的证据。
+
+**这一批（I1 拦截缝）同样没有新增系统，只加了一个测试文件与 `.asd` 里的一行；一行源码也没动。**
+`dsh.core.agent-loop` 单独冷编译零 warning、零 note——中间出过两条 `Argument to IS must be a list`
+的编译期错误与一条 style warning（`INPUT-STAGED-DURING-PRE-STEP` 的监听器里 `payload` 没用到），
+分别用 `(is (not (null …)))` 与 `(declare (ignore payload))` 消掉。套件从 2239 涨到 2346 个 check，
+`Fail: 0`、`Skip: 0`。随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 做**全量冷构建**重跑，五十个
+系统一条不落、**10949 个 check**、`Fail: 0`、`Skip: 0`，50 份「100%」摘要逐份对上，6 处既有的 style
+warning 与 `session-persistence` 的 `redefining` 一条不多一条不少。
+
+**这一批（J1 覆盖面边角）同样没有新增系统，只加了一个测试文件与 `.asd` 里的一行；一行源码也没动。**
+`dsh.core.agent-loop` 单独冷编译零 warning、零 note——中间出过两处编译期问题，一处是 `hostile-error`
+写成了 `defclass`（`error` 是 condition 类，元类不兼容，报 `INVALID-SUPERCLASS`），改成
+`define-condition` 消掉，另一处是第 5 条用例的 `agent/request` 监听器里 `next` 没用到（一条
+style warning），补进 `(declare (ignore payload next))` 消掉。套件从 2346 涨到 **2395** 个 check，
+`Fail: 0`、`Skip: 0`，19 个新用例首跑即全过、没有一条需要改写断言。随后删掉本项目在
+`~/.cache/common-lisp` 下的 fasl 做**全量冷构建**重跑，五十个系统一条不落、**10998 个 check**、
+`Fail: 0`、`Skip: 0`，50 份「100%」摘要逐份对上，6 处既有的 style warning 与
+`session-persistence` 的 `redefining` 一条不多一条不少（`; note:` 零条）。
+
+**这一批（J2 initiator 边界）同样没有新增系统，只加了一个测试文件与 `.asd` 里的一行；一行源码也没动。**
+`dsh.core.agent-loop` 单独冷编译零 warning、零 note。套件从 2395 涨到 **2424** 个 check、`Fail: 0`、
+`Skip: 0`，三条新用例首跑即全过。随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 做**全量冷构建**
+重跑，五十个系统一条不落、**11027 个 check**、`Fail: 0`、`Skip: 0`，50 份「100%」摘要逐份对上，
+6 处既有的 style warning 与 `session-persistence` 的 `redefining` 一条不多一条不少（`; note:` 零条）。
+
+中间出过一处编译期问题与一处运行期问题。编译期是第 3 条用例里 fixture 的 `adapter` 定义后没注册
+（`The variable ADAPTER is defined but never used`），补一句 `llm-register-adapter` 消掉。运行期是
+第 3 条用例的 `child-during-driver` 读成 NIL——根因不在移植物而在**测试自己的 setup 写法**：
+`%setup-and-publish` 把 setup 的返回值当作 commit thunk 在发布边界**调用**，而该 lambda 的末一句是
+`tool-runtime-register`，它答的是注册的**注销器**，于是发布时把刚注册的子工具删掉了，子驱动收到
+`unknown tool "observe-child"`、工具体从未运行（探针读到 `setup-init` 是父、`child-body-init` 仍是
+`:unset`、子 session 的 `observe` 结果是这条报错，这条正是 5h 那批记过的同一处约定）。末句补 `nil`
+即好。这条也说明「工具体内的断言别放在监听器里」之外还有一条：**setup 里注册东西后不能把它返回**。
+
+**这一批（K1 schemastery 的累加器与常量格式器）动的是 `schemastery/src` 四个文件，没有新增系统、
+没有新增用例。** `schemastery` 单独冷编译零 warning、零 note。套件仍是 **204** 个 check、`Fail: 0`、
+`Skip: 0`。随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 做**全量冷构建**重跑，五十个系统
+一条不落、**11027 个 check**、`Fail: 0`、`Skip: 0`，50 份「100%」摘要逐份对上，6 处既有的
+style warning 与 `session-persistence` 的 `redefining` 一条不多一条不少（`; note:` 零条）。
+这一批 check 数不动是应该的，它换的是写法而不是行为。
+
+**这一批（B1′ agent-loop 的条件族收编）新增 `src/errors.lisp` 一个文件，改动另外四个源码文件，没有新增系统、没有新增用例、一行测试也没动。**
+`dsh.core.agent-loop` 单独冷编译零 warning、零 note（唯一一条 warning 是依赖 `session-persistence` 的既有
+`redefining`）。套件仍是 **2424** 个 check、`Fail: 0`、`Skip: 0`。随后删掉本项目在 `~/.cache/common-lisp`
+下的 fasl 做**全量冷构建**重跑，五十个系统一条不落、**11027 个 check**、`Fail: 0`、`Skip: 0`，50 份
+「100%」摘要逐份对上，6 处既有的 style warning 与 `session-persistence` 的 `redefining` 一条不多
+一条不少（`; note:` 零条）。这一批 check 数不动是应该的，它换的是**抛什么类**而不是**说什么话**。
+证据是那十几处断言消息文本的用例，`signalled-with` 与 `contains` 都是拿
+`(search 片段 (princ-to-string condition))` 判的（`tests/suite.lisp`），没有一处断言条件类，所以只要
+报告文本逐字节照旧，它们就逐条照旧通过。落地的 19 处与故意留在族外的 2 处见第七节。
+
+**这一批（B4 累加器惯用化的第一刀）动的是 `core/tools/src` 三个文件与
+`session-projection/src/index.lisp`，没有新增系统、没有新增用例、一行测试也没动。**
+`dsh.core.tools` 与 `dsh.session.session-projection` 各自单独冷编译零 warning、零 note
+（唯一一条 warning 是依赖 `llm/llm` 的既有 `SERVICE is defined but never used`）。
+套件仍是 `dsh.core.tools` **2005** 个 check、`dsh.session.session-projection` **85** 个 check，
+`Fail: 0`、`Skip: 0`。随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 做**全量冷构建**重跑，
+五十个系统一条不落、**11027 个 check**、`Fail: 0`、`Skip: 0`，50 份「100%」摘要逐份对上，
+6 处既有的 style warning 与 `session-persistence` 的 `redefining` 一条不多一条不少
+（`; note:` 零条）。这一批 check 数不动是应该的，它换的是**怎么攒表**而不是**攒出什么**。
+恰恰因为这些累加器攒的都是有序的键值对（wire view、checkpoint 行、violation 文本），
+改写是否等价全看顺序，所以这三个套件里那批比对逐字节文本与整表次序的用例就是判据。
+
+**这一批（B4 累加器惯用化的第二刀）动的是六个系统的八个源码文件，没有新增系统、没有新增用例、
+一行测试也没动。** 六个系统分别是 `settings/settings`（`object.lisp`、`redact.lisp`）、
+`schemastery`（`types.lisp`、`convert.lisp`）、`core/agent-loop`（`agent.lisp`）、
+`core/scope`（`store.lisp`）、`llm/deepseek-llm-api-extensions`（`api-extensions.lisp`）、
+`session/session-format`（`chain.lisp`），共落 **11** 处改写。六个系统各自单独冷编译零 warning、零
+note（既有的 4 条 src style warning 不在本批文件里）。套件各自跑绿，`dsh.settings.settings`
+**126** 个 check、`schemastery` **204** 个、`dsh.core.agent-loop` **2424** 个、`dsh.core.scope`
+**83** 个、`dsh.llm.deepseek-llm-api-extensions` **30** 个、`dsh.session.session-format` **123** 个，
+合计 **2990** 个，`Fail: 0`、`Skip: 0`。随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 做
+**全量冷构建**重跑，五十个系统一条不落、**11027 个 check**、`Fail: 0`、`Skip: 0`，50 份「100%」
+摘要逐份对上，6 处既有的 style warning 与 `session-persistence` 的 `redefining` 一条不多一条不少
+（`; note:` 零条）。这一批 check 数不动同样应该，它换的是**怎么攒表**而不是**攒出什么**，
+六个套件里比对整表次序与逐字节文本的用例就是判据。
+
+交接给这一批定的目标是 `llm/llm/src` 的那 29 处，读完源码把它判作 0 处，改去处理真正会长的
+11 处，逐处理由与改法见第七节。这里只记一条判据。`schemastery` 的
+`tuple-lets-extra-elements-through-unless-strict` 在改写后一度失败（期望 `#(1 "a")`、实得
+`#("a" 1)`），根因是结尾那次 `nreverse` 被无条件执行，把本来就有序的那一段也一起翻了。
+这不是为了通过测试而打的补丁，它正是「`nreverse` 只能作用在纯前插的那一段上」这条规则的反例，
+本批每一处都按它核对过顺序。
+
+**这一批（B1 core/session 的条件族收编）新增 `src/errors.lisp` 一个文件，改动另外六个源码文件
+（`types.lisp`、`seq-ranges.lisp`、`envelope.lisp`、`index.lisp`、`surface.lisp`、`store.lisp`）
+连同 `package.lisp` 与 `.asd`，没有新增系统、没有新增用例、一行测试也没动。**
+`dsh.core.session` 单独冷编译，**自身源码零 warning、零 note**。另报的两条
+`redefining VALIDATE-SUPERCLASS (SERAPEUM:ABSTRACT-STANDARD-CLASS …)` 来自 serapeum，
+拿本批未改动的 `dsh.session.session-persistence` 做对照单独冷编译，同样两条不多不少，
+所以不是本批文件带来的。套件仍是 **1179** 个 check、`Fail: 0`、`Skip: 0`。随后删掉本项目在
+`~/.cache/common-lisp` 下的 fasl 做**全量冷构建**重跑，五十个系统一条不落、**11027 个 check**、
+`Fail: 0`、`Skip: 0`，50 份「100%」摘要逐份对上，6 处既有的 style warning 与
+`session-persistence` 的 `redefining` 一条不多一条不少（`; note:` 零条）。这一批 check 数不动
+是应该的，它换的是**抛什么类**而不是**说什么话**，判据与 B1′ 相同：套件的
+`signalled-with` 拿 `(search 片段 (princ-to-string condition))` 判，报告文本逐字节照旧即可。
+落地的 92 处与留在族外的相邻缝见第七节。
+
+**这一批（B2 守卫抛错的读源码判定）没有改动任何源码，也没有新增系统、新增用例或改动测试行。**
+它读的是 `core/session/src` 那 **22** 处守卫抛错（连同此前已读的 `core/agent-loop` 5 处，共 27 处，
+两栏合计 46 处），结论是「点名查几个 plist 键，缺一个就抛」这个形状不存在，整栏作废，判据见第六节
+与第九节的 B 栏，过程见第七节。**所以这一批的验证不是「改动没跑坏」，而是「基线还立着」。** `dsh.core.session`
+单独冷编译，自身源码零 style-warning、零 `compiler-note`；另报的三条 `redefining` 全在加载期，
+一条是本系统 tests 对 `asdf:perform` 加方法，两条是 serapeum 的 `VALIDATE-SUPERCLASS`，与拿未改动
+系统做的对照一致，不是本批文件带来的。套件仍是 **1179** 个 check、`Fail: 0`、`Skip: 0`。随后删掉
+本项目在 `~/.cache/common-lisp` 下的 fasl 做**全量冷构建**重跑，五十个系统一条不落、
+**11027 个 check**、`Fail: 0`、`Skip: 0`，50 份「100%」摘要逐份对上，`; note:` 零条，
+与 B1 的基线逐项相同。
+
+这一批重跑还有一个原因。按 `wc -l` 重数时发现 `core/session` 是 **4315** 行、全仓 **50029** 行，
+而第一、九两节记的是 4314／50028，逐系统比对之后**只有 `core/session` 差这一行**，其余四十九个
+系统完全一致，漂移只能落在新件 `core/session/src/errors.lisp`（今 **935** 行，B1 批次量到的是
+934 行）。该文件未纳入版本控制，没有存档可比，逐行比对做不了，但结构未变（`define-condition`
+仍 **81** 个，`(cond`／`(case`／`(getf` 各 **0** 处），所以把基线整个重跑一遍，
+让台账立在实际编译过的源码上。台账已按 4315／50029 订正，详见第九节的量法一节。
+
+**这一批（B1 余量：`llm-deepseek` 与 `core/system-prompt` 的条件族收编）新增两个
+`src/errors.lisp`，改动两个模块的调用点共 51 处，连同两个 `package.lisp` 与两个 `.asd`，
+没有新增系统、没有新增用例、一行测试也没动。** `dsh.core.system-prompt` 与
+`dsh.llm.llm-deepseek` 各自单独冷编译，**自身源码零 style-warning、零 `compiler-note`**。
+另报的 `redefining`（本系统 tests 对 `asdf:perform` 加方法、serapeum 的 `VALIDATE-SUPERCLASS`、
+cordis 的 `DEFPLUGIN`／`DEFSERVICE`、`util/atomic-write` 的 `WITH-FILE-LOCK`）全在加载期，
+与拿未改动系统做的对照一致，不是本批文件带来的。另有两条既有的 style-warning——
+`llm/llm/src/service.lisp` 的 `SERVICE`（依赖系统，早在第七节记过）与
+`llm/llm-deepseek/src/messages-images.lisp` 的 `FILES`（`messages-prepare-file-ids` 的形参，
+早在本节前一批记过）——两处文件本批都没动，不多不少。套件仍是
+`dsh.core.system-prompt` **161** 个 check、`dsh.llm.llm-deepseek` **485** 个 check，
+`Fail: 0`、`Skip: 0`，与基线逐项相同。随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 做
+**全量冷构建**重跑，五十个系统一条不落、**11027 个 check**、`Fail: 0`、`Skip: 0`，
+50 份「100%」摘要逐份对上，`; note:` 零条。这一批 check 数不动是应该的：它换的是**抛什么类**
+而不是**说什么话**，判据与 B1′ 相同，套件的 `signalled-with` 与 `error-text` 拿
+`(search 片段 (princ-to-string condition))` 判，报告文本逐字节照旧即可。
+
+行数上，`core/system-prompt/src` 839 → **1118** 行（加 279，其中新件 236、13 处调用点净增 3、
+`package.lisp` 净增 40），`llm/llm-deepseek/src` 6153 → **6617** 行（加 464，其中新件 406、
+34+2+1+1 处调用点净增 6、`package.lisp` 净增 52），全仓 **50029 → 50772** 行、
+`src` 下的 `.lisp` **217 → 219** 个。全仓 `define-condition` **144 → 185**（加 41，全在本批这两个
+新件里：`core/system-prompt` 13、`llm/llm-deepseek` 28）。裸 `(error "` 的重数见第九节的量法一节，
+它在重数时暴露了基线里一处旧口径的错误，故本批记的是 **232 → 181**（-51 落在 51 处调用点上，
+另有 +1 是那处旧口径订正），账目与订正一起写在同一节。
+
+**这一批（B1 余量之二：`core/tools` 的条件族收编）新建一个 `src/errors.lisp`，改动 33 处调用点，
+连同 `package.lisp` 与 `.asd`，没有新增系统、没有新增用例、一行测试也没动。** 这一批与前一批
+有一处不同，前一批是把整族收干净，这一批只收**完全无类型**的那一类拒绝，`core/tools` 原有的
+5 个条件类（`json-schema-error`、`tool-args-error`、`tool-not-found-error`、`tool-output-error`、
+`code-run-failed-error`，都继承 `harness-error`）一处没动，理由是它们是上游自带的具名 `Error`
+子类，本身就带 `code`、也由 `%error-info` 读出来，而本族收编的是那些在 `%error-info` 下答 NIL
+的、与上游裸 `Error` 对应的拒绝，故另立自有根。`dsh.core.tools` 单独冷编译，**自身源码零
+style-warning、零 `compiler-note`**，只有三条加载期 `redefining`（本系统 tests 对 `asdf:perform`
+加方法、serapeum 的 `VALIDATE-SUPERCLASS` 两条），与拿未改动系统做的对照一致。套件仍是
+**2005** 个 check、`Fail: 0`、`Skip: 0`，与基线逐项相同。随后删掉本项目在 `~/.cache/common-lisp`
+下的 fasl 做**全量冷构建**重跑，五十个系统一条不落、**11027 个 check**、`Fail: 0`、`Skip: 0`，
+50 份「100%」摘要逐份对上，`; note:` 零条。
+
+报告文本另外逐条核过一遍。新族的 `:report` 由槽算出，而套件的 `signalled-with` 与 `error-text`
+拿 `(search 片段 (princ-to-string condition))` 判，所以把 30 个子类逐类 `make-condition` 后
+`princ-to-string` 打出 33 条报告（三处合成类各出一条、两处 `unsupported-runtime-language-error`
+分别出条），与上游 33 句原文**逐字节对上**。这一步是必要的，因为报告里的角色名与表名本批挪进了
+槽，措辞虽照抄，拼接方式已不是原来那句字面量。
+
+行数上，`core/tools/src` 4395 → **4971** 行（加 576，其中新件 521、`index.lisp` 净增 1、
+`package.lisp` 净增 54、`schema.lisp` 0），全仓 **50772 → 51348** 行、`src` 下的 `.lisp`
+**219 → 220** 个、全仓 `define-condition` **185 → 216**（加 31，全在本批新件里）。
+裸 `(error "` 的重数见第九节，本批记 **181 → 149**（-32，即 `index.lisp` 的 31 处与 `schema.lisp`
+的 1 处，另有一处 `(error (concatenate …))` 两种口径都数不到，虽一并改掉不改计数）。
+
+**这一批（B1 逐簇之一：`llm/llm` 的条件族收编）新建一个 `src/errors.lisp`，改动 42 处调用点，
+连同 `package.lisp` 与 `.asd`，没有新增系统、没有新增用例、一行测试也没动。** 它是全仓剩余
+149 处裸 error 里最大的单簇。这里与前几批有一处不同：前几批各自是一个模块收干净，这一批是
+**逐簇排产的第一刀**，模块内 42 处照旧一次收完。`dsh.llm.llm` 单独冷编译，自身源码**零
+`compiler-note`**，唯一的 style-warning 是 `service.lisp` 里 `%RESOLVE-MODEL-INFO-FOR` 的形参
+`SERVICE` 未被使用，这一条是**本批之前就有**的：把 `git show HEAD` 的该文件与工作区那份各编译
+一次，两边各报同一条，措辞逐字节相同，本批没动那个函数。其余报的 `redefining`
+（本系统 tests 对 `asdf:perform` 加方法、serapeum 的 `VALIDATE-SUPERCLASS`、cordis 的
+`DEFPLUGIN`／`DEFSERVICE`）全在加载期，是删 fasl 后依赖系统重编译的产物。套件仍是
+**623** 个 check、`Fail: 0`、`Skip: 0`，与基线逐项相同。随后删掉本项目在 `~/.cache/common-lisp`
+下的 fasl 做**全量冷构建**重跑，五十个系统一条不落、**11027 个 check**、`Fail: 0`、`Skip: 0`，
+50 份「100%」摘要逐份对上，`; note:` 零条。
+
+报告文本另外逐条核过一遍。42 处调用点落成 **33 个子类**（另有 1 个基类），九处是同句式只换
+名字而并成一类的，所以类数少于站点数。判据与 B1 余量之二相同，逐类 `make-condition` 后
+`princ-to-string` 打出的报告与上游 42 句原文**逐字节对上**；这一步是必要的，因为合并类的
+名字挪进了槽，`~a.~a`、`~{~a~^, ~}` 的拼接方式已不是原来那两个字面量。刻意不并的三组理由是
+渲染前缀的大小写不同（`~a` 作用于关键字得大写无冒号，作用于字面量得小写），并了就会改字面。
+
+行数上，`llm/llm/src` 4031 → **4621** 行（加 590，其中新件 518、六处调用点净增 72），
+全仓 **51348 → 51938** 行、`src` 下的 `.lisp` **220 → 221** 个、全仓 `define-condition`
+**216 → 250**（加 34，全在本批新件里：1 基类加 33 子类）。裸 `(error "` 的重数见第九节，
+本批记 **149 → 107**（-42，全在 `llm/llm/src` 的 42 处调用点上）。
+
+**这一批（B1 逐簇之二：`boot` 一族的条件族收编）新建两个 `src/errors.lisp`，改动 21 处调用点，
+连同两个 `package.lisp` 与两个 `.asd`，没有新增系统、没有新增用例、一行测试也没动。** 它是全仓
+剩余 107 处裸 error 里最大的单簇，含 `boot/app-boot/src` 的 20 处与 `boot/plugin-manager/src`
+的 1 处，`boot/cmdline/src` 为 0。这一批与 `core/tools` 那批正相反：那里只收完全无类型的拒绝、
+把模块原有的 5 个具名 `Error` 子类留着，这里却是把整族收干净——`boot` 一族的两个模块各自已有的
+条件类（`boot/app-boot` 的 `boot-error` 与其子类 `startup-error`、`boot/plugin-manager` 的
+`invalid-install-spec-error` 与 `management-failure`）都不是本批站点抛的，故立两族而与既有类不
+交叉。不并入 `boot-error` 的理由是语义不同：它是「有舞台之后」的舞台标签包装，`message` 槽带已
+渲染文本且 `%cause-of` 按 `(typep condition 'boot-error)` 读它，并入会让本批的「有舞台之前的
+配置拒绝」被当成舞台失败。立两族而不并成跨系统一族，是沿历批「每系统一族」的惯例，且
+`plugin-manager` 的那处消息前缀本就是 `plugin-manager:`。
+
+`dsh.boot.app-boot` 与 `dsh.boot.plugin-manager` 各自单独冷编译，**自身源码零 style-warning、
+零 `compiler-note`**，报的 `redefining` 全在加载期（本系统 tests 对 `asdf:perform` 加方法、
+serapeum 的 `VALIDATE-SUPERCLASS` 等），与拿未改动系统做的对照一致。套件仍是 `dsh.boot.app-boot`
+**246** 个 check、`dsh.boot.plugin-manager` **121** 个 check，均 `Fail: 0`、`Skip: 0`，与基线
+逐项相同。随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 做**全量冷构建**重跑，五十个系统
+一条不落、**11027 个 check**、`Fail: 0`、`Skip: 0`，50 份「100%」摘要逐份对上，`; note:` 零条。
+
+报告文本另外逐条核过一遍。20 处调用点落成 **14 个子类**（另有 1 个基类），其中 `file-read-error`
+收 5 站、`file-parse-error` 收 3 站（这类是同句式只换 label 名字而并成一类的），plugin-manager
+的 1 处自成一族。判据与 B1 逐簇之一相同，逐类 `make-condition` 后 `princ-to-string` 打出的
+**15 条**报告与上游 15 句原文**逐字节对上**（每类各出一条，合并类取一站作代表），这一步是必要的，
+因为合并类的 label 与 `bootstrap-env-error` 的尾句都挪进了槽，措辞虽照抄，拼接方式已不是原来那句
+字面量。刻意留在族外的是 `patches.lisp` 的 `(do (error result))` 与 `boot.lisp` 的 `(error cause)`
+两处：它们转发的是别处失败的值，本模块并未撰写它们，收进来就是把外来错误按经过的地方分类。
+
+行数上，`boot/app-boot/src` 1899 → **2262** 行（加 363，其中新件 316、五处调用点所在文件净增
+12、`package.lisp` 净增 35），`boot/plugin-manager/src` 406 → **479** 行（加 73，其中新件 70、
+`operations.lisp` 0、`package.lisp` 净增 3），全仓 **51938 → 52374** 行、`src` 下的 `.lisp`
+**221 → 223** 个、全仓 `define-condition` **250 → 267**（加 17，全在本批两个新件里：app-boot
+1 基类加 14 子类、plugin-manager 1 基类加 1 子类）。裸 `(error "` 的重数见第九节，本批记
+**107 → 86**（-21，即 app-boot 的 20 处与 plugin-manager 的 1 处）。
+
+**这一批（B1 逐簇之三：`settings` 一族的条件族收编）新建两个 `src/errors.lisp`，改动 14 处调用点，
+连同两个 `package.lisp` 与两个 `.asd`，没有新增系统、没有新增用例、一行测试也没动。** 它是全仓
+剩余 86 处裸 error 里最大的单簇：`settings/settings/src` 的 12 处（`index.lisp` 11、
+`object.lisp` 1）与 `settings/settings-file/src` 的 2 处（都在 `index.lisp`）。立两族而不并成
+跨系统一族，是沿历批「每系统一族」的惯例，且 `settings-file` 两处消息前缀本就是 `settings-file:`。
+`settings/settings` 既有的 `settings-conflict-error` 一处没动：它已是有类型的拒绝，调用方按类型
+匹配、线层按 `SETTINGS_CONFLICT` 码上接口，与本批收的「上游裸 `throw new Error("…")`」不相交，
+故基类 `settings-error` 继承裸 `error` 而不继承它（语义不同，且那是另一条根）。基类继承裸 `error`
+而不继承 `harness-error`，理由与前几族相同：上游的 `errorInfo` 用 `instanceof HarnessError` 判，
+裸 `Error` 答 undefined，挂到 `harness-error` 下会凭空多出上游没写的 `:info`。
+
+**这一批 14 处没有一处可并，是头一次「零合并」的一批。** 判据仍是「唯一能区分它们的只有消息里
+点名的那个名字」，而这里的句子两两都差着固定词：最接近的两组是 `is not registered` 与
+`is already registered`（`namespace-unregistered-error`／`namespace-duplicate-error`），以及
+mutate 的三条形状句（`mutate-ops-shape-error`／`mutate-op-shape-error`／
+`mutate-path-shape-error`），差的都是固定词而非被代换的值，所以各成一类。`settings/settings/src`
+`index.lisp` 的 11 处 + `object.lisp` 1 处落成 12 个子类（加 1 基类），`settings-file/src` 的 2 处
+落成 2 个子类（加 1 基类）。`%unimplemented` 那一处把 `provider-class` 与 `operation` 两个值存槽，
+`write-data-error` 把 `verb`／`namespace`／`label`／`path` 四个值存槽，`:report` 都排在 `errors.lisp`
+里、不引用后面文件的辅助函数。
+
+`dsh.settings.settings` 与 `dsh.settings.settings-file` 各自单独冷编译，**自身源码零 style-warning、
+零 `compiler-note`**。套件仍是 `dsh.settings.settings` **126** 个 check、`dsh.settings.settings-file`
+**50** 个 check，均 `Fail: 0`、`Skip: 0`，与基线逐项相同。随后删掉本项目在 `~/.cache/common-lisp`
+下的 fasl 做**全量冷构建**重跑，五十个系统一条不落、**11027 个 check**、`Fail: 0`、`Skip: 0`，
+50 份「100%」摘要逐份对上，`; note:` 零条。
+
+报告文本另外逐条核过一遍。14 处各成一类，逐类 `make-condition` 后 `princ-to-string` 打出的
+**14 条**报告与上游 14 句原文**逐字节对上**。这一步是必要的，因为措辞虽照抄，代换方式已不是原来
+那句字面量：`~s` 印字符串带的引号、`%unimplemented` 里 `class-name` 与符号 `operation` 的 `~a`
+输出都要与旧句逐字符相同，`settings/settings/tests/settings.lisp` 的 `a-non-object-patch-is-refused`
+还断言了 `replace for "ui-theme"` 这一段的引号。
+
+行数上，`settings/settings/src` 1376 → **1645** 行（加 269，其中新件 236、三份既有文件净增 33），
+`settings/settings-file/src` 343 → **426** 行（加 83，其中新件 77、两份既有文件净增 6），全仓
+**52374 → 52726** 行、`src` 下的 `.lisp` **223 → 225** 个、全仓 `define-condition` **267 → 283**
+（加 16，全在本批两个新件里：settings 1 基类加 12 子类、settings-file 1 基类加 2 子类）。
+裸 `(error "` 的重数见第九节，本批记 **86 → 72**（-14）。
+
+**这一批（B1 逐簇之四：`cordis` 一族的条件族收编）新建三个 `src/errors.lisp`，改动 13 处调用点，
+连同三个 `package.lisp` 与三个 `.asd`，没有新增系统、没有新增用例、一行测试也没动。** 这 13 处
+全在三个外围包：`cordis-include/src` 5 处（都在 `include.lisp`）、`cordis-loader/src` 7 处
+（`entries.lisp` 4、`isolate.lisp` 1、`loader.lisp` 2）、`cordis-timer/src` 1 处（`timer.lisp`）。
+`cordis` 包自身裸 error 是 **0**，一处没动。立三族而不并成跨包一族，是沿历批「每系统一族」的
+惯例，三包的消息也确实没有共同前缀。
+
+**`cordis-loader` 的两处并成一类，其余各成一类。** 判据仍是「唯一能区分它们的只有消息里点名的
+那个名字」：`entry-tree-resolve` 的 `cannot resolve entry ~a` 在 `entries.lisp:688` 与 `:691` 各
+出现一次（前者是嵌套段没有子树，后者是末段查不到），句子一字不差、只差句里点名的那个 id，故
+id 存槽、落成一个 `entry-resolve-error`。其余句子两两都差着固定词：「entry ~a is not a group」
+与「a group must be loaded from an entry」各成一类，`cordis-include` 的 `extension ~s is not
+supported; a configuration file is Lisp data (~s)` 也不是 `settings-file` 那句 `extension ~s is
+not supported (this port reads .json only)`，差的是整句而不是一个名字。于是 13 处落成 12 个子类
+（`cordis-include` 5、`cordis-loader` 6、`cordis-timer` 1）加 3 个基类。
+
+`:report` 都排在各自 `errors.lisp` 里、不引用后面文件的辅助函数：`include-extension-error` 把
+pathname type 与 `+include-extension+` 两个值在调用点算好存槽（`+include-extension+` 定义在
+`include.lisp`，而 `errors.lisp` 在它之前编译），`plugin-resolve-error` 把 `name`／`detail`／
+`outer-stack` 三个值存槽，`include-readonly` 那类与 `entry-resolve-error`／`not-a-group-error`
+各存一个文件名或 id。`entries.lisp` 原有的两处 `(error condition)` 是原因转发，不入族、不在
+计数里。
+
+**冷编译上，`cordis-loader` 与 `cordis-timer` 自身源码零 style-warning 零 `compiler-note`；
+`cordis-include` 有一条 STYLE-WARNING（`undefined type: CORDIS-INCLUDE:INCLUDE`），是本批之前
+就有的。** `%base-directory` 在 `include.lisp:56` 用了同一文件 `:247` 才 `defclass` 的 `include`，
+先引用后定义，SBCL 冷编译必报。用 `git stash` 把本批改过的 `include.lisp`／`package.lisp`／
+`.asd` 暂时退回 HEAD 后重编，报的是同一条、逐字相同，所以不是本批引入。这条早先没被记下来，
+第六节「关于构建期警告的一处更正」那句「无 style-warning」因此不确，见该处补记。
+
+套件仍是三个：`cordis-loader` **145** 个 check、`cordis-include` **40** 个 check、`cordis-timer`
+**30** 个 check，均 `Fail: 0`、`Skip: 0`，与基线逐项相同。随后删掉本项目在 `~/.cache/common-lisp`
+下的 fasl 做**全量冷构建**重跑，五十个系统一条不落、**11027 个 check**、`Fail: 0`、`Skip: 0`，
+50 份「100%」摘要逐份对上，`; note:` 零条。
+
+报告文本另外逐条核过一遍。逐类 `make-condition` 后 `princ-to-string` 打出的 **16 条**报告
+（12 个子类，其中 `include-extension-error` 多测 NIL，`isolate-label-error` 多测符号名，
+`plugin-resolve-error` 多测 `detail` 与 `outer-stack` 各为 NIL 的两种）与上游原文**逐字节对上**。
+这一步必要，因为措辞虽照抄，代换方式已不是原来那句字面量：`~s` 印字符串带的引号、`~s` 印 NIL
+与符号的输出、`plugin-resolve-error` 的 `~@[…~]` 在 `detail` 为 NIL 时整段不打印、`~{~a~%~}`
+在空表时也不打印，都要与旧句逐字符相同。
+
+行数上，`cordis-loader/src` 1711 → **1882** 行（加 171，其中新件 165、四份既有文件净增 6），
+`cordis-include/src` 470 → **608** 行（加 138，其中新件 132、两份既有文件净增 6），
+`cordis-timer/src` 386 → **452** 行（加 66，其中新件 63、两份既有文件净增 3），全仓
+**52726 → 53101** 行、`src` 下的 `.lisp` **225 → 228** 个、全仓 `define-condition` **283 → 298**
+（加 15，全在本批三个新件里：三族各 1 基类，子类 5＋6＋1）。裸 `(error "` 的重数见第九节，本批记
+**72 → 59**（-13）。
+
+**这一批（B1 逐簇之五：`core` 一族的条件族收编）新建两个 `src/errors.lisp`，改动 8 处调用点，
+连同两个 `package.lisp` 与两个 `.asd`，没有新增系统、没有新增用例、一行测试也没动。** 分布表把
+`core` 一族记作 12 处，逐处读过之后只有 **8 处**是本模块撰写的一句拒绝，另 **4 处**是原因转发
+（`core/agent-loop/src/agent.lisp` 的 2 处与 `core/tools/src/index.lisp` 的 2 处），已由 B1′ 与
+B1 余量之二各自判过并留在族外，理由见第六节。8 处落在两个系统上，`core/scope/src` 2 处（都在
+`index.lisp`）、`core/agent/src` 6 处（`index.lisp` 5、`types.lisp` 1），立两族，基类各取模块名，
+`scope-error` 1 基类加 2 子类、`agent-error` 1 基类加 6 子类，一处也没并。
+
+`:report` 都排在各自的 `errors.lisp` 里、不引用后面文件的辅助函数。带值的四个类把值在调用点
+算好存槽。`agent-id-mismatch-error` 沿用 `session-header-id-error` 的 `actual`／`expected` 两槽，
+句子里那一对 id 与那个类点的是同一种关系；`agent-already-registered-error`、`agent-not-live-error`
+与 `agent-already-announced-error` 各存一个 id；`unimplemented-operation-error` 存 `object-class`
+（`class-name` 的返回，一个符号）与 `operation`（符号），与 `settings/settings` 同名那类的
+`provider-class`／`operation` 是同一种读法。另四个类措辞固定、不收槽，
+`scope-cycle-error`、`scope-already-bound-error` 与 `factory-already-registered-error` 各写
+`(declare (ignore condition))`。
+
+**冷编译上，两个系统自身源码零 style-warning 零 `compiler-note`。** 整个冷构建里唯一一条编译期
+style-warning 在依赖系统 `dsh.llm.llm/src/service.lisp`，说的是 `%RESOLVE-MODEL-INFO-FOR` 的形参
+`SERVICE` 未被使用，`git show HEAD` 那份逐字相同，属 B1 逐簇之一之前既有（该批已留档）。其余
+报的 `redefining` 全在加载期，是删 fasl 后依赖系统重编译与 `.asd` 二次读取的产物。
+
+套件仍是 `core/scope` **83** 个 check、`core/agent` **103** 个 check，均 `Fail: 0`、`Skip: 0`，
+与基线逐项相同（两处的套件都拿 `princ-to-string` 后的 `search` 判句，所以报告文本照旧就把它们
+照旧通过）。随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 做**全量冷构建**重跑，五十个系统
+一条不落、**11027 个 check**、`Fail: 0`、`Skip: 0`，50 份「100%」摘要逐份对上，`; note:` 零条。
+
+报告文本另外逐条核过一遍，8 处落成 8 个子类，没有合并，所以只有 `agent-id-mismatch-error` 与
+`unimplemented-operation-error` 两类要从槽算。逐类 `make-condition` 后 `princ-to-string` 打出的
+**8 条**报告与改编前那 8 个字面量**逐字节对上**（`diff` 报 IDENTICAL），其中 `~a` 作用于类名符号
+得大写无包名，`\"…\"` 的转义引号照旧。
+
+行数上，`core/scope/src` 473 → **551** 行（加 78，其中新件 74、`package.lisp` 净增 4），
+`core/agent/src` 1350 → **1516** 行（加 166，其中新件 149、`package.lisp` 净增 16、`types.lisp`
+净增 1，`index.lisp` 6 换 6 不动），全仓 **53101 → 53345** 行、`src` 下的 `.lisp` **228 → 230** 个、
+全仓 `define-condition` **298 → 308**（加 10，全在本批两个新件里：两族各 1 基类加 2 与 6 个子类）。
+裸 `(error "` 的重数见第九节，本批记 **59 → 51**（-8，全是「本模块撰写的一句拒绝」那 8 处，
+4 处原因转发不动）。
+
+**这一批（B1 逐簇之六：`session` 一族的条件族收编）新建一个 `src/errors.lisp`
+（`session/session-projection`，183 行）并改写 `session-persistence` 已有的那个（142 → 212 行），
+改动 12 处调用点，连同两个 `package.lisp` 与一个 `.asd`，没有新增系统、没有新增用例、一行测试
+也没动。** 分布表把 `session` 一族记作 12 处，逐处读过之后全部是本模块撰写的一句拒绝，
+`session/session-persistence/src` 4 处（`handle.lisp:64`、`index.lisp:106`、
+`storage-contract.lisp:87` 与 `:217`）、`session/session-projection/src` 8 处（全在 `index.lisp`），
+`session/session-format` 的两个类早已具名，不入本批。两系统取了不同的形状，理由见第六节：
+`session-persistence` 沿该件既有的扁平体例**只追加**三个类、不立基类不加 `:code`，
+`session-projection` 按历批成例立 `session-projection-error` 基类加 8 个子类。12 处换 **11** 个
+子类（persistence 3、projection 8），并了一组（`unimplemented-operation-error` 收 2 站），
+投影另立 1 基类，所以本批共 12 个 `define-condition`。
+
+**调用点逐处改写，带值的类把值在调用点算好存槽。** `session-persistence` 4 处、
+`session-projection` 8 处（`:270`、`:272`、`:276`、`:286`、`:431`、`:543`、`:553`、`:688`）。
+`:report` 都排在各自的 `errors.lisp` 里、不引用后面文件的辅助函数。两个 `package.lisp` 各加一段
+导出，`session-persistence` **11** 个名字（3 个类名加 8 个槽 reader），`session-projection` **24** 个
+名字（9 个类名，即 1 基类加 8 子类，加 15 个 reader：1 个 code reader 加 14 个槽 reader）。
+`session-persistence` 的 `.asd` 已有 `(:file "errors")`，不动；`session-projection` 的 `.asd`
+在 `package` 之后插一行 `errors`，落在 `index` 之前。
+
+**冷编译上，两个系统自身源码零 style-warning 零 `compiler-note`。** `session-persistence` 只有一条
+既有的 `WARNING: redefining DSH.SESSION.SESSION-PERSISTENCE::%UNIMPLEMENTED`，因为该件的
+`handle.lisp` 与 `index.lisp` 各有一个同名 `%unimplemented`，与改编前逐字相同（`git show HEAD`
+两份都在）。套件仍是 `session-persistence` **61** 个 check、`session-projection` **85** 个 check，
+均 `Fail: 0`、`Skip: 0`，与基线逐项相同（两处的套件都拿 `princ-to-string` 后的 `search` 判句，
+所以报告文本照旧就把它们照旧通过）。随后删掉本项目在 `~/.cache/common-lisp` 下的 fasl 做**全量
+冷构建**重跑，五十个系统一条不落、**11027 个 check**、`Fail: 0`、`Skip: 0`，50 份「100%」摘要逐份
+对上，`; note:` 零条；编译诊断仍是**六处既有的 style warning**（`llm/llm/src/service.lisp`、
+`core/agent/tests/initiator.lisp`、`llm/llm-deepseek/src/messages-images.lisp` 与其
+`tests/index.lisp`、`spill/spill-local/src/cleanup.lisp`、`spill/spill-policy/tests/notice.lisp`）
+加 `session-persistence` 的 `redefining` 一条，一条不多一条不少。
+
+报告文本另外逐条核过一遍。11 个类逐类 `make-condition` 后 `princ-to-string` 打出 **13 条**报告
+（并掉的那一类两个站各出一条，`append-seq-mismatch-error` 另按套件那两个值组各出一条），
+与改编前那 12 个字面量逐条渲染的报告**逐字节对上**（`diff` 报 IDENTICAL）。行数上
+`session/session-persistence/src` 820 → **911** 行（加 91，其中 `errors.lisp` 70、`package.lisp` 13、
+`storage-contract.lisp` 4、`handle.lisp` 2、`index.lisp` 2）、`session/session-projection/src`
+821 → **1027** 行（加 206，其中新件 183、`package.lisp` 26、`index.lisp` 减 3），
+全仓 **53345 → 53642** 行、`src` 下的 `.lisp` **230 → 231** 个、全仓 `define-condition`
+**308 → 320**（加 12，即本批新件的 3 与 9）。裸 `(error "` 的重数见第九节，本批记 **51 → 39**（-12，
+本族整族归零）。
+
+**一处口径更正与工具注记。** 本批的编译诊断是拿 `sbcl --non-interactive --load /tmp/load-all2.lisp`
+读的，因为 `sbcl --script` 会把编译期诊断整批吞掉：同一条强制编译命令两种跑法实测，前者
+`llm/llm` 报 4 条、后者 0 条。套件与 check 数的口径不变，所以第九节记的读数照旧。
+
+B1 逐簇之七这一批（`util` 一族的条件族收编，10 处裸 error 换成 6 个子类加 4 个基类）改完之后也记在
+这里。**这一批与往批的不同是要在四个系统各立一族，且每一次都要先看该件有没有既有条件类。**
+`util/timeout/src/errors.lisp`（102 行）立 `timeout-error (error)` 加 3 个子类，4 处
+`"~a must be a positive finite number"` 并成 `invalid-timeout-error` 一类（同模板换名字，名字在
+调用点算好存槽），另 2 处（disposed 与 busy）句式不同各成一类；该件既有的 `timeout-reason` 是
+语义载体而不是拒绝，不动。`util/workspace-path/src/errors.lisp`（67 行）立一族加 1 个子类，
+`file-address.lisp` 的 `%decode-segment` 两条检测路径同句（`"malformed escape at ~d of ~s"`），
+并成 `malformed-escape-error` 一类。`util/values/src/errors.lisp`（57 行）立一族加 1 个子类
+`unreachable-variant-error`，`context` 槽带 `:initform nil` 以支报告里的 `~@[...~]`。
+`util/atomic-write/src/errors.lisp`（63 行）立一族加 1 个子类 `temp-file-exists-error`，该件既有的
+`file-lock-timeout` 是具名拒绝，按 `settings`／`plugin-manager` 成例不动，只给无类型的拒绝另立一根。
+四族的基类都继承裸 `error` 而非 `harness-error`，理由与往批相同：上游的 `errorInfo` 用
+`instanceof HarnessError` 判，裸 `Error` 答 undefined，挂到 `harness-error` 下会凭空多出上游没写的
+`:info`。
+
+**调用点逐处改写，带值的类把值在调用点算好存槽。** `util/timeout/src/timeout.lisp` 6 处
+（`:117`、`:148`、`:154`、`:230`、`:248`、`:250`）、`util/workspace-path/src/file-address.lisp`
+2 处（`:72`、`:76`）、`util/values/src/values.lisp` 1 处（`:70`）、`util/atomic-write/src/atomic-write.lisp`
+1 处（`:162`）。`:report` 都排在各自的 `errors.lisp` 里、不引用后面文件的辅助函数。四个
+`package.lisp` 各加一段导出，timeout **6** 个名字、workspace-path **5** 个、values **5** 个、
+atomic-write **4** 个（各是本族的类名加槽 reader）。四个 `.asd` 都在 `package` 之后插一行 `errors`。
+另外 `util/values/tests/values.lisp` 的两处 `assert-never` 测试原拿 `simple-error` 捕，换了类之后
+要同步改成 `unreachable-variant-error`，否则 `handler-case` 捕不到、失败会传出去；这两处是测试
+跟随实现，不是新增用例，行数不变。
+
+**冷编译与报告文本核过。** 四系统各自单独冷编译自身源码零 style-warning、零 `compiler-note`。
+套件仍是 `util/timeout` **88** 个 check、`util/workspace-path` **125** 个、`util/values` **78** 个、
+`util/atomic-write` **28** 个，合计 **319**，均 `Fail: 0`、`Skip: 0`；删 fasl 全量冷构建
+**50 个系统、11027 个 check、`Fail: 0`、`Skip: 0`**、50 份 100% 摘要、`; note:` 零条。报告文本另把
+6 个子类逐类 `make-condition` 后 `princ-to-string` 打出 **11 条**（并类的多个站各出一条、values 的
+子类按有无上下文各出一条），与改编前那 10 个字面量逐条渲染的报告
+**逐字节对上**（`diff` 报 IDENTICAL）。行数上 `util/timeout/src` 406 → **512**、
+`util/workspace-path/src` 381 → **452**、`util/values/src` 256 → **317**、
+`util/atomic-write/src` 278 → **343**，全仓 **53642 → 53945** 行、`src` 下的 `.lisp`
+**231 → 235** 个、全仓 `define-condition` **320 → 330**（加 10，即本批 6 个子类与 4 个基类）。
+裸 `(error "` 的重数见第九节，本批记 **39 → 29**（-10，`util` 一族整族归零）。
+
+B1 逐簇之八这一批（`sandbox` 一族的条件族收编，12 处裸 error 换成 10 个子类加 2 个基类）改完之后也记在
+这里。这一族落在两个系统里，各立一族：`sandbox/sandbox/src/errors.lisp`（199 行）立
+`sandbox-error (error)` 加 10 个子类，`sandbox/sandbox-policy/src/errors.lisp`（78 行）立
+`sandbox-policy-error (error)` 加 2 个子类。两件都没有为这一层写过的条件类，`sandbox/sandbox`
+里既有的 `sandbox-unavailable-error` 是**另一根**——它是带 `SANDBOX_UNAVAILABLE` 码、挂在
+`harness-error` 下随工具结果通道走的具名拒绝，按 `settings-conflict-error`／`timeout-reason`／
+`file-lock-timeout` 的成例不动，新族只收编此前没有类型的那些。两族的基类都继承裸 `error` 而非
+`harness-error`，理由与往批相同：上游的 `errorInfo` 用 `instanceof HarnessError` 判，裸 `Error` 答
+undefined，挂到 `harness-error` 下会凭空多出上游没写的 `:info`。
+
+**这一批一处也没并。** 判据仍是那条唯一规则：只有「唯一能区分两站的只有消息里点名的那个名字」才并。
+`escalation.lisp` 里 `APPROVE-ESCALATION` 的三处审批失败都以 `sandbox escalation to "~a" requires
+approval, but …` 开头，但后半句各是一句固定的不同话（`no approval service is composed`／`the call has
+no agent to route it through`／`no approval channel is available`），差的是固定词而不是名字，所以各成
+一类。同样地，参数配对那三处里的两处（要求 justification 与 justification 无伴随）是互为镜像的两句
+固定话，也不并。余下四处（不严格更宽、用户拒绝、被取消、`unimplemented`）句式各自独立。全部 10 个子类
+因此一一对应 10 个站。
+
+**带值的类把值在调用点算好存槽，`:report` 都排在各自的 `errors.lisp` 里、不引用后面文件的辅助
+函数。** 这条在本批有一处硬约束：`sandbox/sandbox` 的模式名要靠 `index.lisp` 的 `%mode-name` 渲染，
+而 `errors.lisp` 排在 `index` **之前**加载，所以每个带模式的报告都在**调用点**先算好
+`(%mode-name mode)` 再把字符串存进槽，`:report` 只印槽。`sandbox/sandbox/src` 的 10 个站这样落位：
+`index.lisp:180` 的 `%unimplemented` 落成 `unimplemented-operation-error`（`object-class` 与
+`operation` 两槽，与 `settings`／`core/agent`／`session-persistence` 的同名类同句同形）；
+`escalation.lisp` 的 `:114`／`:116`／`:119` 三处固定句各成一类（不收槽，各写 `(declare (ignore
+condition))`）、`:214`（`target-name` 与 `effective-name` 两槽）、`:219`／`:222`／`:247`（各一
+`mode-name` 槽）、`:241`（`subject` 与 `mode-name` 两槽）、`:244`（一 `mode-name` 槽）。
+`sandbox/sandbox-policy/src` 的 2 处：`index.lisp:161`（固定句，不收槽）、`:176`（`mode` 一槽，
+按原样用 `~a` 印关键字，不经任何辅助函数，故不受加载次序约束）。两个 `package.lisp` 各加一段导出，
+`sandbox` **22** 个名字（2 个基类名与 code reader、10 个子类名与 9 个槽 reader、外加
+`unimplemented-operation-error` 的 2 个 reader）、`sandbox-policy` **5** 个名字（2 个基类名与 1 个
+reader、2 个子类名与 1 个 reader）。两个 `.asd` 都在 `package` 之后插一行 `errors`，落在各件既有源码
+之前；`sandbox` 的 `.asd` 长描述里那份加载次序清单也一并改成了 `PACKAGE, ERRORS, INDEX, …`。
+
+**冷编译与报告文本核过。** 两系统各自单独冷编译**自身源码零 style-warning、零 `compiler-note`**
+（整个冷编译里唯一一条 style-warning 仍是依赖系统 `dsh.llm.llm/src/service.lisp` 的 `SERVICE`，与
+往批同）。套件仍是 `sandbox/sandbox` **100** 个 check、`sandbox/sandbox-policy` **43** 个，合计
+**143**，均 `Fail: 0`、`Skip: 0`；这两套的 `signalled-with` 都拿 `princ-to-string` 后的 `search` 判句，
+所以报告文本照旧就把它们照旧通过。删 fasl 全量冷构建 **50 个系统、11027 个 check、`Fail: 0`、
+`Skip: 0`**、50 份 100% 摘要、`; note:` 零条。报告文本另把 12 个站逐站 `make-condition` 后
+`princ-to-string` 打出 **12 条**（10 个子类各一条，其中 `sandbox-policy` 的 2 条各按套件里的取值），
+与改编前那 12 个字面量逐条渲染的报告**逐字节对上**（`diff` 报 IDENTICAL）。行数上
+`sandbox/sandbox/src` 809 → **1037**（新件 199、`package.lisp` 24、`escalation.lisp` 21 增 18 删、
+`index.lisp` 3 增 1 删）、`sandbox/sandbox-policy/src` 390 → **475**（新件 78、`package.lisp` 7、
+`index.lisp` 2 增 2 删），全仓 **53945 → 54258** 行、`src` 下的 `.lisp` **235 → 237** 个、全仓
+`define-condition` **330 → 344**（加 14，即本批 12 个子类与 2 个基类）。裸 `(error "` 的重数见第九节，
+本批记 **29 → 17**（-12，`sandbox` 一族整族归零）。
+
+B1 逐簇之九这一批（`llm/deepseek-llm-api-extensions` 的条件族收编，4 处裸 error 里 3 处换成 3 个子类、
+1 处原因转发留族外）改完之后也记在这里。**这一族只落在一个系统里，且该件已有一个具名条件类，所以这一批
+的第一件事是判它与那三处是什么关系。** 新建 `llm/deepseek-llm-api-extensions/src/errors.lisp`（124 行）
+立 `deepseek-llm-api-extensions-error (error)` 加 3 个子类，基类取模块名、继承裸 `error`，理由与往批
+相同：上游的 `errorInfo` 用 `instanceof HarnessError` 判，裸 `Error` 答 undefined，挂到 `harness-error`
+下会凭空多出上游没写的 `:info`。该件既有的 `api-extension-acceptance-error` 定义在
+`api-extensions.lisp:67`，是移植时给平台的 `AggregateError` 找的替身（「若干条字段验收提交同时失败」），
+答的是另一个问题，按 `sandbox-unavailable-error`／`file-lock-timeout`／`settings-conflict-error` 的
+成例不动。新根因此不取 `api-extension-` 前缀而取模块名，两个名字不共享前缀，读者不会把前者读成后者的
+子类。
+
+**这一批有一处原因转发按判据留在族外。** `%throw-if-aborted`（`api-extensions.lisp:206`）把调用方给
+`AbortSignal` 的理由原样交回上层：理由本身是条件时原样重抛（保住身份），不是条件时包成一句 `~a` 的
+error，只有信号压根没带理由才落到写死的 `"the request was cancelled"`。它与 `core/agent-loop` 的同名
+函数是同一条判据——这一层没有撰写那次失败，收到本族下就是「按路径给外来错误分类」——所以不入族，边界写在
+新件文件头。余下 3 处是本模块撰写的参数拒绝，逐处成类：`api-extensions.lisp:185` 落成
+`invalid-field-name-error`（固定句，不收槽、写 `(declare (ignore condition))`）、`:190` 落成
+`field-already-registered-error`（`field` 一槽）、`:226` 落成 `field-not-lossless-json-error`
+（`field` 与 `value` 两槽）。三句没有共同模板，一处也没并。
+
+**带值的类把值在调用点算好存槽，`:report` 都排在新件里、不引用后面文件的辅助函数。** 新件在 `.asd` 里
+排在 `package` 之后、`api-extensions` 之前，三处 `:report` 只印槽，不需要 `%trimmed-p` 之类的辅助函数，
+故没有加载次序约束。`package.lisp` 新起一段导出 **8** 个名字（1 个基类名与它的 code reader、3 个子类名、
+`field-already-registered-error-field` 与 `field-not-lossless-json-error` 的两个 reader）。
+
+**冷编译与报告文本核过。** 该系统单独冷编译**自身源码零 style-warning、零 `compiler-note`**。套件仍是
+**30** 个 check，`Fail: 0`、`Skip: 0`。删 fasl 全量冷构建 **50 个系统、11027 个 check、`Fail: 0`、
+`Skip: 0`**、50 份 100% 摘要、`; note:` 零条，编译诊断与基线一致（既有的 6 条 style-warning 明细与
+3 条 summary 行都不在本系统）。报告文本的对照这一批换了更严的做法：期望侧不另抄一遍，而是用
+`git show HEAD:…` 取出改动前的正文，就地读出那 4 个字面量的字符串、用同一组实参渲染，再与新类
+`make-condition` 后的 `princ-to-string` 逐条 `string=` 比，共 **7 条**（`invalid` 1、`registered` 2、
+`json` 3 个不同类型的值、未动的 `%throw-if-aborted` 字面量 1）全部 IDENTICAL，出处见第七节。行数上
+`llm/deepseek-llm-api-extensions/src` 315 → **447**（新件 124、`package.lisp` 加 9、
+`api-extensions.lisp` 净减 1），全仓 **54258 → 54390** 行、`src` 下的 `.lisp` **237 → 238** 个、全仓
+`define-condition` **344 → 348**（加 4，即新件的 1 基类加 3 子类）。裸 `(error "` 的重数见第九节，
+本批记 **17 → 14**（-3，余下那一处是 `%throw-if-aborted` 的族外转发）。
+
+B1 逐簇之十这一批（`fs` 一族的条件族收编，4 处裸 error 换成 4 个子类、一处也没并）改完之后也记在这里。
+**这一批分在两个系统，而 `fs/fs` 那 3 处有一点与往批都不同：上游在这三处没有 throw。**
+上游 `fs/fs/src/types.ts` 的 `FsError` 把 message 与 code 交给类型层（`message: string`、
+`code: FsErrorCode`），抽象服务的每个原语声明成 `abstract`，所以两处拒绝都只存在于编译期。本仓没有类型层、
+又把可覆盖的方法写成带默认实现的泛函数，于是编译期不肯过的东西落到运行期来拒。判据仍是「是不是这一层撰写
+的拒绝」，三处都是（两处是 `make-fs-error` 的参数契约，一处是抽象服务的未实现兜底），所以都收进族。
+新建 `fs/fs/src/errors.lisp`（131 行）立 `fs-vocabulary-error (error)` 加 3 个子类，新建
+`fs/fs-local/src/errors.lisp`（77 行）立 `fs-local-error (error)` 加 1 个子类，两个基类都继承裸 `error`，
+理由与往批相同：上游的 `errorInfo` 用 `instanceof HarnessError` 判，裸 `Error` 答 undefined，挂到
+`harness-error` 下会凭空多出上游没写的 `:info`。这里还多一条——`fs/fs` 的移植件 `fs-error` 正好挂在这个根下，
+而 `make-fs-error` 的文档串写着「畸形实参给的不是 FS-ERROR」，两族因此更要分开。
+
+**`fs/fs` 的基类取 `fs-vocabulary-error` 而不取模块名。** 该系统的移植件已经占掉 `fs-error` 这个名字
+（`types.lisp:216`，继承 `harness-error`，带 13 个 code 常量与 `make-fs-error` 的整套词汇）。按 `llm/llm`
+的先例，模块名那一侧已被占时取「这个系统是什么」——这里是「每个后端与消费方共享的文件系统词汇表，以及它之上
+的服务」——所以叫 `fs-vocabulary-error`。两个名字不共享前缀，读者不会把后者读成前者的子类。
+
+**带值的类把值在调用点算好存槽。** `fs/fs` 新件在 `.asd` 里排在 `package` 之后、`types` 之前，而 code 那一句
+消息印的是 code 表的长度，所以 13 这个数在调用点由 `(length +fs-error-codes+)` 算好、以 `:count` 存槽，
+`:report` 只印槽。`fs-local` 那一处把上限常量 `+max-diff-basis-bytes+` 以 `:max-bytes` 存槽，同理。四处
+`:report` 都不需要后面文件的辅助函数，所以没有别的加载次序约束。`package.lisp` 两处各新起一段，分别导出
+**8** 个名字（1 个基类名与它的 code reader、3 个子类名、3 个槽 reader 即 `count`／`object-class`／
+`operation`）与 **4** 个名字（1 个基类名与它的 code reader、1 个子类名与它的 `:max-bytes` reader），
+两个 `.asd` 各在 `(:file "package")` 之后插 `(:file "errors")`。
+
+**四处逐处成类，一处也没并。** `fs/fs` 的 `types.lisp:294` 落成
+`fs-error-message-not-non-empty-string-error`（固定句，不收槽、写 `(declare (ignore condition))`）、
+`:296` 落成 `fs-error-code-outside-vocabulary-error`（`count` 一槽）、`service.lisp:155` 落成
+`unimplemented-operation-error`（`object-class` 与 `operation` 两槽，与 `settings`／`sandbox`／`core/agent`／
+`session-persistence` 各自的同名类同形）、`fs-local` 的 `index.lisp:95` 落成
+`invalid-diff-basis-max-bytes-error`（`max-bytes` 一槽）。两句参数拒绝没有共同模板——一句要非空字符串、
+一句要落在闭集里——所以够不上「唯一能区分它们的只有消息里点名的那个名字」这条判据，`fs-local` 又只有一处。
+
+**冷编译与报告文本核过。** 两个系统单独冷编译**自身源码零 style-warning、零 `compiler-note`**。套件仍是
+**37** 与 **371** 个 check，`Fail: 0`、`Skip: 0`。删 fasl 全量冷构建 **50 个系统、11027 个 check、
+`Fail: 0`、`Skip: 0`**、50 份 100% 摘要、`; note:` 零条，编译诊断与基线一致（既有的 6 条 style-warning
+明细都不在这两个系统里）。报告文本沿用上一批的更严做法：期望侧不另抄一遍，而是用 `git show HEAD:…` 取出改动前
+的正文，就地读出那 4 个字面量、用同一组实参渲染，再与新类 `make-condition` 后的 `princ-to-string` 逐条
+`string=` 比，**4 条全部 IDENTICAL**，出处见第七节。行数上 `fs/fs/src` 752 → **894**（新件 131、
+`package.lisp` 加 9、`service.lisp` 加 2、`types.lisp` 6 增 6 删）、`fs/fs-local/src` 1503 → **1585**
+（新件 77、`package.lisp` 加 5、`index.lisp` 2 增 2 删），全仓 **54390 → 54614** 行、`src` 下的 `.lisp`
+**238 → 240** 个、全仓 `define-condition` **348 → 354**（加 6，即本批 4 个子类与 2 个基类）。
+裸 `(error "` 的重数见第九节，本批记 **14 → 10**（-4，`fs` 一族整族归零）。
+
+B1 逐簇之十一这一批（`cosmokit／schemastery／sandbox 等` 那一行余下的 5 处散点，每模块 1 处，
+换成 5 个子类加 5 个基类、一处也没并）改完之后也记在这里。**这一批跨五个互不相干的系统**：
+`schemastery/src/types.lisp:222`（`schemaFrom` 对推不出 schema 的源抛 `TypeError`）、
+`credentials/credentials/src/index.lisp:92`（九个 `abstract` 方法声明的运行期替身）、
+`ptc-runtime/ptc-runtime/src/index.lisp:200`（四个 `abstract` 成员的替身）、
+`spill/spill/src/spill.lisp:163`（`abstract saveText` 的替身）、
+`interaction/user-approval/src/index.lisp:159`（策略闭集之外的 `TypeError`）。五个系统此前都没有
+B1 族的基类（`schemastery` 只有一个扁平的 `VALIDATION-ERROR`，与它不是一个根），所以按历批
+「每系统一族、基类取模块名、一类一码」各新立一族：`schemastery-error`／`credentials-error`／
+`ptc-runtime-error`／`spill-error`／`user-approval-error`，五个基类都继承裸 `error`，理由与往批相同
+（上游 `errorInfo` 用 `instanceof HarnessError` 判，裸 `Error` 答 undefined）。`schemastery` 的新族
+**不触碰** `VALIDATION-ERROR`——它答的是「数据没过一张 schema」，与「这个源推不出 schema」是两个问题。
+
+**两处 `TypeError` 取自定义类而不取 `simple-type-error`。** 本仓既有的三处 `simple-type-error`
+（`credential-ref`、`credential-key`、`session metadata`）全对应上游的**品牌／构造器校验**，
+而 `settings` 逐簇之三把六处上游 `TypeError` 的**形状拒绝**收成了自定义族类。这两处——源推不出
+schema、策略不在闭集里——都是形状拒绝而非品牌校验，所以与 `settings` 一致，取自定义类，也让
+裸 `(error "` 计数归零。
+
+**五处逐处成类，一处也没并。** 三处 `unimplemented` 句式相同（credentials 与 ptc-runtime 逐字节同句
+`~a does not implement ~a`），但分属三个包、各有自己的族；spill 的句子固定写 `SAVE-TEXT` 而非 `~a`，
+与另两处不同形（故只收 `object-class` 一槽），不满足「唯一能区分两站的只有消息里点名的那个名字」
+这条判据。`user-approval` 那句固定闭集、不收槽。槽名取 `object-class`／`operation`，是四处既有
+`unimplemented-operation-error` 的多数派。
+
+**冷编译与报告文本核过。** 五个系统单独冷编译**自身源码零 style-warning、零 `compiler-note`**。
+套件仍是 **204**／**79**／**94**／**44**／**12** 个 check，`Fail: 0`、`Skip: 0`。删 fasl 全量冷构建
+**50 个系统、11027 个 check、`Fail: 0`、`Skip: 0`**、50 份 100% 摘要、`; note:` 零条，编译诊断与基线
+一致（既有的 6 条 style-warning 明细都不在这五个系统里）。报告文本沿用上一批的更严做法：期望侧不另
+抄一遍，而是把改动前的 5 个字面量（`git show HEAD:…` 取出正文、就地读出）用同一组实参渲染，再与新类
+`make-condition` 后的 `princ-to-string` 逐条 `string=` 比，`schemastery` 取 3 个不同实参各比一次，
+**7 条全部 IDENTICAL**，出处见第七节。行数上这五个系统的 `src` 分别 1464 → **1529**（新件 62、
+`package.lisp` 加 3）、518 → **592**（新件 66、`package.lisp` 加 6、`index.lisp` 加 2）、
+392 → **467**（新件 66、`package.lisp` 加 7、`index.lisp` 加 2）、190 → **258**（新件 62、
+`package.lisp` 加 5、`spill.lisp` 加 1）、383 → **445**（新件 57、`package.lisp` 加 5），
+全仓 **54614 → 54958** 行、`src` 下的 `.lisp` **240 → 245** 个、全仓 `define-condition`
+**354 → 364**（加 10，即本批 5 个子类与 5 个基类）。裸 `(error "` 的重数见第九节，本批记 **10 → 5**。
+
+**B5** 那一批不触碰任何 `src` 下的 `.lisp`，只在 `cordis-loader.asd` 的 `:depends-on` 移去了
+一个从未被引用的 `"alexandria"`（它是「引入却未吃」的退化情形，见第六、七节）。验证是一次
+单系统冷编译加套件、一次删 fasl 全量冷构建：`cordis-loader` 自身源码零 style-warning、零
+`compiler-note`，套件 **145** 个 check 全绿；全量仍是 **50 个系统、11027 个 check、`Fail: 0`、
+`Skip: 0`**、50 份 100% 摘要、`; note:` 零条，6 条既有 style-warning 明细与基线一致。全仓除
+`.asd` 那一行外无任何计数变化。
+
 ## 六、已知边界与未决事项
 
-- **无线程安全保证**。容器里的哈希表与 fiber store 全无锁，多线程使用需自行串行化。
-  这是当前唯一未定义的契约。计时器那一路不在此列但另有麻烦，见下面那条：回调不在别的
+- **`schemastery` 的类型分派不改泛函数**。读源码之前按计数把它列为「全仓最大的单点 Lisp 化
+  收益」，读完发现计数骗人。它的标签分派不在 `cond` 里，而是 `*resolvers*` 与 `*formatters*`
+  两张哈希表，各只有一个查询点（`schema-resolve` 与 `schema-to-string`），而 `schema-extend`
+  是**公开且有测试**的加类型之门（`tests/structure.lisp` 的
+  `schema-extend-opens-the-type-set` 在运行期注册 `:always-seven` 再 `make-schema`）。
+  改成 `(eql :kind)` 特化的泛函数会把这张开放的表换成封闭的方法表，要么破掉那条测试，
+  要么两套机制并存。而 `cond`／`case` 对关键字做值分派本来就是 CL 里对工具的用法，
+  这一层没有可换的余地。详见第九节。
+
+- **线程安全只在一处被兑现**。容器的哈希表与 fiber store 仍全无锁，多线程使用需自行串行化，
+  唯一的例外是 cordis 的事件钩子表（B1 改成 `:synchronized t`，因为 `tool/result` 这类派发
+  现在会从池工作线程发出）。计时器那一路不在此列但另有麻烦，见下面那条：回调不在别的
   线程里，却会抢占武装它的线程。
+- **只有 dispatch 段真并发**。一组并行调用里，`tool/call` 记录、`prepare`（含 ordered
+  pre-execute 与那道取消判断）、结果的提交与归一、`finalize` 与 `finish` 全在调用线程上，
+  只有工具体的那一次 `funcall dispatch` 交给工作线程。所以「按模型序提交结果」不需要锁来守：
+  扇入端只有一个线程，`%commit-settled` 的游标天然串行。worker 也只读容器不写容器——registry、
+  exec、signal 都是当参数带进去的，这正是 cordis 只需要同步一张钩子表的原因。
+- **channel 每组新建，kernel 的 worker 数固定**。`make-kernel` 与 `end-kernel` 各是一个线程，
+  故 kernel 只建一次，worker 数取建池那一刻的 cap。cap 本身是**按组**经 `LIMIT` 现读的，所以
+  已 committed 的 settings 变更对下一组立即生效；但若新 cap 大于 worker 数，这一组就跑不满
+  车道，多出的提交排在 channel 里等先到的体让出。channel 不能跨组共享——`receive-result` 只答
+  「先返回的那一个」，共享会把某个调用结算到别组的游标上。
+- **abort 信号跨线程不加锁**。调用线程可能在 worker 正读 `abort-signal-aborted-p` 的同时置位它，
+  这个竞态是良性的：最差的结果是这一组多跑完一个已经在飞的体，而它无论如何会在 `finalize` 段
+  被归一成取消结果。上游同一个判断也没有原子性保证，只是它跑在单线程事件循环里不存在交错。
+  `(setf (getf state :body-invoked) t)` 由 worker 写、调用线程在 `finalize` 段读，写读之间隔着
+  `submit`／`receive` 这一对同步点，故不需要额外屏障。
+- **取消只能在回调里落地**。驱动在 `followup` 返回前就跑完收敛，所以「已 aborted 但尚未幂等收敛」在
+  这里没有时长；取消只能从窗口所属的机器内部递送（chunk 帧之后、瀑布监听器里、会话事件观察者里、
+  工具体里、被脚本化的模型调用里）。后果是上游五条「睡眠之后从用例体里取消」的用例没有对应物，
+  逐条理由在第七节 C1 与 `tests/cancel.lisp` 的文件头；而「收敛途中再投一笔唤醒」这个窗口只存在于
+  同步回调与收敛之间，`agent-send` 与 `%wake-driver` 的上闩规则正是为这一瞬写的。
+- **没挂持久化后端时，disposal 不关写路径**。`%create-stored-session` 只在 `session-persistence`
+  服务可见时才建 handle，而 `dispose` 关的正是它。所以「从 step-start 观察者里 disposal」那条用例
+  在本端口得到的是一个**成对闭合**的日志（step/end 与 turn/end 照常 append），上游的 harness 恒有
+  handle、收尾的 append 被拒，因此它只断言到「没有 turn/end」。这条差异记在第七节 C1 与用例注释里，
+  不是缺陷：它说的是测试挂载了哪些服务，而不是收尾逻辑本身。
 - **什么时候会真需要并行**。只有一个触发点，某个监听器在 parallel 派发的事件上
   `await` 真实 I/O，例如 OTel exporter 改成 await 一次网络上报。那时原版会交错执行
   而本移植会把它前后一起堵住，差别体现为那条路径的尾延迟。届时不是引个库就完事，
   要付的代价是容器级线程安全契约。要么全加锁，加完并行收益基本被吃掉，要么约定
   监听器不得改动容器，后者是文档约定，违约即未定义行为。动态变量这一块天然正确，
   线程局部就是所需语义。选型上 lparallel 优于 bordeaux-threads，因为事件派发是高频
-  短任务，常驻线程池比每次创建合适。
+  短任务，常驻线程池比每次创建合适。B1 已经把 lparallel 用在工具派发这一处（见第七节），
+  但那是调度器自己起的工作线程，与这条讲的容器内并行派发是两件事，后者仍未做。
 - **`schema-date` 已定不移植**，这是 schemastery 唯一缺的类型。上游的 date 接受 Date
   对象、或把 datetime 字符串解析成 Date，产出 Date 对象。全仓库检索 `Schema.date`
   只有它自己的定义一处命中，另一处是 typert 生成器给 zod 输出的 `z.date()`，与它
@@ -1011,19 +1839,19 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
   `credentials` 服务、一个 `settings` 分节、一个 `anonymous-user-id` 服务，而三者当时本仓库
   都没有。三个服务层落地之后这条理由不再成立，于是本批把它做完（`src/index.lisp`）。
   它与 `llm/llm-retry` 的处置同一条规矩：插件的先决条件不齐就先记下，齐了再补。
-- **`spill-local` 的测试收尾每跑一次漏一个 scratch 目录（未修，待办）**。那个套件的
+- **`spill-local` 的测试收尾每跑一次漏一个 scratch 目录（已修）**。那个套件的
   `remove-tree` 用 `uiop:directory-files` 与 `uiop:subdirectories` 列目录项，而两者都传
   `:resolve-symlinks nil`；`the-sweep-skips-a-symlink-inside-a-session-directory-and-unrelated-siblings`
   这个用例先删掉链接的目标，留下一个**断链**，断链列不出来，于是 `rmdir` 因为目录非空失败，
   而 `run-tests` 的收尾用 `ignore-errors` 包着——**整个树的删除就此中断，看起来像跑过了**。
-  实测每次运行（单独跑也一样）在 `/tmp` 留下一个 `dsh-spill-test-*`。本批没有动它——它与
-  本批的主题无关，记在这里免得下次冷构建看见 `/tmp` 有残留时重新排查一遍。
-  **本批查清了根因，也找到了改法**（原先记的 `sb-posix:opendir`／`readdir` 那条路其实走得
-  通，见下面 `fs-local` 那条）。根因在 `uiop:directory-files` 用的 `directory*`：它按 UIOP
-  的注释「尽量不解析符号链接」传 `:resolve-symlinks nil`，而 **SBCL 在那一模式下会丢掉每一
-  个它 stat 不到的条目**，一个断链正好是这种条目。改法是把收尾的列举换成
-  `dsh.fs.fs-local:directory-entry-names`（真的 `readdir`，本批新写的），或就地用同样的
-  `opendir`／`readdir` 循环。
+  实测每次运行（单独跑也一样）在 `/tmp` 留下一个 `dsh-spill-test-*`。当初没有动它，因为它与
+  那一批的主题无关；**本批查清了根因，也找到了改法**（原先记的 `sb-posix:opendir`／`readdir`
+  那条路其实走得通，见下面 `fs-local` 那条）。根因在 `uiop:directory-files` 用的 `directory*`：
+  它按 UIOP 的注释「尽量不解析符号链接」传 `:resolve-symlinks nil`，而 **SBCL 在那一模式下会丢掉
+  每一个它 stat 不到的条目**，一个断链正好是这种条目。**用户定下先修，于是改法落地**：收尾的
+  列举换成 `dsh.fs.fs-local:directory-entry-names`（真的 `readdir`，`fs-local` 那批新写的），
+  `ignore-errors` 换成「报告出来、并在套件本身通过时一并报错」；修的过程中又牵出一处真缺陷，见
+  第七节。
 - **`sandbox-policy` 的测试收尾漏 scratch 目录，已修**。原来那个套件**根本没有收尾**，
   `make-scratch-dir` 造出 `/tmp/dsh-policy-<pid>-<n>/` 之后没人删，实测每跑一次留一个
   （收尾前 `/tmp` 里积了两个）。已照同批 `sandbox/sandbox` 的写法补上：`*scratch-roots*`
@@ -1906,18 +2734,18 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
   `decide` 的 race 收敛；这里没有 promise，一个同步抛错的监听器会顺着 `context-waterfall`
   冒出来，所以整段派发包在 `handler-case` 里，与 `sandbox-policy` 对可选注入的处理同一条
   思路：接缝上的第三方代码不该让调用方拿到一个逃出来的条件。
-- **未修：`spill/spill-local` 的测试夹具每跑一次漏一个 `/tmp/dsh-spill-test-<hex>/`。**
+- **`spill/spill-local` 的测试夹具每跑一次漏一个 `/tmp/dsh-spill-test-<hex>/`（已修）**。
   本批跑全量冷构建时观察到 `/tmp` 里积了七个，逐个核对时间戳发现每跑一次套件恰好新增一个。
   根因不在被测代码，而在夹具的 `remove-tree`（`tests/suite.lisp`）：它靠
   `uiop:directory-files` 与 `uiop:subdirectories` 枚举一个目录的子项，而这两个函数在 SBCL 上
   默认 `:resolve-symlinks t`，**一个断链（broken symlink）两个都不报**。`store.lisp` 那批用例
   恰好会造出这种形状：`session-<id>/link.txt` 指向同一个根下的 `target.txt`，而后者并不存在。
   于是 `remove-tree` 认为目录已空、`sb-posix:rmdir` 报 `Directory not empty`，这个条件又被
-  `run-tests` 里的 `ignore-errors` 吞掉，整棵 scratch 树留在 `/tmp`。修法是让枚举不解析符号
-  链接（`(directory … :resolve-symlinks nil)`，或直接走 `sb-posix` 的 `opendir`／`readdir`），
-  并且**别让 `ignore-errors` 把它盖住**——`sandbox-policy` 那处同类缺陷也是被保守分支盖过才
-  拖到收尾才发现的（见第七节）。本条未改，因为它落在上一批已验收的包里，改它要重跑那一包的
-  冷编译；留待用户定夺。
+  `run-tests` 里的 `ignore-errors` 吞掉，整棵 scratch 树留在 `/tmp`。当初没改，因为它落在上一批
+  已验收的包里。**本批按用户指示修掉**：枚举改用 `dsh.fs.fs-local:directory-entry-names`（真的
+  `readdir`，`fs-local` 那批写的），`ignore-errors` 换成「报告出来、并在套件本身通过时一并报错」，
+  `tests` 系统加 `dsh.fs.fs-local` 一个依赖。**修的过程又牵出一处真缺陷**：累加失败列表的写法被
+  SBCL 当成死代码删掉，连报告分支一起——详见第七节。
 - **`packages/typert/protocol` 不移植**。987 行里 573 行是 `types.ts`，**纯类型层**：
   只有 `interface`／`type` 与三个 `declare const … unique symbol`，编译后不产生任何运行期
   东西；而 `TypertLookupMap`、`TypertContextMap`、`TypertRemoteMap` 这几个空接口靠
@@ -1947,9 +2775,9 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
 - **`core/agent-loop` 的 `invariant.ts`（65 行）不移植**，理由与 settings、credentials、fs、`core/tools`
   几处同类：它唯一的读者是 `dsh-invariants`，而那个服务记档不移植。`index.ts` 里唯一用到
   `dsh-brand` 的地方是第 429 行那句 `brandString<SessionId>(…)`，是恒等转型，落成那个字符串即可。
-- **`core/agent-loop` 按文件切五批，5a／5b／5c 已落投影层、流层与调度层。** 待落的是 `agent.ts`
-  （620 行）与 `index.ts`（945 行）；它们的边界随各自那一批补进本节。前两批没碰 JavaScript 语义
-  之外的难处，5c 的主要重写是并发池变一条车道（见下一条）。
+- **`core/agent-loop` 按文件切五批，五批已全部落地。** 5a 投影层、5b 流层、5c 调度层、5d 驱动层、
+  5e 工厂层（`index.ts`，945 行）都进了同一个系统，上游源码至此全部移植（只剩 `invariant.ts` 按上面
+  那条不移植）。**余下的是测试分批**：见本节末尾那份清单。
 - **投影层（5a）的边界逐条列在下面。**
   - **收件箱状态里的两个列表是向量**。`UserMessage[]` 是 JSON 数组，本仓的数组是 general vector；
     列表会被无损走查当成对象读，整份状态过不了自己的 schema。所以 `next-turn`／`next-step` 以及
@@ -1991,6 +2819,296 @@ carrier、十一个 `defstruct` 与一个 `defclass` 都用进来，还第一次
   - **`parseArguments` 是 `json-parse`**。坏 JSON 保留为原文，空输入映射成空对象（模型侧的 `{}`）。
   - **aborted 结果的 `"AbortError"` 是字面量**。名字照抄上游那一处，码从 `core/tools` 自己的导出读，
     两处不会漂移。
+- **驱动层（5d）的边界逐条列在下面。** 它的主要重写是**异步驱动变同步**：没有事件循环，所以一次
+  `agent-followup`／`agent-steer` 就是同步跑完的整轮，`whenIdle` 答布尔，取消由脚本函数内部投递。
+  - **`phase` 是 plist，signal 直接存下**。`Phase` 是可辨识联合，没有运行期对应物；一枚 phase 是
+    `(:kind :idle|:maintenance|:running …)` 的 plist。上游每个活跃 phase 带一个 `AbortController`，
+    而它只有读 `.signal` 与调 `.abort(cause)` 两处用途，正是 `dsh.util.timeout` 的 abort signal，
+    所以存的是 signal 本身。`phase.wakeRequested = …`／`phase.step = …` 那种就地赋值，这里是
+    `getf` 位置上的 `setf`，所以构造 phase 时每个键都写出来。
+  - **早退一律退到函数外**。上游 `turn()` 的两处 `return false`（reject → blocked、step 0 且
+    messages 空 → completed）与结尾那句 `if (!this.inbox.hasPending) return false` 都在
+    `try/finally` 之外：`finally` 照跑（补上 `turn/end`），而末尾重新武装驱动的 epilogue 被跳过。
+    CL 侧若只 `return-from` 一个内部 block，epilogue 会照跑、`%turn` 恒答 T，`%kick` 的
+    `(loop (unless (%turn agent) (return)))` 于是无限转下去（症状与修法见第七节）。所以三处早退
+    都是 `return-from %turn`。
+  - **`activityDone` 没有对应物**。上游在一段 driver／maintenance 收敛时 resolve 一个 void promise，
+    `whenIdle` 转到观察到的 promise 不再被替换为止；同步端口没有活过调用期的工作，所以
+    `AGENT-WHEN-IDLE` 答的是「没有活跃的 driver 或 maintenance」，这正是那个泛型自己的 docstring
+    写的读法。
+  - **`AggregateError` 落成具名 `simple-error`**。上游把它带的两条 `errors`（流失败与结算被拒）
+    写成一条消息里的两个名字。
+  - **`structuredClone`／`deepFreeze`／`WeakSet` 不移植**。`deep-freeze` 在本仓是恒等函数，
+    `Object.freeze` 没有对应物，冻结消息的那份记账随之去掉。唯一承重的那次克隆是
+    `REQUEST-PROPOSAL`：它必须交出一份与已记头脱钩的配置，由 `%REQUEST-PROPOSAL` 现造。
+  - **`Infinity` 是 `most-positive-fixnum`**（越界位置的 splice 就是追加，也正是 splice 实现
+    自己对越过末尾的索引的读法），**`AbortSignal.throwIfAborted` 是 `%throw-if-aborted`**。
+  - **构造器是两段式函数**。scope 以 agent 为键、客户端上下文是 scope 的，所以 dispatcher 与 inbox
+    只能在实例存在之后建；`MAKE-REACT-LOOP-AGENT` 先分配、再把它们装进去，与上游构造器体同形
+    （CL 类没有办法在分配前引用 `this`）。`agent-ctx` 与 `agent-inbox` 因此是特化 reader：基类把
+    两者放成槽位，而这里的 inbox 是盖在 agent 作用域上下文上的活投影门面。
+  - **测试夹具自己声明那六项 inject**。上游把 loop 当插件挂（`static inject = ['agents',
+    'sessions', 'llm', 'tools', 'systemPrompt', 'sessionProjections']`），用例从插件自己的
+    fiber 上下文建主体，于是同级插件提供的服务对它、也对它下面铸出的一切都可见。本仓的
+    `context-get` 沿读取方的 fiber 链上溯（走到 root fiber 就报 `cannot get`），scope 子上下文
+    因此看不见同级插件的服务，所以夹具用 `context-inject` 声明同样六项并交出 loop plugin 的
+    fiber 上下文。**这不是可选的写法**：驱动直接构造、六项从 root 读也能解析，但那不是驱动实际
+    运行的上下文，scope 的读取也就不是真实那条路径。
+  - **`'hang'` 脚本项在同步端口没有对应的等待**。上游用它把一轮悬住以等 `cancel`，本仓没有事件
+    循环，取消由脚本函数内部投递（见第七节）。
+- **工厂层（5e）的边界逐条列在下面。**
+  - **四处「有活过调用期的工作」的机制没有对应物**。`FactoryOwnership.startupTasks`、
+    `waitWhileActive`、`raceAbort`、`raceAbortCall` 都是为「调用返回后仍在跑的工作」设界：上游的
+    create／resume 是异步的，所以续体可以与 teardown 赛跑、启动任务可以在工厂卸载时仍在飞。同步
+    端口里 create 与 resume 在返回前就跑完，没有这样的工作。留下的是它们各自携带的两个观察：
+    **已经 abort 的 signal 在动手之前就拒绝**（`%creation-abort-reason`），以及**反向 teardown 收集
+    失败而不在第一个处停下**（`factory-ownership-dispose` 与 `%prepare` 的 disposal 都按「一条失败
+    重抛、多条聚合成 `aggregate-error`」收尾，这正是 `Promise.all` 会「先全部启动再拒绝」买到的）。
+  - **延后处置取代了 `await publication.promise`**。创建监听器可能在自己的 dispatch 里把 agent 拆掉，
+    上游靠 `DISPOSE` 先 await 那次发布来保证反向 teardown 排在那次 dispatch 之后。同步端口不能 await
+    自己所在的 dispatch，所以改成**记下请求、由发布自己的清理在 unwind 时执行**
+    （`publishing`／`dispose-deferred` 两个局部量）。DSH.CORE.AGENT 的 registry 对 detach 用的是同一
+    个办法，理由也相同。
+  - **驱动器的静止期也没有 await**。`machine.cancel(…); await machine.whenIdle()` 在这里只剩 cancel：
+    同步驱动器要么空闲、要么就在调用方自己的栈里，所以从一轮内部触发的处置会在那一轮还在 unwind 时
+    收掉 scope。这一处与上一处的区别是「能不能等」：上一处不能等所以延后，这一处不能等所以不等。
+  - **配置里的 agents 在构造器里同步启动**。上游用 fire-and-forget 的续体把它们踢起来，同步构造器
+    没有可以安排它们的时刻（构造器返回之后就没有回调了），所以它们**就地**启动，位置在构造器完成
+    「先注册投影、再注册两个 effect、再注册三个 prompt 变量」之后，与上游那一段的相对顺序一致。失败
+    仍走同一条 `agent-loop/config-start-failed` 上报路径。
+  - **`waitForDrainingConfiguredIdentity` 什么也观察不到**。它等的是一个正在 drain 的同 id 生命周期，
+    而同步端口里没有东西在 drain。仍然活着的占用者是 create／resume 自己会报出的冲突——上游对「健康
+    的占用者」也是这么说的——所以这个等待退化成一次存在性检查。
+  - **`AgentSetupCommit` 是一个 thunk**。`setup` 可以答一个 commit，让可变供给在发布边界上再校验一次；
+    CL 侧用「一个可调用物」代替「一个带 `commit()` 方法的对象」，所以 setup 直接答那个 thunk。
+  - **launcher 身份表是 `EQUAL` 哈希表**。`ConfiguredAgentIdentities` 以配置项的 `id` 为键，而 `id` 是
+    任意字符串而不是字段名，所以它不是 plist。这与 DSH.CORE.AGENT、DSH.CORE.SESSION 给自己那些以 id
+    为键的存储用的是同一种拼法。
+  - **机会式服务读取走反射存储**。`ctx.get('sessionPersistence')` 在同步侧不能写成 `context-get`：
+    后者沿读取方的 fiber 链上溯，服务缺席时**报错**而不是答 NIL，还会看不见兄弟插件。所以
+    `%optional-service` 用 `reflect-get`，与 DSH.LLM.LLM、DSH.CORE.AGENT-DEFAULT-MODEL 的机会式读取
+    一致。
+  - **设置的 `:set-source` 答的是整个 section，不是字段**。上游 `source: () => AgentLoopSettings` 是
+    整个设置对象，getter 再读 `.maxParallelToolCalls`；本仓的 `%cap-source` 同样答 section，
+    `%live-cap` 再取字段。**这一条是落地时踩到的真缺陷**，见第七节。
+  - **turnBoundary 的状态键照 inbox 的先例拼 kebab 关键字**（`openTurnStartSeq` →
+    `:open-turn-start-seq`），线上因此是 `open-turn-start-seq` 而不是上游的 `openTurnStartSeq`。这与
+    5a 的 `nextTurn` → `:next-turn` 同形，是本仓「关键字拼作自己名字」那条通则的后果，两个投影的
+    state version 各自为 2 与 1，与上游一致。
+
+**B1′ 这一批（见第七节）在 `core/agent-loop` 上留下三条边界，都写在 `src/errors.lisp` 的文件头。**
+
+  - **一类一码是新信息，不是移植形状**。上游 19 处全是 `throw new Error("…")`，`Error` 不带类型，
+    所以「每处拒绝一个条件类、配一个 `:code`」不是把上游的形状搬过来，而是本仓加的一层。加它的
+    依据是调用方能落在代码上分派而不是落在措辞上，`agent-loop-error-code` 与 `cordis-error-code`、
+    `harness-error-code` 同族。**报告文本仍是上游逐字节那一句**，因为它就是眼下要渲染的东西，也是
+    `error-chain` 走进 `turn/end` 的 `:error :message` 的东西。
+  - **报告由槽算出，不存字符串**。「哪一处拒绝」与「说的是什么」因此只有一处可能写错，这是
+    `session-persistence` 的读法。带值的那几个类把值收成槽（agent id、session id、越界的选项），
+    报告从槽算出来，顺带给调用方一个 reader。`stream-settlement-error` 是这条的一个变体，上游那个
+    两名成员的 `AggregateError` 在这里是两条 reader，因为这个聚合永远只有那两个成员。
+  - **两处原因转发故意留在族外**。`%THROW-IF-ABORTED` 与 `%THROW-ERROR` 转的是调用方或监听器给的
+    值，非条件时要套一层 `(error "~a" …)`。这两处的失败不是 loop 自己作的，收进这一族等于按
+    「它在哪路过」给一个外来错误分类，所以它们仍是裸 error，`core/agent-loop/src` 的裸 error 因此
+    不是归零而是停在 **2** 处。
+  - **B2 在 `core/agent-loop` 无料，这一条是读源码之后改的判断**。第九节原计划拿这一批同时验 B1
+    与 B2，理由是它的守卫抛错数排第二（5 处）而条件类为 0。读完源码发现那 5 处里只有 1 处
+    （`agent.lisp:694`，点名查 `:provider` 与 `:model` 两个 plist 键）真是 B2 针对的形状，其余是
+    phase 检查（256、335、483）与 action 的 `:kind` 是不是 `:retry`（566，抛的还是
+    `make-condition 'llm-error`）。所以 B2 留给 `core/session` 那 22 处，本批只做了 B1。
+
+**B1 这一批（见第七节）在 `core/session` 上留下三条边界，都写在 `src/errors.lisp` 的文件头。**
+
+  - **一类一码是新信息，不是移植形状**。上游 92 处全是 `throw new Error("…")`，`Error` 不带类型，
+    所以「每处拒绝一个条件类、配一个 `:code`」不是把上游的形状搬过来，而是本仓加的一层，
+    `session-error-code` 与 `cordis-error-code`、`agent-loop-error-code`、`harness-error-code` 同族。
+    **报告文本仍是上游逐字节那一句**，因为它就是眼下要渲染的东西，也是套件里 `search` 判的东西。
+  - **报告由槽算出，不存字符串，措辞固定的类不收槽**。带值的拒绝把值收成槽并给一个 reader，
+    报告从槽算，只有一处可能写错。措辞固定的拒绝把文本写死在 `:report` 里，并写
+    `(declare (ignore condition))`，免得冷编译为一个没用的参数报一条 warning。
+    `seed-event-invalid-error` 是唯一一个另收 cause 槽的类，把被拒的那次折叠留成条件。
+  - **六处族外的相邻缝故意不动，另有一个既有族**。`core/session/src` 里剩下的 `(error …)`
+    没有一处是裸 `(error "…")`。六处都围着 `handler-case`（观察者兜网两处、`flush` 的
+    收集加重抛两处、`create` 的手写回滚重抛两处），条件本身是监听器或调用方给的，不是这里造的。
+    另有族内 `seed-event-invalid-error` 的接住侧一处，以及既有的 `session-fork-error` 一族
+    （本来就是具名类，不在「裸 error」的计数里），位置与理由见第七节。
+
+**B2 这一栏（守卫抛错）读源码之后整栏作废，没有改动任何代码。** `core/session/src` 的 22 处
+原计划用一个声明式形式压成一行，形状写作「点名查几个 plist 键，缺一个就抛」。逐处读完之后
+判定那个形状不存在。判据三条，逐条可复算，完整版见第九节的 B 栏。
+
+  - **一处一类。** 这 22 处对应 **22 个互不相同**的条件类，比例 1:1。对照 `session-format`
+    的 4 处共用一个 `session-format-error`、`llm/llm` 的 5 处共用 `llm-error`。一处一类说明
+    它们是一条条各自规定的拒绝，不是同一个形状的实例。
+  - **谓词与入参各处不同。** 判据依次是 `eql`、`equal`、`%safe-integer-p`、`stringp`、
+    `%json-boolean-p`、`eq`、`member`、`keywordp`、`%array-p`、`%record-p`、`has-provider-model`，
+    另有一处遍历键的 `some` 加 `loop`、一处六项合取。入参有四种：不收、收 `:subject`、
+    收 `:index` 加 `:type`、收 `:expected` 加 `:actual`。一个形式要把这些全收下，就只能把
+    `test` 与原样照抄的 `initargs` 一起收，那正是 `unless` 加 `error` 本身。
+  - **能压的只有 7 处两行的，共省 7 行。** 22 处合计 82 行，其中 2 行 7 处、3 行 6 处、4 行 7 处、
+    10 行与 12 行各 1 处。3 行以上的那些一处也省不下（`initargs` 与长 `test` 仍要换行），
+    省 7 行占 4315 行的 0.16%，代价是给一个只有 3 个 `defmacro` 的仓再加一个要读要学的新形式。
+
+另查过两个更省的写法，都不成立。**由键名推类名**只在 header 那 8 处对得上，messages 那 9 处
+对不上（`:id` → `message-missing-id-error`，`:kind` 的三个取值分派到三个类，`:type` →
+`message-tool-result-block-error`），`:cwd` 一个键还分两类。**规则表**（键、谓词、条件的表）
+确实能省行，但它把「哪个谓词配哪个键」从显式 Lisp 换成位置数据，入参仍要从槽里取，是换写法
+不是压缩。`core/agent-loop` 那 5 处此前已判无料，所以这一栏到此读毕，不落地，理由与 B3 同型，
+过程与那次行数漂移的追查见第七节。
+
+**B1 余量这一批（见第七节）在 `llm/llm-deepseek` 与 `core/system-prompt` 上留下四条边界，
+都写在各自 `src/errors.lisp` 的文件头。**
+
+  - **一类一码是新信息，不是移植形状**。上游这 51 处全是 `throw new Error("…")`，`Error` 不带类型，
+    所以「每处拒绝一个条件类、配一个 `:code`」仍是本仓加的一层，`llm-deepseek-error-code` 与
+    `system-prompt-error-code` 同 `session-error-code`、`agent-loop-error-code` 一族。
+    **报告文本仍是上游逐字节那一句**，套件拿 `search`／`error-text` 判的就是它。
+  - **报告由槽算出，措辞固定的不收槽**。带值的拒绝把值收成槽并给 reader，报告从槽算，只有一处
+    可能写错，措辞固定的把文本写死并 `(declare (ignore condition))`。两处用 `~p` 按长度变复数
+    （`tool-order-unregistered-tools-error`），一处报告里带 U+2026 省略号
+    （`prompt-reference-not-complete-error`），都与上游逐字节对齐。
+  - **合并的判据是「唯一能区分它们的只有消息里点名的那个名字」。** 据此并掉几组同句式的：`llm-deepseek`
+    的 7 处 positive safe integer 合成一个类、3 处 must not exceed、2 处 positive finite、2 处 integer
+    range、catalog 的 2 处 positive integer，`core/system-prompt` 的 section 与 context 两句 order
+    合成一个类（角色成槽）。**句式本身不同的不并**：a `positive integer` 不是 a
+    `positive safe integer`，而 catalog 的拒绝要点名是哪个 model，故各自成类。最后落成
+    `core/system-prompt` 1 基类 + 12 子类、`llm/llm-deepseek` 1 基类 + 27 子类。
+  - **基类继承裸 `error`，不继承 `harness-error`；两个模块各自的既有条件类不动。** 继承
+    `harness-error` 会让 `dsh.llm.llm:error-chain` 的 `%error-message` 改读 `message` 槽而绕过
+    `:report`，并让套件的 `condition-code` 改走另一条 catch 路径，有行为风险，故沿用
+    `session-error (error)`、`agent-loop-error (error)` 的先例。`llm-deepseek` 既有的
+    `deepseek-files-error`、`file-resolution-failure`、`invalid-upload-index-error` 三个类答的是
+    不同问题（HTTP 分类、解析失败、上传索引越界），文件头写明刻意不并进来。
+
+**`core/agent-loop` 余下的测试分成下面几批（5e 落了 `loop.spec.ts` 与 `tool-calls.spec.ts`，
+5f 落了五个小件，5g 落了三份大 spec，5h 落了 `scope-lifecycle.spec.ts`，
+`agent.spec.ts`／`inbox.spec.ts`／`runtime-context.spec.ts` 已在 5a／5d 落过）。**
+这份清单是 5e 核对整个 `tests/` 目录时盘出来的：上游该目录共 26 个 `.ts`，除 `invariant.spec.ts`
+（不移植）与 `request-cache.e2e.ts`（端到端脚本）外，其余 24 个都压在插件上。`tool-order`、
+`request-error`、`system-prompt-projection`、`settings`、`properties` 五个已由 5f 落地，
+`request-reconstruction`、`system-prompt-admission`、`request-freeze` 三个已由 5g 落地、
+`scope-lifecycle` 已由 5h 落地、`cancel` 已由 C1 落地、`interception` 已由 I1 落地、
+`coverage-edges` 已由 J1 落地、`agent-initiator` 已由 J2 落地（见第五节），
+**下表是那一批之后尚未落地的 5 个**，其中几行卡在还没移植的前置系统上，表里已标出卡点。
+
+| 尚未落地的 spec | 行数 | 用例 | 主要题材 |
+|---|---|---|---|
+| `resume.spec.ts` | 1334 | 44 | 从持久化恢复、崩溃修复、所有权冲突（**卡点位**：要 `dsh-session-persistence-jsonl`） |
+| `contract-regressions.spec.ts` | 1401 | 38 | 各条公开契约的回归钉（**卡点位**：要 `dsh-invariants` 与三个 `*/invariant` 模块） |
+| `config-session-id.spec.ts` | 537 | 15 | 配置身份、launcher 身份、恢复或新建（**卡点位**：要 `dsh-session-persistence-jsonl`） |
+| `serial-listener-review.spec.ts` | 123 | 3 | 串行监听的复核（**卡点位**：要 `dsh-session-persistence-jsonl`、`dsh-file-reference-local`、subagent 族与 `dsh-schedule`） |
+| `shutdown-drain.spec.ts` | 69 | 1 | 卸载时的排干（**卡点位**：要 `dsh-session-persistence-jsonl`，卸载后要能打开真后端读回事件） |
+
+合计 3464 行、101 条用例。`cancel.spec.ts` 那 1065 行 34 条已落地 29 条（其中一条五阶段 `it.each`
+拆成五条用例，落地 33 条用例），未移植的五条各有理由，见第七节的 C1。**这份清单是排产依据，不是承诺**：其中相当一部分依赖「工具体内挂起、
+外部放行」的在途窗口（真并发）、`agent.done` promise、定时器、微任务与异步 `fiber.dispose()`，同步
+端口没有对应物，落地时要逐条记「不移植为什么」——5e 对 `loop.spec.ts` 的 60 条与 `tool-calls.spec.ts`
+余下 14 条已经这么做过一次（其中 3 条已由 B1 补落，剩下的 11 条仍卡在驱动层没有在途窗口），见第七节。
+
+**末尾两条与上面三条不是一类，它们卡的是「前置系统还不在」而不是「同步端口表达不了」。**
+`shutdown-drain.spec.ts` 要在 `ctx.fiber.dispose()` 之后另起一个 context、用真 JSONL 后端
+`open`／`read` 回来，看最后一条是不是 `turn/end`（理由是「根卸载必须排干缓冲的 session 事件」）；
+`serial-listener-review.spec.ts` 三条要走 `mountAgentLoopTestDependencies` 这个未移植的 testkit，
+并挂 `dsh-file-reference-local`、`dsh-subagent` 一族、`dsh-tool-subagent` 的 model-selection
+settings 与 `dsh-schedule`。**两者都要等那些系统落地后回头补**，届时它们的「排干」与「串行监听」
+本身在同步端口怎么写，按当时的口径再定。
+
+- **「二次累加」是句法形状的命中，不等于二次复杂度**。第九节的量法数的是
+  `(setf x (append x …))` 这个形状的出现次数。它既包含真正会二次复制的累加器，也包含
+  「从一个固定基表出发、按固定个数的可选成员条件式补一对」的**定长 plist 补全**。后一类的累加器
+  长度被编译期常数封顶，每次 `append` 复制的都是常数个 cons，是 O(1) 而不是 O(n)。
+  `llm/llm/src` 的 29 处全是这一类（`%snapshot-run` 的 `record`、`llm-error-failure` 与
+  `%validate-failure` 的 `failure`、`%normalize-model-info` 的 `info`、`llm-prepare-call` 的
+  `handle` 等），而真正随输入增长的那几个（`models`、`result`、`detached`）本来就用 `push` 加
+  `nreverse`。所以这一批读完源码把交接指定的 29 处判作 0 处，改去处理全仓真正会长的 11 处。
+  计数与分类的对照见第九节。**这条边界也说明该计数只能当排产线索，不能当结论**，判据必须是
+  读源码看累加器的长度由谁决定。
+- **不是纯前插的累加器不能无条件 `nreverse`**。本批的改写规则是「新项前插、结尾一次 `nreverse`」，
+  它只对**整条累加器都由前插攒成**的场合成立。若累加器以一段本来就有序的值起步（例如以
+  `loop collect` 的结果为初值），结尾那次 `nreverse` 会把那一段一起翻过来。`schemastery` 的
+  `resolve-tuple` 正是这个形状，它改成有序的那一段留在 `result` 里、多余的另攒一张 `extra` 表，
+  **只对 `extra` 做 `nreverse`**，再 `nconc` 到 `result` 尾部。判据是
+  `tuple-lets-extra-elements-through-unless-strict` 在改动中一度转红。
+- **循环里还读着累加器自身时，两张表都要查**。`settings/settings` 的 `merge-layers` 与
+  `core/scope` 的 `scoped-layers-merge` 都在循环里用 `member`／`assoc` 查已并入的键。纯前插之后
+  新项仍在同一张表里可被查到，但若把新项收进第二张 `extra` 表，两张表都得查，否则同一键会被
+  并入两遍。这条与 K1 的 `merge-plists` 是同一处教训，本批两处都按它写的。
+
+- **`core` 一族收编之后，`core` 层剩下的裸 error 恰是那 4 处原因转发**。分布表把 `core` 一族记作
+  12 处，B1 逐簇之五逐处读过之后，8 处是「本模块撰写的一句拒绝」（`core/scope` 2、`core/agent` 6），
+  另 **4 处**是原因转发：`core/agent-loop/src/agent.lisp:90` 的 `%throw-if-aborted`、`:315` 的
+  `%throw-error`、`core/tools/src/index.lisp:737` 的 `%throw-if-aborted`、`:2105` 转发程序错误消息。
+  前两处已由 **B1′** 留族外，后两处已由 **B1 余量之二**留族外，这四处的形状都是 `(error "~a" …)`
+  或 `(error condition)`，把别处失败的原因原样交给上层，**不是这一层自己规定的拒绝**，所以既不入
+  族也不在第九节的裸 `(error "` 计数里（它们不是字符串字面量打头）。这一条与第六节别处记的
+  「族外转发不动」同型，列在此处是为了说明 `core` 一族此后已无本模块撰写的裸 error 可收。
+
+- **`session-persistence` 这一族不立基类，`session-projection` 立。** 同一批的两个系统取了不同的
+  形状，理由在两侧各自的 `errors.lisp` 文件头。`session-persistence/src/errors.lisp` 是移植
+  `errors.ts` 时就有的件，八个类各自直接继承裸 `error`、各自带槽，没有公共根；本批只往这个件里
+  **追加**三个类（`stored-session-identity-mismatch-error`、`append-seq-mismatch-error`、
+  `unimplemented-operation-error`），沿用同一体例，既不立 `session-persistence-error` 基类，
+  也不加 `:code`。立根就得二选一：或者把八个既有的移植类一起收进来，那是改一个移植件、且
+  「一类一码」在这里并不换来分派能力（类本身就是上游那个 `name` 字符串所替代的判别子），或者留下
+  `session-persistence-not-found-error` 这些同前缀的兄弟在根外，反倒更费解。`session-projection`
+  此前一个条件类也没有，所以按历批「每系统一族、基类取模块名、一类一码」的成例新建
+  `session-projection-error` 基类加 8 个子类。**这条边界也说明「基类加 code」是本仓加的一层惯例、
+  不是移植形状，遇到已有条件类的件要先看该件的体例。**
+
+- **`projection-restore-gap-error` 与 `projection-advance-gap-error` 不并成一类。** 两处读的是同
+  一样东西（一个投影键加上日志缺的那个序号），句子也同名同槽，只差一个动词，`:553` 的是
+  `cannot restore across missing seq`，`:688` 的是 `cannot advance across missing seq`。但那个动词
+  是规则本身，不是调用方给的值：一处拒绝在**给定的日志**上折叠一条尾巴，一处拒绝活单元格
+  **前进**过缺口，两者触发条件也不同（前者要 `base-seq` 为正且行不可用，后者只要水印落后）。
+  所以各成一类，与 `settings/settings` 对「差着固定词」那几对的读法相同（见第七节 B1 逐簇之三）。
+
+- **`deepseek-llm-api-extensions` 的新根不取 `api-extension-` 前缀。** 该件既有的
+  `api-extension-acceptance-error`（`api-extensions.lisp:67`）是移植时给平台的 `AggregateError` 找的
+  替身，答的是「若干条字段验收提交同时失败」，与 B1 逐簇之九那三处参数拒绝不是一层。按
+  `sandbox-unavailable-error`／`file-lock-timeout`／`settings-conflict-error` 的成例它不动，而给它找根
+  就得二选一：或者把一个移植件改挂到新根下，或者让这个同前缀的兄弟留在根外。两条都不如让新根直接取模块名
+  `deepseek-llm-api-extensions-error`——两个名字不共享前缀，读者不会把前者读成后者的子类。**这一条与
+  上一段 `session-persistence` 立/不立根是同一个读法**：先看该件的体例，再看邻近的既有类与它是什么关系。
+
+- **`deepseek-llm-api-extensions` 的 `%throw-if-aborted` 也是族外转发。** 形状与前面记的
+  `core/agent-loop`／`core/tools` 那几处同型：把调用方给 `AbortSignal` 的理由原样交回上层，只是多一个
+  「信号没带理由时」的写死兜底 `"the request was cancelled"`。判据仍是「这一层有没有撰写那次失败」，
+  兜底只覆盖理由缺席这一种情形，不足以把整处收进族，所以留族外、边界写在新件文件头。
+
+- **`fs/fs` 的新根取 `fs-vocabulary-error` 而不取模块名。** 该系统的移植件已经占掉 `fs-error` 这个名字
+  （`types.lisp:216`，继承 `harness-error`，带 13 个 code 常量与 `make-fs-error` 的整套词汇），所以给
+  新族找根就得二选一：或者把一个继承 `harness-error` 的移植件改挂到裸 `error` 的新根下，或者让这个
+  同系统却不同根的邻居留在外面。两条都不如让新根换一个「这个系统是什么」的名字——这里是「每个后端与
+  消费方共享的文件系统词汇表，以及它之上的服务」——于是取 `fs-vocabulary-error`，两个名字不共享前缀，
+  读者不会把 `fs-error` 读成它的子类。理由与 `llm/llm` 立 `llm-vocabulary-error` 同源（`llm-error`
+  也被移植件占了）。
+
+- **这一条与 `session-persistence` 的立/不立根、`deepseek-llm-api-extensions` 的避开前缀是同一个读法。**
+  三处都是「先看该件的体例，再看邻近的既有类与它是什么关系」：`session-persistence` 已有八个扁平移植类，
+  于是只**追加**、不立根；`deepseek-llm-api-extensions` 的既有 `api-extension-acceptance-error` 是
+  `AggregateError` 的替身，于是新根不取那个前缀；`fs/fs` 的 `fs-error` 是移植件且占名，于是新根换名。
+  反过来 `session-projection` 与 `fs-local` 此前一个条件类也没有，就按历批「每系统一族、基类取模块名」
+  的成例新建。**「基类加 `:code`」是本仓加的一层惯例、不是移植形状**，遇到已有条件类的件要先看该件的
+  体例。
+
+- **上游 `TypeError` 分两类，形状拒绝取自定义类、品牌校验取 `simple-type-error`。** 本仓既有的三处
+  `simple-type-error`（`credential-ref` 的 `:57`、`credential-key` 的 `:105`、`session metadata` 的
+  `storage-contract.lisp:177`／`:183`／`:198`）全对应上游的**品牌／构造器校验**——一个恒等转型的
+  `Branded<>` 构造器或一个断言命名形状的校验器，答的是「这个值不是那种被命名过的东西」。而
+  `settings` 逐簇之三把六处上游 `TypeError`（`index.ts:201/608/611/614/644/734`）的**形状拒绝**
+  收成了自定义族类，答的是「这个实参的形状不合法」。两种情况上游都写 `TypeError`，但按本仓的读法分成
+  两类落地。B1 逐簇之十一的两处——`schemaFrom` 对推不出 schema 的源、策略不在闭集里——都是形状拒绝，
+  所以取自定义类（`schema-inference-error`／`invalid-approval-policy-error`），与 `settings` 一致。
+  判据是读上游那一句在答什么问题，不按关键字分。
+
+- **五个系统各立一族，`schemastery` 的新族不触碰既有的 `VALIDATION-ERROR`。** `schemastery` 此前只有
+  一个扁平的 `VALIDATION-ERROR`（`schema.lisp:19`，`(error)` 基、自己的 `message`／`path` 两槽），
+  B1 逐簇之十一为「源推不出 schema」新立的 `SCHEMASTERY-ERROR`／`SCHEMA-INFERENCE-ERROR` 是**另一个根**
+  ——前者的 `:report` 渲染失败路径，后者写「cannot infer schema from …」——故不合并、不共享基类。
+  这与 `settings` 的 `SETTINGS-CONFLICT-ERROR`「另一根、另一问题」是同一个读法。其余四个系统
+  （`credentials`／`ptc-runtime`／`spill`／`user-approval`）此前一个条件类也没有，就按历批「每系统一族、
+  基类取模块名」的成例各新建 `credentials-error`／`ptc-runtime-error`／`spill-error`／
+  `user-approval-error`。
 
 ## 七、变更过程
 
@@ -4289,18 +5407,1552 @@ header 比对时的形状，所以不在本包另发明一个值类型。三是*
 收下、结果 context 按模型序、以及 pre-execute 的拒绝与抛错有序且不派发。丢掉的是**池形**的三条
 （上限、`1` 即串行、按 cap 补位）与**失败静默**那条——后者注入的是调度器内部的不变式违规（直接改写
 `scheduler.prepare`／`dispatch`），而本仓的 `tool-runtime-scheduler` 每次调用现造一份，没有可改写的
-对象，经由公开契约也造不出这种失败。
+对象，经由公开契约也造不出这种失败。**池形三条已由 B1 补落，失败静默那条仍未落**（见第七节）。
+
+### agent-loop 5d：驱动层
+
+5d 落 `agent.ts`（620 行）的 `ReactLoopAgent`：一个 session 的 turn 与 step 边界、收件箱的领取与
+回执、请求头的提议与记录、把模型的流折成持久消息与待执行的工具调用，以及取消与 `whenIdle` 这两个
+公开入口。CL 侧 `src/agent.lisp` 749 行，文件头逐条列了偏离。
+
+**三处决定决定了这份代码的形状。** 一是 **`phase` 是 plist、signal 直接存下**（`AbortController`
+的两处用途正是 timeout 包的 abort signal）；二是 **`whenIdle` 答布尔**（同步端口没有活过调用期的
+工作，上游 `activityDone` 那套 promise 没有对应物）；三是 **构造器分两段**（scope 以 agent 为键、
+客户端上下文是 scope 的，`this` 在分配前不可引用）。三条都写进 `agent.lisp` 的文件头与第六节。
+
+**落地时踩到一处真缺陷，症状是堆爆掉。** 上游 `turn()` 的两处 `return false` 与结尾那句
+`if (!this.inbox.hasPending) return false` 都在 `try/finally` 之外，`finally` 照跑而末尾重新武装
+驱动的 epilogue 被跳过。第一版把这两处早退写成 `return-from` 一个**内部 block**，于是 block 之外的
+epilogue 照跑、`%turn` 恒答 T，而 `%kick` 的 `(loop (unless (%turn agent) (return)))` 就永远转下去：
+trace 里每一轮都是 `turn/start` 紧跟 `turn/end`、一个 step 也没有，`%pre-step` 第二次起答
+`(:kind :enter :messages #())` 而 `%turn returned T`，一直跑到 `Heap exhausted, game over`。修法是
+三处早退一律 `return-from %turn`（函数块），语义与上游的 `return false` 一致。**它代表一类错误**：
+`return-from` 只退出它点名的那个 block，名字点错不会报错，只是「本该绕过去的东西」没被绕过去，而
+`%turn` 的返回值又恰好被一个无限循环读着。
+
+**还踩到一处包边界缺陷：跨包的 `defmethod` 会静默另立泛型。** `src/package.lisp` 第一版没有从
+`dsh.core.agent` 导入那七个契约操作（`agent-send`／`followup`／`steer`／`inject`／`cancel`／
+`when-idle`／`run-maintenance`），于是 `agent.lisp` 里的 `defmethod` 在本包**新建了同名的新泛型**，
+而外部（测试）调 `dsh.core.agent:agent-inject` 落到基类的 `%unimplemented`，报
+`REACT-LOOP-AGENT does not implement AGENT-INJECT`。**症状指向实现，根因在包定义**：本仓的契约泛型
+都在提供方包里定义、由实现方 `:import-from` 进来，漏一个就是一个只在外部调用时才暴露的静默分叉。
+
+**测试。** 整份 `agent.spec.ts`（169 行）的 9 条 `it` 一条不落，落成 `tests/agent.lisp`（165 行），
+22 个 check：空闲时 inject 只落一条 durable 记录、不开 turn；显式空串的插件名会被保住；inject／
+claim／discard 三类事件的负载与顺序；非法输入在入队前被拒；steer 在空闲时成为被唤醒的 prompt turn；
+一轮只有一次 running 与一次 idle 迁移；`whenIdle` 在无活跃工作与有活跃工作时的两种读法；抛错的
+status 监听器在两种迁移上都被收容。夹具不照上游那样从插件工厂建主体（那是 5e），而是自己声明那六项
+inject（理由见第六节）。**一处机制不同**：上游跨取消持一个待决的 `whenIdle` promise，同步端口在
+follow-up 与 cancel 之间没有那段间隔，所以取消从正在飞的那条流内部投递——正是上游 `cancel` 到达它
+的那一刻。这条边界也记进第六节。
+
+### agent-loop 5e：工厂层
+
+5e 落 `index.ts`（945 行）的 `AgentLoop`：把 loop 当插件挂起来的那个服务，它注册两个 host 投影、
+把并行上限装成 settings section、注册三个 prompt 变量、把自己登记为 agents 工厂、把配置里的 agents
+起起来，并持有每一个活 handle 共享的反向 teardown。CL 侧 `src/index.lisp` 999 行。
+
+**三处决定决定了这份代码的形状**，都在第六节：**没有活过调用期的工作**，所以 `startupTasks`／
+`waitWhileActive`／`raceAbort`／`raceAbortCall` 四个机制退化成它们各自携带的两个观察；**延后处置**
+取代 `await publication.promise`；**配置里的 agents 在构造器里就地启动**，因为同步构造器没有第二个
+可以安排它们的时刻。
+
+**落地时踩到三处真缺陷，都是「名字对了、身份不对」这一类的。**
+
+一是**设置源答的是整个 section，不是被读的字段**。上游 `source: () => AgentLoopSettings` 答整个设置
+对象、由 `get maxParallelToolCalls()` 再取字段；第一版把 `%cap-source` 装成「答上限的数字」，而
+`settings-install-section` 的 `:set-source` 交回来的 thunk 答的是**整个 section**。**症状有欺骗性**：
+`agent-loop-config` 照样答一个 `:max-parallel-tool-calls`，只是它的值是 `(:max-parallel-tool-calls 4)`
+——一个 plist 套在 plist 里，读出来像是「配置里多了一层」。用例把它钉住了（断言 `getf` 的答案 `eql` 到
+4），修法是让 `%cap-source` 与上游同形地答 section，新增 `%live-cap` 取字段。
+
+二是**`(list 'settings)` 里的 `settings` 是一个新符号**。`index.lisp` 写下 `(cordis:context-inject ctx
+(list 'settings) …)` 时，`settings` 在 `dsh.core.agent-loop` 里并不存在，于是读成一个本包新 intern 的
+符号；注入于是等一个永远不会出现的服务，**回调一次也没跑**，settings section 根本没注册。
+**症状指向别处**：`agent-loop-config` 答的是「组合入口」那条回退值，看起来完全正常，只有真的去
+`settings-update` 那个命名空间才报「not registered」。修法是从 `dsh.settings.settings` 导入
+`settings`。**它与 5d 那处「漏 import 七个契约操作」是同一类**：跨包用到的符号必须是从提供方导入的
+那一个，漏了不会报「未定义」，只会静默分叉。
+
+三是**发布答案被当成 prepared-agent 用**。`%initialize-agent` 答的是 `initialize` 的答案，也就是
+handle `(:agent … :dispose …)`，而 `agent-loop-create` 第一版把它直接交给 `prepared-agent-agent`，
+于是报「the value (:AGENT … :DISPOSE …) is not of type PREPARED-AGENT」。上游写的是
+`(await this.initializeAgent(…)).agent`，`getf` 那一层不能省。
+
+**另外四处是编译器逼出来的，都是小账。** 一是 `%prepare` 的 `labels` 少一个右括号（`(block …)` 时代的
+遗留），read 到文件尾才报，改正后逐个核对过深度。二是 `(funcall dispose)` 三次被报「undefined
+variable」：`labels` 只在函数命名空间绑定名字，值位置要用 `#'dispose`（而 `factory-ownership-dispose`
+里那个 `dispose` 是 `dolist` 的变量，不能改）。三是三处 `(or X '())` 又带来三条 `deleting
+unreachable code`，按上一批的先例直接去掉冗余分支。四是 `%initialize-agent` 收了一个从不使用的
+`service` 参数，报 style warning，去掉。
+
+**测试。** 这两批上游用例里，5e 落的是**经插件到达工厂的那一批**：`loop.spec.ts`（1833 行、60 个
+`it`，其中一条是 5 参数的 `it.each`）与 `tool-calls.spec.ts` 余下的 14 条。落成 `tests/plugin.lisp`
+（334 行、16 个用例、41 个 check）。**丢掉的用例逐类记在这里**，因为丢掉的原因只有四类：
+
+- **真并发**（工具体内挂起、外部放行）：「并行兄弟同时启动」「独占调用形成障后重分类」「按 cap 补位」
+  「结果乱序落地仍按模型序提交」「组中途 abort 后停止补位」等。同步端口里一次 dispatch 是同步调用、
+  直接答出结果，没有「在途窗口」可以卡住，所以这批连同已记过的「池形」三条一起丢。`tool-calls.spec.ts`
+  余下 14 条里，除已落的 7 条（5c 直接钉调度器）外**全部属于这一类**。
+- **`agent.done` promise、定时器与微任务**：「流挂起时 cancel」（`setTimeout` + `'hang'`）、
+  「一轮中途 dispose 掉 loop fiber（HMR 安全）」（`setTimeout` + `agent.done`）、「相邻微任务里的两次
+  send 各自的 turn source」（`await Promise.resolve()`）、「会话监听器在 dequeue 后补发的 send 进入
+  下一轮」（`queueMicrotask`）、「模型适配器回调里的 send」（脚本函数内回呼）。同步端口没有这些时刻，
+  取消改由脚本函数内部投递——这正是 5d 那条用例已记录的机制。
+- **维护任务的并发**：「维护任务进行时拒绝第二个」「与在途维护一起取消排队的唤醒」「唤醒锁存到维护收敛
+  后重放」等六条。它们靠 `Promise.withResolvers` 等「任务真的开始」的中间态，同步端的
+  `AGENT-RUN-MAINTENANCE` 要么在跑要么没跑，没有那个中间态。
+- **已由直测覆盖**：帧协议与结算（`assistant-stream.lisp` 六条）、空闲 inject 与非法输入
+  （`agent.lisp` 两条）、空闲 steering、「工具执行期注入的延后与排序」（`tool-calls.lisp` 两条）——
+  上游这几条走的是插件的 `ctx.agentLoop.create`，本仓的直测走的是同一个驱动，重复的部分不再落。
+
+**没有落的一处是持久化**：`restoreOrCreateConfigured`、`createStoredSession`、`appendUnstoredSuffix`、
+`resumeWith` 的写路径都在源码里，但本仓的套件没有挂持久化后端（上游那几条用的是真 JSONL 后端），
+所以只落了**没有后端时 resume 的拒绝**一条。这一处与余下的 spec 一起排进第六节末尾那份清单。
+
+### agent-loop 5f：余下 spec 的五个小件
+
+按用户「先补测试」的指示，把第六节末尾那份清单里**不依赖真并发、不依赖未移植后端**的五个小件先落了。
+五份上游 spec 共 25 条 `it`，落地 24 个用例（`properties.spec.ts` 的 3 条折算为 2 条，理由见下）。
+落成 `tests/tool-order.lisp`（109 行）、`tests/request-error.lisp`（126 行）、
+`tests/system-prompt-projection.lisp`（295 行）、`tests/settings.lisp`（126 行）、
+`tests/properties.lisp`（188 行），并挂进 `.asd` 的 tests 系统。
+
+**五份的折算口径。** `tool-order`（112 行、4 条）、`request-error`（146 行、4 条）、
+`settings`（108 行、6 条）三条一条不落，逐条对应。`system-prompt-projection`（217 行、8 条）也一条
+不落，但**它不走插件**：上游那条 spec 直接 `new SystemPromptProjection(session)`，往真 session 上
+append、问投影「你会提交什么」、把那个提交 append 回去、再从日志读回来。本仓的 `session-append`
+本来就答它那条事件（上游当初要 `seq` 是因为它答的是别的东西），所以这里一处翻译也没有，只是把
+`SystemPromptDecisionInput` 的两个字段写成 plist 常量、把每条路由拼好。**它在 5a 落地投影层时就该
+一起落，当时只落了驱动侧的 9 条**，这是补账。
+
+`properties.spec.ts`（194 行、3 条）是唯一折算的。上游第一条是「同步突发」（一个 tick 内排完整批消息
+再 `await idle`）、第二条是「逐条发、每条等 idle」，两条只在**什么时候唤醒驱动**上不同；
+`agent-followup` 答出时它自己那一轮已经结束，所以一次 send 永远就是它自己的一次排干，两种写法在本仓
+是同一个调度，合并成 `EVERY-SEND-FORMS-ITS-OWN-TURN-IN-ORDER`。第三条（settle 维度）保留，落成
+`SETTLING-BETWEEN-SENDS-PRESERVES-THE-MAPPING`。**顺带实证了本仓的状态轨迹是「每条消息一对
+running／idle」**，而上游是「整批一对」——上游的异步驱动一次排干整条队列，同步的 send 在下一个开始前
+自己的轮已结束，两边断言的都是「相邻不重复、以 idle 收尾」，所以断言没改，只把这一点记进文件头。
+
+**穷举取代随机采样。** 上游用 `fast-check` 的数组生成器，默认采样 100 次；本仓没有性质测试框架，
+而定义域小到可以走完，于是改成**穷举**：长 1 至 4、三词语料的全部序列（120 个）走第一条，
+84 个「发—settle 与否」的调度走第二条。为此另写 `%product`／`%sequences`／`%one-through` 三个枚举
+夹具。取舍是：**把「抽样」换成「在这个域上的证明」**，失败直接点名一条能手工重跑的调度，代价是断言
+数与运行时间随定义域线性增长——24 个新增用例里这一份独占 1290 个 check（见第五节那条说明）。
+
+**落地时踩到八处，七处是本仓自己的账，一处是既有的编译器 note。**
+
+一是**测试适配器建了没注册，而症状指错了方向**。`tool-order` 的 `run-turn` 建了一个 `mock-adapter`
+却没 `llm-register-adapter`，于是模型调用失败、适配器里一条请求记录也没有。**失败的是「工具序」那
+两条断言，而「请求头序」那条照样绿**——因为请求头是在调模型**之前**落日志的，头里已经写好了工具名。
+这条很有欺骗性：看起来像是「头对了、请求没发出去」，实际是「测试自己没把适配器接上」。改用
+`plugin-agent`（它自己注册适配器并建 agent）之后四条全绿。
+
+二是**空参数映射不能用 `'()`**。`define-tool` 的 `:parameters` 是「属性名 → 值 schema」的映射，
+`'()` 就是 NIL，而入口的 `is-json-schema-record` 把 NIL 读作 null 而不是 `{}`，于是报
+`parameters must be an object of value schemas`。**空映射要写 `+empty-object+`**，于是
+`tests/package.lisp` 多了一条从 `dsh.util.json` 的导入。这与第五节记过的「空对象是哨兵」是同一件事，
+在工具注册这一侧第一次撞上。
+
+三是**`recording-status` 的 thunk 答的是逆序表**。它用 `push` 累积，交出来时写的是
+`(coerce seen 'list)`，于是每次读回来都是新的到旧的。**症状是轨迹整体反了**（`(:idle :running)`
+对 `(:running :idle)`），看起来像「状态机真的先 idle 再 running」，其实只是读表方向错了。改成
+`(reverse seen)`（非破坏、可重复调用，文件头也写明了这一点是它与 `nreverse` 的区别）。
+
+四是**`request/header` 的 reason 是持久化的 wire 字符串**，不是关键字。上游 `expect(...).toEqual
+(['initial'])`，第一版按本仓「封闭联合标签是关键字」的通则写成 `'(:initial)`，报
+`("initial")` vs `(:INITIAL)`。`src/agent.lisp` 写的就是 `"initial"`／`"resume"`／`"change"`／
+`"series"` 这四个字符串，因为它是会进日志的值，改成关键字就改了线上形状。
+
+五是**replace 的 `surfaceOp` 是一条记录，不是一个关键字**。`system-prompt-projection` 里
+`toMatchObject({ surfaceOp: { op: 'replace' } })` 对应的是 `(:op :replace :start-seq N :end-seq N)`
+这条 replace-op，而 `{ surfaceOp: 'append' }` 对应的才是关键字 `:append`。第一版把两处都当关键字断言，
+`getf` 在记录上取 `:replace` 取到 NIL。改法是按上游的层次逐层取，断 `(getf (getf intent :surface-op) :op)`
+是不是 `:replace`。
+
+六是**比错了对象**。`empties-all-active-nodes…` 那条上游断言的是 `commit.message.content`（内容块
+列表的列表），第一版比的是文本字符串列表，报 `(("v3"))` vs `("v3")`。**这两处都是「答案的形状对、
+取的层不对」**，与第五节 5e 那三处同族，说明本仓的值模型里「多一层 plist、少一层列表」是最容易
+失手的地方。
+
+七是**`multiple-value-bind` 取错了值**。`settings` 的夹具 `boot` 按 `(values ctx settings-fiber
+loop-fiber)` 答三个值，最后一条用例只要 dispose 循环那条 fiber，写成了
+`(multiple-value-bind (ctx loop-fiber) (boot) …)`，于是 `loop-fiber` 实际绑到 settings fiber 上，
+dispose 它把 settings 服务整个摘掉，报 `NO-APPLICABLE-METHOD … (NIL)`。**用 `/tmp` 探针单独跑过
+正常路径确认：dispose 循环 fiber 不会摘掉 settings 服务**（describe 由 1 变 0 只发生在 dispose
+settings fiber 时）。改成取满三个值、把不用的两个 `declare ignore`。
+
+八是**既有的 `(or X '())` 又冒出一条 note**。`tests/plugin.lisp` 的 `mount-deployments` 里有一处
+`(or system-prompt-config '())`，SBCL 报 `deleting unreachable code`。按「六处清理」那一笔的先例
+直接去掉冗余分支——`load-plugin` 收 NIL 与收 `'()` 的后果一样。**这一笔不改变行数以外的任何账**
+（`tests/plugin.lisp` 337 行里少了一个分支，见第八节）。
+
+**没有落的两条**是 `shutdown-drain.spec.ts` 与 `serial-listener-review.spec.ts`，**整批跳过**，
+理由不是「同步端口表达不了」而是「前置系统还不在」：前者要真 JSONL 后端在卸载后读回排干的事件，后者
+要未移植的 testkit 与 file-reference-local／subagent 族／schedule。第六节末尾把它们连同卡点位记下了，
+等那些系统落地后回头补。
+
+### agent-loop 5g：三份大 spec，与两处口径
+
+5g 落的是第六节那份余下清单里最大的三份 spec，也是这批测试第一次把**驱动自己写下的日志喂回工厂**。
+落地 26＋9＋3 条用例，逐条差异与不移植理由写在各自文件头上。
+
+**三条上游 `it` 没有对应物（`request-reconstruction`）。** `a mutation attempt on the frozen request
+content throws into the step` 与 `a delegating listener cannot mutate the seed through next()` 测的
+是 `Object.freeze`、冻结后写入抛 `TypeError`：本仓的 `deep-freeze` 是恒等函数，请求内容与缓存历史
+都不可能被冻结，也没有监听器能被抓在「正在改」上。第三条 `aborts a blocked reasoning lookup before
+quiescent disposal completes` 要一个「解析已开始、还没答、此时所有者放手」的在途窗口，同步端口里
+处置与一步不重叠，没有那个瞬间。**`request-freeze` 有一条同族的**：`retries freezing an identity
+whose previous traversal failed` 把 `deepFreeze` 打桩成第一次遍历抛错，再断言那一轮把错误记进日志、
+一个请求都没发、下一轮仍遍历同一个身份——没有遍历可失败、也没有「遍历过什么」的记忆，要测它就得往
+一个什么都不做的函数里注入失败，那套重试属于上游的值层而不属于这个循环。
+
+**另有两处不移植是「同步端口把瞬间挪到同一刻」，观测量不变。** 热重载那条把注册交换挪进第一个适配器
+自己的 `adapter-resolve-model`（上游是先把解析挂住、处置掉第一个注册、装上第二个，再放行）；准入的
+取消那条把「观察日志」与「取消」放在同一刻。`request-freeze` 另有一处是 `structuredClone` 的缺席：
+恢复不复制 seed 是它自己的契约，于是用例改为读恢复日志自己的事件对象并就地改它。
+
+**两处源码改动见第五节。** 一处是 `core/agent-loop/src/index.lisp` 里 `%prepare` 把
+`scope-raw-dispose` 提前执行的真缺陷，另一处是请求头 `reason` 记号的字符串／关键字之争。后者值得
+单独记住：**「驱动写出的值」与「封套校验的值」是同一件事的两端**，`"initial"` 与 `:initial` 之间没有
+任何隐式转换，`member` 默认按 `eql` 比，两个拼法在 SBCL 下永不相等。更要紧的是这类不一致**在单独
+冷编译里完全看不见**，只有把驱动写下的日志重放进工厂才会露头——这也是为什么本批的核对必须走一次全量
+冷构建，只跑 agent-loop 一个系统会漏掉它撞坏的 `core/session`。
+
+### agent-loop 5h：scope-lifecycle，与两处只在卸载交叉处可见的真缺陷
+
+5h 落的是第六节那份余下清单里**第一份依赖齐备的大 spec**：`scope-lifecycle.spec.ts`（上游 1188 行、
+40 条 `it`），落成 `tests/scope-lifecycle.lisp` 1200 行、33 个用例。七条不移植的理由逐条写在文件头，
+分三类——四条要「铸造途中被外部卸载」的在途窗口（factory／caller／owner 三种卸载与「前一个私有
+scope 静默完再复用同一个 id」），两条要在途的一轮或一个定时器（owner 卸载的既有次序、
+`handle.dispose()` 等在途排干、cancel 自己的 idle 迁移重入的一轮），一条是异步监听器在 owner 卸载上
+结算。**同步 create 在回答之前已经跑完，外部角色没有可插入的区间**，所以这七条在本仓没有对应物。
+
+**这一个文件撞出了两处端口真缺陷，都在 `core/agent-loop/src/index.lisp`，都只在「卸载与铸造交叉」
+的那一瞬可见。**
+
+**第一处是 `%prepare` 里两个 `abort-signal-listen` 钩子的元数。** 上游那两处分别是
+`onCallerAbort(reason)` 与 `onFactoryTeardown(reason)`，本仓第一版把回调写成零参 lambda，而
+`abort-signal-listen` 派发时会给一个 reason。平时走不到——只有真的在铸造过程中中止或把工厂拆掉，
+回调才会被调用、才会报「wrong number of arguments」。修法是让两个 lambda 收一个参数并
+`(declare (ignore reason))`，与上游签名逐字对齐。
+
+**第二处是 owner 的 lifecycle effect 在处置期内仍提前拆 scope。** 那段 effect 的第一个 disposer 是
+`(scope-raw-dispose (%agent-scope machine))`，而 fiber 效果在 `disposing`／`dispose-deferred`
+期间就会被跑一遍（`publishing` 期内的 dispose 会延迟、但仍在运行中触发重入）。于是「发布期内的
+重入卸载」会提前把 scope 拆掉，之后的注册全部抛 `INACTIVE-EFFECT`。修法是在那一句外面加
+`(unless (or disposing dispose-deferred) (scope-raw-dispose …))` 守卫，与上游「dispose 在
+publishing 期间延迟」的语义一致。**两条 reentrant 用例（session 版与 agent 版）整批把它照了出来**，
+它给出的现象是「本应还在的注册服务已经取不到」。
+
+**结算过程中另有两处一度被判成端口缺陷，最后都归到测试写法上，端口源码未再改。**
+
+一是**setup 的返回值会被当作 commit thunk 调用**。`%setup-and-publish` 写的是
+`(let ((commit (and setup (funcall setup (agent-ctx agent) agent)))) (when commit (funcall commit)))`，
+上游对应 `setupCommit?.commit()`。于是 setup 末尾若不写 `nil`，它的返回值就会被当 commit 立刻执行，
+而 `system-prompt-section` 答的恰是**它自己的 disposer**——症状是「刚注册的 section 在装配里找不到、
+而同一 setup 里注册的 tool 还在」。**这个「工具在而 section 不在」的偏斜非常容易指向错误的方向**，
+第一版据此怀疑过「section 名字表过滤」「装配只看某一层」，为此写了一个 `/tmp` 探针
+（`/tmp/probe-section.lisp`）把 root owner 与 plugin owner 两种情形都跑过、证明 section 两种情形下都
+出现在 assembly 的 sections 里，才把失败锁在 setup 的返回值上。修法是每一处 setup 末尾显式写 `nil`
+（本批在四条用例上补了）。
+
+二是**structural co-owner 那条的 service 捕获时机**。用例要断言「loop fiber 卸载后，再经它的 factory
+建 agent 会被拒」，片段取的是上游 regex 的 `inactive context` 一支。若在 `(fiber-dispose loop)`
+**之后**才 `(loop-service ctx)`，读回的是 NIL，`agent-factory-create-agent` 直接报
+`no applicable method`——**这是「服务已摘掉」与「服务在手但上下文已失效」两条不同路径**，只有前者
+对上片段。修法是对照上游 `const loop = ctx.agentLoop`（卸载前捕获），把 service 提前取好。
+另一条同族的是「已卸载 factory 上用捕获到的 service 再 create」，条件文本经 `/tmp/probe-inactive.lisp`
+实测为 `cannot get property … as a required service in an inactive context`，据此把断言片段从
+`"inactive"` 收紧到 `"INACTIVE-EFFECT"`。
+
+**其余六处是把上游的异步形态翻译成本仓同步形态时的写法调整**，逐条记在文件头：`:parameters` 的空
+属性映射用 `+empty-object+` 哨兵（与 5f 同一条，见第七节）；`agent/created` 是
+`cordis:context-serial`，第一个返回非 NIL 的监听器会 bail 整条链，所以每条监听器末尾都要 `nil`；
+`session/created` 走 `session-store-announce` 的 dolist，不受 bail 限制；三条 reentrant 用例改成
+「先挂 owner、再由用例自己 `caught` 那次 create」（同步 `context-inject` 会把 owner 体内发起的 create
+的拒绝记在 owner 的 fiber 上，用例读不到）；inbox 投影那条末句由「仍注册」翻成「已摘掉」；status
+断言按 `(string-downcase (string …))` 读持久字符串。
+
+**没有改动任何别的系统。** 合计 10539 → 10691，`core/agent-loop` 一行的 src 从 2886 涨到 2902、
+tests 从 4342 涨到 5546，其余四十九个系统不变。
+
+### 六处 `(or X '())` 的清理
+
+这一笔不是移植批次，是 5d 之后按用户「先清 note」的指示做的一次跨包清理，涉及
+`llm/llm-deepseek`（src 两处、tests 一处）、`settings`（tests 一处）、`core/tools`（src 一处）、
+`core/agent-default-model`（tests 一处），逐条清单与改法见第五节。四处包只改了这一处或两处，**行数
+一个都没变**，check 数也不变，所以第一节那张表与第五节那份逐系统清单都不动。
+
+**验证方式与别的批次一样**：删掉这四个系统在本项目 `~/.cache/common-lisp` 下的 fasl 后逐个
+`asdf:test-system`（`485`／`126`／`2005`／`7`，note 全为零、无「未定义函数」），随后删掉整个项目的
+fasl 缓存做**全量冷构建**重跑：五十个系统一条不落，8718 个 check，`Fail: 0`、`Skip: 0`，
+**note 为零**，6 处 style warning 的条数与分布不变。
+
+### spill-local 的 scratch 清理：一处既有缺陷的修复
+
+这一笔不是移植批次，是按用户「先修 spill-local 泄漏」的指示修掉 §六 里那条记了两批的缺陷。它在
+`spill/spill-local/tests/suite.lisp`，两处叠加才成灾。
+
+**第一处是枚举。** `remove-tree` 用 `uiop:directory-files` 与 `uiop:subdirectories` 列一个目录的
+子项，而 `uiop` 的 `directory*` 传的是 `:resolve-symlinks nil`，**SBCL 在该模式下丢掉每一个它 stat
+不到的条目**，一个断链正好是这种条目。`store.lisp` 那条用例（`the-sweep-skips-a-symlink-…`）先删掉
+链接的目标，于是树上留下断链，枚举看不见它，`rmdir` 报 `Directory not empty`。改用
+`dsh.fs.fs-local:directory-entry-names`——`fs-local` 那批就是为这条 SBCL 限制写的真 `readdir`，
+它的 docstring 已经把两种模式各自的错都写明了。**顺带把 `namestring`／`strip-slashes` 那一圈绕路
+也去掉了**：`directory-entry-names` 直接答名字，`join` 一下就够。
+
+**第二处是掩盖。** `run-tests` 用 `ignore-errors` 包着收尾，于是 `rmdir` 的失败被吞掉，整棵树留在
+`/tmp`，而运行结果看起来与正常时一模一样。改成「把失败报告出来，并在套件本身通过时一并报错」。
+
+**修的过程中牵出了第三处，并且它才是真正危险的那处。** 第一版把失败累积进一个列表、收尾时逐条打印、
+最后按条数报错。编译立刻给出两条 `deleting unreachable code`，指向那两个报告形式。**我一开始以为
+又是 `(or X '())` 那一类噪声，差点按噪声处理**，于是先做了个最小复现：一个 `handler-case` 把条件
+`push` 进调用方传入的新列表，受保护形式会抛错——编译后在运行期打印那个列表，答案是 **NIL，push 被
+删掉了**。也就是说 SBCL 把这个累加器推成「恒为空」，进而把调用方的整条报告分支一起删掉；注释是真话，
+不是噪声。**这与前一批那六处 note 的区别正是它危险的地方**：那六处删的是冗余分支，删了语义不变；
+这一处删的是错误处理本身，删了以后泄漏会重新变成静默的。改法是让 `remove-scratch` **自己**在
+handler 里报告并答一个布尔，`run-tests` 只累加一个整数。同形的最小复现验过：「报告 + 计数 + 计数非零
+才报错」这种写法一条 note 也没有，且真的会报错。
+
+**验证三样。** 一是冷编译：spill-local 单独冷编译零 note、零「未定义函数」，只剩那条既有的
+`MODE` style warning（`src/cleanup.lisp`，与本次改动无关）；套件 94 个 check 全过。二是**失败路径**：
+造一个子项删不掉的目录（`chmod 500` 后 `unlink` 报 EACCES），`remove-scratch` 在 stderr 打出
+`scratch cleanup: cannot remove …` 并答 NIL，树按预期留在原处。三是**残留**：删掉本项目在
+`~/.cache/common-lisp` 下的 fasl 后全量冷构建重跑，50 个系统一条不落、8759 个 check、零 note，
+而且**跑完 `/tmp` 里一棵 `dsh-spill-test-*` 都没有**——修之前每跑一次必留一棵。
+
+CL 侧 `tests/suite.lisp` 从 314 行涨到 357 行（系统测试合计 901 → 936），`tests/package.lisp` 与
+`tests` 系统的 `.asd`（新增 `dsh.fs.fs-local` 一个依赖）各有小改；`src/` 一行未动。
+
+### cordis A1 与 A2：条件归队，与一张更紧的事件名表
+
+转向自主方向之后的第一笔动的是自己的地基，两件事。**A1 把 `cordis/src` 里剩下的裸 `Error` 归队**，
+按先前的估计四个文件（`context`、`fiber`、`reflect`、`registry`）里该有多处，**实测只有一处**，在
+`registry.lisp` 的 `inject-resolve` 兜底分支；其余写成长字面量形式的地方要么是 `handler-case` 的
+`(error (condition) …)` 重抛，要么是 `(error 'some-condition …)`，本来就带着条件类。新增的
+`invalid-inject-error` 挂在既有的 `cordis-error` 之下，带一个 `inject` 槽，`:code` 是
+`:invalid-inject`，`:report` 把收到的声明原样印出来，取值器 `invalid-inject-error-inject` 与条件名
+一并从 `package.lisp` 导出。**条件带槽这件事专门在测试里钉住了**：用例不只断言类型，还断言槽里是
+那个 42、`:code` 是 `:invalid-inject`，免得以后有人只把报告文字改好而把槽丢掉。本批不引入
+restart，只做归类。
+
+**A2 把事件名归一为关键字。** 原先 `event-key` 是 `(string name)`，而 `internal-event-p` 比对的是
+小写字面量——**这里藏着一处既有缺陷**：`(string 'internal/update)` 得 `"INTERNAL/UPDATE"`（reader
+把符号 upcase），`(equal (string name) "internal/update")` 永不成立，于是
+`internal/listener` 的拦截从来没生效过，插件的 `internal/update` 监听器一直落到共享事件表而没进
+fiber 自己的钩子表。改法是把三个入口（他包符号、关键字、字符串）都归到同一个关键字上，判断前缀
+改用 `symbol-name`，`(eq (event-key name) :internal/update)` 取代字符串比对。**载荷里的名字仍是调用
+方原样传的那个**：`internal/dispatch` 的观察者按契约看见 `(eq name 'events-topic)`，`context-on`
+给 effect 打的标签也仍用原名字（`fiber.lisp` 的用例断言标签里含 `"fiber-nested"`，换成键会变成
+`:FIBER-NESTED`），两处都由测试挡着。
+
+**钩子存储顺手换成了带尾指针的单链。** 原先 `events-add-hook` 的非 prepend 分支写
+`(append list (list hook))`，每注册一个监听器就复制整份列表。换成 `(HOOK . NEXT)` 的单链并留住尾
+节点之后追加是 O(1)，prepend 插头，与上游 `unshift` 的次序一致。派发也改成直接遍历节点、边筛边收，
+**不再先物化一份 hook 列表**——否则只是把复制从注册挪到派发，高频派发会更慢。`hook` 结构上那个
+`prepend` 槽随之去掉，改由 `hook-list-add` 的 `:prepend` 决定插在哪一头，节点位置就是派发次序。
+两张表（`events-hooks` 与 `fiber-hooks`）的 `:test` 由 `equal` 收紧为 `eq`，键本来就是关键字。
+
+**跨包调用点逐一核过，一处未改。** `settings`、`credentials`、`core/agent`、`core/agent-loop`、
+`llm/llm`、`core/session` 六处共九个 `events-dispatch`／`context-emit` 调用点全传符号，日志都用
+`(string-downcase (string name))`，对符号与字符串同样安全，没有字符串与关键字混用的风险点。原先做
+归类时顺带发现的 `core/tools/tests/suite.lisp` 里那份 `+hidden-events+` 常量，全仓只有定义处没有
+使用处，是死代码，与这批无关，未动。
+
+**验证三样，见第五节。** 台账随之动三处，`cordis` 源的 2680 → 2754 行、测试 1845 → 1849 行、
+check 412 → 414，合计 10691 → 10693。
+
+### cordis A3：迁移的选择变成泛函数，与「被打断的迁移」
+
+A3 原本记的是「把生命周期那个按状态名分派的 `cond` 状态机换成 `fiber-transition` 泛函数」。
+**先把代码读了一遍，那句话与代码对不上**：`fiber-drive` 里只有两个分支，判的不是六个状态名，而是
+「epoch 说想不想装载」与「store 说装没装上」这两个布尔量，`fiber-get-state` 是从 uid、error、epoch
+**派生**出来的一个值，没有可转换的状态机。所以这一批按代码的实际情况改成三件事，都落在
+`src/fiber.lisp` 的「Transitions」一节。
+
+**一是把「还缺哪个迁移」从循环体里提出来命名。** `fiber-next-transition` 答 `:loading`、`:unloading`
+或 NIL，docstring 里写明它为什么不能按状态名判：**插件抛过的 fiber 是 `:FAILED` 而它的 store 已经装
+上了，它仍然要卸载**，缺的是哪一个取决于 store 而不是状态叫什么。`fiber-transition` 是完成它的泛函数，
+两个方法分别做装载与卸载；driver 循环于是只剩「问一次、做一次、再问一次」。泛函数的意义是子类只要
+认识两个方法就能改装载与卸载的办法，不必重写循环。**载荷不是状态而是方向**（`towards`），这一点是
+刻意选的——按 `(from to)` 分派会把上面那个 `:FAILED` 的情形逼成一个会说谎的状态对。
+
+**二是查出一处只在错误路径上出现的真缺陷，并且发现光修它还不够。** `fiber-inertia` 是「有迁移正在
+跑」的标记，`fiber-set-epoch` 见到它就只记 epoch 不驱动。原先它只在循环的收尾分支被清掉，于是
+**任何从迁移里逃出去的错误都会把 fiber 永久冻住**——`internal/status` 的观察者不在任何 `handler-case`
+里，它抛出的错误正好从迁移的开头逃出去。改成 `unwind-protect` 里清，这样错路径也放掉标记。
+
+**光放掉标记当时并不收敛，这是探针逼出来的。** 第一版改完跑套件，新用例停在最后一条断言上，探针
+打出 `state=:UNLOADING inertia=NIL epoch=":0" store=T`——标记已经放掉、epoch 也已经改成想要装载的样子，
+`fiber-await` 却什么都不做。原因是 driver 的收敛判据只看 epoch 与 store 这一对，被打断的卸载让 store
+留在非 NIL 上，于是判据说「已装载」而 `fiber-state` 还留着被截断的那个名字。修法是把「被打断的迁移」
+并进判据：状态是 `:loading` 或 `:unloading` 时先把那个迁移续做完，**并且只从最外层的那次 drive 续做**
+（标记为空才算最外层）——迁移进行中看到的同一个状态只表示它还在跑，不加这个条件会让重入的
+`fiber-await` 把装载又跑一遍。续做完 store 与 effect 表就重新一致了，epoch 若在这期间翻过方向，
+下一轮循环会按 epoch/store 那一支正常地反着做，不需要另设规则。
+
+**三是把判据的这一支钉进用例。** `tests/fiber.lisp` 加一条：观察者按「旧状态是 `:active`」武装，卸载
+刚开头就抛，用例断言这一抛真的发生、状态停在 `:UNLOADING`（证明截断的位置没错），再断开观察者、
+重新提供依赖，断言 fiber 收敛到 `:ACTIVE`。**这条用例对着旧驱动跑过反证**：把两个函数按旧写法在运行期
+重新定义后，四 check 里失败一条（停在 `:UNLOADING`），相邻的状态用例仍 4/4、5/5 全过。
+
+**外部调用点核过。** `cordis-loader` 的 `loader.lisp` 与 `entries.lisp` 各读一次 `fiber-inertia`，把它
+当作「有在途任务」，本次改动只让错路径上的读数变准，成功路径上的时机一字未变。
+
+**验证见第五节。** 台账随之动三处，`cordis` 源的 2754 → 2802 行、测试 1849 → 1877 行、check 414 → 418，
+合计 10693 → 10697。另按已定的方向给第二节第 6 条与「三处未采纳」里 lparallel 那一条各加了一句注解，
+说明移植期「不引入」的判断在转向后已经改掉，理由是第六节那份。
+
+### B1：工具派发段的真并发
+
+**这是转向之后的第二笔**，落点是 5c 那一节记下、5e 又汇总过一次的「丢掉的池形三条」（上限、cap
+为 `1` 即串行、按 cap 补位）与「真并发」那一类里的乱序提交。上游的形状是：一组
+parallel-safe 调用被启动进一个有界的滚动池，`Promise.race` 逐个结算；池本身只是记账，调用是
+普通 async 函数，重叠由事件循环给出。Common Lisp 没有事件循环，所以这一批把池做成显式的：
+lparallel 提供 worker，调度器保留记账，**所有持久行仍留在调用线程**。
+
+**新件 `src/dispatch-pool.lisp`**（144 行）。`dispatch-pool` 四槽，`limit` 是 thunk 而不是 cap
+本身，这样组与组之间 committed 的 settings 变更立刻被下一组看见；`carriers` 是每次提交要快照的
+动态变量；`kernel` 懒建，一个从不跑 parallel-safe 工具的 agent 不付线程代价。四个函数里
+`dispatch-pool-open` 按组开一个 channel，`dispatch-pool-submit` 在提交线程上快照 carriers、worker
+里用 `progv` 重建，`dispatch-pool-receive` 只说「下一只结算的」，`dispatch-pool-dispose` 幂等且
+`end-kernel :wait t`。
+
+**`%run-group` 的形状**。`cap` 在组开始时读一次，与上游 `runGroup` 同。channel 只在 `cap > 1`
+且真在池上时开——cap 为 1 等价于单车道，与本文件在池出现之前的形状相同。`fill-pool` 按模型序
+启动，启动前重读该调用的**活** mode（registry 变更可以把一个 parallel 调用变成独占障），
+`in-flight` 触到 cap 就停。`settle-one` 收一只再交给 `%commit-settled` 的 head-of-line 游标——
+一只没结算的靠前调用挡住后面所有结果，这条规则才是「体乱序结束、结果按模型序落盘」的保证。
+失败与 abort 两个出口一字未改。
+
+**接线的三处**。`agent` 结构体加一个 `dispatch-pool` 槽，`make-react-loop-agent` 收 `&key pool`；
+service 在 `%prepare` 里建一只池（`limit` 读活 cap），并且在 ownership effect **之前**挂 disposer
+——cordis 的 effect 逆序拆，这样 agents 先拆、workers 后 join；`package.lisp` 导出
+`make-dispatch-pool` 与 `dispatch-pool-dispose`，`.asd` 的 `depends-on` 加 `lparallel`。
+
+**cordis 动了 6 行**。`events-service` 的钩子表改成 `:synchronized t`，因为 `tool/result` 这类
+事件现在会从池工作线程发出（第二节第 7 条有记）。
+
+**测试夹具的等待换了实现**。上游从测试线程 gate 一个 body（`gatedParallelTool` + `release`），
+而同步调度器里被堵住的正是要放行它的那个线程，此路不通。改用 body 之间的 rendezvous：工具记下
+`<start>` 后去等一场「凑够 N 个」的会合，凑齐就记 `-joined`，超时就记 `-alone`。读到的是「有没有
+凑齐」而不是「谁先到」。另有一条用例直接钉住 carriers：工具体在 worker 上读
+`agent-registry-current-initiator`，期望读到调用线程捕获的那个 agent id。
+
+**四处与上游不同**，彼此不相干，逐条记：
+1. 上面那条 gate 的换法。只动测试夹具，语义不变。
+2. `make-react-loop-agent` 用 `&key pool` 而非上游的第 5 个位置参数。位置参数在这里只为一个
+   可选件服务，给它一个名字更好读。
+3. 上游那条 cap 2 的「abort 之后不再补充」不可确定化：`fill-pool` 在 abort 对调度器可见之前
+   就可能把后续调用补进池，哪个先发生由工作线程的调度决定。故改用 cap 1（等价单车道）的用例来
+   钉「准备期取消则一个体都不跑」，形状确定。
+4. **一条未移植**：failure quiescence。它要观察「失败之后其余调用不再启动」，需要一个可改写的
+   scheduler 对象，本移植的调度器不是一个可替换的对象。
+
+**三处失败各对应一处真缺陷或一处夹具问题。** 最要紧的是 `start-call` 把**计划里的调用**当 exec
+交给 `dispatch`，而 `prepare` 内部另铸 execution 并把 `%cancellation-states` 以新对象为键，于是
+查表落空、报 `tool registry scheduler invariant violated: missing cancellation state`。这个错误
+被 `dispatch-scheduled-execution` 那层 `handler-case` 收成 `%error-result`，从外面 `handler-bind`
+抓不到——探针起初正卡在这里（探针输出与另两处的归因见第五节）。
+
+**验证见第五节。** 台账随之动三处，`cordis` 源 2802 → 2808 行，`core/agent-loop` 2902 → 3152 行、
+测试 5546 → 5725 行、check 2094 → 2111，合计 48279 → 48535 行、41484 → 41663 行、10697 → 10714。
+
+### C1：取消的落地窗口，与五条未移植
+
+**转向之后的第三笔，落的是 `cancel.spec.ts`**（上游 1065 行、33 条 `it` 加一条五阶段的 `it.each`）。
+这一批**没动一行源码**：取消原语、队列语义、各落地窗口上的检查点都已在 5d／5e 落地，缺的是把它们
+钉住的用例。新件 `tests/cancel.lisp`（1005 行、33 个用例、+128 个 check）。
+
+**一条设计分歧决定了这份文件的形状。** 上游的驱动在第一个 `await` 处让出，所以它的用例可以
+「挂起流 → 睡 30ms → 从用例体里取消」；本端口的驱动在 `followup` 返回前就跑完收敛，没有那样的时间
+窗。于是每条取消都从窗口**所属的那台机器内部**递送：chunk 帧之后、有序瀑布监听器里、会话事件观察者
+里、工具体里、被脚本化的模型调用里。这些正是上游的取消实际到达的位置，之后的检查点也相同，所以
+日志记下的事实相同。`whenIdle()` 同理：它是谓词而不是 promise，一条上游在取消前登记、之后要求它
+结算的用例，在这里读「send 返回后状态是 idle」，那是同一个问题。
+
+**队列语义逐条钉住**。空闲取消是空操作（F2 泄漏守卫）。`keepInbox` 不恢复已被 claim 的工作、把活动轮
+里的排队工作停在原地等下一次唤醒、给落在「已 aborted 但尚未收敛」这一窗口里的唤醒上闩；普通取消连
+闩一起清掉；闩上的唤醒若在收敛前被摘掉就不重放。**上闩规则反向验证过**：把 `%wake-driver` 的上闩
+条件拆掉后，恰好那四条重放用例失败，共 14 个 check。
+
+**落地窗口也逐条钉住**：准备期、step-start 之后、assistant/message 观察者、turn-stopping、
+`agent/status`(running)、`agent/request`、`system-prompt/assemble`、工具体，以及五种协作边界的
+`it.each`（在本端口拆成五条用例）。每一条都断言最后一处 `turn/end` 是 `aborted`、原因正确，且 step
+与 turn 的边界成对。
+
+**流被取消时的账**。中途取消把已流出的前缀归一为带 `interrupted` 的 `assistant/message`，reasoning
+前缀同样；半截的 tool-call 整块丢掉而保留它之前的文本；什么都没流出时只落 `assistant/attempt`；终块
+与取消相撞时 replay state 保住，且日志仍能被 `session-from-restore` 折回来。
+
+**五条未移植，根源同一个**（文件头逐条记着）：`'hang-slow'` 那条要的是「收敛有 50ms 时长」，本端口的
+收敛没有时长；「disposal 开始后落地的唤醒」要的窗口被同步 disposal 在发起它的那次调用里就关掉了；
+两条 idle 监听器用例要的是「唤醒与取消之间驱动会让出」，而这里被唤醒的轮在监听器自己的 `followup`
+调用里就跑完了；「teardown 与首次取消相撞」要 disposal 等驱动收敛之后再关写路径。
+
+**一处实测到的边界差异记进第六节**：从 step-start 观察者里 disposal 时，上游那条用例不断言
+`turn/end` 存在——它的 harness 始终持有一份持久化写 handle，teardown 关掉写路径便拒掉了收尾的
+append；本端口在**没挂持久化后端**时根本没有 handle（`%create-stored-session` 只在
+`session-persistence` 服务可见时才建它），于是那一轮照常闭合且成对。
+
+**验证见第五节。** 台账随之动两处，`core/agent-loop` 测试 5725 → 6730 行、check 2111 → 2239，
+合计 41663 → 42668 行、10714 → 10842。
+
+### I1：拦截缝，与六条改从监听器内部读的用例
+
+**转向之后的第四笔，落的是 `interception.spec.ts`**（上游 813 行、23 条 `it`）。这一批同样**没动一行
+源码**：`agent/pre-step` 的瀑布与它答的两类决策、`agent/created` 的公告与回滚、`tools/pre-execute` 的
+拒绝、`tools/post-execute` 的 `additionalContexts` 缓冲都已在 5c／5d／5e 落地，缺的是把它们钉住的
+用例。新件 `tests/interception.lisp`（752 行、23 个用例、+107 个 check）。
+
+**一条设计分歧决定了六条用例的写法。** 上游把轮子停在用例体持有的 `Promise.withResolvers` 闸门上，
+于是可以在轮子还停在 pre-step 时从外面投 `inject`／`steer`／`followup`，再读暂存区；本端口的同步瀑布
+没有可以停住的挂起点，于是这些动作改在**监听器内部**、紧在它所属的那条决策前一行完成，读出来的状态
+与上游相同（`tests/cancel.lisp` 对它的落地窗口记过同一条分歧）。
+
+**拒斥与抛错都停住驱动，所以「相邻排队输入留存」也要从监听器里投。** 核对 `agent.ts` 与端口 `%turn`
+后确认两边在 `:reject` 与抛错两条路径上都直接停止驱动（上游 `return false`，此处 `return-from %turn
+nil`），都不再查 `hasPending`；这正是「reject 后相邻排队输入不被消费」的机制，六条改写过的用例因此都
+在监听器里投递与读取。
+
+**三处没有对应物，逐条记在文件头。** 上游的冻结断言在这边无从谈起——`DEEP-FREEZE` 是恒等函数，
+没有「冻结后改不动」这回事，用例只保留那半条契约的另一半：交给监听器的值与调用方的相等而**不是同一个
+对象**（`SESSION-APPEND` 对负载做快照，inbox 投影的因此是日志里那份拷贝）。`session.append` 是普通
+函数而不是方法，无法像上游那样 spy 一次让它抛错，改用**不可 JSON 化的输入**（比值 `1/2`）在同一处
+边界诱发失败——那正是 `agent-followup` 站的位置。`source` 在上游是字符串，这里是关键字。
+
+**结算过程里两处用例写法修正，端口未改。** 一条把「日志里第一条 user/message」当成了「第一条 plugin
+来源的 user/message」，改用来源筛选之后才与上游的 `filter(e => e.data.source.kind === 'plugin')`
+对上；另一处的 `(is first-result)` 缺一层形式（FiveAM 的 `is` 要一个列表），改成
+`(is (not (null …)))`。一处 enter 用例的 `:messages` 追加断言也按上游语义重写成「一条 user 来源行加
+一条 plugin 来源行（内容与来源逐字对），且请求 JSON 含 `extra ctx`」。
+
+**验证见第五节。** 台账随之动两处，`core/agent-loop` 测试 6730 → 7483 行、check 2239 → 2346，
+合计 42668 → 43421 行、10842 → 10949。（C1 那一栏记的 6730 以 `cancel.lisp` 1005 行为准，该文件
+实测 1006 行，故本批开工时测试面的实测基线是 6731、合计 42669，前值那两处差一行是既有记账。）
+
+### J1：覆盖面边角，与「预提交否决」这一条接缝
+
+**转向之后的第五笔，落的是 `coverage-edges.spec.ts`**（上游 532 行、19 条 `it`），19 条一条不落。
+这一批**没动一行源码**：19 条里五条落在「否决一次 session 追加」这条接缝上，其余十四条是既有机制的
+边角（非 JSON 入参、空对象入参、工具失败的 `:error` 身份、`presentationMeta`、dispose 与 abort 的
+分支、step 边界平衡等），缺的是把它们钉住的用例。新件 `tests/coverage-edges.lisp`（563 行、
+19 个用例、+49 个 check）。
+
+**核心接缝是「预提交否决」。** 上游有五条用例靠 `ctx.on('internal/dispatch', …)` 抛错来否决一次
+session 追加，再读「少了哪条事件」。端口的 `events-dispatch` 对非 internal 事件先派发
+`internal/dispatch`（`cordis/src/events.lisp`），而 `core/session` 的 `%collect-session-callbacks`
+正是在 `%log-push` **之前**调用它，于是同一个监听装在根 ctx 上、按事件名筛 `SESSION/EVENT`、对
+`(second args)` 的事件类型抛错，就等价地拦下一次追加。核对还确认 `context-emit` 不给监听器包
+`handler-case`，所以抛错直接外泄到调用方——探针里 `veto-turn-start` 得「日志只有两条 inbox 事件、
+无 turn/start、无 user/message、requests 0、错误渲染为裸串」，与上游那一条的断言逐条对上。五条分别是
+否决 `turn/start`（裸串抛出、`whenIdle` 的答案）、否决 `assistant/message`（中途抛出原样重抛）、
+否决 `step/end`（终态状态照发）与否决 `turn/end`（收容并转 idle）。
+
+**另外两条原本「轮子停在闸门上」的动作改在监听器内部。** `waitForIdle`、挂起流、
+`Promise.withResolvers` 闸门在这里都没有对应物，于是「retry 动作在 abort 之后被忽略」与「取消与瀑布
+赛跑」写成在 `agent/request` 监听器里先 `cancel` 再回看 `abort-signal-aborted-p`。非条件抛出在 CL 里
+也没有对应物，`(error "~a" value)` 落成 `simple-error`，断言相应改成比 `princ-to-string`。
+
+**两处身份差异记在文件头。** 一是工具失败的身份：上游比 `HarnessError` 这个类名，端口的事件
+`:error` 取 `%error-info` 产出的 condition 类名 downcase，故期望值是 `(:name "harness-error"
+:code "BOOM")`。二是「渲染必须失败」这条边角：JavaScript 里靠一个抛错的 accessor，端口里唯一能令
+打印抛错的只有 `PRINT-OBJECT` 方法，于是文件头定义了一个 `hostile-error` condition，`error-chain`
+的逐层 `handler-case` 把它塌缩成 `<unrenderable value>`。另有一条上游会「二次尝试闭合 step」的用例，
+端口只在 `UNWIND-PROTECT` 的 cleanup 里闭合一次，断言改按端口口径写。九条差异逐条列在文件头。
+
+**验证见第五节。** 台账随之动两处，`core/agent-loop` 测试 7483 → 8046 行、check 2346 → 2395，
+合计 43421 → 43984 行、10949 → 10998。
+
+### J2：initiator 边界，与「三条不移植」的分界
+
+**转向之后的第六笔，落的是 `agent-initiator.spec.ts`**（上游 408 行、6 条 `it`）。这一批**一行源码也没动**，
+只加了 `tests/agent-initiator.lisp`（340 行、3 个用例、+29 个 check）与 `.asd` 里的一行。落的是可移植的
+三条，另三条逐条记在文件头。
+
+**三条移植的，主题是「一个边界各自铺到它的每一处接缝」。** 第 2 条（上游第 150 行）跑两轮，在第一轮的
+`system-prompt/assemble`／`agent/pre-step`／`agent/request`／`agent/turn-stopping` 四处接缝各挂一个监听器、
+再把工具体自己也读一次信号，断言这一整轮只出现**一个**信号身份（`distinct-signals` 按 `eq` 去重后剩 1），
+而第二轮另开一个新信号、不复用上一轮的；`agent/pre-step` 那处还顺手读 `agent-registry-current-initiator`
+断言它等于这一轮的主体，且两轮各读一次后该表也只剩一个身份。第 3 条（上游第 218 行）在父的工具体里
+`agent-registry-create` 一个子，setup 里读一次边界、在子自己的 scope 里注册一个工具，然后**在工具体内**
+`agent-followup` 子（即嵌套一个同步驱动），子驱动跑到那个工具时读第三次，收敛后再读第四次：四次里
+前一次与后两次都是父、只有工具体内的那次是子。第 4 条（上游第 283 行）一边直呼 `tool-runtime-execute`
+（无 `:agent`）断言工具体里 `agent-registry-current-initiator` 是 NIL、一边用一个 test-only transport
+函数在自己的请求边界读发起者来拼 `X-Harness-Session-Id`，断言会话 id 来自 transport 自己读到的身份
+而不是模型参数，且给模型看的 schema 里既没有 `session` 也没有 `harness` 字样。
+
+**三条不移植的都卡在同一件事：驱动停在某个 awaited continuation。** 第 1 条（上游第 121 行）要两个驱动
+**重叠停在同一个 await**、再从栈外分别读各自的边界；第 5 条（上游第 348 行）要 `agentsFiber.restart()`
+在旧驱动还停在流里时排干它；第 6 条（上游第 382 行）要根 `dispose()` 排干停在流里的兄弟 fiber。本端口的
+`agent-followup` 在**唤醒它的那一次调用里**把整轮跑到收敛（`%kick` → `%turn` 循环），没有留下任何别的
+actor 能伸手进来的挂起点，所以「从栈外读一份停在途中的边界」这件事没有对应物。第 1 条真正关心的
+「派发体读到调用方捕获的 initiator」已由 B1 的 `tests/tool-calls.lisp`
+（`a-worker-reads-the-initiator-binding-the-caller-captured`，在池工作线程里读）钉住，第 3 条里
+「嵌套驱动读到自己的确切 agent」也已由本批钉住，故不再另造。
+
+**`waitForIdle` 与「读 parentWhileChildDriverActive 的时刻」两处按端口口径改写。** 前者在端口里无事可等
+（`followup` 答出时该轮已收敛），直接读状态即可；后者上游在子 handle 刚拿到时读一次，本端口在一个
+嵌套的同步子驱动**运行期间**没法从外层栈上采样（那时 ambient 身份是子的，而子的答案已由子自己的工具体
+钉住），于是原文那处照读、再在嵌套驱动退栈后补读一次。测试用的 transport 上游是一个带异步方法的类，
+这里就是一个函数，读码 + 拼头 + 记录请求三件事在函数体里做完。四处差异逐条列在文件头。
+
+**验证见第五节。** 台账随之动两处，`core/agent-loop` 测试 8046 → 8386 行、check 2395 → 2424，
+合计 43984 → 44324 行、10998 → 11027。
+
+### K1：惯用化开工，与一处被读源码推翻的判断
+
+这一批与上面几批不同，它不动测试、不加用例、不增 check，只把 `schemastery` 里六处累加器
+换成 `list*` 加一次 `nreverse`，并把五个常量格式器的 lambda 换成 `constantly`。
+
+**先落的是盘点本身。** 全仓惯用化的量法与三栏结论写进第九节。按计数，`schemastery` 是
+「一个类、`:type` 槽、17 处 `cond`、0 个泛函数」，看起来是全仓最大的单点收益，于是把它定为
+开工点。
+
+**读完源码，这个判断被推翻。** 三件事与计数不符。其一，那「17 处 `cond`」是 `grep '(cond'`
+数出来的，而 `(condition` 也含这个子串——`schemastery` 的 17 里有 6 个来自
+`(define-condition` 与 `(error (condition)` 这类，真数是 **11**，其中 9 个在 `types.lisp`、
+2 个在 `convert.lisp`。这个坑已写进第九节的量法。其二，`schemastery` 的类型分派根本不在
+`cond` 链上，而是 `*resolvers*` 与 `*formatters*` 两张哈希表，全库各只有一个查询点，
+`schema-resolve` 与 `schema-to-string` 各一处。其三，也是决定性的，`schema-extend` 是公开的加类型
+之门，`tests/structure.lisp` 的第七条用例就在运行期注册 `:always-seven` 再 `make-schema`
+取用它，所以「把标签分派换成 `(eql :kind)` 特化的泛函数」会把一张开放的表换成封闭的方法表，
+要么破掉那条测试，要么两套机制并存。理由记在第六节与第九节。
+
+**于是这一批换成读源码时才看得见的收益。** 六处 `(setf x (append x (list …)))` 在循环里，
+每次追加都复制一遍整条脊柱，键多时是二次的，换成把新项 `list*` 到前面、结尾 `nreverse`
+一次。四处是容器解析的出口，`convert.lisp` 的 `schema-simplify`（object 与 dict 分支）、
+`types.lisp` 的 `resolve-dict`、`resolve-object`、`merge-plists`。顺序必须逐处核对，
+因为 `nreverse` 只在「前插」与「最终顺序」互为逆序时才对。
+
+**`merge-plists` 那处顺带订正了一个我差点写错的语义。** 原写法是往 `merged` 里 append，
+于是 `data` 里重复的键在第二次遇到时被 `(member key merged)` 挡住。分开成 `extra` 之后
+`member` 只看得到 `merged`，重复键就会被收两遍，所以判重要同时看两张表。这一条说明
+「把 append 换成前插」不是纯机械替换，凡是循环里还读着累加器本身的地方都要重新看。
+
+**常量格式器用 `constantly`。** `register-built-in-types` 里 `:string`／`:number`／`:boolean`／
+`:function` 四个格式器原来是 `(lambda (schema inline) (declare (ignore schema inline)) "string")`
+这种两参忽略、只答一个字面量的闭包，`constantly` 正是为此存在（它答的函数接受任意个参数），
+十六行换四处各一行。
+
+**验证见第五节。** 台账动两处，`schemastery` 源码 1455 → 1456 行，合计 48535 → 48536 行。
+check 数不动，这一批换的是写法而不是行为。
+
+### B1′：agent-loop 的条件族收编
+
+**这一节写作 B1′，因为第七节上面已有一个「B1：工具派发段的真并发」**，而第九节 B 栏按盘点加的
+编号仍叫它 B1，两处指的是同一批，见到「B1 条件族收编」即此节。
+
+这一批收编 `core/agent-loop` 自己作的拒绝。上游那一处每一行都是 `throw new Error("…")`，
+`Error` 不带类型，调用方只能拿措辞去分辨，所以本仓给每处拒绝一个条件类与一个 `:code`。
+改写点共 **19 处**，等于 18 处裸 error 加 1 处同句拒绝的 abort reason。
+
+**新件 `src/errors.lisp`**（274 行），一个基类 `agent-loop-error`（`code` 槽加
+`agent-loop-error-code`，`error` 的子类）配 16 个子类，共 17 个 `define-condition`。分组的规矩是
+**一个不同的规则一个类**，同一形状同一语义的并起来。并过两处。一是 `inactive-agent-loop-error`
+收三处，index 的两处 `(error …)` 加 268 行那处 abort reason，上游对 create、resume、配置项启动
+与「拆解落到在飞 setup 底下」说的本来就是同一句。二是 `agent-phase-error` 收两处，pre-step 与
+step 的进入点，两者的差别只在那一个位置字串，于是位置成了 `site` 槽。**报告不读条件本身的六个类**
+（`inactive-agent-loop-error`、`unconfigured-persistence-error`、`invalid-inbox-splice-error`、
+`uncommitted-tool-calls-error` 四个无槽，另两个的槽只给 reader 用）在报告里写
+`(declare (ignore condition))`，免得冷编译为一个没用的参数报一条 warning。
+
+**四处源码按调用点数改动。** `index.lisp` 8 处（289 的 cap、302 的 maxTokens、380 的互斥身份、
+385 的重复身份、622 与 1001 的未激活、746 的缺驱动、938 的持久化未配置）另加 268 那处
+`abort-signal-abort` 的原因；`agent.lisp` 5 处（258 的忙、337 与 485 的 phase、657 的流结算聚合、
+695 的缺路由）；`inbox.lisp` 4 处（76 的重复待投、100 的非法 splice、115 的持久化 splice、
+164 的未激活收件箱）；`tool-calls.lisp` 1 处（293 的未提交结算）。`package.lisp` 加一段导出
+（35 个符号，条件类名连同 reader），`.asd` 在 `constants` 与 `dispatch-pool` 之间插一行 `errors`。
+`agent.lisp` 与 `inbox.lisp` 的文件头各改一条「Differences from the original」，
+前者把「signals a `SIMPLE-ERROR' naming both」改成指名 `STREAM-SETTLEMENT-ERROR`，
+后者改成「deprecation wrapper 把自己的原因留作 reader」。
+
+**两处刻意不动的相邻缝。** 一是 `index.lisp` 314、668、737、956 四处 `make-condition 'simple-error`
+造的 abort reason（文本是 `agent ~s creation aborted…`、`agent ~s lifecycle disposed`、两处
+`agent ~s setup aborted: owner disposed during setup`）。它们与那 19 处不同，报的是**一次中止**
+而不是一次拒绝，是往 abort 信号里塞原因的对象，不经过 `turn/end` 的 `:error :message` 这条路，
+所以这一批不把它们算进「裸 error」也不动它们，留给以后单独一批决定它们要不要有类。二是
+`agent.lisp:383` 那句 `format nil` 拼出来的 `agent ~s: turn without driver reservation`，它不落在
+「首个实参是字符串字面量」的计数里，本来就不算裸 error，这一批照旧。
+
+**验证见第五节。** 台账动三处，`core/agent-loop` 源码 3152 → **3461** 行（加 309），
+合计 48536 → **48845** 行。全仓 `define-condition` 46 → **63**（全在本批这 17 个），
+裸 error 341 → **323**（`grep -o '(error "'` 的口径 342 → 325），其中 `core/agent-loop` 从 20 收到 **2**，
+剩的两处就是上面那两条原因转发。
+
+### B4：累加器惯用化第一刀，与一处计数方法的坑
+
+这一批按第九节给的次序取 B4 的第二梯队，`core/tools/src` 与
+`session/session-projection/src` 各 **7** 处，加起来 14 处。只动这两个系统的源码，
+没有新增文件、没有新增用例、一行测试也没改。
+
+**形状与改法。** 14 处都是 `(setf x (append x …))`，且都在 `dolist` / `loop` 里，攒的都是
+有序表。改法沿用 K1 定下的那条，**新项前插、结尾一次 `nreverse`**，并逐处核对「前插是
+最终顺序的逆序」。单元素用 `push`，多元素用 `revappend`（标准 CL，不引新依赖），
+键值对用 `(revappend (list key value) acc)` 保持对内的次序。三个累加器都只前插、
+不复用旧表脊，复制量从 `O(n²)` 降到 `O(n)`，输出逐字节不变。
+
+**`core/tools/src` 三个文件。** `json-schema.lisp` 四处全在违例收集里，`%check-object-value`
+三处（缺必填、逐属性递归、闭合对象的未声明项）与 `%check-array-value` 一处，原来每一处都把
+`violations` 整条复制一遍，换成 `push` / `revappend`，函数返回前一次 `nreverse`。
+`schema.lisp` 一处是 `%compile-value` 的属性累加，
+`(setf properties (append properties (list key …)))` 换成
+`(revappend (list key …) properties)`，返回处写成 `(or (nreverse properties) +empty-object+)`。
+`ts-types.lisp` 两处是 `render-tools-sdk` 的 `args-members` 与 `output-members`，其中 args 一处
+攒两样（描述行与接口行），前插要按最终顺序的逆序走，先 `push` 接口行，再把 `%ts-doc-lines`
+的结果 `revappend` 上去，循环后各一次 `nreverse`。
+
+**`session/session-projection/src/index.lisp` 七处**，全在这一个文件，都是「键 + 值」成对攒进
+wire 快照、缓存快照、checkpoint 行、view checkpoint、restore 的 values 与 refreshed、
+hydrate 的值，每对两元素，一律 `(revappend (list key value) acc)` 前插，末尾一次 `nreverse`。
+
+**一处计数方法的坑。** 第九节量二次累加用的正则 `(setf\s+(\S+)\s*\(append\s+\1` 有个前提，
+要在**整份文件正文**上跑。本批 `ts-types.lisp` 的两处把 `(setf x` 与 `(append x` 写在两行，
+逐行数会整批漏掉，`json-schema.lisp` 也有两处同形。按整文重数时还纠出第九节 `schemastery/src`
+那栏少记一处（`types.lisp:176` 的 `members`，形状命中但不在循环里），合计从 66 更正为 67，
+本批换掉 14 处后剩 **53**。
+
+**验证见第五节。**
+
+### B4 第二刀：读源码把一行 29 处判作不增长，改掉真正会长的 11 处
+
+交接给这一批指定的目标是 `llm/llm/src` 的 29 处。逐处读完源码后，这 29 处改判为 **0 处**，
+改而处理全仓真正随输入增长的 11 处。这一批动六个系统的八个文件，没有新增文件、没有新增用例、
+一行测试也没改。全仓二次累加的句法命中因此从 53 降到 **42**，其中「随输入增长」的一类为 **0**。
+
+**为什么那 29 处一处不动。** 判据是累加器的长度由谁决定，而不是形状命中几次。这 29 处的形状举
+几例，`%snapshot-run` 的 `record` 从一个固定基表起步，紧跟若干「有这个键就补一对」的条件语句，
+`llm-error-failure` 与 `%validate-failure` 的 `failure` 补的是固定几个可选字段，
+`%normalize-model-info` 的 `info` 与 `llm-prepare-call` 的 `handle` 同理，都是定长 plist 补全，
+累加器无论输入多大都只有那几对，每次 `append` 复制常数个 cons。`llm/src` 里真正随输入增长的表
+有两个，一个是各提供方的 `models`，一个是若干装配函数里的 `result` 与 `detached`，而这几个
+**本来就用 `push` 加 `nreverse`**，不在那 29 处里。`adapter-failure.lisp` 的 `%validate-failure`
+四处也曾一并改过，后来按同一条判据复原，因为它是定长补全。
+
+**真正的 11 处与改法。** 逐系统如下，改法一律「新项前插、结尾一次 `nreverse`」，逐处核对前插
+次序是最终次序的逆序。
+
+- `settings/settings/src/object.lisp` 两处。`merge-layers` 的 `merged`、`walk` 的 `(consp value)`
+  分支的 `result`。
+- `settings/settings/src/redact.lisp` 三处。`walk-secret-object` 有**两个循环依次往同一个
+  `rebuilt`** 里 append，两处都改成前插，**在末尾一次 `nreverse`**，两个循环的先后次序不动。
+  `walk-secret-dict` 一处同形，结尾写成 `(values (if rebuilt (nreverse rebuilt) +empty-object+) t)`。
+- `schemastery/src/types.lisp` 一处，`resolve-tuple` 的 `result`，见下面那条陷阱。
+- `schemastery/src/convert.lisp` 一处，`schema-to-json` 的 `*json-refs*`。内层改
+  `(push (cons uid nil) *json-refs*)`，**在最外层返回处** `(nreverse *json-refs*)` 交给 `:refs`。
+  该键只在最外层交出，所以 `nreverse` 只跑一次，也不破坏任何中间层的读。
+- `core/agent-loop/src/agent.lisp` 一处，`%request-proposal` 的 `proposal`，
+  `(revappend (list key value) proposal)` 加末尾 `nreverse`。
+- `core/scope/src/store.lisp` 一处，`scoped-layers-merge` 的 `merged`，与 `merge-layers` 同形。
+- `llm/deepseek-llm-api-extensions/src/api-extensions.lisp` 一处，`api-extensions-prepare` 的
+  `fields`，`dolist` 内改成 `(revappend (list (first answer) (%detached-field-value …)) fields)`，
+  循环后 `nreverse`，再交给 `(list :fields fields …)`。
+- `session/session-format/src/chain.lisp` 一处，`session-format-chain-create-stream` 的 `entries`，
+  改成 `(push (cons migration stage) entries)` 加循环后 `nreverse`。循环里 `(if entries
+  :transformed :decoded)` 只做判空，前插不改变这个读法，后续的 `(length entries)` 与 `(nth …)`
+  照旧。
+
+**陷阱一，不是纯前插的累加器不能无条件 `nreverse`。** `schemastery` 的 `resolve-tuple` 的
+`result` 以 `loop collect` 的有序结果起步，`strict` 为假时再按 `data` 的余量补元素。若照搬规则
+把结尾写成 `(setf result (nreverse result))`，**无多余元素时也会跑**，把本来有序的声明成员一起
+翻转。落地写法是把多余的另攒一张 `extra` 表、只对 `extra` 做 `nreverse`，再
+`(setf result (nconc result (nreverse extra)))`。判据是套件里的
+`tuple-lets-extra-elements-through-unless-strict`，改写中它一度期望 `#(1 "a")` 实得 `#("a" 1)`。
+这条正说明「前插加一次 `nreverse`」的前提是**整条累加器都由前插攒成**。
+
+**陷阱二，循环里还读着累加器自身时要两张表都查。** `settings/settings/src/object.lisp` 的
+`merge-layers` 与 `core/scope/src/store.lisp` 的 `scoped-layers-merge` 都在循环里用 `member`／
+`assoc` 查已并入的键。前插之后新项仍在同一张表里可被查到，但若把新项收进第二张 `extra` 表，
+两张表都得查，否则同一键会被并入两遍。两处都写成先查 `merged`、查不到再查 `extra`，末尾
+`(nconc merged (nreverse extra))`。`core/scope` 那一处能安全 `nconc`，是因为
+`named-entries-entries` 的契约明写它返回 **fresh conses**（「Fresh conses, so a caller may shadow
+a value in place without writing to this table」）。
+
+**验证见第五节。**
+
+### B1：core/session 的条件族收编，与六处留在族外的相邻缝
+
+**这一节仍叫 B1，因为第九节 B 栏按盘点给的编号就是它**，与第七节上面那节「B1：工具派发段的
+真并发」同号而不同批，见到「B1 条件族收编」即此节（B1′ 那节开头已经交代过这个重号）。
+
+`core/session/src` 里的 **92 处**裸 `(error "…")` 全在这一批收编。上游那一处每一行都是
+`throw new Error("…")`，`Error` 不带类型，调用方只能拿措辞去分辨，所以改写后每一处拒绝有一个
+条件类与一个 `:code`，而**报告的文本逐字节照旧**。没有新增系统、没有新增用例、一行测试也没动。
+
+**新件 `src/errors.lisp`（934 行）**，一个基类 `session-error`（`code` 槽加 `session-error-code`，
+`error` 的子类）配 **80** 个子类，共 **81** 个 `define-condition`。分组的规矩与 B1′ 相同，
+**一个不同的规则一个类**，同一形状同一语义的并起来。按文件里的十段分开，日志位置 1 个、
+存储的源序列区间 7 个、存储头 13 个、消息形状 9 个、种子信封 8 个、从种子构造会话 10 个、
+事件负载校验 6 个、表面元数据 11 个、表面折叠 10 个、存储 5 个。
+
+**并过的四处**（八处调用点并成四个类），判据都是「同一条准入、只差一个被点名的东西」，
+那个东西就成了槽。`invalid-log-position-error` 的 `role` 收 `SessionSeq` 与 `SessionLogOffset`
+（`types.lisp:211` 与 `221`）；`event-payload-not-serializable-error` 的 `part` 收 `data` 与
+`surface metadata`；`replace-seq-not-found-error` 的 `which` 收 `start` 与 `end`；
+`surface-not-eligible-error` 的 `marker` 收 `surfaceOp` 与 `sourceEventSeqs`。
+
+**报告从槽算，不存字符串。** 绝大多数拒绝要点名一个调用方需要的东西（字段、下标、序列号、
+会话 id），它就成槽，报告在 `:report` 里现算，与 `session-persistence` 的
+读法一致，错只可能错在一个地方。措辞固定的拒绝把文本写死在 `:report` 里、不收槽，并写
+`(declare (ignore condition))`，免得冷编译为一个没用的参数报一条 warning。`seed-event-invalid-error`
+另收一个 cause 槽，上游把被拒的那次表面折叠 `String(cause)` 插进措辞，这里把**条件本身**留成
+reader，报告照旧渲染，要多问一层的原因的调用方走 reader。措辞固定的拒绝（如
+`append-reentered-error`）不收这样的槽。
+
+**六处源码按调用点数改动，共 92 处。** `envelope.lisp` 34 处、`surface.lisp` 30 处、
+`index.lisp` 11 处、`seq-ranges.lisp` 9 处、`store.lisp` 6 处、`types.lisp` 2 处。
+`package.lisp` 在原有的 `#:session-fork-error-code` 之后加一段导出，**147 个符号**
+（81 个类名连同 66 个 reader），`.asd` 在 `package` 与 `types` 之间插一行 `errors`。
+六个文件的文件头都没有被本批推翻的陈述，所以**一处「Differences from the original」也没改**
+（B1′ 改了两条，因为那两处文件头当时正描述着裸 error 这件事本身）。
+
+**六处族外的相邻缝。** `core/session/src` 里如今没有任何裸 `(error "…")`，剩下的
+`(error …)` 只有六处不属于这一族，都仍按原样留着。六处都是 `handler-case` 的接住侧或它
+之后的重抛，措辞与条件都来自别处（监听器或调用方），本批没有可归并的东西。
+
+  - `index.lisp:352` 与 `store.lisp:139` 两处观察者兜网。前者是事件监听者快照，后者是
+    `session/disposed` 的派发，都只在 `(error (condition) …)` 里记一条 `logger-warn` 再吞掉，
+    观察者不许把一次已提交的操作变成失败。
+  - `store.lisp:252-253` 两处，`flush` 的「全部跑完再答」。循环里把第一个失败收进
+    `failure`，循环后再 `(error failure)` 原样重抛，条件本身是监听器给的，不是这里造的。
+  - `store.lisp:400-402` 两处，`create` 的手写回滚。派发 `session/created` 抛出时先跑
+    `detach` 再 `(error condition)` 重抛同一个条件，见该文件头「`create()' rolls back by hand」。
+
+另有两处相邻但不在这六处里。`index.lisp:191` 是**族内** `seed-event-invalid-error` 的接住侧，
+把一次表面校验失败当 `cause` 槽收进族里，它抛的是族内类。既有的 `session-fork-error`
+（`store.lisp:59`，`message` 与 `code` 两个槽，八个抛出点全在 `%fork-seed` 与
+`%resolve-fork-source`）本来就是具名类，不在「裸 error」的计数里，本批刻意不动，要与
+`session-error` 族合并是另一项决定，两族的槽名与 code 集都不同。
+
+**验证见第五节。** 台账动三处，`core/session` 源码 3200 → **4314** 行（加 1114，其中新件 934 行、
+92 处调用点净增 180 行），合计 48914 → **50028** 行。全仓 `define-condition` 63 → **144**
+（全在本批这 81 个），裸 error 323 → **231**，其中 `core/session` 从 92 收到 **0**。
+第九节分布表里 core 一族随之为行 14014 → **15128**、裸 149 → **57**、条件类 23 → **104**。
+这四处数字已被 **B2 重数订正**，见下一小节。
+
+### B2：读源码判定守卫抛错无形状，与一次行数漂移的追查
+
+**这一批一行源码也没改，改的是台账。** 交接给 B2 定的目标是 `core/session/src` 那 **22 处**
+守卫抛错，用一个声明式形式把「点名查几个 plist 键，缺一个就抛」压成一行。逐处读过之后
+判定那个形状不存在，三条判据（一处一类、谓词与入参各处不同、能压的只有 7 处两行的共省 7 行）
+写在第六节，全仓 46 处的分布与复用写进第九节的 B 栏。`core/agent-loop` 那 5 处此前已判无料，
+两刀合起来这一栏读毕，不落地，理由与 B3 同型。读源码时逐处数过，`core/session` 的 22 处
+**一处对一个条件类**，断言的是它本来就一条条各不相同。
+
+**因为不改代码，这一批的验证是重跑基线而不是验证改动**，数字见第五节：`dsh.core.session`
+单独冷编译自身源码零 style-warning 零 `compiler-note`、套件仍 **1179** 个 check，
+删 fasl 全量冷构建 **50 个系统、11027 个 check、`Fail: 0`、`Skip: 0`**、50 份 100% 摘要、
+`; note:` 零条，与 B1 逐项相同。
+
+**重跑还兼着一次行数漂移的追查。** 按 `wc -l` 重数时 `core/session` 是 **4315** 行、
+全仓 **50029** 行，与上一小节记的 4314／50028 差一行。把第一、九两节的五十行与实测逐一对上，
+**只有 `core/session` 差这一行**，其余四十九个系统完全一致，所以漂移只能落在 B1 新件的
+`core/session/src/errors.lisp`（今 **935** 行，B1 时量到 934 行）。该文件未纳入版本控制
+（`git status` 里是 `??`），没有存档可比，**逐行比对做不了**；能查的只有结构，而结构未变
+（`define-condition` 仍 **81** 个，`(cond`／`(case`／`(getf` 各 **0** 处），说明不是漏了或多了
+一个类。为了不让台账的基线悬在一份没编译过的源码上，索性把基线整个重跑一遍（数字上一段）。
+上一小节的 4314／50028 与 934 因此订正为 **4315／50029 与 935**，第九节的量法一节记了这件事。
+
+### B1 余量：`llm-deepseek` 与 `core/system-prompt` 的条件族收编
+
+**这一批做的是第九节「下一步」排的 B1 余量。** B1 与 B1′ 之后还剩两处空白，就是
+`llm/llm-deepseek/src` 的 **38 处**裸 error（该模块已有 3 个条件类可以对照）与
+`core/system-prompt/src` 的 **13 处**（一个条件类都没有，用来验「新建一族」），合计 **51 处**。
+口径先复核过：`grep -rn '(error "'` 得 `llm-deepseek` 38 处（`config.lisp` 34、`image-tokens.lisp` 2、
+`http.lisp` 1、`common-types.lisp` 1）、`core/system-prompt` 13 处（全在 `index.lisp`），
+再用整份文件的正则（剥掉注释后匹配 `\(error\s+"`）复算确认同数，排除了跨行写法漏检。
+两个模块余下的 `(error …)` 没有一处是裸的，都是 `handler-case` 的接住侧、原样重抛，或已经是
+`(error '类 …)`，改动面清楚。
+
+**新建两个 `src/errors.lisp`。** `core/system-prompt/src/errors.lisp`（236 行）立基类
+`system-prompt-error (error)` 加 **12** 个子类，按「一个不同的规则一个类」分组：提示文本类型、
+变量引用未闭合、变量名不合法、未知变量、变量无值、变量名本身非法、条目 order 非有限数
+（section 与 context 合并）、多个 complete section、toolOrder 重复项、toolOrder 缺 rest 项、
+保留名、toolOrder 列了未注册工具。`llm/llm-deepseek/src/errors.lisp`（406 行）立基类
+`llm-deepseek-error (error)` 加 **27** 个子类：catalog 12 个、options 11 个、两处接缝
+（缺 transport、attachment store 读失败）、image tokens 2 个。两族的文件头各写了四条
+「Differences from the original」，合并与拆开的判据见第六节。
+
+**调用点逐处改写。** `core/system-prompt/src/index.lisp` 13 处（`%prompt-text` 一处、
+`%interpolate` 四处、`validate-tool-order` 两处、`%order-tools` 两处、`system-prompt-section`
+与 `system-prompt-context` 各一处、`system-prompt-variable` 一处、装配处一处）；
+`llm/llm-deepseek/src/config.lisp` 34 处（`%resolve-models` 13、`resolve-adapter-options` 21），
+`image-tokens.lisp` 2、`http.lisp` 1、`common-types.lisp` 1。两个 `package.lisp` 各加一段导出
+（`core/system-prompt` **13** 个类名连同 **26** 个 reader，`llm/llm-deepseek` **28** 个类名连同
+**25** 个 reader，都含基类与其 reader），两个 `.asd` 在 `package` 之后插一行 `errors`。
+改完初稿后自查发现 `configuration-not-positive-safe-integer-error` 的 docstring 把 7 处误数成
+「eight options」，已改回「seven options — the token cap, the request-size cap, the two byte
+quanta, the inline-image cap and its quantum, and the image count」。
+
+**验证见第五节。** `dsh.core.system-prompt` 与 `dsh.llm.llm-deepseek` 各自单独冷编译自身源码零
+style-warning 零 `compiler-note`，套件仍 161 与 485 个 check，删 fasl 全量冷构建 **50 个系统、
+11027 个 check、`Fail: 0`、`Skip: 0`**、50 份 100% 摘要、`; note:` 零条。行数上 `core/system-prompt`
+839 → **1118**、`llm/llm-deepseek` 6153 → **6617**、全仓 50029 → **50772**、`src` 下 `.lisp`
+217 → **219**，条件类 144 → **185**。裸 error 的重数顺带暴露了基线里一处旧口径的错误，见第九节。
+
+### B1 余量之二：`core/tools` 的条件族收编
+
+**这一批取 `core/tools/src` 的裸 error。** 口径先复核过，`grep -o '(error "'` 得 **34** 处：
+`index.lisp` 33 处（其中 **31 处是待收编的裸拒绝，2 处是故意保留的原因转发重抛**）、
+`schema.lisp` 1 处（待收编）。另有一处 `(error (concatenate 'string …))`（`index.lisp:890` 的
+`%ptc-runtime` 拒绝，首个实参是拼接而非字面量），两种口径都数不到它，同一并收编，
+所以改写点是 31 + 1 + 1 = **33 处**，剥掉口径与 `grep -o` 两边的裸 error 都因此减 **32**
+（34 处里改掉 32 处，两处原因转发留在计数里）。
+
+**新建 `core/tools/src/errors.lisp`（521 行），立基类 `tools-error (error)` 加 30 个子类**，按
+「一个不同的规则一个类」分组。无损性与参数可分离性：`tool-result-not-lossless-error`、
+`execution-arguments-not-lossless-error`、`tool-arguments-not-lossless-error`、
+`tool-arguments-not-detachable-error`。投影与工具声明：`not-lossless-before-projection-error`
+（三处合成一类）、`tool-output-declaration-error`、`tool-timeout-not-finite-error`。
+PTC 与呈现模式：`sdk-renderer-missing-error`、`ptc-runtime-missing-error`、
+`unsupported-runtime-language-error`（两处合成一类）、`sandbox-policy-missing-error`、
+`reserved-tool-name-error`、`max-parallel-sub-calls-error`、`present-as-unscoped-error`、
+`present-as-conflict-error`。作用域限制：`restrict-unscoped-error`、`restrict-empty-filter-error`、
+`restrict-reserved-name-error`、`restrict-unknown-global-tools-error`。执行与取消：
+`missing-cancellation-state-error`、`unprepared-execution-error`。执行后改写：
+`post-execute-replaces-both-error`、`post-execute-replaces-failed-value-error`。
+`run_code` 绑定：`run-over-not-dispatched-error`、`run-over-result-discarded-error`。
+`defineTool` 的参数校验：`description-invalid-error`、`timeout-unsupported-error`、
+`timeout-invalid-error`、`sandbox-permissions-unsupported-error`、`define-tool-timeout-error`。
+
+**原有的 5 个条件类不动，合并与拆开的判据。** 本模块原有 5 个条件类
+（`json-schema-error`、`tool-args-error`、`tool-not-found-error`、`tool-output-error`、
+`code-run-failed-error`）一处没动。它们是上游自带的具名 `Error` 子类，本身就带 `code`，
+且 `%error-info` 读它们，所以本族收编的是「完全无类型」的那一类，另立自有根 `tools-error`，
+**基类继承裸 `error` 而不继承 `harness-error`**，理由是上游的 `errorInfo` 用
+`instanceof HarnessError` 判，裸 `Error` 答 undefined，若挂到 `harness-error` 下就会凭空多出一个
+上游没写的 `:info`，而 `dsh.llm.llm:error-chain` 的 `%error-message` 又会转而读该根的 `message`
+槽、绕过 `:report`。合并只在「唯一能区分它们的就是消息里点名的名字」时做，该名字成槽。
+按这条判据合了两组、省下三个类，33 处因此落成 30 个类。三处不并：`run_code` 的
+`run is over, so <name> was not dispatched` 与 `run is over; the result of <name> was discarded`
+尾句是不同短语而非名字，`scheduler invariant violated` 的两处同理，`invalid description` 与
+`invalid timeoutMs` 的期望文本也是描述性短语，都各自成类。合并类的槽由调用点算好：
+`unsupported-runtime-language-error` 的 `table` 存 `"SDK renderer"` 或 `"run_code schema flavor"`，
+`not-lossless-before-projection-error` 的 `subject` 存 `"parameters"` 或 `"output schema"`、
+`projection` 存 `"schema"` 或 `"SDK"`。
+
+**前向引用的一处绕法。** `errors.lisp` 在组件表里排在 `index.lisp` 之前编译，所以它的 `:report`
+不能引用 `index.lisp` 里的 `%mode-name`。两处插值 mode 名字的拒绝因此改成在调用点把名字渲染好
+（`(%mode-name mode)`）存进槽，报告只做 `~a`；`restrict-unknown-global-tools-error` 的已知列表
+同理，`known` 槽在调用点用上游原样的 `~{~s~^, ~}` 渲染好。这一点与另外四条差异一起写在文件头。
+
+**调用点逐处改写。** `core/tools/src/index.lisp` 32 处、`schema.lisp` 1 处；`package.lisp` 加一段
+导出（**31** 个类名连同 **22** 个 reader，含基类与其 reader），`.asd` 在 `package` 之后插一行
+`errors`。写 `tool-runtime-restrict` 那处 `restrict-unknown-global-tools-error` 时少写一个右括号，
+编译在 READ 阶段报 `end of file … (in form starting at line: 1186)`，补齐后即过。
+
+**验证见第五节。** `dsh.core.tools` 单独冷编译自身源码零 style-warning 零 `compiler-note`，
+套件仍 **2005** 个 check，删 fasl 全量冷构建 **50 个系统、11027 个 check、`Fail: 0`、`Skip: 0`**、
+50 份 100% 摘要、`; note:` 零条。另把 30 个子类逐类 `make-condition` 后 `princ-to-string` 打出
+33 条报告，与上游 33 句原文**逐字节对上**。行数上 `core/tools/src` 4395 → **4971**、全仓
+50772 → **51348**、`src` 下 `.lisp` 219 → **220**，条件类 185 → **216**。
+
+### B1 逐簇之一：`llm/llm` 的条件族收编
+
+**这一批取 `llm/llm/src` 的裸 error。** 口径先复核过，`grep -o '(error "'` 得 **42** 处，全在
+五个文件里：`assistant-stream.lisp` 23、`retry-policy.lisp` 10、`service.lisp` 6、`assembler.lisp` 2、
+`message.lisp` 1。另有一处族外转发不动：`service.lisp:405` 的 `(error invariant)` 转的是监听器
+交给它的条件，是外来失败，不入族也不在计数里。另有两族本来就有类型，本批一处没动：
+`harness-error` 与 `llm-error`，前者定义在本模块 `error.lisp`，后者是 `service.lisp` 里那段
+31 处调用点都经 `make-llm-error` 铸出来的具名失败。本族收编的只是「上游裸
+`throw new Error("…")`」那一种，也就是在 `%error-info` 下答 NIL 的拒绝。
+
+**新建 `llm/llm/src/errors.lisp`（518 行），立基类 `llm-vocabulary-error (error)` 加 33 个子类。**
+基类不叫 `llm-error` 是因为那个名字被本模块已有的具名失败占着，且它继承裸 `error` 而不继承
+`harness-error`，理由与前几族相同：上游的 `errorInfo` 用 `instanceof HarnessError` 判，裸
+`Error` 答 undefined，挂到 `harness-error` 下会凭空多出上游没写的 `:info`，而
+`dsh.llm.llm:error-chain` 的 `%error-message` 又会转而读该根的 `message` 槽、绕过 `:report`。基类取名
+自本系统的描述「provider-neutral LLM vocabulary and service」，读作「本模块自己拟的拒绝」，
+33 个子类里有三个报告里写着 LlmError，但都不是 LLM-ERROR。
+
+**合并判据只有一条：唯一能区分它们的只有消息里点名的那个名字。** 按这条并了六组、省下九处，
+42 处因此落成 33 个类。并掉的是：`tool-call-delta` 的 `id`／`name`／`argumentsDelta` 三处（名字
+成槽）、`tool-call-chunks` 的 `id`／`name` 两处、`retry-policy` 的两个 delay 两处、
+`make-llm-error` 校验的 `message`／`code`／`requestId` 三处、`%validate-record` 的三处记录键列表
+（记录名与键表都成槽）、两处 raw chunk 无损检查。**刻意不并的有三组**：`~a texts …` 两处与
+`tool-call-chunks args …` 两处的记录名一处被 `~a` 渲染成关键字（大写无冒号）、一处是字面量
+小写，前缀不同；`assistant-stream-chunk-not-lossless` 与 `assistant-stream-raw-chunk-not-lossless`
+句式不同；`message-not-lossless` 独立成类。合并类的名字在调用点算好存进槽，因为 `:report`
+排在 `errors.lisp` 里，不能引用后面文件的辅助函数。
+
+**调用点逐处改写。** `assistant-stream.lisp` 23 处（`%safe-time`、`%safe-index`、`%snapshot-chunk`、
+`%accumulator-admit-text`、`%accumulator-admit-tool-call`、`%validate-run`、`%validate-record` 各处）、
+`retry-policy.lisp` 10 处、`service.lisp` 6 处（`make-llm-error` 的五处参数检查与 `adapter-stream`
+的未实现默认方法）、`assembler.lisp` 2 处、`message.lisp` 1 处。`package.lisp` 加一段导出
+（**34** 个类名连同 **30** 个 reader，共 64 个名字），`.asd` 在 `package` 之后插一行 `errors`。`service.lisp`
+文件头那段「LLM-ERROR is built by a function」随之订正：原说「every refusal in this file goes
+through it」已不成立——经 `make-llm-error` 铸出的 31 处 LlmError 仍归它，另六处不是 LlmError，
+按上游措辞落在 `errors.lisp`，正文改成「every LlmError this file raises is built through it」
+并补一句说明那六个去处。
+
+**验证见第五节。** `dsh.llm.llm` 单独冷编译自身源码零 `compiler-note`，只有一条本批之前就有的
+`SERVICE` style-warning（与 `git show HEAD` 的对照编译逐字节相同），套件仍 **623** 个 check，
+删 fasl 全量冷构建 **50 个系统、11027 个 check、`Fail: 0`、`Skip: 0`**、50 份 100% 摘要、
+`; note:` 零条。另把 33 个子类逐类 `make-condition` 后 `princ-to-string` 打出 42 条报告，与上游
+42 句原文**逐字节对上**。行数上 `llm/llm/src` 4031 → **4621**、全仓 51348 → **51938**、
+`src` 下 `.lisp` 220 → **221**，条件类 216 → **250**。
+
+### B1 逐簇之二：`boot` 一族的条件族收编
+
+**这一批取 `boot/` 一族的裸 error，是全仓剩余 107 处里最大的单簇。** 口径先复核过，`grep -o
+'(error "'` 得 **21** 处，全在两处：`boot/app-boot/src` 的 20 处与 `boot/plugin-manager/src` 的
+1 处，`boot/cmdline/src` 为 **0**。app-boot 的 20 处分散在五个文件：`profile.lisp` 7、
+`patches.lisp` 7、`dump.lisp` 3、`data.lisp` 2、`env.lisp` 1。另有两处族外转发不动：
+`patches.lisp:231` 的 `(do (error result))` 与 `boot.lisp:142` 的 `(error cause)`，两处转的都是
+别处失败交给它的值，是外来失败，不入族也不在计数里。两模块各自已有的条件类一处没动：`app-boot`
+的 `boot-error`（`audit.lisp`）与其子类 `startup-error`、`plugin-manager` 的
+`invalid-install-spec-error`（`install-spec.lisp`）与 `management-failure`（`failure.lisp`）。
+本族收编的只是「上游裸 `throw new Error("…")`」那一种，也就是在 `%error-info` 下答 NIL 的拒绝。
+
+**新建两个 `src/errors.lisp`，立两族。** `boot/app-boot/src/errors.lisp`（316 行）立基类
+`app-boot-error (error)` 加 14 个子类；`boot/plugin-manager/src/errors.lisp`（70 行）立基类
+`plugin-manager-error (error)` 加 1 个子类。基类名字都取模块名，app-boot 的基类不叫 `boot-error`
+是因为那个名字被本模块已有的舞台标签占着，也不继承它：语义不同，`boot-error` 是「有舞台之后」的
+失败包装，`message` 槽带已渲染文本、`%cause-of` 按 `(typep condition 'boot-error)` 读它，并入会
+让本批的「有舞台之前的配置拒绝」被当成舞台失败。基类都继承裸 `error` 而不继承 `harness-error`，
+理由与前几族相同：上游的 `errorInfo` 用 `instanceof HarnessError` 判，裸 `Error` 答 undefined，
+挂到 `harness-error` 下会凭空多出上游没写的 `:info`。
+
+**立两族而不并成跨系统一族**，是沿历批「每系统一族」的惯例，两系统各有自己的既有条件类归属，且
+`plugin-manager` 那处的消息前缀本就是 `plugin-manager:`，与 app-boot 的 `dsh:` 前缀不同，并了会
+改字面。
+
+**合并判据只有一条：唯一能区分它们的只有消息里点名的那个名字。** app-boot 的 20 处里并了两组：
+`file-read-error` 收 5 站（`data.lisp:77`、`dump.lisp:118` label="config"、`profile.lisp:170`
+label="profile manifest"、`patches.lisp:103` label="patches"、`patches.lisp:115` label="overlay"，
+同句式只换 label）、`file-parse-error` 收 3 站（`data.lisp:82`、`dump.lisp:123`、`patches.lisp:81`）。
+其余 12 处各成一类：`config-shape-error`、
+`profile-manifest-data-error`、`profile-manifest-shape-error`、`patch-list-shape-error`、
+`patch-row-shape-error`、`bootstrap-env-error`、`invalid-profile-name-error`、
+`profile-bundle-resolution-error`、`profile-bundle-patch-error`、`profile-missing-error`、
+`profile-reload-include-error`、`profile-reload-failure-error`。20 处因此落成 14 个类。
+`bootstrap-env-error` 有 4 个槽（bin-name／path／name／tail），其中尾句在调用点先算好存进 `tail`，
+因为 `:report` 排在 `errors.lisp` 里、不能引用后面文件的辅助函数；`profile-reload-failure-error`
+的 `message` 槽直接写已渲染的诊断文本，同一道理。
+
+**调用点逐处改写。** `profile.lisp` 7 处、`patches.lisp` 7 处、`dump.lisp` 3 处、`data.lisp` 2 处、
+`env.lisp` 1 处，`plugin-manager` 的 `operations.lisp` 1 处（原 `%patch-list-p` 判失败处改成
+`(error 'patch-layer-shape-error :file filename)`）。两个 `package.lisp` 各加一段导出，app-boot
+**52** 个名字（15 个类名，即 1 基类加 14 子类，加 37 个 reader），plugin-manager **4** 个名字
+（2 个类名加 2 个 reader）。两个 `.asd` 都在 `package` 之后插一行 `errors`。
+
+**验证见第五节。** 两系统各自单独冷编译自身源码零 style-warning、零 `compiler-note`，套件仍
+`dsh.boot.app-boot` **246** 个 check、`dsh.boot.plugin-manager` **121** 个 check、均
+`Fail: 0`、`Skip: 0`，删 fasl 全量冷构建 **50 个系统、11027 个 check、`Fail: 0`、`Skip: 0`**、
+50 份 100% 摘要、`; note:` 零条。另把 15 个子类逐类 `make-condition` 后 `princ-to-string` 打出
+15 条报告（每类各出一条，合并类取一站作代表），与上游 15 句原文**逐字节对上**。行数上
+`boot/app-boot/src` 1899 → **2262**、`boot/plugin-manager/src` 406 → **479**、全仓 51938 →
+**52374**、`src` 下 `.lisp` 221 → **223**，条件类 250 → **267**。
+
+### B1 逐簇之三：`settings` 一族的条件族收编
+
+**这一批取 `settings/` 一族的裸 error，是全仓剩余 86 处里最大的单簇。** 口径先复核过，`grep -o
+'(error "'` 在两处 `src` 下得 **14** 处，全在两处：`settings/settings/src` 的 12 处（`index.lisp` 11、
+`object.lisp` 1）与 `settings/settings-file/src` 的 2 处（都在 `index.lisp`）。两模块各自已有的条件类
+一处没动：`settings/settings` 的 `settings-conflict-error`（`types.lisp:88`）连同它的码 reader
+`settings-conflict-error-code`。本族收编的只是「上游裸 `throw new Error("…")`」那一种，也就是在
+读者按类型匹配、线层按 `SETTINGS_CONFLICT` 码上接口的 `settings-conflict-error` 之外的那批无类型
+拒绝。另有两处族外转发不动：`settings-file/src/index.lisp:167` 的 `(error condition)`
+（`read-document-text` 把非「文件不在」的失败原样转出）与 `:228` 的 `(error condition)`
+（`create-exclusive` 把非 `EEXIST` 的 errno 转出），两处转的都是别处失败交给它的值，是外来失败，
+不入族也不在计数里。
+
+**新建两个 `src/errors.lisp`，立两族。** `settings/settings/src/errors.lisp`（236 行）立基类
+`settings-error (error)` 加 12 个子类；`settings/settings-file/src/errors.lisp`（77 行）立基类
+`settings-file-error (error)` 加 2 个子类。基类名字都取模块名，`settings-error` 不继承
+`settings-conflict-error`：后者是「写因命名空间已移动而被拒」这一种专属拒绝，本批收的是别的句子，
+两条根各自独立。基类都继承裸 `error` 而不继承 `harness-error`，理由与前几族相同：上游的
+`errorInfo` 用 `instanceof HarnessError` 判，裸 `Error` 答 undefined，挂到 `harness-error` 下会
+凭空多出上游没写的 `:info`。立两族而不并成跨系统一族，是沿历批「每系统一族」的惯例，且
+settings-file 两处消息前缀本就是 `settings-file:`，与 settings 那句的 `settings ` 前缀不同，
+并了会改字面。
+
+**合并判据只有一条：唯一能区分它们的只有消息里点名的那个名字。这一批一处也没并，是头一次
+「零合并」的一批。** settings 的 12 个子类是 `unimplemented-operation-error`（`index.lisp:70` 的
+`%unimplemented`）、`stored-section-shape-error`（`:211`）、`namespace-unregistered-error`（`:335`）、
+`service-disposed-error`（`:337`）、`provider-read-only-error`（`:339`）、`write-shape-error`（`:341`）、
+`write-data-error`（`:346`）、`mutate-ops-shape-error`（`:396`）、`mutate-op-shape-error`（`:400`）、
+`mutate-path-shape-error`（`:406`）、`namespace-duplicate-error`（`:481`），以及 `object.lisp:252`
+的 `section-root-shape-error`；settings-file 的 2 个是 `extension-unsupported-error`（`index.lisp:88`）
+与 `document-shape-error`（`:180`）。最接近的两组各自差固定词：「is not registered」对
+「is already registered」，「settings mutate for ~s must be an array of path ops」对「… ops must be
+{:op :set|:unset, :path}」对「… op paths must be arrays of property keys」。`section-root-shape-error`
+无槽，句子里没有可点名者；`%unimplemented` 的 `provider-class`（`class-name` 的返回）与 `operation`
+（符号）都在调用点算好存槽，`write-data-error` 的 `verb`／`namespace`／`label`／`path` 四个值同理，
+因为 `:report` 排在 `errors.lisp` 里、不能引用后面文件的辅助函数。
+
+**调用点逐处改写。** `settings/settings/src/index.lisp` 11 处、`object.lisp` 1 处，
+`settings-file/src/index.lisp` 2 处。两个 `package.lisp` 各加一段导出，settings **30** 个名字
+（13 个类名，即 1 基类加 12 子类，加 17 个 reader：1 个 code reader 加 16 个槽 reader），
+settings-file **6** 个名字（3 个类名加 3 个 reader）。两个 `.asd` 都在 `package` 之后插一行
+`errors`：settings 插在 `types` 之前，settings-file 插在 `index` 之前。
+
+**验证见第五节。** 两系统各自单独冷编译自身源码零 style-warning、零 `compiler-note`，套件仍
+`dsh.settings.settings` **126** 个 check、`dsh.settings.settings-file` **50** 个 check、均
+`Fail: 0`、`Skip: 0`，删 fasl 全量冷构建 **50 个系统、11027 个 check、`Fail: 0`、`Skip: 0`**、
+50 份 100% 摘要、`; note:` 零条。另把 14 个子类逐类 `make-condition` 后 `princ-to-string` 打出
+14 条报告（无合并类，每类各出一站），与上游 14 句原文**逐字节对上**。行数上
+`settings/settings/src` 1376 → **1645**、`settings/settings-file/src` 343 → **426**、全仓
+52374 → **52726**、`src` 下 `.lisp` 223 → **225**，条件类 267 → **283**。
+
+### B1 逐簇之四：`cordis` 一族的条件族收编
+
+**这一批取 `cordis` 一族的裸 error，按分布表是剩余 72 处里最大的单簇。** 复核口径时发现分布表
+记的 13 处并不在 `cordis` 包自身：`cordis/src` 的裸 error 一处也没有，13 处全在三个外围包，
+`cordis-include/src` 5 处（都在 `include.lisp`）、`cordis-loader/src` 7 处（`entries.lisp` 4、
+`isolate.lisp` 1、`loader.lisp` 2）、`cordis-timer/src` 1 处（`timer.lisp`）。三包都没有既有条件
+类，所以这一族是纯新增。另有两处族外转发不动：`cordis-loader/src/entries.lisp:368` 与 `:564` 的
+`(error condition)`，转的都是别处失败交给它的值，是外来失败，不入族也不在计数里。
+
+**新建三个 `src/errors.lisp`，立三族，基类各取模块名。** `cordis-include/src/errors.lisp`
+（132 行）立 `include-error (error)` 加 5 个子类；`cordis-loader/src/errors.lisp`（165 行）立
+`loader-error (error)` 加 6 个子类；`cordis-timer/src/errors.lisp`（63 行）立 `timer-error (error)`
+加 1 个子类。基类都继承裸 `error` 而不继承 `harness-error`，理由与前几族相同：上游的 `errorInfo`
+用 `instanceof HarnessError` 判，裸 `Error` 答 undefined，挂到 `harness-error` 下会凭空多出上游
+没写的 `:info`。立三族而不并成跨包一族，是沿历批「每系统一族」的惯例，三包的消息也确实没有共同
+前缀。`cordis-include` 用了 `(:use #:cordis-loader)`，两包的条件名各自定义在自己包里、不会撞，
+但扩展名拒绝仍取名 `include-extension-error` 而不是 `extension-unsupported-error`，以免与
+`settings-file` 同名那个混淆。
+
+**合并判据只有一条：唯一能区分它们的只有消息里点名的那个名字。这一批并了一组。**
+`cordis-loader/src/entries.lisp:688` 与 `:691` 的 `cannot resolve entry ~a` 是同一句从两处抛出
+（前者嵌套段没有子树，后者末段查不到），只差句里点名的 id，故 id 存槽、落成一个
+`entry-resolve-error`。其余各成一类：loader 的 `not-a-group-error`（`entries.lisp:699`）、
+`group-without-entry-error`（`:815`）、`isolate-label-error`（`isolate.lisp:154`）、
+`shared-env-error`（`loader.lisp:52`）、`plugin-resolve-error`（`loader.lisp:256`）；include 的
+`include-path-error`（`include.lisp:65`）、`include-extension-error`（`:73`）、
+`config-entry-list-error`（`:102`）、`config-readonly-error`（`:160`）、`config-missing-error`
+（`:210`）；timer 的 `context-disposed-error`（`timer.lisp:213`）。四个无槽类是
+`include-path-error`、`group-without-entry-error`、`shared-env-error` 与 `context-disposed-error`，
+句子里没有可点名者。`include-extension-error` 的 `type`／`supported`、`isolate-label-error` 的
+`name`／`label`、`plugin-resolve-error` 的 `name`／`detail`／`outer-stack` 都在调用点算好存槽，
+因为 `:report` 排在 `errors.lisp` 里、不能引用后面文件的辅助函数（`include-extension-error`
+的两个值里有一个是 `include.lisp` 才定义的 `+include-extension+`，所以这一条尤其要紧）。
+
+**调用点逐处改写。** `cordis-include/src/include.lisp` 5 处、`cordis-loader/src/entries.lisp` 4 处、
+`isolate.lisp` 1 处、`loader.lisp` 2 处、`cordis-timer/src/timer.lisp` 1 处。三个 `package.lisp`
+各加一段导出，`cordis-loader` **15** 个名字（7 个类名加 8 个 reader）、`cordis-include` **12** 个
+名字（6 个类名加 6 个 reader）、`cordis-timer` **3** 个名字（2 个类名加 1 个 reader）。三个 `.asd`
+都在 `package` 之后插一行 `errors`：loader 插在 `expr` 之前，include 插在 `patches` 之前，timer
+插在 `timer` 之前。
+
+**冷编译与报告文本核过，见第五节。** `cordis-loader` 与 `cordis-timer` 自身源码零 style-warning、
+零 `compiler-note`；`cordis-include` 有一条 STYLE-WARNING（`undefined type`，`%base-directory` 先
+引用同文件后面定义的 `include` 类），退回 HEAD 重编报同一条，非本批引入，见第六节补记。套件仍
+`cordis-loader` **145**、`cordis-include` **40**、`cordis-timer` **30** 个 check，均 `Fail: 0`、
+`Skip: 0`；删 fasl 全量冷构建 **50 个系统、11027 个 check、`Fail: 0`、`Skip: 0`**、50 份 100%
+摘要、`; note:` 零条。报告文本另把 12 个子类逐类 `make-condition` 后 `princ-to-string` 打出
+**16 条**（三个类各多测一种入参）与上游原文**逐字节对上**。
+
+### B1 逐簇之五：`core` 一族的条件族收编
+
+**这一批取 `core` 一族的裸 error，按分布表是剩余 59 处里最大的单簇。** 复核口径时发现分布表
+记的 12 处里只有 **8 处**是本模块撰写的一句拒绝：`core/scope/src` 2 处（都在 `index.lisp`）、
+`core/agent/src` 6 处（`index.lisp` 5、`types.lisp` 1）。另 **4 处**是原因转发，已由 B1′ 与
+B1 余量之二各自判过并留在族外，理由见第六节。两包都没有既有条件类，所以这一族是纯新增。
+
+**新建两个 `src/errors.lisp`，立两族，基类各取模块名。** `core/scope/src/errors.lisp`（74 行）
+立 `scope-error (error)` 加 2 个子类；`core/agent/src/errors.lisp`（149 行）立 `agent-error (error)`
+加 6 个子类。基类都继承裸 `error` 而不继承 `harness-error`，理由与前几族相同：上游的 `errorInfo`
+用 `instanceof HarnessError` 判，裸 `Error` 答 undefined，挂到 `harness-error` 下会凭空多出上游
+没写的 `:info`。立两族而不并成跨包一族，是沿历批「每系统一族」的惯例，两包的消息也没有共同前缀。
+
+**合并判据只有一条：唯一能区分它们的只有消息里点名的那个名字。这一批一处也没并。** 逐对核过，
+最接近的两组都差着固定词：`agent-already-registered-error` 对 `agent-already-announced-error` 的
+「is already registered」对「was already announced」，`factory-already-registered-error` 对
+`agent-already-registered-error` 的主体一个指工厂、一个指 agent。`core/scope` 的 2 处是
+`scope-cycle-error`（`index.lisp:64`）与 `scope-already-bound-error`（`:75`），两句话没有共同模板。
+`unimplemented-operation-error`（`types.lisp:81`）与 `settings/settings` 同名那类同型但分属两包，
+各自定义、不共享。
+
+**带值的四个类把值在调用点算好存槽，`:report` 都排在各自的 `errors.lisp` 里、不引用后面文件的
+辅助函数。** `agent-id-mismatch-error` 沿用 `session-header-id-error` 的 `actual`／`expected`
+两槽，句子里那一对 id 与那个类点的是同一种关系；`agent-already-registered-error`、
+`agent-not-live-error` 与 `agent-already-announced-error` 各存一个 id；`unimplemented-operation-error`
+存 `object-class`（`class-name` 的返回，一个符号）与 `operation`（符号）。另四个类措辞固定、
+不收槽，`scope-cycle-error`、`scope-already-bound-error` 与 `factory-already-registered-error`
+各写 `(declare (ignore condition))`。
+
+**调用点逐处改写。** `core/scope/src/index.lisp` 2 处、`core/agent/src/index.lisp` 5 处
+（`:286` 工厂重复注册、`:351` id 不符、`:356` agent 重复注册、`:420` agent 不活动、`:422` agent
+已公告）、`core/agent/src/types.lisp` 1 处（`:81` 未实现的操作）。两个 `package.lisp` 各加一段
+导出，`core/scope` **4** 个名字（3 个类名，即 1 基类加 2 子类，加 1 个 code reader），`core/agent`
+**15** 个名字（7 个类名，即 1 基类加 6 子类，加 8 个 reader：1 个 code reader 加 7 个槽 reader）。
+两个 `.asd` 都在 `package` 之后插一行 `errors`：scope 插在 `index` 之前，agent 插在 `types` 之前。
+
+**冷编译与报告文本核过，见第五节。** 两系统各自单独冷编译自身源码零 style-warning、
+零 `compiler-note`。套件仍 `core/scope` **83** 个 check、`core/agent` **103** 个 check，均
+`Fail: 0`、`Skip: 0`；删 fasl 全量冷构建 **50 个系统、11027 个 check、`Fail: 0`、`Skip: 0`**、
+50 份 100% 摘要、`; note:` 零条。报告文本另把 8 个子类逐类 `make-condition` 后 `princ-to-string`
+打出 8 条报告（无合并类，每类各出一站），与改编前那 8 个字面量**逐字节对上**（`diff` 报
+IDENTICAL）。行数上 `core/scope/src` 473 → **551**、`core/agent/src` 1350 → **1516**、全仓
+53101 → **53345**、`src` 下 `.lisp` 228 → **230**，条件类 298 → **308**。
+
+### B1 逐簇之六：`session` 一族的条件族收编
+
+**这一批取 `session` 一族的裸 error，按分布表是剩余 51 处里最大的一簇。** 逐处读过之后，分布表
+记的 12 处全部是本模块撰写的一句拒绝，没有一处原因转发：`session/session-persistence/src`
+4 处（`handle.lisp:64`、`index.lisp:106`、`storage-contract.lisp:87` 与 `:217`）、
+`session/session-projection/src` 8 处（全在 `index.lisp`）。`session/session-format` 那两个类
+早已具名，不入本批。
+
+**这一族取了两种形状，理由见第六节。** `session/session-projection` 此前没有任何条件类，所以
+按历批成例新建 `src/errors.lisp`（183 行），立 `session-projection-error (error)` 基类加 8 个
+子类，一类一码（`code` 槽加 `session-projection-error-code` reader）。`session/session-persistence`
+已有 `src/errors.lisp`（8 个扁平类，各自直接继承 `error`，无公共基类），所以沿该件既有体例
+**只追加**三个类、不立基类、不加 `:code`。两族的基类继承的都是裸 `error` 而非 `harness-error`，
+理由与前几族相同：上游的 `errorInfo` 用 `instanceof HarnessError` 判，裸 `Error` 答 undefined，
+挂到 `harness-error` 下会凭空多出上游没写的 `:info`。
+
+**合并判据只有一条：唯一能区分它们的只有消息里点名的那个名字。这一批并了一组。** 持久一侧的
+`handle.lisp:64` 与 `index.lisp:106` 两处句式完全相同（「does not implement」），只有被指向的
+对象不同，一个指 handle、一个指 backend，所以并成 `unimplemented-operation-error` 一个类，
+值 `object-class`（`class-name` 的返回，一个符号）与 `operation`（符号）在调用点算好存槽。
+投影一侧 8 处一处也没并。最接近的一对是 `projection-restore-gap-error` 与
+`projection-advance-gap-error`，两句点的是同样两个值（key 与缺失的 seq），只差一个动词
+（「cannot restore across missing seq」对「cannot advance across missing seq」）。那个动词是
+规则本身而不是调用点给的值——一个拒绝的是对着给定日志的 fold、另一个拒绝的是活 cell 的推进，
+触发条件也不同——所以各成一类，与 `settings/settings` 对「差着固定词」那几对的读法相同。
+
+**带值的类把值在调用点算好存槽，`:report` 都排在各自的 `errors.lisp` 里、不引用后面文件的
+辅助函数。** 投影一侧 8 个类都至少收一个槽，`projection-state-version-shape-error`、
+`projection-key-version-conflict-error`、`projection-restore-row-unusable-error` 与两个 gap 类
+各收两个或更多，其中 `projection-key-version-conflict-error` 的 `existing-state-version` 是在
+调用点算好再传的。持久一侧追加的 `stored-session-identity-mismatch-error` 收 `requested`／
+`stored` 两槽，分别存调用点要的 id 与头部实际带的 id；`append-seq-mismatch-error` 收
+`session-id`／`expected`／`index`／`actual` 四槽；`unimplemented-operation-error` 收
+`object-class`／`operation` 两槽。本批 11 个子类没有一个写 `(declare (ignore condition))`，
+因为每一类的报告都要读自己的槽。
+
+**调用点逐处改写。** `session/session-persistence/src/handle.lisp:64`、`index.lisp:106`、
+`storage-contract.lisp:87` 与 `:217`；`session/session-projection/src/index.lisp` 8 处
+（`:270` key-shape、`:272` state-version-shape、`:276` view-pairing、`:286` key-version-conflict、
+`:431` state-not-json、`:543` restore-row-unusable、`:553` restore-gap、`:688` advance-gap）。
+两个 `package.lisp` 各加一段导出，`session-persistence` **11** 个名字（3 个类名加 8 个槽 reader），
+`session-projection` **24** 个名字（9 个类名，即 1 基类加 8 子类，加 15 个 reader：1 个 code
+reader 加 14 个槽 reader）。`session-persistence` 的 `.asd` 已有 `(:file "errors")`，不动；
+`session-projection` 的 `.asd` 在 `package` 之后插一行 `errors`，落在 `index` 之前。
+
+**冷编译与报告文本核过，见第五节。** 两系统各自单独冷编译自身源码零 style-warning、零
+`compiler-note`；`session-persistence` 另有一条既有的 `redefining %UNIMPLEMENTED` 警告（该件
+`handle.lisp` 与 `index.lisp` 各有一个同名 `%unimplemented`，与改编前逐字相同）。套件仍
+`session-persistence` **61** 个 check、`session-projection` **85** 个 check，均 `Fail: 0`、
+`Skip: 0`；删 fasl 全量冷构建 **50 个系统、11027 个 check、`Fail: 0`、`Skip: 0`**、50 份 100%
+摘要、`; note:` 零条。报告文本另把 11 个子类逐类 `make-condition` 后 `princ-to-string` 打出
+**13 条**（并掉的那一类两个站各出一条，`append-seq-mismatch-error` 另按套件那两个值组各出一条），
+与改编前那 12 个字面量逐条渲染的报告**逐字节对上**（`diff` 报 IDENTICAL）。行数上
+`session/session-persistence/src` 820 → **911**、`session/session-projection/src` 821 → **1027**、
+全仓 53345 → **53642**、`src` 下 `.lisp` 230 → **231**，条件类 308 → **320**。
+
+### B1 逐簇之七：`util` 一族的条件族收编
+
+**这一批取 `util` 一族的裸 error，按分布表是剩余 39 处里最大的单簇（10 处）。** 逐处读过之后，这
+10 处全部是本模块撰写的一句拒绝，没有一处原因转发：`util/timeout/src` 6 处（全在 `timeout.lisp`，
+`:117`、`:148`、`:154`、`:230`、`:248`、`:250`）、`util/workspace-path/src` 2 处
+（`file-address.lisp:72` 与 `:76`）、`util/values/src` 1 处（`values.lisp:70`）、
+`util/atomic-write/src` 1 处（`atomic-write.lisp:162`）。`util` 其余包（`crypto`、`home-paths`、
+`launch-environment`、`chunked-list`、`deque`、`output-retention`、`json`）没有裸 error，不入本批。
+
+**这一族在四个系统各立一族，因为那 10 处落在四个互不相干的包里。** 四包此前都没有为这一层写过
+条件类，所以这一批是纯新增四件。基类各取模块名（`timeout-error`、`workspace-path-error`、
+`values-error`、`atomic-write-error`），继承的都是裸 `error` 而非 `harness-error`，理由与往批相同：
+上游的 `errorInfo` 用 `instanceof HarnessError` 判，裸 `Error` 答 undefined，挂到 `harness-error` 下会
+凭空多出上游没写的 `:info`。立四族而不并成跨包一族，是沿历批「每系统一族」的惯例，四包的消息
+也没有共同前缀。
+
+**两件已有条件类的按成例分别处理。** `util/timeout` 的 `timeout-reason` 是**语义载体**
+（记录起因的枚举值）而不是拒绝，所以新族独立于它、不动它；`util/atomic-write` 的 `file-lock-timeout`
+是具名拒绝，按 `settings`／`plugin-manager` 成例「不动既有类，为无类型的拒绝另立根」，只新建
+`atomic-write-error` 一族加一个子类。`util/values` 与 `util/workspace-path` 两件没有既有条件类。
+
+**合并判据只有一条：唯一能区分它们的只有消息里点名的那个名字。这一批并了两组。** timeout 的 4 处
+报告文本都是 `~a must be a positive finite number`，只差 `~a` 处的那个名字（模块名、`"deadline
+timeout"`、`"idle watchdog timeout"` 等），所以并成 `invalid-timeout-error` 一类，名字在调用点算好
+存 `name` 槽。workspace-path 的 2 处是 `%decode-segment` 的两条检测路径，报告同句 `malformed escape
+at ~d of ~s`，只差被检查的段，所以并成 `malformed-escape-error` 一类，`index` 与 `segment` 两槽在
+调用点存好。timeout 另 2 处句式不同（`"idle watchdog is disposed"` 对 `"idle watchdog already has
+a demand outstanding"`），各成一类；values 与 atomic-write 各 1 处，无从并。
+
+**带值的类把值在调用点算好存槽，`:report` 都排在各自的 `errors.lisp` 里、不引用后面文件的
+辅助函数。** `invalid-timeout-error` 收 `name` 一槽；`malformed-escape-error` 收 `index`／`segment`
+两槽；`unreachable-variant-error` 收 `context` 与 `value` 两槽，其中 `context` 带 `:initform nil`，以支
+报告里的 `~@[...~]`（无上下文时省掉那半句，`values.lisp` 那个站与套件里那两条各走一边）；
+`temp-file-exists-error` 收 `path` 一槽。timeout 的 disposed 与 busy 两类措辞固定、不收槽，各写
+`(declare (ignore condition))`。
+
+**调用点逐处改写。** `util/timeout/src/timeout.lisp` 6 处，其中 4 处落成 `invalid-timeout-error`
+（`:117` 传调用点自己的名字、`:148` 与 `:154` 传 `"deadline timeout"`、`:230` 传
+`"idle watchdog timeout"`），`:248` 落成 disposed、`:250` 落成 busy；`util/workspace-path/src/file-address.lisp`
+2 处（`:72`、`:76`）落成同一个 `malformed-escape-error`；`util/values/src/values.lisp:70`、
+`util/atomic-write/src/atomic-write.lisp:162` 各落成一类。四个 `package.lisp` 各加一段导出，
+timeout **6** 个名字（4 个类名加 2 个 reader：1 个 code reader 与 `invalid-timeout-error-name`），
+workspace-path **5** 个名字（2 个类名加 3 个 reader），values **5** 个名字（2 个类名加 3 个 reader），
+atomic-write **4** 个名字（2 个类名加 2 个 reader）。四个 `.asd` 都在 `package` 之后插一行 `errors`，
+落在各件的既有源码文件之前。另 `util/values/tests/values.lisp` 的两处 `assert-never` 测试原拿
+`simple-error` 捕，随类改成了 `unreachable-variant-error`；这两处是测试跟随实现，不是新增用例，
+行数不变。
+
+**冷编译与报告文本核过，见第五节。** 四系统各自单独冷编译自身源码零 style-warning、零
+`compiler-note`。套件仍 `util/timeout` **88** 个 check、`util/workspace-path` **125** 个、
+`util/values` **78** 个、`util/atomic-write` **28** 个，合计 **319**，均 `Fail: 0`、`Skip: 0`；
+删 fasl 全量冷构建 **50 个系统、11027 个 check、`Fail: 0`、`Skip: 0`**、50 份 100% 摘要、
+`; note:` 零条。报告文本另把 6 个子类逐类 `make-condition` 后 `princ-to-string` 打出 **11 条**
+（并类的多个站各出一条，values 的子类按有无上下文各出一条），与改编前那 10 个字面量逐条渲染的
+报告**逐字节对上**（`diff` 报 IDENTICAL）。行数上 `util/timeout/src` 406 → **512**、
+`util/workspace-path/src` 381 → **452**、`util/values/src` 256 → **317**、
+`util/atomic-write/src` 278 → **343**，全仓 53642 → **53945**、`src` 下 `.lisp` 231 → **235**，
+条件类 320 → **330**。
+
+### B1 逐簇之八：`sandbox` 一族的条件族收编
+
+**这一批取 `sandbox` 一族的裸 error，按分布表是剩余 29 处里最大的单簇（12 处）。** 逐处读过之后，
+这 12 处全部是本模块撰写的一句拒绝，没有一处原因转发：`sandbox/sandbox/src` 10 处
+（`index.lisp:180`，以及 `escalation.lisp` 的 `:114`、`:116`、`:119`、`:214`、`:219`、`:222`、
+`:241`、`:244`、`:247`）、`sandbox/sandbox-policy/src` 2 处（`index.lisp:161`、`:176`）。两包的其余
+文件（`roots.lisp`、`diagnostics.lisp`、`session-mode.lisp`）没有裸 error，不入本批。
+
+**这一族在两个系统各立一族，因为那 12 处落在两个互不相干的包里。** 两包此前都没有为这一层写过条件
+类，所以是纯新增两件。基类各取模块名（`sandbox-error`、`sandbox-policy-error`），继承的都是裸
+`error` 而非 `harness-error`，理由与往批相同：上游的 `errorInfo` 用 `instanceof HarnessError` 判，
+裸 `Error` 答 undefined，挂到 `harness-error` 下会凭空多出上游没写的 `:info`。
+
+**`sandbox/sandbox` 里既有的条件类按成例不动。** `index.lisp:101` 的 `sandbox-unavailable-error`
+继承的是 `dsh.llm.llm:harness-error`，带 `SANDBOX_UNAVAILABLE` 码，随工具结果通道走，是「宿主没有可用
+的围栏」这一具名拒绝——它与本批收编的那 10 处**不是一回事**（`escalation-unavailable-channel-error`
+说的是审批渠道没人可问），所以新族与它并列而不并到它下面，`package.lisp` 里的导出段也新起一段。这与
+`settings` 不动 `settings-conflict-error`、`util/timeout` 不动 `timeout-reason`、
+`util/atomic-write` 不动 `file-lock-timeout` 是同一条成例。
+
+**合并判据只有一条：唯一能区分它们的只有消息里点名的那个名字。这一批一处也没并。** 最像能并的是
+`APPROVE-ESCALATION` 的那三处审批失败，它们的报告都以 `sandbox escalation to "~a" requires approval,
+but …` 开头，`~a` 处也都是同一个模式名，但后半句各是一句**固定的不同话**：`:219` 是 `no approval
+service is composed`、`:222` 是 `the call has no agent to route it through`、`:247` 是 `no approval
+channel is available`。按判据，差的是固定词而不是名字，所以各成一类。参数配对那三处里的 `:114` 与
+`:116` 是互为镜像的两句固定话（多给了 justification 与多给了 permissions），同样各成一类，`:119`
+的空句自成一类。余下四处（`:214` 不严格更宽、`:241` 用户拒绝、`:244` 被取消、`index.lisp:180` 的
+`unimplemented`）句式各自独立。`sandbox-policy` 那 2 处的两句也没有共同模板，也不并。10 个子类因此
+一一对应 10 个站。
+
+**带值的类把值在调用点算好存槽，`:report` 都排在各自的 `errors.lisp` 里、不引用后面文件的辅助
+函数。这一批在这条上有一处硬约束。** `sandbox/sandbox` 的模式名本来由 `index.lisp` 的 `%mode-name`
+渲染，而 `errors.lisp` 按成例排在 `index` **之前**加载（`PACKAGE, ERRORS, INDEX, ESCALATION, ROOTS,
+DIAGNOSTICS`），`:report` 里若调用 `%mode-name` 就会在编译期报未定义函数。所以每个带模式的子类都把
+`(%mode-name mode)` 放在**调用点**算好、把字符串存进槽（`target-name`／`effective-name`／
+`mode-name`），`:report` 只印槽。`sandbox-policy` 的 `:176` 没有这个问题：它用 `~a` 直接印关键字，
+不经任何辅助函数，故 `mode` 一槽存原值。三处固定句（`escalation.lisp` 的 `:114`／`:116`／`:119`）
+与 `sandbox-policy` 的 `index.lisp:161` 不收槽，各写 `(declare (ignore condition))`。
+
+**调用点逐处改写。** `sandbox/sandbox/src/index.lisp:180` 的 `%unimplemented` 落成
+`unimplemented-operation-error`（`object-class` 与 `operation` 两槽，与 `settings`／`core/agent`／
+`session-persistence` 的同名类同句同形）；`escalation.lisp` 的九处按上面那张对应表各落一类；
+`sandbox-policy` 的 `:161` 落成 `workspace-root-not-absolute-error`、`:176` 落成
+`unreachable-mode-error`（`mode` 一槽）。另外 `escalation.lisp` 里 `validate-escalation-args` 的
+docstring 原写「Signals a plain error」，换成三个类名，否则描述与实现不符。
+
+**两个 `package.lisp` 各加一段导出，两个 `.asd` 都在 `package` 之后插一行 `errors`。** `sandbox` 段
+**22** 个名字（`sandbox-error` 与它的 code reader、10 个子类名、9 个槽 reader，另加
+`unimplemented-operation-error` 的 2 个 reader），`sandbox-policy` 段 **5** 个名字（`sandbox-policy-error`
+与它的 code reader、2 个子类名、`unreachable-mode-error-mode`）。`errors` 都插在各件既有源码文件之前。
+`sandbox` 的 `.asd` 长描述里那份加载次序清单也一并改成了含 `ERRORS` 的写法，并说明 `errors` 之所以
+排在 `index` 之前、因而模式名只能在调用点渲染。
+
+**冷编译与报告文本核过，见第五节。** 两系统各自单独冷编译自身源码零 style-warning、零
+`compiler-note`。套件仍 `sandbox/sandbox` **100** 个 check、`sandbox/sandbox-policy` **43** 个，
+合计 **143**，均 `Fail: 0`、`Skip: 0`；删 fasl 全量冷构建 **50 个系统、11027 个 check、`Fail: 0`、
+`Skip: 0`**、50 份 100% 摘要、`; note:` 零条。报告文本另把 12 个站逐站 `make-condition` 后
+`princ-to-string` 打出 **12 条**，与改编前那 12 个字面量逐条渲染的报告**逐字节对上**（`diff` 报
+IDENTICAL）。行数上 `sandbox/sandbox/src` 809 → **1037**、`sandbox/sandbox-policy/src` 390 → **475**，
+全仓 53945 → **54258**、`src` 下 `.lisp` 235 → **237**，条件类 330 → **344**。
+
+### B1 逐簇之九：`llm/deepseek-llm-api-extensions` 的条件族收编
+
+**这一批的题材只有 4 处，难的是该件已有一个具名条件类，先得判它算不算这一族。** 分布表把
+`llm 一族` 记作 4 处裸 error，逐处读过之后全在这个模块里：`api-extensions.lisp` 的 `:185`（字段名不是
+非空去空白字符串）、`:190`（字段已被别的注册占用）、`:216`（信号已中止，把理由交回上层）、`:226`
+（字段值不是无损 JSON）。前三处与第四处的分别是：前三处是这一层给参数写的拒绝，`:216` 是把调用方的
+理由原样交回。
+
+**新立一族，基类取模块名而不取 `api-extension-` 前缀。** 新建 `src/errors.lisp`（124 行），立
+`deepseek-llm-api-extensions-error (error)` 加 3 个子类，各带 `:code`（`:invalid-field-name`、
+`:field-already-registered`、`:field-not-lossless-json`）与 code reader。该件既有的
+`api-extension-acceptance-error` 是移植时给平台的 `AggregateError` 找的替身，定义在
+`api-extensions.lisp:67`（服务定义的上方），答的是「若干条字段验收提交同时失败」，与本批三处不是一层，
+按成例不动。**新根因此刻意避开 `api-extension-` 这个名字空间**：若取 `api-extension-error`，那个既有的
+类就成了「同前缀却不在根下」的兄弟，读者会以为它是子类；取模块名之后两个名字不共享前缀，这个歧义就不存在。
+这一条的完整推理记在第六节。
+
+**`%throw-if-aborted`（`:206`）留族外。** 它的形状与 `core/agent-loop`／`core/tools` 的那几处完全同型：
+理由本身是条件时原样重抛、不是条件时包成一句 `~a` 的 error；本件的版本多一条兜底，即信号压根没带理由时
+写死的 `"the request was cancelled"`。判据是「这一层有没有撰写那次失败」，兜底只覆盖理由缺席这一种情形，
+不足以把整处收进族，所以既不改写也不入族，边界写在新件文件头。这是本批唯一一处留在族外的裸 error，
+也是第九节里 `llm 一族` 那一行此后仍记 **1** 处的来源。
+
+**三处逐处成类，一处也没并。** `:185` 落成 `invalid-field-name-error`，句子固定、不收槽，`:report` 里
+写 `(declare (ignore condition))`；`:190` 落成 `field-already-registered-error`（`field` 一槽）；
+`:226` 落成 `field-not-lossless-json-error`（`field` 与 `value` 两槽）。三句没有共同模板——一句说名字
+不合规、一句说名字已被占、一句说值没法无损写成 JSON——所以没有一处够得上「唯一能区分它们的只有消息里
+点名的那个名字」这条判据。
+
+**新件排在 `package` 之后、`api-extensions` 之前，`:report` 只印槽。** 三处 `:report` 都不需要
+`%trimmed-p` 这类辅助函数，所以没有往批常见的加载次序约束。`package.lisp` 新起一段导出 **8** 个名字
+（基类名与 code reader、3 个子类名、两个槽 reader——`field-already-registered-error-field` 一个、
+`field-not-lossless-json-error` 的 `field` 与 `value` 两个）。`.asd` 在 `(:file "package")` 之后
+插 `(:file "errors")`。
+
+**冷编译与报告文本核过，见第五节。** 该系统单独冷编译自身源码零 style-warning、零 `compiler-note`；
+套件仍 **30** 个 check、`Fail: 0`、`Skip: 0`；删 fasl 全量冷构建 **50 个系统、11027 个 check**、
+50 份 100% 摘要、`; note:` 零条，诊断与基线一致。**报告文本的对照这一批换了更严的做法**：期望侧不再
+手抄一遍字面量（手抄与 `:report` 里再抄一遍是同一种错的两个副本），而是用 `git show HEAD:…` 取改动前
+的正文，从那里读出四个字面量、用同一组实参渲染，再与新类 `make-condition` 后的 `princ-to-string`
+逐条 `string=` 比。`invalid` 出 1 条、`registered` 出 2 条（两个不同字段名）、`json` 出 3 条（关键字、
+字符串、表三种值），另加未动的 `%throw-if-aborted` 字面量 1 条作对照，**共 7 条全部 IDENTICAL**。
+行数上该模块 `src` 315 → **447**（新件 124、`package.lisp` 加 9、`api-extensions.lisp` 净减 1），
+全仓 54258 → **54390**、`src` 下 `.lisp` 237 → **238**，条件类 344 → **348**。
+
+### B1 逐簇之十：`fs` 一族的条件族收编
+
+**这一批分在两个系统，而 `fs/fs` 那 3 处有一点与往批都不同：上游在这三处没有 throw。** 上游
+`fs/fs/src/types.ts` 的 `FsError` 把 message 与 code 交给类型层，抽象服务的每个原语声明成 `abstract`，
+所以「非空字符串」与「落在闭集里」两条参数契约只存在于编译期；本仓没有类型层、又把可覆盖的方法写成
+带默认实现的泛函数，于是编译期不肯过的东西落到运行期来拒。判据仍是「是不是这一层撰写的拒绝」，三处都是
+（两处是 `make-fs-error` 的参数契约、一处是抽象服务的未实现兜底），所以都收进族，**全批族外为空**。
+
+**新立两族，基类都继承裸 `error`。** 新建 `fs/fs/src/errors.lisp`（131 行）立
+`fs-vocabulary-error (error)` 加 3 个子类，新建 `fs/fs-local/src/errors.lisp`（77 行）立
+`fs-local-error (error)` 加 1 个子类。基类继承裸 `error` 而**不是** `harness-error`，理由与往批相同：
+上游的 `errorInfo` 用 `instanceof HarnessError` 判，裸 `Error` 答 undefined，挂到 `harness-error` 下会
+凭空多出上游没写的 `:info`。这里还多一条——`fs/fs` 的移植件 `fs-error` 正好挂在这个根下，而
+`make-fs-error` 的文档串写着「畸形实参给的不是 FS-ERROR」，两族因此更要分开。`fs/fs` 的根不取模块名，
+取名理由与 `llm/llm` 立 `llm-vocabulary-error` 同源，完整推理在第六节。
+
+**两处带值的类把值在调用点算好存槽。** `fs/fs` 的新件在 `.asd` 里排在 `package` 之后、`types` 之前，
+而 code 那一句消息印的是 code 表的长度，所以 13 这个数在调用点由 `(length +fs-error-codes+)` 算好、
+以 `:count` 存槽；`fs-local` 那一处把上限常量 `+max-diff-basis-bytes+` 以 `:max-bytes` 存槽。四处
+`:report` 都不需要后面文件的辅助函数，所以没有别的加载次序约束。
+
+**四处逐处成类，一处也没并。** `fs/fs` 的 `types.lisp:294` 落成
+`fs-error-message-not-non-empty-string-error`（固定句，不收槽、写 `(declare (ignore condition))`）、
+`:296` 落成 `fs-error-code-outside-vocabulary-error`（`count` 一槽）、`service.lisp:155` 的
+`%unimplemented` 落成 `unimplemented-operation-error`（`object-class` 与 `operation` 两槽，与
+`settings`／`sandbox`／`core/agent`／`session-persistence` 各自的同名类同句同形）、`fs-local` 的
+`index.lisp:95` 落成 `invalid-diff-basis-max-bytes-error`（`max-bytes` 一槽）。两句参数拒绝没有共同
+模板——一句要非空字符串、一句要落在闭集里——所以够不上「唯一能区分它们的只有消息里点名的那个名字」这条
+判据，`fs-local` 又只有一处。另外 `types.lisp` 里 `make-fs-error` 的文档串原写「signals a plain error
+rather than an FS-ERROR」，换成新族的名，否则描述与实现不符。
+
+**两个 `package.lisp` 各加一段导出，两个 `.asd` 都在 `package` 之后插一行 `errors`。** `fs/fs` 段
+**8** 个名字（基类名与它的 code reader、3 个子类名、`count`／`object-class`／`operation` 三个槽 reader），
+`fs-local` 段 **4** 个名字（基类名与它的 code reader、`invalid-diff-basis-max-bytes-error` 与它的
+`:max-bytes` reader）。
+
+**冷编译与报告文本核过，见第五节。** 两系统各自单独冷编译自身源码零 style-warning、零 `compiler-note`；
+套件仍 `dsh.fs.fs` **37** 个 check、`dsh.fs.fs-local` **371** 个，均 `Fail: 0`、`Skip: 0`；删 fasl
+全量冷构建 **50 个系统、11027 个 check、`Fail: 0`、`Skip: 0`**、50 份 100% 摘要、`; note:` 零条。报告
+文本沿用上一批的更严做法：期望侧用 `git show HEAD:…` 取改动前的正文、就地读出那 4 个字面量、用同一组
+实参渲染，再与新类 `make-condition` 后的 `princ-to-string` 逐条 `string=` 比，**4 条全部 IDENTICAL**。
+行数上 `fs/fs/src` 752 → **894**（新件 131、`package.lisp` 加 9、`service.lisp` 加 2、`types.lisp`
+6 增 6 删）、`fs/fs-local/src` 1503 → **1585**（新件 77、`package.lisp` 加 5、`index.lisp` 2 增 2 删），
+全仓 54390 → **54614**、`src` 下 `.lisp` 238 → **240**，条件类 348 → **354**。
+
+### B1 逐簇之十一：`cosmokit／schemastery／sandbox 等` 那一行余下 5 处散点
+
+**这一批跨五个互不相干的系统，每系统 1 处。** 五处站分别是
+`schemastery/src/types.lisp:222`（`schema-from` 的 `t` 分支）、
+`credentials/credentials/src/index.lisp:92`（`%unimplemented`）、
+`ptc-runtime/ptc-runtime/src/index.lisp:200`（`%unimplemented`）、
+`spill/spill/src/spill.lisp:163`（`save-text` 在 `spill-store` 上的方法）、
+`interaction/user-approval/src/index.lisp:159`（`set-approval-policy` 的闭集校验）。逐处读上游确认
+**没有一处是原因转发**：两处是上游真 `throw new TypeError(…)` 的参数／形状拒绝，三处是上游
+`abstract` 成员声明的运行期替身（与 `fs/fs` 逐簇之十同型，由本仓撰写拒绝），所以**全批族外为空**。
+
+**两处 `TypeError` 取自定义类。** 判据见第六节：本仓既有的三处 `simple-type-error` 对应品牌／构造器
+校验，`settings` 逐簇之三的六处 `TypeError` 是形状拒绝、收进自定义族类。这两处也是形状拒绝，故
+`schema-inference-error`（`:source` 一槽）与 `invalid-approval-policy-error`（固定句、不收槽）各成类。
+`schema-inference-error` 的 `:report` 用 `(format stream "cannot infer schema from ~s" source)`，
+与改动前的 `(error "cannot infer schema from ~s" source)` 逐字节相同。
+
+**三处 `unimplemented` 与一处闭集句逐处成类，一处也没并。** `credentials` 与 `ptc-runtime` 的
+`%unimplemented` 逐字节同句 `~a does not implement ~a`，但分属两个包、各有自己的族，够不上「唯一能
+区分两站的只有消息里点名的那个名字」这条判据。`spill` 的句子固定写 `SAVE-TEXT` 而非 `~a`，与另两处
+不同形，故只收 `object-class` 一槽（句式固定、只有一个成员）。槽名取 `object-class`／`operation`，
+是 `settings`／`sandbox`／`core/agent`／`session-persistence`／`fs/fs` 那五处既有
+`unimplemented-operation-error` 的多数派，而 `settings` 的 `provider-class` 是少数派。
+
+**五个新族各立一个基类，基类都继承裸 `error`。** `schemastery-error`（新件 62 行）、
+`credentials-error`（66 行）、`ptc-runtime-error`（66 行）、`spill-error`（62 行）、
+`user-approval-error`（57 行）各带 `code` 槽与 `<base>-error-code` reader，`(:default-initargs :code …)`
+给每个子类一码。`schemastery` 此前只有一个扁平的 `VALIDATION-ERROR`，它是**另一个根**（答「数据没过一张
+schema」），本批新族不触碰它，理由见第六节。
+
+**五个 `package.lisp` 各加一段导出，五个 `.asd` 都在 `package` 之后插一行 `errors`。**
+五段导出的名字数依次为 **4**（`schemastery`）、**5**（`credentials`）、**5**（`ptc-runtime`）、
+**4**（`spill`）、**3**（`user-approval`），行数各加 3、6、7、5、5（共 26）。
+
+**冷编译与报告文本核过，见第五节。** 五个系统各自单独冷编译自身源码零 style-warning、零
+`compiler-note`；套件仍 `schemastery` **204**、`dsh.credentials.credentials` **79**、
+`dsh.interaction.user-approval` **94**、`dsh.ptc-runtime.ptc-runtime` **44**、`dsh.spill.spill`
+**12** 个 check，均 `Fail: 0`、`Skip: 0`；删 fasl 全量冷构建 **50 个系统、11027 个 check、
+`Fail: 0`、`Skip: 0`**、50 份 100% 摘要、`; note:` 零条。报告文本沿用上一批的更严做法：期望侧用
+`git show HEAD:…` 取改动前的正文、就地读出那 5 个字面量、用同一组实参渲染（`schemastery` 取 3 个不同
+实参各比一次，共 7 条），再与新类 `make-condition` 后的 `princ-to-string` 逐条 `string=` 比，
+**7 条全部 IDENTICAL**。行数上五个系统的 `src` 分别 1464 → **1529**、518 → **592**、392 → **467**、
+190 → **258**、383 → **445**，全仓 54614 → **54958**、`src` 下 `.lisp` 240 → **245**，
+条件类 354 → **364**（加 10，即 5 子类与 5 基类）。
+
+### B5：已经引入的库没吃满——一处「引入却未吃」的订正
+
+**这一批不写条件类，做的是 B 栏最后一项 B5 的读源码判定。** 三处前提逐一核过，两处判定无料、
+一处订正。
+
+**trivia 无料。** 全仓 6 处全在 `cordis/src/registry.lisp` 的 `registry-resolve`（142-164 行），
+用 `trivia:match` 加五个 `trivia:guard` 把声明形状分派到 `plugin-spec`／`symbol`／`function`／
+`class`／`object-plugin`。全仓 `destructuring-bind` 只有 7 处、散在 `cordis-loader/src/isolate.lisp`
+（2）、`cordis/src/utils.lisp`（1）、`core/tools/src/py-types.lisp`（1）、`core/tools/src/json-schema.lisp`
+（3），没有成簇的手写模式匹配可以换过去。
+
+**cl-ppcre 无料。** 逐文件读过 12 个用它的 `src` 文件，全部是 `scan`／`create-scanner`／`split`
+的谓词式用法，唯一一处 `scan-to-strings` 在 `boot/plugin-manager/src/operations.lisp:47`。没有一处
+`loop` 反复扫描同一串或多趟遍历同一匹配集，`ppcre:do-matches`／`do-matches-as-strings` 这类遍历
+无处可落——正则在本仓就是「一个布尔」或「一次切分」。
+
+**alexandria／serapeum 有一处订正。** 台账原句说这两库「只有 cordis 与 cordis-loader 在用」，
+核下来是错的：alexandria 只被 `cordis` 用 7 处（`fiber.lisp:117/159/324/443` 与
+`registry.lisp:246/250/254` 的 `hash-table-alist`／`hash-table-keys`／`hash-table-values`／
+`copy-hash-table`），serapeum 只被 `cordis` 用 1 处（`context.lisp:200` 的 `assocdr`）。
+`cordis-loader` **声明了 alexandria 却一次也没引用它**，它实际引用的是 uiop（`loader.lisp:50`、
+`expr.lisp:40`、`expr.lisp:48`、`entries.lisp:681`，共 4 处）。
+
+这是「引入却未吃」的退化情形，出路只有两条。**在某处用上它**——把 cordis-loader 的代码与
+alexandria 逐条对，能对上的只有两处，且都不是真收益。一是 `entries.lisp:682` 的
+`(car (last parts))` 可换成 `alexandria:lastcar`，而该函数在 alexandria 里就是
+`(car (last list))` 的写法（`alexandria-1/lists.lisp:221-227` 用快慢指针实现，返回同一个值），
+换过去只是把一个词换成另一个词。二是 `loader.lisp:264-267` 的
+`(and (> (length text) 7) (string-equal (subseq text 0 7) "cordis:") …)` 可换成
+`alexandria:starts-with-subseq`，但原式带「严格长于 7」的非空守卫（恰好 `"cordis:"` 时 `builtin`
+不是空串而是被排除的），`starts-with-subseq` 在恰好 7 字符时也答真，换后要另加守卫；并且原式用
+`string-equal` 是忽略大小写的，`starts-with-subseq` 默认 `eql` 逐字符比，还得用 `:test #'char-equal`
+把语义补回。两处都够不上「换写法是真收益」。故取**删声明**那条：从 `cordis-loader.asd` 的
+`:depends-on` 移去 `"alexandria"`。这不是 B6 的反面——B6 说「任何库都要先证明不改变行为才准进来」，
+它对称的另一面是「不证明有需要的库不留在 `:depends-on` 里」。
+
+**改动只此一行，验证照旧。** `cordis-loader` 单独冷编译自身源码零 style-warning、零
+`compiler-note`，套件仍是 **145** 个 check、`Fail: 0`、`Skip: 0`；删 fasl 全量冷构建
+**50 个系统、11027 个 check、`Fail: 0`、`Skip: 0`**、50 份 100% 摘要、`; note:` 零条，6 条既有
+style-warning 明细与基线一致。**这一批不触碰任何 `src` 下的 `.lisp`**，所以全仓行数仍是
+**54958**、`src` 下 `.lisp` 仍是 **245**、条件类仍是 **364**、裸 `(error "` 仍是 **5**，第九节的
+全部计数与分布表都不变，只有本行 `.asd` 少一个依赖符号。
 
 ## 八、测试文件对应
 
-### Cordis（132 用例）
+### Cordis（133 用例）
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `tests/utils.lisp` | 10 | `disposable-list`、`split-lines`、`hyphenate`、`bailed-p` |
 | `tests/context.lisp` | 13 | context 继承、隔离域、属性读写、打印、继承槽表、改挂父 |
 | `tests/reflect.lisp` | 17 | 服务解析、可用性谓词与读取方 ctx、accessor、mixin、条件 code |
-| `tests/fiber.lisp` | 12 | 生命周期迁移、配置校验、错误传播、根/插件 fiber 类型 |
+| `tests/fiber.lisp` | 13 | 生命周期迁移、配置校验、错误传播、根/插件 fiber 类型、被打断的迁移 |
 | `tests/effect.lisp` | 10 | effect 注册、逆序释放、嵌套归属 |
 | `tests/events.lisp` | 20 | 五种派发模式、监听器、内建钩子 |
 | `tests/registry.lisp` | 16 | 插件形态、注入、配置校验、形态分派 |
@@ -4559,7 +7211,10 @@ ref，对应上游 spec 里的桩。辅助函数 `request` 按上游 helper 的�
 | `tests/service.lisp` | 8 | 以 `spill-store` 名注册并保存；相对 root 转绝对；无 root 回落 private-root；root 是文件时 signal；负值与 1.5 让 fiber failed；默认 30 天；默认发现根基是临时目录；sweep 失败经 context logger 报出 |
 
 `tests/suite.lisp` 里是共用的辅助件。路径五件 `strip-slashes`、`join`、`leaf`、`parent`
-与 `realpath`。目录四件 `make-directory`、`make-scratch-dir`、`remove-tree`、`exists-p`。
+与 `realpath`。目录五件 `make-directory`、`make-scratch-dir`、`remove-tree`、`remove-scratch`、
+`exists-p`：`remove-tree` 的子项枚举走 `dsh.fs.fs-local:directory-entry-names`（真正的 `readdir`，
+SBCL 的 `directory` 两种模式都会丢掉断链或把链接换成目标，见第七节），`remove-scratch` 在它外面
+把「删不掉的树」报告出来、并答一个布尔供收尾计数。
 文件与权限五件 `permission-bits`、`read-file`、`write-file`、`touch-aged`、`write-aged`。
 名字形状两件 `hex-leaf-p`、`hex-prefixed-p`。警告捕获三件 `capturing-warn`、
 `warned-about-p`、`capture-logger-warnings`，后者在 context 上挂一个只收 WARN 级别
@@ -5038,18 +7693,52 @@ stand-in 驱动（本仓没有 PTC 后端），它把自己的六个成员都实
 `load`／`persist` 三个钩子，与 settings 套件自己的 `memory.lisp` 同形）与 `load-plugin`／`boot`／
 `shutdown`。
 
-### dsh.core.agent-loop（5a 投影层＋5b 流层＋5c 调度层，21 用例，99 个 check）
+### dsh.core.agent-loop（5a 投影层＋5b 流层＋5c 调度层＋5d 驱动层＋5e 工厂层＋5f 测试五小件＋5g 三份大 spec＋5h scope-lifecycle＋B1 工具调度真并发＋C1 取消落地窗口＋I1 拦截缝＋J1 覆盖面边角＋J2 initiator 边界，222 用例，2424 个 check）
 
 `runtime-context.spec.ts`（45 行）与 `inbox.spec.ts`（278 行）各 1 条与 7 条 `it`，一条不落。
 `assistant-stream.ts` 上游没有常驻 spec，它的帧协议由这六条直接钉住（理由见第七节）。
-`tool-calls.spec.ts`（780 行）整份经驱动测，随 5d／5e 落地；本批的七条直接钉调度器自己的契约。
+`tool-calls.spec.ts`（780 行）的 21 条里，**10 条由 5c 与 B1 直接钉调度器**——5c 落了 7 条，B1 把其中
+三条按真并发改写、另加三条，于是池形与乱序提交都各有用例。余下 11 条经插件到达工厂，都要在
+`followup` 与 `waitForIdle` 之间看见一个在途窗口（工具体被测试线程 gate 住），本端口在**驱动层**
+没有那个窗口，B1 只接通了调度器内部的池、没动驱动层，故这 11 条仍未落；5e 逐条记过为什么丢
+（见第七节）。
+`agent.spec.ts`（169 行）的 9 条 `it` 是 5d 落的九条。
+`cancel.spec.ts`（1065 行、33 条 `it` 加一条五阶段 `it.each`）里 28 条与那条 `it.each` 由 C1 落地
+（`tests/cancel.lisp` 的 33 个用例），五条未移植的都是「睡一觉再从用例体里取消」的形状，逐条理由在
+第七节 C1 与那份文件头。
+`interception.spec.ts`（813 行、23 条 `it`）的 23 条由 I1 一条不落落地（`tests/interception.lisp` 的
+23 个用例），其中六条按同步端口改写、三处没有对应物的部分逐条记在文件头，理由见第七节 I1。
+`coverage-edges.spec.ts`（532 行、19 条 `it`）的 19 条由 J1 一条不落落地（`tests/coverage-edges.lisp` 的
+19 个用例），其中五条靠监听根 ctx 上的 `internal/dispatch` 否决一次 session 追加，其余是既有机制的边角，
+九处没有对应物的部分逐条记在文件头，理由见第七节 J1。
+`agent-initiator.spec.ts`（408 行、6 条 `it`）里 3 条由 J2 落地（`tests/agent-initiator.lisp` 的 3 个用例），
+未移植的三条同属一类——驱动要停在某个 awaited continuation 再被从栈外读——理由与替代覆盖见第七节 J2。
+`loop.spec.ts`（1833 行、60 个 `it` 加一条 5 参数的 `it.each`）里经工厂的那一批落成 `tests/plugin.lisp`
+的 16 条，其余按「真并发／promise 与微任务／维护任务并发／已由直测覆盖」四类丢掉。
+**上游该目录还有 5 个 spec 未落地，清单与理由在第六节末尾**，其中 `shutdown-drain.spec.ts` 与
+`serial-listener-review.spec.ts` 两条卡在未移植的后端上，等那些系统落地后回头补。
 
 | 测试文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `tests/runtime-context.lisp` | 1 | 恢复「最新的、仍在 surface 上的」owned 快照（被 replace 掉的那条跳过）；渲染文本未变时答 NIL，变了才答一条带 `form: snapshot` 与 sections 的消息；另一个 session 的 owned 消息不影响它 |
 | `tests/inbox.lisp` | 7 | 两个 inbox 读同一个投影且不拥有注册（卸载注册后读报「registration is not active」）；重建时拒绝越界坐标与重复身份（各自点名 session seq）；分叉 session 继承父的待办事件且能继续追加；变更先更新投影单元、后通知观察者；按身份在两个列表里就地替换（「找不到」答假、替换成已存在的身份报错）；splice 坐标钳制（越界起点、负数起点）与重复身份拒绝；清空两个列表是两条 `canceled` 的持久账（先 next-step 后 next-turn），空 inbox 清空不落事件 |
 | `tests/assistant-stream.lisp` | 6 | 一轮稠密尝试的帧协议（修订号连续、chunk 索引连续、终帧索引等于 chunk 数、结算结果带 eventType 与 seq、持久流展开逐 chunk 相同）；持久提交被拒时先放弃再抛；`abandon` 即终结；四个装配器访问器直答装配器；中断保留部分块的可见前缀；没 finish 的流读作 stop |
-| `tests/tool-calls.lisp` | 7 | 并行组里夹一个独占调用形成三组（逐条记下的调用序）；结果按模型序；组开始前已 aborted 时每个调用都留下同序的合成 call/result 对；组中途取消时已启动的提交而余下的合成（含已启动者的 ABORTED 归一与跳过者的 ABORTED_BEFORE_DISPATCH）；已启动调用的 context 被收下；结果 context 按模型序；pre-execute 的拒绝与抛错有序、不派发、且拒绝仍收到 post-execute |
+| `tests/tool-calls.lisp` | 10 | 并行组里夹一个独占调用形成三组（逐条记下的调用序）；**cap 3 的三个兄弟在同一个会合点凑齐后再各自收尾**（证明体真的重叠）；结果乱序落地仍按模型序提交（后结算的先返回、靠前的调用自己的结果不被顶掉）；**cap 1 不留任何重叠余地**（第二个体的开始晚于第一个体的结束）；**worker 读到的是调用线程捕获的 initiator 绑定**（在工具体里读 `agent-registry-current-initiator`）；组开始前已 aborted 时每个调用都留下同序的合成 call/result 对；准备期取消时一个体都没跑；已启动调用在 post-execute 段被 abort 后归一成取消结果、它的 context 仍被收下；结果 context 按模型序；pre-execute 的拒绝与抛错有序、不派发、且拒绝仍收到 post-execute |
+| `tests/agent.lisp` | 9 | 空闲时 inject 只落一条 durable 记录、不开 turn、不碰模型；显式空串的插件名在 inbox 里保住；inject／claim／discard 三类事件的负载与顺序（claim 带 turn 号），且 turn 边界先于 claim；非法输入在入队前被拒、一条日志都不落；steer 在空闲时成为被唤醒的 prompt turn；每轮恰好一次 running 与一次 idle 迁移；`whenIdle` 在无活跃工作与有活跃工作时的两种读法（后者直到显式取消才转 idle）；抛错的 status 监听器在两种迁移上都被收容 |
+| `tests/plugin.lisp` | 16 | 非法 maxTokens（0 与分数）在发布前被拒、两个注册表都空；合法 maxTokens 进第一条请求；种下的 reasoning effort 进调用配置（路由不支持时报 `UNSUPPORTED_REASONING_EFFORT` 且一个请求都没发）；声明式行的 schema 收合法行、拒缺 id／空 effort／0 maxTokens；并行上限的 settings section 答组合入口的值、存下的 section 盖在它上面；三个 prompt 变量注册成功（`{{model}}` 等能渲染）；配置的 agent 被创建且 id 形如 `config-agent-session-<uuid>`、其理由进第一条请求；配置的 cwd 落在新 session 头上；同一行同时给两个身份被拒；两行用同一 exact 身份被拒；launcher 身份盖过配置身份（两行的 id 都对）；配置启动失败的 session id 经 `agent-loop/config-start-failed` 上报、且该 agent 没发布；一轮的边界序（spliced 先于 turn/start，四类边界齐全）、turn/end 是 completed、派生消息角色 `(:system :user :assistant)`；插件卸载后两个注册表都不再持有该 id；没有持久化后端时 resume 拒绝 |
+| `tests/tool-order.lisp` | 4 | 请求头里的工具按**规范序**而不是注册序（三条，含「任意注册序给同一个头序」与「配置的 `tool-order` 同时进日志头与派发请求」）；`tool-order` 点名一个没注册的工具时那一轮以 no-step 收场 |
+| `tests/request-error.lisp` | 4 | 中间件的失败不交给请求恢复听者；每个失败的请求都能在轮闭合前给出一个 retry 动作；取消压过 retry；恢复听者在答出动作前自己抛错时不再重试 |
+| `tests/system-prompt-projection.lisp` | 8 | 存活的系统节点按**文本**比较，多块或非文本块的节点被清掉而不是当成休眠；首页提示的三段式（首渲染 append、未变答 NIL、变了 replace 掉留存节点）；用户历史前先占一个空头节点、提示出现时替换它；从日志读回存活节点（含「恢复成没有提示」那条）；replacement 遮住非头节点后再 append；in-history 路由在系列继续时附在缓存历史之后；系列开始时重定基 0 号节点并清空其后所有活跃节点；清空 in-history 提示时把所有活跃节点都置空 |
+| `tests/settings.lisp` | 6 | 存下的并行上限盖在组合入口之上；非正上限在写时被拒；组合出的 agents 数组**永不**进入 settings 文档；同一数组照旧答给它自己的消费者；settings provider 摘掉后回退到组合入口；服务卸载时释放命名空间 |
+| `tests/properties.lisp` | 2 | 穷举长 1 至 4 的三词序列 120 个：每条消息原样、按序进日志，每次 send 自成一轮且轮号从 1 起、轮开与轮闭同号，每轮恰一条 user 消息，状态轨迹合法且恰为「每条一对 running／idle」；穷举 84 个「发—settle 与否」的调度：settle 与否不改变映射（这一条的上游三条折算为两条，口径见第七节） |
+| `tests/request-reconstruction.lisp` | 26 | 一轮里每步的请求相对前一条 append 扩展（轮内与跨轮各一条）。只有被准入的那一步显式要求时才开新系列，且「显式系列边界与头同时变化」与「外层监听器重建 enter 决策」两种情形下都保住它。适配器默认记录成头的一部分，含逐轮 effort 变化与回落、适配器自带的 maxTokens 默认在派发前记下、换 provider 后重取、代理自己的 maxTokens 上限跨切换保住。精确模型解析、请求记录与派发共用一条注册，解析失败不被吞掉，短路监听器可以自己接管一条没注册的路由。一次 compaction replace 会改写重发并由日志解释（含同一步内的重试、系统提示换掉 0 号节点，以及 in-history 路由上的重定基三条与工具 schema 变化重定基）。`agent/request` waterfall 里的 inject 进入下一次请求。新 loop 实例压在一份种下的日志上以 resume 快照锚定。一条定理式用例断言每个请求都能只由日志重建。路由容量只在变化时记一次（第二条容量、无容量可报的适配器、下一路由不报容量时清掉前一条） |
+| `tests/system-prompt-admission.lisp` | 9 | 反复请求与恢复之间把每个活跃提示版本清干净。文本未变的存活版本在一个系列开始时归一而不是追加第四个。compaction 重试不重放准入。能力路由的历史在普通路由上归一（两条，含切换后再切回来）。带首个 pre-step 替换的恢复。恢复历史在恢复实例自己的路由下归一。准入期间在「一步已平衡且为空、输入尚未准入」的那一刻取消。通用配置变化与并发选择落在同一条已备路由上 |
+| `tests/request-freeze.lisp` | 3 | 恢复的身份被采用、请求不随日志移动（上游 `expectFrozen` 与 `Object.isFrozen` 系列断言缺席，改为断言对象同一性）。每个本地头既不同于装配也不同于日志。取消在派发出去的那个请求信号上被观察到 |
+| `tests/scope-lifecycle.lisp` | 33 | 私有 scope 的铸造与释放：注册随 scope 一起生灭、两个注册表与 scope 同进同出；失败 listener 回滚两个注册表与 scope；inbox 投影归 loop 所有、卸载取走最后一份状态；agent-scoped 监听器只听自己的 agent；setup 落在保证槽里；两个对象在 setup 完成前都不发布、完成后按序公告；loop 卸载是每个活着的程序化 agent 的结构性共同所有者；caller 只注入 `agents` 时 loop 依赖仍可用；三条 reentrant 用例（session 版／agent 版／caller 存活性）证明铸造途中被卸载时拒绝记在 owner 的 fiber 上、而注册与 scope 按序收回；经已卸载的 agent context 注册被拒（`INACTIVE-EFFECT`） |
+| `tests/cancel.lisp` | 33 | 队列语义（6 条）：空闲取消是空操作且下一个 prompt 照跑；`keepInbox` 不恢复已被 claim 的工作；`keepInbox` 把活动轮里的排队工作停在原地等下次唤醒（且一次唤醒只带走一条排队消息）；`keepInbox` 给落在 abort 窗口里的唤醒上闩并在收敛时重放；普通取消连闩一起清掉；闩上的唤醒在收敛前被摘掉就不重放。落地窗口（12 条）：活动轮中途取消丢掉整条排队尾巴；准备期取消时两个 send 都不进日志且不落 step；准备期取消后 send 返回时已是 idle；running 监听器取消掉整轮而之后 prompt 照跑，它投的替代工作在收敛时重放；准备期取消后投的 prompt 在收敛时重放；abort 观察者（监听请求自己的 signal）投的替代工作重放；从 step-start 观察者取消会补上闭合的 step/end；从 running 通知 disposal 在 turn/start 之前丢掉保留的工作；从 step-start 观察者 disposal 在派发之前停住；第一次的类型化原因胜出；assistant/message 观察者取消会跳过执行、补上有序的合成 call/result 对，下一步的请求能重放它。取消之后（2 条）：一轮被取消后标记被重置、下一个 prompt 照常跑完并各自记一条 turn/end；取消把该轮的 steering 清掉，而不是把它当成新的一轮重新入队。流（6 条）：中途取消把已流出的前缀（含 reasoning）归一为带 `interrupted` 的消息、半截的 tool-call 整块丢掉、什么都没流出时只落 attempt；终块与取消相撞时 replay state 保住且日志仍可恢复；错误恢复期取消不把失败流落面。失败后保留（2 条）：重试后只有一条消息且它只嵌自己的流、失败的 attempt 留下已流出的内容；中间件拒绝（本端口以终块表达）时仍保留部分 attempt。协作边界（5 条，上游一条五阶段 `it.each` 拆开：准备期／system-prompt／request／turn-stopping／工具）各自在自己的信号上结算为 aborted |
+| `tests/interception.lisp` | 23 | `agent/pre-step` 瀑布（14 条）：默认 enter 原样记下 prompt 且只是转交下游；payload 的 `(turn step 输入条数)` 坐标（首轮 1/1 为 1、工具续跑那一步为 0）；交给监听器的值与调用方相等而不是同一个对象，决策里的消息按调用方自己的来源落日志；带内容的 enter 先把 prompt 改写再记录（模型看到的也是改写后的）；enter 追加一条异来源上下文时行与来源逐字对；已完成的一轮把待办输入改写成空就不开第二步；拒斥让被 claim 的 prompt 整轮无 step 地闭合（`turn/end` 的原因是 blocked）；pre-step 期间投的 inject／steer 作为该轮下一步入账，且不在第一步的请求里；一批被拒之后投的仍然活着并在下一轮被消费；更晚排队的 prompt 熬过一次被拒的步骤（一次唤醒把两个列表都 claim 走，被拒的那条不在其中）；只投 context 的注入同样活下来；durable append 失败时 inbox 状态一步不移（用不可 JSON 化的比值诱发）；被挡住的 prompt 保住相邻排队的 prompt；抛错的 pre-step 监听器把驱动错误上报（`agent/error`、`turn/end` 的 `:error` 与 `UNKNOWN`、状态 `running→idle`）且相邻排队工作留存。`agent/created`（3 条）：只公告一次且来源是 `:startup`，首个 turn 之前；创建监听器能注入首次请求看得见的上下文（来源记成 plugin）；抛错的创建监听器在首个 turn 前把 agent 回滚（两个注册表都空、一个请求没发、原条件对象被重抛）。`tools/post-execute` 的 `additionalContexts`（2 条）：两个工具调用的上下文一律排在**每条** `tool/result` 之后且保持模型序，不在两次结果之间插入；工具体 `deferContext` 投的 nested-a／nested-b 跟随它的外层结果。`tools/pre-execute`（1 条）：deny 短路派发成一个错误结果、工具体从未运行。worked example（3 条）：一个订阅四处接缝的原生 hook 插件在一轮被允许的 turn 上四处都触发，且日志里没有 `hook/*` 行；同一个插件在一轮无 step 的 turn 里挡下破坏性 prompt；冻结该插件的 fiber 后四个监听器一并消失 |
+| `tests/coverage-edges.lisp` | 19 | 覆盖面边角（五条靠否决一次 session 追加，其余是既有机制的边角）：非 JSON 的 `arguments` 原样交给工具、空串 `arguments` 换成空对象；`turn/start` 追加被拒时抛出裸串仍被上报、队列留着两条、一个请求都不发（上游的「非条件抛出」）；`agent/request` 瀑布里抛出的裸对象拼成 `simple-error` 后落进原因、插件抛出的 `llm-error` 保住 `(:message :code)` 两项事实；中途流式期间卸载归一为 disposed（`(:kind :aborted :reason (:kind :disposed))`）；工具体抛 `harness-error` 时结果带上 `(:name "harness-error" :code "BOOM")`；abort 之后返回的 retry 动作被忽略（只发一个请求、只闭合一次）；取消压过瀑布的赛跑时不再重试；`assistant/message` 追加被拒时把中途抛出原样重抛且不出现恢复；被拒的一轮之后 `whenIdle` 照答 idle、`step/end` 被拒时仍发布终态状态（`(:running :idle)`）且日志无 `step/end`；`presentationMeta` 记在工具结果上（`(:presentation "diff-card")`）；`turn/end` 追加被拒时收容并转 idle、不重试；恢复后仍失败时不再给 retry 动作；`PRINT-OBJECT` 抛错的 condition 让链渲染塌缩成 `<unrenderable value>` 而失败事实照旧落库；没有驱动预留就直呼 `%turn` 报错且状态不变；`step` 被拒时整轮以 `(:kind :blocked)` 闭合、期间投的 inject 成为提案；失败终止恢复时 `step/end` 恰好一条 |
+| `tests/agent-initiator.lisp` | 3 | initiator 边界：一轮的四处接缝（assemble／pre-step／request／turn-stopping）加工具体只出现一个信号身份、下一轮另开一个不复用，且 `agent/pre-step` 处读到的当前发起者恰是该轮主体；父工具体里建子、setup 里注册子工具并在子驱动内读边界（四次读里只有工具体内那次是子，其余是父、收敛后父恢复）；无 `:agent` 的直呼工具体里发起者为 NIL，而 test-only transport 在自己的请求边界读到发起者、用它填 `X-Harness-Session-Id`（模型 schema 里不含 session／harness 字样） |
 
 `tests/suite.lisp` 里的夹具：`same`（逐元素比向量）、`signals-p`／`signalled-with`／
 `signalled-condition`／`contains`／`field`、`store-ctx`／`with-projections`／`full-ctx`／`store-of`／
@@ -5059,5 +7748,646 @@ stand-in 驱动（本仓没有 PTC 后端），它把自己的六个成员都实
 `tools-of`、`note-tool` 与 `make-journal`／`journal-add`／`journal-entries`（记录夹具改的是共享的
 cons，理由见第七节）、`call-block`、`run-scheduled`（在新建的 initiator 边界下调用调度器），以及
 读取会话工具行的 `event-call-ids`／`session-result`／`result-content`／`result-text`／
-`result-error-p`／`result-error`。
+`result-error-p`／`result-error`。5d 又加了驱动要用的：`driver-ctx`（在 5c 的 `loop-ctx` 之上声明
+上游同款六项 inject 并交出 loop plugin 的 fiber 上下文，理由见第六节）、`driver-agent`（注册一个
+`"mock"` 适配器并建驱动）、`mock-adapter`（脚本化的 `llm-adapter`，`adapter-stream` 每次弹出一项，
+函数项就 `funcall`）、`text-response`（分段发 block-start／text-delta／block-end／usage／finish
+的一条流）、`event-types`／`%message-text`、`unchecked-user-message`（绕开输入校验造一条消息，
+用来测持久层的拒绝），以及 `capture-logger-warnings`／`warned-about-p`／`*warnings*`（收容
+`cordis` 记下的 warning，供「抛错的监听器被收容」那条断言之用）。
+
+`tests/plugin.lisp` 自己带 `memory-settings`（最小的可写 settings provider，与 default-model 套件里
+那个同形：`:doc` 是命名空间到 section 的 plist，三个钩子按同样的写法实现），以及插件夹具：
+`load-plugin`（加载后对失败的 fiber 调 `fiber-await` 把错误重抛出来，因为 Cordis 把启动失败记在 fiber
+上而不是从加载处抛出）、`mount-deployments`（按上游 harness 的顺序挂六个部署）、`plugin-ctx`（再挂
+插件，可选地先挂一个 settings provider）、`loop-service`／`plugin-agent`／`first-request`／
+`system-text`／`turn-end-reasons`／`agent-registry-of`／`session-store-of`／
+`configured-agent-config`。
+
+**5f 对已有夹具只动了三处，另五份新文件各带自己的夹具。** `tests/package.lisp` 多一条从
+`dsh.util.json` 的 `+empty-object+` 导入——工具注册的空参数映射必须写它而不是 `'()`（理由见第七节）。
+`tests/suite.lisp` 多一个 `failed-response`：收 `(message code)`、答一个「以请求为参数并
+`(make-llm-error message code)`」的函数，供 `request-error` 的四条把「失败」按下标种进 `mock-adapter`
+的脚本里。`tests/plugin.lisp` 的 `mount-deployments` 把 `system-prompt-config` 那处
+`(or … '())` 去掉，顺带清掉本项目最后一条 `deleting unreachable code` note。新文件的夹具各自写在自己
+文件里：`tool-order` 有 `register-named`／`header-of`／`header-tool-names`／`request-tool-names`／
+`run-turn`；`request-error` 有 `request-header-reasons`；`system-prompt-projection` 有三个路由常量
+`+replacing+`／`+continuing+`／`+new-series+` 与 `prompt-session`／`append-user-message`／
+`commit-prompt`／`replace-of`／`content-of`／`text-blocks`／`system-texts`／`roles-of`／
+`surface-seqs`／`system-message-with-content`；`settings` 有 `boot`（按 `(values ctx settings-fiber
+loop-fiber)` 答三个值）与 `%settings-of`／`%describe-row`／`%registered-namespace-p`／`%cap-of`／
+`%value-keys`；`properties` 有 `echo-adapter` 与 `harness`／`property-agent`、枚举用的
+`%product`／`%sequences`／`%one-through`，以及读回用的 `user-message-texts`／`turn-numbers`／
+`turn-end-numbers`／`user-message-counts-by-turn`／`recording-status`／`legal-status-trace-p`。
+
+**5g 又给 `tests/suite.lisp` 添了准入与重建要用的四件，另三份新文件各带自己的夹具。**
+`plist-merge`（把监听器的答案并回 waterfall 的返回值，上游是对象展开 `{...config, key: value}`。
+`getf` 只读首次出现的那个键，所以不能只 append 一对——那会让基值胜出、用例自己的覆盖永远读不到）、
+`route-mock-adapter`（上游的 MockAdapter：一份脚本加它声明的路由元数据，槽为 `reasoning`／
+`default-max-tokens`／`context-window`／`system-prompt-update`，上游用匿名子类覆盖 `resolveModel`
+声明的第四项在这里就是一个槽）、`efforts`（把「这条路由提供哪些 reasoning effort、默认哪个」压成
+一行声明）与 `route-adapter`（按声明建一个脚本适配器）。三份新文件的夹具各自写在自己文件里：
+`request-reconstruction` 有 `served-requests`／`nth-request`／`request-messages`／`request-field`
+一族读请求的助手，与 `header-events`／`header-reasons`／`header-snapshots`／`header-configs`／
+`header-config-field`／`header-defaults`／`system-events` 一族读日志的助手；
+`system-prompt-admission` 有 `probe-mock-adapter`（在 `route-mock-adapter` 上加精确模型解析的计数与
+解析开始时的钩子，替代上游的 `vi.spyOn`）、`ok-replies`／`admission-harness`／`admission-resumed`／
+`admission-send`／`set-prompt`／`select-route`／`request-system-texts`／`expect-plain`；
+`request-freeze` 有 `nth-served`／`request-stop`／`loop-ctx-of`／`restored-session`。
+
+## 九、惯用化盘点
+
+这一节回答一个问题。已移植的代码里还有多少在逐行直译 TypeScript，又有多少已经换成
+Lisp 自己的手段。答案是**框架层做透了，后面几个大件基本贴着上游接口落地**。
+
+K1 之后重盘过一次。这一次把量法的口径钉死（见下），给全仓分布表加了「二次累加」与
+「守卫抛错」两栏，新增「逐系统余量」一节摊开存量，并把 B3（泛函数换标签分派）与
+B6（引入新库）两栏判作废。B3 的作废理由在第六节，B6 的在 B 栏里。
+
+B1′ 之后按同一口径重数了一遍，下表与各栏的数字都已换成那一版，凡有改动的地方都写出
+旧值以便复算。那一批只动 `core/agent-loop`，所以只有 `core` 一族那一行与合计行变。
+
+B4 的第一刀（`core/tools` 与 `session-projection` 各 7 处）之后又重数了一遍，下表与各栏
+数字换成了这一版。这次重数还纠出一处旧错，`schemastery/src` 的二次累加数是 **4** 不是 3，
+漏的是 `types.lisp:176` 的 `members`（形状命中，但不在循环里），合计随之从 66 更正为
+**67**，本批换掉 14 处之后降到 **53**。
+
+B4 的第二刀（读完源码把交接指定的 `llm/llm/src` 29 处判作不增长，改去处理全仓真正会长的
+11 处）之后又按同一口径重数了一遍。那一批动六个系统的八个文件，行数合计从 48873 涨到
+**48914**，二次累加从 53 降到 **42**。这一批同时给二次累加那一栏补了一条分类，见量法里
+那一条，结论是剩的 42 处**没有一处随输入增长**。
+
+B1（`core/session` 的条件族收编，92 处裸 error 换成 81 个条件类）之后又按同一口径重数了一遍。
+这一批新增 `src/errors.lisp` 一个文件、改动另外六个源码文件，行数合计从 48914 涨到 **50028**，
+`define-condition` 从 63 涨到 **144**（全在这新增的 81 个），裸 error 从 323 降到 **231**，
+其中 `core/session` 从 92 收到 **0**。下表与各栏的数字都已换成那一版。
+
+B2（读源码后判作废，见 B 栏）之后又按同一口径重数了一遍，这一次**没有改任何源码**。
+重数纠出一处漂移：`core/session/src/errors.lisp` 今为 **935** 行，而 B1 批次量到的是 934 行，
+该系统因此从 4314 涨到 **4315**，合计从 50028 涨到 **50029**，`core 一族` 那一行与合计行随之各加一。
+其余四十九个系统的 src 行数与台账逐一对上，所以多出的那一行只可能在这个文件里。该文件在本仓
+未纳入版本控制（`git status` 里是 `??`，理由见第一节），B1 之后没有存档可比，**多出的那一行落在
+正文哪一处无法逐行比对**；可测的是它的结构与类未变（`define-condition` 仍 81 个，`(cond`、`(case`、
+`(getf` 各 0 处），所以仍是同一个 `session-error` 基类加 80 个子类。为不让基线悬在未经编译的源码上，
+本批按第五节的协议重跑了单系统冷编译与全量冷构建，两项与 B1 的基线逐项相同，见第五节。
+
+B1 余量这一批（`llm/llm-deepseek` 与 `core/system-prompt` 的条件族收编，51 处裸 error 换成
+两个新族共 41 个条件类）之后又按同一口径重数了一遍。这一批新增两个 `src/errors.lisp`、
+改动两个模块的调用点与 `package.lisp`，行数合计从 50029 涨到 **50772**（`core/system-prompt`
+加 279、`llm/llm-deepseek` 加 464），`src` 下 `.lisp` 从 217 涨到 **219**，`define-condition`
+从 144 涨到 **185**（全在这两个新件里：13 与 28）。**重数时纠出前一栏 231 这个数错了一处**：
+按量法里写的「剥掉字符串与注释」，`boot/app-boot/src/env.lisp:249` 那句
+`(error "~a: ~a sets ~s, which only the launching environment may set ~…" …)` 是**真代码**，
+B1 那次的一次性脚本把一个 `#\"` 字符字面量当成了字符串开头，把这一句藏进了伪字符串里，
+所以少算了一处。那一栏该是 **232** 而非 231，本栏因此记 **232 → 181**（-51 落在 51 处调用点上），
+`grep -o '(error "'` 则是 **233 → 182**，两个口径现在只差一处（即下面说的那条注释）。分布表里
+`boot 一族` 的裸 error 随之从 20 订正为 **21**，`core 一族` 57 → **44**、`llm 一族` 84 → **46**，
+合计 **231 → 181**。
+
+B1 余量之二这一批（`core/tools` 的条件族收编，33 处裸 error 换成 30 个子类）之后又按同一口径
+重数了一遍。这一批新增一个 `src/errors.lisp`、改动 `index.lisp` 与 `schema.lisp` 的调用点、
+`package.lisp` 与 `.asd`，行数合计从 50772 涨到 **51348**（`core/tools` 加 576），`src` 下
+`.lisp` 从 219 涨到 **220**，`define-condition` 从 185 涨到 **216**（全在新件里，31 个）。
+裸 `(error "` 因此记 **181 → 149**，`grep -o '(error "'` 记 **182 → 151**，两个口径的差从一处
+变成**两处**：新增的 `core/tools/src/errors.lisp` 文件头在解释两处原因转发时把 `(error "~a" …)`
+写进了注释，与 `core/agent-loop/src/errors.lisp` 那一处同类。分布表里 `core 一族` 的裸 error
+随之从 44 降到 **12**、条件类 117 → **148**、行 15408 → **15984**，合计 **181 → 149**、
+条件类 **185 → 216**、行 **50772 → 51348**。
+
+B1 逐簇之一这一批（`llm/llm` 的条件族收编，42 处裸 error 换成 33 个子类）之后又按同一口径
+重数了一遍。这一批新增一个 `src/errors.lisp`（518 行）、改动五个源码文件与 `package.lisp`、`.asd`，
+行数合计从 51348 涨到 **51938**（`llm/llm` 加 590，其中新件 518、六处调用点净增 72），`src` 下
+`.lisp` 从 220 涨到 **221**，`define-condition` 从 216 涨到 **250**（全在新件里，34 个即
+1 基类加 33 子类）。裸 `(error "` 因此记 **149 → 107**，`grep -o '(error "'` 记 **151 → 110**，
+两个口径的差从两处变成**三处**：新增的 `llm/llm/src/errors.lisp` 文件头在说明那处族外转发时
+把 `(error "…")` 写进了注释（第 65 行），与 `core/agent-loop`、`core/tools` 两处同类。
+分布表里 `llm 一族` 的裸 error 随之从 46 降到 **4**、条件类 34 → **68**、行 11264 → **11854**，
+合计 **149 → 107**、条件类 **216 → 250**、行 **51348 → 51938**。
+
+B1 逐簇之二这一批（`boot` 一族的条件族收编，21 处裸 error 换成 15 个子类）之后又按同一口径重数
+了一遍。这一批新增两个 `src/errors.lisp`（`boot/app-boot` 316 行、`boot/plugin-manager` 70 行）、
+改动六个源码文件与两个 `package.lisp`、两个 `.asd`，行数合计从 51938 涨到 **52374**（`boot/app-boot/src`
+加 363，其中新件 316、`boot/plugin-manager/src` 加 73，其中新件 70），`src` 下 `.lisp` 从 221
+涨到 **223**，`define-condition` 从 250 涨到 **267**（全在两个新件里，17 个即 2 基类加 15 子类）。
+裸 `(error "` 因此记 **107 → 86**，`grep -o '(error "'` 记 **110 → 89**，两个口径的差仍是**三处**，
+因为两个新件都没把 `(error "` 写进注释或字符串。分布表里 `boot 一族` 的裸 error 随之从 21 降到
+**0**、条件类 4 → **21**、行 2428 → **2864**，合计 **107 → 86**、条件类 **250 → 267**、
+行 **51938 → 52374**。
+
+B1 逐簇之三这一批（`settings` 一族的条件族收编，14 处裸 error 换成 14 个子类）之后又按同一口径
+重数了一遍。这一批新增两个 `src/errors.lisp`（`settings/settings` 236 行、`settings/settings-file`
+77 行）、改动三份源码文件与两个 `package.lisp`、两个 `.asd`，行数合计从 52374 涨到 **52726**
+（`settings/settings/src` 加 269，其中新件 236、`settings/settings-file/src` 加 83，其中新件 77），
+`src` 下 `.lisp` 从 223 涨到 **225**，`define-condition` 从 267 涨到 **283**（全在两个新件里，16 个
+即 2 基类加 14 子类）。裸 `(error "` 因此记 **86 → 72**，`grep -o '(error "'` 记 **89 → 75**，两个
+口径的差仍是**三处**，因为两个新件都没把 `(error "` 写进注释或字符串。分布表里 `settings 一族` 的
+裸 error 随之从 14 降到 **0**、条件类 1 → **17**、行 1719 → **2071**，合计 **86 → 72**、条件类
+**267 → 283**、行 **52374 → 52726**。
+
+B1 逐簇之四这一批（`cordis` 一族的条件族收编，13 处裸 error 换成 12 个子类）之后又按同一口径
+重数了一遍。这一批新增三个 `src/errors.lisp`（`cordis-loader` 165 行、`cordis-include` 132 行、
+`cordis-timer` 63 行）、改动五份源码文件与三个 `package.lisp`、三个 `.asd`，行数合计从 52726 涨到
+**53101**（`cordis-loader/src` 加 171，其中新件 165、`cordis-include/src` 加 138，其中新件 132、
+`cordis-timer/src` 加 66，其中新件 63），`src` 下 `.lisp` 从 225 涨到 **228**，`define-condition`
+从 283 涨到 **298**（全在三个新件里，15 个即 3 基类加 12 子类）。裸 `(error "` 因此记 **72 → 59**，
+`grep -o '(error "'` 记 **75 → 62**，两个口径的差仍是**三处**，因为三个新件都没把 `(error "` 写进
+注释或字符串。分布表里 `cordis 一族` 的裸 error 随之从 13 降到 **0**、条件类 12 → **27**、
+行 5557 → **5932**，合计 **72 → 59**、条件类 **283 → 298**、行 **52726 → 53101**。
+
+B1 逐簇之五这一批（`core` 一族的条件族收编，8 处裸 error 换成 8 个子类）之后又按同一口径重数了
+一遍。这一批新增两个 `src/errors.lisp`（`core/scope` 74 行、`core/agent` 149 行）、改动三份源码
+文件与两个 `package.lisp`、两个 `.asd`，行数合计从 53101 涨到 **53345**（`core/scope/src` 加 78，
+其中新件 74、`core/agent/src` 加 166，其中新件 149），`src` 下 `.lisp` 从 228 涨到 **230**，
+`define-condition` 从 298 涨到 **308**（全在两个新件里，10 个即 2 基类加 2 与 6 个子类）。裸
+`(error "` 因此记 **59 → 51**，`grep -o '(error "'` 记 **62 → 54**，两个口径的差仍是**三处**，
+因为两个新件都没把 `(error "` 写进注释或字符串。分布表里 `core 一族` 的裸 error 随之从 12 降到
+**4**、条件类 148 → **158**、行 15984 → **16228**，合计 **59 → 51**、条件类 **298 → 308**、
+行 **53101 → 53345**。
+
+B1 逐簇之六这一批（`session` 一族的条件族收编，12 处裸 error 换成 11 个子类加 1 个基类）之后又按
+同一口径重数了一遍。这一批新增一个 `src/errors.lisp`（`session/session-projection` 183 行）并改写
+一个已有的（`session/session-persistence` 142 → 212 行，加 70），改动六份源码文件与两个
+`package.lisp`、一个 `.asd`，行数合计从 53345 涨到 **53642**（`session/session-persistence/src`
+加 91，`session/session-projection/src` 加 206），`src` 下 `.lisp` 从 230 涨到 **231**，
+`define-condition` 从 308 涨到 **320**（`session-persistence` 加 3、`session-projection` 加 9，
+后者含 1 基类）。裸 `(error "` 因此记 **51 → 39**，`grep -o '(error "'` 记 **54 → 42**，两个口径
+的差仍是**三处**，因为这一批也是两个改件/新件都没把 `(error "` 写进注释或字符串。分布表里
+`session 一族` 的裸 error 随之从 12 降到 **0**、条件类 10 → **22**、行 2972 → **3269**，
+合计 **51 → 39**、条件类 **308 → 320**、行 **53345 → 53642**。
+
+B1 逐簇之七这一批（`util` 一族的条件族收编，10 处裸 error 换成 6 个子类加 4 个基类）之后又按同一
+口径重数了一遍。这一批新增四个 `src/errors.lisp`（`util/timeout` 102 行、`util/workspace-path`
+67 行、`util/values` 57 行、`util/atomic-write` 63 行），改动四份源码文件、四个 `package.lisp`、
+四个 `.asd` 与一份测试（`util/values/tests/values.lisp` 两处换 handler，行数不变），行数合计从
+53642 涨到 **53945**（`util/timeout/src` 加 106、`util/workspace-path/src` 加 71、
+`util/values/src` 加 61、`util/atomic-write/src` 加 65），`src` 下 `.lisp` 从 231 涨到 **235**，
+`define-condition` 从 320 涨到 **330**（四件各加 4、2、2、2）。裸 `(error "` 因此记 **39 → 29**，
+`grep -o '(error "'` 记 **42 → 32**，两个口径的差仍是**三处**，因为这一批的四个新件与四个改件都
+没把 `(error "` 写进注释或字符串。分布表里 `util 一族` 的裸 error 随之从 10 降到 **0**、
+条件类 4 → **14**、行 3121 → **3424**，合计 **39 → 29**、条件类 **320 → 330**、
+行 **53642 → 53945**。
+
+B1 逐簇之八这一批（`sandbox` 一族的条件族收编，12 处裸 error 换成 10 个子类加 2 个基类）之后又按同一
+口径重数了一遍。这一批新增两个 `src/errors.lisp`（`sandbox/sandbox` 199 行、`sandbox/sandbox-policy`
+78 行），改动三份源码文件（`sandbox/sandbox/src/escalation.lisp` 与两件的 `index.lisp`）、两个
+`package.lisp`、两个 `.asd`，行数合计从 53945 涨到 **54258**（`sandbox/sandbox/src` 加 228，
+`sandbox/sandbox-policy/src` 加 85），`src` 下 `.lisp` 从 235 涨到 **237**，`define-condition` 从
+330 涨到 **344**（两件各加 11 与 3，含 2 个基类）。裸 `(error "` 因此记 **29 → 17**，
+`grep -o '(error "'` 记 **32 → 20**，两个口径的差仍是**三处**，因为这一批的两个新件与三个改件都没把
+`(error "` 写进注释或字符串。分布表里 `cosmokit／schemastery／sandbox 等` 那一行的裸 error 随之从 17
+降到 **5**、条件类 2 → **16**、行 5811 → **6124**，合计 **29 → 17**、条件类 **330 → 344**、
+行 **53945 → 54258**。
+
+B1 逐簇之九这一批（`llm/deepseek-llm-api-extensions` 的条件族收编，4 处裸 error 里 3 处换成 3 个子类、
+1 处原因转发留族外）之后又按同一口径重数了一遍。这一批新增一个 `src/errors.lisp`
+（`llm/deepseek-llm-api-extensions` 124 行），改动两份源码文件（`api-extensions.lisp` 净减 1、
+`package.lisp` 加 9）与一个 `.asd`，行数合计从 54258 涨到 **54390**（该模块 `src` 315 → **447**），
+`src` 下 `.lisp` 从 237 涨到 **238**，`define-condition` 从 344 涨到 **348**（全在新件里，4 个即 1 基类
+加 3 子类）。裸 `(error "` 因此记 **17 → 14**，`grep -o '(error "'` 记 **20 → 17**，两个口径的差仍是
+**三处**，因为新件没把 `(error "` 写进注释或字符串（文件头把那一处转发写成「a bare error」）。分布表里
+`llm 一族` 的裸 error 随之从 4 降到 **1**、条件类 68 → **72**、行 11854 → **11986**，合计
+**17 → 14**、条件类 **344 → 348**、行 **54258 → 54390**。
+
+B1 逐簇之十这一批（`fs` 一族的条件族收编，4 处裸 error 换成 4 个子类加 2 个基类）之后又按同一口径重数
+了一遍。这一批新增两个 `src/errors.lisp`（`fs/fs` 131 行、`fs/fs-local` 77 行），改动三份源码文件
+（`fs/fs/src/types.lisp` 6 增 6 删、`fs/fs/src/service.lisp` 加 2、`fs/fs-local/src/index.lisp` 2 增
+2 删）与两个 `package.lisp`、两个 `.asd`，行数合计从 54390 涨到 **54614**（`fs/fs/src` 加 142，其中新件
+131、`fs/fs-local/src` 加 82，其中新件 77），`src` 下 `.lisp` 从 238 涨到 **240**，`define-condition`
+从 348 涨到 **354**（两件各加 4 与 2，含 2 个基类）。裸 `(error "` 因此记 **14 → 10**，
+`grep -o '(error "'` 记 **17 → 13**，两个口径的差仍是**三处**，因为两个新件都没把 `(error "` 写进注释或
+字符串。分布表里 `fs 一族` 的裸 error 随之从 4 降到 **0**、条件类 1 → **7**、行 2492 → **2716**，
+合计 **14 → 10**、条件类 **348 → 354**、行 **54390 → 54614**。
+
+B1 逐簇之十一这一批（`cosmokit／schemastery／sandbox 等` 那一行余下的 5 处散点，换成 5 个子类加 5 个
+基类）之后又按同一口径重数了一遍。这一批新增五个 `src/errors.lisp`（`schemastery` 62 行、`credentials`
+66 行、`ptc-runtime` 66 行、`spill` 62 行、`user-approval` 57 行），改动五份源码文件与五个
+`package.lisp`、五个 `.asd`，行数合计从 54614 涨到 **54958**（五模块各加 65、74、75、68、62，其中新件
+313、`package.lisp` 合计 26、调用点合计 5），`src` 下 `.lisp` 从 240 涨到 **245**，`define-condition`
+从 354 涨到 **364**（全在五个新件里，10 个即 5 基类加 5 子类）。裸 `(error "` 因此记 **10 → 5**，
+`grep -o '(error "'` 记 **13 → 8**，两个口径的差仍是**三处**，因为五个新件都没把 `(error "` 写进注释或
+字符串。分布表里 `cosmokit／schemastery／sandbox 等` 那一行的裸 error 随之从 5 降到 **0**、
+条件类 16 → **26**、行 6124 → **6468**，合计 **10 → 5**、条件类 **354 → 364**、行 **54614 → 54958**。
+
+### 量法
+
+范围是 50 个 `src` 目录（`find . -type d -name src`，排除 `deepseek-harness/`），
+共 245 个 `.lisp`、54958 行（B1 逐簇之十一重数之后），tests 不计。行数按 `wc -l` 的口径，也就是数换行符，
+所以一个以换行结尾的文件不会多算一行。计数一律数**出现次数**，同一行出现两次算两次。
+
+`cond` 与 `case` 的个数与分支数由一个按括号配平的一次性脚本数出，脚本用后即删，
+方法留在这里以便复算。先把字符串与 `;` 注释清成空白，再读到 `(cond` 或 `(case` 之后
+跳到配对的右括号，在形式体内按深度为零的位置数一个个完整形式。下表里的四项新计数
+也出自同一支脚本，都用剥掉字符串与注释之后的正文，定义如下。
+
+- 裸 `(error "` 是首个实参为字符串字面量的 `error` 调用，等价于上游的 `throw new Error("…")`。
+- 条件类 是 `(define-condition` 的出现次数。
+- **二次累加** 是 `(setf x (append x …))` 这类把同一个变量既当目标又当源的写法，
+  循环里这么写会让整条表脊按元素个数被复制一遍。用正则 `\(setf\s+(\S+)\s*\(append\s+\1` 数。
+  **该正则要在整份文件的正文上跑，不能逐行**，否则 `(setf x` 与 `(append x` 分写两行的写法
+  会整批漏掉（`core/tools/src/ts-types.lisp` 的两处与 `json-schema.lisp` 的两处即此形，
+  早先逐行数时漏过）。**这一栏数的是句法形状，不等于二次复杂度**，要分两类看。
+  一类是累加器的长度**随输入增长**的，这一种每次 `append` 都复制整条表脊，是真二次复制。
+  另一类是**定长 plist 补全**，它从一个固定基表出发、按固定个数的可选成员条件式补一对，
+  长度被编译期常数封顶，每次复制的都是常数个 cons。**判据是读源码看累加器的长度由谁决定**，
+  计数只是排产线索。B4 第二刀之后全仓 42 处**全部落在第二类，第一类为 0**，
+  逐处判据见第五节与第七节。
+- **守卫抛错** 是「测试里出现 `getf`，其余形式全是 `error`」的 `when` 或 `unless`，
+  也就是「点名查几个 plist 键，缺了就抛」这一种形状。
+
+**两处不能按子串数。** 一是 `(cond`，因为 `(condition` 也含这个子串，全仓有 **382** 处，
+B1 余量这一批添 **41** 处（两个新件各带 12 与 28 个 `:report`，每个 `:report` 一个 `(condition`
+参数）、B1 余量之二又添 **31** 处（同样是每个 `:report` 一个参数）、B1 逐簇之一再添 **34** 处
+（新件 34 个 `:report`），会把 **174** 个真 `cond` 抬到两倍有余，所以 `cond` 与 `case` 只能按
+括号配平数。二是 `(error`，
+因为 `handler-case` 的 `(error (变量) …)` 分支、`defclass` 槽里的 `(error :initform nil)`、
+以及本来就是正确写法的 `(error '条件类 …)` 都长得像 `error` 调用。剥掉字符串与注释后
+`(error ` 的全形有 **787** 处，而裸 `(error "` 只有 **86** 处，也就是有 701 处的首个实参
+不是字符串。这 701 处里只有 `(error '…)` 这一种是正确的（**336** 处），其余都是被误认的
+分支与槽，所以按 `(error ` 数会把裸 error 抬到九倍有余。按字符串字面量数就不受这些污染，
+因为它们没有一种以字符串开头。
+
+**这两个全形数本轮复过一次，与早先记的读数不同，一并订正。** `(condition` 早先记的是 274、
+`(error ` 是 780，两个都偏低，偏低的原因与上一小节的 231→232 同一个：那次量读数在 `#\"`
+扫描修正之前完成，裸 error 那一栏后来重数过，这两个全形数没有跟着重数。修正后
+`(condition` 是 348（274 + 41 + 31 得 346，差 2），`(error ` 是 787（780 差 7），
+两处的差都落在被那个 bug 藏起来的正文里。本栏只拿它们说明「不能按子串数」，
+不影响任何一栏的主计数。**B1 逐簇之一之后 `(condition` 再添 34（新件里每个 `:report` 一个
+参数），现为 **382**；`(error ` 仍是 **787**，因为这一批只把 42 处 `(error "` 换成
+`(error '…`，两个全形都还在计数里，其中 `(error '…)` 从 273 涨到 **315**。** 随后 **B1 逐簇之二**
+再添 17（两个新件共 17 个 `:report`，含两个基类），`(condition` 现为 **399**；`(error ` 仍是
+**787**，同理由，其中 `(error '…)` 从 315 涨到 **336**。** 随后 **B1 逐簇之三**再添 16（两个新件
+共 16 个 `:report`，含两个基类），`(condition` 现为 **415**；`(error ` 仍是 **787**，同理由，
+其中 `(error '…)` 从 336 涨到 **350**。** 随后 **B1 逐簇之四**再添 15（三个新件共 15 个
+`:report`，含三个基类），`(condition` 现为 **430**；`(error ` 仍是 **787**，同理由，其中
+`(error '…)` 从 350 涨到 **363**。** 随后 **B1 逐簇之五**再添 10（两个新件共 10 个 `:report`，
+含两个基类），`(condition` 现为 **440**；`(error ` 仍是 **787**，同理由，其中 `(error '…)`
+从 363 涨到 **371**。** 随后 **B1 逐簇之六**再添 12（两个改件共 12 个 `:report`，含投影的 1 个
+基类），`(condition` 现为 **452**；`(error ` 仍是 **787**，同理由，其中 `(error '…)`
+从 371 涨到 **383**。** 随后 **B1 逐簇之七**再添 10（四个新件共 10 个 `:report`，含四个基类），
+`(condition` 现为 **462**；`(error ` 仍是 **787**，同理由，其中 `(error '…)` 从 383 涨到 **393**。
+**随后 B1 逐簇之八再添 14（两个新件共 14 个 `:report`，含两个基类），`(condition` 现为 **476**；
+`(error ` 仍是 **787**，同理由，其中 `(error '…)` 从 393 涨到 **405**。** 随后 **B1 逐簇之九**再添 4
+（新件共 4 个 `:report`，含 1 个基类），`(condition` 现为 **480**；`(error ` 仍是 **787**，同理由，其中
+`(error '…)` 从 405 涨到 **408**。随后 **B1 逐簇之十**再添 6（两个新件共 6 个 `:report`，含两个基类），
+`(condition` 现为 **486**；`(error ` 仍是 **787**，同理由，其中 `(error '…)` 从 408 涨到 **412**。
+随后 **B1 逐簇之十一**再添 10（五个新件共 10 个 `:report`，含五个基类），`(condition` 现为 **496**；
+`(error ` 仍是 **787**，同理由，其中 `(error '…)` 从 412 涨到 **417**。
+
+裸 `(error "` 的数（剥掉字符串与注释）与 `grep -o '(error "'` 的数现在只差**三处**，都在
+「剥掉之后才看不见」的地方：一是 B1′ 新增的 `core/agent-loop/src/errors.lisp` 文件头，二是
+B1 余量之二新增的 `core/tools/src/errors.lisp` 文件头，三是 B1 逐簇之一新增的
+`llm/llm/src/errors.lisp` 文件头（第 65 行）。三段解释「原因转发故意留在族外」的注释
+都把 `(error "…")` 原样写了进去。**早先这里记过「差两处」并说另一处在
+`boot/app-boot/src/env.lisp` 的字符串正文里，那是错的**：该文件 `env.lisp:249` 的
+`(error "~a: ~a sets ~s, …" …)` 是真代码，B1 的一次性脚本把文件里 `#\"` 这个字符字面量当成了
+字符串开头，把这一句藏进伪字符串，才少算了一处。那个订正之后差数确曾是一处，B1 余量之二
+把它变回两处，本批再添一处成三处，但成因不同：B1 那次是漏数真代码，后来两次都只是多了一条注释。
+**B1 逐簇之二的两个新件没有把 `(error "` 写进注释或字符串，所以差数仍是三处；B1 逐簇之三的两个
+新件同样没有，差数不变；B1 逐簇之四的三个新件也没有，差数仍是三处；B1 逐簇之五的两个新件也没有，
+差数仍是三处；B1 逐簇之六的两个改件/新件同样没有，差数仍是三处；B1 逐簇之七的四个新件也没有，
+差数仍是三处；B1 逐簇之八的两个新件也没有，差数仍是三处；B1 逐簇之九的新件也没有，差数仍是三处；B1 逐簇之十的两个新件也没有，差数仍是三处；B1 逐簇之十一的五个新件也没有，差数仍是三处。**
+
+### 全仓分布
+
+| 层 | 行 | 裸 `(error "` | 条件类 | 泛函数·方法 | 二次累加 | 守卫抛错 |
+|---|---|---|---|---|---|---|
+| cordis 一族 | 5932 | 0 | 27 | 10·36 | 1 | 0 |
+| core 一族 | 16228 | 4 | 158 | 19·30 | 5 | 30 |
+| llm 一族 | 11986 | 1 | 72 | 12·22 | 31 | 7 |
+| session 一族 | 3269 | 0 | 22 | 11·8 | 0 | 8 |
+| boot 一族 | 2864 | 0 | 21 | 0·0 | 1 | 0 |
+| settings 一族 | 2071 | 0 | 17 | 9·8 | 0 | 0 |
+| fs 一族 | 2716 | 0 | 7 | 16·15 | 2 | 1 |
+| util 一族 | 3424 | 0 | 14 | 0·2 | 0 | 0 |
+| cosmokit／schemastery／sandbox 等 | 6468 | 0 | 26 | 21·11 | 2 | 0 |
+| **合计** | **54958** | **5** | **364** | **98·132** | **42** | **46** |
+
+「cordis 一族」含 `cordis-loader`／`cordis-include`／`cordis-timer` 三个外围包，13 处裸 error 全在
+它们里面，**B1 逐簇之四已把这 13 处全部收编，整族归零**。`cordis` 包自身裸 error 是 **0**，
+条件类 12 个（本批三族另加 15 个，全在三个外围包里，故一族由 12 涨到 **27**），泛函数 10 个配
+36 个方法。trivia 那 6 处也全在 `cordis/src/registry.lisp`，所以不单列一栏。
+
+「core 一族」含 `core/session`／`core/tools`／`core/agent-loop`／`core/scope`／`core/agent` 等，
+原先记的 12 处裸 error 里 **B1 逐簇之五已把本模块撰写的 8 处收编**（`core/scope` 2、`core/agent` 6），
+余下的 **4 处**是原因转发（`core/agent-loop` 2、`core/tools` 2），按第六节的判据留在族外，不在
+本栏计数里，所以一族由 12 降到 **4**、条件类 148 → **158**、行 15984 → **16228**。
+
+「llm 一族」含 `llm/llm`／`llm/llm-retry`／`llm/llm-deepseek`／`llm/deepseek-llm-api-extensions` 四个
+包，原先记的 4 处裸 error 全在最后那个包里，**B1 逐簇之九把其中的 3 处收编**（`:185`／`:190`／`:226`
+三处本模块撰写的参数拒绝），余下的 **1 处**是 `%throw-if-aborted` 的原因转发，按第六节的判据留在族外，
+所以一族由 4 降到 **1**、条件类 68 → **72**、行 11854 → **11986**。
+
+「session 一族」含 `session/session-persistence`／`session/session-projection`／`session/session-format`
+三个包，原先记的 12 处裸 error 全在两个前包里，**B1 逐簇之六已把这一族整族收编归零**（persistence 4、
+projection 8），`session-format` 那两个类早已具名、本批未动，所以一族由 12 降到 **0**、
+条件类 10 → **22**、行 2972 → **3269**。
+
+「util 一族」含上表十一个 `util/` 包（`json` 也在内），原先记的 10 处裸 error 分在四个包里，
+**B1 逐簇之七已把这一族整族收编归零**（`timeout` 6、`workspace-path` 2、`values` 1、`atomic-write` 1），
+四包各立一族共加 10 个条件类，所以一族由 10 降到 **0**、条件类 4 → **14**、行 3121 → **3424**。
+
+「fs 一族」含 `fs/fs`／`fs/fs-local`／`fs/fs-observation-policy` 等，原先记的 4 处裸 error 全在两个前
+包里（`fs/fs` 3、`fs/fs-local` 1），**B1 逐簇之十已把这一族整族收编归零**，两包各立一族共加 6 个条件类
+（含 2 个基类）。`fs/fs` 另有一个移植时就有的 `fs-error`（继承 `harness-error`，供各后端 `make-fs-error`
+用），与本批新族不是一层、未动，所以这一行的条件类由 1 涨到 **7**、行 2492 → **2716**。
+
+「cosmokit／schemastery／sandbox 等」那一行是若干互不相关的小模块的合计，其中原先记的 17 处裸 error
+里有 **12 处在 `sandbox` 一族的两个包里**（`sandbox/sandbox` 10、`sandbox/sandbox-policy` 2），
+**B1 逐簇之八已把这 12 处全部收编**（两包各立一族共加 14 个条件类，含 2 个基类），这一行的裸 error
+因此由 17 降到 **5**、条件类 2 → **16**、行 5811 → **6124**。余下的 **5 处**按分布仍散在这一行的
+其余小模块里（`schemastery`、`credentials`、`user-approval`、`ptc-runtime`、`spill/spill` 各 1），
+**B1 逐簇之十一已把这 5 处全部收编**（五模块各立一族共加 10 个条件类，含 5 个基类），这一行的裸
+error 因此由 5 降到 **0**、条件类 16 → **26**、行 6124 → **6468**。至此这一行整行归零。
+
+其余单项计数记在这里。`handler-case` 与 `handler-bind` 181 处，`multiple-value-bind` 70 处
+加 `nth-value` 13 处，`unwind-protect` 30 处，`gethash` 272 处，`push` 181 处，
+`nreverse` 91 处。`(cond` 开头的形式 **174** 个，`(case` 开头的形式 **29** 个，
+`(ecase` 6 个，`ccase` 0 个，其中一级子句数在 5 及以上的共 **45** 处（cond 26、case 19）。
+`typecase` 与 `etypecase` 合计 **2** 处。`(getf` 1720 处，`(defmacro` **3** 处。
+
+### 逐系统余量
+
+前五栏回答的是「这一层还剩多少」，但它把 4315 行的 `core/session` 和 110 行的
+`agent-tool-presentation` 放在同一个刻度上，看不出下一批该动谁。所以再按系统摊开一次，
+只列**存量大于零**的两栏，其余系统余量为零，不占篇幅。
+
+二次累加共 **42** 处（B4 第二刀之后，从 53 降下），散布在 8 个系统，头部集中得很明显。
+
+| 系统 | 处 | 系统 | 处 |
+|---|---|---|---|
+| `llm/llm/src` | 29 | `core/session/src` | 5 |
+| `fs/fs-local/src` | 2 | `schemastery/src` | 2 |
+| `boot/plugin-manager/src` | 1 | `cordis/src` | 1 |
+| `llm/llm-deepseek/src` | 1 | `llm/llm-retry/src` | 1 |
+
+`llm/llm/src` 一处占 **69%**，其中 `service.lisp` 独占 21，次之 `core/session` 5 处。
+`core/tools/src` 与 `session/session-projection/src` 各 7 处已由 B4 第一刀换掉，
+`core/agent-loop`、`core/scope`、`settings/settings`、`llm/deepseek-llm-api-extensions`、
+`session/session-format` 各 1 至 5 处已由第二刀换掉，余量都为 0，不再入表。
+`schemastery` 由第二刀从 4 降到 2，剩的是 `schema.lisp:148` 的 `copy` 与 `types.lisp:176` 的
+`members`（后者同是 `(setf x (append x …))`，只是不在循环里，属形状命中）。
+**这 42 处全部是定长 plist 补全，没有一处随输入增长**，逐处判据见第五、七节。
+
+守卫抛错共 **46** 处，只出现在 9 个系统，比二次累加更集中。
+
+| 系统 | 处 | 系统 | 处 |
+|---|---|---|---|
+| `core/session/src` | 22 | `core/system-prompt/src` | 2 |
+| `core/agent-loop/src` | 5 | `llm/llm-deepseek/src` | 2 |
+| `llm/llm/src` | 5 | `core/tools/src` | 1 |
+| `session/session-format/src` | 4 | `fs/fs-local/src` | 1 |
+| `session/session-persistence/src` | 4 | | |
+
+这两张表放在一起看，`core/session` 在每一栏都是第一，`llm/llm/src` 在二次累加上是第一、
+守卫抛错并列第二，`core/agent-loop` 则是守卫抛错第二而裸 error 已由 B1′ 从 20 收到 2 处，
+`core/session` 的裸 error 也已由 B1 从 92 收到 **0**。
+下一批该动谁，这三张表已经给出顺序。二次累加那一栏是 B4 第二刀之后量的，两张余量表里的
+二次累加数也都是这一版（`core/tools`、`session-projection` 由第一刀归零，第二刀的五个系统
+加上 `schemastery` 的削减共 11 处）。守卫抛错那一栏是 B1′ 之前量的，不受这几批收编与
+惯用化影响，收编换的是抛什么类，`(error '类 …)` 与 `(error "…")` 在计数里同样是 `error` 形式。
+**这一栏是 B2 唯一的一栏，已在 B2 里读毕并整栏作废**（46 处逐处读过，`core/agent-loop` 的 5 处
+与 `core/session` 的 22 处是两刀，理由见 B 栏与第六节）。
+
+### 三栏结论
+
+**A 栏，已经 lispfy 的。** 一是 cordis 包本身，九项都在它身上兑现：条件族收编干净的
+12 个条件类，`fiber-transition` 用泛函数把装载与卸载分派给子类，`disposable-list` 用
+链表加「值到格」的哈希做到删除 O(1) 又保序，事件名归一为关键字并把钩子链换成带尾指针的
+单链，约 250 个 `ftype` 与整块 `notinline` 集中到最先编译的 `utils.lisp`。二是**「接口声明
+泛函数、每个后端给方法」已经成本能**，`fs/fs` 16 个泛函数配 `fs-local` 一族方法，
+credentials、session-persistence、settings、ptc-runtime 同型，都靠一个泛函数族切开抽象与
+实现。三是多值，83 处 `multiple-value-bind` 与 `nth-value` 把「答 config 与 issues 两个值」
+这类契约写成 Lisp 的，而不是包一个结果对象。
+
+**B 栏，可以换但尚未换的，按收益排序。**
+
+- **B1 条件族收编**。`core/session` 的 **92 处**已由 **B1** 落地（92 处换 81 个条件类，
+  见第七节），该系统裸 error 从 92 收到 **0**，条件类从 1 到 **82**，行数 3200 → 4314
+  （B2 重数订正为 **4315**，见量法那一节的开头）。
+  **这一栏原先还含 `agent-loop` 的 20 处**，已由 B1′ 收编（18 处换具名类、2 处原因转发留族外），
+  该系统的条件类因此从 0 到 17。最后剩下的 `llm-deepseek` **38** 处（3 个条件类）与
+  `system-prompt` **13** 处（0 个）合计 **51 处**，已由 **B1 余量**这一批落地（见第七节）：
+  两家各立一族，`llm-deepseek` 1 基类加 27 子类、`system-prompt` 1 基类加 12 子类，
+  连同两个模块原有的类，`llm-deepseek` 的条件类 3 → **31**、`system-prompt` 0 → **13**，
+  两家裸 error 都收到 **0**，行数 `llm-deepseek` 6153 → **6617**、`system-prompt` 839 → **1118**。
+  这一栏随后又添一份：`core/tools` 的裸 error 已由 **B1 余量之二**落地（见第七节），33 处改写点
+  换 30 个子类，该系统裸 error 从 34 收到 **2**（两处原因转发留族外），条件类 5 → **36**。
+  再添一份：`llm/llm` 的裸 error 已由 **B1 逐簇之一**落地（见第七节），42 处改写点换 33 个子类，
+  该系统裸 error 从 42 收到 **0**，条件类 2 → **36**。
+  其后又添一份：`boot` 一族的裸 error 已由 **B1 逐簇之二**落地（见第七节），21 处改写点换 15 个
+  子类（`app-boot` 1 基类加 14 子类、`plugin-manager` 1 基类加 1 子类），两个系统裸 error 都收到
+  **0**，条件类 `app-boot` 2 → **17**、`plugin-manager` 2 → **4**，`boot 一族`因此整族归零。
+  **这里原先判「全仓剩下的 149 处没有一处彼此只差一个名字可并」，那句话是错的**：B1 逐簇之一
+  读 `llm/llm` 的 42 处时就并了六组、省下九处，`tool-call-delta` 的 `id`／`name`／`argumentsDelta`、
+  `make-llm-error` 的 `message`／`code`／`requestId` 都是同句式只换名字。合并在前几批走空，
+  是因为那几批的模块恰好没有这种组，不是因为这一维度已耗尽。B1 逐簇之二同样并了两组
+  （`file-read-error` 收 5 站、`file-parse-error` 收 3 站），20 处落成 14 个类。其后 **B1 逐簇之三**
+  取 `settings` 一族的 14 处，一处也没并——那里的句子两两都差着固定词（`is not registered` 对
+  `is already registered`、mutate 的三条形状句），是头一次「零合并」的一批，14 处落成 14 个类，
+  两个系统裸 error 都收到 **0**，条件类 `settings` 1 → **13**、`settings-file` 0 → **3**。
+  其后 **B1 逐簇之四**取 `cordis` 一族的 13 处（`cordis-loader` 7、`cordis-include` 5、
+  `cordis-timer` 1），立三族换 12 个子类、并了一组（`entry-resolve-error` 收 2 站），
+  三个系统裸 error 都收到 **0**，`cordis 一族`因此整族归零。其后 **B1 逐簇之五**取 `core` 一族的
+  8 处本模块撰写的拒绝（`core/scope` 2、`core/agent` 6），立两族换 8 个子类、一处也没并，
+  两个系统裸 error 都收到 **0**，余下 4 处是原因转发留族外（见第六节）。接着 **B1 逐簇之六**取
+  `session` 一族的 12 处（`session/session-persistence` 4、`session/session-projection` 8），
+  两包取两种形状换 11 个子类、并了一组（`unimplemented-operation-error` 收 2 站），两个系统
+  裸 error 都收到 **0**，`session 一族`因此整族归零（见第六、七节）。其后 **B1 逐簇之七**取
+  `util` 一族的 10 处（`util/timeout` 6、`util/workspace-path` 2、`util/values` 1、
+  `util/atomic-write` 1），四个互不相干的包各立一族换 6 个子类、并了两组
+  （`invalid-timeout-error` 收 4 站、`malformed-escape-error` 收 2 站），四个系统裸 error 都收到
+  **0**，`util 一族`因此整族归零（见第六、七节）。其后 **B1 逐簇之八**取 `sandbox` 一族的 12 处
+  （`sandbox/sandbox` 10、`sandbox/sandbox-policy` 2），两包各立一族换 10 个子类、一处也没并，
+  两个系统裸 error 都收到 **0**（见第六、七节）。接着 **B1 逐簇之九**取
+  `llm/deepseek-llm-api-extensions` 的 4 处（三处本模块撰写的参数拒绝加一处原因转发），立一族换
+  3 个子类、一处也没并，余下那 1 处 `%throw-if-aborted` 是原因转发留族外（见第六、七节）。其后
+  **B1 逐簇之十**取 `fs` 一族的 4 处（`fs/fs` 3、`fs/fs-local` 1），两包各立一族换 4 个子类加 2 个基类、
+  一处也没并，两个系统裸 error 都收到 **0**，`fs 一族`因此整族归零（见第六、七节）。其后
+  **B1 逐簇之十一**取 `cosmokit／schemastery／sandbox 等` 那一行余下的 5 处散点（`schemastery`、
+  `credentials`、`ptc-runtime`、`spill/spill`、`user-approval` 各 1），五模块各立一族换 5 个子类加
+  5 个基类、一处也没并，五个系统裸 error 都收到 **0**，这一行也整行归零（见第六、七节）。
+  订正之后，全仓
+  还剩 **5** 处裸 `(error "`，合并维度仍有余量，未读的簇里可能还有可并的组，一类一码的收编
+  一律按系统逐簇继续。
+- **B2 宏，读源码后整栏作废**。src 里只有 3 个 `defmacro`（`cordis/src/registry.lisp` 与
+  `util/atomic-write/src/atomic-write.lisp`，`with-file-lock` 是其中之一），原打算把守卫抛错
+  那 **46** 处（`core/session` 22、`core/agent-loop` 5、`llm/llm` 5、`session/session-format`
+  与 `session/session-persistence` 各 4，其余 6 处）用一个声明式形式压成一行，形状写作
+  「点名查几个 plist 键，缺一个就抛」。**读完这 46 处（第一刀是 `core/session` 那 22 处）之后
+  判定那个形状不存在**，判据三条，逐条可复算。
+  一是**一处一类**。`core/session` 的 22 处对应 **22 个互不相同**的条件类，比例 1:1。对照
+    `session/session-format` 的 4 处共用一个 `session-format-error`、`llm/llm` 的 5 处共用
+    `llm-error`、`core/agent-loop` 的 5 处分配在四个类上。一处一类说明它们是一条条各自规定的
+    拒绝，而不是同一个形状的实例。
+  二是**谓词与入参各处不同**。22 处的判据依次是 `eql`、`equal`、`%safe-integer-p`、`stringp`、
+    `%json-boolean-p`、`eq`、`member`、`keywordp`、`%array-p`、`%record-p`、`has-provider-model`，
+    另有一处遍历键的 `some` 加 `loop`、一处六项合取；入参有四种（不收、收 `:subject`、
+    收 `:index` 加 `:type`、收 `:expected` 加 `:actual`）。一个形式要把这些全收下，就只能把
+    `test` 与原样照抄的 `initargs` 一起收，那正是 `unless` 加 `error` 本身。
+  三是**能压的只有那 7 处两行的**。22 处合计 **82** 行，其中 2 行 7 处、3 行 6 处、4 行 7 处、
+    10 行与 12 行各 1 处。把 `test` 与 `error` 合成一个形式，对 3 行以上的那些一处也省不下
+    （`initargs` 与长 `test` 仍要换行），最多把那 7 处两行并成一行，共省 **7 行**，占 4315 行的
+    0.16%，代价是给一个只有 3 个 `defmacro` 的仓再加一个要读要学的新形式。
+  另有两个更省的写法也查过，都不成立。**由键名推类名**只在 header 那 8 处对得上
+    （`:created-at` → `session-header-created-at-error`），messages 那 9 处对不上
+    （`:id` → `message-missing-id-error`，`:kind` 的三个取值分派到三个类，`:type` →
+    `message-tool-result-block-error`），`:cwd` 一个键还分两类；**规则表**（键、谓词、条件的表）
+    确实能省行，但它把「哪个谓词配哪个键」从显式 Lisp 换成位置数据，入参仍要从槽里取，
+    是换写法不是压缩。`core/agent-loop` 那 5 处此前已判无料（只有 `agent.lisp:694` 是一处点名查
+    `:provider` 与 `:model` 的，其余四处是 phase 检查与 action `:kind` 的检查），所以这一栏到此
+    读毕，不落地，理由与 B3 同型，见第六节。
+- **B3 泛函数换标签分派**。原先按计数把 `schemastery` 判为全仓最大的一处（1455 行、一个类、
+  `:type` 槽、17 个 `cond` 加 1 个 `case`、13 处 `(schema-type …)`，而 `defgeneric` 与
+  `defmethod` 都是 **0**）。**读源码后这个判断作废**，三条理由记在第六节。简单说，它的标签
+  分派是两张哈希表而不是 `cond` 链，而 `schema-extend` 这张表是公开且有测试的加类型之门，
+  换成 `(eql :kind)` 方法表就会把开放换成封闭。那「17 个 `cond`」本身也是量法的坑，
+  真数是 11。全仓其余地方也没有等值分派可换，见 C 栏。这一栏现在是空的。
+- **B4 手推累加器**。181 处 `push` 与 91 处 `nreverse` 说明这个惯用法本身已经普及，
+  真正要改的是反向的那种，循环里用 `(setf x (append x (list …)))`。两批之后全仓还有 **42** 处
+  （第一刀从 67 降到 53，第二刀降到 42），头部是 `llm/llm/src` 29（`service.lisp` 独占 21）、
+  `core/session` 5、`fs/fs-local` 与 `schemastery` 各 2，其余四个系统各 1，见上表。
+  **这 42 处读源码后判定全部是定长 plist 补全，没有一处随输入增长，所以这一栏按现有口径已经
+  耗尽，不再排产。** `core/tools`、`session-projection`、`core/agent-loop`、`core/scope`、
+  `settings/settings`、`llm/deepseek-llm-api-extensions`、`session/session-format` 的各处
+  已由两批换成前插加一次 `nreverse`，逐处理由与改法见第七节，判据见第五、六节。
+- **B5 已经引入的库没吃满，读源码后判定无料，只落一处依赖订正**。三处前提逐一核过。
+  trivia 全仓用了 6 处，全在 `cordis/src/registry.lisp` 的 `registry-resolve`，做的是「把声明
+  形状分派到 `plugin-spec`／`symbol`／`function`／`class`／`object-plugin`」这一件事；全仓
+  `destructuring-bind` 只有 7 处、散在 4 个文件，没有成簇的手写模式匹配可以换过去。cl-ppcre
+  有 **12 个文件**在用（台账原记 9 个系统），逐条读过全是 `scan`／`create-scanner`／`split`
+  的谓词式用法，唯一一处 `scan-to-strings` 在 `boot/plugin-manager/src/operations.lisp:47`；
+  没有一处 `loop` 反复扫描同一串，`ppcre:do-matches` 这类遍历无处可落。alexandria 只被
+  `cordis` 用 7 处（`hash-table-keys`／`hash-table-values`／`hash-table-alist`／`copy-hash-table`），
+  serapeum 只被 `cordis` 用 1 处（`context.lisp:200` 的 `assocdr`）。**台账原句「serapeum 与
+  alexandria 只有 cordis 与 cordis-loader 在用」是错的**：`cordis-loader` 一处也没用 alexandria。
+  它声明了 alexandria，实际只在 `loader.lisp:50`／`expr.lisp:40`／`expr.lisp:48`／`entries.lisp:681`
+  用 uiop（4 处），alexandria 一次也没引用。**这是「引入却未吃」的退化情形，只有两条出路：在
+  某处用上它，或删掉声明。** cordis-loader 里能与 alexandria 对上的只有 `entries.lisp:682` 的
+  `(car (last parts))` → `alexandria:lastcar`（该函数逐字节等价于 `(car (last list))`，但纯属
+  换写法）与 `loader.lisp:265` 的 `(and (> (length text) 7) (string-equal (subseq text 0 7)
+  "cordis:"))` → `alexandria:starts-with-subseq`（原式带「严格长于 7」的非空守卫，而
+  `starts-with-subseq` 在恰好 7 字符时也答真，换后要另加守卫，还得用 `:test #'char-equal`
+  把 `string-equal` 的忽略大小写补回）。两处都是「换写法不是真收益」，故取删声明那条：从
+  `cordis-loader.asd` 的 `:depends-on` 移去 `"alexandria"`。这与 B6「任何库都要先证明不改变
+  行为才准进来」是同一条纪律的另一面——不证明有需要的库不留在 `:depends-on` 里。改动只此一行，
+  `cordis-loader` 冷编译与 **145** 个 check 全绿，全量冷构建与基线一致（见第五、七节）。
+- **B6 引入新库，作废**。原本的候选是拿 `str` 换掉手写的 `starts-with`／`ends-with`／
+  `string-trim`，并把 awesome-cl 清单整个筛一遍。筛完的结论是不引入任何一个。理由只有一条，
+  但它是硬的：本仓的纪律是**对齐上游可观察行为**，任何库都要先证明不改变行为才准进来。
+  逐候选查过之后，`access` 能用上的只有 1720 处 `getf` 里 23 处嵌套取值，而 `cosmokit`
+  已有自己的 plist 工具集；`babel` 无事可做，20 处 `char-code` 是 base64 字母表与 logger
+  名字的哈希，全仓没有手写 UTF-8；`trivial-garbage` 已在直接用 SBCL 的 `:weakness :key`；
+  `local-time` 会把 epoch 毫秒的时间戳契约换掉；`nhooks`／`cl-hooks` 要重做本仓刚刻意
+  优化过的钩子链；`cl-containers` 会顶掉 `util/deque` 与 `util/chunked-list` 两个上游模块
+  的移植；`sanity-clause`／`clavier`／`ratify`／`json-schema` 会顶掉 `schemastery` 这个
+  上游库的移植；测试库要按上游 `it` 逐条对应，自建 harness 反而更省事；
+  `filtered-functions`／`specialization-store` 是唯一真能解 `schemastery` 分派问题的候选，
+  但等于把哈希表换成方法表，开放性并没有变；`static-dispatch` 一族只提速不改形状；
+  `uiop:define-package`／`cl-reexport` 对 51 个基本只做 `:use` 加 `:export` 的 `defpackage`
+  没有收益；`FSet` 族与 plist 加 JSON 的线格式不兼容；`dissect` 会改动落库内容；
+  `log4cl` 要重做已有的 `cordis-logger-console`。带 ⭐ 或 👍 的那几个库
+  （alexandria、serapeum、trivia、closer-mop、cl-ppcre、uiop）本仓已在用，
+  说明现依赖集本来就落在推荐线上。`str` 的语义也查清了，`str:concat` 与
+  `concatenate 'string` 逐字节等价，但 `str:*whitespaces*` 比本仓用的字面量集合更大，
+  所以 `str:trim` 连默认值都不能替。
+
+**C 栏，定了不重写的。**
+
+- **值分派**。174 个 `cond` 与 29 个 `case` 里，一级子句头是 `eql`／`eq`／`equal`／
+  `string=`／`member` 这类等值判断的**一处也没有**。也就是说值分派已经一律用 `case`，
+  类型分派一律用 `cond` 加 `typep`，各自用的都是对的工具，没有可换的余地。
+- **仅 2 处 `typecase`／`etypecase`**。其中一处是 `schemastery/types.lisp` 推断 schema 的
+  那串类型判断，拆成泛函数要重新设计一个「从 Lisp 值猜 schema」的协议，收益不抵风险。
+- **逐字段校验**。`session-format/src/json.lisp` 那类「点名每个字段、给出各自的拒绝
+  理由」的写法，改成表驱动只会把错误消息从现场挪走，上游要的就是逐字段的消息。
+- **`util/deque` 与 `util/chunked-list` 的手写结构**。它们已经是按 CL 的数组与游标写的，
+  不是直译。
+
+### trivia 的位置
+
+本仓只允许 trivia 的公开 pattern，`type` pattern 因为 intern 在 `trivia.level2.impl`
+而被禁用，要判类型就用 `guard` 加 `typep`。规范范例是 `cordis/src/registry.lisp` 里
+`plugin-spec` 的六处匹配。
+
+盘过四处最被看好的候选，结论是**都不该换**。`schemastery/types.lisp:207` 是类型链，
+`convert.lisp:36` 是标签 `case`，`assistant-stream.lisp:306` 是关键字 `case`，
+`assistant-stream.lisp:246` 那个五字段合取是一个**决策**而不是一个形状。trivia 真正合适
+的场合是「在 plist 上带可选键的整体匹配」，而本仓的 plist 都是短而规整的。这一条与顾问
+的判断相反，顾问认为 `schemastery` 与 `assistant-stream` 是引入 trivia 收益最高的两处，
+但读原文后证据指向另一边，因此按证据走。还有四个候选未读，列在这里备查：
+`llm/deepseek-llm-api-extensions/src/api-extensions.lisp:151`、
+`llm/llm-deepseek/src/messages-translate.lisp:164`、
+`core/tools/src/json-schema.lisp:540`、
+`settings/settings/src/object.lisp:155`。
+
+### 下一步
+
+B3 与 B6 都已作废，真正能动的只剩 B1、B2、B4 三栏。按上面两张表给的次序，
+`core/session` 在每一栏都是第一，是最大的一份，但它 3200 行（B1 之后 4315 行）、条件类只有一个、
+22 处守卫抛错，应该单独一批，不适合当第一刀。
+
+第一刀已由 **B1′** 落地，见第七节。它拿 `core/agent-loop` 的 **20 处**裸 error（`index.lisp` 8、
+`agent.lisp` 7、`inbox.lisp` 4、`tool-calls.lisp` 1），加上同句拒绝的一处 abort reason，
+共 19 个改写点，收在 `agent-loop-error` 族下面（一个基类加十六个子类）。当时选它有**三个理由**。
+一是它守卫抛错排第二（5 处）而条件类为 **0**，原打算 B1 与 B2 在同一处一次验证。
+二是两处风险已经探过，这 20 处几乎只被 `handler-case` 的 `(error …)` 接住，随后经
+`error-chain` 渲染成**文本**落进 `turn/end` 的 `:error :message`，途中不经过条件类名，所以
+换类不会改动落库的内容。三是它刚做完工具调度段真并发那一批，冷编译与套件的基线都是新的。
+落地之后，探过的那两条风险都站住了，套件里断言消息文本的十几处逐条照旧通过。
+**只有第一个理由的一半落了空**，那 5 处守卫抛错读源码后判定不是 B2 的形状（见第六节），
+所以 B2 没能在同一处验，`core/agent-loop` 的裸 error 也从 20 收到 **2** 而不是归零，
+两处原因转发（`%THROW-IF-ABORTED` 与 `%THROW-ERROR`）故意留在族外，理由在第七节。
+
+B4 的第一刀与第二刀都已落地，见第七节。第一刀取 `core/tools/src` 7 处（`json-schema.lisp` 4、
+`schema.lisp` 1、`ts-types.lisp` 2）与 `session-projection/src` 7 处（都在 `index.lisp`），
+两个系统的二次累加因此归零。第二刀读完源码把交接指定的 `llm/llm/src` 29 处判作不增长，
+改去处理全仓真正会长的 11 处，动六个系统的八个文件。两批之后全仓剩 **42** 处，
+**没有一处随输入增长**，所以这一栏按现有口径已经耗尽，不再排产，剩下的 42 处留档不动。
+`core/session` 的 92 处裸 error、22 处守卫抛错、5 处二次累加合起来是最大的那一份，
+留作单独的批次。**B1 已落地**（见第七节），92 处换 81 个条件类，该系统裸 error 归零、
+条件类从 1 到 82，行数 3200 → 4314（B2 重数订正为 **4315**，见第六节与量法那一节的开头），
+全仓裸 error 323 → 231、条件类 63 → 144。
+B1 与 B2 原打算在同一处一次验证，B1 做完后 `core/session` 只剩 B2 的 **22 处**守卫抛错，
+它同时是 B2 那栏的第一，所以下一批原定取 `core/session` 的 B2，即一个声明式宏把
+「点名查几个 plist 键，缺一个就抛」压成一行。
+
+**B2 已在这一批读毕并整栏作废**（见第六节与第九节的 B 栏），那 22 处逐处读过，形状不存在，
+也没有改动任何源码，所以 `core/session` 的三栏到此都清了，不再排产。
+
+**B1 余量这一批与 B1 余量之二已把 B1 剩下的空白填上**（见第七节）。前者取 `llm-deepseek` 的
+**38** 处（3 个条件类）与 `core/system-prompt` 的 **13** 处（0 个），合计 **51 处**，两家各立
+一族（`llm-deepseek` 1 基类加 27 子类、`system-prompt` 1 基类加 12 子类）；后者取
+`core/tools` 的 **34** 处，33 处改写点换 30 个子类。**B1 逐簇之一**随后取 `llm/llm` 的 **42** 处
+（全仓剩余里最大的单簇），换 33 个子类，见第七节。**B1 逐簇之二**再取 `boot` 一族的 **21** 处
+（`boot/app-boot` 20、`boot/plugin-manager` 1，是此后剩余里最大的单簇），立两族换 15 个子类，
+该族整族归零，见第七节。**B1 逐簇之三**再取 `settings` 一族的 **14** 处（`settings/settings` 12、
+`settings/settings-file` 2，是此后剩余里最大的单簇），立两族换 14 个子类，一处也没并，
+该族也归零，见第七节。**B1 逐簇之四**再取 `cordis` 一族的 **13** 处（`cordis-loader` 7、
+`cordis-include` 5、`cordis-timer` 1，是此后剩余里最大的单簇），立三族换 12 个子类，并了一组，
+该族也归零，见第七节。**B1 逐簇之五**再取 `core` 一族的 **12** 处（其中本模块撰写的 8 处，
+`core/scope` 2、`core/agent` 6，是此后剩余里最大的单簇），立两族换 8 个子类，一处也没并，
+余下 4 处是原因转发留族外，见第六、七节。**B1 逐簇之六**再取 `session` 一族的 **12** 处（全在
+`session/session-persistence` 4 与 `session/session-projection` 8，是此后剩余里最大的单簇），
+两包取两种形状换 11 个子类，并了一组，该族整族归零，见第六、七节。**B1 逐簇之七**再取 `util`
+一族的 **10** 处（`util/timeout` 6、`util/workspace-path` 2、`util/values` 1、`util/atomic-write` 1，
+是此后剩余里最大的单簇），四个互不相干的包各立一族换 6 个子类，并了两组，该族整族归零，
+见第六、七节。至此 B1、B2、B4 三栏的原有排产
+全部落地或作废：B1 落十六家（`core/agent-loop` 由 B1′、`core/session` 由 B1、`llm-deepseek` 与
+`system-prompt` 由 B1 余量、`core/tools` 由 B1 余量之二、`llm/llm` 由 B1 逐簇之一、
+`boot` 一族由 B1 逐簇之二、`settings` 一族由 B1 逐簇之三、`cordis` 一族由 B1 逐簇之四、
+`core` 一族由 B1 逐簇之五、`session` 一族由 B1 逐簇之六、`util` 一族由 B1 逐簇之七、
+`sandbox` 一族由 B1 逐簇之八、`llm/deepseek-llm-api-extensions` 由 B1 逐簇之九、`fs` 一族由
+B1 逐簇之十、`cosmokit／schemastery／sandbox 等` 那一行由 B1 逐簇之十一），
+B2 读毕作废，B4 两刀后剩 42 处且判定不增长。**B1 逐簇之一同时订正了前一节那句「没有一处是彼此
+只差一个名字可并的」：那一批就地并了六组、省下九处，B1 逐簇之二又并两组，B1 逐簇之三一处没并，
+B1 逐簇之四并一组，B1 逐簇之五也是一处没并，B1 逐簇之六并一组，B1 逐簇之七并两组（timeout 的
+`~a must be a positive finite number` 与 workspace-path 的 `malformed escape`），B1 逐簇之八与
+之九、之十、之十一各一处没并，所以合并维度仍有余量**。
+全仓裸 `(error "` 剩 **5** 处，
+分布见上表，而 B 栏的候选至此**全部读完**：B5 也已落地（一片 `.asd` 依赖订正，见第五、七节），
+B2／B3／B6 读毕作废，B4 两刀后判定耗尽，B1 的十六家逐簇收编完毕。剩下的 5 处裸 error
+按分布表 `session`／`util`／`cordis`／`boot`／`settings`／`fs` 六族与
+`cosmokit／schemastery／sandbox 等` 那一行都已归零，`core` 一族剩 4 处与 `llm` 一族剩 1 处
+**都是原因转发**，按第六节的判据留在族外，不属可收编的存量。也就是说 B 栏已无待办，收编与
+换写法的存量按下表就是这 5 处族外项，后续若再动只得从 A 栏已 lispfy 的形状里另找题目。
 
