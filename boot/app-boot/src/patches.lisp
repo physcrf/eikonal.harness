@@ -78,15 +78,17 @@ is not an error here: the include reports it per row, so one overlay shared acro
 surfaces does not have to match every tree."
   (let ((parsed (handler-case (read-data-text text)
                   (error (condition)
-                    (error "~a: failed to parse ~a ~a: ~a" bin-name label file condition)))))
+                    (error 'file-parse-error
+                           :bin-name bin-name :label label :file file
+                           :cause condition)))))
     (unless (listp parsed)
-      (error "~a: ~a ~a must be a top-level list of loader patch entries"
-             bin-name label file))
+      (error 'patch-list-shape-error
+             :bin-name bin-name :label label :file file))
     (loop for row in parsed
           for index from 1
           unless (%patch-entry-p row)
-            do (error "~a: ~a entry ~d in ~a must be a plist (a loader patch entry)"
-                      bin-name label index file))
+            do (error 'patch-row-shape-error
+                      :bin-name bin-name :label label :index index :file file))
     (anchor-inserted-plugin-names parsed file)))
 
 (defun load-optional-patches (bin-name file)
@@ -98,7 +100,9 @@ misconfiguration, so it signals rather than being skipped."
                 (error (condition)
                   (if (file-absent-p file)
                       (return-from load-optional-patches nil)
-                      (error "~a: failed to read patches ~a: ~a" bin-name file condition))))))
+                      (error 'file-read-error
+                             :bin-name bin-name :label "patches"
+                             :file file :cause condition))))))
     (parse-patch-list bin-name file text "patches")))
 
 (defun load-overlay-patches (bin-name file)
@@ -108,7 +112,9 @@ Same format as LOAD-OPTIONAL-PATCHES, but the absence of a file the caller named
 is a misconfiguration rather than \"no overlay\", so every read failure signals."
   (let ((text (handler-case (uiop:read-file-string file)
                 (error (condition)
-                  (error "~a: failed to read overlay ~a: ~a" bin-name file condition)))))
+                  (error 'file-read-error
+                         :bin-name bin-name :label "overlay"
+                         :file file :cause condition)))))
     (parse-patch-list bin-name file text "overlay")))
 
 ;;; ---------------------------------------------------------------------------
@@ -177,7 +183,7 @@ REQUIRED-IDS are explicit enablement targets whose existing failures also reject
 the reconciliation."
   (let ((entry (gethash ctx *bootstrap-includes*)))
     (unless entry
-      (error "~a: profile reload requires the root Include entry" bin-name))
+      (error 'profile-reload-include-error :bin-name bin-name))
     (let* ((loader (cordis:context-get ctx 'cordis-loader:loader))
            (previous (mapcar #'%previous-failure (inactive-entries ctx)))
            ;; Entries the generation removes leave the tree before their disposers
@@ -216,8 +222,9 @@ the reconciliation."
                                       previous)))))
                    failures)))
             (when introduced
-              (error "~a" (string-right-trim '(#\Newline #\Return #\Space #\Tab)
-                                             (activation-diagnostic bin-name introduced))))
+              (error 'profile-reload-failure-error
+                     :message (string-right-trim '(#\Newline #\Return #\Space #\Tab)
+                                                 (activation-diagnostic bin-name introduced))))
             (loop for pair in fibers
                   for result in results
                   when (and result (not (cdr pair)))

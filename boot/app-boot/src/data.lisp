@@ -74,7 +74,11 @@ text is not readable as data, signals: a configuration that cannot be parsed is 
 misconfiguration, never a layer to skip."
   (let ((text (handler-case (uiop:read-file-string path)
                 (error (condition)
-                  (error "~a: failed to read ~a ~a: ~a" bin-name label path condition)))))
+                  (error 'file-read-error
+                         :bin-name bin-name :label label :file path
+                         :cause condition)))))
     (handler-case (read-data-text text)
       (error (condition)
-        (error "~a: failed to parse ~a ~a: ~a" bin-name label path condition)))))
+        (error 'file-parse-error
+               :bin-name bin-name :label label :file path
+               :cause condition)))))

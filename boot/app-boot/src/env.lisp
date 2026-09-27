@@ -246,16 +246,13 @@ still set the proxy names."
             (let ((proxy (member (string-upcase name) +home-layer-proxy-names+
                                  :test #'string=)))
               (unless (and home-layer proxy)
-                (error "~a: ~a sets ~s, which only the launching environment may set ~
-                        (it decides how this process starts, where its code and ~
-                        instructions load from, or how it reaches the network); ~a"
-                       bin-name path name
-                       (if proxy
-                           (format nil "export ~a, or put it in ~a/.env, which does ~
-                                        not travel with a repository"
-                                   name home)
-                           (format nil "export ~a instead of putting it in a .env file"
-                                   name))))))))
+                (error 'bootstrap-env-error
+                       :bin-name bin-name :path path :name name
+                       :tail (if proxy
+                                 (format nil "export ~a, or put it in ~a/.env, which does not travel with a repository"
+                                         name home)
+                                 (format nil "export ~a instead of putting it in a .env file"
+                                         name))))))))
       (list :path path :values values))))
 
 (defun load-layered-env (bin-name &optional (cwd (%cwd)) (warn #'%warn-line))

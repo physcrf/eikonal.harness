@@ -115,15 +115,17 @@ warning the loader itself gives at boot; each layer's warning list extends the
 previous one, so only the new tail belongs to the layer that was added."
   (let ((text (handler-case (uiop:read-file-string absolute-config-path)
                 (error (condition)
-                  (error "~a: failed to read config ~a: ~a"
-                         bin-name absolute-config-path condition)))))
+                  (error 'file-read-error
+                         :bin-name bin-name :label "config"
+                         :file absolute-config-path :cause condition)))))
     (let ((base (handler-case (read-data-text text)
                   (error (condition)
-                    (error "~a: failed to parse config ~a: ~a"
-                           bin-name absolute-config-path condition)))))
+                    (error 'file-parse-error
+                           :bin-name bin-name :label "config"
+                           :file absolute-config-path :cause condition)))))
       (unless (listp base)
-        (error "~a: config ~a must be a top-level list of entries"
-               bin-name absolute-config-path))
+        (error 'config-shape-error
+               :bin-name bin-name :file absolute-config-path))
       (let* ((base-label (%basename absolute-config-path))
              (origins (mapcar (lambda (row)
                                 (declare (ignore row))

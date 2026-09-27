@@ -18,6 +18,41 @@
    #:inactive-entry #:inactive-entry-entry #:inactive-entry-outcome
    #:format-activation-error #:inactive-entries #:audit-startup-entries
    #:inactive-diagnostic #:activation-diagnostic #:failure-detail
+   ;; errors.lisp --- the refusals this module authors itself
+   #:app-boot-error #:app-boot-error-code
+   #:file-read-error
+   #:file-read-error-bin-name #:file-read-error-label #:file-read-error-file
+   #:file-read-error-cause
+   #:file-parse-error
+   #:file-parse-error-bin-name #:file-parse-error-label #:file-parse-error-file
+   #:file-parse-error-cause
+   #:config-shape-error
+   #:config-shape-error-bin-name #:config-shape-error-file
+   #:profile-manifest-data-error
+   #:profile-manifest-data-error-bin-name #:profile-manifest-data-error-file
+   #:profile-manifest-data-error-cause
+   #:profile-manifest-shape-error
+   #:profile-manifest-shape-error-bin-name #:profile-manifest-shape-error-file
+   #:patch-list-shape-error
+   #:patch-list-shape-error-bin-name #:patch-list-shape-error-label
+   #:patch-list-shape-error-file
+   #:patch-row-shape-error
+   #:patch-row-shape-error-bin-name #:patch-row-shape-error-label
+   #:patch-row-shape-error-index #:patch-row-shape-error-file
+   #:bootstrap-env-error
+   #:bootstrap-env-error-bin-name #:bootstrap-env-error-path
+   #:bootstrap-env-error-name #:bootstrap-env-error-tail
+   #:invalid-profile-name-error #:invalid-profile-name-error-name
+   #:profile-bundle-resolution-error
+   #:profile-bundle-resolution-error-bin-name
+   #:profile-bundle-resolution-error-package-name
+   #:profile-bundle-resolution-error-profile-dir
+   #:profile-bundle-patch-error
+   #:profile-bundle-patch-error-bin-name #:profile-bundle-patch-error-package-name
+   #:profile-missing-error
+   #:profile-missing-error-bin-name #:profile-missing-error-name
+   #:profile-reload-include-error #:profile-reload-include-error-bin-name
+   #:profile-reload-failure-error #:profile-reload-failure-error-message
    ;; reading configuration data
    #:read-data-file #:read-data-text
    ;; the environment layers

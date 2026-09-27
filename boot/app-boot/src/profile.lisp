@@ -167,14 +167,15 @@ misconfiguration, never a profile to skip."
   (let ((path (dsh.util.home-paths:join-path dir +profile-manifest-filename+)))
     (let ((text (handler-case (uiop:read-file-string path)
                   (error (condition)
-                    (error "~a: failed to read profile manifest ~a: ~a"
-                           bin-name path condition)))))
+                    (error 'file-read-error
+                           :bin-name bin-name :label "profile manifest"
+                           :file path :cause condition)))))
       (let ((parsed (handler-case (read-data-text text)
                       (error (condition)
-                        (error "~a: profile manifest ~a cannot be read as data: ~a"
-                               bin-name path condition)))))
+                        (error 'profile-manifest-data-error
+                               :bin-name bin-name :file path :cause condition)))))
         (unless (%plist-p parsed)
-          (error "~a: profile manifest ~a must hold a plist" bin-name path))
+          (error 'profile-manifest-shape-error :bin-name bin-name :file path))
         parsed))))
 
 (defun write-profile-manifest (dir manifest)
@@ -243,7 +244,7 @@ HOME defaults to the harness home, resolved at each call rather than at load."
             (string= name ".")
             (string= name "..")
             (string= name "node_modules"))
-    (error "dsh: invalid profile name ~s" name))
+    (error 'invalid-profile-name-error :name name))
   (dsh.util.home-paths:join-path home +profiles-dir+ name))
 
 (defun resolve-bundle-dir (bin-name package-name install-anchor profile-dir)
@@ -263,8 +264,8 @@ which is how the original's `node_modules` layout reads too."
       (when (not (file-absent-p
                   (dsh.util.home-paths:join-path candidate +profile-manifest-filename+)))
         (return-from resolve-bundle-dir candidate))))
-  (error "~a: cannot resolve profile bundle ~s from the dsh installation or ~a"
-         bin-name package-name profile-dir))
+  (error 'profile-bundle-resolution-error
+         :bin-name bin-name :package-name package-name :profile-dir profile-dir))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The loaded profile
@@ -321,8 +322,9 @@ broken user layer."
                                       (bundle-manifest (read-profile-manifest bin-name package-dir))
                                       (declared (manifest-bundle-patch bundle-manifest)))
                                  (unless declared
-                                   (error "~a: profile bundle ~s declares no dsh.bundle in its manifest"
-                                          bin-name package-name))
+                                   (error 'profile-bundle-patch-error
+                                          :bin-name bin-name
+                                          :package-name package-name))
                                  (let ((patch-path (%resolve package-dir declared)))
                                    (make-profile-layer
                                     :package-name package-name
@@ -352,7 +354,7 @@ that changes `$DSH_HOME` between calls sees the change."
     (when (file-absent-p (dsh.util.home-paths:join-path dir +profile-manifest-filename+))
       (let ((template (cdr (assoc name +profile-templates+ :test #'string=))))
         (unless template
-          (error "~a: profile ~s does not exist" bin-name name))
+          (error 'profile-missing-error :bin-name bin-name :name name))
         (init-profile dir template)))
     (normalize-shipped-profile name dir (read-profile-manifest bin-name dir))
     (load-profile-directory bin-name dir install-anchor :user-layer user-layer)))

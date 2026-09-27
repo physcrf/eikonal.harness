@@ -49,6 +49,7 @@ data, never JSON, and never `load`."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "data")
                              (:file "env")
                              (:file "config")

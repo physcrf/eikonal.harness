@@ -125,7 +125,7 @@ cannot be read or is not a patch layer signals, and is left as it was."
          (patches (dsh.boot.app-boot:read-data-text text)))
     (dsh.boot.app-boot:parse-patch-list "plugin-manager" filename text "patches")
     (unless (%patch-list-p patches)
-      (error "plugin-manager: profile patch ~a must be a list of patch entries" filename))
+      (error 'patch-layer-shape-error :file filename))
     (let ((target (%last-enablement-target patches id name)))
       (cond
         ((and target (%disabled-present-p target) (eq (getf target :disabled) (not enabled)))

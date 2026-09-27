@@ -39,6 +39,7 @@ rewriting it cannot keep a comment."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "failure")
                              (:file "install-spec")
                              (:file "install-failure")
