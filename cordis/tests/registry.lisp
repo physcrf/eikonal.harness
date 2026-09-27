@@ -133,7 +133,11 @@
   (is (zerop (hash-table-count (inject-resolve nil)))))
 
 (test invalid-inject-declaration-is-rejected
-  (signals error (inject-resolve 42)))
+  (let ((condition (catch-cordis-error (lambda () (inject-resolve 42)))))
+    (is (typep condition 'invalid-inject-error))
+    ;; the declaration is carried on the condition, not just in its report
+    (is (= 42 (invalid-inject-error-inject condition)))
+    (is (eq :invalid-inject (cordis-error-code condition)))))
 
 (test config-validation-gates-startup
   (with-root (root)

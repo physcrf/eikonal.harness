@@ -28,8 +28,8 @@
 ;;;;
 ;;;; Helpers that a library already provides are not rewritten here.
 ;;;; ALEXANDRIA supplies the hash-table and list utilities, CL-PPCRE the log
-;;;; line splitter, SERAPEUM the combinators used by the event dispatch and the
-;;;; built-in property table.
+;;;; line splitter, SERAPEUM the alist accessor used by the built-in property
+;;;; table.
 
 (in-package #:cordis)
 
@@ -176,6 +176,14 @@ list of functions."))
              (format stream "invalid plugin, expect a registered plugin name, a \
 function, a class, or an object with an APPLY method, received ~s"
                      (invalid-plugin-error-value condition)))))
+
+(define-condition invalid-inject-error (cordis-error)
+  ((inject :initarg :inject :initform nil :reader invalid-inject-error-inject))
+  (:default-initargs :code :invalid-inject)
+  (:report (lambda (condition stream)
+             (format stream "invalid inject declaration, expect a list of \
+service names or an alist of name to intercept config, received ~s"
+                     (invalid-inject-error-inject condition)))))
 
 (define-condition validation-error (cordis-error)
   ((issues :initarg :issues :initform '() :reader validation-error-issues))

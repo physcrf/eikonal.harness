@@ -19,11 +19,12 @@ has.  What is left of the original is its Node module loader and the `!!js`
 configuration tag, both described above."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "cosmokit" "alexandria" "uiop")
+  :depends-on ("cordis" "cosmokit" "uiop")
   :serial t
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "expr")
                              (:file "entries")
                              (:file "isolate")

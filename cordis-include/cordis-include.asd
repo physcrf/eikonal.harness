@@ -22,6 +22,7 @@ drift from what boots."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "patches")
                              (:file "include"))))
   :in-order-to ((test-op (test-op "cordis-include/tests"))))

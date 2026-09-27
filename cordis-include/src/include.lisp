@@ -62,7 +62,7 @@ tree and the loader's own `:base-url` are read instead."
 (defun %resolve-path (include path)
   "INCLUDE's file as a namestring, resolved against the directory its path is read from."
   (unless path
-    (error "an include needs a :path"))
+    (error 'include-path-error))
   (namestring (merge-pathnames (pathname path)
                                (%base-directory (entry-tree-ctx include)))))
 
@@ -70,8 +70,7 @@ tree and the loader's own `:base-url` are read instead."
   "Refuse a file whose extension this port cannot read and write."
   (let ((type (pathname-type (pathname (include-filename include)))))
     (unless (and type (string-equal type +include-extension+))
-      (error "extension ~s is not supported; a configuration file is Lisp data (~s)"
-             type +include-extension+))))
+      (error 'include-extension-error :type type :supported +include-extension+))))
 
 (defun %enable-logs (ctx config)
   "The logging setting CONFIG asks for, or the enclosing tree's.
@@ -99,8 +98,7 @@ elements are rows, which is also what an empty file fails."
          (*read-eval* nil)
          (data (read-from-string content nil :eof)))
     (unless (and (listp data) (every #'consp data))
-      (error "config file must be a top-level list of entries: ~a"
-             (include-filename include)))
+      (error 'config-entry-list-error :file (include-filename include)))
     data))
 
 (defun %serialize (data)
@@ -157,7 +155,7 @@ last good content correctly reads as unchanged."
 The original retries the rename on the sharing violations Windows raises; a single
 rename is what a POSIX filesystem needs."
   (when (include-readonly include)
-    (error "cannot overwrite readonly config: ~a" (include-filename include)))
+    (error 'config-readonly-error :file (include-filename include)))
   (let ((content (%serialize data))
         (temporary (concatenate 'string (include-filename include) ".tmp")))
     (setf (include-content include) content)
@@ -207,7 +205,7 @@ overwritten."
         (include-read include)
         (let ((initial (getf (include-config include) :initial)))
           (unless initial
-            (error "config file not found: ~a" filename))
+            (error 'config-missing-error :file filename))
           (%write-file include initial)
           (include-read include t)))
     ;; The entries stop with the fiber that owns the include, so the config never

@@ -49,8 +49,7 @@ children, and falls back to a start time.  This port has no JSON reader, so a se
 variable is reported rather than silently dropped."
   (let ((shared (uiop:getenv "CORDIS_SHARED")))
     (when shared
-      (error "CORDIS_SHARED is set, and this port has no JSON reader to parse it; ~
-              pass the data with the loader's :ENV-DATA initarg instead"))
+      (error 'shared-env-error))
     (list :start-time (get-universal-time))))
 
 (cordis:defservice loader (entry-tree cordis:service)
@@ -253,8 +252,7 @@ than on the tree's context, which is where the original registers them."
 DETAIL says what was wrong with it, and OUTER-STACK is the importing entry's id
 chain, which is what the original splices into the stack of the error it composes
 around a failed import."
-  (error "cannot resolve plugin ~s~@[ (~a)~]~@[~%~{~a~%~}~]"
-         name detail outer-stack))
+  (error 'plugin-resolve-error :name name :detail detail :outer-stack outer-stack))
 
 (defmethod entry-tree-import ((tree loader) name &optional outer-stack)
   "Resolve NAME to a plugin object for TREE.

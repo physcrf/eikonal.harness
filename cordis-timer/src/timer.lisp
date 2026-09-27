@@ -210,7 +210,7 @@ same one: a wait that ends before its delay."
                                             (null (cordis:fiber-uid fiber)))))))
         (funcall disposer)
         (when interrupted
-          (error "Context has been disposed"))))))
+          (error 'context-disposed-error))))))
 
 (defun timer-ticks (ctx delay)
   "Return a TICKER that ticks every DELAY seconds.

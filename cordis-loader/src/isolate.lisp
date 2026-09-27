@@ -151,8 +151,7 @@ realm shared by that label, created on first use as well."
       (or (gethash label (isolate-state-realms state))
           (progn
             (unless (stringp label)
-              (error "the :isolate label for ~a must be T or a string, got ~s"
-                     name label))
+              (error 'isolate-label-error :name name :label label))
             (setf (gethash label (isolate-state-realms state))
                   (make-global-realm label))))))
 

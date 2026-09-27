@@ -685,10 +685,10 @@ is how a nested loader addresses its own entries from outside."
       (let* ((entry (gethash part (entry-tree-store current)))
              (subtree (and entry (entry-subtree entry))))
         (unless subtree
-          (error "cannot resolve entry ~a" id))
+          (error 'entry-resolve-error :id id))
         (setf current subtree)))
     (or (gethash final (entry-tree-store current))
-        (error "cannot resolve entry ~a" id))))
+        (error 'entry-resolve-error :id id))))
 
 (defun entry-tree-resolve-group (tree id)
   "The group ID names, or TREE's root group when ID is NIL."
@@ -696,7 +696,7 @@ is how a nested loader addresses its own entries from outside."
       (entry-tree-root tree)
       (let ((entry (entry-tree-resolve tree id)))
         (or (entry-subgroup entry)
-            (error "entry ~a is not a group" id)))))
+            (error 'not-a-group-error :id id)))))
 
 (defun entry-tree-create (tree options &optional parent position)
   "Create an entry in PARENT's group, or in the root group when PARENT is NIL.
@@ -812,7 +812,7 @@ there."
   (let* ((ctx (entry-group-ctx group))
          (entry (fiber-entry (cordis:context-fiber ctx))))
     (unless entry
-      (error "a group must be loaded from an entry"))
+      (error 'group-without-entry-error))
     (setf (entry-group-tree group) (entry-group-tree (entry-parent entry)))
     ;; The entries stop with the fiber that owns the group, so the config the
     ;; group holds never outlives the group.

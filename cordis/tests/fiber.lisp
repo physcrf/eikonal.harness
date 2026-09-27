@@ -163,6 +163,34 @@
           ;; away; the fiber itself is still alive
           (is (equal '(:active :unloading) (reverse transitions))))))))
 
+(test a-throwing-status-observer-does-not-freeze-the-fiber
+  ;; An `internal/status` observer runs outside any handler-case, so one of them
+  ;; can throw out of the middle of a transition.  The driver's in-flight marker
+  ;; must be released anyway.  Otherwise the fiber stays marked as transitioning,
+  ;; a later epoch change is recorded but never driven, and the fiber is stuck in
+  ;; whatever state it was interrupted in.
+  (with-root (root)
+    (let ((armed nil)
+          (fiber nil))
+      (context-on root 'internal/status
+                  (lambda (subject old-state)
+                    (declare (ignore subject))
+                    (when (and armed (eq old-state :active))
+                      (error "status observer failed"))))
+      (let ((dispose-dep (context-provide root 'fiber-dep 1)))
+        (setf fiber (context-plugin root 'fiber-dep-consumer))
+        (is (eq :active (fiber-state fiber)))
+        ;; the observer now breaks the unload on its way out of :active
+        (setf armed t)
+        (signals error (funcall dispose-dep))
+        (setf armed nil)
+        ;; the transition was cut short half-way, not completed
+        (is (eq :unloading (fiber-state fiber)))
+        ;; providing the service again has to be able to drive the fiber: it
+        ;; loads instead of staying parked mid-transition
+        (context-provide root 'fiber-dep 2)
+        (is (eq :active (fiber-state fiber)))))))
+
 (test fiber-update-defers-config-while-the-fiber-cannot-activate
   ;; Config resolution may read injected services, so an update on a pending
   ;; fiber is recorded and applied when the fiber can activate.

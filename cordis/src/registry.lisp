@@ -189,7 +189,7 @@ which two Common Lisp lists cannot express, so the map form is an alist."
       ((listp inject)
        (dolist (name inject)
          (setf (gethash name result) nil)))
-      (t (error "invalid inject declaration: ~s" inject)))
+      (t (error 'invalid-inject-error :inject inject)))
     result))
 
 (defun resolve-config (runtime config)

@@ -21,6 +21,7 @@ src/timer.lisp for what that means for the port's single-threaded contract."
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
                              (:file "timer"))))
   :in-order-to ((test-op (test-op "cordis-timer/tests"))))
 

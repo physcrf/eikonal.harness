@@ -21,4 +21,7 @@
    #:timeout #:interval #:throttle #:debounce #:set-timeout #:set-interval
    ;; what a throttled or debounced helper returns
    #:scheduled #:scheduled-p #:make-scheduled
-   #:scheduled-call #:scheduled-dispose))
+   #:scheduled-call #:scheduled-dispose
+   ;; refusals this module authors itself
+   #:timer-error #:timer-error-code
+   #:context-disposed-error))

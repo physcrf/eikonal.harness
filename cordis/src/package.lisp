@@ -14,6 +14,7 @@
    ;; conditions
    #:cordis-error #:cordis-error-code
    #:inactive-effect-error #:invalid-effect-error #:invalid-plugin-error
+   #:invalid-inject-error #:invalid-inject-error-inject
    #:validation-error #:aggregate-error #:aggregate-error-errors
    #:property-error #:property-error-name
    #:cannot-get-error #:cannot-get-error-reason

@@ -54,4 +54,13 @@
    #:loader-config #:loader-builtins #:loader-env-data
    #:loader-check #:loader-locate #:loader-show-log #:loader-exit
    #:loader-unwrap-exports #:loader-persist
-   #:register-builtin))
+   #:register-builtin
+   ;; refusals this module authors itself
+   #:loader-error #:loader-error-code
+   #:entry-resolve-error #:entry-resolve-error-id
+   #:not-a-group-error #:not-a-group-error-id
+   #:group-without-entry-error
+   #:isolate-label-error #:isolate-label-error-name #:isolate-label-error-label
+   #:shared-env-error
+   #:plugin-resolve-error #:plugin-resolve-error-name
+   #:plugin-resolve-error-detail #:plugin-resolve-error-outer-stack))

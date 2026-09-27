@@ -10,7 +10,10 @@
 ;;;; FIBER-DRIVE performs that loop explicitly: it compares the requested epoch
 ;;;; against the realized load state and runs whichever transition is missing,
 ;;;; re-checking the epoch after every transition so reentrant invalidation
-;;;; converges instead of recursing.
+;;;; converges instead of recursing.  Which transition is missing is decided by
+;;;; FIBER-NEXT-TRANSITION and carried out by FIBER-TRANSITION, a generic
+;;;; function, so the two transitions are the only thing a fiber subclass has to
+;;;; know about.
 
 (in-package #:cordis)
 
@@ -24,7 +27,9 @@
    (dispose-fn :initform nil :accessor fiber-dispose-fn)
    (store :initform nil :accessor fiber-store)
    (inertia :initform nil :accessor fiber-inertia)
-   (hooks :initform (make-hash-table :test 'equal) :accessor fiber-hooks)
+   ;; Keyed by event key (a keyword), and the only event whose listeners a fiber
+   ;; owns is `internal/update'; see EVENTS-LISP's EVENT-KEY.
+   (hooks :initform (make-hash-table :test 'eq) :accessor fiber-hooks)
    (disposables :initform (make-disposable-list) :accessor fiber-disposables)
    (inject :initarg :inject :initform (make-hash-table :test 'equal)
            :accessor fiber-inject)
@@ -344,22 +349,67 @@ converges."
       (return-from fiber-set-epoch nil))
     (fiber-drive fiber)))
 
+(defun fiber-next-transition (fiber)
+  "The transition FIBER still owes, or NIL when it owes none.
+
+The epoch says whether the plugin *wants* to be loaded and FIBER-STORE says
+whether it *is* loaded, so those two together name a missing transition.
+
+A transition that was *interrupted* is not visible in that pair.  An
+`internal/status` observer runs outside any handler-case, so it can throw out of
+the dispatch at the head of a transition, and the fiber is then left with
+FIBER-STATE naming the transition that was cut short while the epoch and the
+store already agree.  That state is checked first, and only from the outermost
+drive: inside a running transition the same state simply means the transition is
+still in flight.  Resuming finishes what was started, which is what makes the
+store and the effect list consistent again.  A resumed load whose epoch has
+since gone inactive is followed by an unload in the next iteration, the same way
+any other load is.
+
+The derived lifecycle state cannot name a *missing* transition.  A fiber whose
+plugin threw is :FAILED while its store is already populated, and it still has
+to unload; what is missing depends on the store, not on what the state is
+called."
+  (let ((want-active (not (eq (fiber-epoch fiber) :inactive)))
+        (state (fiber-state fiber))
+        (inertia (fiber-inertia fiber)))
+    (cond ((and (null inertia) (eq state :loading)) :loading)
+          ((and (null inertia) (eq state :unloading)) :unloading)
+          ((and want-active (null (fiber-store fiber))) :loading)
+          ((and (not want-active) (fiber-store fiber)) :unloading)
+          (t nil))))
+
+(defgeneric fiber-transition (fiber towards)
+  (:documentation
+   "Perform FIBER's missing lifecycle transition, named by TOWARDS.
+
+TOWARDS is :LOADING or :UNLOADING, the value FIBER-INERTIA carries while the
+transition runs.  A generic function rather than two calls in the driver, so a
+fiber subclass can specialize how it loads or unloads without reimplementing
+the driver loop."))
+
+(defmethod fiber-transition ((fiber fiber) (towards (eql :loading)))
+  (fiber-reload fiber))
+
+(defmethod fiber-transition ((fiber fiber) (towards (eql :unloading)))
+  (fiber-unload fiber))
+
 (defun fiber-drive (fiber)
   "Run FIBER's lifecycle transitions until its load state matches its epoch.
 
-The epoch says whether the plugin *wants* to be loaded; FIBER-STORE says
-whether it *is* loaded.  Each iteration performs the missing transition and
-re-reads the epoch, because a disposer or observer may have changed it."
-  (loop
-    (let ((want-active (not (eq (fiber-epoch fiber) :inactive))))
-      (cond ((and want-active (null (fiber-store fiber)))
-             (setf (fiber-inertia fiber) :loading)
-             (fiber-reload fiber))
-            ((and (not want-active) (fiber-store fiber))
-             (setf (fiber-inertia fiber) :unloading)
-             (fiber-unload fiber))
-            (t (setf (fiber-inertia fiber) nil)
-               (return)))))
+Each iteration performs the transition FIBER-NEXT-TRANSITION names and re-reads
+the epoch, because a disposer or observer may have changed it.
+
+FIBER-INERTIA is held for the duration so that a reentrant FIBER-SET-EPOCH
+records its epoch instead of driving it.  The unwind-protect releases it even
+when a transition signals: an observer can throw out of an `internal/status`
+dispatch, and a fiber left looking in-flight would then never be driven again."
+  (unwind-protect
+       (loop for towards = (fiber-next-transition fiber)
+             while towards
+             do (setf (fiber-inertia fiber) towards)
+                (fiber-transition fiber towards))
+    (setf (fiber-inertia fiber) nil))
   (fiber-error fiber))
 
 (defun fiber-resolve-config (fiber config)
