@@ -44,7 +44,10 @@
 ;;;;   Unseeded is read as "not T"
 ;;;;     `artifact.header.isSeeded' is tested with `(not (eq … T))' rather than
 ;;;;     read as the boolean it is, because the artifact may be a caller's own
-;;;;     and the member may be absent — absent and :FALSE both mean unseeded.
+;;;;     and the member may be absent — absent, NIL, and :FALSE all mean unseeded.
+;;;;     The codec's own header carries the Common Lisp boolean (T or NIL) while
+;;;;     a caller's may carry the JSON one (T or :FALSE), so the admission below
+;;;;     takes both shapes; see the codec's note for why the two differ.
 ;;;;   `Object.hasOwn' is a plist walk
 ;;;;     Whether a member is present at all is %MEMBER-PRESENT-P, because a
 ;;;;     plist answers NIL for a member that is present and null and for one that
@@ -99,8 +102,12 @@ refusal is the one a caller reads."
       (error 'session-format-error
              :message (format nil "~a id must be a string" label)))
     (session-format-count (getf record :created-at) (format nil "~a createdAt" label))
+    ;; This field arrives in one of the two shapes a boolean has here: the codec's
+    ;; own Common Lisp one (T or NIL) and a caller's JSON one (T or :FALSE, which
+    ;; is what the durable header holds, NIL being JSON null there).  The
+    ;; original's test is `typeof … === "boolean"', which both spellings answer.
     (let ((seeded (getf record :is-seeded)))
-      (unless (or (eq seeded t) (eq seeded :false))
+      (unless (or (null seeded) (eq seeded t) (eq seeded :false))
         (error 'session-format-error
                :message (format nil "~a isSeeded must be a boolean" label))))
     (session-format-count (getf record :delegation-depth)

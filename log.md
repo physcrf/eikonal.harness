@@ -231,7 +231,7 @@ Service，组合入口是基座，挂了 settings 就实时读用户层，provid
 | `core/agent-tool-presentation/` | `packages/core/agent-tool-presentation` | 110 行 | 271 行 | 13 |
 | `core/agent-default-model/` | `packages/core/agent-default-model` | 184 行 | 168 行 | 7 |
 | `core/agent-loop/` | `packages/core/agent-loop`（5a 投影层＋5b 流层＋5c 调度层＋5d 驱动层＋5e 工厂层＋5f 测试五小件＋5g 三份大 spec＋5h scope-lifecycle＋B1 工具调度真并发＋C1 取消落地窗口＋I1 拦截缝＋J1 覆盖面边角＋J2 initiator 边界＋B1′ 条件族收编＋B4 累加器惯用化第二刀） | 3467 行 | 8421 行 | 2425 |
-| `session/session-format-v0-to-v1/` | `packages/session/session-format-v0-to-v1`（切片方案 K1） | 3173 行 | 517 行 | 42 |
+| `session/session-format-v0-to-v1/` | `packages/session/session-format-v0-to-v1`（切片方案 K1） | 3182 行 | 516 行 | 42 |
 | `util/http/` | 上游没有，本批新增 | 211 行 | 452 行 | 35 |
 | `subprocess/subprocess/` | `packages/subprocess/subprocess`（接缝） | 979 行 | 545 行 | 113 |
 | `subprocess/subprocess-local/` | `packages/subprocess/subprocess-local`（自写 CL 后端：只落 fallback containment 路径，PTY 那一半见第七节末） | 2965 行 | 1350 行 | 208 |
@@ -239,7 +239,7 @@ Service，组合入口是基座，挂了 settings 就实时读用户层，provid
 | `terminal/terminal-bash/` | `packages/terminal/terminal-bash`（常驻 shell 后端；`@xterm/headless` 以窄响应器替代、pwsh 不移植） | 2653 行 | 2303 行 | 979 |
 | `shell/tool-bash-persistent/` | `packages/shell/tool-bash-persistent`（minimal 档的 `bash` 工具） | 1071 行 | 909 行 | 115 |
 | `boot/minimal-driver/` | `packages/bundle/sdk-app` + `packages/sdk/server` + `packages/bundle/headless`（CL 侧自定的最小驱动形态：装树 ＋ 一行一帧的 JSON-RPC over TCP ＋ 交互式终端入口） | 1012 行 | 946 行 | 61 |
-| 合计 | | 68604 行 | 52225 行 | 12673 |
+| 合计 | | 68613 行 | 52224 行 | 12673 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -9594,8 +9594,8 @@ agent、返回不带 `:server` 的 driver plist）、`run-repl`（提示符／�
 
 **修复按四组落地，全部带新用例**（新增 36 个 check，128 个新行左右的测试代码）：
 
-- **功能（7 处）**：`session-format-v0-to-v1` 的 `:is-seeded` 假值拼成 `:FALSE` 而非 `NIL`（无
-  `seedLength` 的头原本必然解码失败）；`llm-deepseek` 嵌套 tool-result 的 parts 少翻一次、
+- **功能（7 处）**：`session-format-v0-to-v1` 的 `:is-seeded` 直接取 `%member-present-p` 的布尔
+  （无 `seedLength` 的头原本必然解码失败）；`llm-deepseek` 嵌套 tool-result 的 parts 少翻一次、
   `file-store` 配额回收遇外来文件用「跳过」而非「中止整页」；`core/agent-loop` 的延迟 resume
   effect 改为返回拆解器而非注册即拆；`core/tools` 的 `ToolArgsMap` JSDoc 回到成员**之前**；
   `subprocess-local` 的 PATH 项 `/` 解析到根而非 cwd；`llm-retry` 的 `:always` 先查 abort 再调下游。
@@ -9622,6 +9622,14 @@ agent、返回不带 `:server` 的 driver plist）、`run-repl`（提示符／�
   拒绝第二个 form；散点注释与文案订正（`output-retention` 的不可达分支、`py-types` 的「four」、
   `credentials` 的 `/…/` 定界符、`codec` 的整值浮点 seq，并订正 §六/§七 两处与实现不符的记录）。
 
+**一处约定随之落定**：代码端的真假值一律用 `T`／`NIL`（非 `NIL` 即真），现成的布尔直接用它的
+返回值；JSON 的 false 哨兵 `:FALSE` 只留给**会写回日志的 JSON 布尔**——`core/session` 的 durable
+头 `:is-seeded` 就是（`session/session-format/src/json.lisp` 的写入器只收 `T`／`:FALSE`，`NIL`
+在那里是 JSON `null`），取布尔一律走 `session-header-is-seeded-p` 这类谓词。全仓审计过一遍：其余
+`:false` 全是 JSON 数据（`util/json` 的模型、schema 文档、web 响应体）或该 durable 字段，没有一处
+是代码端的真假值。`session-format-v0-to-v1` 的 codec 这一处因此改为 `T`／`NIL`，其校验器两种拼法
+都收（codec 自己的 Lisp 布尔与调用方传来的 JSON 布尔），头注释与用例同步改过。
+
 **验证**。全量跑（58 个测试系统串在一个镜像里）：**12673 个 check、Pass 12673、Skip 0、
 Fail 0**。另删 fasl 做冷构建：编译期诊断仍是那**既有的 7 条**（`llm/llm` 的 `SERVICE`、
 `messages-images.lisp` 的 `FILES`、`spill-policy/tests` 的 `INDEX` 三处、`spill-local` 的
@@ -9633,9 +9641,9 @@ Fail 0**。另删 fasl 做冷构建：编译期诊断仍是那**既有的 7 条*
 `llm/llm-retry` 301/400/71、`boot/app-boot` 2272/1339/246、`spill/spill-local` 856/936/94、
 `settings/settings` 1655/990/129、`session/session-projection` 1029/929/85、`core/agent`
 1545/924/103、`core/tools` 4991/4543/2009、`core/agent-loop` 3467/8421/2425、
-`session/session-format-v0-to-v1` 3173/517/42、`terminal/terminal-bash` 2653/2303/979、
-`boot/minimal-driver` 1012/946/61、`util/output-retention` 452/381/91），合计 68604 行 src／
-52225 行 tests／12673 个 check。
+`session/session-format-v0-to-v1` 3182/516/42、`terminal/terminal-bash` 2653/2303/979、
+`boot/minimal-driver` 1012/946/61、`util/output-retention` 452/381/91），合计 68613 行 src／
+52224 行 tests／12673 个 check。
 
 **留下一处存疑，未动**：`core/agent-loop` 的分组失败纪律（上游失败后不再起新 dispatch 并
 `allSettled` 排干在途，本移植缺这两点）。当前 `dsh.core.tools` 把 dispatch 的错误都收成

@@ -251,14 +251,16 @@ checks."
                               (list :cwd (getf record :cwd)))
                             (when (%member-present-p record :parent-session)
                               (list :parent-session (getf record :parent-session)))
-                            ;; A logical header is a boolean, and this port's
-                            ;; false is the keyword :FALSE rather than NIL: the
-                            ;; shared validator admits those two and nothing else,
-                            ;; and a header that carries no SEED-LENGTH at all is
-                            ;; the unseeded case rather than a malformed one.
-                            (list :is-seeded (if (%member-present-p record :seed-length)
-                                                 t
-                                                 :false))
+                            ;; A header that carries no SEED-LENGTH at all is the
+                            ;; unseeded case rather than a malformed one, and the
+                            ;; value the codec computes for it is an ordinary
+                            ;; Common Lisp boolean — T or NIL.  The durable
+                            ;; header's own `:is-seeded' is a JSON boolean, whose
+                            ;; false is the keyword :FALSE because NIL is JSON
+                            ;; null there; this derived field is the codec's, so
+                            ;; it follows the code convention and a reader converts
+                            ;; it the way SESSION-HEADER-IS-SEEDED-P does.
+                            (list :is-seeded (%member-present-p record :seed-length))
                             (when (%member-present-p record :origin)
                               (list :origin (getf record :origin)))
                             (list :delegation-depth delegation-depth)

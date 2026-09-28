@@ -112,14 +112,13 @@ assistant/chunk events it stands for."
     (is (same (getf decoded :events) #()))))
 
 (test decodes-an-unseeded-physical-header
-  ;; A physical header that carries no SEED-LENGTH is the unseeded case, which
-  ;; the logical header spells :FALSE; the member's absence must decode rather
-  ;; than read as a malformed boolean.
+  ;; A physical header that carries no SEED-LENGTH is the unseeded case, which the
+  ;; codec's own derived header spells as a Common Lisp boolean: NIL.
   (let ((decoded (decode-artifact released-v1-session-format-codec
                                   (remove-key +full-header+ :seed-length) nil)))
     (is (same (getf decoded :header)
               '(:version 1 :id "codec" :created-at 1 :cwd "/work"
-                :parent-session "parent" :is-seeded :false :origin :subagent
+                :parent-session "parent" :is-seeded nil :origin :subagent
                 :delegation-depth 1 :agent-preset "default")))
     (is (eql (getf decoded :inherited-event-count) 0))
     (is (same (getf decoded :events) #()))))
