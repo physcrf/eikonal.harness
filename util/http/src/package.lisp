@@ -1,0 +1,12 @@
+;;;; package.lisp --- the package of the host HTTP transport
+
+(defpackage #:dsh.util.http
+  (:use #:cl)
+  (:export
+   ;; the transport
+   #:http-request
+   ;; conditions
+   #:http-error
+   #:http-error-code
+   #:http-invalid-header-error
+   #:http-invalid-header-error-name))

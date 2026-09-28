@@ -1,0 +1,153 @@
+;;;; tree.lisp --- the minimal plugin tree as data, and the file it is written to
+;;;;
+;;;; Port of the portable subset of
+;;;; `packages/bundle/sdk-minimal/cordis.patch.yml'.  Upstream's bundle is a
+;;;; YAML overlay whose rows name npm packages and whose `disabled' members are
+;;;; JavaScript expressions; a host here mounts a configuration that is Lisp data
+;;;; and is read, never loaded, so the rows are built in code and written to a
+;;;; file for DSH.BOOT.APP-BOOT:BOOT to mount.
+;;;;
+;;;; One row of the upstream bundle has no counterpart here, and is therefore not
+;;;; carried: `llm-retry'.  The port of @deepseek-ai/dsh-llm-retry contains only
+;;;; the retry decision core (see that system's file header and log.md), not the
+;;;; Cordis plugin that injects `agents' and `sessionProjections' and listens on
+;;;; `agent/request-error'.  A row naming a plugin that is not registered would
+;;;; stay inactive on every boot, so the row is left out until the plugin is
+;;;; ported.  Every service the tree does mount resolves, and the audit sees no
+;;;; inactive entry.
+;;;;
+;;;; Differently from the original:
+;;;;
+;;;;   Rows name this port's plugins, not npm packages
+;;;;     `@deepseek-ai/dsh-subprocess-local' is the plugin `local-subprocess-runtime'
+;;;;     here, `@deepseek-ai/dsh-terminal' is `terminal-session-service', and
+;;;;     `@deepseek-ai/dsh-tools' is `tool-runtime'.  The ids are upstream's, or
+;;;;     the nearest name for a row upstream folds into `sdk-app-startup'.  The
+;;;;     `timer' row and the `deepseek-llm-api-extensions' row keep upstream's
+;;;;     names, because this port's plugins carry the same ones.
+;;;;   The workspace root and the endpoint are data, not expressions
+;;;;     Upstream computes them with `!!js process.cwd()' and an environment read
+;;;;     in the loader's expression scope.  This port reads them in the driver
+;;;;     configuration, which is where a host states its own values, and writes
+;;;;     the resolved strings into the file.
+;;;;   `sandbox' is not mounted
+;;;;     Nothing in this tree injects the `sandbox' service, and the only reader —
+;;;;     terminal-bash's `spawnArgv' under a mode other than danger-full-access —
+;;;;     fails closed when it is absent.  Under `:danger-full-access' no provider
+;;;;     is consulted, so the row is unnecessary; the reasoning is recorded in
+;;;;     log.md.
+;;;;   Omitted upstream rows
+;;;;     `session-log-deepseek', `plugin-package-inventory-deepseek',
+;;;;     `session-title', `mcp-resources', `jobs-local', the four `invariants'
+;;;;     rows, `terminal-pwsh' and `persistent-pwsh' (Windows-only, and the pwsh
+;;;;     dialect is not ported), `session-persistence-jsonl', and `sandbox'.
+;;;;     Each is an optional producer or a persistence backend a one-turn driver
+;;;;     does not use.
+
+(in-package #:dsh.boot.minimal-driver)
+
+(defparameter +default-provider+ "deepseek-official"
+  "The provider route a deployment's agent uses when the driver config names none.
+
+It is the route llm-deepseek registers; that package keeps the name in an
+unexported constant, so the string is stated here rather than imported.")
+
+(defparameter +default-model+ "deepseek-flash"
+  "The model a deployment's agent uses when the driver config names none.")
+
+(defparameter +default-api-key-env+ "DEEPSEEK_API_KEY"
+  "The credential reference llm-deepseek resolves when the driver config names none.")
+
+(defparameter +base-url-env+ "DEEPSEEK_BASE_URL"
+  "The environment variable naming the endpoint when the driver config names none.")
+
+(defparameter +omitted-upstream-rows+
+  '("session-log-deepseek" "plugin-package-inventory-deepseek" "session-title"
+    "mcp-resources" "jobs-local" "invariants" "session-invariant"
+    "agent-invariant" "scope-invariant" "agent-loop-invariant" "terminal-pwsh"
+    "persistent-pwsh" "sessions" "sandbox" "llm-retry")
+  "Upstream bundle rows this tree does not mount, and why.
+
+The first thirteen are optional producers, Windows-only variants, or persistence
+backends a one-turn driver does not use.  `sandbox' is unnecessary under
+danger-full-access.  `llm-retry' has no plugin in this port, only the decision
+core; see the file header.")
+
+;;; ---------------------------------------------------------------------------
+;;; The rows
+;;; ---------------------------------------------------------------------------
+
+(defun tree-rows (config)
+  "The minimal tree's rows, in mount order, for CONFIG.
+
+CONFIG is a driver configuration plist carrying at least :WORKSPACE, and may
+carry :BASE-URL, :API-KEY-ENV, and :PROTOCOL.  Each row is a loader entry option
+plist the same shape a configuration file holds.
+
+The order is the dependency order: every service a plugin injects is mounted
+before it.  session-projection precedes sandbox-policy, which injects it;
+system-prompt precedes tool-runtime, which injects it; and the six deployments
+agent-loop injects all precede it."
+  (let ((workspace (getf config :workspace))
+        (base-url (getf config :base-url))
+        (api-key-env (getf config :api-key-env))
+        (protocol (getf config :protocol)))
+    (list
+     (list :id "agent-registry" :name "agent-registry")
+     (list :id "session-store" :name "session-store")
+     (list :id "session-projection" :name "session-projection-registry")
+     (list :id "sandbox-policy" :name "sandbox-policy"
+           :config (list :mode :danger-full-access :workspace-root workspace))
+     (list :id "subprocess-local" :name "local-subprocess-runtime")
+     (list :id "terminal" :name "terminal-session-service")
+     (list :id "terminal-bash" :name "terminal-bash"
+           :config (list :backend-type "shell"))
+     ;; Upstream's `timer' row (`@deepseek-ai/cordis-plugin-timer').  Part of the
+     ;; minimal bundle and this port has the plugin, so it is carried; nothing in
+     ;; this tree injects the service, so the row adds a provider no other row
+     ;; reads rather than a dependency.
+     (list :id "timer" :name "timer")
+     (list :id "system-prompt" :name "system-prompt")
+     (list :id "tool-runtime" :name "tool-runtime")
+     ;; Upstream's `persistent-bash' row (`@deepseek-ai/dsh-tool-bash-persistent'),
+     ;; carried here because the one turn a driver runs reaches the shell through
+     ;; the `bash' tool; it is a consumer of the `tools' and `terminals' services
+     ;; mounted above, so it comes after them.
+     (list :id "persistent-bash" :name "tool-bash-persistent")
+     (list :id "llm-runtime" :name "llm-runtime")
+     ;; Upstream's `deepseek-llm-api-extensions' row.  Carried because
+     ;; llm-deepseek reads the registry when it is present, as upstream's adapter
+     ;; does; with no provider registered it answers the same empty field set the
+     ;; adapter falls back to when the service is absent.
+     (list :id "deepseek-llm-api-extensions" :name "deepseek-llm-api-extensions")
+     (list :id "llm-deepseek" :name "llm-deepseek"
+           :config (append (list :api-key-env api-key-env
+                                 ;; The transport seam, carried as the symbol a
+                                 ;; host's fetch has: the tree is read from a
+                                 ;; data file, so a function cannot be printed,
+                                 ;; while a package-qualified symbol can be read
+                                 ;; back and is callable.
+                                 :fetch 'dsh.util.http:http-request)
+                           (when protocol (list :protocol protocol))
+                           (when base-url (list :base-url base-url))))
+     (list :id "agent-loop" :name "agent-loop-service"
+           :config (list :agents #())))))
+
+(defun write-tree-file (config)
+  "Write tree-rows for CONFIG to a fresh file and answer its namestring.
+
+The file is written with `*print-readably*' bound, so a workspace path holding
+reader syntax round-trips, and it is read back by DSH.BOOT.APP-BOOT:READ-DATA-FILE
+in the loader's expression package with `*read-eval*' off."
+  (let ((path (merge-pathnames
+               (format nil "dsh-minimal-driver-~a.lisp"
+                       (dsh.util.crypto:random-uuid))
+               (uiop:temporary-directory))))
+    (with-open-file (out path :direction :output
+                              :if-exists :supersede
+                              :if-does-not-exist :create
+                              :external-format :utf-8)
+      (let ((*print-readably* t))
+        (prin1 (tree-rows config) out)
+        (terpri out)))
+    (namestring path)))

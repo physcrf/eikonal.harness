@@ -1,0 +1,202 @@
+;;;; server.lisp --- a mock HTTP server for the transport tests
+;;;;
+;;;; The transport's job is to turn a socket into the seam's plists, so a test
+;;;; of it needs a socket that answers known bytes.  This is a one-connection
+;;;; (or n-connection) HTTP/1.1 server: it reads a request line, headers and a
+;;;; body, records them, and writes back whatever the test's responder says.
+;;;; It answers one connection at a time on a thread, because the client — the
+;;;; transport itself — blocks until the reply arrives.
+;;;;
+;;;; A test reads what was received from MOCK-SERVER-REQUESTS, newest first, so
+;;;; it can assert on the bytes the transport actually put on the wire rather
+;;;; than only on the response it built.  Anything the server fails at lands in
+;;;; MOCK-SERVER-ERRORS, and a test asserts that list is empty: a swallowed
+;;;; failure here would look like a transport that answered nothing, which is
+;;;; the wrong lesson to learn from a broken test.
+
+(in-package #:dsh.util.http/tests)
+
+(defstruct (mock-server (:constructor %make-mock-server))
+  "A listener, its thread, and what it has received."
+  socket
+  thread
+  url
+  respond
+  (requests '())
+  (errors '())
+  stopping)
+
+(defun read-line-octets (stream)
+  "One line of STREAM as octets, without its terminator, or NIL at end of file.
+
+The stream is binary — the point of this server is to see the bytes the
+transport sent — so a line is read by hand.  The terminator is a line feed, and
+a carriage return before it is part of the terminator rather than of the line."
+  (let ((octets (make-array 16
+                            :element-type '(unsigned-byte 8)
+                            :adjustable t
+                            :fill-pointer 0)))
+    (block read
+      (loop
+        (let ((octet (read-byte stream nil nil)))
+          (when (null octet) (return-from read nil))
+          (when (= octet 10)
+            (when (and (plusp (fill-pointer octets))
+                       (= 13 (aref octets (1- (fill-pointer octets)))))
+              (decf (fill-pointer octets)))
+            (return-from read (subseq octets 0 (fill-pointer octets))))
+          (vector-push-extend octet octets))))))
+
+(defun octets-as-text (octets)
+  "OCTETS as UTF-8 text, or the empty string for NIL."
+  (if octets
+      (babel:octets-to-string octets :encoding :utf-8 :errorp nil)
+      ""))
+
+(defun read-request (stream)
+  "Answer four values: the request's method, target, headers, and body octets.
+
+The request line is split on spaces and the headers on the first colon, which is
+the whole of what this server needs to know about the protocol."
+  (let* ((line (octets-as-text (read-line-octets stream)))
+         (parts (uiop:split-string line :separator " "))
+         (headers (loop for header = (octets-as-text (read-line-octets stream))
+                        until (or (null header) (zerop (length header)))
+                        collect (let ((colon (position #\: header)))
+                                  (cons (subseq header 0 colon)
+                                        (string-left-trim " "
+                                                          (subseq header (1+ colon)))))))
+         (length (let ((found (cdr (assoc "content-length" headers
+                                          :test #'string-equal))))
+                   (if found (parse-integer found) 0)))
+         (body (make-array length :element-type '(unsigned-byte 8))))
+    (read-sequence body stream)
+    (values (first parts) (second parts) headers body)))
+
+(defun reason-phrase (status)
+  "The reason phrase this server writes for STATUS."
+  (case status
+    (200 "OK")
+    (302 "Found")
+    (400 "Bad Request")
+    (429 "Too Many Requests")
+    (500 "Internal Server Error")
+    (otherwise "Status")))
+
+(defun write-response (stream status headers body)
+  "Write one response to STREAM.
+
+BODY is text or octets.  The reply closes the connection, which keeps this
+server free of the keep-alive state a pooled connection would need, and the
+length is written here rather than by a test so that no test can disagree with
+the bytes it sends."
+  (let* ((payload (if (stringp body)
+                      (babel:string-to-octets body :encoding :utf-8)
+                      body))
+         (head (with-output-to-string (out)
+                 (format out "HTTP/1.1 ~d ~a~C~C"
+                         status (reason-phrase status) #\Return #\Newline)
+                 (dolist (header headers)
+                   (format out "~a: ~a~C~C"
+                           (car header) (cdr header) #\Return #\Newline))
+                 (format out "content-length: ~d~C~C" (length payload)
+                         #\Return #\Newline)
+                 (format out "connection: close~C~C" #\Return #\Newline)
+                 (format out "~C~C" #\Return #\Newline))))
+    (write-sequence (babel:string-to-octets head :encoding :utf-8) stream)
+    (write-sequence payload stream)
+    (finish-output stream)))
+
+(defun close-mock-listener (server)
+  "Close SERVER's listener, tolerating one that is already closed."
+  (handler-case (usocket:socket-close (mock-server-socket server))
+    (error () nil)))
+
+(defun serve-connection (server)
+  "Answer one connection on SERVER, recording what was received."
+  (let ((connection (usocket:socket-accept (mock-server-socket server))))
+    (unwind-protect
+         (handler-case
+             (multiple-value-bind (method target headers body)
+                 (read-request (usocket:socket-stream connection))
+               (push (list :method method :target target
+                           :headers headers :body body)
+                     (mock-server-requests server))
+               (multiple-value-bind (status response-headers response-body)
+                   (funcall (mock-server-respond server) method target headers body)
+                 (write-response (usocket:socket-stream connection)
+                                 status response-headers response-body)))
+           (error (condition)
+             (push condition (mock-server-errors server))))
+      (usocket:socket-close connection))))
+
+(defun serve-connections (server count)
+  "Answer COUNT connections on SERVER's listener, one at a time, then close it.
+
+The listener is closed here, once the promised connections are answered, so that
+a request the test did not expect — a transport that followed a redirect, say —
+is refused at once instead of being queued behind a listener nobody is accepting
+on, where the client would wait out its read timeout before failing."
+  (handler-case
+      (loop repeat count
+            do (serve-connection server))
+    (error (condition)
+      ;; The listener closing under a pending accept is how this server stops,
+      ;; so that failure is expected.  Any other is the test's to see.
+      (unless (mock-server-stopping server)
+        (push condition (mock-server-errors server)))))
+  (close-mock-listener server))
+
+(defun start-mock-server (respond &key (connections 1))
+  "Start a mock server answering CONNECTIONS requests through RESPOND.
+
+RESPOND takes the method, target, headers and body of a request and answers
+three values: a status, an alist of response headers, and a body that is text or
+octets.  The server is on 127.0.0.1 at a port the system picks, and the thread
+serves one connection at a time and then exits on its own."
+  (let* ((socket (usocket:socket-listen "127.0.0.1" 0
+                                        :reuse-address t
+                                        ;; The library's default is a character
+                                        ;; stream, and this server reads the
+                                        ;; request a byte at a time so that a
+                                        ;; body arrives as the octets it was.
+                                        :element-type '(unsigned-byte 8)))
+         (server (%make-mock-server
+                  :socket socket
+                  :respond respond
+                  :url (format nil "http://127.0.0.1:~d"
+                               (usocket:get-local-port socket)))))
+    (setf (mock-server-thread server)
+          (bordeaux-threads:make-thread
+           (lambda () (serve-connections server connections))
+           :name "dsh.util.http mock server"))
+    server))
+
+(defun stop-mock-server (server)
+  "Stop SERVER and answer how many requests it received.
+
+The listener is closed, and the serving thread has already closed it itself once
+it answered the promised connections, so the wait below is normally over before
+it starts.  It is bounded rather than a JOIN because a thread still inside
+SOCKET-ACCEPT cannot be woken by closing the listener, and a test that failed
+early must not hang the run waiting for a thread that will never finish."
+  (setf (mock-server-stopping server) t)
+  (close-mock-listener server)
+  (loop repeat 50
+        while (bordeaux-threads:thread-alive-p (mock-server-thread server))
+        do (sleep 0.01))
+  (length (mock-server-requests server)))
+
+(defmacro with-mock-server ((server respond &key (connections 1)) &body body)
+  "Run BODY with SERVER answering CONNECTIONS requests through RESPOND.
+
+The library's default proxy is bound off for the duration.  It defaults to
+`HTTPS_PROXY' or `HTTP_PROXY' read when the library loads, so a host behind a
+proxy would otherwise send a test's loopback request to that proxy and the mock
+server would never see it.  The transport itself leaves the choice alone: this is
+the test pinning the ambient state it depends on, not the transport refusing a
+proxy."
+  `(let ((dexador:*default-proxy* nil)
+         (,server (start-mock-server ,respond :connections ,connections)))
+     (unwind-protect (progn ,@body)
+       (stop-mock-server ,server))))

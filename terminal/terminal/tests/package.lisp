@@ -1,0 +1,24 @@
+;;;; package.lisp --- test package
+;;;;
+;;;; The source package is used, not imported from: the seam is resolved by the
+;;;; name a consumer would read, so the test has to reach that same name.  The
+;;;; agent vocabulary is imported instead, because DSH.CORE.AGENT exports
+;;;; UNIMPLEMENTED-OPERATION-ERROR as this package does and `use' would make the
+;;;; two collide.
+
+(defpackage #:dsh.terminal.terminal/tests
+  (:use #:cl #:fiveam #:dsh.terminal.terminal)
+  (:import-from #:dsh.core.agent
+                #:+agents-service-name+
+                #:agent
+                #:agent-ctx
+                #:agent-registry
+                #:agent-registry-get
+                #:agent-registry-register)
+  (:import-from #:dsh.core.session
+                #:session-create)
+  (:import-from #:dsh.util.timeout
+                #:abort-signal-abort
+                #:abort-signal-reason
+                #:make-abort-signal)
+  (:export #:run-tests))

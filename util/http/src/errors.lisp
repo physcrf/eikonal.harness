@@ -1,0 +1,43 @@
+;;;; errors.lisp --- the conditions the transport signals
+;;;;
+;;;; One family, in the shape the rest of this port uses: a base class carrying
+;;;; a `code' the reader exposes, and a subclass per rule.
+;;;;
+;;;; HTTP-ERROR is the base, and it is also the answer to "what does a failure
+;;;; of this system look like".  A request that cannot be refused in advance —
+;;;; a host that is not listening, a TLS handshake that fails — is left to the
+;;;; library that meets it, because the library names the failure more precisely
+;;;; than a wrapper around it would (this is the same choice `dsh.spill' makes
+;;;; for a full disk).  What is refused here is the one thing the transport can
+;;;; see before a socket exists: a header that would split the request.
+
+(in-package #:dsh.util.http)
+
+(define-condition http-error (error)
+  ((code :initarg :code
+         :initform "HTTP_ERROR"
+         :reader http-error-code))
+  (:documentation
+   "The base of every condition the HTTP transport signals.")
+  (:report (lambda (condition stream)
+             (format stream "The HTTP transport failed (~a)."
+                     (http-error-code condition)))))
+
+(define-condition http-invalid-header-error (http-error)
+  ((name :initarg :name
+         :initform nil
+         :reader http-invalid-header-error-name))
+  (:default-initargs :code "HTTP_INVALID_HEADER")
+  (:documentation
+   "A request header carries a character that would split the request.
+
+The seam hands the transport an authorization header built from a credential
+the host read from an environment variable or a settings file, so the value is
+input from outside this port.  A carriage return or a line feed in it would end
+the header and let what follows be read as another one, which is the request
+smuggling the platform's `fetch' refuses with a TypeError.  A null is refused
+with them because it truncates the line in some servers.")
+  (:report (lambda (condition stream)
+             (format stream
+                     "The request header ~s carries a carriage return, a line feed, or a null, which a header name and value may not hold."
+                     (http-invalid-header-error-name condition)))))

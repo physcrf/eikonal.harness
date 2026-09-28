@@ -1,0 +1,20 @@
+;;;; package.lisp --- test package for the released v0/v1 format port
+
+(defpackage #:dsh.session.session-format-v0-to-v1/tests
+  (:use #:cl #:fiveam #:dsh.session.session-format-v0-to-v1)
+  (:import-from #:dsh.session.session-format
+                #:make-session-format-event-collector
+                #:session-format-event-collector-values
+                #:session-format-artifact-decoder-header
+                #:session-format-artifact-decoder-header-inherited-event-count
+                #:session-format-artifact-decoder-decode-row
+                #:session-format-artifact-decoder-finish
+                #:session-format-codec-create-decoder
+                #:session-format-error
+                #:session-format-event-run-p
+                #:session-format-event-run-first-seq
+                #:session-format-event-run-event-count
+                #:session-format-event-run-expand
+                #:emit-event
+                #:emit-run)
+  (:export #:run-tests))
