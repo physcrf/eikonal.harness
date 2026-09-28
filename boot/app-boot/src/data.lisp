@@ -60,10 +60,20 @@ reported misconfiguration rather than a missing one."
 
 The scope package is bound, so a name without a prefix interns where a
 configuration expression's scope is, and `*read-eval*` is off, so a `#.` is
-refused rather than run.  `:EOF` comes back for a file holding no form at all."
+refused rather than run.  `:EOF` comes back for a file holding no form at all.
+
+A second form after the first is a failure rather than ignored: a data file holds
+exactly one expression, and dropping a later one would silently drop a layer.
+Trailing whitespace and comments are not a second form, so they are allowed."
   (let ((*package* (find-package '#:cordis-loader/config))
         (*read-eval* nil))
-    (read-from-string text nil :eof)))
+    (multiple-value-bind (form position) (read-from-string text nil :eof)
+      (when (and (not (eq form :eof))
+                 (not (eq (read-from-string text nil :eof :start position) :eof)))
+        (error 'simple-error
+               :format-control "data text holds more than one form"
+               :format-arguments '()))
+      form)))
 
 (defun read-data-file (bin-name label path)
   "Read PATH as configuration data, a list of rows.

@@ -73,7 +73,7 @@ printf placeholders.  EXPORT-FN receives a MESSAGE."
 LEVEL selects the palette the way the original passes an exporter's `colors`
 setting: NIL or 0 yields no colour, 2 or more the 256-colour palette, and
 anything else the 16-colour palette."
-  (let* ((colors (cond ((null level) #())
+  (let* ((colors (cond ((or (null level) (eql level 0)) #())
                        ((>= level 2) *c256*)
                        (t *c16*)))
          (hash 0))
@@ -85,7 +85,7 @@ anything else the 16-colour palette."
 (defun logger-color (exporter code value &optional (decoration ""))
   "Wrap VALUE in the ANSI colour for CODE, unless EXPORTER disables colours."
   (let ((colors (exporter-colors exporter)))
-    (if colors
+    (if (and colors (not (eql colors 0)))
         (format nil "~c[3~a~am~a~c[0m"
                 #\Escape
                 (if (< code 8) (princ-to-string code) (format nil "8;5;~a" code))

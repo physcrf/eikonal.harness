@@ -72,7 +72,7 @@ The brand around the result is not ported; see the file header."
     (error 'simple-type-error
            :datum value
            :expected-type `(satisfies credential-ref-name-p)
-           :format-control "credential ref ~s must match ~a"
+           :format-control "credential ref ~s must match /~a/"
            :format-arguments (list value +ref-pattern-source+)))
   value)
 
@@ -112,7 +112,7 @@ halves."
       (error 'simple-type-error
              :datum segment
              :expected-type `(satisfies credential-key-segment-p)
-             :format-control "credential key segment ~s must match ~a"
+             :format-control "credential key segment ~s must match /~a/"
              :format-arguments (list segment +key-segment-pattern-source+))))
   (format nil "~a/~a" scope id))
 

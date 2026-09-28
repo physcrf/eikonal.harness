@@ -257,15 +257,18 @@ tells quota recovery whether a retry can succeed."
                                               :order (if messages-p nil "asc")))
              (stopped nil))
         (loop for file across (file-page-data page)
-              do (unless (and (stringp (file-object-filename file))
-                       (>= (length (file-object-filename file)) (length +owned-file-prefix+))
-                       (string= +owned-file-prefix+ (file-object-filename file)
-                                :end2 (length +owned-file-prefix+)))
-            (return))
-          (push (cons (file-object-id file) (file-object-created-at file)) owned)
-          (when (and (not messages-p) (= (length owned) count))
-            (setf stopped t)
-            (return)))
+              do (when (and (stringp (file-object-filename file))
+                            (>= (length (file-object-filename file))
+                                (length +owned-file-prefix+))
+                            (string= +owned-file-prefix+ (file-object-filename file)
+                                     :end2 (length +owned-file-prefix+)))
+                   ;; A page may carry files another harness uploaded; such an
+                   ;; entry is skipped, not treated as the end of the sweep, so
+                   ;; every owned file on the page is still reclaimed.
+                   (push (cons (file-object-id file) (file-object-created-at file)) owned)
+                   (when (and (not messages-p) (= (length owned) count))
+                     (setf stopped t)
+                     (return))))
         (when messages-p
           ;; Messages offers no ascending-order query, so the oldest candidates
           ;; are retained across every page.

@@ -74,6 +74,19 @@
     (is (= 1 (length messages)))
     (is (string= "(no output)" (field (aref messages 0) "content")))))
 
+(test chat-nested-tool-result-parts-keep-their-order
+  ;; A tool-result block spliced into a block list contributes its own content
+  ;; parts in place, so their order is the order the provider reads.
+  (let ((parts (dsh.llm.llm-deepseek::%content-parts
+                (vector (list :type :tool-result
+                              :tool-call-id "c1"
+                              :content (vector (list :type :text :text "A")
+                                               (list :type :text :text "B")
+                                               (list :type :text :text "C"))))
+                nil (message :user #()) (cons 0 nil))))
+    ;; One text part is the wire plist ("type" "text" "text" <the text>).
+    (is (equal (mapcar #'fourth parts) '("A" "B" "C")))))
+
 (test chat-assistant-carries-reasoning-and-tool-calls
   (let* ((request (serialize-request
                    (chat-options :messages

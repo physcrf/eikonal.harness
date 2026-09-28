@@ -125,6 +125,9 @@
    #:agent-not-live-error-id
    #:agent-already-announced-error
    #:agent-already-announced-error-id
+   #:initiator-scope-disposed-error
+   #:no-initiator-error
+   #:no-agent-factory-error
    #:unimplemented-operation-error
    #:unimplemented-operation-error-object-class
    #:unimplemented-operation-error-operation))

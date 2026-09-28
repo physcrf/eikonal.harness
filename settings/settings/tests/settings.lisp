@@ -72,6 +72,17 @@ already compares character by character, so only vectors and conses recurse."
                                    +theme-schema+ (list :base (list :font-size 16)))))
     (is (same (list :theme "light" :font-size 16) (settings-scope-get scope)))))
 
+(test a-section-with-a-repeated-key-merges-into-one-pair
+  ;; A plist section can repeat a key where a JavaScript object cannot, so the
+  ;; layering keeps one pair for it rather than building a malformed spine.
+  (is (equal '(:a 2)
+             (dsh.settings.settings::merge-layers +empty-object+ '(:a 1 :a 2))))
+  (is (equal '(:a 3 :b 2)
+             (dsh.settings.settings::merge-layers +empty-object+ '(:a 1 :b 2 :a 3))))
+  ;; A key the lower layer already carries keeps that layer's position.
+  (is (equal '(:a 2 :b 3)
+             (dsh.settings.settings::merge-layers '(:a 1 :b 2) '(:b 3 :a 2)))))
+
 (test a-registration-refuses-a-stored-section-its-owner-cannot-serve
   "At cold start there is no last good value, so the registration itself fails."
   (let ((ctx (booted (theme-config (list "ui-theme" (list :font-size 4))))))

@@ -237,11 +237,11 @@ sample."
     (when (null policy)
       (return-from recover-request-error (funcall next)))
     (when (eq (retry-policy-mode policy) :always)
-      ;; The loop and the owner stay open until delegated recovery settles, and an
-      ;; abort then wins before the decision can mutate later state.
+      ;; An abort wins before the downstream strategy can run or retry: the guard
+      ;; is read first, not after the delegated recovery has already settled.
+      (when (%aborted-p (getf payload :signal) (getf environment :lifetime))
+        (return-from recover-request-error nil))
       (let ((downstream (%settle-downstream next)))
-        (when (%aborted-p (getf payload :signal) (getf environment :lifetime))
-          (return-from recover-request-error nil))
         (when (eq (getf downstream :type) :error)
           (funcall (getf environment :warn) "~a"
                    (format nil "llm-retry: provider ~s always policy ignored a downstream recovery failure: ~a"

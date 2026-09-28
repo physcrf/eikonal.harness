@@ -48,6 +48,25 @@ what was stored.")
   (values))
 
 ;;; ---------------------------------------------------------------------------
+;;; The persistence backend
+;;; ---------------------------------------------------------------------------
+;; A configured row that names a stored session defers its resume until a
+;; persistence backend is mounted, so a case that means to observe that wait
+;; mounts this minimal backend after the plugin.
+
+(cordis:defservice memory-persistence (session-persistence)
+    ((opened :initform '() :accessor memory-persistence-opened))
+  :documentation
+  "Minimal persistence backend: it records every open and refuses it, because the
+case only asks whether a deferred resume reached the backend at all.")
+
+(defmethod session-persistence-open ((persistence memory-persistence) id access
+                                     &key signal)
+  (declare (ignore signal))
+  (push (list id access) (memory-persistence-opened persistence))
+  (error "memory-persistence stores no session"))
+
+;;; ---------------------------------------------------------------------------
 ;;; Mounting
 ;;; ---------------------------------------------------------------------------
 ;; The upstream harness mounts LlmRuntime, SessionStore, SessionProjectionRegistry,
@@ -336,3 +355,15 @@ and a case that does not, does not."
                         (lambda ()
                           (agent-registry-resume (agent-registry-of ctx) ctx
                                                  (list :resume-session-id "stored")))))))
+
+(test resumes-a-deferred-config-row-once-persistence-is-mounted
+  ;; A configured row naming a stored session does not resume at load: the
+  ;; injection waits for a persistence backend and reaches it the moment one is
+  ;; mounted.  A backend that was torn down at registration would never be
+  ;; reached at all.
+  (let ((ctx (plugin-ctx :config (configured-agent-config
+                                  (list :id "deferred" :resume-session-id "stored")))))
+    ;; Without a backend the deferred row has opened nothing.
+    (load-plugin ctx 'memory-persistence '())
+    (let ((persistence (context-get ctx +session-persistence-service-name+)))
+      (is (equal '(("stored" :write)) (memory-persistence-opened persistence))))))

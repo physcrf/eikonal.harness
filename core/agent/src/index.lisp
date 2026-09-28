@@ -61,15 +61,6 @@ than the original's string: a context resolves a service by whatever key it was
 provided under, and EQUAL keeps a symbol and a string apart, so the name is one
 exported symbol every consumer imports rather than one string each spells.")
 
-(defparameter +no-factory-message+ "no agent factory registered (load an agent-loop plugin)"
-  "What CREATE and RESUME report before a factory is registered.")
-
-(defparameter +no-initiator-message+ "no initiating agent is active"
-  "What REQUIRE-INITIATOR reports outside an initiator boundary.")
-
-(defparameter +disposed-initiator-message+ "agent initiator scope is disposed"
-  "What every initiator entry point reports once the scope is disposed.")
-
 ;;; ---------------------------------------------------------------------------
 ;;; The creation factory
 ;;; ---------------------------------------------------------------------------
@@ -220,7 +211,7 @@ causal parent while the setup callback's Agent parameter identifies the child.
 
 Signals once this registry's initiator scope is disposed."
   (when (eq (%initiator-state registry) :disposed)
-    (error +disposed-initiator-message+))
+    (error 'initiator-scope-disposed-error))
   (cdr (assoc registry *initiator-scope* :test #'eq)))
 
 (defun agent-registry-require-initiator (registry)
@@ -232,7 +223,7 @@ Generic or direct-call paths use optional lookup or explicit request fields.
 
 Signals when no initiator is active or this registry's scope is disposed."
   (let ((agent (agent-registry-current-initiator registry)))
-    (unless agent (error +no-initiator-message+))
+    (unless agent (error 'no-initiator-error))
     agent))
 
 (defun agent-registry-with-initiator (registry agent operation)
@@ -264,7 +255,7 @@ signals."
 (defun %assert-initiators-active (registry)
   "Refuse a new initiator boundary unless the scope is still active."
   (unless (eq (%initiator-state registry) :active)
-    (error +disposed-initiator-message+)))
+    (error 'initiator-scope-disposed-error)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The factory slot
@@ -291,7 +282,7 @@ clearing nests at that position."
 (defun %require-factory (registry)
   "The registered factory, or a refusal naming what to load."
   (or (%factory registry)
-      (error +no-factory-message+)))
+      (error 'no-agent-factory-error)))
 
 (defun agent-registry-create (registry ctx options)
   "Create and publish a new agent through the registered factory.

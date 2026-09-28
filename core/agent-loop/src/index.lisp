@@ -551,21 +551,25 @@ persistence backend is mounted — or not at all, when none ever is."
                  (cordis:context-effect
                   ctx
                   (lambda ()
-                    (cordis:fiber-dispose
-                     (cordis:context-inject
-                      ctx (list +session-persistence-service-name+)
-                      (lambda (child-ctx child-config)
-                        (declare (ignore child-config))
-                        (handler-case
-                            (%resume-with service ctx
-                                          (cordis:context-get
-                                           child-ctx +session-persistence-service-name+)
-                                          (list :resume-session-id resume-session-id
-                                                :agent-options options))
-                          (error (condition)
-                            (%report-configured-startup-failure service id "resume"
-                                                                resume-session-id
-                                                                condition)))))))
+                    ;; The injection lives until the effect is disposed and
+                    ;; answers its own teardown as that disposer: the resume waits
+                    ;; for the session persistence service and runs when it
+                    ;; appears, rather than being torn down on registration.
+                    (let ((fiber
+                            (cordis:context-inject
+                             ctx (list +session-persistence-service-name+)
+                             (lambda (child-ctx child-config)
+                               (declare (ignore child-config))
+                               (handler-case
+                                   (%resume-with service ctx
+                                                 (cordis:context-get
+                                                  child-ctx +session-persistence-service-name+)
+                                                 (list :resume-session-id resume-session-id
+                                                       :agent-options options))
+                                 (error (condition)
+                                   (%report-configured-startup-failure
+                                    service id "resume" resume-session-id condition)))))))
+                      (lambda () (cordis:fiber-dispose fiber))))
                   (format nil "agentLoop.resume(~a)" id))))
     (values)))
 

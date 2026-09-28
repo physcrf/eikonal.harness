@@ -17,7 +17,8 @@ milliseconds.  The startup sweep is synchronous, because there is no promise to
 launch it without awaiting; see INDEX.LISP."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "dsh.spill.spill" "dsh.util.crypto" "schemastery")
+  :depends-on ("cordis" "dsh.spill.spill" "dsh.util.crypto" "dsh.fs.fs-local"
+               "schemastery")
   :serial t
   :components ((:module "src"
                 :serial t

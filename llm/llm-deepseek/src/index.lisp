@@ -177,6 +177,11 @@ never any part of the secret."
               (make-deepseek-adapter
                (list
                 :options #'options
+                ;; The transport seam.  The schema is loose, so a host that
+                ;; states a `:fetch' in the composition entry keeps it here and
+                ;; the adapters call it; without one the seam's own refusal
+                ;; stands (HTTP.LISP's NO-HTTP-TRANSPORT).
+                :fetch (getf config :fetch)
                 :on-replay-degrade
                 (lambda (facts)
                   (cordis:logger-warn

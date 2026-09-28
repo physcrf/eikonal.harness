@@ -52,7 +52,13 @@ request that switches protocol mid-life reuses what the other one uploaded."
   (let ((resolve (adapter-options-resolve-files options)))
     (make-instance 'deepseek-adapter
                    :dependencies options
-                   :files (if resolve (funcall resolve) (make-deepseek-file-store)))))
+                   ;; The store the selector builds itself uploads through the same
+                   ;; transport every other request uses; without it the Files
+                   ;; path would refuse while the model path worked.
+                   :files (if resolve
+                              (funcall resolve)
+                              (make-deepseek-file-store
+                               :fetch (adapter-options-fetch options))))))
 
 (defun %deepseek-implementation (adapter)
   "The wire implementation the current configuration generation names."

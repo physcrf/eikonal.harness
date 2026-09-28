@@ -459,12 +459,23 @@ own reports those instead of the root rule, as the original does."
   "The generic diagnostic of a value with no lossless JSON spelling."
   (list (format nil "\"~a\" must be a lossless JSON value" (%diagnostic-path path))))
 
+(defun %json-same-p (a b)
+  "Whether A and B are the same JSON value.
+
+Two numeric spellings of one number — an integer and an integral float — are the
+same value, which is what a JavaScript `===' answers for the single number type
+the original has and what `EQUAL' would answer no to here."
+  (if (and (numberp a) (numberp b))
+      (= a b)
+      (equal a b)))
+
 (defun %check-scalar-value (schema value path)
   "Return the violations of VALUE against a scalar node's ENUM and CONST."
   (let ((enum (%field schema "enum")))
-    (cond ((and enum (null (position value enum :test #'equal)))
+    (cond ((and enum (null (position value enum :test #'%json-same-p)))
            (list (format nil "\"~a\" must be one of ~a" (%diagnostic-path path) (json-stringify enum))))
-          ((and (%stated-p schema "const") (not (equal value (%field schema "const"))))
+          ((and (%stated-p schema "const")
+                (not (%json-same-p value (%field schema "const"))))
            (list (format nil "\"~a\" must be ~a" (%diagnostic-path path) (json-stringify (%field schema "const")))))
           (t '()))))
 

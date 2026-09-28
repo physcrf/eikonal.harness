@@ -22,20 +22,21 @@
 ;;;;     runs on Windows or without `process.geteuid`.  There is no such platform
 ;;;;     here, so those early returns are gone and the checks always run.
 ;;;;
-;;;;   A directory listing is two UIOP walks
-;;;;     The original calls `readdir`.  SB-POSIX:READDIR is unusable in this SBCL
-;;;;     build — it answers a dangling alien value at the end of a directory
-;;;;     rather than NIL, which faults on the first dereference — so
-;;;;     %DIRECTORY-ENTRIES takes the union of UIOP:DIRECTORY-FILES and
-;;;;     UIOP:SUBDIRECTORIES reduced to bare names.  The two do not overlap.
+;;;;   A directory listing is one READDIR
+;;;;     The original calls `readdir' and so does this, through
+;;;;     DSH.FS.FS-LOCAL:DIRECTORY-ENTRY-NAMES.  UIOP's two walks were tried
+;;;;     first on the belief that SB-POSIX:READDIR was unusable in this build;
+;;;;     it is not — its end is a null ALIEN POINTER rather than NIL, which a sap
+;;;;     comparison detects — and UIOP's listing silently drops every entry SBCL
+;;;;     cannot STAT, so a dangling symbolic link would go unseen.
 ;;;;
-;;;;     A consequence is that UIOP answers NIL rather than signalling when the
-;;;;     directory does not exist, so the two places where the original tells a
-;;;;     missing directory apart from an empty one ask
-;;;;     UIOP:DIRECTORY-EXISTS-P first.  A permission failure on the directory
-;;;;     itself is then reported as a missing one, which is a bounded difference:
-;;;;     the sweep's answer is the same in both cases, and neither case is
-;;;;     reachable for a root that was just resolved.
+;;;;     A directory that cannot be opened answers no names, which is what UIOP
+;;;;     answered too, so the two places where the original tells a missing
+;;;;     directory apart from an empty one ask UIOP:DIRECTORY-EXISTS-P first.  A
+;;;;     permission failure on the directory itself is then reported as a missing
+;;;;     one, which is a bounded difference: the sweep's answer is the same in
+;;;;     both cases, and neither case is reachable for a root that was just
+;;;;     resolved.
 ;;;;
 ;;;;   Realpath failures are silent
 ;;;;     The original reports a non-ENOENT failure from `realpath` before giving
@@ -192,15 +193,14 @@ replace.  Every other outcome is reported to WARN and answers NIL."
 (defun %directory-entries (directory)
   "The names directly under DIRECTORY, files and subdirectories alike.
 
-See the file header for why this is two UIOP walks rather than one READDIR.  Both
-walks need a directory pathname: handed a bare name, UIOP:DIRECTORY-FILES reads
-its last segment as the file pattern and lists the parent instead, so DIRECTORY is
-made a directory pathname first."
-  (let ((base (uiop:ensure-directory-pathname (%trim-slashes directory))))
-    (flet ((names (pathnames)
-             (mapcar (lambda (pathname) (%basename (namestring pathname))) pathnames)))
-      (append (names (uiop:directory-files base))
-              (names (uiop:subdirectories base))))))
+READDIR, through DSH.FS.FS-LOCAL:DIRECTORY-ENTRY-NAMES, rather than UIOP's two
+walks: UIOP's listing drops every entry SBCL cannot STAT, which is exactly the
+dangling symbolic link this sweep must still see.  A directory that cannot be
+opened answers no names, which is what UIOP's walks answered too; the callers
+check existence first, so this is the race in which the directory went away
+between that check and this read."
+  (handler-case (dsh.fs.fs-local:directory-entry-names directory)
+    (sb-posix:syscall-error () '())))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Deleting

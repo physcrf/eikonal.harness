@@ -268,6 +268,16 @@
     (is (not (null adapter)))
     (is (functionp (adapter-options-resolve-files options)))))
 
+(test the-host-transport-reaches-the-selectors-own-file-store
+  ;; With no attachments seam the selector builds its own upload store, and the
+  ;; transport the host stated is what that store must upload through, or its
+  ;; Files path refuses while the model path works.
+  (let* ((transport (fake-transport :body (chat-stream-body)))
+         (options (plist-replace (chat-options-for transport) :resolve-files nil))
+         (adapter (make-deepseek-adapter options))
+         (store (dsh.llm.llm-deepseek::%deepseek-files adapter)))
+    (is (eq transport (dsh.llm.llm-deepseek::%store-fetch store)))))
+
 (test an-unreachable-protocol-is-reported
   ;; The protocol is validated at configuration resolution, so this is the
   ;; unreachable branch, and it says so rather than guessing.

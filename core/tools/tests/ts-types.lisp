@@ -137,6 +137,18 @@
     (is (not (null (index-of "bash: {" text))))
     (is (< (index-of "bash:" text) (index-of "\"my-mcp.tool\":" text)))))
 
+(test places-each-tools-description-before-its-interface-member
+  ;; The JSDoc documents the member that follows it, so the ordering matters and
+  ;; not merely the presence of both fragments.
+  (let* ((text (render-tools-sdk (list (bash-tool))))
+         (doc (index-of "/** Run a shell command. */" text))
+         (member (index-of "bash: {" text))
+         (outputs (index-of "interface ToolOutputMap {" text)))
+    (is (not (null doc)))
+    (is (not (null member)))
+    (is (< doc member))
+    (is (< member outputs))))
+
 (test names-both-required-call-arguments-not-just-the-program
   (let ((text (render-tools-sdk (list (bash-tool)))))
     (is (not (null (search "`code`" text))))

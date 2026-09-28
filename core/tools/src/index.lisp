@@ -766,15 +766,25 @@ registers two sections besides.")
 
 Every identity table is weak: an execution or a result nobody else holds must not
 be kept alive by the registry's own bookkeeping, which is what the original's
-WeakMap and WeakSet buy."
+WeakMap and WeakSet buy.
+
+Every identity table is also synchronized: the dispatch stage runs on a worker
+thread, and it records the canonical results and the concluding executions a
+call produced, so the caller's thread and the worker reach the same table at
+once."
   (let* ((ctx (cordis:service-ctx registry))
          (config (cordis:service-config registry))
          (prompts (cordis:context-get ctx +system-prompt-service-name+)))
-    (setf (%deferred-contexts registry) (make-hash-table :test 'eq :weakness :key)
-          (%concluding-executions registry) (make-hash-table :test 'eq :weakness :key)
-          (%cancellation-states registry) (make-hash-table :test 'eq :weakness :key)
-          (%content-finalizers registry) (make-hash-table :test 'eq :weakness :key)
-          (%canonical-results registry) (make-hash-table :test 'eq :weakness :key)
+    (setf (%deferred-contexts registry)
+          (make-hash-table :test 'eq :weakness :key :synchronized t)
+          (%concluding-executions registry)
+          (make-hash-table :test 'eq :weakness :key :synchronized t)
+          (%cancellation-states registry)
+          (make-hash-table :test 'eq :weakness :key :synchronized t)
+          (%content-finalizers registry)
+          (make-hash-table :test 'eq :weakness :key :synchronized t)
+          (%canonical-results registry)
+          (make-hash-table :test 'eq :weakness :key :synchronized t)
           (%default-mode registry) (or (getf config :mode) :native)
           (%max-parallel-sub-calls registry)
           (%resolve-max-parallel-sub-calls (getf config :max-parallel-sub-calls))

@@ -3,6 +3,12 @@
 ;;;; The settings seam is imported rather than used, so every name this file
 ;;;; needs from it is visible in one place — except the service itself, which a
 ;;;; consumer resolves by the caller's own symbol.
+;;;;
+;;;; SBCL's POSIX layer is loaded here rather than assumed: INDEX.LISP opens the
+;;;; document itself to create it exclusively.
+
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (require :sb-posix))
 
 (defpackage #:dsh.settings.settings-file
   (:use #:cl)

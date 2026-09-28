@@ -28,11 +28,12 @@ implementation answers with too."
 (defun file-bytes (&optional (count 4))
   (make-array count :element-type '(unsigned-byte 8) :initial-element 7))
 
-(defun chat-file-json (&key (id "file-1") (bytes 4) (expires-at 2000000000))
+(defun chat-file-json (&key (id "file-1") (bytes 4) (expires-at 2000000000)
+                            (filename "dsh-x.png"))
   "One Chat Completions file object as JSON."
   (dsh.util.json:json-stringify
    (list* "id" id "object" "file" "bytes" bytes "created_at" 1000
-          "filename" "dsh-x.png" "purpose" "user_data"
+          "filename" filename "purpose" "user_data"
           (when expires-at (list "expires_at" expires-at)))))
 
 (defun messages-file-json (&key (id "file-1"))
@@ -418,6 +419,52 @@ an upload, a page, and a delete acknowledgement."
       (is (file-reference-uploaded reference))
       ;; Two uploads, one page, and one delete.
       (is (= 4 (length *requests*))))))
+
+(defun delete-request-id (request)
+  "The provider file id a DELETE request names, which its acknowledgement echoes."
+  (let ((url (getf request :url)))
+    (subseq url (1+ (position #\/ url :from-end t)))))
+
+(test reclaim-skips-files-another-harness-uploaded
+  ;; A page mixing harness-owned files with another uploader's reclaims every
+  ;; owned entry; a foreign name is skipped rather than ending the sweep.
+  (setf *requests* '())
+  (with-temporary-index (index)
+    (let* ((attempts 0)
+           (page (list-response-json
+                  (vector (dsh.util.json:json-parse (chat-file-json :id "own-1"))
+                          (dsh.util.json:json-parse
+                           (chat-file-json :id "foreign" :filename "other.png"))
+                          (dsh.util.json:json-parse (chat-file-json :id "own-2")))))
+           (transport (lambda (request)
+                        (push request *requests*)
+                        (let ((url (getf request :url)))
+                          (cond ((search "expires_after" (request-body-text request))
+                                 (incf attempts)
+                                 (if (= attempts 1)
+                                     (list :status 400
+                                           :body (dsh.util.json:json-stringify
+                                                  (list "error"
+                                                        (list "message"
+                                                              "stored files quota exceeded"))))
+                                     (list :status 200
+                                           :body (upload-response-json :chat-completions))))
+                                ((search "order=asc" url) (list :status 200 :body page))
+                                (t (list :status 200
+                                         :body (delete-response-json
+                                                (delete-request-id request))))))))
+           (store (make-deepseek-file-store :index index :now (lambda () 0)
+                                            :fetch transport))
+           (policy (list :expires-after-seconds 604800 :refresh-margin-seconds 3600
+                         :quota-cleanup-batch 2))
+           (reference (deepseek-file-store-ensure-uploaded store (request-version)
+                                                           (file-connection) policy))
+           (deletes (remove-if-not (lambda (request) (eq (getf request :method) :delete))
+                                   *requests*)))
+      (is (file-reference-uploaded reference))
+      (is (= 2 (length deletes)))
+      (is (equal (sort (mapcar #'delete-request-id deletes) #'string<)
+                 '("own-1" "own-2"))))))
 
 (test store-invalidate-drops-the-mapping
   (setf *requests* '())

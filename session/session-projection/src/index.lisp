@@ -458,8 +458,9 @@ values regardless."
       (let* ((definition (registration-definition registration))
              (row (json-object-field checkpoint (projection-definition-key definition)))
              (need (if (and row
-                            (= (getf row :ver)
-                               (projection-definition-state-version definition)))
+                            (eql (getf row :ver)
+                                 (projection-definition-state-version definition))
+                            (integerp (getf row :seq)))
                        (max (1+ (getf row :seq)) 0)
                        0)))
         (setf floor (if floor (min floor need) need))))
@@ -488,7 +489,7 @@ never wrong.  The answer is +EMPTY-OBJECT+ when no key has a usable row."
                    (or (not keys-supplied-p) (member key keys :test #'equal)))
           (let ((row (json-object-field checkpoint key)))
             (when (and row
-                       (= (getf row :ver) (projection-definition-state-version definition)))
+                       (eql (getf row :ver) (projection-definition-state-version definition)))
               (multiple-value-bind (state parsed-p)
                   (handler-case
                       (values (funcall (projection-definition-state-schema definition)
@@ -536,7 +537,8 @@ minus one for an empty tail."
              (state-version (projection-definition-state-version definition))
              (row (json-object-field checkpoint key))
              (usable (and row
-                          (= (getf row :ver) state-version)
+                          (eql (getf row :ver) state-version)
+                          (integerp (getf row :seq))
                           (>= (getf row :seq) before-base)
                           (<= (getf row :seq) end-seq))))
         (when (and (not usable) (plusp base-seq))

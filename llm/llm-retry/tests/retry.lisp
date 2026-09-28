@@ -291,6 +291,20 @@ answers, and NIL is a wait the request cancelled."
       (is (null (car records)))
       (is (null (car delays))))))
 
+(test an-abort-outranks-the-always-downstream-policy
+  ;; Under :ALWAYS an already-aborted request does not run the downstream strategy
+  ;; at all, so the continuation is never reached.
+  (let* ((records (list nil))
+         (called nil)
+         (environment (harness :records records))
+         (signal (dsh.util.timeout:make-abort-signal)))
+    (dsh.util.timeout:abort-signal-abort signal "cancelled")
+    (is (null (recover-request-error
+               environment
+               (payload :failure (llm-failure) :policy (always-policy) :signal signal)
+               (lambda () (setf called t) (list :kind :delegated)))))
+    (is (null called))))
+
 (test returns-nothing-when-the-owner-aborted
   (let* ((records (list nil))
          (lifetime (dsh.util.timeout:make-abort-signal))

@@ -108,15 +108,25 @@ absent section means the composition base is the whole candidate."
         (loop for (key value) on (object-entries over) by #'cddr
               ;; Both lists are consulted, so a key OVER repeats is merged into
               ;; the same pair, as it was when a new key was appended onto the
-              ;; growing MERGED and the next lookup found it there.
-              do (let ((tail (or (member key merged :test #'equal)
-                                 (member key extra :test #'equal))))
-                   (if tail
-                       (setf (second tail) (merge-layers (second tail) value))
-                       ;; PREPENDED and reversed at the end, so the spine is
-                       ;; consed once per new key rather than copied once per key.
-                       (setf extra (revappend (list key value) extra)))))
-        (setf merged (nconc merged (nreverse extra)))
+              ;; growing MERGED and the next lookup found it there.  MERGED's
+              ;; spine is a plist tail; EXTRA holds pairs, so the two are updated
+              ;; and finally flattened differently.
+              do (let ((in-merged (member key merged :test #'equal))
+                       (in-extra (assoc key extra :test #'equal)))
+                   (cond (in-merged
+                          (setf (second in-merged)
+                                (merge-layers (second in-merged) value)))
+                         (in-extra
+                          (setf (cdr in-extra)
+                                (merge-layers (cdr in-extra) value)))
+                         (t
+                          ;; PREPENDED and reversed at the end, so the spine is
+                          ;; consed once per new key rather than copied once per
+                          ;; key.
+                          (setf extra (cons (cons key value) extra))))))
+        (setf merged (nconc merged
+                            (loop for (key . value) in (nreverse extra)
+                                  append (list key value))))
         (if merged merged +empty-object+))
       over))
 

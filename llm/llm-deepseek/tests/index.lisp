@@ -3,8 +3,10 @@
 ;;;; Port of `tests/dynamic-config.spec.ts`.  The original boots a real
 ;;;; composition — llm + settings-file + credentials-local + llm-deepseek over one
 ;;;; temporary harness home — and observes the HTTP requests a mock server
-;;;; received.  This port has no HTTP server in its suite and the plugin takes no
-;;;; transport, so what a request would carry is read where the adapter reads it:
+;;;; received.  This port has no HTTP server in its suite, and the plugin forwards
+;;;; a transport only when the composition entry states one rather than reading a
+;;;; platform global, so what a request would carry is read where the adapter
+;;;; reads it:
 ;;;; the resolution hooks the plugin handed over.  Everything else — the live
 ;;;; settings catalog, the retry-policy replacement, the last-good fallback, the
 ;;;; detach fallback — is observed through the same public surface the original

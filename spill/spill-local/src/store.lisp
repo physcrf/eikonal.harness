@@ -77,12 +77,6 @@ root's own parent is the root."
         (%trim-slashes (subseq trimmed 0 slash))
         "/")))
 
-(defun %basename (path)
-  "PATH's last segment."
-  (let* ((trimmed (%trim-slashes path))
-         (slash (position #\/ trimmed :from-end t)))
-    (if slash (subseq trimmed (1+ slash)) trimmed)))
-
 (defun %normalize-absolute (path)
   "PATH with empty, `.`, and `..` segments folded away.
 

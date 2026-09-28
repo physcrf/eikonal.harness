@@ -12,9 +12,10 @@ them.
 
 Three mechanisms the original takes from its platform are different here.  The
 version token is second-resolution, because this SBCL build reports whole seconds
-and no nanosecond accessor exists; a directory listing uses DIRECTORY with a
-wild name and type rather than `readdir`, which is unusable in this build and
-would in any case omit a dangling symbolic link; and a `file:` URI is encoded by
+and no nanosecond accessor exists; a directory listing is `readdir', because
+DIRECTORY cannot stand in for it — with symlink resolution a link collapses into
+its target, and without it every entry SBCL cannot stat is dropped, which is
+exactly a dangling symbolic link; and a `file:` URI is encoded by
 hand, since `pathToFileURL` is a platform function.  The Windows branch — DACL
 copying and `ReplaceFileW` through koffi FFI — is not ported, and the
 per-targetKey promise lock is gone with the asynchrony it existed for.  See the

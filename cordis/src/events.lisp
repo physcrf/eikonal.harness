@@ -60,10 +60,15 @@ how a listener tells the two apart."
    ;; Synchronized because a dispatch can now run on a thread other than the one
    ;; registering: the agent loop hands parallel-safe tool bodies to workers, and
    ;; a body that emits an event reads this table while the caller may be adding a
-   ;; listener to it.  The lists under it need no such protection — a hook-list is
-   ;; appended by writing the tail node's CDR before moving the tail, so a reader
-   ;; that races an append sees the new listener or does not, and either is legal.
-   (hooks :initform (make-hash-table :test 'eq :synchronized t) :accessor events-hooks))
+   ;; listener to it.  The lists under it need no such protection for an append —
+   ;; a hook-list is appended by writing the tail node's CDR before moving the
+   ;; tail, so a reader that races an append sees the new listener or does not,
+   ;; and either is legal — but *creating* one does: two threads that both find
+   ;; the key missing would each build a list and the loser's would be an orphan.
+   ;; HOOKS-LOCK serializes that creation alone.
+   (hooks :initform (make-hash-table :test 'eq :synchronized t) :accessor events-hooks)
+   (hooks-lock :initform (sb-thread:make-mutex :name "cordis event hooks")
+               :reader events-hooks-lock))
   (:documentation
    "Event bus installed as `ctx.events`.
 
@@ -124,10 +129,16 @@ prepends, the most recently registered first, which is the order the original's
     (hook-list-add list hook)))
 
 (defun events-hook-list (events name)
-  "The HOOK-LIST for NAME's key, created on demand."
+  "The HOOK-LIST for NAME's key, created on demand.
+
+The lookup and the creation are one critical section: two threads that both find
+the key missing would each build a list, and the one that loses the SETF would
+leave its listeners on an orphan no dispatch ever reads."
   (let ((key (event-key name)))
     (or (gethash key (events-hooks events))
-        (setf (gethash key (events-hooks events)) (make-hook-list)))))
+        (sb-thread:with-mutex ((events-hooks-lock events))
+          (or (gethash key (events-hooks events))
+              (setf (gethash key (events-hooks events)) (make-hook-list)))))))
 
 (defun events-add-hook (events name hook &key prepend)
   "Add HOOK to NAME's listeners, first when PREPEND is set."

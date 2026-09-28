@@ -100,8 +100,12 @@
 里 896 行是给后端包用的两个契约执行器）：错误词汇表、每会话句柄的契约，以及每个后端
 都必须照做的存储校验——版本闸门、失败即拒的事件词汇表、追加批次的物化与连续性。它有两个
 上游 peer 不进依赖：`dsh-brand` 记档不移植，`dsh-timeout` 只是 `signal` 选项的类型而本移植
-从不读它。`session-format` 的下游是 `session-persistence-jsonl` 那一类后端。同层其余十四个
-目录都留在上游，理由见第六节。
+从不读它。`session-format` 的下游是 `session-persistence-jsonl` 那一类后端。**这两个包落下的是机器
+而不是具体件**：`session-format` 只有链与 catalog 的工厂，没有任何一代具体 codec，而
+`create-session-format-catalog` 要求 v0 到 current 每版各一个 codec、相邻迁移无缝。所以
+`session-persistence-jsonl`（上游 src 4758 行）开工之前，还必须先补 `session-format-catalog`
+与三个迁移包这一整条链，切片方案与七条逐条拒绝见第六节。同层其余十四个目录都留在上游，
+理由见第六节。
 
 第 4b 批落地 `packages/ptc-runtime` 与 `packages/sandbox` 下的三个包，它们是 `core/tools`
 的闭包。`ptc-runtime` 只有一个目录，整个落地（上游 `src` 315 行）：一个「跑一段模型写的
@@ -177,7 +181,7 @@ Service，组合入口是基座，挂了 settings 就实时读用户层，provid
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
-| `cordis/` | `vendor/cordis` | 2808 行 | 1877 行 | 418 |
+| `cordis/` | `vendor/cordis` | 2828 行 | 1893 行 | 421 |
 | `schemastery/` | `vendor/schemastery`（B1 逐簇之十一） | 1529 行 | 527 行 | 204 |
 | `cosmokit/` | `vendor/cosmokit`（子集） | 421 行 | 280 行 | 104 |
 | `cordis-loader/` | `vendor/loader`（B1 逐簇之四） | 1882 行 | 852 行 | 145 |
@@ -193,41 +197,49 @@ Service，组合入口是基座，挂了 settings 就实时读用户层，provid
 | `util/chunked-list/` | `packages/util/chunked-list` | 131 行 | 141 行 | 224 |
 | `util/deque/` | `packages/util/deque` | 142 行 | 112 行 | 167 |
 | `util/workspace-path/` | `packages/util/workspace-path`（B1 逐簇之七） | 452 行 | 289 行 | 125 |
-| `util/output-retention/` | `packages/util/output-retention` | 450 行 | 381 行 | 91 |
+| `util/output-retention/` | `packages/util/output-retention` | 452 行 | 381 行 | 91 |
 | `llm/llm/` | `packages/llm/llm`（B1 逐簇之一） | 4621 行 | 2912 行 | 623 |
-| `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心） | 301 行 | 386 行 | 69 |
+| `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心） | 301 行 | 400 行 | 71 |
 | `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions`（B1 逐簇之九） | 447 行 | 232 行 | 30 |
 | `util/json/` | 上游没有，本批新增 | 580 行 | 321 行 | 202 |
-| `llm/llm-deepseek/` | `packages/llm/llm-deepseek`（B1 条件族收编） | 6617 行 | 2611 行 | 485 |
-| `boot/app-boot/` | `packages/boot/app-boot`（B1 逐簇之二） | 2262 行 | 1339 行 | 246 |
+| `llm/llm-deepseek/` | `packages/llm/llm-deepseek`（B1 条件族收编；另加 5 行 `:fetch` 透传，见第七节末） | 6634 行 | 2683 行 | 490 |
+| `boot/app-boot/` | `packages/boot/app-boot`（B1 逐簇之二） | 2272 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager`（B1 逐簇之二） | 479 行 | 296 行 | 121 |
 | `spill/spill/` | `packages/spill/spill`（B1 逐簇之十一） | 258 行 | 92 行 | 12 |
 | `spill/spill-policy/` | `packages/spill/spill-policy` | 190 行 | 103 行 | 25 |
-| `spill/spill-local/` | `packages/spill/spill-local` | 862 行 | 936 行 | 94 |
+| `spill/spill-local/` | `packages/spill/spill-local` | 856 行 | 936 行 | 94 |
 | `identity/anonymous-user-id/` | `packages/identity/anonymous-user-id` | 192 行 | 218 行 | 12 |
 | `credentials/credentials/` | `packages/credentials/credentials`（B1 逐簇之十一） | 592 行 | 399 行 | 79 |
-| `settings/settings/` | `packages/settings/settings`（B1 逐簇之三） | 1645 行 | 979 行 | 126 |
+| `settings/settings/` | `packages/settings/settings`（B1 逐簇之三） | 1655 行 | 990 行 | 129 |
 | `settings/settings-file/` | `packages/settings/settings-file`（B1 逐簇之三） | 426 行 | 456 行 | 50 |
-| `fs/fs/` | `packages/fs/fs`（B1 逐簇之十） | 752 行 | 894 行 | 37 |
-| `fs/fs-local/` | `packages/fs/fs-local`（B1 逐簇之十） | 1503 行 | 1585 行 | 371 |
+| `fs/fs/` | `packages/fs/fs`（B1 逐簇之十） | 894 行 | 332 行 | 37 |
+| `fs/fs-local/` | `packages/fs/fs-local`（B1 逐簇之十） | 1585 行 | 1768 行 | 371 |
 | `fs/fs-observation-policy/` | `packages/fs/fs-observation-policy` | 237 行 | 348 行 | 41 |
 | `core/scope/` | `packages/core/scope`（B1 逐簇之五） | 551 行 | 599 行 | 83 |
 | `core/session/` | `packages/core/session`（B1 条件族收编） | 4315 行 | 3399 行 | 1179 |
-| `session/session-projection/` | `packages/session/session-projection`（B1 逐簇之六） | 1027 行 | 929 行 | 85 |
+| `session/session-projection/` | `packages/session/session-projection`（B1 逐簇之六） | 1029 行 | 929 行 | 85 |
 | `core/system-prompt/` | `packages/core/system-prompt`（B1 条件族收编） | 1118 行 | 1313 行 | 161 |
 | `session/session-format/` | `packages/session/session-format` | 1331 行 | 864 行 | 123 |
 | `session/session-persistence/` | `packages/session/session-persistence`（去掉两个共享夹具＋B1 逐簇之六） | 911 行 | 379 行 | 61 |
-| `core/agent/` | `packages/core/agent`（B1 逐簇之五） | 1516 行 | 924 行 | 103 |
+| `core/agent/` | `packages/core/agent`（B1 逐簇之五） | 1545 行 | 924 行 | 103 |
 | `ptc-runtime/ptc-runtime/` | `packages/ptc-runtime/ptc-runtime`（B1 逐簇之十一） | 467 行 | 267 行 | 44 |
 | `sandbox/sandbox-policy/` | `packages/sandbox/sandbox-policy`（B1 逐簇之八） | 475 行 | 478 行 | 43 |
 | `sandbox/sandbox/` | `packages/sandbox/sandbox`（B1 逐簇之八） | 1037 行 | 586 行 | 100 |
 | `interaction/user-approval/` | `packages/interaction/user-approval`（B1 逐簇之十一） | 445 行 | 793 行 | 94 |
-| `core/tools/` | `packages/core/tools`（4c-2a schema 层＋4c-2b codegen 层＋4c-3 运行期层＋B1 条件族收编） | 4971 行 | 4531 行 | 2005 |
+| `core/tools/` | `packages/core/tools`（4c-2a schema 层＋4c-2b codegen 层＋4c-3 运行期层＋B1 条件族收编） | 4991 行 | 4543 行 | 2009 |
 | `core/agent-tool-presentation/` | `packages/core/agent-tool-presentation` | 110 行 | 271 行 | 13 |
 | `core/agent-default-model/` | `packages/core/agent-default-model` | 184 行 | 168 行 | 7 |
-| `core/agent-loop/` | `packages/core/agent-loop`（5a 投影层＋5b 流层＋5c 调度层＋5d 驱动层＋5e 工厂层＋5f 测试五小件＋5g 三份大 spec＋5h scope-lifecycle＋B1 工具调度真并发＋C1 取消落地窗口＋I1 拦截缝＋J1 覆盖面边角＋J2 initiator 边界＋B1′ 条件族收编＋B4 累加器惯用化第二刀） | 3463 行 | 8386 行 | 2424 |
-| 合计 | | 54958 行 | 44324 行 | 11027 |
+| `core/agent-loop/` | `packages/core/agent-loop`（5a 投影层＋5b 流层＋5c 调度层＋5d 驱动层＋5e 工厂层＋5f 测试五小件＋5g 三份大 spec＋5h scope-lifecycle＋B1 工具调度真并发＋C1 取消落地窗口＋I1 拦截缝＋J1 覆盖面边角＋J2 initiator 边界＋B1′ 条件族收编＋B4 累加器惯用化第二刀） | 3467 行 | 8421 行 | 2425 |
+| `session/session-format-v0-to-v1/` | `packages/session/session-format-v0-to-v1`（切片方案 K1） | 3173 行 | 517 行 | 42 |
+| `util/http/` | 上游没有，本批新增 | 211 行 | 452 行 | 35 |
+| `subprocess/subprocess/` | `packages/subprocess/subprocess`（接缝） | 979 行 | 545 行 | 113 |
+| `subprocess/subprocess-local/` | `packages/subprocess/subprocess-local`（自写 CL 后端：只落 fallback containment 路径，PTY 那一半见第七节末） | 2965 行 | 1350 行 | 208 |
+| `terminal/terminal/` | `packages/terminal/terminal`（接缝，同步化移植 registry） | 1474 行 | 719 行 | 69 |
+| `terminal/terminal-bash/` | `packages/terminal/terminal-bash`（常驻 shell 后端；`@xterm/headless` 以窄响应器替代、pwsh 不移植） | 2653 行 | 2303 行 | 979 |
+| `shell/tool-bash-persistent/` | `packages/shell/tool-bash-persistent`（minimal 档的 `bash` 工具） | 1071 行 | 909 行 | 115 |
+| `boot/minimal-driver/` | `packages/bundle/sdk-app` + `packages/sdk/server` + `packages/bundle/headless`（CL 侧自定的最小驱动形态：装树 ＋ 一行一帧的 JSON-RPC over TCP ＋ 交互式终端入口） | 1012 行 | 946 行 | 61 |
+| 合计 | | 68604 行 | 52225 行 | 12673 |
 
 `vendor/` 的六个系统一个平级目录，`packages/` 的按上游路径镜像，如
 `util/atomic-write/`、`boot/app-boot/`、`llm/llm/`。各有自己的 `.asd` 与 FiveAM 套件。
@@ -3130,6 +3142,251 @@ settings 与 `dsh-schedule`。**两者都要等那些系统落地后回头补**�
   基类取模块名」的成例各新建 `credentials-error`／`ptc-runtime-error`／`spill-error`／
   `user-approval-error`。
 
+**下一单元 `session-persistence-jsonl`：侦察说它前面还压着一整条格式链。** 交接把它列为可直接
+开工的下一件，逐文件读完十三份源码之后不成立。它是 JSONL 后端，每一个读路径与写路径都要过
+`sessionFormatCatalog`，而本仓的 `session-format` **只落了机器、没落任何具体件**。机器那两条
+硬约束决定了这件事不能只补一个 V3 件就交差。`create-session-format-catalog`
+（[catalog.lisp](file:///home/crf/.quicklisp/local-projects/dsh/session/session-format/src/catalog.lisp#L77-L86)）
+要求 **v0 到 current 每个版本都有一个 codec**，缺一个就在构造时抛「codec v~d is missing」。
+`create-session-format-chain`
+（[chain.lisp](file:///home/crf/.quicklisp/local-projects/dsh/session/session-format/src/chain.lisp#L100-L102)）
+要求**相邻迁移 0→1→2→3 无缝**，缺一条就抛「migration v~d->v~d is missing」。而上游
+`session-persistence-jsonl/src/index.ts` 的构造器又钉了一条：`sessionFormatCatalog.currentVersion`
+不等于 `SESSION_FORMAT_VERSION`（3）即拒。所以后端要落地，就必须先把四个格式包整条链补齐。
+
+**这条链的量。** 上游四个包的源码合计约 **4784 行**、测试约 **6852 行**（`wc -l`，含各包的
+`src/index.ts` 纯 re-export）。分件如下，其中 v0-to-v1 一个包就占了一半以上。
+
+| 上游文件 | src | 说明 |
+|---|---|---|
+| `session-format-v0-to-v1/src/codec.ts` | 322 | V0／V1 物理 codec，含打包助手块展开 |
+| `session-format-v0-to-v1/src/dispositions.ts` | 131 | 旧行处置表 |
+| `session-format-v0-to-v1/src/validation-helpers.ts` | 33 | 三处共用判据 |
+| `session-format-v0-to-v1/src/payload-validation.ts` | 1062 | 旧世代 payload 逐形状校验 |
+| `session-format-v0-to-v1/src/relationships.ts` | 497 | 关系事件改写 |
+| `session-format-v0-to-v1/src/validation.ts` | 217 | V0／V1 头与整体验收 |
+| `session-format-v0-to-v1/src/migration.ts` | 448 | 0→1 迁移 |
+| `session-format-v1-to-v2/src/codec.ts` | 252 | V2 codec，自包含不委托 V1 |
+| `session-format-v1-to-v2/src/validation.ts` | 163 | V2 头验收 |
+| `session-format-v1-to-v2/src/dispositions.ts` | 34 | 处置表 |
+| `session-format-v1-to-v2/src/migration.ts` | 695 | 1→2 迁移 |
+| `session-format-v2-to-v3/src/codec.ts` | 94 | V3 codec，委托 V2 |
+| `session-format-v2-to-v3/src/payload.ts` | 371 | V3 payload 形状 |
+| `session-format-v2-to-v3/src/references.ts` | 51 | 引用改写 |
+| `session-format-v2-to-v3/src/validation.ts` | 120 | V3 验收与准入 |
+| `session-format-v2-to-v3/src/migration.ts` | 173 | 2→3 迁移 |
+| `session-format-catalog/src/current.ts` | 52 | 当前 artifact 校验器 |
+| `session-format-catalog/src/generated.ts` | 32 | 单例装配 |
+| `session-format-catalog/src/message-projections.ts` | 7 | 一条投影的清单 |
+
+**切片方案 K1..K6。** 按「先补机器要的具体件、再补后端本体」的顺序切，每批都要求删 fasl 后
+全量冷构建 50 系统、11027 check 全绿。
+
+| 批 | 内容 | 上游 src | 上游 tests | 为什么这样切 |
+|---|---|---|---|---|
+| K1 | v0-to-v1 的 codec／validation／payload-validation／relationships／dispositions／validation-helpers | 2262 | 2043 | 一个包的六份文件互相引用（`codec` 读 `payload-validation`，`validation` 读 `relationships`），拆开没有中间可验证态 |
+| K2 | v1-to-v2 的 codec／validation／dispositions | 456 | 738 | 自包含，不委托 V1，是唯一可以整包独立落的一代 |
+| K3 | v2-to-v3 的 codec／payload／references／validation | 642 | 1293 | 委托 V2，故必须在 K2 之后 |
+| K4 | 三条迁移 `migration.ts` | 1316 | 2452 | 迁移依赖三代 codec 与 validation 全部到位，故排在 K1..K3 之后 |
+| K5 | `session-format-catalog` 的 current／generated／message-projections | 95 | 369 | 装配点，要求四代 codec 加三条迁移无缝，只能最后落 |
+| K6 | JSONL 后端本体 `format`／`lease`／`generation`／`storage`／`index` | 3911 | 3647 | 是 K1..K5 的消费者，也是这一轮的目标 |
+
+K6 的可移植 src 是 3911 行，从上游 4758 行里减去下面五条不移植的合计 847 行（`win32.ts` 208、
+zstd 三件 374、`worker.ts` 56、`migration-verifier.ts` 193、`testing/generation.ts` 16）。
+K1..K5 的 tests 从 6852 行里减去 K4 与 K5 已列的部分、K6 的 tests 从 4595 行里减去
+`zstd.spec.ts` 879 与 `lease.two-process.e2e.ts` 69。
+
+**七条逐条拒绝与替代。**
+
+- **zstd 不移植，默认压缩改 `:none`。** CL 没有 stdlib zstd，绑 `libzstd` 属「外部二进制／
+  外部库」政策外，与 `win32.ts` 同一条边界。受影响的是 `zstd.ts`（156，转帧扫描与 torn 前缀
+  解码）、`zstd-public-decoder.ts`（40）、`zstd-private-decoder.ts`（178）三件与 `zstd.spec.ts`
+  （879 行）一整套测试。**词汇表保留**：`logSuffix`、`generationLogFilename`、
+  `parseGenerationLogFilename`、`oppositeCompression` 四个名字照搬，`.zstd` 后缀照旧认识，
+  `rejectOppositeArtifact` 与 root 编码不匹配即拒那两条也照旧——它们是「配置与磁盘哪一侧不对」
+  的判定，与压缩算法本身无关。**行为差异只有一处**：上游 `DEFAULT_COMPRESSION = 'zstd'`
+  （`index.ts:66`），这里改成 `:none`。理由是压缩不可用之后 `:zstd` 不再是可用的默认值，而
+  「配置要了本构建没有的东西就响亮拒绝」是 `llm-deepseek` 对未知 provider 的既有读法，故装配处
+  收到 `:zstd` 直接抛条件类，不静默降级。
+- **`win32.ts` 与所有 `process.platform === 'win32'` 分支不移植。** 208 行，另有 `index.ts` 里
+  `materializeWin32`／`publishNewWin32` 两条路径与 `lease.ts` 里 `acquireLockHandleWin32` 那条
+  分支。这与 `fs/fs-local/win32.ts` 是同一处边界，理由一字不差。POSIX 分支全数照搬，含
+  `\\?\` 前缀与 Win32 具名信号量那两句只写在 docstring 里说明差异。
+- **Worker Thread 隔离不移植，迁移验证改进程内直调。** `worker.ts`（56）加
+  `migration-verifier.ts`（193）合计 249 行只做一件事，把 `verifyCurrentGeneration` 挪到
+  worker 线程里跑，好让 `MAX_CONCURRENT_VERIFIERS = 2` 这个额度同时约束**内存上界**。lparallel
+  的工作线程共享堆，没有进程边界，拿不到那上界，隔离的收益为零。改法是调用点直接调
+  `verify-current-generation`，`VerificationScheduler` 一并去掉——同步端口本来就逐条串行走，
+  额度没有意义。**记明**：上游「至多两路并发验证、按字节分块让出事件循环」在这里变成
+  「单路串行验证」，它只影响 `prepareStoredMigration` 的耗时，不影响产物一个字节。
+  `MIGRATION_DECODE_YIELD_INTERVAL_MS = 500`、`MIGRATION_WORK_CHUNK_BYTES`、
+  `MIGRATION_WRITE_CHUNK_BYTES` 三个常量随让出点一起去掉。
+- **`lease.ts` 的 flock 要自带常量。** 上游的锁来自私有原生插件 `@deepseek-ai/node-addon-system/flock`。
+  CL 侧用 `sb-posix`，它**有** `SB-POSIX:FLOCK` 这个函数符号（实测解析得到），但**没有导出**
+  `LOCK-EX`／`LOCK-NB`／`LOCK-UN`／`LOCK-SH`（实测四者皆 `NIL`），所以要按 Linux ABI 自定
+  `+LOCK-EX+ = 2`、`+LOCK-NB+ = 4`、`+LOCK-UN+ = 8` 三个常量并写明出处。其余逐条照搬，含四处
+  不显然的：`open(path, 'w')`（即 `O_WRONLY|O_CREAT|O_TRUNC`，锁文件本来为空，截断无害）、
+  `EAGAIN` 与 `EWOULDBLOCK` 同判为争用、拿到锁之后要 `fstat` 与 `stat` 比 `ino` 加 `dev` 是否
+  同一个 inode、`release` 幂等且**绝不删 POSIX 锁文件**（删了就让后来者的 inode 校验失去意义）。
+  三次重试也保留，它对付的是「释放中的创建者刚 unlink、锁到了一个孤儿 inode」这个竞态。
+- **`signal` 承载不读。** 上游 `generation.ts` 与 `index.ts` 每个读写入口都收 `AbortSignal` 并在
+  分块循环里观察它。CL 同步端口按 `session-persistence/src/handle.lisp` 的既有口径不读，因为
+  同步端口没有在途窗口，取消无处递送，选项照旧承载。这条与 `session-persistence` 记过的
+  「`signal` 只是携带」是同一条。
+- **`util/crypto` 要新增纯 CL SHA-256。** `generation.ts` 三处用 `createHash('sha256')`
+  （`:514` 算已读前缀的摘要、`:546` 算快照摘要、`:734` 算流摘要），`win32.ts` 一处（随该件不
+  移植）。本仓 `util/crypto` 现只有 `bytes-to-base64`／`random-octets`／`random-uuid`／`uuid`
+  四个出口，**没有摘要**（实测全仓 `sha256` 只命中 `llm-deepseek` 的字符串字面量与测试夹具）。
+  所以要在这个包里新增自包含的 SHA-256，用标准测试向量（空串、`abc`、与长于一个分块的输入）
+  验，再向新系统导出。
+- **`currentSessionMessageProjections = [imageOffloadProjection]` 先传 NIL。** 那一条投影来自
+  `compaction/compaction-image-offload`（上游 src 202 行、tests 551 行），未移植。它只在 restore
+  时决定「历史里的图片块换成占位文本还是原样留着」，**不参与读写落盘**。`message-projections.ts`
+  只有 7 行，是一张纯清单，所以先传 NIL、文件头写明缺哪一条与后果，等那个包落地再挂上。判据是
+  不挂它不会让任何一份已存日志变成本构建读不懂的日志，只会让读回的图片不被 offload。
+
+**K6 还要补一层 schema-aware 的「JSON→关键字」归一。** 这不是上游哪条件的替代，而是本移植读侧
+约定带来的缺口，所以单列一条。上游 `decodeRow(rowValue, context)` 收的是**已解析**的值——
+[codec.ts](file:///home/crf/.quicklisp/local-projects/dsh/deepseek-harness/packages/session/session-format-v0-to-v1/src/codec.ts#L89-L95)
+第一句就 `releasedV0Record(rowValue, …)` 再读 `record['type']`，行文本的 `JSON.parse` 在调用方。
+本仓读侧又一律要求关键字：`session-format` 的 `inspect-session-format-version` 与
+`snapshot-session-format-header` 用 `(getf … :version)`，`dispositions` 的表按 `eq` 查，
+`payload-validation` 的 `case` 与 `(eq role :user)` 比关键字，`core/session` 的 `envelope`
+要求 `(keywordp (getf source :kind))`。而 `dsh.util.json:json-parse` 把对象键读成**字符串**
+（该包 `package.lisp` 的注释与它自己的测试都这么写）。缺口只有调用方能补，所以
+`session-persistence-jsonl` 每读一行之后、交给 `decode-row` 之前，要把事件类型、嵌套 payload 的键、
+以及词汇表枚举到的判别值 intern 成关键字。**必须是 schema-aware 的**：`tool/result` 的 `meta`、
+工具 schema 的 `parameters`、`replay-state` 的 `response`、web body 这类不透明子树里的键与值
+必须留成字符串，否则本仓的 `json-stringify` 会把 `maxLength` 这类键写成小写而损坏往返。判据与
+`session-persistence` 记过的「把解析出的类型 intern 是持久化插件的活」是同一条，只是范围从事件类型
+扩到整份读入值。归入 K6 的活；K1..K5 的件一律按「输入已是关键字」写，测试也按关键字造输入。
+
+**`messages-images.lisp` 的 `request-files-resolve` 实参错位，是一处尚未修的既有缺陷。**
+`messages-prepare-file-ids` 把 `(gethash attachment-id versions)`（一个 version）当成 `state` 实参传进去，
+形参 `files` 反而没用上——这正是该系统冷编译时那句 `The variable FILES is defined but never used.`
+的成因。上游 [images.ts](file:///home/crf/.quicklisp/local-projects/dsh/deepseek-harness/packages/llm/llm-deepseek/src/protocols/messages/images.ts#L100-L112)
+写的是 `files.resolve(version, { message, image })`。后果是 Messages 协议的保留图片路径**静默降级为
+内联 base64**：`messages-adapter.lisp` 接住 `file-resolution-failure` 之后把该图置成 `inline`，
+于是文件上传与复用永不发生，而调用方看不出差别。修法应是
+`(request-files-resolve files (gethash (attachment-ref-attachment-id ref) versions) (list :message index :image image))`。
+本批没有动它，因为它与本批的 HTTP 传输无关，且要另补一条断言存储真被调用的用例。
+
+**`boot/app-boot` 的测试会把 `HTTP_PROXY` 留在进程环境里。** `the-home-layer-may-still-set-a-proxy`
+经 `load-layered-env` 把 `HTTP_PROXY=http://proxy.test:1` 写进进程环境（`(setf (uiop:getenv …) …)`）
+而不还原，这是该函数的设计——它把层值真正应用到进程上。单独跑该套件看不出问题，但库里任何
+**在它之后加载**且会读环境代理的包都会读到这个值：`dexador` 就把 `HTTPS_PROXY`／`HTTP_PROXY`
+快照进 `dexador.util:*default-proxy*`，于是 `util/http` 的全量构建一度整批请求被送到 `proxy.test`。
+本仓在测试侧自保（`util/http` 的 `with-mock-server` 绑掉 `*default-proxy*`；`boot/minimal-driver`
+的验收用例另加 `with-no-proxy`，它必须**改全局值**而非绑定，因为那一轮跑在驱动自己的 accept
+线程上，而线程不继承调用方的动态绑定），上游侧是否也要改尚未定。
+
+**`subprocess-local` 只落 fallback containment 路径，是刻意的边界。** 上游在 Linux 用户
+scope（cgroup v2）、Windows job、分离进程组三条路线之间选择，[spawn.ts](file:///home/crf/.quicklisp/local-projects/dsh/deepseek-harness/packages/subprocess/subprocess-local/src/spawn.ts)
+先探测能否拿到内核可枚举的容器，拿不到才退回进程组。本移植只落**退回**的那一条：
+`sb-ext:run-program` 起子进程后在一个新的进程组里管理它，用 `kill(-pid, SIGTERM)` 到
+`kill(-pid, SIGKILL)` 的阶梯收尾，用 `kill(-pid, 0)` 的 ESRCH 判定整组消失。linux-scope 与
+windows-job 及其 runner 家族（`spawn-runner.ts`、`runner-launch.ts`、`runner-protocol.ts`、
+`process-inspector.ts` 等，上游合计约 3200 行）没有对应物。代价是失去「一个进程组漏掉的
+孙进程仍被内核枚举」的强隔离，`src/spawn.lisp` 的头部记了这一点与它换来的东西。对 minimal 档的
+`danger-full-access` 而言这一层够用，但若将来要 `workspace-write` 或更严的档，这一层是必须先补的。
+
+**PTY 启动（`subprocess-spawn-terminal`）已落地，缺的是它的第一个消费者。** 第 1 批只落 plain
+spawn，第 2 批落了它的调用方（`terminal/terminal` 的 owner 作用域注册表），第 3 批把后端那一半
+补上：`subprocess-local` 的 `subprocess-spawn-terminal` 现在真的分配一个终端并在上面跑 shell
+（见第七节末）。三处边界要记：
+
+- **受管区间是「会话」而不是 cgroup。** 上游 `terminal.ts` 借用与 plain spawn 同一套 containment
+  （Linux user scope／Windows job／进程组），本移植一个都没有；它跟的是 shell 所在**会话**里内核
+  报得出的每个成员，收尾按 identity 逐个信号。代价与 plain spawn 那条一样：自己 `setsid` 跑掉的
+  后代离开会话，就没有任何东西看得见它。
+- **控制终端靠 `setsid -c -w` 拿到，缺了它就退化成「没有作业控制」。** SBCL 的 `:pty t` 会分配
+  pty，但不会让子进程 `setsid`，于是 pty 不是它的控制终端、`tpgid` 恒为 0。本移植因此经
+  util-linux 的 `setsid -c -w` 启动；若这台机器上没有 `setsid`，shell 照样跑、照样收发，但没有
+  前台进程组可查（`terminal-foreground-error` 就是那时会看到的东西），这记在 `terminal.lisp` 的
+  头部。
+- **Windows 不移植。** `stopShellWindows`、`taskkill` 上升级、以及「signals unsupported」那两条
+  拒斥都没有对应物。
+
+**PTY 用例与宿主 agent 沙箱的关系**（不是移植的问题，但会误导复核）：本机跑 PTY 用例的宿主要在
+`/dev/ptmx` 上开设备。若整棵树的冷构建在**一个** sbcl 镜像里从头编译再跑（几百次文件读取之后），
+这一层会拒掉 `/dev/ptmx`（`TRAE Sandbox Error: Not allow operate files: /dev/ptmx, /dev/ptyp0…`），
+表现为 `subprocess-local` 的 8 条 PTY 用例报 SBCL 的 `could not find a pty`。同一份代码单独跑
+（冷或热）全是 208 个 check 通过，把整棵树的套件按同样的顺序跑完再直接 `:pty t` 也成功。第七节
+末记了这一批的复现证据与验证方式。**`terminal-bash` 那一批（见第七节末）另补一句：**这一层拒
+`/dev/ptmx` 与镜像时长无关，而是**按窗口翻转**的——同一份代码、同样在**沙箱外**（工具调用带
+`dangerouslyDisableSandbox`）跑整棵树的冷构建，一个窗口里 56 个系统、12463 个 check 全部通过
+（含两侧依赖真 pty 的用例），紧接着的两个窗口里同样的命令报 `TRAE Sandbox Error: … /dev/ptmx`
+并让那 11 条用例（`subprocess-local` 8 条、`terminal-bash` 3 条）报 SBCL 的 `could not find a
+pty`。所以「沙箱外」不是充分条件，判定仍要看同一次输出里有没有那行沙箱报文。
+
+**`terminal-bash` 的三处边界**，都是「上游能这么写、Common Lisp 不能」而不是取舍：
+
+- **`@xterm/headless` 换成窄响应器。** 上游跑一个完整终端模拟器，目的只有一件：把模拟器决定
+  **回复**给 shell 的字节写回 PTY。交互式 bash 实际会问三句——`ESC[6n`（光标在哪）、
+  `ESC[5n`（在吗）、`ESC[c`（你是什么终端）——`protocol.lisp` 就答这三句，并跟踪一个按行推进的
+  光标来答第一句。它不滚动、不留屏幕、不理会光标移动序列、不完整的序列自己攒到下一块。全屏程序
+  里的光标查询会按最后一次按行位置作答，这一点记在 `protocol.lisp` 头部。
+- **pwsh 那一半不移植。** `shellDialect` 在上游是 `'bash' | 'pwsh'` 两元，pwsh 分支牵出
+  `resolvePwshPath`、`ENCODING_PREAMBLE`、`PWSH_PROMPT_SETUP` 与一整段带绝对期限的启动重试
+  （上游 `index.ts` 的 `startupSession`）。目标里 `terminal-pwsh` 本就在「不做」清单上，于是这里的
+  方言是**一元**的：配置里写 `:pwsh` 会被 schema 拒掉，而不是悄悄降级成 bash 跑起来。
+- **promise 变调用，「进行中的窗口」整批消失。** 上游 `startSend` 立刻返回一个 promise，
+  `beginSend`／`pollReadiness` 是它的续延，取消、超时、写落地、协议回复之间的**交叉**是那 54 条
+  session 用例里大半的内容。本移植把这一段放到 send 自己的线程上：`start-send` 起线程，`done` 在
+  条件变量上等；`schedulePoll`／`stopPolling` 收成那条线程自己的循环，`AbortSignal` 由循环每轮读
+  一次闩而不是注册监听器。因此那些「检查在终端回复挂起时抛错」「定时器在写排空时触发」「过期的
+  poll 续延」之类的用例**没有对应物**，不是没写，而是那件事不存在；剩下的行为（谁在什么时候读、
+  何时信号、readiness 判成什么）逐条落在 `tests/session.lisp`。第八节记了逐条映射。
+
+**`tool-bash-persistent`（第 4 批，见第七节末）的两处边界**，同样是「上游能这么写、CL 不能」：
+
+- **按 owner 串行化是互斥量，不是 promise 链。** 上游 `serialized` 给每个 owner 串一条 promise，
+  排在队里的人按到达顺序被放行；互斥量给的是同样的互斥，但同刻到达的两个调用谁先拿到锁由调度器
+  决定。契约是「一个 agent 的常驻 shell 只有一个前台」，这一点两者相同；顺序这一条是本批丢掉
+  的那一点。
+- **工具自己的期限覆盖整次调用，创建 shell 也在内。** `deadline(upstream, timeoutMs, …)` 从上
+  游包到 `shells.get` 完成，所以「创建期间期限到了」是正常路径而不是缺陷：上游 `get` 会以中止
+  原因 reject，本移植 `terminal-spawn` 的 `%throw-if-aborted` 同样把原因抛出来。测试里因此要给
+  工具期限留出创建的时间，否则一个慢 host 上会看到 `PERSISTENT_BASH_TIMEOUT` 从创建里逃出来
+  （这一点在本批的测试调参里踩过，记在第七节末）。
+
+**`sandbox/sandbox-local` 不移植，判据在「谁在什么条件下读它」**（第 5 批，见第七节末）。
+`packages/bundle/sdk-minimal/cordis.patch.yml` 里确实有一行 `- id: sandbox / name:
+'@deepseek-ai/dsh-sandbox-local'`，但那一行挂上去之后**没有任何条目注入 `sandbox`**：全仓注入它的
+只有 `shell/bash-sandbox`、`shell/pwsh-sandbox`、`ptc-runtime/ptc-runtime-node` 三家，而这三家都不在
+minimal 树里（树里用的是 `tool-bash-persistent` 与 `terminal-bash`，前者注入 `tools` 与 `terminals`，
+后者注入 `terminals`／`sandboxPolicy`／`sessionProjections`／`subprocess`）。唯一的**读取**在
+`terminal-bash` 的 `spawnArgv` 里、而且只在 `policy.mode !== 'danger-full-access'` 那一支：
+`ctx.get('sandbox')` 取不到就抛 `terminal-bash: sandbox mode "…" requires a ctx.sandbox provider in
+the execution world`。树里配的正是 `mode: danger-full-access`，那一支永不进入；CL 侧同一个位置是
+`terminal-bash/src/index.lisp:171`，同一条 fail-closed 分支，且已有用例
+（`rejects-a-confined-spawn-without-a-sandbox-provider`）钉住。所以省掉它**不是悄悄放宽**：谁把模式
+换成别的、又没有挂 provider，spawn 会当场拒，而这正是上游没有 provider 时的行为。上游 632 行里
+绝大多数是 bwrap／landlock／seatbelt 三种 runner 的探测与 argv 包装，本机既无 bwrap 也不保证
+landlock，逐行移植只会得到一堆永不生效的分支。
+
+**`boot/minimal-driver`（第 6、7 批，见第七节末）的三处边界**：
+
+- **JSON-RPC 的分帧是本移植自定的。** 上游 `sdk/server` 用 SDK 自己的 JSON-RPC 通道（stdio 与
+  HTTP 两种载体）；CL 侧没有那套 SDK，所以本移植定成「一行一帧的 JSON-RPC 2.0 over TCP」，方法只有
+  `session/run` 与 `server/shutdown`。这正是目标里「CL 侧需自定最小可跑形态」那一条，不是等价物。
+- **`llm-deepseek` 的插件此前不读 `:fetch`。** 上游那个包从平台拿真实 `fetch`，本移植的每个适配器
+  都把 `:fetch` 缺省成 `no-http-transport`（HTTP.LISP 的具名拒绝），而插件构造适配器时没把
+  composition 里的 `:fetch` 传下去——于是经插件路径永远发不出真实请求。第 7 批补了 5 行
+  `:fetch (getf config :fetch)`：缺省仍是同一个拒绝（`(or fetch #'no-http-transport)` 未动），
+  宿主在树里写上 `dsh.util.http:http-request` 就能真连。该包自己的 485 个 check 仍全过。
+- **`llm-retry` 在本仓只有决策核心，没有插件。** `llm/llm-retry/src` 里没有 `defplugin`／`defservice`，
+  树里挂一行解析不到的 id 只会留一条 inactive 告警，故省略并记档。
+- **交互式终端入口的形态也是自定的**（第 8 批）。上游两个终端面都搬不动：`--profile tui` 把
+  `packages/client/*` 那套 UI 渲染进终端，`packages/bundle/headless` 是一次性任务＋会话租约＋
+  `--json` 事件流。本移植落成「同一个树、一个 agent、一行一个回合」的最小交互形态：`--stdio`
+  时不绑端口（`open-repl` 的 plist 里没有 `:server`，用例钉住这一点），`/exit` 或输入结束退出。
+- **终端里一轮是落定后整块打印的，且答复与过程共用一个流。** 上游 `headless` 把答复放 stdout、
+  reasoning 放 stderr 且**边到边写**——因为监督进程要解析它；本移植没有事件循环可投递监听者，
+  所以 `turn-transcript` 读的是会话**已落定**的 history，代价是看不到逐 token 的流式输出，换来的是
+  与 JSON-RPC 答复同源（同一个 `session-derive-messages`）。一行的输出也是同一条流，带前缀
+  （`reasoning:`／`tool <名> <参数>`／`  result:`），因为读它的是人不是解析器。
+
 ## 七、变更过程
 
 ### Cordis
@@ -4158,8 +4415,8 @@ INVARIANT 的判定比上游窄一点：上游读任意抛出值上鸭子类型�
 `'attachments'` 与 `'fs'` 字符串，这能成立是因为本移植的 context 按 symbol 或按 `EQUAL`
 的字符串解析名字（`fiber-store`、`reflect-props`、`isolate-table` 三张表都是 `equal`），
 所以另一个包写同样的字符串就能提供。两个操作各是一个泛型函数，默认答 NIL，提供方写方法。
-名字缺失在根 context 上答 NIL、在插件 context 上抛 `cannot-get-error`，查找因此用
-`handler-case` 包住。
+名字没被提供时查找答 NIL（`reflect-get` 不抛错），所以这两个可选服务由 `%optional-service`
+直接读；只有把它交给需要字符串路径的消费者那一次调用才用 `handler-case` 兜住。
 
 **`LlmError` 的构造只能落在函数上。** 上游的构造函数先校验参数、再调 `super`，参数不合法
 时抛的是普通 Error 而非 LlmError。本移植原计划把这套校验写进 `initialize-instance :before`，
@@ -4478,8 +4735,9 @@ root 上才直接查 reflect store。测试没照出来，是因为那些用例�
 **测试的形状。** 上游 `dynamic-config.spec.ts` 九个用例，本移植留七个、改两个。改的两个
 （`routes the next request with the freshly resolved base URL and credential`、
 `applies changed request file limits to the next request`）整个主题是「一个 HTTP 请求带了
-什么」，而插件不接传输（上游用的是平台全局 `fetch`），本移植的 `:fetch` 默认是拒绝传输的
-`no-http-transport`，所以请求发不出去，改在适配器读这些事实的地方断言——同样是那对
+什么」，而上游用的是平台全局 `fetch`、本移植没有全局传输——组合条目里写了 `:fetch` 才透传下
+去，没写则由接缝的 `no-http-transport` 拒绝，所以这两个用例的请求发不出去，改在适配器读这
+些事实的地方断言——同样是那对
 `options` 与 `resolve-api-key` 钩子，只是观察点从 mock server 挪到了钩子本身。留下的七个
 （活动目录、组合条目是基座、重试策略就地换路由、坏快照留上一份、整份快照一起拒、凭据优先
 级与不可用凭据不回声、settings 卸载回落）都照原样钉住，其中「重试策略就地换路由」那条
@@ -7853,6 +8111,174 @@ loop-fiber)` 答三个值）与 `%settings-of`／`%describe-row`／`%registered-
 `admission-send`／`set-prompt`／`select-route`／`request-system-texts`／`expect-plain`；
 `request-freeze` 有 `nth-served`／`request-stop`／`loop-ctx-of`／`restored-session`。
 
+### dsh.subprocess.subprocess（23 用例，113 个 check）
+
+上游三个 spec 共 11 条 `it`（`service.spec.ts` 4 条、`control.spec.ts` 1 条、`egress.spec.ts`
+6 条）。本移植把 `service.spec.ts` 里写在类型层的那批形状声明也变成可执行用例，于是
+`vocabulary.lisp` 有 13 条。`egress.spec.ts` 的 6 条里只有 2 条不需要真子进程（余下 4 条靠
+spawn 一个真 Node 子进程去看它的 `fetch` 走哪条路，而那条代理覆盖层本移植没有移植），故
+`egress.lisp` 是 2 条。`control.spec.ts` 只有 1 条 `it`，本移植拆成 3 条（缺席标记与非法标记
+各一条），因为上游那一条里三种情形共用一次 mock。断言数不是一一对应的：上游的 `toThrow`
+一族在这里是 `signals-p`／`signalled-with`，形状比较是 `equalp` 或逐字段。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/vocabulary.lisp` | 13 | spec 的每个成员按原样答出、缺席的成员是缺席而不是补默认（`signal`／`env`）；三路 stdio 处置各自读，控制通道没要就没造；采集形状与两个关键字分开（`collect-mode-p` 认采集，`collect-max-bytes`／`collect-spill-max-bytes` 各自读），无 spill 的采集只留尾且明说自己不留头；spec 的环境把墓碑记成 NIL 值；基类 handle 的五个成员答 NIL、三个动作成员抛「不实现」，基类 output-reader 同；不实现的拒斥点名对象类与成员（`DONE`），报告文本逐字为 `SUBPROCESS-HANDLE DOES NOT IMPLEMENT DONE`；查找失败的两种句子按程序是路径还是裸名分开（`is not an executable file` 对 `was not found on PATH`），code 都是 `:executable-not-found`；终端信号是成员相等的封闭集（五个关键字，`:sigusr1` 与 NIL 都拒）；终端 spec 的每个成员按原样答出、三个可选成员缺席即缺席；基类终端 handle 的两个槽答得、七个动作成员抛「不实现」；受管命名空间按前缀认名字且不看大小写（前缀本身算，短名与 `PATH` 不算） |
+| `tests/service.lisp` | 5 | 具体 provider 以基类的服务名注册并可服务抽象 API（provider 叫什么都行）；采集形状才产 reader，`:pipe` 的流不产；每个 context 只许一个实现，第二个的失败记在它的 fiber 状态上而第一个照旧注册；释放 fiber 就摘掉服务；基类服务自己注册成功、四个抽象成员（查找、终端环境、spawn、spawn-terminal）全抛「不实现」 |
+| `tests/control.lisp` | 3 | 消费标记并打开保留的描述符（本移植用真管道与真描述符替代上游对 `node:net` 的 mock，强于上游只证明构造器被调过）；标记缺席时拒；标记非法时拒，并在碰描述符之前就撤掉它，使子进程不能靠重试打开这条通道 |
+| `tests/egress.lisp` | 2 | 凭据启发式在名字内部也匹配且不看大小写（`MONKEY` 也命中，用例把它列出来说明这一点）；清洗既丢凭据形状与受管命名空间的名字，又留下普通名字和子进程自己的路由（`HTTP_PROXY` 存活），且只读进程环境而不写它（清洗后探针仍在，答案是另一张 alist） |
+
+`tests/suite.lisp` 里的夹具只有两个断言助手 `signals-p`／`signalled-with` 与套件入口 `run-tests`。
+这两个助手刻意不用 FiveAM 自带的 `signals` 宏，因为它展开成 `HANDLER-BIND`，其类型说明符由
+SBCL 求值，用例里写一个裸条件名会被编成变量引用。`service.lisp` 自己带 `stub-runtime` 与
+`stub-runtime-twin` 两个具体 provider，前者手搭一个 handle（接缝只要求 spawn，所以这就是
+一个实现欠抽象类的全部），后者专供重复注册被拒那条。`egress.lisp` 的 `with-environment`
+在写之前先记下每个名字的原状，收尾按原状逐个还原，所以该套件没设过的名字一律不被触碰。
+
+### dsh.subprocess.subprocess-local（65 用例，208 个 check）
+
+上游 `subprocess-local/tests` 有十六个 spec 文件。本移植只落 fallback containment 一条路径
+（`linux-scope.ts`／`windows-job.ts` 与整个 runner 家族不移植，理由见第七节）。第一批落地的 50 条
+取自 `spawn.spec.ts`（1389 行）与 `local.spec.ts`（1076 行）里描述可执行文件查找、spawn 请求及其
+handle、有界采集器与服务的那几组 `describe`，外加 `control.spec.ts` 的两条标记拒斥；第三批补上
+PTY 那一半（`terminal.ts` 478 行、`shell-activity.ts` 131 行，以及 `process-inspector.ts` 551 行
+里终端真正用到的那部分），成 15 条、65 个 check。一一对应仍不成立，因为上游那两份 spec 里大半是
+runner／Windows tree／PTY 控制路径的用例，本移植没有对应物。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/resolve.lisp` | 13 | 绝对路径的可执行文件被校验并按原样答出；裸名沿 PATH 搜（答绝对路径，末尾三段是 `/sh`，且该路径真有执行位——syscall 探针放在用例体外的 `x-ok-p` 里，因为 `is` 是 `HANDLER-BIND` 上的宏，SBCL 会求值它的类型说明符）；绝对路径找不到时按「验证未命中」拒（条件带 `absolute-p`，文本 `is not an executable file`）；裸名找不到时按「搜索未命中」拒（`was not found on PATH`）；空命令在读环境之前就拒；带分隔符的相对命令拒而不猜；目录不是可执行文件；没有执行位的文件不是可执行文件；已 abort 的信号拒查找；显式环境提供搜索路径（那台 PATH 盖掉父 PATH，于是系统名反而找不到）；清洗后的子环境丢凭据形状与 dsh 名字、留普通名字；墓碑把受管的环境条目移除（串值是有意恢复）；墓碑把普通环境条目（`PATH`）移除 |
+| `tests/spawn.lisp` | 19 | 同步校验（4 条）：非正非有限的 grace 拒（0／-1／nil／0.0，文本 `positive finite number`）；已 abort 的信号拒 spawn（条件带原因 `host cancelled`）；空或缺席的 argv 拒（nil／`#()`／`#("")`）；合法请求按同一对象原样答出。启动与 handle（8 条）：命令跑完并报出口码（`exit 3` → `(:exit-code 3 :signal nil)`）；在指定目录里跑（`cat marker.txt` 读到 `marker body`）；`:pipe` 的流原样交给调用方（读到 `hi`，且不产 reader）；批量负载到达命令并关掉它的输入（handle 的 stdin 答 NIL，命令读到 `ping`）；`:pipe` 的 stdin 暴露出来供持续写（是流，写完关掉，命令读到 `ping`）；采集的 stdout 与 stderr 分开（`out`／`err` 各归各，读是非消耗性的，第二次从头读还是 `out`）；死于信号报成信号关键字（`kill -KILL $$` → `:sigkill`）；采集读先报总量再报空尾（`abcde` 后 next-offset 5，再读为空，两次都不 lossy）。终止（3 条）：`terminate` 对运行中的命令先发 TERM；abort 信号走同一条阶梯；`wait-for-exit` 在信号已 abort 时答 NIL，之后 terminate 再等就答 T。到达服务的拒斥（4 条）：缺程序从 spawn 同步拒（`subprocess-executable-not-found-error`）；控制通道标记是 provider 保留的（调用方自己给就拒 `reserved-control-marker-error`）；本端口不能保留的控制通道被拒（`control-channel-unavailable-error`）；词汇表外的输出模式被拒（条件带上那个模式） |
+| `tests/collect.lisp` | 11 | 保留窗口（4 条）：cap 内的流整条留下（10 字节、无 spill、目录空）；溢出的流留尾并报缺口（cap 5、10 字节 → 只剩 `fghij`，窗口内读不丢、已丢处读判 lossy、末尾读空且不算丢）；单个超大块跨过 cap 时保留窗口仍逐字节精确（cap 5、8 字节 → `defgh`）；读是非消耗性的（两次从头读同一结果，从 5 读得 `fghij`）。spill 文件（3 条）：spill 带整条流含已进内存的块，路径落在指定目录、以 `-stdout.log` 结尾、权限 `0600`；超 cap 的流丢掉不完整的 spill（文件被删、目录空）；`push` 数整条流（头被丢了 next-offset 仍报 9）。解码（2 条）：合法多字节序列往返（`héllo`）；非 UTF-8 字节解码成替换字符。私有 spill 目录（2 条）：仅属主可读、名字唯一、记忆化（第二次答同一目录、权限 `0700`）；调用方给的目录优先于私有的 |
+| `tests/service.lisp` | 7 | 后端以 subprocess 注册并服务接缝（能查 `/bin/sh`）；终端环境报 posix 与一个非空默认 shell；第二个实现被拒（Cordis 把拒斥记在 fiber 上而不抛，故从状态读回，第一个仍注册）；基类服务什么都不实现（四个抽象成员全抛 `unimplemented-operation-error`）；经服务 spawn 得一个受管 handle；受管范围空了以后 handle 被忘掉（`live-handles` 收敛为空）；释放服务会终止每个活进程（`sleep 30` 被 TERM，handle 结算后 runtime 不再持有它） |
+| `tests/terminal.lisp` | 15 | 进程表那一层：本进程与它的组、会话读得出来，identity 是 `(pid . starttime)`（同一 pid 换个 starttime 就不是它了）；非正数的进程组一律不信号（`kill(0,…)` 会打到自己）。shell 自己那份账：只为「裸 `-i` 的 bash／zsh」准备集成，rc 里确实写着两个钩子与私有状态路径，收尾把目录删掉，`-c`、非 shell、未知方言都不准备；状态机只信自己那条记录（别的 pid、非记录行、invalidate 之后的旧记录都答 unknown，新记录会推 revision）。真终端：起一个 bash 跑到提示符（活动报 `idle`、前台组就是 shell 自己），`echo` 的输出读得回来；窗口尺寸传得进去（`stty size` 答 `24 100`），`resize` 之后答 `40 120`；shell 退出后再写／改尺寸都拒；不带集成的终端在 shell 自己退出后被释放（`live-handles` 收敛）；`terminate` 连后台的 `sleep 300` 一起收干净（会话里一个成员都不剩，活动回到 `idle`）；前台组里的 `sleep 300` 能被 `signal-foreground` 打断（答的就是刚查到的那个组）；对空闲 shell 自己发 SIGKILL 被拒；argv 里没有程序拒；已 abort 的信号在分配终端之前就拒；服务处置会终止活终端（`dispose` 之后会话里一个成员都不剩，live 表也空） |
+
+`tests/suite.lisp` 的夹具分五类。断言助手 `signals-p`／`signalled-with`／`signaled-condition`
+三个（同样绕开 FiveAM 的 `signals` 宏）。临时树夹具 `make-scratch-dir`（属主限定的临时目录，
+名字带随机后缀）加 `strip-slashes`／`realpath`／`join`／`%suffix`，收尾是
+`remove-tree`／`remove-scratch`／`exists-p`——`remove-scratch` 在 handler 里当场报告失败并答
+布尔，而不是把错误信息 push 进一张表让调用方收集，因为 SBCL 会把那样一处 push 当死代码删掉。
+文件探针 `x-ok-p`（`access` 探针放在用例体外，理由同上）、`permission-bits`、`write-file`、
+`read-binary-file`／`read-text-file`。字节与文本助手 `octets`／`drain-binary-stream`／
+`stream-text`。请求与读取助手 `spec`／`collect-mode`／`sh-path`／`sh-argv` 四个构造器加
+`collected-read`／`collected-text`／`wait-until`。装载助手 `load-runtime`／`with-runtime`／
+`live-handles`——`with-runtime` 用 `unwind-protect` 在体后释放 fiber，`load-runtime` 把
+`spill-dir` 写进后端的测试接缝，使会 spill 的用例绝不写进进程自己的私有目录。收尾还要额外
+删掉 `private-spill-dir` 记忆化的那一个目录并把记忆清空，最后把没删掉的数目报成一个错误。
+
+`tests/terminal.lisp` 自带一层终端夹具，它们是**同一套 `suite.lisp` 里的助手加本文件自己的**。
+终端侧有：`terminal-argv`（把参数列表变成向量）、`terminal-spec`（造一份终端 spec，**每次都把
+`HOME` 指向新的 scratch 目录**——交互式 shell 会写历史文件、读 inputrc，用例不许碰真的那份）、
+`open-terminal`、`submit`（写完命令再按一次回车；**回车是一个字符而不是字符串里的 `\r`**，这一点
+单列一条注释，因为 Lisp 字符串没有这个转义、写错时会静默变成一个字母 r）、`shut-down`（反复提交
+`exit` 直到会话结算）、`drain-output`（把输出管道里**此刻已经就绪**的字节读成一个字符串；输出是
+二进制流，而本文件的断言都是 ASCII，所以一个字节对一个字符）、`wait-for-output`（读到片段出现或
+超时，答 `(VALUES FOUND TEXT)`）、`terminal-wait`（把套件那个收关键字的 `wait-until` 收成一次
+命名）、`terminal-session-members`（handle 的会话里除 shell 自己以外的成员）、`terminal-activity`。
+`(is found)` 这种写法在 FiveAM 里不成立（`is` 要一个列表形式），故一律写 `(is (not (null found)))`。
+
+### dsh.terminal.terminal（15 用例，69 个 check）
+
+上游只有一个 spec，`service.spec.ts` 604 行、18 条 `it`。本移植落 **15 条**，其中 10 条逐条对应
+上游，2 条是按同步语义改写的（`keeps independent reservations…` 与 `reports rollback and close
+failures…` 的后半各自独立成条），1 条是把上游两个 `it.each` 的两半拆开（
+`retains caller-triggered backend cleanup failure` 与 `$scope disposal retains backend-side
+startup cleanup failure` 的 owner／service 两半各成一条），另 1 条是改写
+`joins an already-running close…`。**丢弃 8 条**，理由同一：它们观测的是「spawn 已发出、尚未
+发布」那段窗口——`reserves concurrent names and rolls back a spawn whose owner disappears`、
+`preserves caller cancellation when a pending backend spawn completes`、
+`preserves caller cancellation when unpublished rollback fails`、
+`preserves caller cancellation when a backend rejects in response to it`、
+`$scope disposal aborts and awaits unpublished backend setup`、
+`reports unpublished rollback failure through service disposal`、
+`keeps independent reservations…` 的两条并发预留（该条的后半「provider 在发布前失败」被留下）、
+`aggregates service-disposal close failures…` 的两次重叠 close（join）那一半。同步的 SPAWN 没有
+可被中断的在途窗口，也就没有可 join 的 promise；改写后的两条把同一份契约按同步读法说出来，见
+第七节末。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/service.lisp` | 15 | 后端贡献精确释放（同类型被替换后 dispose 不误删，`DUPLICATE_BACKEND` 判在注册处）；空后端类型拒；spawn 只在后端答出后发布并按 owner 围栏（快照逐字段对上、外人的 read／signal／kill 全拒 `belongs to another agent`）；未知后端、非活 owner、空名、预已 abort 的信号、同名、活跃 send 六种拒各自按 code 或文本对上，settle 后的 send 不再占位，后端跑不了的 send 其 `done` 报错；provider 在发布前失败则什么都不发布、owner 也不留活跃；缺席的 pid 是缺席而不是补 NIL；后端上报的清理失败按 owner 保留到 owner 处置（处置报 `failed to clean up PTY lifecycle`，其下是 `failed to roll back unpublished PTY setup` 带着那条清理失败）与按服务处置各一条；spawn 失败与回滚失败两条原因都报（`PTY spawn and rollback both failed`，第一条是 `owner-not-live-error`）；close 失败时会话留在注册表且 closing 标记被清掉，可以重试；close 正在跑时新 send 被拒（用 close 自身的重入观察，这是同步下唯一能看见 closing 的位置）；后端贡献被释放不影响已发布会话，owner 作用域释放按 `PTY owner disposed` 关掉它；kill 是幂等的且服务处置关掉每个 owner，处置后的 spawn 报 `SERVICE_DISPOSING`；一条关不掉时其余照关、失败的记录留在表里（句子里的数目是失败数）；close 失败仍然清空注册表并跑掉 owner cleanup |
+
+`tests/suite.lisp` 的夹具按原样照搬上游那三件：`stub-agent`（agent 的子类，把 `inbox` 与
+`ctx` 默认化，上下文是一枚自己的作用域 fiber）、`stub-session`（记录 close 的原因、可以拒
+close、可以把状态刷成 `exited`，`close-gate` 是它重入自己的钩子）、`stub-backend`（每次
+spawn 答一枚新会话并记下来），加 `boot`／`terminals`／`agents`／`make-backend`／
+`register-stub-agent`／`dispose-scope` 与断言助手 `signals-p`／`signalled-with`／
+`signalled-condition`／`plist-states-p`。另有三件上游没有的夹具，都是**同步 spawn 逼出来的**：
+`failing-backend`（setup 直接失败）、`cleanup-failing-backend`（把调用方的取消施加到它拿到的
+信号上，再报一对「spawn 失败＋清理失败」，因为同步的 spawn 不可能在运行中被取消）、
+`self-disposing-backend`（在 spawn 内部把 owner 标成已处置再答一枚 close 会失败的会话，对应
+上游在 spawn 里 `disposedOwners.add` 那一手）。`plist-states-p` 是为此而设：快照里 `name`
+与 `pid` 的「缺席」与「值为 NIL」是两件事，`equal` 分不出来。
+
+### dsh.terminal.terminal-bash（76 用例，977 个 check）
+
+上游 `terminal-bash/tests` 有六个 spec 文件、**102** 条 `it`（`session.spec.ts` 52、
+`index.spec.ts` 20、`config.spec.ts` 8、`local.spec.ts` 8、`session-buffer.spec.ts` 8、
+`sanitize.spec.ts` 6；计 3205 行）。本移植落 **76** 条，分成九个文件。两条主线决定了「落哪几条」：
+会话那 52 条里大半在钉 promise 链的**交叉**（检查在终端回复挂起时抛错、定时器在写排空时触发、
+过期的 poll 续延、取消与写落地竞速），同步端口里那些交叉不存在；`index.spec.ts` 与
+`local.spec.ts` 则整段架在假 node-pty 与 pwsh 上。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/sanitize.lisp` | 6 | 上游 `sanitize.spec.ts` 六条**一条不落**：CSI／自有 OSC 标记跨块拆开、无关 OSC 与短转义与 BEL 与未完成尾转义丢弃、CRLF 与独立回车归一、尾回车跨块携带、标记之后的可打印提示符在下一块里报告、超长未终止序列按界丢弃并吞到自己的终止符 |
+| `tests/protocol.lisp` | 6 | 上游**没有对应物**：`@xterm/headless` 的回复行为是模拟器的副产物。这里逐条说出替代品欠的东西——按跟踪位置答 `ESC[6n`、拆块查询在第二块答出、`ESC[c`／`ESC[0c`／`ESC[5n` 三种答复、无关 CSI／OSC／两字节转义只被吞掉不答复、CR／LF／多字节字符对光标的推进、未完成 OSC 攒到下一块 |
+| `tests/config.lisp` | 10 | `config.spec.ts` 八条里落**六**（`pwsh` 方言那两条不移植），另加四条本移植自定：schema 默认值逐字段、`:pwsh` 被 schema 拒（两值返回而不是抛）、`safe-integer-p` 的边界（`2^53-1` 收、`2^53` 与 `1.5` 拒）、有效 shell 路径参与校验 |
+| `tests/buffer.lisp` | 7 | `session-buffer.spec.ts` 八条里落**四**：尾行计数与 `truncated` 粘滞、按整字符的字节上限、consume 的截断独立于保留文本、与「参考缓冲」在三种上限组合下逐块一致（那条参数化用例）。**丢四条**：三条只喂 UTF-16 单独代理项的（CL 字符串存的是字符，没有代理项配对那件事）、一条 4 MiB 保留上限的（挪进 `session.lisp`，那里有它需要的终端）。另加三条直测：UTF-8 宽度逐字符、`utf8-tail` 取整字符后缀、一万次单字符追加穿过多次前移复制 |
+| `tests/session.lisp` | 26 | `session.spec.ts` 52 条的**语义**那一半：启动把受控提示符捕成 motd、提示符把 send 判成 `stdin_read` 并给出可读视口、写文本与显式提交、写前已存在的 stdin 等待不算本次就绪、子进程换组后的等待算就绪、静默超过界判 `inferred_idle`、永不落定则 `timeout`、退出判 `session_exit`、在途 send 拒第二发、已退出的会话拒 send、`read-output` 只消费本次输出、分页与界校验、读上限小于一个字符时返回空、非法 UTF-8 替换、输出结束冲掉不完整多字节尾、协议查询的回复真写进终端、协议回复排空先于调用方输入、信号送达与拒 SIGKILL shell／无前台组、取消发 SIGINT 且落定后再取消返回 NIL、调用方信号取消本次 send、检查失败让 send 报错、传输失败保留第一条原因并让 close 重报、close 幂等且从此刻拒 send 与 signal、清理失败可重试、关闭中把在途 send 判成 `session_exit`。**丢 26 条**，全是上面那条 promise 交叉 |
+| `tests/backend.lisp` | 18 | `index.spec.ts` 20 条里落**十三**（五条 pwsh 引导、两条异步预留窗口各不移植），加本移植自定的五条 | 
+| `tests/local.lisp` | 3 | 上游**没有对应物**（`local.spec.ts` 用假 node-pty）：真 bash、真 pty 上的一次启动与两条命令（跨 send 保持状态）、`exit 7` 的退出码与拒绝后续 send、`sleep 60` 占住前台后 SIGINT 取消、shell 活着继续跑命令 |
+
+### dsh.shell.tool-bash-persistent（36 用例，115 个 check）
+
+上游两个 spec 文件、17 条 `it`（`tools.spec.ts` 16、`loader-composition.spec.ts` 1；计 792 行）。
+本移植落 **36** 条，分四个文件，比上游多，因为本移植把上游只在工具体里间接观察到的**纯函数**
+（标记、引号、包装、截断、解析、渲染）单独成文。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/format.lisp` | 14 | 上游无处直接陈述、本移植拆出来的纯函数：标记三元组、`$'…'` 的四种转义、包装保持一个物理行、尾部行尾修剪、按字符截断与注释、已落定命令的正文与退出码解析、结束标记与状态缺一不可、正文开头被丢时标 `incomplete`、命令自己以数字开头不被误认、未落定的两种部分输出（快照里在、只留在 send 的补白里）、`render-captured` 的三种尾巴、shell 结束的三种写法、`blank-p`／`safe-integer-p` 与配置的四种拒 |
+| `tests/tool.lisp` | 6 | 定义形状（name／description／parameters／required）、部署可覆盖描述、`:render` 投影成一块 text、`:present-call` 是 terminal 卡片且标题为命令、空命令与无 owner 两种拒、已 abort 的信号让体拒；插件只注册一个 `bash`、配置不合时判失败且不注册 |
+| `tests/local.lisp` | 11 | 真 bash、真 pty：一条命令的输出与退出码回来、标记源码与初始化不出现在模型读到的文本里、跨调用保持状态（`cd` 后 `pwd`，且始终只有一条 shell）、`exit` 被认成 shell 退出并给出重置句、创建失败（后端类型无人认领）不留缓存、同一 shell 复用直到 reset、处置表会关掉它拥有的每条 shell、owner 作用域释放只丢缓存不关插件 |
+| `tests/suite.lisp` | — | 夹具：真 shell 后端（带一次性 HOME，避免交互式 shell 写真实家目录）、`boot-deployment` 按依赖序挂九个服务、`make-agent` 经 store 建已进入的会话、`call-with-local-deployment` 在用例结束时处置整棵树（否则每条 shell 都会留到下一个用例） |
+
+`tests/suite.lisp` 的夹具分两层。一层是**假终端** `fake-terminal`：它的输出是一根真管道（用例怎么
+写、读线程就怎么读），退出是一个闩，前台组／信号／终止都记下来，写入顺序按调用序读出——上游的
+`FakeTerminal` 加 `FakeInspector` 合成一件，因为本移植的 `inspect-foreground` 就在 handle 上。
+另一层是**部署**：`boot-deployment` 挂 agent 注册表、会话 store、PTY 注册表、投影注册表、
+`recording-sandbox`、可选的 `stub-subprocess` 与策略服务；`make-agent` 经 store 建一枚已进入的
+会话（围栏要的就是这个）；`recording-backend`／`probe-backend` 是两枚测试后端，前者把 spawn 规格
+与两个夹具记下来，后者只用来给 owner 一枚已发布的会话。`send-then-prompt` 与
+`initialize-session` 是两处同步点，理由见第七节末。
+
+### dsh.boot.minimal-driver（12 用例，59 个 check）
+
+上游没有对应物，或者说只有三半：`packages/sdk/server`（`src` 两件共 399 行）是 SDK 自己的
+JSON-RPC 通道，`packages/bundle/sdk-app` 的 `src` 只有 62 行且内容在 yml 里，
+`packages/bundle/headless` 的 `src` 三件 888 行是一次性任务模式。本移植的入口是目标里
+那句「CL 侧需自定最小可跑形态」的实现，加上第 8 批自定的交互式终端形态，落 **12** 条用例、6 个文件。
+
+| 测试文件 | 用例数 | 覆盖 |
+|---|---|---|
+| `tests/tree.lisp` | 2 | 那棵树的十五行按序装得起来：根上下文是真的 `cordis:context`、`inactive-entries` 为空（没有一行没激活或在等服务）、十二个服务名（用各包自己的符号）都能在根上下文里解析到、请求端口 0 却答出真绑上的正数、生成的树文件在跑着时存在且停服后被删；另一条是 `workspace` 不是非空字符串时 `start` 拒 |
+| `tests/server.lisp` | 5 | 真 TCP socket 上端口 0 起服、连上去一问一答；未知方法答 `-32601`、缺参数答 `-32602`、`server/shutdown` 答 `true` 并停服；mock 适配器下经同一 socket 跑完一轮；命令行选项 `--workspace`／`--port`／`--stdio` 的解析与四种拒（端口越界、端口非数、缺值、未知旗标） |
+| `tests/terminal.lisp` | 4 | 脚本化输入流上跑两轮：第二次请求**带着第一次的答复**（一个会话一个 agent）、空行不算一回合、`/exit` 之后的行不被读、这个入口的 driver plist 里没有 `:server`（不绑端口）；只跑一轮到输入结束；`main` 收到 `--stdio` 时分派到这里（空输入即够：打出横幅、答 `:eof`、不印端口）；真 bash 的工具行与结果行（状态尾巴证明读到的是结果） |
+| `tests/e2e.lisp` | 1 | **验收本体**：自带一个真回环 HTTP 假模型（`sb-bsd-sockets`，匹配 chat-completions 的路径与 SSE 帧），驱动经自己的 TCP socket 收一行 `session/run`，模型第一轮要求一次 `bash` 工具调用、第二轮在拿到工具结果后给最终答复；断言返回文本、工作区里真被建出的文件、以及模型第二轮请求里带着命令的输出与 `[Command finished with exit code 0]`。整个回合包在 `with-no-proxy` 里（见下） |
+
+`tests/suite.lisp` 的夹具是一件**脚本化适配器** `mock-adapter`：一轮一取地回放写好的流块，
+每次调用都记下来给用例翻。`text-response`／`tool-call-response` 是造脚本的两件工具，后者把
+工具参数拆成两段 delta，逼组装器累加而不是相信单个 `block-end`。`served-requests` 与
+`tool-result-text` 是两处读取口，后者按块类型找 `:tool-result` 再取内层文本，不靠角色猜。
+另有无 pty 时的守卫 `pty-available-p`：`--workspace` 与 `--port` 之外的用例不碰终端，真跑
+`bash` 的那两条在打不开 `/dev/ptmx` 的宿主上跳过而不是失败。临时目录由 `make-scratch-dir` 造、
+`remove-scratch` 收，收不掉就在套件通过时一并报错。验收用例另包一层 `with-no-proxy`：它**改全局值**
+而不是绑定，因为那一轮跑在驱动自己的 accept 线程上，而线程不继承调用方的动态绑定；要挡的是第六节
+那条代理泄漏（`dexador` 在本系统之前加载时会把别套件写进进程环境的 `HTTP_PROXY` 快照下来）。
+终端那三条不用真终端：`repl` 的输入输出都是参数，用例喂 `with-input-from-string` 并收
+`make-string-output-stream`，只在「读一行／跑一轮／打印」这三件事上断言。
+
 ## 九、惯用化盘点
 
 这一节回答一个问题。已移植的代码里还有多少在逐行直译 TypeScript，又有多少已经换成
@@ -8026,10 +8452,106 @@ B1 逐簇之十一这一批（`cosmokit／schemastery／sandbox 等` 那一行�
 字符串。分布表里 `cosmokit／schemastery／sandbox 等` 那一行的裸 error 随之从 5 降到 **0**、
 条件类 16 → **26**、行 6124 → **6468**，合计 **10 → 5**、条件类 **354 → 364**、行 **54614 → 54958**。
 
+session-format K1 与本批（`util/http`）这两批之后又按同一口径重数了一遍。**上一批
+`session/session-format-v0-to-v1`（见第七节末）的增量此前只写进了它自己那一段，没有折进本节
+的表与合计，本批一并补记**：新增七个 `src` 文件、3139 行、0 条件类、0 泛函数、1 处二次累加
+（`payload-validation.lisp:496` 的定长 plist 补全），所以 `session 一族` 由 3269 涨到 **6408**、
+合计由 54958 涨到 **58097**。本批 `util/http` 是上游没有对应物的新系统：三个 `src` 文件
+（`package` 12、`errors` 43、`http` 156）合计 **211** 行，两个条件类（`http-error` 基类与
+`http-invalid-header-error`），零裸 error、零泛函数、零二次累加、零守卫抛错，计入 `util` 一族，
+该族由 3424 涨到 **3635**、条件类 14 → **16**。合计因此是 `src` 下 **255** 个 `.lisp`、
+**58308** 行、条件类 **366**、二次累加 **43**（多出的一处是 K1 落的新代码，同属定长补全，
+「没有一处随输入增长」的结论不变）。
+
+subprocess 这一批（见第七节末）落两个新系统。`subprocess/subprocess`（接缝）五个 `src`
+979 行、4 个条件类（`subprocess-error` 基类与三个子类）、若干配合方法的泛函数；
+`subprocess/subprocess-local`（自写后端）五个 `src` 1559 行、10 个条件类（`subprocess-local-error`
+基类与九个子类）。两系统`src` 下 `.lisp` 因此从 255 涨到 **265**、`src` 目录从 52 涨到 **54**、
+行数从 58308 涨到 **60846**，`define-condition` 从 366 涨到 **380**（全在两件新 `errors.lisp` 里，
+14 个即 2 基类加 12 子类）。裸 `(error "` 因此记 **5 → 6**，`grep -o '(error "'` 记 **8 → 9**，
+两个口径的差仍是**三处**（新件没把 `(error "` 写进注释或字符串）。泛函数从 98 涨到 **113**、
+方法从 132 涨到 **153**（接缝那 15 个泛函数是这条缝本身，配 12 个方法，多数是 `%unimplemented`
+占位；后端另接 9 个方法），二次累加与守卫抛错都不增（各 43、46）。**本批新代码里那唯一一处裸
+`(error "` 是
+`subprocess-local/src/spawn.lisp` 的 `%throw-if-aborted`，即上游 `signal.throwIfAborted()`
+的原因转发**：已是 `condition` 就原样 `(error reason)` 重抛，否则把原因印出来——它按第六节的判据
+留在族外，与 `core/agent-loop` 那两处同类。**初稿的 `child-env` 曾用
+`(setf merged (append merged (list entry)))` 逐条并入子进程环境，是一处真二次累加**（长度随
+调用方给的覆盖条目数增长），落批前按 B4 的成例改成「先 `remove-if` 收底表、新条目 `push` 进
+另一张表再 `nreverse` 后 `nconc`」，二次累加因此仍为 0。该族单列一行，见全仓分布表。
+
+terminal 这一批（见第七节末）落一个新系统。`terminal/terminal` 四个 `src` 文件 1474 行
+（`package` 140、`errors` 334、`vocabulary` 409、`index` 591），19 个条件类（三个基类
+`terminal-error`／`terminal-aggregate-error`／`unimplemented-operation-error` 加十六个子类）、
+10 个泛函数配 11 个方法（9 个 `defmethod`、1 个写在 `defgeneric` 里的 `:method`、
+1 个 `initialize-instance :after`）。`src` 下 `.lisp` 因此从 265 涨到 **270**、`src` 目录从 54
+涨到 **55**、行数从 60846 涨到 **62320**，`define-condition` 从 380 涨到 **399**。裸 `(error "`
+因此记 **6 → 7**，`grep -o '(error "'` 记 **9 → 10**，两个口径的差仍是**三处**（新件没把
+`(error "` 写进注释或字符串）。泛函数从 113 涨到 **123**、方法从 153 涨到 **164**，二次累加与
+守卫抛错都不增（各 43、46）：新代码里**没有一处循环内累加**，三处 `append`（后端登记、会话
+发布、按 owner 保留清理失败）都是 `core/agent` 的 `%order` 那一条成例——每次调用追加一个元素
+的序列表，不在循环里，也不被循环反复读。**本批新代码里那唯一一处裸 `(error "` 是
+`terminal/terminal/src/index.lisp` 的 `%throw-if-aborted`**，即上游 `signal.throwIfAborted()`
+的原因转发：已是 `condition` 就原样 `(error reason)` 重抛，否则把原因印出来——它按第六节的判据
+留在族外，与 `core/agent-loop`、`subprocess-local` 那三处同类。
+
+subprocess-local 的 PTY 后端这一批（见第七节末）又按同一口径重数了一遍。该模块新增三个 `src`
+文件 1212 行、七个条件类（全在既有的 `errors.lisp` 里，`terminal-argv`／`terminal-exited`／
+`terminal-foreground`／`terminal-kill-shell`／`terminal-cleanup`／`unknown-terminal-signal`／
+`shell-activity-directory` 各一个）、三个泛函数（两阶段处置用的 `%start-termination`／
+`%join-handle`／`%force-stop-handle`，各配一个 `subprocess-local-handle` 上的方法）与十一个方法
+（`terminal.lisp` 里的十一个 seam 成员与处置方法）。`src` 下 `.lisp` 因此从 270 涨到 **273**、
+`src` 目录仍是 55、行数从 62320 涨到 **63728**，`define-condition` 从 399 涨到 **406**。
+裸 `(error "` 与 `grep -o '(error "'` 都**不动**（仍是 7 与 10）：这一批新代码一处裸 error 都没
+写，七个条件类全部带 code 槽。泛函数从 123 涨到 **126**、方法从 164 涨到 **178**。二次累加仍是
+**43**（新件里没有一处循环内累加：`%terminal-adopt` 那次 `append` 是两张表并一次、不在循环里），
+守卫抛错这一栏按 B2 的判定本就不入结论，新件里两处守卫（`terminal-kill-shell-error` 与
+`unknown-terminal-signal-error`）是具名条件、已计入条件类，故该栏不动（仍 46）。
+
+`terminal-bash` 这一批（见第七节末）落一个系统，八个 `src` 件 2631 行（`package` 220、
+`errors` 254、`config` 156、`buffer` 180、`sanitize` 293、`protocol` 178、`session` 1060、
+`index` 290），18 个条件类（`terminal-bash-error` 基类加 17 个子类，全在 `errors.lisp`）、
+3 个泛函数配 16 个方法（15 个 `defmethod` 含 1 个 `initialize-instance :after`，加 1 个写在
+`defgeneric` 里的 `:method`）。`src` 下 `.lisp` 因此从 272 涨到 **280**（上一批记 273，那是把
+`terminal` 那一批的 +4 写成 +5 带出来的；本批前重数为 272）、`src` 目录从 55 涨到 **56**、行数从
+63728 涨到 **66359**，`define-condition` 从 406 涨到 **424**。裸 `(error "` 因此记 **7 → 9**，
+`grep -o '(error "'` 记 **10 → 12**，两个口径的差仍是**三处**（三处注释里写着 `(error "`：
+`llm/llm/src/errors.lisp:65`、`core/agent-loop/src/errors.lisp:28`、`core/tools/src/errors.lisp:56`）。
+泛函数从 126 涨到 **129**、方法从 178 涨到 **194**（重数 `^(defmethod` 得 189 行、上一批记 178，
+差 5 行的口径漂移本次未逐处追平，表里以重数为准）。二次累加与守卫抛错都不增（各 43、46）：
+新件里没有一处循环内累加——读线程、轮询线程都是「每次一读一清」而不是攒一张增长的表，
+`bounded-text-buffer-append` 的 `vector-push-extend` 是摊还常数、且每次淘汰都从头部走一格；
+守卫全是具名条件，已计入条件类。**本批新代码里的两处裸 `(error "` 都是 `%throw-if-aborted` 式的
+原因转发**（`terminal-bash/src/index.lisp:157` 与 `terminal-bash/src/session.lisp:933`），即上游
+`signal.throwIfAborted()` 的那件事：已是 `condition` 就原样 `(error reason)` 重抛，否则把原因印
+出来——它按第六节的判据留在族外，与 `core/agent-loop`、`core/tools`、`subprocess-local`、
+`terminal/terminal` 那几处同类。启动那一刀的基类拒绝**没有**再写一处裸 error：它改成信号
+`terminal/terminal` 自己的 `unimplemented-operation-error`，与那条 seam 上其余「不实现」成员同一
+个具名条件。
+
+`tool-bash-persistent` 这一批（见第七节末）落一个系统，四个 `src` 件 1071 行（`package` 110、
+`errors` 118、`config` 132、`index` 711），7 个条件类（`persistent-bash-error` 基类加 6 个子类，
+全在 `errors.lisp`）、**零泛函数、零方法**——这个模块没有 seam 要接，它是 seam 的消费者。`src` 下
+`.lisp` 因此从 280 涨到 **284**、`src` 目录从 56 涨到 **57**、行数从 66359 涨到 **67430**，
+`define-condition` 从 424 涨到 **431**。裸 `(error "` 因此记 **9 → 10**（`grep -o` 记 **12 → 13**，
+差仍是三处）：新代码里只有一处，是 `index.lisp` 的 `%throw-if-aborted`，即上游
+`signal.throwIfAborted()` 的原因转发——已是 `condition` 就原样重抛，否则把原因印出来，按第六节的
+判据留在族外。泛函数与方法的两个数**不动**（仍 129 与 189），二次累加与守卫抛错也不动（各 43、
+46）：新件里没有一处循环内累加（`%join-lines` 与 `retained-scrollback` 都是每一页拼一次、
+长度不随输入累积），四处守卫（空命令、无 owner、配置的四种不合）全是具名条件，已计入条件类。
+
+`minimal-driver` 这几批（见第七节末）落一个系统，七个 `src` 件 988 行（`package` 54、
+`errors` 97、`tree` 153、`deployment` 205、`terminal` 148、`server` 226、`index` 105），5 个条件类
+（`minimal-driver-error` 基类加 4 个子类），零泛函数、零方法、零裸 `(error "`——它同样是 seam 的
+消费者而不是提供方。`src` 下 `.lisp` 因此从 284 涨到 **289**、`src` 目录从 57 涨到 **58**、行数从
+67430 涨到 **68423**（其中 5 行是 `llm/llm-deepseek/src/index.lisp` 补的那一处 `:fetch` 透传，
+见第六节），`define-condition` 从 431 涨到 **436**。裸 `(error "` 那一栏**不动**（仍 10，全是 `~`
+形式的原因转发）；泛函数与方法不动（仍 129 与 189）；二次累加与守卫抛错不动（各 43、46）。
+
 ### 量法
 
-范围是 50 个 `src` 目录（`find . -type d -name src`，排除 `deepseek-harness/`），
-共 245 个 `.lisp`、54958 行（B1 逐簇之十一重数之后），tests 不计。行数按 `wc -l` 的口径，也就是数换行符，
+范围是 58 个 `src` 目录（`find . -type d -name src`，排除 `deepseek-harness/`），
+共 289 个 `.lisp`、68423 行（`minimal-driver` 之后重数），tests 不计。行数按 `wc -l` 的口径，也就是数换行符，
 所以一个以换行结尾的文件不会多算一行。计数一律数**出现次数**，同一行出现两次算两次。
 
 `cond` 与 `case` 的个数与分支数由一个按括号配平的一次性脚本数出，脚本用后即删，
@@ -8089,7 +8611,11 @@ B1 余量这一批添 **41** 处（两个新件各带 12 与 28 个 `:report`，
 `(error '…)` 从 405 涨到 **408**。随后 **B1 逐簇之十**再添 6（两个新件共 6 个 `:report`，含两个基类），
 `(condition` 现为 **486**；`(error ` 仍是 **787**，同理由，其中 `(error '…)` 从 408 涨到 **412**。
 随后 **B1 逐簇之十一**再添 10（五个新件共 10 个 `:report`，含五个基类），`(condition` 现为 **496**；
-`(error ` 仍是 **787**，同理由，其中 `(error '…)` 从 412 涨到 **417**。
+`(error ` 仍是 **787**，同理由，其中 `(error '…)` 从 412 涨到 **417**。**随后 subprocess 这一批**
+（两个新 `errors.lisp` 共 14 个 `:report`）添 **17** 处 `(condition`（14 个 `:report` 加 3 处别处），
+现为 **513**；`(error ` 添 **22** 处（新代码里的全部 `(error ` 全形，含 1 处裸 error、12 处
+`(error '…` 与 9 处 `handler-case` 的 `(error …)` 分支）现为 **809**，其中 `(error '…)` 从 417
+涨到 **429**。
 
 裸 `(error "` 的数（剥掉字符串与注释）与 `grep -o '(error "'` 的数现在只差**三处**，都在
 「剥掉之后才看不见」的地方：一是 B1′ 新增的 `core/agent-loop/src/errors.lisp` 文件头，二是
@@ -8103,7 +8629,7 @@ B1 余量之二新增的 `core/tools/src/errors.lisp` 文件头，三是 B1 逐�
 **B1 逐簇之二的两个新件没有把 `(error "` 写进注释或字符串，所以差数仍是三处；B1 逐簇之三的两个
 新件同样没有，差数不变；B1 逐簇之四的三个新件也没有，差数仍是三处；B1 逐簇之五的两个新件也没有，
 差数仍是三处；B1 逐簇之六的两个改件/新件同样没有，差数仍是三处；B1 逐簇之七的四个新件也没有，
-差数仍是三处；B1 逐簇之八的两个新件也没有，差数仍是三处；B1 逐簇之九的新件也没有，差数仍是三处；B1 逐簇之十的两个新件也没有，差数仍是三处；B1 逐簇之十一的五个新件也没有，差数仍是三处。**
+差数仍是三处；B1 逐簇之八的两个新件也没有，差数仍是三处；B1 逐簇之九的新件也没有，差数仍是三处；B1 逐簇之十的两个新件也没有，差数仍是三处；B1 逐簇之十一的五个新件也没有，差数仍是三处；subprocess 这一批的十个新件也没有，差数仍是三处；terminal 这一批的四个新件也没有，差数仍是三处。**
 
 ### 全仓分布
 
@@ -8111,14 +8637,19 @@ B1 余量之二新增的 `core/tools/src/errors.lisp` 文件头，三是 B1 逐�
 |---|---|---|---|---|---|---|
 | cordis 一族 | 5932 | 0 | 27 | 10·36 | 1 | 0 |
 | core 一族 | 16228 | 4 | 158 | 19·30 | 5 | 30 |
-| llm 一族 | 11986 | 1 | 72 | 12·22 | 31 | 7 |
-| session 一族 | 3269 | 0 | 22 | 11·8 | 0 | 8 |
+| llm 一族 | 11991 | 1 | 72 | 12·22 | 31 | 7 |
+| session 一族 | 6408 | 0 | 22 | 11·8 | 1 | 8 |
 | boot 一族 | 2864 | 0 | 21 | 0·0 | 1 | 0 |
 | settings 一族 | 2071 | 0 | 17 | 9·8 | 0 | 0 |
 | fs 一族 | 2716 | 0 | 7 | 16·15 | 2 | 1 |
-| util 一族 | 3424 | 0 | 14 | 0·2 | 0 | 0 |
+| util 一族 | 3635 | 0 | 16 | 0·2 | 0 | 0 |
 | cosmokit／schemastery／sandbox 等 | 6468 | 0 | 26 | 21·11 | 2 | 0 |
-| **合计** | **54958** | **5** | **364** | **98·132** | **42** | **46** |
+| subprocess 一族 | 3946 | 1 | 21 | 18·35 | 0 | 0 |
+| terminal 一族 | 1474 | 1 | 19 | 10·11 | 0 | 0 |
+| terminal-bash 一族 | 2631 | 2 | 18 | 3·16 | 0 | 0 |
+| shell 一族 | 1071 | 1 | 7 | 0·0 | 0 | 0 |
+| minimal-driver 一族 | 988 | 0 | 5 | 0·0 | 0 | 0 |
+| **合计** | **68423** | **10** | **436** | **129·189** | **43** | **46** |
 
 「cordis 一族」含 `cordis-loader`／`cordis-include`／`cordis-timer` 三个外围包，13 处裸 error 全在
 它们里面，**B1 逐簇之四已把这 13 处全部收编，整族归零**。`cordis` 包自身裸 error 是 **0**，
@@ -8138,11 +8669,14 @@ B1 余量之二新增的 `core/tools/src/errors.lisp` 文件头，三是 B1 逐�
 「session 一族」含 `session/session-persistence`／`session/session-projection`／`session/session-format`
 三个包，原先记的 12 处裸 error 全在两个前包里，**B1 逐簇之六已把这一族整族收编归零**（persistence 4、
 projection 8），`session-format` 那两个类早已具名、本批未动，所以一族由 12 降到 **0**、
-条件类 10 → **22**、行 2972 → **3269**。
+条件类 10 → **22**、行 2972 → **3269**。此后 `session-format-v0-to-v1` 落地（3139 行、0 条件类、
+1 处二次累加），一族行数因此涨到 **6408**。
 
-「util 一族」含上表十一个 `util/` 包（`json` 也在内），原先记的 10 处裸 error 分在四个包里，
+「util 一族」含上表十二个 `util/` 包（`json` 与 `http` 也在内），原先记的 10 处裸 error 分在四个包里，
 **B1 逐簇之七已把这一族整族收编归零**（`timeout` 6、`workspace-path` 2、`values` 1、`atomic-write` 1），
 四包各立一族共加 10 个条件类，所以一族由 10 降到 **0**、条件类 4 → **14**、行 3121 → **3424**。
+此后上游没有对应物的 `util/http` 落地（211 行、2 个条件类），一族行数因此涨到 **3635**、
+条件类涨到 **16**。
 
 「fs 一族」含 `fs/fs`／`fs/fs-local`／`fs/fs-observation-policy` 等，原先记的 4 处裸 error 全在两个前
 包里（`fs/fs` 3、`fs/fs-local` 1），**B1 逐簇之十已把这一族整族收编归零**，两包各立一族共加 6 个条件类
@@ -8157,6 +8691,24 @@ projection 8），`session-format` 那两个类早已具名、本批未动，所
 **B1 逐簇之十一已把这 5 处全部收编**（五模块各立一族共加 10 个条件类，含 5 个基类），这一行的裸
 error 因此由 5 降到 **0**、条件类 16 → **26**、行 6124 → **6468**。至此这一行整行归零。
 
+「terminal-bash 一族」是第 4 批新落的 `terminal/terminal-bash`（见第七节末），与 `terminal 一族`
+分列：两者虽是同一条 seam 的两半，但前者是接缝加注册表、后者是提供方，一行合起来看不出谁是谁。
+它的 2 处裸 error 都是 `%throw-if-aborted` 式的原因转发（`index.lisp` 与 `session.lisp` 各一），
+18 个条件类全在 `errors.lisp`（1 基类加 17 子类），3 个泛函数是两处测试缝
+（`backend-spawn-terminal`、`backend-create-session`，上游是构造参数）与启动那一刀
+（`pty-session-initialize`），配 16 个方法；二次累加与守卫抛错都不增——新件里没有一处循环内累加
+（`bounded-text-buffer-append` 的 `vector-push-extend` 是摊还常数，不是累加），守卫都是具名条件、
+已计入条件类。
+
+「terminal 一族」是第 2 批新落的一个包（`terminal/terminal`），与 subprocess 一样单列一行。
+它四个 `src` 文件 1474 行、19 个条件类（三个基类加十六个子类，全在该包唯一一个 `errors.lisp`
+里）、10 个泛函数配 11 个方法、1 处裸 error（`%throw-if-aborted` 的原因转发，见上文）、
+二次累加与守卫抛错都是 0。它的服务名是 `terminals`，与上游一致。
+
+「subprocess 一族」两行并作一行（接缝 979 行与后端 2967 行，合计 3946 行）。后端的 PTY 那一批
+加了三个 `src` 文件 1212 行与七个条件类，故一族条件类 14 → **21**、泛函数 15 → **18**、方法
+21 → **35**；裸 error 仍是 1（`%throw-if-aborted` 的原因转发），二次累加与守卫抛错仍都是 0。
+
 其余单项计数记在这里。`handler-case` 与 `handler-bind` 181 处，`multiple-value-bind` 70 处
 加 `nth-value` 13 处，`unwind-protect` 30 处，`gethash` **274** 处，`push` **189** 处，
 `nreverse` **117** 处。`(cond` 开头的形式 **174** 个，`(case` 开头的形式 **29** 个，
@@ -8164,12 +8716,14 @@ error 因此由 5 降到 **0**、条件类 16 → **26**、行 6124 → **6468**
 `typecase` 与 `etypecase` 合计 **2** 处。`(getf` 1720 处，`(defmacro` **3** 处。
 
 **其中 `gethash`／`push`／`nreverse` 三项在这一批订正过，理由是它们停在三批之前。** 早先记
-272／181／91，此后十六家条件族收编与 B4 两刀都没再重数这一段。按同一口径（`find` 出的 50 个
+272／181／91，此后十六家条件族收编与 B4 两刀都没再重数这一段。按同一口径（`find` 出的 52 个
 `src` 目录、`grep -o` 数出现次数、不剥注释、字符串与注释里的写法也算）重数是 **274**／**189**／
 **117**。增量几乎全落在 B4 两刀上，它把 25 处 `(setf x (append x (list …)))` 换成前插加一次
 `nreverse`，所以 `nreverse` 涨得最多（91 → 117，+26），`push` 随之上行（+9），`gethash` 只差
 两处。三个数都只用来佐证「前插加一次翻转这个惯用法已经普及」，不入上表任何一栏，所以订正
-不改任何结论。`unwind-protect` 这一项按符号数读，与现状相符（30 处，其中 29 处是调用，
+不改任何结论。**subprocess 与 terminal 两批之后未再重数这三项（以及本段的其余单项计数），
+理由同上：它们只作佐证，两批新增的十五个 `src` 文件不改变这些数的结论。**`unwind-protect`
+这一项按符号数读，与现状相符（30 处，其中 29 处是调用，
 余下 1 处在 `cordis/src/fiber.lisp:404` 的注释里）。
 
 **惯用化第一刀已清零的三类形状记在这里，不并入上表。** 这三类都是「写得出来但有更惯用写法」的
@@ -8188,7 +8742,8 @@ error 因此由 5 降到 **0**、条件类 16 → **26**、行 6124 → **6468**
 `agent-tool-presentation` 放在同一个刻度上，看不出下一批该动谁。所以再按系统摊开一次，
 只列**存量大于零**的两栏，其余系统余量为零，不占篇幅。
 
-二次累加共 **42** 处（B4 第二刀之后，从 53 降下），散布在 8 个系统，头部集中得很明显。
+二次累加共 **43** 处（B4 第二刀之后从 53 降到 42，此后 `session-format-v0-to-v1` 落的 1 处在
+`payload-validation.lisp:496`），散布在 9 个系统，头部集中得很明显。
 
 | 系统 | 处 | 系统 | 处 |
 |---|---|---|---|
@@ -8196,6 +8751,7 @@ error 因此由 5 降到 **0**、条件类 16 → **26**、行 6124 → **6468**
 | `fs/fs-local/src` | 2 | `schemastery/src` | 2 |
 | `boot/plugin-manager/src` | 1 | `cordis/src` | 1 |
 | `llm/llm-deepseek/src` | 1 | `llm/llm-retry/src` | 1 |
+| `session/session-format-v0-to-v1/src` | 1 | | |
 
 `llm/llm/src` 一处占 **69%**，其中 `service.lisp` 独占 21，次之 `core/session` 5 处。
 `core/tools/src` 与 `session/session-projection/src` 各 7 处已由 B4 第一刀换掉，
@@ -8203,7 +8759,7 @@ error 因此由 5 降到 **0**、条件类 16 → **26**、行 6124 → **6468**
 `session/session-format` 各 1 至 5 处已由第二刀换掉，余量都为 0，不再入表。
 `schemastery` 由第二刀从 4 降到 2，剩的是 `schema.lisp:148` 的 `copy` 与 `types.lisp:176` 的
 `members`（后者同是 `(setf x (append x …))`，只是不在循环里，属形状命中）。
-**这 42 处全部是定长 plist 补全，没有一处随输入增长**，逐处判据见第五、七节。
+**这 43 处全部是定长 plist 补全，没有一处随输入增长**，逐处判据见第五、七节。
 
 守卫抛错共 **46** 处，只出现在 9 个系统，比二次累加更集中。
 
@@ -8468,3 +9024,619 @@ B2／B3／B6 读毕作废，B4 两刀后判定耗尽，B1 的十六家逐簇收�
 **都是原因转发**，按第六节的判据留在族外，不属可收编的存量。也就是说 B 栏已无待办，收编与
 换写法的存量按下表就是这 5 处族外项，后续若再动只得从 A 栏已 lispfy 的形状里另找题目。
 
+### session-format K1：v0-to-v1 的 codec／validation／payload-validation／relationships／dispositions／validation-helpers
+
+**本批落地 `session/session-format-v0-to-v1` 的六件源码与测试**，是第六节里切片方案 K1..K6 的第一批。
+上游六件合计 2262 行（`codec.ts` 322、`dispositions.ts` 131、`validation-helpers.ts` 33、
+`payload-validation.ts` 1062、`relationships.ts` 497、`validation.ts` 217），CL 侧七件（含 package）
+合计 **3139** 行：`package.lisp` 78、`dispositions.lisp` 193、`validation-helpers.lisp` 72、
+`payload-validation.lisp` 1449、`validation.lisp` 303、`codec.lisp` 445、`relationships.lisp` 599。
+测试侧 `tests/package.lisp` 20 行、`tests/suite.lisp` 395 行，**21 个用例／34 个 check**。
+
+**移植口径按第六节钉死的 K1 输入约定**：输入是已解析 plist，事件类型、嵌套 payload 键、判别值一律
+关键字；不透明子树（`tool/result` 的 `meta`、schema `parameters` 等）的键与值保持字符串。JSON→关键字
+归一归 K6，所以本批所有校验函数都假定调用方已经把键归一。
+
+**六件之间的引用关系决定了只能整批落**：`codec` 读 `payload-validation` 展开打包行，`validation`
+读 `relationships` 做关系验收，`validation-helpers` 被其余五件共用。拆开没有中间可验证态。
+
+**真缺陷与括号订正**。`payload-validation.lisp` 的 `%allowed-models-value` 一处少 1 个闭括号，
+导致后续六个 `defun` 全部错位；同文件 `tools` binding 末尾多 1 个闭括号，让 `let*` 提前关闭。
+`codec.lisp` 的 `expand-assistant-chunk-run` 末行多 3 个闭括号，订正为 10 个（依次关 list、if、
+list*、cond、list(data)、let(member)、progn、loop、let*、defun）。`relationships.lisp` 的
+`:tool/code-dispatch` 分支多 1 个闭括号，让 `case` 提前关闭。
+
+**结构体继承的一处坑**。`released-assistant-chunk-run` 用 `defstruct :include session-format-event-run`
+继承，`:include` 不创建子类 accessor，所以继承的槽必须用父类 accessor
+（`session-format-event-run-first-seq` 而非 `released-assistant-chunk-run-first-seq`）。
+`session-format-event-run` 结构体名本身也必须在 `package.lisp` 里 import，否则 `:include` 报
+`Class is not yet defined`。
+
+**测试 fixture 按上游 `validation.spec.ts` 与 `relationships.spec.ts` 对齐**。`assistant/message`
+的 message 必须带 `id`、`role`（关键字 `:assistant`）、`content`、`source`（`kind: model` 加
+`provider`/`model`）；surface 事件必须带 `:surface-op :append`；`tool/call` 之后要有 `tool/result`
+闭合生命周期，否则 `step/end` 报「leaves unresolved tool call」。`subagent/descriptor` 版本号非 3
+时只在 payload version 0 拒绝，version 1 直接放过。`recoverable` 扫描的「第一条可恢复问题」是
+seq gap，之后的行全部丢弃，所以用例里第二条行 `seq` 跳到 4。`decode-header-rejects` 上游只查
+`toThrow()`、不查消息片段，所以本批也只断言 `signalled-p`。
+
+**验证**。`dsh.session.session-format-v0-to-v1` 单独冷编译零 warning、零 note、零未定义函数；
+随后全量重跑 **51 个系统、11061 个 check、`Fail: 0`、`Skip: 0`**，51 份 100% 摘要逐份对上。
+新增的 34 个 check 全部来自本系统，其余 50 个系统的 check 数与基线一致。
+
+### util/http：宿主 HTTP 传输，与一次进程环境代理的追查
+
+**本批落地一个上游没有对应物的新系统 `dsh.util.http`**，三个 `src` 文件（`package` 12 行、
+`errors` 43 行、`http` 156 行，合计 **211** 行）、五个测试文件（452 行），七个用例、**35** 个 check。
+它是 `llm/llm-deepseek` 那条接缝的**实现**：`src/http.lisp` 的 transport 是一个一元函数，收
+`(:url :method :headers :body)`、答 `(:status :headers :body)`，请求体是八位字节、响应体是已解码文本，
+默认值 `no-http-transport` 一被调用就报 `missing-http-transport-error`。上游在每个请求处直接调平台的
+`fetch`，所以本移植把「拿什么发请求」留成宿主提供的值；这个系统就是那个值，写一次，宿主不必再写。
+
+**库选 dexador，三处形状都按接缝要的定**。跳转不跟随（上游 `redirect:'error'` 要求宿主自己拒），
+所以 `:max-redirects 0`，于是 302 会作为响应回来而不是被默默消化。4xx／5xx 是**响应**而不是失败：
+dexador 在这个区间会 signal，所以用 `handler-case` 接住 `dex:http-request-failed` 再把它转回 response
+plist。响应体一律按 UTF-8 解码且容许非法字节（`:errorp nil`），这与上游 `TextDecoder` 的默认行为一致；
+这就要求 `:force-binary t`，因为 dexador 的 `write-as-octets` 只把 `(array (unsigned-byte 8) (*))`
+当字节，一般向量会被当文本序列化。
+
+**测试用真 socket，不用打桩的 transport**。`tests/server.lisp` 是一台一次一连接的 HTTP/1.1 服务器：
+它读请求行、头、体并记录成 plist，再按测试给的回调写回响应。头一条坑是 `usocket:socket-listen` 的
+`:element-type` 默认是**字符流**，做二进制服务器必须显式给 `(unsigned-byte 8)`，否则服务端 `read-byte`
+失败、连接被关，客户端看到的是 `Connection reset by peer`。第二条是它只答约定的连接数，答完即关监听，
+这样「传输跟了跳转」这类多出来的请求会被立刻拒绝，而不是排在没有人 accept 的监听后面等读超时。
+六条 transport 用例覆盖：请求体与头原样到位、4xx 是响应、302 不被跟随、gzip 体到达时已解压、
+多字节字符被截断的尾部仍解出文本、会切开请求的头被拒。
+
+**接缝级用例点名它的消费者**。`tests/seam.lisp` 依赖 `dsh.llm.llm-deepseek`，用真的 transport、真的
+dexador、真的适配器打这台 mock server，喂罐装的 SSE（一条 delta、一条带 `finish_reason` 与 `usage`
+的收尾、一条 `[DONE]`）。它断言适配器真发了一个 POST、Authorization 是 `Bearer k`、路径是
+`/chat/completions`、请求体里带着模型名与消息文本，并且流里出现 `(:type :text-delta :text "hi")`
+与一个 `:finish` 块。两处接缝是分别写成的，这一条用例是它们对得上的证据。只有 `/tests` 系统依赖适配器，
+transport 本身不认识模型、消息或文件。
+
+**一次代理泄漏的追查，值得单独记。** 单系统冷跑 35/35，全量构建却六条用例报
+`USOCKET:NS-HOST-NOT-FOUND-ERROR :HOST-OR-IP "proxy.test"`。按字母序二分前缀套件，分界落在
+`dsh.boot.app-boot/tests`：它有一条 `the-home-layer-may-still-set-a-proxy`，经 `load-layered-env`
+把 `HTTP_PROXY=http://proxy.test:1` 写进进程环境且不还原（见第六节）。`dexador` 在完整构建里**在该测试
+之后**才加载，于是把 `HTTP_PROXY` 快照进 `dexador.util:*default-proxy*`，此后本系统的每一个请求都被
+路由到 `proxy.test`。修法是在 `with-mock-server` 里把 `*default-proxy*` 绑成 `nil`。这本来也是测试
+该有的姿势：宿主若真在代理后面，环回请求同样会被送出去。传输本身不碰这个变量，绑它的是测试。
+
+**验证**。`util/http` 单独冷编译，`src` 三个文件与 `tests/package.lisp`、`suite.lisp`、`seam.lisp`
+零诊断，唯一一条是 `with-mock-server` 的 `redefining … in DEFMACRO`，已判定为全仓既有现象
+（对 `dsh.util.atomic-write` 的 `with-scratch` 冷编译复现出同一条）。套件 **35** 个 check 全过。
+随后全量重跑 **52 个系统、11096 个 check、`Fail: 0`、`Skip: 0`**，52 份 100% 摘要逐份对上，
+无 `NS-HOST-NOT-FOUND`；新增的 35 个 check 全部来自本系统，其余 51 个系统的 check 数与基线一致。
+`.asd` 的 `:depends-on` 另外显式加了 `"dexador"`（测试里直接引用 `dexador:*default-proxy*`，
+虽然它经 `dsh.util.http` 传递可用，但按 B5 的纪律不靠传递依赖）。
+
+### subprocess：接缝与一个自写的 CL 后端，与两处只在运行期现形的真缺陷
+
+**本批是 minimal 档的第一块地基**，落两个系统。`subprocess/subprocess`（接缝）逐文件对
+`packages/subprocess/subprocess`：五个 `src`（`package` 105、`errors` 134、`vocabulary` 445、
+`index` 223、`control` 72，合计 **979** 行）对上游三件（`types.ts` 297、`index.ts` 177、
+`control.ts` 24，计 498 行）；五个测试文件 545 行、**113** 个 check。接缝本身就是能力词汇表：
+一处执行世界里的可执行查找、一段完全由提供方管理的进程区间（原始或已收集的标准输出入）、
+一个终端进程原语，注册名是 `subprocess`。命令默认值、shell 语义、期限、协议分帧、终端就绪与
+呈现都归消费者。
+
+`subprocess/subprocess-local`（后端）**不是逐行翻译**：上游是 Node `child_process` 的包装，
+CL 侧没有那份运行时。五个 `src`（`package` 84、`errors` 206、`collect` 370、`spawn` 607、
+`index` 292，合计 **1559** 行）与六个测试文件 947 行、**143** 个 check 都是照着接缝的语义自写的。
+本批只落**退回**的那条 containment 路线（分离进程组），linux-scope 与 windows-job 及 runner 家族
+留空，PTY 启动也留空，两条边界都记在第六节。
+
+**基座事实**（SBCL 2.6）都在探针里先验过再写：`sb-ext:run-program` 支持 `:wait nil`、`:search nil`、
+字符串表 `:environment`、`:directory`、`:input`／`:output`／`:error`；管道要把写端做成**二进制
+fd-stream** 才能交给 `run-program`（`sb-posix:pipe` 答 `(read-fd write-fd)`）；`:input :stream`
+拿到的 `sb-ext:process-input` 是 **CHARACTER** fd-stream（UTF-8），`:utf-8` 配
+`:replacement #\U+FFFD` 做容错解码；`sb-thread:make-waitqueue`（本版 SBCL 没有
+`make-condition-variable`）；`run-program` 把子进程放进**自己的进程组**，于是 `kill(-pid, sig)`
+就是 killpg，`kill(-pid, 0)` 判 ESRCH 即整组消失；`SB-EXT::*EXIT-HOOKS*` 可以 push 收尾钩子。
+
+**两处真缺陷都不是冷编译能诊断出来的**，靠运行套件与真 socket 才现形。其一在
+`subprocess-local/src/index.lisp` 的 `%executable-candidates`：`uiop:split-string` 的 `:separator`
+**必须是字符序列**（字符串或列表），传单个字符 `#\:` 运行期报 `#\: is not of type SEQUENCE`，
+PATH 查找整条路径全废。冷编译对这条一无所知，是套件第一条 `a-bare-name-is-searched-through-path`
+把它逼出来的；改法是 `(list +executable-path-separator+)`，并在 docstring 记下原因。其二是测试侧
+的 `remove-tree`：项目环境的 `uiop:delete-directory-tree` 在 `(constantly t)` 校验下报「not a
+physical non-wildcard directory pathname」，改成自写的 lstat 递归（`sb-posix:lstat` 判类型、
+`uiop:subdirectories`／`uiop:directory-files` 列子项、`sb-posix:unlink`／`rmdir` 删），不跟随符号链接。
+
+**测试侧另有三处纯 Lisp 用法的坑，值得留档。** 第一，`uiop:directory-files` 收**不带尾斜杠**的
+目录名时，会把它当父目录下的一个文件名模式，答的是**父目录**的内容——`an-over-cap-stream-discards-its-incomplete-spill`
+与 `a-stream-within-the-cap-is-retained-whole` 因此一度枚举到整张 `/tmp`。接一个 `/` 才让目录
+本身成为被枚举者。第二，FiveAM 的 `is` 展开成 `HANDLER-BIND`，其类型说明符由 SBCL 求值，所以在
+`is` 里内联写 `handler-case`（`(sb-posix:syscall-error () nil)`）会触发编译期 ERROR 与
+「called with two arguments」WARNING；改法是把探测提成 `suite.lisp` 的助手 `x-ok-p`，`is` 内只调用
+函数。第三，`with-runtime` 宏里先 `(declare (ignore %fiber))` 再在 `unwind-protect` 的收尾里用
+`%fiber`，产生 31 条 STYLE-WARNING「reading an ignored variable」，删掉那句 `declare` 即可。这三条
+都不是本项目的缺陷，是库与宏展开的既有脾气，记下来免得下次重踩。
+
+**若干设计决策**。控制通道无条件拒绝（`inherited-control-channel-error`／
+`control-channel-unavailable-error`）；collect 用**非阻塞轮询读线程**而非阻塞读，这样取消时才停得住；
+`done` 只等 collect 到 EOF（受 `grace` 限），不等进程本身；executable 先经解析再起进程，缺失程序
+在 spawn 处**同步**拒绝。`defconstant` 只用于 symbol／integer／character，字符串与浮点一律
+`defparameter`（否则 fasl 重载报 DEFCONSTANT-UNEQL）。
+
+**验证**。两个系统单独冷编译，十个 `src` 文件与测试文件**零自有诊断**（`src` 侧零 style-warning、
+零 note、零未定义函数）。`dsh.subprocess.subprocess` 套件 113 个 check、`dsh.subprocess.subprocess-local`
+套件 143 个 check，**全过、`Skip: 0`**。随后全量冷构建 **54 个系统、11352 个 check、`Fail: 0`、
+`Skip: 0`**，54 份 100% 摘要逐份对上；新增的 256 个 check 全部来自这两个系统，其余 52 个系统的
+check 数与基线一致。全仓诊断仍是既有那 7 条（6 处 style-warning 加 1 条
+`redefining %UNIMPLEMENTED in DEFUN`），一条不多一条不少。
+
+**冷构建的方式这一批换了，值得记。** 原先每次都 `rm -rf` 掉本项目在 `~/.cache/common-lisp`
+下的整棵 fasl 树再重编；本批改为把 ASDF 的 output translations 指向一个**空的临时目录**
+（`/tmp/dsh-cold2`），只映射本项目源码，其余系统仍走默认缓存。效果等价——本项目每个系统都从源码
+冷编、没有可复用的 fasl——但不动那棵缓存树，不产生破坏性删除。将来若要严格复现「删 fasl」，
+只需换一个不存在的输出目录即可。
+
+### terminal：一个 owner 作用域的 PTY 注册表，与同步化丢掉的那段窗口
+
+**本批落 minimal 档的第二块地基**，一个系统 `terminal/terminal`，逐文件对
+`packages/terminal/terminal`：上游两个 `src`（`index.ts` 476、`types.ts` 177，计 653 行）在这里
+是四个 `src`（`package` 140、`errors` 334、`vocabulary` 409、`index` 591，计 **1474** 行），
+三个测试文件 719 行、**69** 个 check。它注册名是 `terminals`，做的事是**簿记**：后端（提供方）
+管终端机制，这个服务管 id、发布、授权与「等到的」清理。一个会话属于一个**确切**的 agent，每个
+操作都按这个 owner 围栏，后端可替换。
+
+**本批最要紧的一处决定，是同步化。** CL 侧的 cordis 移植全同步（`cordis/src/fiber.lisp` 显式
+驱动生命周期，`fiber-await` 阻塞，没有 promise 也没有微任务），所以上游那段「spawn 已发出、
+尚未发布」的窗口在这里**不存在**。上游为它搭了一整套东西：`pendingSpawns` 里每条一个
+`AbortController` 加一个 `settled` promise、给后端一个把调用方信号与本条控制器 fuse 起来的
+signal、`reservedNames` 让同名并发 spawn 在两者都还不存在时就撞上、`abortPendingSpawns` 在
+owner／服务处置时中断在途 spawn 并等它结算、`kill` 与 `closeRecords` 里 join 一个已在途的
+close。同步的 `spawn` 从进入后端到答出之间不可能被插入任何东西，于是：fuse 没有可 fuse 的对象，
+预留没有可预留的对象，中断没有可中断的对象，join 没有可 join 的 promise。**丢掉的是这些机制，
+留下的是它们的语义**：
+
+- **保留清理失败。** 上游把「这一条 pending spawn」留在表里，而它此时唯一的内容就是后端报的
+  cleanup 失败；于是 `hasOwnerActivity` 继续答真、处置时把这个失败报出来。本移植直接保这张表
+  （`retained-cleanup-failures`，按 owner），`hasOwnerActivity` 计入它，`%collect-retained-cleanup-failures`
+  在 owner 或服务处置时取走并报成 `terminal-pending-rollback-error`，再由
+  `terminal-lifecycle-error` 包一层——与上游两层的嵌套逐字相同。回滚失败也走这条道（上游
+  `cleanupFailure = rollbackFailure` 那一句），所以「spawn 失败且回滚也失败」的用例两条原因都在。
+- **`closing` 只留「拒新 send」这一半。** 同步下一条记录只可能在自己的后端 close **重入**服务时
+  被看到已是 closing，所以 `kill` 的第二问答 NIL 而不是等一个 promise；测试也只能用 close 自身
+  的重入来观察它（`stub-session` 的 `close-gate` 就是为此）。`closeRecords` 同理：遇到已在 closing
+  的记录留给拥有它的那次调用。
+- **没有 `disposeOwned` 的 abort 原因。** 上游那两处构造一个 `TerminalError` 传给控制器；控制器
+  没了，原因也就无处可去，于是这个参数不存在，处置只剩「报保留的失败」与「关记录」两半。
+
+**第二处决定是「机会式服务读取从根上下文读」。** `isLiveOwner` 上游写
+`this.ctx.get('agents')?.get(owner.id) === owner`，靠 Cordis 的 isolate 让同级插件的服务对每个
+上下文可见。本仓的服务查找是沿读取方自己的 fiber 链走的，而那条链只由 `inject` 集填充——第六节
+第 2600 行那条判据已经为 `core/tools` 的三处立过：改成从 `(context-root ctx)` 读，根上下文对
+查不到的名字答 NIL，与上游的 `undefined` 同义。**不把 `agents` 写进服务的 `:inject`**：上游自
+己就是不写的（那个 `?.` 明说它可以缺席），写进去会让一个只登记后端、不问 owner 的部署也被
+agents 拖住。
+
+**第三处是 owner cleanup 的失败去向。** 清理 effect 挂在 owner 自己的作用域上，上游的拒绝会
+传给释放那个作用域的人。`cordis:fiber-unload` 把每个 disposer 的错误都收进日志而不外抛，所以本
+移植里「owner 作用域释放时发现的失败」是**被记下**而不是被抛出；服务自己的处置路径照旧报出来，
+而上游的用例观察的正是那条路径。
+
+**错误族**照第六节里已有的做法成形：上游 `TerminalError` 的 8 个 code 一个不少，都写成关键字
+（拼法是本仓的，`NO_BACKEND` → `:no-backend`）；三处 `throw new Error("…")`（后端类型非空、
+会话名非空、会话正在关闭）各立一个类；`TerminalBackendCleanupError` 是**条件**而不是 aggregate，
+它带的两半各占一个槽；四个复数失败（`spawn-rollback`／`pending-rollback`／`lifecycle`／`close`）
+立在 `terminal-aggregate-error` 上，`close` 那条句子里的数目由失败数算出。`TerminalSessionId`
+那个 phantom brand 不移植：CL 的字符串不需要 brand，也没有类型检查器要说服。
+
+**验证**。单系统冷编译，`src` 四个文件与测试三个文件**零诊断**（`src` 侧零 style-warning、零
+note、零未定义函数）。套件 **69** 个 check，**全过、`Skip: 0`**。随后全量冷构建 **55 个系统、
+11421 个 check、`Fail: 0`、`Skip: 0`**，55 份 100% 摘要逐份对上；新增的 69 个 check 全部来自本
+系统，其余 54 个系统的 check 数与基线一致（11352 + 69 = 11421）。全仓诊断仍是既有那 7 条
+（6 处 style-warning 加 1 条 `redefining %UNIMPLEMENTED in DEFUN`），一条不多一条不少。
+
+**冷构建的方式这一批退回「删 fasl」。** 上一批记的 output translations 写法（只映射本项目源码
+到空目录）本批没能复现出来：`(:root "…")`、带通配的 pathname、纯目录前缀、字符串源那几种写法
+`initialize-output-translations` 一律报 `INVALID-OUTPUT-TRANSLATION`，而本机只有编好的 ASDF
+fasl、没有它的手册与源码可查。于是改用更早那法子：删掉本项目在
+`~/.cache/common-lisp/sbcl-2.6.0.debian-linux-x64/home/crf/.quicklisp/local-projects/dsh/` 下的
+整棵 fasl 树再重编。效果与上一批等价（本项目每个组件都从源码冷编，quicklisp 的 dists 仍走
+缓存），代价是那次删除是破坏性的——只删缓存、不碰源码。**将来要复现，先用上面这条路径删一次
+即可**；若能查到 output translations 的确切写法，改回非破坏性的那条更好。这一次的脚本也是一次
+性的（删完 fasl，再依次 `asdf:test-system` 每个 primary system，把 FiveAM 打到
+`*test-dribble*` 的摘要用一条正则收出四个数再相加，用后即删），重数是逐份摘要相加而不是数
+`grep`。
+
+**下一步是第 3 批 `terminal-bash`**（上游 1333 行）。它实现 `TerminalBackend`，而它要调的
+`subprocess-spawn-terminal` 仍是第 1 批留下的 refusal，所以 PTY 后端本身要先在
+`subprocess-local` 里落地（上游对应 `terminal.ts` 478 行加 `shell-activity.ts` 131 行）——这是
+minimal 档验收的关键路径，已在第六节记明。
+（**该批已完成**，见本行下面的那一条。）
+
+### subprocess-local 的 PTY 后端：setsid 拿控制终端，与四处只在真终端上现形的缺陷
+
+**本批把第 1 批留下的那个 refusal 补上**：`subprocess-spawn-terminal` 现在真的分配一个终端并在
+上面跑 shell。新增三个 `src`（`inspector.lisp` 253、`shell-activity.lisp` 300、`terminal.lisp`
+659，合计 **1212** 行）与一个测试文件（`tests/terminal.lisp` 403 行、15 条用例、**65** 个 check），
+改动四份源码（`errors.lisp` 206 → 303、`package.lisp` 84 → 151、`spawn.lisp` 609 → 619、
+`index.lisp` 292 → 312）与 `.asd`，该模块 `src` 因此从 1559 涨到 **2967**、`tests` 从 947 涨到
+**1350**、套件 check 从 143 涨到 **208**。上游对应物三件：`terminal.ts` 478 行、`shell-activity.ts`
+131 行、`process-inspector.ts` 551 行——最后那一件第 1 批记作「不移植」（它属于 runner 家族），
+本批只把终端真正用到的那部分（快照、树、会话、identity、前台组、stdin 等待）用 `/proc` 重写成
+`inspector.lisp`，**其余（Windows 的 job／tasklist 那条）仍不移植**。
+
+**第一个决定是「控制终端从哪来」。** SBCL 的 `:pty t` 会开 pty、把子进程的 0／1／2 接上去，但
+**不会让它 `setsid`**：实测子进程拿到的是 `tpgid` 恒为 0、pty 不是它的控制终端，交互式 bash 于是
+报 `cannot set terminal process group (-1)` 与 `no job control in this shell`，前台进程组根本查
+不到——而「前台组是谁、它是不是在等输入」正是这一层要回答的两件事。node-pty 的 `spawn` 把这一步
+做在库里，本移植于是经 util-linux 的 **`setsid -c -w`** 启动：`-c` 就是缺的那半（`setsid(2)` 之后
+`ioctl(0, TIOCSCTTY)`），`-w` 让包装进程留在本进程名下、把 shell 的退出状态带回来。三条后果：
+
+- **shell 的 pid 要自己找。** runner 给子进程的那个身份已经是一个进程组组长，`setsid` 于是会
+  fork：真正跑 shell 的是包装进程的**子**进程。启动时扫一次进程表（300 次 × 10ms 的界）拿到它，
+  此后上游问 `terminal.pid` 的每一处都问这个 pid。
+- **窗口尺寸要自己设。** 新分配的 pty 报 0×0，行编辑器读到会当成没法画。`TIOCSWINSZ` 经
+  `sb-alien` 的 `ioctl` 写在主端上，规格里没给尺寸时用 node-pty 自己的 30×80 兜底。
+- **受管区间是会话。** 没有 cgroup 可借，所以跟的是 shell 所在会话里内核报得出的每个成员，收尾
+  按 identity 逐个信号——见第六节那条边界。
+
+**四处只在真终端上现形的缺陷**，都是先写出可跑的代码、再用真 pty 跑出来的：
+
+1. **SBCL 的 `process-pty` 流写得进去、出不来。** `(write-string data stream)` 加
+   `finish-output` 不报错、也什么都不送出去；同样的字节写到**主端描述符**上立刻到达 shell（拿
+   `cat` 在 pty 上对拍过）。所以 `subprocess-terminal-write` 自己 `string-to-octets`（UTF-8）再写
+   描述符，等待满队的那一段是既有的 `%terminal-write-octets`。
+2. **`(error "…\r")` 里的 `\r` 不是回车。** Lisp 字符串没有这个转义，读到的是字母 r：测试里每条
+   命令都变成「一连串字符加一个 r」，shell 把它们攒在输入缓冲里、什么也不执行。这是**测试自己的**
+   缺陷（症状是「活动一直停在第一次 `idle`、输出里没有命令的输出」），修法是 `(string #\Return)`
+   加一个 `submit` 助手；记在这里是因为它吃掉了一轮排查。
+3. **信号到了变量里就是关键字，而平台要的是数字。** `kill-group` 能写 `sb-posix:sigterm`，因为
+   sb-posix 在**调用点**把信号解析成数字；当信号是从参数传进来的时候，alien 调用拿到的是
+   `:SIGTERM`，于是报「`:SIGTERM` is not of type `(SIGNED-BYTE 32)`」。`signal-number` 用本模块
+   既有的 `+signal-keywords+` 表翻译，顺带成了五元词汇表的检查点（表外拒
+   `unknown-terminal-signal-error`）。
+4. **`/proc/<pid>/stat` 的字段偏移一位。** `)` 之后以一个空格开头，而 `uiop:split-string` **保留**
+   空字段，于是「state」是空串、`(char "" 0)` 报错；`inspect-processes` 的 `handler-case` 把整张表
+   变成空的（`complete` 为假），三种症状同时出现——找不到 shell（退回包装进程的 pid）、
+   `root-identity` 为 NIL、前台组恒 NIL、活动因此永远 `unknown`。修法是 `string-left-trim` 之后再
+   split，并在解析前检查首字段非空。
+
+**验证**。单系统冷编译：`src` 八个文件与测试六个文件**零诊断**。套件 **208** 个 check（143 基线
+加 65），在宿主沙箱允许 `/dev/ptmx` 的时段里**全过、`Skip: 0`**；全量冷构建分两个镜像跑（理由
+见下）：**54 个系统、11278 个 check、`Fail: 0`、`Skip: 0`**，加 `subprocess-local` 的 208 个，
+合计 **55 个系统、11486 个 check、`Fail: 0`、`Skip: 0`**，56 份摘要逐份对上（54 份加单系统那份），
+其余 53 个系统的 check 数与基线一致。全仓诊断仍是既有那 7 条（6 处 style-warning 加 1 条
+`redefining %UNIMPLEMENTED in DEFUN`），一条不多一条不少。
+
+**为什么要分两个镜像，以及这不是移植的问题。** 跑 PTY 用例要在 `/dev/ptmx` 上开设备，而本机的
+agent 沙箱**有时**会拒它，报文是 `TRAE Sandbox Error: hit restricted  Not allow operate files:
+/dev/ptmx, /dev/ptyp0…`；被拒时 SBCL 自己的分配器报 `could not find a pty`，`subprocess-local` 那
+8 条真起终端的用例于是全挂（176/184）。判定它是环境而不是代码，靠三条证据：一、同一个冷镜像里
+**什么代码都还没编**时直接 `(sb-ext:run-program "/bin/true" '() :pty t)` 也会失败，且同一次运行里
+沙箱报文同时出现；二、同样的代码在沙箱放行的时段里跑，208/208 全过，逐条不差；三、把 54 个系统
+的套件按同样顺序跑完、再直接分配一个 pty 是成功的，所以「跑了很多套件」本身不影响。沙箱放行
+与否会随时间翻转，故本批的完整验证由两次运行拼出：一次 `DSH_SKIP=subprocess-local`（54 系统），
+一次 `DSH_ONLY=subprocess-local`（1 系统）。复核时若第二次报 8 条 `could not find a pty`，看同一
+次输出里有没有那行沙箱报文即可分辨；`dangerouslyDisableSandbox` 这一层**不解除**该限制。
+
+**下一步**：第 4 批 `terminal-bash`（上游 1333 行），它实现 `TerminalBackend`，现在已经有一个真
+终端可调；再往后是 `shell/tool-bash-persistent` 与驱动入口。
+
+### terminal-bash：窄响应器替掉 xterm，与三处「promise 的窗口」在同步下的等价物
+
+**本批落 minimal 档的第三块地基**：一个系统 `terminal/terminal-bash`，逐文件对
+`packages/terminal/terminal-bash` 的四个 `src`（`config.ts` 122、`sanitize.ts` 188、
+`session.ts` 785、`index.ts` 238，计 1333 行）。本移植八个 `src` 件：`package` 220、`errors` 254、
+`config` 156、`buffer` 180、`sanitize` 293、`protocol` 178、`session` 1060、`index` 290，合计
+**2631** 行；九个测试件 **2270** 行、**76** 条用例、**977** 个 check。第六节记了它的三处边界
+（窄响应器、pwsh 不移植、promise 变调用），这里记机制与踩到的东西。
+
+**第一个决定是「读哪里」。** 终端原语按接缝交出的是**二进制流**，而上游订的是 `PassThrough` 的
+`data` 事件。CL 的 `read-sequence` 会把整个缓冲区填满才回答（CLHS 如此），一块 20 字节的提示符
+要等到 64 KiB 攒齐或终端退出才交出来——交互式就绪判定会整体失效。于是读线程直接
+`sb-posix:read` **描述符**（`sb-sys:fd-stream-fd`），EAGAIN／EINTR 退避重试、0 字节与 EIO 都算
+终结、别的 errno 转成传输失败。流本身没人读，它的内部缓冲因此始终是空的，两者不会互相吞字节。
+这一条与 `subprocess-local` 的终端后端同源（那里也是直接读主端）。
+
+**第二个决定是「谁在轮询」。** 上游 `startSend` 立刻返回 promise、`beginSend`／`pollReadiness`
+是续延；同步端口把这一段整段放到 send 自己的线程上：`start-send` 起线程，`done` 在条件变量上等。
+写就绪判定的那条循环因此是**唯一**的轮询者，这也是为什么 `%SESSION-SEND-MAY-PROCEED-P` 故意**不**
+把 `interrupting` 算作「换人」——循环若在 SIGINT 在途时退出，就没有第二个东西会把这次 send 收掉。
+`interrupt` 只做两件事：等写落地（写失败就不发信号，因为没什么可打断的），再向前台组发 SIGINT；
+`POLL-STEP` 自己拒绝在 `interrupting` 期间落定，等它清掉后循环接着跑。上游那条 `interruptOnce`
+末尾「恢复轮询」的动作在这里不需要，因为循环从没停过。
+
+**第三个决定是「就绪证据什么时候清」。** 上游在 `startSend` 清一次、在**写入之前**又清一次，第二次
+是为了不让上一条命令还在排空的输出被当成这次 send 的提示符。本移植照做，代价出现在测试写法上：
+写那一清发生在 send 线程里，所以在 `start-send` 返回后**立刻**把提示符塞进终端，可能被那一清抹掉，
+表现为 send 最后按 `inferred_idle` 而不足 `stdin_read`。测试助手 `send-then-prompt` 因此以「写入落
+在 `writes` 里」当同步点；这与上游 spec 里那两行 `await Promise.resolve()` 是同一件事。
+
+**围栏要的是「已进入 store 的会话」。** 上游在 `owner.ctx.on('internal/dispatch', …, {global:true})`
+上看 `session/event`。本移植的 `SESSION-APPEND` 只在会话**已被 store 接收**（`*attachments*` 里
+有它）时才 `events-dispatch`，于是脱离了 store 的会话根本不派发，围栏也就听不见。测试因此经
+`session-store-create` 建 owner 的会话（真部署本来就走这条），`boot-deployment` 默认挂
+`session-store`。
+
+**其余两处与上游不同的小口径**：`session-store` 等插件名必须从它自己的包里 import（否则是测试包
+里的新符号，`registry-resolve` 找不到）；`sandbox-confine` 的 argv 前缀在测试夹具里可整段替换，
+因为「sandbox 返回空 argv」这条要的是**整体为空**而不是「没有前缀」。
+
+**三处现形的问题，两处是测试自己的**：
+
+1. **协议响应器的状态机在跨块续读时从头再扫。** `PENDING` 存的是从 `ESC` 起的**整段**，而
+   `STATE` 若还停在上次落下的 `:CSI`，重新拼接后那个 `ESC` 会被当成序列自己的内容：`ESC[6n`
+   被拆成两块就再也答不出来（整块到达时正常，故单块用例全过、拆块用例全挂）。修法是每次 push
+   先把状态置回 `:ground`——carry 总是以引入符开头，让那个 `ESC` 重新驱动状态机。sanitizer 没有
+   这个问题，它本来就是重扫而不是续状态。
+2. **`"\r"` 不是回车。** 与 `subprocess-local` 那一批踩的是同一件事（见上一节第 2 条），这次出现
+   在**期望值**里：`(list "hello\r")` 读成 6 个字符的 `hellor`，而实际写出去的 7 个字符里有一个真
+   回车，比较自然不等；`~s` 打印时回车把光标带回行首，失败信息看着像 `(")hello`。修法是
+   `(concatenate 'string "hello" (string #\Return))`。
+3. **`(list … (when cwd …))` 破坏 plist。** 测试的 `make-agent` 用 `list` 拼会话头，`cwd` 缺席时
+   那个 `NIL` 成了外层表的一个元素，于是头部成为奇数长度、`SESSION-CREATE` 报
+   `session header is not losslessly JSON-serializable`。改用 `list*`（`sandbox-policy` 的测试
+   早就这么写）。
+
+**验证**。单系统冷编译：`src` 八个文件与测试九个文件**零诊断**（零 style-warning、零 note、零
+未定义函数、裸 `(error "…")` 只剩两处 `%throw-if-aborted` 式的转发）。套件 **977** 个 check，
+**全过、`Skip: 0`**。随后删掉本项目在
+`~/.cache/common-lisp/sbcl-2.6.0.debian-linux-x64/home/crf/.quicklisp/local-projects/dsh/` 下的整棵
+fasl 树，**在沙箱外**做全量冷构建：**56 个系统、12463 个 check、`Fail: 0`、`Skip: 0`**，56 份摘要
+逐份对上，新增的 977 个 check 全部来自本系统，其余 55 个系统的 check 数与基线一致
+（11486 + 977 = 12463）。本系统的编译日志里 `caught` 一次都没有，全仓那 7 条既有诊断（6 处
+style-warning 加 1 条 `redefining %UNIMPLEMENTED`）本批未触碰、逐条仍在。**PTY 用例这一次一次
+跑通**：上一批记的「`dangerouslyDisableSandbox` 不解除」这次没有复现——沙箱外的整树冷构建里
+`subprocess-local` 208/208、`terminal-bash` 依赖真 bash 的三条也全过；但**再补一次同一份代码的
+冷构建**（只为改动 `subprocess-local` 的 `.asd` 一句话之后复核）时，同一条命令又落到拒
+`/dev/ptmx` 的窗口里：56 个系统、12428 个 check、11 条失败，`BROKEN` 恰好是
+`subprocess-local` 8 条与 `terminal-bash` 3 条，两份日志里分别 16 处与 6 处 `could not find a
+pty`，运行输出里同时有那行 `Not allow operate files: /dev/ptmx`。所以门禁的读法是：**先看这一次
+输出里有没有沙箱报文**，没有的话应当是 56/12463/Fail 0/Skip 0（第六节已按这个口径改写那句话）。
+
+**顺手改了一处别的批次的过时话**：`subprocess/subprocess-local` 的 `.asd` 长描述还写着
+「PTY 启动（`SUBPROCESS-SPAWN-TERMINAL`）本批仍未实现、保留接缝自己的拒斥」——那是第 1 批的话，
+第 3 批已把它落地。改成一句话说明它在 `terminal.lisp`／`inspector.lisp`／`shell-activity.lisp`
+三件里、以及 `setsid -c -w` 与 `/proc` 各做什么。只动 `.asd` 里的字符串，不影响任何组件。
+
+**下一步**：第 4 批 `shell/tool-bash-persistent`（上游 475 行，minimal 档的常驻 bash 工具），再往后是
+`sandbox/sandbox-local` 的判定与驱动入口。
+
+### tool-bash-persistent：常驻 bash 工具，与一处「期限覆盖创建」的调参
+
+**本批落 minimal 档的第四块地基**：一个系统 `shell/tool-bash-persistent`，逐文件对上游唯一一个
+`src`（`index.ts` 475 行）。本移植四个 `src` 件：`package` 110、`errors` 118、`config` 132、
+`index` 711，合计 **1071** 行；五个测试件 **909** 行、**36** 条用例、**115** 个 check。它把
+`terminal-bash` 那条常驻 shell 变成模型能用的 `bash` 工具：一条命令一次 send，命令被两个私有
+标记包住，模型读到的是命令自己的输出、退出码与状态尾注，而不是提示符、回显的输入或包装脚本
+本身。
+
+**三处实现上的选择**，都是第六节记的边界在代码里的落点：期限的毫秒配置在 `make-deadline` 处除以
+1000（`DSH.UTIL.TIMEOUT` 以秒为单位，`timeout-reason` 也带秒），超时那句里再用 `round` 折回秒；
+`serialized` 换成按 owner 的互斥量；`pending`／`creating`／`lifecycle` 这一组在途状态里只留下
+`lifecycle`——同步的 `get` 没有可被释放打断的窗口，但一个在创建期间到期的期限仍要能到达
+`terminal-spawn`。工具定义走 `dsh.core.tools:define-tool`，测试缝与别处一致：`:execute`、`:render`、
+`:present-call` 直接取出来调用，不走框架的分发。
+
+**验证**。单系统冷编译：`src` 四个文件与测试五个文件**零诊断**。套件 **115** 个 check，**全过、
+`Skip: 0`**。**三处调参踩到的坑记在这里**：一、工具期限与 PTY 后端的 send 界是**两个旋钮**，测试
+里若给同一个数，一条慢命令会先耗尽工具期限、于是结果变成超时而不是输出——本批的 fixture 因此把
+后端界固定成 60 秒、工具期限按用例给；二、工具期限**覆盖创建**，所以给期限留的余量还得装下
+一次 spawn，否则慢 host 上会看到 `PERSISTENT_BASH_TIMEOUT` 从 `%create-shell` 里逃出来（这与上游
+一致：期限到了 `get` 就以中止原因 reject）；三、**上游 spec 里三条依赖「失败或慢命令 + 在跑的
+期限」的用例本批丢弃**，理由与它们各自要说的东西都记在 `tests/local.lisp` 的注释里——它们共享的
+已落定命令路径与串行化契约分别由 `A-COMMANDS-OUTPUT-AND-EXIT-CODE-COME-BACK`／
+`THE-SHELL-KEEPS-ITS-STATE-ACROSS-CALLS`／`SHELLS-GET` 覆盖。
+
+**全量冷构建**：57 个系统、12578 个 check（含本批 115 个）是该绿的数；本批两次删 fasl 的重跑都落在
+拒 `/dev/ptmx` 的窗口里（运行输出里各有一行 `TRAE Sandbox Error … /dev/ptmx`），于是同上一批：17 条
+依赖真 pty 的用例失败——`subprocess-local` 8 条、`terminal-bash` 3 条、本批 `local.lisp` 的 6 条
+（本批那 6 条使套件退到 101 check／95 过），合计 12529 check／17 失败。**本批自己的 115 个 check 在
+同一天的窗口里单独跑过全绿**（零诊断，见上），pty 这一层的判定口径与第六节那句一致：先看当次输出
+里有没有那行沙箱报文。
+
+**下一步**：第 5 批 `sandbox/sandbox-local`（上游 632 行）的判定，或判明 minimal 档
+`mode=danger-full-access` 下可省并记档；再往后是驱动入口与端到端验收。
+
+### 第 5 批判定：`sandbox-local` 在 minimal 档下可省，不落新件
+
+**本批不产生代码、不产生测试，因此第一节表、第八节映射表与第九节计数都不动**；产物是一份判据，
+写在第六节（「`sandbox/sandbox-local` 不移植，判据在谁在什么条件下读它」）。判据的三步是：
+
+1. **树里确实挂了它**：`packages/bundle/sdk-minimal/cordis.patch.yml` 有 `- id: sandbox` 一行，
+   配的是 `@deepseek-ai/dsh-sandbox-local`；同一份树把 `sandbox-policy` 配成
+   `mode: danger-full-access`、`workspaceRoot: process.cwd()`。
+2. **没有任何条目注入 `sandbox`**：`grep -rn "inject = \[" --include=*.ts` 全仓只有
+   `shell/bash-sandbox`、`shell/pwsh-sandbox`、`ptc-runtime/ptc-runtime-node` 注入它，三家都不在
+   minimal 树里；树里那两台消费者（`terminal-bash`、`tool-bash-persistent`）的注入表分别是
+   `['terminals','sandboxPolicy','sessionProjections','subprocess']` 与 `['tools','terminals']`。
+   Cordis 的注入是**硬依赖**，注入不到就装不起来，所以「没人注入」等于「那一行的 provider 在本树里
+   没有下家」。
+3. **唯一的读取是 fail-closed 的**：`terminal-bash` 的 `spawnArgv` 在
+   `policy.mode !== 'danger-full-access'` 那一支才 `ctx.get('sandbox')`，取不到就抛具名拒绝。CL
+   侧同一位置是 `terminal-bash/src/index.lisp:171`，同一支，已有用例
+   `rejects-a-confined-spawn-without-a-sandbox-provider` 钉住「没有 provider 时宁可拒也不裸跑」。
+
+**省掉它之后的风险面**：只要有人把模式改成 `danger-full-access` 以外的值而没挂 provider，spawn 当场
+拒——与上游缺 provider 时的行为一致，不是悄悄放宽。上游那 632 行里绝大多数是 bwrap／landlock／
+seatbelt 三条 runner 的探测与 argv 包装（`profiles.ts` 58 行 + `index.ts` 574 行），本机既无 bwrap、
+也不保证 landlock 可用，逐行移植得到的会是一堆永不生效的分支；真要落，落点应当是「探测不到 runner
+就按上游那样报不可用」，那件事在 minimal 档里没有调用者，属于另行排产。
+
+**驱动入口（第 6 批）据此排产**：minimal 树里 CL 侧要装的行与它们对应的已就绪系统是——timer／llm／
+session／system-prompt／tools／agent／llm-retry／agent-loop／session-projection／sandbox-policy／
+subprocess-local／terminal／terminal-bash／tool-bash-persistent，加上 agent 注册表与 session store
+（`dsh.core.agent` 与 `dsh.core.session` 的 `agent-registry`／`session-store`，上游把这两件藏在
+`sdk-app-startup` 与 `dsh-session` 里），以及 `llm-deepseek` +
+`deepseek-llm-api-extensions`；`sandbox` **不装**（本节判定）。明确不装、按目标记档的行是
+`session-log-deepseek`、`plugin-package-inventory-deepseek`、`session-title`、`mcp-resources`、
+`jobs-local`、`invariants` 四件、`terminal-pwsh`／`persistent-pwsh`（Windows 分支）；`sessions`
+（session-persistence-jsonl）另行排产。**下一步**：第 6 批驱动入口，再往后是第 7 批端到端验收。
+
+### 第 6、7 批：驱动入口与真 socket 上的完整回合
+
+**两批一起收**，因为第 6 批的落点只有第 7 批能证明。新系统 `boot/minimal-driver`：五个 `src` 件
+713 行、五个测试件 783 行、8 条用例、**39 个 check 全过（零诊断）**。
+
+**第 6 批（驱动入口）** 三件东西。`tree.lisp` 是 minimal 档那棵树的可移植子集，写成 CL 数据（上游是
+`cordis.patch.yml`）：**十五行**、按依赖序——agent 注册表、session store、投影注册表、策略服务
+（`mode: danger-full-access`，正是第 5 批判定的前提）、subprocess-local、pty 注册表、terminal-bash、
+timer、system-prompt、工具注册表、`persistent-bash`、llm 运行时、`deepseek-llm-api-extensions`、
+llm-deepseek（`:base-url`／`:api-key-env`／`:protocol`／`:fetch` 由驱动配置传，缺省读
+`DEEPSEEK_BASE_URL`／`DEEPSEEK_API_KEY`）、agent-loop。后两件是第 5 批排产时列过、第一版树里漏掉的
+上游行：`timer` 是 minimal 包的一部分且本仓有该插件（无人 inject 它的服务，故只增一个没被读的
+provider，不是依赖边）；`deepseek-llm-api-extensions` 是 `llm-deepseek` **按存在与否分派**的那件
+（挂上就走上游那条 prepare 路径，没有 provider 注册时与缺席回退得到同一份空字段），既是上游的行，
+也是本仓已经移植好的系统，漏挂等于把那条可选依赖静默丢掉。
+`server.lisp` 是**一行一帧的 JSON-RPC 2.0 over TCP**：`session/run`（prompt → 一轮，答
+`sessionId` ＋ 模型最终文本）与 `server/shutdown`，accept 在独立线程上。`index.lisp` 是
+`start`／`stop`：建根上下文、挂树、在端口 0 上起服，答出上下文、端口与停服入口。
+**可执行的驱动入口**是同一件的 `main` 与 `parse-options`：`main` 把 `*posix-argv*` 的 `--workspace`
+与 `--port` 解析成 START 选项、印出绑定端口、join 服务线程直到客户端发 `server/shutdown`；
+`parse-options` 只认这两个旗标，越界端口、非数端口、缺值、未知旗标四种一律拒（不忽略），
+因为静默起在错的工作区比不启动更坏。
+
+**第 7 批（验收）**：`tests/e2e.lisp` 一条用例把整条链走通——**两侧都是真 socket**。假模型是一个真回环
+HTTP 服务器（`sb-bsd-sockets`，独立线程，匹配 chat-completions 的路径与 SSE 帧 `data: …` ＋
+`[DONE]`），按 `llm-deepseek` 实际解析的帧形逐字节对齐；驱动经自己的 TCP socket 收一行
+`session/run`；模型第一轮回一个 `bash` 工具调用（命令是 `cp seed.txt probe.txt && cat probe.txt`，
+断言用的那个字符串**只存在于文件里**、不在命令文本里），常驻 shell 在工作区里执行它，工具结果回灌给
+模型，模型第二轮据此给最终答复。断言四条齐备：返回文本是模型的最终答复；模型第二个请求里带着
+`role:"tool"` 的结果消息、其中含文件里的那个字符串与 `[Command finished with exit code 0]`；工作区
+里 `probe.txt` 真被建出且内容正确（用例自己从磁盘读回来核）；整轮经驱动 socket 完成。
+按 `/dev/ptmx` 守卫：不可开时这一条按 skip 记（与本套件既有的 bash 用例同一口径），因此沙箱拒 pty 的
+窗口里**它不会把系统标成 BROKEN**。
+
+**验证**。单系统：驱动编译零诊断、**39 个 check 全过**。命令行那一批用例某一轮报出四处失败，两处是
+真缺陷：`driver-config-error` 的 report 用 `~s` 印关键字，`~s` 按 `*print-case*` 出 `:PORT`（大写），
+而用例按 `"port"` 找片段，于是三条「该拒的都拒了」全部判成没拒——report 改成 `~(~s~)`，报文自然
+（`invalid option :port`）且片段可寻；另一处是 `parse-options` 用 `(setf (getf result …))` 攒选项，而
+`getf` 插在表头，选项顺序被 argv 顺序翻转，改成两个局部变量、末句按固定序 `append`，让输出的 plist
+与输入顺序无关。补 `timer`／`deepseek-llm-api-extensions` 两行时又踩一处：服务是按**符号**（也就是
+`defservice` 那个类名）键的，用例里把名字裸写成 `timer` 会被当变量求值（`UNBOUND-VARIABLE`），
+必须写 `'timer`；断言因此从十个服务名扩到十二个，check 由 37 到 39。`dsh.llm.llm-deepseek` 因补了那 5 行，
+单独重跑其自家 **485 个 check 仍全过**、零诊断。
+
+**全量冷构建第一次没绿，逼出第三处真缺陷——顺序依赖。** 那次是 58 个系统、**12615 个 check**（当时
+驱动还是 37 个）、6 失败、0 skip，6 个失败全在验收用例上，而它在单系统跑时是绿的。失败的样子是
+**假模型一行请求都没收到**（`(length bodies)` 为 0）、文本为空。原因与 `util/http` 那一批追查过的
+代理泄漏同一个：字母序里
+`dsh.boot.app-boot` 先跑，它的 `the-home-layer-may-still-set-a-proxy` 经 `load-layered-env` 把
+`HTTP_PROXY=http://proxy.test:1` 写进进程环境且不还原（第六节），而 `dsh.util.http` 到本系统才加载，
+于是 `dexador` 把那个值快照进 `*default-proxy*`，环回请求被送去 `proxy.test`。这一处**不能用 `let` 修**：
+那一轮跑在驱动自己的 accept 线程上，线程不继承调用方的动态绑定，所以套件里的 `with-no-proxy` 是
+`setf` 全局值再还原。修法是测试侧自保，与 `util/http` 同一条思路（传输不碰代理，绑/改它的是测试）。
+为了让它可复现，把两个系统按字母序串起来跑：`DSH_ONLY=dsh.boot.app-boot,dsh.boot.minimal-driver`
+稳定复现 6 失败，修完稳定全绿——这条**顺序依赖**是整仓跑才会暴露的那一类，值得记住。
+
+**验收全量冷构建（删 fasl，定稿一轮）**：58 个系统、**12617 个 check、Pass 12617、Skip 0、Fail 0**、
+`BROKEN NIL`，当次输出里**没有** `/dev/ptmx` 沙箱报文（即 pty 真被放行，验收用例真跑完 7 个 check 而
+非跳过）。冷编译期诊断只有两条既有的 style-warning（`llm/llm/src/service.lisp` 的 `SERVICE`、
+`llm/llm-deepseek/src/messages-images.lisp` 的 `FILES`，都在早前的第七节记过、本批一行未动），本批五个
+`src` 件与五个测试件自身零 style-warning、零 `compiler-note`。单系统驱动 **39/39**、`dsh.llm.llm-deepseek`
+**485/485**、`dsh.boot.app-boot` 246/246。
+
+**本批两处偏离与一处跨批改动**（都已记进第六节）：`llm-retry` 只挂决策核心、本仓无该插件故省略；
+树的 `llm-deepseek` 行显式带 `:fetch`（数据文件里放符号 `dsh.util.http:http-request`）；为让插件真能
+发请求，`llm/llm-deepseek/src/index.lisp` 补 5 行把 composition 的 `:fetch` 透传下去——缺省仍是原来那
+个具名拒绝，故对既有调用者无行为变化。
+
+**目标缺口至此清空**：第 1～7 批全部落地，验收那次全量冷构建（58 个系统 12615 个 check、Fail 0、
+Skip 0）已留档在上面。**下一步**（若要继续收尾）：按需处理第六节那两项待用户决定的事项。
+
+### 第 8 批：交互式终端入口（`--stdio`）
+
+**缘起**：目标收口后用户问「能在终端拉起来吗」。查过上游：终端面有两个，`--profile tui` 把
+`packages/client/*`（约五十个 `ui-*` 包）渲染进终端，`packages/bundle/headless`（`src` 三件 888 行）
+是一次性任务——命令行给一个任务，答案进 stdout、reasoning 进 stderr，进程随即退出。前者不是小件，
+后者与「交互式」正相反，所以本批做的是第三种：**同一个树、一个 agent、一行一个回合**，形态自定。
+
+**拆层**。装树这件事原来埋在 `index.lisp` 的 `start` 里，而终端入口不能顺便绑一个端口，所以先把
+「部署」抽出来成 `deployment.lisp`：配置解析（`%resolve-config` 一族，连 `+bin-name+` 一起搬）、
+`boot-tree`／`dispose-tree`、`create-agent`／`run-turn`、以及读回一轮的三个读者
+（`session-answer`、`%tool-result-text`、`turn-transcript`）。`server.lisp` 随之改成复用
+`create-agent`＋`run-turn`＋`session-answer`——**每个请求仍铸一个新 agent**，与拆层前逐字同义
+（socket 那 5 条用例一条没动，全过）。新文件 `terminal.lisp` 只有三件：`open-repl`（装树、开一个
+agent、返回不带 `:server` 的 driver plist）、`run-repl`（提示符／读行／跑一轮／打印，`/exit` 与输入
+结束都返回，且**不再读其后的行**）、`repl`（前两件＋横幅＋`unwind-protect` 处置）。导出的只有一个
+`repl`，`open-repl`／`run-repl` 留在包内。
+
+**一处必须改的解析**。`parse-options` 原来按 `(flag value)` 成对遍历 argv，而 `--stdio` 是**无值**旗标，
+成对遍历会把后一个旗标当成它的值（`--stdio --port 7717` 会让 `--port` 与 `7717` 一起错位，最后把
+`/tmp` 之类报成未知旗标）。改成逐个消费：取值的那两个自己 `pop`，`--stdio` 只置位。用例直接钉住
+`(parse-options '("--stdio" "--port" "7717"))` → `(:port 7717 :stdio t)`，并另外钉住「没给 `--stdio`
+时 `:stdio` 缺席」。
+
+**终端一行的样子与三处取舍**（都记进第六节）：`tool <名字> <参数>`、结果行缩进并带 `result:`（失败写
+`result (error):`）、`reasoning:` 一行、答复裸行；参数裁到 300 字符、结果裁到 2000 字符，裁了会写明
+裁掉多少。理由与代价见第六节的两条边界：读的是**已落定**的 history（没有事件循环可挂监听者），
+答复与过程共用一条流（读它的是人不是解析器）。
+
+**验证**。单系统 **59 个 check 全过、零诊断**（tool 那条按 `/dev/ptmx` 守卫，本次窗口放行，故真跑了）。
+四种用例形态：脚本化输入流上跑两轮并断言第二次请求**带着第一次的答复**（钉住「一个会话一个 agent」）、
+空行不算一回合、`/exit` 之后的行不被读（三个都落在同一条用例的 check 上）；只跑一轮到输入结束；
+`main` 收到 `--stdio` 时分派到终端入口（空输入即够：打出横幅、答 `:eof`、不印端口，这条把旗标那条
+用户可见的路径钉住）；以及真 bash 的工具行与结果行（用状态尾巴 `[Command finished with exit code 0]`
+证明读到的是**结果**而不是调用）。**真终端会话另跑了通演**：一个回环假模型（chat-completions，SSE）＋
+真常驻 shell，两条提示的输出是
+`tool bash {"command": "printf 'hello from the shell\n'"}` ／ `  result: hello from the shell` ＋
+状态尾巴 ／ `the shell printed: hello from the shell`，第二条提示在同一会话上接着答；假模型侧记录
+三次请求（第一轮两次、第二轮一次），进程不绑端口。
+
+**全量冷构建**：58 个系统、**12637 个 check、Pass 12637、Skip 0、Fail 0**、`BROKEN NIL`，输出里没有
+`/dev/ptmx` 沙箱报文；冷编译期诊断仍只有那两条既有 style-warning（`llm/llm` 的 `SERVICE`、
+`messages-images.lisp` 的 `FILES`）。台账：本节 §一 行改为 988 行 src／924 行 tests／59 个 check。
+
+### 代码审查批：全仓 58 系统的逐簇审读与修复
+
+**缘起**：用户要求「review 当前代码」，范围为整个仓库。58 个系统、120,331 行 Lisp 无法逐行人读，
+故把系统按 `.asd` 分十簇并行审读（每簇 6k–13k 行），审读指令统一为六个重点——正确性缺陷、
+并发与线程安全、资源管理、错误处理一致性、与上游的语义偏离、`.asd` 契约——且要求每条发现附逐字
+证据并区分「确认」与「可疑」。十份报告汇总后，我逐条读源码复核了其中约 25 处；**剔除了 1 处不成立**
+的（`web/deepseek-search-llm-request` 的请求体「字符串键」一条：该模块的成员键一律归一为关键字，
+该子树保留的是**判别值**字符串，与文件头自述自洽）。
+
+**修复按四组落地，全部带新用例**（新增 36 个 check，128 个新行左右的测试代码）：
+
+- **功能（7 处）**：`session-format-v0-to-v1` 的 `:is-seeded` 假值拼成 `:FALSE` 而非 `NIL`（无
+  `seedLength` 的头原本必然解码失败）；`llm-deepseek` 嵌套 tool-result 的 parts 少翻一次、
+  `file-store` 配额回收遇外来文件用「跳过」而非「中止整页」；`core/agent-loop` 的延迟 resume
+  effect 改为返回拆解器而非注册即拆；`core/tools` 的 `ToolArgsMap` JSDoc 回到成员**之前**；
+  `subprocess-local` 的 PATH 项 `/` 解析到根而非 cwd；`llm-retry` 的 `:always` 先查 abort 再调下游。
+- **并发与资源（9 处）**：`bounded-text-buffer` 自带互斥量（读线程 append 与模型线程 snapshot 曾
+  无锁并发）；`operation-settle` 的「检查并置位」收进一个临界区；`subprocess-local` 关闭主端 pty
+  流、`%launch` 失败回收已开管道、结算线程 `unwind-protect` 保证 `done` 必被发布；`core/tools` 的
+  五张 identity 弱哈希表加 `:synchronized`（dispatch 段在 worker 上写它们，与 §六「worker 只读
+  容器」的论证冲突）；`cordis` 的钩子表「取或建」加锁；处置 PENDING fiber 时补一次显式 unload
+  （否则其 effect 泄漏）；`minimal-driver` 单连接错误只结束该连接。
+- **语义边界（9 处）**：`relationships.lisp` 把块类型/`kind`/`role` 的比较从 `string=` 改为 `eq`
+  关键字（与同模块 payload-validation 的关键字约定一致），未知事件与内容块改用 `block continue`
+  跳过而非终止遍历；legacy goal 文本按上游写入的 camelCase 重建（成员名作字符串键，符号名带不了
+  驼峰）；`merge-layers` 的重复键不再构造畸形 plist；`session-projection` 缺字段的行按「不可用」
+  跳过而非抛类型错；`json-schema` 的 `enum`/`const` 视整值浮点与整数为同一个数；`logger` 的
+  `:colors 0` 去色；`:fetch` 也接到选择器自建的 upload store；`minimal-driver` 读 `server-failure`
+  并在 `main` 中重抛、`start` 失败时回收已 boot 的树、`server-stop` 任何路径都 join。
+- **记录与契约（5 组）**：`core/agent` 的四处裸 `(error <常量>)` 收编为三个条件类
+  （`initiator-scope-disposed-error`／`no-initiator-error`／`no-agent-factory-error`，各带 code）；
+  `.asd` 描述与实现相反的三处改正（terminal-bash 组件序、fs-local 的 `readdir`、cordis-timer 的
+  `timeout`/`interval` 数字重载）；`spill-local` 生产侧的目录枚举改用
+  `dsh.fs.fs-local:directory-entry-names`（并删掉随之无用的 `%basename`，其 `.asd` 加该依赖）；
+  `subprocess`/`settings-file`/`minimal-driver` 的 `package.lisp` 显式 `(require :sb-posix)`；
+  `core/tools` 与 `llm/llm` 的测试系统补齐直接依赖；`--port` 不再 `:junk-allowed`；`read-data-text`
+  拒绝第二个 form；散点注释与文案订正（`output-retention` 的不可达分支、`py-types` 的「four」、
+  `credentials` 的 `/…/` 定界符、`codec` 的整值浮点 seq，并订正 §六/§七 两处与实现不符的记录）。
+
+**验证**。全量跑（58 个测试系统串在一个镜像里）：**12673 个 check、Pass 12673、Skip 0、
+Fail 0**。另删 fasl 做冷构建：编译期诊断仍是那**既有的 7 条**（`llm/llm` 的 `SERVICE`、
+`messages-images.lisp` 的 `FILES`、`spill-policy/tests` 的 `INDEX` 三处、`spill-local` 的
+`MODE`、`redefining %UNIMPLEMENTED`），**未新增一条**。冷构建那一次落进了拒 `/dev/ptmx` 的窗口
+（34 处 `could not find a pty`），17 条依赖真 pty 的用例失败，按 §六 的口径记；同一天另一次跑
+（fasl 已冷编译完）门禁放行，58/12673/0/0。
+
+**台账**：§一 受影响的行按实测改过（`cordis` 2828/1893/421、`llm/llm-deepseek` 6634/2683/490、
+`llm/llm-retry` 301/400/71、`boot/app-boot` 2272/1339/246、`spill/spill-local` 856/936/94、
+`settings/settings` 1655/990/129、`session/session-projection` 1029/929/85、`core/agent`
+1545/924/103、`core/tools` 4991/4543/2009、`core/agent-loop` 3467/8421/2425、
+`session/session-format-v0-to-v1` 3173/517/42、`terminal/terminal-bash` 2653/2303/979、
+`boot/minimal-driver` 1012/946/61、`util/output-retention` 452/381/91），合计 68604 行 src／
+52225 行 tests／12673 个 check。
+
+**留下一处存疑，未动**：`core/agent-loop` 的分组失败纪律（上游失败后不再起新 dispatch 并
+`allSettled` 排干在途，本移植缺这两点）。当前 `dsh.core.tools` 把 dispatch 的错误都收成
+`:final-result`，该分支近乎不可达，故只记在这里而不改。

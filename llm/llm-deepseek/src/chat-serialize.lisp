@@ -194,8 +194,11 @@ reads them."
                       (push handle parts)
                       (push image parts)))
                    ((eq (dsh.llm.llm:content-block-type block) :tool-result)
-                    (dolist (nested (reverse (%content-parts (dsh.llm.llm:content-block-content block)
-                                                             images message next-image)))
+                    ;; CONTENT-PARTS is already in forward order, and PARTS is
+                    ;; built in reverse, so the nested parts are pushed in
+                    ;; forward order rather than reversed again.
+                    (dolist (nested (%content-parts (dsh.llm.llm:content-block-content block)
+                                                    images message next-image))
                       (push nested parts)))))
     (nreverse parts)))
 

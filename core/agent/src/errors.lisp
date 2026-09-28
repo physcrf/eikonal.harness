@@ -7,7 +7,7 @@
 ;;;; collection the sibling modules already performed, and the reports reproduce
 ;;;; that wording exactly.
 ;;;;
-;;;; These six sites cannot join DSH.CORE.AGENT-LOOP's family: they are this
+;;;; These nine sites cannot join DSH.CORE.AGENT-LOOP's family: they are this
 ;;;; module's sentences about its own registry, and that family is named for the
 ;;;; loop.  A shared base with its subclasses is still the shape every sibling
 ;;;; module uses, so it is kept.
@@ -126,6 +126,41 @@ precisely so a listener cannot recursively create a second lifecycle edge.")
   (:report (lambda (condition stream)
              (format stream "agent \"~a\" was already announced"
                      (agent-already-announced-error-id condition)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The initiator scope and the missing factory
+;;; ---------------------------------------------------------------------------
+;; Four fixed sentences the registry's own entry points report: the initiator
+;; scope having been disposed, no initiator being active at all, and no factory
+;; having been registered yet.  None names a value, so each class holds none and
+;; writes the sentence into `:report'.
+
+(define-condition initiator-scope-disposed-error (agent-error)
+  ()
+  (:default-initargs :code :initiator-scope-disposed)
+  (:documentation
+   "Every initiator entry point reports this once the scope is disposed.")
+  (:report (lambda (condition stream)
+             (declare (ignore condition))
+             (format stream "agent initiator scope is disposed"))))
+
+(define-condition no-initiator-error (agent-error)
+  ()
+  (:default-initargs :code :no-initiator)
+  (:documentation
+   "REQUIRE-INITIATOR reports this outside an initiator boundary.")
+  (:report (lambda (condition stream)
+             (declare (ignore condition))
+             (format stream "no initiating agent is active"))))
+
+(define-condition no-agent-factory-error (agent-error)
+  ()
+  (:default-initargs :code :no-agent-factory)
+  (:documentation
+   "CREATE and RESUME report this before a factory is registered.")
+  (:report (lambda (condition stream)
+             (declare (ignore condition))
+             (format stream "no agent factory registered (load an agent-loop plugin)"))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The interface methods nothing overrides

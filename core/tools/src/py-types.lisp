@@ -116,7 +116,7 @@ The available tools:")
   (member code '(#x1885 #x1886 #x2118 #x212E #x309B #x309C)))
 
 (defun %other-id-continue-p (code)
-  "Whether CODE is one of the four Other_ID_Continue code points."
+  "Whether CODE is one of the six Other_ID_Continue code points."
   (member code '(#xB7 #x387 #x1369 #x1370 #x1371 #x19DA)))
 
 (defun %xid-start-p (character)

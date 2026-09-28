@@ -219,8 +219,10 @@ malformed interior to the decoder."
                                ((< lead #xe0) 2)
                                ((< lead #xf0) 3)
                                ((< lead #xf8) 4)
-                               ;; Not a lead byte (stray continuation or
-                               ;; invalid): leave it for the decoder.
+                               ;; Not a lead byte at all (0xF8 and above): leave it
+                               ;; for the decoder.  A stray continuation byte is
+                               ;; below 0xE0, so it lands in the two-byte arm;
+                               ;; this arm is the invalid-lead guard.
                                (t 0))))
           (if (or (zerop expected)
                   (>= (- (length octets) index) expected))

@@ -83,6 +83,22 @@
       ;; the runtime record is dropped once its last fiber goes away
       (is (null (registry-get (context-registry root) 'fiber-plain-plugin))))))
 
+(test disposing-a-parked-fiber-releases-its-effects
+  ;; A PENDING fiber never loaded, so its epoch already reads inactive and the
+  ;; epoch drive is a no-op; an effect it owns — the kind an internal/plugin
+  ;; observer registers — still has to run when the fiber is disposed, or the
+  ;; disposer leaks along with the fiber.
+  (with-root (root)
+    (let ((released nil)
+          (dispose-dep (context-provide root 'fiber-dep 1)))
+      (let ((fiber (context-plugin root 'fiber-dep-consumer)))
+        (funcall dispose-dep)
+        (is (eq :pending (fiber-state fiber)))
+        (fiber-effect fiber (lambda () (lambda () (setf released t))))
+        (fiber-dispose fiber)
+        (is (eq :disposed (fiber-state fiber)))
+        (is (eq t released))))))
+
 (test fiber-await-rethrows-startup-errors
   (with-root (root)
     (let ((fiber (context-plugin root

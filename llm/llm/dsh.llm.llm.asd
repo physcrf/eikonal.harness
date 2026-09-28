@@ -47,7 +47,7 @@ file headers for the shapes and for every deliberate difference."
 
 (defsystem "dsh.llm.llm/tests"
   :description "FiveAM test suite for the harness LLM Common Lisp port"
-  :depends-on ("dsh.llm.llm" "fiveam")
+  :depends-on ("dsh.llm.llm" "cordis" "dsh.util.timeout" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

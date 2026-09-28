@@ -53,6 +53,10 @@
   (:import-from #:dsh.util.timeout
                 #:abort-signal-abort
                 #:make-abort-signal)
+  (:import-from #:dsh.session.session-persistence
+                #:+session-persistence-service-name+
+                #:session-persistence
+                #:session-persistence-open)
   (:import-from #:dsh.core.tools
                 #:+run-code-name+
                 #:+tool-runtime-service-name+

@@ -7,9 +7,10 @@ The service mixes six helpers onto the context, so a plugin reaches them the way
 reaches any other service member, and every timer it hands out is registered as an
 effect of the fiber that asked for it.
 
-Two parts of the original are gone.  Its promise and async-iterator forms have no
-counterpart in a synchronous port, so `timeout` and `interval` require a callback.
-Its callable-function-with-a-`dispose`-property is a SCHEDULED structure here,
+Two parts of the original change shape.  Its promise and async-iterator forms have
+no counterpart in a synchronous port, so `timeout` and `interval` take either a
+callback or a number — the number parks the caller instead of awaiting.  Its
+callable-function-with-a-`dispose`-property is a SCHEDULED structure here,
 because a Common Lisp function carries no properties.
 
 Timers themselves are SBCL's, whose callbacks run on a timer thread; see

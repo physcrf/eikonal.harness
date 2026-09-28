@@ -263,16 +263,15 @@ input never carries a duplicate."
          (args-members '())
          (output-members '()))
     ;; Both member lists are PREPENDED and reversed at the end, so each spine is
-    ;; consed once per member rather than copied once per member.  An interface
-    ;; line follows its description lines in the final order, so it is pushed
-    ;; before the reversed description lines are prepended under it.
+    ;; consed once per emitted line rather than copied.  A member's description
+    ;; lines lead its interface line in the final order, so they are pushed
+    ;; before the interface line is.
     (dolist (schema sorted)
+      (dolist (line (%ts-doc-lines (%field schema "description") 1))
+        (push line args-members))
       (push (format nil "~a~a: ~a;" (%ts-pad 1) (%render-key (%field schema "name"))
                     (json-schema-to-ts (%field schema "parameters") 1))
             args-members)
-      (setf args-members
-            (revappend (%ts-doc-lines (%field schema "description") 1)
-                       args-members))
       (push (format nil "~a~a: ~a;" (%ts-pad 1) (%render-key (%field schema "name"))
                     (json-schema-to-ts (%field schema "output") 1))
             output-members))

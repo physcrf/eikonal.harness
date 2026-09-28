@@ -67,6 +67,8 @@ with the invariants service."
                "dsh.core.session"
                "dsh.core.agent"
                "dsh.sandbox.sandbox"
+               "dsh.sandbox.sandbox-policy"
+               "dsh.interaction.user-approval"
                "dsh.ptc-runtime.ptc-runtime"
                "dsh.session.session-projection"
                "fiveam")

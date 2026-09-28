@@ -141,6 +141,15 @@ The root fiber owns the built-in services' own effects and is always active."
                       (registry-delete (context-registry (fiber-ctx fiber))
                                        (plugin-runtime-callback runtime))))
                   (fiber-set-epoch fiber :inactive)
+                  ;; The epoch drive unloads a fiber that was loaded, but a fiber
+                  ;; that never loaded (PENDING) or one whose plugin threw already
+                  ;; has an inactive epoch, so the drive is a no-op and whatever
+                  ;; the fiber still owns — effects an internal/plugin observer
+                  ;; registered, a store a failed load left — would leak with it.
+                  (when (and (null (fiber-inertia fiber))
+                             (or (fiber-store fiber)
+                                 (plusp (dl-length (fiber-disposables fiber)))))
+                    (fiber-unload fiber))
                   nil)))
             "ctx.plugin()"))
 
