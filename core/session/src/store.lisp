@@ -311,6 +311,13 @@ The store fills the version, the id, and — absent one — the creation time; e
 other field is present only when the caller stated it, which is what keeps an
 absent field absent in a durable header rather than written as null.
 
+The creation time is read by presence too, because `??' replaces null and
+`undefined' and nothing else: an absent time and a stated null both mean now,
+while a stated false is carried through for the header validation to refuse,
+which is where the original's `meta?.createdAt ?? Date.now()' leaves it.  JSON
+null is the symbol `NULL' here, so both tests are written out rather than left to
+a value read.
+
 `isSeeded` is the exception: it is always written, as a JSON boolean, because a
 header without it is not a header the original accepts.  A meta that states
 neither, or states null, means false — which is what the original's
@@ -318,13 +325,14 @@ neither, or states null, means false — which is what the original's
 boolean is carried through for the header validation to refuse, exactly where the
 original refuses it.  JSON null is the symbol `NULL' here, so it is the identity
 test below that answers the original's nullish read."
-  (let* ((stated-created-at (getf meta :created-at))
+  (let* ((created-at-stated (%stated-key-p meta :created-at))
+         (stated-created-at (getf meta :created-at))
          (header (list :version +session-format-version+
                        :id id
-                       :created-at (if (eq stated-created-at 'null)
+                       :created-at (if (or (not created-at-stated)
+                                           (eq stated-created-at 'null))
                                        (cosmokit:now-milliseconds)
-                                       (or stated-created-at
-                                           (cosmokit:now-milliseconds)))
+                                       stated-created-at)
                        :is-seeded (let ((seeded (getf meta :is-seeded)))
                                     (if (eq seeded 'null) nil seeded)))))
     (dolist (key '(:cwd :parent-session :origin :delegation-depth :agent-preset))

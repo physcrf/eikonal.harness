@@ -464,3 +464,18 @@
     (is (signalled-with "isSeeded must be a boolean"
                         (lambda () (session-store-prepare
                                     store "flag-bad" (list :meta (list :is-seeded :yes))))))))
+
+(test reads-the-creation-time-by-presence
+  ;; `??' replaces null and `undefined' and nothing else, so a meta that states a
+  ;; false creation time is not silently given the clock: the false reaches the
+  ;; header and the header validation refuses it, exactly where the original
+  ;; leaves it.  An absent time and a stated null both mean now.
+  (multiple-value-bind (ctx store) (mount-store)
+    (declare (ignore ctx))
+    (is (signalled-with "createdAt must be a non-negative safe integer"
+                        (lambda () (session-store-prepare
+                                    store "created-at-false"
+                                    (list :meta (list :created-at nil))))))
+    (let ((session (session-store-prepare store "created-at-null"
+                                          (list :meta (list :created-at 'null)))))
+      (is (numberp (getf (session-header session) :created-at))))))

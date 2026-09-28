@@ -169,8 +169,9 @@ exhaustion, which is not recoverable in every SBCL build.  Provider payloads nes
 a handful of levels, so the bound is never reached by a real document.
 
 jzon's streaming parser holds its own stack, so it has no depth bound to inherit
-and this one is enforced while the plist is assembled; the writer passes the same
-number to jzon so that one value cannot be writable and unreadable.")
+and this one is enforced while the plist is assembled.  The writer is this file's
+own recursion, so it enforces the same number itself, at every container it
+opens: one value cannot be writable and unreadable.")
 
 (defun %position-from-line-column (text line column)
   "The character offset TEXT's LINE and COLUMN name, or NIL when unknown.
@@ -359,19 +360,32 @@ the original prints too.  An infinity or a NaN is refused, because
           (if (typep value 'double-float) 'double-float 'single-float)))
     (write-string (princ-to-string value) out)))
 
-(defun %write-array (value out)
-  "VALUE as a JSON array."
+(defun %check-write-depth (depth)
+  "Refuse a container nested deeper than the reader would read back.
+
+DEPTH is the container's own depth, the outermost being zero, so the deepest
+value this writer spells holds +MAX-DEPTH+ containers — the same number the
+reader accepts.  One past that would be a document this port writes and then
+cannot read, and the recursion here would otherwise meet the platform's stack
+bound, which is not recoverable, instead of a condition."
+  (when (>= depth +max-depth+)
+    (error 'json-error :message "the value nests too deeply")))
+
+(defun %write-array (value out depth)
+  "VALUE as a JSON array, VALUE being DEPTH containers deep."
+  (%check-write-depth depth)
   (write-char #\[ out)
   (loop for index from 0 below (length value)
         do (when (plusp index) (write-char #\, out))
-           (%write-json (aref value index) out))
+           (%write-json (aref value index) out (1+ depth)))
   (write-char #\] out))
 
-(defun %write-object (value out)
-  "VALUE as a JSON object.
+(defun %write-object (value out depth)
+  "VALUE as a JSON object, VALUE being DEPTH containers deep.
 
 Entry order is the plist's, and an odd trailing element is written as an entry
 holding null, which is how DSH.UTIL.VALUES reads such a plist too."
+  (%check-write-depth depth)
   (write-char #\{ out)
   (loop for (key item) on value by #'cddr
         for first = t then nil
@@ -381,11 +395,14 @@ holding null, which is how DSH.UTIL.VALUES reads such a plist too."
                  (t (error 'json-error
                            :message (format nil "~s cannot be an object key" key))))
            (write-char #\: out)
-           (%write-json item out))
+           (%write-json item out (1+ depth)))
   (write-char #\} out))
 
-(defun %write-json (value out)
-  "Write VALUE to OUT as JSON, or fail when it has no JSON spelling."
+(defun %write-json (value out depth)
+  "Write VALUE to OUT as JSON, or fail when it has no JSON spelling.
+
+DEPTH is VALUE's own depth, and only a container reads it: the bound it feeds is
+the reader's; see +MAX-DEPTH+."
   (cond ((eq value 'null) (write-string "null" out))
         ((null value) (write-string "false" out))
         ((eq value t) (write-string "true" out))
@@ -394,8 +411,8 @@ holding null, which is how DSH.UTIL.VALUES reads such a plist too."
         ((stringp value) (%write-string value out))
         ((integerp value) (format out "~d" value))
         ((floatp value) (%write-float value out))
-        ((%json-array-p value) (%write-array value out))
-        ((consp value) (%write-object value out))
+        ((%json-array-p value) (%write-array value out depth))
+        ((consp value) (%write-object value out depth))
         (t (error 'json-error :message (format nil "~s has no JSON spelling" value))))
   nil)
 
@@ -407,9 +424,11 @@ true, another keyword is the string its name spells, and a symbol key is that
 name too.  An object is a plist, an array a general vector, and anything else
 with no JSON spelling — a ratio, a complex, an infinity, a NaN, a symbol that
 is not a keyword — is refused rather than written as the null
-`JSON.stringify` would produce."
+`JSON.stringify` would produce.  A value nested past +MAX-DEPTH+ containers is
+refused too, so this writer cannot spell a document its own reader would not
+read back."
   (with-output-to-string (out)
-    (%write-json value out)))
+    (%write-json value out 0)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading a wire object

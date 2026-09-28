@@ -210,6 +210,23 @@
   (signals json-error (json-stringify sb-ext:double-float-positive-infinity))
   (signals json-error (json-stringify sb-ext:double-float-negative-infinity)))
 
+(test write-depth-matches-the-readers
+  ;; The writer is this file's own recursion, so it enforces the reader's own
+  ;; bound rather than one of its own: the deepest document the reader accepts is
+  ;; the deepest value the writer spells, and one container past that is refused
+  ;; rather than written as a document this port could not read back.
+  ;; +MAX-DEPTH+ is not exported, and the double colon is the point — the case
+  ;; pins the two to the same number.
+  (labels ((nested (containers)
+             "A value nested CONTAINERS containers deep."
+             (let ((value 1))
+               (dotimes (index containers value)
+                 (setf value (vector value))))))
+    (let ((deepest (nested dsh.util.json::+max-depth+)))
+      (is (same deepest (json-parse (json-stringify deepest)))))
+    (signals json-error
+      (json-stringify (nested (1+ dsh.util.json::+max-depth+))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The round trip
 ;;; ---------------------------------------------------------------------------
