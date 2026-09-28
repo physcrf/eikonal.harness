@@ -1046,9 +1046,11 @@ OUTCOME is a keyword the service normalizes, or a function of the request."
   ;; MCP-style producers register raw JSON Schema and keep their own argument
   ;; handling; the registry accepts both kinds of definition.
   (let ((ctx (mounted)))
+    ;; The declared output is `type: null', so the body answers JSON null, which
+    ;; is the symbol NULL here — NIL is JSON false and would not validate.
     (registered ctx (raw-tool "raw" :execute (lambda (args exec)
                                               (declare (ignore args exec))
-                                              nil)))
+                                              'null)))
     (is (equal (list "type" "object" "properties" +empty-object+)
                (parameters-of ctx "raw")))
     (is (not (getf (call ctx "raw") :is-error)))))

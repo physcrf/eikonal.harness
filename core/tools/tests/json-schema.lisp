@@ -24,7 +24,7 @@
                         (list "type" "object"
                               "properties" (list "nested" (list "type" "object"
                                                                 "properties" +empty-object+
-                                                                "additionalProperties" :false)
+                                                                "additionalProperties" nil)
                                                  "free" +empty-object+)
                               "required" (vector "nested")
                               "additionalProperties" t)
@@ -116,8 +116,8 @@
                                   "required" (vector "missing")))))
   (is (equal '("schema.additionalProperties must be a boolean")
              (violations-of (list "type" "object" "additionalProperties" "yes"))))
-  ;; A stated entry holding NIL is the original's `present but undefined': the
-  ;; field is there, and what it carries is not an object or a name list.
+  ;; A stated entry holding NIL is JSON false here: the field is there, and what
+  ;; it carries is not an object or a name list.
   (is (equal '("schema.properties must be an object of schemas")
              (violations-of (list "type" "object" "properties" nil))))
   (is (equal '("schema.properties must be an object of schemas"
@@ -130,7 +130,7 @@
                         (list "type" "number" "enum" (vector 1.5) "const" 1.5)
                         (list "type" "integer" "enum" (vector 1) "const" 1)
                         (list "type" "boolean" "enum" (vector t) "const" t)
-                        (list "type" "null" "enum" (vector nil) "const" nil)))
+                        (list "type" "null" "enum" (vector 'null) "const" 'null)))
     (is (accepted-p schema) "~s was refused" schema))
   (is (equal '("schema.enum must be a non-empty array of string values")
              (violations-of (list "type" "string" "enum" #()))))
@@ -212,7 +212,8 @@
   (is (null (validate-json-schema-value (asserted (list "type" "number")) 1.5)))
   (is (null (validate-json-schema-value (asserted (list "type" "integer")) 2)))
   (is (null (validate-json-schema-value (asserted (list "type" "boolean")) t)))
-  (is (null (validate-json-schema-value (asserted (list "type" "null")) nil)))
+  (is (null (validate-json-schema-value (asserted (list "type" "boolean")) nil)))
+  (is (null (validate-json-schema-value (asserted (list "type" "null")) 'null)))
   (is (null (validate-json-schema-value (asserted (list "type" "array"
                                                         "items" (list "type" "string")))
                                         (vector "x"))))
@@ -248,7 +249,7 @@
                                                  "nested" (list "type" "object"
                                                                 "properties" (list "line" (list "type" "integer"))
                                                                 "required" (vector "line")
-                                                                "additionalProperties" :false))
+                                                                "additionalProperties" nil))
                               "required" (vector "file")))))
     (is (null (validate-json-schema-value open (list "file" "a" "extra" (vector 1)
                                                      "nested" (list "line" 2)))))
@@ -333,7 +334,7 @@
               +empty-object+)))
   (is (equal '("\"value.toString\" is not a declared property (additionalProperties: false)")
              (validate-json-schema-value
-              (asserted (list "type" "object" "additionalProperties" :false))
+              (asserted (list "type" "object" "additionalProperties" nil))
               (list "toString" 1))))
   (is (null (validate-json-schema-value
              (asserted (list "type" "object" "properties" (list "constructor" (list "type" "string"))))

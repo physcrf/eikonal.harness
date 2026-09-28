@@ -88,3 +88,19 @@ through a copy cannot be read back by the literal the case wrote."
                                         :id "missing-seeded"
                                         :created-at 1
                                         :delegation-depth 0))))))
+
+(test admits-a-stated-false-seeded-flag
+  ;; JSON false is NIL here and a JSON boolean is any stated T or NIL, so a
+  ;; header that states false loads; JSON null is the symbol NULL, and a keyword
+  ;; is a string here, so neither is a boolean.
+  (let ((header (list :version 1 :id "seeded-false" :created-at 1
+                      :is-seeded nil :delegation-depth 0)))
+    (is (same header (snapshot-session-format-header header))))
+  (is (signalled-with "isSeeded"
+                      (lambda () (snapshot-session-format-header
+                                  (list :version 1 :id "seeded-keyword" :created-at 1
+                                        :is-seeded :false :delegation-depth 0)))))
+  (is (signalled-with "isSeeded"
+                      (lambda () (snapshot-session-format-header
+                                  (list :version 1 :id "seeded-null" :created-at 1
+                                        :is-seeded 'null :delegation-depth 0))))))

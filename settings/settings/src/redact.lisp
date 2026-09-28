@@ -20,17 +20,19 @@
 ;;;;
 ;;;;   Omission is a second value
 ;;;;     The original returns `undefined` for a removed field and tests for it.
-;;;;     NIL is JSON null here, so the walk answers two values — the stripped
-;;;;     value and whether the field survives — and only the object and dictionary
-;;;;     containers act on the second.  An array keeps its length, an element that
-;;;;     is itself a secret becoming null, which is what the original's `map` over
-;;;;     `undefined` entries leaves behind.
+;;;;     A plist cannot say "no value" — NIL is JSON false here, a value of its
+;;;;     own — so the walk answers two values: the stripped value and whether the
+;;;;     field survives.  Only the object and dictionary containers act on the
+;;;;     second.  An array keeps its length, an element that is itself a secret
+;;;;     becoming JSON null (the symbol `NULL'), which is what the original's
+;;;;     `map` over `undefined` entries leaves behind once the array is written.
 ;;;;
 ;;;;   `set` means the field is there
 ;;;;     The original asks whether the value is `undefined`, which is the only
 ;;;;     way a JavaScript object can say "not there".  A plist states presence by
-;;;;     holding the key, and a field holding null is present, so presence is
-;;;;     carried through the walk rather than inferred from the value.
+;;;;     holding the key, and a field holding false or null is present, so
+;;;;     presence is carried through the walk rather than inferred from the
+;;;;     value.
 ;;;;
 ;;;; One thing is not ported.  The original's TODO to fail closed on a secret
 ;;;; reachable only through a union, an intersection, or a transform is a note
@@ -113,15 +115,19 @@ secret absent rather than null."
 (defun walk-secret-array (node value present path found)
   "Walk one array-shaped value, keeping its length.
 
-An element that is itself a secret becomes null, because the original's `map`
-leaves the `undefined` its walk returned in place."
+An element that is itself a secret becomes JSON null, the symbol `NULL', because
+the original's `map` leaves the `undefined` its walk returned in place and an
+`undefined' array entry is what `JSON.stringify` writes as null."
   (if (and (vectorp value) (eq (array-element-type value) t))
       (values (coerce (loop for index from 0 below (length value)
-                            collect (walk-secrets (schemastery:schema-inner node)
-                                                  (aref value index) t
-                                                  (append path
-                                                          (list (princ-to-string index)))
-                                                  found))
+                            collect (multiple-value-bind (stripped keep)
+                                        (walk-secrets
+                                         (schemastery:schema-inner node)
+                                         (aref value index) t
+                                         (append path
+                                                 (list (princ-to-string index)))
+                                         found)
+                                      (if keep stripped 'null)))
                       'vector)
               t)
       (values value present)))

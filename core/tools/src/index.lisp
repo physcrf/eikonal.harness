@@ -15,8 +15,8 @@
 ;;;; the registry, and the registry's constructor never touches it.
 ;;;;
 ;;;; Differences from the original, in addition to the standing ones every batch
-;;;; records (plists for objects, general vectors for arrays, `:false' for false,
-;;;; keywords for closed vocabularies, no event loop):
+;;;; records (plists for objects, general vectors for arrays, NIL for false, the
+;;;; symbol `NULL' for null, keywords for closed vocabularies, no event loop):
 ;;;;
 ;;;;   A tool definition is a plist keyed by the wire field names
 ;;;;     `ToolDefinition extends ToolSchema' and the SDK projections read the same
@@ -253,7 +253,8 @@ blocked-by-policy sentence."
 The original arms a `catch' because `snapshotJsonValue' can throw on a value it
 cannot walk; here a snapshot is total and answers `(values nil nil)' for a lossy
 value, so the two failure routes collapse into one check.  The presence flag is
-what tells a refused value from a legal null, which a tool body may well return."
+what tells a refused value from a legal false, which reads as NIL too and which a
+tool body may well return."
   (multiple-value-bind (detached present) (snapshot-json-value candidate)
     (if present
         detached
@@ -378,7 +379,8 @@ negative zero."
                          (compact (fourth task)))
                      (cond
                        ;; A scalar: JSON has one spelling for it, the writer's.
-                       ((or (null value) (eq value t) (eq value :false)
+                       ;; NIL is false, T is true, and the symbol NULL is null.
+                       ((or (null value) (eq value t) (eq value 'null)
                             (stringp value) (numberp value))
                         (write-string (json-stringify value) out))
                        ((is-plain-json-array value)
@@ -1941,11 +1943,11 @@ the registry's assembly-time check rejects it."
                    :known (format nil "~{~s~^, ~}" (mapcar #'car +run-code-flavors+)))))))
 
 (defparameter +run-code-output-spec+
-  (list "type" "object" "additionalProperties" :false
+  (list "type" "object" "additionalProperties" nil
         "properties"
         (list "logs" (list "type" "array" "required" t "items" (list "type" "string"))
               "result" (list "type" "json")
-              "sandbox" (list "type" "object" "additionalProperties" :false
+              "sandbox" (list "type" "object" "additionalProperties" nil
                               "properties"
                               (list "mode" (list "type" "string" "required" t
                                                  "enum" (vector "read-only" "workspace-write" "danger-full-access"))

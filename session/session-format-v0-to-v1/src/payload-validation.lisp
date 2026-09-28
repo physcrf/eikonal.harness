@@ -28,14 +28,15 @@
 ;;;;     name.  So `member' renders as `member-name' where the original's
 ;;;;     camelCase renders as `memberName'.  The same rule already governs
 ;;;;     `%KEY-TEXT' in `validation-helpers.lisp'.
-;;;;   `null' and absence are one case, and every such member is required
-;;;;     A plist cannot tell a member that is present and null from one that is
-;;;;     absent, and `(getf record key)' answers NIL for both.  The original
-;;;;     distinguishes them, so a nullable member that is absent is validated
-;;;;     there and skipped here.  Every nullable member in this inventory is a
-;;;;     required one, so absence has already been refused by
-;;;;     `ASSERT-RELEASED-V0-KEYS' before the nullable check is reached and the
-;;;;     two readings agree; `%NULLABLE-VALUE' says so at length.
+;;;;   A nullable member is null, and every such member is required
+;;;;     JSON null is the symbol `NULL' here, so a member that is present and
+;;;;     null is a value of its own rather than an absent one: `value === null'
+;;;;     becomes `(EQ VALUE 'NULL)', and a member that is merely absent reads as
+;;;;     NIL, which `%NULLABLE-VALUE' hands on to the member's own validator to
+;;;;     refuse.  Every nullable member in this inventory is a required one, so
+;;;;     absence has already been refused by `ASSERT-RELEASED-V0-KEYS' before
+;;;;     the nullable check is reached and the two readings agree;
+;;;;     `%NULLABLE-VALUE' says so at length.
 ;;;;   The two recorded texts are rebuilt with this port's writer
 ;;;;     A legacy goal message carries its payload as JSON inside the message
 ;;;;     text, and a title request frames its message list the same way.  Both
@@ -118,8 +119,12 @@ vector `T' and a string as a vector of characters."
   nil)
 
 (defun %boolean-value (value label)
-  "Require VALUE to be a JSON boolean, which is T or :FALSE here."
-  (unless (or (eq value t) (eq value :false))
+  "Require VALUE to be a JSON boolean, which is T or NIL here.
+
+NIL is JSON false, so a caller whose member is optional must ask
+`%MEMBER-PRESENT-P' first: an absent member reads as NIL too, and this test
+cannot tell the two apart."
+  (unless (or (eq value t) (null value))
     (error 'session-format-error
            :message (format nil "~a must be a boolean" label)))
   nil)
@@ -163,10 +168,12 @@ See the file header for the negative zero the original also refuses."
 (defun %nullable-value (value label validate)
   "Validate VALUE unless it is null, which is what the original admits.
 
-A member that is absent and one that is stated null are both NIL in a plist, so
-absence is admitted here too; see the file header for why the distinction cannot
-be reached through this file's callers."
-  (unless (null value)
+JSON null is the symbol `NULL' here, so the original's `value !== null' is the
+identity test below.  A member that is absent reads as NIL and every nullable
+member in this inventory is required, so absence has already been refused by
+`ASSERT-RELEASED-V0-KEYS' before this is reached; a value that is absent anyway
+reaches VALIDATE and is refused there."
+  (unless (eq value 'null)
     (funcall validate value label))
   nil)
 
@@ -558,7 +565,7 @@ stores without reinterpreting."
                  (%non-empty-string (getf reference :session-id)
                                     (%sub-label member-label "sessionId"))
                  (%string-value (getf reference :label) (%sub-label member-label "label"))
-                 (unless (null (getf reference :captured-through-seq))
+                 (unless (eq (getf reference :captured-through-seq) 'null)
                    (%count-value (getf reference :captured-through-seq)
                                  (%sub-label member-label "capturedThroughSeq")))
                  (when (%member-present-p reference :captured-format-version)

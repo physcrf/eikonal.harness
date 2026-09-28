@@ -46,12 +46,13 @@
 ;;;;
 ;;;;     The original spreads `callId' and `reason' in only when they are not
 ;;;;     `undefined', so a member explicitly set to `null' still reaches the
-;;;;     event.  Here an absent member and a NIL one are the same thing, so the
-;;;;     spread is a `when' on the value and an explicit `null' is dropped where
-;;;;     the original would keep it.  No producer in this port emits one — the
-;;;;     case that pins the shape omits the members rather than nulling them —
-;;;;     and an empty string survives in both, because `""' is true in Common
-;;;;     Lisp just as it is not in JavaScript.
+;;;;     event.  Here an absent member is NIL and the spread is a `when' on the
+;;;;     value, and JSON null is the symbol `NULL', which is not NIL — so an
+;;;;     explicit null reaches the event exactly as it does upstream.  Only a
+;;;;     false is dropped, and no producer emits one for these two string
+;;;;     members — the case that pins the shape omits them rather than nulling
+;;;;     them — and an empty string survives in both, because `""' is true in
+;;;;     Common Lisp just as it is not in JavaScript.
 ;;;;
 ;;;;   `request' is synchronous, and the abort race is a second check
 ;;;;

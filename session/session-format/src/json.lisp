@@ -21,15 +21,16 @@
 ;;;;     is what a JavaScript object is.  Here it is JSON-OBJECT-P, which is the
 ;;;;     one test this port spells an object with, so the two readers can never
 ;;;;     disagree about what a header may be.
-;;;;   A JSON boolean is T or `:FALSE', read by value
-;;;;     `typeof x === 'boolean'' refuses null and absence alike, and so does
-;;;;     "is it T or :FALSE" — the one field where the two readings could differ
-;;;;     is a field whose absent value is also a legal one, and no header field
-;;;;     here is that.
+;;;;   A JSON boolean is T or NIL, and must be STATED
+;;;;     `typeof x === 'boolean'' refuses null and absence alike; here that is
+;;;;     `%STATED-BOOLEAN-P', which accepts only a stated T or NIL.  Reading the
+;;;;     value alone would accept an absent field, because NIL is JSON false —
+;;;;     the one place a value read and a stated read differ for this field.
+;;;;     JSON null is the symbol `NULL' and is not a boolean, so it is refused.
 ;;;;   `undefined' is not a refusal reason
 ;;;;     `snapshotJsonValue(undefined)' answers undefined, which is how the
 ;;;;     original's snapshot refuses a value JSON cannot carry.  NIL is JSON
-;;;;     null here and is lossless, so the second value
+;;;;     false here and is lossless, so the second value
 ;;;;     SNAPSHOT-JSON-VALUE answers is the whole test.
 
 (in-package #:dsh.session.session-format)
@@ -45,6 +46,18 @@ arrive rounded on the other side.")
 ;;; ---------------------------------------------------------------------------
 ;;; The scalar checks
 ;;; ---------------------------------------------------------------------------
+
+(defun %stated-boolean-p (record key)
+  "Whether RECORD states KEY with a JSON boolean value.
+
+A JSON boolean is T or NIL, and NIL is also what an absent member reads as, so a
+value read cannot tell a stated false from a missing key.  The walk answers
+presence and value together, which is what the original's `typeof … ===
+\"boolean\"' asks of an indexed read."
+  (loop for (candidate value) on record by #'cddr
+        when (eql candidate key)
+          return (or (eq value t) (null value))
+        finally (return nil)))
 
 (defun is-session-format-json-object (value)
   "Whether VALUE is a JSON object, which is what a header must be.
@@ -125,7 +138,7 @@ not checked: this boundary does not know which deployment wrote them."
              :message (format nil "~a id must be a string" label)))
     (session-format-count (getf snapshot :created-at)
                           (format nil "~a createdAt" label))
-    (unless (or (eq (getf snapshot :is-seeded) t) (eq (getf snapshot :is-seeded) :false))
+    (unless (%stated-boolean-p snapshot :is-seeded)
       (error 'session-format-error
              :message (format nil "~a isSeeded must be a boolean" label)))
     (session-format-count (getf snapshot :delegation-depth)

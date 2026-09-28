@@ -232,7 +232,7 @@ differently, or make a failure look like a success."
              (error 'header-empty-tools-error :subject subject)))
          (let ((defaults (getf header :adapter-defaults)))
            ;; An empty object is +EMPTY-OBJECT+ here, because an empty plist is
-           ;; NIL and NIL is what null is spelled with.
+           ;; NIL and NIL is what false is spelled with.
            (when (or (eq defaults +empty-object+)
                      (and (%record-p defaults) (null (%plist-keys defaults))))
              (error 'header-empty-adapter-defaults-error :subject subject)))))

@@ -83,6 +83,27 @@ already compares character by character, so only vectors and conses recurse."
   (is (equal '(:a 2 :b 3)
              (dsh.settings.settings::merge-layers '(:a 1 :b 2) '(:b 3 :a 2)))))
 
+(test a-null-layer-replaces-where-an-empty-object-merges
+  ;; JSON null is the symbol NULL here and JSON false is NIL: neither is an
+  ;; object, so each replaces the layer below wholesale, where an empty object
+  ;; merges into it.
+  (is (eq 'null (dsh.settings.settings::merge-layers '(:a 1) 'null)))
+  (is (null (dsh.settings.settings::merge-layers '(:a 1) nil)))
+  (is (equal '(:a 1 :b 2)
+             (dsh.settings.settings::merge-layers '(:a 1) (list :b 2))))
+  (is (equal '(:a 1)
+             (dsh.settings.settings::merge-layers '(:a 1) +empty-object+))))
+
+(test a-write-input-keeps-null-and-false-apart
+  ;; A snapshot carries a write input across the JSON boundary: JSON null is the
+  ;; symbol NULL and false is NIL, so a patch can tell `{theme: null}` from
+  ;; `{theme: false}`.
+  (is (same (list :theme 'null :off nil)
+            (dsh.settings.settings::snapshot-input
+             (list :theme 'null :off nil)
+             (lambda (label path)
+               (error "unexpected ~a at ~a" label path))))))
+
 (test a-registration-refuses-a-stored-section-its-owner-cannot-serve
   "At cold start there is no last good value, so the registration itself fails."
   (let ((ctx (booted (theme-config (list "ui-theme" (list :font-size 4))))))

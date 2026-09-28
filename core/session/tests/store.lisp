@@ -445,12 +445,13 @@
 
 (test writes-the-seeded-flag-as-a-json-boolean
   ;; What the store publishes is what a persistence plugin serializes, so the flag
-  ;; has to be a value JSON holds as a boolean — not NIL, which is written null
-  ;; and which the original's header validation refuses.
+  ;; has to be a value JSON holds as a boolean — NIL, which is written false, and
+  ;; never JSON null, which is the symbol NULL and which the header validation
+  ;; refuses.
   (multiple-value-bind (ctx store) (mount-store)
     (let* ((session (create-session ctx "flag-false"))
            (serialized (dsh.util.json:json-stringify (session-header session))))
-      (is (eq :false (getf (session-header session) :is-seeded)))
+      (is (null (getf (session-header session) :is-seeded)))
       (is (search "\"is-seeded\":false" serialized))
       (is (null (search "\"is-seeded\":null" serialized))))
     (let ((seeded (create-session ctx "flag-true"

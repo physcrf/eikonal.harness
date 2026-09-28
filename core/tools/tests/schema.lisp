@@ -28,9 +28,9 @@
   (is (same (list "type" "array" "items" +empty-object+)
             (value-schema-spec-to-json-schema
              (list "type" "array" "items" (list "type" "json")))))
-  (is (same (list "type" "object" "additionalProperties" :false "properties" +empty-object+)
+  (is (same (list "type" "object" "additionalProperties" nil "properties" +empty-object+)
             (value-schema-spec-to-json-schema
-             (list "type" "object" "additionalProperties" :false "properties" +empty-object+))))
+             (list "type" "object" "additionalProperties" nil "properties" +empty-object+))))
   (is (same (list "description" "anything" "title" "Any JSON" "default" nil
                   "examples" (vector (list "nested" t)))
             (value-schema-spec-to-json-schema
@@ -43,14 +43,14 @@
 (test keeps-the-implicit-parameter-root-open-while-preserving-explicit-object-openness
   (is (same (list "type" "object"
                   "properties" (list "closed" (list "type" "object"
-                                                    "additionalProperties" :false
+                                                    "additionalProperties" nil
                                                     "properties" (list "id" (list "type" "integer"))
                                                     "required" (vector "id"))
                                "open" (list "type" "object" "additionalProperties" t))
                   "required" (vector "closed"))
             (parameter-schema-spec-to-json-schema
              (list "closed" (list "type" "object"
-                                  "additionalProperties" :false
+                                  "additionalProperties" nil
                                   "required" t
                                   "properties" (list "id" (list "type" "integer" "required" t)))
                    "open" (list "type" "object" "additionalProperties" t))))))
@@ -77,7 +77,7 @@
     (is (signals-p (lambda () (value-schema-spec-to-json-schema spec)))
         "~s was accepted" spec))
   (is (signals-p (lambda () (parameter-schema-spec-to-json-schema
-                             (list "value" (list "type" "string" "required" :false))))))
+                             (list "value" (list "type" "string" "required" nil))))))
   (is (signals-p (lambda () (parameter-schema-spec-to-json-schema nil))))
   (is (signals-p (lambda () (parameter-schema-spec-to-json-schema (list "bad" 42)))))
   ;; The original's symbol-keyed parameter map: a plist key that is not a string

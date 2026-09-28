@@ -42,7 +42,7 @@
 ;;;;
 ;;;;   An empty object is +EMPTY-OBJECT+
 ;;;;     See OBJECT.LISP's header: the seam has to tell a patch of `{}` from a
-;;;;     patch of null, and NIL is the port's null.
+;;;;     patch of null, and the port's null is the symbol `NULL'.
 ;;;;
 ;;;;   A stated member is a present key
 ;;;;     `undefined` is how a JavaScript object says a member was never given, so
@@ -218,8 +218,8 @@ last good value, a descriptor reports no user layer, and a write fails loud."
 
 An absent section is the original's `undefined`, and the composition base stands
 alone then — which is why presence is an argument rather than a test on SECTION:
-NIL here is JSON null, and a null section never reaches this function, because
-STORED-SECTION refuses one.
+a section that is null (the symbol `NULL') or false (NIL) never reaches this
+function, because STORED-SECTION refuses one.
 
 The merged candidate is untyped by construction; the schema call is the runtime
 validation that admits it into the namespace's type.  The owner's own check runs

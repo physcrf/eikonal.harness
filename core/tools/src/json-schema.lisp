@@ -12,7 +12,7 @@
 ;;;; A schema node is a plist keyed by the wire field names — the same model
 ;;;; DSH.UTIL.JSON reads provider payloads with, which is why the readers here
 ;;;; are JSON-OBJECT-FIELD rather than GETF.  An array (ONE-OF, ENUM, REQUIRED)
-;;;; is a general vector, null is NIL, and the two booleans are T and :FALSE.
+;;;; is a general vector, false is NIL, null is the symbol `NULL', and true is T.
 ;;;; `{}' is +EMPTY-OBJECT+, and it is a legal schema node: it is the
 ;;;; annotation-only form that accepts any JSON value.
 ;;;;
@@ -135,8 +135,8 @@ text and reads VIOLATIONS off the condition, so both are kept."
 The keys are strings because a raw schema is a wire object: its field names are
 JSON's, where a symbol key would be read under its own spelling rather than the
 name it stands for.  An empty plist is not one of these — it is NIL, which is
-what null is spelled with — so the empty object is +EMPTY-OBJECT+, and it is a
-legal schema node: the annotation-only form."
+JSON false — so the empty object is +EMPTY-OBJECT+, and it is a legal schema
+node: the annotation-only form."
   (or (eq value +empty-object+)
       (and (consp value)
            (loop for (key) on value by #'cddr
@@ -177,10 +177,11 @@ and an integral float are both integers and only a fractional one is not."
            (and (floatp value) (= value (fround value))))))
 
 (defun %json-boolean-p (value)
-  "Whether VALUE is one of the two JSON booleans: T, or :FALSE.
+  "Whether VALUE is one of the two JSON booleans: T, or NIL.
 
-NIL is neither.  It is null, which is a value of its own in this port's model."
-  (or (eq value t) (eq value :false)))
+The symbol `NULL' is neither.  It is JSON null, a value of its own in this
+port's model, and a field whose declared type is `boolean' has no null."
+  (or (eq value t) (null value)))
 
 (defun %scalar-matches-p (type value)
   "Whether VALUE is a legal scalar of TYPE, which is one of the five scalar types."
@@ -188,14 +189,15 @@ NIL is neither.  It is null, which is a value of its own in this port's model."
         ((string= type "number") (%json-number-p value))
         ((string= type "integer") (%json-integer-p value))
         ((string= type "boolean") (%json-boolean-p value))
-        ((string= type "null") (null value))
+        ((string= type "null") (eq value 'null))
         (t (assert-never type "JsonSchemaType"))))
 
 (defun %stated-field (object name)
   "Return two values: NAME's value in OBJECT, and whether OBJECT states NAME.
 
-An entry that holds NIL is stated, which is how a field the original passes as
-`undefined' is spelled here: present, and carrying no value."
+NIL is JSON false here, so an entry that holds false is stated and a value read
+cannot tell it from an absent one; this answers both questions the way the
+original's `Object.hasOwn' plus an indexed read does."
   (json-object-field object name))
 
 (defun %stated-p (object name)
@@ -206,6 +208,15 @@ An entry that holds NIL is stated, which is how a field the original passes as
   "NAME's value in OBJECT, or NIL when absent — read through JSON-OBJECT-FIELD,
 so a wire name reaches its entry."
   (json-object-field object name))
+
+(defun %closed-object-p (schema)
+  "Whether SCHEMA closes its object by stating `additionalProperties: false'.
+
+JSON false is NIL here, so presence is asked first: an absent
+`additionalProperties' follows JSON Schema's open default, and the original's
+`additionalProperties !== false' answers the same way for an absent one."
+  (and (%stated-p schema "additionalProperties")
+       (null (%field schema "additionalProperties"))))
 
 (defun %object-entries (object)
   "OBJECT's entries as a list of (KEY . VALUE), in the order OBJECT states them.
@@ -502,7 +513,7 @@ its tail checks running after its children."
               (setf violations (revappend (%check-value (cdr entry) (%field value key)
                                                         (%property-path path key))
                                           violations)))))
-        (when (eq :false (%field schema "additionalProperties"))
+        (when (%closed-object-p schema)
           (dolist (entry (%object-entries value))
             (unless (%stated-p properties (car entry))
               (push (format nil "\"~a\" is not a declared property (additionalProperties: false)"
@@ -539,9 +550,9 @@ its tail checks running after its children."
 
 The schema is trusted to have passed ASSERT-SUPPORTED-JSON-SCHEMA, which is the
 original's contract for this walk too; the two shapes a caller may still hand it
-unasserted are read the way the original reads them — an absent or null `type' is
-the unconstrained form, and a `type' that is present but not one of the seven
-reaches ASSERT-NEVER."
+unasserted are read the way the original reads them — an absent `type' is the
+unconstrained form, and a `type' that is present but not one of the seven reaches
+ASSERT-NEVER."
   (let ((one-of (%field schema "oneOf")))
     (when one-of
       (let ((matches 0))
@@ -576,7 +587,7 @@ reaches ASSERT-NEVER."
          (if (%json-boolean-p value) (%check-scalar-value schema value path)
              (list (format nil "\"~a\" must be a boolean" (%diagnostic-path path)))))
         ((string= type "null")
-         (if (null value) (%check-scalar-value schema value path)
+         (if (eq value 'null) (%check-scalar-value schema value path)
              (list (format nil "\"~a\" must be null" (%diagnostic-path path)))))
         (t (assert-never type "JsonSchemaType"))))))
 

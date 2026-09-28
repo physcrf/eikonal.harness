@@ -218,7 +218,11 @@ finish."
                        ((equal type "message_delta")
                         (let ((delta (messages-object (%wire-field event "delta"))))
                           (let ((stop (%wire-field delta "stop_reason")))
-                            (when stop (setf reason (%stop-reason stop))))
+                            ;; The original's `!= null' excludes null and
+                            ;; absence alike; JSON null is the symbol NULL here,
+                            ;; which a value read would treat as present.
+                            (when (and stop (not (eq stop 'null)))
+                              (setf reason (%stop-reason stop))))
                           (let ((event-usage (%wire-field event "usage")))
                             (when event-usage (%update-usage usage event-usage)))))
                        (t ;; message_stop

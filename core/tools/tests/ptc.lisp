@@ -282,7 +282,7 @@ PROJECTION, so that is what a case about a flavor reads."
        (declare (ignore runtime spec))
        (list :logs (vector "line one" "line two")
              :value "done"
-             :sandbox (list :mode :workspace-write :denied :false :enforcement :partial))))
+             :sandbox (list :mode :workspace-write :denied nil :enforcement :partial))))
     (is (equal (format nil "line one~%line two~%done~%File sandbox enforcement is partial on this host.")
                (text-of (call ctx +run-code-name+ :arguments (run-code-arguments "return 1")))))))
 

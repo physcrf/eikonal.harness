@@ -176,6 +176,35 @@ read as stating nothing rather than as a malformed response."
       (dsh.util.json:json-object-field value name)
       nil))
 
+(defun %wire-nullish (value)
+  "VALUE with JSON null read as absent.
+
+A provider field the wire type spells `T | null' — a stream's `choices', a
+delta's `tool_calls', a cache counter — states null to mean absent, which is what
+the original's `??' reads.  JSON null is the symbol `NULL' here, a value a plain
+read would treat as present."
+  (if (eq value 'null) nil value))
+
+(defun %wire-field-stated-p (value name)
+  "Whether VALUE states NAME, whether or not the entry's value is NIL.
+
+NIL is JSON false on the wire, so a value read cannot tell a stated false from an
+absent field; this is the original's `Object.hasOwn'."
+  (and (%wire-object-p value)
+       (nth-value 1 (dsh.util.json:json-object-field value name))))
+
+(defun %wire-cursor (client value name)
+  "The cursor VALUE states as NAME, with Messages' stated null read as absent.
+
+Messages omits a cursor rather than stating null, and its reader maps a stated
+null to absent — the original's `wire.first_id ?? undefined'.  Chat Completions
+passes the value through, so a stated null there is refused by the string test
+that follows."
+  (let ((cursor (%wire-field value name)))
+    (if (and (eq (%client-protocol client) :messages) (eq cursor 'null))
+        nil
+        cursor)))
+
 (defun %set-wire-field (object name value)
   "OBJECT with its NAME entry bound to VALUE.
 
@@ -565,12 +594,15 @@ null cursor is omitted rather than carried as an absent identifier."
       (error (%invalid-response "list")))
     (let ((object (%wire-field value "object"))
           (data (%wire-field value "data"))
-          (first-id (%wire-field value "first_id"))
-          (last-id (%wire-field value "last_id"))
+          (first-id (%wire-cursor client value "first_id"))
+          (last-id (%wire-cursor client value "last_id"))
           (has-more (%wire-field value "has_more")))
       (unless (and (or (eq (%client-protocol client) :messages) (equal object "list"))
                    (vectorp data)
-                   (member has-more '(t :false))
+                   ;; `typeof has_more !== 'boolean'' refuses null and absence
+                   ;; alike, so presence is asked before the value.
+                   (%wire-field-stated-p value "has_more")
+                   (or (eq has-more t) (null has-more))
                    (or (null first-id) (stringp first-id))
                    (or (null last-id) (stringp last-id)))
         (error (%invalid-response "list")))

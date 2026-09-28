@@ -199,7 +199,7 @@ makes; disposing the fiber is what the HMR-safety case observes."
   (list :version +session-format-version+
         :id "projection-restore"
         :created-at 0
-        :is-seeded :false)
+        :is-seeded nil)
   "The header a cold restore is given.
 
 Every unit in this suite ignores it, so it exists to state that a restore receives

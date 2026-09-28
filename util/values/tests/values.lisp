@@ -11,6 +11,9 @@
 (test accepts-the-scalars-json-carries
   (is (is-json-value nil))
   (is (is-json-value t))
+  ;; The symbol NULL is JSON null in DSH.UTIL.JSON's model, and it is the one
+  ;; symbol that is neither a keyword nor refused; see the file header.
+  (is (is-json-value 'null))
   (is (is-json-value 0))
   (is (is-json-value -17))
   (is (is-json-value 1.5))
@@ -30,11 +33,13 @@
     (is (equal '(:type :text) snapshot))))
 
 (test refuses-values-with-no-json-spelling
-  ;; A symbol that is not a keyword has no spelling of its own, and a character is
-  ;; not a string.  The octet vector is the one worth stating: it is a vector, so a
-  ;; port that accepted any vector would let binary into a session file as a list
-  ;; of byte values.
+  ;; A symbol that is neither a keyword nor NULL has no spelling of its own, and
+  ;; a character is not a string.  The octet vector is the one worth stating: it
+  ;; is a vector, so a port that accepted any vector would let binary into a
+  ;; session file as a list of byte values.
   (is (not (is-json-value 'symbol)))
+  ;; Only CL:NULL is null; a symbol that merely has the same name is not.
+  (is (not (is-json-value (make-symbol "NULL"))))
   (is (not (is-json-value #\a)))
   (is (not (is-json-value #'is-json-value)))
   (is (not (is-json-value (make-hash-table))))
@@ -107,10 +112,11 @@
   (is (equal '(:b 2 :a 1 :c 3)
              (snapshot-json-value (list :b 2 :a 1 :c 3)))))
 
-(test snapshot-tells-a-null-value-from-a-refusal
+(test snapshot-tells-false-from-a-refusal
   ;; Both answers have NIL as the snapshot, so the second value carries the whole
-  ;; distinction.  The original spends `undefined` on the refusal and `null` on
-  ;; the value, which needs two nullish values to be different.
+  ;; distinction: NIL is JSON false, which is a value, and a refusal answers NIL
+  ;; too.  The original spends `undefined` on the refusal and `null` on the value,
+  ;; which needs two nullish values to be different.
   (multiple-value-bind (snapshot present) (snapshot-json-value nil)
     (is (null snapshot))
     (is (not (null present))))
@@ -123,7 +129,7 @@
 
 (test snapshot-of-an-empty-vector-stays-an-vector
   ;; The reason vectors are vectors here rather than lists: an empty array has to
-  ;; stay distinguishable from the null NIL stands for.
+  ;; stay distinguishable from the false NIL stands for, which is the empty plist.
   (multiple-value-bind (snapshot present) (snapshot-json-value (vector))
     (is (vectorp snapshot))
     (is (zerop (length snapshot)))
@@ -149,11 +155,13 @@
   (is (deep-equal-json '(:a (copy-seq "x")) '(:a (copy-seq "x"))))
   (is (not (deep-equal-json '(:a (copy-seq "x")) '(:a (copy-seq "y"))))))
 
-(test counts-a-stated-nil-entry-as-a-key
+(test counts-a-stated-false-entry-as-a-key
   ;; This is what separates it from COSMOKIT:DEEP-EQUAL, which unions the key sets
   ;; and so calls these two the same.
   (is (not (deep-equal-json '(:a 1) '(:a 1 :b nil))))
-  (is (deep-equal-json '(:a 1 :b nil) '(:a 1 :b nil))))
+  (is (deep-equal-json '(:a 1 :b nil) '(:a 1 :b nil)))
+  (is (not (deep-equal-json '(:a nil) '(:a 'null))))
+  (is (deep-equal-json '(:a 'null) '(:a 'null))))
 
 (test an-integer-and-a-float-of-the-same-value-differ
   (is (deep-equal-json 1 1))
@@ -201,6 +209,7 @@
 (test json-value-type-accepts-what-the-predicate-accepts
   (is (typep '(:a #(1 "x")) 'json-value))
   (is (typep nil 'json-value))
+  (is (typep 'null 'json-value))
   (is (typep :keyword 'json-value))
   (is (not (typep 'plain-symbol 'json-value)))
   (is (not (typep (make-array 1 :element-type '(unsigned-byte 8)) 'json-value))))

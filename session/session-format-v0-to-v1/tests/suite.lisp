@@ -249,6 +249,29 @@ assistant/chunk events it stands for."
                      (assert-released-event-payload
                       (v0-event :subagent/descriptor 0 '(:version 2)) 0)))))
 
+(test a-nullable-member-is-null-rather-than-absent
+  ;; A compaction outside any turn records JSON null, which is the symbol NULL
+  ;; here and is the one value the nullable check skips; a member that is false
+  ;; reads as NIL, is not null, and reaches the count check, which refuses it.
+  (finishes (assert-released-event-payload
+             (v0-event :compaction/start 0 '(:compaction-id "c" :turn null)) 1))
+  (is (signalled-with
+       "turn must be a non-negative safe integer"
+       (lambda ()
+         (assert-released-event-payload
+          (v0-event :compaction/start 0 '(:compaction-id "c" :turn nil)) 1)))))
+
+(test a-boolean-member-is-t-or-nil
+  ;; A JSON boolean is T or NIL here: false is NIL, and the member is required,
+  ;; so %BOOLEAN-VALUE admits it.  JSON null is the symbol NULL and is not a
+  ;; boolean, so it is refused.
+  (finishes (assert-released-event-payload (v0-event :plan/mode 0 '(:active nil)) 1))
+  (finishes (assert-released-event-payload (v0-event :plan/mode 0 '(:active t)) 1))
+  (is (signalled-with
+       "active must be a boolean"
+       (lambda ()
+         (assert-released-event-payload (v0-event :plan/mode 0 '(:active null)) 1)))))
+
 (test a-legacy-goal-text-keeps-the-wire-member-spelling
   ;; The goal state is recorded inside the message text, which the released
   ;; harness wrote: its member names are the wire's camel case, so a payload
@@ -457,6 +480,26 @@ assistant/chunk events it stands for."
                                                                  :error "x"))))))
     (is (signalled-with "has no matching compaction/start"
                         (lambda () (assert-released-artifact-relationships artifact))))))
+
+(test a-compaction-turn-reads-null-outside-a-turn
+  ;; A compaction outside any turn records turn null, which the symbol NULL
+  ;; spells, and then the walk must find no open turn; a null turn beside an
+  ;; open one is refused the same way a mismatched number is.
+  (let ((outside (list :header (header-with 1)
+                       :inherited-event-count 0
+                       :events (vector (rel-event :compaction/start 0
+                                                  '(:compaction-id "c" :turn null))
+                                       (rel-event :compaction/end 1
+                                                  '(:compaction-id "c" :turn null
+                                                    :error "x"))))))
+    (finishes (assert-released-artifact-relationships outside)))
+  (let ((inside (list :header (header-with 1)
+                      :inherited-event-count 0
+                      :events (vector (rel-event :turn/start 0 '(:turn 1))
+                                      (rel-event :compaction/start 1
+                                                 '(:compaction-id "c" :turn null))))))
+    (is (signalled-with "does not match the open turn"
+                        (lambda () (assert-released-artifact-relationships inside))))))
 
 (test command-done-requires-a-prior-command-run
   (let ((artifact (list :header (header-with 1)

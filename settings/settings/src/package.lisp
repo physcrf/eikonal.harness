@@ -17,7 +17,8 @@
                 #:snapshot-json-value)
   (:export
    ;; the empty object, re-exported because a caller writing `{}` needs it: a
-   ;; patch, a section, and a composition base are all objects, and NIL is null.
+   ;; patch, a section, and a composition base are all objects, and the empty
+   ;; plist is NIL, which is JSON false rather than the empty object.
    #:+empty-object+
    ;; the object model a provider reads and writes a document with
    #:object-entries

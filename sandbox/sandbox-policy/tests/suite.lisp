@@ -126,11 +126,11 @@ rendering it, which is the composition every non-prompt case here uses."
   "A detached session named ID, over CWD when one is stated.
 
 The header is the minimal current one, and `:IS-SEEDED' is the stated JSON false
-this port spells `:FALSE' — a header holding NIL would be holding null, which the
-field does not admit."
+this port spells NIL — a header omitting the field is one the field's own
+validation refuses."
   (session-create id
                   :header (list* :version +session-format-version+
-                                 :id id :created-at 0 :is-seeded :false
+                                 :id id :created-at 0 :is-seeded nil
                                  (when cwd (list :cwd cwd)))))
 
 (defclass test-agent (agent)

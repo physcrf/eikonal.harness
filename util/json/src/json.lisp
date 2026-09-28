@@ -3,74 +3,91 @@
 ;;;; There is no upstream file to port.  `JSON.parse` and `JSON.stringify` are
 ;;;; part of the JavaScript runtime, and every package that speaks a provider
 ;;;; wire protocol calls them: an SSE payload is parsed, a request body is
-;;;; written, and a durable index file is both.  DSH.UTIL.VALUES decides whether
-;;;; a value survives a JSON round trip and hands back a detached copy, but it
-;;;; deliberately has no writer, so the text had no producer and no consumer.
+;;;; written, and a durable index file is both.
 ;;;;
-;;;; The model here is that same one, and this file is written to agree with it
-;;;; value for value:
+;;;; The reader is COM.INUOE.JZON's, not this file's.  jzon is the JSON library
+;;;; this port standardised on, and it owns everything the reading needs: the
+;;;; token grammar, string decoding and escape handling, number scanning,
+;;;; surrogate pairs, and the errors a malformed document raises.  What this file
+;;;; owns is the harness value model, because jzon's model and this port's are
+;;;; not the same one:
 ;;;;
-;;;;   object   a plist whose keys are strings or symbols
-;;;;   array    a general vector
-;;;;   null     NIL
-;;;;   true     T
-;;;;   string   a string
-;;;;   number   an integer, or a finite float
+;;;;   object   a plist whose keys are strings or symbols   (jzon: a hash table)
+;;;;   array    a general vector                            (the same)
+;;;;   null     the symbol CL:NULL                          (the same)
+;;;;   false    NIL                                         (the same)
+;;;;   true     T                                           (the same)
+;;;;   string   a string                                    (the same)
+;;;;   number   an integer, or a finite float                (the same)
 ;;;;
-;;;; Two values the model could not already spell are named here, and both for
-;;;; the same reason, that a document read here is written back out.
+;;;; The atoms are jzon's own, and the one that matters is false.  JavaScript
+;;;; tells `false` from `null`, and so must a port that round-trips a provider's
+;;;; tool input: a model that sends `{"x": false}` must not have its durable
+;;;; argument string rewritten to `{"x": null}`.  NIL is JSON false here, which
+;;;; also means Lisp's own truth test answers the same question JSON does — a
+;;;; false payload is the false branch of an `if' — and JSON null is the symbol
+;;;; `null' instead, a value no truth test can confuse with false.  That is
+;;;; jzon's split, and the reason this port took jzon's model rather than
+;;;; inventing a marker of its own.
 ;;;;
-;;;; JSON `false` is :FALSE.  JavaScript tells `false` from `null`, and so must a
-;;;; port that round-trips a provider's tool input: a model that sends
-;;;; `{"x": false}` must not have its durable argument string rewritten to
-;;;; `{"x": null}`.
+;;;; The empty JSON object is still +EMPTY-OBJECT+.  It has to be a value of its
+;;;; own because an object is a plist here, and the empty plist is NIL, which is
+;;;; now false: a model that calls a tool with no arguments sends `{}`, and
+;;;; writing the empty plist would send `false` instead.  +EMPTY-OBJECT+ is a
+;;;; keyword, and a keyword is a JSON value here (it denotes the string its name
+;;;; spells), so it survives a snapshot in DSH.UTIL.VALUES unchanged.
 ;;;;
-;;;; The empty JSON object is +EMPTY-OBJECT+.  An object is a plist and the
-;;;; empty plist is NIL, which is what null is spelled with — the one leak
-;;;; DSH.UTIL.VALUES' own header names.  A model that calls a tool with no
-;;;; arguments sends `{}`, and writing that as `null` would hand the provider a
-;;;; different request.
+;;;; An object is a plist here, and the order of its entries is the document's,
+;;;; which is why the reader drives jzon's *streaming* parser rather than
+;;;; `parse': `parse' builds hash tables, which keep no insertion order, and a
+;;;; provider payload that is read and written back must keep its entries in the
+;;;; order the provider wrote them.  The streaming parser yields begin-object,
+;;;; key, value, and end-object events, so the plist is assembled here in the
+;;;; order the document spells.
 ;;;;
-;;;; Both are keywords, the one marker DSH.UTIL.VALUES admits as a JSON value,
-;;;; so both survive a snapshot and neither needs that package changed.
-;;;; Everything else is unchanged: every other keyword denotes the string its
-;;;; name spells.
+;;;; A hash table would also have decided what a repeated key means, and the two
+;;;; readings differ.  `JSON.parse` keeps the last value and the first position;
+;;;; jzon's hash table keeps the last value and loses the position.  Assembling
+;;;; the plist here reproduces `JSON.parse` exactly: an entry that repeats is
+;;;; replaced in place rather than appended.
 ;;;;
-;;;; Three differences from the original's runtime, each a place where the
-;;;; platform's behaviour does not migrate:
+;;;; The reading is jzon's and the writing is not, and the reason is a caller.
+;;;; jzon has a writer, and it was tried here first, but it escapes text its own
+;;;; way: a lone surrogate goes out raw, and a control character's `\uXXXX' uses
+;;;; upper-case hex digits.  DSH.CORE.TOOLS quotes a Python string literal with
+;;;; this writer, and a tool name carrying a lone surrogate has to come out
+;;;; escaped, so the `JSON.stringify' rule — escape C0 and an unpaired surrogate,
+;;;; in lower case — is written out here instead.  What reading gains from jzon
+;;;; is the lexing and the errors it raises; the writer gains nothing that a
+;;;; caller with an escape-set requirement can keep.
 ;;;;
-;;;;   A float prints with its own float format
-;;;;     `JSON.stringify` has one number type.  CL prints a double float as
-;;;;     `1.0d0` unless *READ-DEFAULT-FLOAT-FORMAT* says otherwise, and `1.0d0`
-;;;;     is not JSON, so floats are printed with that variable bound to
-;;;;     DOUBLE-FLOAT.  The digits are then the shortest that read back to the
-;;;;     same float, which is what the original prints too, but an integral
-;;;;     float still prints as `1.0` where the original writes `1`.  Both denote
-;;;;     the same number, so a provider reads them the same.
+;;;; Three differences between jzon's reading and the original's runtime, each a
+;;;; place where the platform's behaviour does not migrate.
 ;;;;
-;;;;   A keyword is spelled by its downcased name
-;;;;     `(symbol-name :user_data)` is "USER_DATA", and the wire spells that
-;;;;     field `user_data`.  A symbol is downcased so that a keyword can be used
-;;;;     where the original uses a string.  Wire objects in this port name their
-;;;;     keys with strings rather than keywords anyway, so the rule is a
-;;;;     convenience rather than a mechanism anything depends on.
+;;;;   jzon reports a failure position as a line and a column
+;;;;     The original's reader fails with the character offset it reached, and
+;;;;     so does this one, but jzon's condition carries a line and a column
+;;;;     instead.  %POSITION-FROM-LINE-COLUMN turns one into the other.  jzon's
+;;;;     accessors are internal to its package, so the coupling is named in
+;;;;     %FAILURE-POSITION rather than left as a `::' at the use site.
 ;;;;
-;;;;   A number outside the double-float range is refused
-;;;;     `JSON.parse("1e400")` answers Infinity, which `JSON.stringify` then
-;;;;     writes back as `null`.  DSH.UTIL.VALUES refuses an infinity, so a value
-;;;;     read here has to be one it admits, and an out-of-range literal is a
-;;;;     JSON-ERROR instead.  A lone surrogate is refused on the way in for the
-;;;;     same kind of reason, not for want of a character to hold it — SBCL's
-;;;;     CHARACTER is wide enough — but because a lone surrogate is not encodable
-;;;;     text, so a document carrying one has no reading here.  The writer meets
-;;;;     the mirror of that: it escapes one as `\uXXXX', which is ES2019
-;;;;     well-formed stringification and what `JSON.stringify' does.
+;;;;   A minus-zero literal reads as a minus-zero float
+;;;;     jzon's number scanner answers `-0.0d0' for a leading minus with no
+;;;;     fraction and no exponent, where the original's reader, seeing no
+;;;;     fraction, answered the integer `0'.  The scanner answers a float there,
+;;;;     so a document's `-0' arrives as a float here; `-0.0' and `-0' are the
+;;;;     same value to it and cannot be told apart afterwards.
 ;;;;
-;;;; Two behaviours are copied rather than chosen.  A duplicate object key keeps
-;;;; the last value, as `JSON.parse` does, so an entry is replaced in place
-;;;; rather than appended.  A control character below U+0020 must be escaped
-;;;; inside a string, which is the one place the original's parser is stricter
-;;;; than its own writer.
+;;;;   A lone low surrogate is a string character, not a failure
+;;;;     jzon decodes `\uDC00' alone to the surrogate code point, which SBCL's
+;;;;     CHARACTER can hold.  The original's reader refused such a document on
+;;;;     the way in.  This port follows jzon and reads it, and writing it back
+;;;;     escapes it again, so the value round-trips as the text it came from.
+;;;;
+;;;; One behaviour is copied rather than chosen.  A control character below
+;;;; U+0020 must be escaped inside a string, which is the one place the
+;;;; original's parser is stricter than its own writer, and jzon's parser is
+;;;; strict about it too.
 
 (in-package #:dsh.util.json)
 
@@ -103,17 +120,14 @@ failure, which has no input to point into.")
 (defconstant +empty-object+ :empty-object
   "The empty JSON object, which the plist model cannot otherwise spell.
 
-An object is a plist and the empty plist is NIL, and NIL is what null is
-spelled with — the one leak DSH.UTIL.VALUES' own header names.  A provider
-payload is read and written back, so the two cannot be the same value here: a
-model that calls a tool with no arguments sends `{}`, and writing that as `null`
-would hand the provider a different request.  The empty object is therefore a
-keyword of its own, spelled `{}` and read from `{}`.
+An object is a plist here and the empty plist is NIL, which JSON false is
+spelled with, so the two cannot be the same value: a model that calls a tool
+with no arguments sends `{}`, and writing the empty plist would send `false` to
+the provider instead.  The empty object is therefore a keyword of its own,
+spelled `{}` and read from `{}`.
 
-A keyword is the only marker DSH.UTIL.VALUES admits as a JSON value, so this
-one is visible to it and survives a snapshot.  It is the second keyword with a
-literal spelling rather than a name spelling; :FALSE is the first, for the same
-reason, that the model had no room for a value JSON has.")
+A keyword is a JSON value here — it denotes the string its name spells — so
+DSH.UTIL.VALUES admits it and it survives a snapshot.")
 
 (defun %json-number-p (value)
   "Whether VALUE is a number JSON carries without loss.
@@ -152,262 +166,107 @@ both are visible, so both are accepted."
 `JSON.parse` recurses on the platform stack and answers a RangeError when it
 runs out.  The counterpart here is a clean JSON-ERROR rather than a Lisp stack
 exhaustion, which is not recoverable in every SBCL build.  Provider payloads nest
-a handful of levels, so the bound is never reached by a real document.")
+a handful of levels, so the bound is never reached by a real document.
 
-(defstruct (%reader (:constructor %make-reader (text)))
-  (text "" :type string)
-  (position 0 :type fixnum)
-  (depth 0 :type fixnum))
+jzon's streaming parser holds its own stack, so it has no depth bound to inherit
+and this one is enforced while the plist is assembled; the writer passes the same
+number to jzon so that one value cannot be writable and unreadable.")
 
-(defun %fail (reader message)
-  "Signal a JSON-ERROR naming MESSAGE at READER's position."
-  (error 'json-error :message message :position (%reader-position reader)))
+(defun %position-from-line-column (text line column)
+  "The character offset TEXT's LINE and COLUMN name, or NIL when unknown.
 
-(defun %character (reader)
-  "The character READER stands on, or NIL at the end of the document."
-  (let ((position (%reader-position reader)))
-    (if (>= position (length (%reader-text reader)))
-        nil
-        (char (%reader-text reader) position))))
+jzon counts lines and columns from one, and counts a column as the position of
+the character it has just consumed.  The offset of a document's first character
+is zero, so the column is off by one from it, and every line before LINE adds
+its own length plus one for the character that ended it."
+  (when (and line column)
+    (loop with start = 0
+          repeat (1- line)
+          for line-feed = (position #\Newline text :start start)
+          while line-feed
+          do (setf start (1+ line-feed))
+          finally (return (+ start (1- column))))))
 
-(defun %advance (reader)
-  "Move READER past one character."
-  (incf (%reader-position reader))
-  nil)
+(defun %failure-position (condition text)
+  "The character offset CONDITION names in TEXT, or NIL when it names none.
 
-(defun %at-end-p (reader)
-  "Whether READER has consumed the whole document."
-  (>= (%reader-position reader) (length (%reader-text reader))))
+jzon tracks the cursor as a line and a column and computes them on demand, and
+its condition carries the pair.  Both accessors are internal to
+COM.INUOE.JZON — it exports the condition but not its readers — so the coupling
+is confined to this function: a jzon that renames them breaks here and nowhere
+else.  A condition that is not a parse failure names no position and answers NIL."
+  (if (typep condition 'com.inuoe.jzon:json-parse-error)
+      (%position-from-line-column text
+                                  (com.inuoe.jzon::%json-parse-error-line condition)
+                                  (com.inuoe.jzon::%json-parse-error-column condition))
+      nil))
 
-(defun %json-whitespace-p (character)
-  "Whether CHARACTER is one of the four characters JSON calls whitespace.
+(defun %failure-message (condition)
+  "CONDITION's own text, without the position jzon appends to its report.
 
-The set is exactly space, tab, line feed, and carriage return.  It is narrower
-than the set `String.prototype.trim` strips, which is why the original's own
-parser cannot reuse its trim."
-  (or (char= character #\Space)
-      (char= character #\Tab)
-      (char= character #\Newline)
-      (char= character #\Return)))
+A jzon condition is a SIMPLE-ERROR carrying a format control and arguments, and
+its report adds a line and a column.  Those are not repeated here because
+JSON-ERROR's own report prints the position as an offset."
+  (if (typep condition 'simple-condition)
+      (apply #'format nil
+             (simple-condition-format-control condition)
+             (simple-condition-format-arguments condition))
+      (princ-to-string condition)))
 
-(defun %skip-whitespace (reader)
-  "Move READER past the whitespace it stands on."
-  (loop while (let ((character (%character reader)))
-                (and character (%json-whitespace-p character)))
-        do (%advance reader))
-  nil)
+(defun %translate-failure (condition text)
+  "Signal CONDITION again as this reader's JSON-ERROR, pointing into TEXT."
+  (error 'json-error
+         :message (%failure-message condition)
+         :position (%failure-position condition text)))
 
-(defun %expect-literal (reader literal)
-  "Consume LITERAL from READER, or fail.
+(defun %read-jzon (parser)
+  "The value PARSER's document denotes, assembled in document order.
 
-Every literal is ASCII, so comparing character counts is comparing bytes."
-  (let ((start (%reader-position reader))
-        (end (+ (%reader-position reader) (length literal))))
-    (unless (and (<= end (length (%reader-text reader)))
-                 (string= (%reader-text reader) literal :start1 start :end1 end))
-      (%fail reader (format nil "expected ~a" literal)))
-    (incf (%reader-position reader) (length literal))
-    nil))
-
-(defun %read-hex4 (reader)
-  "The value of the four hexadecimal digits READER stands on."
-  (let ((end (+ (%reader-position reader) 4)))
-    (when (> end (length (%reader-text reader)))
-      (%fail reader "a truncated \\u escape"))
-    (let ((value 0))
-      (loop for position from (%reader-position reader) below end
-            for digit = (digit-char-p (char (%reader-text reader) position) 16)
-            do (unless digit
-                 (%fail reader "a \\u escape needs four hexadecimal digits"))
-               (setf value (+ (* value 16) digit)))
-      (incf (%reader-position reader) 4)
-      value)))
-
-(defun %read-unicode-escape (reader)
-  "The character one \\uXXXX escape denotes, joining a surrogate pair.
-
-The original answers a JavaScript string, which may hold a lone surrogate.
-SBCL's CHARACTER is a Unicode scalar value and cannot, so a lone surrogate is a
-malformed document here rather than a value."
-  (let ((code (%read-hex4 reader)))
-    (cond ((< code #xd800) (code-char code))
-          ((<= code #xdbff)
-           (unless (and (<= (+ (%reader-position reader) 2) (length (%reader-text reader)))
-                        (char= (char (%reader-text reader) (%reader-position reader)) #\\)
-                        (char= (char (%reader-text reader) (1+ (%reader-position reader))) #\u))
-             (%fail reader "a high surrogate not followed by a low one"))
-           (incf (%reader-position reader) 2)
-           (let ((low (%read-hex4 reader)))
-             (unless (<= #xdc00 low #xdfff)
-               (%fail reader "a high surrogate not followed by a low one"))
-             (code-char (+ #x10000
-                           (* (- code #xd800) #x400)
-                           (- low #xdc00)))))
-          ((<= code #xdfff) (%fail reader "a lone low surrogate"))
-          (t (code-char code)))))
-
-(defun %read-string (reader)
-  "The string READER stands on, which must start at an opening quote."
-  (%advance reader)
-  (with-output-to-string (out)
-    (loop
-      (let ((character (%character reader)))
-        (cond ((null character) (%fail reader "an unterminated string"))
-              ((char= character #\")
-               (%advance reader)
-               (return))
-              ((char= character #\\)
-               (%advance reader)
-               (let ((escape (%character reader)))
-                 (unless escape (%fail reader "an unterminated escape"))
-                 (%advance reader)
-                 (case escape
-                   (#\" (write-char #\" out))
-                   (#\\ (write-char #\\ out))
-                   (#\/ (write-char #\/ out))
-                   (#\b (write-char #\Backspace out))
-                   (#\f (write-char #\Page out))
-                   (#\n (write-char #\Newline out))
-                   (#\r (write-char #\Return out))
-                   (#\t (write-char #\Tab out))
-                   (#\u (write-char (%read-unicode-escape reader) out))
-                   (t (%fail reader (format nil "unknown escape \\~a" escape))))))
-              ((< (char-code character) #x20)
-               (%fail reader "a raw control character in a string"))
-              (t (%advance reader)
-                 (write-char character out)))))))
-
-(defun %read-float (reader token)
-  "TOKEN read as a double float, or a failure when it is out of range."
-  (handler-case
-      (let ((*read-default-float-format* 'double-float))
-        (read-from-string token))
-    (error ()
-      (%fail reader (format nil "the number ~a is out of range" token)))))
-
-(defun %read-number (reader)
-  "The number READER stands on, which must start at a digit or a minus sign."
-  (let* ((text (%reader-text reader))
-         (start (%reader-position reader))
-         (fraction-p nil))
-    (when (char= (char text (%reader-position reader)) #\-)
-      (%advance reader))
-    (let ((digits (%reader-position reader)))
-      (cond ((and (not (%at-end-p reader)) (char= (char text (%reader-position reader)) #\0))
-             (%advance reader))
-            (t (loop while (let ((character (%character reader)))
-                             (and character (digit-char-p character)))
-                     do (%advance reader))))
-      (when (= digits (%reader-position reader))
-        (%fail reader "a number needs an integer part")))
-    (when (let ((character (%character reader)))
-            (and character (char= character #\.)))
-      (setf fraction-p t)
-      (%advance reader)
-      (let ((digits (%reader-position reader)))
-        (loop while (let ((character (%character reader)))
-                      (and character (digit-char-p character)))
-              do (%advance reader))
-        (when (= digits (%reader-position reader))
-          (%fail reader "a fraction needs a digit"))))
-    (when (let ((character (%character reader)))
-            (and character (or (char= character #\e) (char= character #\E))))
-      (setf fraction-p t)
-      (%advance reader)
-      (when (let ((character (%character reader)))
-              (and character (or (char= character #\+) (char= character #\-))))
-        (%advance reader))
-      (let ((digits (%reader-position reader)))
-        (loop while (let ((character (%character reader)))
-                      (and character (digit-char-p character)))
-              do (%advance reader))
-        (when (= digits (%reader-position reader))
-          (%fail reader "an exponent needs a digit"))))
-    (let ((token (subseq text start (%reader-position reader))))
-      (if fraction-p (%read-float reader token) (parse-integer token)))))
-
-(defun %read-array (reader)
-  "The array READER stands on, which must start at an opening bracket."
-  (%advance reader)
-  (%skip-whitespace reader)
-  (if (let ((character (%character reader)))
-        (and character (char= character #\])))
-      (progn (%advance reader) #())
-      (let ((items '()))
-        (loop
-          (push (%read-value reader) items)
-          (%skip-whitespace reader)
-          (let ((character (%character reader)))
-            (cond ((null character) (%fail reader "an unterminated array"))
-                  ((char= character #\,)
-                   (%advance reader)
-                   (%skip-whitespace reader))
-                  ((char= character #\])
-                   (%advance reader)
-                   (return))
-                  (t (%fail reader "expected , or ] in an array")))))
-        (coerce (nreverse items) 'vector))))
-
-(defun %read-object (reader)
-  "The object READER stands on, which must start at an opening brace.
-
-A repeated key replaces the entry it repeats, which is what `JSON.parse` answers:
-the last value wins and the key keeps its first position."
-  (%advance reader)
-  (%skip-whitespace reader)
-  (if (let ((character (%character reader)))
-        (and character (char= character #\})))
-      (progn (%advance reader) +empty-object+)
-      (let ((pairs '()))
-        (loop
-          (unless (let ((character (%character reader)))
-                    (and character (char= character #\")))
-            (%fail reader "an object key must be a string"))
-          (let ((key (%read-string reader)))
-            (%skip-whitespace reader)
-            (unless (let ((character (%character reader)))
-                      (and character (char= character #\:)))
-              (%fail reader "expected : after an object key"))
-            (%advance reader)
-            (%skip-whitespace reader)
-            (let ((value (%read-value reader))
-                  (entry (assoc key pairs :test #'equal)))
-              (if entry
-                  (setf (cdr entry) value)
-                  (setf pairs (nconc pairs (list (cons key value)))))))
-          (%skip-whitespace reader)
-          (let ((character (%character reader)))
-            (cond ((null character) (%fail reader "an unterminated object"))
-                  ((char= character #\,)
-                   (%advance reader)
-                   (%skip-whitespace reader))
-                  ((char= character #\})
-                   (%advance reader)
-                   (return))
-                  (t (%fail reader "expected , or } in an object")))))
-        (loop for (key . value) in pairs append (list key value)))))
-
-(defun %read-value (reader)
-  "The value READER stands on, consuming it."
-  (when (>= (%reader-depth reader) +max-depth+)
-    (%fail reader "the document nests too deeply"))
-  (let ((character (%character reader)))
-    (cond ((null character) (%fail reader "unexpected end of input"))
-          ((char= character #\{)
-           (incf (%reader-depth reader))
-           (unwind-protect (%read-object reader)
-             (decf (%reader-depth reader))))
-          ((char= character #\[)
-           (incf (%reader-depth reader))
-           (unwind-protect (%read-array reader)
-             (decf (%reader-depth reader))))
-          ((char= character #\") (%read-string reader))
-          ((char= character #\t) (%expect-literal reader "true") t)
-          ((char= character #\f) (%expect-literal reader "false") :false)
-          ((char= character #\n) (%expect-literal reader "null") nil)
-          ((or (char= character #\-) (digit-char-p character))
-           (%read-number reader))
-          (t (%fail reader (format nil "unexpected character ~s" character))))))
+The events arrive in order, so an object's entries are collected as an alist and
+only then turned into a plist.  That keeps the order the document spells, and it
+is also what lets a repeated key be replaced in place rather than appended: the
+alist is searched with EQUAL and the entry already there takes the new value.
+The empty object is the one object the plist cannot spell, so it is the one
+value answered as +EMPTY-OBJECT+."
+  (let ((stack '())
+        (top nil))
+    (labels ((attach (value)
+               "Attach VALUE to the container being built, or make it the root."
+               (if (null stack)
+                   (setf top value)
+                   (let ((frame (car stack)))
+                     (if (eq (first frame) :array)
+                         (push value (second frame))
+                         (let* ((entries (second frame))
+                                (entry (assoc (third frame) entries :test #'equal)))
+                           (if entry
+                               (setf (cdr entry) value)
+                               (setf (second frame)
+                                     (nconc entries
+                                            (list (cons (third frame) value))))))))))
+             (open-container (frame)
+               "Begin recording a container, whose shape FRAME describes."
+               (when (>= (length stack) +max-depth+)
+                 (error 'json-error :message "the document nests too deeply"))
+               (push frame stack)))
+      (loop
+        (multiple-value-bind (event item) (com.inuoe.jzon:parse-next parser)
+          (case event
+            ((nil) (return top))
+            (:value (attach item))
+            (:object-key (setf (third (car stack)) item))
+            (:begin-array (open-container (list :array '())))
+            (:begin-object (open-container (list :object '() nil)))
+            (:end-array
+             (let ((frame (pop stack)))
+               (attach (coerce (nreverse (second frame)) 'vector))))
+            (:end-object
+             (let* ((frame (pop stack))
+                    (entries (second frame)))
+               (attach (if entries
+                           (loop for (entry-key . entry-value) in entries
+                                 append (list entry-key entry-value))
+                           +empty-object+))))))))))
 
 (defun json-parse (text)
   "The value TEXT denotes, or a JSON-ERROR naming where it stopped making sense.
@@ -415,20 +274,36 @@ the last value wins and the key keeps its first position."
 TEXT is a string, not bytes: decoding is the transport's business, so this
 function never has to decide what to do with a malformed UTF-8 sequence.
 
-Objects read as plists keyed by strings, arrays as general vectors, null as NIL,
-true as T, and false as :FALSE.  Trailing input after the value is a failure,
-which is what `JSON.parse` does."
-  (let ((reader (%make-reader text)))
-    (%skip-whitespace reader)
-    (let ((value (%read-value reader)))
-      (%skip-whitespace reader)
-      (unless (%at-end-p reader)
-        (%fail reader "unexpected trailing input"))
-      value)))
+Objects read as plists keyed by strings, in the order the document spells, with
+a repeated key keeping its first position and its last value.  Arrays read as
+general vectors, the atoms as jzon's own: null as the symbol NULL, true as T,
+and false as NIL.  Trailing input after the value is a failure, which is what
+`JSON.parse` does.
+
+The lexing is jzon's.  An empty document is refused here rather than by jzon,
+whose position calculation cannot describe a cursor that never moved, and a
+number too large for a double float is refused as this reader's own failure
+because jzon reaches it through an arithmetic overflow."
+  (when (zerop (length text))
+    (error 'json-error :message "unexpected end of input" :position 0))
+  (handler-case
+      (com.inuoe.jzon:with-parser (parser text :key-fn nil)
+        (%read-jzon parser))
+    (com.inuoe.jzon:json-error (condition) (%translate-failure condition text))
+    (arithmetic-error ()
+      (error 'json-error
+             :message "a number outside the double-float range"))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Writing
 ;;; ---------------------------------------------------------------------------
+;;; The writing is this file's own, unlike the reading.  jzon has a writer, and
+;;; it was tried here first, but it escapes the text its own way: it leaves a
+;;; lone surrogate raw and writes a control character's `\uXXXX' with upper-case
+;;; hex digits.  DSH.CORE.TOOLS quotes a Python string literal with this writer
+;;; and compares the result against `"a\ud800b"', so a tool name carrying a lone
+;;; surrogate has to come out escaped and lower-case.  Reading keeps jzon's
+;;; spelling; writing keeps the original's, which is what a caller depends on.
 
 (defun %symbol-spelling (symbol)
   "SYMBOL's name as this writer spells it: downcased.
@@ -511,9 +386,9 @@ holding null, which is how DSH.UTIL.VALUES reads such a plist too."
 
 (defun %write-json (value out)
   "Write VALUE to OUT as JSON, or fail when it has no JSON spelling."
-  (cond ((null value) (write-string "null" out))
+  (cond ((eq value 'null) (write-string "null" out))
+        ((null value) (write-string "false" out))
         ((eq value t) (write-string "true" out))
-        ((eq value :false) (write-string "false" out))
         ((eq value +empty-object+) (write-string "{}" out))
         ((keywordp value) (%write-string (%symbol-spelling value) out))
         ((stringp value) (%write-string value out))
@@ -527,11 +402,12 @@ holding null, which is how DSH.UTIL.VALUES reads such a plist too."
 (defun json-stringify (value)
   "VALUE written as JSON, or a JSON-ERROR when it has no JSON spelling.
 
-NIL is null, T is true, :FALSE is false, another keyword is the string its name
-spells, and a symbol key is that name too.  An object is a plist, an array a
-general vector, and anything else with no JSON spelling — a ratio, a complex, an
-infinity, a NaN, a symbol that is not a keyword — is refused rather than written
-as the null `JSON.stringify` would produce."
+The atoms are the model's own: the symbol NULL is null, NIL is false, T is
+true, another keyword is the string its name spells, and a symbol key is that
+name too.  An object is a plist, an array a general vector, and anything else
+with no JSON spelling — a ratio, a complex, an infinity, a NaN, a symbol that
+is not a keyword — is refused rather than written as the null
+`JSON.stringify` would produce."
   (with-output-to-string (out)
     (%write-json value out)))
 
@@ -554,7 +430,8 @@ Both the request bodies this port builds and the payloads it reads are JSON
 objects keyed by wire field names, so their keys are strings and GETF cannot
 read them.  This is the reader for both.  NAME is matched with EQUAL, so a
 string key and a symbol of the same name are different entries, and a second
-value is needed because an entry may hold null."
+value is needed because an entry may be absent, which answers NIL, and NIL is
+also what an entry holding false answers."
   (if (eq object +empty-object+)
       (values nil nil)
       (loop for (key value) on object by #'cddr

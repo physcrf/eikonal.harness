@@ -485,7 +485,7 @@ publishes no events at all, and the sandbox-mode fence watches exactly those."
 (defun agent-header (id cwd)
   "The minimal current session header for ID, over CWD when one is stated."
   (list* :version +session-format-version+
-         :id id :created-at 0 :is-seeded :false
+         :id id :created-at 0 :is-seeded nil
          (when cwd (list :cwd cwd))))
 
 (defun make-agent (ctx id &key cwd)

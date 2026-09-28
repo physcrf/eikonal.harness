@@ -347,8 +347,9 @@ USED would not see."
 (defun %py-scalar (value)
   "Render one validated scalar as Python literal text.
 
-`null' cannot reach here: the `null' type renders as `None', and the validator
-refuses a null const or enum entry on every other scalar type.  An integral
+A JSON null cannot reach here: the `null' type renders as `None', and the
+validator refuses a null const or enum entry on every other scalar type, so NIL
+is a boolean false and nothing else.  An integral
 number is written as its exact digits — a Common Lisp integer is arbitrary
 precision, so there is no beyond-safe-range case to widen, and a float that
 holds an integer exactly is written as that integer so the digits name a value a
@@ -357,7 +358,7 @@ the JSON writer, whose escapes are also Python escapes denoting the same
 character, so the emitted literal both parses and decodes back to the value the
 schema declared."
   (cond ((eq value t) "True")
-        ((eq value :false) "False")
+        ((null value) "False")
         ((and (floatp value) (= value (fround value))) (format nil "~d" (truncate value)))
         (t (json-stringify value))))
 
@@ -481,7 +482,7 @@ the SDK.  A field name that cannot be a class-syntax TypedDict field degrades th
 whole object, because there is no way to declare it as one."
   (let* ((schema (py-frame-schema frame))
          (entries (%object-entries (%field schema "properties")))
-         (closed (eq :false (%field schema "additionalProperties"))))
+         (closed (%closed-object-p schema)))
     (cond
       ((or (not in-context-p)
            (not (every #'%typable-field-p (mapcar #'car entries))))
@@ -549,7 +550,7 @@ declared when its own block is emitted — declaration order is reference order.
                                           (%py-pad 1) field (%doc-flatten child-type)))))))
       ;; TypedDict syntax cannot express openness, so an open object states it
       ;; in-band.
-      (unless (eq :false (%field node "additionalProperties"))
+      (unless (%closed-object-p node)
         (emit (format nil "~a# Additional keys beyond those declared are allowed." (%py-pad 1))))
       ;; A class body cannot be empty, and a declared emptiness is the
       ;; information.

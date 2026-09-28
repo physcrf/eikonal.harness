@@ -16,7 +16,7 @@
                       (cons (list "type" "number" "enum" (vector 1 2)) "1 | 2")
                       (cons (list "type" "integer" "const" 2) "2")
                       (cons (list "type" "boolean" "const" t) "true")
-                      (cons (list "type" "null" "const" nil) "null")
+                      (cons (list "type" "null" "const" 'null) "null")
                       (cons (list "type" "string" "enum" (vector "a" "b") "const" "a") "\"a\"")
                       (cons (list "oneOf" (vector (list "type" "string") (list "type" "null")))
                             "string | null")
@@ -25,14 +25,14 @@
                             "(\"x\" | \"y\")[]")
                       (cons (list "type" "array") "JsonValue[]")
                       (cons (list "type" "object") "Record<string, JsonValue>")
-                      (cons (list "type" "object" "additionalProperties" :false)
+                      (cons (list "type" "object" "additionalProperties" nil)
                             "Record<string, never>")
                       (cons (list "type" "object" "properties" +empty-object+)
                             "Record<string, JsonValue>")
                       (cons (list "type" "object" "properties" +empty-object+
-                                  "additionalProperties" :false)
+                                  "additionalProperties" nil)
                             "Record<string, never>")
-                      (cons (list "type" "object" "additionalProperties" :false
+                      (cons (list "type" "object" "additionalProperties" nil
                                   "properties" (list "id" (list "type" "integer")
                                                      "label" (list "type" "string"))
                                   "required" (vector "id"))
@@ -105,7 +105,7 @@
         (parameter-schema-spec-to-json-schema
          (list "command" (list "type" "string" "required" t)
                "description" (list "type" "string" "required" t)))
-        (list "type" "object" "additionalProperties" :false
+        (list "type" "object" "additionalProperties" nil
               "properties" (list "exitCode" (list "type" "integer"))
               "required" (vector "exitCode"))))
 

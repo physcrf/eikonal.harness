@@ -11,11 +11,11 @@
 (defun header-for (id &rest overrides)
   "A minimal valid header for ID with OVERRIDES applied.
 
-The seeded flag is a stated JSON boolean, so it is `:FALSE` rather than NIL —
-this port spells JSON false that way, and a header holding NIL would be holding
-null, which is a value the field does not admit."
+The seeded flag is a stated JSON boolean, so it is NIL rather than absent — NIL
+is JSON false here, and a header that omits the field is one the field's own
+validation refuses."
   (let ((header (list :version +session-format-version+ :id id :created-at 1
-                      :is-seeded :false)))
+                      :is-seeded nil)))
     (loop for (key value) on overrides by #'cddr
           do (setf (getf header key) value))
     header))
@@ -149,7 +149,7 @@ null, which is a value the field does not admit."
   (is (signalled-with "not losslessly JSON-serializable"
                       (lambda () (session-create "header-invalid"
                                                  :header (list :version 3 :id "header-invalid"
-                                                               :created-at 1 :is-seeded :false
+                                                               :created-at 1 :is-seeded nil
                                                                :extension (lambda () 0))))))
   (is (signalled-with "does not match session id"
                       (lambda () (session-create "header-invalid"
@@ -301,14 +301,13 @@ null, which is a value the field does not admit."
 
 (test admits-a-stored-false-and-answers-a-lisp-boolean
   ;; A header written by the original holds `"isSeeded": false`, and this port's
-  ;; JSON reader spells that `:FALSE` — not NIL, which is null.  So the value a
-  ;; durable log carries has to load, and the reader has to turn it into a Lisp
-  ;; boolean rather than pass the keyword through (a `-P' answering `:FALSE' would
-  ;; be truthy in every `when').
+  ;; JSON reader spells that NIL — JSON null being the symbol NULL, which the
+  ;; field does not admit.  So the value a durable log carries has to load, and
+  ;; the `-P' reader has to answer a Lisp boolean for it.
   (let ((unseeded (session-create "js-false" :seed (vector)
                                   :header (header-for "js-false")
                                   :inherited-event-count 0)))
-    (is (eq :false (getf (session-header unseeded) :is-seeded)))
+    (is (null (getf (session-header unseeded) :is-seeded)))
     (is (null (session-header-is-seeded-p (session-header unseeded)))))
   (let ((seeded (session-create "js-true" :seed (vector)
                                 :header (header-for "js-true" :is-seeded t)
@@ -318,12 +317,13 @@ null, which is a value the field does not admit."
 (test refuses-a-seeded-flag-that-is-not-a-stated-boolean
   ;; The three states must not collapse: absence is not false, and null is
   ;; neither.  The original's `typeof record.isSeeded !== "boolean"' refuses both,
-  ;; and a header without the field is not a header it accepts.
+  ;; and a header without the field is not a header it accepts.  JSON null is the
+  ;; symbol NULL here, because NIL is false and a legal value for the field.
   (is (signalled-with "isSeeded must be a boolean"
                       (lambda () (session-create
                                   "js-null" :seed (vector)
                                   :header (let ((header (header-for "js-null")))
-                                            (setf (getf header :is-seeded) nil)
+                                            (setf (getf header :is-seeded) 'null)
                                             header)
                                   :inherited-event-count 0))))
   (is (signalled-with "isSeeded must be a boolean"
@@ -355,7 +355,7 @@ null, which is a value the field does not admit."
                       (list :agent-preset "agentPreset must be a string")))
     (destructuring-bind (key fragment) case
       (let ((header (header-for "null-optionals")))
-        (setf (getf header key) nil)
+        (setf (getf header key) 'null)
         (is (signalled-with fragment
                             (lambda () (session-create "null-optionals" :header header))))))))
 
@@ -369,7 +369,7 @@ null, which is a value the field does not admit."
        (lambda () (session-create "null-ignorable"
                                   :seed (vector (list :type :turn/start :seq 0 :time 1
                                                       :data (list :turn 1)
-                                                      :ignorable nil))))))
+                                                      :ignorable 'null))))))
   ;; A stated T is still the accepted marker.
   (let ((marked (session-create "true-ignorable"
                                 :seed (vector (list :type :turn/start :seq 0 :time 1

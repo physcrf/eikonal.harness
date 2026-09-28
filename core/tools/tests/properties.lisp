@@ -73,8 +73,8 @@ seed a failure reports."
   (elt sequence (source-below source (length sequence))))
 
 (defun source-boolean (source)
-  "One of the port's two JSON booleans."
-  (if (zerop (source-below source 2)) t :false))
+  "One of the port's two JSON booleans: T, or NIL for false."
+  (if (zerop (source-below source 2)) t nil))
 
 (defun source-name (source &optional (max-length 6))
   "A non-empty lowercase name of at most MAX-LENGTH characters."
@@ -92,7 +92,7 @@ seed a failure reports."
 ;;; A specification is the author-facing vocabulary: a plist keyed by property
 ;;; name whose values are property specs, themselves plists keyed by the DSL's own
 ;;; keywords.  An empty map is `+EMPTY-OBJECT+', because an empty plist is NIL and
-;;; NIL is what this port spells null with.
+;;; NIL is what this port spells false with.
 
 (defun spec-entries (spec)
   "SPEC's `(NAME . PROP)' entries, in the order it states them."
@@ -172,7 +172,7 @@ one of which is a `const' string that a generated name could collide with."
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +json-corpus+
-  (list nil t :false "" "text" 0 7 -3 -0.0 (vector) (vector 1 "two")
+  (list nil t 'null "" "text" 0 7 -3 -0.0 (vector) (vector 1 "two")
         (list "nested" t) (vector (list "deep" (vector 1 2))))
   "Values the `json' node accepts, which is every lossless JSON value.
 
@@ -221,7 +221,7 @@ DSL/validator seam are checked against each other rather than separately."
            ((equal type "number") (source-number source))
            ((equal type "integer") (source-below source 1000))
            ((equal type "boolean") (source-boolean source))
-           ((equal type "null") nil)
+           ((equal type "null") 'null)
            ((equal type "object") (source-valid-args source (field prop "properties")))
            ((equal type "array")
             (if (stated-p prop "items")
@@ -236,8 +236,8 @@ DSL/validator seam are checked against each other rather than separately."
   "Arguments satisfying every REQUIRED key of SPEC, optional keys included at random.
 
 An answer with nothing in it is `+EMPTY-OBJECT+' rather than NIL, because an empty
-plist IS NIL and NIL is what null is spelled with — which is not an object, and the
-property this feeds would fail on its own empty case."
+plist IS NIL, which is JSON false rather than an object, and the property this
+feeds would fail on its own empty case."
   (let ((args '()))
     (dolist (entry (spec-entries spec) (if (null args) +empty-object+ args))
       (when (or (eq t (field (cdr entry) "required"))
@@ -278,8 +278,8 @@ the comparison is the one the original makes with `new Set(...)'."
   "ARGS without the property NAME, still an object.
 
 An answer with nothing left is `+EMPTY-OBJECT+', because the original builds `{}'
-here and an empty plist is NIL — which is null, a different value that earns a
-different verdict (`must be an object' rather than `missing required property')."
+here and an empty plist is NIL — which is JSON false, a different value that earns
+a different verdict (`must be an object' rather than `missing required property')."
   (let ((kept (loop for (key value) on args by #'cddr
                     unless (equal key name) append (list key value))))
     (if (null kept) +empty-object+ kept)))

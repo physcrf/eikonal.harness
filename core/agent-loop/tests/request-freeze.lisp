@@ -88,7 +88,7 @@ from the store."
   (let ((session (session-from-restore id events
                                       (list :version +session-format-version+
                                             :id id :created-at 1 :cwd "/test"
-                                            :is-seeded :false)
+                                            :is-seeded nil)
                                       0 :detached)))
     (values session (session-store-enter (session-store-of ctx) ctx session))))
 

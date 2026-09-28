@@ -55,7 +55,7 @@ See the file header for why a missing count is a failure rather than a NaN."
 DeepSeek's `prompt_tokens` INCLUDES cache hits, so cache reads are subtracted out
 of :INPUT-TOKENS.  An exact total is present only when the aggregate counters are
 valid and agree with any total the provider stated."
-  (let* ((cached (wire-usage-cached-tokens usage))
+  (let* ((cached (%wire-nullish (wire-usage-cached-tokens usage)))
          (cache-read (if (null cached) (wire-usage-prompt-cache-hit-tokens usage) cached))
          (reasoning (wire-usage-reasoning-tokens usage))
          (prompt (%usage-count usage "prompt_tokens" #'wire-usage-prompt-tokens))
@@ -145,7 +145,7 @@ unreachable on the sentinel path."
                                             (format nil "malformed SSE payload: ~a"
                                                     (subseq payload 0 (min 120 (length payload))))
                                             "MALFORMED_RESPONSE"))))))
-                     (loop for choice across (or (wire-chunk-choices chunk) #())
+                     (loop for choice across (or (%wire-nullish (wire-chunk-choices chunk)) #())
                            do (let ((delta (wire-choice-delta choice)))
                                 ;; Reasoning first: thinking mode interleaves it
                                 ;; before text, and the empty-string first chunk
@@ -174,7 +174,7 @@ unreachable on the sentinel path."
                                     (emit (list :type :text-delta
                                                 :index (getf text-block :index)
                                                 :text content))))
-                                (loop for call across (or (wire-delta-tool-calls delta) #())
+                                (loop for call across (or (%wire-nullish (wire-delta-tool-calls delta)) #())
                                       do (let* ((wire-index (wire-tool-call-index call))
                                                 (block (gethash wire-index tool-blocks)))
                                            (unless block
@@ -189,7 +189,7 @@ unreachable on the sentinel path."
                                            (setf (getf block :name)
                                                  (%accept-identity (getf block :name)
                                                                    (wire-tool-call-name call)))
-                                           (let ((fragment (or (wire-tool-call-arguments call) "")))
+                                           (let ((fragment (or (%wire-nullish (wire-tool-call-arguments call)) "")))
                                              (setf (getf block :text)
                                                    (concatenate 'string (getf block :text) fragment))
                                              (emit (append (list :type :tool-call-delta

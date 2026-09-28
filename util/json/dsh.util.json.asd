@@ -16,10 +16,16 @@ admits; see src/json.lisp for why each has to be distinguishable.
 
 JSON-PARSE answers the value a document denotes.  JSON-STRINGIFY answers the
 document a value denotes.  JSON-OBJECT-FIELD reads one entry of a wire object,
-whose keys are strings and therefore unreadable by GETF."
+whose keys are strings and therefore unreadable by GETF.
+
+The reading is COM.INUOE.JZON's; this system owns the value model, which is not
+jzon's own, and the writing, whose escape set a caller depends on.  See the
+source file header for the places jzon's reading and the original's runtime
+differ, and for why the reader drives jzon's streaming parser rather than
+`parse'."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ()
+  :depends-on ("com.inuoe.jzon")
   :serial t
   :components ((:module "src"
                 :serial t

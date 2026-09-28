@@ -64,7 +64,7 @@ reads keys by presence."
   (list* :version +session-format-version+
          :id id
          :created-at 1000
-         :is-seeded :false
+         :is-seeded nil
          (when cwd (list :cwd cwd))))
 
 (defun meta-with-version (id version)

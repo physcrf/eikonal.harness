@@ -13,9 +13,9 @@
 ;;;;
 ;;;;   Presence is walked, not asked of the object
 ;;;;     `Object.hasOwn(record, key)' distinguishes an absent member from one
-;;;;     whose value is null.  `(getf record key)' answers NIL for both, so the
-;;;;     walk is explicit here: a required member that is present and null is
-;;;;     admitted, which is what the original admits too.
+;;;;     whose value is false.  NIL is JSON false here, and `(getf record key)'
+;;;;     answers NIL for both, so the walk is explicit: a required member that is
+;;;;     present and false is admitted, which is what the original admits too.
 ;;;;   A member name renders as the wire spells it
 ;;;;     `${JSON.stringify(key)}' renders the string key the original indexed
 ;;;;     with.  Keys are keywords here, so the rendering downcases the name and
@@ -37,8 +37,9 @@ stands, having no wire spelling to honour."
 (defun %member-present-p (record key)
   "Whether RECORD carries KEY at all, whether or not its value is NIL.
 
-A plist walk rather than an indexed read, because the indexed read cannot tell a
-member that is present and null from one that is absent."
+A plist walk rather than an indexed read, because NIL is JSON false here and the
+indexed read cannot tell a member that is present and false from one that is
+absent."
   (loop for tail on record by #'cddr
         thereis (eql (car tail) key)))
 

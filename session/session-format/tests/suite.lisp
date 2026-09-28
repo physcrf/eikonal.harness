@@ -66,14 +66,14 @@ arrives in against the one it threw."
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +old-header+
-  '(:version 0 :id "old" :created-at 1 :is-seeded :false :delegation-depth 0)
+  '(:version 0 :id "old" :created-at 1 :is-seeded nil :delegation-depth 0)
   "The historical header every catalog case restores from.
 
 Its keys are stated in the original's own order, because a refusal message names
 fields and a `snapshot' answer keeps the caller's order.")
 
 (defparameter +current-header+
-  '(:version 1 :id "session-1" :created-at 1 :is-seeded :false :delegation-depth 0)
+  '(:version 1 :id "session-1" :created-at 1 :is-seeded nil :delegation-depth 0)
   "The current header the chain cases stream without a migration.")
 
 (defparameter +event+

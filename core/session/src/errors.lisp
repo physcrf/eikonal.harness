@@ -237,9 +237,9 @@ observed to carry and this one refuses outright.")
   (:documentation
    "The header's `isSeeded' field is not a stated JSON boolean.
 
-Stated AND holding T or :FALSE, because NIL is JSON null and absence is absence;
-the three must not collapse into each other, since this is the one field a resume
-keys off.")
+Stated AND holding T or NIL, because JSON null is the symbol NULL and absence is
+absence; the three must not collapse into each other, since this is the one field
+a resume keys off.")
   (:report (lambda (condition stream)
              (declare (ignore condition))
              (write-string "session header isSeeded must be a boolean" stream))))

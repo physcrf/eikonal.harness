@@ -48,7 +48,7 @@ implementation answers with too."
 
 (defun list-response-json (&optional (files (vector)))
   (dsh.util.json:json-stringify
-   (list "object" "list" "data" files "has_more" :false)))
+   (list "object" "list" "data" files "has_more" nil)))
 
 (defun delete-response-json (&optional (id "file-1"))
   (dsh.util.json:json-stringify (list "id" id "object" "file" "deleted" t)))
@@ -212,12 +212,12 @@ an upload, a page, and a delete acknowledgement."
                 :base-url "https://api.example" :api-key "k" :protocol :chat-completions
                 :fetch (fake-transport
                         :body (dsh.util.json:json-stringify
-                               (list "object" "list" "data" (vector) "has_more" :false)))))
+                               (list "object" "list" "data" (vector) "has_more" nil)))))
          (messages (make-deepseek-files-client
                     :base-url "https://api.example" :api-key "k" :protocol :messages
                     :fetch (fake-transport
                             :body (dsh.util.json:json-stringify
-                                   (list "data" (vector) "has_more" :false))))))
+                                   (list "data" (vector) "has_more" nil))))))
     (let ((page (deepseek-files-client-list chat :after "file-1" :limit 1000 :order "asc")))
       (is (string= "https://api.example/files?purpose=user_data&after=file-1&limit=1000&order=asc"
                    (getf (last-request) :url)))
@@ -235,6 +235,39 @@ an upload, a page, and a delete acknowledgement."
                          :body (dsh.util.json:json-stringify (list "data" (vector)))))))
     (is (string= "INVALID_RESPONSE"
                  (condition-code (lambda () (deepseek-files-client-list client)))))))
+
+(test list-reads-a-stated-null-through-the-protocol
+  ;; `has_more' is a required boolean, so a stated null is refused exactly as an
+  ;; absent one is.  A Messages cursor stated null reads as absent, which is the
+  ;; original's `wire.first_id ?? undefined'; Chat Completions passes the value
+  ;; through, so the same null is refused there by the string test.
+  (let ((has-more-null
+          (make-deepseek-files-client
+           :base-url "https://api.example" :api-key "k" :protocol :chat-completions
+           :fetch (fake-transport
+                   :body (dsh.util.json:json-stringify
+                          (list "object" "list" "data" (vector) "has_more" 'null))))))
+    (is (string= "INVALID_RESPONSE"
+                 (condition-code (lambda () (deepseek-files-client-list has-more-null))))))
+  (let ((messages-null
+          (make-deepseek-files-client
+           :base-url "https://api.example" :api-key "k" :protocol :messages
+           :fetch (fake-transport
+                   :body (dsh.util.json:json-stringify
+                          (list "data" (vector) "has_more" nil
+                                "first_id" 'null "last_id" 'null))))))
+    (let ((page (deepseek-files-client-list messages-null)))
+      (is (null (file-page-first-id page)))
+      (is (null (file-page-last-id page)))))
+  (let ((chat-null
+          (make-deepseek-files-client
+           :base-url "https://api.example" :api-key "k" :protocol :chat-completions
+           :fetch (fake-transport
+                   :body (dsh.util.json:json-stringify
+                          (list "object" "list" "data" (vector)
+                                "has_more" nil "first_id" 'null))))))
+    (is (string= "INVALID_RESPONSE"
+                 (condition-code (lambda () (deepseek-files-client-list chat-null)))))))
 
 (test delete-validates-the-acknowledgement
   (let ((client (make-deepseek-files-client

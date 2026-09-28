@@ -9,13 +9,18 @@
 ;;; ---------------------------------------------------------------------------
 
 (test read-scalars
-  (is (null (json-parse "null")))
+  ;; The atoms are jzon's: NIL is false and null is the symbol NULL, so a Lisp
+  ;; truth test answers JSON's own question about a false payload.
+  (is (eq 'null (json-parse "null")))
   (is (eq t (json-parse "true")))
-  (is (eq :false (json-parse "false")))
+  (is (null (json-parse "false")))
   (is (= 0 (json-parse "0")))
   (is (= 42 (json-parse "42")))
   (is (= -7 (json-parse "-7")))
-  (is (eql 0 (json-parse "-0")))
+  ;; jzon's number scanner answers a float for a leading minus with no fraction
+  ;; and no exponent, so `-0' arrives as a minus-zero double rather than the
+  ;; integer zero.  `-0' and `-0.0' are the same value to it.
+  (is (eql -0.0d0 (json-parse "-0")))
   (is (string= "hello" (json-parse "\"hello\"")))
   (is (string= "" (json-parse "\"\"")))
   (is (equal '("" "a") (coerce (json-parse "[\"\",\"a\"]") 'list))))
@@ -40,7 +45,7 @@
   (is (same #() (json-parse "[]")))
   (is (same #(1 2 3) (json-parse "[1,2,3]")))
   (is (same '("a" 1 "b" 2) (json-parse "{\"a\":1,\"b\":2}")))
-  (is (same '("a" ("b" #(1 :false))) (json-parse "{\"a\":{\"b\":[1,false]}}"))))
+  (is (same '("a" ("b" #(1 nil))) (json-parse "{\"a\":{\"b\":[1,false]}}"))))
 
 (test read-object-keys-are-strings
   ;; GETF walks with EQL, so a string key is unreachable through it; the reader
@@ -54,10 +59,11 @@
   (is (same '("a" 3 "b" 2) (json-parse "{\"a\":1,\"b\":2,\"a\":3}"))))
 
 (test read-the-empty-object
-  ;; An object is a plist and the empty plist is NIL, which is null, so the
+  ;; An object is a plist and the empty plist is NIL, which is false, so the
   ;; empty object needs a value of its own; see the source file header.
   (is (eq +empty-object+ (json-parse "{}")))
   (is (not (eq +empty-object+ (json-parse "null"))))
+  (is (not (eq +empty-object+ (json-parse "false"))))
   (is (json-object-p (json-parse "{}")))
   (is (not (nth-value 1 (json-object-field (json-parse "{}") "a")))))
 
@@ -117,9 +123,13 @@
   (signals json-error (json-parse "{\"a\":1"))
   ;; A raw control character must be escaped inside a string.
   (signals json-error (json-parse (format nil "\"a~cb\"" (code-char 1))))
-  ;; SBCL's CHARACTER cannot hold a lone surrogate, so there is no value here.
+  ;; SBCL's CHARACTER can hold a lone surrogate, and jzon reads one, so unlike
+  ;; the hand-written reader this port no longer refuses it; writing it back
+  ;; escapes it again, which is what DSH.CORE.TOOLS quotes a Python literal with.
+  (is (string= (string (code-char #xdc00)) (json-parse "\"\\udc00\"")))
+  (is (string= "\"\\ud800\"" (json-stringify (string (code-char #xd800)))))
+  (is (string= "\"\\udc00\"" (json-stringify (string (code-char #xdc00)))))
   (signals json-error (json-parse "\"\\ud800\""))
-  (signals json-error (json-parse "\"\\udc00\""))
   (signals json-error (json-parse "\"\\ud800\\u0041\""))
   ;; `JSON.parse` answers Infinity; the values model refuses it, so this is a
   ;; failure rather than a value no writer could produce.
@@ -146,13 +156,16 @@
 ;;; ---------------------------------------------------------------------------
 
 (test write-scalars
-  (is (string= "null" (json-stringify nil)))
+  (is (string= "false" (json-stringify nil)))
   (is (string= "true" (json-stringify t)))
-  (is (string= "false" (json-stringify :false)))
+  (is (string= "null" (json-stringify 'null)))
   (is (string= "{}" (json-stringify +empty-object+)))
   (is (string= "\"text\"" (json-stringify :text)))
   (is (string= "\"in-history\"" (json-stringify :in-history)))
   (is (string= "\"user_data\"" (json-stringify :user_data)))
+  ;; :FALSE was the false marker before the model took jzon's, and it is an
+  ;; ordinary keyword now: it denotes the string its name spells, like any other.
+  (is (string= "\"false\"" (json-stringify :false)))
   (is (string= "0" (json-stringify 0)))
   (is (string= "-12" (json-stringify -12)))
   (is (string= "9007199254740993" (json-stringify 9007199254740993)))
@@ -168,7 +181,7 @@
   (is (string= "[1,2]" (json-stringify #(1 2))))
   (is (string= "{\"a\":1,\"b\":2}" (json-stringify '("a" 1 "b" 2))))
   (is (string= "{\"a\":{\"b\":[1,false,null]}}"
-               (json-stringify '("a" ("b" #(1 :false nil))))))
+               (json-stringify '("a" ("b" #(1 nil null))))))
   (is (string= "{\"a\":{}}" (json-stringify (list "a" +empty-object+))))
   ;; A symbol key is spelled by its downcased name, which is what lets a keyword
   ;; stand where the original uses a string.
@@ -225,8 +238,8 @@
                       "[1,2,3]" "{\"a\":[true,false,null],\"b\":\"c\"}"))
     (is (dsh.util.values:is-json-value (json-parse document))
         "~a reads as a JSON value" document))
-  (dolist (value (list nil t :false +empty-object+ :text 0 -1 1.5d0 "a" #() '() #(1 2)
-                       '("a" 1) '("a" #(:false nil))))
+  (dolist (value (list nil t 'null +empty-object+ :text 0 -1 1.5d0 "a" #() '() #(1 2)
+                       '("a" 1) '("a" #(nil 'null))))
     (is (dsh.util.values:is-json-value value))
     (is (dsh.util.values:is-json-value (json-parse (json-stringify value))))))
 
@@ -235,7 +248,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (test json-object-p-recognizes-plists
-  ;; NIL is null rather than the empty object, which is why the empty object has
+  ;; NIL is false rather than the empty object, which is why the empty object has
   ;; a value of its own; a hand-written plist is an object.
   (is (not (json-object-p nil)))
   (is (json-object-p +empty-object+))
@@ -254,10 +267,15 @@
   (multiple-value-bind (value present) (json-object-field (list "a" 1) "b")
     (is (null value))
     (is (not present)))
-  ;; An entry holding null is present, which is the whole reason for the second
-  ;; value: NIL is both an absent entry and one holding null.
+  ;; An entry holding false is present, and it answers NIL — the same answer an
+  ;; absent entry gives — which is the whole reason for the second value.  An
+  ;; entry holding null answers the symbol NULL, so it needs no second value to
+  ;; be told from an absent one, but the reader reports its presence anyway.
   (multiple-value-bind (value present) (json-object-field (list "a" nil) "a")
     (is (null value))
+    (is (not (null present))))
+  (multiple-value-bind (value present) (json-object-field (list "a" 'null) "a")
+    (is (eq 'null value))
     (is (not (null present)))))
 
 (test json-object-field-does-not-match-a-value

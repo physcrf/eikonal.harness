@@ -62,7 +62,7 @@
   (is (string= "Literal[\"fixed\"]" (json-schema-to-py (list "type" "string" "const" "fixed"))))
   (is (string= "Literal[True]" (json-schema-to-py (list "type" "boolean" "const" t))))
   (is (string= "Literal[1.5]" (json-schema-to-py (list "type" "number" "const" 1.5))))
-  (is (string= "Literal[False]" (json-schema-to-py (list "type" "boolean" "enum" (vector :false)))))
+  (is (string= "Literal[False]" (json-schema-to-py (list "type" "boolean" "enum" (vector nil)))))
   (is (string= "None" (json-schema-to-py (list "type" "null"))))
   (is (string= "str | None" (json-schema-to-py (list "oneOf" (vector (list "type" "string")
                                                                     (list "type" "null"))))))
@@ -176,7 +176,7 @@
                (list (tool "1st-tool" "Hostile-shape probe."
                            (list "type" "object" "properties" (list "field" (list "type" "string"
                                                                                   "description" 42)))
-                           (list "type" "object" "additionalProperties" :false
+                           (list "type" "object" "additionalProperties" nil
                                  "properties" (list "ok" (list "type" "boolean"))
                                  "required" (vector "ok")))))))
     (is (has "# tools[\"1st-tool\"](args: Any) -> Tool1stToolOutput" text))
@@ -206,14 +206,14 @@
                (list (tool "workflow" "Run a workflow."
                            (parameter-schema-spec-to-json-schema
                             (list "meta" (list "type" "object" "required" t
-                                               "additionalProperties" :false
+                                               "additionalProperties" nil
                                                "description" "Identity block."
                                                "properties" (list "name" (list "type" "string"
                                                                                "required" t
                                                                                "description" "Short name.")
                                                                   "phases" (list "type" "array"
                                                                                  "items" (list "type" "object"
-                                                                                               "additionalProperties" :false
+                                                                                               "additionalProperties" nil
                                                                                                "properties" (list "title" (list "type" "string"
                                                                                                                                 "required" t
                                                                                                                                 "description" "Phase title."))))))))
@@ -229,11 +229,11 @@
 (test renders-a-oneof-of-object-branches-as-a-union-of-named-typeddicts
   (let ((text (render-tools-sdk-py
                (list (tool "act" "Union output."
-                           (list "type" "object" "additionalProperties" :false "properties" +empty-object+)
-                           (list "oneOf" (vector (list "type" "object" "additionalProperties" :false
+                           (list "type" "object" "additionalProperties" nil "properties" +empty-object+)
+                           (list "oneOf" (vector (list "type" "object" "additionalProperties" nil
                                                        "properties" (list "ok" (list "type" "boolean"))
                                                        "required" (vector "ok"))
-                                                 (list "type" "object" "additionalProperties" :false
+                                                 (list "type" "object" "additionalProperties" nil
                                                        "properties" (list "err" (list "type" "string"))
                                                        "required" (vector "err")))))))))
     (is (has "class ActOutput1(TypedDict):" text))
@@ -242,7 +242,7 @@
     (is (< (index-of "class ActOutput1(TypedDict):" text) (index-of "class Tools(Protocol):" text)))))
 
 (test degrades-a-context-free-oneof-of-object-branches-to-a-union-of-dicts
-  (let ((object (list "type" "object" "additionalProperties" :false
+  (let ((object (list "type" "object" "additionalProperties" nil
                       "properties" (list "ok" (list "type" "boolean")) "required" (vector "ok"))))
     (is (string= "dict[str, Any] | str"
                  (json-schema-to-py (list "oneOf" (vector object (list "type" "string"))))))
@@ -265,7 +265,7 @@
 (test caps-class-name-length-so-a-deep-single-field-chain-stays-linear
   (let ((schema (list "type" "string")))
     (dotimes (index 4000)
-      (setf schema (list "type" "object" "additionalProperties" :false
+      (setf schema (list "type" "object" "additionalProperties" nil
                          "properties" (list "inner" schema) "required" (vector "inner"))))
     (let* ((text (render-tools-sdk-py (list (tool "deep" "Deep chain." schema (list "type" "string")))))
            (longest (loop for start = 0 then (+ position 6)
@@ -277,11 +277,11 @@
       (is (< (length text) (* 4000 400))))))
 
 (test skips-an-already-taken-counter-suffix-when-a-sibling-object-occupies-it
-  (flet ((obj (field) (list "type" "object" "additionalProperties" :false
+  (flet ((obj (field) (list "type" "object" "additionalProperties" nil
                             "properties" (list field (list "type" "string")))))
     (let ((text (render-tools-sdk-py
                  (list (tool "foo" "Sibling objects with colliding class bases."
-                             (list "type" "object" "additionalProperties" :false
+                             (list "type" "object" "additionalProperties" nil
                                    "properties" (list "phase" (obj "a") "phase2" (obj "b") "Phase" (obj "c"))
                                    "required" (vector "phase" "phase2" "Phase"))
                              (list "type" "string"))))))
@@ -309,7 +309,7 @@
 (test keeps-soft-keyword-field-names-as-typeddict-fields
   (let ((text (render-tools-sdk-py
                (list (tool "search" "Soft keywords as fields."
-                           (list "type" "object" "additionalProperties" :false
+                           (list "type" "object" "additionalProperties" nil
                                  "properties" (list "match" (list "type" "string")
                                                     "case" (list "type" "boolean")
                                                     "type" (list "type" "string"))
@@ -324,9 +324,9 @@
 (test keeps-a-non-ascii-field-name-as-a-typeddict-field-and-derives-its-class-name
   (let ((text (render-tools-sdk-py
                (list (tool "搜索" "Unicode identifiers."
-                           (list "type" "object" "additionalProperties" :false
+                           (list "type" "object" "additionalProperties" nil
                                  "properties" (list "路径" (list "type" "string")
-                                                    "opts" (list "type" "object" "additionalProperties" :false
+                                                    "opts" (list "type" "object" "additionalProperties" nil
                                                                  "properties" (list "深度" (list "type" "number"))))
                                  "required" (vector "路径"))
                            (list "type" "string"))))))
@@ -340,7 +340,7 @@
 (test degrades-a-field-name-that-nfkc-normalizes-to-something-else
   (let ((text (render-tools-sdk-py
                (list (tool "ligature" "Normalizing field name."
-                           (list "type" "object" "additionalProperties" :false
+                           (list "type" "object" "additionalProperties" nil
                                  "properties" (list (concatenate 'string (string (code-char #xFB01)) "eld")
                                                     (list "type" "string")))
                            (list "type" "string"))))))
@@ -351,7 +351,7 @@
 (test keeps-u+200c-in-a-name-tail-while-rejecting-it-at-a-name-head
   (flet ((of (name)
            (tool name (format nil "Tool ~a." name)
-                 (list "type" "object" "additionalProperties" :false
+                 (list "type" "object" "additionalProperties" nil
                        "properties" (list (format nil "a~cb" (code-char #x200C)) (list "type" "string")))
                  (list "type" "string"))))
     (let ((text (render-tools-sdk-py (list (of "ping") (of (format nil "~cb" (code-char #x200C)))))))
@@ -370,7 +370,7 @@
   ;; to `find' comes from the normalization step instead.
   (flet ((of (name)
            (tool name (format nil "Tool ~a." name)
-                 (list "type" "object" "additionalProperties" :false
+                 (list "type" "object" "additionalProperties" nil
                        "properties" (list "q" (list "type" "string")) "required" (vector "q"))
                  (list "type" "string"))))
     (let ((text (render-tools-sdk-py (list (of "路径") (of (concatenate 'string (string (code-char #xFB01)) "nd"))))))
@@ -395,7 +395,7 @@
          (text (render-tools-sdk-py
                 (list (tool (apply #'concatenate 'string (make-list 200 :initial-element ahsa))
                             "Astral name."
-                            (list "type" "object" "additionalProperties" :false
+                            (list "type" "object" "additionalProperties" nil
                                   "properties" (list "a" (list "type" "string")))
                             (list "type" "string")))))
          ;; The declaration for the AHSA-named class, not the `ToolCallError'
@@ -410,7 +410,7 @@
   ;; only the prefixed part would emit a name CPython compiles differently.
   (let ((text (render-tools-sdk-py
                (list (tool (format nil "~cabc" (code-char #x0301)) "Combining-mark head."
-                           (list "type" "object" "additionalProperties" :false
+                           (list "type" "object" "additionalProperties" nil
                                  "properties" (list "q" (list "type" "string")) "required" (vector "q"))
                            (list "type" "string"))))))
     (is (has (format nil "class Too~cabcArgs(TypedDict):" (code-char #x013A)) text))
@@ -425,14 +425,14 @@
          (v (string (code-char #x1161)))
          (text (render-tools-sdk-py
                 (list (tool "x" "Jamo field names."
-                            (list "type" "object" "additionalProperties" :false
+                            (list "type" "object" "additionalProperties" nil
                                   "required" (vector (concatenate 'string ga l))
                                   "properties" (list (concatenate 'string ga l)
-                                                     (list "type" "object" "additionalProperties" :false
+                                                     (list "type" "object" "additionalProperties" nil
                                                            "required" (vector (concatenate 'string v "x"))
                                                            "properties" (list (concatenate 'string v "x")
                                                                               (list "type" "object"
-                                                                                    "additionalProperties" :false
+                                                                                    "additionalProperties" nil
                                                                                     "properties" (list "q" (list "type" "string")))))))
                             (list "type" "string"))))))
     (is (has (format nil "class XArgs~c~cx(TypedDict):" (code-char #xAC00) (code-char #xAC00)) text))
@@ -446,15 +446,15 @@
          (v (string (code-char #x1161)))
          (text (render-tools-sdk-py
                 (list (tool "x" "Colliding jamo joins."
-                            (list "type" "object" "additionalProperties" :false
+                            (list "type" "object" "additionalProperties" nil
                                   "required" (vector ga l)
-                                  "properties" (list ga (list "type" "object" "additionalProperties" :false
+                                  "properties" (list ga (list "type" "object" "additionalProperties" nil
                                                               "required" (vector "q")
                                                               "properties" (list "q" (list "type" "string")))
-                                                     l (list "type" "object" "additionalProperties" :false
+                                                     l (list "type" "object" "additionalProperties" nil
                                                              "required" (vector v)
                                                              "properties" (list v (list "type" "object"
-                                                                                        "additionalProperties" :false
+                                                                                        "additionalProperties" nil
                                                                                         "required" (vector "q")
                                                                                         "properties" (list "q" (list "type" "string")))))))
                             (list "type" "string"))))))
@@ -465,10 +465,10 @@
 (test names-both-branches-of-a-oneof-of-objects-on-the-argument-side
   (let ((text (render-tools-sdk-py
                (list (tool "x" "Union arguments."
-                           (list "oneOf" (vector (list "type" "object" "additionalProperties" :false
+                           (list "oneOf" (vector (list "type" "object" "additionalProperties" nil
                                                        "required" (vector "a")
                                                        "properties" (list "a" (list "type" "string")))
-                                                 (list "type" "object" "additionalProperties" :false
+                                                 (list "type" "object" "additionalProperties" nil
                                                        "required" (vector "b")
                                                        "properties" (list "b" (list "type" "number")))))
                            (list "type" "string"))))))
@@ -479,8 +479,8 @@
 (test declares-a-closed-empty-object-with-omitted-properties-as-an-empty-typeddict
   (let ((text (render-tools-sdk-py
                (list (tool "closed" "Closed empty object with omitted properties."
-                           (list "type" "object" "additionalProperties" :false
-                                 "properties" (list "inner" (list "type" "object" "additionalProperties" :false))
+                           (list "type" "object" "additionalProperties" nil
+                                 "properties" (list "inner" (list "type" "object" "additionalProperties" nil))
                                  "required" (vector "inner"))
                            (list "type" "string"))))))
     (is (has (format nil "class ClosedArgsInner(TypedDict):~%    pass") text))
@@ -565,12 +565,12 @@
 (test marks-an-open-object-typeddict-and-declares-a-closed-empty-object
   (let ((text (render-tools-sdk-py
                (list (tool "openness" ""
-                           (list "type" "object" "additionalProperties" :false
+                           (list "type" "object" "additionalProperties" nil
                                  "properties" (list "open" (list "type" "object" "additionalProperties" t
                                                                  "properties" (list "x" (list "type" "string"))
                                                                  "required" (vector "x"))
                                                     "closedEmpty" (list "type" "object"
-                                                                        "additionalProperties" :false
+                                                                        "additionalProperties" nil
                                                                         "properties" +empty-object+))
                                  "required" (vector "open" "closedEmpty"))
                            (list "type" "string"))))))
@@ -599,7 +599,7 @@
       (is (string= expected (json-schema-to-py under)))
       (let ((text (render-tools-sdk-py
                    (list (tool "deep_field" "Deep array under a field."
-                               (list "type" "object" "additionalProperties" :false
+                               (list "type" "object" "additionalProperties" nil
                                      "properties" (list "rows" under) "required" (vector "rows"))
                                (list "type" "string"))))))
         (is (has (format nil "    rows: ~a" expected) text))))))
@@ -630,7 +630,7 @@
     (is (has (format nil "    rows: ~{~a~}Any~{~a~}"
                      (make-list 179 :initial-element "list[") (make-list 179 :initial-element "]"))
              (render-tools-sdk-py
-              (list (tool "boxed" "Boxed." (list "type" "object" "additionalProperties" :false
+              (list (tool "boxed" "Boxed." (list "type" "object" "additionalProperties" nil
                                                  "properties" (list "rows" (field (rooted 180) "parameters"))
                                                  "required" (vector "rows"))
                           (list "type" "string"))))))))
@@ -645,13 +645,13 @@
       (is (= (length type) (+ 3 (* 7 100000)))))))
 
 (test names-a-deep-oneof-of-object-chain-in-linear-time
-  (let ((deep (list "type" "object" "additionalProperties" :false "properties" +empty-object+)))
+  (let ((deep (list "type" "object" "additionalProperties" nil "properties" +empty-object+)))
     (dotimes (index 60000)
-      (setf deep (list "oneOf" (vector deep (list "type" "object" "additionalProperties" :false
+      (setf deep (list "oneOf" (vector deep (list "type" "object" "additionalProperties" nil
                                                   "properties" +empty-object+)))))
     (let* ((text (render-tools-sdk-py
                   (list (tool "deep" "Deep oneOf-object chain."
-                              (list "type" "object" "additionalProperties" :false
+                              (list "type" "object" "additionalProperties" nil
                                     "properties" (list "root" deep) "required" (vector "root"))
                               (list "type" "string")))))
            (longest (loop for start = 0 then (+ position 6)
@@ -666,7 +666,7 @@
   (let* ((long-name (format nil "x_~a" (make-string 200 :initial-element #\a)))
          (text (render-tools-sdk-py
                 (list (tool long-name "Long name."
-                            (list "type" "object" "additionalProperties" :false
+                            (list "type" "object" "additionalProperties" nil
                                   "properties" (list "f" (list "type" "string")) "required" (vector "f"))
                             (list "type" "string")))))
          (longest (loop for start = 0 then (+ position 6)
@@ -686,7 +686,7 @@
 (test degrades-an-object-whose-field-would-be-name-mangled
   (let ((text (render-tools-sdk-py
                (list (tool "mangler" ""
-                           (list "type" "object" "additionalProperties" :false
+                           (list "type" "object" "additionalProperties" nil
                                  "properties" (list "__token" (list "type" "string"))
                                  "required" (vector "__token"))
                            (list "type" "string"))))))
@@ -696,7 +696,7 @@
     (is (has "__meta__: str"
              (render-tools-sdk-py
               (list (tool "dunder" ""
-                          (list "type" "object" "additionalProperties" :false
+                          (list "type" "object" "additionalProperties" nil
                                 "properties" (list "__meta__" (list "type" "string"))
                                 "required" (vector "__meta__"))
                           (list "type" "string"))))))))
@@ -704,7 +704,7 @@
 (test degrades-an-object-with-a-__debug__-field
   (let ((text (render-tools-sdk-py
                (list (tool "debugger" ""
-                           (list "type" "object" "additionalProperties" :false
+                           (list "type" "object" "additionalProperties" nil
                                  "properties" (list "__debug__" (list "type" "string"))
                                  "required" (vector "__debug__"))
                            (list "type" "string"))))))

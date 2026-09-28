@@ -20,15 +20,16 @@
 ;;;;     durable log must have its type interned before it reaches this boundary.
 ;;;;     That interning belongs to the persistence plugin, which is where the
 ;;;;     JSON-to-plist mapping happens anyway.
-;;;;   A stated key holding NIL is visible
+;;;;   A stated key is visible even when its value is false
 ;;;;     `Object.hasOwn' sees `{system: undefined}'; a value read does not.  Every
 ;;;;     optional field this file checks is therefore read by KEY PRESENCE, not by
 ;;;;     value: the envelope's `data' and `ignorable', the request header's
 ;;;;     `system', and the header's `cwd', `parentSession', `isSeeded', `origin',
-;;;;     `delegationDepth', and `agentPreset'.  A stated entry holding NIL is
-;;;;     refused exactly as upstream refuses it, while an absent one passes.
-;;;;     `isSeeded' is also the one field whose original type is `boolean', so it
-;;;;     must be stated AND hold T or :FALSE — see %JSON-BOOLEAN-P.
+;;;;     `delegationDepth', and `agentPreset'.  A stated entry holding a value the
+;;;;     field does not admit is refused exactly as upstream refuses it, while an
+;;;;     absent one passes.  `isSeeded' is the field whose original type is
+;;;;     `boolean', so it must be stated AND hold T or NIL, JSON null being the
+;;;;     symbol `NULL' here — see %JSON-BOOLEAN-P.
 ;;;;   `Reflect.getPrototypeOf' has no counterpart
 ;;;;     The restored-header path probes a value's prototype to refuse a class
 ;;;;     instance; a plist has no prototype to forge, so the record check stands
@@ -77,9 +78,9 @@ a safe integer would make a later read reconstruct a different session."
   (when (and (%stated-key-p input :parent-session)
              (not (stringp (getf input :parent-session))))
     (error 'session-header-parent-session-error))
-  ;; A JSON boolean is a stated field holding T or :FALSE — NIL is JSON null, and
-  ;; absence is absence.  This is the one header field a resume keys off, so the
-  ;; three must not collapse into each other; see the file header.
+  ;; A JSON boolean is a stated field holding T or NIL — JSON null is the symbol
+  ;; NULL, and absence is absence.  This is the one header field a resume keys
+  ;; off, so the three must not collapse into each other; see the file header.
   (unless (and (%stated-key-p input :is-seeded)
                (%json-boolean-p (getf input :is-seeded)))
     (error 'session-header-is-seeded-error))
@@ -112,7 +113,7 @@ current time, and no lineage.  A session therefore always has a header."
                    (list :version +session-format-version+
                          :id id
                          :created-at (cosmokit:now-milliseconds)
-                         :is-seeded :false))))
+                         :is-seeded nil))))
     (multiple-value-bind (snapshot present) (snapshot-json-value input)
       (unless present (error 'session-header-not-serializable-error))
       (validate-session-header id snapshot))))
@@ -233,20 +234,21 @@ and a step and carries a stream array, not what the stream holds."
 
 A marker says the exact adapter materialized that field, so a marker for a field
 the config does not state is refused: it would claim a provenance that is not
-there.  NIL is an absent record; see the file header."
-  (when value
-    (unless (%record-p value)
-      (error 'seed-adapter-defaults-error :index index))
-    (when (or (some (lambda (key) (not (member key +allowed-adapter-default-keys+)))
-                    (%plist-keys value))
-              (loop for tail = value then (cddr tail)
-                    while (consp tail)
-                    thereis (not (eq (cadr tail) t)))
-              (and (eq (getf value :reasoning-effort) t)
-                   (not (%stated-key-p config :reasoning-effort)))
-              (and (eq (getf value :max-tokens) t)
-                   (not (%stated-key-p config :max-tokens))))
-      (error 'seed-adapter-defaults-error :index index))))
+there.  VALUE is the header's stated marker record; the caller has already
+established that the header states the key, because a value read cannot tell an
+absent record from a false one."
+  (unless (%record-p value)
+    (error 'seed-adapter-defaults-error :index index))
+  (when (or (some (lambda (key) (not (member key +allowed-adapter-default-keys+)))
+                  (%plist-keys value))
+            (loop for tail = value then (cddr tail)
+                  while (consp tail)
+                  thereis (not (eq (cadr tail) t)))
+            (and (eq (getf value :reasoning-effort) t)
+                 (not (%stated-key-p config :reasoning-effort)))
+            (and (eq (getf value :max-tokens) t)
+                 (not (%stated-key-p config :max-tokens))))
+    (error 'seed-adapter-defaults-error :index index)))
 
 (defun assert-current-llm-shape (event index)
   "Reject obsolete request headers and malformed messages at the seed boundary."
@@ -258,15 +260,19 @@ there.  NIL is an absent record; see the file header."
              (config (getf header :config)))
         (unless (has-provider-model config)
           (error 'seed-provider-model-error :index index))
-        (let ((effort (getf config :reasoning-effort)))
-          (when (and effort (or (not (stringp effort)) (zerop (length effort))))
-            (error 'seed-reasoning-effort-error :index index)))
-        (assert-adapter-defaults (getf header :adapter-defaults) config index)
+        ;; Both markers are read by presence, because NIL is also false here:
+        ;; `!==' `undefined'' admits a stated false to the shape check below.
+        (when (and (%stated-key-p config :reasoning-effort)
+                   (or (not (stringp (getf config :reasoning-effort)))
+                       (zerop (length (getf config :reasoning-effort)))))
+          (error 'seed-reasoning-effort-error :index index))
+        (when (%stated-key-p header :adapter-defaults)
+          (assert-adapter-defaults (getf header :adapter-defaults) config index))
         (unless (member (getf record :reason) '(:initial :resume :change :series))
           (error 'seed-reason-error :index index))
-        (let ((starts-series (getf record :starts-series)))
-          (when (and starts-series (not (eq starts-series t)))
-            (error 'seed-starts-series-error :index index)))))
+        (when (and (%stated-key-p record :starts-series)
+                   (not (eq (getf record :starts-series) t)))
+          (error 'seed-starts-series-error :index index))))
     (when (eq type :assistant/attempt)
       (assert-assistant-settlement-shape record type index)
       (return-from assert-current-llm-shape nil))
@@ -280,9 +286,9 @@ there.  NIL is an absent record; see the file header."
 (defun assert-session-event-envelope (value index)
   "Validate the fixed event envelope after one-pass JSON materialization.
 
-INDEX locates the event in a seed array.  The `data' key must be stated, which
-is what tells a payload that is null from a payload that is missing — the one
-place the original's `undefined' and `null' both matter."
+INDEX locates the event in a seed array.  The `data' key must be stated, because
+a plist answers NIL for a stated `false' and for a missing key alike, and only a
+stated key tells them apart."
   (unless (%record-p value)
     (error 'seed-envelope-error :index index))
   (dolist (key (%plist-keys value))
@@ -298,8 +304,8 @@ place the original's `undefined' and `null' both matter."
                  (%stated-key-p value :data)
                  ;; `ignorable' is read by presence: an absent marker means the
                  ;; event is required, and a stated one must be exactly T.  The
-                 ;; original's `!== undefined && !== true' refuses a stated
-                 ;; `null' too, which a value read would silently accept.
+                 ;; original's `!== undefined && !== true' refuses every other
+                 ;; stated value, a stated null included.
                  (or (not (%stated-key-p value :ignorable))
                      (eq (getf value :ignorable) t)))
       (error 'seed-envelope-error :index index))

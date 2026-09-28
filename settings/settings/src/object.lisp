@@ -10,23 +10,25 @@
 ;;;; differs from schemastery in a way a reader has to know about.
 ;;;;
 ;;;;   object        a plist, or +EMPTY-OBJECT+ for the empty one
-;;;;   null          NIL
+;;;;   false         NIL
+;;;;   null          the symbol `NULL'
 ;;;;   array         a general vector
 ;;;;
 ;;;; The empty object is a keyword rather than NIL on purpose, and the reason is
 ;;;; the seam's own semantics.  `mergeLayers` merges two objects and lets every
-;;;; other value — including `null` — replace the lower layer wholesale, so a
-;;;; patch of `{ theme: null }` must erase the layer below it while `{ theme: {}
-;;;; }` must not.  A NIL that meant both could not tell the two apart, and the
-;;;; failure would be silent: the write would resolve to the value it was
-;;;; supposed to replace.
+;;;; other value — `null` and `false` included — replace the lower layer
+;;;; wholesale, so a patch of `{ theme: null }` must erase the layer below it
+;;;; while `{ theme: {} }` must not.  A NIL that spelled the empty object as
+;;;; well as false could not tell those apart, and the failure would be silent:
+;;;; the write would resolve to the value it was supposed to replace.
 ;;;;
-;;;; SCHEMASTERY spells the empty object NIL, because there an omitted value and
-;;;; an empty one both arrive as nothing.  The two spellings meet at exactly one
-;;;; place, `%SCHEMA-INPUT`, which converts on the way in.  Nothing converts on
-;;;; the way out: a resolved value is the schema's own output, so an empty object
-;;;; inside one is NIL, while the document and the descriptor's raw layers use
-;;;; +EMPTY-OBJECT+.  Each is faithful to the producer it came from.
+;;;; SCHEMASTERY spells both the empty object and null NIL, because there an
+;;;; omitted value and an empty one both arrive as nothing.  The two spellings
+;;;; meet at exactly one place, `SCHEMA-INPUT`, which converts on the way in.
+;;;; Nothing converts on the way out: a resolved value is the schema's own
+;;;; output, so an empty object inside one is NIL, while the document and the
+;;;; descriptor's raw layers use +EMPTY-OBJECT+ and the symbol `NULL'.  Each is
+;;;; faithful to the producer it came from.
 ;;;;
 ;;;; Two further differences from the runtime's helpers:
 ;;;;
@@ -50,9 +52,10 @@
 (defun object-p (value)
   "Whether VALUE is an object of this port's model.
 
-A plist or +EMPTY-OBJECT+; NIL is JSON null and a vector is an array, neither of
-which is an object.  DSH.UTIL.JSON's own reader, reached through the package
-rather than copied, so the two packages cannot drift."
+A plist or +EMPTY-OBJECT+; NIL is JSON false, the symbol `NULL' is JSON null,
+and a vector is an array, none of which is an object.  DSH.UTIL.JSON's own
+reader, reached through the package rather than copied, so the two packages
+cannot drift."
   (json-object-p value))
 
 (defun object-entries (object)
@@ -94,14 +97,15 @@ document's own keys are namespace names."
   "Layer OVER onto UNDER: objects merge recursively, every other value replaces.
 
 Arrays included, so a stored list replaces the layer below rather than appending
-to it.  A NIL OVER is JSON null, which is not an object and therefore replaces
-UNDER; an empty object is +EMPTY-OBJECT+ and merges, which is the whole reason
-the two are different values here.
+to it.  JSON null (the symbol `NULL') and JSON false (NIL) are not objects and
+therefore replace UNDER; an empty object is +EMPTY-OBJECT+ and merges, which is
+the whole reason the two are different values here.
 
-The original's third case — `over` is `undefined`, so UNDER stands alone — has no
-counterpart here, because NIL cannot mean both null and absent.  A caller holding
-an absent layer answers it before calling: see RESOLVE-REGISTRATION, where an
-absent section means the composition base is the whole candidate."
+The original's third case — `over` is `undefined`, so UNDER stands alone — is
+answered before calling rather than here, because a plist cannot state an absent
+value.  A caller holding an absent layer answers it first: see
+RESOLVE-REGISTRATION, where an absent section means the composition base is the
+whole candidate."
   (if (and (object-p under) (object-p over))
       (let ((merged (copy-list (object-entries under)))
             (extra '()))
@@ -135,13 +139,17 @@ absent section means the composition base is the whole candidate."
 ;;; ---------------------------------------------------------------------------
 
 (defun schema-input (value)
-  "VALUE as SCHEMASTERY reads it, where the empty object is NIL.
+  "VALUE as SCHEMASTERY reads it, where null and the empty object are both NIL.
 
-This is the one place the two spellings meet; see the file header.  Plists and
-arrays are rebuilt so nothing below shares structure with the caller's value, and
-a vector with a declared element type is left alone — binary data is not an array
-here, and the schema is what refuses it."
+This is the one place the two spellings meet; see the file header.  SCHEMASTERY
+spells JSON null and the empty object NIL alike, so the symbol `NULL' and
++EMPTY-OBJECT+ are converted here; NIL is already the JSON false both models
+spell false with.  Plists and arrays are rebuilt so nothing below shares
+structure with the caller's value, and a vector with a declared element type is
+left alone — binary data is not an array here, and the schema is what refuses
+it."
   (cond ((eq value +empty-object+) nil)
+        ((eq value 'null) nil)
         ((consp value)
          (loop for (key item) on value by #'cddr
                append (list key (schema-input item))))
@@ -197,7 +205,7 @@ one object referenced twice without a cycle passes where a cycle is refused."
     (labels ((walk (value path)
                (cond ((null value) nil)
                      ((eq value t) t)
-                     ((eq value :false) :false)
+                     ((eq value 'null) 'null)
                      ((eq value +empty-object+) +empty-object+)
                      ((keywordp value) value)
                      ((stringp value) (copy-seq value))

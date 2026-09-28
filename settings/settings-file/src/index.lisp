@@ -111,8 +111,9 @@ so a key that only configured one would be a key nothing reads.")
 
 A section's keys are configuration keys, which every ported schema declares as
 keywords.  The document's own keys are namespace names and are not passed through
-here, so they stay the strings a namespace is.  JSON null is NIL and the empty
-object is +EMPTY-OBJECT+, so both survive the conversion."
+here, so they stay the strings a namespace is.  Every atom survives the
+conversion: JSON null is the symbol `NULL', false is NIL, and the empty object is
++EMPTY-OBJECT+."
   (cond ((eq value +empty-object+) +empty-object+)
         ((consp value)
          (loop for (key item) on value by #'cddr
@@ -133,7 +134,7 @@ object is +EMPTY-OBJECT+, so both survive the conversion."
   "DOCUMENT as the JSON writer spells it.
 
 A section is an object by contract and the empty plist is NIL, so an empty section
-is written as `{}` rather than as null.  Everything else the writer already
+is written as `{}` rather than as false.  Everything else the writer already
 spells: a keyword key is its downcased name, an array is a vector, and a keyword
 value is the string its name spells."
   (let ((entries (loop for (ns section) on (object-entries document) by #'cddr

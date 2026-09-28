@@ -150,7 +150,7 @@ keeps its own JSON spelling, which is the value the caller declared."
 An empty `properties' map is not an absent one.  A closed empty object is
 `Record<string, never>' — no key is accepted — and an open one is
 `Record<string, JsonValue>'; neither is the same as having nothing to say."
-  (let* ((open (not (eq :false (%field schema "additionalProperties"))))
+  (let* ((open (not (%closed-object-p schema)))
          (entries (%object-entries (%field schema "properties")))
          (required (%field schema "required")))
     (cond

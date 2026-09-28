@@ -13,7 +13,7 @@
 ;;;;             [:ignorable t])
 ;;;;   data     per event type; see the EVENT TYPES table below
 ;;;;   header   (:version 3 :id "session-1" :created-at 1699999999999
-;;;;             :is-seeded :false
+;;;;             :is-seeded nil
 ;;;;             [:cwd "/work"] [:parent-session "session-0"]
 ;;;;             [:origin :subagent] [:delegation-depth 1]
 ;;;;             [:agent-preset "preset"])
@@ -66,14 +66,14 @@
 ;;;;     original's `Object.is(value, -0)` exists for cannot arise.
 ;;;;
 ;;;;   An empty object is `+EMPTY-OBJECT+`
-;;;;     A plist that states no entries is NIL, and NIL is what null is spelled
+;;;;     A plist that states no entries is NIL, and NIL is what false is spelled
 ;;;;     with, so the one place a session event carries an empty object —
 ;;;;     `session/end-seed`'s data — uses `DSH.UTIL.JSON:+EMPTY-OBJECT+`, the
 ;;;;     keyword that package exists to spell it with.
 ;;;;
-;;;;   A JSON boolean is T or `:FALSE`, and must be STATED
-;;;;     `true`/`false` are T and `DSH.UTIL.JSON`'s `:FALSE`, and NIL is null —
-;;;;     the distinction that package's own header insists on.  So a field whose
+;;;;   A JSON boolean is T or NIL, and must be STATED
+;;;;     `true`/`false` are T and NIL, and JSON null is the symbol `NULL` — the
+;;;;     distinction that package's own header insists on.  So a field whose
 ;;;;     original type is `boolean` may not be read by value: `(getf header
 ;;;;     :is-seeded)` merges a stored `false' with an absent field, which loses
 ;;;;     exactly the bit a resume keys off.  `%STATED-KEY-P` tells the two
@@ -123,7 +123,7 @@ above it would arrive rounded at a JavaScript reader of the durable log.")
 (defun %record-p (value)
   "Whether VALUE is a plist, which is what this port spells a JSON object with.
 
-A non-empty proper even-length list qualifies.  NIL is null here rather than the
+A non-empty proper even-length list qualifies.  NIL is false here rather than the
 empty object — that is `+EMPTY-OBJECT+` — and a general vector is a JSON array, so
 both are refused along with every scalar."
   (and (consp value)
@@ -163,9 +163,9 @@ PLIST must be a record; see %RECORD-P."
 (defun %json-boolean-p (value)
   "Whether VALUE is one of the two JSON booleans.
 
-T is `true` and `:FALSE` is `false`; see DSH.UTIL.JSON for why NIL is neither —
-it is null, and a field whose original type is `boolean` has no null."
-  (or (eq value t) (eq value :false)))
+T is `true` and NIL is `false`; see DSH.UTIL.JSON for why the symbol `NULL` is
+neither — it is null, and a field whose original type is `boolean` has no null."
+  (or (eq value t) (null value)))
 
 (defun %array-p (value)
   "Whether VALUE is a general vector, which is what this port spells a JSON array with.
@@ -325,10 +325,10 @@ own keys to refuse a fourth entry, which is what the length test does here."
 (defun session-header-is-seeded-p (header)
   "Whether the session HEADER belongs to contains a fork-inherited prefix.
 
-The durable field holds a JSON boolean — T or :FALSE — and this answers a Common
-Lisp one, the way a `-P' reader must.  Reading the raw entry instead would answer
-:FALSE, which is a truthy value in a `when' and would make every unseeded session
-look seeded."
+The durable field holds a JSON boolean — T or NIL — and JSON null is the symbol
+`NULL', which a reader must not confuse with a boolean.  This answers a Common
+Lisp truth value, the way a `-P' reader must, and it treats anything that is not
+T as unseeded, which is the one answer a resume keys off."
   (eq (getf header :is-seeded) t))
 
 (defun session-header-origin (header)

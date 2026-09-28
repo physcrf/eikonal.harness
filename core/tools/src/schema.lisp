@@ -136,8 +136,8 @@ reaches itself is refused as circular."
       ((equal type "json")
        (%assert-author-keys input path (list* "type" author-keys))
        ;; The annotation-only schema, and the empty object when there is no
-       ;; annotation: an empty plist is NIL, which the raw subset reads as null
-       ;; rather than as `{}'.
+       ;; annotation: an empty plist is NIL, which is JSON false rather than
+       ;; `{}', so the empty object is the keyword.
        (or (copy-list annotations) +empty-object+))
 
       ((equal type "object")
@@ -190,8 +190,8 @@ reaches itself is refused as circular."
   "Return two values: the compiled property map of INPUT, and its required names.
 
 The map is a plist keyed by property name, or +EMPTY-OBJECT+ when INPUT declares
-no property — an empty plist is NIL, which the raw subset reads as null rather
-than as `{}'.  The second value is a vector of the names marked `required: true',
+no property — an empty plist is NIL, which is JSON false rather than `{}'.  The
+second value is a vector of the names marked `required: true',
 in declaration order, or NIL when none is."
   (unless (is-json-schema-record input)
     (%author-error "~a must be an object of value schemas" path))

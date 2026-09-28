@@ -316,16 +316,20 @@ header without it is not a header the original accepts.  A meta that states
 neither, or states null, means false — which is what the original's
 `meta?.isSeeded ?? false` reads — while a meta that states something that is not a
 boolean is carried through for the header validation to refuse, exactly where the
-original refuses it."
-  (let ((header (list :version +session-format-version+
-                      :id id
-                      :created-at (or (getf meta :created-at)
-                                      (cosmokit:now-milliseconds))
-                      :is-seeded (or (getf meta :is-seeded) :false))))
+original refuses it.  JSON null is the symbol `NULL' here, so it is the identity
+test below that answers the original's nullish read."
+  (let* ((stated-created-at (getf meta :created-at))
+         (header (list :version +session-format-version+
+                       :id id
+                       :created-at (if (eq stated-created-at 'null)
+                                       (cosmokit:now-milliseconds)
+                                       (or stated-created-at
+                                           (cosmokit:now-milliseconds)))
+                       :is-seeded (let ((seeded (getf meta :is-seeded)))
+                                    (if (eq seeded 'null) nil seeded)))))
     (dolist (key '(:cwd :parent-session :origin :delegation-depth :agent-preset))
-      (let ((value (getf meta key)))
-        (when value
-          (setf header (append header (list key value))))))
+      (when (%stated-key-p meta key)
+        (setf header (append header (list key (getf meta key))))))
     header))
 
 (defun session-store-prepare (store &optional id options)

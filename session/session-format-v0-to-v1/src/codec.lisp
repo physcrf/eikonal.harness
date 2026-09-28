@@ -47,7 +47,7 @@
 ;;;;     %KEY-TEXT.  See `validation.lisp' for the same rule.
 ;;;;   `Object.hasOwn' is a plist walk
 ;;;;     Whether a member is present at all is %MEMBER-PRESENT-P, because a
-;;;;     present null and an absent member are the same NIL in a plist.
+;;;;     present false and an absent member are the same NIL in a plist.
 
 (in-package #:dsh.session.session-format-v0-to-v1)
 
@@ -253,13 +253,10 @@ checks."
                               (list :parent-session (getf record :parent-session)))
                             ;; A header that carries no SEED-LENGTH at all is the
                             ;; unseeded case rather than a malformed one, and the
-                            ;; value the codec computes for it is an ordinary
-                            ;; Common Lisp boolean — T or NIL.  The durable
-                            ;; header's own `:is-seeded' is a JSON boolean, whose
-                            ;; false is the keyword :FALSE because NIL is JSON
-                            ;; null there; this derived field is the codec's, so
-                            ;; it follows the code convention and a reader converts
-                            ;; it the way SESSION-HEADER-IS-SEEDED-P does.
+                            ;; value the codec computes for it is the JSON boolean
+                            ;; this port spells a boolean with — T or NIL — which
+                            ;; is the same value the durable header's own
+                            ;; `:is-seeded' holds.
                             (list :is-seeded (%member-present-p record :seed-length))
                             (when (%member-present-p record :origin)
                               (list :origin (getf record :origin)))

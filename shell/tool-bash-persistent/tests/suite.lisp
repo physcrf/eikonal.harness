@@ -206,7 +206,7 @@ needs no backend at all."
          (owner-ctx (cordis:fiber-ctx fiber))
          (store (cordis:context-get ctx +sessions-service-name+))
          (meta (list* :version +session-format-version+
-                      :id id :created-at 0 :is-seeded :false
+                      :id id :created-at 0 :is-seeded nil
                       (when cwd (list :cwd cwd))))
          (session (session-store-create store owner-ctx id (list :meta meta)))
          (agent (make-instance 'test-agent

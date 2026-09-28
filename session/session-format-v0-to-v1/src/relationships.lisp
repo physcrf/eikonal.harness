@@ -265,8 +265,13 @@ not let a turn boundary refuse to cross it."
            :message (format nil "~a has no matching compaction/start" type))))
 
 (defun %assert-compaction-turn (owner open-turn type)
-  "Refuse a compaction event whose turn does not match the open turn."
-  (when (if (null owner) (not (null open-turn)) (not (eql owner open-turn)))
+  "Refuse a compaction event whose turn does not match the open turn.
+
+OWNER is a turn number or JSON null, which the symbol NULL spells: a compaction
+outside any turn records null, and then the walk must find no open turn either."
+  (when (if (eq owner 'null)
+            (not (null open-turn))
+            (not (eql owner open-turn)))
     (error 'session-format-error
            :message (format nil "~a does not match the open turn" type))))
 
@@ -550,7 +555,10 @@ event-type keywords that must occur inside the current open step),
                      (error 'session-format-error
                             :message (format nil "command/done ~a has invalid sourceEventSeq" id)))))))
             (:session-log-deepseek/delivery-accepted
-             (let ((accepted-version (or (getf data :session-format-version) 0)))
+             (let* ((stated (getf data :session-format-version))
+                    ;; The member is null in a v0 artifact, which `?? 0' reads
+                    ;; as absent; JSON null is the symbol NULL here.
+                    (accepted-version (if (eq stated 'null) 0 (or stated 0))))
                (when (eql accepted-version (getf header :version))
                  (let ((inherited (and (getf header :parent-session)
                                        (< (getf event :seq) inherited-event-count))))

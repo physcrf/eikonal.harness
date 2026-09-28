@@ -38,6 +38,12 @@
 ;;;; Keywords are equally the usual plist key, where the original's rule already
 ;;;; admits symbols for the same reason, that a plist key is always visible.
 ;;;;
+;;;; The one other symbol admitted is CL:NULL, and it is admitted because it is
+;;;; JSON null.  DSH.UTIL.JSON's model is jzon's, where NIL is JSON false and
+;;;; null is a value of its own; the symbol NULL is that value, so a document
+;;;; carrying null produces a value this walk has to accept or a payload read
+;;;; from a provider could not be written back to one.
+;;;;
 ;;;; DEEP-FREEZE is the one export whose body could not be translated, and the
 ;;;; first version of this file left it out on the grounds that an identity
 ;;;; function named "freeze" promises what it cannot keep.  That reasoning was
@@ -111,9 +117,12 @@ for a copy it discards.
 
 A container is registered on the way in and dropped on the way out, so the table
 holds the path from the root rather than everything seen, and a diamond is fine
-where a cycle is not.  The one place the object model leaks is the empty plist:
-it is NIL, and NIL is what null is spelled with."
+where a cycle is not.  The one place the plist model leaks is the empty object,
+which a plist cannot spell: the empty plist is NIL, and NIL is JSON false here.
+DSH.UTIL.JSON answers +EMPTY-OBJECT+ for it, and a keyword is admitted below, so
+this walk still answers T for `{}' read by that reader."
   (cond
+    ((eq value 'null) (values value t))
     ((null value) (values nil t))
     ((eq value t) (values t t))
     ;; A keyword denotes the string its name spells; see the file header.
@@ -164,11 +173,11 @@ it is NIL, and NIL is what null is spelled with."
 (defun is-json-value (value)
   "Return T when VALUE survives a JSON round trip without loss.
 
-NIL, T, keywords, integers, finite floats, strings, general vectors, and plists
-qualify, a plist key being a symbol or a string.  Refused are a cycle, a ratio, a
-complex, an infinity, a NaN, a vector with a declared element type, a list that is
-not a plist, a symbol that is not a keyword, and anything else with no JSON
-spelling."
+NIL (false), T, the symbol NULL (null), keywords, integers, finite floats,
+strings, general vectors, and plists qualify, a plist key being a symbol or a
+string.  Refused are a cycle, a ratio, a complex, an infinity, a NaN, a vector
+with a declared element type, a list that is not a plist, a symbol that is
+neither NULL nor a keyword, and anything else with no JSON spelling."
   (nth-value 1 (%json-walk value nil (make-hash-table :test #'eq))))
 
 (defun snapshot-json-value (value)
@@ -176,9 +185,9 @@ spelling."
 
 The copy shares no structure with VALUE, so a later write to VALUE cannot reach
 it.  The second value is what tells a refused input apart from an input whose
-value is null, since NIL is both.  The original answers the value or `undefined`,
-and there null and undefined are two different values, so it can spend one on the
-refusal."
+value is false, since NIL is both.  The original answers the value or
+`undefined`, and there null and undefined are two different values, so it can
+spend one on the refusal."
   (%json-walk value t (make-hash-table :test #'eq)))
 
 (deftype json-value ()
