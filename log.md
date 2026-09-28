@@ -38,7 +38,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `util/deque/` | `packages/util/deque` | 142 行 | 112 行 | 167 |
 | `util/workspace-path/` | `packages/util/workspace-path` | 452 行 | 289 行 | 125 |
 | `util/output-retention/` | `packages/util/output-retention` | 452 行 | 381 行 | 91 |
-| `util/json/` | 上游没有，本项目新增 | 456 行 | 339 行 | 208 |
+| `util/json/` | 上游没有，本项目新增 | 475 行 | 356 行 | 210 |
 | `util/http/` | 上游没有，本项目新增 | 211 行 | 452 行 | 35 |
 | `llm/llm/` | `packages/llm/llm` | 4621 行 | 2912 行 | 623 |
 | `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心） | 301 行 | 400 行 | 71 |
@@ -47,7 +47,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `boot/app-boot/` | `packages/boot/app-boot` | 2272 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager` | 479 行 | 296 行 | 121 |
-| `boot/minimal-driver/` | `packages/bundle/sdk-app`＋`packages/sdk/server`＋`packages/bundle/headless`（CL 侧自定的最小驱动形态：装树＋一行一帧的 JSON-RPC over TCP＋交互式终端入口） | 1012 行 | 946 行 | 61 |
+| `boot/minimal-driver/` | `packages/bundle/sdk-app`＋`packages/sdk/server`＋`packages/bundle/headless`（CL 侧自定的最小驱动形态：装树＋一行一帧的 JSON-RPC over TCP＋交互式终端入口） | 1012 行 | 946 行 | 63 |
 | `spill/spill/` | `packages/spill/spill` | 258 行 | 92 行 | 12 |
 | `spill/spill-policy/` | `packages/spill/spill-policy` | 190 行 | 103 行 | 25 |
 | `spill/spill-local/` | `packages/spill/spill-local` | 856 行 | 936 行 | 94 |
@@ -59,7 +59,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `fs/fs-local/` | `packages/fs/fs-local` | 1585 行 | 1768 行 | 371 |
 | `fs/fs-observation-policy/` | `packages/fs/fs-observation-policy` | 237 行 | 348 行 | 41 |
 | `core/scope/` | `packages/core/scope` | 551 行 | 599 行 | 83 |
-| `core/session/` | `packages/core/session` | 4325 行 | 3400 行 | 1179 |
+| `core/session/` | `packages/core/session` | 4333 行 | 3415 行 | 1181 |
 | `core/system-prompt/` | `packages/core/system-prompt` | 1118 行 | 1313 行 | 161 |
 | `core/agent/` | `packages/core/agent` | 1545 行 | 924 行 | 103 |
 | `core/agent-loop/` | `packages/core/agent-loop` | 3467 行 | 8421 行 | 2425 |
@@ -75,11 +75,11 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `sandbox/sandbox-policy/` | `packages/sandbox/sandbox-policy` | 475 行 | 478 行 | 43 |
 | `interaction/user-approval/` | `packages/interaction/user-approval` | 446 行 | 793 行 | 94 |
 | `subprocess/subprocess/` | `packages/subprocess/subprocess`（接缝） | 979 行 | 545 行 | 113 |
-| `subprocess/subprocess-local/` | `packages/subprocess/subprocess-local`（自写 CL 后端；PTY 那一半见第四节） | 2965 行 | 1350 行 | 208 |
+| `subprocess/subprocess-local/` | `packages/subprocess/subprocess-local`（自写 CL 后端；PTY 那一半见第四节） | 2965 行 | 1350 行 | 212 |
 | `terminal/terminal/` | `packages/terminal/terminal`（接缝） | 1474 行 | 719 行 | 69 |
 | `terminal/terminal-bash/` | `packages/terminal/terminal-bash`（常驻 shell 后端；`@xterm/headless` 以窄响应器替代，pwsh 不移植） | 2653 行 | 2303 行 | 979 |
 | `shell/tool-bash-persistent/` | `packages/shell/tool-bash-persistent`（minimal 档的 `bash` 工具） | 1071 行 | 909 行 | 115 |
-| 合计 | | 68606 行 | 52368 行 | 12704 |
+| 合计 | | 68633 行 | 52400 行 | 12708 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -206,16 +206,20 @@ string    字符串                        number  整数或有限浮点
 
 ## 五、验证现状
 
-- **全量**：58 个测试系统串在一个 sbcl 镜像里跑，**12704 个 check、Pass 12704、Skip 0、Fail 0**。
+- **全量**：58 个测试系统串在一个 sbcl 镜像里跑，**12708 个 check、Pass 12708、Skip 0、Fail 0**。
+  本行数字取一次删净 fasl 的全树冷构建（583 个文件），逐系统的 check 数即该次串跑的累加。
   跑 terminal 系列需 `dangerouslyDisableSandbox`（见 4.2）。
 - **编译期诊断**：既有 7 条，未新增——`llm/llm` 的 `SERVICE`、`messages-images.lisp` 的 `FILES`、
-  `spill-policy/tests` 的 `INDEX` 三处、`spill-local` 的 `MODE`、`redefining %UNIMPLEMENTED`。
+  `spill-local/cleanup.lisp` 的 `MODE`、`spill-policy/tests` 的 `INDEX` 三处、`redefining
+  %UNIMPLEMENTED`。上述冷构建已逐条核对归属。
 - 单系统可用 `asdf:test-system`；每个系统的套件在通过时逐条报告，失败时以非零退出。
 - 上游对照：`deepseek-harness/` 是只读参考副本，测试夹具与用例名尽量与被移植的 spec 一一对应。
 
 ## 六、版本控制状态
 
-- 最近一次提交：`c3080ee 布尔收口：codec 的 :is-seeded 回到 T/NIL，:FALSE 只留给会写回日志的 JSON 布尔`。
-- 工作区有**未提交**改动若干（含本次读走 jzon 的值模型收口：`util/json`、`util/values`、
-  `session-format` 及其 v0-to-v1、`core/session`、`settings`、`core/tools`、`llm/llm-deepseek`、
-  `interaction/user-approval` 等）。本文件即本次收尾时重写的现状记录。
+- 最近一次提交：`e00b996 两处对齐：json-stringify 补读取侧同数的深度上限，会话创建时间改按存在读`，
+  已推送至 `origin/master`；`e909c45` 的 jzon 值模型收口在它之前。
+- 本文件随本次收尾一并更新，记 `e00b996` 的两处对齐，以及 `subprocess-local/tests/terminal.lisp`
+  里未转义引号的修复。后者曾让该文件报出一条清单外的 undefined variable——读取器在文档字符串的
+  内嵌双引号处截断，正文多出一个裸符号与一段字符串常量，编译器把两者当无副作用丢掉，故只污染
+  编译期；修后诊断回到既有 7 条。

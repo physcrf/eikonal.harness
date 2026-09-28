@@ -96,8 +96,8 @@ budget, so it is named once instead of repeated at thirteen call sites."
   "Write COMMAND to HANDLE and press Enter.
 
 The carriage return is a character, not `\\r' in a string: a Lisp string has no
-backslash escapes for it, so `"exit\\r"' would reach the shell as the letter r and
-never submit anything."
+backslash escapes for it, so a string spelling `exit\\r' would reach the shell as
+the letter r and never submit anything."
   (subprocess-terminal-write handle (concatenate 'string command (string #\Return))))
 
 (defun shut-down (handle)
