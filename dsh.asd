@@ -1,0 +1,85 @@
+;;;; dsh.asd --- the checkout behind one name: every system, and no components
+;;;;
+;;;; This checkout defines 58 systems, each with its own .asd beside its sources,
+;;;; and this file is the 59th: an umbrella over them, with no sources of its own.
+;;;; A caller loads a system by naming it, so a caller that wants the whole port
+;;;; — a REPL session, a downstream host, a script — would otherwise list the
+;;;; systems under `cordis/', `util/', `llm/', `boot/', `spill/', `identity/',
+;;;; `credentials/', `settings/', `fs/', `core/', `session/', `ptc-runtime/',
+;;;; `sandbox/', `interaction/', `subprocess/', `terminal/', and `shell/'.  This
+;;;; file is the one name for that set: `(ql:quickload "dsh")' resolves and
+;;;; compiles all 58, and defines no source file of its own.
+;;;;
+;;;; It is an umbrella, not a primary definition.  Every system named below keeps
+;;;; its own .asd beside its sources — its dependencies, its components, its
+;;;; version, its license, and its FiveAM suite — and this file repeats only the
+;;;; names.  Nothing here adds an edge the real definition does not already
+;;;; declare, so the two cannot drift into a different build.
+;;;;
+;;;; The systems are listed the way log.md's coverage table groups them: the
+;;;; vendor frameworks first, then the packages in upstream's own layout.  The
+;;;; grouping is commentary; ASDF resolves the graph from the individual .asd
+;;;; files and the order here carries no meaning.
+;;;;
+;;;; Differently from a leaf system:
+;;;;
+;;;;   No components and no version of its own
+;;;;     This file compiles nothing.  It is a dependency list, and every system
+;;;;     in it keeps its own version and license with its sources.
+;;;;
+;;;;   The suites are not pulled in
+;;;;     Every FiveAM suite is a `.../tests' system of its own, so loading this
+;;;;     one compiles the 58 systems and starts no test.  Run a suite with
+;;;;     `asdf:test-system', or load the `.../tests' system, to test one system.
+
+(defsystem "dsh"
+  :description "The DeepSeek Harness core port: every system in this checkout, under one name"
+  :long-description
+  "Umbrella system over the 58 systems of the Common Lisp port of the DeepSeek
+Harness core.  It has no components and no source files: loading it resolves and
+compiles the systems this checkout defines, in the dependency order their own
+.asd files state.
+
+It exists so a caller can name the checkout once.  Each system still keeps its
+own definition beside its sources, and this file repeats only their names."
+  :version "0.1.0"
+  :license "MIT"
+  :depends-on (
+               ;; the vendor frameworks the loader and every plugin build on
+               "cordis" "cordis-loader" "cordis-include" "cordis-timer"
+               "cordis-logger-console" "cosmokit" "schemastery"
+               ;; packages/util, plus this port's own json and http
+               "dsh.util.atomic-write" "dsh.util.values" "dsh.util.crypto"
+               "dsh.util.timeout" "dsh.util.home-paths"
+               "dsh.util.launch-environment" "dsh.util.chunked-list"
+               "dsh.util.deque" "dsh.util.workspace-path"
+               "dsh.util.output-retention" "dsh.util.json" "dsh.util.http"
+               ;; packages/llm
+               "dsh.llm.llm" "dsh.llm.llm-retry"
+               "dsh.llm.deepseek-llm-api-extensions" "dsh.llm.llm-deepseek"
+               ;; packages/boot
+               "dsh.boot.app-boot" "dsh.boot.cmdline" "dsh.boot.plugin-manager"
+               "dsh.boot.minimal-driver"
+               ;; packages/spill
+               "dsh.spill.spill" "dsh.spill.spill-policy" "dsh.spill.spill-local"
+               ;; packages/identity, credentials, settings
+               "dsh.identity.anonymous-user-id" "dsh.credentials.credentials"
+               "dsh.settings.settings" "dsh.settings.settings-file"
+               ;; packages/fs
+               "dsh.fs.fs" "dsh.fs.fs-local" "dsh.fs.fs-observation-policy"
+               ;; packages/core
+               "dsh.core.scope" "dsh.core.session" "dsh.core.system-prompt"
+               "dsh.core.agent" "dsh.core.agent-loop"
+               "dsh.core.agent-tool-presentation" "dsh.core.agent-default-model"
+               "dsh.core.tools"
+               ;; packages/session
+               "dsh.session.session-projection" "dsh.session.session-format"
+               "dsh.session.session-format-v0-to-v1"
+               "dsh.session.session-persistence"
+               ;; packages/ptc-runtime, sandbox, interaction
+               "dsh.ptc-runtime.ptc-runtime" "dsh.sandbox.sandbox"
+               "dsh.sandbox.sandbox-policy" "dsh.interaction.user-approval"
+               ;; packages/subprocess, terminal, shell
+               "dsh.subprocess.subprocess" "dsh.subprocess.subprocess-local"
+               "dsh.terminal.terminal" "dsh.terminal.terminal-bash"
+               "dsh.shell.tool-bash-persistent"))
