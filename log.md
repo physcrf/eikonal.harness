@@ -514,38 +514,17 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 
 ## 六、版本控制状态
 
-- 最近一次提交：`4df03ce dsh.asd：载入总入口，一条命令编出全部 58 个系统`，已推送至 `origin/master`；
-  该提交信息里的 58 是当时的计数，现在这条命令编出的是 86 个（见 §一）。在它之前依次是 `6755a96`
-  的两处收尾、`e00b996` 的两处对齐与 `e909c45` 的 jzon 值模型收口。
-- **未提交**：`storage/` 三件套（枢纽、JSON 后端、数据形态，三套系统 201 个 check）、
-  `compaction/compaction-image-offload`（纯的一半，174 个 check）、`session/session-format-v1-to-v2`
-  （218 个 check）、`session-format-v2-to-v3`（520 个 check）、`session-format-catalog`（171 个 check，
-  含对兄弟包迁移本体的补齐）、`session-format-v0-to-v1` 的 10 处缺陷修复＋迁移本体＋两个 spec 的用例
-  （49 → 108）、`session/session-persistence-jsonl`（638 → 732 个 check，含 4 处新查出的源码缺陷修复、
-  新增的 `src/zstd.lisp` 真压缩层与 `tests/zstd.lisp`、以及掺入 `tests/generation.lisp` 的 zstd 迁移用例，
-  见 4.3）、
-  `shell/` 的 `shell`／`shell-env`／`bash-local`／`bash-sandbox`／`tool-bash`、`jobs/` 的 `jobs`／
-  `jobs-local`（六套新系统 530 个 check）、`schemastery` 的显式 `false` 被默认值顶掉这一横切缺陷修复
-  （204 → 207）、`subprocess-local` 的数据损坏修复（212 → 217）、`llm` 的附件图像／文件宿主路径接缝
-  修复（`llm-deepseek` 494 → 496）、`preset/persona`、`fs/tool-str-replace-editor`、
-  `context/agent-instructions`（136 → 260）、`fs/tool-fs-search`（369 个 check，检索后端经子进程接缝调系统 `rg`，见 §4.3）、
-  `test-support/agent-loop-testkit`（21 个 check，见 §4.3 的基础设施决定）、
-  `util/lazy-require`（3 个 check）与 `attachment/attachment`（82 个 check）、
-  `fs/tool-fs`（419 个 check，`read_image` 组合条件注册，见 §4.3）、
-  `plan/plan-mode`（117 个 check，含本批修掉的 10 处失败，见 §五）、
-  本批的 `interaction/commands`／`interaction/user-questions`／`interaction/tool-ask-user`
-  （三套新系统 194 个 check，含 `commands` 文档字符串未转义引号的读取器级缺陷修复，见 §五），
-  上一轮把 jsonl 压缩层改成真 zstd（`session/session-persistence-jsonl/` 的 `src/zstd.lisp`、
-  `tests/zstd.lisp`、`src/errors.lisp`、`.asd` 与 `tests/` 下四个文件头的改写，见 4.3）、
-  本批的 `skill/skill`（新系统 154 个 check：按作用域分层的技能 provider 注册表、目录缓存与
-  重试边界、模型可读的 `<skill_content>` 渲染，含一处 `string<` 返回失配下标被当作真值的修复，
-  见 §二）、
-  随之更新的 `dsh.asd`（85 → 86 个系统）与 `log.md`。工作区里 `storage/`、`compaction/`、
-  `shell/shell/`、`jobs/`、
-  `preset/`、`context/`、`test-support/`、`attachment/`、`util/lazy-require/`、`fs/tool-fs/`、
-  `plan/`、`skill/`、`interaction/commands/`／`interaction/user-questions/`／`interaction/tool-ask-user/` 等仍是未跟踪目录，
-  `session/`、`subprocess/`、`schemastery/`、`llm/`、`shell/tool-bash-persistent/` 的既有系统有改动。
-  standard 档的其余行（见 §4.6）与 standard 档驱动尚未完工。
+- 最近一次提交：`de333b5 批次累积并账：28 个新系统并入（storage／shell／jobs／session／interaction／plan／skill 等）`，
+  已推送至 `origin/master`。这一个提交把前几批一直留在工作区的成果一次落盘：28 个新系统 315 个文件、
+  61837 行新增，全部是 CL 源码与台账，`dsh.asd` 由 58 个系统扩到 86 个。在它之前依次是
+  `4df03ce` 的载入总入口、`6755a96` 的两处收尾、`e00b996` 的两处对齐与 `e909c45` 的 jzon 值模型收口。
+- **未提交**：无。工作区与 `origin/master` 一致；（此前列为未提交的 storage 三件套、
+  `compaction-image-offload`、四个 session 迁移／目录系统、jsonl 的真 zstd 压缩层、shell 五件、
+  jobs 两件、`persona`、`agent-instructions`、`tool-str-replace-editor`、`tool-fs`、`tool-fs-search`、
+  `agent-loop-testkit`、`lazy-require`、`attachment`、`plan-mode`、interaction 三件与 `skill/skill`，
+  连同 schemastery／subprocess-local／llm／v0-to-v1 四处横切修复，都已随这一个提交入库。）
+- 下一批（批次②的其余件）尚未开工，见 §4.6：`skill/tool-skill`、`skill/skill-filesystem`、
+  `goal` 一族四件、`jobs/tool-jobs`。
 - 上一版记的 `subprocess-local/tests/terminal.lisp` 未转义引号修复在 `6755a96`：它曾让该文件报出一条
   清单外的 undefined variable——读取器在文档字符串的内嵌双引号处截断，正文多出一个裸符号与一段字符串
   常量，编译器把两者当无副作用丢掉，故只污染编译期；修后诊断回到既有 7 条。
