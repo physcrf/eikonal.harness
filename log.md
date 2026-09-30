@@ -517,15 +517,14 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 
 ## 六、版本控制状态
 
-- 最近一次提交：`ec91a80 log.md：版本控制状态收口，未提交项清零并记下批次②的下一件`，已推送至
-  `origin/master`；它之前是 `de333b5` 的批次累积并账。
+- 最近一次提交：`cb92a57 skill/tool-skill：面向模型的 skill 工具、会话技能目录与 /name 手势`，
+  已推送至 `origin/master`；它之前依次是 `ec91a80` 的版本控制状态收口与 `de333b5` 的批次累积并账。
   那一个提交把前几批一直留在工作区的成果一次落盘：28 个新系统 315 个文件、61837 行新增，全部是
   CL 源码与台账，`dsh.asd` 由 58 个系统扩到 86 个；在它之前依次是 `4df03ce` 的载入总入口、
   `6755a96` 的两处收尾、`e00b996` 的两处对齐与 `e909c45` 的 jzon 值模型收口。
-- **未提交**：`skill/skill` 与 `skill/tool-skill` 两个新系统（接缝 154 个 check、工具与目录 96 个
-  check，含 `%catalog-history` 里 `return-from` 出 `loop do` 未生效改写为标志位、`string<` 失配下标
-  被当作真值、以及把字符串误当候选数组三处修复，见 §二／§五），连同 `dsh.asd`（86 → 87 个系统）、
-  `log.md` 与串跑脚本。批次②的其余件尚未开工，见 §4.6：`skill/skill-filesystem`、`goal` 一族四件、
+- **未提交**：无。工作区与 `origin/master` 一致。`skill/skill`（154 个 check）与 `skill/tool-skill`
+  （96 个 check）连同 `dsh.asd`（86 → 87 个系统）与 `log.md` 已随 `cb92a57` 入库；横切修复见 §五。
+- 下一批（批次②的其余件）尚未开工，见 §4.6：`skill/skill-filesystem`、`goal` 一族四件、
   `jobs/tool-jobs`。
 - 上一版记的 `subprocess-local/tests/terminal.lisp` 未转义引号修复在 `6755a96`：它曾让该文件报出一条
   清单外的 undefined variable——读取器在文档字符串的内嵌双引号处截断，正文多出一个裸符号与一段字符串
