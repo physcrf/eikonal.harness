@@ -48,6 +48,31 @@ parent's entries rather than DIRECTORY's."
       ;; nothing overflowed, so no spill file was ever considered
       (is (null (directory-entries directory))))))
 
+(test a-tail-of-unequal-chunks-is-assembled-at-the-right-offsets
+  ;; Every fixture above pushes chunks of equal length, which is exactly the shape
+  ;; that hides a mis-stepped offset: with equal lengths the wrong arithmetic
+  ;; answers the right number, so the retained tail was assembled wrong for every
+  ;; real command — whose chunks are the kernel's, and unequal.
+  (let* ((directory (make-scratch-dir))
+         (collector (make-collector 100 nil directory)))
+    (collector-push collector (octets "ab"))
+    (collector-push collector (octets "cde"))
+    (collector-push collector (octets "f"))
+    (let ((read (subprocess-output-reader-read-from collector 0)))
+      (is (string= "abcdef" (getf read :text)))
+      (is (= 6 (getf read :next-offset)))
+      (is (null (getf read :lossy)))))
+  ;; The same arithmetic serves the window left after the head is dropped.  The
+  ;; collector drops whole chunks, so a 4-byte cap over `ab'/'cde'/'f' keeps
+  ;; `cdef' — the last two chunks — and reports the stream's own total offset.
+  (let ((collector (make-collector 4 nil (make-scratch-dir))))
+    (collector-push collector (octets "ab"))
+    (collector-push collector (octets "cde"))
+    (collector-push collector (octets "f"))
+    (let ((read (subprocess-output-reader-read-from collector 0)))
+      (is (string= "cdef" (getf read :text)))
+      (is (= 6 (getf read :next-offset))))))
+
 (test an-overflowing-stream-keeps-its-tail-and-reports-the-gap
   (let ((collector (make-collector 5 nil (make-scratch-dir))))
     (collector-push collector (octets "abcde"))

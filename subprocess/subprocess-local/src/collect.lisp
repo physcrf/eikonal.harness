@@ -238,13 +238,20 @@ one another's output; see SUBPROCESS-OUTPUT-READER-READ-FROM."))
     (loop for index from start below (length chunks) collect (aref chunks index))))
 
 (defun %retained-octets (collector)
-  "COLLECTOR's retained tail as one fresh octet vector."
+  "COLLECTOR's retained tail as one fresh octet vector.
+
+The offset has to advance from the chunk just placed.  A `LOOP' stepping variable
+— `for offset = 0 then (+ offset (length chunk))' — is computed after that
+iteration's own clauses have advanced CHUNK, so with chunks of unequal length every
+chunk after the first landed at the wrong offset; equal-length fixtures hide it,
+because then the wrong arithmetic answers the right number."
   (let* ((retained (%retained-chunks collector))
          (size (reduce #'+ retained :key #'length :initial-value 0))
-         (out (make-array size :element-type '(unsigned-byte 8))))
-    (loop for chunk in retained
-          for offset = 0 then (+ offset (length chunk))
-          do (replace out chunk :start1 offset))
+         (out (make-array size :element-type '(unsigned-byte 8)))
+         (offset 0))
+    (dolist (chunk retained)
+      (replace out chunk :start1 offset)
+      (incf offset (length chunk)))
     out))
 
 (defun %drop-oldest-chunk (collector)

@@ -1,0 +1,116 @@
+;;;; package.lisp --- package definition for the test suite
+
+(defpackage #:dsh.context.agent-instructions/tests
+  (:use #:cl #:fiveam #:cordis)
+  (:import-from #:dsh.context.agent-instructions
+                #:agent-instructions
+                #:+config-schema+
+                #:validate-config
+                #:resolve-discovery-config
+                #:workspace-baseline-identity
+                #:instruction-content-sha1
+                #:trimmed-instruction-digest
+                #:scope-for-display-path
+                #:candidate-scope-key
+                #:instruction-scope-key
+                #:decode-scope-key
+                #:+user-global-directory+
+                #:+user-global-file+
+                #:render-agent-instructions
+                #:render-agent-instruction-set
+                #:render-instruction-changes
+                #:discover-baseline-instruction-files
+                #:load-baseline-instructions
+                #:load-baseline-instruction-set
+                #:find-project-root
+                #:ancestor-chain
+                #:descendant-dirs-between
+                #:dedup-instruction-files-by-directory
+                #:baseline-instruction-state
+                #:instruction-version-cache
+                #:apply-instruction-version-updates
+                #:retained-instruction-version-updates
+                #:reconcile-instruction-context
+                #:agent-instructions-message
+                #:turn-boundary-projection-missing-error)
+  (:import-from #:dsh.core.session
+                #:+session-format-version+
+                #:session-create
+                #:session-append
+                #:session-header
+                #:session-header-cwd
+                #:event-type
+                #:event-data
+                #:session-at
+                #:session-surface
+                #:surface-manager-nodes
+                #:session-events)
+  (:import-from #:dsh.core.agent
+                #:agent
+                #:agent-session
+                #:agent-inbox
+                #:inbox-next-step
+                #:inbox-append
+                #:inbox-prepend
+                #:inbox-replace
+                #:inbox-remove
+                #:inbox-clear
+                #:agent-events
+                #:agent-registry
+                #:agent-dispatch-waterfall)
+  (:import-from #:dsh.core.agent-loop
+                #:+turn-boundary-projection-definition+
+                #:+agent-loop-service-name+)
+  (:import-from #:dsh.test-support.agent-loop-testkit
+                #:mount-agent-loop-test-dependencies
+                #:mount-agent-loop-test-harness
+                #:agent-loop-test-harness
+                #:harness-create
+                #:harness-claim)
+  (:import-from #:dsh.session.session-projection
+                #:+session-projections-service-name+
+                #:session-projection-registry
+                #:session-projection-registry-register)
+  (:import-from #:dsh.fs.fs-local
+                #:local-file-system)
+  (:import-from #:dsh.fs.fs
+                #:+fs-service-name+
+                #:file-system
+                #:file-system-sandbox-mode
+                #:file-system-resolve
+                #:file-system-stat
+                #:file-system-read-text
+                #:file-system-stream-text
+                #:file-system-list-dir
+                #:file-system-write-text
+                #:file-system-edit-text
+                #:fs-target-target-key
+                #:fs-target-display-path
+                #:fs-info-version
+                #:fs-info-type
+                #:fs-info-size
+                #:make-fs-error
+                #:+fs-not-found-code+)
+  (:import-from #:dsh.core.session
+                #:make-replace-surface-op
+                #:event-seq)
+  (:import-from #:dsh.core.tools
+                #:+tool-runtime-service-name+
+                #:tool-runtime-register
+                #:tool-runtime-execute
+                #:tool-runtime-get
+                #:define-content-tool-fixture)
+  (:import-from #:dsh.util.home-paths
+                #:join-path)
+  (:import-from #:dsh.llm.llm
+                #:create-user-message
+                #:message-content
+                #:message-source
+                #:message-id
+                #:message-source-kind
+                #:message-source-form)
+  (:import-from #:dsh.util.json
+                #:json-object-field)
+  (:import-from #:dsh.util.home-paths
+                #:normalize-path)
+  (:export #:run-tests))

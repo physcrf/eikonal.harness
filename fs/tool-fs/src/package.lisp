@@ -1,0 +1,189 @@
+;;;; package.lisp --- package definition
+;;;;
+;;;; One package for the module, because upstream is one npm package with ten
+;;;; source files: `index.ts' carries the plugin and its configuration,
+;;;; `read-render.ts' the pure windowing and envelope, `read-target.ts' the shared
+;;;; path resolution, `read.ts' / `write.ts' / `edit.ts' / `read-image.ts' the four
+;;;; tool definitions, `diff.ts' the result-time hunk projection, `error.ts' the
+;;;; guarded-mutation diagnostics, `sandbox.ts' the shared escalation API, and
+;;;; `session-cwd.ts' the session workspace resolution.  `index.ts' re-exports the
+;;;; rest, so the module is one namespace.
+;;;;
+;;;; What another seam owns is imported rather than reached through a package
+;;;; prefix: the tool registry lends the definition builder, the registration
+;;;; call, the lookup, and the service name; the prompt registry the section
+;;;; registration and the centrally allocated placement; the agent and session
+;;;; seams the caller's session and its cwd; the filesystem seam the provider, its
+;;;; target and metadata readers, every primitive, the outcome readers, and the
+;;;; typed error with its code set; the sandbox seam the escalation vocabulary
+;;;; and its fail-closed choreography; the sandbox-policy seam the per-call
+;;;; resolver; the approval seam the request path the escalation adapter
+;;;; forwards to; the attachment seam the store, its limits, and its failure; and
+;;;; the llm seam the exact-model resolution the image-capability gate reads.
+
+(defpackage #:dsh.fs.tool-fs
+  (:use #:cl)
+  (:import-from #:dsh.util.json
+                #:+empty-object+
+                #:json-object-p
+                #:json-object-field)
+  (:import-from #:dsh.llm.llm
+                #:llm
+                #:llm-resolve-model-info
+                #:harness-error-code
+                #:harness-error-message)
+  (:import-from #:dsh.core.tools
+                #:+tool-runtime-service-name+
+                #:define-tool
+                #:tool-runtime-get
+                #:tool-runtime-register)
+  (:import-from #:dsh.core.system-prompt
+                #:+system-prompt-service-name+
+                #:system-prompt-section
+                #:system-prompt-get-section-order)
+  (:import-from #:dsh.core.agent
+                #:agent
+                #:agent-session
+                #:agent-options)
+  (:import-from #:dsh.core.session
+                #:session-header
+                #:session-header-cwd
+                #:session-request-header)
+  (:import-from #:dsh.fs.fs
+                #:+fs-service-name+
+                #:file-system
+                #:file-system-sandbox-mode
+                #:file-system-resolve
+                #:file-system-stat
+                #:file-system-read-text
+                #:file-system-stream-text
+                #:file-system-read-bytes
+                #:file-system-write-text
+                #:file-system-edit-text
+                #:fs-target-target-key
+                #:fs-target-display-path
+                #:fs-info-version
+                #:fs-info-type
+                #:fs-info-size
+                #:fs-write-outcome-operation
+                #:fs-write-outcome-version
+                #:fs-write-outcome-before
+                #:fs-write-outcome-after
+                #:fs-edit-outcome-version
+                #:fs-edit-outcome-before
+                #:fs-edit-outcome-after
+                #:fs-error
+                #:make-fs-error
+                #:+fs-not-found-code+
+                #:+fs-not-regular-file-code+
+                #:+fs-stale-version-code+
+                #:+fs-not-observed-code+
+                #:+fs-sandbox-denied-code+)
+  (:import-from #:dsh.sandbox.sandbox
+                #:+escalation-targets+
+                #:validate-escalation-args
+                #:approve-escalation
+                #:escalation-hint-marker
+                #:sandbox-denial-marker
+                #:escalation-approver
+                #:escalation-approver-request)
+  (:import-from #:dsh.sandbox.sandbox-policy
+                #:+sandbox-policy-service-name+
+                #:sandbox-policy-resolve)
+  (:import-from #:dsh.interaction.user-approval
+                #:+approval-service-name+
+                #:approval-service-request)
+  (:import-from #:dsh.attachment.attachment
+                #:+attachments-service-name+
+                #:attachment-store
+                #:attachment-store-image-limits
+                #:attachment-store-save-image
+                #:attachment-store-image-host-path
+                #:attachment-error
+                #:attachment-error-code
+                #:attachment-error-message
+                #:image-attachment-limits-max-image-bytes
+                #:image-attachment-limits-max-message-image-bytes
+                #:image-attachment-limits-max-image-pixels
+                #:image-attachment-limits-max-image-dimension
+                #:image-attachment-limits-media-types
+                #:save-image-attachment-data
+                #:save-image-attachment-media-type
+                #:save-image-attachment-name
+                #:image-attachment-ref-attachment-id
+                #:image-attachment-ref-media-type
+                #:image-attachment-ref-bytes
+                #:image-attachment-ref-width
+                #:image-attachment-ref-height
+                #:image-attachment-ref-name
+                #:image-attachment-ref-original-dimensions)
+  (:export
+   ;; the plugin and its configuration
+   #:tool-fs
+   #:+config-schema+
+   #:check-config
+   #:register-tool-fs
+
+   ;; index.ts --- the read caps
+   #:+read-limit+
+   #:+stream-min-size+
+   #:+read-max-line-length+
+   #:+read-max-bytes+
+
+   ;; read-render.ts --- the pure windowing and envelope
+   #:build-window
+   #:format-read-output
+   #:lang-from-path
+   #:read-meta-from-meta
+
+   ;; read.ts --- the `read' tool
+   #:parse-read-args
+   #:register-read-tool
+
+   ;; write.ts --- the `write' tool
+   #:parse-write-args
+   #:format-write-output
+   #:register-write-tool
+
+   ;; edit.ts --- the `edit' tool
+   #:parse-edit-args
+   #:format-edit-output
+   #:register-edit-tool
+
+   ;; read-image.ts --- the `read_image' tool
+   #:sniff-image-media-type
+   #:image-media-type-for-path
+   #:image-ref-from-value
+   #:format-image-read-output
+   #:register-read-image-tool
+
+   ;; diff.ts --- the result-time contextual diff
+   #:+diff-context+
+   #:compute-hunk-diffs
+   #:diffs-from-meta
+
+   ;; error.ts --- the guarded-mutation diagnostics
+   #:remediate-fs-error
+
+   ;; sandbox.ts --- the shared escalation API
+   #:fs-sandbox-controller
+   #:make-fs-sandbox-controller
+   #:fs-sandbox-controller-escalation-modes
+   #:fs-sandbox-controller-schema-fields
+   #:fs-sandbox-controller-resolve-policy
+   #:fs-sandbox-controller-map-error
+
+   ;; session-cwd.ts
+   #:session-cwd
+   #:session-resolve-options
+   #:resolve-regular-read-target
+
+   ;; the refusals this package authors itself
+   #:tool-fs-error
+   #:tool-fs-error-code
+   #:invalid-tool-fs-config-error
+   #:invalid-tool-fs-config-error-name
+   #:invalid-read-argument-error
+   #:invalid-read-argument-error-message
+   #:sandbox-escalation-unavailable-error
+   #:sandbox-policy-missing-composition-error))

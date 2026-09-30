@@ -1,0 +1,61 @@
+;;;; package.lisp --- package definition
+;;;;
+;;;; The one package this system defines.  It reads the message-projection
+;;;; protocol and the session log from DSH.CORE.SESSION, and the two value
+;;;; helpers it needs from DSH.UTIL.VALUES; each is imported rather than `:use'd,
+;;;; because a handful of names is not a vocabulary to adopt wholesale (the
+;;;; reading DSH.CORE.SESSION and DSH.SESSION.SESSION-PROJECTION already take).
+;;;;
+;;;; The empty-object keyword is not imported: this package's one durable value
+;;;; is a targets array, and the predicate that validates a record refuses the
+;;;; empty object on its own terms rather than spelling it.
+
+(defpackage #:dsh.compaction.compaction-image-offload
+  (:use #:cl)
+  (:import-from #:dsh.util.values
+                #:deep-freeze)
+  (:import-from #:dsh.core.session
+                #:make-message-projection
+                #:event-type
+                #:event-data
+                #:projection-context-nodes
+                #:projection-context-events
+                #:projection-context-base-seq
+                #:projection-context-messages
+                #:session
+                #:session-at
+                #:session-append
+                #:session-derive-event-message
+                #:session-surface
+                #:surface-manager-nodes)
+  (:export
+   ;; project-message.ts: immutable application of one decision
+   #:offload-message-images
+
+   ;; projection.ts: the exact selection shape
+   #:make-image-offload-target
+   #:image-offload-target-seq
+   #:image-offload-target-image-indexes
+
+   ;; projection.ts: the exported pure interpreter
+   #:+image-offload-projection+
+
+   ;; image-offload.ts: selecting and recording the oldest retained occurrences
+   #:offload-oldest-images
+
+   ;; the refusals this package authors itself
+   #:image-offload-error
+   #:image-offload-error-code
+   #:image-offload-already-offloaded-error
+   #:image-offload-already-offloaded-error-index
+   #:image-offload-index-missing-error
+   #:image-offload-index-missing-error-index
+   #:image-offload-data-error
+   #:image-offload-target-shape-error
+   #:image-offload-duplicate-seq-error
+   #:image-offload-duplicate-seq-error-seq
+   #:image-offload-not-current-node-error
+   #:image-offload-not-current-node-error-seq
+   #:image-offload-target-type-error
+   #:image-offload-target-type-error-seq
+   #:image-offload-indexes-error))

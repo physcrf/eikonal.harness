@@ -80,12 +80,25 @@ plugin config, which is a plist keyed by reference.")
   (cordis:context-emit (cordis:service-ctx provider) 'credentials/reference-updated ref))
 
 (defclass test-attachment-store ()
-  ((host-path :initarg :host-path :reader test-attachment-store-host-path))
-  (:documentation "The attachment store's seam, answering one fixed host path."))
+  ((image-host-path :initarg :image-host-path :initform nil
+                    :reader test-attachment-store-image-host-path)
+   (file-host-path :initarg :file-host-path :initform nil
+                   :reader test-attachment-store-file-host-path))
+  (:documentation
+   "The attachment store's seam, the way a test provider answers it.
+
+The two host paths are separate slots, as they are separate operations upstream:
+a normalized image object and a verbatim stored file object are different things
+and a backend may be host-file-backed for one and not the other.  Keeping them
+apart is what lets a case prove which operation one caller reads."))
+
+(defmethod dsh.llm.llm:attachment-store-image-host-path ((store test-attachment-store) ref)
+  (declare (ignore ref))
+  (test-attachment-store-image-host-path store))
 
 (defmethod dsh.llm.llm:attachment-store-file-host-path ((store test-attachment-store) ref)
   (declare (ignore ref))
-  (test-attachment-store-host-path store))
+  (test-attachment-store-file-host-path store))
 
 (defclass test-filesystem ()
   ((path :initarg :path :reader test-filesystem-path))
@@ -444,7 +457,7 @@ generation is rejected, so neither fact reaches the next resolution."
 
 (test the-attachment-store-is-resolved-per-call
   "The store is read when the adapter asks, so a mount that arrives later counts."
-  (let ((store (make-instance 'test-attachment-store :host-path "/host/object")))
+  (let ((store (make-instance 'test-attachment-store :file-host-path "/host/object")))
     (multiple-value-bind (ctx) (boot)
       (is (null (funcall (dsh.llm.llm-deepseek:adapter-options-resolve-attachments
                           (dependencies ctx)))))
@@ -454,7 +467,7 @@ generation is rejected, so neither fact reaches the next resolution."
 
 (test the-image-access-bridge-maps-a-host-path-through-the-filesystem-service
   "Both mappings must be present; a missing filesystem is a missing path."
-  (let ((store (make-instance 'test-attachment-store :host-path "/host/object")))
+  (let ((store (make-instance 'test-attachment-store :image-host-path "/host/object")))
     (multiple-value-bind (ctx) (boot :attachments store)
       (let ((bridge (dsh.llm.llm-deepseek:adapter-options-resolve-image-access
                      (dependencies ctx))))
@@ -462,6 +475,24 @@ generation is rejected, so neither fact reaches the next resolution."
         (cordis:context-provide ctx "fs"
                                 (make-instance 'test-filesystem :path "/model/object"))
         (is (same (list :readonly-path "/model/object") (funcall bridge store "ref")))))))
+
+(test the-image-access-bridge-reads-the-image-operation-not-the-file-one
+  "An image is resolved through the image host path, as the original does.
+
+The two operations are distinct upstream — a store may be host-file-backed for one
+of them and not the other — so reading an image through the file operation would
+silently answer the no-path case for a backend that stores only images, and would
+resolve the wrong object for a backend that stores both."
+  (let ((images-only (make-instance 'test-attachment-store :image-host-path "/host/image"))
+        (files-only (make-instance 'test-attachment-store :file-host-path "/host/file")))
+    (multiple-value-bind (ctx) (boot :attachments images-only :fs
+                                     (make-instance 'test-filesystem :path "/model/x"))
+      (let ((bridge (dsh.llm.llm-deepseek:adapter-options-resolve-image-access
+                     (dependencies ctx))))
+        ;; the image operation answers, so a path comes back
+        (is (same (list :readonly-path "/model/x") (funcall bridge images-only "ref")))
+        ;; the file operation alone is not enough to resolve an image
+        (is (null (funcall bridge files-only "ref")))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The extension registry

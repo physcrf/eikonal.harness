@@ -1,0 +1,73 @@
+(defsystem "dsh.session.session-persistence-jsonl"
+  :description "Common Lisp port of the JSONL durable Session-persistence backend"
+  :long-description
+  "Port of @deepseek-ai/dsh-session-persistence-jsonl from TypeScript to Common
+Lisp.  Phase A ported the on-disk format helpers and the log scanner
+(`format.ts'), the single-writer lease (`lease.ts'), and the JSONL storage
+runtime — the concrete write/read handle and the backend's in-process
+bookkeeping (`storage.ts').  Phase B completes the package with the whole-
+generation publication layer (`generation.ts'), the generation verifier
+(`migration-verifier.ts'), and the Cordis plugin itself (`index.ts': its config,
+generation selection and publication, cold-log memo, discovery, and live
+routing).
+
+Three platform substitutions are recorded in the file headers.  The
+`flock(2)' advisory lock is replaced by an exclusive `session.lock' file
+(`O_CREAT|O_EXCL'); the compression layer calls libzstd in-process through CFFI
+rather than through `node:zlib', and refuses `:zstd' with
+`ZSTD-UNSUPPORTED-ERROR' only when that shared library is absent; and `win32.ts'
+is not ported.  The migration verifier runs synchronously in the calling thread
+rather than in a worker, and every operation is synchronous — there is no event
+loop, no in-flight tracking, and no `AbortSignal'."
+  :version "0.1.0"
+  :license "MIT"
+  :depends-on ("cffi"
+               "cordis"
+               "schemastery"
+               "dsh.util.json"
+               "dsh.util.values"
+               "dsh.util.home-paths"
+               "dsh.llm.llm"
+               "dsh.core.session"
+               "dsh.session.session-format"
+               "dsh.session.session-format-catalog"
+               "dsh.session.session-format-v2-to-v3"
+               "dsh.session.session-persistence")
+  :serial t
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "errors")
+                             (:file "zstd")
+                             (:file "format")
+                             (:file "lease")
+                             (:file "storage")
+                             (:file "generation")
+                             (:file "migration-verifier")
+                             (:file "index"))))
+  :in-order-to ((test-op (test-op "dsh.session.session-persistence-jsonl/tests"))))
+
+(defsystem "dsh.session.session-persistence-jsonl/tests"
+  :description "FiveAM test suite for the JSONL persistence backend port"
+  :depends-on ("dsh.session.session-persistence-jsonl"
+               "dsh.core.session"
+               "dsh.util.json"
+               "dsh.util.values"
+               "cordis"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "package")
+                             (:file "suite")
+                             (:file "format")
+                             (:file "lease")
+                             (:file "storage")
+                             (:file "backend")
+                             (:file "zstd")
+                             (:file "generation")
+                             (:file "migration")
+                             (:file "lease-backend")
+                             (:file "released-migration"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:dsh.session.session-persistence-jsonl/tests '#:run-tests)))

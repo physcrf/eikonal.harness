@@ -331,7 +331,13 @@ any failure yields the schema's default instead of signalling."
     (when (and ignore (funcall ignore data schema))
       (return-from schema-resolve (values data nil))))
   (when (and (cosmokit:is-nullable data)
-             (not (eq (schema-type schema) :lazy)))
+             (not (eq (schema-type schema) :lazy))
+             ;; A member the object walk found is a value, even when that value is
+             ;; the boolean `false' — which is NIL in this model.  Only a member the
+             ;; data does not hold may take the declared default.  See
+             ;; %ENTRY-PRESENT-P; a direct call carries no PRESENCE, so a direct
+             ;; call keeps the original's reading, where a missing value is NIL.
+             (not (getf options :present)))
     (when (getf (schema-meta schema) :required)
       (validation-error "missing required value" (getf options :path)))
     ;; A declared default is substituted for the missing value.  An intersect that
@@ -384,12 +390,30 @@ there because its empty object is a value of its own rather than NIL."
   (let ((tail (member :default meta :test #'eq)))
     (values (second tail) (not (null tail)))))
 
+(defun %entry-present-p (data key)
+  "Whether DATA holds KEY, which is what tells a value from an omission.
+
+The distinction has to be asked of the container, not of the value: this model
+spells a JSON boolean `false' as NIL, and a `getf' of an absent member answers
+NIL too, so a resolver handed only the value cannot know whether a declared
+default applies.  DATA is a plist for an object, where KEY is a member, or a
+general vector for an array, where every index below the length is held."
+  (if (vectorp data)
+      (and (integerp key) (<= 0 key) (< key (length data)))
+      (and (member key data :test #'equal) t)))
+
 (defun schema-property (data key schema options)
   "Resolve DATA's entry KEY against SCHEMA, reporting failures at KEY's path.
 
+PRESENCE is carried into the resolution, because an entry the data holds is
+resolved as the value it holds — an explicit `false' is a value and must not be
+replaced by the schema's default — while only an entry the data does not hold may
+take that default.  See %ENTRY-PRESENT-P for why the container has to be asked.
+
 AUTOFIX turns a failure into the schema's default, which is how an object with
 one bad entry survives validation minus that entry.  DATA is left alone."
-  (let ((options (plist-set options :path (append (getf options :path) (list key)))))
+  (let ((options (plist-set (plist-set options :path (append (getf options :path) (list key)))
+                            :present (%entry-present-p data key))))
     (handler-case (schema-resolve (data-ref data key) schema options)
       (validation-error (condition)
         (if (getf options :autofix)

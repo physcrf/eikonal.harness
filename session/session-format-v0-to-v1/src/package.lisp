@@ -11,8 +11,10 @@
 ;;;; are called by this package's own codec and relationship validator, and the
 ;;;; original does not re-export them either.
 ;;;;
-;;;; `migration.ts' is ported by a later batch, so the three names it contributes
-;;;; to the entry point are added to this list then.
+;;;; `migration.ts' contributes one exported name, `sessionFormatV0ToV1'; the
+;;;; neighbouring class it declares is not exported upstream either.  The file is
+;;;; `migration.lisp', and it depends on the codec and the validators, so it is
+;;;; the last component of this system.
 
 (defpackage #:dsh.session.session-format-v0-to-v1
   (:use #:cl)
@@ -33,6 +35,9 @@
                 #:is-session-format-json-object
                 #:emit-event
                 #:emit-run
+                #:define-session-format-migration
+                #:make-session-format-migration
+                #:make-session-format-migration-stage
                 #:make-session-format-event-run
                 #:session-format-event-run
                 #:session-format-event-run-p
@@ -68,6 +73,9 @@
    ;; the two released physical codecs
    #:released-v0-session-format-codec
    #:released-v1-session-format-codec
+
+   ;; the adjacent v0-to-v1 migration
+   #:session-format-v0-to-v1
 
    ;; the released logical validators
    #:assert-released-surface-metadata

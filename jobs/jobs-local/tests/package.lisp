@@ -1,0 +1,76 @@
+;;;; package.lisp --- package definition for the test suite
+;;;;
+;;;; The tests reach the module through its exports and, where a fixture has to
+;;;; stand in for a service the module consumes, through that service's own
+;;;; package: the agent registry, the session store, and the scope chain.
+
+(defpackage #:dsh.jobs.jobs-local/tests
+  (:use #:cl #:fiveam)
+  (:import-from #:dsh.jobs.jobs-local
+                #:local-job-registry
+                #:+task-wait-timeout+
+                #:+default-max-concurrent-jobs-per-owner+
+                #:+max-safe-integer+
+                #:validate-config
+                #:max-concurrent-jobs-per-owner
+                #:local-job-registry-wait-resolver-count
+                #:jobs-local-error
+                #:unknown-job-error
+                #:unknown-job-error-id
+                #:job-foreign-access-error
+                #:empty-job-kind-error
+                #:empty-job-label-error
+                #:invalid-output-limit-error
+                #:job-limit-error
+                #:no-job-controller-error
+                #:missing-agent-registry-error
+                #:stale-job-owner-error
+                #:invalid-wait-timeout-error
+                #:wait-aborted-error)
+  (:import-from #:dsh.jobs.jobs
+                #:+jobs-service-name+
+                #:job-registry
+                #:job-registry-start
+                #:job-registry-list
+                #:job-registry-get
+                #:job-registry-read
+                #:job-registry-kill
+                #:job-registry-wait
+                #:job-registry-on-job-done
+                #:job-registry-on-jobs-changed
+                #:job-registry-attach-controller
+                #:job-snapshot-id
+                #:job-snapshot-kind
+                #:job-snapshot-label
+                #:job-snapshot-output-limit-bytes
+                #:job-snapshot-owner-session
+                #:job-snapshot-status
+                #:job-snapshot-detail
+                #:job-snapshot-finished-at
+                #:job-snapshot-reported
+                #:job-read-text
+                #:job-read-snapshot
+                #:make-job-completion
+                #:job-completion-settle
+                #:job-completion-fail)
+  (:import-from #:dsh.core.agent
+                #:+agents-service-name+
+                #:agent
+                #:agent-id
+                #:agent-ctx
+                #:agent-registry
+                #:agent-registry-register
+                #:agent-registry-get)
+  (:import-from #:dsh.core.session
+                #:session-create)
+  (:import-from #:dsh.core.scope
+                #:create-scope
+                #:scope-of
+                #:scope-ctx
+                #:scope-dispose
+                #:bind-scope-parent)
+  (:import-from #:dsh.util.timeout
+                #:make-abort-signal
+                #:abort-signal-abort
+                #:abort-signal-aborted-p)
+  (:export #:run-tests))

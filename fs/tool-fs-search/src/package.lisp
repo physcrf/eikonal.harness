@@ -1,0 +1,146 @@
+;;;; package.lisp --- package definition
+;;;;
+;;;; One package for the module, because upstream is one npm package with seven
+;;;; source files: `index.ts' carries the plugin and its configuration, `glob.ts'
+;;;; and `grep.ts' the two tool definitions, `search-core.ts' the shared spawn and
+;;;; retention plumbing, `presentation.ts' the result card, and `direct-call.ts'
+;;;; the shared top-level-call gate.  `index.ts' re-exports the rest, so the module
+;;;; is one namespace.
+;;;;
+;;;; What another seam owns is imported rather than reached through a package
+;;;; prefix: the tool registry lends the definition builder, the registration call,
+;;;; the lookup, and the service name; the prompt registry the section registration
+;;;; and the centrally allocated placement; the subprocess seam the spawn, the
+;;;; handle, the collected readers, the executable lookup and its not-found
+;;;; failure; the spill seam the save and the saved artifact; the output-retention
+;;;; seam the two retainers; the session and agent seams the caller's cwd and
+;;;; session id; and the shared harness-error base the refusal family extends.
+
+(defpackage #:dsh.fs.tool-fs-search
+  (:use #:cl)
+  (:import-from #:dsh.util.json
+                #:+empty-object+
+                #:json-parse
+                #:json-stringify
+                #:json-object-p
+                #:json-object-field
+                #:json-error)
+  (:import-from #:dsh.util.output-retention
+                #:make-item-retainer
+                #:item-retainer-push
+                #:item-retainer-finish
+                #:retained-items-items
+                #:retained-items-truncated
+                #:retained-items-seen
+                #:retained-items-kept
+                #:make-text-retainer
+                #:text-retainer-push
+                #:text-retainer-finish
+                #:retained-text-text
+                #:retained-text-truncated)
+  (:import-from #:dsh.util.home-paths
+                #:absolute-path-p)
+  (:import-from #:dsh.util.timeout
+                #:abort-signal-aborted-p)
+  (:import-from #:dsh.llm.llm
+                #:harness-error
+                #:harness-error-code
+                #:harness-error-message
+                #:harness-error-cause)
+  (:import-from #:dsh.core.tools
+                #:+tool-runtime-service-name+
+                #:define-tool
+                #:tool-runtime-get
+                #:tool-runtime-register)
+  (:import-from #:dsh.core.system-prompt
+                #:+system-prompt-service-name+
+                #:system-prompt-section
+                #:system-prompt-get-section-order)
+  (:import-from #:dsh.core.agent
+                #:agent-session)
+  (:import-from #:dsh.core.session
+                #:session-header
+                #:session-header-cwd
+                #:session-header-id)
+  (:import-from #:dsh.subprocess.subprocess
+                #:+subprocess-service-name+
+                #:subprocess-spawn
+                #:subprocess-handle-done
+                #:subprocess-handle-terminate
+                #:subprocess-handle-collected
+                #:subprocess-collected-stdout
+                #:subprocess-collected-stderr
+                #:subprocess-output-reader-read-from
+                #:subprocess-resolve-executable
+                #:subprocess-executable-not-found-error)
+  (:import-from #:dsh.spill.spill
+                #:spill-store
+                #:save-text
+                #:spill-ref-locator
+                #:spill-ref-retrieval-hint
+                #:spill-ref-bytes)
+  (:export
+   ;; the plugin and its configuration
+   #:tool-fs-search
+   #:+config-schema+
+   #:check-config
+   #:register-tool-fs-search
+
+   ;; the search failure family
+   #:search-error
+   #:search-error-code
+   #:rg-not-found-error
+   #:invalid-search-argument-error
+   #:invalid-search-argument-error-message
+   #:invalid-config-value-error
+   #:invalid-config-value-error-name
+
+   ;; search-core: the shared execution plumbing
+   #:+raw-output-max-bytes+
+   #:+search-timeout-ms+
+   #:+search-stderr-max-bytes+
+   #:+search-grace-ms+
+   #:+search-meta-max-bytes+
+   #:resolve-rg-path
+   #:run-ripgrep
+   #:to-workdir-relative
+   #:preview-line
+   #:retain-grep-matches
+   #:retain-glob-paths
+   #:try-save-formatted-result
+   #:grep-match-path
+   #:grep-match-line-number
+   #:grep-match-line
+   #:make-grep-match
+
+   ;; the shared top-level-call gate
+   #:accepted-direct-call-value
+
+   ;; presentation
+   #:group-matches-by-file
+   #:grep-search-meta
+   #:glob-search-meta
+   #:search-view-from-meta
+
+   ;; glob
+   #:+glob-max-results+
+   #:+glob-vcs-excludes+
+   #:parse-glob-args
+   #:build-glob-command
+   #:format-glob-output
+   #:sample-across-top-level
+   #:present-glob-call
+   #:present-glob-result
+   #:apply-glob-tool
+
+   ;; grep
+   #:+grep-max-matches+
+   #:+grep-max-line-bytes+
+   #:parse-grep-args
+   #:build-grep-command
+   #:format-grep-matches
+   #:format-grep-output
+   #:parse-grep-matches
+   #:present-grep-call
+   #:present-grep-result
+   #:apply-grep-tool))

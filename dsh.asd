@@ -1,14 +1,17 @@
 ;;;; dsh.asd --- the checkout behind one name: every system, and no components
 ;;;;
-;;;; This checkout defines 58 systems, each with its own .asd beside its sources,
-;;;; and this file is the 59th: an umbrella over them, with no sources of its own.
+;;;; This checkout defines one system per ported package, each with its own .asd
+;;;; beside its sources, and this file is the umbrella over them: a dependency
+;;;; list, with no sources of its own.
 ;;;; A caller loads a system by naming it, so a caller that wants the whole port
 ;;;; — a REPL session, a downstream host, a script — would otherwise list the
 ;;;; systems under `cordis/', `util/', `llm/', `boot/', `spill/', `identity/',
-;;;; `credentials/', `settings/', `fs/', `core/', `session/', `ptc-runtime/',
-;;;; `sandbox/', `interaction/', `subprocess/', `terminal/', and `shell/'.  This
-;;;; file is the one name for that set: `(ql:quickload "dsh")' resolves and
-;;;; compiles all 58, and defines no source file of its own.
+;;;; `credentials/', `settings/', `storage/', `fs/', `core/', `compaction/',
+;;;; `session/', `ptc-runtime/', `sandbox/', `interaction/', `subprocess/',
+;;;; `terminal/', `shell/', `jobs/', `preset/', `context/', `attachment/',
+;;;; `plan/', `skill/', and `test-support/'.  This file is the one name for that set: `(ql:quickload "dsh")'
+;;;; resolves and compiles every system the checkout defines, and defines no
+;;;; source file of its own.
 ;;;;
 ;;;; It is an umbrella, not a primary definition.  Every system named below keeps
 ;;;; its own .asd beside its sources — its dependencies, its components, its
@@ -29,13 +32,13 @@
 ;;;;
 ;;;;   The suites are not pulled in
 ;;;;     Every FiveAM suite is a `.../tests' system of its own, so loading this
-;;;;     one compiles the 58 systems and starts no test.  Run a suite with
+;;;;     one compiles the 86 systems and starts no test.  Run a suite with
 ;;;;     `asdf:test-system', or load the `.../tests' system, to test one system.
 
 (defsystem "dsh"
   :description "The DeepSeek Harness core port: every system in this checkout, under one name"
   :long-description
-  "Umbrella system over the 58 systems of the Common Lisp port of the DeepSeek
+  "Umbrella system over the systems of the Common Lisp port of the DeepSeek
 Harness core.  It has no components and no source files: loading it resolves and
 compiles the systems this checkout defines, in the dependency order their own
 .asd files state.
@@ -62,9 +65,11 @@ own definition beside its sources, and this file repeats only their names."
                "dsh.boot.minimal-driver"
                ;; packages/spill
                "dsh.spill.spill" "dsh.spill.spill-policy" "dsh.spill.spill-local"
-               ;; packages/identity, credentials, settings
+               ;; packages/identity, credentials, settings, storage
                "dsh.identity.anonymous-user-id" "dsh.credentials.credentials"
                "dsh.settings.settings" "dsh.settings.settings-file"
+               "dsh.storage.storage" "dsh.storage.storage-json"
+               "dsh.storage.storage-domain"
                ;; packages/fs
                "dsh.fs.fs" "dsh.fs.fs-local" "dsh.fs.fs-observation-policy"
                ;; packages/core
@@ -72,14 +77,38 @@ own definition beside its sources, and this file repeats only their names."
                "dsh.core.agent" "dsh.core.agent-loop"
                "dsh.core.agent-tool-presentation" "dsh.core.agent-default-model"
                "dsh.core.tools"
+               ;; packages/compaction
+               "dsh.compaction.compaction-image-offload"
                ;; packages/session
                "dsh.session.session-projection" "dsh.session.session-format"
                "dsh.session.session-format-v0-to-v1"
+               "dsh.session.session-format-v1-to-v2"
+               "dsh.session.session-format-v2-to-v3"
+               "dsh.session.session-format-catalog"
                "dsh.session.session-persistence"
+               "dsh.session.session-persistence-jsonl"
                ;; packages/ptc-runtime, sandbox, interaction
                "dsh.ptc-runtime.ptc-runtime" "dsh.sandbox.sandbox"
                "dsh.sandbox.sandbox-policy" "dsh.interaction.user-approval"
+               "dsh.interaction.commands" "dsh.interaction.user-questions"
+               "dsh.interaction.tool-ask-user"
                ;; packages/subprocess, terminal, shell
+               "dsh.shell.shell" "dsh.shell.shell-env"
+               "dsh.shell.bash-local" "dsh.shell.bash-sandbox"
+               "dsh.shell.tool-bash"
+               "dsh.jobs.jobs" "dsh.jobs.jobs-local"
+               "dsh.preset.persona"
+               "dsh.fs.tool-str-replace-editor"
+               "dsh.context.agent-instructions"
+               "dsh.test-support.agent-loop-testkit"
+               "dsh.util.lazy-require"
+               "dsh.attachment.attachment"
+               "dsh.fs.tool-fs-search"
+               "dsh.fs.tool-fs"
+               ;; packages/plan
+               "dsh.plan.plan-mode"
                "dsh.subprocess.subprocess" "dsh.subprocess.subprocess-local"
                "dsh.terminal.terminal" "dsh.terminal.terminal-bash"
-               "dsh.shell.tool-bash-persistent"))
+               "dsh.shell.tool-bash-persistent"
+               ;; packages/skill
+               "dsh.skill.skill"))

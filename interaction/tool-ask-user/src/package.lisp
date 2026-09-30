@@ -1,0 +1,32 @@
+;;;; package.lisp --- package definition
+;;;;
+;;;; One package for the module, because upstream is one npm package whose only
+;;;; file carries the tool definition.  Everything the module publishes is
+;;;; exported from here.
+;;;;
+;;;; Three neighbour vocabularies are imported rather than used, the way
+;;;; DSH.CORE.TOOLS imports what it reads: this module builds on the tool
+;;;; definition DSL and the registry it registers against, asks through the
+;;;; user-questions seam, and reads its arguments and writes its value with the
+;;;; shared JSON model, and `use' would adopt the whole of each.
+
+(defpackage #:dsh.interaction.tool-ask-user
+  (:use #:cl)
+  (:import-from #:dsh.core.tools
+                #:+tool-runtime-service-name+
+                #:define-tool
+                #:tool-runtime-register)
+  (:import-from #:dsh.interaction.user-questions
+                #:+user-questions-service-name+
+                #:user-question-service-ask)
+  (:import-from #:dsh.util.json
+                #:json-object-field
+                #:json-stringify)
+  (:export
+   ;; the tool
+   #:+tool-name+
+   #:ask-user-tool-definition
+   #:register-tool-ask-user
+
+   ;; the plugin
+   #:tool-ask-user))

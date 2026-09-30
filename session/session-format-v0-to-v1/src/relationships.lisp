@@ -39,6 +39,20 @@
 ;;;;     The imported encoder renders a value exactly the way the upstream's
 ;;;;     `JSON.stringify' does, so the framed-title text and the retry-start key
 ;;;;     are built with it.
+;;;;   A JSON array is a general vector, and an absent surface node is NIL
+;;;;     `Array.isArray(x) ? x : []' admits a non-array as the empty set; a JSON
+;;;;     array is a general vector here, so the guard is `%ARRAY-P' and anything
+;;;;     else — a string, an absent member — reads as the empty set, exactly what
+;;;;     the original makes of it.  A member the original walks without that guard
+;;;;     — `messageSeqs' — is walked with `ACROSS', because `for ... of' would have
+;;;;     walked a string the same way and a vector is what the member is.  And
+;;;;     `surface.indexOf(x)' answers `-1' for a node the span does not hold where
+;;;;     POSITION answers NIL, so the two ends are tested for absence before they
+;;;;     are compared as numbers.
+;;;;   A position the log does not hold is NIL
+;;;;     `events[seq]' answers `undefined' for either end of a JavaScript array,
+;;;;     so every link that names a position reads through %EVENT-AT: AREF would
+;;;;     signal a bounds error where the refusal that names the link belongs.
 
 (in-package #:dsh.session.session-format-v0-to-v1)
 
@@ -124,8 +138,7 @@ not let a turn boundary refuse to cross it."
   "Refuse a turn or step boundary that leaves a tool lifecycle dangling."
   (loop for call-id being each hash-key of lifecycles do
     (error 'session-format-error
-           :message (format nil "~a leaves unresolved tool call ~a" boundary call-id))
-    (return)))
+           :message (format nil "~a leaves unresolved tool call ~a" boundary call-id))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The exact TOOL_NOT_STARTED repair
@@ -169,14 +182,21 @@ not let a turn boundary refuse to cross it."
         (append surface (list (getf event :seq)))
         (let* ((start (position (getf operation :start) surface))
                (end (position (getf operation :end) surface)))
-          (when (or (minusp start) (minusp end) (< end start))
+          ;; POSITION answers NIL for a node the span does not hold where the
+          ;; original's `indexOf' answers -1, and either reading is refused here:
+          ;; MINUSP of NIL would be a type error rather than this refusal.
+          (when (or (null start) (null end) (< end start))
             (error 'session-format-error
                    :message (format nil "~a replacement range is not on the current surface"
                                     (%key-text (getf event :type)))))
           (let ((shadowed (subseq surface start (1+ end)))
-                (sources (make-hash-table :test #'eql)))
-            (dolist (seq (getf event :source-event-seqs))
-              (setf (gethash seq sources) t))
+                (sources (make-hash-table :test #'eql))
+                (cited (getf event :source-event-seqs)))
+            ;; The member is a JSON array, a general vector here; anything else —
+            ;; including an absent member — is the empty set, which is what the
+            ;; original's `Array.isArray' guard makes of it.
+            (loop for seq across (if (%array-p cited) cited #())
+                  do (setf (gethash seq sources) t))
             (dolist (seq shadowed)
               (unless (gethash seq sources)
                 (error 'session-format-error
@@ -185,6 +205,19 @@ not let a turn boundary refuse to cross it."
             (nconc (subseq surface 0 start)
                    (list (getf event :seq))
                    (subseq surface (1+ end))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The bounded event read
+;;; ---------------------------------------------------------------------------
+
+(defun %event-at (events seq)
+  "The event at SEQ, or NIL when SEQ is not a position in EVENTS.
+
+`events[seq]' answers `undefined' for either end of a JavaScript array, and every
+link a relationship check follows — a surface node, a retry's `previous', a
+`command/done' source — reads through here so that a link the log does not hold is
+the absent value the refusal names, rather than the bounds error AREF would raise."
+  (and (integerp seq) (<= 0 seq) (< seq (length events)) (aref events seq)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The title sources
@@ -198,12 +231,14 @@ not let a turn boundary refuse to cross it."
     (when (eq type :session/title)
       (let ((title-source (released-v0-record (getf data :source)
                                               (format nil "session/title ~d source" seq))))
-        (unless (equal (null seqs) (eq (getf title-source :kind) :user))
+        ;; LENGTH of NIL is zero, so an absent member and an empty array read the
+        ;; same way; the member is a vector, whose LENGTH is its element count.
+        (unless (equal (zerop (length seqs)) (eq (getf title-source :kind) :user))
           (error 'session-format-error
                  :message (format nil "session/title ~d messageSeqs must be empty exactly for a user title" seq)))))
     (let ((selected nil))
-      (dolist (seq seqs)
-        (let ((source (aref events seq)))
+      (loop for seq across seqs do
+        (let ((source (%event-at events seq)))
           (unless (and source (eq (getf source :type) :user/message))
             (error 'session-format-error
                    :message (format nil "~a ~d messageSeqs must cite earlier human user/message events"
@@ -229,8 +264,12 @@ not let a turn boundary refuse to cross it."
       (setf selected (nreverse selected))
       (when (eq type :session/title-llm-request)
         (let* ((messages (getf data :messages))
+               ;; SELECTED is accumulated as a list; the encoded text is
+               ;; `JSON.stringify' of a JSON array, which is a general vector here,
+               ;; and a list of plists would reach the writer as an object whose
+               ;; first element is a key.
                (expected (format nil "Generate the session title from this JSON array of human messages:~%~a"
-                                 (json-stringify selected)))
+                                 (json-stringify (coerce selected 'vector))))
                (message (when (plusp (length messages)) (aref messages 0)))
                (content (getf message :content))
                (source (when message
@@ -281,7 +320,10 @@ outside any turn records null, and then the walk must find no open turn either."
          (seqs (getf data :shadowed-seqs))
          (start (position (getf range :start) surface))
          (end (position (getf range :end) surface))
-         (expected (if (or (minusp start) (minusp end) (< end start))
+         ;; POSITION answers NIL for a node the span does not hold where the
+         ;; original's `indexOf' answers -1, and a range with no span is the
+         ;; refusal below rather than a comparison MINUSP cannot make.
+         (expected (if (or (null start) (null end) (< end start))
                        nil
                        (subseq surface start (1+ end)))))
     (unless (and (eql (length expected) (length seqs))
@@ -337,12 +379,15 @@ event-type keywords that must occur inside the current open step),
             (error 'session-format-error
                    :message (format nil "~a crosses an open compaction" (%key-text type))))
           (when extension-step-event
+            ;; The per-event block is what is left, not the walk: an extension
+            ;; step event is skipped exactly as a released event this generation
+            ;; has no rules for is, and the events after it are still validated.
             (%require-open-step event data open-turn open-step)
-            (return))
+            (return-from continue))
           (case type
             (:turn/start
              (let ((previous (when (plusp (getf event :seq))
-                               (aref events (1- (getf event :seq))))))
+                               (%event-at events (1- (getf event :seq))))))
                (when (and (eq (getf extensions :legacy-interrupted-turn-restart) t)
                           open-turn
                           (null open-step)
@@ -354,7 +399,11 @@ event-type keywords that must occur inside the current open step),
                                                    (format nil "agent/inbox/spliced ~d data"
                                                            (getf previous :seq)))))
                    (when (and (eq (getf splice :target) :next-turn)
-                              (listp (getf splice :inserted))
+                              ;; `inserted' is a JSON array, which is a general
+                              ;; vector here; a LIST test never holds one, so the
+                              ;; legacy restart this allowance exists for would
+                              ;; never be recognised.
+                              (%array-p (getf splice :inserted))
                               (plusp (length (getf splice :inserted))))
                      (setf open-turn nil)
                      (incf next-turn)))))
@@ -548,7 +597,7 @@ event-type keywords that must occur inside the current open step),
                         :message (format nil "command/done ~a has no prior command/run" id)))
                (when (%member-present-p data :source-event-seq)
                  (let* ((source-seq (getf data :source-event-seq))
-                        (source (aref events source-seq)))
+                        (source (%event-at events source-seq)))
                    (when (or (not (eq (getf data :kind) :success))
                              (eq (getf source :type) :command/run)
                              (eq (getf source :type) :command/done))

@@ -1,0 +1,432 @@
+;;;; index.lisp --- workspace instruction loader for AGENTS.md-compatible files
+;;;;
+;;;; Port of @deepseek-ai/dsh-agent-instructions (src/index.ts).
+;;;;
+;;;; Baseline instructions enter durable context before the first request;
+;;;; successful fs tool touches project nested, changed, and removed instructions
+;;;; into the inbox.  Plugin lifecycle reads use the optional `ctx.fs' provider, so
+;;;; a providerless product mounts it as a no-op.
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   Every listener is synchronous
+;;;;     The projection lifecycle, `compose', and `composeAndSync' answer values
+;;;;     rather than promises; the per-agent projection tail (`projectionTails')
+;;;;     and `waitForProjections' therefore have nothing to await and are gone.
+;;;;     A file-result projection that lands outside an open step still runs in
+;;;;     the `tools/result' handler, and one that lands inside a step still waits
+;;;;     for `step/end' — the two commit boundaries the original names.
+;;;;   Weak maps are weak hash tables
+;;;;     `instructionVersions', `baselinePreparations', and `stepTouches' are
+;;;;     `:weakness :key' tables keyed by the session; `executionTouches' is keyed
+;;;;     by the execution token.  A collected key's state is worth nothing, which
+;;;;     is what the WeakMaps were for.
+;;;;   The abort controller is the port's signal
+;;;;     `projectionLifecycle' is a `dsh.util.timeout' abort signal; disposal aborts
+;;;;     it with the original's reason string, and a failure logs only while it is
+;;;;     not aborted.
+;;;;   The optional filesystem is read from the root context
+;;;;     `ctx.get('fs')' is a reflection-store read that answers NIL when nothing
+;;;;     provides the service; here it is a non-strict read of the root context
+;;;;     under the seam's own name.
+;;;;   A change and a message are plists
+;;;;     `baseline.changes' is a scope-keyed map with its insertion order beside
+;;;;     it (see state.lisp); a message is the plist DSH.LLM.LLM builds.
+
+(in-package #:dsh.context.agent-instructions)
+
+;;; ---------------------------------------------------------------------------
+;;; Reading a message and an execution
+;;; ---------------------------------------------------------------------------
+
+(defun %is-agent-instructions-message (message)
+  "Whether MESSAGE carries an agent-instructions source."
+  (eq (message-source-kind (message-source message)) :agent-instructions))
+
+(defun %same-context-payload (left right)
+  "Whether two messages hold the same content and source."
+  (and (deep-equal-json (message-content left) (message-content right))
+       (deep-equal-json (message-source left) (message-source right))))
+
+(defun %baseline-source-p (source)
+  "Whether SOURCE marks a complete visible baseline."
+  (and (eq (message-source-kind source) :agent-instructions)
+       (eq (getf source :baseline) t)))
+
+(defun visible-baseline-source (agent authority-messages)
+  "The visible baseline source, from the newest authority message or the surface."
+  (dolist (message (reverse authority-messages))
+    (let ((source (message-source message)))
+      (when (%baseline-source-p source)
+        (return-from visible-baseline-source source))))
+  (let ((nodes (surface-manager-nodes (session-surface (agent-session agent)))))
+    (loop for index from (1- (length nodes)) downto 0
+          do (let ((event (session-at (agent-session agent) (aref nodes index))))
+               (when (and event (eq (event-type event) :user/message))
+                 (let ((source (getf (event-data event) :source)))
+                   (when (%baseline-source-p source)
+                     (return-from visible-baseline-source source)))))))
+  nil)
+
+(defparameter +file-touch-tool-names+ '("read" "write" "edit")
+  "The tool names a file touch is projected from.")
+
+(defun %file-path-from-execution (exec)
+  "The trimmed absolute file path EXEC names, or NIL."
+  (when (member (getf exec :name) +file-touch-tool-names+ :test #'equal)
+    (let ((arguments (getf exec :arguments)))
+      (when (%is-record arguments)
+        (multiple-value-bind (value present) (json-object-field arguments "file_path")
+          (when (and present (stringp value))
+            (let ((trimmed (string-trim +trim-whitespace+ value)))
+              (when (plusp (length trimmed)) trimmed))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Composing one desired context
+;;; ---------------------------------------------------------------------------
+
+(defun %with-baseline-source (text changes identity baseline-p)
+  "A constructed baseline message over TEXT and CHANGES."
+  (create-user-message
+   (vector (list :type :text :text text))
+   (append (list :kind :agent-instructions :form :instructions)
+           (when baseline-p (list :baseline t))
+           (when baseline-p (list :baseline-identity identity))
+           (list :changes (coerce changes 'vector)))))
+
+(defun compose (ctx resolved instruction-versions baseline-preparations
+                agent signal claimed pending &optional touched-paths)
+  "Compose the desired workspace context for AGENT, or NIL when nothing is wanted.
+
+CTX is the plugin's context, RESOLVED the normalized configuration, and the two
+tables the session-isolated caches.  CLAIMED is the authoritative batch, PENDING
+the workspace-only inbox projection, and TOUCHED-PATHS the directories a file
+touch crossed."
+  (let ((max-bytes (getf resolved :max-bytes)))
+    (when (or (not (plusp max-bytes))
+              (and (floatp max-bytes)
+                   (or (sb-ext:float-nan-p max-bytes) (sb-ext:float-infinity-p max-bytes))))
+      (return-from compose nil)))
+  (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+    (return-from compose nil))
+  (let ((file-system (cordis:context-get (cordis:context-root ctx) +fs-service-name+ :strict nil)))
+    (when (null file-system)
+      (return-from compose nil))
+    (when (and (null touched-paths) (plusp (length pending)))
+      (return-from compose (first pending)))
+    (let* ((session (agent-session agent))
+           (content '())
+           (changes '())
+           (desired-baseline nil)
+           (authority-messages (coerce claimed 'list))
+           (cwd (normalize-path (or (session-header-cwd (session-header session))
+                                    (namestring (uiop:getcwd)))))
+           (project-root (find-project-root cwd (getf resolved :project-root-markers)
+                                            file-system signal))
+           (identity (workspace-baseline-identity resolved cwd project-root))
+           (visible-baseline (visible-baseline-source agent authority-messages))
+           (baseline-present (not (null visible-baseline)))
+           (keep-visible-baseline
+             (and visible-baseline
+                  (equal (getf visible-baseline :baseline-identity) identity)))
+           (prepared (gethash session baseline-preparations))
+           (excluded-baseline-scopes
+             (when (and keep-visible-baseline prepared
+                        (equal (getf prepared :identity) identity))
+               (getf prepared :excluded-scopes)))
+           (next-preparation nil))
+      (when (or (not baseline-present)
+                (not keep-visible-baseline)
+                (null excluded-baseline-scopes))
+        (let* ((replace-previous-baseline (and baseline-present (not keep-visible-baseline)))
+               (instructions (load-baseline-instruction-set
+                              (append (list :cwd cwd
+                                            :dsh-home (getf resolved :dsh-home)
+                                            :project-root-markers (getf resolved :project-root-markers)
+                                            :max-bytes (getf resolved :max-bytes)
+                                            :max-source-bytes (getf resolved :max-source-bytes)
+                                            :instruction-file-candidates
+                                            (getf resolved :instruction-file-candidates)
+                                            :local-instruction-file-candidates
+                                            (getf resolved :local-instruction-file-candidates)
+                                            :project-root project-root)
+                                      (when replace-previous-baseline
+                                        (list :replace-previous-baseline t))
+                                      (when signal (list :signal signal)))
+                              file-system))
+               (baseline (baseline-instruction-state
+                          (getf instructions :included)))
+               (observed-baseline (baseline-instruction-state
+                                   (getf instructions :observed)))
+               (excluded-scopes (make-hash-table :test #'equal)))
+          (dolist (scope (getf observed-baseline :changes-order))
+            (setf (gethash scope excluded-scopes) t))
+          (dolist (scope (getf baseline :changes-order))
+            (remhash scope excluded-scopes))
+          (setf excluded-baseline-scopes excluded-scopes
+                next-preparation (list :identity identity :excluded-scopes excluded-scopes))
+          (let ((version-states (gethash session instruction-versions)))
+            (when (and (null version-states) (plusp (hash-table-count (getf baseline :versions))))
+              (setf version-states (make-hash-table :test #'equal)
+                    (gethash session instruction-versions) version-states))
+            (when version-states
+              (dolist (scope (getf baseline :versions-order))
+                (setf (gethash scope version-states) (gethash scope (getf baseline :versions))))))
+          (when (and (not keep-visible-baseline)
+                     instructions
+                     (plusp (length (getf (getf instructions :rendered) :text))))
+            (let* ((baseline-content (message-content
+                                      (agent-instructions-message
+                                       (getf (getf instructions :rendered) :text))))
+                   (replacement-scopes (make-hash-table :test #'equal))
+                   (replacement-removals '()))
+              (dolist (scope (getf baseline :changes-order))
+                (setf (gethash scope replacement-scopes) t))
+              (when replace-previous-baseline
+                (dolist (change (%workspace-instruction-changes visible-baseline))
+                  (unless (or (eq (getf change :action) :remove)
+                              (gethash (getf change :scope) replacement-scopes))
+                    (push (list :action :remove :scope (getf change :scope)
+                                :path (getf change :path))
+                          replacement-removals))))
+              (setf replacement-removals (nreverse replacement-removals))
+              (let ((baseline-changes (append replacement-removals
+                                              (loop for scope in (getf baseline :changes-order)
+                                                    collect (gethash scope (getf baseline :changes))))))
+                (loop for block across baseline-content do (push block content))
+                (setf changes (append changes baseline-changes))
+                (setf authority-messages
+                      (append authority-messages
+                              (list (%with-baseline-source
+                                     (getf (getf instructions :rendered) :text)
+                                     baseline-changes identity t))))
+                (setf desired-baseline t))))))
+      (let* ((update (reconcile-instruction-context
+                      agent resolved instruction-versions file-system
+                      (append (list :authority-messages authority-messages
+                                    :scope-messages pending
+                                    :include-baseline-scopes (and keep-visible-baseline t)
+                                    :touched-paths touched-paths
+                                    :project-root project-root)
+                              (when keep-visible-baseline
+                                (list :excluded-baseline-scopes excluded-baseline-scopes))
+                              (when signal (list :signal signal))))))
+        (when update
+          (let ((context (getf update :context)))
+            (loop for block across (message-content context) do (push block content))
+            (let ((source (message-source context)))
+              (when (eq (getf source :kind) :agent-instructions)
+                (setf changes (append changes (coerce (getf source :changes) 'list)))))
+            (apply-instruction-version-updates session (getf update :version-updates)
+                                               instruction-versions))))
+      (when next-preparation
+        (setf (gethash session baseline-preparations) next-preparation))
+      (when (null content)
+        (return-from compose nil))
+      (create-user-message
+       (coerce (nreverse content) 'vector)
+       (append (list :kind :agent-instructions :form :instructions)
+               (when desired-baseline (list :baseline t))
+               (when desired-baseline (list :baseline-identity identity))
+               (list :changes (coerce changes 'vector)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Synchronizing the inbox
+;;; ---------------------------------------------------------------------------
+
+(defun %pending-instructions (agent)
+  "The agent-instructions messages currently pending on AGENT's next step.
+
+A list, because the inbox reader answers a vector and every consumer here treats
+the pending projection as a list."
+  (coerce (remove-if-not #'%is-agent-instructions-message
+                         (inbox-next-step (agent-inbox agent)))
+          'list))
+
+(defun %sync-inbox (agent claimed desired)
+  "Make AGENT's next-step workspace context exactly DESIRED."
+  (let ((inbox (agent-inbox agent))
+        (session (agent-session agent))
+        (pending (%pending-instructions agent)))
+    (let ((already-supplied
+            (and desired
+                 (or (some (lambda (message) (%same-context-payload message desired))
+                           (coerce claimed 'list))
+                     (some (lambda (seq)
+                             (let ((event (session-at session seq)))
+                               (and event
+                                    (eq (event-type event) :user/message)
+                                    (%same-context-payload (event-data event) desired))))
+                           (coerce (surface-manager-nodes (session-surface session)) 'list))))))
+      (if (or (null desired) already-supplied)
+          (dolist (message pending) (inbox-remove inbox (message-id message)))
+          (let ((reusable (find-if (lambda (message) (%same-context-payload message desired))
+                                   pending)))
+            (if reusable
+                (dolist (message pending)
+                  (unless (eq message reusable) (inbox-remove inbox (message-id message))))
+                (progn
+                  (let ((replaced (first pending)))
+                    (if (null replaced)
+                        (inbox-prepend inbox :next-step desired)
+                        (inbox-replace inbox (message-id replaced) desired)))
+                  (dolist (message (rest pending)) (inbox-remove inbox (message-id message))))))))))
+
+(defun %compose-and-sync (ctx resolved instruction-versions baseline-preparations
+                          agent signal claimed &optional touched-paths)
+  "Compose for AGENT and install the result on its inbox."
+  (let ((desired (compose ctx resolved instruction-versions baseline-preparations
+                          agent signal claimed (%pending-instructions agent) touched-paths)))
+    (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+      (return-from %compose-and-sync nil))
+    (%sync-inbox agent claimed desired)))
+
+;;; ---------------------------------------------------------------------------
+;;; The projection lifecycle
+;;; ---------------------------------------------------------------------------
+
+(defun step-is-open (registry session)
+  "Whether SESSION has an open step inside its current turn."
+  (multiple-value-bind (boundary present)
+      (session-projection-registry-state-of registry session "turnBoundary")
+    (unless present
+      (error 'turn-boundary-projection-missing-error))
+    (let ((boundary-kind (getf (getf boundary :last-step-boundary) :kind))
+          (boundary-seq (getf (getf boundary :last-step-boundary) :seq))
+          (open-seq (getf boundary :open-turn-start-seq)))
+      (and (not (null open-seq))
+           (eq boundary-kind :start)
+           (> boundary-seq open-seq)))))
+
+(defun %queue-projection (ctx resolved instruction-versions baseline-preparations
+                          lifecycle agent touched-path)
+  "Project one file touch and install the result, logging a failure."
+  (handler-case
+      (%compose-and-sync ctx resolved instruction-versions baseline-preparations
+                         agent lifecycle '() (list touched-path))
+    (error (condition)
+      (unless (dsh.util.timeout:abort-signal-aborted-p lifecycle)
+        (cordis:logger-warn (cordis:context-logger ctx)
+                            "workspace instruction refresh failed: ~a" condition)))))
+
+(defun %project-touch (ctx resolved instruction-versions baseline-preparations
+                       lifecycle registry step-touches touch)
+  "Queue or defer one file-touch projection."
+  (let ((session (agent-session (getf touch :agent))))
+    (if (not (step-is-open registry session))
+        (%queue-projection ctx resolved instruction-versions baseline-preparations
+                           lifecycle (getf touch :agent) (getf touch :path))
+        (setf (gethash session step-touches)
+              (append (gethash session step-touches) (list touch))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The plugin
+;;; ---------------------------------------------------------------------------
+
+(cordis:defplugin agent-instructions
+    (:inject (list +session-projections-service-name+)
+     :config #'validate-config)
+    (ctx config)
+  "Load the workspace instruction loader.
+
+CTX is the Cordis context that owns the registrations, and CONFIG the deployment
+configuration, already validated and defaulted by the schema."
+  (let* ((resolved (resolve-config config))
+         (projections (cordis:context-get ctx +session-projections-service-name+))
+         (instruction-versions (instruction-version-cache))
+         (baseline-preparations (make-hash-table :test 'eq :weakness :key))
+         (step-touches (make-hash-table :test 'eq :weakness :key))
+         (execution-touches (make-hash-table :test 'eq))
+         (projection-lifecycle (dsh.util.timeout:make-abort-signal)))
+    (cordis:context-effect
+     ctx
+     (lambda ()
+       (lambda ()
+         (dsh.util.timeout:abort-signal-abort projection-lifecycle
+                                               "agent-instructions disposed")
+         (clrhash execution-touches)
+         nil))
+     "agent-instructions.projectionLifecycle"
+     )
+    ;; Emit listeners are not awaited, so each projection composes against the
+    ;; inbox produced by earlier file results for the same agent.
+    (cordis:context-on ctx 'session/event
+                       (lambda (session event)
+                         (when (eq (event-type event) :step/end)
+                           (let ((pending (gethash session step-touches)))
+                             (when pending
+                               (remhash session step-touches)
+                               (dolist (touch pending)
+                                 (%queue-projection ctx resolved instruction-versions
+                                                    baseline-preparations projection-lifecycle
+                                                    (getf touch :agent) (getf touch :path))))))))
+    (cordis:context-on ctx 'agent/pre-step
+                       (lambda (payload next)
+                         (let* ((agent (getf payload :agent))
+                                (messages (getf payload :messages))
+                                (step (getf payload :step))
+                                (signal (getf payload :signal))
+                                (decision (funcall next))
+                                (pending (%pending-instructions agent))
+                                (desired (compose ctx resolved instruction-versions
+                                                  baseline-preparations agent signal
+                                                  (coerce messages 'list) pending)))
+                           ;; A cancelled reconciliation leaves the pending context
+                           ;; exactly as it was: the original rejects the pre-step,
+                           ;; and this port returns the decision untouched.
+                           (if (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+                               decision
+                           ;; An empty first entry owns a no-step turn; keep context
+                           ;; pending instead of turning it into a standalone request.
+                           (if (or (eq (getf decision :kind) :reject)
+                                   (and (eql step 1)
+                                        (zerop (length (getf decision :messages)))))
+                               (progn (%sync-inbox agent messages desired) decision)
+                               (progn
+                                 (dolist (message pending)
+                                   (inbox-remove (agent-inbox agent) (message-id message)))
+                                 (if (or (null desired)
+                                         (some (lambda (message)
+                                                 (%same-context-payload message desired))
+                                               (coerce (getf decision :messages) 'list)))
+                                     decision
+                                     (let* ((decision-messages
+                                              (coerce (getf decision :messages) 'list))
+                                            (last-claimed-index
+                                              (position-if (lambda (message)
+                                                             (find message messages :test #'eq))
+                                                           decision-messages :from-end t))
+                                            (entered (append
+                                                      (subseq decision-messages 0 (1+ last-claimed-index))
+                                                      (list desired)
+                                                      (subseq decision-messages (1+ last-claimed-index)))))
+                                       (list* :kind (getf decision :kind)
+                                              :messages (coerce entered 'vector)
+                                              (loop for (key value) on decision by #'cddr
+                                                    unless (member key '(:kind :messages))
+                                                      append (list key value)))))))))))
+    (cordis:context-on ctx 'tools/result
+                       (lambda (exec result)
+                         (let ((touches (or (gethash (getf exec :token) execution-touches) (list))))
+                           (remhash (getf exec :token) execution-touches)
+                           (when (and (not (getf result :is-error))
+                                      (getf exec :agent)
+                                      (not (dsh.util.timeout:abort-signal-aborted-p
+                                            (getf exec :signal))))
+                             (let ((own-path (%file-path-from-execution exec)))
+                               (when own-path
+                                 (push (list :agent (getf exec :agent) :path own-path) touches))))
+                           (if (getf exec :parent)
+                               (when touches
+                                 (let ((parent-touches
+                                         (gethash (getf exec :parent) execution-touches)))
+                                   (if parent-touches
+                                       (setf (gethash (getf exec :parent) execution-touches)
+                                             (append parent-touches touches))
+                                       (setf (gethash (getf exec :parent) execution-touches)
+                                             touches))))
+                               (dolist (touch touches)
+                                 (%project-touch ctx resolved instruction-versions
+                                                 baseline-preparations projection-lifecycle
+                                                 projections step-touches touch))))))
+    nil))

@@ -52,6 +52,15 @@
 ;;;;     A Common Lisp reader has no `-0' literal to read, so the case cannot
 ;;;;     arise; the same reasoning DSH.SESSION.SESSION-FORMAT's own
 ;;;;     `json.lisp' records for its version of this check.
+;;;;   A kind the inventory does not enumerate may be a keyword
+;;;;     The `default' arm of the message-source switch refuses a kind that is not
+;;;;     a non-empty string, because every discriminant is a string upstream.  A
+;;;;     source kind is one of the values this reader interns, and a later
+;;;;     generation names kinds the released inventory never did — v2 adds
+;;;;     `agent-message' — so the arm admits an interned keyword as well.  A plugin
+;;;;     NAME is not a discriminant: `plugin' stays the string the log spells, and
+;;;;     the compact plugin is matched on that string rather than on an `EQ' that no
+;;;;     string could ever satisfy.
 
 (in-package #:dsh.session.session-format-v0-to-v1)
 
@@ -497,7 +506,15 @@ model source."
        (%literal-value (getf source :form) '(:notice) (%sub-label label "form"))
        (%string-value (getf source :summary) (%sub-label label "summary")))
       (t
-       (%non-empty-string (getf source :kind) (%sub-label label "kind"))))
+       ;; A kind this inventory does not enumerate is a later generation's, which
+       ;; the durable reader interns like the kinds it does enumerate, or a name it
+       ;; left as the string it read.  The original admits any non-empty string
+       ;; kind, so both spellings are admitted here.
+       (let ((kind (getf source :kind)))
+         (unless (or (keywordp kind)
+                     (and (stringp kind) (plusp (length kind))))
+           (error 'session-format-error
+                  :message (format nil "~a kind must be a non-empty string" label))))))
     nil))
 
 (defun %plugin-source-value (source label)
@@ -505,12 +522,15 @@ model source."
 
 The compact plugin's two identifiers are required and the rest of the source is
 shaped by whichever form it declares, so the form decides what else is read."
-  (let ((optional (list :form :sections :summary)))
-    (when (eq (getf source :plugin) :compact)
+  (let ((optional (list :form :sections :summary))
+        ;; `plugin' is a plugin name rather than a discriminant this reader
+        ;; interns, so the compact plugin is the string the log spells.
+        (plugin (getf source :plugin)))
+    (when (equal plugin "compact")
       (setf optional (append optional (list :compaction-id :source-command-id))))
     (assert-released-v0-keys source '(:kind :plugin) optional label)
-    (%non-empty-string (getf source :plugin) (%sub-label label "plugin"))
-    (when (eq (getf source :plugin) :compact)
+    (%non-empty-string plugin (%sub-label label "plugin"))
+    (when (equal plugin "compact")
       (%non-empty-string (getf source :compaction-id) (%sub-label label "compactionId"))
       (when (%member-present-p source :source-command-id)
         (%non-empty-string (getf source :source-command-id) (%sub-label label "sourceCommandId"))))
@@ -653,16 +673,23 @@ stores without reinterpreting."
     nil))
 
 (defun %finish-reason-value (value label)
-  "Validate one provider finish reason."
-  (let ((reason (released-v0-record value label)))
-    (cond
-      ((or (eq (getf reason :kind) :aborted) (eq (getf reason :kind) :error))
-       (assert-released-v0-keys reason '(:kind :failure) nil label)
-       (%llm-failure-value (getf reason :failure) (%sub-label label "failure")))
-      ((member (getf reason :kind) '(:stop :tool-calls :max-tokens) :test #'eq)
-       (assert-released-v0-keys reason '(:kind) nil label)))
-    (%non-empty-string (getf reason :kind) (%sub-label label "kind")))
-  nil)
+  "Validate one provider finish reason.
+
+An enumerated kind carries the members its shape requires and nothing else, and
+is done: the original leaves each branch early with `return', so the non-empty
+kind test below is reached only by a kind the vocabulary does not name — which
+this port's reader hands on as the string it read."
+  (let* ((reason (released-v0-record value label))
+         (kind (getf reason :kind)))
+    (when (or (eq kind :aborted) (eq kind :error))
+      (assert-released-v0-keys reason '(:kind :failure) nil label)
+      (%llm-failure-value (getf reason :failure) (%sub-label label "failure"))
+      (return-from %finish-reason-value nil))
+    (when (member kind '(:stop :tool-calls :max-tokens) :test #'eq)
+      (assert-released-v0-keys reason '(:kind) nil label)
+      (return-from %finish-reason-value nil))
+    (%non-empty-string kind (%sub-label label "kind"))
+    nil))
 
 (defun %replay-envelope-value (value label)
   "Validate one recorded replay envelope.

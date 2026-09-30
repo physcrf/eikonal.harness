@@ -185,6 +185,20 @@
   (is (= 9 (schema-simplify (schema-union (list (schema-default (schema-number) 8080)))
                             9))))
 
+(test an-explicit-false-is-a-value-not-an-omission
+  ;; A declared default is substituted for a member the data does not hold.  This
+  ;; model spells the boolean `false' as NIL, and a member read out of a plist with
+  ;; GETF answers NIL for an absent member too, so a member the data *does* hold
+  ;; with that value was read as an omission and answered the default instead — a
+  ;; deployment that turned a flag off got it on.
+  (let ((schema (schema-object (list :flag (schema-default (schema-boolean) t)))))
+    (is (null (getf (schema-resolve (list :flag nil) schema) :flag)))
+    (is (eq t (getf (schema-resolve '() schema) :flag))))
+  ;; The same reading for an array element: an index inside the vector is held, so
+  ;; an element that is `false' is a value rather than the inner default's omission.
+  (let ((schema (schema-array (schema-default (schema-boolean) t))))
+    (is (equalp #(nil) (schema-resolve (vector nil) schema)))))
+
 (test i18n-merges-locale-descriptions
   (let* ((schema (schema-description
                   (schema-object (list :host (schema-description (schema-string) "host")))

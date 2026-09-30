@@ -1,0 +1,361 @@
+;;;; render.lisp --- model-facing instruction rendering within a byte budget
+;;;;
+;;;; Port of @deepseek-ai/dsh-agent-instructions (src/render.ts).
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   A loaded file is a plist
+;;;;     `LoadedInstructionFile' is `(:absolute-path … :display-path … :content …
+;;;;     [:version …])', read with GETF; the readers below stand in for the
+;;;;     original's property access.
+;;;;   A render style is a plist of an intro string and a section function
+;;;;     `RenderStyle' is `{ intro, section }'; here it is
+;;;;     `(:intro TEXT :section FN)', and FN is called with the file.
+;;;;   Byte lengths are UTF-8 octet counts
+;;;;     `Buffer.byteLength(value, "utf8")' counts encoded bytes, not characters,
+;;;;     so a budget can cut through a code point; `TRUNCATE-UTF8' backs up to the
+;;;;     lead byte exactly as the original does.
+;;;;   The framed text is built by string concatenation
+;;;;     `[…].join("\n\n")' and `[…].join("\n")' are the two joins here.
+
+(in-package #:dsh.context.agent-instructions)
+
+;;; ---------------------------------------------------------------------------
+;;; The vocabulary
+;;; ---------------------------------------------------------------------------
+
+(defparameter +system-reminder-open+ "<system-reminder>"
+  "The frame opening every rendered instruction message.")
+
+(defparameter +system-reminder-close+ "</system-reminder>"
+  "The frame closing every rendered instruction message.")
+
+(defparameter +agent-instructions-intro+
+  (concatenate 'string
+               "The following workspace instructions may be relevant to your work. "
+               "Use them as guidance when applicable. More specific instructions take precedence over broader ones. "
+               "They do not override system, developer, or direct user instructions.")
+  "The introduction a baseline renders with.")
+
+(defparameter +replacement-agent-instructions-intro+
+  (concatenate 'string
+               "This complete workspace instruction baseline replaces all earlier workspace instruction baselines. "
+               +agent-instructions-intro+)
+  "The introduction a non-empty replacing baseline renders with.")
+
+(defparameter +empty-replacement-agent-instructions-intro+
+  (concatenate 'string
+               "This complete workspace instruction baseline replaces all earlier workspace instruction baselines. "
+               "No workspace instructions are currently active.")
+  "The introduction an empty replacing baseline renders with.")
+
+(defparameter +compact-agent-instructions-intro+
+  "Workspace instructions were omitted or truncated to fit the configured byte budget."
+  "The shorter introduction a compact truncation renders with.")
+
+(defparameter +user-global-directory+ "user-global"
+  "The directory component that identifies the single user-global instruction scope.")
+
+(defparameter +user-global-file+ "AGENTS.md"
+  "The file name of the single user-global instruction file under `$DSH_HOME'.")
+
+(defparameter +scope-separator+ (string (code-char 0))
+  "The NUL separator pairing a directory with a candidate file name in a scope key.")
+
+;;; ---------------------------------------------------------------------------
+;;; Reading a file
+;;; ---------------------------------------------------------------------------
+
+(defun instruction-file-absolute-path (file)
+  "The absolute path FILE was discovered at."
+  (getf file :absolute-path))
+
+(defun instruction-file-display-path (file)
+  "The project-relative or user-global path FILE displays as."
+  (getf file :display-path))
+
+(defun submitted-file-content (file)
+  "The exact UTF-8 instruction text FILE carries."
+  (getf file :content))
+
+;;; ---------------------------------------------------------------------------
+;;; Text mechanics
+;;; ---------------------------------------------------------------------------
+
+(defun %truncate-utf8 (value max-bytes)
+  "VALUE cut to at most MAX-BYTES UTF-8 octets, never splitting a code point."
+  (let ((bytes (%utf8-encode value)))
+    (if (<= (length bytes) max-bytes)
+        value
+        (let ((end (max 0 (truncate max-bytes))))
+          (loop while (and (> end 0) (= #x80 (logand (aref bytes end) #xc0)))
+                do (decf end))
+          (sb-ext:octets-to-string (subseq bytes 0 end) :external-format :utf-8)))))
+
+(defun %escape-frame-body (body)
+  "BODY with a literal closing delimiter neutralized."
+  (let ((position (search +system-reminder-close+ body)))
+    (if (null position)
+        body
+        (with-output-to-string (out)
+          (let ((start 0))
+            (loop
+              (let ((match (search +system-reminder-close+ body :start2 start)))
+                (when (null match) (write-string (subseq body start) out) (return))
+                (write-string (subseq body start match) out)
+                (write-string "<\\/system-reminder>" out)
+                (setf start (+ match (length +system-reminder-close+))))))))))
+
+(defun %section-text (file)
+  "The baseline section for FILE."
+  (format nil "Instructions from: ~a~%~%~a"
+          (instruction-file-display-path file)
+          (submitted-file-content file)))
+
+(defun %additional-section-text (file)
+  "The changed-context section for a newly set FILE."
+  (let ((scope (scope-for-display-path (instruction-file-display-path file))))
+    (format nil "~a~%~%These instructions apply to work under `~a`. Use them as guidance when relevant; more specific instructions take precedence. They do not override system, developer, or direct user instructions.~%~%~a"
+            (format nil "Additional instructions from: ~a" (instruction-file-display-path file))
+            scope
+            (submitted-file-content file))))
+
+;;; ---------------------------------------------------------------------------
+;;; Scope keys
+;;; ---------------------------------------------------------------------------
+
+(defun scope-for-display-path (display-path)
+  "The logical instruction scope of DISPLAY-PATH."
+  (if (or (string= display-path "~/.dsh/AGENTS.md")
+          (string= display-path "$DSH_HOME/AGENTS.md"))
+      +user-global-directory+
+      (let ((slash (position #\/ display-path :from-end t)))
+        (if slash (subseq display-path 0 slash) "."))))
+
+(defun candidate-scope-key (directory candidate-name)
+  "Compose the reconciliation key for one instruction candidate file."
+  (concatenate 'string directory +scope-separator+ candidate-name))
+
+(defun instruction-scope-key (display-path)
+  "Derive the per-candidate scope key for a loaded instruction file."
+  (let ((slash (position #\/ display-path :from-end t)))
+    (candidate-scope-key (scope-for-display-path display-path)
+                         (if slash (subseq display-path (1+ slash)) display-path))))
+
+(defun decode-scope-key (scope)
+  "Recover the directory and candidate name SCOPE encoded, as two values."
+  (let ((separator (search +scope-separator+ scope)))
+    (if (null separator)
+        (values scope "")
+        (values (subseq scope 0 separator)
+                (subseq scope (+ separator (length +scope-separator+)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The render styles
+;;; ---------------------------------------------------------------------------
+
+(defparameter +baseline-render-style+
+  (list :intro +agent-instructions-intro+ :section #'%section-text)
+  "The style a baseline renders with when it replaces nothing.")
+
+(defun baseline-render-style (files replace-previous-baseline)
+  "The style a baseline renders with for FILES and the replacement flag."
+  (if (not (eq replace-previous-baseline t))
+      +baseline-render-style+
+      (list :intro (if (null files)
+                       +empty-replacement-agent-instructions-intro+
+                       +replacement-agent-instructions-intro+)
+            :section #'%section-text)))
+
+(defun %changed-section-text (item)
+  "The section for one change render ITEM `(:change … :file …)'."
+  (let ((change (getf item :change))
+        (file (getf item :file)))
+    (case (getf change :action)
+      (:set (%additional-section-text file))
+      (:remove (format nil "Instructions removed: ~a~%~%The previously loaded instructions from this file no longer apply."
+                       (getf change :path)))
+      (t (format nil "Updated instructions from: ~a~%~%This file changed after it was loaded. Use the following content instead of the previously loaded instructions from this file.~%~%~a"
+                 (getf change :path)
+                 (submitted-file-content file))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Building the framed text
+;;; ---------------------------------------------------------------------------
+
+(defun %marker-text (max-bytes omitted truncated)
+  "The budget marker naming OMITTED and TRUNCATED files, or the empty string."
+  (if (and (null omitted) (null truncated))
+      ""
+      (let ((parts '()))
+        (when omitted
+          (push (format nil "omitted ~{~a~^, ~}"
+                        (mapcar #'instruction-file-display-path omitted))
+                parts))
+        (when truncated
+          (push (format nil "truncated ~{~a~^, ~}"
+                        (mapcar (lambda (item)
+                                  (format nil "~a from ~a to ~a bytes"
+                                          (getf item :display-path)
+                                          (getf item :original-bytes)
+                                          (getf item :included-bytes)))
+                                truncated))
+                parts))
+        (format nil "Workspace instruction budget ~a bytes: ~{~a~^; ~}"
+                max-bytes (nreverse parts)))))
+
+(defun %build-instruction-text (files max-bytes omitted truncated style)
+  "The framed instruction text for FILES under STYLE, with its marker."
+  (let* ((marker (%marker-text max-bytes omitted truncated))
+         (section (getf style :section))
+         (body (remove-if (lambda (block) (zerop (length block)))
+                          (append (list marker (getf style :intro))
+                                  (mapcar section files)))))
+    (format nil "~a~%~a~%~a"
+            +system-reminder-open+
+            (%escape-frame-body (format nil "~{~a~^~%~%~}" body))
+            +system-reminder-close+)))
+
+(defun %with-truncated-content (file included-bytes)
+  "FILE with its content cut to INCLUDED-BYTES octets."
+  (list* :absolute-path (getf file :absolute-path)
+         :display-path (getf file :display-path)
+         :content (%truncate-utf8 (getf file :content) included-bytes)
+         (when (getf file :version) (list :version (getf file :version)))))
+
+(defun %truncate-to-fit (file included-files max-bytes omitted style)
+  "The largest prefix of FILE's content that fits beside INCLUDED-FILES."
+  (let* ((original-bytes (%utf8-byte-length (getf file :content)))
+         (low 0)
+         (high original-bytes)
+         (best (%with-truncated-content file 0)))
+    (loop while (<= low high)
+          do (let* ((mid (floor (+ low high) 2))
+                    (candidate (%with-truncated-content file mid))
+                    (truncated (list (list :display-path (getf file :display-path)
+                                           :original-bytes original-bytes
+                                           :included-bytes (%utf8-byte-length
+                                                            (getf candidate :content)))))
+                    (text (%build-instruction-text (append included-files (list candidate))
+                                                   max-bytes omitted truncated style)))
+               (if (<= (%utf8-byte-length text) max-bytes)
+                   (progn (setf best candidate) (setf low (1+ mid)))
+                   (setf high (1- mid)))))
+    best))
+
+;;; ---------------------------------------------------------------------------
+;;; Rendering one context
+;;; ---------------------------------------------------------------------------
+
+(defun %render-instruction-context (files max-bytes style)
+  "Render FILES under STYLE within MAX-BYTES, answering the context plist."
+  (when (or (<= max-bytes 0)
+            (or (and (floatp max-bytes) (sb-ext:float-nan-p max-bytes))
+                (and (floatp max-bytes) (sb-ext:float-infinity-p max-bytes))))
+    (return-from %render-instruction-context
+      (list :text "" :omitted files :truncated '() :represented '())))
+  (let ((full-text (%build-instruction-text files max-bytes '() '() style)))
+    (when (<= (%utf8-byte-length full-text) max-bytes)
+      (return-from %render-instruction-context
+        (list :text full-text :omitted '() :truncated '() :represented files)))
+    (loop for start from 1 below (length files)
+          do (let* ((included (nthcdr start files))
+                    (omitted (mapcar (lambda (file)
+                                       (list :absolute-path (getf file :absolute-path)
+                                             :display-path (getf file :display-path)))
+                                     (subseq files 0 start)))
+                    (suffix-text (%build-instruction-text included max-bytes omitted '() style)))
+               (when (<= (%utf8-byte-length suffix-text) max-bytes)
+                 (return-from %render-instruction-context
+                   (list :text suffix-text :omitted omitted :truncated '()
+                         :represented included)))))
+    (let ((most-specific (car (last files))))
+      (when (null most-specific)
+        (return-from %render-instruction-context
+          (list :text "" :omitted '() :truncated '() :represented '())))
+      (let ((omitted (mapcar (lambda (file)
+                               (list :absolute-path (getf file :absolute-path)
+                                     :display-path (getf file :display-path)))
+                             (butlast files)))
+            (original-bytes (%utf8-byte-length (getf most-specific :content))))
+        (dolist (candidate-style (list style
+                                       (list* :intro +compact-agent-instructions-intro+
+                                              (loop for (key value) on style by #'cddr
+                                                    unless (eq key :intro)
+                                                      append (list key value)))))
+          (let* ((truncated-file (%truncate-to-fit most-specific '() max-bytes omitted candidate-style))
+                 (included-bytes (%utf8-byte-length (getf truncated-file :content)))
+                 (truncated (list (list :display-path (getf most-specific :display-path)
+                                        :original-bytes original-bytes
+                                        :included-bytes included-bytes)))
+                 (text (%build-instruction-text (list truncated-file) max-bytes omitted
+                                                truncated candidate-style)))
+            (when (<= (%utf8-byte-length text) max-bytes)
+              (return-from %render-instruction-context
+                (list :text text :omitted omitted :truncated truncated
+                      :represented (if (or (plusp included-bytes) (zerop original-bytes))
+                                       (list most-specific)
+                                       '()))))))
+        (let* ((truncated (list (list :display-path (getf most-specific :display-path)
+                                      :original-bytes original-bytes
+                                      :included-bytes 0)))
+               (compact-notice (%escape-frame-body (%marker-text max-bytes omitted truncated)))
+               (compact-with-heading
+                 (%escape-frame-body
+                  (format nil "~a~%~%~a" compact-notice
+                          (funcall (getf style :section)
+                                   (%with-truncated-content most-specific 0))))))
+          (when (<= (%utf8-byte-length compact-with-heading) max-bytes)
+            (return-from %render-instruction-context
+              (list :text compact-with-heading :omitted omitted :truncated truncated
+                    :represented (if (zerop original-bytes) (list most-specific) '()))))
+          (return-from %render-instruction-context
+            (list :text (if (<= (%utf8-byte-length compact-notice) max-bytes)
+                            compact-notice
+                            (%truncate-utf8 compact-notice max-bytes))
+                  :omitted omitted :truncated truncated :represented '())))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The public renderers
+;;; ---------------------------------------------------------------------------
+
+(defun render-agent-instruction-set (files options)
+  "Render a baseline together with the exact source files represented in it.
+
+FILES is ordered from broadest to most specific.  OPTIONS is a plist of `:MAX-BYTES'
+and optionally `:REPLACE-PREVIOUS-BASELINE'.  Answers `(:RENDERED … :INCLUDED …)'."
+  (let* ((style (baseline-render-style files (getf options :replace-previous-baseline)))
+         (context (%render-instruction-context files (getf options :max-bytes) style)))
+    (list :rendered (list :text (getf context :text)
+                          :omitted (getf context :omitted)
+                          :truncated (getf context :truncated))
+          :included (getf context :represented))))
+
+(defun render-agent-instructions (files options)
+  "Render the baseline instruction chain with deterministic precedence budgeting."
+  (getf (render-agent-instruction-set files options) :rendered))
+
+(defun render-instruction-changes (items max-bytes)
+  "Render one reconciliation batch and retain only transitions that fit.
+
+ITEMS is a list of `(:CHANGE … :FILE …)' records.  Answers `(:TEXT … :CHANGES …)'."
+  (let ((by-absolute-path
+          (loop for item in items
+                collect (cons (getf (getf item :file) :absolute-path) item)))
+        (files (mapcar (lambda (item) (getf item :file)) items)))
+    (let ((style (list :intro ""
+                       :section (lambda (file)
+                                  (let ((item (cdr (assoc (getf file :absolute-path)
+                                                          by-absolute-path :test #'equal))))
+                                    (if item
+                                        (%changed-section-text (list :change (getf item :change)
+                                                                     :file file))
+                                        ""))))))
+      (let ((context (%render-instruction-context files max-bytes style)))
+        (list :text (getf context :text)
+              :changes (loop for item in items
+                             when (member (getf (getf item :file) :absolute-path)
+                                          (getf context :represented)
+                                          :key (lambda (file) (getf file :absolute-path))
+                                          :test #'equal)
+                               collect (getf item :change)))))))

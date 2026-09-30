@@ -196,7 +196,7 @@ never any part of the secret."
                 (lambda (attachments ref)
                   (dsh.llm.llm:resolve-image-attachment-access
                    (lambda (ref)
-                     (dsh.llm.llm:attachment-store-file-host-path attachments ref))
+                     (dsh.llm.llm:attachment-store-image-host-path attachments ref))
                    (lambda (host-path)
                      (let ((filesystem (%optional-service ctx "fs")))
                        (when filesystem

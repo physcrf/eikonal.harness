@@ -1,0 +1,132 @@
+;;;; index.lisp --- shared service mounting and the production loop harness
+;;;;
+;;;; Port of @deepseek-ai/dsh-agent-loop-testkit (src/index.ts).
+;;;;
+;;;; Mounts the standard prerequisite spine for an AgentLoop test, and mounts the
+;;;; production AgentLoop and exposes its narrow test-driver operations.  A caller
+;;;; keeps ownership of its contexts, adapters, optional plugins, agents, and
+;;;; teardown; the context owns every mounted service and remains responsible for
+;;;; its disposal.
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   Promises are direct answers
+;;;;     `mountAgentLoopTestDependencies' and `mountAgentLoopTestHarness' are
+;;;;     `async' and every `await ctx.plugin(…)' is a suspension.  There is no
+;;;;     event loop here: a plugin load is synchronous, so both functions answer
+;;;;     their value directly and the harness's `create' answers the Agent rather
+;;;;     than a Promise of one.
+;;;;
+;;;;   A failed load is re-signalled with FIBER-AWAIT
+;;;;     Cordis records a startup failure on the fiber instead of signalling out
+;;;;     of `ctx.plugin', so each mount awaits its fiber and rethrows.  That is
+;;;;     what the original's rejected promise does: services activated earlier
+;;;;     stay context-owned and unwind with the context, and the caller sees the
+;;;;     failure at the mount that produced it.
+;;;;
+;;;;   The plugin names are symbols and the configuration keys are keywords
+;;;;     `ctx.plugin(LlmRuntime)' is `(CONTEXT-PLUGIN ctx 'llm-runtime)' — a
+;;;;     plugin is matched by name identity — and `{ agents: [] }' is
+;;;;     `(:agents #())', because a configuration is a plist here and an array is
+;;;;     a general vector.
+;;;;
+;;;;   The harness is a struct with operation functions
+;;;;     The original answers an object literal whose two methods are `create' and
+;;;;     `claim'.  A Common Lisp struct cannot carry methods, so the value is an
+;;;;     AGENT-LOOP-TEST-HARNESS holding the loop service, and its two operations
+;;;;     are HARNESS-CREATE and HARNESS-CLAIM.
+;;;;
+;;;;   `ctx.agentLoop.create' is AGENT-LOOP-CREATE on the loop service
+;;;;     The service is read from the context by the name it registered under and
+;;;;     asked to create; the caller-supplied identity, options, and metadata are
+;;;;     forwarded unchanged.
+;;;;
+;;;;   The `DriverInbox' cast is the loop's own claim operation
+;;;;     `(agent.inbox as DriverInbox).claim(target, turn)' has no interface cast
+;;;;     here: the claim operation is the loop package's INBOX-CLAIM on the
+;;;;     agent's Inbox, and the driver face is therefore not a second interface
+;;;;     this module has to declare.
+
+(in-package #:dsh.test-support.agent-loop-testkit)
+
+;;; ---------------------------------------------------------------------------
+;;; Mounting
+;;; ---------------------------------------------------------------------------
+
+(defun %mount (ctx plugin &optional config)
+  "Load PLUGIN under CTX, re-signalling a failed load and answering its fiber.
+
+The awaited load is what the original's `await ctx.plugin(…)' amounts to; a mount
+that is still pending when its fiber is asked to settle is driven to a stable
+state first."
+  (let ((fiber (if config
+                   (context-plugin ctx plugin config)
+                   (context-plugin ctx plugin))))
+    (when (eq :failed (fiber-state fiber))
+      (fiber-await fiber))
+    fiber))
+
+(defun mount-agent-loop-test-dependencies (ctx &optional options)
+  "Mount the standard prerequisite services for an AgentLoop test on CTX.
+
+The function deliberately does not mount AgentLoop or register an adapter, so a
+test keeps control of load order and the topology under test.  OPTIONS may state
+`:SYSTEM-PROMPT' (forwarded to the prompt registry) and `:TOOLS' (forwarded to the
+tool registry); each defaults to that service's own empty configuration.
+
+CTX owns every mounted service and is responsible for its disposal.  A plugin-load
+failure is signalled out of the mount that produced it; services activated earlier
+remain context-owned and unwind with CTX."
+  (%mount ctx 'llm-runtime)
+  (%mount ctx 'session-store)
+  (%mount ctx 'session-projection-registry)
+  ;; An absent option is a stated empty configuration: `%MOUNT' resolves a
+  ;; NIL config through the plugin's own schema defaults, which is the original's
+  ;; `options.systemPrompt ?? {}' and `options.tools ?? {}' exactly.
+  (%mount ctx 'system-prompt (getf options :system-prompt))
+  (%mount ctx 'tool-runtime (getf options :tools))
+  (%mount ctx 'agent-registry)
+  (values))
+
+;;; ---------------------------------------------------------------------------
+;;; The harness
+;;; ---------------------------------------------------------------------------
+
+(defstruct (agent-loop-test-harness
+            (:constructor %make-agent-loop-test-harness (service)))
+  "The production AgentLoop's narrow test-driver face.
+
+SERVICE is the loop service the harness mounted; it is what HARNESS-CREATE asks
+for an Agent, and it keeps the loop the context owns reachable for as long as the
+harness is held.  The original answers a `{ create, claim }' object literal; a
+Common Lisp struct cannot carry methods, so the two operations are functions
+below."
+  (service nil))
+
+(defun mount-agent-loop-test-harness (ctx)
+  "Mount the production AgentLoop on CTX and answer its test-driver face.
+
+Mount MOUNT-AGENT-LOOP-TEST-DEPENDENCIES, and any load-order-sensitive consumers,
+before calling this.  CTX owns the loop and every Agent the harness creates."
+  (%mount ctx 'agent-loop-service (list :agents #()))
+  (%make-agent-loop-test-harness (context-get ctx +agent-loop-service-name+)))
+
+(defun harness-create (harness id &optional options meta)
+  "Create a production Agent and fresh Session under the shared ID.
+
+OPTIONS is the concrete loop options (a plist) and META the optional fresh-session
+workspace metadata.  Answers the published production Agent after creation
+completes; the harness's context owns it."
+  (agent-loop-create (agent-loop-test-harness-service harness) id options meta))
+
+(defun harness-claim (harness agent target turn)
+  "Admit pending messages through the production loop driver's claim operation.
+
+AGENT is an Agent returned by HARNESS-CREATE, TARGET the boundary whose pending
+input is admitted, and TURN the turn that owns the admitted messages.  Answers the
+next-step messages followed by one next-turn message when TARGET requests it.
+
+HARNESS is accepted to mirror the original's `harness.claim(…)' face, but the
+claim reaches the live Agent's own Inbox and reads nothing from the harness."
+  (declare (ignore harness))
+  (inbox-claim (agent-inbox agent) target turn))

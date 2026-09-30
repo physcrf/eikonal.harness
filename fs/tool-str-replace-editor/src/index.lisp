@@ -1,0 +1,654 @@
+;;;; index.lisp --- the model-facing `str_replace_editor' tool
+;;;;
+;;;; Port of @deepseek-ai/dsh-tool-str-replace-editor (src/index.ts).
+;;;;
+;;;; The whole tool: one schema with four commands over the `ctx.fs' seam.
+;;;; Mutations never touch the provider directly with their own assumptions: each
+;;;; one runs the `fs/write-intent' or `fs/edit-intent' waterfall to obtain the
+;;;; policy plugin's guard, resolves the per-call sandbox policy when the mounted
+;;;; `ctx.fs' confines, and delegates enforcement to the provider.  `str_replace'
+;;;; and `insert' additionally re-read the file and use the observed version as
+;;;; the compare-and-swap basis when no policy plugin supplies a guard.
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   `FsInfo', `FsTarget', and `FsWriteIntent' are plists
+;;;;     The original reads properties off typed objects; here they are the
+;;;;     plists DSH.FS.FS's readers answer, and the readers are called where the
+;;;;     original writes a property.
+;;;;   `ctx.fs' and `ctx.sandboxPolicy' are context reads at use time
+;;;;     `ctx.fs.resolve(…)' and `ctx.get('sandboxPolicy')' read services the
+;;;;     original reaches through a traceable proxy.  Here the filesystem is read
+;;;;     with CONTEXT-GET under the seam's own name, and the policy from the ROOT
+;;;;     context, where a deployment-wide service is visible from every scope —
+;;;;     the context DSH.CORE.TOOLS reaches for the same reason.
+;;;;   The `fs/*' actor carries the calling session as its agent member
+;;;;     DSH.FS.FS-OBSERVATION-POLICY's owner seam reads `actor.agent.session'; the
+;;;;     ambient tool execution this port hands the events carries a LIVE AGENT
+;;;;     object, which that seam's default reader cannot see.  The events'
+;;;;     `:AGENT' member is therefore the session plist the seam reads, with every
+;;;;     other execution member left in place.
+;;;;   A `structuredClone' has no counterpart
+;;;;     The write intent and edit guard are fresh plists handed to one write, so
+;;;;     the original's detaching copy has nothing to detach here.
+;;;;   `HarnessError' is not built here
+;;;;     The two mutation families reuse DSH.FS.FS:MAKE-FS-ERROR and its code set,
+;;;;     which is what the original does; every untagged refusal is this package's
+;;;;     own condition (see errors.lisp).
+;;;;   `apply' is REGISTER-STR-REPLACE-EDITOR
+;;;;     The original exports an `apply(ctx, config)' function.  `apply' is
+;;;;     CL:APPLY, which the package lock forbids rebinding, so the entry point is
+;;;;     REGISTER-STR-REPLACE-EDITOR; the plugin calls the same function.
+;;;;   The null placeholders are presence-aware readers
+;;;;     `args.file_text ?? undefined' treats a stated null and an absent key the
+;;;;     same way, so the argument readers ask for the wire value and fold `null'
+;;;;     into `omitted'.  `str_replace.new_str' is the one place the original keeps
+;;;;     the two apart — a stated null is refused there — so it reads the raw value.
+
+(in-package #:dsh.fs.tool-str-replace-editor)
+
+;;; ---------------------------------------------------------------------------
+;;; Names, description, and configuration
+;;; ---------------------------------------------------------------------------
+
+(defparameter +tool-name+ "str_replace_editor"
+  "The model-facing tool name.
+
+A parameter rather than a constant because SBCL compares a constant's new value
+with the old one by EQL when it reloads a fasl, and two equal strings are never EQL.")
+
+(defparameter +truncated-message+
+  (concatenate 'string
+               "<response clipped><NOTE>To save on context only part of this file "
+               "has been shown to you. You should retry this tool after you have "
+               "searched inside the file with `grep -n` in order to find the line "
+               "numbers of what you are looking for.</NOTE>")
+  "The notice a clipped view appends, verbatim.")
+
+(defparameter +default-description+
+  (format nil "~a~%~a~%~a~%~a~%~a~%~a~%~%~a~%~a~%~a~%~a"
+          "Custom editing tool for viewing, creating and editing files"
+          "* State is persistent across command calls and discussions with the user"
+          "* If `path` is a file, `view` displays the result of applying `cat -n`. If `path` is a directory, `view` lists non-hidden files and directories up to 2 levels deep"
+          "* The `create` command cannot be used if the specified `path` already exists as a file"
+          "* If a `command` generates a long output, it will be truncated and marked with `<response clipped>`"
+          "* A null placeholder for a parameter unused by the selected command is treated as omitted. Required parameters still need values; omit `str_replace.new_str` rather than setting it to null when deleting a match"
+          "Notes for using the `str_replace` command:"
+          "* The `old_str` parameter should match EXACTLY one or more consecutive lines from the original file. Be mindful of whitespaces!"
+          "* If the `old_str` parameter is not unique in the file, the replacement will not be performed. Make sure to include enough context in `old_str` to make it unique"
+          "* The `new_str` parameter should contain the edited lines that should replace the `old_str`")
+  "The tool description the model reads when the deployment configures none.
+
+The original writes a template literal and `.trim()`s it; the leading and trailing
+whitespace it trims are absent here, so the text is the same.")
+
+(defparameter +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
+  "The characters a blank path or description is trimmed of, the original's `trim()'.")
+
+(defparameter +config-schema+
+  (schemastery:schema-object
+   (list :max-output-chars (schemastery:schema-default (schemastery:schema-number) 16000)
+         :description (schemastery:schema-default (schemastery:schema-string)
+                                                  +default-description+)))
+  "The plugin's configuration shape.
+
+Both members declare the defaults the original declares, so an omitted key
+resolves to the same value and an explicit one stands — including a stated
+`maxOutputChars` of zero, which the constructor then refuses.")
+
+(defun check-config (config)
+  "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
+  (schemastery:schema-validate +config-schema+ config))
+
+;;; ---------------------------------------------------------------------------
+;;; Reading the model's arguments
+;;; ---------------------------------------------------------------------------
+
+(defun %wire (object key)
+  "KEY's value in the arguments object OBJECT, or NIL when it is absent."
+  (json-object-field object key))
+
+(defun %nullish (value)
+  "VALUE with the JSON null folded into NIL, the original's `?? undefined' operand."
+  (if (eq value 'null) nil value))
+
+(defun %optional (args key)
+  "KEY's value in ARGS, with a stated null treated as omitted."
+  (%nullish (%wire args key)))
+
+(defun %stated-p (args key)
+  "Whether ARGS states KEY, whether or not its value is NIL."
+  (nth-value 1 (json-object-field args key)))
+
+(defun %safe-integer-p (value)
+  "Whether VALUE is an integer a JavaScript reader represents exactly."
+  (and (integerp value) (<= (abs value) (1- (expt 2 53)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The `fs/*' actor
+;;; ---------------------------------------------------------------------------
+
+(defun %actor (exec)
+  "EXEC as the opaque actor the `fs/*' events carry.
+
+The observed-state policy's owner seam reads `:AGENT' as a session plist, while
+the ambient execution carries a live AGENT object; the agent member is therefore
+the session plist, and every other execution member stays as it is.  An execution
+with no agent (or one already shaped as a plist) is returned unchanged."
+  (let ((agent (getf exec :agent)))
+    (if (typep agent 'agent)
+        (list* :agent (list :session (agent-session agent)) exec)
+        exec)))
+
+;;; ---------------------------------------------------------------------------
+;;; The mutation policy
+;;; ---------------------------------------------------------------------------
+
+(defclass mutation-policy ()
+  ((service :initarg :service :reader mutation-policy-service))
+  (:documentation
+   "The sandbox resolver a confining filesystem requires, or NIL.
+
+A backend that reports no sandbox mode confines nothing, so no resolver is
+needed; a confining backend without the shared policy service fails the load."))
+
+(defun make-mutation-policy (ctx)
+  "Build the mutation policy the mounted filesystem requires, or NIL.
+
+A filesystem that confines but has no shared sandbox-policy resolver fails the
+load, because every mutation would have to guess the per-call policy."
+  (let* ((fs (cordis:context-get ctx +fs-service-name+))
+         (mode (file-system-sandbox-mode fs))
+         (policy (and mode
+                      (cordis:context-get (cordis:context-root ctx)
+                                          +sandbox-policy-service-name+))))
+    (when (and mode (null policy))
+      (error 'sandbox-policy-missing-composition-error))
+    (make-instance 'mutation-policy :service policy)))
+
+(defun mutation-policy-resolve (policy exec)
+  "The per-call sandbox policy for EXEC, or NIL when nothing confines.
+
+The original spreads `{session: exec.agent.session}' only when an agent is
+present, so an agentless call takes the resolver's own default."
+  (let ((service (mutation-policy-service policy)))
+    (when service
+      (let ((agent (getf exec :agent)))
+        (sandbox-policy-resolve service
+                                (if agent (list :session (agent-session agent)) '()))))))
+
+(defun %map-error (policy error)
+  "Map a provider write failure to its model-facing form.
+
+Only an FS_SANDBOX_DENIED typed failure is rewritten — into the shared denial
+marker for POLICY's mode, keeping the original as its cause; every other failure
+is re-signalled unchanged, which is what the original's `mapError' returns."
+  (if (and (typep error 'fs-error)
+           (string= (harness-error-code error) +fs-sandbox-denied-code+))
+      (error (make-fs-error (sandbox-denial-marker (getf policy :mode))
+                            +fs-sandbox-denied-code+
+                            :cause error))
+      (error error)))
+
+;;; ---------------------------------------------------------------------------
+;;; Small string helpers
+;;; ---------------------------------------------------------------------------
+
+(defun %maybe-truncate (content max-output-chars)
+  "CONTENT when it fits, else its prefix plus the clipping notice."
+  (if (<= (length content) max-output-chars)
+      content
+      (concatenate 'string (subseq content 0 max-output-chars) +truncated-message+)))
+
+(defun %codepoint-compare (left right)
+  "The code-unit order of two strings, the original's `<'/`>' comparison."
+  (cond ((string< left right) -1)
+        ((string> left right) 1)
+        (t 0)))
+
+(defun %split-lines (text)
+  "TEXT split on newlines, keeping empty lines, the original's `split('\\n')'."
+  (let ((lines '())
+        (start 0))
+    (loop for index from 0 below (length text)
+          when (char= (char text index) #\Newline)
+            do (push (subseq text start index) lines)
+               (setf start (1+ index)))
+    (push (subseq text start) lines)
+    (nreverse lines)))
+
+(defun %match-offsets (content search)
+  "The non-overlapping literal occurrences of SEARCH in CONTENT, in order."
+  (let ((offsets '())
+        (offset 0))
+    (loop
+      (let ((match (search search content :start2 offset)))
+        (when (null match) (return (nreverse offsets)))
+        (push match offsets)
+        (setf offset (+ match (length search)))))))
+
+(defun %line-numbers-at (content offsets)
+  "The one-based line number of each offset in OFFSETS, in order."
+  (let ((line 1)
+        (cursor 0)
+        (result '()))
+    (dolist (offset offsets (nreverse result))
+      (loop while (< cursor offset)
+            do (when (char= (char content cursor) #\Newline) (incf line))
+               (incf cursor))
+      (push line result))))
+
+;;; ---------------------------------------------------------------------------
+;;; Reading the filesystem
+;;; ---------------------------------------------------------------------------
+
+(defun resolve-target (fs path signal)
+  "Resolve PATH into a target through FS, refusing a blank or relative path."
+  (unless (stringp path)
+    (error 'invalid-path-error))
+  (when (zerop (length (string-trim +whitespace+ path)))
+    (error 'invalid-path-error))
+  (unless (absolute-path-p path)
+    (error 'relative-path-error :path path))
+  (file-system-resolve fs path :signal signal))
+
+(defun %stat-existing (ctx fs target command exec)
+  "TARGET's metadata, recording confirmed absence and refusing a directory.
+
+COMMAND is the calling command, because only `view' accepts a directory."
+  (let ((info (file-system-stat fs target (getf exec :signal))))
+    (when (null info)
+      (cordis:context-emit ctx 'fs/observed target (list :kind :absent) (%actor exec))
+      (error (make-fs-error
+              (format nil "The path ~a does not exist. Please provide a valid path."
+                      (fs-target-display-path target))
+              +fs-not-found-code+)))
+    (when (and (eq (fs-info-type info) :directory) (not (eq command :view)))
+      (error (make-fs-error
+              (format nil "The path ~a is a directory and only the `view` command can be used on directories"
+                      (fs-target-display-path target))
+              +fs-not-regular-file-code+)))
+    info))
+
+(defun %required-for-command (value parameter command allow-empty)
+  "VALUE, refusing an omitted one and — when not ALLOW-EMPTY — an empty one."
+  (when (null value)
+    (error 'required-parameter-error :parameter parameter :command command))
+  (when (and (not allow-empty) (zerop (length value)))
+    (error 'empty-parameter-error :parameter parameter :command command))
+  value)
+
+;;; ---------------------------------------------------------------------------
+;;; Viewing
+;;; ---------------------------------------------------------------------------
+
+(defun format-file-view (path content max-output-chars view-range)
+  "The numbered view of CONTENT, clipped to MAX-OUTPUT-CHARS.
+
+VIEW-RANGE, when supplied, is a two-element integer vector selecting lines."
+  (let* ((all-lines (%split-lines content))
+         (lines all-lines)
+         (initial-line 1)
+         (prompt (format nil "Here's the content of ~a with line numbers (which has a total of ~a lines)"
+                         path (length all-lines))))
+    (when view-range
+      (when (or (not (and (vectorp view-range)
+                          (eq (array-element-type view-range) t)))
+                (/= 2 (length view-range))
+                (not (every #'integerp (coerce view-range 'list))))
+        (error 'invalid-view-range-shape-error))
+      (let* ((range-text (format nil "~{~a~^, ~}" (coerce view-range 'list)))
+             (initial (aref view-range 0))
+             (final (aref view-range 1)))
+        (when (or (< initial 1) (> initial (length all-lines)))
+          (error 'view-range-first-out-of-bounds-error
+                 :range-text range-text :element initial :lines (length all-lines)))
+        (when (> final (length all-lines))
+          (error 'view-range-second-out-of-bounds-error
+                 :range-text range-text :element final :lines (length all-lines)))
+        (when (and (/= final -1) (< final initial))
+          (error 'view-range-reversed-error
+                 :range-text range-text :second final :first initial))
+        (setf initial-line initial
+              lines (if (= final -1)
+                        (subseq all-lines (1- initial))
+                        (subseq all-lines (1- initial) final))
+              prompt (format nil "~a with view_range=[~a, ~a]" prompt initial final))))
+    (let ((numbered (format nil "~{~a~^~%~}"
+                            (loop for line in lines
+                                  for index from 0
+                                  collect (format nil "~6d  ~a" (+ initial-line index) line)))))
+      (%maybe-truncate (format nil "~a:~%~a~%" prompt numbered) max-output-chars))))
+
+(defun list-directory (ctx fs target max-output-chars exec)
+  "The two-level listing of TARGET, clipped to MAX-OUTPUT-CHARS."
+  (declare (ignore ctx))
+  (labels ((visit (dir depth)
+             (let ((rows '()))
+               (loop for entry across (file-system-list-dir fs dir (getf exec :signal))
+                     do (let ((name (fs-dir-entry-name entry)))
+                   (when (and (or (zerop (length name)) (not (char= (char name 0) #\.)))
+                              (not (equal name "node_modules"))
+                              (not (equal name "__pycache__")))
+                     (let ((type (case (fs-dir-entry-type entry)
+                                   (:directory #\d)
+                                   (:file #\f)
+                                   (t #\?))))
+                       (push (format nil "~a~c~a" type #\Tab
+                                     (fs-target-display-path (fs-dir-entry-target entry)))
+                             rows)
+                       (when (and (eq (fs-dir-entry-type entry) :directory) (< depth 2))
+                         (dolist (row (visit (fs-dir-entry-target entry) (1+ depth)))
+                           (push row rows)))))))
+               (nreverse rows))))
+    (let* ((rows (cons (format nil "d~c~a" #\Tab (fs-target-display-path target))
+                       (visit target 1)))
+           (sorted (stable-sort rows
+                                (lambda (left right)
+                                  (minusp (%codepoint-compare (%path-part left)
+                                                              (%path-part right))))))
+           (listing (%maybe-truncate (format nil "~{~a~^~%~}~%" sorted) max-output-chars)))
+      (format nil "Here're the files and directories up to 2 levels deep in ~a, excluding hidden items, node_modules, and Python cache directories:~%~a~%"
+              (fs-target-display-path target) listing))))
+
+(defun %path-part (row)
+  "The path after the type tab of a listing ROW."
+  (subseq row (1+ (position #\Tab row))))
+
+(defun view-path (ctx path view-range max-output-chars exec)
+  "The `view' command's rendering for PATH."
+  (let* ((fs (cordis:context-get ctx +fs-service-name+))
+         (signal (getf exec :signal))
+         (target (resolve-target fs path signal))
+         (info (%stat-existing ctx fs target :view exec)))
+    (cond
+      ((eq (fs-info-type info) :directory)
+       (when view-range
+         (error 'view-range-for-directory-error))
+       (list-directory ctx fs target max-output-chars exec))
+      ((not (eq (fs-info-type info) :file))
+       (error (make-fs-error
+               (format nil "cannot view \"~a\": not a regular file or directory"
+                       (fs-target-display-path target))
+               +fs-not-regular-file-code+)))
+      (t
+       (let ((content (file-system-read-text fs target signal)))
+         (cordis:context-emit ctx 'fs/observed target
+                              (list :kind :present :version (fs-info-version info))
+                              (%actor exec))
+         (format-file-view (fs-target-display-path target) content max-output-chars view-range))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Mutating
+;;; ---------------------------------------------------------------------------
+
+(defun create-file (ctx policy path file-text exec)
+  "The `create' command's rendering for PATH."
+  (let* ((content (%required-for-command file-text "file_text" "create" t))
+         (fs (cordis:context-get ctx +fs-service-name+))
+         (signal (getf exec :signal))
+         (sandbox-policy (mutation-policy-resolve policy exec))
+         (target (resolve-target fs path signal)))
+    (when (file-system-stat fs target signal)
+      (error 'file-already-exists-error :path (fs-target-display-path target)))
+    (let* ((intent (cordis:context-waterfall
+                    ctx 'fs/write-intent target (%actor exec)
+                    (lambda (target actor next)
+                      (declare (ignore target actor next))
+                      (list :kind :create-if-absent))))
+           (outcome (handler-case
+                        (file-system-write-text fs target content intent signal sandbox-policy)
+                      (fs-error (condition) (%map-error sandbox-policy condition)))))
+      (cordis:context-emit ctx 'fs/observed target
+                           (list :kind :present :version (fs-write-outcome-version outcome))
+                           (%actor exec))
+      (format nil "New file created successfully at: ~a" (fs-target-display-path target)))))
+
+(defun replace-in-file (ctx policy path old-str new-str exec)
+  "The `str_replace' command's rendering for PATH.
+
+NEW-STR is the raw wire value: a stated null is refused, while an omitted one
+deletes the match."
+  (when (eq new-str 'null)
+    (error 'replace-new-str-null-error))
+  (let* ((fs (cordis:context-get ctx +fs-service-name+))
+         (signal (getf exec :signal))
+         (sandbox-policy (mutation-policy-resolve policy exec))
+         (target (resolve-target fs path signal))
+         (intent (cordis:context-waterfall
+                  ctx 'fs/edit-intent target (%actor exec)
+                  (lambda (target actor next)
+                    (declare (ignore target actor next))
+                    nil)))
+         (old-value (%required-for-command old-str "old_str" "str_replace" nil))
+         (new-value (or new-str ""))
+         (info (%stat-existing ctx fs target :str-replace exec)))
+    (unless (eq (fs-info-type info) :file)
+      (error (make-fs-error
+              (format nil "cannot edit \"~a\": not a regular file"
+                      (fs-target-display-path target))
+              +fs-not-regular-file-code+)))
+    (let* ((before (file-system-read-text fs target signal))
+           (offsets (%match-offsets before old-value)))
+      (when (null offsets)
+        (error (make-fs-error
+                (format nil "No replacement was performed, old_str `~a` did not appear verbatim in ~a."
+                        old-value (fs-target-display-path target))
+                +fs-edit-not-found-code+)))
+      (when (> (length offsets) 1)
+        (error (make-fs-error
+                (format nil "No replacement was performed. Multiple occurrences of old_str `~a` in lines [~{~a~^, ~}]. Please ensure it is unique"
+                        old-value (%line-numbers-at before offsets))
+                +fs-ambiguous-edit-code+)))
+      (let* ((offset (first offsets))
+             (expected (list :kind :replace-if-version
+                             :version (if intent (getf intent :version) (fs-info-version info))))
+             (after (concatenate 'string
+                                 (subseq before 0 offset)
+                                 new-value
+                                 (subseq before (+ offset (length old-value)))))
+             (outcome (handler-case
+                          (file-system-write-text fs target after expected signal sandbox-policy)
+                        (fs-error (condition) (%map-error sandbox-policy condition)))))
+        (cordis:context-emit ctx 'fs/observed target
+                             (list :kind :present :version (fs-write-outcome-version outcome))
+                             (%actor exec))
+        (format nil "The file ~a has been edited successfully." (fs-target-display-path target))))))
+
+(defun insert-in-file (ctx policy path insert-line new-str exec)
+  "The `insert' command's rendering for PATH."
+  (when (null insert-line)
+    (error 'required-parameter-error :parameter "insert_line" :command "insert"))
+  (let* ((value (%required-for-command new-str "new_str" "insert" t))
+         (fs (cordis:context-get ctx +fs-service-name+))
+         (signal (getf exec :signal))
+         (sandbox-policy (mutation-policy-resolve policy exec))
+         (target (resolve-target fs path signal))
+         (intent (cordis:context-waterfall
+                  ctx 'fs/edit-intent target (%actor exec)
+                  (lambda (target actor next)
+                    (declare (ignore target actor next))
+                    nil)))
+         (info (%stat-existing ctx fs target :insert exec)))
+    (unless (eq (fs-info-type info) :file)
+      (error (make-fs-error
+              (format nil "cannot insert into \"~a\": not a regular file"
+                      (fs-target-display-path target))
+              +fs-not-regular-file-code+)))
+    (let* ((before (file-system-read-text fs target signal))
+           (lines (%split-lines before)))
+      (unless (and (integerp insert-line)
+                   (>= insert-line 0)
+                   (<= insert-line (length lines)))
+        (error 'invalid-insert-line-error :value insert-line :lines (length lines)))
+      (let* ((after (format nil "~{~a~^~%~}"
+                            (append (subseq lines 0 insert-line)
+                                    (%split-lines value)
+                                    (subseq lines insert-line))))
+             (expected (list :kind :replace-if-version
+                             :version (if intent (getf intent :version) (fs-info-version info))))
+             (outcome (handler-case
+                          (file-system-write-text fs target after expected signal sandbox-policy)
+                        (fs-error (condition) (%map-error sandbox-policy condition)))))
+        (cordis:context-emit ctx 'fs/observed target
+                             (list :kind :present :version (fs-write-outcome-version outcome))
+                             (%actor exec))
+        (format nil "The file ~a has been edited successfully." (fs-target-display-path target))))))
+
+;;; ---------------------------------------------------------------------------
+;;; UI presentation
+;;; ---------------------------------------------------------------------------
+
+(defun %present-new-text (args key)
+  "The diff's replacement text for KEY, a stated null becoming the empty string."
+  (or (%nullish (%wire args key)) ""))
+
+(defun %present-old-text (args)
+  "The diff's replaced text, a stated or absent null staying the null placeholder."
+  (let ((value (%wire args "old_str")))
+    (if (or (null value) (eq value 'null)) 'null value)))
+
+(defun present-editor-call (args)
+  "Present one pending call, by the selected command."
+  (let ((path (%wire args "path")))
+    (cond
+      ((equal (%wire args "command") "view")
+       (list :card :generic
+             :title (format nil "view ~a" path)
+             :kind :read
+             :locations (vector (list :path path))))
+      ((equal (%wire args "command") "create")
+       (list :card :diff
+             :title (format nil "create ~a" path)
+             :diffs (vector (list :path path
+                                  :old-text 'null
+                                  :new-text (%present-new-text args "file_text")))
+             :locations (vector (list :path path))))
+      ((equal (%wire args "command") "str_replace")
+       (list :card :diff
+             :title (format nil "str_replace ~a" path)
+             :diffs (vector (list :path path
+                                  :old-text (%present-old-text args)
+                                  :new-text (%present-new-text args "new_str")))
+             :locations (vector (list :path path))))
+      ((equal (%wire args "command") "insert")
+       (let ((line (%wire args "insert_line")))
+         (list :card :generic
+               :title (format nil "insert ~a" path)
+               :kind :edit
+               :locations (vector (if (or (null line) (eq line 'null))
+                                      (list :path path)
+                                      (list :path path :line (max 1 (1+ line))))))))
+      (t nil))))
+
+;;; ---------------------------------------------------------------------------
+;;; The body and the definition
+;;; ---------------------------------------------------------------------------
+
+(defun %execute (ctx policy max-output-chars args exec)
+  "The `str_replace_editor' body: dispatch on the selected command."
+  (let ((command (%wire args "command")))
+    (cond
+      ((equal command "view")
+       (view-path ctx (%wire args "path") (%optional args "view_range") max-output-chars exec))
+      ((equal command "create")
+       (create-file ctx policy (%wire args "path") (%optional args "file_text") exec))
+      ((equal command "str_replace")
+       (replace-in-file ctx policy (%wire args "path")
+                        (%optional args "old_str") (%wire args "new_str") exec))
+      ((equal command "insert")
+       (insert-in-file ctx policy (%wire args "path")
+                       (%optional args "insert_line") (%optional args "new_str") exec))
+      (t nil))))
+
+(defparameter +command-description+
+  "The commands to run. Allowed options are: `view`, `create`, `str_replace`, `insert`."
+  "What the `command' parameter is described as, verbatim.")
+
+(defparameter +path-description+
+  "Absolute path to file or directory, e.g. `/repo/file.py` or `/repo`."
+  "What the `path' parameter is described as, verbatim.")
+
+(defparameter +file-text-description+
+  "Required string parameter of `create` command, with the content of the file to be created. A null placeholder is treated as omitted by commands that do not use this parameter."
+  "What the `file_text' parameter is described as, verbatim.")
+
+(defparameter +insert-line-description+
+  "Required integer parameter of `insert` command. The `new_str` will be inserted AFTER the line `insert_line` of `path`. A null placeholder is treated as omitted by commands that do not use this parameter."
+  "What the `insert_line' parameter is described as, verbatim.")
+
+(defparameter +new-str-description+
+  "Optional string parameter of `str_replace` command containing the new string (if omitted, no string will be added). Required string parameter of `insert` command containing the string to insert. A null placeholder is accepted only by commands that do not use this parameter."
+  "What the `new_str' parameter is described as, verbatim.")
+
+(defparameter +old-str-description+
+  "Required string parameter of `str_replace` command containing the string in `path` to replace. A null placeholder is treated as omitted by commands that do not use this parameter."
+  "What the `old_str' parameter is described as, verbatim.")
+
+(defparameter +view-range-description+
+  "Optional parameter of `view` command when `path` points to a file. If omitted or null, the full file is shown. If provided, the file will be shown in the indicated line number range, e.g. [11, 12] will show lines 11 and 12. Indexing at 1 to start. Setting `[start_line, -1]` shows all lines from `start_line` to the end of the file."
+  "What the `view_range' parameter is described as, verbatim.")
+
+(defun %parameters-spec ()
+  "The `str_replace_editor' parameter map, as the author value-schema DSL spells it."
+  (list
+   "command" (list "type" "string" "required" t
+                   "enum" (vector "view" "create" "str_replace" "insert")
+                   "description" +command-description+)
+   "path" (list "type" "string" "required" t
+                "description" +path-description+)
+   "file_text" (list "oneOf" (vector (list "type" "string") (list "type" "null"))
+                     "description" +file-text-description+)
+   "insert_line" (list "oneOf" (vector (list "type" "integer") (list "type" "null"))
+                       "description" +insert-line-description+)
+   "new_str" (list "oneOf" (vector (list "type" "string") (list "type" "null"))
+                   "description" +new-str-description+)
+   "old_str" (list "oneOf" (vector (list "type" "string") (list "type" "null"))
+                   "description" +old-str-description+)
+   "view_range" (list "oneOf" (vector (list "type" "array" "items" (list "type" "integer"))
+                                      (list "type" "null"))
+                      "description" +view-range-description+)))
+
+(defun editor-tool-definition (ctx policy max-output-chars description)
+  "Build the registry-ready `str_replace_editor' definition for CTX."
+  (define-tool
+   (list
+    :name +tool-name+
+    :description description
+    :parameters (%parameters-spec)
+    :output (list :schema (list "type" "string")
+                  :render (lambda (args value)
+                            (declare (ignore args))
+                            (vector (list :type :text :text value))))
+    :execute (lambda (args exec)
+               (%execute ctx policy max-output-chars args exec))
+    :present-call #'present-editor-call)))
+
+;;; ---------------------------------------------------------------------------
+;;; The plugin
+;;; ---------------------------------------------------------------------------
+
+(defun register-str-replace-editor (ctx config)
+  "Register the `str_replace_editor' tool through CTX.
+
+Answers the definition, which the plugin's fiber owns."
+  (let* ((max-output-chars (or (getf config :max-output-chars) 16000))
+         (description (or (getf config :description) +default-description+)))
+    (unless (and (%safe-integer-p max-output-chars) (plusp max-output-chars))
+      (error 'invalid-max-output-chars-error))
+    (when (zerop (length (string-trim +whitespace+ description)))
+      (error 'empty-description-error))
+    (let ((policy (make-mutation-policy ctx)))
+      (tool-runtime-register (cordis:context-get ctx +tool-runtime-service-name+)
+                             ctx
+                             (editor-tool-definition ctx policy max-output-chars description)))))
+
+(cordis:defplugin tool-str-replace-editor
+    (:inject (list +tool-runtime-service-name+ +fs-service-name+)
+     :config #'check-config)
+    (ctx config)
+  "Load the str_replace_editor tool plugin: register the `str_replace_editor' tool.
+
+The plugin's entry point is REGISTER-STR-REPLACE-EDITOR rather than an `apply'
+function: the original's `apply' export collides with CL:APPLY."
+  (register-str-replace-editor ctx config))

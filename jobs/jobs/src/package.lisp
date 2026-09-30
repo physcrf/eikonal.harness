@@ -1,0 +1,88 @@
+;;;; package.lisp --- package definition
+;;;;
+;;;; One package for the module, because upstream is one npm package with four
+;;;; source files: `types.ts' carries the vocabulary, `brand.ts' the JobId brand,
+;;;; `index.ts' the service seam, and `invariant.ts' a companion that belongs to
+;;;; `dsh-invariants'.  Neither the brand nor the companion is ported (see the
+;;;; index and vocabulary headers), and `index.ts' re-exports the other two, so
+;;;; the module is one namespace.
+;;;;
+;;;; `CORDIS' stays qualified: what the files reach for is the framework itself,
+;;;; which reads better spelled out at the few sites that use it than imported
+;;;; wholesale.
+
+(defpackage #:dsh.jobs.jobs
+  (:use #:cl)
+  (:export
+   ;; the service and its members
+   #:+jobs-service-name+
+   #:job-registry
+   #:job-registry-start
+   #:job-registry-list
+   #:job-registry-get
+   #:job-registry-read
+   #:job-registry-kill
+   #:job-registry-wait
+   #:job-registry-on-job-done
+   #:job-registry-on-jobs-changed
+   #:job-registry-attach-controller
+
+   ;; one job's lifecycle vocabulary
+   #:+job-statuses+
+   #:+terminal-job-statuses+
+   #:+job-outcome-statuses+
+   #:job-status-p
+   #:job-terminal-status-p
+   #:job-outcome-status-p
+   #:job-kill-result-p
+
+   ;; one read-only projection
+   #:job-snapshot-id
+   #:job-snapshot-kind
+   #:job-snapshot-label
+   #:job-snapshot-output-limit-bytes
+   #:job-snapshot-owner-session
+   #:job-snapshot-status
+   #:job-snapshot-detail
+   #:job-snapshot-started-at
+   #:job-snapshot-finished-at
+   #:job-snapshot-reported
+
+   ;; one producer declaration
+   #:job-start-kind
+   #:job-start-label
+   #:job-start-output-limit-bytes
+   #:job-start-owner
+   #:job-start-run
+
+   ;; one producer's terminal outcome and control hooks
+   #:job-outcome-status
+   #:job-outcome-detail
+   #:job-outcome-output
+   #:job-hooks-cancel
+   #:job-hooks-done
+   #:job-hooks-read-output
+
+   ;; one read
+   #:job-read-text
+   #:job-read-snapshot
+
+   ;; the synchronous stand-in for the producer's `done' promise
+   #:job-completion
+   #:job-completion-p
+   #:make-job-completion
+   #:job-completion-settled-p
+   #:job-completion-settle
+   #:job-completion-fail
+   #:job-completion-listen
+   #:job-completion-await
+   #:job-completion-value
+   #:job-completion-error
+
+   ;; failures
+   #:job-registry-error
+   #:job-registry-error-code
+   #:unimplemented-operation-error
+   #:unimplemented-operation-error-object-class
+   #:unimplemented-operation-error-operation
+   #:abstract-job-registry-error))

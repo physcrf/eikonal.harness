@@ -4,14 +4,14 @@
   "Port of @deepseek-ai/dsh-session-format-v0-to-v1 from TypeScript to Common Lisp.
 
 The first released generation's frozen event inventory, the two physical codecs
-that read it, and the logical validators that decide whether a detached artifact
-is one a current build may construct a Session from.  A released log may carry a
-packed Assistant row instead of one `assistant/chunk' per chunk, so the two
-codecs decode that row into a compact run and leave its expansion to whoever
-cannot handle the run itself.
-
-`migration.ts' is a later batch of this port; the system therefore does not yet
-carry the identity edge into v1, and nothing here depends on it."
+that read it, the logical validators that decide whether a detached artifact is
+one a current build may construct a Session from, and the identity migration that
+promotes released v0 into the shared released-v1 layout.  A released log may
+carry a packed Assistant row instead of one `assistant/chunk' per chunk, so the
+two codecs decode that row into a compact run and leave its expansion to whoever
+cannot handle the run itself; the migration is that reader for the v0 edge, and
+it normalises the retired vocabulary, the historical `assistant/message'
+provenance, and the request-header `messagePrefix' on the way through."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("dsh.session.session-format"
@@ -27,7 +27,8 @@ carry the identity edge into v1, and nothing here depends on it."
                              (:file "payload-validation")
                              (:file "validation")
                              (:file "codec")
-                             (:file "relationships"))))
+                             (:file "relationships")
+                             (:file "migration"))))
   :in-order-to ((test-op (test-op "dsh.session.session-format-v0-to-v1/tests"))))
 
 (defsystem "dsh.session.session-format-v0-to-v1/tests"

@@ -256,6 +256,7 @@
    #:adapter-prepare-call
    #:adapter-stream
    ;; the service: the attachment and filesystem seams
+   #:attachment-store-image-host-path
    #:attachment-store-file-host-path
    #:filesystem-process-path-from-host-path
    ;; the service itself, registered under this name
