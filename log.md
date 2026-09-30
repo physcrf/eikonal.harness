@@ -10,17 +10,17 @@
 
 - 上游副本钉在 **`dsh-v0.1.6-alpha.2`（commit `ddefc45f`）**，`deepseek-harness/` 与 `.trae/`
   一同排除在版本控制之外。下文每一处「上游 N 行」都是这个版本下 `wc -l` 出来的，换版本就要重核。
-- 本仓库是 86 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
+- 本仓库是 87 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
   （如 `util/atomic-write/`、`boot/app-boot/`、`llm/llm-deepseek/`、`storage/storage/`），各有自己的
   `.asd` 与 FiveAM 套件。另加根目录的 `dsh.asd`，一个只列名字的总入口：`(ql:quickload "dsh")` 一次
-  编出全部 86 个，它自己没有组件，也不拉任何套件。所以目录里有 87 个 `.asd`，而有源码的系统是 86 个。
+  编出全部 87 个，它自己没有组件，也不拉任何套件。所以目录里有 88 个 `.asd`，而有源码的系统是 87 个。
 - 第三方库按 quicklisp 分发版：`lparallel` 2.8.4、`com.inuoe.jzon` 1.1.4。只有 `util/json` 直接
   依赖 jzon，其余系统经由它间接使用。
 
-## 二、覆盖总表（86 个系统）
+## 二、覆盖总表（87 个系统）
 
 src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（全量串跑时累加）。下表只列有源码的
-86 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
+87 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
@@ -109,8 +109,9 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `fs/tool-fs-search/` | `packages/fs/tool-fs-search`（检索后端经子进程接缝调系统 `rg`；见 §4.3） | 1753 行 | 2055 行 | 369 |
 | `fs/tool-fs/` | `packages/fs/tool-fs`（`read_image` 组合条件注册；provider 未移植，见 §4.3） | 2253 行 | 2528 行 | 419 |
 | `plan/plan-mode/` | `packages/plan/plan-mode`（评审通道与 `/plan` 命令尚未接线，两个接缝已落，见 §4.3） | 807 行 | 1069 行 | 117 |
-| `skill/skill/` | `packages/skill/skill`（技能 provider 注册表接缝；同批其余 skill／goal／tool-jobs 未落，见 §4.6） | 1373 行 | 1362 行 | 154 |
-| 合计 | | 98435 行 | 82271 行 | 17170 |
+| `skill/skill/` | `packages/skill/skill`（技能 provider 注册表接缝） | 1373 行 | 1362 行 | 154 |
+| `skill/tool-skill/` | `packages/skill/tool-skill`（面向模型的 `skill` 工具、会话技能目录、`/name` 手势） | 901 行 | 833 行 | 96 |
+| 合计 | | 99336 行 | 83104 行 | 17266 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -121,7 +122,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 `packages/settings` 与 `packages/credentials`、`packages/identity`、
 `packages/interaction`（五目录中的四个，余 `permission-presets` 见 §4.6）、
 `packages/ptc-runtime`、`packages/sandbox`、`packages/subprocess`、`packages/terminal`、
-`packages/skill`（四目录中的接缝一件，见 §4.6）、
+`packages/skill`（四目录中的两件，余 `skill-filesystem` 见 §4.6）、
 `packages/shell`（六目录，标准档 shell 一族与 `tool-bash` 已齐）、`packages/jobs`（两目录）、
 `packages/storage`（三件套已齐），
 以及本项目自造的两个地基 `util/json`、
@@ -437,8 +438,9 @@ preset）。宿主 bundle 里 `agent-presets` 那一行把它设为 `default: st
   `agent-instructions`、`tool-bash`、`tool-fs`、`tool-fs-search`、`tool-str-replace-editor`、`plan-mode`，
   以及本批加入的 host 面 `interaction/commands`（`/plan`、`/goal`、`/compact` 三条命令的落点）、
   `interaction/user-questions`（评审通道）、`interaction/tool-ask-user`（提供上者），
-  以及本批加入的 agent 面接缝 `skill`（技能 provider 注册表）。
-- **未移植（agent 面）**：`tool-jobs`、`skill-filesystem`＋`tool-skill`（接缝 `skill` 已落，见 §二）、
+  以及本批加入的 agent 面 `skill`（技能 provider 注册表）与 `tool-skill`（面向模型的 `skill`
+  工具、会话技能目录、`/name` 手势）。
+- **未移植（agent 面）**：`tool-jobs`、`skill-filesystem`（`skill` 与 `tool-skill` 已落，见 §二）、
   `goal`＋
   `command-goal`＋`tool-goal`（`goal-round-driver` 是否入树待核）、`compaction`＋
   `compaction-basic`＋`command-compact`＋`compaction-tool-result-pruner`、
@@ -450,11 +452,11 @@ preset）。宿主 bundle 里 `agent-presets` 那一行把它设为 `default: st
 - **Windows 专属，不移植**：`tool-pwsh`、`pwsh-local`／`pwsh-sandbox`、`terminal-pwsh`、
   `tool-pwsh-persistent`——上游这些行以 `process.platform` 判定，本仓按既有惯例不落。
 
-规模（上游 `src` 行数，仅顶层；tests 是各包 spec 之和）：上列未移植包合计 **16223 源行／25802 测试行**
-（`skill` 一族余 1480，`goal` 一族 2660，`compaction` 一族 2915，`tool-subagent` 一族 1563，
+规模（上游 `src` 行数，仅顶层；tests 是各包 spec 之和）：上列未移植包合计 **15792 源行／24691 测试行**
+（`skill` 一族余 1049，`goal` 一族 2660，`compaction` 一族 2915，`tool-subagent` 一族 1563，
 `workflow` 一族 2882，`agent-presets` 2511，`interaction/permission-presets` 597，`tool-todo` 384、
 `tool-web` 1008、`fs-sandbox` 223），与本仓已有总量同量级。依赖顺序（据各行 inject 的服务）：
-agent 面 `goal` 一族／`skill` 一族／`tool-jobs` → `compaction` 一族 → `tool-subagent` 一族／
+agent 面 `goal` 一族／`skill-filesystem`／`tool-jobs` → `compaction` 一族 → `tool-subagent` 一族／
 `workflow` 一族 → `tool-todo`／`tool-web` → `agent-presets` 名册 → standard 档驱动本身。（host 面的
 `interaction/commands`／`user-questions`／`tool-ask-user` 已在本批落齐，`persona`／
 `agent-instructions`／工具类／`plan-mode` 在上一批落齐，`fs-sandbox` 按需补。）
@@ -470,8 +472,9 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 
 ## 五、验证现状
 
-- **全量**：86 个测试系统串在一个 sbcl 镜像里跑（未删 fasl），**17170 个 check、Pass 17170、
-  Skip 0、Fail 0**（加入 `skill/skill` 后重跑，输出存 `/tmp/sweep-full.log`，无 `SYSTEM FAILURE`），
+- **全量**：87 个测试系统串在一个 sbcl 镜像里跑（未删 fasl），**17266 个 check、Pass 17266、
+  Skip 0、Fail 0**（加入 `skill/skill` 与 `skill/tool-skill` 后重跑，输出存 `/tmp/sweep-full.log`，
+  无 `SYSTEM FAILURE`），
   逐系统的 check 数即该次串跑的累加，与 §二 合计一致。跑 terminal 系列需
   `dangerouslyDisableSandbox`（见 4.2）。
 - **本批查出并修掉 `session-format-v0-to-v1` 的 10 处既有缺陷**，该套件 49 → 74 checks，全部补了
@@ -514,17 +517,16 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 
 ## 六、版本控制状态
 
-- 最近一次提交：`de333b5 批次累积并账：28 个新系统并入（storage／shell／jobs／session／interaction／plan／skill 等）`，
-  已推送至 `origin/master`。这一个提交把前几批一直留在工作区的成果一次落盘：28 个新系统 315 个文件、
-  61837 行新增，全部是 CL 源码与台账，`dsh.asd` 由 58 个系统扩到 86 个。在它之前依次是
-  `4df03ce` 的载入总入口、`6755a96` 的两处收尾、`e00b996` 的两处对齐与 `e909c45` 的 jzon 值模型收口。
-- **未提交**：无。工作区与 `origin/master` 一致；（此前列为未提交的 storage 三件套、
-  `compaction-image-offload`、四个 session 迁移／目录系统、jsonl 的真 zstd 压缩层、shell 五件、
-  jobs 两件、`persona`、`agent-instructions`、`tool-str-replace-editor`、`tool-fs`、`tool-fs-search`、
-  `agent-loop-testkit`、`lazy-require`、`attachment`、`plan-mode`、interaction 三件与 `skill/skill`，
-  连同 schemastery／subprocess-local／llm／v0-to-v1 四处横切修复，都已随这一个提交入库。）
-- 下一批（批次②的其余件）尚未开工，见 §4.6：`skill/tool-skill`、`skill/skill-filesystem`、
-  `goal` 一族四件、`jobs/tool-jobs`。
+- 最近一次提交：`ec91a80 log.md：版本控制状态收口，未提交项清零并记下批次②的下一件`，已推送至
+  `origin/master`；它之前是 `de333b5` 的批次累积并账。
+  那一个提交把前几批一直留在工作区的成果一次落盘：28 个新系统 315 个文件、61837 行新增，全部是
+  CL 源码与台账，`dsh.asd` 由 58 个系统扩到 86 个；在它之前依次是 `4df03ce` 的载入总入口、
+  `6755a96` 的两处收尾、`e00b996` 的两处对齐与 `e909c45` 的 jzon 值模型收口。
+- **未提交**：`skill/skill` 与 `skill/tool-skill` 两个新系统（接缝 154 个 check、工具与目录 96 个
+  check，含 `%catalog-history` 里 `return-from` 出 `loop do` 未生效改写为标志位、`string<` 失配下标
+  被当作真值、以及把字符串误当候选数组三处修复，见 §二／§五），连同 `dsh.asd`（86 → 87 个系统）、
+  `log.md` 与串跑脚本。批次②的其余件尚未开工，见 §4.6：`skill/skill-filesystem`、`goal` 一族四件、
+  `jobs/tool-jobs`。
 - 上一版记的 `subprocess-local/tests/terminal.lisp` 未转义引号修复在 `6755a96`：它曾让该文件报出一条
   清单外的 undefined variable——读取器在文档字符串的内嵌双引号处截断，正文多出一个裸符号与一段字符串
   常量，编译器把两者当无副作用丢掉，故只污染编译期；修后诊断回到既有 7 条。

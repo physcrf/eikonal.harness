@@ -32,7 +32,7 @@
 ;;;;
 ;;;;   The suites are not pulled in
 ;;;;     Every FiveAM suite is a `.../tests' system of its own, so loading this
-;;;;     one compiles the 86 systems and starts no test.  Run a suite with
+;;;;     one compiles the 87 systems and starts no test.  Run a suite with
 ;;;;     `asdf:test-system', or load the `.../tests' system, to test one system.
 
 (defsystem "dsh"
@@ -111,4 +111,4 @@ own definition beside its sources, and this file repeats only their names."
                "dsh.terminal.terminal" "dsh.terminal.terminal-bash"
                "dsh.shell.tool-bash-persistent"
                ;; packages/skill
-               "dsh.skill.skill"))
+               "dsh.skill.skill" "dsh.skill.tool-skill"))

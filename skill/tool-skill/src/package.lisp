@@ -1,0 +1,117 @@
+;;;; package.lisp --- package definition
+;;;;
+;;;; One package for the module, because upstream is one npm package whose whole
+;;;; runtime content is `src/index.ts'.  The three type-only imports —
+;;;; `@deepseek-ai/dsh-agent' (for `Agent' and `PreStepDecision'),
+;;;; `@deepseek-ai/dsh-llm' (for the `MessageSourceMap' augmentation) and
+;;;; `@deepseek-ai/dsh-session' (for `SessionSeq' and `UserMessage') —
+;;;; contribute no value here: the agent and session vocabularies are imported
+;;;; from the ported packages, and the catalog's source shape is a plain plist,
+;;;; so nothing declares it.
+;;;;
+;;;; Five neighbour vocabularies are imported rather than used, the way
+;;;; DSH.CORE.AGENT imports what it reads: this module consumes the tool
+;;;; registry, the live agent, the session log and its surface, the message
+;;;; constructors, and the skill registry, and `use' would adopt the whole of
+;;;; each.  CORDIS stays qualified at each site, as the sibling plugin packages
+;;;; keep it, so the framework's shadowed `provide' never reaches this
+;;;; namespace.
+
+(defpackage #:dsh.skill.tool-skill
+  (:use #:cl)
+  (:import-from #:dsh.skill.skill
+                #:+skills-service-name+
+                #:skill-name-p
+                #:skill-model-invocable-p
+                #:skill-user-invocable-p
+                #:skill-summary-name
+                #:skill-summary-description
+                #:skill-summary-provider
+                #:skill-summary-resource-base
+                #:skill-resource-base-kind
+                #:skill-resource-base-path
+                #:skill-resource-base-url
+                #:skill-resource-base-description
+                #:skill-definition-content
+                #:skill-catalog-snapshot-skills
+                #:skill-catalog-snapshot-complete
+                #:skill-registry-list
+                #:skill-registry-snapshot
+                #:skill-registry-get
+                #:skill-invocation-source
+                #:render-skill-content
+                #:escape-text
+                #:make-skill-definition
+                #:make-skill-directory-base
+                #:make-skill-url-base
+                #:make-skill-opaque-base)
+  (:import-from #:dsh.core.tools
+                #:+tool-runtime-service-name+
+                #:define-tool
+                #:tool-runtime-register
+                #:tool-runtime-get)
+  (:import-from #:dsh.core.agent
+                #:+agents-service-name+
+                #:agent-session)
+  (:import-from #:dsh.core.session
+                #:session-at
+                #:session-seq
+                #:session-next-seq
+                #:session-surface
+                #:surface-manager-nodes
+                #:event-type
+                #:event-seq
+                #:event-data
+                #:session-header
+                #:session-header-cwd)
+  (:import-from #:dsh.llm.llm
+                #:create-user-message
+                #:message-id
+                #:message-source
+                #:message-source-kind)
+  (:import-from #:dsh.util.json
+                #:json-object-field
+                #:json-stringify)
+  (:import-from #:dsh.util.timeout
+                #:abort-signal-aborted-p
+                #:abort-signal-reason)
+  (:export
+   ;; the plugin and the tool it publishes
+   #:+plugin-name+
+   #:+injects+
+   #:tool-skill
+   #:+tool-name+
+   #:register-tool-skill
+
+   ;; configuration
+   #:+config-schema+
+   #:+default-catalog-description-max-length+
+   #:validate-config
+
+   ;; the durable catalog vocabulary
+   #:catalog-source-entries
+   #:catalog-description
+   #:digest-catalog-entries
+   #:read-catalog-entries
+   #:render-catalog-message
+   #:render-catalog-update
+   #:invoked-skill-names
+   #:skill-gesture-name
+
+   ;; conditions
+   #:tool-skill-error
+   #:tool-skill-error-code
+   #:tool-skill-config-error
+   #:tool-skill-config-error-name
+   #:tool-skill-config-error-minimum
+   #:tool-skill-config-error-value
+   #:invalid-skill-argument-error
+   #:invalid-skill-argument-error-name
+   #:unknown-skill-error
+   #:unknown-skill-error-name
+   #:skill-not-model-invocable-error
+   #:skill-not-model-invocable-error-name
+   #:tool-skill-aborted-error
+   #:tool-skill-aborted-error-reason
+   #:catalog-seq-error
+   #:catalog-seq-error-seq))
