@@ -6,10 +6,10 @@
 ;;;; A caller loads a system by naming it, so a caller that wants the whole port
 ;;;; — a REPL session, a downstream host, a script — would otherwise list the
 ;;;; systems under `cordis/', `util/', `llm/', `boot/', `spill/', `identity/',
-;;;; `credentials/', `settings/', `storage/', `fs/', `core/', `compaction/',
-;;;; `session/', `ptc-runtime/', `sandbox/', `interaction/', `subprocess/',
+;;;; `credentials/', `settings/', `storage/', `fs/', `core/', `goal/', `compaction/',
+;;;; `feedback/', `session/', `ptc-runtime/', `sandbox/', `interaction/', `subprocess/',
 ;;;; `terminal/', `shell/', `jobs/', `preset/', `context/', `attachment/',
-;;;; `plan/', `skill/', and `test-support/'.  This file is the one name for that set: `(ql:quickload "dsh")'
+;;;; `plan/', `skill/', `subagent/', `mcp/', and `test-support/'.  This file is the one name for that set: `(ql:quickload "dsh")'
 ;;;; resolves and compiles every system the checkout defines, and defines no
 ;;;; source file of its own.
 ;;;;
@@ -32,7 +32,7 @@
 ;;;;
 ;;;;   The suites are not pulled in
 ;;;;     Every FiveAM suite is a `.../tests' system of its own, so loading this
-;;;;     one compiles the 87 systems and starts no test.  Run a suite with
+;;;;     one compiles the 121 systems and starts no test.  Run a suite with
 ;;;;     `asdf:test-system', or load the `.../tests' system, to test one system.
 
 (defsystem "dsh"
@@ -60,55 +60,90 @@ own definition beside its sources, and this file repeats only their names."
                ;; packages/llm
                "dsh.llm.llm" "dsh.llm.llm-retry"
                "dsh.llm.deepseek-llm-api-extensions" "dsh.llm.llm-deepseek"
+               "dsh.llm.token-meter"
                ;; packages/boot
                "dsh.boot.app-boot" "dsh.boot.cmdline" "dsh.boot.plugin-manager"
                "dsh.boot.minimal-driver"
+               "dsh.boot.standard-driver"
                ;; packages/spill
                "dsh.spill.spill" "dsh.spill.spill-policy" "dsh.spill.spill-local"
                ;; packages/identity, credentials, settings, storage
                "dsh.identity.anonymous-user-id" "dsh.credentials.credentials"
+               "dsh.credentials.credentials-local"
                "dsh.settings.settings" "dsh.settings.settings-file"
                "dsh.storage.storage" "dsh.storage.storage-json"
                "dsh.storage.storage-domain"
                ;; packages/fs
                "dsh.fs.fs" "dsh.fs.fs-local" "dsh.fs.fs-observation-policy"
+               "dsh.fs.fs-sandbox"
                ;; packages/core
                "dsh.core.scope" "dsh.core.session" "dsh.core.system-prompt"
                "dsh.core.agent" "dsh.core.agent-loop"
                "dsh.core.agent-tool-presentation" "dsh.core.agent-default-model"
                "dsh.core.tools"
+               ;; packages/goal
+               "dsh.goal.goal" "dsh.goal.tool-goal" "dsh.goal.command-goal"
+               "dsh.goal.goal-round-driver"
                ;; packages/compaction
+               "dsh.compaction.compaction"
+               "dsh.compaction.compaction-basic"
                "dsh.compaction.compaction-image-offload"
+               "dsh.compaction.compaction-tool-result-pruner"
+               "dsh.compaction.command-compact"
+               ;; packages/feedback
+               "dsh.feedback.command-feedback"
                ;; packages/session
-               "dsh.session.session-projection" "dsh.session.session-format"
+               "dsh.session.session-projection"
+               "dsh.session.session-projection-cache" "dsh.session.session-format"
                "dsh.session.session-format-v0-to-v1"
                "dsh.session.session-format-v1-to-v2"
                "dsh.session.session-format-v2-to-v3"
                "dsh.session.session-format-catalog"
                "dsh.session.session-persistence"
                "dsh.session.session-persistence-jsonl"
+               "dsh.session.session-checkpoint-policy"
+               "dsh.session.session-log-deepseek"
+               "dsh.session.session-title"
+               "dsh.session.session-title-llm"
+               "dsh.session.session-title-first-prompt-llm"
                ;; packages/ptc-runtime, sandbox, interaction
                "dsh.ptc-runtime.ptc-runtime" "dsh.sandbox.sandbox"
                "dsh.sandbox.sandbox-policy" "dsh.interaction.user-approval"
                "dsh.interaction.commands" "dsh.interaction.user-questions"
                "dsh.interaction.tool-ask-user"
+               "dsh.interaction.permission-presets"
                ;; packages/subprocess, terminal, shell
                "dsh.shell.shell" "dsh.shell.shell-env"
                "dsh.shell.bash-local" "dsh.shell.bash-sandbox"
                "dsh.shell.tool-bash"
-               "dsh.jobs.jobs" "dsh.jobs.jobs-local"
+               "dsh.jobs.jobs" "dsh.jobs.jobs-local" "dsh.jobs.tool-jobs"
                "dsh.preset.persona"
                "dsh.fs.tool-str-replace-editor"
                "dsh.context.agent-instructions"
                "dsh.test-support.agent-loop-testkit"
                "dsh.util.lazy-require"
-               "dsh.attachment.attachment"
+               "dsh.attachment.attachment" "dsh.attachment.attachment-local"
                "dsh.fs.tool-fs-search"
                "dsh.fs.tool-fs"
                ;; packages/plan
                "dsh.plan.plan-mode"
+               ;; packages/subagent
+               "dsh.subagent.subagent"
                "dsh.subprocess.subprocess" "dsh.subprocess.subprocess-local"
                "dsh.terminal.terminal" "dsh.terminal.terminal-bash"
                "dsh.shell.tool-bash-persistent"
                ;; packages/skill
-               "dsh.skill.skill" "dsh.skill.tool-skill"))
+               "dsh.skill.skill" "dsh.skill.tool-skill"
+               "dsh.skill.skill-filesystem"
+               "dsh.skill.skill-badge"
+               ;; packages/web
+               "dsh.web.web" "dsh.web.web-search-deepseek"
+               "dsh.web.web-fetch-http" "dsh.web.tool-web"
+               ;; packages/todo, packages/deliverables
+               "dsh.todo.tool-todo"
+               "dsh.deliverables.tool-present"
+               ;; packages/guard
+               "dsh.guard.timeout-policy"
+               "dsh.guard.repeat-tool-reminder"
+               ;; packages/mcp
+               "dsh.mcp.mcp-resources"))

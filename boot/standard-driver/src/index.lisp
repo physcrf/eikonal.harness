@@ -1,0 +1,95 @@
+;;;; index.lisp --- the driver's entry points: START, STOP, and MAIN
+;;;;
+;;;; One call mounts the two faces and hands the caller the three things a host
+;;;; needs: the root context, the tree file, and a function that tears both down.
+;;;; The upstream bundle has no counterpart for this layer — a
+;;;; `cordis.patch.yml' composes a tree but does not own a process — so the shape
+;;;; is chosen rather than ported, as the minimal driver's is.
+;;;;
+;;;; MAIN is the executable entry the goal asks for: it mounts the standard tree,
+;;;; applies the startup audit, prints one line per row that did not activate, and
+;;;; stops.  It opens no socket and reads no terminal because this driver's
+;;;; deliverable is the composition itself: the model-facing surfaces a
+;;;; deployment then drives are the minimal driver's, and this driver's job is to
+;;;; prove that the standard profile's own rows mount.
+
+(in-package #:dsh.boot.standard-driver)
+
+(defun parse-options (argv)
+  "ARGV as the driver's own option plist.
+
+Accepts `--workspace DIR', `--home DIR', `--permission-mode MODE', `--provider
+NAME', `--model NAME', `--api-key-env NAME', and `--base-url URL'.  Anything else
+is refused rather than ignored, so a typo cannot silently mount a differently
+configured tree."
+  (loop with options = '()
+        with rest = argv
+        while rest
+        for flag = (pop rest)
+        do (cond
+             ((member flag '("--workspace" "--home" "--permission-mode" "--provider"
+                             "--model" "--api-key-env" "--base-url")
+                      :test #'string=)
+              (let ((value (pop rest)))
+                (when (or (null value) (zerop (length value)))
+                  (error "standard-driver: ~a needs a value" flag))
+                (setf (getf options
+                            (intern (string-upcase (subseq flag 2)) :keyword))
+                      value)))
+             (t (error "standard-driver: unknown option ~s" flag)))
+        finally (return options)))
+
+(defun start (&optional options)
+  "Mount the standard tree over OPTIONS and answer the driver.
+
+The answer is a plist carrying `:CTX' (the root context), `:CONFIG' (the resolved
+configuration), `:TREE-PATH', `:INACTIVE' (every row that did not activate), and
+`:STOP', a function of no arguments that disposes the context and removes the
+tree file.  A tree that fails to mount signals before a driver exists."
+  (let* ((config (resolve-config options)))
+    (multiple-value-bind (ctx path) (boot-tree config)
+      (let ((driver (list :ctx ctx :config config :tree-path path
+                          :inactive (audit-tree ctx))))
+        (setf (getf driver :stop) (lambda () (stop driver)))
+        driver))))
+
+(defun stop (driver)
+  "Dispose DRIVER's deployment and answer T.
+
+Accepts what START answered.  Disposal is idempotent, and a failure in either
+step cannot strand the other."
+  (dispose-tree (getf driver :ctx) (getf driver :tree-path)))
+
+(defun %inactive-text (failure)
+  "One line for FAILURE, the entry and the reason it is not active."
+  (let* ((entry (dsh.boot.app-boot:inactive-entry-entry failure))
+         (outcome (dsh.boot.app-boot:inactive-entry-outcome failure))
+         (options (cordis-loader:entry-options entry)))
+    (format nil "~a (~a): ~a"
+            (getf options :id)
+            (getf options :name)
+            (if (eq (dsh.boot.app-boot:startup-outcome-kind outcome) :failed)
+                (format nil "failed: ~a"
+                        (dsh.boot.app-boot:startup-outcome-error outcome))
+                (format nil "pending on ~a"
+                        (dsh.boot.app-boot:startup-outcome-missing outcome))))))
+
+(defun main (&optional (argv (rest sb-ext:*posix-argv*)))
+  "Mount the standard tree named by ARGV, report the audit, and stop.
+
+Answers T when every row activated and NIL otherwise, so a caller can gate on it;
+the process's exit status is the caller's to set, which is what the minimal
+driver's MAIN does too."
+  (let* ((options (parse-options argv))
+         (driver (start options))
+         (inactive (getf driver :inactive)))
+    (unwind-protect
+         (progn
+           (format t "~&standard driver: ~d rows declared, ~d inactive~%"
+                   (length (tree-rows (getf driver :config)))
+                   (length inactive))
+           (dolist (failure inactive)
+             (format t "~&  ~a~%" (%inactive-text failure)))
+           (force-output)
+           (null inactive))
+      (funcall (getf driver :stop)))))

@@ -10,21 +10,23 @@
 
 - 上游副本钉在 **`dsh-v0.1.6-alpha.2`（commit `ddefc45f`）**，`deepseek-harness/` 与 `.trae/`
   一同排除在版本控制之外。下文每一处「上游 N 行」都是这个版本下 `wc -l` 出来的，换版本就要重核。
-- 本仓库是 87 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
+- 本仓库是 112 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
   （如 `util/atomic-write/`、`boot/app-boot/`、`llm/llm-deepseek/`、`storage/storage/`），各有自己的
   `.asd` 与 FiveAM 套件。另加根目录的 `dsh.asd`，一个只列名字的总入口：`(ql:quickload "dsh")` 一次
-  编出全部 87 个，它自己没有组件，也不拉任何套件。所以目录里有 88 个 `.asd`，而有源码的系统是 87 个。
+  编出全部 112 个，它自己没有组件，也不拉任何套件。所以目录里有 113 个 `.asd`，而有源码的系统是 112 个。
 - 第三方库按 quicklisp 分发版：`lparallel` 2.8.4、`com.inuoe.jzon` 1.1.4。只有 `util/json` 直接
-  依赖 jzon，其余系统经由它间接使用。
+  依赖 jzon，其余系统经由它间接使用。`dexador` 由 `util/http` 直接依赖（HTTP 传输），
+  `plump`（20260101-git 分发版，经 `array-utils`／`documentation-utils`）由 `web/tool-web` 直接依赖
+  （HTML 解析，替代上游的 turndown 自带 DOM）。
 
-## 二、覆盖总表（87 个系统）
+## 二、覆盖总表（121 个系统）
 
 src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（全量串跑时累加）。下表只列有源码的
-87 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
+121 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
-| `cordis/` | `vendor/cordis` | 2828 行 | 1893 行 | 421 |
+| `cordis/` | `vendor/cordis` | 2828 行 | 1893 行 | 425 |
 | `schemastery/` | `vendor/schemastery` | 1553 行 | 541 行 | 207 |
 | `cosmokit/` | `vendor/cosmokit`（子集） | 421 行 | 280 行 | 104 |
 | `cordis-loader/` | `vendor/loader` | 1882 行 | 852 行 | 145 |
@@ -47,15 +49,19 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心） | 301 行 | 400 行 | 71 |
 | `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 447 行 | 232 行 | 30 |
 | `llm/llm-deepseek/` | `packages/llm/llm-deepseek` | 6670 行 | 2747 行 | 496 |
+| `llm/token-meter/` | `packages/llm/token-meter`（重放感知的 token 计量：固定密度估算器、按路由计价的 surface 计划／提交、请求期图片与文件替换价、`tokenUsage`／`contextPressure`／`contextBreakdown` 三个投影、单轮精确用量折叠；服务**继承** `dsh.compaction.compaction-basic` 的 `token-meter` 接缝类并注册同一个服务名，故组合只挂本提供方、不挂接缝插件；内部 surface 用向量、`commit` 返回新向量，可选成员按「键在不在」判 presence） | 1507 行 | 405 行 | 62 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 2272 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager` | 479 行 | 296 行 | 121 |
 | `boot/minimal-driver/` | `packages/bundle/sdk-app`＋`packages/sdk/server`＋`packages/bundle/headless`（CL 侧自定的最小驱动形态：装树＋一行一帧的 JSON-RPC over TCP＋交互式终端入口） | 1012 行 | 946 行 | 63 |
+| `boot/standard-driver/` | `packages/bundle/base/cordis.patch.yml`＋`packages/preset/agent-presets/presets/standard/agent.cordis.yml`（**standard 档驱动**：把上游两棵 YAML 面按削减口径装成 Lisp 行数据（host 面 49 行＋agent 面 15 个顶层条目／19 行含组内子行），经 `dsh.boot.app-boot` 挂载并做 `inactive-entries` 审计；host 面按「base 被模式 bundle 削过之后剩下的那棵」取——`bundle/web-app` 关掉的那批每会话行正是 agent 面重挂的，两棵全挂会重复提供服务；12 处 `!!js` 值在驱动配置里解析；delegation/workflow/webui 三刀之外，40 个 host 行与 13 个 agent 行按「不移植／归 agent 面／削减」三类逐条记明理由。**驱动一挂就查出两处既有缺陷**：`compaction-basic` 把 `llm` 服务名拼成自己包的符号（永远匹配不上提供方）、其 `validate-config` 已解析一次的配置在构造器里被二次解析而空 `modelPolicies` 会读成「声明了非数组」，两处见 §五） | 570 行 | 197 行 | 150 |
 | `spill/spill/` | `packages/spill/spill` | 258 行 | 92 行 | 12 |
 | `spill/spill-policy/` | `packages/spill/spill-policy` | 190 行 | 103 行 | 25 |
 | `spill/spill-local/` | `packages/spill/spill-local` | 856 行 | 936 行 | 94 |
 | `identity/anonymous-user-id/` | `packages/identity/anonymous-user-id` | 192 行 | 218 行 | 12 |
 | `credentials/credentials/` | `packages/credentials/credentials` | 592 行 | 399 行 | 79 |
+| `credentials/credentials-local/` | `packages/credentials/credentials-local`（文件承载的凭据提供方：继承 `credentials` 接缝类并以同一个服务名注册，故 standard 档驱动只挂本提供方；分层为「进程环境（只读、胜出）> `$DSH_HOME/.credentials.json`（提供方可写）> 调用目录 `.env` > `$DSH_HOME/.env`」，每次写入在跨进程写锁下重读文档再只改自己那一项，记录改写把调用方的决定放在同一把锁里跑；0600 模式断言在读之前、扁平布局的一次性迁移、包含式变更扇出。两处削减：无 `chokidar` 监视器（外部编辑改在下一次写入的 reconcile 里折入，也就是上游每次写入前本就要做的那一步），文档是 JSON 而非 YAML（无 YAML 库，见文件头），故注释、空白与空 `env` 映射不保留） | 1227 行 | 994 行 | 144 |
+| `attachment/attachment-local/` | `packages/attachment/attachment-local`（内容寻址的本地附件后端：`$DSH_HOME/attachments/v1` 下的不可变对象树——暂存写入→fsync→硬链接→按摘要去重→`0400`→逐级目录 fsync——加逐字节文件存储（两种分隔符都手剥的叶子名、按 UTF-8 字节截断、Windows 保留名加前缀），引用一律 `sha256:` 寻址、读回时按字节数与摘要校验；请求期图片身份（descriptor 的确定性摘要）与规范化透传判据也照常实现。**一处削减**：不引入原生图像库 `sharp`，故解码与元数据探测、归一化重编码、请求图变换四条路径以专用条件明确拒绝（code 取 `:attachment-write-failed`，可路由），不需要它的路径全部实现；SHA-256 为本仓手写（无 crypto 库），见文件头） | 1778 行 | 885 行 | 181 |
 | `settings/settings/` | `packages/settings/settings` | 1670 行 | 1011 行 | 134 |
 | `settings/settings-file/` | `packages/settings/settings-file` | 433 行 | 456 行 | 50 |
 | `storage/storage/` | `packages/storage/storage`（后端命名表＋数据形态挂载的存储枢纽） | 639 行 | 191 行 | 35 |
@@ -64,6 +70,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `fs/fs/` | `packages/fs/fs` | 894 行 | 332 行 | 37 |
 | `fs/fs-local/` | `packages/fs/fs-local` | 1585 行 | 1768 行 | 371 |
 | `fs/fs-observation-policy/` | `packages/fs/fs-observation-policy` | 237 行 | 348 行 | 41 |
+| `fs/fs-sandbox/` | `packages/fs/fs-sandbox`（沙箱围栏的文件系统后端：继承 `fs-local`，只在两处写入上按每次调用的策略设栏——`read-only` 全拒、`workspace-write` 需规范化后落在可写根内、`danger-full-access` 放行；拒绝是结构化的 `FS_SANDBOX_DENIED`；包含判定走词法快路加设备/索引节点身份兜底） | 295 行 | 580 行 | 43 |
 | `core/scope/` | `packages/core/scope` | 551 行 | 599 行 | 83 |
 | `core/session/` | `packages/core/session` | 4333 行 | 3415 行 | 1181 |
 | `core/system-prompt/` | `packages/core/system-prompt` | 1118 行 | 1313 行 | 161 |
@@ -72,7 +79,15 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `core/agent-tool-presentation/` | `packages/core/agent-tool-presentation` | 110 行 | 271 行 | 13 |
 | `core/agent-default-model/` | `packages/core/agent-default-model` | 184 行 | 168 行 | 7 |
 | `core/tools/` | `packages/core/tools` | 5005 行 | 4546 行 | 2010 |
-| `compaction/compaction-image-offload/` | `packages/compaction/compaction-image-offload`（仅纯的那一半：投影与两个选择助手） | 618 行 | 513 行 | 174 |
+| `goal/goal/` | `packages/goal/goal`（`invariant.ts` 与 `client.ts` 不移植） | 1438 行 | 1464 行 | 195 |
+| `goal/tool-goal/` | `packages/goal/tool-goal`（面向模型的 `goal` 工具） | 896 行 | 1000 行 | 184 |
+| `goal/command-goal/` | `packages/goal/command-goal`（`/goal` 命令） | 368 行 | 588 行 | 75 |
+| `goal/goal-round-driver/` | `packages/goal/goal-round-driver` | 627 行 | 844 行 | 91 |
+| `compaction/compaction/` | `packages/compaction/compaction`（接缝；`invariant.ts` 与 `client.ts` 不移植） | 736 行 | 503 行 | 55 |
+| `compaction/compaction-basic/` | `packages/compaction/compaction-basic`（后端；`token-meter` 以 `meter.lisp` 的接缝替代） | 2460 行 | 1282 行 | 222 |
+| `compaction/compaction-image-offload/` | `packages/compaction/compaction-image-offload`（投影＋插件） | 766 行 | 676 行 | 192 |
+| `compaction/compaction-tool-result-pruner/` | `packages/compaction/compaction-tool-result-pruner`（计价取显式 `:estimate-message`） | 555 行 | 420 行 | 57 |
+| `compaction/command-compact/` | `packages/compaction/command-compact`（人的 `/compact` 命令） | 198 行 | 424 行 | 107 |
 | `session/session-projection/` | `packages/session/session-projection` | 1029 行 | 929 行 | 85 |
 | `session/session-format/` | `packages/session/session-format` | 1344 行 | 880 行 | 126 |
 | `session/session-format-v0-to-v1/` | `packages/session/session-format-v0-to-v1` | 3845 行 | 1224 行 | 108 |
@@ -81,6 +96,12 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `session/session-format-catalog/` | `packages/session/session-format-catalog` | 305 行 | 572 行 | 171 |
 | `session/session-persistence/` | `packages/session/session-persistence` | 911 行 | 379 行 | 61 |
 | `session/session-persistence-jsonl/` | `packages/session/session-persistence-jsonl`（JSONL 持久化后端；未移植项见 §4.3） | 4458 行 | 3501 行 | 732 |
+| `session/session-checkpoint-policy/` | `packages/session/session-checkpoint-policy`（三处边界的检查点：模型请求前、工具派发前、单步前都把会话日志刷给持久化层；`sessionId` 缺席或会话未知即委托，无异步） | 192 行 | 407 行 | 25 |
+| `session/session-log-deepseek/` | `packages/session/session-log-deepseek`（官方式 DeepSeek 请求的增量会话日志字段：把已接受的投递水位折进本会话日志自身，贡献上次接受之后追加的规范事件；接受提交再追加一条 `session-log-deepseek/delivery-accepted`，重启即从该日志恢复水位；`invariant.ts` 伴随插件不移植，见套件头） | 513 行 | 504 行 | 143 |
+| `session/session-title/` | `packages/session/session-title`（日志承载的会话标题：首个合规人类消息的确定性回退、至多一个可注册的提供方、显式改名；每个被接受版本是一条仅入日志的 `session/title` 事件，配 `title`／`titleInput` 两个投影，永不进入模型面；提供方调用同步化、自动工作在有标记的模型请求处排空（本仓无微任务队列），`invariant.ts` 不移植，见文件头） | 1292 行 | 815 行 | 91 |
+| `session/session-title-llm/` | `packages/session/session-title-llm`（两个模型提供方共用的 route／framing／timeout／assembly／校验策略：把合规消息按 JSON 框住以免破坏分隔符、派发前按字节设限、输出词元上限与一个端到端 deadline，只接受纯 stop 且无工具调用的文本；派发前把原始请求记成仅入日志的 `session/title-llm-request`；调用同步化、`MAX_TIMER_DELAY_MS` 不移植） | 397 行 | 461 行 | 56 |
+| `session/session-title-first-prompt-llm/` | `packages/session/session-title-first-prompt-llm`（首条消息模型提供方：一条薄插件，只决定「用首个合规人类消息提议标题」，其余交给 session-title-llm 的共享策略；选择器函数具名导出以便测空请求拒绝） | 114 行 | 274 行 | 23 |
+| `session/session-projection-cache/` | `packages/session/session-projection-cache`（持久化投影缓存：`session_projcache` 域上每会话一份投影检查点，三个强制点（创建、`turn/end`、拆除）加计数／间隔节流；零 I/O 列表读、仅标题的前代提示（`asOfSeq -1`）与冷读折叠捷径；日志永远领先，版本不符丢弃不迁移，所有写入 fail-soft；写入同步、间隔节流改为在下一个事件上评估（无计时器），且读回记录先规范化键再交给注册表，见文件头） | 653 行 | 738 行 | 51 |
 | `ptc-runtime/ptc-runtime/` | `packages/ptc-runtime/ptc-runtime` | 467 行 | 267 行 | 44 |
 | `sandbox/sandbox/` | `packages/sandbox/sandbox` | 1037 行 | 586 行 | 100 |
 | `sandbox/sandbox-policy/` | `packages/sandbox/sandbox-policy` | 475 行 | 478 行 | 43 |
@@ -88,6 +109,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `interaction/commands/` | `packages/interaction/commands`（人的斜杠命令注册表；`invariant.ts` 不移植） | 852 行 | 1062 行 | 122 |
 | `interaction/user-questions/` | `packages/interaction/user-questions`（人机问答接缝；评审通道） | 357 行 | 482 行 | 35 |
 | `interaction/tool-ask-user/` | `packages/interaction/tool-ask-user`（面向模型的 `ask_user_question` 工具） | 327 行 | 437 行 | 37 |
+| `interaction/permission-presets/` | `packages/interaction/permission-presets`（面向用户的权限预置：sandbox 模式与审批策略两个旋钮捆成的 `permissions` 选择；开关先记 `permission/preset` 事件再按各旋钮的规范 setter 写入；`permissions` 会话投影只服务当前值，可选项目录走进程级 catalog；`/permission` 命令；Auto 集成效应域内发布；Typert Remote 面不移植，见 §4.6） | 893 行 | 864 行 | 120 |
 | `subprocess/subprocess/` | `packages/subprocess/subprocess`（接缝） | 985 行 | 545 行 | 113 |
 | `subprocess/subprocess-local/` | `packages/subprocess/subprocess-local`（自写 CL 后端；PTY 那一半见第四节） | 3017 行 | 1386 行 | 217 |
 | `terminal/terminal/` | `packages/terminal/terminal`（接缝） | 1474 行 | 719 行 | 69 |
@@ -100,6 +122,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `shell/tool-bash-persistent/` | `packages/shell/tool-bash-persistent`（minimal 档的 `bash` 工具） | 1071 行 | 909 行 | 115 |
 | `jobs/jobs/` | `packages/jobs/jobs`（接缝） | 731 行 | 183 行 | 12 |
 | `jobs/jobs-local/` | `packages/jobs/jobs-local` | 895 行 | 1407 行 | 195 |
+| `jobs/tool-jobs/` | `packages/jobs/tool-jobs`（面向模型的 `job_output` 工具） | 769 行 | 1186 行 | 153 |
 | `preset/persona/` | `packages/preset/persona`（标准档 identity 段） | 140 行 | 311 行 | 27 |
 | `fs/tool-str-replace-editor/` | `packages/fs/tool-str-replace-editor` | 968 行 | 820 行 | 113 |
 | `context/agent-instructions/` | `packages/context/agent-instructions`（未移植项见 §4.3） | 1922 行 | 2047 行 | 260 |
@@ -109,22 +132,41 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `fs/tool-fs-search/` | `packages/fs/tool-fs-search`（检索后端经子进程接缝调系统 `rg`；见 §4.3） | 1753 行 | 2055 行 | 369 |
 | `fs/tool-fs/` | `packages/fs/tool-fs`（`read_image` 组合条件注册；provider 未移植，见 §4.3） | 2253 行 | 2528 行 | 419 |
 | `plan/plan-mode/` | `packages/plan/plan-mode`（评审通道与 `/plan` 命令尚未接线，两个接缝已落，见 §4.3） | 807 行 | 1069 行 | 117 |
+| `subagent/subagent/` | `packages/subagent/subagent`（委派接缝：provider 契约、子代描述符、目录发现、身份与计时投影、一次性 run 结算、续存管理器；`client.ts`／`invariant.ts`／Typert Remote 面不移植） | 5756 行 | 9147 行 | 1020 |
 | `skill/skill/` | `packages/skill/skill`（技能 provider 注册表接缝） | 1373 行 | 1362 行 | 154 |
 | `skill/tool-skill/` | `packages/skill/tool-skill`（面向模型的 `skill` 工具、会话技能目录、`/name` 手势） | 901 行 | 833 行 | 96 |
-| 合计 | | 99336 行 | 83104 行 | 17266 |
+| `skill/skill-filesystem/` | `packages/skill/skill-filesystem`（本地文件系统技能 provider；文件监视器与 `yaml` 依赖不移植，见 §4.6） | 1486 行 | 1105 行 | 142 |
+| `skill/skill-badge/` | `packages/skill/skill-badge`（内置 `dsh-badge` 技能 provider：一条候选、正文即随包发布的 `assets/dsh-badge.md`，`assets/dsh-badge.png` 原样随附；资源目录经 ASDF 从系统自身相对定位，正文每次 `get` 同步重读） | 164 行 | 142 行 | 18 |
+| `web/web/` | `packages/web/web`（网页访问能力接缝：搜索与抓取两个 provider 注册表、六条运行时选择规则、`maxResults` 截断） | 466 行 | 428 行 | 30 |
+| `web/web-search-deepseek/` | `packages/web/web-search-deepseek`（DeepSeek 的 Anthropic 兼容 Messages 提供方，用原生 `web_search_20250305`；见 §4.3 对传输接缝与未移植用例的说明） | 700 行 | 660 行 | 92 |
+| `web/web-fetch-http/` | `packages/web/web-fetch-http`（公网 HTTP(S) 抓取提供方：URL 与内容类型策略、公网地址策略、受限读取；见 §4.3 对传输接缝、DNS 钉扎与未移植用例的说明） | 1053 行 | 608 行 | 124 |
+| `web/tool-web/` | `packages/web/tool-web`（面向模型的 `web_search`／`web_fetch` 两个工具；HTML→Markdown 以 `plump`＋自写序列化器复刻 turndown 与 GFM 表格；见 §4.3 对未移植用例的说明） | 2310 行 | 1365 行 | 221 |
+| `todo/tool-todo/` | `packages/todo/tool-todo`（面向模型的 `todo` 工具＋`todos` 会话投影；`client.ts`／`types.ts`／`invariant.ts` 不移植，见 §4.3） | 511 行 | 557 行 | 61 |
+| `deliverables/tool-present/` | `packages/deliverables/tool-present`（面向模型的 `present` 工具；`inject` 为 `tools`／`fs`／`sessionProjections`） | 504 行 | 513 行 | 43 |
+| `guard/timeout-policy/` | `packages/guard/timeout-policy`（`tools/execute` 协作式超时包装：读工具的 `timeout-ms` 预算，在 body 收到的信号上装 deadline，自己计时器先响时把结果换成结构化的 `TOOL_TIMEOUT`） | 179 行 | 366 行 | 25 |
+| `guard/repeat-tool-reminder/` | `packages/guard/repeat-tool-reminder`（每个 agent 的连续重复调用检测：规范化参数后计数、按阈值升级提醒、把提醒折到下游决策上、配置失败即报错） | 530 行 | 551 行 | 52 |
+| `feedback/command-feedback/` | `packages/feedback/command-feedback`（人的 `/feedback` 命令与 `sessionFeedback` 服务：七类反馈词表、命令无感的记录生产者、把记录以 `feedback/record` 写进会话日志且不进模型上下文；Typert Remote 面不移植，见 §4.3） | 271 行 | 453 行 | 56 |
+| `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
+| 合计 | | 131521 行 | 114533 行 | 21491 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
-`packages/core` 的六个、`packages/compaction` 的一个目录、`packages/session` 的六个、
+`packages/core` 的六个、`packages/goal` 的四个、`packages/compaction`（五件齐备：接缝＋basic 后端＋
+image-offload＋tool-result-pruner＋`/compact` 命令）、`packages/session` 的七个、
 `packages/fs` 七个目录中的六个（`tool-fs` 一族至此齐备，余 `fs-sandbox` 见 §4.3）、
 `packages/preset` 的一个、`packages/context` 的一个、
 `packages/attachment` 的一个（接缝）、`packages/plan` 的一个、`packages/test-support` 的一个、
 `packages/settings` 与 `packages/credentials`、`packages/identity`、
 `packages/interaction`（五目录中的四个，余 `permission-presets` 见 §4.6）、
 `packages/ptc-runtime`、`packages/sandbox`、`packages/subprocess`、`packages/terminal`、
-`packages/skill`（四目录中的两件，余 `skill-filesystem` 见 §4.6）、
-`packages/shell`（六目录，标准档 shell 一族与 `tool-bash` 已齐）、`packages/jobs`（两目录）、
-`packages/storage`（三件套已齐），
+`packages/skill`（五目录中的三件：`skill`／`tool-skill`／`skill-filesystem`，余 `skill-badge`、
+`skill-office` 见 §4.6）、
+`packages/shell`（六目录，标准档 shell 一族与 `tool-bash` 已齐）、`packages/jobs`（三目录）、
+`packages/subagent`（十目录中的接缝 `subagent` 一件，后端与工具见 §4.6）、
+`packages/storage`（三件套已齐）、
+`packages/web`（七目录中的四件：接缝 `web`＋`web-search-deepseek`＋`web-fetch-http`＋`tool-web`，余两个可选搜索后端见 §4.6）、
+`packages/todo`（一件：`tool-todo`）、`packages/deliverables`（一件：`tool-present`）、
+`packages/guard`（两件：`timeout-policy`、`repeat-tool-reminder`），
 以及本项目自造的两个地基 `util/json`、
 `util/http` 与一个最小驱动 `boot/minimal-driver`。
 
@@ -219,22 +261,45 @@ string    字符串                        number  整数或有限浮点
 - 各包的 `invariant.ts` 与其 spec 一律不移植（要 `dsh-invariants`）。
 - `profile` 的层组合已做，模块解析那一半不做（无模块图）。配置清单随之改成 Lisp 数据
   （`manifest.lisp`、`cordis.patch.lisp`）。
-- `fs` 的三个工具已全部落齐（`tool-fs`／`tool-fs-search`／`tool-str-replace-editor`），连同 `fs`／
-  `fs-local`／`fs-observation-policy` 三件服务；**`fs-sandbox` 未移植**（223 源行／300 测试行），故
-  文件系统写操作的沙箱围栏整体缺席——`fs-local` 的沙箱参数与上游一样是 `(declare (ignore sandbox-policy))`，
-  围栏本该由 `fs-sandbox` 的 `SandboxedFileSystem`（`extends LocalFileSystem`、只给 `writeText`／
-  `editText` 两个变更加上策略检查、拒绝时抛 `FS_SANDBOX_DENIED`）提供。host 面若挂该后端需补。
-  `fs-local` 的 `win32.ts` 与四个 `invariant.ts` 不移植。
-- `credentials/authorization`、`credentials/credentials-local` 留在上游；
-  `settings-file` 没有文件监视器（`chokidar`）也没有 YAML。
+- `fs` 的四个后端已全部落齐（`fs`／`fs-local`／`fs-observation-policy` 三件服务，加 **`fs-sandbox`**：
+  沙箱围栏的文件系统后端，继承 `fs-local`，只给 `writeText`／`editText` 两个变更加上按次调用的策略检查、
+  拒绝时抛 `FS_SANDBOX_DENIED`，并在委托前重新规范化目标、用新目标写入，避免「此处检查、彼处写入」的窗口；
+  住 `/tmp` 与用户临时区则在 `sandbox` 服务的 `writableRoots` 里，两个执行方言共用同一份可写根，故
+  「写工具不能写 `/tmp` 而 bash 能」的不对称不会出现），连同三个 `fs` 工具
+  （`tool-fs`／`tool-fs-search`／`tool-str-replace-editor`）齐备。
+  它读 `ctx.shell.sandboxMode` 式的部署默认模式，per-call 的加宽由审批升级盖一个更宽的策略；
+  包含判定先用词法快路，拼写不同时用设备/索引节点身份兜底（识别别名等价根），residual TOCTOU 与上游一样收紧
+  到委托前重算、并对该威胁模型接受。`fs-local` 的 `win32.ts` 与四个 `invariant.ts` 不移植。
+- `credentials/authorization` 留在上游；`credentials/credentials-local` 已随批次⑫ 落地（见 §二 行注与 §六），
+  理由是 standard 档 host 面的 `credentials` 行就指向它；与 `settings-file` 一样，它没有文件监视器
+  （`chokidar`）也没有 YAML。
+- **`web/tool-web` 的 HTML→Markdown 不是直接移植**：上游用 `turndown`（自带 domino DOM）＋
+  `@joplin/turndown-plugin-gfm`，本仓没有 DOM 库也没有 turndown，经用户裁定改为引入 quicklisp 的
+  `plump`（2.0.0 分发版，直接依赖 `array-utils`／`documentation-utils`）做解析，再自写 Markdown
+  序列化器复刻上游配置的 turndown 行为——ATX 标题、围栏代码块、`-` 列表标记、GFM 表格与删除线、
+  `removeNonVisibleContent` 规则（`script`／`style`／`noscript`／`template`／`iframe`／`object`／`embed`、
+  `hidden` 属性、`aria-hidden=true`、`input[type=hidden]`、内联 `display:none`／`visibility:hidden|collapse`）、
+  以及两条自定义表格规则（单元格不自展 `colspan`、行尾按 `align` 或 `style.text-align` 生成 `:---`／`---:`／
+  `:---:` 分隔行）。`exceedsConversionDepth` 的深度预检是纯字符串扫描，逐行照搬。凡因 plump 与 domino
+  对畸形 HTML 的纠正规则不同而输出有出入处，记在该系统 `html-to-markdown.lisp` 的文件头。
+  **未移植的用例**：`integration.spec.ts` 中依赖 `dsh-tool-call-timeout-policy`（未移植）的超时用例、
+  `spill.spec.ts`（依赖未移植的 `spill-policy` 自动留存插件）、以及三条 `vi.spyOn(TurndownService…)`
+  用例（改为断言可观察输出）；集成用例的 loopback HTTP 服务器改由两个提供方自己的传输接缝代替。
 - `llm-deepseek` 的 Messages `types.ts` 不移植（纯类型）。
 - `boot/cmdline` 的 `exitOnStdinEnd` 不移植（CL 的流没有可订阅的 EOF 事件，stdio 应用尚未做）。
-- `packages/compaction` 只落了 `compaction-image-offload` 的**纯的那一半**：`image/offload` 消息投影
-  （`projection.ts`＋`project-message.ts`）与 `offloadOldestImages`（`image-offload.ts`）。插件
-  `index.ts` 要 `@deepseek-ai/dsh-compaction`（`compaction` 事件词表与摘要接缝），该接缝未移植，故
-  插件与其用例一并留下；这半套是 jsonl 后端读含 `image/offload` 日志所必需的，因为
-  `dsh.core.session` 的 `+message-projection-event-types+` 把 `image/offload` 列为「没有解释器就拒绝
-  折叠」，缺了它整条日志读不回来。
+- `packages/compaction` 已五件齐备：接缝 `compaction`（事件词表、`CompactionEngine`、checkpoint 来源、
+  tool-pairing 平衡）、后端 `compaction-basic`、`compaction-image-offload`、`compaction-tool-result-pruner`、
+  人的 `/compact` 命令。`compaction-image-offload` 的投影那半是 jsonl 后端读含 `image/offload` 日志所必需
+  的（`dsh.core.session` 的 `+message-projection-event-types+` 把 `image/offload` 列为「没有解释器就拒绝
+  折叠」），插件那半（`index.ts`：注册投影＋两个恢复监听器）随接缝一并落地。三处按本仓惯例留的口子：
+  `compaction` 的 `invariant.ts`（要 `dsh-invariants`）与 `client.ts`（只有线格式）不移植；
+  `compaction-image-offload` 的两个端到端 spec 需真实 agent-loop＋`token-meter`，未移植，两个恢复决策
+  改为可直调的函数（照 `llm-retry` 先例）；`compaction-tool-result-pruner` 与 `compaction-basic` 都真依赖
+  `@deepseek-ai/dsh-token-meter` 的计价（每条 `compaction/prune` 与每个 checkpoint 的价格都要写进日志），
+  该包未移植，故把「谁来计价」做成**显式接缝**而不是自造估算器：pruner 取一个 `:estimate-message` 参数、
+  缺它就报 `missing-estimator-error`；basic 后端在 `meter.lisp` 里定义 `token-meter` 服务名与
+  `token-meter-measure`／`token-meter-estimate-message` 两个泛型，由组合方实现（同 `llm-retry` 的
+  ENVIRONMENT 做法）。
 - `packages/session` 的**迁移链与目录已齐全**：`session-format-v0-to-v1`（含修掉的 10 处缺陷）、
   `session-format-v1-to-v2`、`session-format-v2-to-v3`、`session-format-catalog`（把四级 codec 与三级
   相邻迁移装成一张目录，给出 `restoreCurrent`／`restoreTransformedCurrent`／`restoreCurrentHeader`，
@@ -325,9 +390,12 @@ string    字符串                        number  整数或有限浮点
   `schedule/*`、`api/session-controller`，以及本仓**已落**的 `terminal-bash` 与 `tool-bash-persistent`
   ——它们当初正因缺它而丢了用例）。逐个包绕开不划算，故先把它作为一套系统落下来，供后续各批使用；
   它挂载的服务（agent、agent-loop、llm、session、session-projection、system-prompt、tools、cordis）全都已移植。
-- `attachment-local`（图像附件提供者）的原生图像库 `sharp` 按 **zstd 同一先例**处置：不引入外部二进制，
-  需要该库的路径（元数据探测与解码上限校验、归一化缩放、编码阶梯）**明确拒绝并记档**（专用条件 +
-  `code`），不需要它的路径照常实现（逐字节的文件存储、压缩上限判据、编码阶梯的判据逻辑等）。
+- `attachment-local`（图像附件提供者）**已随批次⑫ 第三件落地**（见 §二 行注、§4.6 与 §六）：原生图像库
+  `sharp` 按 **zstd 同一先例**处置——不引入外部二进制，需要它的四条路径（解码与元数据探测、归一化重编码、
+  请求图变换，以及读回时的头探测）以专用条件 + 可路由 `code` 明确拒绝并记档，不需要它的路径全部实现
+  （不可变对象发布协议、逐字节文件存储、压缩上限判据、编码阶梯的判据逻辑、规范化透传判据、请求图身份）。
+  另有一处本仓新增：内容寻址要 SHA-256，而本仓没有 crypto 库，故手写了 SHA-256（同 `context/agent-instructions`
+  对 SHA-1 的处理）。
   依据有二：其一是既有先例（zstd 那一层就是这么定的——本机有 `/usr/bin/zstd` 也不用）；其二是
   `tool-fs` 的 `read_image` 是**组合条件注册**的（`fs/tool-fs/src/index.ts` 只在 `attachments` 服务
   已挂载时才注册它），所以 `attachment-local` 并不是 `tool-fs` 的前置，`read`／`write`／`edit` 不受影响。
@@ -390,6 +458,20 @@ string    字符串                        number  整数或有限浮点
   `ctx.storage.domain` 取值器的导出符号，两者不能同为一个导出符号（同时使用两套系统的包会在
   `defpackage` 处被拒，而 `defplugin` 直接覆写枢纽的泛函数），故函数写作 `storage-domain-plugin`，
   登记时显式写出上游的插件名 `storage-domain`，配置行照旧拼 `storage-domain`。
+- **`skill/skill-filesystem` 已落（142 checks），两处按本仓惯例不做**。其一是**文件监视器**：上游
+  `src/index.ts` 里约三分之一的篇幅是 `SkillWatchManager`（Chokidar 句柄、缺失根探测、按项目数上限、
+  合并失效），本仓没有文件监视器——`util/home-paths` 因此不移植 `canonicalizeWatchPath`，
+  `settings-file` 同样不带 watcher——故监视器、`watch` 一族配置字段（含 `watchUsePolling`／稳定性窗口／
+  间隔／项目上限／链接跟随）与整份 `tests/skill-filesystem-watcher.spec.ts` 及 spec 里五条驱动监视器的
+  用例一并留下；留下的是目录真正依赖的那一半：发现、解析、取数，以及**首方 `fs/observed` 的同步失效
+  通路**（正是上游自己那条 `without a watcher` 用例走的路径）。其二是 **`yaml` 依赖**：上游用 `yaml`
+  包解析 frontmatter，本仓没有 YAML 库（`settings-file` 同样「没有 YAML」），故新增 `src/yaml.lisp`
+  读一个**记档的子集**（块映射与嵌套、标量块 `|`／`>`、单双引号标量、流集合、核心 schema 的
+  标量与整数解析；锚点／别名／标签／多文档／合并键／复杂键／跨行标量一律**报错**而非读成别的东西），
+  子集之外只丢该文件一个，与上游「解析失败丢该文件」的结局相同。另有三处形态差异记在文件头：
+  provider 同步（信号在入出两侧各查一次）、`dispose` 只落一个标志位（无监视器可关）、以及无 fs 服务时
+  的宿主回退改为走 `dsh.fs.fs-local` 的 `directory-entry-names` 与 `read-whole-text`（故该路径下二进制
+  样本也是 `FS_NOT_TEXT`，上游 `readFile(…, "utf8")` 会替换非法字节）。
 
 ### 4.4 同步化与并发带来的差异
 
@@ -424,42 +506,266 @@ string    字符串                        number  整数或有限浮点
 
 上游把这个模式定义在 `packages/preset/agent-presets/presets/standard/`：`preset.yml` 的名字是
 **标准模式**，描述为「功能完整的编码 Agent，支持文件编辑、Shell、文件与网页检索、Skills、计划、目标、
-子代理和工作流」；组成是 **agent 面** `agent.cordis.yml` 的行，加上 **host 面**
-`base.cordis.yml`＋`web.cordis.yml`（注册表本身、sandbox 与审批栈、持久化、模型路由归 host，不进
-preset）。宿主 bundle 里 `agent-presets` 那一行把它设为 `default: standard`。
+子代理和工作流」。组成是 **agent 面**（`agent.cordis.yml`，32 行 `- id:`，266 行）加上 **host 面**：
+共享核心 `packages/bundle/base/cordis.patch.yml`（89 行 `- id:`，512 行）、模式 bundle
+`packages/bundle/web-app/cordis.patch.yml`（101 处行编辑，516 行），以及 app bundle 的 5 行。注册表本身、
+sandbox 与审批栈、持久化、模型路由归 host，不进 preset。`agent-presets` 那一行把 `config.default` 设为
+`standard`，它由 app 层（`apps/*` 的启动脚手架）注入，`packages/bundle` 里没有这一行。
 
 **所以这个目标 = 让一个 standard 档驱动把 host 面与 agent 面整棵树挂起来，且每一行都解析得到。**
-按行清点（`- id:` 共 20 余行）：
+（2026-10-02 起改为**削减口径**：不做子代理，`delegation` 组整块与 `workflow` 一族一并去掉，见下。）
+作为尺度对照，本仓已落地的 minimal 档来自 `packages/bundle/sdk-minimal/cordis.patch.yml` 的 32 行。
+按行清点：
 
-- **已具备**：`sandbox`／`sandbox-policy`、`interaction/user-approval`、`ptc-runtime`、`terminal` 一族、
-  `fs`＋`fs-local`＋`fs-observation-policy`（`fs` 服务与策略）、`llm-deepseek` 与 `llm-runtime`、
-  session 一族（含 `session-persistence-jsonl`）、host 面 `shell` 一族（`shell`／`shell-env`／
-  `bash-local`／`bash-sandbox`）与 `jobs` 一族，本批加入的 agent 面 `persona`、
-  `agent-instructions`、`tool-bash`、`tool-fs`、`tool-fs-search`、`tool-str-replace-editor`、`plan-mode`，
-  以及本批加入的 host 面 `interaction/commands`（`/plan`、`/goal`、`/compact` 三条命令的落点）、
-  `interaction/user-questions`（评审通道）、`interaction/tool-ask-user`（提供上者），
-  以及本批加入的 agent 面 `skill`（技能 provider 注册表）与 `tool-skill`（面向模型的 `skill`
-  工具、会话技能目录、`/name` 手势）。
-- **未移植（agent 面）**：`tool-jobs`、`skill-filesystem`（`skill` 与 `tool-skill` 已落，见 §二）、
-  `goal`＋
-  `command-goal`＋`tool-goal`（`goal-round-driver` 是否入树待核）、`compaction`＋
-  `compaction-basic`＋`command-compact`＋`compaction-tool-result-pruner`、
-  `tool-subagent`＋`tool-subagent-control`、`workflow`＋`workflow-ptc`＋`tool-workflow`＋`tool-ralph`。
-- **未移植（host 面与非 agent 面）**：`fs-sandbox`（写操作的沙箱围栏，见 §4.3）、`agent-presets`
-  名册机制本身，以及标准档还用到而本仓没有的 `interaction/permission-presets`、`todo/tool-todo`、
-  `web/tool-web`、`plugin-manager/tools`。（`interaction/commands`／`user-questions`／`tool-ask-user`
-  三件本批已落，见上条；`plan-mode` 的 `/plan` 命令与评审通道因此只是**待接线**，见 §4.3。）
+- **已具备（agent 面）**：`persona`、`agent-instructions`、`tool-bash`、`tool-fs`、`tool-fs-search`、
+  `skill-filesystem`、`tool-skill`、`planning`＋`plan-mode`、`tool-ask-user`、`goal` 一族四件
+  （`goal`／`goal-round-driver`／`command-goal`／`tool-goal`）、`tool-jobs`、
+  `compaction` 一族四件（接缝 `compaction`／后端 `compaction-basic`／`tool-result-pruner`／
+  人的 `/compact` 命令）、`subagent`（委派接缝本体，`packages/subagent/subagent`；其后端与工具见下条）。
+  注意 `present` 一行对应的 `deliverables/tool-present` 是另一个包，已移植的
+  `core/agent-tool-presentation`（表现层服务）不是它。
+- **已具备（host 面）**：`sandbox`／`sandbox-policy`、`approval`（`interaction/user-approval`）、
+  `ptc-runtime`、`shell-env`／`tool-bash`／`bash-sandbox`、`fs-observation-policy`、
+  `llm`／`deepseek-llm-api-extensions`／`llm-deepseek`／`llm-retry`、`session` 一族（含
+  `session-persistence-jsonl`、`session-projection`）、`commands`、`user-questions`、`jobs`
+  （`dsh-jobs-local`）、`subprocess`、`spill-local`／`spill-policy`、`storage`／`storage-json`／
+  `storage-domain`、`settings`（`dsh-settings-file`）、`plugin-manager`、`timer`、`agent`／
+  `agent-loop`／`system-prompt`／`tools`／`agent-default-model`、`skill`、`image-offload`；
+  `tool-fs` 一族的 host 侧行同上。
+- **未移植（agent 面，16 个包）**：`delegation` 一族六件——`tool-subagent`、
+  `tool-subagent-control`（`list-agents` 是它的子路径）、`subagent-fork-in-process`、
+  `subagent-spawn-in-process`、`subagent-codex`、`subagent-claude-code`（接缝本体 `subagent`
+  已落；其 `subagent-in-process-driver` 后端与 `subagent-acp`／`subagent-dsh-sdk` 仍未移植，
+  三者不在本族的件数内）；
+  `workflow` 一族四件——`workflow`、`workflow-ptc`、`tool-workflow`、`tool-ralph`；
+  外围六件——`tool-todo`、`tool-web`、`tool-present`（批次⑥）、`interaction/permission-presets`、
+  `fs-sandbox`（批次⑧）五件已落地，`skill-badge` 已随批次⑬ 落地；`preset/agent-presets`（名册机制本身）与
+  `boot/plugin-manager` 的 `tools` 子路径（`tool-plugin-manager` 行）经批次⑬ 审计判为**无活跃实例**（见下），
+  不再在列。
+- **未移植（host 面，台账此前未记的 16 个包）**：`session-title`、
+  `session-title-first-prompt-llm`、`session-query-sqlite`、`session-projection-cache`、
+  `session-telemetry-otel`、
+  `typert/registry`、`typert/loader`、`api/gateway`（即 `typert-gateway` 行）。
+  其中 `web/web`、`web/web-search-deepseek`、`web/web-fetch-http` 三件已随批次⑥ 落地，
+  `timeout-policy`、`repeat-tool-reminder`、`command-feedback`、`session-checkpoint-policy`、
+  `mcp-resources` 五件已随批次⑦
+  （`guard/timeout-policy`、`guard/repeat-tool-reminder`、`feedback/command-feedback`、
+  `session/session-checkpoint-policy`、`mcp/mcp-resources`）落地，
+  `session-log-deepseek` 已随批次⑨ 落地，均不再在列。
+  `tool-ralph`、`tool-todo`、`tool-web` 三行在
+  host 面与 agent 面各出现一次，按一件计。
+- **§4.3 判不移植、但 host 面的行仍引用（原 6 个包，已落三件，余三件）**：已落的三件是
+  `llm/token-meter`（批次⑫ 首件；它有一半的着落早就写明——`compaction-basic` 的 `meter.lisp` 定义了
+  它的服务名与两个泛型 `token-meter-measure`／`token-meter-estimate-message`，任何实现只要注册那个名字
+  就能被后端读到，缺实现时在计价点报错，本包即该实现）、`credentials/credentials-local`（批次⑫ 第二件；
+  它正是 `credentials` 行的提供方）与 `attachment/attachment-local`（批次⑫ 第三件；它正是
+  `attachment-local` 行的提供方，削减只有原生图像库那一件）；余下 `vendor/hmr`、`llm/llm-pi-ai`、
+  `llm/plugin-package-inventory-deepseek` 三件。这些行要满足「每一行都解析得到」，就得补移植，或按
+  minimal 档先例列出来并在文件头写明为何不会有活跃实例。
 - **Windows 专属，不移植**：`tool-pwsh`、`pwsh-local`／`pwsh-sandbox`、`terminal-pwsh`、
   `tool-pwsh-persistent`——上游这些行以 `process.platform` 判定，本仓按既有惯例不落。
 
-规模（上游 `src` 行数，仅顶层；tests 是各包 spec 之和）：上列未移植包合计 **15792 源行／24691 测试行**
-（`skill` 一族余 1049，`goal` 一族 2660，`compaction` 一族 2915，`tool-subagent` 一族 1563，
-`workflow` 一族 2882，`agent-presets` 2511，`interaction/permission-presets` 597，`tool-todo` 384、
-`tool-web` 1008、`fs-sandbox` 223），与本仓已有总量同量级。依赖顺序（据各行 inject 的服务）：
-agent 面 `goal` 一族／`skill-filesystem`／`tool-jobs` → `compaction` 一族 → `tool-subagent` 一族／
-`workflow` 一族 → `tool-todo`／`tool-web` → `agent-presets` 名册 → standard 档驱动本身。（host 面的
-`interaction/commands`／`user-questions`／`tool-ask-user` 已在本批落齐，`persona`／
-`agent-instructions`／工具类／`plan-mode` 在上一批落齐，`fs-sandbox` 按需补。）
+规模（上游 `src`／`spec` 行数，`src` 不含 spec）：
+
+| 分组 | 包数 | src | spec |
+|---|---|---|---|
+| agent 面 `delegation` 一族 | 6 | 3914 | 11745 |
+| agent 面 `workflow` 一族 | 4 | 3115 | 3601 |
+| agent 面外围 | 6 | 4906 | 6624 |
+| host 面（此前未记） | 16 | 12637 | 18226 |
+| §4.3 判不移植而行仍引用 | 6 | 9594 | 13069 |
+| 合计 | 38 | **34166** | **53265** |
+
+上表是**削减前的全量口径**（38 包，留作对照），本节的结论已改用下文的削减口径。对照本仓当时的
+116992／102926／101 系统，全量落齐约 149299／155386／137；与更早记的 14743 差别在三处——
+`delegation` 一族按 `tool-subagent` 一件（1563）少算了整个 `subagent` 栈、`tool-jobs` 与
+`tool-present` 未进合计、host 面被当成「差不多」而漏了那 17 个包。
+
+**削减口径（2026-10-02 决定，取代上面的全量目标）**：不做子代理。上游 standard 档把整块委派与工作流放在
+preset 的同一个 group 里，`packages/preset/agent-presets/presets/standard/agent.cordis.yml` 的
+`- id: delegation`（L169-241）内含 `tool-subagent-control`、`list-agents`、`tool-subagent`、
+`subagent_fork`、`codex`／`claude-code` 两个可选后端，以及 `workflow-ptc`、`tool-workflow`、`tool-ralph`。
+`workflow` 一族四件都挂在委派接缝上——`workflow-ptc` 与 `tool-ralph` 的 `inject` 各含 `subagents`，
+前者启动时对提供方做存在性校验、缺注册报 `AGENT_START`——没有 subagent 提供方就挂不上，故随之一并去掉。
+host 面对应的十行同样不列：`subagent`、`subagent-spawn-in-process`、`subagent-fork-in-process`、
+`tool-subagent-control`、`list-agents`、`tool-subagent`、`tool-subagent-fork`、`workflow-ptc`、
+`tool-workflow`、`tool-ralph`（见 `bundle/base/cordis.patch.yml` L335-373 与
+`bundle/web-app/cordis.patch.yml` L464-493）。已落的接缝本体 `subagent/subagent` 遂无活跃实例，
+代码留在仓里但驱动不再挂载它，那 5468 源行／9147 测试行／1020 checks 是沉没成本。
+未移植规模由 39 包／34526／54156 减为 **29 包／27497 源行／38810 测试行**（减 delegation 6 件 3914／11745
+与 workflow 4 件 3115／3601）。对照本仓 120496／105727／105 系统，落齐约 144748／140048／127。
+（2026-10-02 起这 29 包已开工，已落：批次⑥ 六件 `web/web`、`web-search-deepseek`、`web-fetch-http`、
+`tool-web`、`todo/tool-todo`、`deliverables/tool-present`；批次⑦ 五件 `guard/timeout-policy`、
+`guard/repeat-tool-reminder`、`feedback/command-feedback`、`session/session-checkpoint-policy`、
+`mcp/mcp-resources`；批次⑧ 两件 `fs/fs-sandbox`、`interaction/permission-presets`；批次⑨ 首件
+`session/session-log-deepseek`。上游与本仓行数、checks 见 §二，checks 合计见 §五。）
+批次⑨ 第二件 `session-title` 一族三件一并移植（2026-10-03）：上游三件为 `session-title`
+（src 1095／tests 1584，其中 `invariant.ts` 不移植）、`session-title-llm`（src 296／tests 365）、
+`session-title-first-prompt-llm`（src 40／tests 275）。第三件硬依赖第二件
+（`registerSessionTitleLlmProvider` 与 `SessionTitleLlmConfigFields`），而第二件此前不在台账的未移植
+清单里，故三件必须一并移植，第二件在台账里记为**新发现的支撑包**——`bundle/base/cordis.patch.yml`
+L55／L62 正是这两行
+（id 分别为 `session-title` 与 `session-title-llm`，后者的 name 是
+`@deepseek-ai/dsh-session-title-first-prompt-llm`）。勘察结论：服务注册 `title`（stateVersion 1）与
+`titleInput`（stateVersion 3）两个投影、注入 `sessions`／`sessionProjections`、provider 契约
+（`automatic` 取 `first-prompt`／`all-prompts`）、五处监听（`session/event`、`llm/stream`
+global＋prepend、`session/disposed`）、以及 `session-title-llm` 的 route／framing／timeout／assembly
+策略与 `SESSION_TITLE_TIMEOUT` 码。本仓无事件循环，Promise 与 AbortController 的并发机制按
+`session-checkpoint-policy` 先例同步化（在途工作的取代／去重退化为普通的同步调用与状态守卫）。
+**这一族三件已全部落并全绿**：`session/session-title` 91 checks、`session/session-title-llm` 56 checks、
+`session/session-title-first-prompt-llm` 23 checks（后两件的插件名分别是 `session-title` 与
+`session-title-first-prompt-llm`，`session-title-llm` 是被两者共用的策略库、不单独占一行配置）。按本仓
+惯例的偏离：①提供方 `generate` 是同步函数，取代与陈旧用修订号＋信号守卫表达；②自动工作不在微任务
+上，而在有标记的 `llm/stream` 请求处排空——`session/event` 监听器不得向其观察的会话追加
+（`APPEND-REENTERED-ERROR`），故 `request/header` 起跑一路没有对应物，宿主可在任何请求之前显式
+`refresh`；③`timeoutMs` 的 `MAX_TIMER_DELAY_MS` 上界不移植（时长在本仓一律按秒），deadline 用
+`make-deadline`＋`deadline-signal` 表达并在此边界把毫秒换算成秒；④模型调用同步化，`for await` 变成对
+`llm-stream` 所答块向量的一次遍历，deadline 在派发前、逐块、以及流结束后各查一次；⑤首条消息提供方的
+选择器具名导出，使「空请求」这条不可能的边界可被直接测到，而不必像上游那样 spy `register`；
+⑥上游用假计时器测超时，本仓无假计时器，改为协作式适配器（等信号被中止）与超预算的慢适配器，用真实
+时间断言 `SESSION_TITLE_TIMEOUT`。
+
+**批次⑨ 余下的三件，一件落、两件判不移植（2026-10-03）。**
+
+`session/session-projection-cache` **已落并全绿（51 checks）**，是 `session_projcache` 域的第一个消费者
+（此前 `storage-domain` 只有自身套件）。四处按本仓惯例偏离：①写链同步，`await put` 就是 `kv-table-put`；
+②间隔节流没有计时器，改为每事件评估「自首次变脏是否已过间隔」，完全静默的会话推迟到下一个强制点；
+③读回记录先经 `RECORD-FROM-STORED` 把记录自有成员与行内状态规范成关键字，投影键保持字符串——磁盘
+JSON 的键一律是字符串，而本仓的投影状态与检查点行是关键字 plist，不去规范化则重启后的行会被注册表
+当作不可用；④记录 schema 的 `created-at` 不标 `SCHEMA-REQUIRED`：`schema-object` 的必填只认声明的
+关键字名，而磁盘文档的键是字符串，故必填由身份匹配来落实（缺 `created-at` 的行与活会话头不可能相等）。
+另有一处已记的既有性质被本轮撞见：`schema-object` 对字符串键的记录实际上是「未声明键照留」，所以
+`+checkpoint-record-schema+` 对磁盘记录基本不设防；真正拦住陈旧/异源行的是文档版本、行 `ver` 与身份
+匹配三道，`invalid-records: backup-and-skip` 因此在本仓很少触发——套件改了首例的断言，改测「畸形记录
+读作缺席」而非备份文件。上游那 4 份归档 JSON fixture（v3/v4/v5）不移植，本仓的持久拼写是 kebab 关键字，
+不再是上游的 camelCase。
+
+`session-telemetry-otel` 与 `session-query-sqlite` 两行**判为不移植、无活跃实例**（见 §六 审计要点）：
+两者各自硬依赖一个本仓未移植的接缝（`session-telemetry` src 473／tests 809，`session-query`
+src 2185／tests 2927），前者还要整包 OTel JS SDK（Quicklisp 无对应系统，忠实移植等于重写 SDK），后者的
+SQLite/FTS5 半边在 `bundle/base/cordis.patch.yml` L136-140 的 standard 配置里本就是 `path: ':memory:'`、
+`openAt: never`，而 base＋agent 两棵树里没有一处读 `ctx.sessionQuery`／`ctx.sessionTelemetry`。故驱动
+届时按 minimal 档 `llm-retry` 先例把这两行列进「不列并注明原因」，不补接缝也不补后端。
+剩下的 host 面 16 个包逐个查过，`inject` 里没有一个带 `subagents`，这道切口不向内扩散；
+preset 文本里「子代理和工作流」两项描述随之失效，驱动要按 minimal 档先例在文件头写明为何不列那些行。
+
+**Typert 一族三行判为不移植、无活跃实例（2026-10-03）。** ⑩ `typert/registry`＋`typert/loader` 与
+⑪ `api/gateway`（即 `typert-gateway` 行）整体收敛为「不列并注明原因」，理由是这条链只为 Host↔Client 的
+带类型 RPC 而存在，而削减口径已经切掉了 client：
+
+- `typert/registry`（src 904／tests 597）在运行时存生成物的反射、惰性 schema 工厂与调用描述符，供
+  `ctx.typert` 读取；`typert/loader`（src 464／tests 723）把 Loader 组合里各包的生成物自动登记进去；
+  `api/gateway`（src 4370／tests 7476）的 host 半边 `typertGateway` 把标了 `@Remote` 的业务方法按描述符
+  校验后调用，client 半边 `ctx.remote` 才是对端。三者都消费 `typert/protocol`（src 987／tests 450），
+  本仓 §4.3 已记该接缝不移植。
+- 无 webui 即无 client，也没有 `bundle/web-app/cordis.patch.yml` L62-186／L263-264 那条把
+  `typert-gateway` 绑到 `/api` 的传输；`base` L46-53 的三行在削减档里没有任何一端。
+- base＋agent 两棵树里没有一处读 `ctx.typert`／`ctx.typertGateway`／`ctx.remote`（`core/agent`、
+  `core/session` 只 import 协议的类型与装饰器；业务侧的 `@Remote` 在本仓早已改成普通本地函数：goal、
+  commands、subagent、plugin-manager、credentials、permission-presets、feedback 各自文件头有记）。
+- `typert/generator` 是构建期 TypeScript/tsdown 工具，本仓没有打包步骤，也不在待移植清单里。
+  §4.6 全量口径里 `api/gateway` 那 4370 源行由此从「待补」移出。
+
+**批次⑫ 里三件判为不移植、无活跃实例（2026-10-03）。** `hmr`、`llm-pi-ai`、
+`plugin-package-inventory-deepseek` 各自的前提在本仓不存在，且都不是 standard 档运行的必需行：
+
+- `boot/hmr`（src 723）在运行期热替换 ESM 模块与 profile 配置（`chokidar`＋`picomatch`＋
+  `@babel/code-frame`，共用一条重载队列）。本仓是编译镜像：没有模块文件监视，也没有源码重编译；
+  `cordis` 的 fiber dispose/reload 不涉及文件或模块。开发期工具，驱动不列。
+- `llm/llm-pi-ai`（src 4090）把 `@earendil-works/pi-ai` 的 provider 目录／自建网关适配成 llm 路由，
+  还带 OAuth/交互式登录与跨进程刷新锁。忠实移植等于重写该 SDK；standard 档的模型提供方是
+  `llm-deepseek`（已落），该行不列。
+- `llm/plugin-package-inventory-deepseek`（src 224）枚举 **npm 包图**：`node:fs` 读 `package.json`、
+  `createRequire` 解析裸包、Loader 的 ESM entry tree、`ctx.pluginPackages`，可选时还动态 `import`
+  `agent-presets` 的 `standingMountFor`。本仓没有 npm 包解析、没有 `package.json`，Loader 的 entry
+  命名的是 Lisp 系统与插件而非包，因此这份 `dsh_plugin_packages` 清单没有可枚举的对象；该贡献本身是
+  `deepseek-llm-api-extensions` 注册表里的**可选字段**，缺它只是官方请求里没有这个字段。
+  故不补 `agent-presets` 依赖也不补该行。
+
+**批次⑬ 首件 `skill/skill-badge` 已落并全绿（18 checks，2026-10-03）。** 内置 `dsh-badge` 技能 provider：
+一条候选、正文即随包发布的 `assets/dsh-badge.md`，`assets/dsh-badge.png` 原样随附。两处按本仓惯例偏离：
+①资源目录用 `asdf:system-relative-pathname` 从系统自身相对定位，取代上游的 `import.meta.url`；②正文每次
+`get` 用 `uiop:read-file-string` 同步重读，取代 `await readFile`。上游那条用 SHA-256 钉住 PNG 字节的用例
+没有对应物——本仓没有 SHA-256 实现（`context/agent-instructions` 只有手写 SHA-1），故改为钉 PNG 签名、
+IHDR 尺寸（726×120）与精确字节长度三项。
+
+**批次⑬ 余下两件经审计判为「不移植、无活跃实例」（2026-10-03）。** 两件都不是削减后 standard 档的活跃行，
+证据是它们在各棵树里的行状态：
+
+- `tool-plugin-manager`（`@deepseek-ai/dsh-plugin-manager/tools`，`boot/plugin-manager` 的 `tools` 子路径）
+  在上游**三处出现、三处都 `disabled: true`**：`bundle/base/cordis.patch.yml` L16-17、
+  `bundle/web-app/cordis.patch.yml` L394、以及每个 preset 的 agent 面包括
+  `presets/standard/agent.cordis.yml` L264-265。全仓再无一处启用它（`packages/` 全目录 grep 只有这三处
+  加上 `presets/cordis` 与 `presets/ptc` 两个非 standard 名册）。它的 `tools.ts` 注入
+  `tools`／`pluginManager`／`sandboxPolicy`，每次调用都要 `danger-full-access` 升级审批——是交互式
+  profile 管理面（webui 的插件管理页）的模型侧入口，与削减后的驱动无关，故不补 `tools` 子路径。
+- `agent-presets`（`@deepseek-ai/dsh-agent-presets`，2511 源行／约 6624 测试行）**只被
+  `bundle/web-app/cordis.patch.yml` L513-516 挂载**（`config.default: standard`），而那一整棵 patch
+  是「不做 webui」那一刀切掉的。它在别处的出现全是 `import type {}` 的类型引用（`subagent/subagent`、
+  `host/plugin-inventory`、`webhook/webhook` 的 package.json 依赖与类型导入），而 `subagent` 一族同属
+  削减。它做的事——发现 `$DSH_HOME/.agent-presets` 与随包 system 根、解析 `preset.yml` + `agent.cordis.yml`、
+  把一份 preset 作为 standing scope 挂载（`mount.ts`，模板里带 `subagents` 注入）、给设置面与客户端提供
+  名册/展示/远程面——在削减档里由**驱动直接挂 agent 面**取代（同 minimal 档驱动直接挂 base 树的先例），
+  故不移植；这条替代关系同时是 ⑭ 驱动文件头要写明的事。
+
+**批次⑫ 首件 `llm/token-meter` 已落并全绿（62 checks，2026-10-03）。** 它是 compaction 计价点的实际
+实现：接缝 `token-meter` 由 `compaction-basic` 定义，本包继承该接缝类并 `:provide` 同一个服务名，故
+standard 档驱动只挂 `token-meter-runtime`、不挂接缝插件；四处落地差异（服务名与接缝继承、向量式
+surface 与返回新向量的 `commit`、可选成员的 presence 判定、弱表与不再克隆）见 §六 该条。
+
+**批次⑫ 第二件 `credentials/credentials-local` 已落并全绿（144 checks，2026-10-03）。** 上游是
+`bundle/base/cordis.patch.yml` L104-105 那两行（id `credentials`、name `@deepseek-ai/dsh-credentials-local`）
+的提供方，单文件 src 935 行＋五个 spec 1504 行。它是本仓第二个「文件承载的提供方」，与 `settings-file`
+同形：继承接缝抽象类并 `:provide` 接缝名（`credentials`）、`initialize-instance :before` 从 config 解析
+绝对路径、`:after` 装拆除效应再读文档、写路径在 `with-file-lock` 下先 `reconcile` 再只改自己那一项。
+按本仓惯例的偏离（文件头逐条写明）：①**无文件监视器**——上游 `chokidar` 的热发布整半去掉，`watch` 与
+`debounceMs` 不再是配置键，外部编辑改在下一次写入的 reconcile 里折入（上游每次写入前本就要做这一步，
+reconcile 本身保留）；②**文档是 JSON 不是 YAML**——本仓无 YAML 库，默认名 `.credentials.json`，并新增一条
+上游没有的扩展名检查（非 `.json` 被明确拒绝，而不是把用户从上游带来的 `.yaml` 当 JSON 读、报一个
+「某字符处解析失败」），故注释／空白／引号拼写不保留，空 `env` 映射与缺失 `env` 归一（两者在缝里
+都是「没有环境值」），重复键由 JSON 读取器的「后者胜」吞掉而无法报错（上游 `uniqueKeys` 能报）；③**无
+操作链**——写是同步的，写锁仍排除其他进程，拆除时没有在途操作可排空，故 `drain` 那半没有对应物，
+拆除只把 `closed` 置位使句柄上的写失败；④**缺文件由文件系统判定**——读失败只在文件不存在时读作缺席，
+权限拒绝与「文档位置是目录」照旧上抛，权限位检查走 `sb-posix` 自己的 errno，父组件是普通文件时报
+ENOTDIR 而不是「还没有凭据」；⑤**写路径把记录整份准入**——上游只查 api-key 的 key／env 与 grant 的
+payload，本仓在渲染前把标签与字段白名单也一并判掉（读路径本来就拒绝它们），并给空 `env` 归一；
+⑥ `assertJsonValue` 的三种理由（非有限数／循环／无 JSON 拼写）在本仓收敛成一条 `is-json-value` 判定，
+故写路径的诊断是同一句「holds a value JSON cannot represent」，且**从不引用值或任何嵌套值**；
+读路径的 `.inf` 与别名环在 JSON 里根本写不出来，对应用例没有对应物。未移植的 spec 用例：驱动监视器的
+整份 `watcher.spec.ts`、以及跨进程迁移竞态那一条（同步写路径无法确定性地调度第二个线程停在锁里，
+该决策改由识别器的拒绝路径覆盖，见 `tests/migration.lisp` 尾注）。
+
+**批次⑫ 第三件 `attachment/attachment-local` 已落并全绿（181 checks，2026-10-03）。** 上游是
+`bundle/base/cordis.patch.yml` L125-126 那两行（id `attachment-local`、name
+`@deepseek-ai/dsh-attachment-local`）的提供方，九个源文件 1552 行、十个 spec 1793 行。落地形态是
+「不可变对象发布协议 + 逐字节文件存储 + 一切不需要光栅解码的判据」：暂存写入 `<root>/tmp`、fsync 暂存
+文件、硬链接进摘要目标、EEXIST 时回读按摘要去重、`0400`、把目标的父目录逐级 fsync 到 root（含
+`%ensure-durable-home` 的每进程一次证明）；文件存储按 `storedFilePath` 的「摘要目录 + 净化叶子名」落位，
+两种分隔符手剥、控制字符删除、Windows 非法字符改写、按 UTF-8 字节截断到 255、保留设备名加前缀；读回是
+**有界分块**（64 KiB 一读）并在读到末尾时校验字节数与摘要，形态改为「答一个取下一块的无参函数」。
+一处削减：**不引入原生图像库 `sharp`**（zstd 先例），故 `detectImage`／`probeImage`、归一化重编码、
+请求图变换四条路径以 `NATIVE-IMAGE-UNSUPPORTED-ERROR` 拒绝——它是接缝 `attachment-error` 的子类，
+code 取上游在该处本就会用的 `:attachment-write-failed`，故按 class 或 `IS-ATTACHMENT-ERROR` 路由的消费者
+仍认；字节上限判定、批次上限、媒体类型白名单、`can-pass-through-normalization`、`initial-dimensions`、
+`encoded-alpha-is-compatible`、`encode-first-within-limit`／`is-exhausted-encoding`、
+`requestImageVariantId` 全部照常实现且可测。另有两处本仓新增：①内容寻址要 SHA-256，本仓无 crypto 库，
+故 `sha256.lisp` 手写 FIPS 180-4（同 `context/agent-instructions` 对 SHA-1 的处理），并用规范向量、
+分块一致性、55/56/64/65 字节边界与百万 `a` 五组测试钉住；②`CompressionLimiter` 的队列在同步写路径下
+无法形成（一个任务在下一个调用开始前就已返回），故并发数仍解析与校验、队列不移植，同 `credentials-local`
+的操作链先例。未移植的 spec 用例是 `image.spec`／`normalization*.spec`／`request-image*.spec`／
+`lazy-sharp-failure.spec` 里需要 `sharp` 的那些，改由拒绝断言覆盖（`tests/store.lisp` 与
+`tests/service.lisp`）。
+
+**第二次削减（2026-10-02 追加）：不做 webui。** 上游 standard 档的 host 面由共享核心
+`packages/bundle/base/cordis.patch.yml` 与模式 bundle `packages/bundle/web-app/cordis.patch.yml`
+两棵补丁叠成，后者就是浏览器界面那一棵：`webserver`、`frontend-static`、`open-in-app`／
+`ui-open-in-app`、`directory-picker`、`plugin-inventory`、`ui-settings-*`，以及把 `typert-gateway`
+的 node 半边绑到 `/api` 的 web 传输（该文件 L62-186、L263-264）。这一整棵 patch 不再列，驱动只挂
+`bundle/base/` 的 host 面＋ agent 面两棵树；app bundle 那 5 行同为界面脚手架，一并去掉。
+这一刀不碰 agent 面的网页检索工具：`web`、`web-search-deepseek`、`web-fetch-http`、`tool-web` 与
+`tool-todo` 都记在 `bundle/base/` 里（L458-472），仍属批次⑥ 的范围内。
+一处待定：`base` 自身有 `typert-gateway` 行（L52），它的传输对端本是浏览器，无 webui 后该行只剩
+node 半边，批次⑪ 再定是补移植还是按 minimal 档先例列出并注明不会有活跃实例。
 
 驱动落地的形态已定：照 `boot/minimal-driver/src/tree.lisp` 的做法——行是 Lisp 数据（loader entry 的
 option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard 档驱动默认走 host 面＋agent 面两棵树。
@@ -472,60 +778,284 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 
 ## 五、验证现状
 
-- **全量**：87 个测试系统串在一个 sbcl 镜像里跑（未删 fasl），**17266 个 check、Pass 17266、
-  Skip 0、Fail 0**（加入 `skill/skill` 与 `skill/tool-skill` 后重跑，输出存 `/tmp/sweep-full.log`，
-  无 `SYSTEM FAILURE`），
-  逐系统的 check 数即该次串跑的累加，与 §二 合计一致。跑 terminal 系列需
-  `dangerouslyDisableSandbox`（见 4.2）。
-- **本批查出并修掉 `session-format-v0-to-v1` 的 10 处既有缺陷**，该套件 49 → 74 checks，全部补了
-  回归用例（其后补入的迁移 spec 又把它带到 108）。这 10 处都不在上游 spec 的夹具覆盖之内，所以此前全绿也照样漏。按族分：早退缺失 1
-  （`%finish-reason-value` 的两个分支不返回，末行的非空字符串检查吃掉了每个合法 `:finish` 块）；
-  `(minusp nil)` 2（`%apply-surface` 与 `%assert-current-surface-span`：`position` 缺位返回 NIL，
-  比大小即 type error，把「不在当前 surface」的拒绝变成类型错误）；**JSON 数组当 Lisp 列表** 3
-  （`sourceEventSeqs`、`messageSeqs`、`inserted`——数组在本仓是一般向量，`dolist`/`listp` 读不到）；
-  列表交给写入器 1（`selected` 是 `push` 出来的列表，`json-stringify` 把它的首元素当对象键）；
-  `(return)` 结束整条走查 1（扩展步事件分支跳的是 `loop` 而非当次事件的 `block continue`，其后的
-  事件全不校验）；默认支要求字符串 1（源 `kind` 是本仓 intern 的关键字，later generation 新增的
-  `agent-message` 因此被拒）；字符串比较写成 `EQ` 1（`plugin` 是插件名而非 intern 的判别式，
-  `:compact` 与字符串永不相等，紧凑插件源的 `compactionId` 永远被判为「多余成员」）。
-  发现方式：两处由 v1-to-v2 的移植作业撞上，其余由「找出所有 `cond` 非所在体末式的位置」与
-  「逐点对照上游的 `for...of`/`Array.isArray`/`indexOf` 与本仓的 `dolist`/`across`/`position`」两次
-  定向审计补齐。另有一条被报为缺陷实则不成立：`string=` 走 CL 的 string designator 协议，
-  `(string= nil "x")` 返回 NIL 而不报错，与上游可选链同为假。
-- **本批修掉 `plan/plan-mode` 的 10 处失败**（107 → 117 checks，现全过），根因四类：`first-heading`
-  的 `multiple-value-bind` 少绑一个值（`cl-ppcre:scan` 返回四值，少绑一个会把整数当成寄存器向量，报
-  `TYPE-ERROR expected-type VECTOR datum 16`）；两条配置拒绝的 `:report` 收尾引号与上游不符（应为
-  反引号而非撇号，靠 `princ-to-string` 打印实际文本才看出，spec 的片段对不上文字）；测试夹具把
-  `:parameters` 写成 `'()`（应为 `+empty-object+`，7 处）；`call-tool` 的 `:arguments` 同理（3 处）。
-  前两类是源码缺陷，后两类是 §3.1 那条 JSON 值模型的误用（`{}` 与 `false` 不同）。
-- **本批（批次①：host 面 `interaction` 三件）已落并复核**：`commands`（122 checks）、`user-questions`
-  （35 checks）、`tool-ask-user`（37 checks），三个套件各自单跑通过，再并入全量串跑。复核方式是逐文件读
-  源码与文件头「Differences from the original」、对着上游 `src/index.ts` 逐点核接口与语义、最后做
-  `:force t` 强编。强编在 `commands/src/index.lisp` 里挖出一处**读取器级源码缺陷**：
-  `command-runtime-register` 的文档字符串里混着未转义的双引号（字段名 `name` 与 `hint` 那两处），
-  字符串在那里提前闭合、其后正文被读成代码，编译器报 `undefined variable: NAME` 与 `HINT`——这类缺陷
-  只污染编译期，用例照样全绿。已改用反引号夹注。修后三个系统强编（含依赖共 32 个文件）零诊断。
+- **方法：逐系统各起一个独立 sbcl 进程**（早先是单镜像串跑）。121 个套件全过、0 报红、0 无套件，
+  checks 逐系统累加得 **21491**，与 §二合计一致；单系统亦可用 `asdf:test-system`（通过时逐条报告、
+  失败以非零退出）。改法的原因：`cordis-include/tests` 跑完给进程留下状态，使随后挂载的
+  `subagent/subagent` 栈里一个 inject 纤程以 `invalid number of arguments: 2` 失败（单跑该套件全过，
+  属跨套件的测试卫生问题而非被测代码缺陷）；逐系统进程互不干扰。上一版记的 17408 是表值而非串跑值。
+  （2026-10-03 复核实测：沙箱内 `/home/crf/.cache` 只读，新建系统的 fasl 无处落盘，故本批起用
+  `ASDF` 输出翻译把缓存改写到仓内 `/.fasl/`（已入 `.gitignore`），仅影响本次沙箱内的编译缓存位置。
+  本轮重跑了 `standard-driver` 与 `compaction-basic` 两套（见下），其余系统的 checks 沿用此前逐系统实测值。）
+- **`/dev/ptmx` 的间歇门禁**仍会打断四个真终端套件（`subprocess-local`／`terminal-bash`／
+  `tool-bash-persistent`／`boot.minimal-driver`）。逐系统跑里它们若被打断只计到 193／968／101／50，
+  重跑各得 217／979／115／63 全过，累加值已按重跑结果计入。跑 terminal 系列须带
+  `dangerouslyDisableSandbox`，并按当次输出里的门禁报文判断结果。
+- **计数订正**：`cordis` 由陈值 421 改为实测 425。§二标题的「N 个系统」数的是 `dsh.asd` 的
+  `depends-on` 名字（121），目录里 122 个 `.asd`（含 `dsh.asd` 自身），表 121 行，三者已对齐。
+- **逐批 checks 实测值**（各起独立进程跑全过，明细见 §二）：批次① `interaction` 三件 194；
+  批次② `skill-filesystem` 142；批次③ `goal` 四件＋`tool-jobs` 698；批次④ `compaction` 五件 633；
+  批次⑤ `subagent` 接缝 1020；批次⑥ 六件 571；批次⑦ 五件 249；批次⑧ 两件 163；
+  批次⑨ 首件 `session-log-deepseek` 143、`session-title` 一族三件 91＋56＋23、
+  `session-projection-cache` 51；批次⑫ 首件 `token-meter` 62、第二件 `credentials-local` 144、
+  第三件 `attachment-local` 181；批次⑬ 首件 `skill-badge` 18；批次⑭ `standard-driver` 150
+  （整树挂载审计，见下）。其中 `web-fetch-http`、
+  `tool-web`、`tool-todo`、`tool-present` 四套另经独立重跑复核；`tool-web` 还以脚本逐条比对上游
+  `tool-web.spec.ts` 的 16 条转换断言与两处精确截断断言，逐字符一致。
+- **⑭ 开工前的整树实测**（2026-10-03）：把 `dsh.asd` 的全部 `.asd` 用 `asdf:load-asd` 注册后
+  `asdf:load-system "dsh"`，**120 个系统在同一镜像里全部编译通过、0 条 warning**（19 条 style-warning，
+  与上面那条既有清单同类，无新增），`cordis::*plugins*` 注册表得 **93 个插件名**；该清单是 §4.7 行映射的
+  依据（留在 `.fasl/plugins.txt`，属编译缓存目录、不入库）。
+- **⑭ `standard-driver` 已落并全绿**（2026-10-03，src 570／tests 197／150 checks，`asdf:test-system` 强制全编退出 0、
+  零新诊断；`main` 入口实跑输出「standard driver: 64 rows declared, 0 inactive」；随后
+  `asdf:load-system "dsh"` 把 121 个系统在同一镜像里加载，退出 0、0 error／0 warning，注册表 93 个插件）：驱动把两棵上游面装成 Lisp 行数据后经 `dsh.boot.app-boot` 挂载，测试的判据就是目标本身——
+  `(dsh.boot.app-boot:inactive-entries ctx)` 必须为空，即 host 面 49 行＋agent 面 19 行全部激活；另有行数守恒断言
+  （已列＋未列＝上游 89／32）、id 不重复、每个行都带插件名。**首次挂载就暴露 5 行不激活，其中 2 行是真缺陷**
+  （见上一条 `compaction-basic` 2 处），另 3 行是组合问题：`system-prompt` 与 `persona` 争夺同一提示词段
+  （按 web-app bundle 的做法把 persona 文本放回 host 行）、`storage-domain` 的行名要写 spec name 而非类名。
+  行归属规则、未列条目与理由见 §4.7。
+- **移植口径**（各批一致）：逐文件读上游源码与文件头「Differences from the original」、对着
+  `src/*.ts` 与 spec 逐点核接口与语义、最后做 `:force t` 强编（含依赖零诊断）。各批的未移植项
+  与替代方案见 §二 行注与 §4.3／§4.6。
+- **批次⑤ `subagent/subagent`（委派接缝）**：provider 契约与能力预检、子代描述符（持久化在子会话
+  自己的日志里）、父子目录发现、身份与计时两个投影、一次性 run 的结算路径、续存管理器（Activation
+  登记表、子代优先的拆除、结算监视、中断与唤醒）。**未移植**：`client.ts`（纯线类型再导出）、
+  `invariant.ts`、Typert Remote 面（三个 `@Remote` 改为普通本地函数，`RemoteError` 改为条件类）；
+  同族的后端与工具仍待移植，见 §4.6。测试侧最大的一份 `continuation.spec.ts`（3806 行）已补齐，
+  端口对照见 `tests/continuation.lisp` 文件头（门控模型调用改为函数值脚本条目、held 子代改为注入
+  未认领 `next-step` 消息、`vi.spyOn` 改为替换协作者或 `agent-cancel` 的 `:around` 追踪）。
+- **批次④ `compaction` 五件**：接缝 `compaction`（`CompactionEngine` 抽象服务、`compaction/*` 事件词表、
+  checkpoint 来源、tool-pairing 平衡折叠及其按会话弱键缓存）、后端 `compaction-basic`、投影＋插件
+  `compaction-image-offload`（后随接缝解封由 174 增至 192 checks）、无模型的确定性
+  `compaction-tool-result-pruner`、人的 `/compact` 命令。**未移植项的替代方案**见 §4.3：不是自造估算器，
+  而是把「谁来计价」做成显式接缝（pruner 取 `:estimate-message`，basic 在 `meter.lisp` 定义
+  `token-meter` 服务名与两个泛型，缺实现时在计价点报错）。
+- **批次③ `goal` 四件＋`jobs/tool-jobs`**：`goal`（同会话目标服务，流严格折叠、写入按修订号 CAS）、
+  `tool-goal`、`command-goal`（`/goal` 命令）、`goal-round-driver`（一轮收敛后至多预定下一轮）、
+  `tool-jobs`（`job_output` 工具）。按惯例留下 `goal/goal` 的 `invariant.ts` 与 `client.ts`，同 §4.3 首条。
+- **批次② `skill/skill-filesystem`**：本地文件系统技能 provider——项目／自定义／用户三档根与项目根
+  （最近 `.git`）解析、`SKILL.md` 目录包与扁平 `<name>.md` 两条发现路径、frontmatter 解析（含清单里那条
+  `fs/observed` 同步失效通路）。两处按惯例不做（文件监视器整半与 `yaml` 依赖）见 §4.3；未移植的 spec
+  用例为五条驱动 Chokidar 监视器的与整份 `skill-filesystem-watcher.spec.ts`，「载入中转发取消」一条按
+  同步接缝**改写**（注入的读在半途中止查找自己的信号，provider 在出口看到该原因）。
+- **移植中查出并修掉的既有缺陷**（皆为上游 spec 夹具覆盖之外、全绿也照样漏的类型）：
+  **`session-format-v0-to-v1` 10 处**（套件 49→74，后随补入的迁移 spec 到 108）——早退缺失、
+  `(minusp nil)`、JSON 数组当 Lisp 列表（`sourceEventSeqs`／`messageSeqs`／`inserted`）、列表交给写入器、
+  `(return)` 结束整条 `loop`、默认支要求字符串、字符串比较写成 `EQ`；两处由 v1-to-v2 作业撞上，其余由
+  「找出所有 `cond` 非所在体末式」与「对照上游 `for...of`／`Array.isArray`／`indexOf`」两次定向审计补齐。
+  **`plan/plan-mode` 10 处**（107→117）——`cl-ppcre:scan` 返回值少绑、`:report` 引号、
+  `:parameters`／`:arguments` 用 `'()` 代 `+empty-object+` 共 10 处（后两类是 §3.1 值模型的误用）。
+  **`context/agent-instructions` 6 处**（testkit 落地请回用例后挖出）、**`commands` 读取器级**
+  `command-runtime-register` 文档字符串未转义双引号（`undefined variable: NAME`／`HINT`，只污染编译期）。
+  另四条见 §4.3（`subprocess-local` 偏移错算、`schemastery` 默认值顶掉 `false`、`llm` 附件宿主路径
+  压成一个、`session-persistence-jsonl` 的 `+discriminant-keys+` 漏 `:target`）。
+  **`compaction-basic` 2 处**（222 checks 复跑全绿）——由 ⑭ 的整树挂载审计挖出，是「单系统套件全绿也照样漏」的又一例：
+  ①它的 `+llm-service-name+` 写成自己包的符号 `'llm`，而本仓按**符号身份**解析服务名，提供方 `dsh.llm.llm` 注册的是
+  它自己的 `llm`，于是这一行永远 pending on `LLM`（`llm-deepseek`、`session-checkpoint-policy` 都从该包 import 了
+  `llm`，只有它没有）；②`validate-config` 返回**已解析**的配置作为服务 config，构造器又解析一次，而解析结果里
+  `:model-policies` 空列表会渲染成 NIL，第二次解析便把它读成「声明了非数组」而整行失败——改成只在非空时列该键，
+  使「已解析的配置」仍是 `RESOLVE-CONFIG` 能接受的配置。
+  另有一条被报为缺陷实则不成立——`string=` 走 CL 的 string designator 协议，`(string= nil "x")`
+  返回 NIL 而不报错，与上游可选链同为假。
 - **编译期诊断**：既有 7 条，未新增——`llm/llm` 的 `SERVICE`、`messages-images.lisp` 的 `FILES`、
   `spill-local/cleanup.lisp` 的 `MODE`、`spill-policy/tests` 的 `INDEX` 三处、`redefining
-  %UNIMPLEMENTED`。上述冷构建已逐条核对归属。一处订正：`session-format-v0-to-v1` 的
-  `%assert-no-unresolved-tools` 另有一条 `; note: deleting unreachable code`（`(error …)` 之后的死
-  `(return)`，HEAD 就有），它是一条 `note` 而非 `WARNING`，此前未被计入这 7 条；本轮顺手删掉死形式
-  （上游该函数本没有尾句），该系统的 src 强编现已零诊断，计数仍为 7。本批三个新系统强编同样零诊断，
-  未添新条目。
-- 单系统可用 `asdf:test-system`；每个系统的套件在通过时逐条报告，失败时以非零退出。
-- 上游对照：`deepseek-harness/` 是只读参考副本，测试夹具与用例名尽量与被移植的 spec 一一对应。
+  %UNIMPLEMENTED`（已逐条核对归属）。一处订正：`session-format-v0-to-v1` 的
+  `%assert-no-unresolved-tools` 另有一条 `note: deleting unreachable code`（`(error …)` 之后的死
+  `(return)`，HEAD 就有，属 note 非 WARNING），本批顺手删掉死形式，该系统的 src 强编现零诊断。
+- 上游对照：`deepseek-harness/` 是只读参考副本，测试夹具与用例名尽量与被移植 spec 一一对应。
 
 ## 六、版本控制状态
 
-- 最近一次提交：`cb92a57 skill/tool-skill：面向模型的 skill 工具、会话技能目录与 /name 手势`，
-  已推送至 `origin/master`；它之前依次是 `ec91a80` 的版本控制状态收口与 `de333b5` 的批次累积并账。
-  那一个提交把前几批一直留在工作区的成果一次落盘：28 个新系统 315 个文件、61837 行新增，全部是
-  CL 源码与台账，`dsh.asd` 由 58 个系统扩到 86 个；在它之前依次是 `4df03ce` 的载入总入口、
-  `6755a96` 的两处收尾、`e00b996` 的两处对齐与 `e909c45` 的 jzon 值模型收口。
-- **未提交**：无。工作区与 `origin/master` 一致。`skill/skill`（154 个 check）与 `skill/tool-skill`
-  （96 个 check）连同 `dsh.asd`（86 → 87 个系统）与 `log.md` 已随 `cb92a57` 入库；横切修复见 §五。
-- 下一批（批次②的其余件）尚未开工，见 §4.6：`skill/skill-filesystem`、`goal` 一族四件、
-  `jobs/tool-jobs`。
-- 上一版记的 `subprocess-local/tests/terminal.lisp` 未转义引号修复在 `6755a96`：它曾让该文件报出一条
-  清单外的 undefined variable——读取器在文档字符串的内嵌双引号处截断，正文多出一个裸符号与一段字符串
-  常量，编译器把两者当无副作用丢掉，故只污染编译期；修后诊断回到既有 7 条。
+- **最近提交**：`1a0416c`（只动 `log.md`，记批次②前两件与 87 系统全量结果）；其前依次 `cb92a57`
+  （`skill/tool-skill`）、`ec91a80`（版本控制状态收口）、`de333b5`（批次累积并账：28 个新系统、
+  315 个文件、+61837 行，`dsh.asd` 58→86）、`4df03ce`（载入总入口）、`6755a96`（两处收尾，含
+  `subprocess-local/tests/terminal.lisp` 未转义引号修复）、`e00b996`（两处对齐）、`e909c45`（jzon
+  值模型收口）。`6755a96` 修的那处只污染编译期——读取器在文档字符串的内嵌双引号处截断，正文多出一个
+  裸符号与一段字符串常量，编译器把两者当无副作用丢掉；修后诊断回到既有 7 条。
+- **未提交**：批次②～⑨、⑫ 三件、⑬ 与 ⑭ 的全部成果仍在工作区——批次② `skill/skill-filesystem`、批次③
+  `goal` 四件＋`jobs/tool-jobs`、批次④ `compaction` 五件、批次⑤ `subagent/subagent`、批次⑥ 六件、
+  批次⑦ 五件、批次⑧ 两件、批次⑨ `session-log-deepseek`、`session-title` 一族三件与
+  `session-projection-cache`，批次⑫ `llm/token-meter`、`credentials/credentials-local` 与
+  `attachment/attachment-local`，批次⑬ `skill/skill-badge`，批次⑭ `boot/standard-driver`（另含它查出的
+  `compaction-basic` 两处修复），连同 `dsh.asd`（87→121 个系统，跨九批）与 `log.md` 的更新，尚未 commit／push。
+  各批的 src／tests／checks 见 §二，checks 合计见 §五。
+- `(ql:register-local-projects)` 已在**沙箱外**重建 `system-index.txt`；`plump` 是批次⑥ 新引入的第三方
+  直接依赖，也在沙箱外取回。`(ql:quickload "dsh")` 实测能解析并编译全部 112 个系统；本批新系统只在
+  沙箱内以 `asdf:load-asd` 注册（见 §五），其名字已进 `dsh.asd`。
+- §4.6 那份未移植规模随登记口径多次更正（由 14743 起，经 48087／69702／49、44882／65382／44、
+  41954／59786／40、34526／54156／39，到本批的 **34166 源行／53265 测试行／38 个包**，对照基数
+  97→98），都是账面更正而不涉及既有代码；`subagent/subagent` 由「未移植」转入 §二。
+- **批次⑥ 的六点登记**（网页与待办一族）：① 两件提供方的传输都是 provider 选项里的 `:fetch`
+  （默认 `dsh.util.http:http-request`），这是本仓为「上游调平台 `fetch`」补的接缝；② 上游
+  `redirect.spec.ts` 的真服务器用例与 `egress.spec.ts` 的代理用例不移植（前者是 `dsh.util.http` 自身的
+  保证、已由它的套件 `a-redirect-is-answered-rather-than-followed` 断言，本仓只测「3xx 到 provider 层
+  即报错」）；③ `web-fetch-http` 的 `network.ts` 只移植纯地址策略（IPv4/IPv6 解析、网段判定、NAT64、
+  `resolvePublicAddresses`），`requestPinned` 一族是给 dispatcher 用的连接钉扎，本仓没有可钉的
+  dispatcher，地址校验退化为「联网前预检」，**DNS 重绑定保护因此缺失**（该接缝下的固有弱化，已记在
+  该系统 `network.lisp` 文件头），默认解析器走 `sb-bsd-sockets:gethostbyname`；④ 上限施加在**已解码的
+  字符串**上（无字节流），字符集只校验不解码，`timeoutMs` 与 `maxRedirects` 被 schema 校验但不读取
+  （无 `WEB_FETCH_TIMEOUT`），取消只在检查点观察；⑤ `tool-web` 的 HTML→Markdown 用 `plump`＋自写
+  序列化器替代 `turndown`＋GFM 插件（见 §一与 §4.3），未移植的超时／spill／spy 用例见 §4.3；
+  ⑥ `tool-todo`／`tool-present` 按先例不移植 `invariant.ts`（要 `dsh-invariants`），`tool-todo` 另不移植
+  `client.ts`／`types.ts`，其 `integration.spec.ts`／`loader-composition.spec.ts` 与 `tool-present` 的
+  `built-errors.e2e.ts`（探测构建产物 `lib/index.js`，本仓无打包步骤）均未移植，其 `zod` 参数 schema
+  改由 `define-tool` 的 plist／JSON-Schema 表达。
+- **两行判不移植的审计要点**（2026-10-03，`session-telemetry-otel` 与 `session-query-sqlite`）：
+  ①两者的接缝都不在本仓——`packages/session/session-telemetry`（src 473／tests 809）与
+  `packages/session-query/session-query`（src 2185／tests 2927）在 `dsh.asd` 里没有任何对应系统；
+  ②`session-telemetry` 的 `SessionTelemetryBackend` 是抽象 Service，没有子类就不注册任何实例，且
+  base＋agent 两棵树里没有一处读 `ctx.sessionTelemetry`（唯一读者 `extensions/tool-cordis` 不是 base 行）；
+  ③`session-query-sqlite` 的 SQLite/FTS5 半边在 `bundle/base/cordis.patch.yml` L136-140 的 standard 配置里
+  是 `path: ':memory:'`、`openAt: never`，契约就是「挂上 `ctx.sessionQuery`、永不打开 SQLite」，且 base＋
+  agent 无读者（web-app／subagent／webui 三处读者都已削减）；④OTel JS SDK 无 Quicklisp 对应系统，
+  「忠实移植」等于重写 SDK；SQLite 侧虽有 `cl-sqlite`＋FTS5（本机 libsqlite3 3.46.1 实测可用），但会新引入
+  一个 CFFI 外部依赖去伺候一条 standard 配置永不打开的路。故按 §4.6 与 minimal 档 `llm-retry` 先例列入
+  「不列并注明原因」，不补接缝、不补后端。
+- **Typert 一族的审计要点**（2026-10-03，`typert`／`typert-loader`／`typert-gateway` 三行）：
+  这条链只为 Host↔Client 的带类型 RPC 而存在——`typert/registry` 存生成物反射、惰性 schema 工厂与调用
+  描述符，`typert/loader` 把 Loader 组合里各包的生成物自动登记，`api/gateway` host 半边 `typertGateway`
+  按描述符校验并调用 `@Remote` 方法、client 半边 `ctx.remote` 才是对端；三者都消费本仓 §4.3 已记不移植的
+  `typert/protocol`。削减口径切掉 webui 后既无 client，也无 `bundle/web-app` L62-186／L263-264 那条把
+  `typert-gateway` 绑到 `/api` 的传输，base＋agent 两棵树无一处读 `ctx.typert`／`ctx.typertGateway`／
+  `ctx.remote`（`core/agent`／`core/session` 只 import 协议类型，业务 `@Remote` 早已改成普通本地函数）；
+  构建期的 `typert/generator` 不在待移植清单。故三行按 §4.6 列入「不列并注明原因」，
+  全量口径里 `api/gateway` 的 4370 源行移出「待补」。
+- **批次⑫ 三件不移植的审计要点**（2026-10-03，`hmr`／`llm-pi-ai`／
+  `plugin-package-inventory-deepseek`）：①`boot/hmr`（src 723）热替换 ESM 模块与 profile 配置，
+  依赖 `chokidar`／`picomatch`／`@babel/code-frame`；本仓是编译镜像，没有模块监视与源码重编译，
+  `cordis` 的 fiber 装卸不等同于模块热替换——开发期工具，驱动不列；②`llm/llm-pi-ai`（src 4090）是
+  `@earendil-works/pi-ai` 的适配层（含 OAuth 与跨进程刷新锁），忠实移植等于重写该 SDK，而 standard 档的
+  提供方是已落的 `llm-deepseek`；③`llm/plugin-package-inventory-deepseek`（src 224）枚举的是 **npm 包图**
+  （`node:fs`＋`createRequire`＋`package.json`＋Loader 的 ESM entry tree＋`ctx.pluginPackages`，可选地动态
+  `import` `agent-presets`），本仓没有 npm 包解析与 `package.json`，Loader entry 命名 Lisp 系统/插件，
+  该 `dsh_plugin_packages` 字段本身是 `deepseek-llm-api-extensions` 的**可选**贡献，缺它只是请求无此字段。
+- **批次⑬ 两件不移植的审计要点**（2026-10-03，`tool-plugin-manager` 与 `agent-presets`）：
+  ①`boot/plugin-manager` 的 `tools` 子路径（`@deepseek-ai/dsh-plugin-manager/tools`）在上游三处出现、
+  三处都 `disabled: true`（base L16-17、web-app L394、`presets/standard/agent.cordis.yml` L264-265），
+  全仓无一处启用，且它每次调用都要 `danger-full-access` 升级审批，属 webui 插件管理面的模型侧入口；
+  ②`@deepseek-ai/dsh-agent-presets`（src 2511）只被切掉的 web-app patch L513-516 挂载，别处全是
+  `import type {}`，其「发现 preset 根 → 解析 → standing scope 挂载（`mount.ts` 带 `subagents` 注入）→
+  名册/展示/远程面」在削减档里由驱动直接挂 agent 面取代（minimal 档先例）。两件因此都不补，驱动不列。
+- **⑫ 首件 `token-meter` 已落并全绿**（2026-10-03，src 1507／tests 405／62 checks，`asdf:test-system` 退出 0）：
+  固定密度估算器、按路由计价的 surface 计划／提交、请求期图片与文件替换价、`tokenUsage`／
+  `contextPressure`／`contextBreakdown` 三个投影、单轮精确用量折叠，以及 `measure`／`estimate-message`
+  两个接缝泛型的实现。四处落地差异：①服务**继承** `dsh.compaction.compaction-basic` 的 `token-meter`
+  接缝类并 `:provide` 同一个服务名，组合只挂本提供方、不挂接缝插件（同挂会 `duplicate-service-error`），
+  接缝的 `token-meter-measure` 泛型只有两个必填参，故带 `requestHeader` 的调用走本包的
+  `TOKEN-METER-RUNTIME-MEASURE`；②内部 surface 用向量、`COMMIT-SURFACE-TOKENS` 返回新向量（上游原地
+  splice），breakdown 折叠把节点覆盖成紧凑 plist，`plan` 只经两个内部泛型读 `seq`／价格；③投影状态的
+  可选成员一律按「键在不在」判 presence（`%STATED-P`），因为 0 是合法值而 `GETF` 无法区分缺席与 0；
+  ④每会话折叠用 EQ 弱表（上游 WeakMap），测量值是本次调用构造的 plist，不再另做 `structuredClone`。
+  另记一处上游语义：单轮用量若既无 `totalTokens` 又缺任一 cache 桶即整轮无法证明（套件据此把默认夹具
+  写成显式 `:cache-read-tokens 0`／`:cache-write-tokens 0`）。
+- **⑫ 第二件 `credentials-local` 已落并全绿**（2026-10-03，src 1227／tests 994／144 checks，
+  `asdf:test-system` 退出 0）：文件承载的凭据提供方，`bundle/base/cordis.patch.yml` L104-105 的
+  `credentials` 行即指向它；继承接缝抽象类、`initialize-instance :before` 解析绝对路径、`:after` 先装
+  拆除效应再读文档，写路径在 `with-file-lock`（30 秒，与上游 `DOCUMENT_LOCK_WAIT_MS` 同）下先 reconcile
+  再只改自己那一项，记录改写把调用方的决定放进同一把锁。六处落地差异（无监视器、JSON 而非 YAML、无操作链、
+  缺文件由文件系统判定、写路径整份准入记录、`assertJsonValue` 三理由收敛为一条判定）见 §4.6 该批注。
+  模式断言（`mode & 0o077`）、扁平布局的一次性迁移、包含式扇出三处都按上游语义保留；未移植的 spec 是
+  整份 `watcher.spec.ts` 与跨进程迁移竞态一条。
+- **⑫ 第三件 `attachment-local` 已落并全绿**（2026-10-03，src 1778／tests 885／181 checks，
+  `asdf:test-system` 退出 0）：内容寻址的本地附件后端，`bundle/base/cordis.patch.yml` L125-126 的
+  `attachment-local` 行即指向它；不可变对象发布协议（暂存→fsync→硬链接→按摘要去重→`0400`→逐级目录
+  fsync）、逐字节文件存储、请求图身份、规范化与编码阶梯的纯判据全部照常实现；唯一削减是不引入原生图像
+  库 `sharp`，四条需要它的路径以 `NATIVE-IMAGE-UNSUPPORTED-ERROR` 拒绝（接缝 `attachment-error` 的子类，
+  code 同上游该处的 `:attachment-write-failed`）。两处本仓新增：手写 SHA-256（无 crypto 库，同
+  `context/agent-instructions` 对 SHA-1 的处理）与 `CompressionLimiter` 队列不移植（同步路径无并发窗口）。
+  详细差异见 §4.6 该批注；未移植的 spec 是需要 `sharp` 的那几份，改由拒绝断言覆盖。
+- **⑭ `boot/standard-driver` 已落并全绿**（2026-10-03，src 570／tests 197／150 checks，`asdf:test-system` 退出 0）：
+  standard 档驱动——host 面 49 行（base 被模式 bundle 削过之后剩下的那棵）＋ agent 面 19 行（standard preset 减去
+  `delegation` 组与 disabled 行），12 处 `!!js` 值在驱动配置里解析，行名以注册表 spec name 为准；40＋13 个未列条目
+  按「本仓没有插件／归 agent 面／削减或 Windows 专属」三类逐条记明理由（见 §4.7）。挂载审计
+  （`inactive-entries` 为空）就是目标判据本身。**它同时是第一次「整树解析」的检查**：首次挂载查出 5 行不激活，其中
+  `compaction-basic` 的两处是真缺陷（`llm` 服务名写成自己包的符号、解析过的配置被二次解析且空 `modelPolicies`
+  被读成「声明了非数组」），另三处是组合归属问题；两处缺陷的修复已写进 §五 该条。
+- **其后批次**见 §4.6：批次⑦、⑧、⑨已收口（⑨ 的 `session-telemetry-otel`／`session-query-sqlite` 两行、
+  ⑩ 的 `typert` 两行与 ⑪ 的 `api/gateway` 均已判无活跃实例）；⑫ 的 `hmr`、`llm-pi-ai`、
+  `plugin-package-inventory-deepseek` 三件同判；⑬ 首件 `skill/skill-badge` 已落并全绿，余下两件
+  （`agent-presets`、`boot/plugin-manager` 的 `tools` 子路径）经审计判为无活跃实例（见上）；
+  ⑫ 三件实移植（`token-meter`、`credentials-local`、`attachment-local`）均已落并全绿；
+  ⑭ standard 档驱动（削减版）已落并全绿——**目标的批次清单至此全部收口**（见 §4.7 与 §五）。
+
+### 4.7 ⑭ standard 档驱动：行归属与落地结果（2026-10-03）
+
+⑭ 开工前的实测侦察（把 `dsh.asd` 的全部 `.asd` 注册后 `asdf:load-system "dsh"`：120 个系统 0 warning
+编译通过，插件注册表 **93 个插件名**，清单留在 `.fasl/plugins.txt`）得到一条必须先定的规则：**上游 standard
+档的 host 面不是 `bundle/base` 单棵，而是 `base` 被模式 bundle 削过之后剩下的那棵。**
+
+- `bundle/web-app/cordis.patch.yml` 里有一组 `disabled: true` 正是为了把 host 面上的「每会话工具行」让给
+  agent 面：`tool-plugin-manager`、`tool-bash`、`tool-pwsh`、`tool-jobs`、`tool-fs`、`tool-fs-search`、
+  `skill-filesystem`、`tool-skill`、`command-goal`、`tool-goal`、`plan-mode`、`compaction-basic`、
+  `command-compact`、`tool-result-pruner`、`agent-instructions`、`tool-todo`、`tool-web`（外加削减掉的
+  delegation 那批）。而这些正是 `presets/standard/agent.cordis.yml` 里以裸条目重新挂上的行——两棵树同时
+  全挂必然 `duplicate-service-error`。所以「只挂 base＋agent 面」这句要按 web-app 的叠加结果读：host 面 =
+  base 减去模式 bundle 关掉的那些行（再减去 web 专属行），agent 面 = standard preset 减去 `delegation`
+  组与 `disabled: true` 的 `tool-plugin-manager`。
+- agent 面的三处 `isolate:` 组（`planning`／`compaction`／`delegation`）是「同一份 preset 被多个 scope 挂载」
+  的隔离机制；削减档只挂一次，但组的 `isolate` 仍照抄，本仓 `cordis-loader/src/isolate.lisp` 已具备该支持。
+- 插件名映射以注册表为准（行 id → 本仓插件名）：`timer`→`timer`、`llm`→`llm-runtime`、
+  `session`→`session-store`、`session-projection`→`session-projection-registry`、`agent`→`agent-registry`、
+  `agent-default-model`→`agent-default-model-config`、`jobs`→`local-job-registry`、`settings`→
+  `file-settings-provider`、`credentials`→`credentials-local-provider`、`attachment-local`→
+  `local-attachment-store`、`session-persistence-jsonl`→`jsonl-session-persistence`、`storage`→`storage`、
+  `storage-json`→`storage-json`、`storage-domain`→`storage-domain-plugin`、`subprocess`→
+  `local-subprocess-runtime`、`sandbox`→`sandbox-provider`、`sandbox-policy`→`sandbox-policy`、
+  `bash-sandbox`→`sandbox-bash-executor`、`approval`→`approval-service`、`permission`→
+  `permission-preset-service`、`shell-env`→`shell-env`、`tool-bash`→`tool-bash`、`tool-jobs`→`tool-jobs`、
+  `tool-fs`→`tool-fs`、`tool-fs-search`→`tool-fs-search`、`skill`→`skill-registry`、
+  `skill-filesystem`→`skill-filesystem`、`tool-skill`→`tool-skill`、`commands`→`command-runtime`、
+  `goal`→`goal-service`、`goal-round-driver`→`goal-round-driver`、`plan-mode`→`plan-mode-controller`、
+  `token-meter`→`token-meter-runtime`（**不是**接缝 `token-meter`）、`compaction-basic`→
+  `basic-compaction-engine`、`command-compact`→`command-compact`、`ptc-runtime`→`ptc-runtime`、
+  `timeout-policy`→`timeout-policy`、`spill-local`→`local-spill-store`、`session-checkpoint-policy`→
+  `session-checkpoint-policy`、`tool-result-pruner`→`tool-result-pruner`、`image-offload`→
+  `compaction-image-offload`、`tool-todo`→`tool-todo`、`tool-goal`→`tool-goal`、
+  `repeat-tool-reminder`→`repeat-tool-reminder`、`web`→`web-runtime`、`web-search-deepseek`→
+  `web-search-deepseek`、`web-fetch-http`→`web-fetch-http`、`tool-web`→`tool-web`、
+  `mcp-resources`→`mcp-resource-runtime`、`tools`→`tool-runtime`、`system-prompt`→`system-prompt`、
+  `agent-loop`→`agent-loop-service`、`fs-sandbox`→`sandboxed-file-system`、`llm-deepseek`→`llm-deepseek`、
+  `persona`→`persona`、`tool-ask-user`→`tool-ask-user`、`present`→`tool-present`、
+  `compaction`（agent 面接缝）→`compaction-engine`、`agent-instructions`→`agent-instructions`、
+  `session-title`→`session-title`、`session-title-llm`→`session-title-first-prompt-llm`、
+  `session-log-deepseek`→`session-log-deepseek`、`session-projection-cache`→`session-projection-cache`、
+  `command-feedback`→`command-feedback`、`command-goal`→`command-goal`、
+  `deepseek-llm-api-extensions`→`deepseek-llm-api-extensions`。**两行在注册表里没有插件，已核实原因**：
+  `plugin-manager` 行（`@deepseek-ai/dsh-plugin-manager`）在本仓只有服务/操作库（`boot/plugin-manager/src`
+  五个文件无 `defservice`），且上游该行本身就是 `disabled: !!js "!ctx.get('profileContext')"`——削减档没有
+  `profileContext` 服务，恒 disabled；`spill-policy` 行（`@deepseek-ai/dsh-spill-policy`）在本仓只有 notice
+  拼写与扫描那半（`spill/spill-policy/src/notice.lisp`；§4.3 早已记明「自动留存插件」未移植），故两行都不列。
+- 需要把 `!!js` 表达式换成具体值的行（minimal 档先例：值在驱动配置里解析、写进数据文件）：
+  `session-persistence-jsonl.root`＝`<home>/sessions`、`storage-json.root`＝`<home>/storages`、
+  `sandbox-policy` 的 `mode`（`DSH_PERMISSION_MODE`，默认 `workspace-write`）与 `workspaceRoot`（cwd）、
+  `approval.policy`（同模式的 `never`／`ask`）、`agent-default-model` 的 provider/model、
+  `llm-deepseek` 的 key/endpoint（走 credentials 接缝与 `DEEPSEEK_BASE_URL`）、`web-search-deepseek.apiKeyEnv`、
+  `bash-sandbox.timeoutMs`、`tool-fs-search.sampleOverCapGlobResults`、`plan-mode.section`（长文本，照抄）、
+  `permission.presets`（三段预设映射）、`spill-policy.maxInlineBytes`、`tool-result-pruner` 三值、
+  `tool-todo.allowParallelInProgress`、`repeat-tool-reminder.thresholds` 与 `argumentsPreviewChars`、
+  `web.searchProvider`／`fetchProvider`、`tool-web.fetch`／`searchTimeoutMs`、`session-title` 与
+  `session-title-llm` 的几个字节／词数上限、`session-projection-cache` 的两个节流值、
+  `system-prompt.personaPrefix`（`''`）、`agent-loop.agents`（空）。`skill-badge` 与 `tool-ralph` 上游即
+  `disabled: true`，削减档不列。
+
+**落地结果（`boot/standard-driver`，570 src／197 tests／150 checks，`asdf:test-system` 退出 0）。** 行表按上表建好后，
+一次挂载就把整棵树解析完；落地过程中定下四条细则：
+
+- **host 面＝base 减去模式 bundle 关掉的行**（49 行），agent 面＝standard preset 减去 `delegation` 组与 disabled 行
+  （15 个顶层条目／19 行），两侧共 40＋13 个未列条目逐条写明理由；断言「未列条数＋已列条数＝上游 89／32」，
+  所以漏一行或悄悄多一行都会失败。
+- **`system-prompt` 与 `persona` 的归属**：`persona` 注册的是 `deployment:persona-prefix` 段，而 host 面的
+  `system-prompt` 行本来就有这个段（base 的 `personaPrefix: ''`），两棵全挂会「already registered」。上游靠 preset
+  自己的 scope 去 shadow 部署默认；削减档只挂一个 preset 且挂在根上，没有那个 scope，所以 persona 文本放回 host 的
+  `system-prompt` 行（**这正是 web-app bundle 做的事**：它把 `system-prompt` 重述成 `personaPrefix`／`personaSuffix`），
+  agent 面的 `persona` 行不列并记明理由。
+- **agent 面的 `planning`／`compaction` 两个 `isolate` 组按普通组挂**：隔离是为「同一份 preset 被多个 scope 各挂一份」
+  准备的，削减档只挂一次，没有第二个实例要分开；组结构保留（那是 preset 自己的声明），host 面已把 `planMode`／
+  `compaction`／`toolResultPruner` 三个服务让出来，故不会撞。
+- **行名以注册表的 spec name 为准，不是类名**：`find-plugin-by-name` 按 `plugin-spec-name` 匹配，`storage-domain`
+  这一行的类名是 `storage-domain-plugin` 而 spec name 是 `storage-domain`——行表照 spec name 写，并把 85 个 spec name
+  与 67 个行名做了一次全量比对（唯一不一致即此）。
+- **未列行分三类**：①本仓没有插件的（`hmr`／`typert*`／`session-query-sqlite`／`session-telemetry-otel`／
+  `plugin-package-inventory-deepseek`／`llm-pi-ai`／`llm-retry`／`spill-policy`／`plugin-manager`）；②归 agent 面的
+  （base 里那批每会话行）；③削减的（delegation 一族、workflow 一族、`tool-ralph`）与 Windows 专属（`tool-pwsh`／
+  `pwsh-sandbox`）。上游即 `disabled: true` 的 `skill-badge`／`tool-ralph`／`tool-plugin-manager` 同样不列。
+  批次⑤（`subagent` 接缝）与全量口径下的 delegation／workflow 一族均已作废，不再推进。

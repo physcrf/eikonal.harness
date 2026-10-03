@@ -1,0 +1,90 @@
+;;;; suite.lisp --- the suite, its fixtures, and its entry point
+
+(in-package #:dsh.boot.standard-driver/tests)
+
+(def-suite standard-driver-suite
+  :description "The standard profile's two faces and the tree they mount.")
+
+(in-suite standard-driver-suite)
+
+;;; ---------------------------------------------------------------------------
+;;; Scratch directories
+;;; ---------------------------------------------------------------------------
+
+(defvar *scratch-dirs* '()
+  "Scratch directories this run created.  RUN-TESTS removes them again.")
+
+(defvar *counter* 0
+  "Makes every scratch name this run mints distinct.")
+
+(defun strip-slashes (path)
+  "PATH without trailing slashes, except that the root keeps its one slash."
+  (let ((end (length path)))
+    (loop while (and (> end 1) (char= (char path (1- end)) #\/)) do (decf end))
+    (subseq path 0 end)))
+
+(defun make-scratch-dir (&optional (label "dsh-standard-driver"))
+  "Create a fresh directory under the temporary directory and answer its path."
+  (loop with base = (strip-slashes (namestring (uiop:temporary-directory)))
+        for path = (format nil "~a/~a-~6,'0x" base label (incf *counter*))
+        when (handler-case (progn (ensure-directories-exist
+                                   (uiop:ensure-directory-pathname path))
+                                  t)
+               (error () nil))
+          do (setf *scratch-dirs* (append *scratch-dirs* (list path)))
+             (return path)))
+
+(defun remove-tree (path)
+  "Remove PATH and everything below it."
+  (let ((stats (handler-case (sb-posix:lstat path)
+                 (sb-posix:syscall-error () nil))))
+    (when stats
+      (let ((mode (sb-posix:stat-mode stats)))
+        (cond ((sb-posix:s-islnk mode) (sb-posix:unlink path))
+              ((sb-posix:s-isdir mode)
+               (let ((base (uiop:ensure-directory-pathname path)))
+                 (dolist (entry (append (uiop:directory-files base)
+                                        (uiop:subdirectories base)))
+                   (remove-tree (strip-slashes (namestring entry)))))
+               (sb-posix:chmod path #o700)
+               (sb-posix:rmdir path))
+              (t (sb-posix:unlink path))))))
+  (values))
+
+;;; ---------------------------------------------------------------------------
+;;; The configuration a test mounts
+;;; ---------------------------------------------------------------------------
+
+(defun test-config (&key (mode :workspace-write))
+  "A resolved configuration over fresh scratch directories."
+  (let ((workspace (make-scratch-dir "dsh-standard-ws"))
+        (home (make-scratch-dir "dsh-standard-home")))
+    (list :workspace workspace
+          :home home
+          :permission-mode mode
+          :provider "deepseek-official"
+          :model "deepseek-flash"
+          :api-key-env "DEEPSEEK_API_KEY"
+          :base-url nil)))
+
+;;; ---------------------------------------------------------------------------
+;;; Entry point
+;;; ---------------------------------------------------------------------------
+
+(defun run-tests ()
+  "Run the whole suite and report.
+
+Signals an error when anything failed, so `asdf:test-system` and a non-interactive
+SBCL run both report the failure through their exit status."
+  (unwind-protect
+       (let* ((results (run 'standard-driver-suite))
+              (passed (results-status results)))
+         (explain! results)
+         (format t "~&~:[FAILED~;PASSED~]: Harness standard driver Common Lisp port~%"
+                 passed)
+         (unless passed
+           (error "The harness standard driver test suite failed."))
+         passed)
+    (dolist (directory *scratch-dirs*)
+      (ignore-errors (remove-tree directory)))
+    (setf *scratch-dirs* '())))

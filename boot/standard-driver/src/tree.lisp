@@ -1,0 +1,273 @@
+;;;; tree.lisp --- the standard mode's two faces as data
+;;;;
+;;;; The standard mode's composition is `packages/bundle/base/cordis.patch.yml'
+;;;; (the host face) plus `packages/preset/agent-presets/presets/standard/
+;;;; agent.cordis.yml' (the agent face).  Both are YAML overlays whose rows name
+;;;; npm packages and whose `disabled' members are JavaScript expressions; a host
+;;;; here mounts a configuration that is Lisp data and is read, never loaded, so
+;;;; the rows are built in code and written to a file for
+;;;; DSH.BOOT.APP-BOOT:BOOT to mount.
+;;;;
+;;;; The one rule this file exists to state: **the host face is the base tree as
+;;;; the mode bundle leaves it, not the base tree.**  `bundle/web-app` carries a
+;;;; `disabled: true' block whose rows are exactly the per-session rows the agent
+;;;; face re-mounts (the tools, the prompt section, the plan and compaction rows);
+;;;; mounting both faces whole would provide each of those services twice and fail
+;;;; every one of them with a duplicate-service error.  The reduction cut the
+;;;; web-app bundle, so the driver states that block itself and takes the base
+;;;; rows it does not disable.  See log.md §4.7.
+;;;;
+;;;; Differently from the original:
+;;;;
+;;;;   Rows name this port's plugins, not npm packages
+;;;;     Each row's plugin is the name the port registers, taken from the
+;;;;     registry a loaded image carries (log.md §4.7 lists the mapping).  A row
+;;;;     whose upstream package has no plugin here, or whose `disabled' expression
+;;;;     could only be true, is not carried and is listed in +OMITTED-*-ROWS+ with
+;;;;     its reason.
+;;;;   The `!!js' values are resolved by the driver, not by the loader
+;;;;     Upstream evaluates `process.cwd()', `process.env', and `dshHomePath()' in
+;;;;     the loader's expression scope.  This port resolves them once in
+;;;;     RESOLVE-CONFIG, which is what a host states, and writes concrete strings
+;;;;     into the file — the same reading the minimal driver records.
+;;;;   The agent face's realm groups are mounted as plain groups
+;;;;     `planning' and `compaction' carry `isolate:' maps so that several presets
+;;;;     can be mounted at once, each with its own instance of the same service.
+;;;;     The reduced driver mounts exactly one preset, so the group structure is
+;;;;     kept — it is what the preset declares — and the realms are not, because
+;;;;     there is no second instance for them to separate.  Nothing else in either
+;;;;     face provides `planMode', `compaction', or `toolResultPruner', so the
+;;;;     rows cannot collide in the root realm.
+;;;;   The two cuts are not restated per row
+;;;;     The delegation group and the workflow family are dropped whole, and their
+;;;;     host rows with them; the disabled `skill-badge', `tool-ralph', and
+;;;;     `tool-plugin-manager' rows are left out.  +OMITTED-*-ROWS+ names every one
+;;;;     of them, so a reader can tell a deliberate omission from an oversight.
+
+(in-package #:dsh.boot.standard-driver)
+
+;;; ---------------------------------------------------------------------------
+;;; Row construction
+;;; ---------------------------------------------------------------------------
+
+(defun row (id name &optional config)
+  "One loader entry option plist.
+
+CONFIG is omitted when absent, so a row without configuration is exactly what the
+upstream bundle's bare `- id:' line is."
+  (append (list :id id :name name)
+          (when config (list :config config))))
+
+(defun group (id children)
+  "One nested group entry holding CHILDREN.
+
+`group' is the name the port's loader registers its container plugin under; a
+group's `:config' is the entry list it mounts rather than a plugin's settings."
+  (list :id id :name "group" :group t :config children))
+
+;;; ---------------------------------------------------------------------------
+;;; The host face
+;;; ---------------------------------------------------------------------------
+
+(defparameter +omitted-host-rows+
+  '(("tool-plugin-manager" . "disabled: true in the base tree, the web-app bundle, and the agent face; only the web UI's plugin manager enables it")
+    ("plugin-manager" . "no Cordis plugin in this port (boot/plugin-manager is the service and operations library), and upstream's row is disabled without profileContext")
+    ("hmr" . "no file watcher in this port; a development-time tool")
+    ("typert" . "the typed-RPC chain has no client after the webui cut")
+    ("typert-loader" . "the typed-RPC chain has no client after the webui cut")
+    ("typert-gateway" . "the typed-RPC chain has no client after the webui cut")
+    ("session-query-sqlite" . "its seam is not ported and the shipped configuration never opens SQLite")
+    ("session-telemetry-otel" . "its seam is not ported and the OTel SDK has no counterpart here")
+    ("plugin-package-inventory-deepseek" . "the contribution enumerates an npm package graph this port does not have")
+    ("llm-pi-ai" . "an adapter for a provider SDK this port does not carry; llm-deepseek is the shipped route")
+    ("llm-retry" . "only the retry decision core is ported, not the plugin")
+    ("spill-policy" . "only the notice spelling and scan are ported, not the automatic-retention plugin")
+    ("skill-badge" . "disabled: true in the base tree")
+    ("tool-bash" . "owned by the agent face (the web-app bundle disables the host row)")
+    ("tool-jobs" . "owned by the agent face")
+    ("tool-fs" . "owned by the agent face")
+    ("tool-fs-search" . "owned by the agent face")
+    ("agent-instructions" . "owned by the agent face")
+    ("skill-filesystem" . "owned by the agent face")
+    ("tool-skill" . "owned by the agent face")
+    ("command-goal" . "owned by the agent face")
+    ("tool-goal" . "owned by the agent face")
+    ("plan-mode" . "owned by the agent face")
+    ("compaction-basic" . "owned by the agent face")
+    ("command-compact" . "owned by the agent face")
+    ("tool-result-pruner" . "owned by the agent face")
+    ("tool-todo" . "owned by the agent face")
+    ("tool-web" . "owned by the agent face")
+    ("tool-pwsh" . "Windows only; this port does not target Windows")
+    ("pwsh-sandbox" . "Windows only; this port does not target Windows")
+    ("tool-ralph" . "disabled: true in the base tree, and the Ralph loop belongs to the cut workflow family")
+    ("subagent" . "cut: the standard profile does not compose delegation")
+    ("subagent-spawn-in-process" . "cut with the delegation family")
+    ("subagent-fork-in-process" . "cut with the delegation family")
+    ("tool-subagent-control" . "cut with the delegation family")
+    ("tool-subagent-list-agents" . "cut with the delegation family")
+    ("tool-subagent" . "cut with the delegation family")
+    ("tool-subagent-fork" . "cut with the delegation family")
+    ("workflow-ptc" . "cut: the workflow family is mounted on the delegation seam")
+    ("tool-workflow" . "cut with the workflow family"))
+  "Base-tree rows this driver does not mount, each with its reason.
+
+The first group is unported or inapplicable here, the second belongs to the agent
+face instead (the mode bundle disables the host row), and the third is cut by the
+standard profile's reduction.")
+
+(defparameter +host-face-ids+
+  '("timer" "llm" "deepseek-llm-api-extensions" "agent" "session" "session-projection"
+    "storage" "storage-json" "storage-domain" "subprocess" "sandbox" "sandbox-policy"
+    "bash-sandbox" "approval" "permission" "shell-env" "settings" "credentials"
+    "session-persistence-jsonl" "attachment-local" "session-log-deepseek"
+    "session-title" "session-title-llm" "user-questions" "agent-default-model" "jobs"
+    "session-projection-cache" "fs-observation-policy" "fs-sandbox" "skill" "commands"
+    "command-feedback" "goal" "goal-round-driver" "token-meter" "image-offload"
+    "session-checkpoint-policy" "spill-local" "timeout-policy" "repeat-tool-reminder"
+    "ptc-runtime" "web" "web-search-deepseek" "web-fetch-http" "mcp-resources" "tools"
+    "system-prompt" "llm-deepseek" "agent-loop")
+  "The host-face row ids, in mount order.
+
+Providers precede the consumers that inject them, which is also the order the
+minimal driver's tree records: the registries and stores first, then the services
+over them, then the tools and the loop.")
+
+(defun host-rows (config)
+  "The host face's rows for CONFIG.
+
+CONFIG is a resolved driver configuration; see RESOLVE-CONFIG.  Every path, mode,
+and route the upstream bundle computes with an expression is read from it here."
+  (let* ((home (getf config :home))
+         (workspace (getf config :workspace))
+         (mode (getf config :permission-mode))
+         (approval (if (eq mode :danger-full-access) :never :ask))
+        (provider (getf config :provider))
+        (model (getf config :model))
+        (api-key-env (getf config :api-key-env))
+        (base-url (getf config :base-url)))
+    (list
+     (row "timer" "timer")
+     (row "llm" "llm-runtime")
+     (row "deepseek-llm-api-extensions" "deepseek-llm-api-extensions")
+     (row "agent" "agent-registry")
+     (row "session" "session-store")
+     (row "session-projection" "session-projection-registry")
+     (row "storage" "storage")
+     (row "storage-json" "storage-json" (list :root (join-path home "storages")))
+     (row "storage-domain" "storage-domain" (list :backend "json"))
+     (row "subprocess" "local-subprocess-runtime")
+     (row "sandbox" "sandbox-provider")
+     (row "sandbox-policy" "sandbox-policy" (list :mode mode :workspace-root workspace))
+     (row "bash-sandbox" "sandbox-bash-executor")
+     (row "approval" "approval-service" (list :policy approval))
+     (row "permission" "permission-preset-service")
+     (row "shell-env" "shell-env")
+     (row "settings" "file-settings-provider")
+     (row "credentials" "credentials-local-provider")
+     (row "session-persistence-jsonl" "jsonl-session-persistence"
+          (list :root (join-path home "sessions")))
+     (row "attachment-local" "local-attachment-store")
+     (row "session-log-deepseek" "session-log-deepseek")
+     (row "session-title" "session-title"
+          (list :fallback-max-words 5 :fallback-max-bytes 40 :max-title-bytes 80))
+     (row "session-title-llm" "session-title-first-prompt-llm"
+          (list :target-words 5 :target-cjk-characters 10 :max-input-bytes 4096
+                :max-output-tokens 64 :timeout-ms 60000))
+     (row "user-questions" "user-question-service")
+     (row "agent-default-model" "agent-default-model-config"
+          (list :provider provider :model model))
+     (row "jobs" "local-job-registry")
+     (row "session-projection-cache" "session-projection-cache"
+          (list :write-every-events 200 :write-interval-ms 5000))
+     (row "fs-observation-policy" "fs-observation-policy")
+     (row "fs-sandbox" "sandboxed-file-system")
+     (row "skill" "skill-registry")
+     (row "commands" "command-runtime")
+     (row "command-feedback" "command-feedback")
+     (row "goal" "goal-service")
+     (row "goal-round-driver" "goal-round-driver")
+     (row "token-meter" "token-meter-runtime")
+     (row "image-offload" "compaction-image-offload")
+     (row "session-checkpoint-policy" "session-checkpoint-policy")
+     (row "spill-local" "local-spill-store" (list :root (join-path home "spills")))
+     (row "timeout-policy" "timeout-policy")
+     (row "repeat-tool-reminder" "repeat-tool-reminder")
+     (row "ptc-runtime" "ptc-runtime")
+     (row "web" "web-runtime"
+          (list :search-provider "deepseek-official" :fetch-provider "http"))
+     (row "web-search-deepseek" "web-search-deepseek" (list :api-key-env api-key-env))
+     (row "web-fetch-http" "web-fetch-http")
+     (row "mcp-resources" "mcp-resource-runtime")
+     (row "tools" "tool-runtime")
+     ;; The persona text travels here rather than on the agent face's `persona'
+     ;; row: `persona' registers the `deployment:persona-prefix' prompt section,
+     ;; which this row owns, and the preset comment says the row exists to
+     ;; *shadow* the deployment default inside the preset's own scope.  A driver
+     ;; that mounts one preset at the root has no such scope, so the deployment
+     ;; row carries the text — which is exactly what the mode bundle does.
+     (row "system-prompt" "system-prompt"
+          (list :persona-prefix "You are a coding agent powered by the {{model}} model."
+                :persona-suffix "Your working directory is {{cwd}}."))
+     (row "llm-deepseek" "llm-deepseek"
+          (append (list :api-key-env api-key-env)
+                  (when base-url (list :base-url base-url))))
+     (row "agent-loop" "agent-loop-service" (list :agents #())))))
+
+;;; ---------------------------------------------------------------------------
+;;; The agent face
+;;; ---------------------------------------------------------------------------
+
+(defparameter +omitted-agent-rows+
+  '(("persona" . "the deployment persona section is owned by the host `system-prompt' row, which carries the same text; the preset's row shadows it per scope, and this driver mounts one preset at the root")
+    ("delegation" . "cut: the standard profile does not compose delegation, and the workflow family mounts on its seam")
+    ("tool-subagent-control" . "cut with the delegation group")
+    ("tool-subagent-list-agents" . "cut with the delegation group")
+    ("tool-subagent" . "cut with the delegation group")
+    ("tool-subagent-fork" . "cut with the delegation group")
+    ("tool-subagent-codex" . "cut with the delegation group")
+    ("tool-subagent-claude-code" . "cut with the delegation group")
+    ("workflow-ptc" . "cut with the delegation group")
+    ("tool-workflow" . "cut with the delegation group")
+    ("tool-ralph" . "cut with the delegation group")
+    ("tool-plugin-manager" . "disabled: true in the preset itself")
+    ("tool-pwsh" . "Windows only; this port does not target Windows"))
+  "Agent-face rows this driver does not mount, each with its reason.")
+
+(defparameter +agent-face-ids+
+  '("agent-instructions" "tool-bash" "tool-fs" "tool-fs-search" "tool-jobs"
+    "skill-filesystem" "tool-skill" "command-goal" "tool-goal" "planning" "compaction"
+    "tool-ask-user" "tool-todo" "tool-web" "present")
+  "The agent-face row ids, in mount order; `planning' and `compaction' are groups.")
+
+(defun agent-rows (config)
+  "The agent face's rows for CONFIG.
+
+CONFIG is accepted so a deployment-specific value has one home if a row ever needs
+one; every row of the standard preset is the same for every deployment."
+  (declare (ignore config))
+  (list
+   (row "agent-instructions" "agent-instructions" (list :max-bytes 65536))
+   (row "tool-bash" "tool-bash")
+   (row "tool-fs" "tool-fs")
+   (row "tool-fs-search" "tool-fs-search" (list :sample-over-cap-glob-results nil))
+   (row "tool-jobs" "tool-jobs")
+   (row "skill-filesystem" "skill-filesystem")
+   (row "tool-skill" "tool-skill")
+   (row "command-goal" "command-goal")
+   (row "tool-goal" "tool-goal")
+   (group "planning"
+          (list (row "plan-mode" "plan-mode-controller"
+                     (list :section +plan-mode-section+))))
+   ;; The preset isolates compaction's services one realm per preset.  One preset
+   ;; is mounted here, so the group is the container and the realm is not needed;
+   ;; nothing in the host face provides these names, which the disabled block
+   ;; above is what guarantees.
+   (group "compaction"
+          (list (row "compaction-basic" "basic-compaction-engine")
+                (row "command-compact" "command-compact")
+                (row "tool-result-pruner" "tool-result-pruner")))
+   (row "tool-ask-user" "tool-ask-user")
+   (row "tool-todo" "tool-todo" (list :allow-parallel-in-progress t))
+   (row "tool-web" "tool-web" (list :fetch t :search-timeout-ms 60000))
+   (row "present" "tool-present")))

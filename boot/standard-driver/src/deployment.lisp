@@ -1,0 +1,147 @@
+;;;; deployment.lisp --- the driver's configuration and the tree's lifetime
+;;;;
+;;;; A driver owns a deployment.  RESOLVE-CONFIG is the one place this port turns
+;;;; start options and the environment into the values the rows need, so a caller
+;;;; that starts the driver and a test that mounts the tree cannot disagree about
+;;;; them; BOOT-TREE mounts the file TREE.LISP builds and DISPOSE-TREE tears both
+;;;; down.
+;;;;
+;;;; Differently from the original:
+;;;;
+;;;;   The configuration is one plist, and its defaults are stated here
+;;;;     Upstream lets the loader's expression scope read `process.cwd()', the
+;;;;     environment, and `dshHomePath()'.  Those reads happen once here, which is
+;;;;     what a host states, and the rows carry the resolved strings.
+;;;;   The permission mode is a keyword
+;;;;     `DSH_PERMISSION_MODE' names one of the three modes as a string; the tree
+;;;;     states it as the keyword the sandbox policy and the approval row validate
+;;;;     against, so a typo fails at configuration resolution rather than at a row.
+
+(in-package #:dsh.boot.standard-driver)
+
+(defparameter +bin-name+ "dsh.boot.standard-driver"
+  "The diagnostic prefix every boot failure from this driver carries.")
+
+;;; ---------------------------------------------------------------------------
+;;; Configuration
+;;; ---------------------------------------------------------------------------
+
+(defparameter +permission-modes+
+  '(("read-only" . :read-only)
+    ("workspace-write" . :workspace-write)
+    ("danger-full-access" . :danger-full-access))
+  "The three permission modes, as `DSH_PERMISSION_MODE' spells them.
+
+The keyword is what the sandbox policy and the approval row take, so an
+unrecognized value is refused where it is read rather than at the row that
+validates it.")
+
+(defun %cwd-string ()
+  "The working directory as a string without a trailing separator."
+  (let ((name (namestring (uiop:getcwd))))
+    (if (> (length name) 1) (string-right-trim "/" name) name)))
+
+(defun %permission-mode (options)
+  "The permission mode OPTIONS or the environment selects.
+
+An explicit `:PERMISSION-MODE' wins; otherwise `DSH_PERMISSION_MODE' is read, and
+an unset or blank variable takes upstream's `workspace-write' default."
+  (let* ((stated (getf options :permission-mode))
+         (from-env (uiop:getenv "DSH_PERMISSION_MODE"))
+         (name (cond ((null stated) (if (or (null from-env) (string= "" from-env))
+                                        "workspace-write"
+                                        from-env))
+                     ((stringp stated) stated)
+                     (t (return-from %permission-mode stated)))))
+    (or (cdr (assoc name +permission-modes+ :test #'string=))
+        (error "standard-driver: permission mode ~s is not one of ~{~a~^, ~}"
+               name (mapcar #'car +permission-modes+)))))
+
+(defun resolve-config (&optional options)
+  "The resolved driver configuration for the OPTIONS plist.
+
+The workspace defaults to the working directory, the home to `$DSH_HOME' (then
+`~/.dsh'), the permission mode to `DSH_PERMISSION_MODE' (then `workspace-write'),
+and the model route to this port's llm-deepseek defaults.  A `:CONFIG-OVERRIDES'
+plist, when stated, replaces members of the result in place."
+  (let* ((config (list :workspace (or (getf options :workspace) (%cwd-string))
+                       :home (or (getf options :home) (resolve-dsh-home))
+                       :permission-mode (%permission-mode options)
+                       :provider (or (getf options :provider) "deepseek-official")
+                       :model (or (getf options :model) "deepseek-flash")
+                       :api-key-env (or (getf options :api-key-env) "DEEPSEEK_API_KEY")
+                       :base-url (or (getf options :base-url)
+                                     (let ((value (uiop:getenv "DEEPSEEK_BASE_URL")))
+                                       (and value (plusp (length value)) value))))))
+    (let ((overrides (getf options :config-overrides)))
+      (loop for (key value) on overrides by #'cddr
+            do (setf (getf config key) value)))
+    (unless (and (stringp (getf config :workspace)) (plusp (length (getf config :workspace))))
+      (error "standard-driver: :workspace must be a non-empty string"))
+    (unless (and (stringp (getf config :home)) (plusp (length (getf config :home))))
+      (error "standard-driver: :home must be a non-empty string"))
+    (dolist (key '(:provider :model :api-key-env))
+      (unless (and (stringp (getf config key)) (plusp (length (getf config key))))
+        (error "standard-driver: ~s must be a non-empty string" key)))
+    config))
+
+;;; ---------------------------------------------------------------------------
+;;; Booting and disposing the tree
+;;; ---------------------------------------------------------------------------
+
+(defun tree-rows (config)
+  "The whole standard tree for CONFIG: the host face, then the agent face.
+
+The agent face follows the host face because its rows inject the registries and
+the tool runtime the host mounts."
+  (append (host-rows config) (agent-rows config)))
+
+(defun write-tree-file (config)
+  "Write TREE-ROWS for CONFIG to a fresh file and answer its namestring.
+
+The file is written with `*print-readably*' bound, so a workspace path holding
+reader syntax round-trips, and it is read back by DSH.BOOT.APP-BOOT:BOOT in the
+loader's expression package with `*read-eval*' off."
+  (let ((path (merge-pathnames
+               (format nil "dsh-standard-driver-~a.lisp"
+                       (dsh.util.crypto:random-uuid))
+               (uiop:temporary-directory))))
+    (with-open-file (out path :direction :output
+                              :if-exists :supersede
+                              :if-does-not-exist :create
+                              :external-format :utf-8)
+      (let ((*print-readably* t))
+        (prin1 (tree-rows config) out)
+        (terpri out)))
+    (namestring path)))
+
+(defun boot-tree (config)
+  "Mount the standard tree for CONFIG and answer (VALUES CTX TREE-PATH).
+
+A tree that fails to mount removes the file it was written to before signalling,
+so a failed boot leaves no generated file behind."
+  (let ((path (write-tree-file config)))
+    (values (handler-case (dsh.boot.app-boot:boot +bin-name+ path)
+              (error (condition)
+                (ignore-errors (delete-file path))
+                (error condition)))
+            path)))
+
+(defun dispose-tree (ctx path)
+  "Dispose CTX, remove the tree file PATH, and answer T.
+
+Disposal is idempotent and a failure in either step cannot strand the other, so a
+teardown called twice, or on a half-built deployment, still answers T."
+  (when ctx
+    (handler-case (cordis:fiber-dispose (cordis:context-fiber ctx))
+      (error () nil)))
+  (when (and path (uiop:file-exists-p path))
+    (ignore-errors (delete-file path)))
+  t)
+
+(defun audit-tree (ctx)
+  "The loader entries of CTX that did not activate, each with its outcome.
+
+This is the goal's own criterion made checkable: a standard tree whose audit is
+empty mounted every row it declares."
+  (dsh.boot.app-boot:inactive-entries ctx))
