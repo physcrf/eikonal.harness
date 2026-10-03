@@ -137,6 +137,87 @@
     (is (same (list :kind :grant :payload (list "owner" "kimi"))
               (credential-read-record provider "llm-kimi/openai-codex")))))
 
+(test an-api-key-record-whose-env-is-the-empty-object-is-storable
+  "A caller re-storing a parsed record hands over the JSON model's `{}', which is a
+keyword and not the empty list; the write normalizes it away rather than failing."
+  (let* ((directory (make-scratch-dir))
+         (path (record-path directory))
+         (ctx (boot (list :path path)))
+         (provider (cordis:context-get ctx 'credentials)))
+    (put provider "llm-pi-ai/amazon-bedrock"
+         (list :kind :api-key :key "sk-empty-env" :env dsh.util.json:+empty-object+))
+    (is (same (list :kind :api-key :key "sk-empty-env")
+              (credential-read-record provider "llm-pi-ai/amazon-bedrock")))
+    ;; No env member is written, which is the shape the read path accepts.
+    (is (null (search "\"env\":" (read-text path))))))
+
+(test a-listener-that-writes-is-not-blocked-by-the-lock-its-notifier-holds
+  "Announcements fan out only after the writer lock is released, so a listener may
+itself write.  Were they fanned out under the lock, the listener's write would wait
+out the lock bound and its refusal — contained by the seam — would silently lose
+the write."
+  (let* ((directory (make-scratch-dir))
+         (path (record-path directory))
+         (ctx (boot (list :path path)))
+         (provider (cordis:context-get ctx 'credentials))
+         (relayed nil))
+    (cordis:context-on ctx 'credentials/reference-updated
+                       (lambda (ref)
+                         (when (and (equal ref "DSH_OUTER") (not relayed))
+                           (setf relayed t)
+                           (credential-set provider (credential-ref "DSH_INNER") "relayed"))))
+    ;; A regression fails in a second rather than waiting out the production bound.
+    (let ((dsh.credentials.credentials-local::+document-lock-wait-seconds+ 1))
+      (credential-set provider (credential-ref "DSH_OUTER") "outer"))
+    (is (eq t relayed))
+    (is (same (list :value "outer" :source "file")
+              (credential-resolve provider (credential-ref "DSH_OUTER"))))
+    (is (same (list :value "relayed" :source "file")
+              (credential-resolve provider (credential-ref "DSH_INNER"))))))
+
+(test every-writer-waits-for-a-lock-a-record-mutation-holds
+  "A mutation runs its caller's decision while holding the writer lock, so a
+reference write and a record delete from another provider wait it out rather than
+failing at the file-work default."
+  (let* ((directory (make-scratch-dir))
+         (path (record-path directory))
+         (holder (boot (list :path path)))
+         (waiter (boot (list :path path)))
+         (entered (sb-thread:make-semaphore))
+         (release (sb-thread:make-semaphore))
+         (done nil))
+    (let ((mutation
+            (sb-thread:make-thread
+             (lambda ()
+               (credential-modify-record
+                (cordis:context-get holder 'credentials) "llm-pi-ai/slow"
+                (lambda (current)
+                  (declare (ignore current))
+                  (sb-thread:signal-semaphore entered)
+                  (sb-thread:wait-on-semaphore release)
+                  (list :kind :api-key :key "slow")))))))
+      (sb-thread:wait-on-semaphore entered)
+      (let ((writers
+              (sb-thread:make-thread
+               (lambda ()
+                 (credential-set (cordis:context-get waiter 'credentials)
+                                 (credential-ref "DSH_LOCK_WAIT") "waited")
+                 (credential-delete-record (cordis:context-get waiter 'credentials)
+                                           "llm-pi-ai/slow")
+                 (setf done t)))))
+        ;; While the mutation holds the lock, neither writer has landed.
+        (sleep 0.3)
+        (is (null done))
+        (sb-thread:signal-semaphore release)
+        (sb-thread:join-thread mutation)
+        (sb-thread:join-thread writers)))
+    (is (eq t done))
+    (let* ((third (boot (list :path path)))
+           (provider (cordis:context-get third 'credentials)))
+      (is (same (list :value "waited" :source "file")
+                (credential-resolve provider (credential-ref "DSH_LOCK_WAIT"))))
+      (is (null (credential-read-record provider "llm-pi-ai/slow"))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Mutation
 ;;; ---------------------------------------------------------------------------

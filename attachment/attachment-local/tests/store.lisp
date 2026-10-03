@@ -20,6 +20,40 @@
             (error-code (lambda ()
                           (ensure-image-reference (list :attachment-id id))))))))
 
+(test a-reference-digest-must-be-ascii-hexadecimal
+  "The original's `[a-f0-9]{64}' class, which DIGIT-CHAR-P cannot stand in for: it
+accepts every Unicode decimal digit."
+  (let ((ref (digest-ref (octets "x"))))
+    (is (string= (sha256-hex (octets "x")) (ensure-image-reference ref))))
+  (let ((id (format nil "sha256:~a~a" (make-string 63 :initial-element #\a)
+                    (code-char #x0664))))
+    (is (eq :invalid-attachment-ref
+            (error-code (lambda ()
+                          (ensure-image-reference (list :attachment-id id))))))))
+
+(test a-reference-whose-byte-count-is-not-a-number-is-corrupt-not-a-type-error
+  "A durable reference's byte count is validated data: a missing or non-numeric
+one is a mismatch the original reports as corruption, not a type error."
+  (let* ((directory (make-scratch-dir))
+         (root (attachment-root directory))
+         (data (octets "counted"))
+         (ref (digest-ref data))
+         (id (image-attachment-ref-attachment-id ref)))
+    (dolist (bytes (list nil "7"))
+      (let ((malformed (list :attachment-id id :media-type "image/png"
+                             :bytes bytes :width 8 :height 8)))
+        (is (eq :attachment-corrupt
+                (error-code (lambda ()
+                              (commit-prepared-image-file
+                               root (list :data data :ref malformed))))))))))
+
+(test a-name-wrapped-in-unicode-whitespace-is-stripped
+  "`String.prototype.trim' removes the whole WhiteSpace set, not only ASCII
+whitespace, so a no-break space must not reach a stored leaf name."
+  (let ((nbsp (string (code-char #x00A0))))
+    (is (string= "x" (display-name (concatenate 'string nbsp "x" nbsp))))
+    (is (string= "x" (display-name (concatenate 'string (string (code-char #xFEFF)) "x"))))))
+
 (test a-file-reference-must-carry-a-sanitized-name
   (let ((ref (list :attachment-id (format nil "sha256:~a" (sha256-hex (octets "x")))
                    :name "notes.txt"
@@ -152,8 +186,6 @@
     (let* ((data (octets "stored-image"))
            (ref (digest-ref data)))
       (publish-immutable-object root (normalized-image-path root ref) data (sha256-hex data))
-      (is (typep (error-code (lambda () (read-image-file root ref)))
-                 'keyword))
       (is (eq :attachment-write-failed (error-code (lambda () (read-image-file root ref)))))
       ;; Corrupt bytes behind a correct reference are caught by the digest.
       (sb-posix:chmod (normalized-image-path root ref) #o600)
@@ -239,6 +271,14 @@
             (error-code (lambda ()
                           (prepare-image-file (list :data (octets "12345") :media-type "image/png")
                                                limits policy)))))
+    ;; An empty payload is refused before the decoder, exactly as the original's
+    ;; metadata inspection does: the refusal is caller-correctable.
+    (is (eq :invalid-image
+            (error-code (lambda ()
+                          (prepare-image-file
+                           (list :data (make-array 0 :element-type '(unsigned-byte 8))
+                                 :media-type "image/png")
+                           limits policy)))))
     ;; Inside the limit the decode is reached, which this build refuses.
     (is (eq :attachment-write-failed
             (error-code (lambda ()

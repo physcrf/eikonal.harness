@@ -10,6 +10,4 @@
   (:use #:cl #:fiveam
         #:dsh.attachment.attachment
         #:dsh.attachment.attachment-local)
-  (:import-from #:dsh.util.home-paths
-                #:resolve-dsh-home)
   (:export #:run-tests))

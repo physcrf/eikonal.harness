@@ -78,9 +78,13 @@ tested although the pipeline it feeds cannot run in this build."
          (long-edge (max (getf budgeted :width) (getf budgeted :height))))
     (if (<= long-edge (normalization-policy-max-dimension policy))
         budgeted
-        (let ((scale (/ (normalization-policy-max-dimension policy) long-edge)))
-          (list :width (max 1 (floor (* (getf budgeted :width) scale)))
-                :height (max 1 (floor (* (getf budgeted :height) scale))))))))
+        ;; Double floats, because the original computes this scale and product in
+        ;; IEEE doubles; an exact rational here floors differently at the integer
+        ;; boundary (22x10 at a long-edge cap of 15 is 15 here and 14 upstream).
+        (let ((scale (/ (float (normalization-policy-max-dimension policy) 1d0)
+                        (float long-edge 1d0))))
+          (list :width (max 1 (floor (* (float (getf budgeted :width) 1d0) scale)))
+                :height (max 1 (floor (* (float (getf budgeted :height) 1d0) scale))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Normalizing

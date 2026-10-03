@@ -83,6 +83,9 @@ plist, when stated, replaces members of the result in place."
     (dolist (key '(:provider :model :api-key-env))
       (unless (and (stringp (getf config key)) (plusp (length (getf config key))))
         (error "standard-driver: ~s must be a non-empty string" key)))
+    (when (getf config :base-url)
+      (unless (stringp (getf config :base-url))
+        (error "standard-driver: :base-url must be a string when it is stated")))
     config))
 
 ;;; ---------------------------------------------------------------------------
@@ -95,6 +98,14 @@ plist, when stated, replaces members of the result in place."
 The agent face follows the host face because its rows inject the registries and
 the tool runtime the host mounts."
   (append (host-rows config) (agent-rows config)))
+
+(defun tree-row-count (config)
+  "How many entries TREE-ROWS declares for CONFIG, group children included.
+
+A group is an entry in the loader's tree as well as its children, so the count is
+the whole declaration; MAIN reports it, and the suite pins the loader's created
+set to it."
+  (length (flatten-rows (tree-rows config))))
 
 (defun write-tree-file (config)
   "Write TREE-ROWS for CONFIG to a fresh file and answer its namestring.

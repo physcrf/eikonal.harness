@@ -43,9 +43,15 @@ compares a redefined constant by EQL while two equal strings never are.")
 ;;; The target
 ;;; ---------------------------------------------------------------------------
 
+(defconstant +max-safe-integer+ 9007199254740991
+  "The largest integer JavaScript represents exactly.
+
+Upstream's `checkedInteger' asks `Number.isSafeInteger', so a larger value is
+refused there and would be accepted by a positive-integer test alone.")
+
 (defun %checked-integer (value name)
-  "VALUE as a positive integer, or an ATTACHMENT-ERROR naming NAME."
-  (unless (and (integerp value) (plusp value))
+  "VALUE as a positive safe integer, or an ATTACHMENT-ERROR naming NAME."
+  (unless (and (integerp value) (plusp value) (<= value +max-safe-integer+))
     (error 'attachment-error
            :code :invalid-attachment-ref
            :message (format nil "~a must be a positive integer." name)))

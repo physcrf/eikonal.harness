@@ -30,7 +30,10 @@
 ;;;;     so a secret on the offending line cannot reach a diagnostic in the first
 ;;;;     place.  A duplicate key is the one refusal this loses: the reader keeps a
 ;;;;     repeated key's last value and reports nothing, and JSON has no cheap way
-;;;;     to notice one without a second scanner.
+;;;;     to notice one without a second scanner.  The flat-layout migration is the
+;;;;     one place that makes the loss destructive: a flat document with a repeated
+;;;;     key is rewritten with the last value, where the original declines the
+;;;;     recognition and lets the ordinary parse refuse the document.
 
 (in-package #:dsh.credentials.credentials-local)
 
@@ -322,7 +325,7 @@ order."
                            "~a uses the pre-release flat layout. Add `version: ~d` and nest the existing ~d ~:[entries~;entry~] under `refs:`. No values need to change."
                            filename +document-version+ (length keys) (= 1 (length keys))))
       (let ((version (%field root "version")))
-        (unless (eql version +document-version+)
+        (unless (and (numberp version) (= version +document-version+))
           (%document-refusal filename
                              "~a declares version ~a; this build reads version ~d"
                              filename (json-stringify version) +document-version+)))
@@ -446,9 +449,14 @@ because this format cannot tell it from an absent one."
                     (%refuse-record nil key "has an empty key; omit the field instead")))
              (setf cleaned (append cleaned (list :key secret)))))
          (multiple-value-bind (env present) (%record-field record :env)
-           (when (and present (not (null env)))
-             (%assert-storable-env key env)
-             (setf cleaned (append cleaned (list :env (copy-list env))))))
+           ;; An empty env mapping is dropped, as the docstring says: `+EMPTY-
+           ;; OBJECT+' is not NIL, so the emptiness is judged on its plist — and
+           ;; `copy-list' must never see the keyword the JSON model spells `{}'
+           ;; with, which is what a caller re-storing a parsed record hands over.
+           (let ((entries (and present (%plist env))))
+             (when entries
+               (%assert-storable-env key env)
+               (setf cleaned (append cleaned (list :env (copy-list entries)))))))
          cleaned))
       ((eq kind :grant)
        (%assert-allowed-fields nil key record '(:kind :payload))
@@ -456,4 +464,15 @@ because this format cannot tell it from an absent one."
          (unless (and present (is-json-value payload))
            (%refuse-record nil key "payload holds a value JSON cannot represent"))
          (list :kind :grant :payload payload)))
-      (t (%refuse-record nil key (format nil "has unknown kind ~a" (json-stringify kind)))))))
+      (t (%refuse-record nil key (format nil "has unknown kind ~a" (%kind-spelling kind)))))))
+
+(defun %kind-spelling (kind)
+  "KIND as a write-path diagnostic spells it.
+
+A keyword is its downcased name, which is how the JSON writer would spell it; any
+other symbol is printed as it stands.  The point is that a caller who forgot the
+colon gets this package's refusal rather than a JSON-writer error escaping the
+diagnostic path."
+  (if (keywordp kind)
+      (string-downcase (symbol-name kind))
+      (princ-to-string kind)))

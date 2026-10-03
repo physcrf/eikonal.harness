@@ -86,9 +86,9 @@ dot-only name becomes `file'."
                              (or (position #\\ value :from-end t) -1)))
              (leaf (subseq value (1+ separator)))
              (clean (%strip-trailing-dots-and-spaces
-                     (string-trim '(#\Space #\Tab #\Newline #\Return #\Page)
-                                  (%replace-windows-invalid
-                                   (%strip-control-characters leaf))))))
+                     (trim-javascript-whitespace
+                      (%replace-windows-invalid
+                       (%strip-control-characters leaf))))))
         (when (%reserved-device-name-p clean)
           (setf clean (concatenate 'string "_" clean)))
         (setf clean (%strip-trailing-dots-and-spaces (%utf8-prefix clean 255)))
@@ -184,12 +184,11 @@ answered, which is where the original's generator throws."
       (error 'attachment-error
              :code :attachment-not-found
              :message "File attachment object is missing."))
-    (let ((stream (handler-case (open path :element-type '(unsigned-byte 8))
-                    (error ()
-                      (throw-if-aborted signal)
-                      (error 'attachment-error
-                             :code :attachment-read-failed
-                             :message "Unable to read file attachment."))))
+    ;; The descriptor is opened by the first read, as the original's generator is:
+    ;; a reader that is never called holds no descriptor.  One that is abandoned
+    ;; mid-file releases it when the closure is collected, because a synchronous
+    ;; port has no `finally' to run at an abandoned iteration.
+    (let ((stream nil)
           (buffer (make-array +read-chunk-bytes+ :element-type '(unsigned-byte 8)))
           (hash (make-sha256-state))
           (bytes 0)
@@ -198,7 +197,11 @@ answered, which is where the original's generator throws."
         (throw-if-aborted signal)
         (if finished
             nil
-            (let ((count (handler-case (read-sequence buffer stream)
+            (let ((count (handler-case
+                             (progn
+                               (unless stream
+                                 (setf stream (open path :element-type '(unsigned-byte 8))))
+                               (read-sequence buffer stream))
                            (error ()
                              (ignore-errors (close stream))
                              (setf finished t)
@@ -210,7 +213,7 @@ answered, which is where the original's generator throws."
                   (progn
                     (close stream)
                     (setf finished t)
-                    (unless (and (= bytes (file-attachment-ref-bytes ref))
+                    (unless (and (eql bytes (file-attachment-ref-bytes ref))
                                  (string= (sha256-finish-hex hash) sha256))
                       (error 'attachment-error
                              :code :attachment-corrupt

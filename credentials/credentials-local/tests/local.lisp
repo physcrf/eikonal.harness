@@ -153,10 +153,29 @@
       (is (= sb-posix:enotdir (sb-posix:syscall-errno condition))))))
 
 (test a-directory-where-the-document-should-be-fails-the-launch
+  ;; 0700 so the owner-only check passes and the *read* is what fails — the
+  ;; failure the original's EISDIR case pins.  A directory at the umask's mode
+  ;; would fail at the mode check instead, and the test would pass for a reason
+  ;; that has nothing to do with reading.
   (let* ((directory (make-scratch-dir))
          (path (document-path directory)))
     (ensure-directories-exist (format nil "~a/" path))
-    (is (not (null (error-text (lambda () (boot (list :path path)))))))))
+    (sb-posix:chmod path #o700)
+    (let ((condition (boot-error (list :path path))))
+      (is (not (null condition)))
+      (is (not (typep condition 'document-mode-error)))
+      (is (search "directory" (princ-to-string condition))))))
+
+(test a-numeric-version-spelled-as-a-float-is-the-same-version
+  "`{\"version\":1.0}' is the version this build reads: the original compares with
+`!==' against the number 1, and `1.0 === 1' in JavaScript."
+  (let* ((directory (make-scratch-dir))
+         (path (document-path directory)))
+    (write-document path "{\"version\":1.0,\"refs\":{\"DSH_CRED_TEST\":\"stored\"}}")
+    (let* ((ctx (boot (list :path path)))
+           (provider (cordis:context-get ctx 'credentials)))
+      (is (same (list :value "stored" :source "file")
+                (credential-resolve provider (credential-ref "DSH_CRED_TEST")))))))
 
 (test every-document-validation-refusal-is-a-boot-failure
   ;; An ignored entry would read as \"the secret I stored has no effect\", so
@@ -170,6 +189,7 @@
                  (list "{\"DSH_CRED_TEST\":\"\"}" "pre-release flat layout")
                  (list "{\"not-a-ref\":\"value\"}" "pre-release flat layout")
                  (list "{\"version\":2,\"refs\":{}}" "declares version 2; this build reads version 1")
+                 (list "{\"version\":2.0,\"refs\":{}}" "declares version 2.0; this build reads version 1")
                  (list "{\"version\":1,\"secrets\":{}}" "unknown top-level key \"secrets\"")
                  (list "{\"version\":1,\"refs\":\"nope\"}" "\"refs\" in")
                  (list "{\"version\":1,\"refs\":{\"not-a-ref\":\"value\"}}" "credential ref")
@@ -242,14 +262,7 @@
       (is (same (list :value "keep" :source "file")
                 (credential-resolve provider (credential-ref "DSH_CRED_OTHER"))))
       (is (string= "{\"version\":1,\"refs\":{\"DSH_CRED_OTHER\":\"keep\",\"DSH_CRED_TEST\":\"new value!\"}}"
-                   (read-text path)))
-      ;; A value no dotenv line could represent survives the round trip.
-      (let* ((multi-line (format nil "line one~%line two"))
-             (mixed-quotes "both ' and \"")
-             (ctx (boot (list :path path)))
-             (provider (cordis:context-get ctx 'credentials)))
-        (credential-set provider (credential-ref "DSH_CRED_TEST") multi-line)
-        (credential-set provider (credential-ref "DSH_CRED_OTHER") mixed-quotes)))))
+                   (read-text path))))))
 
 (test values-no-dotenv-line-could-represent-survive-a-reboot
   (let* ((directory (make-scratch-dir))

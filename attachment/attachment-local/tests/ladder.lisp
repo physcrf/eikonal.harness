@@ -19,6 +19,17 @@
       ;; would never run once one fits.
       (is (equal '(85 75) (nreverse runs))))))
 
+(test a-candidate-behind-a-fitting-one-never-runs
+  "Laziness is a claim about candidates AFTER the fitting one; the two other tests
+only ever place candidates before it."
+  (let ((runs '()))
+    (let ((result (encode-first-within-limit
+                   (vector (lambda () (push 85 runs) (candidate 20))
+                           (lambda () (push 75 runs) (candidate 999)))
+                   100)))
+      (is (same (candidate 20) result))
+      (is (equal '(85) (nreverse runs))))))
+
 (test later-candidates-run-only-after-earlier-ones-exceed-the-target
   (let ((runs '()))
     (let ((result (encode-first-within-limit

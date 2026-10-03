@@ -26,7 +26,10 @@
 ;;;;   A rejection reason is a condition
 ;;;;     `compressionFailure' normalizes a non-Error rejection.  A Common Lisp
 ;;;;     signal is always a condition, so the normalization only has to build one
-;;;;     for a value that is not, which is what COMPRESSION-FAILURE does.
+;;;;     for a value that is not, which is what COMPRESSION-FAILURE does.  The
+;;;;     port's sentence appends the rejected value where the original's ends at
+;;;;     "non-Error value." — the port has one place to look, and no consumer
+;;;;     matches the sentence.
 
 (in-package #:dsh.attachment.attachment-local)
 

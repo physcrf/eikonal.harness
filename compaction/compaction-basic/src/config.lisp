@@ -207,26 +207,34 @@ with.  A string and a bit-vector are each their own JSON spelling, so neither is
   (validate-policy source name))
 
 (defun resolve-model-policies (configured configured-present-p)
-  "Validate, detach, and reject duplicate exact-target policies."
+  "Validate, detach, and reject duplicate exact-target policies.
+
+CONFIGURED is the raw value — a general vector, which is how this port spells a
+JSON array.  A non-empty LIST is accepted as well, because VALIDATE-CONFIG answers
+this function's own output as the service's config and the constructor resolves
+that once more; by then the policies are a list, so a config has to survive
+RESOLVE-CONFIG twice.  An explicitly stated NIL is still refused, which is
+upstream's `Array.isArray(null)'."
   (unless configured-present-p
     (return-from resolve-model-policies '()))
-  (unless (%array-p configured)
-    (error 'config-model-policies-type-error))
-  (let ((seen (make-hash-table :test #'equal))
-        (policies '()))
-    (loop for source across configured
-          for index from 0
-          do (let ((name (format nil "BasicCompactionConfig: modelPolicies[~d]" index)))
-               (assert-model-policy source name)
-               (let ((key (format nil "~a~c~a"
-                                  (getf source :provider) #\Nul (getf source :model))))
-                 (when (gethash key seen)
-                   (error 'config-duplicate-model-policy-error
-                          :provider (getf source :provider)
-                          :model (getf source :model)))
-                 (setf (gethash key seen) t)
-                 (push (copy-list source) policies))))
-    (nreverse policies)))
+  (let ((sources (cond ((%array-p configured) (coerce configured 'list))
+                       ((consp configured) configured)
+                       (t (error 'config-model-policies-type-error)))))
+    (let ((seen (make-hash-table :test #'equal))
+          (policies '()))
+      (loop for source in sources
+            for index from 0
+            do (let ((name (format nil "BasicCompactionConfig: modelPolicies[~d]" index)))
+                 (assert-model-policy source name)
+                 (let ((key (format nil "~a~c~a"
+                                    (getf source :provider) #\Nul (getf source :model))))
+                   (when (gethash key seen)
+                     (error 'config-duplicate-model-policy-error
+                            :provider (getf source :provider)
+                            :model (getf source :model)))
+                   (setf (gethash key seen) t)
+                   (push (copy-list source) policies))))
+      (nreverse policies))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Retention resolution

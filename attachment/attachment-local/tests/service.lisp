@@ -171,6 +171,35 @@
     (is (not (string= id (request-image-variant-id
                           ref (list :width 101 :height 50 :max-bytes 1000)))))))
 
+(test the-variant-identity-is-the-one-a-javascript-build-computes
+  "The descriptor text and its digest were checked against node's JSON.stringify
+plus SHA-256; this constant pins the key order and the compact array spelling, so a
+regression cannot hide behind the determinism-only assertions above."
+  (let ((ref (list :attachment-id (format nil "sha256:~a" (make-string 64 :initial-element #\a))
+                   :media-type "image/png" :bytes 5 :width 8 :height 8))
+        (target (list :width 100 :height 50 :max-bytes 1000)))
+    (is (string= "sha256:3eb368f0d5b06133d13dc817f2b49cb0704c96c89ed480c880b0f862e6cd7017"
+                (request-image-variant-id ref target)))))
+
+(test a-target-member-above-the-javascript-safe-integer-range-is-refused
+  "Upstream asks `Number.isSafeInteger', so 2^60 is refused there and a positive
+integer test alone would accept it here."
+  (is (eq :invalid-attachment-ref
+          (error-code (lambda ()
+                        (validate-image-request-target
+                         (list :width (ash 1 60) :height 1 :max-bytes 1)))))))
+
+(test an-aborted-signal-is-signalled-before-any-work
+  (let ((signal (dsh.util.timeout:make-abort-signal)))
+    (dsh.util.timeout:abort-signal-abort signal "cancelled")
+    (is (search "cancelled" (error-text (lambda () (throw-if-aborted signal)))))
+    (let* ((directory (make-scratch-dir))
+           (root (attachment-root directory)))
+      (is (search "cancelled"
+                  (error-text (lambda ()
+                                (save-file-stream-verbatim
+                                 root (list :data (vector (octets "x")) :signal signal)))))))))
+
 (test a-request-target-is-refused-unless-every-member-is-a-positive-integer
   (is (null (validate-image-request-target (list :width 1 :height 1 :max-bytes 1))))
   (dolist (target (list (list :width 0 :height 1 :max-bytes 1)

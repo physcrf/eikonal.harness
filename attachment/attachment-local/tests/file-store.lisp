@@ -121,6 +121,34 @@
     ;; The reader answers NIL once exhausted, and keeps doing so.
     (is (null (funcall reader)))))
 
+(defun open-descriptor-count ()
+  "How many descriptors this process holds, read from /proc/self/fd."
+  (length (uiop:directory-files #p"/proc/self/fd/")))
+
+(test a-reader-that-is-never-called-holds-no-descriptor
+  "The original's generator opens nothing until its first `next()'; a reader that
+is created and dropped must therefore hold no descriptor."
+  (let* ((directory (make-scratch-dir))
+         (root (attachment-root directory))
+         (ref (save-file-verbatim root (list :data (octets "held") :name "held.bin")))
+         (before (open-descriptor-count)))
+    (let ((readers (loop repeat 20 collect (file-stream-chunks root ref))))
+      (is (= before (open-descriptor-count)))
+      (dolist (reader readers) (drain-chunks reader))
+      (is (= before (open-descriptor-count))))))
+
+(test a-file-reference-whose-byte-count-is-not-a-number-reads-as-corrupt
+  (let* ((directory (make-scratch-dir))
+         (root (attachment-root directory))
+         (data (octets "seven!!"))
+         (ref (save-file-verbatim root (list :data data :name "seven.bin"))))
+    (dolist (bytes (list nil "7"))
+      (let ((malformed (list :attachment-id (file-attachment-ref-attachment-id ref)
+                             :name (file-attachment-ref-name ref)
+                             :bytes bytes)))
+        (is (eq :attachment-corrupt
+                (error-code (lambda () (drain-chunks (file-stream-chunks root malformed))))))))))
+
 (test a-read-fails-closed-on-a-missing-object-an-invalid-reference-and-corrupt-bytes
   (let* ((directory (make-scratch-dir))
          (root (attachment-root directory))

@@ -34,6 +34,24 @@
     (is (null (resolved-config-model-policies resolved)))
     (is (eq t (resolved-config-auto resolved)))))
 
+(test a-resolved-config-resolves-again-with-model-policies
+  "The validator answers this package's resolved config and the constructor
+resolves it a second time, so a config carrying exact-target policies has to
+survive RESOLVE-CONFIG twice — the resolved form spells policies as a list where
+the raw form spells them as a vector."
+  (let* ((raw (list :model-policies
+                    (vector (list :provider "p" :model "m" :retain-tokens 100))))
+         (once (resolve-config raw))
+         (twice (resolve-config once)))
+    (is (= 1 (length (resolved-config-model-policies once))))
+    (is (= 1 (length (resolved-config-model-policies twice))))
+    (is (= 100 (getf (first (resolved-config-model-policies twice)) :retain-tokens))))
+  ;; An explicitly stated NIL is still refused, as upstream's `Array.isArray(null)'.
+  (signals compaction-basic-error (resolve-config (list :model-policies nil)))
+  (is (search "modelPolicies must be an array"
+              (handler-case (progn (resolve-config (list :model-policies nil)) "")
+                (compaction-basic-error (condition) (princ-to-string condition))))))
+
 (test resolves-threshold-and-retention-overrides-independently
   (let ((threshold-only (resolve-config (list :threshold-ratio 0.5))))
     (is (= 0.5 (resolved-config-threshold-ratio threshold-only)))

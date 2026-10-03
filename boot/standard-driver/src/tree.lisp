@@ -214,6 +214,16 @@ and route the upstream bundle computes with an expression is read from it here."
                   (when base-url (list :base-url base-url))))
      (row "agent-loop" "agent-loop-service" (list :agents #())))))
 
+(defun flatten-rows (rows)
+  "ROWS with every group kept beside the rows it holds, in mount order.
+
+A group is an entry in the loader's tree, so it is part of what the driver
+declares; flattening counts it and its children alike."
+  (loop for entry in rows
+        append (if (getf entry :group)
+                   (cons entry (flatten-rows (getf entry :config)))
+                   (list entry))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The agent face
 ;;; ---------------------------------------------------------------------------

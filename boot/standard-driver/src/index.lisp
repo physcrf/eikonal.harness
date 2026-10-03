@@ -86,7 +86,7 @@ driver's MAIN does too."
     (unwind-protect
          (progn
            (format t "~&standard driver: ~d rows declared, ~d inactive~%"
-                   (length (tree-rows (getf driver :config)))
+                   (tree-row-count (getf driver :config))
                    (length inactive))
            (dolist (failure inactive)
              (format t "~&  ~a~%" (%inactive-text failure)))

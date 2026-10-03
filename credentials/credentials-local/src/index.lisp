@@ -51,7 +51,12 @@
 ;;;;     nothing can be in flight while disposal runs, so there is nothing left
 ;;;;     for the chain to order.  Disposal still closes the provider — a write
 ;;;;     through a captured handle fails — but it cannot fail a queued operation
-;;;;     that does not exist.
+;;;;     that does not exist.  What the chain also bought the original is that a
+;;;;     listener's own write landed behind the operation announcing it.  Here
+;;;;     every announcement is fanned out only after the writer lock is released,
+;;;;     so a listener may write without trying to re-enter a lock its notifier
+;;;;     still holds — which would otherwise wait out the 30 second lock bound and
+;;;;     then have its refusal contained, silently losing the listener's write.
 ;;;;
 ;;;;   A missing file is decided by the filesystem, not by an errno
 ;;;;     The original tests `error.code === 'ENOENT''.  Here the read is retried
@@ -197,8 +202,15 @@ document text this boot should parse."
   (let ((filename (credentials-local-filename provider)))
     (with-file-lock (filename :wait-seconds +document-lock-wait-seconds+)
       (multiple-value-bind (current present) (%read-document-text filename)
-        (let* ((current (if present current ""))
-               (migrated (render-flat-layout-migration current)))
+        (unless present
+          ;; The document vanished between the recognizer's read and this one.  The
+          ;; original's locked re-read rethrows the ENOENT and fails the boot, so
+          ;; an empty store would serve a file that is not there.
+          (error 'document-shape-error
+                 :file filename
+                 :detail (format nil "~a disappeared while its flat layout was being migrated"
+                                 filename)))
+        (let* ((migrated (render-flat-layout-migration current)))
           (if (null migrated)
               current
               (progn
@@ -344,7 +356,10 @@ re-reads the document under that lock before patching only its own entry, so an
 external edit this process has not observed is folded in rather than resurrected
 over."
   (let ((filename (credentials-local-filename provider))
-        (verb (if value "set" "unset")))
+        (verb (if value "set" "unset"))
+        (folded-refs '())
+        (folded-records '())
+        (wrote nil))
     (when (credentials-local-closed provider)
       (error 'disposed-error :subject ref :verb verb))
     (%assert-unshadowed provider ref verb)
@@ -355,20 +370,24 @@ over."
       (%assert-unshadowed provider ref verb)
       ;; Read-modify-write: fold in any on-disk state this process has not
       ;; observed yet, so the edit below can never resurrect a stale document.
-      (%reconcile-from-disk provider)
+      (multiple-value-setq (folded-refs folded-records) (%reconcile-from-disk provider))
       (let ((existing (%stored-value provider ref)))
-        (when (and (null value) (null existing))
-          (return-from %write nil))
-        (let ((next (render-ref (credentials-local-text provider) ref value filename)))
-          (write-file-atomic filename next :mode #o600 :dir-mode #o700)
-          (setf (credentials-local-text provider) next)
-          (setf (credentials-local-refs provider)
-                (if value
-                    (%alist-set ref value (credentials-local-refs provider))
-                    (%alist-remove ref (credentials-local-refs provider))))
-          ;; After the commit: a broken observer must never make the durable
-          ;; write look failed.
-          (credential-notify-updated provider ref))))))
+        (unless (and (null value) (null existing))
+          (let ((next (render-ref (credentials-local-text provider) ref value filename)))
+            (write-file-atomic filename next :mode #o600 :dir-mode #o700)
+            (setf (credentials-local-text provider) next)
+            (setf (credentials-local-refs provider)
+                  (if value
+                      (%alist-set ref value (credentials-local-refs provider))
+                      (%alist-remove ref (credentials-local-refs provider))))
+            (setf wrote t)))))
+    ;; Outside the lock, in the original's order: what the fold published, then
+    ;; this operation's own commit.  A broken observer still cannot make the
+    ;; durable write look failed — the seam's fan-out contains it.
+    (%announce-folded provider folded-refs folded-records)
+    (when wrote
+      (credential-notify-updated provider ref)))
+  (values))
 
 (defmethod credential-set ((provider credentials-local-provider) ref value)
   "Store VALUE for REF, refusing the empty value the seam reads as absent."
@@ -415,14 +434,18 @@ than against what this process last saw — another process may have rotated the
 credential since."
   (when (credentials-local-closed provider)
     (error 'disposed-error :subject key :verb "modify"))
-  (let ((filename (credentials-local-filename provider)))
+  (let ((filename (credentials-local-filename provider))
+        (folded-refs '())
+        (folded-records '())
+        (result nil)
+        (committed nil))
     (ensure-directories (uiop:pathname-directory-pathname filename) #o700)
     (with-file-lock (filename :wait-seconds +document-lock-wait-seconds+)
-      (%reconcile-from-disk provider)
+      (multiple-value-setq (folded-refs folded-records) (%reconcile-from-disk provider))
       (let* ((current (%stored-record provider key))
              (candidate (funcall mutate current)))
         (if (null candidate)
-            current
+            (setf result current)
             ;; Admitted before it is rendered: what the read path would refuse is
             ;; refused here first, so a caller can never persist a document the
             ;; next boot rejects.
@@ -432,25 +455,34 @@ credential since."
                 (setf (credentials-local-text provider) text)
                 (setf (credentials-local-records provider)
                       (%alist-set key next (credentials-local-records provider)))
-                ;; After the commit, on the same terms as a reference write.
-                (credential-notify-record-updated provider key)
-                next)))))))
+                (setf result next
+                      committed t))))))
+    (%announce-folded provider folded-refs folded-records)
+    (when committed
+      (credential-notify-record-updated provider key))
+    result))
 
 (defmethod credential-delete-record ((provider credentials-local-provider) key)
   "Remove the record stored for KEY; removing an absent record is a no-op."
   (when (credentials-local-closed provider)
     (error 'disposed-error :subject key :verb "delete"))
-  (let ((filename (credentials-local-filename provider)))
+  (let ((filename (credentials-local-filename provider))
+        (folded-refs '())
+        (folded-records '())
+        (deleted nil))
     (ensure-directories (uiop:pathname-directory-pathname filename) #o700)
     (with-file-lock (filename :wait-seconds +document-lock-wait-seconds+)
-      (%reconcile-from-disk provider)
+      (multiple-value-setq (folded-refs folded-records) (%reconcile-from-disk provider))
       (when (%stored-record provider key)
         (let ((text (render-record (credentials-local-text provider) key nil filename)))
           (write-file-atomic filename text :mode #o600 :dir-mode #o700)
           (setf (credentials-local-text provider) text)
           (setf (credentials-local-records provider)
                 (%alist-remove key (credentials-local-records provider)))
-          (credential-notify-record-updated provider key))))))
+          (setf deleted t))))
+    (%announce-folded provider folded-refs folded-records)
+    (when deleted
+      (credential-notify-record-updated provider key))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reconciling from disk
@@ -472,7 +504,13 @@ NEXT added — which is the order the original's set union produced."
     (nreverse changed)))
 
 (defun %reconcile-from-disk (provider)
-  "Compare the on-disk text against the cache and publish any difference.
+  "Fold any on-disk difference into the cache and answer what changed.
+
+Answers `(values CHANGED-REFS CHANGED-RECORDS)': the subjects whose stored value
+differs from the cache, absent when nothing does.  The subjects are ANSWERED rather
+than announced, because every caller runs this under the writer lock and the
+announcement has to happen after the lock is released — a listener may itself
+write, and a write must not re-enter a lock its notifier still holds.
 
 Unchanged content — including this provider's own last write — is a no-op.
 Absence publishes the empty store; an unreadable or invalid document signals, so
@@ -486,7 +524,7 @@ a document it cannot understand."
       (let ((text (and present text)))
         (when (or (equal text (credentials-local-text provider))
                   (credentials-local-closed provider))
-          (return-from %reconcile-from-disk nil))
+          (return-from %reconcile-from-disk (values nil nil)))
         (multiple-value-bind (refs records)
             (if (null text)
                 (values nil nil)
@@ -497,8 +535,16 @@ a document it cannot understand."
             (setf (credentials-local-text provider) text
                   (credentials-local-refs provider) refs
                   (credentials-local-records provider) records)
-            (dolist (ref changed-refs)
-              (credential-notify-updated provider ref))
-            (dolist (key changed-records)
-              (credential-notify-record-updated provider key)))))))
+            (values changed-refs changed-records)))))))
+
+(defun %announce-folded (provider folded-refs folded-records)
+  "Announce the subjects a reconcile folded in, oldest list first.
+
+A contained listener failure must not make the durable write look failed, which
+the seam's own fan-out already guarantees; what this function adds is only that it
+runs with no writer lock held."
+  (dolist (ref folded-refs)
+    (credential-notify-updated provider ref))
+  (dolist (key folded-records)
+    (credential-notify-record-updated provider key))
   (values))

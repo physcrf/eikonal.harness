@@ -14,6 +14,8 @@
    #:host-rows
    #:agent-rows
    #:tree-rows
+   #:flatten-rows
+   #:tree-row-count
    #:+omitted-host-rows+
    #:+omitted-agent-rows+
    #:+host-face-ids+

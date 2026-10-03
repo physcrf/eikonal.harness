@@ -47,12 +47,10 @@
   "Whether VALUE is a lowercase 64-digit hexadecimal digest."
   (and (stringp value)
        (= (length value) +digest-hex-length+)
-       (every (lambda (character)
-                ;; The original's character class states lower case, which
-                ;; DIGIT-CHAR-P would accept in either; the second test keeps the
-                ;; spelling exact.
-                (or (digit-char-p character)
-                    (find character "abcdef")))
+       ;; An explicit alphabet rather than DIGIT-CHAR-P: that predicate accepts
+       ;; every Unicode decimal digit (Arabic-Indic, fullwidth, …), which the
+       ;; original's `[a-f0-9]' class does not.
+       (every (lambda (character) (and (find character "0123456789abcdef") t))
               value)))
 
 (defun %ensure-reference (id message)
@@ -99,6 +97,25 @@ model or a user a path ending in the real file name."
   (let ((sha256 (ensure-file-reference ref)))
     (join-path root "files" (subseq sha256 0 2) sha256 (file-attachment-ref-name ref))))
 
+(defparameter +javascript-trim-characters+
+  (let ((characters (list #\Space #\Tab #\Newline #\Return #\Page #\Vt
+                          (code-char #x00A0) (code-char #xFEFF)
+                          (code-char #x2028) (code-char #x2029)
+                          (code-char #x1680) (code-char #x202F)
+                          (code-char #x205F) (code-char #x3000))))
+    (loop for code from #x2000 to #x200A do (push (code-char code) characters))
+    characters)
+  "The characters `String.prototype.trim' removes at either end.
+
+The whole WhiteSpace and LineTerminator set, which is wider than the ASCII
+whitespace a Common Lisp STRING-TRIM is usually handed: a client name wrapped in a
+no-break space is stripped upstream and would otherwise be stored here with it,
+changing the leaf name a reference carries.")
+
+(defun trim-javascript-whitespace (value)
+  "VALUE without the whitespace `String.prototype.trim' removes at either end."
+  (string-trim +javascript-trim-characters+ value))
+
 (defun display-name (value)
   "VALUE sanitized as an image reference's display name, or NIL when it is empty.
 
@@ -109,8 +126,7 @@ path and leak it into the reference and the session log."
     (let* ((slash (max (or (position #\/ value :from-end t) -1)
                        (or (position #\\ value :from-end t) -1)))
            (leaf (subseq value (1+ slash)))
-           (clean (string-trim '(#\Space #\Tab #\Newline #\Return #\Page)
-                               (%strip-control-characters leaf))))
+           (clean (trim-javascript-whitespace (%strip-control-characters leaf))))
       (when (plusp (length clean))
         (subseq clean 0 (min 255 (length clean)))))))
 
@@ -278,10 +294,12 @@ staging directory is durable against ROOT's grandparent."
           (sb-posix:chmod target #o400)
           ;; Persist the target entry and close every concurrent parent-creation
           ;; window before the reference can reach a session checkpoint.
+          ;; The root itself is not synced: the original tests the stop before the
+          ;; sync, and its boundary is the caller's durable ancestor.
           (loop for level = parent then (%dirname level)
-                do (%sync-directory level)
                 while (not (string= level root))
-                while (not (string= (%dirname level) level))))
+                while (not (string= (%dirname level) level))
+                do (%sync-directory level)))
       (error (condition)
         (%remove-temporary staged-path)
         (if (typep condition 'attachment-error)
@@ -332,10 +350,12 @@ absolute target path.  Answers a plist `(:sha256 … :bytes …)'."
                        :code :attachment-corrupt
                        :message "Stored attachment failed integrity verification."))))
           (sb-posix:chmod target #o400)
+          ;; The root itself is not synced: the original tests the stop before the
+          ;; sync, and its boundary is the caller's durable ancestor.
           (loop for level = parent then (%dirname level)
-                do (%sync-directory level)
                 while (not (string= level root))
-                while (not (string= (%dirname level) level))))
+                while (not (string= (%dirname level) level))
+                do (%sync-directory level)))
       (error (condition)
         (if (typep condition 'attachment-error)
             (error condition)
@@ -360,6 +380,12 @@ past that point needs the native library."
       (error 'attachment-error
              :code :image-too-large
              :message "Image exceeds the configured byte limit."))
+    ;; The original's `inspectMetadata' refuses an empty payload before it reaches
+    ;; the decoder, so the refusal is caller-correctable and needs no native
+    ;; library.  The wire path turns an empty upload into `:invalid-image-base64'
+    ;; first, but these members are public and called directly too.
+    (when (zerop (length data))
+      (error 'attachment-error :code :invalid-image :message "Image is empty."))
     (%native-image-unsupported "image decoding")))
 
 (defun validate-image-file (input limits policy)
@@ -376,8 +402,11 @@ bytes other than the ones it describes."
   (let* ((data (getf prepared :data))
          (ref (getf prepared :ref))
          (sha256 (ensure-image-reference ref)))
+    ;; EQL, not `=': the reference's byte count is durable data, and a missing or
+    ;; non-numeric one is a mismatch the original reports as corruption rather
+    ;; than a type error escaping this vocabulary.
     (unless (and (string= (sha256-hex data) sha256)
-                 (= (length data) (image-attachment-ref-bytes ref)))
+                 (eql (length data) (image-attachment-ref-bytes ref)))
       (error 'attachment-error
              :code :attachment-corrupt
              :message "Prepared attachment bytes do not match their reference."))

@@ -148,6 +148,7 @@
    #:ensure-image-reference
    #:ensure-file-reference
    #:display-name
+   #:trim-javascript-whitespace
    #:file-leaf-name
    #:prepare-image-file
    #:validate-image-file

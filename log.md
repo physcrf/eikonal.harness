@@ -54,14 +54,14 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager` | 479 行 | 296 行 | 121 |
 | `boot/minimal-driver/` | `packages/bundle/sdk-app`＋`packages/sdk/server`＋`packages/bundle/headless`（CL 侧自定的最小驱动形态：装树＋一行一帧的 JSON-RPC over TCP＋交互式终端入口） | 1012 行 | 946 行 | 63 |
-| `boot/standard-driver/` | `packages/bundle/base/cordis.patch.yml`＋`packages/preset/agent-presets/presets/standard/agent.cordis.yml`（**standard 档驱动**：把上游两棵 YAML 面按削减口径装成 Lisp 行数据（host 面 49 行＋agent 面 15 个顶层条目／19 行含组内子行），经 `dsh.boot.app-boot` 挂载并做 `inactive-entries` 审计；host 面按「base 被模式 bundle 削过之后剩下的那棵」取——`bundle/web-app` 关掉的那批每会话行正是 agent 面重挂的，两棵全挂会重复提供服务；12 处 `!!js` 值在驱动配置里解析；delegation/workflow/webui 三刀之外，40 个 host 行与 13 个 agent 行按「不移植／归 agent 面／削减」三类逐条记明理由。**驱动一挂就查出两处既有缺陷**：`compaction-basic` 把 `llm` 服务名拼成自己包的符号（永远匹配不上提供方）、其 `validate-config` 已解析一次的配置在构造器里被二次解析而空 `modelPolicies` 会读成「声明了非数组」，两处见 §五） | 570 行 | 197 行 | 150 |
+| `boot/standard-driver/` | `packages/bundle/base/cordis.patch.yml`＋`packages/preset/agent-presets/presets/standard/agent.cordis.yml`（**standard 档驱动**：把上游两棵 YAML 面按削减口径装成 Lisp 行数据（host 面 49 行＋agent 面 15 个顶层条目／19 行含组内子行），经 `dsh.boot.app-boot` 挂载并做 `inactive-entries` 审计；host 面按「base 被模式 bundle 削过之后剩下的那棵」取——`bundle/web-app` 关掉的那批每会话行正是 agent 面重挂的，两棵全挂会重复提供服务；12 处 `!!js` 值在驱动配置里解析；delegation/workflow/webui 三刀之外，40 个 host 行与 13 个 agent 行按「不移植／归 agent 面／削减」三类逐条记明理由。**驱动一挂就查出两处既有缺陷**：`compaction-basic` 把 `llm` 服务名拼成自己包的符号（永远匹配不上提供方）、其 `validate-config` 已解析一次的配置在构造器里被二次解析而空 `modelPolicies` 会读成「声明了非数组」，两处见 §五） | 593 行 | 210 行 | 151 |
 | `spill/spill/` | `packages/spill/spill` | 258 行 | 92 行 | 12 |
 | `spill/spill-policy/` | `packages/spill/spill-policy` | 190 行 | 103 行 | 25 |
 | `spill/spill-local/` | `packages/spill/spill-local` | 856 行 | 936 行 | 94 |
 | `identity/anonymous-user-id/` | `packages/identity/anonymous-user-id` | 192 行 | 218 行 | 12 |
 | `credentials/credentials/` | `packages/credentials/credentials` | 592 行 | 399 行 | 79 |
-| `credentials/credentials-local/` | `packages/credentials/credentials-local`（文件承载的凭据提供方：继承 `credentials` 接缝类并以同一个服务名注册，故 standard 档驱动只挂本提供方；分层为「进程环境（只读、胜出）> `$DSH_HOME/.credentials.json`（提供方可写）> 调用目录 `.env` > `$DSH_HOME/.env`」，每次写入在跨进程写锁下重读文档再只改自己那一项，记录改写把调用方的决定放在同一把锁里跑；0600 模式断言在读之前、扁平布局的一次性迁移、包含式变更扇出。两处削减：无 `chokidar` 监视器（外部编辑改在下一次写入的 reconcile 里折入，也就是上游每次写入前本就要做的那一步），文档是 JSON 而非 YAML（无 YAML 库，见文件头），故注释、空白与空 `env` 映射不保留） | 1227 行 | 994 行 | 144 |
-| `attachment/attachment-local/` | `packages/attachment/attachment-local`（内容寻址的本地附件后端：`$DSH_HOME/attachments/v1` 下的不可变对象树——暂存写入→fsync→硬链接→按摘要去重→`0400`→逐级目录 fsync——加逐字节文件存储（两种分隔符都手剥的叶子名、按 UTF-8 字节截断、Windows 保留名加前缀），引用一律 `sha256:` 寻址、读回时按字节数与摘要校验；请求期图片身份（descriptor 的确定性摘要）与规范化透传判据也照常实现。**一处削减**：不引入原生图像库 `sharp`，故解码与元数据探测、归一化重编码、请求图变换四条路径以专用条件明确拒绝（code 取 `:attachment-write-failed`，可路由），不需要它的路径全部实现；SHA-256 为本仓手写（无 crypto 库），见文件头） | 1778 行 | 885 行 | 181 |
+| `credentials/credentials-local/` | `packages/credentials/credentials-local`（文件承载的凭据提供方：继承 `credentials` 接缝类并以同一个服务名注册，故 standard 档驱动只挂本提供方；分层为「进程环境（只读、胜出）> `$DSH_HOME/.credentials.json`（提供方可写）> 调用目录 `.env` > `$DSH_HOME/.env`」，每次写入在跨进程写锁下重读文档再只改自己那一项，记录改写把调用方的决定放在同一把锁里跑；0600 模式断言在读之前、扁平布局的一次性迁移、包含式变更扇出。两处削减：无 `chokidar` 监视器（外部编辑改在下一次写入的 reconcile 里折入，也就是上游每次写入前本就要做的那一步），文档是 JSON 而非 YAML（无 YAML 库，见文件头），故注释、空白与空 `env` 映射不保留） | 1295 行 | 1088 行 | 157 |
+| `attachment/attachment-local/` | `packages/attachment/attachment-local`（内容寻址的本地附件后端：`$DSH_HOME/attachments/v1` 下的不可变对象树——暂存写入→fsync→硬链接→按摘要去重→`0400`→逐级目录 fsync——加逐字节文件存储（两种分隔符都手剥的叶子名、按 UTF-8 字节截断、Windows 保留名加前缀），引用一律 `sha256:` 寻址、读回时按字节数与摘要校验；请求期图片身份（descriptor 的确定性摘要）与规范化透传判据也照常实现。**一处削减**：不引入原生图像库 `sharp`，故解码与元数据探测、归一化重编码、请求图变换四条路径以专用条件明确拒绝（code 取 `:attachment-write-failed`，可路由），不需要它的路径全部实现；SHA-256 为本仓手写（无 crypto 库），见文件头） | 1824 行 | 991 行 | 197 |
 | `settings/settings/` | `packages/settings/settings` | 1670 行 | 1011 行 | 134 |
 | `settings/settings-file/` | `packages/settings/settings-file` | 433 行 | 456 行 | 50 |
 | `storage/storage/` | `packages/storage/storage`（后端命名表＋数据形态挂载的存储枢纽） | 639 行 | 191 行 | 35 |
@@ -84,7 +84,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `goal/command-goal/` | `packages/goal/command-goal`（`/goal` 命令） | 368 行 | 588 行 | 75 |
 | `goal/goal-round-driver/` | `packages/goal/goal-round-driver` | 627 行 | 844 行 | 91 |
 | `compaction/compaction/` | `packages/compaction/compaction`（接缝；`invariant.ts` 与 `client.ts` 不移植） | 736 行 | 503 行 | 55 |
-| `compaction/compaction-basic/` | `packages/compaction/compaction-basic`（后端；`token-meter` 以 `meter.lisp` 的接缝替代） | 2460 行 | 1282 行 | 222 |
+| `compaction/compaction-basic/` | `packages/compaction/compaction-basic`（后端；`token-meter` 以 `meter.lisp` 的接缝替代） | 2488 行 | 1300 行 | 227 |
 | `compaction/compaction-image-offload/` | `packages/compaction/compaction-image-offload`（投影＋插件） | 766 行 | 676 行 | 192 |
 | `compaction/compaction-tool-result-pruner/` | `packages/compaction/compaction-tool-result-pruner`（计价取显式 `:estimate-message`） | 555 行 | 420 行 | 57 |
 | `compaction/command-compact/` | `packages/compaction/command-compact`（人的 `/compact` 命令） | 198 行 | 424 行 | 107 |
@@ -147,7 +147,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `guard/repeat-tool-reminder/` | `packages/guard/repeat-tool-reminder`（每个 agent 的连续重复调用检测：规范化参数后计数、按阈值升级提醒、把提醒折到下游决策上、配置失败即报错） | 530 行 | 551 行 | 52 |
 | `feedback/command-feedback/` | `packages/feedback/command-feedback`（人的 `/feedback` 命令与 `sessionFeedback` 服务：七类反馈词表、命令无感的记录生产者、把记录以 `feedback/record` 写进会话日志且不进模型上下文；Typert Remote 面不移植，见 §4.3） | 271 行 | 453 行 | 56 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 131521 行 | 114533 行 | 21491 |
+| 合计 | | 131686 行 | 114764 行 | 21526 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -713,7 +713,7 @@ IHDR 尺寸（726×120）与精确字节长度三项。
 standard 档驱动只挂 `token-meter-runtime`、不挂接缝插件；四处落地差异（服务名与接缝继承、向量式
 surface 与返回新向量的 `commit`、可选成员的 presence 判定、弱表与不再克隆）见 §六 该条。
 
-**批次⑫ 第二件 `credentials/credentials-local` 已落并全绿（144 checks，2026-10-03）。** 上游是
+**批次⑫ 第二件 `credentials/credentials-local` 已落并全绿（157 checks，2026-10-03）。** 上游是
 `bundle/base/cordis.patch.yml` L104-105 那两行（id `credentials`、name `@deepseek-ai/dsh-credentials-local`）
 的提供方，单文件 src 935 行＋五个 spec 1504 行。它是本仓第二个「文件承载的提供方」，与 `settings-file`
 同形：继承接缝抽象类并 `:provide` 接缝名（`credentials`）、`initialize-instance :before` 从 config 解析
@@ -735,7 +735,7 @@ payload，本仓在渲染前把标签与字段白名单也一并判掉（读路�
 整份 `watcher.spec.ts`、以及跨进程迁移竞态那一条（同步写路径无法确定性地调度第二个线程停在锁里，
 该决策改由识别器的拒绝路径覆盖，见 `tests/migration.lisp` 尾注）。
 
-**批次⑫ 第三件 `attachment/attachment-local` 已落并全绿（181 checks，2026-10-03）。** 上游是
+**批次⑫ 第三件 `attachment/attachment-local` 已落并全绿（197 checks，2026-10-03）。** 上游是
 `bundle/base/cordis.patch.yml` L125-126 那两行（id `attachment-local`、name
 `@deepseek-ai/dsh-attachment-local`）的提供方，九个源文件 1552 行、十个 spec 1793 行。落地形态是
 「不可变对象发布协议 + 逐字节文件存储 + 一切不需要光栅解码的判据」：暂存写入 `<root>/tmp`、fsync 暂存
@@ -779,7 +779,7 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 ## 五、验证现状
 
 - **方法：逐系统各起一个独立 sbcl 进程**（早先是单镜像串跑）。121 个套件全过、0 报红、0 无套件，
-  checks 逐系统累加得 **21491**，与 §二合计一致；单系统亦可用 `asdf:test-system`（通过时逐条报告、
+  checks 逐系统累加得 **21526**，与 §二合计一致；单系统亦可用 `asdf:test-system`（通过时逐条报告、
   失败以非零退出）。改法的原因：`cordis-include/tests` 跑完给进程留下状态，使随后挂载的
   `subagent/subagent` 栈里一个 inject 纤程以 `invalid number of arguments: 2` 失败（单跑该套件全过，
   属跨套件的测试卫生问题而非被测代码缺陷）；逐系统进程互不干扰。上一版记的 17408 是表值而非串跑值。
@@ -793,11 +793,11 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 - **计数订正**：`cordis` 由陈值 421 改为实测 425。§二标题的「N 个系统」数的是 `dsh.asd` 的
   `depends-on` 名字（121），目录里 122 个 `.asd`（含 `dsh.asd` 自身），表 121 行，三者已对齐。
 - **逐批 checks 实测值**（各起独立进程跑全过，明细见 §二）：批次① `interaction` 三件 194；
-  批次② `skill-filesystem` 142；批次③ `goal` 四件＋`tool-jobs` 698；批次④ `compaction` 五件 633；
+  批次② `skill-filesystem` 142；批次③ `goal` 四件＋`tool-jobs` 698；批次④ `compaction` 五件 638（`compaction-basic` 复跑 227）；
   批次⑤ `subagent` 接缝 1020；批次⑥ 六件 571；批次⑦ 五件 249；批次⑧ 两件 163；
   批次⑨ 首件 `session-log-deepseek` 143、`session-title` 一族三件 91＋56＋23、
-  `session-projection-cache` 51；批次⑫ 首件 `token-meter` 62、第二件 `credentials-local` 144、
-  第三件 `attachment-local` 181；批次⑬ 首件 `skill-badge` 18；批次⑭ `standard-driver` 150
+  `session-projection-cache` 51；批次⑫ 首件 `token-meter` 62、第二件 `credentials-local` 157、
+  第三件 `attachment-local` 197（两件在复查轮各补了一批回归，见下）；批次⑬ 首件 `skill-badge` 18；批次⑭ `standard-driver` 151
   （整树挂载审计，见下）。其中 `web-fetch-http`、
   `tool-web`、`tool-todo`、`tool-present` 四套另经独立重跑复核；`tool-web` 还以脚本逐条比对上游
   `tool-web.spec.ts` 的 16 条转换断言与两处精确截断断言，逐字符一致。
@@ -805,7 +805,7 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   `asdf:load-system "dsh"`，**120 个系统在同一镜像里全部编译通过、0 条 warning**（19 条 style-warning，
   与上面那条既有清单同类，无新增），`cordis::*plugins*` 注册表得 **93 个插件名**；该清单是 §4.7 行映射的
   依据（留在 `.fasl/plugins.txt`，属编译缓存目录、不入库）。
-- **⑭ `standard-driver` 已落并全绿**（2026-10-03，src 570／tests 197／150 checks，`asdf:test-system` 强制全编退出 0、
+- **⑭ `standard-driver` 已落并全绿**（2026-10-03，src 593／tests 210／151 checks，`asdf:test-system` 强制全编退出 0、
   零新诊断；`main` 入口实跑输出「standard driver: 64 rows declared, 0 inactive」；随后
   `asdf:load-system "dsh"` 把 121 个系统在同一镜像里加载，退出 0、0 error／0 warning，注册表 93 个插件）：驱动把两棵上游面装成 Lisp 行数据后经 `dsh.boot.app-boot` 挂载，测试的判据就是目标本身——
   `(dsh.boot.app-boot:inactive-entries ctx)` 必须为空，即 host 面 49 行＋agent 面 19 行全部激活；另有行数守恒断言
@@ -813,6 +813,34 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   （见上一条 `compaction-basic` 2 处），另 3 行是组合问题：`system-prompt` 与 `persona` 争夺同一提示词段
   （按 web-app bundle 的做法把 persona 文本放回 host 行）、`storage-domain` 的行名要写 spec name 而非类名。
   行归属规则、未列条目与理由见 §4.7。
+- **落地后的代码复查（2026-10-03，三个系统并行深读 + 一次跨系统审计）**：复查对象是刚入库的 `standard-driver`、
+  `credentials-local`、`attachment-local`（`token-meter` 一轮也在其中）。查出并修掉的都在下面，全部有复现证据，
+  且每处都补了回归：
+
+  **`credentials-local` 2 处缺陷**（144→**157** checks）：①写 api-key 记录时若 `:env` 是 JSON 的 `{}`
+  （`+EMPTY-OBJECT+`，一个关键字），`(copy-list env)` 直接抛 `TYPE-ERROR`——文档与函数文档串都写着「空 env 归一掉」，
+  写路径却相反；改成按 `%plist` 判空。②**所有变更通知都在写锁内扇出**（`%write`／`modify-record`／`delete-record`／
+  `reconcile`）：监听器若自己写凭据会重入 `with-file-lock`，等满 30 秒锁上限后其拒绝又被接缝的包含式扇出吞掉，
+  于是**监听器的写静默丢失**且卡 30 秒（上游靠 `enqueue` 把重入操作排在当前操作之后，永不阻塞）——改为
+  `%reconcile-from-disk` 只**返回**变更主体、由调用方在释放锁之后统一扇出。另两处保真度：`{"version":1.0}` 被
+  `eql` 拒（JS `1.0 === 1` 接受）、迁移时文件在识别与加锁之间消失被当成空文档（上游锁内重读会 rethrow ENOENT）。
+  测试侧另修：目录占位测试因目录是 0775 而在模式检查处就失败、**为错误的理由通过**（改 0700 并钉住「读失败」）、
+  删掉一段无断言的死代码、补上锁等待界与「监听器可写」两条回归。
+
+  **`attachment-local` 4 处缺陷**（181→**197** checks）：①空图片漏了 `inspectMetadata` 的 `byteLength === 0`
+  检查，报成服务端故障码 `:attachment-write-failed` 而非可纠正的 `:invalid-image`；②`%digest-string-p` 用
+  `digit-char-p`，于是**任何 Unicode 十进制数字**（阿拉伯-印度数字、全角）都能混进 `sha256:` 摘要，而上游是
+  `[a-f0-9]{64}`；③`:bytes` 未校验就用 `=` 比较，缺失或非数字时抛裸 `TYPE-ERROR` 而不是 `:attachment-corrupt`
+  （改成 `eql`）；④分块读取器**在调用时就 open**，建了不读的读取器会漏 fd（上游生成器首次 `next()` 才开），
+  改为首次读时打开。另四处保真度：目录 fsync 多同步了一层 root（与文件头自述的「不含 root」矛盾）、
+  `initial-dimensions` 用精确有理数而 JS 用 double（22×10 配长边上限 15 会得 15 而非 14）、
+  去空白只去 ASCII 而 JS `trim()` 去整个 WhiteSpace 集（NBSP 等）、`checkedInteger` 少了 JS
+  安全整数上界。测试补：阶梯惰性（此前没有「通过后仍有候选」的用例）、畸形 `:bytes`、Unicode 数字摘要、
+  空图片、未调用读取器的 fd 数、NBSP 归零、**把请求图变体 id 钉成与 node 逐字节一致的常量**、中止信号。
+
+  **跨系统注入审计**：注册表 103 个 `:inject` 对 55 个 `:provide`，**0 例**「消费者在自己包里拼同名符号而提供方
+  在别包」（即 `compaction-basic` 那类符号身份错配已无残留）；9 条注入名由运行时 `context-provide` 提供
+  （`"fs"`／`subprocess`／`sandbox`／`storage-domain`），由 standard 档整树 0 inactive 反证可解析。
 - **移植口径**（各批一致）：逐文件读上游源码与文件头「Differences from the original」、对着
   `src/*.ts` 与 spec 逐点核接口与语义、最后做 `:force t` 强编（含依赖零诊断）。各批的未移植项
   与替代方案见 §二 行注与 §4.3／§4.6。
@@ -848,12 +876,15 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   `command-runtime-register` 文档字符串未转义双引号（`undefined variable: NAME`／`HINT`，只污染编译期）。
   另四条见 §4.3（`subprocess-local` 偏移错算、`schemastery` 默认值顶掉 `false`、`llm` 附件宿主路径
   压成一个、`session-persistence-jsonl` 的 `+discriminant-keys+` 漏 `:target`）。
-  **`compaction-basic` 2 处**（222 checks 复跑全绿）——由 ⑭ 的整树挂载审计挖出，是「单系统套件全绿也照样漏」的又一例：
+  **`compaction-basic` 3 处**（复跑 227 checks 全绿，套件为此补了一条「已解析配置必须能再解析一次」的回归）——前两处由 ⑭ 的整树挂载审计挖出，第三处由随后的代码复查挖出，是「单系统套件全绿也照样漏」的又一例：
   ①它的 `+llm-service-name+` 写成自己包的符号 `'llm`，而本仓按**符号身份**解析服务名，提供方 `dsh.llm.llm` 注册的是
   它自己的 `llm`，于是这一行永远 pending on `LLM`（`llm-deepseek`、`session-checkpoint-policy` 都从该包 import 了
   `llm`，只有它没有）；②`validate-config` 返回**已解析**的配置作为服务 config，构造器又解析一次，而解析结果里
   `:model-policies` 空列表会渲染成 NIL，第二次解析便把它读成「声明了非数组」而整行失败——改成只在非空时列该键，
-  使「已解析的配置」仍是 `RESOLVE-CONFIG` 能接受的配置。
+  使「已解析的配置」仍是 `RESOLVE-CONFIG` 能接受的配置；③同一处的**另一半**：那只补了空列表，而解析结果里的
+  `modelPolicies` 是**列表**（`resolve-model-policies` 的 `nreverse`），原始输入却是**向量**，于是带非空策略的配置
+  第二次解析照样报「must be an array」——现已同时接受两种拼写（显式 NIL 仍拒绝，同上游 `Array.isArray(null)`），
+  并补测试钉住「解析两次结果一致」。
   另有一条被报为缺陷实则不成立——`string=` 走 CL 的 string designator 协议，`(string= nil "x")`
   返回 NIL 而不报错，与上游可选链同为假。
 - **编译期诊断**：既有 7 条，未新增——`llm/llm` 的 `SERVICE`、`messages-images.lisp` 的 `FILES`、
@@ -947,7 +978,7 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   ④每会话折叠用 EQ 弱表（上游 WeakMap），测量值是本次调用构造的 plist，不再另做 `structuredClone`。
   另记一处上游语义：单轮用量若既无 `totalTokens` 又缺任一 cache 桶即整轮无法证明（套件据此把默认夹具
   写成显式 `:cache-read-tokens 0`／`:cache-write-tokens 0`）。
-- **⑫ 第二件 `credentials-local` 已落并全绿**（2026-10-03，src 1227／tests 994／144 checks，
+- **⑫ 第二件 `credentials-local` 已落并全绿**（2026-10-03，src 1295／tests 1088／157 checks，
   `asdf:test-system` 退出 0）：文件承载的凭据提供方，`bundle/base/cordis.patch.yml` L104-105 的
   `credentials` 行即指向它；继承接缝抽象类、`initialize-instance :before` 解析绝对路径、`:after` 先装
   拆除效应再读文档，写路径在 `with-file-lock`（30 秒，与上游 `DOCUMENT_LOCK_WAIT_MS` 同）下先 reconcile
@@ -955,7 +986,7 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   缺文件由文件系统判定、写路径整份准入记录、`assertJsonValue` 三理由收敛为一条判定）见 §4.6 该批注。
   模式断言（`mode & 0o077`）、扁平布局的一次性迁移、包含式扇出三处都按上游语义保留；未移植的 spec 是
   整份 `watcher.spec.ts` 与跨进程迁移竞态一条。
-- **⑫ 第三件 `attachment-local` 已落并全绿**（2026-10-03，src 1778／tests 885／181 checks，
+- **⑫ 第三件 `attachment-local` 已落并全绿**（2026-10-03，src 1824／tests 991／197 checks，
   `asdf:test-system` 退出 0）：内容寻址的本地附件后端，`bundle/base/cordis.patch.yml` L125-126 的
   `attachment-local` 行即指向它；不可变对象发布协议（暂存→fsync→硬链接→按摘要去重→`0400`→逐级目录
   fsync）、逐字节文件存储、请求图身份、规范化与编码阶梯的纯判据全部照常实现；唯一削减是不引入原生图像
@@ -963,7 +994,7 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   code 同上游该处的 `:attachment-write-failed`）。两处本仓新增：手写 SHA-256（无 crypto 库，同
   `context/agent-instructions` 对 SHA-1 的处理）与 `CompressionLimiter` 队列不移植（同步路径无并发窗口）。
   详细差异见 §4.6 该批注；未移植的 spec 是需要 `sharp` 的那几份，改由拒绝断言覆盖。
-- **⑭ `boot/standard-driver` 已落并全绿**（2026-10-03，src 570／tests 197／150 checks，`asdf:test-system` 退出 0）：
+- **⑭ `boot/standard-driver` 已落并全绿**（2026-10-03，src 593／tests 210／151 checks，`asdf:test-system` 退出 0）：
   standard 档驱动——host 面 49 行（base 被模式 bundle 削过之后剩下的那棵）＋ agent 面 19 行（standard preset 减去
   `delegation` 组与 disabled 行），12 处 `!!js` 值在驱动配置里解析，行名以注册表 spec name 为准；40＋13 个未列条目
   按「本仓没有插件／归 agent 面／削减或 Windows 专属」三类逐条记明理由（见 §4.7）。挂载审计

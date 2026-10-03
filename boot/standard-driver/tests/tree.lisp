@@ -15,11 +15,8 @@
   "`- id:' rows in `presets/standard/agent.cordis.yml'.")
 
 (defun row-ids (rows)
-  "Every id ROWS states, descending into groups."
-  (loop for entry in rows
-        append (if (getf entry :group)
-                   (cons (getf entry :id) (row-ids (getf entry :config)))
-                   (list (getf entry :id)))))
+  "Every id ROWS states, groups included, in mount order."
+  (mapcar (lambda (entry) (getf entry :id)) (flatten-rows rows)))
 
 (test every-host-row-is-carried-or-deliberately-omitted
   (let ((mounted (host-rows (test-config)))
@@ -85,6 +82,22 @@
              (is (not (null (cordis:context-get ctx dsh.core.tools:+tool-runtime-service-name+))))
              (is (not (null (cordis:context-get ctx dsh.core.session:+sessions-service-name+))))
              (is (not (null (cordis:context-get ctx dsh.core.agent:+agents-service-name+))))))
+      (funcall (getf driver :stop)))))
+
+(test the-mounted-tree-holds-exactly-the-declared-rows
+  "The audit sees only entries the loader created, so a row dropped before its
+entry existed would leave the audit empty and the tree quietly smaller.  This
+pins the created set to the declared one — plus the loader's own include entry."
+  (let* ((config (test-config))
+         (driver (start config)))
+    (unwind-protect
+         (let* ((ctx (getf driver :ctx))
+                (loader (cordis:context-get ctx 'cordis-loader:loader))
+                (ids (mapcar (lambda (entry)
+                               (getf (cordis-loader:entry-options entry) :id))
+                             (cordis-loader:entry-tree-entries loader))))
+           (is (equal (row-ids (tree-rows config))
+                      (remove "include" ids :test #'equal))))
       (funcall (getf driver :stop)))))
 
 (test the-tree-file-is-written-and-removed
