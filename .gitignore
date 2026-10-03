@@ -1,3 +1,5 @@
 /deepseek-harness/
 /.trae/
 *.fasl
+
+/.fasl/

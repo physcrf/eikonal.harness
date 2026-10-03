@@ -1,0 +1,94 @@
+;;;; package.lisp --- package definition
+;;;;
+;;;; One package for the module, because upstream is one npm package with one
+;;;; source file (`index.ts'): the three tool definitions, the completion
+;;;; delivery, the prompt section, and the plugin.
+;;;;
+;;;; What another seam owns is imported rather than reached through a package
+;;;; prefix — this module consumes those vocabularies rather than extending them.
+;;;; It reads the job registry and its snapshot vocabulary, the tool schema
+;;;; compiler and registry, the prompt registry and its placement table, the live
+;;;; agents a notice is delivered to, the llm seam's harness error and message
+;;;; builders, the output-retention byte budgets, and the JSON object readers.
+
+(defpackage #:dsh.jobs.tool-jobs
+  (:use #:cl)
+  (:import-from #:dsh.util.json
+                #:+empty-object+
+                #:json-object-field)
+  (:import-from #:dsh.util.output-retention
+                #:make-text-retainer
+                #:text-retainer-push
+                #:text-retainer-finish
+                #:retained-text-text)
+  (:import-from #:dsh.llm.llm
+                #:bound-context-summary
+                #:content-block-text
+                #:content-block-type
+                #:create-user-message
+                #:harness-error
+                #:harness-error-code
+                #:harness-error-message
+                #:message-source
+                #:message-source-kind)
+  (:import-from #:dsh.core.agent
+                #:agent-followup
+                #:agent-inject
+                #:agent-status)
+  (:import-from #:dsh.core.tools
+                #:+tool-runtime-service-name+
+                #:define-tool
+                #:tool-runtime-register)
+  (:import-from #:dsh.core.system-prompt
+                #:+system-prompt-service-name+
+                #:system-prompt-get-section-order
+                #:system-prompt-section)
+  (:import-from #:dsh.jobs.jobs
+                #:+jobs-service-name+
+                #:job-registry-attach-controller
+                #:job-registry-get
+                #:job-registry-kill
+                #:job-registry-list
+                #:job-registry-on-job-done
+                #:job-registry-read
+                #:job-registry-wait
+                #:job-read-snapshot
+                #:job-read-text
+                #:job-snapshot-detail
+                #:job-snapshot-finished-at
+                #:job-snapshot-id
+                #:job-snapshot-kind
+                #:job-snapshot-label
+                #:job-snapshot-output-limit-bytes
+                #:job-snapshot-reported
+                #:job-snapshot-started-at
+                #:job-snapshot-status)
+  (:export
+   ;; the module's own names
+   #:+tool-jobs-name+
+   #:+tool-jobs-inject+
+   #:+config-schema+
+   #:+default-wait-timeout+
+   #:+default-max-wait-timeout+
+   #:+default-max-consecutive-wakes+
+   #:+public-job-statuses+
+
+   ;; the deployment policy and the entry point
+   #:resolve-tool-jobs-config
+   #:register-tool-jobs
+
+   ;; the exported projections
+   #:status-line
+   #:public-job
+   #:fit-with-suffix
+   #:fit-completion-notice
+   #:validate-job-id
+   #:present-job-call
+
+   ;; the plugin symbol
+   #:tool-jobs
+
+   ;; the refusals this module authors itself
+   #:tool-jobs-error
+   #:tool-jobs-error-code
+   #:invalid-job-id-error))

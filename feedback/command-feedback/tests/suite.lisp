@@ -1,0 +1,376 @@
+;;;; suite.lisp --- the suite, its fixtures, and its entry point
+;;;;
+;;;; Port of `command-feedback/tests/command-feedback.spec.ts'.  One fixture
+;;;; mounts the composition every case drives — the command registry, the live
+;;;; session store, and the `/feedback' plugin (which itself mounts the
+;;;; `sessionFeedback' service) — and builds one live agent over a store-owned
+;;;; session, which is what the original's `harness' assembles.
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   The Typert Remote face is not expressible
+;;;;     The original's `publishes the exact Gateway namespace and Remote method
+;;;;     name' reads `ctx.sessionFeedback.typertRemote' and `remoteMethods(...)'.
+;;;;     This repository does not port typert's protocol, so the port has no
+;;;;     binding, no namespace, and no method table; PUBLISHES-THE-SERVICE-UNDER-
+;;;;     ITS-CONTEXT-NAME checks instead that the service is provided under the
+;;;;     context key every consumer resolves, and the two recording cases drive
+;;;;     SESSION-FEEDBACK-RECORD directly, which is the plain entry point the
+;;;;     `record' operation becomes.
+;;;;
+;;;;   The anonymous identity is pinned through `$DSH_HOME', not a module mock
+;;;;     `vi.mock('@deepseek-ai/dsh-anonymous-user-id', ...)' replaces the module.
+;;;;     RUN-TESTS below instead points `$DSH_HOME' at a fresh temporary home for
+;;;;     the whole run, so the acknowledgement reports an id this run minted and
+;;;;     the user's own home is never touched.  The two cases whose observable
+;;;;     claim is that no id was needed — a rejected submission and a Remote
+;;;;     recording — assert that no `feedback/record' event was written, which is
+;;;;     the half a Common Lisp process can see without a spy.
+;;;;
+;;;;   A promise is its value, so there is nothing to await
+;;;;     Every `await' and the `Promise.all' of the concurrent case are simply
+;;;;     sequential calls: the handler is synchronous and finishes before it
+;;;;     returns, so dispatch order is call order.
+;;;;
+;;;;   `snapshotEvents' is SESSION-EVENTS, and Loader exports are not checked
+;;;;     A case reads the log through SESSION-EVENTS.  The original's
+;;;;     `loader.unwrapExports' and `default' export checks belong to
+;;;;     `cordis-loader', which this checkout tests at its own level; the module
+;;;;     here publishes one package and no default.
+
+(in-package #:dsh.feedback.command-feedback/tests)
+
+(def-suite command-feedback-suite
+  :description "Session feedback: command registration and disposal, the Host Remote's recording rules, the command-independent producer, and the human command's lifecycle and normalization.")
+
+(in-suite command-feedback-suite)
+
+;;; ---------------------------------------------------------------------------
+;;; Small readers
+;;; ---------------------------------------------------------------------------
+
+(defun service-or-nil (ctx name)
+  "The service CTX provides under NAME, or NIL when none is composed."
+  (handler-case (context-get ctx name)
+    (cannot-get-error () nil)))
+
+(defun count-occurrences (fragment text)
+  "How many non-overlapping times FRAGMENT appears in TEXT."
+  (loop with start = 0
+        for position = (search fragment text :start2 start)
+        while position
+        do (setf start (+ position (length fragment)))
+        count 1))
+
+(defun field-stated-p (object name)
+  "Whether OBJECT states NAME, whether or not its value is NIL.
+
+A helper rather than a bare `nth-value' form inside `is', because FiveAM treats a
+top-level `nth-value' as one of its own predicates and reaches the wrong verdict."
+  (nth-value 1 (json-object-field object name)))
+
+;;; ---------------------------------------------------------------------------
+;;; Mounting
+;;; ---------------------------------------------------------------------------
+
+(defun plug (ctx plugin)
+  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
+  (let ((fiber (context-plugin ctx plugin)))
+    (when (eq :failed (fiber-state fiber))
+      (fiber-await fiber))
+    fiber))
+
+(defun runtime-of (ctx)
+  "The command registry mounted on CTX."
+  (context-get ctx +commands-service-name+))
+
+(defvar *session-counter* 0
+  "Makes every session id this run mints distinct.")
+
+(defun harness ()
+  "Mount the command registry, the live session store, and the `/feedback' plugin.
+
+Answers a plist holding the context, the store, the live session, the agent over
+it, and the plugin's fiber.  The session is store-owned, because the Host Remote
+resolves a live session through the store and a detached one would answer
+`session-not-found'."
+  (let* ((ctx (make-context))
+         (plugin (progn (plug ctx 'command-runtime)
+                        (plug ctx 'session-store)
+                        (plug ctx 'command-feedback)))
+         (store (context-get ctx +sessions-service-name+))
+         (session (session-store-create store ctx
+                                        (format nil "command-feedback-~d"
+                                                (incf *session-counter*))))
+         (agent (make-instance 'agent :id (session-id session) :session session
+                                      :inbox nil :ctx ctx)))
+    (list :ctx ctx :store store :session session :agent agent :plugin plugin)))
+
+;;; ---------------------------------------------------------------------------
+;;; Execution and the log
+;;; ---------------------------------------------------------------------------
+
+(defun execute (test &optional (suffix "") (signal (make-abort-signal)))
+  "Execute `/feedback' with SUFFIX through the registry boundary.
+
+Answers NIL or the `(:COMMAND-ID … :RESULT …)' execution.  The signal defaults to
+a fresh, open one, which is what a UI adapter dispatches with."
+  (command-runtime-execute (runtime-of (getf test :ctx))
+                           (getf test :agent)
+                           (format nil "/feedback~a" suffix)
+                           (vector)
+                           signal))
+
+(defun result-of (test &optional (suffix ""))
+  "The `:RESULT' of a `/feedback' execution, asserting one happened."
+  (let ((execution (execute test suffix)))
+    (is (not (null execution)))
+    (getf execution :result)))
+
+(defun event-types (session)
+  "The type of every event in SESSION's log, oldest first, as a list."
+  (loop for event across (session-events session) collect (event-type event)))
+
+(defun feedback-records (session)
+  "The payload of every `feedback/record' event in SESSION's log, oldest first."
+  (loop for event across (session-events session)
+        when (eq (event-type event) :feedback/record)
+          collect (event-data event)))
+
+(defun feedback-texts (session)
+  "The `:TEXT' of each feedback payload, or NIL for the empty-object one."
+  (mapcar (lambda (record) (and (consp record) (getf record :text)))
+          (feedback-records session)))
+
+(defun command-data (session type)
+  "Every payload of a `command/…' event of TYPE in SESSION's log, oldest first."
+  (loop for event across (session-events session)
+        when (eq (event-type event) type) collect (event-data event)))
+
+;;; ---------------------------------------------------------------------------
+;;; Registration
+;;; ---------------------------------------------------------------------------
+
+(test registers-one-global-command-with-safe-exports-and-disposes-it
+  (let* ((test (harness))
+         (runtime (runtime-of (getf test :ctx)))
+         (agent (getf test :agent)))
+    (is (eq 'command-feedback +command-feedback-name+))
+    (is (equal (list +commands-service-name+) +command-feedback-inject+))
+    (let ((descriptor (find "feedback" (command-runtime-list runtime agent)
+                            :key (lambda (one) (json-object-field one "name"))
+                            :test #'equal)))
+      (is (not (null descriptor)))
+      (is (equal "@deepseek-ai/dsh-command-feedback"
+                 (json-object-field descriptor "definitionId")))
+      (is (equal "Record feedback about this session"
+                 (json-object-field descriptor "description")))
+      (is (equal (list "hint" "<text>")
+                 (json-object-field descriptor "input"))))
+    (let ((definition (command-runtime-find runtime agent "feedback")))
+      (is (not (null definition)))
+      ;; `recordInput: false' is a stated member whose value is false.
+      (is (field-stated-p definition "recordInput"))
+      (is (null (json-object-field definition "recordInput"))))
+    (fiber-dispose (getf test :plugin))
+    (is (null (command-runtime-find runtime agent "feedback")))))
+
+;;; ---------------------------------------------------------------------------
+;;; The Host Remote
+;;; ---------------------------------------------------------------------------
+
+(test publishes-the-service-under-its-context-name
+  (let* ((test (harness))
+         (ctx (getf test :ctx)))
+    (let ((service (service-or-nil ctx +session-feedback-service-name+)))
+      (is (not (null service)))
+      (is (typep service 'session-feedback-service)))
+    (fiber-dispose (getf test :plugin))
+    (is (null (service-or-nil ctx +session-feedback-service-name+)))))
+
+(test records-a-remark-on-the-live-session-without-command-bookkeeping
+  (let* ((test (harness))
+         (session (getf test :session))
+         (service (service-or-nil (getf test :ctx) +session-feedback-service-name+)))
+    (is (equal (list :ok t :value (list :recorded t))
+               (session-feedback-record
+                service (list :session-id (session-id session)
+                              :text "  the diff view is unreadable "
+                              :category :product-interaction))))
+    (is (equal (list :ok t :value (list :recorded t))
+               (session-feedback-record service (list :session-id (session-id session)))))
+    (is (equal '(:feedback/record :feedback/record) (event-types session)))
+    (is (equal (list (list :text "the diff view is unreadable"
+                           :category :product-interaction)
+                     +empty-object+)
+               (feedback-records session)))))
+
+(test reports-session-not-found-for-a-session-no-live-owner-carries
+  (let* ((test (harness))
+         (session (getf test :session))
+         (service (service-or-nil (getf test :ctx) +session-feedback-service-name+)))
+    (is (equal (list :ok nil
+                     :error (list :code :session-not-found :session-id "no-such-session"))
+               (session-feedback-record
+                service (list :session-id "no-such-session" :text "lost"))))
+    (is (equalp (vector) (session-events session)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The command-independent producer
+;;; ---------------------------------------------------------------------------
+
+(test exports-a-command-independent-feedback-producer
+  (let* ((test (harness))
+         (session (getf test :session)))
+    (record-feedback session (list :text "  recorded outside a command  "))
+    ;; The second remark is ` <newline><tab> ' — only whitespace.
+    (record-feedback session (list :text (format nil " ~%~C " #\Tab)
+                                   :category :service-stability))
+    (record-feedback session '())
+    (is (equal '(:feedback/record :feedback/record :feedback/record)
+               (event-types session)))
+    ;; Blank text is recorded as absent; an entry with neither member records.
+    (is (equal (list (list :text "recorded outside a command")
+                     (list :category :service-stability)
+                     +empty-object+)
+               (feedback-records session)))))
+
+(test publishes-the-fixed-category-taxonomy-in-presentation-order
+  (is (equal '(:task-result :instruction-following :product-interaction
+               :service-stability :resource-cost :security-privacy-permission
+               :other)
+             +feedback-categories+)))
+
+;;; ---------------------------------------------------------------------------
+;;; The human command
+;;; ---------------------------------------------------------------------------
+
+(test acknowledges-feedback-and-records-its-payload-exactly-once
+  (let* ((test (harness))
+         (session (getf test :session)))
+    (is (equal (list :kind :success
+                     :text (format nil "Feedback recorded for session ~a~%Anonymous user: ~a."
+                                   (session-id session)
+                                   (get-or-create-anonymous-user-id)))
+               (result-of test " the diff view is unreadable")))
+    (is (equal (list "the diff view is unreadable") (feedback-texts session)))
+    (let ((run (first (command-data session :command/run))))
+      (is (not (null run)))
+      ;; The command declares `recordInput' false, so its args are omitted.
+      (is (not (field-stated-p run "args"))))
+    (is (= 1 (count-occurrences "the diff view is unreadable"
+                                (json-stringify (session-events session)))))))
+
+(test keeps-command-bookkeeping-around-the-authoritative-feedback-event
+  (let* ((test (harness))
+         (session (getf test :session)))
+    (result-of test " nothing else happens")
+    (is (equal '(:command/run :feedback/record :command/done)
+               (event-types session)))))
+
+(test normalizes-surrounding-whitespace-without-parsing-command-like-content
+  (let* ((test (harness))
+         (session (getf test :session)))
+    ;; The submitted text is ` /plan felt SLOW<newline><tab>twice today '.
+    (result-of test (format nil " /plan felt SLOW~%~Ctwice today " #\Tab))
+    (is (equal (list (format nil "/plan felt SLOW~%~Ctwice today" #\Tab))
+               (feedback-texts session)))))
+
+(test records-each-entry-separately-without-replacing-earlier-ones
+  (let* ((test (harness))
+         (session (getf test :session)))
+    (result-of test " first")
+    (result-of test " second")
+    (is (equal (list "first" "second") (feedback-texts session)))))
+
+(test records-concurrent-submissions-in-dispatch-order
+  (let* ((test (harness))
+         (session (getf test :session))
+         (signal (make-abort-signal)))
+    ;; Command adapters may dispatch consecutive requests without awaiting one
+    ;; another; a synchronous handler settles each before the next is dispatched.
+    (let ((first (execute test " first" signal))
+          (second (execute test " second" signal)))
+      (is (equal (list :kind :success
+                       :text (format nil "Feedback recorded for session ~a~%Anonymous user: ~a."
+                                     (session-id session)
+                                     (get-or-create-anonymous-user-id)))
+                 (getf first :result)))
+      (is (equal (getf first :result) (getf second :result))))
+    (is (equal (list "first" "second") (feedback-texts session)))))
+
+(test keeps-every-recorded-event-out-of-model-context-and-derived-history
+  (let* ((test (harness))
+         (session (getf test :session)))
+    (result-of test " invisible to the model")
+    (loop for event across (session-events session)
+          do (progn
+               ;; A log-only event declares no surface operation.
+               (is (not (nth-value 1 (json-object-field event "surfaceOp"))))
+               (is (null (derive-event-message event)))))
+    (is (equalp (vector) (surface-manager-nodes (session-surface session))))
+    (is (equalp (vector) (session-derive-messages session)))))
+
+(test rejects-empty-and-whitespace-only-input-as-a-failed-command-record
+  (let* ((test (harness))
+         (session (getf test :session))
+         (expected (list :kind :error
+                         :text (format nil "Feedback text is required. ~a"
+                                       +feedback-usage+))))
+    (is (equal expected (result-of test)))
+    ;; The submitted text is `   <newline><tab> '.
+    (is (equal expected (result-of test (format nil "   ~%~C " #\Tab))))
+    ;; A rejected submission reaches no producer, so no id is needed and no
+    ;; feedback event is written.
+    (is (equal '() (feedback-texts session)))
+    (is (equal '(:error :error)
+               (mapcar (lambda (data) (getf data :kind))
+                       (command-data session :command/done))))
+    (is (every (lambda (data) (not (nth-value 1 (json-object-field data "args"))))
+               (command-data session :command/run)))))
+
+(test records-nothing-when-dispatch-rejects-an-already-cancelled-request
+  (let* ((test (harness))
+         (session (getf test :session))
+         (controller (make-abort-signal))
+         (reason (make-condition 'simple-error
+                                 :format-control "user cancelled the command")))
+    (abort-signal-abort controller reason)
+    (let ((signalled (handler-case (progn (execute test " too late" controller) nil)
+                       (error (condition) condition))))
+      (is (eq reason signalled)))
+    (is (equalp (vector) (session-events session)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Entry point
+;;; ---------------------------------------------------------------------------
+
+(defun run-tests ()
+  "Run the whole suite under a fresh temporary harness home and report.
+
+`$DSH_HOME' is pointed at a directory this run owns, so the anonymous id the
+acknowledgement reports is one this run minted; the previous environment is
+restored and the directory removed afterwards.  An error is signalled when
+anything failed, so `asdf:test-system' and a non-interactive SBCL run both report
+the failure through their exit status."
+  (let* ((home (uiop:ensure-directory-pathname
+                (format nil "~acommand-feedback-tests-~a/"
+                        (uiop:temporary-directory)
+                        (random (expt 2 32)))))
+         (previous (sb-posix:getenv +dsh-home-env+)))
+    (unwind-protect
+         (progn
+           (sb-posix:setenv +dsh-home-env+ (namestring home) 1)
+           (let* ((results (run 'command-feedback-suite))
+                  (passed (results-status results)))
+             (explain! results)
+             (format t "~&~:[FAILED~;PASSED~]: Harness session-feedback Common Lisp port~%"
+                     passed)
+             (unless passed
+               (error "The harness session-feedback test suite failed."))
+             passed))
+      (if previous
+          (sb-posix:setenv +dsh-home-env+ previous 1)
+          (sb-posix:unsetenv +dsh-home-env+))
+      (when (uiop:directory-exists-p home)
+        (uiop:delete-directory-tree home :validate t)))))

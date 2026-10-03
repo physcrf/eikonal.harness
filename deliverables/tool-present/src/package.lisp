@@ -1,0 +1,77 @@
+;;;; package.lisp --- package definition
+;;;;
+;;;; One package for the module, because upstream is one npm package with two
+;;;; source files: `index.ts' registers the scoped `present' tool, and `types.ts'
+;;;; is type-only — the `PresentedFile' interface and a declaration-merge entry
+;;;; adding `deliverables/presented' to the Session event map — so it has no
+;;;; second package to make.  INDEX.LISP's header records the fold.
+;;;;
+;;;; The three service names are imported rather than written with a package
+;;;; prefix, because each is the name a context matches a service by and two
+;;;; packages spelling one name intern two different symbols: `tools' (the tool
+;;;; registry this module registers into), `fs' (the filesystem seam it inspects
+;;;; through), and `session-projections' (the registry it reads the open turn's
+;;;; boundary from).  The filesystem seam's `fs' name is a string rather than a
+;;;; symbol, exactly as DSH.FS.FS registers it, so the string constant is
+;;;; imported rather than a second equal string spelled here.
+;;;;
+;;;; The harness error base is imported for the refusals; CORDIS, SCHEMASTERY,
+;;;; and the JSON model stay qualified in the source files, as the sibling
+;;;; service packages keep the first two.
+
+(defpackage #:dsh.deliverables.tool-present
+  (:use #:cl)
+  (:import-from #:dsh.llm.llm
+                #:harness-error
+                #:harness-error-code
+                #:harness-error-message)
+  (:import-from #:dsh.core.tools
+                #:+tool-runtime-service-name+
+                #:define-tool
+                #:tool-runtime-register)
+  (:import-from #:dsh.core.agent
+                #:agent-session)
+  (:import-from #:dsh.core.session
+                #:session-append
+                #:session-header
+                #:session-header-cwd)
+  (:import-from #:dsh.fs.fs
+                #:+fs-service-name+
+                #:+fs-not-found-code+
+                #:make-fs-error
+                #:fs-info-type
+                #:fs-path-info-type
+                #:file-system-lstat
+                #:file-system-resolve
+                #:file-system-stat)
+  (:import-from #:dsh.session.session-projection
+                #:+session-projections-service-name+
+                #:session-projection-registry-state-of)
+  (:import-from #:dsh.util.json
+                #:json-object-field)
+  (:import-from #:dsh.util.timeout
+                #:abort-signal-aborted-p
+                #:abort-signal-reason)
+  (:export
+   ;; the Cordis plugin
+   #:tool-present
+   #:apply-tool-present
+   #:validate-config
+
+   ;; the plugin's names, inject list, and configuration
+   #:+tool-present-name+
+   #:+present-tool-name+
+   #:+tool-present-inject+
+   #:+default-max-files+
+   #:+config-schema+
+
+   ;; the tool definition
+   #:present-tool-definition
+
+   ;; the refusals this module authors itself
+   #:tool-present-error
+   #:tool-present-error-code
+   #:tool-present-config-error
+   #:tool-present-invalid-argument-error
+   #:tool-present-aborted-error
+   #:tool-present-aborted-error-reason))

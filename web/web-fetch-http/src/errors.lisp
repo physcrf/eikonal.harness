@@ -1,0 +1,31 @@
+;;;; errors.lisp --- the package-private configuration condition
+;;;;
+;;;; Upstream throws two different things.  A runtime failure is `WebError',
+;;;; which this port signals as the seam's own condition.  A rejected
+;;;; configuration value is a plain `Error' raised by `assertPositiveFinite',
+;;;; `assertTimeoutMs', and `assertNonNegativeInteger' before any provider is
+;;;; built.  A plain `Error' has no Lisp counterpart that carries the same fact
+;;;; — the hard rule against a bare `(error "…")' forbids it — so the
+;;;; configuration refusal gets a condition of its own here rather than borrowing
+;;;; `web-error', whose codes name runtime retrieval failures and not a nonsense
+;;;; limit.
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   A named condition stands in for the plain `Error'
+;;;;     `throw new Error("web-fetch-http: …")' becomes
+;;;;     WEB-FETCH-CONFIG-ERROR, carrying the same message in a slot and
+;;;;     rendering it the same way.  The condition is a plain `error' subclass,
+;;;;     not the seam's `web-error': it exists before the seam is reached, and
+;;;;     the seam's error carries a machine-routable code that a configuration
+;;;;     mistake has none of.
+
+(in-package #:dsh.web.web-fetch-http)
+
+(define-condition web-fetch-config-error (error)
+  ((message :initarg :message :reader web-fetch-config-error-message))
+  (:documentation
+   "A configuration value the plugin refuses at construction.
+MESSAGE names the offending field and the shape it must have.")
+  (:report (lambda (condition stream)
+             (write-string (web-fetch-config-error-message condition) stream))))

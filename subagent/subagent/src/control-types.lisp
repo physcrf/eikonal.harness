@@ -1,0 +1,76 @@
+;;;; control-types.lisp --- the client-safe catalog and control vocabulary
+;;;;
+;;;; Port of `packages/subagent/subagent/src/control-types.ts'.
+;;;;
+;;;; Upstream this file is type declarations and one `declare module' block, so it
+;;;; has no runtime presence.  What survives is the vocabulary: the closed unions
+;;;; a catalog row and a control request are written with, and the wire failure
+;;;; codes the Remote surface answers with.
+;;;;
+;;;; The row:
+;;;;
+;;;;   child row       (:kind :child :id "child" :activity :running|:inactive
+;;;;                     :has-children nil|t :mode :one-shot [:label "x"])
+;;;;                    or `:mode :continuable :label "x"' with a label always.
+;;;;   diagnostic row  (:kind :diagnostic :id "child" :reason :corrupt|:unsupported|:unavailable)
+;;;;
+;;;; A served `subagent' identity produces a `child' row; a settled candidate the
+;;;; fold served no identity for produces a `diagnostic' one; a running candidate
+;;;; without one is omitted, because its descriptor may not be appended yet.  The
+;;;; `:unsupported' reason is never produced; it stays in the union for consumers
+;;;; that route on it.
+;;;;
+;;;; The control request:
+;;;;
+;;;;   prompt request  (:request-id "r" :parent-session-id "p" :child-session-id "c"
+;;;;                     :mode :continuable :delivery :queue|:steer :content #(…)
+;;;;                     [:client-time-zone "Asia/Shanghai"])
+;;;;   receipt         (:message-id "m")  /  (:accepted t)
+;;;;
+;;;; `SubagentPromptRequestId' is the Session Controller's `session-request-id'
+;;;; brand; a brand is an identity cast, so it stays the string here.
+
+(in-package #:dsh.subagent.subagent)
+
+;;; ---------------------------------------------------------------------------
+;;; The closed row vocabularies
+;;; ---------------------------------------------------------------------------
+
+(defparameter +subagent-list-entry-kinds+ '(:child :diagnostic)
+  "The two kinds of row a durable direct-child listing produces.")
+
+(defparameter +subagent-list-entry-reasons+ '(:corrupt :unsupported :unavailable)
+  "The closed reasons a diagnostic row carries.
+
+`:CORRUPT' is a settled candidate whose projection fold served no identity, or
+one whose log makes a registered unit's fold throw.  `:UNAVAILABLE' is a
+candidate whose Session observation was absent or transiently unreadable, which
+the next listing retries.  `:UNSUPPORTED' is never produced.")
+
+(defparameter +subagent-list-entry-activities+ '(:running :inactive)
+  "The two ways a reader may sample a child's liveliness.
+
+Neither encodes a durable outcome, and a continuable child may still reject
+delivery as an ownership conflict.")
+
+;; `+SUBAGENT-DELIVERIES+' is INBOX.LISP's, where the delivery point that reads
+;; it lives.
+
+;;; ---------------------------------------------------------------------------
+;;; The wire failure codes
+;;; ---------------------------------------------------------------------------
+
+(defparameter +subagent-control-gateway-codes+
+  '(:bad-request :cancelled :internal)
+  "The `gateway/*' codes a refused control method may answer with.")
+
+(defparameter +subagent-control-error-codes+
+  '("subagent/invalid-time-zone"
+    "subagent/parent-unavailable"
+    "subagent/not-resumable"
+    "subagent/unauthorized"
+    "subagent/attachment-invalid"
+    "subagent/delivery-unavailable"
+    "subagent/projections-unavailable")
+  "The stable failure codes the subagent control surface answers with, spelled
+as the wire carries them: a slash-separated code string, not a keyword.")

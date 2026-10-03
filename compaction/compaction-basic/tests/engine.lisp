@@ -1,0 +1,246 @@
+;;;; engine.lisp --- the backend policy over the compaction seam
+;;;;
+;;;; Port of the `compactIfNeeded', `compactRegion', `compactNow', and automatic
+;;;; listener cases of `compaction-basic.spec.ts' and
+;;;; `compaction-loop-repro.spec.ts'.  The engine is mounted over a real `llm-runtime'
+;;;; service, a scripted adapter, and the substituted stub meter.
+;;;;
+;;;; Not ported, with their reasons:
+;;;;
+;;;;   * every case that drives the real agent loop or the full agent-loop testkit
+;;;;     (`compaction-loop-repro.spec.ts', the `automatic listener' step-boundary
+;;;;     cases that need a live turn, and the `loads and disposes the real
+;;;;     zero-config service stack' cases) needs `@deepseek-ai/dsh-compaction-basic'
+;;;;     mounted inside a live loop with `@deepseek-ai/dsh-token-meter' and, often,
+;;;;     `@deepseek-ai/dsh-compaction-tool-result-pruner'.  The listeners are
+;;;;     exercised directly through the context's `agent/pre-step' waterfall, which
+;;;;     is the seam the loop calls them through;
+;;;;   * the pruning cases (`describe('optional model-free tool-result pruning')')
+;;;;     need `@deepseek-ai/dsh-compaction-tool-result-pruner', which is not ported;
+;;;;   * `describe('route-priced image pressure')' needs the real meter's per-adapter
+;;;;     image pricing, which the substituted stub meter does not model;
+;;;;   * the `agent/status' and `session/event' overflow-reset cases need a live
+;;;;     agent whose status transitions; the same state is cleared here by the
+;;;;     request-error and session-event listeners exercised directly;
+;;;;   * the loader-composition spec needs `cordis-loader', the YAML composition,
+;;;;     and four unported services, so it has no counterpart.
+
+(in-package #:dsh.compaction.compaction-basic/tests)
+
+(in-suite basic-compaction-suite)
+
+;;; ---------------------------------------------------------------------------
+;;; Harness
+;;; ---------------------------------------------------------------------------
+
+(defun engine-context (&key (window 1000))
+  "A context carrying the LLM seam and one routed adapter for the fixtures."
+  (let ((ctx (cordis:make-context)))
+    (cordis:context-plugin ctx 'dsh.llm.llm:llm-runtime)
+    (llm-register-adapter ctx (list +model+ "unlisted-provider" "unknown-context")
+                          (make-instance 'scripted-adapter
+                                         :window window
+                                         :blocks (vector (text-block "small checkpoint"))))
+    ctx))
+
+(defclass huge-summary-engine (basic-compaction-engine)
+  ()
+  (:documentation
+   "A backend whose summarizer always answers a fixed, still-too-large checkpoint,
+so the retention loop exhausts its attempts and reports the bound."))
+
+(defmethod compaction-engine-summarize ((engine huge-summary-engine)
+                                        input agent &optional signal)
+  (declare (ignore input agent signal))
+  (list :summary (coerce (loop for index from 0 below 7
+                               collect (text-block (format nil "summary ~d" index)))
+                         'vector)
+        :provider "p" :model "m"))
+
+(defun make-engine (ctx &rest config)
+  "Construct one backend over CTX with a stub meter and CONFIG."
+  (make-instance 'basic-compaction-engine
+                 :ctx ctx
+                 :config config
+                 :meter (stub-meter)))
+
+(defun pre-step (engine session &optional signal)
+  "Dispatch `agent/pre-step' through the engine's context, as the loop does."
+  (cordis:context-waterfall
+   (cordis:service-ctx engine)
+   'agent/pre-step
+   (list :agent (stub-agent session) :signal signal)
+   (lambda (&rest ignored)
+     (declare (ignore ignored))
+     (list :kind :enter :messages (vector)))))
+
+;;; ---------------------------------------------------------------------------
+;;; compactIfNeeded
+;;; ---------------------------------------------------------------------------
+
+(test skips-when-no-durable-routed-model-exists
+  (let* ((ctx (engine-context))
+         (engine (make-engine ctx :auto nil))
+         (session (session-create "headerless")))
+    (session-append session :turn/start (list :turn 1))
+    (is (null (compaction-engine-compact-if-needed engine (stub-agent session) :pressure
+                                                   (make-abort-signal))))))
+
+(test does-nothing-below-threshold-and-compacts-a-priced-head-above-threshold
+  (let* ((ctx (engine-context :window 1000))
+         (engine (make-engine ctx :auto nil :threshold-ratio 0.5 :retain-tokens 180)))
+    (is (null (compaction-engine-compact-if-needed engine (stub-agent (conversation 2))
+                                                   :pressure (make-abort-signal))))
+    (let* ((session (conversation 4))
+           (head (first (surface-nodes session)))
+           (result (compaction-engine-compact-if-needed engine (stub-agent session)
+                                                        :pressure (make-abort-signal))))
+      (is (not (null result)))
+      (is (eql head (aref (compaction-result-shadowed-seqs result) 0)))
+      (is (> (length (compaction-result-shadowed-seqs result)) 2))
+      (is (< (length (surface-nodes session)) 8)))))
+
+(test requires-capacity-only-for-proactive-pressure-not-overflow
+  (let* ((ctx (engine-context :window nil))
+         (engine (make-engine ctx :auto nil :threshold-ratio 0.5 :retain-tokens 180))
+         (session (conversation 4)))
+    (append-header session "unknown-context" "model")
+    (is (signalled-with "no context capacity for unknown-context/model"
+                        (lambda ()
+                          (compaction-engine-compact-if-needed engine (stub-agent session) :pressure
+                                                               (make-abort-signal)))))
+    (is (not (null (compaction-engine-compact-if-needed engine (stub-agent session)
+                                                        :context-overflow (make-abort-signal)))))))
+
+(test declines-forced-overflow-when-the-whole-surface-is-one-indivisible-tool-pair
+  (let* ((ctx (engine-context))
+         (engine (make-engine ctx :auto nil))
+         (session (one-tool-pair)))
+    (append-header session)
+    (let ((generation (surface-manager-replace-generation (session-surface session))))
+      (is (null (compaction-engine-compact-if-needed engine (stub-agent session)
+                                                     :context-overflow (make-abort-signal))))
+      (is (= generation (surface-manager-replace-generation (session-surface session))))
+      (is (null (last-event-of-type session :compaction/start))))))
+
+(test rounds-a-retention-cut-head-ward-to-preserve-tool-call-result-pairing
+  (let* ((ctx (engine-context :window 4000))
+         (engine (make-engine ctx :auto nil :threshold-ratio 0.8 :retain-tokens 80))
+         (session (tool-conversation))
+         (result (compaction-engine-compact-if-needed engine (stub-agent session)
+                                                      :pressure (make-abort-signal)))
+         (calls (make-hash-table :test #'equal)))
+    (is (not (null result)))
+    (loop for message across (session-derive-messages session)
+          do (loop for block across (message-content message)
+                   do (case (content-block-type block)
+                        (:tool-call (setf (gethash (getf block :id) calls) t))
+                        (:tool-result (is (gethash (getf block :tool-call-id) calls)))
+                        (otherwise nil))))))
+
+(test bounds-retries-when-a-shrinking-checkpoint-remains-above-threshold
+  (let* ((ctx (engine-context :window 1000))
+         (engine (make-instance 'huge-summary-engine
+                                :ctx ctx
+                                :config (list :auto nil :compaction-retries 0
+                                              :threshold-ratio 0.3 :retain-tokens 180)
+                                :meter (stub-meter))))
+    (is (signalled-with "still above threshold after 1 compaction attempts"
+                        (lambda ()
+                          (compaction-engine-compact-if-needed engine (stub-agent (conversation 4))
+                                                               :pressure (make-abort-signal)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; compactRegion
+;;; ---------------------------------------------------------------------------
+
+(test compact-region-through-the-engine-lands-a-checkpoint
+  (let* ((ctx (engine-context))
+         (engine (make-engine ctx :auto nil))
+         (session (conversation 3))
+         (nodes (surface-nodes session))
+         (result (compaction-engine-compact-region engine (first nodes) (third nodes)
+                                                   (stub-agent session) (make-abort-signal))))
+    (is (deep-equal-json (coerce (subseq nodes 0 3) 'vector)
+                         (compaction-result-shadowed-seqs result)))
+    (is (not (null (last-event-of-type session :compaction/summary))))))
+
+;;; ---------------------------------------------------------------------------
+;;; compactNow
+;;; ---------------------------------------------------------------------------
+
+(test compact-now-reports-busy-for-an-agent-that-cannot-run-maintenance
+  (let* ((ctx (engine-context))
+         (engine (make-engine ctx :auto nil))
+         (condition (signalled-condition
+                     (lambda ()
+                       (compaction-engine-compact-now engine (stub-agent (conversation 2))
+                                                      (make-abort-signal))))))
+    (is (typep condition 'dsh.compaction.compaction:manual-compaction-error))
+    (is (eq :busy (dsh.compaction.compaction:manual-compaction-error-code condition)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The automatic listeners
+;;; ---------------------------------------------------------------------------
+
+(test pre-step-listener-compacts-before-a-step-above-threshold
+  (let* ((ctx (engine-context :window 1000))
+         (engine (make-engine ctx :threshold-ratio 0.5 :retain-tokens 180))
+         (pressured (conversation 4))
+         (decision (pre-step engine pressured (make-abort-signal))))
+    (is (equal :enter (getf decision :kind)))
+    (is (not (null (last-event-of-type pressured :compaction/summary))))
+    (let ((small (conversation 1)))
+      (pre-step engine small (make-abort-signal))
+      (is (null (last-event-of-type small :compaction/start))))))
+
+(test pre-step-listener-skips-when-the-step-signal-is-already-aborted
+  (let* ((ctx (engine-context :window 1000))
+         (engine (make-engine ctx :threshold-ratio 0.5 :retain-tokens 180))
+         (session (conversation 4))
+         (signal (make-abort-signal)))
+    (abort-signal-abort signal "step aborted")
+    (pre-step engine session signal)
+    (is (null (last-event-of-type session :compaction/start)))))
+
+(test warns-once-per-routed-target-when-proactive-pressure-has-no-context-metadata
+  (let* ((ctx (engine-context :window nil))
+         (engine (make-engine ctx :threshold-ratio 0.5 :retain-tokens 180))
+         (session (conversation 4)))
+    ;; The first dispatch warns; the second is suppressed for the same target.
+    (is (equal :enter (getf (pre-step engine session (make-abort-signal)) :kind)))
+    (pre-step engine session (make-abort-signal))
+    (is (null (last-event-of-type session :compaction/summary)))))
+
+(test auto-false-installs-neither-automatic-listener
+  (let* ((ctx (engine-context :window 1000))
+         (engine (make-engine ctx :auto nil :threshold-ratio 0.5 :retain-tokens 180))
+         (session (conversation 4)))
+    (pre-step engine session (make-abort-signal))
+    (is (null (last-event-of-type session :compaction/start)))))
+
+(test request-error-listener-delegates-non-overflow-and-reports-overflow
+  (let* ((ctx (engine-context :window 10000))
+         (engine (make-engine ctx :threshold-ratio 1.0 :retain-tokens 900
+                                  :max-overflow-retries 1))
+         (session (conversation 3)))
+    (is (typep engine 'basic-compaction-engine))
+    ;; A failure with another code is not this policy's.
+    (is (equal :delegated
+               (cordis:context-waterfall
+                ctx 'agent/request-error
+                (list :agent (stub-agent session)
+                      :failure (list :code "RATE_LIMIT" :message "rate limit")
+                      :signal (make-abort-signal))
+                (lambda (&rest ignored) (declare (ignore ignored)) :delegated))))
+    ;; A canonical overflow forces one balanced reduction and retries.
+    (is (equal '(:kind :retry)
+               (cordis:context-waterfall
+                ctx 'agent/request-error
+                (list :agent (stub-agent session)
+                      :failure (list :code "CONTEXT_WINDOW_EXCEEDED" :message "overflow")
+                      :signal (make-abort-signal))
+                (lambda (&rest ignored) (declare (ignore ignored)) :delegated))))
+    (is (> (surface-manager-replace-generation (session-surface session)) 0))
+    ;; A retained tail node survives the forced reduction.
+    (is (not (null (last-event-of-type session :compaction/summary))))))

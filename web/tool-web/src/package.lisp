@@ -1,0 +1,108 @@
+;;;; package.lisp --- package definition
+;;;;
+;;;; One package for the module, because upstream is one npm package with four
+;;;; source files: `index.ts' registers the plugin and states the configuration
+;;;; schema, `search.ts' carries the `web_search' tool, `fetch.ts' the `web_fetch'
+;;;; tool and its turndown configuration, and `trust.ts' the shared notice.
+;;;;
+;;;; Four service names are imported rather than written with a package prefix,
+;;;; because each is the symbol a context matches a service by and two packages
+;;;; writing the same spelling intern two different symbols: `tools' (the tool
+;;;; registry this module registers into), `web' (the seam it executes through),
+;;;; and `system-prompt' (the registry that carries its guidance).  The harness
+;;;; error base is imported for the same reason: the refusals here extend it and
+;;;; read its code and message through the same readers.
+;;;;
+;;;; CORDIS, SCHEMASTERY, and PLUMP stay qualified in the source files, as the
+;;;; sibling service packages keep the first two, so the framework's shadowed
+;;;; names never reach this namespace.
+
+(defpackage #:dsh.web.tool-web
+  (:use #:cl)
+  (:import-from #:dsh.llm.llm
+                #:harness-error
+                #:harness-error-code
+                #:harness-error-message)
+  (:import-from #:dsh.core.tools
+                #:+tool-runtime-service-name+
+                #:define-tool
+                #:tool-runtime-register
+                #:tool-runtime-get)
+  (:import-from #:dsh.core.system-prompt
+                #:+system-prompt-service-name+
+                #:system-prompt-get-section-order
+                #:system-prompt-section)
+  (:import-from #:dsh.web.web
+                #:+web-service-name+
+                #:make-web-fetch-request
+                #:make-web-search-request
+                #:make-web-search-result
+                #:web-fetch-body-content
+                #:web-fetch-body-kind
+                #:web-fetch-result-body
+                #:web-fetch-result-status-code
+                #:web-fetch-result-truncated
+                #:web-fetch-result-url
+                #:web-runtime-fetch
+                #:web-runtime-search
+                #:web-search-result-content
+                #:web-search-result-sources
+                #:web-search-result-truncated
+                #:web-search-source-published-at
+                #:web-search-source-snippet
+                #:web-search-source-title
+                #:web-search-source-url)
+  (:import-from #:dsh.util.json
+                #:json-object-field
+                #:json-object-p)
+  (:import-from #:dsh.util.values
+                #:assert-never)
+  (:import-from #:dsh.util.timeout
+                #:abort-signal-abort
+                #:fuse-abort-signals
+                #:make-abort-signal)
+  (:export
+   ;; the Cordis plugin
+   #:tool-web
+   #:apply-tool-web
+   #:validate-config
+
+   ;; the plugin's names and defaults
+   #:+tool-web-name+
+   #:+tool-web-inject+
+   #:+default-web-tool-timeout-ms+
+   #:+default-fetch-max-output-chars+
+   #:+config-schema+
+
+   ;; the shared trust notice
+   #:+external-web-content-notice+
+
+   ;; `web_search'
+   #:+web-search-max-queries+
+   #:+web-search-max-results+
+   #:parse-search-args
+   #:format-search-output
+   #:present-search-call
+   #:present-search-result
+   #:search-meta-from-value
+   #:search-meta-from-result
+   #:apply-web-search-tool
+
+   ;; `web_fetch'
+   #:parse-fetch-args
+   #:format-fetch-output
+   #:present-fetch-call
+   #:present-fetch-result
+   #:fetch-meta-from-value
+   #:fetch-meta-from-result
+   #:apply-web-fetch-tool
+
+   ;; the HTML-to-Markdown conversion, which the fetch tests exercise directly
+   #:exceeds-conversion-depth
+   #:html-to-markdown
+
+   ;; the refusals this module authors itself
+   #:tool-web-error
+   #:tool-web-error-code
+   #:tool-web-config-error
+   #:tool-web-invalid-argument-error))

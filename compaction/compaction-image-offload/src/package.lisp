@@ -1,10 +1,12 @@
 ;;;; package.lisp --- package definition
 ;;;;
 ;;;; The one package this system defines.  It reads the message-projection
-;;;; protocol and the session log from DSH.CORE.SESSION, and the two value
-;;;; helpers it needs from DSH.UTIL.VALUES; each is imported rather than `:use'd,
-;;;; because a handful of names is not a vocabulary to adopt wholesale (the
-;;;; reading DSH.CORE.SESSION and DSH.SESSION.SESSION-PROJECTION already take).
+;;;; protocol and the session log from DSH.CORE.SESSION, the LLM failure
+;;;; vocabulary and the agent/session service names its recovery listeners match
+;;;; on, and the two value helpers it needs from DSH.UTIL.VALUES; each is imported
+;;;; rather than `:use'd, because a handful of names is not a vocabulary to adopt
+;;;; wholesale (the reading DSH.CORE.SESSION and DSH.SESSION.SESSION-PROJECTION
+;;;; already take).
 ;;;;
 ;;;; The empty-object keyword is not imported: this package's one durable value
 ;;;; is a targets array, and the predicate that validates a record refuses the
@@ -14,6 +16,9 @@
   (:use #:cl)
   (:import-from #:dsh.util.values
                 #:deep-freeze)
+  (:import-from #:dsh.util.timeout
+                #:abort-signal-aborted-p
+                #:abort-signal-reason)
   (:import-from #:dsh.core.session
                 #:make-message-projection
                 #:event-type
@@ -27,8 +32,22 @@
                 #:session-append
                 #:session-derive-event-message
                 #:session-surface
-                #:surface-manager-nodes)
+                #:surface-manager-nodes
+                #:+sessions-service-name+
+                #:session-store-register-message-projection)
+  (:import-from #:dsh.core.agent
+                #:+agents-service-name+
+                #:agent-session)
+  (:import-from #:dsh.llm.llm
+                #:+image-offload-required-code+
+                #:llm-error
+                #:llm-error-failure
+                #:llm-error-offload-images
+                #:llm-failure-offload-images)
   (:export
+   ;; index.ts: the plugin itself
+   #:compaction-image-offload
+
    ;; project-message.ts: immutable application of one decision
    #:offload-message-images
 
@@ -42,6 +61,10 @@
 
    ;; image-offload.ts: selecting and recording the oldest retained occurrences
    #:offload-oldest-images
+
+   ;; index.ts: the two recovery decisions
+   #:offload-recover-request-error
+   #:offload-recover-summary-error
 
    ;; the refusals this package authors itself
    #:image-offload-error

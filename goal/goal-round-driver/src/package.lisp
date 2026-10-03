@@ -1,0 +1,72 @@
+;;;; package.lisp --- package definition
+;;;;
+;;;; One package for the module, because upstream is one npm package with two
+;;;; source files: `index.ts' carries the lifecycle driver and `prompt.ts' the
+;;;; model-visible continuation prompt it injects.  A Common Lisp package has no
+;;;; subpath exports, so both are published from here.
+;;;;
+;;;; What another seam owns is imported rather than reached through a package
+;;;; prefix: the agent registry and its live agents and dispatcher, the session
+;;;; log's readers and its durability checkpoint, the goal domain's service
+;;;; methods, the llm seam's message builders and readers, and the value walk the
+;;;; queued-record comparison uses.
+
+(defpackage #:dsh.goal.goal-round-driver
+  (:use #:cl)
+  (:import-from #:cordis
+                #:context-effect
+                #:context-fiber
+                #:context-get
+                #:context-logger
+                #:context-on
+                #:defplugin
+                #:fiber-state
+                #:logger-warn)
+  (:import-from #:dsh.core.agent
+                #:+agents-service-name+
+                #:agent-cancel
+                #:agent-followup
+                #:agent-id
+                #:agent-inbox
+                #:agent-registry-current-initiator
+                #:agent-registry-get
+                #:agent-registry-list
+                #:agent-registry-without-initiator
+                #:agent-session
+                #:agent-status
+                #:inbox-next-step
+                #:inbox-next-turn
+                #:inbox-prepend)
+  (:import-from #:dsh.core.session
+                #:+sessions-service-name+
+                #:event-data
+                #:event-type
+                #:session-id
+                #:session-store-flush)
+  (:import-from #:dsh.goal.goal
+                #:+goal-service-name+
+                #:goal-service-block
+                #:goal-service-disarm
+                #:goal-service-get
+                #:goal-service-pause)
+  (:import-from #:dsh.llm.llm
+                #:create-user-message
+                #:message-content
+                #:message-id
+                #:message-source)
+  (:import-from #:dsh.util.json
+                #:json-stringify)
+  (:import-from #:dsh.util.timeout
+                #:abort-signal-aborted-p)
+  (:import-from #:dsh.util.values
+                #:deep-equal-json)
+  (:export
+   ;; the module's own names
+   #:+goal-round-driver-name+
+   #:+goal-round-driver-inject+
+
+   ;; the model-visible continuation prompt
+   #:render-goal-round-prompt
+
+   ;; the plugin symbol
+   #:goal-round-driver))

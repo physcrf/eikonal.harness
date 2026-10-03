@@ -1,0 +1,79 @@
+;;;; package.lisp --- package definition for the test suite
+;;;;
+;;;; The tests reach the cache through its own package and the composed services
+;;;; through theirs: the session store and log, the projection registry and the
+;;;; definition builder, the storage hub and its json backend, the domain form,
+;;;; and the json and values seams.
+
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (require :sb-posix))
+
+(defpackage #:dsh.session.session-projection-cache/tests
+  (:use #:cl #:fiveam)
+  (:import-from #:dsh.session.session-projection-cache
+                #:+session-projection-cache-service-name+
+                #:+projection-cache-domain-name+
+                #:+projection-cache-domain-version+
+                #:+projection-cache-domain-spec+
+                #:+checkpoint-record-schema+
+                #:+config-schema+
+                #:resolve-config
+                #:session-projection-cache
+                #:session-projection-cache-cached-snapshot
+                #:session-projection-cache-cached-predecessor-title
+                #:session-projection-cache-hydrate-prepared
+                #:session-projection-cache-write
+                #:session-projection-cache-cold-snapshot
+                #:session-projection-cache-error)
+  (:import-from #:cordis
+                #:context-fiber
+                #:context-get
+                #:context-plugin
+                #:fiber-dispose
+                #:logger-service-add-exporter
+                #:make-context
+                #:make-exporter
+                #:service-ctx
+                #:+log-warn+
+                #:message-args)
+  (:import-from #:dsh.core.session
+                #:+session-format-version+
+                #:+sessions-service-name+
+                #:event-data
+                #:event-seq
+                #:event-type
+                #:session-append
+                #:session-create
+                #:session-events
+                #:session-header
+                #:session-header-created-at
+                #:session-header-cwd
+                #:session-header-id
+                #:session-header-is-seeded-p
+                #:session-header-version
+                #:session-id
+                #:session-inherited-event-count
+                #:session-store
+                #:session-store-create
+                #:session-store-fork
+                #:session-store-get)
+  (:import-from #:dsh.session.session-projection
+                #:+session-projections-service-name+
+                #:make-projection-definition
+                #:session-projection-registry
+                #:session-projection-registry-register)
+  (:import-from #:dsh.storage.storage
+                #:storage)
+  (:import-from #:dsh.storage.storage-json
+                #:storage-json)
+  (:import-from #:dsh.storage.storage-domain
+                #:domain-table
+                #:kv-table-get
+                #:storage-domain-plugin)
+  (:import-from #:dsh.util.json
+                #:+empty-object+
+                #:json-object-field
+                #:json-parse)
+  (:import-from #:dsh.util.values
+                #:deep-equal-json)
+  (:export #:run-tests))

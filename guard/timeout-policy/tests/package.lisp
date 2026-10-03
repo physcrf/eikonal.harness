@@ -1,0 +1,42 @@
+;;;; package.lisp --- package definition for the test suite
+;;;;
+;;;; The module under test is used, because the cases reach the plugin, its owned
+;;;; code constant, and its wrapper by the names a consumer would read.  CORDIS,
+;;;; the tool registry, the prompt registry, the harness error base, the wire
+;;;; object reader, and the timeout seam are imported, because each fixture mounts
+;;;; or reads one of them; FIVEAM is used for the suite itself.
+
+(defpackage #:dsh.guard.timeout-policy/tests
+  (:use #:cl #:fiveam #:dsh.guard.timeout-policy)
+  (:import-from #:cordis
+                #:make-context
+                #:context-plugin
+                #:context-get
+                #:context-on
+                #:fiber-state
+                #:fiber-error
+                #:fiber-await
+                #:fiber-dispose
+                #:find-plugin-by-name
+                #:plugin-spec-name
+                #:plugin-spec-inject
+                #:plugin-spec-callback)
+  (:import-from #:dsh.core.tools
+                #:+tool-runtime-service-name+
+                #:+tool-aborted+
+                #:tool-runtime
+                #:define-content-tool-fixture
+                #:tool-runtime-register
+                #:tool-runtime-get
+                #:tool-runtime-execute)
+  (:import-from #:dsh.core.system-prompt
+                #:system-prompt)
+  (:import-from #:dsh.util.json
+                #:+empty-object+)
+  (:import-from #:dsh.util.timeout
+                #:abort-signal-aborted-p
+                #:abort-signal-abort
+                #:make-abort-signal)
+  (:import-from #:dsh.llm.llm
+                #:harness-error)
+  (:export #:run-tests))

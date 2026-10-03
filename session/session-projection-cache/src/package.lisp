@@ -1,0 +1,73 @@
+;;;; package.lisp --- package definition
+;;;;
+;;;; Upstream is one npm package with two source files: `index.ts' carries the
+;;;; service and its write-behind path, `spec.ts' the storage domain declaration
+;;;; and its record schemas.  A Common Lisp package has no subpath exports, so
+;;;; both are exported from here.  What another seam owns is imported rather than
+;;;; reached through a package prefix: the session seam the header readers, the
+;;;; store, and its service name, the projection seam the checkpoint face and the
+;;;; registry, the storage seam the domain facility and its table handles, the
+;;;; json seam the wire-object reader and the empty object, and the values seam
+;;;; the lossless snapshot.
+
+(defpackage #:dsh.session.session-projection-cache
+  (:use #:cl)
+  (:import-from #:dsh.util.values
+                #:snapshot-json-value)
+  (:import-from #:dsh.util.json
+                #:+empty-object+
+                #:json-object-field)
+  (:import-from #:dsh.core.session
+                #:+sessions-service-name+
+                #:event-type
+                #:session-header
+                #:session-header-created-at
+                #:session-header-cwd
+                #:session-header-id
+                #:session-header-is-seeded-p
+                #:session-header-version
+                #:session-id
+                #:session-inherited-event-count
+                #:session-store-flush
+                #:session-store-get)
+  (:import-from #:dsh.session.session-projection
+                #:+session-projections-service-name+
+                #:session-projection-registry
+                #:session-projection-registry-checkpoint
+                #:session-projection-registry-hydrate
+                #:session-projection-registry-restore
+                #:session-projection-registry-view-checkpoint)
+  (:import-from #:dsh.storage.storage-domain
+                #:+storage-domain-service-name+
+                #:domain-close
+                #:domain-define
+                #:domain-facility-open
+                #:domain-table
+                #:kv-table-get
+                #:kv-table-put
+                #:make-domain-table)
+  (:export
+   ;; protocol constants
+   #:+session-projection-cache-service-name+
+   #:+projection-cache-domain-name+
+   #:+projection-cache-domain-version+
+   #:+projection-cache-domain-spec+
+
+   ;; the record schemas
+   #:+checkpoint-row-schema+
+   #:+checkpoint-identity-schema+
+   #:+checkpoint-record-schema+
+   #:+config-schema+
+   #:resolve-config
+
+   ;; the service and its reads
+   #:session-projection-cache
+   #:session-projection-cache-cached-snapshot
+   #:session-projection-cache-cached-predecessor-title
+   #:session-projection-cache-hydrate-prepared
+   #:session-projection-cache-write
+   #:session-projection-cache-cold-snapshot
+
+   ;; the refusals this module authors itself
+   #:session-projection-cache-error
+   #:session-projection-cache-error-message))

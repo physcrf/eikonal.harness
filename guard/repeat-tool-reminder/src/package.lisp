@@ -1,0 +1,42 @@
+;;;; package.lisp --- package definition
+;;;;
+;;;; One package for the module, because upstream is one npm package with a
+;;;; single source file and no service of its own.
+;;;;
+;;;; Three names are imported rather than written with a package prefix.  Two are
+;;;; the constructors this plugin calls: CREATE-USER-MESSAGE builds the reminder
+;;;; the guard injects, and JSON-STRINGIFY renders the canonical key and the
+;;;; canonical arguments.  The third, +EMPTY-OBJECT+, is what an absent
+;;;; configuration reads as on the wire, and the config resolver folds it away.
+;;;;
+;;;; CORDIS stays qualified in index.lisp, as the sibling guard package keeps it,
+;;;; so the framework's shadowed names never reach this namespace.
+
+(defpackage #:dsh.guard.repeat-tool-reminder
+  (:use #:cl)
+  (:import-from #:dsh.llm.llm
+                #:create-user-message)
+  (:import-from #:dsh.util.json
+                #:json-stringify
+                #:+empty-object+)
+  (:export
+   ;; the Cordis plugin
+   #:repeat-tool-reminder
+   #:apply-repeat-tool-reminder
+
+   ;; configuration resolution, in the shape the plugin's CONFIG slot expects
+   #:resolve-config
+   #:validate-config
+
+   ;; the refusals this module authors
+   #:repeat-tool-reminder-error
+   #:repeat-tool-reminder-error-code
+   #:repeat-tool-reminder-error-message
+   #:thresholds-empty-error
+   #:threshold-invalid-error
+   #:threshold-invalid-error-value
+   #:thresholds-duplicate-error
+   #:arguments-preview-chars-invalid-error
+   #:arguments-preview-chars-invalid-error-value
+   #:config-list-invalid-error
+   #:config-list-invalid-error-key))

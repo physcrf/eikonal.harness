@@ -1,0 +1,77 @@
+;;;; package.lisp --- package definition for the test suite
+;;;;
+;;;; The tests reach the module through its exports and, where a fixture mounts a
+;;;; service, through that service's own package: the session and its log, the
+;;;; agent whose session the command records onto, the command registry the plugin
+;;;; registers into, the JSON reader and the empty-object sentinel, the anonymous
+;;;; identity the acknowledgement reports, and the abort signal the platform would
+;;;; have given the original.
+;;;;
+;;;; FIVEAM is imported name by name rather than `:use'd, the reading
+;;;; DSH.COMPACTION.COMMAND-COMPACT's suite takes; its own `RUN' is what the entry
+;;;; point executes the suite with, so the fixture's execution helper is named
+;;;; `EXECUTE' after the registry's own entry point instead.
+
+(defpackage #:dsh.feedback.command-feedback/tests
+  (:use #:cl)
+  (:import-from #:fiveam
+                #:def-suite
+                #:in-suite
+                #:test
+                #:is
+                #:run
+                #:results-status
+                #:explain!)
+  (:import-from #:cordis
+                #:make-context
+                #:context-plugin
+                #:context-get
+                #:cannot-get-error
+                #:fiber-state
+                #:fiber-await
+                #:fiber-dispose)
+  (:import-from #:dsh.feedback.command-feedback
+                #:+command-feedback-name+
+                #:+command-feedback-inject+
+                #:+feedback-categories+
+                #:+feedback-usage+
+                #:+session-feedback-service-name+
+                #:record-feedback
+                #:session-feedback-service
+                #:session-feedback-record
+                #:command-feedback)
+  (:import-from #:dsh.interaction.commands
+                #:+commands-service-name+
+                #:command-runtime
+                #:command-runtime-execute
+                #:command-runtime-find
+                #:command-runtime-list)
+  (:import-from #:dsh.core.session
+                #:+sessions-service-name+
+                #:session-store
+                #:session-store-create
+                #:session-events
+                #:session-id
+                #:session-derive-messages
+                #:session-surface
+                #:surface-manager-nodes
+                #:derive-event-message
+                #:event-type
+                #:event-data)
+  (:import-from #:dsh.core.agent
+                #:agent
+                #:agent-session)
+  (:import-from #:dsh.util.values
+                #:deep-equal-json)
+  (:import-from #:dsh.util.json
+                #:+empty-object+
+                #:json-object-field
+                #:json-stringify)
+  (:import-from #:dsh.util.timeout
+                #:make-abort-signal
+                #:abort-signal-abort)
+  (:import-from #:dsh.util.home-paths
+                #:+dsh-home-env+)
+  (:import-from #:dsh.identity.anonymous-user-id
+                #:get-or-create-anonymous-user-id)
+  (:export #:run-tests))

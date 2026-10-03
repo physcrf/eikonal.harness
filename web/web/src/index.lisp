@@ -1,0 +1,347 @@
+;;;; index.lisp --- the web access capability seam
+;;;;
+;;;; Port of `packages/web/web/src/index.ts' and `.../types.ts'.  The Service
+;;;; Definition role of the web seam: registries and provider-selecting
+;;;; execution for search and fetch.  Duplicate ids are rejected.  At execution
+;;;; time a configured provider must exist and be usable; without one, exactly
+;;;; one usable provider is required, so selection never depends on registration
+;;;; order.
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   Requests, results, and sources are structures
+;;;;     The original's interfaces are object literals; here WEB-SEARCH-REQUEST,
+;;;;     WEB-SEARCH-SOURCE, WEB-SEARCH-RESULT, WEB-FETCH-REQUEST,
+;;;;     WEB-FETCH-RESULT and WEB-FETCH-BODY are structures with read-only
+;;;;     accessors.  The closed fetch-body union becomes a kind-tagged structure
+;;;;     with MAKE-WEB-FETCH-HTML and MAKE-WEB-FETCH-TEXT standing in for its two
+;;;;     literals, so a provider cannot hand over a body whose kind the tool
+;;;;     layer would have to guess at.
+;;;;   Search and fetch providers share a base class for their id
+;;;;     The original's two interfaces each declare `id' separately.  A common
+;;;;     WEB-PROVIDER parent holds the one slot both registries key on, and the
+;;;;     two capabilities are the subclasses WEB-SEARCH-PROVIDER and
+;;;;     WEB-FETCH-PROVIDER.  The registries stay separate, which is the
+;;;;     independence the original's own test asserts.
+;;;;   Execution is synchronous, and the signal is forwarded unobserved
+;;;;     The original's `search' and `fetch' answer promises and race nothing;
+;;;;     they pass the AbortSignal to the provider and return what it answers.
+;;;;     This port's provider protocol is synchronous, so the same call passes
+;;;;     the signal through and returns the result directly.  Nothing here
+;;;;     inspects the signal, so the forwarding contract is unchanged.
+;;;;   The registration entries take the caller's context
+;;;;     `registerProvider' files its effect into `this.ctx' upstream, which
+;;;;     Cordis' traceable proxy rebinds to the caller, so a provider lives on the
+;;;;     contributing fiber's lifetime.  There is no proxy here, so CTX is an
+;;;;     explicit argument — the convention DSH.JOBS.JOBS follows.  It decides the
+;;;;     fiber that owns the registration, which is what makes the disposal of the
+;;;;     contributing fiber unregister its provider (the HMR-safety property).
+;;;;   The operational overrides come from the launch environment
+;;;;     `$DSH_WEB_SEARCH_PROVIDER' and `$DSH_WEB_FETCH_PROVIDER' are read
+;;;;     through DSL.UTIL.LAUNCH-ENVIRONMENT, which falls back to the inherited
+;;;;     process environment, rather than through `process.env' directly.  The
+;;;;     precedence is the original's `??' — a configuration value wins even
+;;;;     when it is the empty string, and the environment only fills an absent
+;;;;     one.
+;;;;   The ambiguity diagnostic names the ids in code-point order
+;;;;     The original joins the usable providers' ids in Map insertion order,
+;;;;     which an EQUAL hash table does not preserve.  The set of ids is the
+;;;;     same; the sentence's order is made deterministic by sorting.
+
+(in-package #:dsh.web.web)
+
+;;; ---------------------------------------------------------------------------
+;;; Names this module owns
+;;; ---------------------------------------------------------------------------
+
+(defparameter +web-service-name+ 'web
+  "The service name this seam provides.
+
+A symbol rather than the original's string, on the pattern the sibling service
+packages set: see DSH.SKILL.SKILL's +SKILLS-SERVICE-NAME+.")
+
+(defparameter +search-provider-env+ "DSH_WEB_SEARCH_PROVIDER"
+  "Environment override for the configured search provider id.")
+
+(defparameter +fetch-provider-env+ "DSH_WEB_FETCH_PROVIDER"
+  "Environment override for the configured fetch provider id.")
+
+;;; ---------------------------------------------------------------------------
+;;; Request, result, and source vocabulary
+;;; ---------------------------------------------------------------------------
+
+(defstruct (web-search-request
+            (:constructor make-web-search-request (&key query max-results)))
+  "One search-capable backend is asked to search one query.
+
+MAX-RESULTS is a tool-layer bound passed through unchanged and enforced on the
+way back by the seam."
+  (query "" :read-only t)
+  (max-results nil :read-only t))
+
+(defstruct (web-search-source
+            (:constructor make-web-search-source
+                (&key url title snippet published-at)))
+  "One citeable source.  Only URL is required; the rest are optional because not
+every provider returns them."
+  (url "" :read-only t)
+  (title nil :read-only t)
+  (snippet nil :read-only t)
+  (published-at nil :read-only t))
+
+(defstruct (web-search-result
+            (:constructor make-web-search-result
+                (&key content (sources (vector)) truncated)))
+  "Normalized search outcome: optional provider answer text, citeable sources,
+and whether the seam cut the sources down to the request's bound."
+  (content nil :read-only t)
+  (sources (vector) :read-only t)
+  (truncated nil :read-only t))
+
+(defstruct (web-fetch-request
+            (:constructor make-web-fetch-request (&key url)))
+  "One fetch-capable backend is asked to retrieve one URL."
+  (url "" :read-only t))
+
+(defstruct (web-fetch-body
+            (:constructor %make-web-fetch-body (kind content)))
+  "The decoded body of a fetched resource, tagged by KIND (:HTML or :TEXT).
+
+A closed union in the original; a structure tagged by KIND here, with the two
+constructors below standing in for its two literals."
+  (kind nil :read-only t)
+  (content "" :read-only t))
+
+(defun make-web-fetch-html (content)
+  "A decoded HTML body carrying CONTENT."
+  (%make-web-fetch-body :html content))
+
+(defun make-web-fetch-text (content)
+  "A decoded text body carrying CONTENT."
+  (%make-web-fetch-body :text content))
+
+(defstruct (web-fetch-result
+            (:constructor make-web-fetch-result
+                (&key url status-code body truncated)))
+  "Normalized fetch outcome.
+
+A successful network fetch of a non-2xx response is a result, not an error: the
+status code is part of the fetched resource state.  A WEB-ERROR is reserved for
+failures to safely retrieve or represent the resource."
+  (url "" :read-only t)
+  (status-code 0 :read-only t)
+  (body nil :read-only t)
+  (truncated nil :read-only t))
+
+;;; ---------------------------------------------------------------------------
+;;; The provider protocol
+;;; ---------------------------------------------------------------------------
+
+(defclass web-provider ()
+  ((id :initarg :id :reader web-provider-id))
+  (:documentation
+   "Base for anything registerable with the web seam.
+
+Holds the one slot both registries key on.  The two capability kinds are its
+subclasses, so one reader serves both."))
+
+(defclass web-search-provider (web-provider)
+  ()
+  (:documentation
+   "A search-capable backend, registered with WEB-RUNTIME-REGISTER-SEARCH-PROVIDER."))
+
+(defclass web-fetch-provider (web-provider)
+  ()
+  (:documentation
+   "A fetch-capable backend, registered with WEB-RUNTIME-REGISTER-FETCH-PROVIDER."))
+
+(defgeneric web-search-provider-available-p (provider)
+  (:documentation
+   "Whether PROVIDER is usable right now.  A cheap local check; no network call.")
+  (:method ((provider web-search-provider))
+    (declare (ignore provider))
+    (error 'web-error
+           :message "the web search provider does not implement available()"
+           :code "WEB_PROVIDER_ERROR")))
+
+(defgeneric web-search-provider-search (provider request &optional signal)
+  (:documentation
+   "Run REQUEST through PROVIDER, forwarding SIGNAL for cancellation.")
+  (:method ((provider web-search-provider) request &optional signal)
+    (declare (ignore provider request signal))
+    (error 'web-error
+           :message "the web search provider does not implement search()"
+           :code "WEB_PROVIDER_ERROR")))
+
+(defgeneric web-fetch-provider-available-p (provider)
+  (:documentation
+   "Whether PROVIDER is usable right now.  A cheap local check; no network call.")
+  (:method ((provider web-fetch-provider))
+    (declare (ignore provider))
+    (error 'web-error
+           :message "the web fetch provider does not implement available()"
+           :code "WEB_PROVIDER_ERROR")))
+
+(defgeneric web-fetch-provider-fetch (provider request &optional signal)
+  (:documentation
+   "Retrieve REQUEST through PROVIDER, forwarding SIGNAL for cancellation.")
+  (:method ((provider web-fetch-provider) request &optional signal)
+    (declare (ignore provider request signal))
+    (error 'web-error
+           :message "the web fetch provider does not implement fetch()"
+           :code "WEB_PROVIDER_ERROR")))
+
+;;; ---------------------------------------------------------------------------
+;;; Configuration
+;;; ---------------------------------------------------------------------------
+
+(defparameter +config-schema+
+  (schemastery:schema-object
+   (list :search-provider (schemastery:schema-string)
+         :fetch-provider (schemastery:schema-string)))
+  "The plugin's configuration shape: the two provider pins, both optional.
+
+The same fields the environment overrides feed, so there is no hidden priority
+chain.  Values outside the shape are refused by the schema.")
+
+(defun validate-config (config)
+  "Validate CONFIG against the plugin's schema, for the service's CONFIG slot."
+  (schemastery:schema-validate +config-schema+ config))
+
+;;; ---------------------------------------------------------------------------
+;;; The service
+;;; ---------------------------------------------------------------------------
+
+(cordis:defservice web-runtime (cordis:service)
+    ((search-providers :initform nil :accessor %search-providers)
+     (fetch-providers :initform nil :accessor %fetch-providers)
+     (search-provider-id :initform nil :accessor %search-provider-id)
+     (fetch-provider-id :initform nil :accessor %fetch-provider-id))
+  :config #'validate-config
+  :provide +web-service-name+
+  :documentation
+  "The web access service, registered as `web' (one instance per context).
+
+Selection semantics, resolved at execution time and never order-dependent:
+a configured id that is registered and usable wins; a configured id that is not
+registered is WEB_PROVIDER_CONFIGURED_MISSING; a configured id registered but
+unusable is WEB_PROVIDER_CONFIGURED_UNAVAILABLE; no id configured with exactly
+one usable provider selects it; no id configured with several is
+WEB_PROVIDER_AMBIGUOUS; no id configured with none is WEB_PROVIDER_UNAVAILABLE.")
+
+(defun %environment-value (runtime name)
+  "The launch environment's value for NAME, or NIL when no layer supplies it."
+  (let ((entry (launch-environment-get
+                (launch-environment-of (cordis:service-ctx runtime))
+                name)))
+    (and entry (launch-environment-entry-value entry))))
+
+(defmethod initialize-instance :after ((runtime web-runtime) &key &allow-other-keys)
+  "Build the two registries and resolve the two provider pins.
+
+The pins come from the configuration first and the launch environment second,
+which is the original's `??' — an empty configured string is a value and wins."
+  (let ((config (cordis:service-config runtime)))
+    (setf (%search-providers runtime) (make-hash-table :test #'equal)
+          (%fetch-providers runtime) (make-hash-table :test #'equal)
+          (%search-provider-id runtime)
+          (or (getf config :search-provider)
+              (%environment-value runtime +search-provider-env+))
+          (%fetch-provider-id runtime)
+          (or (getf config :fetch-provider)
+              (%environment-value runtime +fetch-provider-env+)))
+    nil))
+
+;;; ---------------------------------------------------------------------------
+;;; Registration
+;;; ---------------------------------------------------------------------------
+
+(defun %register-provider (runtime ctx store provider)
+  "Insert PROVIDER into STORE, answering its synchronous disposer.
+
+A duplicate id in the same capability kind is refused with
+WEB_DUPLICATE_PROVIDER.  The registration is a fiber-scoped effect on CTX — the
+registering context, standing in for the original's traceable `this.ctx' — so a
+dispose of the contributing fiber unregisters the provider (the HMR-safety
+property the original's test proves)."
+  (let ((id (web-provider-id provider)))
+    (when (gethash id store)
+      (error 'web-error
+             :message (format nil "a web provider with id \"~a\" is already registered" id)
+             :code "WEB_DUPLICATE_PROVIDER"))
+    (let ((dispose (cordis:context-effect
+                    ctx
+                    (lambda ()
+                      (setf (gethash id store) provider)
+                      (lambda () (remhash id store)))
+                    "web.registerProvider()")))
+      ;; The effect's disposer is synchronous fire-and-forget; discard its value.
+      (lambda () (funcall dispose) nil))))
+
+(defun web-runtime-register-search-provider (runtime ctx provider)
+  "Register search-capable PROVIDER through CTX, answering its disposer."
+  (%register-provider runtime ctx (%search-providers runtime) provider))
+
+(defun web-runtime-register-fetch-provider (runtime ctx provider)
+  "Register fetch-capable PROVIDER through CTX, answering its disposer."
+  (%register-provider runtime ctx (%fetch-providers runtime) provider))
+
+;;; ---------------------------------------------------------------------------
+;;; Execution
+;;; ---------------------------------------------------------------------------
+
+(defun %resolve-provider (store configured-id available-p)
+  "Resolve the selected provider from STORE, or signal the matching WEB-ERROR."
+  (if configured-id
+      (let ((provider (gethash configured-id store)))
+        (unless provider
+          (error 'web-error
+                 :message (format nil "configured web provider \"~a\" is not registered"
+                                  configured-id)
+                 :code "WEB_PROVIDER_CONFIGURED_MISSING"))
+        (unless (funcall available-p provider)
+          (error 'web-error
+                 :message (format nil "configured web provider \"~a\" is registered but unavailable"
+                                  configured-id)
+                 :code "WEB_PROVIDER_CONFIGURED_UNAVAILABLE"))
+        provider)
+      (let ((usable (loop for provider being the hash-values of store
+                          when (funcall available-p provider)
+                            collect provider)))
+        (cond ((null usable)
+               (error 'web-error
+                      :message "no usable web provider is registered"
+                      :code "WEB_PROVIDER_UNAVAILABLE"))
+              ((null (cdr usable)) (car usable))
+              (t
+               (error 'web-error
+                      :message (format nil "multiple usable web providers are registered (~{~a~^, ~}); configure one explicitly"
+                                       (sort (mapcar #'web-provider-id usable) #'string<))
+                      :code "WEB_PROVIDER_AMBIGUOUS"))))))
+
+(defun %cap-sources (result max-results)
+  "Enforce MAX-RESULTS on RESULT: truncate its sources and flag the cut."
+  (let ((sources (web-search-result-sources result)))
+    (if (or (null max-results) (<= (length sources) max-results))
+        result
+        (make-web-search-result
+         :content (web-search-result-content result)
+         :sources (subseq sources 0 max-results)
+         :truncated t))))
+
+(defun web-runtime-search (runtime request &optional signal)
+  "Run one search through the selected provider, capping its sources."
+  (let ((provider (%resolve-provider (%search-providers runtime)
+                                    (%search-provider-id runtime)
+                                    #'web-search-provider-available-p)))
+    (%cap-sources (web-search-provider-search provider request signal)
+                  (web-search-request-max-results request))))
+
+(defun web-runtime-fetch (runtime request &optional signal)
+  "Retrieve one URL through the selected provider.
+
+A non-2xx response is a result, not a throw; the provider decides that."
+  (let ((provider (%resolve-provider (%fetch-providers runtime)
+                                    (%fetch-provider-id runtime)
+                                    #'web-fetch-provider-available-p)))
+    (web-fetch-provider-fetch provider request signal)))

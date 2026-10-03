@@ -1,0 +1,620 @@
+;;;; index.lisp --- the model-facing job tools, their notice delivery, and policy
+;;;;
+;;;; Port of `jobs/tool-jobs/src/index.ts'.  Three tools — `job_output',
+;;;; `job_list', and `job_kill' — over the `jobs' seam, plus the completion
+;;;; delivery every producer relies on: an unreported settlement reaches its
+;;;; owning agent, injected into a busy owner's next step or opening a turn on an
+;;;; idle one under the default `wakeup' delivery, bounded per owner.
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   The configuration is a keyword-keyed plist and one validator owns it
+;;;;     Upstream's `Config' is a schemastery object and `apply' re-reads it with
+;;;;     `??' fallbacks.  Here RESOLVE-TOOL-JOBS-CONFIG is the plugin's configured
+;;;;     validator: the schema states the shape, and the two cross-field refusals
+;;;;     `apply' throws are reported as issues in the same channel, so a deployment
+;;;;     gets one refusal shape.  The plugin body resolves once more so a
+;;;;     programmatic `register-tool-jobs' with a bare `()' still materializes the
+;;;;     schema's defaults.
+;;;;   A per-mount table replaces `WeakMap'
+;;;;     `outputLimits' and `spentWakes' are `WeakMap's upstream.  A Common Lisp
+;;;;     hash table holds its keys strongly, so the entries are created per mount
+;;;;     and closed over rather than stored on the execution, and the two-mounts
+;;;;     case pins that each mount keeps its own.
+;;;;   `statusLine' takes a snapshot here, and the wire form has its own reader
+;;;;     The original's one `statusLine' reads a `Pick<JobSnapshot, 'status' |
+;;;;     'detail'>'.  A registry snapshot is a keyword-keyed plist and the canonical
+;;;;     value's job is a string-keyed wire object, so %WIRE-STATUS-LINE renders the
+;;;;     wire form and the exported STATUS-LINE renders the snapshot form.
+;;;;   The three tools are the authoring DSL, and their values use string keys
+;;;;     `defineTool({...})' becomes DEFINE-TOOL's plist, whose output value must
+;;;;     carry string keys because the schema compiler reads them with EQUAL, as
+;;;;     DSH.FS.TOOL-FS records.
+;;;;   `signal' is carried untouched
+;;;;     The original passes `exec.signal' to a bounded wait; here it is the
+;;;;     DSH.UTIL.TIMEOUT:ABORT-SIGNAL the registry names but does not read, so it
+;;;;     rides through with no dependency of this package on that vocabulary.
+
+(in-package #:dsh.jobs.tool-jobs)
+
+;;; ---------------------------------------------------------------------------
+;;; Names this module owns
+;;; ---------------------------------------------------------------------------
+
+(defparameter +tool-jobs-name+ "tool-jobs"
+  "The plugin's registered name, and the job controller's diagnostic label.
+
+A parameter rather than a constant because SBCL compares a string constant's new
+value with the old one by EQL when it reloads a fasl, and two strings built from
+the same text are never EQL.")
+
+(defparameter +tool-jobs-inject+
+  (list +tool-runtime-service-name+ +jobs-service-name+ +system-prompt-service-name+)
+  "The services the plugin reads: the tool registry, the job registry, and the
+prompt registry.
+
+A list rather than a vector: the inject resolver reads a list as service names and
+refuses anything else.")
+
+(defparameter +default-wait-timeout+ 30000
+  "Wait duration applied when `job_output' sets `wait' without `timeout_ms'.")
+
+(defparameter +default-max-wait-timeout+ 600000
+  "Hard cap on any single wait, in milliseconds.")
+
+(defparameter +default-max-consecutive-wakes+ 3
+  "Turns one owner may have opened by completion wakes before the next notice
+degrades to injection, reset by any user-authored input.")
+
+(defparameter +public-job-statuses+ (vector "running" "stopping" "completed" "killed" "failed")
+  "Every lifecycle status a public job may report, in enum order.")
+
+(defparameter +max-safe-integer+ (1- (ash 1 53))
+  "The largest integer a double-float carries without loss, `Number.MAX_SAFE_INTEGER'.")
+
+;;; ---------------------------------------------------------------------------
+;;; The deployment policy
+;;; ---------------------------------------------------------------------------
+
+(defparameter +config-schema+
+  (schemastery:schema-object
+   (list :wait-timeout-ms
+         (schemastery:schema-default
+          (schemastery:schema-min (schemastery:schema-number) 1)
+          +default-wait-timeout+)
+         :max-wait-timeout-ms
+         (schemastery:schema-default
+          (schemastery:schema-min (schemastery:schema-number) 1)
+          +default-max-wait-timeout+)
+         :completion-delivery
+         (schemastery:schema-default
+          (schemastery:schema-union (list (schemastery:schema-const :quiet)
+                                          (schemastery:schema-const :wakeup)))
+          :wakeup)
+         :max-consecutive-wakes
+         (schemastery:schema-default
+          (schemastery:schema-min (schemastery:schema-number) 1)
+          +default-max-consecutive-wakes+)))
+  "The plugin's configuration shape: bounded waits and completion delivery.
+
+The schema declares the same defaults the original declares.  Unlike the original,
+`maxWaitTimeoutMs' and `maxConsecutiveWakes' carry no `.step()', because the
+JavaScript checks that matter are stated once in RESOLVE-TOOL-JOBS-CONFIG where a
+Common Lisp number's infinity and fraction can be refused by name.")
+
+(defun %safe-integer-p (value)
+  "Whether VALUE is an integer JavaScript represents exactly."
+  (and (integerp value) (<= (- +max-safe-integer+) value +max-safe-integer+)))
+
+(defun resolve-tool-jobs-config (config)
+  "Validate CONFIG and answer `(VALUES RESOLVED NIL)', or `(VALUES NIL ISSUES)'.
+
+ISSUES is the list Cordis' configuration channel consumes, so the schema's own
+refusals and the two cross-field refusals `apply' throws upstream reach a
+deployment the same way.  A bare `()' materializes the schema's defaults."
+  (multiple-value-bind (value issues)
+      (schemastery:schema-validate +config-schema+ config)
+    (if issues
+        (values nil issues)
+        (let ((wait-default (getf value :wait-timeout-ms))
+              (wait-cap (getf value :max-wait-timeout-ms))
+              (budget (getf value :max-consecutive-wakes)))
+          (cond
+            ((> wait-default wait-cap)
+             (values nil
+                     (list (list (format nil "tool-jobs: waitTimeoutMs (~a) exceeds maxWaitTimeoutMs (~a)"
+                                         wait-default wait-cap)))))
+            ;; A budget is a count of turns.  An infinity would leave the runaway
+            ;; chain this field exists to bound unbounded, and a fraction never
+            ;; names a turn at all.
+            ((not (%safe-integer-p budget))
+             (values nil
+                     (list (list (format nil "tool-jobs: maxConsecutiveWakes (~a) must be a whole number of turns"
+                                         budget)))))
+            (t (values value nil)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Reading arguments and rendering status
+;;; ---------------------------------------------------------------------------
+
+(defun %field (object name)
+  "NAME's value in the string-keyed OBJECT, or NIL.  NAME is a wire field name."
+  (json-object-field object name))
+
+(defparameter +whitespace+
+  '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
+  "The characters `String.prototype.trim' strips on the ASCII side.")
+
+(defun %status-line (name detail detail-p)
+  "A bracketed status line from NAME and an optional DETAIL.
+
+NAME is a status spelling — a keyword from a snapshot or a string from a wire job
+— and is lower-cased the same way either source reads."
+  (let ((status (string-downcase (string name))))
+    (if detail-p
+        (format nil "[status: ~a, ~a]" status detail)
+        (format nil "[status: ~a]" status))))
+
+(defun status-line (snapshot)
+  "The bracketed status line for registry SNAPSHOT, with producer detail when set."
+  (let ((detail (job-snapshot-detail snapshot)))
+    (%status-line (job-snapshot-status snapshot) detail (not (null detail)))))
+
+(defun %wire-status-line (job)
+  "The bracketed status line for a string-keyed wire JOB."
+  (multiple-value-bind (detail present) (json-object-field job "detail")
+    (%status-line (%field job "status") detail present)))
+
+(defun %byte-length (text)
+  "TEXT's length in UTF-8 octets, the original's `TextEncoder' count."
+  (length (sb-ext:string-to-octets text :external-format :utf-8)))
+
+(defun %ends-with-newline-p (text)
+  "Whether TEXT ends in a newline, and so needs no added separator."
+  (and (plusp (length text)) (char= (char text (1- (length text))) #\Newline)))
+
+(defun %ends-with (text suffix)
+  "Whether TEXT ends with SUFFIX."
+  (let ((n (length suffix)))
+    (and (>= (length text) n)
+         (string= text suffix :start1 (- (length text) n)))))
+
+(defun %retain-tail (text max-bytes)
+  "The last MAX-BYTES octets of TEXT, trimmed to a UTF-8 boundary."
+  (let ((retainer (make-text-retainer (list :kind :tail :max-bytes max-bytes))))
+    (text-retainer-push retainer text)
+    (retained-text-text (text-retainer-finish retainer))))
+
+(defun %retain-head (text max-bytes)
+  "The first MAX-BYTES octets of TEXT, trimmed to a UTF-8 boundary."
+  (let ((retainer (make-text-retainer (list :kind :head :max-bytes max-bytes))))
+    (text-retainer-push retainer text)
+    (retained-text-text (text-retainer-finish retainer))))
+
+(defun fit-with-suffix (content suffix max-bytes omitted)
+  "CONTENT plus SUFFIX, tail-retained when it exceeds MAX-BYTES.
+
+OMITTED is the marker the fixed tail reserves when CONTENT already ends with it,
+which keeps the marker from doubling."
+  (let ((complete (concatenate 'string content suffix)))
+    (if (or (null max-bytes) (<= (%byte-length complete) max-bytes))
+        complete
+        (let* ((fixed (concatenate 'string
+                                   (if (%ends-with content (string-left-trim +whitespace+ omitted))
+                                       ""
+                                       omitted)
+                                   suffix))
+               (fixed-bytes (%byte-length fixed)))
+          (if (>= fixed-bytes max-bytes)
+              (%retain-tail fixed max-bytes)
+              (concatenate 'string (%retain-tail content (- max-bytes fixed-bytes)) fixed))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The public snapshot
+;;; ---------------------------------------------------------------------------
+
+(defun %public-job-schema ()
+  "The shared schema for job-control outputs, a fresh node each call."
+  (list "type" "object" "additionalProperties" nil
+        "properties"
+        (list "id" (list "type" "string" "required" t)
+              "kind" (list "type" "string" "required" t)
+              "label" (list "type" "string" "required" t)
+              "status" (list "type" "string" "required" t "enum" +public-job-statuses+)
+              "detail" (list "type" "string")
+              "startedAt" (list "type" "integer" "required" t)
+              "finishedAt" (list "type" "integer"))))
+
+(defun %required-job-schema ()
+  "The public job schema marked required, the `{ ...PUBLIC_JOB_SCHEMA, required }'
+the two object outputs spell."
+  (append (%public-job-schema) (list "required" t)))
+
+(defun public-job (snapshot)
+  "Remove job ownership and notification bookkeeping from a registry SNAPSHOT.
+
+Answers a string-keyed wire object, which is what the value schema reads."
+  (append (list "id" (job-snapshot-id snapshot)
+                "kind" (job-snapshot-kind snapshot)
+                "label" (job-snapshot-label snapshot)
+                "status" (string-downcase (string (job-snapshot-status snapshot))))
+          (let ((detail (job-snapshot-detail snapshot)))
+            (when detail (list "detail" detail)))
+          (list "startedAt" (job-snapshot-started-at snapshot))
+          (let ((finished (job-snapshot-finished-at snapshot)))
+            (when finished (list "finishedAt" finished)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Completion notices
+;;; ---------------------------------------------------------------------------
+
+(defparameter +notice-omitted+ (concatenate 'string (string #\Newline) "[notice truncated]")
+  "The marker a bounded completion notice reserves." )
+
+(defparameter +notice-action+ (concatenate 'string (string #\Newline) "Done; job_output.")
+  "The collection action a bounded completion notice always keeps.")
+
+(defun fit-completion-notice (snapshot)
+  "A completion notice for SNAPSHOT, bounded to its producer's output limit.
+
+The job id and the collection action survive every bound; only the kind, label,
+and status detail — caller text — are given up first."
+  (let* ((prefix (format nil "background job ~a" (job-snapshot-id snapshot)))
+         (detail (format nil " (~a: ~a) finished ~a"
+                         (job-snapshot-kind snapshot)
+                         (job-snapshot-label snapshot)
+                         (status-line snapshot)))
+         (complete (concatenate 'string prefix detail ". Read its output with job_output."))
+         (max-bytes (job-snapshot-output-limit-bytes snapshot)))
+    (if (or (null max-bytes) (<= (%byte-length complete) max-bytes))
+        complete
+        (let* ((fixed (concatenate 'string prefix +notice-omitted+ +notice-action+))
+               (fixed-bytes (%byte-length fixed)))
+          (if (<= fixed-bytes max-bytes)
+              (if (= fixed-bytes max-bytes)
+                  fixed
+                  (concatenate 'string
+                               prefix
+                               (%retain-head detail (- max-bytes fixed-bytes))
+                               +notice-omitted+
+                               +notice-action+))
+              (let* ((compact (concatenate 'string prefix +notice-action+))
+                     (compact-bytes (%byte-length compact)))
+                (if (<= compact-bytes max-bytes)
+                    compact
+                    (let ((action-bytes (%byte-length +notice-action+)))
+                      (if (>= action-bytes max-bytes)
+                          (%retain-tail +notice-action+ max-bytes)
+                          (concatenate 'string
+                                       (%retain-head prefix (- max-bytes action-bytes))
+                                       +notice-action+))))))))))
+
+(defun %completion-summary (snapshot)
+  "One-line account of a settled SNAPSHOT for the notice form's collapsed row."
+  (bound-context-summary
+   (format nil "~a ~a ~a"
+           (job-snapshot-kind snapshot) (job-snapshot-label snapshot)
+           (status-line snapshot))))
+
+;;; ---------------------------------------------------------------------------
+;;; The tool-owned content transform
+;;; ---------------------------------------------------------------------------
+
+(defun %raw-single-text (content)
+  "The text of CONTENT when it is exactly one text block, else NIL."
+  (when (and (vectorp content) (= (length content) 1))
+    (let ((block (aref content 0)))
+      (when (eq :text (content-block-type block))
+        (content-block-text block)))))
+
+(defun %bound-single-text (content max-bytes)
+  "CONTENT bounded to MAX-BYTES octets when it is a single text block, else NIL."
+  (let ((text (%raw-single-text content)))
+    (when text
+      (vector (list :type :text
+                    :text (fit-with-suffix text "" max-bytes
+                                           (concatenate 'string (string #\Newline)
+                                                        "[result truncated]")))))))
+
+(defun %visible-output-limit (jobs exec)
+  "The output-limit byte cap EXEC should render under, or NIL.
+
+Only the two reading tools carry a cap, and only when the model named a job the
+registry still lists."
+  (let ((name (getf exec :name)))
+    (when (or (equal name "job_output") (equal name "job_kill"))
+      (let ((job-id (%field (getf exec :arguments) "job_id")))
+        (when (and (stringp job-id) (plusp (length job-id)))
+          (loop for snapshot in (job-registry-list jobs (getf exec :agent))
+                when (equal (job-snapshot-id snapshot) job-id)
+                  return (job-snapshot-output-limit-bytes snapshot)))))))
+
+(defun %finalize-job-content (jobs output-limits exec result)
+  "Bound the last-mile content of EXEC to its producer's output limit.
+
+The limit recorded by the pre-execute hook wins over a fresh lookup, and the entry
+is consumed.  A `job_output' success keeps its output/status split only while
+policy left the default rendering intact."
+  (let ((max-bytes (or (gethash exec output-limits)
+                       (%visible-output-limit jobs exec))))
+    (remhash exec output-limits)
+    (when max-bytes
+      (when (and (equal (getf exec :name) "job_output")
+                 (not (getf result :is-error)))
+        ;; The body owns and schema-validates the canonical value.  Preserve its
+        ;; output/status split only while policy left the default rendering intact.
+        (let* ((value (getf result :value))
+               (text (%field value "text"))
+               (body (if (plusp (length text)) text "(no new output)"))
+               (content (if (%ends-with-newline-p body)
+                            (subseq body 0 (1- (length body)))
+                            body))
+               (suffix (concatenate 'string (string #\Newline)
+                                    (%wire-status-line (%field value "job")))))
+          (when (equal (%raw-single-text (getf result :content))
+                       (concatenate 'string content suffix))
+            (return-from %finalize-job-content
+              (vector (list :type :text
+                            :text (fit-with-suffix content suffix max-bytes
+                                                   (concatenate 'string (string #\Newline)
+                                                                "[output truncated]"))))))))
+      (%bound-single-text (getf result :content) max-bytes))))
+
+;;; ---------------------------------------------------------------------------
+;;; The presentation of a pending job control
+;;; ---------------------------------------------------------------------------
+
+(defun present-job-call (title kind &optional (raw-input nil raw-input-p))
+  "A generic, args-only pending presentation shared by the three job controls.
+
+RAW-INPUT-P keeps a stated empty raw input from collapsing into an absent one."
+  (append (list :card :generic :title title :kind kind)
+          (when raw-input-p (list :raw-input raw-input))))
+
+(defun validate-job-id (value)
+  "The non-empty constraint that ParameterSchemaSpec cannot express."
+  (unless (and (stringp value) (plusp (length value)))
+    (error 'invalid-job-id-error
+           :message (format nil "invalid job_id: expected a non-empty string, got ~s" value)))
+  value)
+
+;;; ---------------------------------------------------------------------------
+;;; The three tools
+;;; ---------------------------------------------------------------------------
+
+(defparameter +job-output-description+
+  (concatenate 'string
+               "Read a background job. Stream jobs return only output since the previous read; "
+               "final-output jobs return their result after settlement. Every response ends with "
+               "`[status: ...]`. Reads are non-blocking unless `wait: true`, which waits up to the configured cap.")
+  "The `job_output' description, verbatim.")
+
+(defparameter +job-list-description+
+  "List your background jobs (running and finished) with their ids, kinds, and statuses."
+  "The `job_list' description, verbatim.")
+
+(defparameter +job-kill-description+
+  (concatenate 'string
+               "Request cancellation of a running background job by job id. Returns immediately; the job "
+               "settles as killed once its work actually stops.")
+  "The `job_kill' description, verbatim.")
+
+(defun %job-output-tool (jobs config output-limits)
+  "Build the registry-ready `job_output' tool bound to the deployment."
+  (let ((wait-default (getf config :wait-timeout-ms))
+        (wait-cap (getf config :max-wait-timeout-ms)))
+    (define-tool
+      (list :name "job_output"
+            :description +job-output-description+
+            :parameters
+            (list "job_id"
+                  (list "type" "string" "required" t
+                        "description" "Job id returned by the tool that started the background work.")
+                  "wait"
+                  (list "type" "boolean"
+                        "description" "Block until the job reaches a terminal status or the timeout expires. A timed-out wait returns [status: running] and leaves the job alive.")
+                  "timeout_ms"
+                  (list "type" "number"
+                        "description" "Max wait in milliseconds (only meaningful with wait: true). Defaults to the configured wait timeout; capped by the configured maximum."))
+            :finalize-content
+            (lambda (exec result) (%finalize-job-content jobs output-limits exec result))
+            :output
+            (list :schema
+                  (list "type" "object" "additionalProperties" nil
+                        "properties"
+                        (list "text" (list "type" "string" "required" t)
+                              "job" (%required-job-schema)))
+                  :render
+                  (lambda (args value)
+                    (declare (ignore args))
+                    (let* ((native (%field value "text"))
+                           (body (if (plusp (length native)) native "(no new output)"))
+                           (separator (if (%ends-with-newline-p body) "" (string #\Newline))))
+                      (vector (list :type :text
+                                    :text (concatenate 'string body separator
+                                                       (%wire-status-line (%field value "job"))))))))
+            :execute
+            (lambda (args exec)
+              (let ((id (validate-job-id (%field args "job_id"))))
+                (when (eq t (%field args "wait"))
+                  (let ((timeout (min (or (%field args "timeout_ms") wait-default) wait-cap)))
+                    (job-registry-wait jobs id timeout (getf exec :agent) (getf exec :signal))))
+                (let ((read (job-registry-read jobs id (getf exec :agent))))
+                  (list "text" (job-read-text read)
+                        "job" (public-job (job-read-snapshot read))))))
+            :present-call
+            (lambda (args)
+              (present-job-call
+               (format nil "Read output from background job ~a" (%field args "job_id"))
+               :read (%field args "job_id")))))))
+
+(defun %job-list-tool (jobs)
+  "Build the registry-ready `job_list' tool bound to the deployment."
+  (define-tool
+    (list :name "job_list"
+          :description +job-list-description+
+          :parameters +empty-object+
+          :output
+          (list :schema (list "type" "array" "items" (%public-job-schema))
+                :render
+                (lambda (args value)
+                  (declare (ignore args))
+                  (vector (list :type :text
+                                :text (if (zerop (length value))
+                                          "(no background jobs)"
+                                          (format nil "~{~a~^~%~}"
+                                                  (loop for job across value
+                                                        collect (format nil "~a [~a] ~a — ~a"
+                                                                        (%field job "id")
+                                                                        (%field job "kind")
+                                                                        (%field job "status")
+                                                                        (%field job "label")))))))))
+          :execute
+          (lambda (args exec)
+            (declare (ignore args))
+            (coerce (loop for snapshot in (job-registry-list jobs (getf exec :agent))
+                          collect (public-job snapshot))
+                    'vector))
+          :present-call
+          (lambda (args)
+            (declare (ignore args))
+            (present-job-call "List background jobs" :read)))))
+
+(defun %job-kill-tool (jobs output-limits)
+  "Build the registry-ready `job_kill' tool bound to the deployment."
+  (define-tool
+    (list :name "job_kill"
+          :description +job-kill-description+
+          :parameters
+          (list "job_id"
+                (list "type" "string" "required" t
+                      "description" "Job id returned by the tool that started the background work.")
+                "reason"
+                (list "type" "string"
+                      "description" "Optional short reason, recorded in the log and forwarded to the job."))
+          :finalize-content
+          (lambda (exec result) (%finalize-job-content jobs output-limits exec result))
+          :output
+          (list :schema
+                (list "type" "object" "additionalProperties" nil
+                      "properties"
+                      (list "outcome" (list "type" "string" "required" t
+                                            "enum" (vector "cancellation-requested" "already-finished"))
+                            "job" (%required-job-schema)))
+                :render
+                (lambda (args value)
+                  (declare (ignore args))
+                  (let ((job (%field value "job")))
+                    (vector (list :type :text
+                                  :text (if (equal (%field value "outcome") "already-finished")
+                                            (format nil "job ~a had already finished ~a"
+                                                    (%field job "id") (%wire-status-line job))
+                                            (format nil "requested cancellation of job ~a"
+                                                    (%field job "id"))))))))
+          :execute
+          (lambda (args exec)
+            (let* ((id (validate-job-id (%field args "job_id")))
+                   (result (job-registry-kill jobs id (getf exec :agent) (%field args "reason")))
+                   ;; A snapshot describes current state without consuming pending output.
+                   (snapshot (public-job (job-registry-get jobs id (getf exec :agent)))))
+              (list "outcome" (if (eq result :already-finished)
+                                  "already-finished"
+                                  "cancellation-requested")
+                    "job" snapshot)))
+          :present-call
+          (lambda (args)
+            (present-job-call
+             (format nil "Kill background job ~a" (%field args "job_id"))
+             :execute (%field args "job_id"))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The prompt section
+;;; ---------------------------------------------------------------------------
+
+(defparameter +tool-jobs-section+
+  "Track every background job id you start. You are notified in-session when a job finishes — do not busy-poll or sleep on one; keep working on independent steps and do not duplicate a running job's work. Before giving a final answer, collect every still-relevant job with job_output (set wait: true only when you are genuinely blocked on it), and job_kill jobs that stopped mattering."
+  "Cross-call guidance that belongs in the prompt rather than one call's schema prose.")
+
+;;; ---------------------------------------------------------------------------
+;;; Registration
+;;; ---------------------------------------------------------------------------
+
+(defun register-tool-jobs (ctx config)
+  "Register the job controller, the tools, their prompt section, and delivery.
+
+The configuration is resolved first, so a deployment with an unusable wait bound
+or wake budget registers nothing at all."
+  (multiple-value-bind (resolved issues) (resolve-tool-jobs-config config)
+    (when issues
+      (error 'cordis:validation-error :issues issues))
+    (let* ((jobs (cordis:context-get ctx +jobs-service-name+))
+           (prompts (cordis:context-get ctx +system-prompt-service-name+))
+           (tools (cordis:context-get ctx +tool-runtime-service-name+))
+           (delivery (getf resolved :completion-delivery))
+           (wake-budget (getf resolved :max-consecutive-wakes))
+           ;; Turns this plugin opened on each owner since that owner last
+           ;; consumed human input; a same-session replacement starts fresh.
+           (spent-wakes (make-hash-table :test 'eq))
+           ;; One execution's recorded limit, consumed by its finalizer.
+           (output-limits (make-hash-table :test 'eq)))
+      ;; Nothing spends the budget under quiet delivery, so nothing refills it.
+      (when (eq delivery :wakeup)
+        (cordis:context-on
+         ctx 'agent/inbox/claimed
+         (lambda (payload)
+           ;; Claiming is the point the human's input actually enters a step; a
+           ;; notice this plugin itself queued must not refill the budget it spent.
+           (when (eq :user (message-source-kind (message-source (getf payload :message))))
+             (remhash (getf payload :agent) spent-wakes))
+           nil)))
+      (cordis:context-on
+       ctx 'tools/pre-execute
+       (lambda (exec next)
+         (let ((max-bytes (%visible-output-limit jobs exec)))
+           (when max-bytes (setf (gethash exec output-limits) max-bytes)))
+         (funcall next))
+       :prepend t)
+      ;; Producers may start work only while a controller is attached.
+      (job-registry-attach-controller jobs ctx +tool-jobs-name+)
+      ;; Cross-call guidance follows the filesystem sections and precedes product
+      ;; sections.
+      (system-prompt-section
+       prompts ctx
+       (list :name "tool:jobs"
+             :order (system-prompt-get-section-order prompts :tool-jobs)
+             :text +tool-jobs-section+))
+      ;; Use the exact lifecycle owner; reusable ids could resolve to a
+      ;; replacement.  A busy owner is injected, an idle owner woken, and the
+      ;; registry routes each settlement to the listeners its owner's scope chain
+      ;; reaches.
+      (job-registry-on-job-done
+       jobs ctx
+       (lambda (snapshot owner)
+         (unless (or (job-snapshot-reported snapshot) (null owner))
+           (let ((message
+                   (create-user-message
+                    (vector (list :type :text :text (fit-completion-notice snapshot)))
+                    (list :kind :plugin :plugin +tool-jobs-name+ :form :notice
+                          :summary (%completion-summary snapshot)))))
+             (let ((spent (or (gethash owner spent-wakes) 0)))
+               (if (and (eq delivery :wakeup)
+                        (eq :idle (agent-status owner))
+                        (< spent wake-budget))
+                   (progn
+                     (setf (gethash owner spent-wakes) (1+ spent))
+                     (agent-followup owner message))
+                   (agent-inject owner message)))))
+         nil))
+      (tool-runtime-register tools ctx (%job-output-tool jobs resolved output-limits))
+      (tool-runtime-register tools ctx (%job-list-tool jobs))
+      (tool-runtime-register tools ctx (%job-kill-tool jobs output-limits))
+      nil)))
+
+(cordis:defplugin tool-jobs (:inject +tool-jobs-inject+ :config #'resolve-tool-jobs-config)
+    (ctx config)
+  "Register the model-facing background-job tools and their delivery.
+
+The inject list makes activation conditional on the three services the tools read,
+and the config validator states the shape and the cross-field bounds a deployment
+supplies."
+  (register-tool-jobs ctx config))

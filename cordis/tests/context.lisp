@@ -104,6 +104,24 @@
     (is (eq (context-reflect root) (context-get root 'reflect)))
     (is (eq (context-logger-service root) (context-get root 'logger)))))
 
+(test a-read-through-an-unloaded-fiber-falls-back-to-the-reflection-store
+  ;; A plugin's context outlives the fiber that carried it.  The original's proxy
+  ;; trap stops enforcing the inject requirement once that fiber has no
+  ;; resolved-dependency table and reads the reflection store instead, so a stale
+  ;; holder still reaches a dependency another fiber keeps providing.  A name
+  ;; nothing provides is still refused.
+  (with-root (root)
+    (context-plugin root 'integration-counter)
+    (let* ((consumer (context-plugin root 'integration-consumer))
+           (ctx (fiber-ctx consumer)))
+      (is (eq :active (fiber-state consumer)))
+      (fiber-dispose consumer)
+      (is (null (fiber-store consumer)))
+      (is (typep (context-get ctx 'integration-counter) 'integration-counter))
+      (is (eq 'cannot-get-error
+              (type-of (catch-cordis-error
+                        (lambda () (context-get ctx 'unprovided-service)))))))))
+
 ;;; PRINT-OBJECT has to succeed on anything it is handed, including objects that
 ;;; are only half constructed.  MAKE-CONTEXT assigns ROOT and FIBER after the
 ;;; instance exists, so a context printed mid-construction must not read those

@@ -832,11 +832,11 @@ schema subset keeps as the empty-object sentinel rather than as an empty list."
       ;; The consumer handle shares the provider's completed quiescence boundary.
       (dispose-handle handle)
       ;; The original kept `const loop = ctx.agentLoop' from before the unload and
-      ;; called that captured service, which is why its expectation admits either
-      ;; the factory's own refusal or Cordis' inactive-context refusal.  This port
-      ;; stops at the second: the factory reads its dependencies through the
-      ;; runtime context its fiber carried, and that context is now inactive.
-      (is (signalled-with "inactive context"
+      ;; called that captured service; its expectation admits either the factory's
+      ;; own refusal or Cordis' inactive-context refusal.  This port reaches the
+      ;; first: the stale service still resolves the dependencies another fiber
+      ;; provides, so the factory gets far enough to find no active agent loop.
+      (is (signalled-with "agent loop is not active"
                           (lambda ()
                             (agent-factory-create-agent service ctx
                                                         (list :session-id

@@ -26,12 +26,12 @@
 ;;;;     `(:seq … :image-indexes …)' and the two readers GETF out of it.  It has
 ;;;;     to stay a plist: the decision is stored through SESSION-APPEND's JSON
 ;;;;     boundary, which admits no other object shape.
-;;;;   The exported projection value lives in `index.lisp'
-;;;;     `imageOffloadProjection' is the one value `projection.ts' exports, and it
-;;;;     is built here in `index.lisp' from the interpreter below.  The split is
-;;;;     the one DSH.CORE.SESSION's own header records for `index.ts': the pure
-;;;;     definition and the composed value are read apart, and the exported name
-;;;;     stays at the module's entry point.
+;;;;   The exported projection value is built here
+;;;;     `imageOffloadProjection' is the one value `projection.ts' exports, built
+;;;;     at the end of this file from the interpreter above; `index.lisp' is the
+;;;;     plugin that registers it, as upstream's `index.ts' is.  The original
+;;;;     leaves the value where this file does and keeps only its plugin at the
+;;;;     entry point.
 ;;;;   `Object.keys(x).length === 1' is a key count
 ;;;;     A plist's entry count is the test; `Object.keys' also refuses a symbol
 ;;;;     key, which a plist always names, so the count is the whole of what the
@@ -184,3 +184,18 @@ target, or names more images than a message carries."
                                                  message
                                                  (getf target :image-indexes)))))))))))
       messages)))
+
+;;; ---------------------------------------------------------------------------
+;;; The exported definition
+;;; ---------------------------------------------------------------------------
+
+(defparameter +image-offload-projection+
+  (make-message-projection :image/offload #'%project-image-offload)
+  "The `image/offload' message projection: validation and reconstruction of one
+durable image-selection decision.
+
+A session store registers this so the surface fold interprets `image/offload'
+events instead of refusing them; the value is a constant definition, so a session
+and a detached fold register the same one and cannot drift.  A DEFPARAMETER rather
+than a DEFCONSTANT because Common Lisp compares a redefined constant by EQL and
+the list this rebuilds on reload never is.")

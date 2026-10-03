@@ -208,7 +208,13 @@ affected, since those are matched by the caller's own symbol.")
 
 Signals when the name is required by an inactive fiber, escapes the isolation
 scope, or reaches the root without a provider — the same three failure modes as
-the original proxy trap."
+the original proxy trap.
+
+A fiber that has unloaded holds no resolved-dependency table, so the original's
+proxy trap stops enforcing the inject requirement there and reads the reflection
+store instead (`if (ctx.fiber.runtime) ... else ctx.reflect.get(prop, false)').
+That is what lets a stale holder of a service still reach a dependency some other
+fiber keeps providing, so one such read is attempted before the refusal."
   (let ((key (context-isolate-label ctx name))
         (fiber (if (context-shadow ctx)
                    (context-fiber (context-shadow ctx))
@@ -218,6 +224,11 @@ the original proxy trap."
         (when impl
           (return (impl-value impl))))
       (when (hash-has-key-p (fiber-inject fiber) name)
+        (let ((impl (and (null (fiber-store fiber))
+                         (reflect-get-impl (context-reflect ctx) ctx name
+                                           :strict nil))))
+          (when impl
+            (return (impl-value impl))))
         (error 'cannot-get-error :name name
                                  :reason "as a required service in an inactive context"))
       ;; The walk is over: the root fiber declares no dependencies, so reaching
