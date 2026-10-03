@@ -26,6 +26,11 @@
   (handler-case (progn (funcall thunk) nil)
     (error () t)))
 
+(defun error-text (thunk)
+  "The text THUNK signals, or NIL when it returns instead."
+  (handler-case (progn (funcall thunk) nil)
+    (error (condition) (princ-to-string condition))))
+
 (defun store-of (ctx) (context-get ctx +sessions-service-name+))
 
 (defun text-block (text)
@@ -113,13 +118,16 @@
 
 (test a-replacement-with-an-absent-range-is-refused
   (let ((nodes (vector (make-meter-surface-node :seq 0 :heuristic-tokens 5))))
-    (is (signals-p
-         (lambda ()
-           (plan-surface-tokens nodes
-                                (surface-event :user/message 1
-                                               (create-user-message (vector (text-block "x"))
-                                                                    (list :kind :user))
-                                               (list :start-seq 9 :end-seq 9))))))))
+    ;; The message, not merely "some error": a refusal that fires for the wrong
+    ;; reason is what a `signals-p' assertion cannot tell apart.
+    (is (search "invalid current range"
+                (error-text
+                 (lambda ()
+                   (plan-surface-tokens nodes
+                                        (surface-event :user/message 1
+                                                       (create-user-message (vector (text-block "x"))
+                                                                            (list :kind :user))
+                                                       (list :start-seq 9 :end-seq 9)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Route pricing
@@ -165,7 +173,8 @@
          (pricing (list :price-images (lambda (images)
                                         (declare (ignore images))
                                         #()))))
-    (is (signals-p (lambda () (price-surface (vector node) pricing nil))))))
+    (is (search "answered 0 prices for 1 occurrences"
+                (error-text (lambda () (price-surface (vector node) pricing nil)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The pressure fold
@@ -198,9 +207,10 @@
                                                          (list :kind :user))
                                     (list :start-seq 1 :end-seq 2))))
     (is (zerop (getf (fold-surface-projection nil replacement) :delta-tokens)))
-    (is (signals-p
-         (lambda ()
-           (fold-surface-projection (make-shadow-price-claim 4 5 30) replacement))))))
+    (is (search "no adjacent shadow price"
+                (error-text
+                 (lambda ()
+                   (fold-surface-projection (make-shadow-price-claim 4 5 30) replacement)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The projection units
@@ -323,6 +333,107 @@
     ;; The measurement is stable across a second call with the same tail.
     (is (= 9 (token-measurement-total-tokens
               (token-meter-runtime-measure meter session))))))
+
+(test a-sibling-llm-service-is-visible-to-the-meter
+  "The meter mounts BESIDE the model adapter, so `llm' is not one of its injections:
+reading it from the meter's own context answers NIL forever, and route image and
+file pricing would never apply while the fixed heuristic was reported as the price."
+  (let* ((ctx (make-context))
+         (meter (progn (plug ctx 'session-store)
+                       (plug ctx 'session-projection-registry)
+                       (plug ctx 'token-meter-runtime)
+                       (context-get ctx +token-meter-service-name+))))
+    (is (null (dsh.llm.token-meter::%llm-service (dsh.llm.token-meter::%ctx meter))))
+    (cordis:context-provide ctx 'dsh.llm.llm:llm (list :stub-llm))
+    (is (equal (list :stub-llm)
+               (dsh.llm.token-meter::%llm-service (dsh.llm.token-meter::%ctx meter))))))
+
+(defun usage-chunk (time usage)
+  "One streamed chunk carrying provider USAGE."
+  (list :type :chunk :time time :chunk (list :type :usage :usage usage)))
+
+(test a-measurement-detaches-the-usage-it-reports
+  "The header promises the measurement shares nothing with live log state, so the
+baseline's usage is the meter's own copy: rewriting the log's plist cannot move
+what was reported nor what the next call measures.  It also exercises the stream
+chunk and request-header branches, which is where an anchored usage comes from."
+  (let* ((ctx (make-context))
+         (meter (progn (plug ctx 'session-store)
+                       (plug ctx 'session-projection-registry)
+                       (plug ctx 'token-meter-runtime)
+                       (context-get ctx +token-meter-service-name+)))
+         (session (session-store-create (store-of ctx) ctx "detach")))
+    (let ((usage (list :input-tokens 20 :output-tokens 7)))
+      (session-append session :step/start (list :turn 1 :step 1))
+      (session-append session :request/header
+                      (list :header (dsh.core.session:canonical-header
+                                     (list :config (list :provider "mock" :model "m")))
+                            :reason :initial))
+      (session-append session :assistant/message
+                      (list :stream (vector (usage-chunk 0 usage))
+                            :turn 1 :step 1 :usage usage
+                            :message (create-assistant-message (vector (text-block "answer"))
+                                                               "mock" "m"))
+                      :surface-op :append)
+      (session-append session :step/end (list :turn 1 :step 1))
+      (let* ((measurement (token-meter-runtime-measure meter session))
+             (baseline (getf measurement :baseline))
+             (reported (getf baseline :usage)))
+        (is (eq :usage (getf baseline :kind)))
+        (is (equal (list :input-tokens 20 :output-tokens 7) reported))
+        (setf (getf reported :input-tokens) 999)
+        ;; The folded state, not the object handed out, is what the next call reads:
+        ;; with the alias in place the next call would report 999 + 7 instead.
+        (is (= (token-measurement-total-tokens measurement)
+               (token-measurement-total-tokens (token-meter-runtime-measure meter session))))))))
+
+(test measuring-under-a-mounted-llm-runtime-needs-the-root-context
+  "Route pricing reads the llm service and its adapters through the context the
+meter passes.  The meter does not inject `llm' — it is mounted beside the adapter —
+so the read has to be made from the root; passing the meter's own context signals
+inside the helper, and the gate that decides to price at all has to read the same
+store the helper does."
+  (let* ((ctx (make-context))
+         (meter (progn (plug ctx 'session-store)
+                       (plug ctx 'session-projection-registry)
+                       (plug ctx 'dsh.llm.llm:llm-runtime)
+                       (plug ctx 'token-meter-runtime)
+                       (context-get ctx +token-meter-service-name+)))
+         (session (session-store-create (store-of ctx) ctx "route")))
+    (session-append session :user/message
+                    (create-user-message (vector (text-block "abcd")) (list :kind :user))
+                    :surface-op :append)
+    ;; An unregistered route degrades to the heuristic rather than signalling.
+    (is (= 9 (token-measurement-total-tokens
+              (token-meter-runtime-measure
+               meter session
+               (dsh.core.session:canonical-header
+                (list :config (list :provider "mock" :model "m")))))))
+    (is (not (null (dsh.llm.token-meter::%llm-service (dsh.llm.token-meter::%ctx meter)))))))
+
+(test re-marking-an-offloaded-image-replaces-its-member
+  "The original spreads the object (`{...image, offloaded: true}'), which REPLACES
+the member when the block already carries one.  Appending would leave two
+`offloaded' pairs, and the structural price strips only the first — so a second
+fold over the same image would keep pricing a member the route no longer sends.
+
+The fold step is driven directly: `image/offload' is a projected event word, and
+appending one would need the offload plugin's projection definition mounted."
+  (let* ((image (list :type :image
+                      :attachment (list :attachment-id "sha256:00"
+                                        :media-type "image/png"
+                                        :bytes 16)
+                      :offloaded nil))
+         (node (make-meter-surface-node :seq 0 :images (vector image)))
+         (marked (dsh.llm.token-meter::%apply-image-offload
+                  (vector node)
+                  (list :targets (vector (list :seq 0 :image-indexes (vector 0))))))
+         (out (aref (meter-surface-node-images (aref marked 0)) 0))
+         (marks (loop for (key value) on out by #'cddr
+                      when (eq key :offloaded) collect value)))
+    ;; Exactly one member, and it is the mark: with the append in place the
+    ;; original NIL would still be the first pair any GETF reads.
+    (is (equal (list t) marks))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

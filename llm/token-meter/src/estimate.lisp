@@ -6,11 +6,15 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   `JSON.stringify(x).length' is the JSON writer's length
+;;;;   `JSON.stringify(x).length' is the JSON writer's length, of THIS port's spelling
 ;;;;     The original prices a block's structure by the length of its JSON
-;;;;     spelling.  This port writes the same spelling with DSH.UTIL.JSON (keyword
-;;;;     keys as their kebab names, the same escape set) and counts its characters,
-;;;;     so the structural price of a block is the same figure.
+;;;;     spelling.  This port writes the block with DSH.UTIL.JSON and counts its
+;;;;     characters, but the spelling is not byte-identical to the original's: a
+;;;;     plist key here is the kebab-case name of the field the original spells in
+;;;;     camelCase, so a multi-word field costs one character more.  An image block
+;;;;     therefore prices 40 here where the TypeScript-equivalent JSON prices 39.
+;;;;     The estimator's arithmetic and its shape follow the original; the figure
+;;;;     follows this port's own JSON, which is the only spelling it writes.
 ;;;;   `{ offloaded: _, ...reference }' is REMF
 ;;;;     An image block's structural price excludes its `offloaded' mark, exactly
 ;;;;     as the original's rest-destructuring does; REMF drops that one pair and

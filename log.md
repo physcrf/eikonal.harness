@@ -49,7 +49,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心） | 301 行 | 400 行 | 71 |
 | `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 447 行 | 232 行 | 30 |
 | `llm/llm-deepseek/` | `packages/llm/llm-deepseek` | 6670 行 | 2747 行 | 496 |
-| `llm/token-meter/` | `packages/llm/token-meter`（重放感知的 token 计量：固定密度估算器、按路由计价的 surface 计划／提交、请求期图片与文件替换价、`tokenUsage`／`contextPressure`／`contextBreakdown` 三个投影、单轮精确用量折叠；服务**继承** `dsh.compaction.compaction-basic` 的 `token-meter` 接缝类并注册同一个服务名，故组合只挂本提供方、不挂接缝插件；内部 surface 用向量、`commit` 返回新向量，可选成员按「键在不在」判 presence） | 1507 行 | 405 行 | 62 |
+| `llm/token-meter/` | `packages/llm/token-meter`（重放感知的 token 计量：固定密度估算器、按路由计价的 surface 计划／提交、请求期图片与文件替换价、`tokenUsage`／`contextPressure`／`contextBreakdown` 三个投影、单轮精确用量折叠；服务**继承** `dsh.compaction.compaction-basic` 的 `token-meter` 接缝类并注册同一个服务名，故组合只挂本提供方、不挂接缝插件；内部 surface 用向量、`commit` 返回新向量，可选成员按「键在不在」判 presence） | 1556 行 | 511 行 | 70 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 2272 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager` | 479 行 | 296 行 | 121 |
@@ -147,7 +147,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `guard/repeat-tool-reminder/` | `packages/guard/repeat-tool-reminder`（每个 agent 的连续重复调用检测：规范化参数后计数、按阈值升级提醒、把提醒折到下游决策上、配置失败即报错） | 530 行 | 551 行 | 52 |
 | `feedback/command-feedback/` | `packages/feedback/command-feedback`（人的 `/feedback` 命令与 `sessionFeedback` 服务：七类反馈词表、命令无感的记录生产者、把记录以 `feedback/record` 写进会话日志且不进模型上下文；Typert Remote 面不移植，见 §4.3） | 271 行 | 453 行 | 56 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 131686 行 | 114764 行 | 21526 |
+| 合计 | | 131735 行 | 114870 行 | 21534 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -708,7 +708,8 @@ IHDR 尺寸（726×120）与精确字节长度三项。
   名册/展示/远程面——在削减档里由**驱动直接挂 agent 面**取代（同 minimal 档驱动直接挂 base 树的先例），
   故不移植；这条替代关系同时是 ⑭ 驱动文件头要写明的事。
 
-**批次⑫ 首件 `llm/token-meter` 已落并全绿（62 checks，2026-10-03）。** 它是 compaction 计价点的实际
+**批次⑫ 首件 `llm/token-meter` 已落并全绿（70 checks，2026-10-03；复查轮修掉两处缺陷、补三处保真后
+由 62 升到 70）。** 它是 compaction 计价点的实际
 实现：接缝 `token-meter` 由 `compaction-basic` 定义，本包继承该接缝类并 `:provide` 同一个服务名，故
 standard 档驱动只挂 `token-meter-runtime`、不挂接缝插件；四处落地差异（服务名与接缝继承、向量式
 surface 与返回新向量的 `commit`、可选成员的 presence 判定、弱表与不再克隆）见 §六 该条。
@@ -779,13 +780,13 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 ## 五、验证现状
 
 - **方法：逐系统各起一个独立 sbcl 进程**（早先是单镜像串跑）。121 个套件全过、0 报红、0 无套件，
-  checks 逐系统累加得 **21526**，与 §二合计一致；单系统亦可用 `asdf:test-system`（通过时逐条报告、
+  checks 逐系统累加得 **21534**，与 §二合计一致；单系统亦可用 `asdf:test-system`（通过时逐条报告、
   失败以非零退出）。改法的原因：`cordis-include/tests` 跑完给进程留下状态，使随后挂载的
   `subagent/subagent` 栈里一个 inject 纤程以 `invalid number of arguments: 2` 失败（单跑该套件全过，
   属跨套件的测试卫生问题而非被测代码缺陷）；逐系统进程互不干扰。上一版记的 17408 是表值而非串跑值。
   （2026-10-03 复核实测：沙箱内 `/home/crf/.cache` 只读，新建系统的 fasl 无处落盘，故本批起用
   `ASDF` 输出翻译把缓存改写到仓内 `/.fasl/`（已入 `.gitignore`），仅影响本次沙箱内的编译缓存位置。
-  本轮重跑了 `standard-driver` 与 `compaction-basic` 两套（见下），其余系统的 checks 沿用此前逐系统实测值。）
+  本轮重跑了 `standard-driver`、`compaction-basic` 与 `token-meter` 三套（见下），其余系统的 checks 沿用此前逐系统实测值。）
 - **`/dev/ptmx` 的间歇门禁**仍会打断四个真终端套件（`subprocess-local`／`terminal-bash`／
   `tool-bash-persistent`／`boot.minimal-driver`）。逐系统跑里它们若被打断只计到 193／968／101／50，
   重跑各得 217／979／115／63 全过，累加值已按重跑结果计入。跑 terminal 系列须带
@@ -796,7 +797,7 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   批次② `skill-filesystem` 142；批次③ `goal` 四件＋`tool-jobs` 698；批次④ `compaction` 五件 638（`compaction-basic` 复跑 227）；
   批次⑤ `subagent` 接缝 1020；批次⑥ 六件 571；批次⑦ 五件 249；批次⑧ 两件 163；
   批次⑨ 首件 `session-log-deepseek` 143、`session-title` 一族三件 91＋56＋23、
-  `session-projection-cache` 51；批次⑫ 首件 `token-meter` 62、第二件 `credentials-local` 157、
+  `session-projection-cache` 51；批次⑫ 首件 `token-meter` 70（复查轮 62→70）、第二件 `credentials-local` 157、
   第三件 `attachment-local` 197（两件在复查轮各补了一批回归，见下）；批次⑬ 首件 `skill-badge` 18；批次⑭ `standard-driver` 151
   （整树挂载审计，见下）。其中 `web-fetch-http`、
   `tool-web`、`tool-todo`、`tool-present` 四套另经独立重跑复核；`tool-web` 还以脚本逐条比对上游
@@ -837,6 +838,28 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   去空白只去 ASCII 而 JS `trim()` 去整个 WhiteSpace 集（NBSP 等）、`checkedInteger` 少了 JS
   安全整数上界。测试补：阶梯惰性（此前没有「通过后仍有候选」的用例）、畸形 `:bytes`、Unicode 数字摘要、
   空图片、未调用读取器的 fd 数、NBSP 归零、**把请求图变体 id 钉成与 node 逐字节一致的常量**、中止信号。
+
+  **`token-meter` 2 处缺陷＋3 处保真度**（62→**70** checks）：①**兄弟服务读错上下文**——
+  `%llm-service` 在计量服务自己的 ctx 上 `context-get 'llm`，而 `llm` 不是它的注入（上游
+  `static inject = ['sessionProjections']`，只靠 `this.ctx.get('llm')` 的可选语义），于是
+  `handler-case` 把 `cannot-get-error` 静静吞成 NIL，**按路由的图片价与文件文本价永久不生效**，
+  固定密度启发式的数字被当成路由价报出去（上游语义是「挂不到就 NIL、不报错」）；改为从
+  `context-root` 读，并把同一个 root 交给 `llm-image-request-pricing`／`llm-file-request-text`
+  （在插件 ctx 上调用会在助手内部再信号一次）。端到端复现：同一会话挂一个假 adapter 后
+  `measure` 得 120，不挂得 50。②**报出的 usage 与日志别名**——锚点里的 `:usage` 直接放进测量值，
+  而契约写着「不与活动日志状态共享」；上游用 `structuredClone`＋`deepFreeze`。锚点与基线各取
+  一份 `copy-list`。另三处保真度：`%offload-mark` 取代 `:offloaded` 而不是 `append`（上游展开
+  对象是**替换**该键，追加会留下两对而结构价只剥第一对，于是重复 offload 同一张图会继续为
+  路由已不发送的成员计价）；`%sync` 在日志缺该 seq 时报错而不是把 NIL 当未知事件折进去、
+  静默跳过缺口（上游是 `session.eventAt(seq)!`；本仓 `session-next-seq` 就是日志长度，
+  连续日志契约使这条断言不可达，属不变量自查）；`estimate.lisp`
+  文件头改成如实说明「图片块本仓 40／上游 TS 等价 JSON 39」的拼写差。测试侧另把三处
+  `signals-p`（只问「有没有报错」）收紧成断言**具体的拒绝文本**、补上「兄弟 llm 服务可见」
+  「测量值脱钩」「挂 llm 运行时后按根上下文取价」「重复 offload 只留一个标记」四条回归
+  （末条直接驱动折点，因为 `image/offload` 是投影事件词、入日志须挂 offload 插件的投影定义）。
+  顺手清掉 `%fold-event` 从未使用的
+  `meter` 形参（上游本就是 `_foldEvent(state, event)`），强编至此不再留 STYLE-WARNING；
+  测试包定义里 6 个从未引用的 `:import-from` 符号也一并删掉。
 
   **跨系统注入审计**：注册表 103 个 `:inject` 对 55 个 `:provide`，**0 例**「消费者在自己包里拼同名符号而提供方
   在别包」（即 `compaction-basic` 那类符号身份错配已无残留）；9 条注入名由运行时 `context-provide` 提供
@@ -966,7 +989,8 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   ②`@deepseek-ai/dsh-agent-presets`（src 2511）只被切掉的 web-app patch L513-516 挂载，别处全是
   `import type {}`，其「发现 preset 根 → 解析 → standing scope 挂载（`mount.ts` 带 `subagents` 注入）→
   名册/展示/远程面」在削减档里由驱动直接挂 agent 面取代（minimal 档先例）。两件因此都不补，驱动不列。
-- **⑫ 首件 `token-meter` 已落并全绿**（2026-10-03，src 1507／tests 405／62 checks，`asdf:test-system` 退出 0）：
+- **⑫ 首件 `token-meter` 已落并全绿**（2026-10-03，src 1556／tests 511／70 checks，`asdf:test-system` 退出 0；
+  复查轮修掉两处缺陷、补三处保真后由 62 升到 70）：
   固定密度估算器、按路由计价的 surface 计划／提交、请求期图片与文件替换价、`tokenUsage`／
   `contextPressure`／`contextBreakdown` 三个投影、单轮精确用量折叠，以及 `measure`／`estimate-message`
   两个接缝泛型的实现。四处落地差异：①服务**继承** `dsh.compaction.compaction-basic` 的 `token-meter`
@@ -977,7 +1001,10 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   可选成员一律按「键在不在」判 presence（`%STATED-P`），因为 0 是合法值而 `GETF` 无法区分缺席与 0；
   ④每会话折叠用 EQ 弱表（上游 WeakMap），测量值是本次调用构造的 plist，不再另做 `structuredClone`。
   另记一处上游语义：单轮用量若既无 `totalTokens` 又缺任一 cache 桶即整轮无法证明（套件据此把默认夹具
-  写成显式 `:cache-read-tokens 0`／`:cache-write-tokens 0`）。
+  写成显式 `:cache-read-tokens 0`／`:cache-write-tokens 0`）。另补一处**数值保真边界**：估算器按
+  「块的 JSON 拼写长度」计价，本仓写的是本仓自己的拼写（多词键是 kebab-case，上游是 camelCase），
+  于是同一图片块本仓算 40、TypeScript 那侧等价 JSON 算 39——算式与结构照上游，数值随本仓实际写出的
+  JSON（见 `src/estimate.lisp` 文件头）。
 - **⑫ 第二件 `credentials-local` 已落并全绿**（2026-10-03，src 1295／tests 1088／157 checks，
   `asdf:test-system` 退出 0）：文件承载的凭据提供方，`bundle/base/cordis.patch.yml` L104-105 的
   `credentials` 行即指向它；继承接缝抽象类、`initialize-instance :before` 解析绝对路径、`:after` 先装

@@ -60,8 +60,15 @@ refusal is here rather than in the schema, which is the original's split."
 ;;; ---------------------------------------------------------------------------
 
 (defun %llm-service (ctx)
-  "The llm service CTX provides, or NIL when none is mounted."
-  (handler-case (cordis:context-get ctx 'llm)
+  "The llm service the deployment provides, or NIL when none is mounted.
+
+The read is made from the ROOT context.  `llm' is deliberately not an injection of
+this service — a composition mounts the meter BESIDE the model adapter, so a lookup
+on the meter's own context is scoped to its fiber chain, signals, and would leave
+route image and file pricing permanently unapplied while the fixed heuristic is
+reported as if it were the route's price.  The root answers NIL for a name it
+cannot resolve, which is the original's `this.ctx.get(\'llm\')'."
+  (handler-case (cordis:context-get (cordis:context-root ctx) 'llm)
     (error () nil)))
 
 (defun %optional-header-equals (left right)
@@ -87,6 +94,26 @@ refusal is here rather than in the schema, which is the original's split."
       (setf (gethash session (%states meter))
             (list :consumed 0 :header nil :surface #() :step-start nil :anchor nil))))
 
+(defun %offload-mark (image)
+  "IMAGE with its `:offloaded' member set, replacing one that is already there.
+
+The original spreads the object (`{...image, offloaded: true}'), which replaces the
+key; appending would leave two `offloaded' pairs and the structural price strips
+only the first."
+  (let ((marked '())
+        (found nil))
+    (loop for (key value) on image by #'cddr
+          do (if (eq key :offloaded)
+                 (progn (setf found t)
+                        (push key marked)
+                        (push t marked))
+                 (progn (push key marked)
+                        (push value marked))))
+    (unless found
+      (push :offloaded marked)
+      (push t marked))
+    (nreverse marked)))
+
 (defun %apply-image-offload (surface data)
   "SURFACE with the targets DATA names marked offloaded."
   (let ((indexes (make-hash-table :test #'eql)))
@@ -107,8 +134,7 @@ refusal is here rather than in the schema, which is the original's split."
                              (loop for index from 0 below (length images)
                                    do (setf (aref marked index)
                                             (if (gethash index set)
-                                                (append (copy-list (aref images index))
-                                                        (list :offloaded t))
+                                                (%offload-mark (aref images index))
                                                 (aref images index))))
                              (make-meter-surface-node
                               :seq (meter-surface-node-seq node)
@@ -127,11 +153,13 @@ refusal is here rather than in the schema, which is the original's split."
         0
         (+ (estimate-content blocks) +role-overhead+))))
 
-(defun %fold-event (meter state event)
+(defun %fold-event (state event)
   "Fold one durable EVENT into STATE, running every fallible step before mutating.
 
 The surface plan and the step lifecycle checks run first, so a malformed event
-stays unread on every retry instead of half-applying."
+stays unread on every retry instead of half-applying.  The original is a private
+method (`_foldEvent(state, event)') that touches no instance state, so this port
+takes the same two arguments and no meter."
   (let ((next-header (getf state :header))
         (next-step-start (getf state :step-start))
         (next-anchor (getf state :anchor))
@@ -171,10 +199,13 @@ stays unread on every retry instead of half-applying."
                                     (event-seq event)))))
         (setf next-anchor
               (if (and (%stated-p data :usage) next-header)
+                  ;; A COPY of the event's usage: the original snapshots it with
+                  ;; `structuredClone' and freezes it, and a measurement that shared
+                  ;; the log's own plist would let a reader rewrite durable state.
                   (list :header next-header
                         :nodes (getf state :surface)
                         :assistant-tokens (%estimate-provider-assistant event)
-                        :usage (getf data :usage))
+                        :usage (copy-list (getf data :usage)))
                   (list :header next-header
                         :nodes (getf state :surface)
                         :assistant-tokens (or (getf plan :tokens) 0)
@@ -191,7 +222,14 @@ stays unread on every retry instead of half-applying."
   (let ((state (%state meter session)))
     (loop while (< (getf state :consumed) (session-next-seq session))
           do (let ((event (session-at session (getf state :consumed))))
-               (%fold-event meter state event)
+               ;; The original reads `session.eventAt(seq)!': a sequence the tail
+               ;; claims but the log does not hold is a gap, and folding NIL as an
+               ;; unknown event would advance the cursor past it.
+               (unless event
+                 (error 'token-meter-error
+                        :message (format nil "token meter: the session has no event at seq ~d; the fold cannot advance"
+                                         (getf state :consumed))))
+               (%fold-event state event)
                (setf (getf state :consumed) (1+ (getf state :consumed)))))
     state))
 
@@ -209,15 +247,20 @@ total is no lower than that call's full route-priced anchor; otherwise the
 complete envelope and surface are repriced.  Answers the seam's measurement plist."
   (let* ((state (%sync meter session))
          (ctx (%ctx meter))
+         ;; The sibling services are read from the ROOT context, which is the one
+         ;; a deployment-wide service is visible from: the meter is mounted beside
+         ;; the adapter and the attachment store, not under them, so passing its own
+         ;; context would signal inside the helpers below.
+         (root (cordis:context-root ctx))
          (header (if request-header
                      (canonical-header request-header)
                      (getf state :header)))
          (config (getf header :config))
          (llm (%llm-service ctx))
          (pricing (when (and llm config)
-                    (llm-image-request-pricing ctx (getf config :provider) (getf config :model))))
+                    (llm-image-request-pricing root (getf config :provider) (getf config :model))))
          (file-text (when llm
-                      (lambda (ref) (llm-file-request-text ctx ref))))
+                      (lambda (ref) (llm-file-request-text root ref))))
          (surface (price-surface (getf state :surface) pricing file-text))
          (anchor (getf state :anchor)))
     (multiple-value-bind (baseline delta)
@@ -230,7 +273,9 @@ complete envelope and surface are repriced.  Answers the seam's measurement plis
                                            :surface-tokens)
                                      (getf anchor :assistant-tokens)))
                   (estimated (+ (estimate-tools-tokens header) anchor-surface))
-                  (usage (getf anchor :usage)))
+                  ;; ... and the measurement another copy, so mutating what was
+                  ;; reported cannot move the anchor the next call measures from.
+                  (usage (copy-list (getf anchor :usage))))
              (values (if (and usage (>= (%usage-tokens usage) estimated))
                          (list :kind :usage :tokens (%usage-tokens usage) :usage usage)
                          (list :kind :estimated :tokens estimated))

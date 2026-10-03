@@ -19,7 +19,6 @@
                 #:make-meter-surface-node
                 #:meter-surface-node-heuristic-tokens
                 #:meter-surface-node-images
-                #:meter-surface-node-seq
                 #:plan-surface-tokens
                 #:commit-surface-tokens
                 #:price-surface
@@ -29,7 +28,6 @@
                 #:+context-pressure-projection-definition+
                 #:+context-breakdown-projection-definition+
                 #:derive-turn-token-usage
-                #:token-meter-error
                 #:token-meter-runtime
                 #:token-meter-runtime-measure
                 #:token-meter-runtime-estimate-message)
@@ -43,7 +41,6 @@
                 #:make-context)
   (:import-from #:dsh.core.session
                 #:+sessions-service-name+
-                #:event-type
                 #:session-append
                 #:session-store
                 #:session-store-create)
@@ -54,10 +51,8 @@
   (:import-from #:dsh.util.json
                 #:json-stringify)
   (:import-from #:dsh.session.session-projection
-                #:+session-projections-service-name+
                 #:projection-definition-apply
                 #:projection-definition-init
                 #:projection-definition-wire-view
-                #:session-projection-registry
-                #:session-projection-registry-state-of)
+                #:session-projection-registry)
   (:export #:run-tests))
