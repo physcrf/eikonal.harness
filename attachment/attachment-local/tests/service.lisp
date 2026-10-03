@@ -1,0 +1,189 @@
+;;;; service.lisp --- the mounted provider over the seam
+
+(in-package #:dsh.attachment.attachment-local/tests)
+
+(in-suite attachment-local-suite)
+
+;;; ---------------------------------------------------------------------------
+;;; Configuration and limits
+;;; ---------------------------------------------------------------------------
+
+(test every-omitted-limit-is-resolved-explicitly
+  (let* ((directory (make-scratch-dir)))
+    (multiple-value-bind (ctx store) (boot-at directory)
+      (declare (ignore ctx))
+      (is (same (list :max-image-bytes +default-max-image-bytes+
+                      :max-images-per-message +default-max-images-per-message+
+                      :max-message-image-bytes +default-max-message-image-bytes+
+                      :max-image-pixels +default-max-image-pixels+
+                      :max-image-dimension +default-max-image-dimension+
+                      :media-types #("image/png" "image/jpeg" "image/webp" "image/gif"))
+                  (attachment-store-image-limits store)))
+      (let ((policy (local-attachment-normalization-policy store)))
+        (is (= +default-normalized-image-max-pixels+ (normalization-policy-max-pixels policy)))
+        (is (= +default-normalized-image-max-dimension+ (normalization-policy-max-dimension policy)))
+        (is (= +default-normalized-image-max-bytes+ (normalization-policy-max-bytes policy))))
+      (is (= +default-image-compression-concurrency+
+             (local-attachment-image-compression-concurrency store)))
+      (is (string= (format nil "~a/attachments/v1" directory) (local-attachment-root store)))
+      (is (string= (format nil "~a/cache/attachments" directory)
+                   (local-attachment-cache-root store))))))
+
+(test explicit-limits-replace-the-defaults
+  (let* ((directory (make-scratch-dir)))
+    (multiple-value-bind (ctx store) (boot-at directory :max-image-bytes 7 :max-images-per-message 2
+                                                       :image-compression-concurrency 3)
+      (declare (ignore ctx))
+      (let ((limits (attachment-store-image-limits store)))
+        (is (= 7 (image-attachment-limits-max-image-bytes limits)))
+        (is (= 2 (image-attachment-limits-max-images-per-message limits))))
+      (is (= 3 (local-attachment-image-compression-concurrency store))))))
+
+(test a-configuration-outside-the-concurrency-range-is-refused
+  ;; Through the schema first: the mount fails and the fiber carries the reason.
+  (multiple-value-bind (ctx fiber) (boot-fiber (list :dsh-home (make-scratch-dir)
+                                                     :image-compression-concurrency 9))
+    (declare (ignore ctx))
+    (is (not (null (cordis:fiber-error fiber)))))
+  ;; And again in the constructor, so a programmatic construction that bypassed
+  ;; the schema cannot install an unusable bound.
+  (let ((ctx (cordis:make-context)))
+    (is (typep (handler-case
+                   (progn (make-instance 'local-attachment-store
+                                         :ctx ctx
+                                         :config (list :dsh-home (make-scratch-dir)
+                                                       :image-compression-concurrency 0))
+                          nil)
+                 (configuration-error (condition) condition))
+               'configuration-error))
+    (is (search "must be an integer from 1 through 8"
+                (error-text (lambda ()
+                              (make-instance 'local-attachment-store
+                                             :ctx ctx
+                                             :config (list :dsh-home (make-scratch-dir)
+                                                           :image-compression-concurrency 0))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Files through the seam
+;;; ---------------------------------------------------------------------------
+
+(test a-file-round-trips-through-the-service-boundary
+  (let* ((directory (make-scratch-dir)))
+    (multiple-value-bind (ctx store) (boot-at directory)
+      (declare (ignore ctx))
+      (let* ((data (octets "service bytes"))
+             (ref (attachment-store-save-file store (list :data data :name "notes.txt"))))
+        (is (string= (sha256-hex data) (subseq (file-attachment-ref-attachment-id ref) 7)))
+        ;; The seam's own host-path member derives the provider-owned path.
+        (let ((host (attachment-store-file-host-path store ref)))
+          (is (string= (stored-file-path (local-attachment-root store) ref) host))
+          (is (same data (read-octets host))))
+        (is (same data (apply #'concatenate '(vector (unsigned-byte 8))
+                                    (drain-chunks (attachment-store-read-file-stream store ref)))))
+        ;; The image host-path member derives the normalized object's path from
+        ;; the reference without reading it, exactly as the file one does.
+        (let* ((image (digest-ref data))
+               (derived (attachment-store-image-host-path store image)))
+          (is (string= (normalized-image-path (local-attachment-root store) image) derived)))))))
+
+(test a-wire-file-upload-is-decoded-and-committed
+  (let* ((directory (make-scratch-dir)))
+    (multiple-value-bind (ctx store) (boot-at directory)
+      (declare (ignore ctx))
+      (let* ((data (octets "uploaded"))
+             (ref (attachment-store-admit-encoded-file
+                   store (list :data (dsh.util.crypto:bytes-to-base64 data)
+                               :name "upload.bin"))))
+        (is (= (length data) (file-attachment-ref-bytes ref)))
+        (is (same data (read-octets (stored-file-path (local-attachment-root store) ref))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Images through the seam
+;;; ---------------------------------------------------------------------------
+
+(test the-seam-refuses-an-oversized-batch-before-any-decode
+  (let* ((directory (make-scratch-dir)))
+    (multiple-value-bind (ctx store) (boot-at directory :max-images-per-message 1)
+      (declare (ignore ctx))
+      (is (eq :too-many-images
+              (error-code (lambda ()
+                            (attachment-store-validate-image-batch
+                             store (vector (list :data (octets "a") :media-type "image/png")
+                                           (list :data (octets "b") :media-type "image/png")))))))))
+  (let* ((directory (make-scratch-dir)))
+    (multiple-value-bind (ctx store) (boot-at directory :max-message-image-bytes 2)
+      (declare (ignore ctx))
+      (is (eq :images-too-large
+              (error-code (lambda ()
+                            (attachment-store-validate-image-batch
+                             store (vector (list :data (octets "abc") :media-type "image/png"))))))))))
+
+(test the-image-members-refuse-where-the-native-library-would-be-needed
+  (let* ((directory (make-scratch-dir)))
+    (multiple-value-bind (ctx store) (boot-at directory :max-image-bytes 4)
+      (declare (ignore ctx))
+      ;; The byte limit is judged first and is caller-correctable.
+      (is (eq :image-too-large
+              (error-code (lambda ()
+                            (attachment-store-validate-image
+                             store (list :data (octets "12345") :media-type "image/png"))))))
+      (is (eq :image-too-large
+              (error-code (lambda ()
+                            (attachment-store-save-image
+                             store (list :data (octets "12345") :media-type "image/png"))))))
+      ;; Everything past it is the missing binding, reported with the storage code.
+      (is (eq :attachment-write-failed
+              (error-code (lambda ()
+                            (attachment-store-validate-image
+                             store (list :data (octets "1234") :media-type "image/png"))))))
+      (is (eq :attachment-write-failed
+              (error-code (lambda ()
+                            (attachment-store-save-image
+                             store (list :data (octets "1234") :media-type "image/png"))))))
+      ;; A prompt with an image part reaches the same refusal; a text-only prompt
+      ;; never touches storage.
+      (is (eq :attachment-write-failed
+              (error-code (lambda ()
+                            (attachment-store-admit-prompt-content
+                             store (vector (list :type :image :media-type "image/png"
+                                                 :data "aGk=")))))))
+      (is (same (vector (list :type :text :text "hello"))
+                (attachment-store-admit-prompt-content
+                 store (vector (list :type :text :text "hello"))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Request images
+;;; ---------------------------------------------------------------------------
+
+(test the-variant-identity-covers-every-transform-input
+  (let* ((ref (digest-ref (octets "image")))
+         (target (list :width 100 :height 50 :max-bytes 1000))
+         (id (request-image-variant-id ref target)))
+    (is (string= "sha256:" (subseq id 0 7)))
+    (is (= 71 (length id)))
+    ;; Deterministic: the same inputs name the same variant.
+    (is (string= id (request-image-variant-id ref target)))
+    ;; Every input moves the identity.
+    (is (not (string= id (request-image-variant-id
+                          (list :attachment-id (format nil "sha256:~a" (make-string 64 :initial-element #\b))
+                                :media-type "image/png" :bytes 5 :width 8 :height 8)
+                          target))))
+    (is (not (string= id (request-image-variant-id
+                          ref (list :width 101 :height 50 :max-bytes 1000)))))))
+
+(test a-request-target-is-refused-unless-every-member-is-a-positive-integer
+  (is (null (validate-image-request-target (list :width 1 :height 1 :max-bytes 1))))
+  (dolist (target (list (list :width 0 :height 1 :max-bytes 1)
+                        (list :width 1 :height -1 :max-bytes 1)
+                        (list :width 1 :height 1 :max-bytes 1.5)))
+    (is (eq :invalid-attachment-ref
+            (error-code (lambda () (validate-image-request-target target)))))))
+
+(test deriving-a-request-image-refuses-at-the-native-transform
+  (let* ((directory (make-scratch-dir))
+         (root (attachment-root directory)))
+    (is (eq :attachment-write-failed
+            (error-code (lambda ()
+                          (read-request-image-file
+                           root (list :ref (digest-ref (octets "stored")) :data (octets "stored"))
+                           (list :width 4 :height 4 :max-bytes 10))))))))

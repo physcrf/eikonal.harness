@@ -1,0 +1,246 @@
+;;;; store.lisp --- publication, references, and the raster judgements
+
+(in-package #:dsh.attachment.attachment-local/tests)
+
+(in-suite attachment-local-suite)
+
+;;; ---------------------------------------------------------------------------
+;;; References and paths
+;;; ---------------------------------------------------------------------------
+
+(test a-reference-must-carry-a-lowercase-digest
+  (let ((ref (digest-ref (octets "x"))))
+    (is (string= (sha256-hex (octets "x")) (ensure-image-reference ref))))
+  (dolist (id (list "sha256:abc"
+                    "md5:0000000000000000000000000000000000000000000000000000000000000000"
+                    (format nil "sha256:~a" (make-string 64 :initial-element #\A))
+                    (format nil "sha256:~a" (make-string 63 :initial-element #\a))
+                    nil))
+    (is (eq :invalid-attachment-ref
+            (error-code (lambda ()
+                          (ensure-image-reference (list :attachment-id id))))))))
+
+(test a-file-reference-must-carry-a-sanitized-name
+  (let ((ref (list :attachment-id (format nil "sha256:~a" (sha256-hex (octets "x")))
+                   :name "notes.txt"
+                   :bytes 1)))
+    (is (string= (sha256-hex (octets "x")) (ensure-file-reference ref))))
+  ;; A name that is not the sanitized leaf of itself is refused rather than
+  ;; resolved, so a client path can never be smuggled through a reference.
+  (is (eq :invalid-attachment-ref
+          (error-code (lambda ()
+                        (ensure-file-reference
+                         (list :attachment-id (format nil "sha256:~a" (sha256-hex (octets "x")))
+                               :name "../escape.txt"
+                               :bytes 1)))))))
+
+(test the-paths-are-digest-derived
+  (let* ((data (octets "object"))
+         (ref (digest-ref data))
+         (sha256 (sha256-hex data)))
+    (is (string= (format nil "/root/objects/~a/~a" (subseq sha256 0 2) sha256)
+                 (normalized-image-path "/root" ref)))
+    (is (string= (format nil "/root/file-objects/~a/~a" (subseq sha256 0 2) sha256)
+                 (stored-file-object-path "/root" sha256)))
+    (is (string= (format nil "/root/files/~a/~a/report.txt" (subseq sha256 0 2) sha256)
+                 (stored-file-path "/root" (list :attachment-id (format nil "sha256:~a" sha256)
+                                                 :name "report.txt"
+                                                 :bytes 6))))))
+
+(test a-display-name-keeps-a-leaf-and-drops-a-client-path
+  (is (equal "photo.png" (display-name "photo.png")))
+  (is (equal "photo.png" (display-name "C:\\Users\\me\\photo.png")))
+  (is (equal "photo.png" (display-name "/home/me/photo.png")))
+  (is (null (display-name "")))
+  (is (null (display-name (format nil "~a" (code-char 7))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Publication
+;;; ---------------------------------------------------------------------------
+
+(test an-immutable-object-is-published-read-only-and-deduplicated
+  (let* ((directory (make-scratch-dir))
+         (root (attachment-root directory))
+         (data (octets "immutable"))
+         (sha256 (sha256-hex data))
+         (object (stored-file-object-path root sha256)))
+    (publish-immutable-object root object data sha256)
+    (is (probe-file object))
+    (is (= #o400 (permission-bits object)))
+    (is (same data (read-octets object)))
+    ;; The staging directory is empty again: the staged name is gone.
+    (is (null (uiop:directory-files (uiop:ensure-directory-pathname
+                                     (format nil "~a/tmp" root)))))
+    ;; Publishing equal bytes again is a deduplication, not a failure.
+    (publish-immutable-object root object data sha256)
+    (is (same data (read-octets object)))
+    (is (= #o400 (permission-bits object)))))
+
+(test publication-refuses-bytes-that-do-not-match-the-stated-digest
+  (let* ((directory (make-scratch-dir))
+         (root (attachment-root directory))
+         (data (octets "immutable")))
+    (is (eq :attachment-corrupt
+            (error-code (lambda ()
+                          (publish-immutable-object
+                           root (stored-file-object-path root (make-string 64 :initial-element #\0))
+                           data (make-string 64 :initial-element #\0))))))))
+
+(test an-alias-is-a-second-read-only-name-for-one-object
+  (let* ((directory (make-scratch-dir))
+         (root (attachment-root directory))
+         (data (octets "aliased"))
+         (sha256 (sha256-hex data))
+         (object (stored-file-object-path root sha256))
+         (alias (format nil "~a/files/~a/~a/alias.txt" root (subseq sha256 0 2) sha256)))
+    (publish-immutable-object root object data sha256)
+    (publish-immutable-alias root object alias sha256)
+    (is (= #o400 (permission-bits alias)))
+    (is (same data (read-octets alias)))
+    ;; A conflicting alias refuses rather than replacing the existing name.
+    (is (eq :attachment-corrupt
+            (error-code (lambda ()
+                          (publish-immutable-alias root object alias
+                                                   (make-string 64 :initial-element #\f))))))))
+
+(test a-streamed-object-is-addressed-by-what-it-did-not-know-in-advance
+  (let* ((directory (make-scratch-dir))
+         (root (attachment-root directory))
+         (chunks (vector (octets "one") (octets "two") (octets "three")))
+         (whole (octets "onetwothree"))
+         (sha256 (sha256-hex whole))
+         (object (stored-file-object-path root sha256)))
+    (let ((stored (publish-immutable-object-stream
+                   root chunks
+                   (lambda (digest bytes)
+                     (is (= 11 bytes))
+                     (stored-file-object-path root digest)))))
+      (is (string= sha256 (getf stored :sha256)))
+      (is (= 11 (getf stored :bytes))))
+    (is (same whole (read-octets object)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The prepared image
+;;; ---------------------------------------------------------------------------
+
+(test a-prepared-image-is-verified-against-its-reference-before-publication
+  (let* ((directory (make-scratch-dir))
+         (root (attachment-root directory))
+         (data (octets "pretend-png"))
+         (ref (digest-ref data)))
+    (is (same ref (commit-prepared-image-file root (list :data data :ref ref))))
+    (is (same data (read-octets (normalized-image-path root ref))))
+    (is (= #o400 (permission-bits (normalized-image-path root ref))))
+    ;; Bytes that no longer match the reference are refused after the fact.
+    (let ((other (digest-ref (octets "different"))))
+      (is (eq :attachment-corrupt
+              (error-code (lambda ()
+                            (commit-prepared-image-file
+                             root (list :data data :ref (list :attachment-id (image-attachment-ref-attachment-id other)
+                                                              :media-type "image/png"
+                                                              :bytes (length data)
+                                                              :width 8 :height 8))))))))))
+
+(test reading-a-missing-or-corrupt-image-fails-closed
+  (let* ((directory (make-scratch-dir))
+         (root (attachment-root directory))
+         (missing (digest-ref (octets "absent"))))
+    (is (eq :attachment-not-found
+            (error-code (lambda () (read-image-file root missing)))))
+    ;; A valid object is read and digest-verified; the header probe is the point
+    ;; this build cannot pass, and it says so instead of guessing.
+    (let* ((data (octets "stored-image"))
+           (ref (digest-ref data)))
+      (publish-immutable-object root (normalized-image-path root ref) data (sha256-hex data))
+      (is (typep (error-code (lambda () (read-image-file root ref)))
+                 'keyword))
+      (is (eq :attachment-write-failed (error-code (lambda () (read-image-file root ref)))))
+      ;; Corrupt bytes behind a correct reference are caught by the digest.
+      (sb-posix:chmod (normalized-image-path root ref) #o600)
+      (with-open-file (stream (normalized-image-path root ref)
+                              :direction :output :if-exists :supersede
+                              :element-type '(unsigned-byte 8))
+        (write-sequence (octets "corrupted") stream))
+      (is (eq :attachment-corrupt (error-code (lambda () (read-image-file root ref))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The raster judgements
+;;; ---------------------------------------------------------------------------
+
+(defun detected (&key (media-type "image/png") (width 8) (height 8)
+                        animated carries-metadata (depth :uchar) (space :srgb) has-alpha)
+  (make-detected-image :media-type media-type :width width :height height
+                       :animated animated :carries-metadata carries-metadata
+                       :depth depth :space space :has-alpha has-alpha))
+
+(test a-clean-source-passes-through-and-anything-else-does-not
+  (let ((policy (make-normalization-policy (* 2048 2048) 8192 (* 4 1024 1024))))
+    (is (can-pass-through-normalization (detected) 100 policy))
+    (is (not (can-pass-through-normalization (detected :media-type "image/gif") 100 policy)))
+    (is (not (can-pass-through-normalization (detected :animated t) 100 policy)))
+    (is (not (can-pass-through-normalization (detected :carries-metadata t) 100 policy)))
+    (is (not (can-pass-through-normalization (detected :depth :ushort) 100 policy)))
+    (is (not (can-pass-through-normalization (detected :space "b-w") 100 policy)))
+    (is (not (can-pass-through-normalization (detected) (1+ (* 4 1024 1024)) policy)))
+    (is (not (can-pass-through-normalization (detected :width 4096 :height 4096) 100 policy)))
+    (is (not (can-pass-through-normalization (detected :width 9000 :height 1) 100 policy)))
+    ;; A source that passes through is answered byte-identically.
+    (let* ((data (octets "clean"))
+           (normalized (normalize-image data (detected) policy)))
+      (is (eq data (getf normalized :data)))
+      (is (string= "image/png" (getf normalized :media-type)))
+      (is (= 8 (getf normalized :width)))
+      (is (= 8 (getf normalized :height))))
+    ;; A source that cannot is where the native library would be needed.
+    (is (eq :attachment-write-failed
+            (error-code (lambda () (normalize-image (octets "dirty") (detected :animated t) policy)))))))
+
+(test the-normalized-target-scales-by-pixels-then-by-the-long-edge
+  (let ((policy (make-normalization-policy (* 100 100) 200 1000)))
+    ;; 400x100 = 40000 pixels is inside the budget, so only the long edge moves.
+    (is (same (list :width 200 :height 50)
+              (initial-dimensions (detected :width 400 :height 100) policy)))
+    ;; 1000x1000 is over the pixel budget; the budget scales it to 100x100.
+    (is (same (list :width 100 :height 100)
+              (initial-dimensions (detected :width 1000 :height 1000) policy)))
+    ;; The long-edge cap bounds an extreme aspect ratio without collapsing the
+    ;; short edge below one pixel.
+    (is (same (list :width 200 :height 1)
+              (initial-dimensions (detected :width 1000 :height 1) policy)))))
+
+(test alpha-compatibility-admits-only-the-opaque-webp-omission
+  (is (encoded-alpha-is-compatible :unspecified (detected :has-alpha t)))
+  (is (encoded-alpha-is-compatible t (detected :has-alpha t)))
+  (is (encoded-alpha-is-compatible nil (detected :has-alpha nil)))
+  (is (not (encoded-alpha-is-compatible t (detected :media-type "image/png" :has-alpha nil))))
+  ;; Sharp may drop an all-opaque alpha plane from WebP output only.
+  (is (encoded-alpha-is-compatible t (detected :media-type "image/webp" :has-alpha nil)))
+  (is (not (encoded-alpha-is-compatible nil (detected :has-alpha t)))))
+
+(test the-two-decode-entry-points-refuse-with-the-storage-code
+  (is (eq :attachment-write-failed (error-code (lambda () (detect-image (octets "x"))))))
+  (is (eq :attachment-write-failed (error-code (lambda () (probe-image (octets "x"))))))
+  (is (search "native image library"
+              (error-text (lambda () (detect-image (octets "x")))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Preparing one image
+;;; ---------------------------------------------------------------------------
+
+(test the-byte-limit-is-judged-before-any-decode
+  (let* ((limits (list :max-image-bytes 4
+                       :max-images-per-message 1
+                       :max-message-image-bytes 4
+                       :max-image-pixels 1
+                       :max-image-dimension 1
+                       :media-types #("image/png")))
+         (policy (make-normalization-policy 1 1 1)))
+    (is (eq :image-too-large
+            (error-code (lambda ()
+                          (prepare-image-file (list :data (octets "12345") :media-type "image/png")
+                                               limits policy)))))
+    ;; Inside the limit the decode is reached, which this build refuses.
+    (is (eq :attachment-write-failed
+            (error-code (lambda ()
+                          (prepare-image-file (list :data (octets "1234") :media-type "image/png")
+                                               limits policy)))))))

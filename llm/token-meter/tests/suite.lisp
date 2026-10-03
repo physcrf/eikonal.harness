@@ -1,0 +1,342 @@
+;;;; suite.lisp --- the suite, its fixtures, and its entry point
+;;;;
+;;;; The pure folds are driven with hand-built session events and projection
+;;;; states; the service case mounts the session store, the projection registry,
+;;;; and the meter, and measures a live session's durable tail.
+
+(in-package #:dsh.llm.token-meter/tests)
+
+(def-suite token-meter-suite
+  :description "The token meter: the fixed estimator, the surface plan/commit, route pricing, the three units, and the service.")
+
+(in-suite token-meter-suite)
+
+;;; ---------------------------------------------------------------------------
+;;; Fixtures
+;;; ---------------------------------------------------------------------------
+
+(defun plug (ctx plugin &optional config)
+  "Load PLUGIN under CTX and answer its fiber."
+  (if config
+      (context-plugin ctx plugin config)
+      (context-plugin ctx plugin)))
+
+(defun signals-p (thunk)
+  "Whether THUNK signalled an error at all."
+  (handler-case (progn (funcall thunk) nil)
+    (error () t)))
+
+(defun store-of (ctx) (context-get ctx +sessions-service-name+))
+
+(defun text-block (text)
+  (list :type :text :text text))
+
+(defun surface-event (type seq data &optional op)
+  "One hand-built surface event, which the pure folds read as a plist."
+  (append (list :type type :seq seq :time 100 :data data)
+          (when op (list :surface-op op))))
+
+(defun user-event (seq text)
+  (surface-event :user/message seq
+                 (create-user-message (vector (text-block text)) (list :kind :user))
+                 :append))
+
+(defun system-event (seq text)
+  (surface-event :system/message seq
+                 (list :message (create-system-message text "test"))
+                 :append))
+
+(defun usage (input output &optional cache-read cache-write)
+  (append (list :input-tokens input :output-tokens output)
+          (when cache-read (list :cache-read-tokens cache-read))
+          (when cache-write (list :cache-write-tokens cache-write))))
+
+(defun apply-definition (definition state event)
+  "Feed one event to DEFINITION's fold."
+  (funcall (projection-definition-apply definition) state event))
+
+(defun init-definition (definition)
+  (funcall (projection-definition-init definition) nil 0))
+
+;;; ---------------------------------------------------------------------------
+;;; The estimator
+;;; ---------------------------------------------------------------------------
+
+(test the-estimator-prices-text-and-structure
+  "Density, per-block overhead, and role framing are the fixed heuristic."
+  (is (= 5 (estimate-content (vector (text-block "abcd")))))
+  (is (= 6 (estimate-content (vector (text-block "abcde")))))
+  (is (= 6 (estimate-content (vector (list :type :tool-call :name "tool" :arguments "{}")))))
+  (is (= (+ 5 +block-overhead+)
+         (estimate-content (vector (list :type :tool-result
+                                         :content (vector (text-block "abcd")))))))
+  (let ((image (list :type :image :attachment (list :attachment-id "sha256:x"))))
+    (is (= (+ +block-overhead+ (ceiling (length (json-stringify image)) +chars-per-token+))
+           (estimate-structural-block image))))
+  (is (= 9 (estimate-message (create-user-message (vector (text-block "abcd"))
+                                                  (list :kind :user))))))
+
+(test the-estimator-prices-tools-and-system-prompts
+  "A system message prices by density plus role framing; tools by their JSON."
+  (is (= 0 (estimate-system-message (create-system-message "" "test"))))
+  (is (= (+ (ceiling 4 +chars-per-token+) +role-overhead+)
+         (estimate-system-message (create-system-message "abcd" "test"))))
+  (is (= 0 (estimate-tools-tokens nil)))
+  (is (= 0 (estimate-tools-tokens (list :tools #()))))
+  (is (= (+ (ceiling (length (json-stringify (vector (list :name "t")))) +chars-per-token+)
+            +block-overhead+)
+         (estimate-tools-tokens (list :tools (vector (list :name "t")))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Plan and commit
+;;; ---------------------------------------------------------------------------
+
+(test plan-and-commit-append-then-replace
+  "A plan prices the event; the commit appends or splices the priced surface."
+  (let* ((empty #())
+         (plan (plan-surface-tokens empty (user-event 0 "abcd")))
+         (nodes (commit-surface-tokens empty plan)))
+    (is (eq :append (getf plan :target)))
+    (is (= 9 (getf plan :delta-tokens)))
+    (is (= 1 (length nodes)))
+    (is (= 9 (meter-surface-node-heuristic-tokens (aref nodes 0))))
+    (let* ((replacement (surface-event :user/message 1 (create-user-message
+                                                         (vector (text-block "abcdefgh"))
+                                                         (list :kind :user))
+                                       (list :start-seq 0 :end-seq 0)))
+           (replace-plan (plan-surface-tokens nodes replacement))
+           (replaced (commit-surface-tokens nodes replace-plan)))
+      (is (= 1 (length replaced)))
+      (is (= 10 (meter-surface-node-heuristic-tokens (aref replaced 0))))
+      ;; The delta replaces the shadowed node's price.
+      (is (= (- 10 9) (getf replace-plan :delta-tokens))))))
+
+(test a-replacement-with-an-absent-range-is-refused
+  (let ((nodes (vector (make-meter-surface-node :seq 0 :heuristic-tokens 5))))
+    (is (signals-p
+         (lambda ()
+           (plan-surface-tokens nodes
+                                (surface-event :user/message 1
+                                               (create-user-message (vector (text-block "x"))
+                                                                    (list :kind :user))
+                                               (list :start-seq 9 :end-seq 9))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Route pricing
+;;; ---------------------------------------------------------------------------
+
+(test route-pricing-keeps-the-heuristic-without-a-route
+  (let* ((image (list :type :image :attachment (list :attachment-id "sha256:x")))
+         (node (make-meter-surface-node :seq 0 :heuristic-tokens 20
+                                        :image-structural-tokens (estimate-structural-block image)
+                                        :images (vector image)))
+         (priced (price-surface (vector node) nil nil)))
+    (is (= 20 (getf priced :surface-tokens)))
+    (is (= 20 (getf (aref (getf priced :nodes) 0) :tokens)))))
+
+(test route-pricing-replaces-image-and-file-heuristics
+  (let* ((image (list :type :image :attachment (list :attachment-id "sha256:x")))
+         (file (list :type :file :attachment (list :attachment-id "sha256:f")))
+         (image-structural (estimate-structural-block image))
+         (file-structural (estimate-structural-block file))
+         (node (make-meter-surface-node :seq 0 :heuristic-tokens 40
+                                        :image-structural-tokens image-structural
+                                        :file-structural-tokens file-structural
+                                        :images (vector image)
+                                        :files (vector (getf file :attachment))))
+         (pricing (list :price-images (lambda (images)
+                                        (is (= 1 (length images)))
+                                        (vector (list :visual-tokens 100 :text "handle")))))
+         (priced (price-surface (vector node) pricing
+                                (lambda (ref) (declare (ignore ref)) "file-handle")))
+         (expected (+ 40 (- image-structural) 100 +block-overhead+
+                      (ceiling (length "handle") +chars-per-token+)
+                      (- file-structural) +block-overhead+
+                      (ceiling (length "file-handle") +chars-per-token+))))
+    (is (= expected (getf priced :surface-tokens)))
+    (is (= expected (getf (aref (getf priced :nodes) 0) :tokens)))
+    ;; The heuristic price is still reported beside the route price.
+    (is (= 40 (getf (aref (getf priced :nodes) 0) :heuristic-tokens)))))
+
+(test route-pricing-refuses-a-mismatched-image-answer
+  (let* ((image (list :type :image :attachment (list :attachment-id "sha256:x")))
+         (node (make-meter-surface-node :seq 0 :heuristic-tokens 20
+                                        :images (vector image)))
+         (pricing (list :price-images (lambda (images)
+                                        (declare (ignore images))
+                                        #()))))
+    (is (signals-p (lambda () (price-surface (vector node) pricing nil))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The pressure fold
+;;; ---------------------------------------------------------------------------
+
+(test the-pressure-fold-arms-and-consumes-a-shadow-price
+  "A metering event arms a claim; the adjacent replacement consumes it."
+  (let* ((summary (list :type :compaction/summary :seq 0 :time 1
+                        :data (list :shadowed-range (list :start 1 :end 2)
+                                    :shadowed-token-count 30)))
+         (armed (fold-surface-projection nil summary))
+         (claim (getf armed :claim)))
+    (is (= 1 (getf claim :start)))
+    (is (= 2 (getf claim :end)))
+    (is (= 30 (getf claim :tokens)))
+    (let ((append (fold-surface-projection claim (user-event 3 "abcd"))))
+      (is (= 9 (getf append :delta-tokens)))
+      (is (null (getf append :claim))))
+    (let* ((replacement (surface-event :user/message 3
+                                       (create-user-message (vector (text-block "abcd"))
+                                                            (list :kind :user))
+                                       (list :start-seq 1 :end-seq 2)))
+           (consumed (fold-surface-projection claim replacement)))
+      (is (= (- 9 30) (getf consumed :delta-tokens)))
+      (is (null (getf consumed :claim))))))
+
+(test the-pressure-fold-folds-neutrally-without-a-claim-and-refuses-a-mismatch
+  (let ((replacement (surface-event :user/message 3
+                                    (create-user-message (vector (text-block "abcd"))
+                                                         (list :kind :user))
+                                    (list :start-seq 1 :end-seq 2))))
+    (is (zerop (getf (fold-surface-projection nil replacement) :delta-tokens)))
+    (is (signals-p
+         (lambda ()
+           (fold-surface-projection (make-shadow-price-claim 4 5 30) replacement))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The projection units
+;;; ---------------------------------------------------------------------------
+
+(test the-token-usage-unit-accumulates-and-replaces-one-attempt
+  (let* ((state (init-definition +token-usage-projection-definition+))
+         (first (apply-definition +token-usage-projection-definition+ state
+                                  (list :type :assistant/message :seq 0 :time 1
+                                        :data (list :turn 1 :step 1
+                                                    :usage (usage 10 5 3 2))))))
+    (is (= 10 (getf (getf first :totals) :uncached-input-tokens)))
+    (is (= 5 (getf (getf first :totals) :output-tokens)))
+    (is (= 3 (getf (getf first :totals) :cache-read-tokens)))
+    ;; The same attempt with the same buckets changes nothing.
+    (is (eq first (apply-definition +token-usage-projection-definition+ first
+                                    (list :type :assistant/message :seq 1 :time 2
+                                          :data (list :turn 1 :step 1
+                                                      :usage (usage 10 5 3 2))))))
+    ;; A retried attempt replaces the sample rather than adding to it.
+    (let ((replaced (apply-definition +token-usage-projection-definition+ first
+                                      (list :type :assistant/message :seq 2 :time 3
+                                            :data (list :turn 1 :step 1
+                                                        :usage (usage 20 7 3 2))))))
+      (is (= 20 (getf (getf replaced :totals) :uncached-input-tokens)))
+      (is (= 7 (getf (getf replaced :totals) :output-tokens))))
+    ;; `llm/retry-started' closes the replacement slot.
+    (let ((cleared (apply-definition +token-usage-projection-definition+ first
+                                     (list :type :llm/retry-started :seq 3 :time 4
+                                           :data (list :turn 1 :step 1)))))
+      (is (eq 'null (getf cleared :last))))))
+
+(test the-context-pressure-unit-projects-the-next-request
+  "The wire view pairs the sample with the projection and the newest capacity."
+  (let* ((state (init-definition +context-pressure-projection-definition+))
+         (with-window (apply-definition +context-pressure-projection-definition+ state
+                                        (list :type :request/context :seq 0 :time 1
+                                              :data (list :context-window 1000))))
+         (sampled (apply-definition +context-pressure-projection-definition+ with-window
+                                    (list :type :assistant/message :seq 1 :time 2
+                                          :data (list :turn 1 :step 1
+                                                      :usage (usage 200 20 50))))))
+    (is (= 1000 (getf sampled :context-window)))
+    (is (= 250 (getf sampled :pressure-tokens)))
+    (let* ((grown (apply-definition +context-pressure-projection-definition+ sampled
+                                    (user-event 2 "abcd")))
+           (view (funcall (projection-definition-wire-view
+                           +context-pressure-projection-definition+)
+                          grown)))
+      (is (= 250 (getf view :pressure-tokens)))
+      (is (= 1000 (getf view :context-window)))
+      (is (= 259 (getf view :projected-tokens))))))
+
+(test the-breakdown-unit-classifies-system-and-messages
+  (let* ((state (init-definition +context-breakdown-projection-definition+))
+         (system (apply-definition +context-breakdown-projection-definition+ state
+                                   (system-event 0 "abcd")))
+         (message (apply-definition +context-breakdown-projection-definition+
+                                    system (user-event 1 "abcd")))
+         (breakdown (getf message :breakdown)))
+    (is (= 5 (getf breakdown :system-tokens)))
+    (is (= 9 (getf breakdown :message-tokens)))
+    (is (= 0 (getf breakdown :tools-tokens)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Per-turn accounting
+;;; ---------------------------------------------------------------------------
+
+(defun turn-events (&key (usage (usage 10 5 0 0)) (end t))
+  (append (list (list :type :turn/start :seq 0 :time 1 :data (list :turn 1))
+                (list :type :step/start :seq 1 :time 2 :data (list :turn 1 :step 1)))
+          (when usage
+            (list (list :type :assistant/message :seq 2 :time 3
+                        :data (list :turn 1 :step 1 :usage usage
+                                    :message (create-assistant-message
+                                              (vector (text-block "ok")) "p" "m")))))
+          (list (list :type :step/end :seq 3 :time 4 :data (list :turn 1 :step 1)))
+          (when end
+            (list (list :type :turn/end :seq 4 :time 5
+                        :data (list :turn 1 :reason (list :kind :completed)))))))
+
+(test turn-usage-derives-an-exact-turn
+  (let ((usage (derive-turn-token-usage (coerce (turn-events) 'vector))))
+    (is (not (null usage)))
+    (is (= 10 (getf usage :uncached-input-tokens)))
+    (is (= 5 (getf usage :output-tokens)))
+    (is (= 15 (getf usage :total-tokens)))
+    (is (equalp (vector (list :provider "p" :model "m")) (getf usage :routes)))))
+
+(test turn-usage-refuses-an-incomplete-or-contradictory-turn
+  (is (null (derive-turn-token-usage (coerce (turn-events :end nil) 'vector))))
+  ;; A `total-tokens' below input plus output is contradictory.
+  (is (null (derive-turn-token-usage
+             (coerce (turn-events :usage (list :input-tokens 10 :output-tokens 5
+                                               :total-tokens 12
+                                               :cache-read-tokens 1 :cache-write-tokens 1))
+                     'vector)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The service
+;;; ---------------------------------------------------------------------------
+
+(test the-service-measures-a-live-session
+  "A mounted meter prices the session's surface and registers its three units."
+  (let* ((ctx (make-context))
+         (meter (progn (plug ctx 'session-store)
+                       (plug ctx 'session-projection-registry)
+                       (plug ctx 'token-meter-runtime)
+                       (context-get ctx +token-meter-service-name+)))
+         (session (session-store-create (store-of ctx) ctx "meter")))
+    (session-append session :user/message
+                    (create-user-message (vector (text-block "abcd")) (list :kind :user))
+                    :surface-op :append)
+    (let ((measurement (token-meter-runtime-measure meter session)))
+      (is (= 1 (length (token-measurement-nodes measurement))))
+      (is (= 9 (token-measurement-total-tokens measurement)))
+      (is (eq :estimated (getf (getf measurement :baseline) :kind))))
+    (is (= 9 (token-meter-runtime-estimate-message
+              meter (create-user-message (vector (text-block "abcd")) (list :kind :user)))))
+    ;; The measurement is stable across a second call with the same tail.
+    (is (= 9 (token-measurement-total-tokens
+              (token-meter-runtime-measure meter session))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Entry point
+;;; ---------------------------------------------------------------------------
+
+(defun run-tests ()
+  "Run the whole suite and report.
+
+Signals an error when anything failed, so `asdf:test-system' and a non-interactive
+SBCL run both report the failure through their exit status."
+  (let* ((results (run 'token-meter-suite))
+         (passed (results-status results)))
+    (explain! results)
+    (format t "~&~:[FAILED~;PASSED~]: Harness token-meter Common Lisp port~%" passed)
+    (unless passed
+      (error "The harness token-meter test suite failed."))
+    passed))
