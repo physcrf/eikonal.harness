@@ -1,0 +1,376 @@
+;;;; index.lisp --- the local per-platform process-sandbox provider
+;;;;
+;;;; Port of `packages/sandbox/sandbox-local/src/index.ts'.  LOCAL-SANDBOX-PROVIDER
+;;;; registers as the `sandbox' service, selects this platform's runner chain once,
+;;;; wraps an exact argv under the mode's file policy, and carries the selected
+;;;; backend's enforcement completeness, denial dialect, and runner-failure rules
+;;;; beside the wrap.
+;;;;
+;;;; Six differences from the original:
+;;;;
+;;;;   Only the Linux rung is ported, and only its bubblewrap dialect
+;;;;     Upstream's `PLATFORM-CHAINS' names `bwrap' then a Landlock launcher on
+;;;;     Linux, Seatbelt on darwin, and a restricted-token runner on win32.  The
+;;;;     Landlock launcher is an addon (`@deepseek-ai/node-addon-system') with no
+;;;;     counterpart here, darwin is not this port's platform, and the port already
+;;;;     does not target Windows; so `+PLATFORM-CHAINS+' carries the Linux entry
+;;;;     alone.  A platform with no chain answers no runner and fails closed, which
+;;;;     is upstream's end state for a platform whose candidates are all unusable.
+;;;;
+;;;;   The sole candidate is probed anyway
+;;;;     Upstream selects a chain of one WITHOUT probing, because probing only
+;;;;     arbitrates between competing candidates.  With the Landlock fallback
+;;;;     unported, a bwrap that exists but cannot create a namespace would be
+;;;;     selected and only fail at spawn time, so this port probes the Linux
+;;;;     chain's one candidate and fails closed when the probe refuses.  Upstream's
+;;;;     outcome is preserved: bwrap unusable means no runner, and the command
+;;;;     never runs unconfined.
+;;;;
+;;;;   A probe is a bounded spawn through UIOP
+;;;;     `spawnSync(program, argv, { timeout, stdio: "ignore" }).status === 0' is
+;;;;     UIOP:LAUNCH-PROGRAM plus a bounded wait: the child's streams are
+;;;;     discarded, and a runner that overruns the bound is terminated urgently and
+;;;;     answers no status.  UIOP:RUN-PROGRAM's own `:timeout' is not used — it
+;;;;     does not cut the wait short on this implementation, which would make the
+;;;;     bound a comment rather than a limit.
+;;;;
+;;;;   The policy is a plist and a mode is a keyword
+;;;;     `policy.mode' is `(getf policy :mode)', `"workspace-write"' is
+;;;;     `:WORKSPACE-WRITE', and the profile builder compares them with EQ.
+;;;;
+;;;;   Runner facts are plists and vectors
+;;;;     `ConfinedArgv' members are read from the plist DSH.SANDBOX.SANDBOX:
+;;;;     SANDBOX-CONFINE documents, exactly as the bash-sandbox consumer reads
+;;;;     them, and a rule's signature list is a vector.
+;;;;
+;;;;   The windows-acl grant machinery is not ported
+;;;;     `workspaceGrants', `tempCapabilities', the private temp directories, and
+;;;;     the dispose effect that revokes them all belong to the win32 rung's ACL
+;;;;     runner, which this port does not carry.  The bubblewrap rung owns no
+;;;;     server-lifetime state, so the provider registers no disposer.
+
+(in-package #:dsh.sandbox.local)
+
+;;; ---------------------------------------------------------------------------
+;;; Shared spellings
+;;; ---------------------------------------------------------------------------
+
+(defparameter +whitespace+
+  '(#\Space #\Tab #\Newline #\Return #\Page)
+  "The characters STRING-TRIM strips where the original calls `trim()'.
+
+JavaScript trims a wider class, including `\\v', `\\f', and Unicode spaces.  A
+signature made only of those characters is blank under this set only when it is
+also blank there, which is the outcome the original reaches; the sibling module
+records the same reading.")
+
+;;; ---------------------------------------------------------------------------
+;;; The runner vocabulary
+;;; ---------------------------------------------------------------------------
+
+(defparameter +platform-chains+
+  '((:linux :bwrap))
+  "The runner chain per platform, in preference order.
+
+Upstream maps linux to `bwrap' then `landlock', darwin to `seatbelt', and win32 to
+`windows-acl'; only the Linux rung is ported (see the file header), so only it is
+carried.  A platform absent from this list has no chain and confines nothing.
+
+The runner names are keywords, like every other part of this seam's vocabulary: a
+`Runner' is the closed union upstream spells `'bwrap' | 'landlock' | 'seatbelt' |
+'windows-acl'', and the port spells a TS string-literal union as keywords so that
+`case' and plain `assoc' can dispatch by EQL (see DSH.SANDBOX.SANDBOX-POLICY's
+header for the same reading of the mode union).  The chain's runners are the keys
+of +STATIC-ENFORCEMENT+, +DENIAL-SIGNATURES+, and +RUNNER-FAILURE-RULES+, and
+%PROBE-RUNNER / %RUNNER-ARGV dispatch on them.")
+
+(defparameter +static-enforcement+
+  '((:bwrap . :full))
+  "Enforcement completeness a rung claims when selected WITHOUT a probe.
+
+bubblewrap governs every promised file effect by construction — the whole host is
+read-only and a mode's writes are exactly the mounts it adds — so the claim is a
+profile fact rather than a probe report.")
+
+(defparameter +denial-signatures+
+  '((:bwrap . #("read-only file system"))
+    (:runner-command . #("read-only file system" "permission denied")))
+  "The denial dialect each runner's kernel speaks.
+
+The case-insensitive stderr substrings a file effect denied by this backend
+produces: EROFS text under bubblewrap's read-only binds, and both that and EACCES
+for a custom runner, whose own kernel is unknown to this provider.")
+
+(defparameter +runner-failure-rules+
+  '((:bwrap . #((:fatal-signatures #("bwrap: ")))))
+  "Runner-owned fatal diagnostics, per rung.
+
+Bubblewrap's current fatal paths exit 1, but its public contract does not reserve
+that status, so the rule is signature-only.  A custom runner's rule is built from
+its configured signatures instead, which is why `:runner-command' has no entry
+here.")
+
+(defparameter +default-probe-timeout-ms+ 5000
+  "The default bound on each functional probe, matching upstream's 5s.")
+
+(defun platform ()
+  "This host's platform keyword, the counterpart of Node's `process.platform'.
+
+The answers are the three upstream names.  A host that is none of them answers
+`:UNKNOWN', which has no chain and therefore fails closed."
+  (cond ((member :linux *features*) :linux)
+        ((member :darwin *features*) :darwin)
+        ((member :win32 *features*) :win32)
+        (t :unknown)))
+
+(defun platform-runner-chain (provider)
+  "The runner chain this host's platform names, in preference order, or NIL.
+
+The provider's `:CHAIN' and `:PLATFORM' internals override the host's answer, which
+is the test seam; they are what lets a case pin a chain without depending on the
+host it runs on."
+  (let ((internals (local-sandbox-provider-internals provider)))
+    (or (getf internals :chain)
+        (cdr (assoc (or (getf internals :platform) (platform))
+                    +platform-chains+
+                    :test #'eq)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The functional probe
+;;; ---------------------------------------------------------------------------
+
+(defun probe-status (argv timeout-ms)
+  "Spawn ARGV and answer its exit status, or NIL when it never ran to completion.
+
+ARGV is a vector of strings, and the child's streams are discarded — upstream's
+`stdio: \"ignore\"'.  A program that cannot be spawned, a run that overruns
+TIMEOUT-MS, and a status the implementation does not report all answer NIL, which
+collapses exactly the outcomes `spawnSync(...).status === 0' collapses.  An
+overtunning runner is terminated urgently, so a bounded probe leaves no process
+behind."
+  (let ((process (handler-case
+                     (uiop:launch-program (coerce argv 'list)
+                                          :output nil :error-output nil)
+                   (error () nil))))
+    (when process
+      (let ((limit (+ (get-internal-real-time)
+                      (* (/ timeout-ms 1000) internal-time-units-per-second))))
+        (loop
+          (unless (uiop:process-alive-p process)
+            (return (uiop:wait-process process)))
+          (when (> (get-internal-real-time) limit)
+            (ignore-errors (uiop:terminate-process process :urgent t))
+            (ignore-errors (uiop:wait-process process))
+            (return nil))
+          (sleep 0.01))))))
+
+(defun default-probe-bwrap (timeout-ms)
+  "Probe whether `bwrap' can create the read-only profile on this host.
+
+The real read-only profile is applied around `true': exit zero means the kernel
+accepted the profile, and a missing `bwrap', a host without unprivileged user
+namespaces, and a bound overrun all answer NIL.  Answers a boolean, which is what
+upstream's `status === 0' answers."
+  (eql 0 (probe-status (coerce (append (list "bwrap")
+                                       (bwrap-profile-args (list :mode :read-only
+                                                                 :workspace-root "/"))
+                                       (list "--" "true"))
+                                'vector)
+                       timeout-ms)))
+
+;;; ---------------------------------------------------------------------------
+;;; The configuration
+;;; ---------------------------------------------------------------------------
+
+(defparameter +config-schema+
+  (schemastery:schema-object
+   (list :runner-command
+         (schemastery:schema-default
+          (schemastery:schema-array (schemastery:schema-string))
+          #())
+         :runner-failure-signatures
+         (schemastery:schema-default
+          (schemastery:schema-array (schemastery:schema-string))
+          #())
+         :probe-timeout-ms
+         (schemastery:schema-default (schemastery:schema-natural)
+                                     +default-probe-timeout-ms+)))
+  "The provider's configuration shape.
+
+A custom runner argv and the failure signatures that recognise its own failures
+default to empty, which means the platform chain decides; the probe bound defaults
+to upstream's five seconds.")
+
+(defun validate-config (config)
+  "Validate CONFIG against the provider's schema, for the service's CONFIG slot."
+  (schemastery:schema-validate +config-schema+ config))
+
+(defun assert-probe-timeout (value)
+  "Refuse VALUE unless it is a positive finite number.
+
+The schema already refuses a negative or fractional bound; this adds the zero the
+schema admits and the non-finite floats it cannot see, which is the pair
+upstream's `assertPositiveFinite' adds beside `z.natural()'.  Signals
+INVALID-PROBE-TIMEOUT-ERROR, whose report names the caller-facing field."
+  (unless (and (realp value)
+               (or (not (floatp value))
+                   (and (not (sb-ext:float-nan-p value))
+                        (not (sb-ext:float-infinity-p value))))
+               (plusp value))
+    (error 'invalid-probe-timeout-error))
+  value)
+
+;;; ---------------------------------------------------------------------------
+;;; The service
+;;; ---------------------------------------------------------------------------
+
+(cordis:defservice local-sandbox-provider (sandbox-provider)
+    ((runner-command :initform nil
+                     :accessor local-sandbox-provider-runner-command)
+     (configured-runner-failure-signatures
+      :initform #()
+      :accessor local-sandbox-provider-configured-runner-failure-signatures)
+     (probe-timeout-ms :initform +default-probe-timeout-ms+
+                       :accessor local-sandbox-provider-probe-timeout-ms)
+     (selected-runner :initform :unset
+                      :accessor local-sandbox-provider-selected-runner)
+     (internals :initform nil
+                :accessor local-sandbox-provider-internals))
+  :config #'validate-config
+  :documentation
+  "The local process-sandbox backend, registered as the `sandbox' service.
+
+It selects this platform's runner chain once — the verdict is cached for the
+service's lifetime, as upstream caches it — and wraps every execution under the
+policy it is handed.  A host with no usable runner fails closed with
+SANDBOX_UNAVAILABLE when a wrap is attempted, so a command never runs unconfined.
+
+RUNNER-COMMAND is a custom runner argv, which is an operator assertion: it is
+spawned with a bwrap-compatible profile and its failures are recognised by the
+configured signatures rather than by a probe.  INTERNALS carries the test seam
+(`:PLATFORM', `:CHAIN', `:PROBE-BWRAP'), the counterpart of upstream's `internals'.")
+
+(defmethod initialize-instance :after ((provider local-sandbox-provider)
+                                       &key &allow-other-keys)
+  "Read and assert the provider configuration before the service registers.
+
+The custom runner and its failure signatures are validated together, because each
+half without the other is unusable: a runner whose failures cannot be recognised
+would let a broken sandbox pass for a denied command.  A malformed configuration
+signals here, so the fiber fails rather than the first command."
+  (let* ((config (cordis:service-config provider))
+         (runner (getf config :runner-command))
+         (signatures (getf config :runner-failure-signatures))
+         (timeout (getf config :probe-timeout-ms)))
+    (when (and (zerop (length runner)) (plusp (length signatures)))
+      (error 'runner-signatures-without-runner-error))
+    (when (and (plusp (length runner)) (zerop (length signatures)))
+      (error 'runner-without-signatures-error))
+    (dolist (signature (coerce signatures 'list))
+      (when (or (zerop (length (string-trim +whitespace+ signature)))
+                (find #\Return signature)
+                (find #\Newline signature))
+        (error 'invalid-runner-signature-error)))
+    (assert-probe-timeout timeout)
+    (setf (local-sandbox-provider-runner-command provider)
+          (if (plusp (length runner)) runner nil)
+          (local-sandbox-provider-configured-runner-failure-signatures provider)
+          signatures
+          (local-sandbox-provider-probe-timeout-ms provider)
+          timeout)
+    nil))
+
+;;; ---------------------------------------------------------------------------
+;;; Runner selection
+;;; ---------------------------------------------------------------------------
+
+(defun %probe-runner (provider runner)
+  "One rung's functional probe: `:FULL' when it is usable, NIL when it is not.
+
+`bwrap' is the only ported rung, so it is the only case; a runner this file does
+not know about is not selectable and answers NIL rather than being trusted."
+  (case runner
+    (:bwrap (if (%probe-bwrap provider) :full nil))
+    (t nil)))
+
+(defun %probe-bwrap (provider)
+  "Whether bubblewrap can create its profile, through the provider's seam or the real probe."
+  (let ((probe (getf (local-sandbox-provider-internals provider) :probe-bwrap)))
+    (if probe
+        (funcall probe)
+        (default-probe-bwrap
+         (local-sandbox-provider-probe-timeout-ms provider)))))
+
+(defun %chain-verdict (provider)
+  "Walk this platform's chain and answer the first usable rung, or `:UNAVAILABLE'.
+
+Answers `(:RUNNER KEYWORD :ENFORCEMENT KEYWORD)', the shape upstream's
+`chainVerdict' answers.  Unlike upstream, even a chain of one is probed; see the
+file header."
+  (let ((chain (platform-runner-chain provider)))
+    (loop for runner in chain
+          for enforcement = (%probe-runner provider runner)
+          when enforcement
+            return (list :runner runner :enforcement enforcement)
+          finally (return :unavailable))))
+
+(defun %select-runner (provider mode)
+  "The cached chain verdict for PROVIDER, or the fail-closed error for MODE.
+
+The verdict is resolved once and cached for the service's lifetime, which is
+upstream's `selectedRunner ??= this.chainVerdict()'.  An unusable host keeps
+answering the refusal on every call, because caching the verdict must not turn a
+refusal into a wrap."
+  (let ((cached (local-sandbox-provider-selected-runner provider)))
+    (when (eq cached :unset)
+      (setf cached (%chain-verdict provider)
+            (local-sandbox-provider-selected-runner provider) cached))
+    (when (eq cached :unavailable)
+      (error (make-sandbox-unavailable-error mode)))
+    cached))
+
+(defun %runner-argv (runner policy)
+  "The selected rung's runner invocation — program plus profile arguments — for POLICY."
+  (case runner
+    (:bwrap (cons "bwrap" (bwrap-profile-args policy)))
+    (t (assert-never runner))))
+
+(defun %concat-argv (&rest pieces)
+  "PIECES concatenated into one argv vector of strings.
+
+A piece may be a list or a vector; the seam's ARGV is a vector, which is why the
+answer is one."
+  (coerce (loop for piece in pieces append (coerce piece 'list)) 'vector))
+
+;;; ---------------------------------------------------------------------------
+;;; The wrap
+;;; ---------------------------------------------------------------------------
+
+(defmethod sandbox-confine ((provider local-sandbox-provider) argv policy
+                            &optional signal)
+  "Wrap ARGV in the selected runner's invocation for POLICY, with its facts.
+
+The answer is the seam's `ConfinedArgv' plist.  A configured custom runner is used
+verbatim, with full enforcement asserted and its own signatures — the operator's
+assertion, which skips selection and probes — and otherwise the platform chain
+decides, failing closed when it has no usable rung.  SIGNAL is the caller's
+cancellation signal; a probe is bounded on its own, so nothing here reads it."
+  (declare (ignore signal))
+  (let ((runner-command (local-sandbox-provider-runner-command provider)))
+    (if runner-command
+        (list :argv (%concat-argv runner-command
+                                  (bwrap-profile-args policy)
+                                  #("--")
+                                  argv)
+              :enforcement :full
+              :denial-signatures (cdr (assoc :runner-command +denial-signatures+))
+              :runner-failure-rules
+              (vector (list :fatal-signatures
+                            (local-sandbox-provider-configured-runner-failure-signatures
+                             provider))))
+        (let* ((selected (%select-runner provider (getf policy :mode)))
+               (runner (getf selected :runner)))
+          (list :argv (%concat-argv (%runner-argv runner policy) #("--") argv)
+                :enforcement (getf selected :enforcement)
+                :denial-signatures (cdr (assoc runner +denial-signatures+))
+                :runner-failure-rules (cdr (assoc runner +runner-failure-rules+)))))))

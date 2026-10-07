@@ -157,7 +157,13 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "storage-json" "storage-json" (list :root (join-path home "storages")))
      (row "storage-domain" "storage-domain" (list :backend "json"))
      (row "subprocess" "local-subprocess-runtime")
-     (row "sandbox" "sandbox-provider")
+     ;; Upstream's `@deepseek-ai/dsh-sandbox-local' row.  The Linux/bwrap rung is
+     ;; ported (DSH.SANDBOX.LOCAL); the row used to name the abstract
+     ;; `sandbox-provider', which has no SANDBOX-CONFINE method at all, so every
+     ;; `workspace-write' command died instead of being wrapped; a host that
+     ;; cannot run bwrap still fails closed rather than running unconfined.  See
+     ;; log.md §4.8.
+     (row "sandbox" "local-sandbox-provider")
      (row "sandbox-policy" "sandbox-policy" (list :mode mode :workspace-root workspace))
      (row "bash-sandbox" "sandbox-bash-executor")
      (row "approval" "approval-service" (list :policy approval))
@@ -210,7 +216,15 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :persona-prefix "You are a coding agent powered by the {{model}} model."
                 :persona-suffix "Your working directory is {{cwd}}."))
      (row "llm-deepseek" "llm-deepseek"
-          (append (list :api-key-env api-key-env)
+          (append (list :api-key-env api-key-env
+                        ;; The transport seam.  LLM-DEEPSEEK's FETCH defaults to
+                        ;; NO-HTTP-TRANSPORT, so a row without this fails every
+                        ;; request instantly (the failure surfaces as a bare
+                        ;; TRANSPORT error, which is how this was found: the
+                        ;; minimal driver's tree carries the symbol and this one
+                        ;; did not).  A package-qualified symbol, not a function:
+                        ;; the tree is read back from a data file.
+                        :fetch 'dsh.util.http:http-request)
                   (when base-url (list :base-url base-url))))
      (row "agent-loop" "agent-loop-service" (list :agents #())))))
 

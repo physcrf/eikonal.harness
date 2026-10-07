@@ -19,10 +19,10 @@
   `plump`（20260101-git 分发版，经 `array-utils`／`documentation-utils`）由 `web/tool-web` 直接依赖
   （HTML 解析，替代上游的 turndown 自带 DOM）。
 
-## 二、覆盖总表（121 个系统）
+## 二、覆盖总表（122 个系统）
 
 src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（全量串跑时累加）。下表只列有源码的
-121 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
+122 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
@@ -105,6 +105,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `ptc-runtime/ptc-runtime/` | `packages/ptc-runtime/ptc-runtime` | 467 行 | 267 行 | 44 |
 | `sandbox/sandbox/` | `packages/sandbox/sandbox` | 1037 行 | 586 行 | 100 |
 | `sandbox/sandbox-policy/` | `packages/sandbox/sandbox-policy` | 475 行 | 478 行 | 43 |
+| `sandbox/sandbox-local/` | `packages/sandbox/sandbox-local`（本地进程沙箱后端：按平台选 runner 链并把命令 argv 包进该 rung 的 profile，连同 enforcement、denial dialect 与 runner-failure rules 一起交给消费者；宿主没有可用 runner 时以 `SANDBOX_UNAVAILABLE` fail closed，绝不放行未受限命令。只移植 Linux 的 bwrap 一档，Landlock／Seatbelt／win32 ACL 与 windows 侧的写授权机制不移植，见 §4.8） | 569 行 | 412 行 | 81 |
 | `interaction/user-approval/` | `packages/interaction/user-approval` | 446 行 | 793 行 | 94 |
 | `interaction/commands/` | `packages/interaction/commands`（人的斜杠命令注册表；`invariant.ts` 不移植） | 852 行 | 1062 行 | 122 |
 | `interaction/user-questions/` | `packages/interaction/user-questions`（人机问答接缝；评审通道） | 357 行 | 482 行 | 35 |
@@ -147,7 +148,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `guard/repeat-tool-reminder/` | `packages/guard/repeat-tool-reminder`（每个 agent 的连续重复调用检测：规范化参数后计数、按阈值升级提醒、把提醒折到下游决策上、配置失败即报错） | 530 行 | 551 行 | 52 |
 | `feedback/command-feedback/` | `packages/feedback/command-feedback`（人的 `/feedback` 命令与 `sessionFeedback` 服务：七类反馈词表、命令无感的记录生产者、把记录以 `feedback/record` 写进会话日志且不进模型上下文；Typert Remote 面不移植，见 §4.3） | 271 行 | 453 行 | 56 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 131735 行 | 114870 行 | 21534 |
+| 合计 | | 132304 行 | 115282 行 | 21615 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -246,6 +247,15 @@ string    字符串                        number  整数或有限浮点
 - **SBCL 的 `:pty t` 不执行 `setsid`**：需用 `setsid -c -w` 启动子进程，pty 才成为子进程的控制
   终端（否则 `tpgid` 恒 0、bash 报 "no job control"）；读 PTY 要直接读主端描述符，不用
   `process-pty` 流。
+- **本机 bwrap 建不了 namespace，workspace-write 因此整体 fail-closed**（2026-10-07 实测）：
+  `/proc/sys/kernel/unprivileged_userns_clone` 是 1、`max_user_namespaces` 也够，`unshare -U true`
+  能过，但 `bwrap` 连 `bwrap --ro-bind / / -- true` 这种最小 profile 都报
+  `No permissions to create a new namespace, likely because the kernel does not allow
+  non-privileged user namespaces`（`apparmor_restrict_unprivileged_userns` = 1，bwrap 被 AppArmor 挡）。
+  这不是移植缺陷：探测如实返回「不可用」，`sandbox-local` 于是以 `SANDBOX_UNAVAILABLE` 拒绝每一次
+  `workspace-write` 包裹，绝不退回未受限 argv；standard 档真回合里 bash 工具把这条拒绝原样报给模型
+  （见 §4.8）。要在本机真跑受限命令，需放开该 AppArmor 开关或补 Landlock 那一档；在此之前 eikonal
+  侧靠 `~/.eikonalrc` 的 `DSH_PERMISSION_MODE=danger-full-access` 让工具可用（危险档按设计绕过沙箱）。
 
 ### 4.3 未移植或只做一半的部分
 
@@ -779,8 +789,9 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 
 ## 五、验证现状
 
-- **方法：逐系统各起一个独立 sbcl 进程**（早先是单镜像串跑）。121 个套件全过、0 报红、0 无套件，
-  checks 逐系统累加得 **21534**，与 §二合计一致；单系统亦可用 `asdf:test-system`（通过时逐条报告、
+- **方法：逐系统各起一个独立 sbcl 进程**（早先是单镜像串跑）。122 个套件全过、0 报红、0 无套件，
+  checks 逐系统累加得 **21615**（21534 是本批 `sandbox/sandbox-local` 并入前的合计，本次 +81），
+  与 §二合计一致；单系统亦可用 `asdf:test-system`（通过时逐条报告、
   失败以非零退出）。改法的原因：`cordis-include/tests` 跑完给进程留下状态，使随后挂载的
   `subagent/subagent` 栈里一个 inject 纤程以 `invalid number of arguments: 2` 失败（单跑该套件全过，
   属跨套件的测试卫生问题而非被测代码缺陷）；逐系统进程互不干扰。上一版记的 17408 是表值而非串跑值。
@@ -792,7 +803,7 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   重跑各得 217／979／115／63 全过，累加值已按重跑结果计入。跑 terminal 系列须带
   `dangerouslyDisableSandbox`，并按当次输出里的门禁报文判断结果。
 - **计数订正**：`cordis` 由陈值 421 改为实测 425。§二标题的「N 个系统」数的是 `dsh.asd` 的
-  `depends-on` 名字（121），目录里 122 个 `.asd`（含 `dsh.asd` 自身），表 121 行，三者已对齐。
+  `depends-on` 名字（122），目录里 123 个 `.asd`（含 `dsh.asd` 自身），表 122 行，三者已对齐。
 - **逐批 checks 实测值**（各起独立进程跑全过，明细见 §二）：批次① `interaction` 三件 194；
   批次② `skill-filesystem` 142；批次③ `goal` 四件＋`tool-jobs` 698；批次④ `compaction` 五件 638（`compaction-basic` 复跑 227）；
   批次⑤ `subagent` 接缝 1020；批次⑥ 六件 571；批次⑦ 五件 249；批次⑧ 两件 163；
@@ -808,7 +819,8 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   依据（留在 `.fasl/plugins.txt`，属编译缓存目录、不入库）。
 - **⑭ `standard-driver` 已落并全绿**（2026-10-03，src 593／tests 210／151 checks，`asdf:test-system` 强制全编退出 0、
   零新诊断；`main` 入口实跑输出「standard driver: 64 rows declared, 0 inactive」；随后
-  `asdf:load-system "dsh"` 把 121 个系统在同一镜像里加载，退出 0、0 error／0 warning，注册表 93 个插件）：驱动把两棵上游面装成 Lisp 行数据后经 `dsh.boot.app-boot` 挂载，测试的判据就是目标本身——
+  `asdf:load-system "dsh"` 把 122 个系统在同一镜像里加载（`sandbox-local` 并入后重跑；当时是 121），
+  退出 0、0 error／0 warning，注册表 93 个插件）：驱动把两棵上游面装成 Lisp 行数据后经 `dsh.boot.app-boot` 挂载，测试的判据就是目标本身——
   `(dsh.boot.app-boot:inactive-entries ctx)` 必须为空，即 host 面 49 行＋agent 面 19 行全部激活；另有行数守恒断言
   （已列＋未列＝上游 89／32）、id 不重复、每个行都带插件名。**首次挂载就暴露 5 行不激活，其中 2 行是真缺陷**
   （见上一条 `compaction-basic` 2 处），另 3 行是组合问题：`system-prompt` 与 `persona` 争夺同一提示词段
@@ -925,12 +937,14 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   `subprocess-local/tests/terminal.lisp` 未转义引号修复）、`e00b996`（两处对齐）、`e909c45`（jzon
   值模型收口）。`6755a96` 修的那处只污染编译期——读取器在文档字符串的内嵌双引号处截断，正文多出一个
   裸符号与一段字符串常量，编译器把两者当无副作用丢掉；修后诊断回到既有 7 条。
-- **未提交**：批次②～⑨、⑫ 三件、⑬ 与 ⑭ 的全部成果仍在工作区——批次② `skill/skill-filesystem`、批次③
+- **未提交**：批次②～⑨、⑫ 三件、⑬～⑮ 的全部成果仍在工作区——批次② `skill/skill-filesystem`、批次③
   `goal` 四件＋`jobs/tool-jobs`、批次④ `compaction` 五件、批次⑤ `subagent/subagent`、批次⑥ 六件、
   批次⑦ 五件、批次⑧ 两件、批次⑨ `session-log-deepseek`、`session-title` 一族三件与
   `session-projection-cache`，批次⑫ `llm/token-meter`、`credentials/credentials-local` 与
   `attachment/attachment-local`，批次⑬ `skill/skill-badge`，批次⑭ `boot/standard-driver`（另含它查出的
-  `compaction-basic` 两处修复），连同 `dsh.asd`（87→121 个系统，跨九批）与 `log.md` 的更新，尚未 commit／push。
+  `compaction-basic` 两处修复），批次⑮ `sandbox/sandbox-local` 新系统＋`boot/standard-driver` 的
+  `sandbox` 行改指 `local-sandbox-provider`、`llm-deepseek` 行补 `:fetch` 接头（见 §4.7／§4.8），
+  连同 `dsh.asd`（87→122 个系统，跨十批）与 `log.md` 的更新，尚未 commit／push。
   各批的 src／tests／checks 见 §二，checks 合计见 §五。
 - `(ql:register-local-projects)` 已在**沙箱外**重建 `system-index.txt`；`plump` 是批次⑥ 新引入的第三方
   直接依赖，也在沙箱外取回。`(ql:quickload "dsh")` 实测能解析并编译全部 112 个系统；本批新系统只在
@@ -1057,7 +1071,8 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   `file-settings-provider`、`credentials`→`credentials-local-provider`、`attachment-local`→
   `local-attachment-store`、`session-persistence-jsonl`→`jsonl-session-persistence`、`storage`→`storage`、
   `storage-json`→`storage-json`、`storage-domain`→`storage-domain-plugin`、`subprocess`→
-  `local-subprocess-runtime`、`sandbox`→`sandbox-provider`、`sandbox-policy`→`sandbox-policy`、
+  `local-subprocess-runtime`、`sandbox`→`local-sandbox-provider`（本批改；原表写 `sandbox-provider`，
+  那是接缝里的抽象基类，没有 `sandbox-confine` 方法，调用即 `no-applicable-method`，见 §4.8）、`sandbox-policy`→`sandbox-policy`、
   `bash-sandbox`→`sandbox-bash-executor`、`approval`→`approval-service`、`permission`→
   `permission-preset-service`、`shell-env`→`shell-env`、`tool-bash`→`tool-bash`、`tool-jobs`→`tool-jobs`、
   `tool-fs`→`tool-fs`、`tool-fs-search`→`tool-fs-search`、`skill`→`skill-registry`、
@@ -1117,3 +1132,83 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   （base 里那批每会话行）；③削减的（delegation 一族、workflow 一族、`tool-ralph`）与 Windows 专属（`tool-pwsh`／
   `pwsh-sandbox`）。上游即 `disabled: true` 的 `skill-badge`／`tool-ralph`／`tool-plugin-manager` 同样不列。
   批次⑤（`subagent` 接缝）与全量口径下的 delegation／workflow 一族均已作废，不再推进。
+
+**落地后第一次真跑就抓到一个：`llm-deepseek` 行漏了 HTTP transport（2026-10-03，eikonal 那边开窗实测）。**
+
+把 standard 档接到 eikonal 的聊天框、真发一条消息，第一回合面板上只有用户那句、没有回复。查会话记录
+（`~/.dsh/sessions/--home-crf-.quicklisp-local-projects-eikonal---/session-*/session.v3.jsonl.zstd`）：
+
+```
+assistant/attempt → chunk finish reason=error:
+  "DeepSeek Messages request to https://api.deepseek.com/anthropic failed", code=TRANSPORT
+turn/end → error
+```
+
+`request/header`（seq 10）到 `assistant/attempt`（seq 13）只隔 **8ms** —— 不是网络超时，是本地就断了。
+
+- **根因**：`llm-deepseek` 的 `fetch` 配置默认是 `NO-HTTP-TRANSPORT`
+  （`llm/llm-deepseek/src/chat-adapter.lisp`：`(fetch (or (adapter-options-fetch config)
+  #'no-http-transport))`）。挂 `llm-deepseek` 行的树必须把 transport 传进去：minimal 树的
+  `llm-deepseek` 行带了 `:fetch 'dsh.util.http:http-request`，**standard 树的 `tree.lisp` 漏了**。
+  于是这一行永远拿默认的 `no-http-transport`，每次请求当场报错、被 `chat-adapter` 的 handler-case
+  包成只有 code 的 `TRANSPORT`（消息里看不出「没装 transport」这一层）。
+- **修法**：`boot/standard-driver/src/tree.lisp` 的 `llm-deepseek` 行补上
+  `:fetch 'dsh.util.http:http-request`（与 minimal 同一符号；树要能从数据文件读回来，所以写的是
+  包限定符号而不是函数），并在 `dsh.boot.standard-driver.asd` 的 `:depends-on` 里声明
+  `dsh.util.http`（minimal 的 `.asd` 早已有这一条）。
+- **落地时的验证为什么没抓到**：`main` 的审计只证明「68 行都挂上了」——挂树不需要 transport；
+  150 条套件断言里 LLM 那一侧用脚本化 adapter 顶替，没真发请求。**这一条只有「真跑一个回合」照得出来。**
+  修完按此补跑：standard 档真回合回 `"收到"`（eikonal 侧 `eikonal.chat.dsh`，provider
+  `deepseek-official`／model `deepseek-flash`）。
+- **教训（写给下一条驱动）**：行表「每一行都解析得到」不等于「每一行都接得通」。像 `:fetch` 这种
+  「服务装上了但没插线」的配置默认值，只有端到端跑一次才暴露；standard 档的判定口径里值得加一条
+  「至少真跑一个最小回合」。另：eikonal 那一侧也补了一手 —— dsh 把回合的出错原因记在「回合」上而
+  不是记成一条消息，`TURN-TRANSCRIPT` 因此一行都没有，eikonal 原来直接把空结果当「没有回复」，
+  现在落一条 `:error` 消息（见 eikonal 的 `local-progress.md` 2026-10-03 之四）。
+
+### 4.8 ⑮ `sandbox/sandbox-local`：进程沙箱后端落地与 standard 行改指（2026-10-07）
+
+上游 `packages/sandbox/sandbox-local` 移植为 `sandbox/sandbox-local/`（系统 `dsh.sandbox.local`，
+src 569／tests 412／81 checks），注册为 `sandbox` 服务；standard 档的 `sandbox` 行同时从抽象的
+`sandbox-provider` 改指 `local-sandbox-provider`（§4.7 的行映射已改）。只移植 Linux 的 bwrap 一档
+（Landlock／Seatbelt／win32 ACL 与 windows 侧的写授权／私有临时目录那一整套不移植），并按文件头记的
+两条自主决定：唯一候选也做功能探测（上游只探「多候选」），探测用 UIOP 起进程加自己的时限（UIOP 的
+`:timeout` 在本实现不切断等待）。runner 事实是 plist／向量，policy 是 plist、mode 是 keyword。
+
+**本批抓到的四个缺陷（两个在源里，两个在测试侧）：**
+
+- **runner 词汇表一半 keyword、一半字符串。** `+PLATFORM-CHAINS+` 的值写成 `"bwrap"`，而
+  `+STATIC-ENFORCEMENT+`／`+DENIAL-SIGNATURES+`／`+RUNNER-FAILURE-RULES+` 三张表与
+  `%PROBE-RUNNER`／`%RUNNER-ARGV` 的 `case` 都用 `:bwrap`。链上取回来的 runner 于是永远探测不到，
+  任何 `workspace-write` 都 fail closed——套件 54 条断言里 27 条红，一大半是它。修法：链值改
+  `:bwrap`，与「TS 字符串字面量联合体在本仓落成 keyword」的既定约定一致（`mode` 同例，
+  见 `sandbox-policy` 文件头：闭集合是 keyword，`case` 才能按 EQL 派发）；测试里从上游 spec 照抄的
+  `:chain '("bwrap")`／`'("landlock")` 一并改 keyword。
+- **`(dolist (signature signatures) …)` 遍历的是向量。** schema 的数组默认值是 `#()`，配置校验后
+  `:runner-failure-signatures` 是向量，`dolist` 对向量报 `expected-type: LIST`。后果不只是那一条校验：
+  任何带 `runner-command` 的配置都在 `initialize-instance :after` 当场炸，测试的 `plug-provider` 把
+  TypeError 当「拒绝」返回，于是套件看到的全是类型错误而不是 provider。修法：`(coerce signatures 'list)`。
+- **测试侧的挂载惯用法与其它套件不一致。** `context-plugin` 返回的是 fiber 不是实例；启动失败记在
+  fiber 上，要 `fiber-state` 判 `:failed` 再 `fiber-await` 重抛，实例从 `context-get` 按接缝自己的名字取
+  （与 `sandbox-policy`／`user-approval` 各套件的 `load-plugin`／`mounted` 同法）。原 `plug-provider`
+  直接 `fiber-await`，拿到的是 fiber，`make-provider` 之后的每一条断言都跟着错位。
+- **两处照抄上游 spec 抄错的账。** `(format nil "one~atwo")` 少一个参数（本意是 `\r` 那张用例，改
+  `~C` + `#\Return`）；profiles 里 `(subseq args (- (length args) 4) (- (length args) 2))` 位移错一位
+  ——共享前缀是 9 个参数，「`--tmpfs /tmp`」那对在 `-5/-3`（顺手把 `--bind ROOT ROOT` 也断言上）。
+
+**验证（本机）：**
+
+- `asdf:test-system "dsh.sandbox.local"` → **81 checks 全过**，含那条宿主相关用例；本机它落的是
+  fail-closed 分支（见 §4.2 的 bwrap 门禁），wrap 本身的正确性由套件把 seam（`:chain`／
+  `:probe-bwrap`）钉住后逐项断言：包好的 argv、enforcement、denial dialect、runner-failure rules。
+- 相关四套 `dsh.sandbox.sandbox`／`dsh.sandbox.local`／`dsh.shell.bash-sandbox`／
+  `dsh.boot.standard-driver` 全过（后者 151 checks）；`asdf:load-system "dsh"` 122 个系统 0 error／
+  0 warning。
+- **整树实测**（eikonal 侧 `.sandbox-tree-check.lisp`，不经模型）：standard 档挂起来 `inactive=NIL`，
+  `sandbox` 行上的实例是 `DSH.SANDBOX.LOCAL:LOCAL-SANDBOX-PROVIDER`；以 `workspace-write` 要一份
+  confined argv 得到的是 `SANDBOX_UNAVAILABLE` 拒绝，不是未受限的 argv。
+- **真回合**（`.e2e-sandbox.lisp`，eikonal 的 `eikonal.chat.dsh`，provider `deepseek-official`／model
+  `deepseek-flash`，`:permission-mode :workspace-write`）：模型调 bash 工具，工具把上面那条拒绝原样
+  回报，没有命令被未受限地执行——这正是上一节「端到端才照得出来」那条口径的第二次应用。
+  在本机 bwrap 放开之前，「真跑一个 bwrap profile」只能走到拒绝这一支；两条 eikonal 侧的临时脚本与
+  日志都不入库。

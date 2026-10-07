@@ -1,0 +1,52 @@
+;;;; profiles.lisp --- the bubblewrap profile cases
+
+(in-package #:dsh.sandbox.local/tests)
+
+(in-suite sandbox-local-suite)
+
+(test read-only-binds-the-host-read-only-and-grants-nothing
+  (is (same (list "--ro-bind" "/" "/"
+                  "--dev" "/dev"
+                  "--unshare-pid"
+                  "--proc" "/proc"
+                  "--die-with-parent")
+            (bwrap-profile-args (list :mode :read-only
+                                      :workspace-root "/workspace")))))
+
+(test workspace-write-adds-the-ephemeral-tmp-and-the-workspace-bind
+  (is (same (list "--ro-bind" "/" "/"
+                  "--dev" "/dev"
+                  "--unshare-pid"
+                  "--proc" "/proc"
+                  "--die-with-parent"
+                  "--tmpfs" "/tmp"
+                  "--bind" "/ws" "/ws")
+            (bwrap-profile-args (list :mode :workspace-write
+                                      :workspace-root "/ws")))))
+
+(test the-grants-follow-the-shared-prefix-and-name-the-root-as-spelled
+  (let ((args (bwrap-profile-args (list :mode :workspace-write
+                                        :workspace-root "/a root with spaces"))))
+    ;; The grants are the four arguments after the nine-argument shared prefix:
+    ;; `--tmpfs /tmp' then `--bind ROOT ROOT'.
+    (is (equal (list "--tmpfs" "/tmp")
+               (subseq args (- (length args) 5) (- (length args) 3))))
+    (is (equal (list "--bind" "/a root with spaces" "/a root with spaces")
+               (subseq args (- (length args) 3))))
+    (loop for index from 0 below (length args)
+          do (is (stringp (nth index args))))))
+
+(test danger-full-access-grants-nothing-because-the-consumer-bypasses-it
+  (is (same (bwrap-profile-args (list :mode :read-only :workspace-root "/ws"))
+            (bwrap-profile-args (list :mode :danger-full-access
+                                      :workspace-root "/ws")))))
+
+(test every-chained-runner-carries-its-enforcement-and-its-denial-dialect
+  (dolist (entry +platform-chains+)
+    (dolist (runner (cdr entry))
+      (is (assoc runner +static-enforcement+))
+      (is (assoc runner +denial-signatures+))
+      (is (assoc runner +runner-failure-rules+)))))
+
+(test the-host-platform-is-one-of-the-known-names
+  (is (member (platform) '(:linux :darwin :win32 :unknown))))
