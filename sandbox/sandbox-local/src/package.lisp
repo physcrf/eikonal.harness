@@ -6,17 +6,19 @@
 ;;;; is one namespace.
 ;;;;
 ;;;; DSH.SANDBOX.SANDBOX is imported from rather than reached through a package
-;;;; prefix: the base class, the generic the provider implements, and the
-;;;; fail-closed constructor are the three members this module's whole seam is.
-;;;; DSH.UTIL.VALUES:ASSERT-NEVER is imported for the runner dispatch's
-;;;; exhaustiveness guard, the counterpart of upstream's `assertNever'.
+;;;; prefix: the base class, the generic the provider implements, the fail-closed
+;;;; constructor, and the root resolver `confine' canonicalizes with are the four
+;;;; members this module's whole seam is.  DSH.UTIL.VALUES:ASSERT-NEVER is imported
+;;;; for the runner dispatch's exhaustiveness guard, the counterpart of upstream's
+;;;; `assertNever'.
 
 (defpackage #:dsh.sandbox.local
   (:use #:cl)
   (:import-from #:dsh.sandbox.sandbox
                 #:sandbox-provider
                 #:sandbox-confine
-                #:make-sandbox-unavailable-error)
+                #:make-sandbox-unavailable-error
+                #:canonical-path)
   (:import-from #:dsh.util.values
                 #:assert-never)
   (:export

@@ -28,8 +28,8 @@ a read-write bind of the workspace root.  `:READ-ONLY' adds nothing, and
 `:DANGER-FULL-ACCESS' never reaches this builder, because the consuming executor
 bypasses the provider for it.
 
-The workspace root is passed as the caller spelled it: the policy carries a
-canonical absolute string, and bwrap itself resolves the bind's two sides."
+The workspace root is used as the policy spells it: SANDBOX-CONFINE has already
+resolved it with CANONICAL-PATH, and bwrap resolves the bind's two sides."
   (let ((args (list "--ro-bind" "/"
                     "/"
                     "--dev" "/dev"

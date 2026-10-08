@@ -50,6 +50,30 @@
     (is (not (eq argv (getf confined :argv))))
     (is (same #("bash" "-c" "true") argv))))
 
+(test the-workspace-root-is-canonicalized-before-the-profile-is-built
+  ;; Upstream's `confine' resolves the policy root with `canonicalPath' before
+  ;; either branch builds a profile, so a symlinked root binds the RESOLVED path.
+  ;; The provider used to hand the caller's spelling through untouched, which
+  ;; would let the bwrap grant drift from the fs fence's canonical allow-list.
+  (let* ((target (make-scratch-dir-name))
+         (link (namestring (make-scratch-path "dsh-sandbox-local-link"))))
+    (unwind-protect
+         (progn
+           (sb-posix:symlink target link)
+           (let* ((provider (make-provider :chain '(:bwrap) :probe-bwrap (lambda () t)))
+                  (confined (confine provider :mode :workspace-write :workspace-root link
+                                     :argv #("bash" "-c" "true")))
+                  (args (getf confined :argv))
+                  (index (position "--bind" args :test #'string=))
+                  (resolved (dsh.sandbox.sandbox:canonical-path link)))
+             ;; The seam really is exercised: the link resolves elsewhere.
+             (is (not (equal link resolved)))
+             ;; The bind's two sides name the resolved root, not the link.
+             (is (equal (list "--bind" resolved resolved)
+                        (loop for offset from index below (+ index 3)
+                              collect (aref args offset))))))
+      (ignore-errors (sb-posix:unlink link)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Selection
 ;;; ---------------------------------------------------------------------------

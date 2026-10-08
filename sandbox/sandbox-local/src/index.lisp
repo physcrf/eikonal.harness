@@ -86,11 +86,15 @@ of +STATIC-ENFORCEMENT+, +DENIAL-SIGNATURES+, and +RUNNER-FAILURE-RULES+, and
 
 (defparameter +static-enforcement+
   '((:bwrap . :full))
-  "Enforcement completeness a rung claims when selected WITHOUT a probe.
+  "The enforcement table upstream consults for a candidate selected WITHOUT a probe.
 
 bubblewrap governs every promised file effect by construction — the whole host is
 read-only and a mode's writes are exactly the mounts it adds — so the claim is a
-profile fact rather than a probe report.")
+profile fact rather than a probe report.  THIS PORT PROBES EVERY RUNG, INCLUDING A
+SOLE CANDIDATE (see the file header), so the run-time claim comes from
+%PROBE-RUNNER, whose passing `bwrap' answers the same `:FULL' this table holds.
+The table is kept for the vocabulary's totality — every chained runner must appear
+here, which the suite asserts — rather than read on the wrap path.")
 
 (defparameter +denial-signatures+
   '((:bwrap . #("read-only file system"))
@@ -356,21 +360,31 @@ assertion, which skips selection and probes — and otherwise the platform chain
 decides, failing closed when it has no usable rung.  SIGNAL is the caller's
 cancellation signal; a probe is bounded on its own, so nothing here reads it."
   (declare (ignore signal))
-  (let ((runner-command (local-sandbox-provider-runner-command provider)))
-    (if runner-command
-        (list :argv (%concat-argv runner-command
-                                  (bwrap-profile-args policy)
-                                  #("--")
-                                  argv)
-              :enforcement :full
-              :denial-signatures (cdr (assoc :runner-command +denial-signatures+))
-              :runner-failure-rules
-              (vector (list :fatal-signatures
-                            (local-sandbox-provider-configured-runner-failure-signatures
-                             provider))))
-        (let* ((selected (%select-runner provider (getf policy :mode)))
-               (runner (getf selected :runner)))
-          (list :argv (%concat-argv (%runner-argv runner policy) #("--") argv)
-                :enforcement (getf selected :enforcement)
-                :denial-signatures (cdr (assoc runner +denial-signatures+))
-                :runner-failure-rules (cdr (assoc runner +runner-failure-rules+)))))))
+  ;; Upstream's first step in `confine' is
+  ;; `policy = { ...policy, workspaceRoot: canonicalPath(policy.workspaceRoot) }':
+  ;; the grant must name the path the kernel resolves, not the caller's spelling.
+  ;; The seam documents the policy as fully specified, but its one producer
+  ;; (DSH.SANDBOX.SANDBOX-POLICY) deliberately PRESERVES the root's spelling, so
+  ;; the resolution happens here — the same place the original does it.  A copy
+  ;; keeps the caller's plist intact.
+  (let ((policy (copy-list policy)))
+    (setf (getf policy :workspace-root)
+          (canonical-path (getf policy :workspace-root)))
+    (let ((runner-command (local-sandbox-provider-runner-command provider)))
+      (if runner-command
+          (list :argv (%concat-argv runner-command
+                                    (bwrap-profile-args policy)
+                                    #("--")
+                                    argv)
+                :enforcement :full
+                :denial-signatures (cdr (assoc :runner-command +denial-signatures+))
+                :runner-failure-rules
+                (vector (list :fatal-signatures
+                              (local-sandbox-provider-configured-runner-failure-signatures
+                               provider))))
+          (let* ((selected (%select-runner provider (getf policy :mode)))
+                 (runner (getf selected :runner)))
+            (list :argv (%concat-argv (%runner-argv runner policy) #("--") argv)
+                  :enforcement (getf selected :enforcement)
+                  :denial-signatures (cdr (assoc runner +denial-signatures+))
+                  :runner-failure-rules (cdr (assoc runner +runner-failure-rules+))))))))

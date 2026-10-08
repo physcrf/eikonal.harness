@@ -10,10 +10,10 @@
 
 - 上游副本钉在 **`dsh-v0.1.6-alpha.2`（commit `ddefc45f`）**，`deepseek-harness/` 与 `.trae/`
   一同排除在版本控制之外。下文每一处「上游 N 行」都是这个版本下 `wc -l` 出来的，换版本就要重核。
-- 本仓库是 112 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
+- 本仓库是 122 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
   （如 `util/atomic-write/`、`boot/app-boot/`、`llm/llm-deepseek/`、`storage/storage/`），各有自己的
   `.asd` 与 FiveAM 套件。另加根目录的 `dsh.asd`，一个只列名字的总入口：`(ql:quickload "dsh")` 一次
-  编出全部 112 个，它自己没有组件，也不拉任何套件。所以目录里有 113 个 `.asd`，而有源码的系统是 112 个。
+  编出全部 122 个，它自己没有组件，也不拉任何套件。所以目录里有 123 个 `.asd`，而有源码的系统是 122 个。
 - 第三方库按 quicklisp 分发版：`lparallel` 2.8.4、`com.inuoe.jzon` 1.1.4。只有 `util/json` 直接
   依赖 jzon，其余系统经由它间接使用。`dexador` 由 `util/http` 直接依赖（HTTP 传输），
   `plump`（20260101-git 分发版，经 `array-utils`／`documentation-utils`）由 `web/tool-web` 直接依赖
@@ -931,21 +931,15 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 
 ## 六、版本控制状态
 
-- **最近提交**：`1a0416c`（只动 `log.md`，记批次②前两件与 87 系统全量结果）；其前依次 `cb92a57`
-  （`skill/tool-skill`）、`ec91a80`（版本控制状态收口）、`de333b5`（批次累积并账：28 个新系统、
-  315 个文件、+61837 行，`dsh.asd` 58→86）、`4df03ce`（载入总入口）、`6755a96`（两处收尾，含
-  `subprocess-local/tests/terminal.lisp` 未转义引号修复）、`e00b996`（两处对齐）、`e909c45`（jzon
-  值模型收口）。`6755a96` 修的那处只污染编译期——读取器在文档字符串的内嵌双引号处截断，正文多出一个
-  裸符号与一段字符串常量，编译器把两者当无副作用丢掉；修后诊断回到既有 7 条。
-- **未提交**：批次②～⑨、⑫ 三件、⑬～⑮ 的全部成果仍在工作区——批次② `skill/skill-filesystem`、批次③
-  `goal` 四件＋`jobs/tool-jobs`、批次④ `compaction` 五件、批次⑤ `subagent/subagent`、批次⑥ 六件、
-  批次⑦ 五件、批次⑧ 两件、批次⑨ `session-log-deepseek`、`session-title` 一族三件与
-  `session-projection-cache`，批次⑫ `llm/token-meter`、`credentials/credentials-local` 与
-  `attachment/attachment-local`，批次⑬ `skill/skill-badge`，批次⑭ `boot/standard-driver`（另含它查出的
-  `compaction-basic` 两处修复），批次⑮ `sandbox/sandbox-local` 新系统＋`boot/standard-driver` 的
-  `sandbox` 行改指 `local-sandbox-provider`、`llm-deepseek` 行补 `:fetch` 接头（见 §4.7／§4.8），
-  连同 `dsh.asd`（87→122 个系统，跨十批）与 `log.md` 的更新，尚未 commit／push。
-  各批的 src／tests／checks 见 §二，checks 合计见 §五。
+- **最近提交**：`339e496`（批次⑮ `sandbox/sandbox-local` 落地，standard 的 `sandbox` 行改指
+  `local-sandbox-provider`、`llm-deepseek` 行补 `:fetch`）；其上为本文件的这次复查修复（`sandbox-confine`
+  补上游的 `canonicalPath(policy.workspaceRoot)`、`+static-enforcement+` 注释按事实改、§一／`dsh.asd`
+  记账 122／123、`sandbox-local-error` 基类 `:report` 去冒号——即 `git log -1`，哈希随本文件的计入而变，
+  不在此写死）。其前依次 `6c81d5e`（复查修复：token-meter 路由计价）、`be392d0`（复查修复：
+  credentials-local 静默丢写）、`ffbf380`（批次⑭ standard 档驱动）、`04d2837`（批次⑫～⑬ 四件）、
+  `60cab63`（批次②～⑨ 并账，30 个系统）、`1a0416c`（log.md 记账）。
+- **工作区已清**：批次②～⑮ 的全部成果均已 commit 并 push 到 `origin/master`，无未提交项；各批的
+  src／tests／checks 见 §二，checks 合计见 §五。
 - `(ql:register-local-projects)` 已在**沙箱外**重建 `system-index.txt`；`plump` 是批次⑥ 新引入的第三方
   直接依赖，也在沙箱外取回。`(ql:quickload "dsh")` 实测能解析并编译全部 112 个系统；本批新系统只在
   沙箱内以 `asdf:load-asd` 注册（见 §五），其名字已进 `dsh.asd`。
@@ -1203,7 +1197,7 @@ src 569／tests 412／81 checks），注册为 `sandbox` 服务；standard 档�
   `:probe-bwrap`）钉住后逐项断言：包好的 argv、enforcement、denial dialect、runner-failure rules。
 - 相关四套 `dsh.sandbox.sandbox`／`dsh.sandbox.local`／`dsh.shell.bash-sandbox`／
   `dsh.boot.standard-driver` 全过（后者 151 checks）；`asdf:load-system "dsh"` 122 个系统 0 error／
-  0 warning。
+  0 warning（此处 warning 指 WARNING 级；冷编仍有既有系统若干 STYLE-WARNING，非本批引入）。
 - **整树实测**（eikonal 侧 `.sandbox-tree-check.lisp`，不经模型）：standard 档挂起来 `inactive=NIL`，
   `sandbox` 行上的实例是 `DSH.SANDBOX.LOCAL:LOCAL-SANDBOX-PROVIDER`；以 `workspace-write` 要一份
   confined argv 得到的是 `SANDBOX_UNAVAILABLE` 拒绝，不是未受限的 argv。
@@ -1212,3 +1206,26 @@ src 569／tests 412／81 checks），注册为 `sandbox` 服务；standard 档�
   回报，没有命令被未受限地执行——这正是上一节「端到端才照得出来」那条口径的第二次应用。
   在本机 bwrap 放开之前，「真跑一个 bwrap profile」只能走到拒绝这一支；两条 eikonal 侧的临时脚本与
   日志都不入库。
+
+**复查（2026-10-08）：**
+
+- **`SANDBOX-CONFINE` 漏了 workspace 根的 canonical 归一（真缺陷）。** 上游 `confine()` 第一步是
+  `policy = { ...policy, workspaceRoot: canonicalPath(policy.workspaceRoot) }`，两条分支都用归一后的根；
+  本仓把调用方的 policy 原样交给 `bwrap-profile-args`，全程没有 `canonical-path`。而
+  `profiles.lisp` 里「policy 携带 canonical 绝对串」并不成立——唯一生产者 `sandbox-policy` 的
+  `%resolve-workspace-root` 只查 `absolute-path-p`，刻意保留书写（同上游 `resolveWorkspaceRoot`），
+  于是**没有任何一处**为 bwrap 路径做归一：工作区根含符号链接（或尾斜杠）时，bwrap 的 `--bind` 两侧会
+  与 fs-sandbox 走的 `writable-roots`（会归一）不一致，正是 `roots.lisp` 想避免的「写工具与 bash
+  不一致」。本机 bwrap 不可用（fail closed），套件照不出来。修法：`sandbox-confine` 先
+  `(copy-list policy)` 再 `(setf (getf policy :workspace-root) (canonical-path …))`（copy 保住调用方
+  plist），并把 `canonical-path` 引进本包；补一条回归——workspace 根设成指向真实目录的符号链接，
+  断言 `--bind` 两侧是解析后的路径而非链接的书写。套件 81→84 checks。
+- **`+static-enforcement+` 成了运行期死表。** 本仓对独苗候选也 probe、`%probe-runner` 对 `bwrap`
+  直接回 `:full`，该表运行期无人读（只被 totality 测试读）；docstring「selected WITHOUT a probe」已不
+  成立。按事实改注释：本仓每条 rung 都 probe、运行期值来自 `%probe-runner`，该表保留用于「每条链上的
+  runner 都在表里」的词汇表完整性断言。行为不变。
+- **记账更正。** §一 仍写「112 个系统／113 个 `.asd`」、`dsh.asd` 文件头仍写「the 121 systems」，与本批
+  已更新的 §二 122 不一致；改为 122／123／122。§4.8 的「0 warning」加注为「指 WARNING 级，冷编仍有既有
+  STYLE-WARNING」。
+- **观感。** `sandbox-local-error` 基类 `:report` 用 `~(~a~)` 渲染 keyword 会带前导冒号；改走
+  `(string code)` 去掉冒号（子类各自覆写 `:report`，此路不可达）。

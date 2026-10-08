@@ -45,6 +45,42 @@ recurse."
       (and (search fragment (princ-to-string condition)) t))))
 
 ;;; ---------------------------------------------------------------------------
+;;; Scratch paths
+;;; ---------------------------------------------------------------------------
+;;; The one case that needs a real path needs one that is unique per process and
+;;; gone afterwards.  A directory is made through MAKE-SCRATCH-DIR-NAME, which
+;;; remembers it, and RUN-TESTS removes everything remembered once the run is
+;;; over.  A path that is NOT a directory (a symlink) is made through
+;;; MAKE-SCRATCH-PATH and removed by its case.
+
+(defparameter *scratch-counter* 0
+  "How many scratch paths this process has made, for unique names.")
+
+(defparameter *scratch-roots* '()
+  "Every scratch root this process has made and not yet removed.")
+
+(defun make-scratch-path (prefix)
+  "A fresh unique path under the platform temporary area, named with PREFIX."
+  (merge-pathnames (format nil "~a-~d-~d" prefix (sb-posix:getpid)
+                           (incf *scratch-counter*))
+                   (uiop:temporary-directory)))
+
+(defun make-scratch-dir-name ()
+  "A fresh empty directory under the platform temporary area, as a string with no
+trailing separator — the spelling a caller names as a workspace root."
+  (let ((directory (uiop:ensure-directory-pathname
+                    (make-scratch-path "dsh-sandbox-local"))))
+    (ensure-directories-exist directory)
+    (push directory *scratch-roots*)
+    (string-right-trim "/" (namestring directory))))
+
+(defun remove-scratch-roots ()
+  "Remove every scratch root this process made, ignoring one that is already gone."
+  (dolist (root (shiftf *scratch-roots* '()))
+    (ignore-errors
+      (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
+
+;;; ---------------------------------------------------------------------------
 ;;; Fixtures
 ;;; ---------------------------------------------------------------------------
 
@@ -100,6 +136,7 @@ Signals an error when anything failed, so `asdf:test-system' and a non-interacti
 SBCL run both report the failure through their exit status."
   (let* ((results (run 'sandbox-local-suite))
          (passed (results-status results)))
+    (remove-scratch-roots)
     (explain! results)
     (format t "~&~:[FAILED~;PASSED~]: Harness local process-sandbox backend Common Lisp port~%"
             passed)

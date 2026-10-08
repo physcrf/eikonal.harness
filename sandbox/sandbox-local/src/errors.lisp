@@ -43,7 +43,9 @@ CODE is the stable machine-readable tag — `:invalid-probe-timeout',
 reports the wording the original threw, so a surface that renders this family
 renders what it rendered before.")
   (:report (lambda (condition stream)
-             (format stream "~(~a~)" (sandbox-local-error-code condition)))))
+             ;; The code is a keyword; STRING strips the leading colon so the
+             ;; report reads as a tag rather than as reader syntax.
+             (format stream "~(~a~)" (string (sandbox-local-error-code condition))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The runner-override pairing

@@ -32,7 +32,7 @@
 ;;;;
 ;;;;   The suites are not pulled in
 ;;;;     Every FiveAM suite is a `.../tests' system of its own, so loading this
-;;;;     one compiles the 121 systems and starts no test.  Run a suite with
+;;;;     one compiles the 122 systems and starts no test.  Run a suite with
 ;;;;     `asdf:test-system', or load the `.../tests' system, to test one system.
 
 (defsystem "dsh"
