@@ -259,24 +259,52 @@ instead signals, leaving the started calls' `tool/call' rows and no results."
                           (setf aborted t)
                           (return))))
              (settle-one ()
-               "Fold one settled dispatch into its slot, and commit what that frees."
-               (let* ((report (dispatch-pool-receive channel))
-                      (index (car report))
-                      (status (cadr report))
-                      (value (cddr report)))
-                 (decf in-flight)
-                 (if (eq status :settled)
-                     ;; Once a failure is recorded nothing further commits: the
-                     ;; first failure is what the caller sees, and the started
-                     ;; calls it leaves behind keep only their `tool/call' rows.
-                     (unless failure
-                       (setf (aref slots index)
-                             (%slot-dispatched (aref stages index) value))
-                       (commit-ready))
-                     (unless failure (setf failure value))))))
+               "Fold one settled dispatch into its slot, and commit what that frees.
+
+A receive that outlasts the pool's bound means a tool body never returned: dump
+every thread's backtrace for the record, then record a structured failure so the
+group — and the turn — ends with an error instead of blocking forever.  The
+started calls keep their `tool/call' rows and no results, which is exactly what any
+failure leaves, and the session stays replayable.  Answers T for a settled
+dispatch, NIL for the timeout."
+               (multiple-value-bind (report presentp)
+                   (dispatch-pool-try-receive channel)
+                 (if (not presentp)
+                     (progn
+                       (dump-all-thread-backtraces)
+                       (unless failure
+                         (setf failure
+                               (make-condition
+                                'dispatch-timeout-error
+                                :seconds *dispatch-timeout-seconds*
+                                :call-ids
+                                (loop for index from 0 below count
+                                      when (aref stages index)
+                                        collect (getf (getf (nth index group)
+                                                            :exec)
+                                                      :call-id)))))
+                       nil)
+                     (let* ((index (car report))
+                            (status (cadr report))
+                            (value (cddr report)))
+                       (decf in-flight)
+                       (if (eq status :settled)
+                           ;; Once a failure is recorded nothing further commits:
+                           ;; the first failure is what the caller sees, and the
+                           ;; started calls it leaves behind keep only their
+                           ;; `tool/call' rows.
+                           (unless failure
+                             (setf (aref slots index)
+                                   (%slot-dispatched (aref stages index) value))
+                             (commit-ready))
+                           (unless failure (setf failure value)))
+                       t)))))
       (loop
+        ;; A recorded failure ends the group: draining the rest would only wait on
+        ;; a body that already proved it will not settle.
+        (when failure (return))
         (when (and (not aborted) (< next-to-start count)) (fill-pool))
-        (when (zerop in-flight) (return))
+        (when (or failure (zerop in-flight)) (return))
         (settle-one))
       (cond
         ;; Every started body has settled; now the first failure surfaces.

@@ -323,3 +323,44 @@
               (result-error session "c2")))
     (is (result-error-p session "c3"))
     (is (contains "pre exploded" (result-text session "c3")))))
+
+;;; ---------------------------------------------------------------------------
+;;; A body that never settles
+;;; ---------------------------------------------------------------------------
+
+(defun hanging-tool (name sleep-seconds)
+  "A parallel-safe tool whose body sleeps SLEEP-SECONDS before answering.
+
+Stands in for a tool body that never returns in production: the scheduler must
+stop waiting for it rather than block the turn forever."
+  (define-content-tool-fixture
+    (list :name name
+          :description (format nil "hangs for ~a s" sleep-seconds)
+          :parameters (list "id" (list "type" "string" "required" t))
+          :execute (lambda (args exec)
+                     (declare (ignore args exec))
+                     (sleep sleep-seconds)
+                     (vector (list :type :text :text "late")))
+          :is-concurrency-safe (lambda (args) (declare (ignore args)) t))))
+
+(test a-stalled-parallel-body-fails-the-group-instead-of-blocking-the-turn
+  "A parallel tool body that outlasts the dispatch bound fails the group with a
+structured error, so the turn ends rather than waiting forever.  The started call
+keeps its `tool/call' row and no result is fabricated — the same shape every other
+failure leaves — so the session stays replayable."
+  (let* ((ctx (loop-ctx))
+         (session (create-session ctx "scheduler-timeout")))
+    (tool-runtime-register (tools-of ctx) ctx (hanging-tool "h" 1))
+    (let ((condition
+            (let ((*dispatch-timeout-seconds* 0.2)
+                  (*dump-thread-backtraces-on-timeout* nil))
+              (signalled-condition
+               (lambda ()
+                 (run-scheduled ctx session
+                                (vector (call-block "c1" "h" (list :id "1")))
+                                :cap 2))))))
+      (is (typep condition 'dispatch-timeout-error))
+      (is (contains "timed out" (princ-to-string condition))))
+    ;; The started call keeps its `tool/call' row; no result is invented for it.
+    (is (equal '("c1") (event-call-ids session :tool/call)))
+    (is (null (event-call-ids session :tool/result)))))

@@ -64,6 +64,24 @@
 value, which would resolve every dispatched call's tool definition against no
 initiator at all, so the submitting thread's value is carried across by hand.")
 
+(defparameter *dispatch-timeout-seconds* 180
+  "How long one parallel tool group waits without a settled dispatch before it gives up.
+
+A tool body that never returns would otherwise block the group — and the whole
+turn — forever, because this port has no idle watchdog to abort a stalled request
+(see the file header of `session-log-deepseek` and the eikonal chat watchdog): the
+turn would never reach `turn/end' and the surface would show nothing.  On expiry
+the group fails with `DISPATCH-TIMEOUT-ERROR` and the turn ends, so a hung body
+costs one bounded wait and a visible error instead of a silent dead turn.
+
+Deliberately shorter than the eikonal turn-stall watchdog's 300 s, so this
+structured failure wins over the watchdog's plain note.  A real tool that runs
+this long without producing any result is indistinguishable from a hung one
+without a live stack, so the bound is generous; raise it here for a deployment
+whose tools legitimately run longer.  A `DEFPARAMETER` rather than a slot because
+the group runs on whatever thread drove the turn, and a test rebinds it globally
+to reach the expiry path quickly.")
+
 (defstruct (dispatch-pool (:constructor %make-dispatch-pool)
                           (:conc-name %pool-)
                           (:copier nil))
@@ -130,6 +148,52 @@ the task is queued; the worker re-establishes them for the extent of THUNK."
   "The next settled submission on CHANNEL, as `(KEY :SETTLED . VALUE)' or
 `(KEY :FAILED . CONDITION)'."
   (lparallel:receive-result channel))
+
+(defun dispatch-pool-try-receive (channel
+                                  &optional (timeout *dispatch-timeout-seconds*))
+  "One bounded receive on CHANNEL: (VALUES REPORT T), or (VALUES NIL NIL) on TIMEOUT.
+
+The bounded sibling of DISPATCH-POOL-RECEIVE.  It answers as soon as any
+submission settles and gives up after TIMEOUT seconds with nothing, which is what
+lets a group tell a hung body from a merely slow one."
+  (lparallel:try-receive-result channel :timeout timeout))
+
+(defparameter *dump-thread-backtraces-on-timeout* t
+  "Whether a dispatch timeout dumps every thread's backtrace to `*error-output*'.
+
+On by default: the dump is half the reason this bound exists — it turns a silent
+dead turn into a captured stack.  Bind it to NIL where interrupting every thread
+and the resulting output would be disruptive, such as a test run.")
+
+(defun dump-all-thread-backtraces ()
+  "Best-effort: print every live thread's backtrace to `*error-output*'.
+
+Each thread is interrupted so it prints its own stack — the only view of a
+blocked or deadlocked process that needs no external debugger, since ptrace is
+often unavailable.  The thread that is stuck inside a tool body, and every other
+thread, are all included; together they name where the body (or the lock it wants)
+is held.  A thread that does not answer within its slice contributes nothing, and
+no failure here may disturb the caller: this is a diagnostic, run from the
+expiry path of a group that has already failed.  Does nothing when
+`*DUMP-THREAD-BACKTRACES-ON-TIMEOUT*' is NIL."
+  (when *dump-thread-backtraces-on-timeout*
+    (let ((self (ignore-errors sb-thread:*current-thread*)))
+      (dolist (thread (ignore-errors (sb-thread:list-all-threads)))
+        (unless (eq thread self)
+          (let ((done (list nil)))
+            (ignore-errors
+             (sb-thread:interrupt-thread
+              thread
+              (lambda ()
+                (ignore-errors
+                 (format *error-output* "~&--- thread ~a ---~%"
+                         (or (ignore-errors (sb-thread:thread-name thread)) thread))
+                 (sb-debug:print-backtrace :stream *error-output* :count 100)
+                 (finish-output *error-output*)
+                 (setf (car done) t)))))
+            ;; Short grace per thread: a whole dump over ten-plus threads must stay
+            ;; quick, and a thread that cannot answer is exactly the interesting one.
+            (loop repeat 5 until (car done) do (sleep 0.1))))))))
 
 (defun dispatch-pool-dispose (pool)
   "End POOL's workers, and answer NIL.

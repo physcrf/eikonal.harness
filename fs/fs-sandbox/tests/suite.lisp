@@ -283,6 +283,22 @@ injects it."
       (is (eq :create (fs-write-outcome-operation outcome)))
       (is (string= "inside" (read-file path))))))
 
+(test an-overwrite-of-an-existing-workspace-file-lands
+  "The fenced backend carries the local backend's configuration, so the
+overwrite-diff byte limit is the schema default rather than NIL.  A second,
+unconditional write over a file the first one created is the case that reads
+that limit: it must land and report an update."
+  (let* ((base (make-scratch-base))
+         (workspace (join-path base "ws"))
+         (ctx (mounted :workspace-write workspace))
+         (fs (fs-of ctx))
+         (path (join-path workspace "overwritten.txt")))
+    (is (eq :create (fs-write-outcome-operation
+                     (write-through fs path "first"))))
+    (let ((outcome (write-through fs path "second")))
+      (is (eq :update (fs-write-outcome-operation outcome)))
+      (is (string= "second" (read-file path))))))
+
 (test a-write-to-the-platform-temp-area-lands
   "Parity with the bash runner grant: the mode promises the temp area."
   (let* ((base (make-scratch-base))

@@ -26,6 +26,18 @@
 ;;;;     therefore applies to every subclass — which is what lets this backend be
 ;;;;     swapped in for the local one without touching any consumer.
 ;;;;
+;;;;   The configuration validator is re-declared
+;;;;     The original's `static Config' is inherited by a subclass, so
+;;;;     `SandboxedFileSystem.Config' IS `LocalFileSystem.Config' and the subclass
+;;;;     is constructed against the same defaults.  A DEFSERVICE's `:config' is
+;;;;     keyed by class name and is NOT inherited here, so the subclass must name
+;;;;     the base validator itself.  Without this, SERVICE-CONFIG is the raw row
+;;;;     config with no schema default filled in, so the inherited write reads
+;;;;     `:diff-basis-max-bytes' as NIL and an overwrite of an existing file dies
+;;;;     in `(< byte-length nil)' (\"The value NIL is not of type REAL\") before
+;;;;     anything is staged.  A create is spared only because the `and'
+;;;;     short-circuits on the absent prior file.
+;;;;
 ;;;;   The default mode is captured at construction
 ;;;;     `ctx.sandboxPolicy.defaultMode' is read from the injected policy service
 ;;;;     in an INITIALIZE-INSTANCE :AFTER, exactly as the original's constructor
@@ -50,6 +62,7 @@
 
 (cordis:defservice sandboxed-file-system (local-file-system)
     ((default-mode :initform nil :accessor sandboxed-file-system-default-mode))
+  :config #'dsh.fs.fs-local:validate-config
   :inject (list +sandbox-policy-service-name+)
   :documentation
   "Sandbox-enforcing filesystem backend, registered as the `fs' service.

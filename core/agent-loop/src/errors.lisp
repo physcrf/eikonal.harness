@@ -273,3 +273,19 @@ either commits its model call or is recorded as skipped when the turn aborts.")
   (:report (lambda (condition stream)
              (declare (ignore condition))
              (write-string "tool-call scheduler: uncommitted settled calls" stream))))
+
+(define-condition dispatch-timeout-error (agent-loop-error)
+  ((call-ids :initarg :call-ids :reader dispatch-timeout-error-call-ids)
+   (seconds :initarg :seconds :reader dispatch-timeout-error-seconds))
+  (:default-initargs :code :dispatch-timeout)
+  (:documentation
+   "A parallel tool group waited past its bound for a settled dispatch, so a tool
+body never returned.
+
+This port has no idle watchdog (see DISPATCH-POOL.LISP), so without this bound the
+group — and the whole turn — would block forever: no `turn/end', no answer.  The
+call identities are carried because they name exactly which body stalled.")
+  (:report (lambda (condition stream)
+             (format stream "tool dispatch timed out after ~a s waiting for a parallel tool body; no result from ~{~a~^, ~}"
+                     (dispatch-timeout-error-seconds condition)
+                     (dispatch-timeout-error-call-ids condition)))))

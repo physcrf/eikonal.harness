@@ -132,7 +132,11 @@
       (is (not (getf result :is-error)))
       (is (string= "hello there" (read-text-file path))))))
 
-(test default-edit-rejects-before-any-read-leaving-the-file-untouched
+(test default-edit-with-an-anchored-old-string-is-allowed-without-a-read
+  ;; The guard exists to stop a blind edit, not to punish a model that quoted the
+  ;; file's current text verbatim (a shell look — `sed`/`cat`/`grep` — does not
+  ;; count as a read, so this is the common slip).  The tool reads the target
+  ;; itself and retries once; see %OBSERVE-ANCHORED-EDIT-TARGET.
   (let* ((bench (boot :fs-policy t))
          (ctx (getf bench :ctx))
          (owner (make-owner))
@@ -140,6 +144,21 @@
     (write-text-file path "hello world")
     (let ((result (call ctx "edit" (list "file_path" path
                                          "old_string" "world" "new_string" "there")
+                        :agent owner)))
+      (is (not (getf result :is-error)))
+      (is (string= "hello there" (read-text-file path))))))
+
+(test default-edit-still-refuses-when-the-old-string-is-not-in-the-file
+  ;; The anchor is what makes the allowance safe: an `old_string' the file does
+  ;; not contain means the model's picture of the file is wrong, and that is the
+  ;; blind edit the guard stops.
+  (let* ((bench (boot :fs-policy t))
+         (ctx (getf bench :ctx))
+         (owner (make-owner))
+         (path (bare (getf bench :root) "a.txt")))
+    (write-text-file path "hello world")
+    (let ((result (call ctx "edit" (list "file_path" path
+                                         "old_string" "goodbye" "new_string" "there")
                         :agent owner)))
       (is (getf result :is-error))
       (is (string= "FS_NOT_OBSERVED" (error-code result)))
@@ -214,11 +233,15 @@
     ;; Reach AROUND the tool: the read did not emit fs/observed.
     (let ((fs (backend-of ctx)))
       (file-system-read-text fs (dsh.fs.fs:file-system-resolve fs path)))
-    (let ((result (call ctx "edit" (list "file_path" path
-                                         "old_string" "world" "new_string" "there")
+    ;; An anchored `edit' no longer needs the prior observation (the tool reads the
+    ;; target and retries once — see the anchored-edit tests), so the unobserved
+    ;; state is pinned with a full overwrite: `write' quotes nothing, so it has no
+    ;; anchor to check and still requires its own read.
+    (let ((result (call ctx "write" (list "file_path" path "content" "clobber")
                         :agent owner)))
       (is (getf result :is-error))
-      (is (string= "FS_NOT_OBSERVED" (error-code result))))))
+      (is (string= "FS_NOT_OBSERVED" (error-code result)))
+      (is (string= "hello world" (read-text-file path))))))
 
 (test default-a-failed-reread-records-absence-so-write-can-recreate
   (let* ((bench (boot :fs-policy t))

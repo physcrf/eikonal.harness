@@ -188,6 +188,9 @@
    #:inactive-inbox-error
    #:inactive-inbox-error-session-id
    #:uncommitted-tool-calls-error
+   #:dispatch-timeout-error
+   #:dispatch-timeout-error-call-ids
+   #:dispatch-timeout-error-seconds
 
    ;; index.lisp --- the concrete plugin, its factory, and its projections
    #:+agent-loop-service-name+
@@ -235,6 +238,11 @@
    ;; dispatch-pool.lisp --- the workers a parallel tool group runs on
    #:make-dispatch-pool
    #:dispatch-pool-dispose
+   #:*dispatch-timeout-seconds*
+   #:*dump-thread-backtraces-on-timeout*
+   #:dispatch-pool-receive
+   #:dispatch-pool-try-receive
+   #:dump-all-thread-backtraces
 
    ;; tool-calls.lisp --- one assistant step's scheduler
    #:execute-tool-calls

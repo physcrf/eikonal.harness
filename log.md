@@ -70,12 +70,12 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `fs/fs/` | `packages/fs/fs` | 894 行 | 332 行 | 37 |
 | `fs/fs-local/` | `packages/fs/fs-local` | 1585 行 | 1768 行 | 371 |
 | `fs/fs-observation-policy/` | `packages/fs/fs-observation-policy` | 237 行 | 348 行 | 41 |
-| `fs/fs-sandbox/` | `packages/fs/fs-sandbox`（沙箱围栏的文件系统后端：继承 `fs-local`，只在两处写入上按每次调用的策略设栏——`read-only` 全拒、`workspace-write` 需规范化后落在可写根内、`danger-full-access` 放行；拒绝是结构化的 `FS_SANDBOX_DENIED`；包含判定走词法快路加设备/索引节点身份兜底） | 295 行 | 580 行 | 43 |
+| `fs/fs-sandbox/` | `packages/fs/fs-sandbox`（沙箱围栏的文件系统后端：继承 `fs-local`，只在两处写入上按每次调用的策略设栏——`read-only` 全拒、`workspace-write` 需规范化后落在可写根内、`danger-full-access` 放行；拒绝是结构化的 `FS_SANDBOX_DENIED`；包含判定走词法快路加设备/索引节点身份兜底） | 308 行 | 596 行 | 46 |
 | `core/scope/` | `packages/core/scope` | 551 行 | 599 行 | 83 |
 | `core/session/` | `packages/core/session` | 4333 行 | 3415 行 | 1181 |
 | `core/system-prompt/` | `packages/core/system-prompt` | 1118 行 | 1313 行 | 161 |
 | `core/agent/` | `packages/core/agent` | 1545 行 | 924 行 | 103 |
-| `core/agent-loop/` | `packages/core/agent-loop` | 3467 行 | 8421 行 | 2425 |
+| `core/agent-loop/` | `packages/core/agent-loop` | 3583 行 | 8462 行 | 2429 |
 | `core/agent-tool-presentation/` | `packages/core/agent-tool-presentation` | 110 行 | 271 行 | 13 |
 | `core/agent-default-model/` | `packages/core/agent-default-model` | 184 行 | 168 行 | 7 |
 | `core/tools/` | `packages/core/tools` | 5005 行 | 4546 行 | 2010 |
@@ -131,7 +131,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `util/lazy-require/` | `packages/util/lazy-require` | 58 行 | 55 行 | 3 |
 | `attachment/attachment/` | `packages/attachment/attachment`（接缝；提供者 `attachment-local` 见 §4.3） | 1164 行 | 651 行 | 82 |
 | `fs/tool-fs-search/` | `packages/fs/tool-fs-search`（检索后端经子进程接缝调系统 `rg`；见 §4.3） | 1753 行 | 2055 行 | 369 |
-| `fs/tool-fs/` | `packages/fs/tool-fs`（`read_image` 组合条件注册；provider 未移植，见 §4.3） | 2253 行 | 2528 行 | 419 |
+| `fs/tool-fs/` | `packages/fs/tool-fs`（`read_image` 组合条件注册；provider 未移植，见 §4.3） | 2311 行 | 2551 行 | 422 |
 | `plan/plan-mode/` | `packages/plan/plan-mode`（评审通道与 `/plan` 命令尚未接线，两个接缝已落，见 §4.3） | 807 行 | 1069 行 | 117 |
 | `subagent/subagent/` | `packages/subagent/subagent`（委派接缝：provider 契约、子代描述符、目录发现、身份与计时投影、一次性 run 结算、续存管理器；`client.ts`／`invariant.ts`／Typert Remote 面不移植） | 5756 行 | 9147 行 | 1020 |
 | `skill/skill/` | `packages/skill/skill`（技能 provider 注册表接缝） | 1373 行 | 1362 行 | 154 |
@@ -148,7 +148,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `guard/repeat-tool-reminder/` | `packages/guard/repeat-tool-reminder`（每个 agent 的连续重复调用检测：规范化参数后计数、按阈值升级提醒、把提醒折到下游决策上、配置失败即报错） | 530 行 | 551 行 | 52 |
 | `feedback/command-feedback/` | `packages/feedback/command-feedback`（人的 `/feedback` 命令与 `sessionFeedback` 服务：七类反馈词表、命令无感的记录生产者、把记录以 `feedback/record` 写进会话日志且不进模型上下文；Typert Remote 面不移植，见 §4.3） | 271 行 | 453 行 | 56 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 132304 行 | 115282 行 | 21615 |
+| 合计 | | 132491 行 | 115362 行 | 21625 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -803,7 +803,8 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 ## 五、验证现状
 
 - **方法：逐系统各起一个独立 sbcl 进程**（早先是单镜像串跑）。122 个套件全过、0 报红、0 无套件，
-  checks 逐系统累加得 **21615**（21534 是本批 `sandbox/sandbox-local` 并入前的合计，本次 +81），
+  checks 逐系统累加得 **21625**（批次⑮ `sandbox/sandbox-local` 并入后为 21615，本批
+  `fs/tool-fs` +3、`fs/fs-sandbox` +3、`core/agent-loop` +4，三处新增回归共 +10），
   与 §二合计一致；单系统亦可用 `asdf:test-system`（通过时逐条报告、
   失败以非零退出）。改法的原因：`cordis-include/tests` 跑完给进程留下状态，使随后挂载的
   `subagent/subagent` 栈里一个 inject 纤程以 `invalid number of arguments: 2` 失败（单跑该套件全过，
@@ -944,14 +945,16 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 
 ## 六、版本控制状态
 
-- **最近提交**：`339e496`（批次⑮ `sandbox/sandbox-local` 落地，standard 的 `sandbox` 行改指
-  `local-sandbox-provider`、`llm-deepseek` 行补 `:fetch`）；其上为本文件的这次复查修复（`sandbox-confine`
-  补上游的 `canonicalPath(policy.workspaceRoot)`、`+static-enforcement+` 注释按事实改、§一／`dsh.asd`
-  记账 122／123、`sandbox-local-error` 基类 `:report` 去冒号——即 `git log -1`，哈希随本文件的计入而变，
-  不在此写死）。其前依次 `6c81d5e`（复查修复：token-meter 路由计价）、`be392d0`（复查修复：
+- **最近提交**：批次⑯～⑱（三件修复：`fs/tool-fs` 的 `edit` 收到 `FS_NOT_OBSERVED` 时按
+  `old_string` 锚点自读放行、`fs/fs-sandbox` 的子类补声明 `:config` 校验器、`core/agent-loop`
+  的并行工具派发加 180 秒有界等待；详见 §4.9～§4.11）——哈希随本文件的计入而变，即 `git log -1`，
+  不在此写死。其前依次 `55c7030`（log：沙箱内 root 文件呈现 uid 65534 的 ssh 读门禁）、
+  `0aa4c59`（复查修复：sandbox-local confine 漏 canonical 归一）、`339e496`（批次⑮
+  `sandbox/sandbox-local` 落地，standard 的 `sandbox` 行改指 `local-sandbox-provider`、
+  `llm-deepseek` 行补 `:fetch`）、`6c81d5e`（复查修复：token-meter 路由计价）、`be392d0`（复查修复：
   credentials-local 静默丢写）、`ffbf380`（批次⑭ standard 档驱动）、`04d2837`（批次⑫～⑬ 四件）、
   `60cab63`（批次②～⑨ 并账，30 个系统）、`1a0416c`（log.md 记账）。
-- **工作区已清**：批次②～⑮ 的全部成果均已 commit 并 push 到 `origin/master`，无未提交项；各批的
+- **工作区已清**：批次②～⑱ 的全部成果均已 commit 并 push 到 `origin/master`，无未提交项；各批的
   src／tests／checks 见 §二，checks 合计见 §五。
 - `(ql:register-local-projects)` 已在**沙箱外**重建 `system-index.txt`；`plump` 是批次⑥ 新引入的第三方
   直接依赖，也在沙箱外取回。`(ql:quickload "dsh")` 实测能解析并编译全部 112 个系统；本批新系统只在
@@ -1242,3 +1245,99 @@ src 569／tests 412／81 checks），注册为 `sandbox` 服务；standard 档�
   STYLE-WARNING」。
 - **观感。** `sandbox-local-error` 基类 `:report` 用 `~(~a~)` 渲染 keyword 会带前导冒号；改走
   `(string code)` 去掉冒号（子类各自覆写 `:report`，此路不可达）。
+
+### 4.9 ⑯ `fs/tool-fs` 的 `edit`：`old_string` 对得上就放行（2026-10-10）
+
+**偏离上游的一点。** 默认的 `fs-observation-policy` 拒绝改一个本会话没 `read` 过的目标
+（`FS_NOT_OBSERVED`，见 `fs/fs-observation-policy`），而**用 shell 看文件不算读**：`sed`／`cat`／
+`grep` 都走子进程，`fs/observed` 那条观察记不下。于是「用 `sed` 看了要改的那几行、紧接着 `edit`
+并**逐字复述**那段正文」这种很常见的用法会被拒。eikonal 面板里的模型反复撞这一条：2026-10-09
+就把这条规则写进了它的 system prompt，2026-10-10 又撞 —— 事后验过，那条规则在拼出来的 prompt 里
+出现**两次**（eikonal 那节排第 3 / 16，dsh 自己的 `tool:edit` 那节里也写着），模型照样犯规，
+所以真正能动的是这一侧。
+
+现在 `edit` 补一张网：收到 `FS_NOT_OBSERVED` 时，若 `old_string` **确实在文件当前的正文里**，
+工具自己把目标读一遍（这次读就是那条观察，与 `read` 工具同一条路径）、再重试一次；`old_string`
+不在文件里就照旧拒绝 —— 那正是闸要拦的「盲改」（模型的印象本身就是错的）。`write` 是全量覆盖、
+没有可复述的锚点，**要求一点没变**（仍旧得先 `read`）。
+
+- **位置**：`fs/tool-fs/src/edit.lisp`（文件头「Differences from the original」记了这一条），新函数
+  `%OBSERVE-ANCHORED-EDIT-TARGET` 与 `:execute` 里那个 `flet` 的 `attempt`／`refuse`。
+  `fs/fs-observation-policy` 与 `fs/tool-fs/src/error.lisp` 一个字没动：策略照旧拒绝，是工具侧
+  放行。
+- **测试**：`fs/tool-fs/tests/integration.lisp` 原来那条「没读就改必须拒」改成「锚点对得上就放行」
+  （并断言文件真的改了），另加一条「锚点不在文件里仍旧拒」（`FS_NOT_OBSERVED` + 那句 remedied
+  文本）；`default-a-direct-provider-read-records-no-observed-state` 原来拿「没读过的 `edit` 被拒」
+  当探针，现在改用 `write` 钉同一条不变量（它没有锚点，要求没变）。
+- **验证**：`asdf:test-system "dsh.fs.tool-fs"` → **422 checks 全过**（原 419 + 新增 3）；
+  `dsh.fs.tool-str-replace-editor` **113 全过**（另一个编辑工具，未改、行为不变）；
+  `dsh.boot.standard-driver` **151 全过**（挂 `edit` 工具的那棵树）；`asdf:load-system "dsh"`
+  无新 warning。
+
+### 4.10 ⑰ `fs/fs-sandbox`：子类漏声明 `config`，覆盖既有文件必炸（2026-10-10）
+
+**现象。** eikonal 面板里的模型调 `write` **覆盖一个已存在的文件**时报
+`Error: The value NIL is not of type REAL`（SBCL 的 `simple-type-error`），工具结果标红、回合
+卡住。**新建**文件（目标先前不存在）不炸，所以只有「全量覆盖」这一支会撞。
+
+**根因。** standard 档挂的是 `sandboxed-file-system`（`fs-sandbox`），它继承 `local-file-system`
+的写入实现。本地写入在「既有文件」这一支要算一次 diff 基准的字节上限：`fs/fs-local/src/index.lisp`
+里 `(and existing (< (%utf8-byte-length content) limit))`，`limit` 取自
+`(getf (cordis:service-config filesystem) :diff-basis-max-bytes)`。这份 config 由服务声明里的
+`:config` 校验器补齐 schema 默认值（10 MiB）。
+
+上游 TypeScript 里 `static Config` 是**继承**的：`SandboxedFileSystem.Config` 就是
+`LocalFileSystem.Config`。但本移植把校验器按**类名**登记（`cordis:defservice` 的 `:config` 键），
+子类不继承，而 `sandboxed-file-system` 的 `defservice` 没写 `:config`，于是 `SERVICE-CONFIG` 就是
+那一行原样的配置（standard 树的 `fs-sandbox` 那行根本没给配置 → `NIL`），`limit` 读到 `NIL`，
+`(< 字节数 NIL)` 抛 REAL 类型错。**新建能过**是因为 `and` 在 `existing` 为假时短路，根本没走到那个
+`<`。真机上挂标准树验过：`fs` 的 `SERVICE-CONFIG` 是 `NIL`、覆盖必炸；同一棵树里 `edit` 不受影响
+（走 `file-system-edit-text`，不算这个限）。
+
+**修法。** 给 `sandboxed-file-system` 的 `defservice` 补一行
+`:config #'dsh.fs.fs-local:validate-config`（与本地后端同一个校验器，同 tool-str-replace-editor
+测试里 `test-file-system` 的写法），并在文件头「Differences from the original」记下这个偏差。
+
+- **位置**：`fs/fs-sandbox/src/index.lisp`（`defservice` 的 `:config` 行 + 文件头说明）。
+- **测试**：`fs/fs-sandbox/tests/suite.lisp` 新增 `an-overwrite-of-an-existing-workspace-file-lands`：
+  在 `workspace-write` 下先建一个文件、再无条件覆盖它，断言覆盖落地且 `operation` 为 `:update`。
+  原来的用例只测「新建落地」和「越界被拒」，**覆盖既有文件这条恰好没人测**，所以这个 bug 漏到现在。
+- **验证**：`dsh.fs.fs-sandbox` **46 checks 全过**（原 43 + 新增用例 3）；`dsh.fs.fs-local` **371
+  全过**；`dsh.fs.tool-fs` **422 全过**；`dsh.boot.standard-driver` **151 全过**；另用真机树探针
+  确认覆盖后 `fs` 的 `SERVICE-CONFIG` 为 `(:CWD … :DIFF-BASIS-MAX-BYTES 10485760)`、写入成功。
+
+### 4.11 ⑱ `core/agent-loop`：并行工具派发加**有界等待**，卡住的工具不再把回合挂死（2026-10-10）
+
+**现象。** eikonal 面板反复出现「回合跑完没有输出 / 又停住了」。查现场：dsh 会话日志里
+`step/start` 比 `step/end` 多一（16/15、52/51、82/81），`turn/end` 从不写；卡住那一步发起的并行
+工具调用（实测是两条 `read`）**只写了 `tool/call` 行、永远没有 `tool/result`**；进程所有线程睡在
+`futex`、CPU≈0。即：**某个并行工具 body 在 lparallel 工作线程上卡住不返回，回合线程就永远等在
+`receive-result` 上** —— 没有 `turn/end`，面板一个字都出不来。
+
+**根因。** `%run-group`（`tool-calls.lisp`）用 `(dispatch-pool-receive channel)`（=
+`lparallel:receive-result`，**无超时**）等工作线程 settle。本移植**没有上游的 idle watchdog**
+（见 `session-log-deepseek` 文件头与 eikonal 看门狗），所以这条等待没有上限：任何卡住的 body 都会
+把整回合挂死。排除过的：lparallel 用法没错（channel 归属正确，读了 lparallel 20160825 源码）；
+fs-observation-policy 的弱哈希表并发（8 线程压 6 秒不挂）也不是成因。
+
+**修法**（都在 `core/agent-loop`）：
+- `dispatch-pool.lisp` 加 `*DISPATCH-TIMEOUT-SECONDS*`（默认 180，短于 eikonal 看门狗的 300）、
+  新 `DISPATCH-POOL-TRY-RECEIVE`（封装 `lparallel:try-receive-result` 带超时）、新
+  `DUMP-ALL-THREAD-BACKTRACES`（打断全部线程、各打各的栈到 `*error-output*`；用
+  `*DUMP-THREAD-BACKTRACES-ON-TIMEOUT*` 可关）。
+- `tool-calls.lisp` 的 `settle-one` 改用有界接收：超时即 dump 全部线程栈并记一条新条件
+  `DISPATCH-TIMEOUT-ERROR`（带卡住的 call-id 与秒数），外层 loop 见到 failure 就收尾 —— 回合
+  **带着结构化错误结束**，面板因此出得来一条错误消息，不再无声挂死。
+- `errors.lisp` 加 `DISPATCH-TIMEOUT-ERROR`（`:code :dispatch-timeout`）。
+
+**语义取舍。** 超时走既有 failure 路：已 started 的调用保留 `tool/call` 行、**不补结果**（与别的
+failure 一致，会话可 replay）。卡住的工作线程**不会被杀**（SBCL 安全杀线程难），是资源泄漏但不影响
+正确性。180 秒内没有任何结果的长工具会被误判 —— 但没有栈就区分不了「卡住」与「很慢」，只能保守
+取一个较大的值；要调就改 `*DISPATCH-TIMEOUT-SECONDS*`。
+
+- **位置**：`core/agent-loop/src/{dispatch-pool,tool-calls,errors,package}.lisp`。
+- **测试**：`tests/tool-calls.lisp` 新增 `a-stalled-parallel-body-fails-the-group-instead-of-
+  blocking-the-turn`（假 tool body 睡 1 秒、超时绑 0.2 秒，断言抛 `DISPATCH-TIMEOUT-ERROR`、有
+  `tool/call` 行、无 `tool/result`）。
+- **验证**：`dsh.core.agent-loop` **2429 全过**（原 2425 + 新增 4）；`dsh.boot.standard-driver`
+  **151 全过**；`EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`。
