@@ -123,3 +123,24 @@ provider did not use."
                         :headers (list "authorization"
                                        (format nil "Bearer ~c~cx" #\Return #\Newline))
                         :body "{}"))))
+
+(test a-request-that-outlasts-the-deadline-is-abandoned
+  ;; The library bounds a connect and each read but NOT a stalled request-body
+  ;; write, and a peer that reads a request and answers nothing is the same stall
+  ;; from the caller's side.  The transport's own bound is what stops the wait, so
+  ;; the caller gets a condition it can classify instead of blocking forever.
+  (with-mock-server (server (lambda (method target headers body)
+                              (declare (ignore method target headers body))
+                              (sleep 5)
+                              (values 200 '(("content-type" . "application/json")) "{}")))
+    (let ((condition
+            (let ((*request-deadline-seconds* 0.3))
+              (handler-case
+                  (progn (http-request (list :url (concatenate 'string
+                                                               (mock-server-url server)
+                                                               "/slow")
+                                             :method :get))
+                         nil)
+                (http-request-timeout-error (condition) condition)))))
+      (is (typep condition 'http-request-timeout-error))
+      (is (= 0.3 (http-request-timeout-error-seconds condition))))))

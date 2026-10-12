@@ -41,3 +41,21 @@ with them because it truncates the line in some servers.")
              (format stream
                      "The request header ~s carries a carriage return, a line feed, or a null, which a header name and value may not hold."
                      (http-invalid-header-error-name condition)))))
+
+(define-condition http-request-timeout-error (http-error)
+  ((seconds :initarg :seconds
+            :initform nil
+            :reader http-request-timeout-error-seconds))
+  (:default-initargs :code "HTTP_REQUEST_TIMEOUT")
+  (:documentation
+   "A request outlived the transport's own bound without answering.
+
+The library bounds a connect and each read, but not the write of the request body:
+a socket whose peer stops reading makes the body write block in `poll' with no
+timeout, so the request — and the turn waiting on it — would otherwise hang
+forever.  The seconds the bound allowed are carried so the report says how long
+the transport waited.")
+  (:report (lambda (condition stream)
+             (format stream
+                     "The HTTP request did not finish within ~a second~:p; the transport gave up on it (a connect or a read has its own bound, but a stalled request-body write has none in the library)."
+                     (http-request-timeout-error-seconds condition)))))

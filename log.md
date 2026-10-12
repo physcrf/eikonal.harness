@@ -945,17 +945,20 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 
 ## 六、版本控制状态
 
-- **最近提交**：批次⑯～⑱（三件修复：`fs/tool-fs` 的 `edit` 收到 `FS_NOT_OBSERVED` 时按
+- **最近提交**：批次⑲ `util/http` 的传输层请求超时（§4.12：`*REQUEST-DEADLINE-SECONDS*` 默认 300 秒、
+  超时抛 `HTTP-REQUEST-TIMEOUT-ERROR`；`util/http` 套件 35→37）——哈希随本文件的计入而变，即
+  `git log -1`，不在此写死。本次为**本地提交，未 push**。
+- **其前**：批次⑯～⑱（三件修复：`fs/tool-fs` 的 `edit` 收到 `FS_NOT_OBSERVED` 时按
   `old_string` 锚点自读放行、`fs/fs-sandbox` 的子类补声明 `:config` 校验器、`core/agent-loop`
-  的并行工具派发加 180 秒有界等待；详见 §4.9～§4.11）——哈希随本文件的计入而变，即 `git log -1`，
-  不在此写死。其前依次 `55c7030`（log：沙箱内 root 文件呈现 uid 65534 的 ssh 读门禁）、
+  的并行工具派发加 180 秒有界等待；详见 §4.9～§4.11）。再其前依次 `55c7030`（log：沙箱内 root 文件呈现 uid 65534 的 ssh 读门禁）、
   `0aa4c59`（复查修复：sandbox-local confine 漏 canonical 归一）、`339e496`（批次⑮
   `sandbox/sandbox-local` 落地，standard 的 `sandbox` 行改指 `local-sandbox-provider`、
   `llm-deepseek` 行补 `:fetch`）、`6c81d5e`（复查修复：token-meter 路由计价）、`be392d0`（复查修复：
   credentials-local 静默丢写）、`ffbf380`（批次⑭ standard 档驱动）、`04d2837`（批次⑫～⑬ 四件）、
   `60cab63`（批次②～⑨ 并账，30 个系统）、`1a0416c`（log.md 记账）。
-- **工作区已清**：批次②～⑱ 的全部成果均已 commit 并 push 到 `origin/master`，无未提交项；各批的
-  src／tests／checks 见 §二，checks 合计见 §五。
+- **工作区状态**：批次②～⑱ 的全部成果均已 commit 并 push 到 `origin/master`；批次⑲（§4.12）已
+  本地 commit，**未 push**。提交后工作区无未提交项（`.gitignore` 覆盖 `deepseek-harness/`、`.trae/`、
+  `*.fasl`、`/.fasl/`）。各批的 src／tests／checks 见 §二，checks 合计见 §五。
 - `(ql:register-local-projects)` 已在**沙箱外**重建 `system-index.txt`；`plump` 是批次⑥ 新引入的第三方
   直接依赖，也在沙箱外取回。`(ql:quickload "dsh")` 实测能解析并编译全部 112 个系统；本批新系统只在
   沙箱内以 `asdf:load-asd` 注册（见 §五），其名字已进 `dsh.asd`。
@@ -1341,3 +1344,63 @@ failure 一致，会话可 replay）。卡住的工作线程**不会被杀**（S
   `tool/call` 行、无 `tool/result`）。
 - **验证**：`dsh.core.agent-loop` **2429 全过**（原 2425 + 新增 4）；`dsh.boot.standard-driver`
   **151 全过**；`EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`。
+
+### 4.12 ⑲ `util/http`：模型请求加传输层超时，卡住的 SSL 写不再把回合挂死（2026-10-10）
+
+**现象。** eikonal 面板的回合又一次「跑着跑着不出东西」。这次**加固后的看门狗成功触发了**（300 秒
+后写说明 + dump 全部 15 条线程的栈），栈证实根因与 §4.11 那条（并行派发）**不同**：跑回合的
+「eikonal chat turn」线程卡在 `STREAM-FORCE-OUTPUT` → `poll(:OUTPUT)`，正在**写 HTTP 请求体**去
+DeepSeek 的 socket（`DEXADOR.BACKEND.USOCKET:REQUEST :METHOD :POST` → usocket → cl+ssl；fd 41，
+timeout -1 无限等）。其余 14 条线程全闲等（10 条 lparallel 工作线程、轮询、时钟、main）。
+
+**根因。** `util/http` 的 `HTTP-REQUEST` 直接 `dex:request`，**没有任何超时**（文件头原来就写着
+「a request that hangs hangs」）。dexador 自己会约束 connect 与每次 read（其
+`*default-read-timeout*` 为 10 秒），但**请求体的写没有约束** —— 对端不再读时，CL+SSL 的
+`STREAM-FORCE-OUTPUT` 在 `poll` 里无限等。`streamIdleTimeoutMs`（config 里解析、默认 300000）在这
+个移植里一直没人读。
+
+**修法**（都在 `util/http`）：
+- 新 `*REQUEST-DEADLINE-SECONDS*`（默认 300，与 provider 默认同值同义；NIL 关掉，即旧行为）。
+- 新 `%CALL-WITH-DEADLINE`：把 `dex:request` 放到一条自己的线程上跑，用
+  `sb-thread:join-thread :timeout` 等它；超时则抛新条件 `HTTP-REQUEST-TIMEOUT-ERROR`（带秒数）。
+  跨线程边界传递的是线程的**返回值**（`(:ok …)`/`(:failed …)`）—— 别用被闭包捕获的外层变量
+  （`let` 的 init 形看不见新绑定，实测返回过 NIL；用返回值即对）。
+- `HTTP-REQUEST` 用这个 helper 包住原来的 handler-case。`errors.lisp` 加
+  `HTTP-REQUEST-TIMEOUT-ERROR`（`:code "HTTP_REQUEST_TIMEOUT"`）；文件头那条「没有超时」改写。
+
+**语义取舍。** 这是**整条请求**的上限，不是 idle 上限：一次健康的流式响应若单次请求超过 300 秒
+会被中止（一次 API 调用 = 一个 model step，正常远短于 300 秒）。之所以这么取，是因为 dexador 不暴露
+socket 的 send timeout，无法只约束「写」这一段；要真正做 idle 超时得改用 `:want-stream` 逐块读，
+代价更大。超时后那条请求线程被**遗留**（无法安全打断一个阻塞的写），是资源泄漏但不影响正确性。
+
+- **位置**：`util/http/src/{http,errors,package}.lisp`。
+- **测试**：`tests/transport.lisp` 新增 `a-request-that-outlasts-the-deadline-is-abandoned`
+  （responder 睡 5 秒、deadline 绑 0.3 秒，断言抛 `HTTP-REQUEST-TIMEOUT-ERROR` 且带秒数）。
+- **验证**：`dsh.util.http` **37 全过**（原 35 + 新增 2）；`dsh.llm.llm-deepseek` **496 全过**；
+  `EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`。
+
+### 4.13 ⑳ **试过又回退**：给内联（独占）调用加有界等待的两条路都不成立（2026-10-12）
+
+§4.11 的并行有界等待只覆盖走 channel 的并行组。`edit`/`write`/`bash` 都是独占、**内联在回合
+线程上跑**的（`cap`=1、不开 channel），§4.11 那条超时碰不到它们。于是尝试把有界等待扩展过去，两条路
+都被证伪，**改动已全部回退**（套件恢复 2429/2429），记在这里免得以后再试：
+
+- **路一：把内联 body 挪到一条新线程上跑，`sb-thread:join-thread :timeout` 有界等它。**
+  **证伪**：新线程丢掉调用线程的全部动态绑定。套件里 `a-cooperative-tool-boundary-settles-from-the-
+  explicit-turn-signal` 直接挂 —— 它的 body 调 FiveAM 的 `is`，而 `is` 在 `sb-thread:make-thread`
+  的新线程上**直接抛错**（实测），于是 body 没跑、`agent-cancel` 没调用、回合以 `:error` 结束。
+  该测试的注释本就写着一条契约：「A tool body that cancels its own turn must run on the calling
+  thread」—— 内联路径要的就是调用线程的动态环境（不止 `is`，还有 `*standard-output*` 等）。
+- **路二：留在调用线程，用 `sb-sys:with-deadline` / `sb-ext:with-timeout` 兜。**
+  **证伪**：SBCL 2.6 的 deadline **打不断阻塞在系统调用里的线程**。实测：`with-deadline` 1 秒包一个
+  「无数据管道上的 blocking `unix-read`」，进程一直挂到外部 `timeout 25` 才被杀，deadline 从未触发
+  （Lisp fd-stream 的 `read-byte` 同形）。
+- **另外查清**：`sb-thread:interrupt-thread` **能**打断（1.00 秒准时醒）阻塞在系统调用里的线程。但
+  用它「注入一个超时错误」不成立 —— body 外面还包着工具注册表的 error→result 壳，注入的错误会被它
+  吞成一条普通工具错误，于是超时无法被调度器归类。并行路之所以干净，正是因为它在 body **外面**
+  （`settle-one` 的 channel 接收）判超时，从不往 body 里注入。
+
+**结论。** 内联 body 可以阻塞在不可移植打断的系统调用上，且**没有**既保留调用线程语义、又能可靠归类
+超时的办法。要治这种挂死，只能在**阻塞源**上设超时（HTTP 那条已在 §4.12 修掉；工具侧如 `bash` 本就
+有超时机制），而不是给内联派发套一层通用上限。**并行路（§4.11）与 HTTP 路（§4.12）两处修复保留。**
+

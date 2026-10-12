@@ -42,10 +42,16 @@
 ;;;;   response cut mid-character at the end is the host's to resolve, and the
 ;;;;   reply to a stream that died is its events and not a decoding failure.
 ;;;;
-;;;; What is absent is absent for the reason the seam records: there is no
-;;;; cancellation and no timeout, both being the asynchrony this port does not
-;;;; have.  A `streamIdleTimeoutMs' a provider row configures is therefore
-;;;; validated and unread, and a request that hangs hangs.
+;;;; The one timeout is the transport's own
+;;;;   There is still no cancellation: nothing here can interrupt a blocking write,
+;;;;   so the bound is on how long the `http-request' caller waits (the call runs
+;;;;   on its own thread) rather than on the call itself.  Without it a request
+;;;;   whose peer stops reading hangs forever — the library bounds a connect and
+;;;;   each read but NOT the request-body write, and that is the stall observed in
+;;;;   production (a turn that never produced anything while the body write sat in
+;;;;   `poll').  `streamIdleTimeoutMs' stays validated and unread: it configures
+;;;;   the adapter, and a utility may not depend on one, so the same default lives
+;;;;   here as `*REQUEST-DEADLINE-SECONDS*'.
 ;;;;
 ;;;; The library is dexador, which is this ecosystem's HTTP client and already
 ;;;; carries the TLS, the compression and the chunked framing that a
@@ -57,6 +63,18 @@
 ;;;; the encoding.
 
 (in-package #:dsh.util.http)
+
+(defparameter *request-deadline-seconds* 300
+  "How long one HTTP request may take before the transport gives up on it.
+
+The library bounds a connect and each read, but not the write of the request body,
+so a socket whose peer stops reading blocks the body write forever.  This bound is
+the transport's own, applied to the whole exchange; it matches the provider row's
+`streamIdleTimeoutMs' default (300 s) and its intent, and it is a `DEFPARAMETER'
+rather than a per-call argument because the seam's `:fetch' is a function of one
+request plist.  A host that wants another value binds or `SETF's it.  NIL disables
+the bound, which is the pre-existing behavior and what a caller that wants to wait
+indefinitely asks for.")
 
 (defun %prohibited-header-character (text)
   "The first character of TEXT that a header may not carry, or NIL."
@@ -130,27 +148,61 @@ with PARSE-SSE-FRAMES and what `response.text' answers."
         ((stringp payload) payload)
         (t (babel:octets-to-string payload :encoding :utf-8 :errorp nil))))
 
+(defun %call-with-deadline (seconds thunk)
+  "Call THUNK, answering its value; signal HTTP-REQUEST-TIMEOUT-ERROR after SECONDS.
+
+THUNK runs on its own thread so the caller can wait for it with a bound: nothing
+here can interrupt the library's blocking write, so a request that stalls is
+abandoned to its thread and the caller gets a condition it can classify instead of
+waiting forever.  A THUNK that signals re-signals unchanged on this thread, so a
+caller sees exactly the condition it would have without the bound.  SECONDS of NIL
+calls THUNK on this thread."
+  (if (null seconds)
+      (funcall thunk)
+      (let ((outcome
+              (sb-thread:join-thread
+               (sb-thread:make-thread
+                (lambda ()
+                  ;; The tagged answer is what crosses the thread boundary: a
+                  ;; closure writing an outer variable would be read before the
+                  ;; write is guaranteed visible, and a `let' initial form cannot
+                  ;; even see the bindings it would target.
+                  (handler-case (list :ok (funcall thunk))
+                    (error (condition) (list :failed condition))))
+                :name "dsh http request")
+               :timeout seconds :default :timed-out)))
+        (cond
+          ((eq outcome :timed-out)
+           (error 'http-request-timeout-error :seconds seconds))
+          ((and (consp outcome) (eq (car outcome) :failed))
+           (error (cadr outcome)))
+          (t (cadr outcome))))))
+
 (defun http-request (request)
   "Answer REQUEST as the seam's response plist.
 
 This function is the transport, and it is what a host passes as a `:fetch'.  See
-the file header for the shape of REQUEST and of the answer."
+the file header for the shape of REQUEST and of the answer; the wait is bounded by
+`*REQUEST-DEADLINE-SECONDS*'."
   (let ((headers (%header-alist (getf request :headers))))
-    (handler-case
-        (multiple-value-bind (payload status response-headers)
-            (dex:request (getf request :url)
-                         :method (or (getf request :method) :get)
-                         :headers headers
-                         :content (%request-content (getf request :body))
-                         :max-redirects 0
-                         :force-binary t)
-          (list :status status
-                :headers (%response-headers response-headers)
-                :body (%response-text payload)))
-      (dex:http-request-failed (condition)
-        ;; The library raises this for every status from 400 up, and for a
-        ;; status of 0, which is a reply too broken to have one.  Both are
-        ;; answers the caller classifies, so both become a response plist.
-        (list :status (dex:response-status condition)
-              :headers (%response-headers (dex:response-headers condition))
-              :body (%response-text (dex:response-body condition)))))))
+    (%call-with-deadline
+     *request-deadline-seconds*
+     (lambda ()
+       (handler-case
+           (multiple-value-bind (payload status response-headers)
+               (dex:request (getf request :url)
+                            :method (or (getf request :method) :get)
+                            :headers headers
+                            :content (%request-content (getf request :body))
+                            :max-redirects 0
+                            :force-binary t)
+             (list :status status
+                   :headers (%response-headers response-headers)
+                   :body (%response-text payload)))
+         (dex:http-request-failed (condition)
+           ;; The library raises this for every status from 400 up, and for a
+           ;; status of 0, which is a reply too broken to have one.  Both are
+           ;; answers the caller classifies, so both become a response plist.
+           (list :status (dex:response-status condition)
+                 :headers (%response-headers (dex:response-headers condition))
+                 :body (%response-text (dex:response-body condition)))))))))

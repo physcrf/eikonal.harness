@@ -344,7 +344,7 @@ stop waiting for it rather than block the turn forever."
           :is-concurrency-safe (lambda (args) (declare (ignore args)) t))))
 
 (test a-stalled-parallel-body-fails-the-group-instead-of-blocking-the-turn
-  "A parallel tool body that outlasts the dispatch bound fails the group with a
+  "A parallel body that outlasts the dispatch bound fails the group with a
 structured error, so the turn ends rather than waiting forever.  The started call
 keeps its `tool/call' row and no result is fabricated — the same shape every other
 failure leaves — so the session stays replayable."

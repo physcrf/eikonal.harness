@@ -5,8 +5,11 @@
   (:export
    ;; the transport
    #:http-request
+   #:*request-deadline-seconds*
    ;; conditions
    #:http-error
    #:http-error-code
    #:http-invalid-header-error
-   #:http-invalid-header-error-name))
+   #:http-invalid-header-error-name
+   #:http-request-timeout-error
+   #:http-request-timeout-error-seconds))
