@@ -947,7 +947,7 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 
 - **最近提交**：批次⑲ `util/http` 的传输层请求超时（§4.12：`*REQUEST-DEADLINE-SECONDS*` 默认 300 秒、
   超时抛 `HTTP-REQUEST-TIMEOUT-ERROR`；`util/http` 套件 35→37）——哈希随本文件的计入而变，即
-  `git log -1`，不在此写死。本次为**本地提交，未 push**。
+  `git log -1`，不在此写死。本次已 **push 到 `origin/master`**（其后这条记账只动本文件的提交也在同一分支上）。
 - **其前**：批次⑯～⑱（三件修复：`fs/tool-fs` 的 `edit` 收到 `FS_NOT_OBSERVED` 时按
   `old_string` 锚点自读放行、`fs/fs-sandbox` 的子类补声明 `:config` 校验器、`core/agent-loop`
   的并行工具派发加 180 秒有界等待；详见 §4.9～§4.11）。再其前依次 `55c7030`（log：沙箱内 root 文件呈现 uid 65534 的 ssh 读门禁）、
@@ -956,9 +956,9 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   `llm-deepseek` 行补 `:fetch`）、`6c81d5e`（复查修复：token-meter 路由计价）、`be392d0`（复查修复：
   credentials-local 静默丢写）、`ffbf380`（批次⑭ standard 档驱动）、`04d2837`（批次⑫～⑬ 四件）、
   `60cab63`（批次②～⑨ 并账，30 个系统）、`1a0416c`（log.md 记账）。
-- **工作区状态**：批次②～⑱ 的全部成果均已 commit 并 push 到 `origin/master`；批次⑲（§4.12）已
-  本地 commit，**未 push**。提交后工作区无未提交项（`.gitignore` 覆盖 `deepseek-harness/`、`.trae/`、
-  `*.fasl`、`/.fasl/`）。各批的 src／tests／checks 见 §二，checks 合计见 §五。
+- **工作区状态**：批次②～⑲ 的全部成果均已 commit 并 push 到 `origin/master`，工作区无未提交项
+  （`.gitignore` 覆盖 `deepseek-harness/`、`.trae/`、`*.fasl`、`/.fasl/`）。各批的 src／tests／checks
+  见 §二，checks 合计见 §五。
 - `(ql:register-local-projects)` 已在**沙箱外**重建 `system-index.txt`；`plump` 是批次⑥ 新引入的第三方
   直接依赖，也在沙箱外取回。`(ql:quickload "dsh")` 实测能解析并编译全部 112 个系统；本批新系统只在
   沙箱内以 `asdf:load-asd` 注册（见 §五），其名字已进 `dsh.asd`。
