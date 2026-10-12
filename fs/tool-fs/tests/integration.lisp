@@ -228,6 +228,43 @@
       (is (string= (format nil "(defun f ()~%   (ONE)~%   (TWO))~%")
                    (read-text-file path))))))
 
+(test default-an-edit-takes-an-anchored-near-match-in-the-quote
+  ;; The quote's first and last lines are exact; one interior word drifted.  The
+  ;; provider's anchored fuzzy fallback still lands on the file's own block; see
+  ;; %ANCHORED-FUZZY-SPANS in fs-local.
+  (let* ((bench (boot :fs-policy t))
+         (ctx (getf bench :ctx))
+         (owner (make-owner))
+         (path (bare (getf bench :root) "a.txt")))
+    (write-text-file path (format nil "start~%middle with 等用户选选项 here~%end~%"))
+    (call ctx "read" (list "file_path" path) :agent owner)
+    (let ((result (call ctx "edit"
+                        (list "file_path" path
+                              "old_string" (format nil "start~%middle with 选选项 here~%end")
+                              "new_string" (format nil "START~%middle with 选选项 here~%END"))
+                        :agent owner)))
+      (is (not (getf result :is-error)))
+      (is (string= (format nil "START~%middle with 选选项 here~%END~%")
+                   (read-text-file path))))))
+
+(test default-an-edit-not-found-names-the-closest-region
+  ;; Nothing in the file is close enough to edit safely, so the refusal stands --
+  ;; but the message now carries the file's own nearest block, numbered.
+  (let* ((bench (boot :fs-policy t))
+         (ctx (getf bench :ctx))
+         (owner (make-owner))
+         (path (bare (getf bench :root) "a.txt")))
+    (write-text-file path (format nil "alpha~%0123456789~%delta~%"))
+    (call ctx "read" (list "file_path" path) :agent owner)
+    (let ((result (call ctx "edit"
+                        (list "file_path" path
+                              "old_string" (format nil "alpha~%abcdefghij~%delta")
+                              "new_string" "gamma")
+                        :agent owner)))
+      (is (getf result :is-error))
+      (is (string= "FS_EDIT_NOT_FOUND" (error-code result)))
+      (is (search "closest text in the file is at lines 1-3" (text result))))))
+
 (test default-a-windowed-read-authorizes-an-edit-outside-the-window
   (let* ((bench (boot :fs-policy t))
          (ctx (getf bench :ctx))

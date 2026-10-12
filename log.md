@@ -945,12 +945,15 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 
 ## 六、版本控制状态
 
-- **最近提交**：批次⑳～㉒（三件：`fs/fs-local` 的字面编辑对只差缩进的引用容错、§4.15；`fs/tool-fs`
+- **最近提交**：批次㉓ `fs/fs-local`：字面编辑再加「空白归一」与「锚定模糊」两级，并在全不中时把文件里
+  最接近的一段写进 `FS_EDIT_NOT_FOUND`（§4.16，`fs/fs-local` 379→399、`fs/tool-fs` 429→434 checks）
+  ——哈希随本文件的计入而变，即 `git log -1`，不在此写死。本次已 **push 到 `origin/master`**（其后这条
+  记账只动本文件的提交也在同一分支上）。
+- **其前**：批次⑳～㉒（三件：`fs/fs-local` 的字面编辑对只差缩进的引用容错、§4.15；`fs/tool-fs`
   的 `edit` 锚点放宽扩到 `FS_STALE_VERSION`、§4.14；`boot/minimal-driver` 的 `turn-transcript` 给
-  `:text` 行加 `:final`，供 eikonal 面板只摊开正式回答）——哈希随本文件的计入而变，即
-  `git log -1`，不在此写死。本次已 **push 到 `origin/master`**（其后这条记账只动本文件的提交也在同一分支上）。
-- **其前**：批次⑲ `util/http` 的传输层请求超时（§4.12：`*REQUEST-DEADLINE-SECONDS*` 默认 300 秒、
-  超时抛 `HTTP-REQUEST-TIMEOUT-ERROR`；`util/http` 套件 35→37）。再其前批次⑯～⑱（三件修复：
+  `:text` 行加 `:final`，供 eikonal 面板只摊开正式回答）。再其前批次⑲ `util/http` 的传输层请求超时
+  （§4.12：`*REQUEST-DEADLINE-SECONDS*` 默认 300 秒、超时抛 `HTTP-REQUEST-TIMEOUT-ERROR`；`util/http`
+  套件 35→37）。再其前批次⑯～⑱（三件修复：
   `fs/tool-fs` 的 `edit` 收到 `FS_NOT_OBSERVED` 时按
   `old_string` 锚点自读放行、`fs/fs-sandbox` 的子类补声明 `:config` 校验器、`core/agent-loop`
   的并行工具派发加 180 秒有界等待；详见 §4.9～§4.11）。再其前依次 `55c7030`（log：沙箱内 root 文件呈现 uid 65534 的 ssh 读门禁）、
@@ -1467,4 +1470,52 @@ has not been observed in this session, and inspecting a file through the shel…
 - **验证**：`dsh.fs.fs-local` **379 全过**（原 374 + 新增 5）；`dsh.fs.tool-fs` **429 全过**
   （原 427 + 新增 2）；`EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`。
   **要重启 eikonal 才生效。**
+
+### 4.16 ㉓ `fs/fs-local`：字面编辑再加空白归一与锚定模糊两级，不中时给出「最接近的一段」（2026-10-12）
+
+**现象。** 用户说 `old_string not found`「应该出现好几次了」。会话记录（`~/.eikonal.d/chats.lisp`）
+里本次会话出现三次：`s1.425` 的 `code/gui/mcclim-esa/chat.lisp`、`s1.2651` 的 `code/chat/chat.lisp`、
+`s1.2929` 的 `documentation/local-progress.md`（另加两次 `FS_STALE_VERSION`）。前两次是**每行缩进差一格**
+（§4.15 已修，但 eikonal 没重启，跑的还是旧代码）；第三次是引用**中间一行少写了「等用户」三个字**，
+精确匹配与「忽略行首空白」两级都不命中，于是报错，回合就停在那条工具结果上。
+
+**根因。** §4.15 只放宽到每行的**行首**空白，而模型的转写漂移不止缩进：行内空格不同、中间掉字或掉括号
+都会让整段不命中；而拒绝时只说「没找到」，模型手上没有可照抄的原文，重试仍可能再错。
+
+**改法**（`fs/fs-local/src/fsio.lisp`）：`apply-literal-edit` 的匹配从两级扩到四级，并在全不中时把
+文件里最接近的一段写给模型。
+
+- **第三级** `%WHITESPACE-INSENSITIVE-SPANS`：整行比较时把每行**所有空白串并成一个空格**再比，行内空格
+  不同的引用也命中；替换仍用正文自己的那几行（`%WHOLE-LINE-SPANS` 是二、三级共用的骨架）。
+- **第四级** `%ANCHORED-FUZZY-SPANS`：要求引用的**首行、末行与正文逐字相等（空白归一后）**——这是定位的
+  锚；中间若干行只要求「够像」（Levenshtein 相似度 `1 - 距离/较长长度 ≥ 4/5`，常量
+  `+FUZZY-SIMILARITY-FLOOR+`）。首尾是锚，所以中间掉字/掉括号不会把编辑挪到别处；边界对不上照旧拒绝。
+  至少三行才走这一级；引用 ≤200 行 / 8000 字符、边界候选 ≤32 个、Levenshtein 表 ≤200 万格，超出即弃权
+  （不让一次失败编辑变成二次方卡顿）。
+- **提示**：四级都不中时，`FS_EDIT_NOT_FOUND` 的消息追加「the closest text in the file is at lines A-B」＋
+  编号的正文原文，再指出第一处不同的行、把两边围绕差异的片段都摘出来（`%CLOSEST-BLOCK-HINT`／
+  `%FORMAT-CLOSEST-BLOCK`）。只有最接近的窗口至少一半的行（空白归一等）对得上才给，免得对毫不相干的
+  文字瞎指路。
+- **安全边界没动**：`fs/tool-fs` 的锚点检查 `%OBSERVE-ANCHORED-EDIT-TARGET` 仍是精确；`write` 照旧整覆写、
+  不查锚点。行内空白归一后，「字符串字面量里差一个空格」这类引用也可能算命中——靠「全文件唯一」兜底，
+  重命中仍 `FS_AMBIGUOUS_EDIT`。
+
+- **位置**：`fs/fs-local/src/fsio.lisp`（文件头 `Ten differences` → `Eleven differences`；常量
+  `+FUZZY-*+`／`+CLOSEST-*+`；`%COLLAPSE-LINE-WHITESPACE`、`%SPLIT-INTO-LINES`（改回向量，顺手去掉每行
+  `NTH` 的二次方遍历）、`%LINE-STARTS`、`%BLOCK-SPAN`、`%WHOLE-LINE-SPANS`、`%WHITESPACE-INSENSITIVE-SPANS`、
+  `%EDIT-DISTANCE`、`%SIMILARITY`、`%FUZZY-INTERIOR-SIMILAR-P`、`%ANCHORED-FUZZY-SPANS`、
+  `%FIRST-DIFFERENCE-INDEX`、`%CLIP-AROUND`、`%FORMAT-CLOSEST-BLOCK`、`%CLOSEST-BLOCK-HINT`、
+  `apply-literal-edit`）。
+- **测试**：`fs/fs-local/tests/fsio.lisp` 新增八条 —— 行内空白不同命中、中间掉字命中、首行变拒、
+  末行变拒、中间差太远拒、忽略后重复命中仍拒（`FS_AMBIGUOUS_EDIT`）、不中的消息带最接近段与第一处差异、
+  毫不相干的引用不带提示；`fs/tool-fs/tests/integration.lisp` 新增两条端到端 —— 引用中间掉字仍编辑成功、
+  拒绝的消息带最接近段。
+- **验证**：`dsh.fs.fs-local` **399 全过**（原 379 + 新增 20）；`dsh.fs.tool-fs` **434 全过**
+  （原 429 + 新增 5）；`dsh.fs.tool-str-replace-editor` **113 全过**；`dsh.boot.standard-driver`
+  **151 全过**；`EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`。
+  另把本次会话那条真实失败引用（`documentation/local-progress.md` 里少「等用户」那段）单跑
+  `apply-literal-edit`：现在 `replacements=1`，编辑落在正文自己的三行上。
+- **没验到的**：真窗口里再让模型犯一次「中间掉字」的编辑（要模型再犯才走到）；第四级会不会在「模型幻觉
+  出一段不存在的文字、而正文里恰有同首尾的相似块」时误落——首尾锚、全文件唯一、相似度 4/5 是现有三道闸，
+  但没有真实样本；也没在十万行级超大文件上量第四级与提示的耗时。
 

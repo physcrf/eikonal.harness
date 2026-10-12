@@ -733,6 +733,67 @@
               (apply-literal-edit (format nil "  (a)~%mid~%  (a)")
                                   "   (a)" "X" nil "f")))
 
+(test apply-literal-edit-tolerates-differing-internal-whitespace
+  ;; The indentation level forgives leading whitespace only; this quote also spaces
+  ;; its lines differently inside, so the whitespace-insensitive level takes it.
+  (let ((edited (apply-literal-edit (format nil "  (one two)~%  (three  four)~%tail")
+                                    (format nil "   (one   two)~%   (three four)")
+                                    "X" nil "f")))
+    (is (string= (format nil "X~%tail") (getf edited :content)))
+    (is (eql 1 (getf edited :replacements)))))
+
+(test apply-literal-edit-anchored-fuzzy-takes-an-interior-mistype
+  ;; The first and last lines agree exactly, so the block is pinned; the interior
+  ;; dropped a word.  The edit lands on the file's own lines, not the transcription.
+  (let ((edited (apply-literal-edit
+                 (format nil "head~%the middle has 等用户选选项 here~%tail~%after")
+                 (format nil "head~%the middle has 选选项 here~%tail")
+                 "X" nil "f")))
+    (is (string= (format nil "X~%after") (getf edited :content)))
+    (is (eql 1 (getf edited :replacements)))))
+
+(test apply-literal-edit-anchored-fuzzy-refuses-a-changed-first-line
+  ;; Half the quote is not enough when the boundary moved: nothing pins the block.
+  (is-fs-code +fs-edit-not-found-code+
+              (apply-literal-edit (format nil "head~%middle~%tail")
+                                  (format nil "HEAD~%middle~%tail")
+                                  "X" nil "f")))
+
+(test apply-literal-edit-anchored-fuzzy-refuses-a-changed-last-line
+  (is-fs-code +fs-edit-not-found-code+
+              (apply-literal-edit (format nil "head~%middle~%tail")
+                                  (format nil "head~%middle~%TAIL")
+                                  "X" nil "f")))
+
+(test apply-literal-edit-anchored-fuzzy-refuses-an-interior-too-far-off
+  (is-fs-code +fs-edit-not-found-code+
+              (apply-literal-edit (format nil "head~%0123456789~%tail")
+                                  (format nil "head~%abcdefghij~%tail")
+                                  "X" nil "f")))
+
+(test apply-literal-edit-refuses-a-repeated-anchored-fuzzy-match
+  (is-fs-code +fs-ambiguous-edit-code+
+              (apply-literal-edit (format nil "head~%middleX~%tail~%sep~%head~%middleY~%tail")
+                                  (format nil "head~%middleZ~%tail")
+                                  "X" nil "f")))
+
+(test apply-literal-edit-not-found-names-the-closest-region
+  (let ((condition (is-fs-code +fs-edit-not-found-code+
+                               (apply-literal-edit (format nil "alpha~%0123456789~%delta")
+                                                   (format nil "alpha~%abcdefghij~%delta")
+                                                   "X" nil "f"))))
+    (is (search "closest text in the file is at lines 1-3"
+                (dsh.llm.llm:harness-error-message condition)))
+    (is (search "the file has" (dsh.llm.llm:harness-error-message condition)))
+    (is (search "old_string has" (dsh.llm.llm:harness-error-message condition)))))
+
+(test apply-literal-edit-not-found-offers-no-hint-when-nothing-is-close
+  (let ((condition (is-fs-code +fs-edit-not-found-code+
+                               (apply-literal-edit (format nil "alpha~%bravo~%charlie")
+                                                   (format nil "one~%two~%three")
+                                                   "X" nil "f"))))
+    (is (not (search "closest text" (dsh.llm.llm:harness-error-message condition))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Reading for an edit
 ;;; ---------------------------------------------------------------------------

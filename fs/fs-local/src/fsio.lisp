@@ -7,7 +7,7 @@
 ;;;; exclusive owner-only file in a private sibling directory and atomically
 ;;;; publish it.
 ;;;;
-;;;; Ten differences from the original:
+;;;; Eleven differences from the original:
 ;;;;
 ;;;;   Windows is not ported
 ;;;;     `win32.ts` copies a destination's DACL onto the staged temp file and
@@ -90,6 +90,17 @@
 ;;;;     covers the file's own lines, so the file's real text is what the
 ;;;;     replacement swaps out).  A quote that matches neither way still refuses
 ;;;;     with FS_EDIT_NOT_FOUND, so the blind edit is stopped as before.
+;;;;
+;;;;   A refused literal edit is retried against near matches
+;;;;     Two further levels sit behind the indentation fallback.  Whole lines whose
+;;;;     internal spacing also differs match once every run of spaces and tabs is
+;;;;     collapsed.  And a quote whose first and last lines agree exactly (spacing
+;;;;     aside) while its interior differs by no more than a fifth is accepted as an
+;;;;     anchored near match: the boundaries pin the location, so a dropped or
+;;;;     mistyped word inside an otherwise exact block cannot move the edit
+;;;;     elsewhere.  A quote whose boundaries are not in the file is still refused,
+;;;;     and that refusal now names the file's closest region so the next quote can
+;;;;     be copied from it.
 
 (in-package #:dsh.fs.fs-local)
 
@@ -112,6 +123,41 @@ with a NUL far inside is not classified as binary.")
   "Permission bits of a staged temp file, before the umask.")
 (defconstant +dirent-name-bytes+ 256
   "Bytes in the `d_name` field of the platform's directory entry struct.")
+(defconstant +fuzzy-similarity-floor+ 4/5
+  "How alike an anchored quote's interior must be to pass as the same block.
+
+`1 - (edit distance / the longer length)': a quote that dropped or misspelled up to
+a fifth of the interior still lands (see %ANCHORED-FUZZY-SPANS).")
+(defconstant +closest-block-equality-floor+ 1/2
+  "How much of a candidate window must match before the not-found hint is offered.
+
+Lines equal after whitespace is collapsed, as a fraction of the quote's line count,
+so a quote with nothing like it in the file draws the bare refusal rather than a
+misleading excerpt.")
+(defconstant +fuzzy-max-quote-lines+ 200
+  "The largest quote the anchored fuzzy level will scan.")
+(defconstant +fuzzy-max-candidates+ 32
+  "How many boundary-matching windows the anchored fuzzy level will score.
+
+A file with thousands of candidate boundaries would otherwise turn one failed edit
+into a long Levenshtein sweep; past the cap the level declines rather than stalls.")
+(defconstant +fuzzy-max-quote-chars+ 8000
+  "The largest quote the anchored fuzzy level and the not-found hint will scan.")
+(defconstant +fuzzy-max-distance-cells+ 2000000
+  "The largest Levenshtein table %EDIT-DISTANCE will build.
+
+Past it the fuzzy level declines rather than turning one failed edit into a
+quadratic stall.")
+(defconstant +closest-hint-max-quote-lines+ 40
+  "The largest quote the not-found hint will scan for a closest window.")
+(defconstant +closest-hint-max-lines+ 30
+  "How many window lines the not-found hint lists before it narrows to the difference.")
+(defconstant +closest-hint-line-width+ 300
+  "How many characters of a file line the not-found hint shows.")
+(defconstant +closest-hint-before+ 40
+  "How many characters before the first difference the not-found hint shows.")
+(defconstant +closest-hint-after+ 60
+  "How many characters after the first difference the not-found hint shows.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Kernel failures
@@ -954,21 +1000,91 @@ The unit the two sides of the indentation-tolerant fallback are compared in."
          (end (if (%ends-with-newline-p line) (1- length) length)))
     (subseq line start end)))
 
+(defun %collapse-line-whitespace (line)
+  "LINE without a trailing newline, every run of spaces and tabs collapsed to one.
+
+The unit the whitespace-insensitive fallback compares in: a quote whose lines use
+different spacing inside them still lines up with the file's lines."
+  (let* ((length (length line))
+         (end (if (%ends-with-newline-p line) (1- length) length))
+         (words '())
+         (start nil))
+    (loop for index from 0 below end
+          do (if (member (char line index) '(#\Space #\Tab))
+                 (when start
+                   (push (subseq line start index) words)
+                   (setf start nil))
+                 (unless start (setf start index))))
+    (when start (push (subseq line start end) words))
+    (format nil "~{~a~^ ~}" (nreverse words))))
+
 (defun %split-into-lines (text)
-  "TEXT's lines, each keeping its trailing newline.
+  "TEXT's lines as a vector, each keeping its trailing newline.
 
 A TEXT that ends with a newline does not yield a trailing empty line, so a quote
-ending in one lines up with the file's lines rather than asking for one more."
-  (let ((lines '())
+ending in one lines up with the file's lines rather than asking for one more.  A
+vector because the matchers walk every line of the whole file."
+  (let ((lines (make-array 8 :adjustable t :fill-pointer 0))
         (start 0)
         (length (length text)))
     (loop for position = (position #\Newline text :start start)
           while position
-          do (push (subseq text start (1+ position)) lines)
+          do (vector-push-extend (subseq text start (1+ position)) lines)
              (setf start (1+ position)))
     (when (< start length)
-      (push (subseq text start length) lines))
-    (nreverse lines)))
+      (vector-push-extend (subseq text start length) lines))
+    lines))
+
+(defun %line-starts (lines)
+  "A vector of where each line in the LINES vector begins, plus one past the last."
+  (let* ((count (length lines))
+         (starts (make-array (1+ count))))
+    (loop with start = 0
+          for index from 0 below count
+          do (setf (aref starts index) start)
+             (incf start (length (aref lines index)))
+          finally (setf (aref starts count) start))
+    starts))
+
+(defun %block-span (starts content-lines index count old-string)
+  "The (START . END) span of the COUNT lines at INDEX, ending where OLD-STRING says.
+
+The span covers the file's own lines; the final newline belongs to the block only
+when OLD-STRING itself ended with one, so a quote that stops mid-file does not
+swallow the next line."
+  (cons (aref starts index)
+        (- (aref starts (+ index count))
+           (if (and (not (%ends-with-newline-p old-string))
+                    (%ends-with-newline-p
+                     (aref content-lines (+ index (1- count)))))
+               1
+               0))))
+
+(defun %whole-line-spans (content old-string normalize-line)
+  "Every run of whole CONTENT lines NORMALIZE-LINE-equal to OLD-STRING, as spans.
+
+The shared body of the indentation- and the whitespace-insensitive fallbacks: both
+compare whole lines through their own NORMALIZE-LINE, and the span answers the
+file's *own* lines — including their real text — so the replacement swaps out what
+the file holds, not the model's transcription.  A run that is not the whole of
+OLD-STRING's lines, or that repeats, is no match."
+  (let* ((content-lines (%split-into-lines content))
+         (old-lines (%split-into-lines old-string))
+         (count (length old-lines))
+         (line-count (length content-lines)))
+    (if (or (zerop count) (> count line-count))
+        '()
+        (let* ((needle (map 'vector normalize-line old-lines))
+               (normalized (map 'vector normalize-line content-lines))
+               (starts (%line-starts content-lines))
+               (spans '()))
+          (loop for index from 0 to (- line-count count)
+                when (loop for offset from 0 below count
+                           always (string= (aref needle offset)
+                                           (aref normalized (+ index offset))))
+                  do (push (%block-span starts content-lines index count old-string)
+                           spans))
+          (nreverse spans)))))
 
 (defun %indent-insensitive-spans (content old-string)
   "Every run of whole CONTENT lines matching OLD-STRING once leading whitespace is
@@ -976,43 +1092,197 @@ ignored, as (START . END) pairs in CONTENT.
 
 The fallback APPLY-LITERAL-EDIT takes when the exact search found nothing: a model
 that quoted a block with the wrong indentation still lands, because every line
-compares equal once its leading spaces and tabs are dropped.  The span covers the
-file's *own* lines — including their real indentation — so the replacement swaps
-out what the file holds, not the model's transcription.  The last matched line's
-newline is included only when OLD-STRING itself ended with one.
+compares equal once its leading spaces and tabs are dropped.
 
 A run that is not the whole of OLD-STRING's lines, or that repeats, is no match:
 the exact refusal stands, which is what a blind edit deserves."
+  (%whole-line-spans content old-string #'%strip-line-indent))
+
+(defun %whitespace-insensitive-spans (content old-string)
+  "Every run of whole CONTENT lines matching OLD-STRING once whitespace is collapsed.
+
+The second fallback: a quote whose lines differ from the file's only in their
+spacing — more than the leading indentation the previous level forgives — still
+lands, because each line is compared with every run of spaces and tabs read as one
+space.  Repeated runs and non-matching lines behave exactly as the level before."
+  (%whole-line-spans content old-string #'%collapse-line-whitespace))
+
+(defun %edit-distance (a b)
+  "The Levenshtein distance between A and B, or NIL past the work bound.
+
+The bound keeps a multi-kilobyte interior from turning one failed edit into a
+quadratic stall; past it the fuzzy level declines rather than guesses."
+  (let ((length-a (length a))
+        (length-b (length b)))
+    (when (> (* (1+ length-a) (1+ length-b)) +fuzzy-max-distance-cells+)
+      (return-from %edit-distance nil))
+    (let ((previous (make-array (1+ length-b) :element-type 'fixnum))
+          (current (make-array (1+ length-b) :element-type 'fixnum)))
+      (dotimes (index (1+ length-b)) (setf (aref previous index) index))
+      (loop for i from 1 to length-a do
+        (setf (aref current 0) i)
+        (loop for j from 1 to length-b do
+          (setf (aref current j)
+                (if (char= (char a (1- i)) (char b (1- j)))
+                    (aref previous (1- j))
+                    (1+ (min (aref previous j)
+                             (aref current (1- j))
+                             (aref previous (1- j)))))))
+        (rotatef previous current))
+      (aref previous length-b))))
+
+(defun %similarity (a b)
+  "How alike A and B are: `1 - (edit distance / the longer length)'.
+
+An empty or equal pair is 1; a pair whose distance is past the work bound is 0, so
+the fuzzy level declines rather than guesses."
+  (let ((longest (max (length a) (length b))))
+    (if (zerop longest)
+        1
+        (let ((distance (%edit-distance a b)))
+          (if distance (- 1 (/ distance longest)) 0)))))
+
+(defun %fuzzy-interior-similar-p (needle normalized index count)
+  "Whether the interior of the COUNT-line window at INDEX is close to the quote's.
+
+The interior lines are joined into one run of text on each side, so a character
+dropped or misspelled anywhere in the middle spends one shared budget instead of a
+per-line one."
+  (if (< count 3)
+      nil
+      (let ((quote (format nil "~{~a~^~%~}"
+                           (loop for offset from 1 below (1- count)
+                                 collect (aref needle offset))))
+            (window (format nil "~{~a~^~%~}"
+                            (loop for offset from 1 below (1- count)
+                                  collect (aref normalized (+ index offset))))))
+        (>= (%similarity quote window) +fuzzy-similarity-floor+))))
+
+(defun %anchored-fuzzy-spans (content old-string)
+  "Every run of whole CONTENT lines anchored fuzzy matching accepts, as spans.
+
+The fallback APPLY-LITERAL-EDIT takes when the quote is neither exact nor
+whitespace-insensitively equal: the first and last lines must still agree with the
+quote's (whitespace aside) — that is what pins the location — while the interior
+only has to be close (%FUZZY-SIMILARITY-FLOOR).  A quote that dropped or mistyped a
+few characters inside an otherwise exact block therefore lands; a quote whose
+boundaries are not in the file is refused, because nothing pins it to a place.
+
+At least three lines are required: a two-line quote has no interior, so the fuzzy
+level adds nothing over the exact and whitespace levels."
   (let* ((content-lines (%split-into-lines content))
          (old-lines (%split-into-lines old-string))
-         (needle (mapcar #'%strip-line-indent old-lines))
          (count (length old-lines))
-         (line-count (length content-lines))
-         ;; STARTS[i] is where line I begins in CONTENT; the extra entry is the
-         ;; offset one past the last line, which is what ends a run at the tail.
-         (starts (make-array (1+ line-count)))
-         (stripped (map 'vector #'%strip-line-indent content-lines))
-         (spans '()))
-    (loop with start = 0
-          for index from 0 below line-count
-          for line = (nth index content-lines)
-          do (setf (aref starts index) start)
-             (incf start (length line))
-          finally (setf (aref starts line-count) start))
-    (when (and (plusp count) (<= count line-count))
-      (loop for index from 0 to (- line-count count)
-            when (loop for offset from 0 below count
-                       always (string= (nth offset needle)
-                                       (aref stripped (+ index offset))))
-              do (push (cons (aref starts index)
-                             (- (aref starts (+ index count))
-                                (if (and (not (%ends-with-newline-p old-string))
-                                         (%ends-with-newline-p
-                                          (nth (+ index (1- count)) content-lines)))
-                                    1
-                                    0)))
-                       spans)))
-    (nreverse spans)))
+         (line-count (length content-lines)))
+    (if (or (< count 3)
+            (> count +fuzzy-max-quote-lines+)
+            (> (length old-string) +fuzzy-max-quote-chars+)
+            (> count line-count))
+        '()
+        (let* ((needle (map 'vector #'%collapse-line-whitespace old-lines))
+               (normalized (map 'vector #'%collapse-line-whitespace content-lines))
+               (starts (%line-starts content-lines))
+               (examined 0)
+               (spans '()))
+          (loop for index from 0 to (- line-count count)
+                when (and (string= (aref needle 0) (aref normalized index))
+                          (string= (aref needle (1- count))
+                                   (aref normalized (+ index (1- count)))))
+                  do (when (>= examined +fuzzy-max-candidates+)
+                       (return))
+                     (incf examined)
+                     (when (%fuzzy-interior-similar-p needle normalized index count)
+                       (push (%block-span starts content-lines index count old-string)
+                             spans)))
+          (nreverse spans)))))
+
+(defun %first-difference-index (a b)
+  "Where A and B first differ, or the shorter length when one is a prefix of the other."
+  (let ((limit (min (length a) (length b))))
+    (loop for index from 0 below limit
+          when (char/= (char a index) (char b index))
+            do (return index)
+          finally (return limit))))
+
+(defun %clip-around (text index before after)
+  "TEXT around INDEX, at most BEFORE characters before and AFTER after it.
+
+An ellipsis marks each side that was cut."
+  (let* ((start (max 0 (- index before)))
+         (end (min (length text) (+ index after))))
+    (concatenate 'string
+                 (if (plusp start) "…" "")
+                 (subseq text start end)
+                 (if (< end (length text)) "…" ""))))
+
+(defun %format-closest-block (content-lines old-lines needle normalized best count)
+  "The numbered excerpt and first-difference note for the window at BEST."
+  (let* ((difference (loop for offset from 0 below count
+                           when (string/= (aref needle offset)
+                                          (aref normalized (+ best offset)))
+                             return offset))
+         (first (or difference 0))
+         (first-shown (if (<= count +closest-hint-max-lines+)
+                          0
+                          (max 0 (- first 2))))
+         (last-shown (if (<= count +closest-hint-max-lines+)
+                         (1- count)
+                         (min (1- count) (+ first 3)))))
+    (with-output-to-string (out)
+      (format out "the closest text in the file is at lines ~d-~d:~%"
+              (+ best first-shown 1) (+ best last-shown 1))
+      (loop for offset from first-shown to last-shown
+            do (format out "~6d: ~a~%"
+                       (+ best offset 1)
+                       (%clip-around
+                        (%strip-line-indent (aref content-lines (+ best offset)))
+                        0 0 +closest-hint-line-width+)))
+      (when difference
+        (let* ((file-body (%strip-line-indent
+                           (aref content-lines (+ best difference))))
+               (old-body (%strip-line-indent (aref old-lines difference)))
+               (at (%first-difference-index file-body old-body)))
+          (format out "the first difference is at line ~d:~%"
+                  (+ best difference 1))
+          (format out "  the file has   ~a~%"
+                  (%clip-around file-body at +closest-hint-before+
+                                +closest-hint-after+))
+          (format out "  old_string has ~a~%"
+                  (%clip-around old-body at +closest-hint-before+
+                                +closest-hint-after+)))))))
+
+(defun %closest-block-hint (content old-string)
+  "A model-facing note naming the region of CONTENT closest to OLD-STRING, or NIL.
+
+Offered only when a window of the same line count has at least
++CLOSEST-BLOCK-EQUALITY-FLOOR+ of its lines equal to the quote's after whitespace is
+collapsed — a quote with nothing like it in the file gets the bare refusal, not a
+misleading excerpt.  The excerpt is the file's own lines, numbered, and the first
+line whose text differs is quoted from both sides around the first difference."
+  (let* ((content-lines (%split-into-lines content))
+         (old-lines (%split-into-lines old-string))
+         (count (length old-lines))
+         (line-count (length content-lines)))
+    (when (and (plusp count)
+               (<= count line-count)
+               (<= count +closest-hint-max-quote-lines+)
+               (<= (length old-string) +fuzzy-max-quote-chars+))
+      (let* ((needle (map 'vector #'%collapse-line-whitespace old-lines))
+             (normalized (map 'vector #'%collapse-line-whitespace content-lines))
+             (best nil)
+             (best-equal -1))
+        (loop for index from 0 to (- line-count count) do
+          (let ((equal 0))
+            (loop for offset from 0 below count
+                  when (string= (aref needle offset)
+                                (aref normalized (+ index offset)))
+                    do (incf equal))
+            (when (> equal best-equal)
+              (setf best-equal equal best index))))
+        (when (and best
+                   (>= (/ best-equal count) +closest-block-equality-floor+))
+          (%format-closest-block content-lines old-lines needle normalized
+                                 best count))))))
 
 (defun read-for-edit (absolute-path display-path &optional signal)
   "Read and decode ABSOLUTE-PATH for editing.
@@ -1101,12 +1371,15 @@ more than MAX-BYTES."
 (defun apply-literal-edit (content old-string new-string replace-all display-path)
   "Replace literal text in CONTENT, answering the new content and the count.
 
-An exact occurrence of OLD-STRING is taken first; when the exact search finds
-none, a run of whole lines matching OLD-STRING with each line's leading whitespace
-ignored is taken instead, so a block a model transcribed with the wrong
-indentation still lands (see %INDENT-INSENSITIVE-SPANS).  Either way the file's own
-text is what is replaced, and an edit that matches neither way is refused, as is a
-quote that matches more than once without REPLACE-ALL.
+An exact occurrence of OLD-STRING is taken first.  When the exact search finds none,
+three progressively looser levels are tried: whole lines matching once each line's
+leading whitespace is ignored (see %INDENT-INSENSITIVE-SPANS), whole lines matching
+once every run of whitespace is collapsed (%WHITESPACE-INSENSITIVE-SPANS), and an
+anchored near match whose first and last lines agree while its interior is close
+(%ANCHORED-FUZZY-SPANS).  Every level replaces the file's *own* text, so the edit
+lands where the file says, not where the transcription says.  An edit that matches
+no level is refused — with the closest region named, so the next quote can be copied
+from it — as is a quote that matches more than once without REPLACE-ALL.
 
 An empty or missing OLD-STRING signals FS_EDIT_NOT_FOUND, and an unresolved
 multiple match signals FS_AMBIGUOUS_EDIT.  Both OLD-STRING and NEW-STRING are
@@ -1118,11 +1391,15 @@ content it was read from."
                             +fs-edit-not-found-code+)))
     (let* ((new-norm (normalize-line-endings new-string))
            (spans (or (%exact-spans content old-norm)
-                      (%indent-insensitive-spans content old-norm)))
+                      (%indent-insensitive-spans content old-norm)
+                      (%whitespace-insensitive-spans content old-norm)
+                      (%anchored-fuzzy-spans content old-norm)))
            (replacements (length spans)))
       (when (zerop replacements)
         (error (make-fs-error
-                (format nil "old_string was not found in \"~a\"" display-path)
+                (format nil "old_string was not found in \"~a\"~@[~%~a~]"
+                        display-path
+                        (%closest-block-hint content old-norm))
                 +fs-edit-not-found-code+)))
       (when (and (not replace-all) (> replacements 1))
         (error (make-fs-error
