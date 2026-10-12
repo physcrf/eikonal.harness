@@ -1404,3 +1404,64 @@ socket 的 send timeout，无法只约束「写」这一段；要真正做 idle 
 超时的办法。要治这种挂死，只能在**阻塞源**上设超时（HTTP 那条已在 §4.12 修掉；工具侧如 `bash` 本就
 有超时机制），而不是给内联派发套一层通用上限。**并行路（§4.11）与 HTTP 路（§4.12）两处修复保留。**
 
+### 4.14 ㉑ `fs/tool-fs`：`edit` 的锚点放宽扩到 `FS_STALE_VERSION`（2026-10-12）
+
+**现象。** 用户又一次报「写文件之前不读」。面板最后那条工具结果确认是 `FS_STALE_VERSION`：
+`Error: cannot edit "…/eikonal/documentation/local-progress.md": file changed since it was read — re-read the file, then retry`。
+触发序列是模型先 `bash grep` 找行号、再直接 `edit`，而它早先读过的版本已经过期（这个文件整个面板 AI
+一直在改）。注意 dsh 的 system prompt 里**本来就有** `eikonal:tool-usage-guidance`：「Read a file with
+the read tool before editing it: the default filesystem observation policy refuses an edit to a file that
+has not been observed in this session, and inspecting a file through the shel…」——所以不是提示词缺，是
+模型没照做，用 `bash grep` 代替了 `read`。
+
+**根因。** §4.9 给 `edit` 加的锚点放宽（`%OBSERVE-ANCHORED-EDIT-TARGET`）**只覆盖 `FS_NOT_OBSERVED`**，
+`FS_STALE_VERSION` 没覆盖，于是「读过但过期」这一路又被拒。
+
+**改法**（`fs/tool-fs/src/edit.lisp`）：放宽判据从「错误码 = `+FS-NOT-OBSERVED-CODE+`」改成
+`MEMBER`「`+FS-NOT-OBSERVED-CODE+` 或 `+FS-STALE-VERSION-CODE+`」，其余逻辑一字未改。安全性仍靠那条
+锚点：只有 `old_string` **确实出现在当前正文里**才重读并重试一次，重试是拿**重新读到的整份正文**做字面
+替换，所以别处的改动不会丢；锚点不在就照旧拒绝。`write` 一点没放宽（整覆写没有锚点可查）。
+
+- **位置**：`fs/tool-fs/src/edit.lisp`（判据与注释、helper 的 docstring）。
+- **测试**：`tests/integration.lisp` 新增两条 —— `…an-anchored-edit-survives-a-stale-version`（过期但锚点
+  仍在 → 编辑成功且别处改动保留）与 `…still-refuses-a-stale-version-without-the-anchor`（过期且锚点没了
+  → 仍拒 `FS_STALE_VERSION`）。原有那条「文件被删 → `FS_STALE_VERSION` 照拒」不受影响。
+- **验证**：`dsh.fs.tool-fs` **427 全过**（原 422 + 新增 5）；`dsh.fs.tool-str-replace-editor` **113
+  全过**；`dsh.boot.standard-driver` **151 全过**；`EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` +
+  `CHAT-BACKEND-LOADED: dsh (STANDARD)`。
+- **没验到的**：真窗口里再撞一次「读过但过期」的 `edit`（要模型再犯一次同样的事才会走到）；也没解释
+  这次那个重试 `edit` 为什么会**卡住 9 分钟不返回**（没有栈——第二次 dump 因 eikonal 侧 `:IDLE` 未写，
+  见 §4.13 与 eikonal §8）。
+
+### 4.15 ㉒ `fs/fs-local`：字面编辑对「只差缩进」的引用容错（2026-10-12）
+
+**现象。** 用户报 eikonal 又出错，这次是 `old_string not found`。会话记录（`~/.eikonal.d/chats.lisp`）
+里那条工具结果是 `Error: old_string was not found in "…/eikonal/code/chat/chat.lisp"`：模型要在
+`:turn-open-p` 那段后面追一个 `:waiting-p` 分支，`old_string` 引的是同一段，但**每行前面多了一个空格**
+（21 vs 文件里的 20）。`search` 是字面的，差一格就整个不命中，于是报 `FS_EDIT_NOT_FOUND`。
+
+**根因。** `apply-literal-edit` 用精确 `search`（上游 `replaceAll(oldString, newString)` 同款）。模型
+把「人眼看是同一段、逐字符却差一格缩进」的引用当成逐字引用，是这类编辑工具最常见的失败，精确匹配治不了。
+
+**改法**（`fs/fs-local/src/fsio.lisp`）：`apply-literal-edit` 走两级匹配。先精确（`%EXACT-SPANS`）；
+精确一条没有时，退到**忽略每行行首空白**的整行匹配（`%INDENT-INSENSITIVE-SPANS`）——把引用和正文都按
+行切、各自剥掉行首空格/制表符再逐行比，命中一段连续正文行才算数。替换用的是**正文自己的那几行**（含
+它的真实缩进），不是模型的转写；末行的换行按「引用本身有没有以换行结尾」决定，免得把下一行的缩进也吞掉。
+命中数与多命中的处理与原先一致：没有命中仍 `FS_EDIT_NOT_FOUND`，多命中且没开 `replace_all` 仍
+`FS_AMBIGUOUS_EDIT`。原 `%COUNT-OCCURRENCES`/`%REPLACE-ALL-TEXT` 并入 `%EXACT-SPANS`/`%REPLACE-SPANS`。
+
+- **与上游的分歧**：记在 `fs/fs-local/src/fsio.lisp` 文件头（`Nine differences` → `Ten differences`）。
+- **边界**：`fs/tool-fs` 的锚点检查 `%OBSERVE-ANCHORED-EDIT-TARGET` **仍是精确**。所以「没读过 / 读过但
+  过期」的引用若只差缩进，仍会先被拒并按 `FS_NOT_OBSERVED`/`FS_STALE_VERSION` 的措辞请模型 `read`；
+  模型照做之后重试就会走这条新回退而成功。这是有意的：未读的编辑先要一次明确的读，容错只用在**已获授权**
+  的那一步。
+- **位置**：`fs/fs-local/src/fsio.lisp`（文件头、`%EXACT-SPANS`、`%ENDS-WITH-NEWLINE-P`、
+  `%STRIP-LINE-INDENT`、`%SPLIT-INTO-LINES`、`%INDENT-INSENSITIVE-SPANS`、`%REPLACE-SPANS`、
+  `apply-literal-edit`）。
+- **测试**：`fs/fs-local/tests/fsio.lisp` 新增五条 —— 缩进多一格 / 少一格都命中、引用以换行结尾时不吞
+  下一行缩进、只差缩进之外的文本仍拒、忽略缩进后重复出现仍拒；`fs/tool-fs/tests/integration.lisp` 新增
+  一条端到端的「引用缩进差一格仍编辑成功」。
+- **验证**：`dsh.fs.fs-local` **379 全过**（原 374 + 新增 5）；`dsh.fs.tool-fs` **429 全过**
+  （原 427 + 新增 2）；`EIKONAL_RUN=0 ./run.sh` → `BUILD-OK` + `CHAT-BACKEND-LOADED: dsh (STANDARD)`。
+  **要重启 eikonal 才生效。**
+

@@ -696,6 +696,43 @@
                                        "x" nil "f")
                    :replacements))))
 
+(test apply-literal-edit-tolerates-a-wrong-indentation
+  ;; The quote has one more leading space per line than the file.  Each line still
+  ;; compares equal once its indentation is dropped, so the block the quote means
+  ;; is the block that goes: the file's own lines, not the transcription.
+  (let ((edited (apply-literal-edit (format nil "  (one)~%  (two)~%tail")
+                                    (format nil "   (one)~%   (two)")
+                                    "X" nil "f")))
+    (is (string= (format nil "X~%tail") (getf edited :content)))
+    (is (eql 1 (getf edited :replacements)))))
+
+(test apply-literal-edit-tolerates-a-dedented-quote-too
+  (let ((edited (apply-literal-edit (format nil "  (one)~%  (two)~%tail")
+                                    (format nil "(one)~%(two)")
+                                    "X" nil "f")))
+    (is (string= (format nil "X~%tail") (getf edited :content)))))
+
+(test apply-literal-edit-takes-the-quotes-trailing-newline-from-the-quote
+  ;; OLD-STRING ends the block at the newline; the fallback must not swallow the
+  ;; next line's indentation when it ends the span.
+  (let ((edited (apply-literal-edit (format nil "  (one)~%  (two)~%  tail")
+                                    (format nil "   (one)~%   (two)~%")
+                                    "X" nil "f")))
+    (is (string= (format nil "X  tail") (getf edited :content)))))
+
+(test apply-literal-edit-still-refuses-an-indentation-variant-that-is-not-the-text
+  ;; Only the indentation is forgiven: a line that differs in its text is no match,
+  ;; and the blind edit is refused as before.
+  (is-fs-code +fs-edit-not-found-code+
+              (apply-literal-edit (format nil "  (one)~%  (two)")
+                                  (format nil "   (one)~%   (three)")
+                                  "X" nil "f")))
+
+(test apply-literal-edit-refuses-a-repeated-indentation-insensitive-match
+  (is-fs-code +fs-ambiguous-edit-code+
+              (apply-literal-edit (format nil "  (a)~%mid~%  (a)")
+                                  "   (a)" "X" nil "f")))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Reading for an edit
 ;;; ---------------------------------------------------------------------------

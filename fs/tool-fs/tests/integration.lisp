@@ -167,6 +167,67 @@
                    (text result)))
       (is (string= "hello world" (read-text-file path))))))
 
+(test default-an-anchored-edit-survives-a-stale-version
+  ;; FS_STALE_VERSION is the not-observed story one step later: the model read the
+  ;; file, the file moved on, and the text it quoted is still there.  The same
+  ;; anchored retry covers it — the re-read records the observation at the version
+  ;; the file has now — so a model that quoted current text is not forced to
+  ;; re-read by hand.
+  (let* ((bench (boot :fs-policy t))
+         (ctx (getf bench :ctx))
+         (owner (make-owner))
+         (path (bare (getf bench :root) "a.txt")))
+    (write-text-file path (format nil "keep this~%change me~%"))
+    (call ctx "read" (list "file_path" path) :agent owner)
+    ;; The file changes underneath the read; the quoted line is untouched.
+    (write-text-file path (format nil "keep this~%change me~%arrived later~%"))
+    (let ((result (call ctx "edit" (list "file_path" path
+                                         "old_string" "change me"
+                                         "new_string" "changed")
+                        :agent owner)))
+      (is (not (getf result :is-error)))
+      (is (string= (format nil "keep this~%changed~%arrived later~%")
+                   (read-text-file path))))))
+
+(test default-an-anchored-edit-still-refuses-a-stale-version-without-the-anchor
+  ;; The allowance is the anchor: when the file moved on AND no longer holds the
+  ;; quoted text, the model's picture is wrong and the refusal must stand.
+  (let* ((bench (boot :fs-policy t))
+         (ctx (getf bench :ctx))
+         (owner (make-owner))
+         (path (bare (getf bench :root) "a.txt")))
+    (write-text-file path (format nil "keep this~%change me~%"))
+    (call ctx "read" (list "file_path" path) :agent owner)
+    (write-text-file path (format nil "keep this~%something else~%"))
+    (let ((result (call ctx "edit" (list "file_path" path
+                                         "old_string" "change me"
+                                         "new_string" "changed")
+                        :agent owner)))
+      (is (getf result :is-error))
+      (is (string= "FS_STALE_VERSION" (error-code result)))
+      (is (string= (format nil "keep this~%something else~%")
+                   (read-text-file path))))))
+
+(test default-an-edit-tolerates-a-wrong-indentation-in-the-quote
+  ;; A quote transcribed with one extra leading space per line matches nothing
+  ;; literally, but a reader sees the same block.  The provider's literal edit
+  ;; falls back to ignoring each line's leading whitespace, so the edit lands on
+  ;; the file's own lines; see %INDENT-INSENSITIVE-SPANS in fs-local.
+  (let* ((bench (boot :fs-policy t))
+         (ctx (getf bench :ctx))
+         (owner (make-owner))
+         (path (bare (getf bench :root) "a.txt")))
+    (write-text-file path (format nil "(defun f ()~%  (one)~%  (two))~%"))
+    (call ctx "read" (list "file_path" path) :agent owner)
+    (let ((result (call ctx "edit"
+                        (list "file_path" path
+                              "old_string" (format nil "   (one)~%   (two))")
+                              "new_string" (format nil "   (ONE)~%   (TWO))"))
+                        :agent owner)))
+      (is (not (getf result :is-error)))
+      (is (string= (format nil "(defun f ()~%   (ONE)~%   (TWO))~%")
+                   (read-text-file path))))))
+
 (test default-a-windowed-read-authorizes-an-edit-outside-the-window
   (let* ((bench (boot :fs-policy t))
          (ctx (getf bench :ctx))

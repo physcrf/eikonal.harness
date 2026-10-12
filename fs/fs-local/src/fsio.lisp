@@ -7,7 +7,7 @@
 ;;;; exclusive owner-only file in a private sibling directory and atomically
 ;;;; publish it.
 ;;;;
-;;;; Nine differences from the original:
+;;;; Ten differences from the original:
 ;;;;
 ;;;;   Windows is not ported
 ;;;;     `win32.ts` copies a destination's DACL onto the staged temp file and
@@ -80,6 +80,16 @@
 ;;;;     DSH.UTIL.ATOMIC-WRITE:ENSURE-DIRECTORIES, which creates missing
 ;;;;     ancestors at a stated mode.  A second copy of that walk would be a second
 ;;;;     place for the missing-ancestor and existing-component cases to drift.
+;;;;
+;;;;   A literal edit tolerates a wrong indentation
+;;;;     The original's `replaceAll(oldString, newString)' is exact, so an
+;;;;     `old_string' a model transcribed with an off-by-one leading space matches
+;;;;     nothing even though a human reads the two as the same block.  When the
+;;;;     exact search finds nothing, a run of whole lines matching every line of
+;;;;     the quote once leading whitespace is ignored is taken instead (the span
+;;;;     covers the file's own lines, so the file's real text is what the
+;;;;     replacement swaps out).  A quote that matches neither way still refuses
+;;;;     with FS_EDIT_NOT_FOUND, so the blind edit is stopped as before.
 
 (in-package #:dsh.fs.fs-local)
 
@@ -918,15 +928,91 @@ strictly greater for CRLF."
                        (write-string (format nil "~c~c" #\Return #\Newline) out)
                        (write-char character out)))))))
 
-(defun %count-occurrences (content needle)
-  "How many non-overlapping times NEEDLE occurs in CONTENT."
-  (let ((count 0)
+(defun %exact-spans (content needle)
+  "Every non-overlapping occurrence of NEEDLE in CONTENT, as (START . END) pairs."
+  (let ((spans '())
         (start 0))
     (loop for position = (search needle content :start2 start)
           while position
-          do (incf count)
+          do (push (cons position (+ position (length needle))) spans)
              (setf start (+ position (length needle))))
-    count))
+    (nreverse spans)))
+
+(defun %ends-with-newline-p (text)
+  "Whether TEXT's last character is a newline."
+  (and (plusp (length text))
+       (char= (char text (1- (length text))) #\Newline)))
+
+(defun %strip-line-indent (line)
+  "LINE without its leading spaces and tabs, and without one trailing newline.
+
+The unit the two sides of the indentation-tolerant fallback are compared in."
+  (let* ((length (length line))
+         (start (loop for index from 0 below length
+                      while (member (char line index) '(#\Space #\Tab))
+                      finally (return index)))
+         (end (if (%ends-with-newline-p line) (1- length) length)))
+    (subseq line start end)))
+
+(defun %split-into-lines (text)
+  "TEXT's lines, each keeping its trailing newline.
+
+A TEXT that ends with a newline does not yield a trailing empty line, so a quote
+ending in one lines up with the file's lines rather than asking for one more."
+  (let ((lines '())
+        (start 0)
+        (length (length text)))
+    (loop for position = (position #\Newline text :start start)
+          while position
+          do (push (subseq text start (1+ position)) lines)
+             (setf start (1+ position)))
+    (when (< start length)
+      (push (subseq text start length) lines))
+    (nreverse lines)))
+
+(defun %indent-insensitive-spans (content old-string)
+  "Every run of whole CONTENT lines matching OLD-STRING once leading whitespace is
+ignored, as (START . END) pairs in CONTENT.
+
+The fallback APPLY-LITERAL-EDIT takes when the exact search found nothing: a model
+that quoted a block with the wrong indentation still lands, because every line
+compares equal once its leading spaces and tabs are dropped.  The span covers the
+file's *own* lines — including their real indentation — so the replacement swaps
+out what the file holds, not the model's transcription.  The last matched line's
+newline is included only when OLD-STRING itself ended with one.
+
+A run that is not the whole of OLD-STRING's lines, or that repeats, is no match:
+the exact refusal stands, which is what a blind edit deserves."
+  (let* ((content-lines (%split-into-lines content))
+         (old-lines (%split-into-lines old-string))
+         (needle (mapcar #'%strip-line-indent old-lines))
+         (count (length old-lines))
+         (line-count (length content-lines))
+         ;; STARTS[i] is where line I begins in CONTENT; the extra entry is the
+         ;; offset one past the last line, which is what ends a run at the tail.
+         (starts (make-array (1+ line-count)))
+         (stripped (map 'vector #'%strip-line-indent content-lines))
+         (spans '()))
+    (loop with start = 0
+          for index from 0 below line-count
+          for line = (nth index content-lines)
+          do (setf (aref starts index) start)
+             (incf start (length line))
+          finally (setf (aref starts line-count) start))
+    (when (and (plusp count) (<= count line-count))
+      (loop for index from 0 to (- line-count count)
+            when (loop for offset from 0 below count
+                       always (string= (nth offset needle)
+                                       (aref stripped (+ index offset))))
+              do (push (cons (aref starts index)
+                             (- (aref starts (+ index count))
+                                (if (and (not (%ends-with-newline-p old-string))
+                                         (%ends-with-newline-p
+                                          (nth (+ index (1- count)) content-lines)))
+                                    1
+                                    0)))
+                       spans)))
+    (nreverse spans)))
 
 (defun read-for-edit (absolute-path display-path &optional signal)
   "Read and decode ABSOLUTE-PATH for editing.
@@ -1000,31 +1086,40 @@ more than MAX-BYTES."
     (sb-posix:syscall-error () nil)
     (file-error () nil)))
 
-(defun %replace-all-text (content old new)
-  "CONTENT with every occurrence of OLD replaced by NEW."
-  (let ((start 0)
-        (pieces '()))
-    (loop for position = (search old content :start2 start)
-          while position
-          do (push (subseq content start position) pieces)
-             (push new pieces)
-             (setf start (+ position (length old))))
-    (push (subseq content start) pieces)
-    (apply #'concatenate 'string (nreverse pieces))))
+(defun %replace-spans (content spans new)
+  "CONTENT with each (START . END) in SPANS replaced by NEW."
+  (if (null spans)
+      content
+      (with-output-to-string (out)
+        (let ((cursor 0))
+          (dolist (span spans)
+            (write-string content out :start cursor :end (car span))
+            (write-string new out)
+            (setf cursor (cdr span)))
+          (write-string content out :start cursor)))))
 
 (defun apply-literal-edit (content old-string new-string replace-all display-path)
   "Replace literal text in CONTENT, answering the new content and the count.
 
-An empty or missing OLD-STRING signals FS_EDIT_NOT_FOUND, and more than one match
-signals FS_AMBIGUOUS_EDIT unless REPLACE-ALL is set.  Both OLD-STRING and
-NEW-STRING are LF-normalized first, so an edit written with CRLF still matches
-the LF-normalized content it was read from."
+An exact occurrence of OLD-STRING is taken first; when the exact search finds
+none, a run of whole lines matching OLD-STRING with each line's leading whitespace
+ignored is taken instead, so a block a model transcribed with the wrong
+indentation still lands (see %INDENT-INSENSITIVE-SPANS).  Either way the file's own
+text is what is replaced, and an edit that matches neither way is refused, as is a
+quote that matches more than once without REPLACE-ALL.
+
+An empty or missing OLD-STRING signals FS_EDIT_NOT_FOUND, and an unresolved
+multiple match signals FS_AMBIGUOUS_EDIT.  Both OLD-STRING and NEW-STRING are
+LF-normalized first, so an edit written with CRLF still matches the LF-normalized
+content it was read from."
   (let ((old-norm (normalize-line-endings old-string)))
     (when (zerop (length old-norm))
       (error (make-fs-error "old_string must be a non-empty string"
                             +fs-edit-not-found-code+)))
-    (let ((new-norm (normalize-line-endings new-string))
-          (replacements (%count-occurrences content old-norm)))
+    (let* ((new-norm (normalize-line-endings new-string))
+           (spans (or (%exact-spans content old-norm)
+                      (%indent-insensitive-spans content old-norm)))
+           (replacements (length spans)))
       (when (zerop replacements)
         (error (make-fs-error
                 (format nil "old_string was not found in \"~a\"" display-path)
@@ -1034,5 +1129,5 @@ the LF-normalized content it was read from."
                 (format nil "old_string matched ~d times in \"~a\"; provide a more specific old_string or set replace_all to true"
                         replacements display-path)
                 +fs-ambiguous-edit-code+)))
-      (list :content (%replace-all-text content old-norm new-norm)
+      (list :content (%replace-spans content spans new-norm)
             :replacements replacements))))

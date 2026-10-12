@@ -179,12 +179,19 @@ blocks, so the text a surface renders is one level down."
 A row is a plist whose `:KIND' is `:reasoning', `:text', `:tool-call' (`:NAME' and
 `:ARGUMENTS'), or `:tool-result' (`:TEXT' and `:IS-ERROR'), so a surface renders
 one turn's work without knowing which tools the tree mounted.  A user message's
-own text is left out: the caller typed it and already has it."
+own text is left out: the caller typed it and already has it.
+
+A `:text' row also carries `:FINAL': true when its assistant message has no
+tool-call block, meaning it is the step's own answer rather than narration
+between tool calls.  A surface that only blows up the final answers (eikonal's
+chat panel) reads it to fold everything between them."
   (let ((messages (session-derive-messages session))
         (rows '()))
     (flet ((row (&rest fields) (push fields rows)))
       (loop for index from since below (length messages)
             for message = (aref messages index)
+            for has-tool-calls = (loop for block across (message-content message)
+                                       thereis (eq (content-block-type block) :tool-call))
             do (loop for block across (message-content message)
                      do (case (content-block-type block)
                           (:reasoning
@@ -193,6 +200,7 @@ own text is left out: the caller typed it and already has it."
                           (:text
                            (when (eq (message-role message) :assistant)
                              (row :kind :text
+                                  :final (not has-tool-calls)
                                   :text (content-block-text block))))
                           (:tool-call
                            (row :kind :tool-call

@@ -115,11 +115,14 @@ Answers whether the observation was recorded.
 The default fs-observation-policy refuses an edit to a target this session has not
 read (`FS_NOT_OBSERVED'), and a shell look at the file (`sed`, `cat`, `grep`) does
 not count as a read — the model has plainly seen those bytes, yet the edit is
-refused.  An `old_string' that is in the file is itself evidence that the region
-was seen, so this reads TARGET through the fs layer — the same read the `read' tool
-makes, and it is what records the observation — and answers T when the anchor is
-there.  Answers NIL when it is not: then the refusal stands, because the model's
-picture of the file is wrong and a blind edit is exactly what the guard stops.
+refused.  `FS_STALE_VERSION' is the same story one step later: the file moved on
+after the read, and the region the model quoted is often untouched.  An
+`old_string' that is in the file is itself evidence that the region was seen, and
+reading TARGET here records the observation at the version it has NOW — which is
+what both guards ask for.  So this reads TARGET through the fs layer (the same read
+the `read' tool makes) and answers T when the anchor is there.  Answers NIL when it
+is not: then the refusal stands, because the model's picture of the file is wrong
+and a blind edit is exactly what the guard stops.
 
 Nothing is weakened for `write': a full overwrite quotes nothing, has no anchor to
 check, and still needs its own read."
@@ -212,8 +215,17 @@ check, and still needs its own read."
                                          (let ((mapped
                                                  (fs-sandbox-controller-map-error
                                                   sandbox condition sandbox-policy)))
-                                           (if (and (string= (harness-error-code mapped)
-                                                             +fs-not-observed-code+)
+                                           ;; Two refusals have an anchor worth trusting:
+                                           ;; not-observed (a shell look does not count
+                                           ;; as a read) and stale (the file moved on
+                                           ;; since the read).  Either becomes a
+                                           ;; re-read plus one retry when OLD-STRING is
+                                           ;; really in the current text; otherwise the
+                                           ;; refusal stands.
+                                           (if (and (member (harness-error-code mapped)
+                                                            (list +fs-not-observed-code+
+                                                                  +fs-stale-version-code+)
+                                                            :test #'string=)
                                                     (%observe-anchored-edit-target
                                                      ctx exec fs target
                                                      (getf input :old-string)))
