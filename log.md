@@ -947,8 +947,8 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 
 - **最近提交**：批次㉓ `fs/fs-local`：字面编辑再加「空白归一」与「锚定模糊」两级，并在全不中时把文件里
   最接近的一段写进 `FS_EDIT_NOT_FOUND`（§4.16，`fs/fs-local` 379→399、`fs/tool-fs` 429→434 checks）
-  ——哈希随本文件的计入而变，即 `git log -1`，不在此写死。本次已 **push 到 `origin/master`**（其后这条
-  记账只动本文件的提交也在同一分支上）。
+  ——哈希随本文件的计入而变，即 `git log -1`，不在此写死。本次已 **push 到 `origin/master`**（本批
+  的代码、测试与本条记账在同一个提交里）。
 - **其前**：批次⑳～㉒（三件：`fs/fs-local` 的字面编辑对只差缩进的引用容错、§4.15；`fs/tool-fs`
   的 `edit` 锚点放宽扩到 `FS_STALE_VERSION`、§4.14；`boot/minimal-driver` 的 `turn-transcript` 给
   `:text` 行加 `:final`，供 eikonal 面板只摊开正式回答）。再其前批次⑲ `util/http` 的传输层请求超时
