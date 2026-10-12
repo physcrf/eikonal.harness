@@ -70,6 +70,22 @@
         (context-emit root 'events-topic)
         (is (= 1 count))))))
 
+(test a-disposer-takes-back-only-its-own-registration
+  ;; The same callback registered twice owns two listeners.  The original splices
+  ;; out the first match, so one disposer must leave the other registration
+  ;; delivering; removing every match would silence a listener its caller still
+  ;; holds.
+  (with-root (root)
+    (let ((count 0))
+      (flet ((listener (&rest args) (declare (ignore args)) (incf count)))
+        (let ((first (context-on root 'events-topic #'listener)))
+          (context-on root 'events-topic #'listener)
+          (context-emit root 'events-topic)
+          (is (= 2 count))
+          (funcall first)
+          (context-emit root 'events-topic)
+          (is (= 3 count)))))))
+
 (test listeners-are-released-with-their-fiber
   (with-root (root)
     (setf *events-plugin-hits* 0)

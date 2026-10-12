@@ -534,9 +534,11 @@ shaped by whichever form it declares, so the form decides what else is read."
       (%non-empty-string (getf source :compaction-id) (%sub-label label "compactionId"))
       (when (%member-present-p source :source-command-id)
         (%non-empty-string (getf source :source-command-id) (%sub-label label "sourceCommandId"))))
+    ;; Presence, not truth: a stated `"form": false' must reach the vocabulary
+    ;; check below, where the original refuses it.
+    (unless (%member-present-p source :form)
+      (return-from %plugin-source-value nil))
     (let ((form (getf source :form)))
-      (when (null form)
-        (return-from %plugin-source-value nil))
       (%literal-value form '(:instructions :catalog :snapshot :notice :relay :recall)
                       (%sub-label label "form"))
       (cond

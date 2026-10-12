@@ -570,7 +570,10 @@ answer a question the original never asked."
                ;; unless it resolved to something, which is how an omitted
                ;; property stays omitted rather than becoming NIL in the output.
                (when (or (not (cosmokit:is-nullable value))
-                         (member key data :test #'equal))
+                         ;; Presence, asked of the container by the same walk the
+                         ;; resolver used: MEMBER here would also match a value
+                         ;; equal to KEY.
+                         (%entry-present-p data key))
                  (setf entries (list* value key entries)))))
     (unless strict
       (loop for (key value) on data by #'cddr

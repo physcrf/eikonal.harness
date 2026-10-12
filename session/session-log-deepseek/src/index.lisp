@@ -130,8 +130,12 @@ much of the log has already been scanned and the second the greatest accepted
 sequence found so far (-1 before any accepted request).")
 
 (defun %safe-integer-p (value)
-  "Whether VALUE is a non-negative integer a JavaScript reader represents exactly."
-  (and (integerp value)
+  "Whether VALUE is a non-negative integer a JavaScript reader represents exactly.
+
+An integral float counts, as the original's `Number.isSafeInteger' has it: this
+port's JSON reader keeps a literal like `5.0' a double."
+  (and (or (integerp value)
+           (and (floatp value) (= value (fround value))))
        (<= 0 value +max-safe-integer+)))
 
 (defun %acceptance-format-version (event)

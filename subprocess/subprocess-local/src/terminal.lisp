@@ -274,7 +274,11 @@ PROGRAM is the already resolved shell executable; the environment, the working
 directory, the window size, and the shell's own activity integration travel as SPEC
 spells them."
   (let* ((argv (spawn-terminal-spec-argv spec))
-         (env (append (child-env (spawn-terminal-spec-env spec))
+         ;; TERM is replaced, not appended: the original spreads the environment
+         ;; and then sets `TERM', and an environment holding both spellings leaves a
+         ;; C `getenv' reading the first (stale) one.
+         (env (append (remove "TERM" (child-env (spawn-terminal-spec-env spec))
+                              :key #'car :test #'string=)
                       (list (cons "TERM" (spawn-terminal-spec-terminal-type spec)))))
          (activity (prepare-shell-activity spec env))
          (launch-argv (if activity (shell-activity-argv activity) argv))
@@ -572,12 +576,19 @@ this asks the process table once and signals what it finds."
 Answers the members that outlived both tiers."
   (let* ((captured (%terminal-descendants handle (inspect-processes))))
     (%terminal-signal-members captured :sigterm)
+    ;; The original re-scans after each tier and unions what it finds, so a member
+    ;; that trapped TERM and forked during the ladder is adopted — and killed —
+    ;; rather than left outside the survivors it reports.
     (let* ((survivors (%terminal-wait-for-members handle captured))
-           (members (%terminal-adopt handle survivors)))
+           (members (%terminal-adopt handle (append survivors
+                                                    (%terminal-descendants
+                                                     handle (inspect-processes))))))
       (%terminal-signal-members members :sigkill)
       (let ((remaining (%terminal-wait-for-members handle members)))
         (remove-if-not #'member-alive-p
-                       (%terminal-adopt handle remaining))))))
+                       (%terminal-adopt handle (append remaining
+                                                       (%terminal-descendants
+                                                        handle (inspect-processes)))))))))
 
 (defun %terminal-stop-shell (handle)
   "TERM the shell, wait for the wrapper, then KILL the shell's group and wait again.
@@ -591,7 +602,13 @@ to wait on it."
       (%terminal-wait-for-exit handle))
     (unless (%terminal-exited-p handle)
       (signal-process-group pid :sigkill)
-      (%terminal-wait-for-exit handle))))
+      (%terminal-wait-for-exit handle))
+    ;; KILL is the last tier, so a shell still alive here means the terminal could
+    ;; not be emptied.  The original reports that as a failed cleanup rather than
+    ;; claiming quiescence, and the root pid is deliberately not a tracked
+    ;; descendant, so no later survivor scan would catch it.
+    (unless (%terminal-exited-p handle)
+      (error 'terminal-cleanup-error :pids (list pid)))))
 
 (defun %terminal-wait-for-exit (handle)
   "Wait out HANDLE's grace for its wrapper to settle."

@@ -32,9 +32,11 @@
 ;;;;     mid-event leaves the last frame undelivered.
 ;;;;
 ;;;;   Empty data does not dispatch
-;;;;     A lone `data:` line is discarded, which is what `EventSource` does and
-;;;;     what keeps a keep-alive comment-shaped frame from reaching the reader as
-;;;;     an empty JSON document.
+;;;;     A lone `data:' line is discarded here.  That is a deliberate tightening,
+;;;;     not what the EVENTSOURCE specification says: `eventsource-parser' dispatches
+;;;;     a frame once it has seen any `data:' field, empty included, and WHATWG
+;;;;     EventSource does the same.  The tightening keeps a keep-alive
+;;;;     comment-shaped frame from reaching the reader as an empty JSON document.
 ;;;;
 ;;;; One character is handled rather than ignored.  A response may open with a
 ;;;; byte-order mark; `TextDecoderStream` strips it upstream, so the framer
@@ -126,6 +128,10 @@ so a truncated response yields the events it completed and nothing more."
                  (setf event nil))
                 ((char= (char line 0) #\:) nil)
                 (t (multiple-value-bind (field value) (%sse-field line)
-                     (cond ((string= field "event") (setf event value))
+                     (cond                             ;; An empty value declares no event name: the parser the
+                            ;; original uses normalizes `event:' to `undefined', so a
+                            ;; bare field must not fail every frame's type check.
+                            ((string= field "event")
+                             (setf event (if (plusp (length value)) value nil)))
                            ((string= field "data") (push value data)))))))))
     (coerce (nreverse frames) 'vector)))

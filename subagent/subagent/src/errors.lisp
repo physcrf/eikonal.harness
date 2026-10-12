@@ -43,18 +43,28 @@
 ;;; The base condition
 ;;; ---------------------------------------------------------------------------
 
-(define-condition subagent-error (error)
-  ((message :initarg :message :reader subagent-error-message)
-   (code :initarg :code :reader subagent-error-code))
+(define-condition subagent-error (harness-error)
+  ()
   (:documentation
    "Base for every refusal the subagent seam authors itself.
 
 MESSAGE is the sentence the original threw, kept whole because the ported tests
 assert its substrings.  CODE is the stable machine-readable tag the original
 carried in its `SubagentError'; a subclass fixes it as a default initarg, and a
-code outside the known vocabulary builds a plain SUBAGENT-ERROR.")
+code outside the known vocabulary builds a plain SUBAGENT-ERROR.  Both slots, and
+the CAUSE chain, live on HARNESS-ERROR — which is what the original's
+`SubagentError' extends — so a tool result that classifies or renders failures by
+walking HARNESS-ERROR sees this family instead of dropping its code and cause.")
   (:report (lambda (condition stream)
-             (write-string (subagent-error-message condition) stream))))
+             (write-string (harness-error-message condition) stream))))
+
+(defun subagent-error-message (condition)
+  "The sentence CONDITION carries, under this family's own reader name."
+  (harness-error-message condition))
+
+(defun subagent-error-code (condition)
+  "CONDITION's machine-readable code, under this family's own reader name."
+  (harness-error-code condition))
 
 (defmacro define-subagent-failure (name code &optional slots)
   "Define one SUBAGENT-ERROR subclass carrying CODE, with SLOTS.

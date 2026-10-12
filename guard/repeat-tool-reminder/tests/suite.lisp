@@ -309,6 +309,30 @@ original's `source.kind !== 'user''."
     (say agent "go")
     (is (= 1 (length (reminders agent))))))
 
+(test every-exclude-pattern-is-compiled-not-just-the-last
+  ;; LOOP's iteration variable is bound once and stepped with SETQ, so closures
+  ;; over it would all read the last pattern: `other' would stop being excluded
+  ;; and its three identical calls would raise a reminder.
+  (let* ((world (harness '(:exclude #("other" "nothing*"))))
+         (run (create-agent world
+                            (append (list (tool-call-response "c1" "other" +empty-object+)
+                                          (tool-call-response "c2" "other" +empty-object+)
+                                          (tool-call-response "c3" "other" +empty-object+))
+                                    (list (text-response "done")))))
+         (agent (getf run :agent)))
+    (say agent "go")
+    (is (= 0 (length (reminders agent))))))
+
+(test every-include-pattern-is-compiled-not-just-the-last
+  ;; The include half has the same failure shape: with closures sharing LOOP's
+  ;; variable only `zzz*' would be tracked, so the three repeated probes would
+  ;; raise nothing.
+  (let* ((world (harness '(:include #("pro*" "zzz*"))))
+         (run (create-agent world (repeated-probe-script 3 +empty-object+)))
+         (agent (getf run :agent)))
+    (say agent "go")
+    (is (= 1 (length (reminders agent))))))
+
 (test canonicalization-ignores-property-order-deeply
   (let* ((world (harness))
          (run (create-agent world

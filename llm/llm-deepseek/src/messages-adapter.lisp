@@ -227,7 +227,12 @@ request is serialized and dispatched again."
                       (append (when (getf options :session-id)
                                 (list :session-id (princ-to-string (getf options :session-id))))
                               (when (getf options :purpose)
-                                (list :purpose (getf options :purpose))))
+                                (list :purpose (getf options :purpose)))
+                              ;; The request's cancellation, which the extension
+                              ;; seam checks before doing its work; without it that
+                              ;; pre-check reads NIL and never fires.
+                              (when (getf options :signal)
+                                (list :signal (getf options :signal))))
                       (getf dependencies :prepare-extensions)))
          (fetch (or (getf dependencies :fetch) #'no-http-transport))
          (response (handler-case

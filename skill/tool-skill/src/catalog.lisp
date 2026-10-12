@@ -134,7 +134,13 @@ otherwise keep reaching for names the session no longer answers."
                          (if (zerop (length entries))
                              "No skills are currently available through the `skill` tool. Do not use names from earlier skill catalogs."
                              "Use only names in this replacement catalog. If the user names a listed skill, or the task clearly matches its description, call the `skill` tool with the exact name before acting.")
-                         "A user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill."
+                         ;; The empty catalog states its own second sentence: there is
+                         ;; no replacement catalog to point at, so the original asks the
+                         ;; model not to invoke the skill at all rather than not to
+                         ;; invoke it "again" from this list.
+                         (if (zerop (length entries))
+                             "A user may still invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool for it."
+                             "A user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill.")
                          "</system-reminder>")))
    entries
    :update t))

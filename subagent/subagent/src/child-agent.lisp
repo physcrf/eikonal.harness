@@ -24,11 +24,15 @@
 ;;;;     removes the plist member with REMF.
 ;;;;   The roster-backed services are optional lookups
 ;;;;     `ctx.get('agentPresets')' and `ctx.get('permissionPresets')' are the
-;;;;     documented opportunistic pattern, and the services belong to packages
-;;;;     this port does not carry.  Both are looked up by name through the root
-;;;;     context and answer NIL when unmounted, which is the same
-;;;;     rosterless-deployment case the original admits; the generic functions
-;;;;     below are where a later port of either service plugs in.
+;;;;     documented opportunistic pattern, and both are looked up by name through
+;;;;     the root context and answer NIL when unmounted, which is the same
+;;;;     rosterless-deployment case the original admits.  `agentPresets' belongs
+;;;;     to a package this port does not carry, so its generic is the only seam a
+;;;;     later port would fill.  `permissionPresets' IS carried
+;;;;     (DSH.INTERACTION.PERMISSION-PRESETS), so its name is imported from that
+;;;;     package -- a context resolves a name by identity -- and the method below
+;;;;     forwards to that package's own reader; the generic stays as the seam a
+;;;;     test stands in for.
 ;;;;   The two composition records are structures
 ;;;;     `ChildComposition' and `DelegatedPolicyOverrides' carry optional
 ;;;;     members whose only reader is one in-package caller, and no member can be
@@ -48,12 +52,6 @@
 
 `dsh-agent-presets' is not part of this port, so the lookup below answers NIL
 until a deployment mounts it.")
-
-(defconstant +permission-presets-service-name+ 'permission-presets
-  "The service name the permission-preset roster registers under.
-
-`dsh-permission-presets' is not part of this port, so the lookup below answers
-NIL until a deployment mounts it.")
 
 (defun %optional-service (ctx name)
   "The service NAME CTX can reach, or NIL when none is mounted.
@@ -80,10 +78,21 @@ Answers NIL when PRESETS composes no per-session preset.")
 
 (defgeneric permission-presets-current (presets session)
   (:documentation
-   "The permission preset SESSION runs under according to the roster PRESETS.")
+   "The permission preset SESSION runs under according to the roster PRESETS.
+
+The ported roster satisfies this through the method below; a deployment with no
+roster answers NIL through the default method.")
   (:method (presets session)
     (declare (ignore presets session))
     nil))
+
+(defmethod permission-presets-current ((presets permission-preset-service) session)
+  "Read the ported permission roster through its own reader.
+
+This port's seam is a generic so a test can stand in for the roster, and the
+service name it is looked up under comes from that package: a symbol spelled here
+would never match the registration."
+  (permission-preset-service-current presets session))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The recursion budget

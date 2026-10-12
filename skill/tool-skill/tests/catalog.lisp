@@ -92,7 +92,10 @@
   ;; keeps reaching for names the session no longer answers.
   (let* ((text (catalog-text (render-catalog-update #()))))
     (is (search "No skills are currently available through the `skill` tool." text))
-    (is (search "Do not use names from earlier skill catalogs." text))))
+    (is (search "Do not use names from earlier skill catalogs." text))
+    ;; The empty catalog states its own second sentence, not the replacement one.
+    (is (search "A user may still invoke a skill directly" text))
+    (is (null (search "do not call the `skill` tool again" text)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Identity

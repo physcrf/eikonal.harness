@@ -69,6 +69,12 @@
   (is (same (vector (list "path" "f.txt" "oldText" 'null "newText" "brand new"))
             (compute-hunk-diffs "f.txt" "" (format nil "brand new~%")))))
 
+(test both-sides-empty-yields-no-hunks
+  ;; Overwriting an existing zero-byte file with empty content is a real write:
+  ;; the Myers pass used to index a one-cell V out of bounds, so the write tool
+  ;; reported a failed presentation projection after the file was already written.
+  (is (same (vector) (compute-hunk-diffs "f.txt" "" ""))))
+
 (test a-pure-deletion-of-the-whole-file-reports-newtext-empty
   (is (same (vector (list "path" "f.txt" "oldText" "gone" "newText" ""))
             (compute-hunk-diffs "f.txt" (format nil "gone~%") ""))))

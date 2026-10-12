@@ -282,6 +282,15 @@ COMMAND is the calling command, because only `view' accepts a directory."
 ;;; Viewing
 ;;; ---------------------------------------------------------------------------
 
+(defun %integer-value-p (value)
+  "Whether VALUE is a JSON integer: an exact integer or an integral float.
+
+The original tests `Number.isInteger', which accepts a JSON `1.0'; the parameter
+layer above reads it the same way, so a body that insisted on INTEGERP would
+refuse an argument its own schema admitted."
+  (or (integerp value)
+      (and (floatp value) (= value (fround value)))))
+
 (defun format-file-view (path content max-output-chars view-range)
   "The numbered view of CONTENT, clipped to MAX-OUTPUT-CHARS.
 
@@ -295,7 +304,7 @@ VIEW-RANGE, when supplied, is a two-element integer vector selecting lines."
       (when (or (not (and (vectorp view-range)
                           (eq (array-element-type view-range) t)))
                 (/= 2 (length view-range))
-                (not (every #'integerp (coerce view-range 'list))))
+                (not (every #'%integer-value-p (coerce view-range 'list))))
         (error 'invalid-view-range-shape-error))
       (let* ((range-text (format nil "~{~a~^, ~}" (coerce view-range 'list)))
              (initial (aref view-range 0))
@@ -477,7 +486,7 @@ deletes the match."
               +fs-not-regular-file-code+)))
     (let* ((before (file-system-read-text fs target signal))
            (lines (%split-lines before)))
-      (unless (and (integerp insert-line)
+      (unless (and (%integer-value-p insert-line)
                    (>= insert-line 0)
                    (<= insert-line (length lines)))
         (error 'invalid-insert-line-error :value insert-line :lines (length lines)))

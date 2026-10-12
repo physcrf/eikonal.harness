@@ -335,6 +335,31 @@ OVERRIDES is a plist of configuration overrides."
                 (terminal-send-result-wait-reason
                  (terminal-send-operation-done operation))))))))
 
+(test a-cancellation-during-the-pre-write-inspection-writes-nothing
+  ;; The entry check cannot see a cancellation that lands while the foreground
+  ;; inspection is open.  This port polls the caller's signal where the original
+  ;; registers an abort listener, so the write guard re-reads it: without that
+  ;; re-check the cancelled command was written to the shell and only then
+  ;; interrupted, which is the opposite of what cancellation promises.
+  (with-session (session terminal :timeout-ms 3000)
+    (initialize-session session terminal)
+    (let ((signal (make-abort-signal)))
+      (setf (fake-terminal-inspect-hook terminal)
+            (lambda ()
+              ;; Cleared inside the hook so the send thread cannot miss the abort
+              ;; to a race with the assertion below.
+              (setf (fake-terminal-inspect-hook terminal) nil)
+              (abort-signal-abort signal "test aborted during the inspection")))
+      (let ((operation (start-send session "sleep 60" t :signal signal)))
+        ;; The interrupt is delivered instead of the command.
+        (is (wait-until (lambda () (equal '((456 :sigint))
+                                          (fake-terminal-groups terminal)))))
+        (is (null (fake-terminal-writes terminal)))
+        (emit-prompt terminal)
+        (is (eq :stdin-read
+                (terminal-send-result-wait-reason
+                 (terminal-send-operation-done operation))))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Failures
 ;;; ---------------------------------------------------------------------------
@@ -424,3 +449,26 @@ OVERRIDES is a plist of configuration overrides."
                 (terminal-send-result-wait-reason
                  (terminal-send-operation-done operation))))
         (sb-thread:join-thread closing)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Failure settlement
+;;; ---------------------------------------------------------------------------
+
+(test a-failed-provider-write-settles-the-send-and-frees-the-session
+  ;; A provider write failure used to escape the send's own thread: the operation
+  ;; never settled, DONE waited without a bound, and the active slot stayed taken,
+  ;; so every later send refused with a send-active error.
+  (with-session (session terminal)
+    (initialize-session session terminal)
+    (setf (fake-terminal-throw-write terminal) t)
+    (let ((operation (start-send session "boom" t)))
+      ;; The failure reaches the caller through DONE rather than hanging forever.
+      (is (signalled-with "write failed"
+                          (lambda () (terminal-send-operation-done operation)))))
+    ;; The slot is free again: a successor starts and settles normally.
+    (setf (fake-terminal-throw-write terminal) nil)
+    (let ((next (start-send session "" nil)))
+      (emit-prompt terminal)
+      (is (eq :stdin-read
+              (terminal-send-result-wait-reason
+               (terminal-send-operation-done next)))))))

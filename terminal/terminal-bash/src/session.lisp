@@ -41,6 +41,12 @@
 ;;;;     rules for the cases this port sees: a bad lead byte, a bad continuation,
 ;;;;     an overlong or surrogate-bearing sequence, and an incomplete tail all
 ;;;;     become U+FFFD.
+;;;;     One counting difference remains: where a lead byte's SECOND byte is out of
+;;;;     its legal range (`E0 80 80', `ED A0 80', `F0 80 80 80'), `TextDecoder'
+;;;;     emits one replacement per maximal subpart — three or four of them — while
+;;;;     this decoder consumes the whole sequence and emits one.  Only the number of
+;;;;     replacement characters in the rendered text differs; the decoder is not
+;;;;     restructured for it because that needs a per-lead continuation bound.
 ;;;;   The shell's own activity integration is not requested
 ;;;;     `terminal-bash' never reads `inspectActivity' — it reads the OSC marker
 ;;;;     and the foreground group — so the spawn leaves `:shell-activity' off and
@@ -185,10 +191,12 @@ the caller reads."
     (unless (%operation-settled operation)
       ;; The claim and the result it publishes are one critical section: with the
       ;; claim in one and the result in another, two concurrent settlers both pass
-      ;; the guard and the second overwrites the result with an already-consumed,
-      ;; empty viewport.
+      ;; the guard and the second overwrites the first's result.  The viewport is a
+      ;; SNAPSHOT, as the original's `snapshot()' is: the operation's buffer is not
+      ;; consumed until READ-OUTPUT asks, so a caller that reads the operation after
+      ;; DONE still sees the increment this settlement published.
       (let ((read (sb-thread:with-mutex ((%operation-buffer-lock operation))
-                    (bounded-text-buffer-consume (operation-output-buffer operation)))))
+                    (bounded-text-buffer-look (operation-output-buffer operation)))))
         (setf (%operation-settled operation) t
               (%operation-result operation)
               (list :viewport (getf read :delta)
@@ -676,26 +684,47 @@ one, and the loop resumes as soon as the interrupt clears."
                    (not (eq (%session-interrupting session) operation)))
           (%fail-active session condition))
         (return-from pty-session-run-send nil)))
-    (when (not (%session-send-may-proceed-p session operation))
-      (return-from pty-session-run-send nil))
-    (%operation-set-initial-foreground operation foreground)
-    (let ((input (concatenate 'string
-                              (or (terminal-send-request-text request) "")
-                              (if (terminal-send-request-submit request)
-                                  (string #\Return)
-                                  ""))))
-      ;; Cancellation owns post-write signalling and reservation release, so a
-      ;; cancelled send writes nothing it could not take back.
-      (when (and (plusp (length input))
-                 (not (operation-cancel-requested operation)))
-        (%with-lock (session) (%reset-readiness-evidence session))
-        (%session-write session input)))
-    (when (and (%session-send-may-proceed-p session operation)
-               (terminal-send-operation-settled-p operation))
-      (%release-settled-active session)
-      (return-from pty-session-run-send nil))
-    (when (%session-send-may-proceed-p session operation)
-      (%session-poll-loop session operation request)))
+    ;; Everything from the initial foreground on runs under one guard.  A failed
+    ;; provider write, a failed readiness poll, or a failed foreground inspection
+    ;; used to escape this thread, and an escaped failure never settles OPERATION:
+    ;; DONE waits on it without a bound and the session's active slot stays taken,
+    ;; so every later send refuses with PTY-SEND-ACTIVE-ERROR.  The original's
+    ;; second `try' covers the same span; the failure reaches the caller through
+    ;; DONE, which re-signals it.
+    (handler-case
+        (progn
+          (when (not (%session-send-may-proceed-p session operation))
+            (return-from pty-session-run-send nil))
+          (%operation-set-initial-foreground operation foreground)
+          (let ((input (concatenate 'string
+                                    (or (terminal-send-request-text request) "")
+                                    (if (terminal-send-request-submit request)
+                                        (string #\Return)
+                                        "")))
+                (signal (terminal-send-request-signal request)))
+            ;; Cancellation owns post-write signalling and reservation release, so
+            ;; a cancelled send writes nothing it could not take back.  The signal
+            ;; is re-read here because the pre-write inspection above can outlast
+            ;; the cancellation: this port polls the signal where the original's
+            ;; abort listener would already have set CANCEL-REQUESTED, and the
+            ;; poll loop right below delivers the interrupt.
+            (when (and (plusp (length input))
+                       (not (operation-cancel-requested operation))
+                       (not (and signal (abort-signal-aborted-p signal))))
+              (%with-lock (session) (%reset-readiness-evidence session))
+              (%session-write session input)))
+          (when (and (%session-send-may-proceed-p session operation)
+                     (terminal-send-operation-settled-p operation))
+            (%release-settled-active session)
+            (return-from pty-session-run-send nil))
+          (when (%session-send-may-proceed-p session operation)
+            (%session-poll-loop session operation request)))
+      (error (condition)
+        (when (and (eq (pty-session-active session) operation)
+                   (not (pty-session-closing session)))
+          (if (terminal-send-operation-settled-p operation)
+              (%release-settled-active session)
+              (%fail-active session condition))))))
   nil)
 
 (defun %session-poll-loop (session operation request)

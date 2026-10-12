@@ -18,12 +18,15 @@
 ;;;;   - 'refuses V2 messages without surface markers ...', 'refuses
 ;;;;     contradictory V2 tool error metadata ...', 'publishes canonical V3
 ;;;;     replacements and headers ...', 'returns migrated events while publication
-;;;;     is still waiting for verification', 'keeps complete Assistant stream
-;;;;     checks in current-generation verification', the Windows no-overwrite case,
+;;;;     is still waiting for verification', the Windows no-overwrite case,
 ;;;;     the `streamed compressor/encoder failure' cases, and the `checks migration
 ;;;;     and verification identities exactly' case need either the llm
 ;;;;     assistant-message fixture, the streaming encoder, or a dependency seam
-;;;;     this port does not carry.
+;;;;     this port does not carry.  The upstream case that pins the complete
+;;;;     Assistant stream walk, 'keeps complete Assistant stream checks in
+;;;;     current-generation verification', is replaced by
+;;;;     `a-non-assistant-seed-does-not-stop-later-stream-checks', which drives
+;;;;     `%ASSERT-CURRENT-ASSISTANT-STREAMS' directly and so needs no fixture.
 ;;;;   - 'handles header-only and torn-tail historical Zstandard generations',
 ;;;;     'rejects header-less raw and Zstandard sources and a non-independent
 ;;;;     Zstandard header frame', and 'rejects a complete Zstandard frame whose
@@ -307,3 +310,21 @@ frame, a truncated one, or a frame whose payload stops short of a record boundar
     (write-text path "{\"type\":\"turn/start\",\"seq\":2,\"ti" :append t)
     (is (signalled-with "torn physical tail"
                         (lambda () (verify-jsonl-current-generation path :none "gen-verify" 2))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The embedded-stream walk
+;;; ---------------------------------------------------------------------------
+
+(test a-non-assistant-seed-does-not-stop-later-stream-checks
+  ;; The original CONTINUES past an `assistant/attempt' seed or an empty stream.
+  ;; A LOOP RETURN here left the whole walk instead, so every later
+  ;; `assistant/message' went unchecked against its own embedded stream.
+  (let ((events (vector (list :type :assistant/attempt
+                              :data (list :stream #()))
+                        (list :type :assistant/message
+                              :data (list :stream "bogus"
+                                          :message (list :content #()))))))
+    (is (signalled-with "has an invalid embedded stream"
+                        (lambda ()
+                          (dsh.session.session-persistence-jsonl::%assert-current-assistant-streams
+                           events))))))

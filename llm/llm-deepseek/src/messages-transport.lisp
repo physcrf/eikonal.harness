@@ -45,9 +45,14 @@ delay in when it states one at all."
       (handler-case
           (cond ((null dot) (parse-integer value))
                 ((or (zerop dot) (= dot (1- (length value)))) nil)
-                (t (+ (parse-integer value :end dot)
-                      (/ (parse-integer value :start (1+ dot))
-                         (expt 10 (- (length value) (1+ dot)))))))
+                ;; A decimal is a double, as the original's `Number(retry) * 1000'
+                ;; produces: keeping the exact ratio here would carry a value with
+                ;; no JSON spelling into the failure chunk, where the lossless
+                ;; snapshot refuses it and replaces the provider's error.
+                (t (coerce (+ (parse-integer value :end dot)
+                              (/ (parse-integer value :start (1+ dot))
+                                 (expt 10 (- (length value) (1+ dot)))))
+                           'double-float)))
         (error () nil)))))
 
 (defun %retry-after-ms (value)

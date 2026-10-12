@@ -50,6 +50,16 @@
     (is (string= "message_start" (sse-frame-event (first result))))
     (is (string= " x" (sse-frame-data (first result))))))
 
+(test sse-empty-event-field-declares-no-event
+  ;; `event:' with no value is not a declared event name: the parser the original
+  ;; uses normalizes it to `undefined', while reading it as "" failed every
+  ;; frame's event-type check and refused the whole stream.
+  (let ((result (frames (format nil "event:~cdata: x~c~c~c~c"
+                                #\Newline #\Newline #\Newline #\Newline #\Newline))))
+    (is (= 1 (length result)))
+    (is (null (sse-frame-event (first result))))
+    (is (string= "x" (sse-frame-data (first result))))))
+
 (test sse-multiple-data-fields-join
   (is (string= (format nil "a~cb" #\Newline)
                (sse-frame-data

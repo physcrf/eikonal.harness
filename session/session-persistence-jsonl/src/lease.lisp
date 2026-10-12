@@ -22,8 +22,13 @@
 ;;;;     file deliberately survives; an `O_EXCL' lock cannot be re-acquired while
 ;;;;     its file exists, so RELEASE unlinks it.  To avoid a released holder
 ;;;;     unlinking a successor's lock, the file records the holder's token and
-;;;;     RELEASE removes it only while that token still matches.  Both operations
-;;;;     are idempotent.
+;;;;     RELEASE removes it only while that token still matches — a best-effort
+;;;;     check, not an exclusive one: the read and the unlink are two syscalls, so a
+;;;;     holder whose file was deleted and recreated between them removes the
+;;;;     successor's lock.  Closing that window needs either a kernel lock (which
+;;;;     this substitution exists because it lacks) or a deletion by descriptor;
+;;;;     the exposure is the same manual-deletion escape hatch the next bullet
+;;;;     documents.  Both operations are idempotent.
 ;;;;   A stale file can outlive a crash
 ;;;;     This is the honest cost of the substitution: a holder that dies without
 ;;;;     running close leaves `session.lock' behind, and a successor sees
@@ -161,17 +166,34 @@ holder keeps the lock."
         (make-instance 'session-write-lease :path path :token token)))
     (error 'session-already-owned-error :session-id id)))
 
+(defun %lease-identity (path)
+  "PATH's `(DEV . INO)', or NIL when it does not exist."
+  (handler-case
+      (let ((stat (sb-posix:stat path)))
+        (cons (sb-posix:stat-dev stat) (sb-posix:stat-ino stat)))
+    (sb-posix:syscall-error () nil)))
+
 (defun session-write-lease-release (lease)
   "Release the lock by removing its file while this holder's token still matches.
 
 Idempotent.  A file that no longer carries this holder's token — one removed and
-recreated by another process, or already released — is left alone."
+recreated by another process, or already released — is left alone.  The check is
+best effort: the read and the unlink are two syscalls, so the file's identity is
+compared on both sides of the read to narrow the window in which a successor could
+have replaced it (see the file header)."
   (unless (%lease-released-p lease)
     (setf (%lease-released-p lease) t)
-    (let ((stored (%read-token (%lease-path lease))))
-      (when (and stored (string= stored (%lease-token lease)))
-        (handler-case (sb-posix:unlink (%lease-path lease))
-          (sb-posix:syscall-error (condition)
-            (unless (= (sb-posix:syscall-errno condition) sb-posix:enoent)
-              (error condition)))))))
+    (let* ((path (%lease-path lease))
+           (identity (%lease-identity path)))
+      (when identity
+        (let ((stored (%read-token path)))
+          (when (and stored
+                     (string= stored (%lease-token lease))
+                     ;; Still the same inode the token was read from: one replaced
+                     ;; in between belongs to a successor whose lock must survive.
+                     (equal identity (%lease-identity path)))
+            (handler-case (sb-posix:unlink path)
+              (sb-posix:syscall-error (condition)
+                (unless (= (sb-posix:syscall-errno condition) sb-posix:enoent)
+                  (error condition)))))))))
   (values))

@@ -304,7 +304,7 @@ PROJECTION, so that is what a case about a flavor reads."
       (is (getf result :is-error))
       (is (equal "code-run-failed-error" (getf (error-info result) :name)))
       (is (equal "CODE_RUN_FAILED" (error-code result)))
-      (is (contains "code run failed (EXCEPTION): boom" (text-of result)))
+      (is (contains "code run failed (exception): boom" (text-of result)))
       (is (contains "Captured output:" (text-of result))))))
 
 ;;; ---------------------------------------------------------------------------

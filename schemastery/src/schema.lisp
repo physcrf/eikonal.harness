@@ -400,7 +400,9 @@ default applies.  DATA is a plist for an object, where KEY is a member, or a
 general vector for an array, where every index below the length is held."
   (if (vectorp data)
       (and (integerp key) (<= 0 key) (< key (length data)))
-      (and (member key data :test #'equal) t)))
+      ;; The plist is walked as pairs: MEMBER would search the values as well as the
+      ;; keys, so data whose value happens to equal KEY would read as presence.
+      (loop for (name) on data by #'cddr thereis (equal name key))))
 
 (defun schema-property (data key schema options)
   "Resolve DATA's entry KEY against SCHEMA, reporting failures at KEY's path.
@@ -411,7 +413,15 @@ replaced by the schema's default — while only an entry the data does not hold 
 take that default.  See %ENTRY-PRESENT-P for why the container has to be asked.
 
 AUTOFIX turns a failure into the schema's default, which is how an object with
-one bad entry survives validation minus that entry.  DATA is left alone."
+one bad entry survives validation minus that entry.  DATA is left alone.
+
+Known deviation: the original also DELETES the offending entry, so an autofix with
+no declared default drops the key from the result; this port answers the default
+(NIL) and lets the caller keep the entry as `key -> NIL'.  The difference is
+observable only to a caller that re-serializes the result (NIL is JSON `false'),
+and `:autofix' has no production caller — `SCHEMA-VALIDATE' is the seam every
+caller uses — so it is recorded here rather than threaded through the four
+`SCHEMA-PROPERTY' call sites as a second value."
   (let ((options (plist-set (plist-set options :path (append (getf options :path) (list key)))
                             :present (%entry-present-p data key))))
     (handler-case (schema-resolve (data-ref data key) schema options)

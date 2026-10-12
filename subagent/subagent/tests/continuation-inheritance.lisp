@@ -423,3 +423,14 @@ child's own model call opens; a scripted function entry runs there."
                        (cons :sandbox/mode (list :mode "read-only"
                                                  :source "delegation"))))))
       (is (eq :read-only (folded-sandbox-mode ctx child-id events))))))
+
+(test the-roster-seam-reads-the-ported-service-under-its-own-name
+  ;; A context resolves a service name by identity, so a symbol this package
+  ;; spelled itself never reached the ported roster's registration: the optional
+  ;; lookup answered NIL forever and a child never inherited its parent's preset.
+  (is (eq dsh.subagent.subagent::+permission-presets-service-name+
+          dsh.interaction.permission-presets:+permission-presets-service-name+))
+  (is (not (null (find-method #'dsh.subagent.subagent::permission-presets-current
+                              nil
+                              (list (find-class 'dsh.interaction.permission-presets:permission-preset-service)
+                                    (find-class 't)))))))

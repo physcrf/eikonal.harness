@@ -87,6 +87,15 @@
     (is (null (search "tool-*/ over" rendered)))
     (is (not (null (search "tool-*\\/ over" rendered))))))
 
+(test renders-a-comment-line-for-a-description-that-is-only-whitespace
+  ;; The original refuses only a non-string or an empty description, so a
+  ;; whitespace-only one still gets its own comment line rather than none.
+  (let ((rendered (json-schema-to-ts
+                   (list "type" "object"
+                         "properties" (list "a" (list "type" "string"
+                                                      "description" "   "))))))
+    (is (not (null (search "/**  */" rendered))))))
+
 (test renders-deeply-nested-unions
   (let ((schema (list "type" "string")))
     (dotimes (index 5000)

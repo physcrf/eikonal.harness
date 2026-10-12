@@ -8,10 +8,9 @@
 ;;;;
 ;;;; One harness substitution.  The original's specs restore through a compiled
 ;;;; catalog over the v0, v1, v2, and v3 codecs and the three adjacent
-;;;; migrations, but the sibling v0-to-v1 migration is not ported in this repo,
-;;;; and a chain demands every adjacent edge, so no catalog reaching v3 can be
-;;;; built.  A v2 source only ever needs the v2->v3 edge, so the harnesses below
-;;;; drive that stage directly: RESTORE-V2-PHYSICAL decodes released-v2 physical
+;;;; migrations; this suite is about the v2->v3 edge alone (the full chain is
+;;;; exercised by `dsh.session.session-format-catalog/tests'), so the harnesses
+;;;; below drive that stage directly: RESTORE-V2-PHYSICAL decodes released-v2
 ;;;; rows with the released-v2 codec and feeds them to the v2->v3 stage, then
 ;;;; validates the target with RESTORE-RELEASED-V3-ARTIFACT, which is exactly
 ;;;; what the catalog did as `restoreCurrent'.  Cases that drive the v0 or v1

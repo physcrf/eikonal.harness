@@ -184,12 +184,16 @@ results, exit 1 success with none, anything else a SEARCH-* failure."
                                           tool-name)))
   (let* ((runtime (cordis:context-get ctx +subprocess-service-name+))
          (workdir (or (%agent-cwd exec) (%current-directory)))
+         ;; Resolved OUTSIDE the handler below: a missing `rg' raises the actionable
+         ;; RG-NOT-FOUND-ERROR, and the spawn guard would otherwise rewrite it into a
+         ;; generic SEARCH_FAILED that names no remedy.
+         (program (resolve-rg-path runtime))
          (handle
            (handler-case
                (subprocess-spawn
                 runtime
                 (list :argv (concatenate 'vector
-                                         (list (resolve-rg-path runtime) "--no-config")
+                                         (list program "--no-config")
                                          (coerce argv 'vector))
                       :cwd workdir
                       :stdio (list :stdin :ignore

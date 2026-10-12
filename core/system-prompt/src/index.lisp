@@ -673,7 +673,15 @@ Only the three declared fields are kept, as the original's destructuring keeps
 them: a provider's extra fields are not part of a tool schema."
   (list :name (getf tool :name)
         :description (getf tool :description)
-        :parameters (nth-value 0 (snapshot-json-value (getf tool :parameters)))))
+        ;; The snapshot's second value is presence: the original's `structuredClone'
+        ;; throws on a value it cannot represent, and dropping that to NIL here would
+        ;; hand the model `"parameters": false' instead of failing the assembly.
+        :parameters (multiple-value-bind (parameters present)
+                        (snapshot-json-value (getf tool :parameters))
+                      (unless present
+                        (error 'tool-parameters-not-lossless-error
+                               :tool-name (getf tool :name)))
+                      parameters)))
 
 (defun %assemble-section (definition context)
   "One section's assembled record: its resolved text, and its interpolation flag

@@ -210,11 +210,20 @@ unit, while a supplied empty list means none."
         ;; The block carries ONE cut: the lowest served watermark is the seq every
         ;; value is at least current as of.  Under-claiming is safe under
         ;; higher-seq-wins; over-claiming would let a stale value outrank pushes.
-        (let ((as-of (getf (json-object-field rows (first served)) :seq)))
-          (dolist (key (rest served))
+        ;; A row whose watermark is not an integer is not a usable row at all — the
+        ;; original's row schema requires `seq', and its invalid-record policy
+        ;; serves the session as if no cache row existed — so such a listing answers
+        ;; NIL and falls through to the authoritative re-fold instead of comparing
+        ;; against a missing watermark.
+        (let ((as-of nil)
+              (usable t))
+          (dolist (key served)
             (let ((seq (getf (json-object-field rows key) :seq)))
-              (when (< seq as-of) (setf as-of seq))))
-          (list :as-of-seq as-of :values values))))))
+              (if (integerp seq)
+                  (setf as-of (if as-of (min as-of seq) seq))
+                  (setf usable nil))))
+          (when usable
+            (list :as-of-seq as-of :values values)))))))
 
 (defun session-projection-cache-cached-snapshot
     (service meta inherited-event-count &optional (keys nil keys-supplied-p))

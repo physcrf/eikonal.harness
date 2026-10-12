@@ -433,6 +433,36 @@
           (is (json= (list :marks #("a")) (json-object-field values "cache-test/marks")))
           (is (json= (list :marks #("b")) (json-object-field values "cache-test/secondary"))))))))
 
+(test a-row-without-a-watermark-serves-no-cache-row
+  ;; The original's row schema requires `seq', and its invalid-record policy serves
+  ;; the session as if no cache row existed.  A stored row that lost its watermark
+  ;; (an externally edited cache document) must therefore answer NIL instead of
+  ;; comparing against it and throwing a bare TYPE-ERROR out of the listing read.
+  (let* ((root (make-scratch-dir))
+         (secondary (make-projection-definition
+                     :key "cache-test/secondary"
+                     :state-schema (schemastery:schema-union
+                                    (list (schemastery:schema-object
+                                           (list :marks (schemastery:schema-array
+                                                         (schemastery:schema-string))))
+                                          (schemastery:schema-const 'null)))
+                     :init (lambda (h i) (declare (ignore h i)) 'null)
+                     :apply (lambda (state event) (declare (ignore event)) state)
+                     :wire-view-schema (schemastery:schema-object
+                                        (list :marks (schemastery:schema-array
+                                                      (schemastery:schema-string))))
+                     :wire-view (lambda (state) (if (or (null state) (eq state 'null)) (list :marks #()) state))
+                     :state-version 1)))
+    ;; The second row is stored without the watermark the schema does not require.
+    (seed-record root "no-watermark"
+                 (list "cache-test/marks" (list :ver 1 :seq 4 :val (list :marks #("a"))))
+                 (list "cache-test/secondary" (list :ver 1 :val (list :marks #("b")))))
+    (multiple-value-bind (ctx root2) (harness :root root)
+      (declare (ignore root2))
+      (session-projection-registry-register (registry-of ctx) ctx secondary)
+      (is (null (session-projection-cache-cached-snapshot
+                 (cache-of ctx) (header-of "no-watermark") 0))))))
+
 (test refuses-a-checkpoint-created-for-a-different-inherited-cut
   (let ((root (make-scratch-dir)))
     (seed-record root "cut-identity"

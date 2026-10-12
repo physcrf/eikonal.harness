@@ -109,7 +109,11 @@ allow nor deny."
     (%assert-known-keys value +tool-filter-keys+ "toolFilter")
     (let ((allow (%optional-string-array value :allow))
           (deny (%optional-string-array value :deny)))
-      (when (and (null allow) (null deny))
+      ;; Presence, not truth: `{allow: []}' is a stated, empty restriction (an
+      ;; allow-list that permits nothing), and the original accepts it because its
+      ;; reader asks `Object.hasOwn'.  Only a filter that states NEITHER member is
+      ;; a refusal.
+      (when (and (not (member :allow value)) (not (member :deny value)))
         (error 'descriptor-error
                :message "persisted subagent descriptor toolFilter must declare allow and/or deny"))
       (append (when (member :allow value) (list :allow allow))
@@ -126,10 +130,13 @@ match its complete declared schema."
            :message "persisted subagent descriptor payload must be an object"))
   (let ((value (%as-entries value)))
    (let ((version (getf value :version)))
-    (unless (integerp version)
+    ;; The original refuses only a non-number (`typeof version !== 'number'') and
+    ;; then compares for equality, so an integral float is the current version and a
+    ;; fractional one is simply "not this generation" rather than a malformed row.
+    (unless (numberp version)
       (error 'descriptor-error
              :message "persisted subagent descriptor version must be a number"))
-    (when (/= version +subagent-descriptor-version+)
+    (unless (and (realp version) (= version +subagent-descriptor-version+))
       (return-from parse-subagent-descriptor nil)))
    (let ((mode (getf value :mode)))
     (unless (member mode '(:one-shot :continuable))

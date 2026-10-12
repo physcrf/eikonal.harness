@@ -706,8 +706,14 @@ call's completion rather than starting a second teardown."
   "Dispose independent ROOTS and report every branch failure after all settle."
   (let ((reasons '()))
     (dolist (activation roots)
-      (let ((failure (%completion-error (dispose-activation registry activation))))
-        (when failure (push failure reasons))))
+      ;; Per-root containment, which is the original's `Promise.all' over a
+      ;; try/catch per branch: a synchronous throw from one root's disposal must
+      ;; not abandon its siblings' teardown, and it is reported like any other
+      ;; branch failure.
+      (handler-case
+          (let ((failure (%completion-error (dispose-activation registry activation))))
+            (when failure (push failure reasons)))
+        (error (condition) (push condition reasons))))
     (when reasons
       (setf reasons (nreverse reasons))
       (error 'activation-teardown-failed-error

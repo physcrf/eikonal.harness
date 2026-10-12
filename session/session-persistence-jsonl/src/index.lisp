@@ -469,7 +469,11 @@ the whole artifact, the same answer at the cost of the bytes."
            (handler-case (jsonl-migration-publish publication)
              (error (condition)
                (when (eq (gethash id (%cold-log-memo backend)) stored)
-                 (remhash id (%cold-log-memo backend)))
+                 (remhash id (%cold-log-memo backend))
+                 ;; The order list is dropped with the table entry, as the sibling
+                 ;; persist paths do: a ghost id would evict a live log.
+                 (setf (%cold-log-order backend)
+                       (delete id (%cold-log-order backend) :test #'equal)))
                (error (%generation-failure backend id source condition))))))
     (let ((published (list :status :current
                            :meta (getf stored :meta)
@@ -641,6 +645,9 @@ Answers `(:meta :inherited-event-count :events :torn-truncate-to :recovered-tail
 (defmethod jsonl-storage-truncate-torn-tail ((backend jsonl-session-persistence) header truncate-to)
   (let ((id (getf header :id)))
     (remhash id (%cold-log-memo backend))
+    ;; Table and order move together: an order entry without its table entry is a
+    ;; ghost that spends the cache's budget and evicts a live log early.
+    (setf (%cold-log-order backend) (delete id (%cold-log-order backend) :test #'equal))
     (%repair backend header truncate-to)
     (cordis:logger-warn
      (cordis:context-logger (cordis:service-ctx backend))

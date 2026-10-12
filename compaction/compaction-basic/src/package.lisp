@@ -83,6 +83,13 @@
                 #:make-llm-error
                 #:error-chain
                 #:+context-window-exceeded-code+)
+  (:import-from #:dsh.compaction.compaction-tool-result-pruner
+                ;; The optional pruner's service name and its prune-session entry
+                ;; point, for the same identity reason as `#:llm' above: a symbol
+                ;; of this package's own spelling would never match the
+                ;; registration.
+                #:+tool-result-pruner-service-name+
+                #:tool-result-pruner-prune-session)
   (:import-from #:dsh.util.values
                 #:deep-freeze
                 #:deep-equal-json

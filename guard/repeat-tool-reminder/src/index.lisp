@@ -186,8 +186,12 @@ entered at `*', so the recursion depth is the pattern's length."
 
 (defun %compile-patterns (patterns)
   "PATTERNS as matcher functions, in order."
+  ;; The inner LET re-binds PATTERN for every closure: LOOP's iteration variable
+  ;; is bound once and stepped with SETQ, so closures over it would all read the
+  ;; last element and every pattern but the last would go missing.
   (loop for pattern across patterns
-        collect (lambda (name) (%wildcard-match pattern name))))
+        collect (let ((pattern pattern))
+                  (lambda (name) (%wildcard-match pattern name)))))
 
 (defun %tracked-p (name include exclude)
   "Whether tool NAME participates in the chain.

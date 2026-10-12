@@ -453,8 +453,13 @@ Answers the accepted message's inbox id."
 DELIVERY is :QUEUE for a distinct turn or :STEER for the nearest step.  Answers
 the accepted message's inbox id.  See INTERNAL.LISP for why this is a generic
 function rather than a member of the published surface."
-  (let ((manager (require-continuations runtime)))
-    (if (eq delivery :steer)
+  (let ((manager (require-continuations runtime))
+        ;; The control layer documents both spellings — a decoded payload carries
+        ;; the wire string and an in-process caller a keyword — so the dispatch must
+        ;; read both, or a validated "steer" would be delivered as a queued turn.
+        (steer (or (eq delivery :steer)
+                   (and (stringp delivery) (string-equal delivery "steer")))))
+    (if steer
         (subagent-continuation-steer-prompt
          manager parent child-id content source signal)
         (subagent-continuation-queue-prompt

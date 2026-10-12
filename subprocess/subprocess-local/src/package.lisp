@@ -132,6 +132,8 @@
    #:spawn-aborted-error
    #:spawn-aborted-error-reason
    #:invalid-argv-error
+   #:nul-in-spawn-input-error
+   #:nul-in-spawn-input-error-field
    #:invalid-output-mode-error
    #:invalid-output-mode-error-mode
    #:reserved-control-marker-error

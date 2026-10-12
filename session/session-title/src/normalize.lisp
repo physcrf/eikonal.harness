@@ -104,8 +104,23 @@
   value)
 
 (defun %utf8-byte-length (string)
-  "STRING's length in UTF-8 bytes."
-  (length (sb-ext:string-to-octets string :external-format :utf-8)))
+  "STRING's length in UTF-8 bytes.
+
+An unpaired surrogate has no UTF-8 encoding at all and SBCL's encoder signals on
+it, while the original measures with `Buffer.byteLength', which counts one as the
+three bytes of U+FFFD and never throws.  The title stream can carry a lone
+surrogate — this port's JSON reader admits one — and a throw here would stop the
+title cell's watermark for every later event, so the count is computed per code
+point instead of by encoding the whole string."
+  (let ((bytes 0))
+    (loop for character across string
+          for code = (char-code character)
+          do (incf bytes (cond ((< code #x80) 1)
+                               ((< code #x800) 2)
+                               ((<= #xD800 code #xDFFF) 3)
+                               ((< code #x10000) 3)
+                               (t 4))))
+    bytes))
 
 (defun %whitespace-character-p (character)
   "Whether CHARACTER is in the JavaScript `\s' set."

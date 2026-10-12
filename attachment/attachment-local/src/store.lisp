@@ -243,8 +243,12 @@ staging directory is durable against ROOT's grandparent."
                     :sha256 (sha256-finish-hex hash)
                     :bytes bytes)))
         (error (condition)
-          (when stream (ignore-errors (close stream)))
-          (when descriptor (ignore-errors (sb-posix:close descriptor)))
+          ;; One close per path: CLOSE releases the descriptor, so closing the raw
+          ;; number afterwards could take out an unrelated fd another thread opened
+          ;; in between.
+          (if stream
+              (ignore-errors (close stream))
+              (when descriptor (ignore-errors (sb-posix:close descriptor))))
           (%remove-temporary temporary)
           (if (or (typep condition 'attachment-error)
                   (and signal (abort-signal-aborted-p signal)))

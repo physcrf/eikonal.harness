@@ -74,8 +74,9 @@
                             (list :error (getf (getf result :error) :info)))
                           ;; The tool's private presentation payload (e.g. a
                           ;; result-time diff), persisted so a UI bridge can
-                          ;; reproduce the card on replay.
-                          (when (getf result :meta)
+                          ;; reproduce the card on replay.  Presence, not truth:
+                          ;; JSON `false' is a legitimate payload.
+                          (when (%stated-p result :meta)
                             (list :meta (getf result :meta))))
                   :surface-op :append
                   :source-event-seqs (vector call-seq)))
@@ -303,6 +304,11 @@ dispatch, NIL for the timeout."
         ;; A recorded failure ends the group: draining the rest would only wait on
         ;; a body that already proved it will not settle.
         (when failure (return))
+        ;; The caller's abort can land while a body settles, and the original
+        ;; re-reads the signal here -- before FILL-POOL -- so a cancelled group
+        ;; starts no further dispatch.
+        (when (dsh.util.timeout:abort-signal-aborted-p signal)
+          (setf aborted t))
         (when (and (not aborted) (< next-to-start count)) (fill-pool))
         (when (or failure (zerop in-flight)) (return))
         (settle-one))

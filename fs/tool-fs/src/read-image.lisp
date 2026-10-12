@@ -130,7 +130,10 @@ resolved route to declare `image' input explicitly."
     (let* ((active (llm-resolve-model-info (cordis:context-root ctx) provider model
                                            (getf exec :signal)))
            (modalities (getf active :input-modalities)))
-      (unless (and modalities (member "image" modalities :test #'string=))
+      ;; MODALITIES is the LLM seam's keyword vector (`#(:text :image)'), not a
+      ;; list of the wire spellings: MEMBER cannot read it and STRING= would never
+      ;; match a keyword.
+      (unless (and modalities (find :image modalities))
         (image-refusal
          "cannot read \"~a\" as an image: model \"~a\" does not declare image input; switch to an image-capable model to read images"
          requested-path model)))))

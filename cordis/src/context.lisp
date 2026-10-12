@@ -277,7 +277,17 @@ owned by CTX's fiber."
       (let ((setter (prop-setter prop)))
         (return-from context-set
           (if setter (funcall setter value ctx) nil))))
-    (reflect-set reflect ctx name value)))
+    ;; The original routes every non-accessor write through `internal/set', which
+    ;; is a documented extension point; the root context has no plugin fiber to run
+    ;; a waterfall against, so it writes the reflection store directly — the same
+    ;; split CONTEXT-GET makes for `internal/get'.
+    (if (typep (context-fiber ctx) 'root-fiber)
+        (reflect-set reflect ctx name value)
+        (context-waterfall ctx 'internal/set ctx name value
+                           (lambda (target prop-name inner-value next)
+                             (declare (ignore next))
+                             (reflect-set (context-reflect target) target
+                                          prop-name inner-value))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Registrations

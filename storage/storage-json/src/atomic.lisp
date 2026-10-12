@@ -46,23 +46,25 @@ The exclusive create means a symlink planted at PATH is refused rather than
 followed, and the fresh inode carries its private mode from its first moment."
   (let ((descriptor (sb-posix:open path
                                    (logior sb-posix:o-wronly sb-posix:o-creat sb-posix:o-excl)
-                                   #o600)))
-    (handler-case
-        (let ((stream (sb-sys:make-fd-stream descriptor :output t
-                                                        :element-type 'character
-                                                        :external-format :utf-8
-                                                        :name path)))
-          (unwind-protect
-               (progn
-                 (write-string data stream)
-                 ;; The stream's own buffer must reach the descriptor before the
-                 ;; fsync covers it.
-                 (force-output stream)
-                 (sb-posix:fsync descriptor))
-            (close stream)))
-      (error (condition)
-        (ignore-errors (sb-posix:close descriptor))
-        (error condition)))))
+                                   #o600))
+        (stream nil))
+    ;; One close per path, as the original's `finally' has: the stream owns the
+    ;; descriptor once it exists, so closing the raw number as well could take out
+    ;; an unrelated fd another thread opened in between.
+    (unwind-protect
+         (progn
+           (setf stream (sb-sys:make-fd-stream descriptor :output t
+                                                          :element-type 'character
+                                                          :external-format :utf-8
+                                                          :name path))
+           (write-string data stream)
+           ;; The stream's own buffer must reach the descriptor before the fsync
+           ;; covers it.
+           (force-output stream)
+           (sb-posix:fsync descriptor))
+      (if stream
+          (close stream)
+          (ignore-errors (sb-posix:close descriptor))))))
 
 (defun write-atomic (path data)
   "Durably replace PATH with DATA, or leave PATH exactly as it was.

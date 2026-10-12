@@ -38,11 +38,19 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                "dsh.core.system-prompt"
                "dsh.jobs.jobs"
                "dsh.session.session-projection"
+               ;; The durable projection cache is ported too: its name and class
+               ;; come from that package (a context resolves a service name by
+               ;; identity), and this port adapts it onto its cache seam.
+               "dsh.session.session-projection-cache"
                "dsh.session.session-persistence"
                "dsh.settings.settings"
                "dsh.sandbox.sandbox"
                "dsh.sandbox.sandbox-policy"
                "dsh.interaction.user-approval"
+               ;; The permission roster is ported, and a context resolves a
+               ;; service name by identity: the name and the class this port
+               ;; adapts onto its roster seam have to come from that package.
+               "dsh.interaction.permission-presets"
                "dsh.util.values"
                "dsh.util.json"
                "dsh.util.chunked-list"

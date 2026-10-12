@@ -18,13 +18,13 @@ and precedes the code that signals them; CONFIG owns validation and policy
 resolution and stands before REGION, which prices a range with it; INDEX is the
 plugin last and depends on all of them.
 
-`@deepseek-ai/dsh-token-meter' and `@deepseek-ai/dsh-compaction-tool-result-pruner'
-are not ported in this checkout.  What the backend consumes from them is
-substituted by an explicit seam defined in METER.LISP — a measurement plist plus
-two generic functions registered under the `token-meter' name, exactly as the
-original's `ctx.tokenMeter' is — and by an optional `tool-result-pruner' protocol
-resolved through the context.  No projection unit, replay fold, or pruning
-algorithm is ported; a composition supplies those.  The original's
+`@deepseek-ai/dsh-token-meter' is not ported in this checkout.  What the backend
+consumes from it is substituted by an explicit seam defined in METER.LISP — a
+measurement plist plus two generic functions registered under the `token-meter'
+name, exactly as the original's `ctx.tokenMeter' is.  The optional
+`tool-result-pruner' service is resolved through the context under the provider
+package's own name, which this system depends on so that the symbol and the
+`pruneSession' entry point can be imported.  The original's
 `@deepseek-ai/dsh-invariants' companion is likewise not ported, its mechanism
 being a diagnostics service this checkout lacks."
   :version "0.1.0"
@@ -34,6 +34,12 @@ being a diagnostics service this checkout lacks."
                "dsh.core.agent"
                "dsh.llm.llm"
                "dsh.compaction.compaction"
+               ;; The optional pruner seam's service name and entry point are
+               ;; imported, not spelled locally: a context resolves a name by
+               ;; identity, so the engine can only reach that registration through
+               ;; the provider's own symbol.  The build edge is what makes the
+               ;; import resolvable; the runtime lookup stays optional.
+               "dsh.compaction.compaction-tool-result-pruner"
                "dsh.util.values"
                "dsh.util.timeout"
                "dsh.util.crypto")

@@ -67,12 +67,21 @@ surface; the judgement itself is DSH.UTIL.JSON's, so a header this module
 accepts is one the JSON reader can carry too."
   (json-object-p value))
 
+(defun %integer-value-p (value)
+  "Whether VALUE is a JSON integer: an exact integer or an integral float.
+
+The original tests `Number.isSafeInteger', which accepts a value that arrived as
+JSON `5.0'; the durable reader keeps such a value a double, so a check that
+insisted on INTEGERP would refuse a log the original accepts."
+  (or (integerp value)
+      (and (floatp value) (= value (fround value)))))
+
 (defun session-format-count (value label)
   "Admit VALUE as a count, which must be a non-negative safe integer.
 
 LABEL names the subject in the refusal, the way the original's template literals
 do.  See the file header for the negative zero the original also refuses."
-  (unless (and (integerp value) (<= 0 value +max-safe-integer+))
+  (unless (and (%integer-value-p value) (<= 0 value +max-safe-integer+))
     (error 'session-format-error
            :message (format nil "~a must be a non-negative safe integer" label)))
   value)
@@ -83,7 +92,7 @@ do.  See the file header for the negative zero the original also refuses."
 Same admission as SESSION-FORMAT-COUNT without the sign restriction.  The
 original keeps the two apart because a count is a length and an integer may be
 an offset; the message differs by the word `non-negative'."
-  (unless (and (integerp value) (<= (- +max-safe-integer+) value +max-safe-integer+))
+  (unless (and (%integer-value-p value) (<= (- +max-safe-integer+) value +max-safe-integer+))
     (error 'session-format-error
            :message (format nil "~a must be a safe integer" label)))
   value)

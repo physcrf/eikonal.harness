@@ -183,6 +183,17 @@ over the text it reclaims, which is the original's own rule for its front chunk.
   (sb-thread:with-mutex ((%buffer-lock buffer))
     (%buffer-snapshot-locked buffer)))
 
+(defun bounded-text-buffer-look (buffer)
+  "Answer BUFFER's retained text and truncation flag WITHOUT emptying it.
+
+Answers `(:DELTA TEXT :TRUNCATED BOOLEAN)', the shape the operation's own output
+buffer is read in.  The original separates the two: `settle' takes a `snapshot' and
+only `readOutput' consumes, so a caller that reads the operation after `done' still
+sees the increment settlement published."
+  (sb-thread:with-mutex ((%buffer-lock buffer))
+    (list :delta (%buffer-snapshot-locked buffer)
+          :truncated (%buffer-dropped buffer))))
+
 (defun bounded-text-buffer-consume (buffer)
   "Answer BUFFER's retained text and truncation flag, then empty it.
 

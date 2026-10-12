@@ -137,9 +137,10 @@ parsed to something other than the list of loader entries the dump composes over
   (:documentation
    "A profile manifest could be read but not as data.
 
-Distinct from FILE-PARSE-ERROR despite the same cause: a manifest is not one of
-the labelled configuration files, and the original gives it this sentence of its
-own so that a reader can tell a manifest apart from a configuration.")
+Distinct from FILE-PARSE-ERROR so a reader can tell a manifest apart from a
+configuration.  The sentence is this port's own: the original lets its
+`JSON.parse' failure through unchanged, and naming the file here is more useful
+than that, so the file header records the difference.")
   (:report (lambda (condition stream)
              (format stream "~a: profile manifest ~a cannot be read as data: ~a"
                      (profile-manifest-data-error-bin-name condition)

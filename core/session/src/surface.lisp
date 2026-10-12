@@ -72,7 +72,13 @@ from a cache the definition interpreted."
          (index (position projection items :test #'eq)))
     (when index
       (setf (projection-list-items list)
-            (let ((kept (make-array (1- (length items)))))
+            ;; The replacement stays the shape PROJECTION-LIST-ADD can grow:
+            ;; a simple vector would answer "not an array with a fill pointer"
+            ;; on the next registration, so unregistering a projection would
+            ;; break the following one (an HMR reload, say).
+            (let ((kept (make-array (1- (length items))
+                                    :adjustable t
+                                    :fill-pointer (1- (length items)))))
               (loop for source from 0 below index
                     do (setf (aref kept source) (aref items source)))
               (loop for source from (1+ index) below (length items)

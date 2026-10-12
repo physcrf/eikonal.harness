@@ -416,7 +416,12 @@ and a request can never pair a stale endpoint with a newer key."
         (error 'messages-base-url-invalid-error))
       (list :protocol protocol
             :base-url base-url
-            :api-key-env (or (getf config :api-key-env) +default-api-key-env+)
+            ;; Validated as a credential reference, as the original's
+            ;; `credentialRef(...)' does: the schemastery `:credential-ref' role is
+            ;; only metadata, so without this a malformed name loads silently and
+            ;; then reads as MISSING_CREDENTIAL at the first request.
+            :api-key-env (dsh.credentials.credentials:credential-ref
+                          (or (getf config :api-key-env) +default-api-key-env+))
             :defaults (list :thinking (getf config :thinking)
                             :reasoning-effort (getf config :reasoning-effort))
             :max-tokens (or (getf config :max-tokens) +default-max-tokens+)

@@ -144,3 +144,14 @@ provider did not use."
                 (http-request-timeout-error (condition) condition)))))
       (is (typep condition 'http-request-timeout-error))
       (is (= 0.3 (http-request-timeout-error-seconds condition))))))
+
+(test a-declared-over-length-answer-is-refused-before-its-body-is-read
+  ;; The bound travels to the transport, so a model-controlled URL cannot make the
+  ;; fetch provider hold an arbitrarily large answer: the server's own
+  ;; `content-length' over the bound is refused without reading the body.
+  (with-mock-server (server (reply 200 '(("content-type" . "text/plain"))
+                                      (make-string 64 :initial-element #\a)))
+    (signals http-response-too-large-error
+      (http-request (list :url (mock-server-url server)
+                          :method :get
+                          :max-bytes 8)))))

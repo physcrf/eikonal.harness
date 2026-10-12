@@ -78,7 +78,11 @@ DESCRIPTOR carries `:MODE' and, when the child has one, `:LABEL'."
 
 (defparameter +subagent-catalog-state-schema+
   (schemastery:schema-object
-   (list :inherited-event-count (schemastery:schema-natural)
+   ;; Required, as the original's `.strict()' state schema has it: SCHEMASTERY
+   ;; drops a declared member the data does not hold, so without this a persisted
+   ;; row missing the cut would be accepted here and then compare against NIL.
+   (list :inherited-event-count (schemastery:schema-required
+                                 (schemastery:schema-natural))
          :head (schemastery:schema-union
                 (list (schemastery:schema-const nil)
                       (chunked-list-schema +subagent-catalog-event-data-schema+)))))

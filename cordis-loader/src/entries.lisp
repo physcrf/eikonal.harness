@@ -151,10 +151,14 @@ no key, and makes \"is this context an entry's?\" a question about type."))
 (defun fiber-entry (fiber)
   "The entry that owns FIBER, or NIL.
 
-An entry owns the fibers started from its context, so the association is read
-from FIBER's parent context, which is what the original's
-`fiber.parent[Entry.key]` does."
-  (and fiber (entry-of-context (cordis:fiber-parent fiber))))
+An entry owns every fiber started beneath its context, which is what the original's
+`fiber.parent[Entry.key]' reads through the prototype chain: a context created from
+an entry's context still inherits that entry, so the association is the nearest
+entry context on FIBER's parent chain rather than its direct parent."
+  (and fiber
+       (loop for ctx = (cordis:fiber-parent fiber) then (cordis:context-parent ctx)
+             while ctx
+             thereis (entry-of-context ctx))))
 
 (defclass entry ()
   ((parent :initarg :parent :initform nil :accessor entry-parent)

@@ -458,6 +458,11 @@ can find one; `getf' would compare two distinct string objects by identity."
 | :--- | ---: | :---: |
 | 1   | 2   | 3   |"
              (render-html "<table><thead><tr><th align=\"left\">L</th><th align=\"right\">R</th><th style=\"text-align:center\">C</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>3</td></tr></tbody></table>")))
+  ;; A headerless table's borders come from a vote across every row, as the
+  ;; original's `getColumnAlignment' does: the first row stating no alignment must
+  ;; not hide the marks the later rows carry.
+  (is (not (null (search "| ---: | ---: |"
+                         (render-html "<table><tr><td>A</td><td>B</td></tr><tr><td align=\"right\">1</td><td align=\"right\">2</td></tr><tr><td align=\"right\">3</td><td align=\"right\">4</td></tr></table>")))))
   (is (equal "**bold _italic_**
 
 > quoted"

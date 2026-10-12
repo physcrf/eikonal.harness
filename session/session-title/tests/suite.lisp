@@ -718,3 +718,16 @@ SBCL run both report the failure through their exit status."
     (unless passed
       (error "The harness session-title test suite failed."))
     passed))
+
+;;; ---------------------------------------------------------------------------
+;;; Unpaired surrogates
+;;; ---------------------------------------------------------------------------
+
+(test a-lone-surrogate-is-measured-not-encoded
+  ;; SBCL's UTF-8 encoder refuses an unpaired surrogate, and this port's JSON reader
+  ;; admits one into a title.  The original measures with `Buffer.byteLength',
+  ;; which counts such a character as the three bytes of U+FFFD and never throws; a
+  ;; throw here stopped the title cell's watermark for every later event.
+  (let ((title (concatenate 'string "a" (string (code-char #xDC00)) "b")))
+    (is (stringp (normalize-session-title title 80)))
+    (is (stringp (fallback-session-title title 5 80)))))

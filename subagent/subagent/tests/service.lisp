@@ -315,6 +315,10 @@
 (test the-error-taxonomy-carries-the-code
   (let ((error (make-condition 'subagent-error :message "boom" :code :no-provider)))
     (is (typep error 'error))
+    ;; The original's `SubagentError' extends `HarnessError', so a tool result that
+    ;; classifies failures by walking HARNESS-ERROR keeps this family's code and
+    ;; cause chain instead of dropping both.
+    (is (typep error 'dsh.llm.llm:harness-error))
     (is (eq :no-provider (subagent-error-code error)))
     (is (equal "boom" (subagent-error-message error)))
     (is (eq :no-provider (subagent-error-code (make-condition 'no-provider-error

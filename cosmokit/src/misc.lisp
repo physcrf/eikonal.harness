@@ -14,11 +14,14 @@
 (defun is-nullable (value)
   "Return T when VALUE stands for JavaScript `null` or `undefined`.
 
-Both spellings collapse to NIL here, so this is NIL's own predicate.  That is
-the one place where the object model leaks: an empty plist is also NIL, so the
-empty object and the absent object are the same value.  Schemastery notes the
-consequences wherever they show."
-  (null value))
+`undefined' is spelled NIL here and JSON `null' is the symbol `NULL', so both
+count: the original's `isNullable(value)' is `value === null || value ===
+undefined', and a predicate that knew only NIL left a recorded `null' looking
+like a value of its own rather than the missing one it stands for.  That is
+also the one place where the object model leaks: an empty plist is also NIL, so
+the empty object and the absent object are the same value.  Schemastery notes
+the consequences wherever they show."
+  (or (null value) (eq value 'null)))
 
 (defun is-plain-object (data)
   "Return T when DATA is a plist, the shape plain objects take here.

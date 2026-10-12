@@ -205,5 +205,9 @@ rather than an argument, so it is bound for the call."
     (when kernel
       (setf (%pool-kernel pool) nil)
       (let ((lparallel:*kernel* kernel))
-        (lparallel:end-kernel :wait t))))
+        ;; Do not wait: a body that outlived its timeout still owns a worker, and
+        ;; §4.11 deliberately leaves such a body running rather than killing it.
+        ;; Waiting here would block the unloading thread forever; the shutdown
+        ;; manager keeps waiting on its own.
+        (lparallel:end-kernel :wait nil))))
   nil)

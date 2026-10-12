@@ -135,6 +135,66 @@ requires, so no normalization is owed here."
     (loop for (name . value) in (nreverse pairs)
           append (list name value))))
 
+(defun %declared-length (table)
+  "TABLE's `content-length' as an integer, or NIL when it states none.
+
+The library keys headers by lower-cased name and answers a list for a field a
+provider sent more than once; a value that is not one decimal number is no length."
+  (let ((value (gethash "content-length" table)))
+    (when (stringp value)
+      (parse-integer value :junk-allowed t))))
+
+(defun %read-at-most (stream limit)
+  "At most LIMIT octets from STREAM, as a fresh vector.
+
+Reading stops at LIMIT instead of draining the rest: the caller is bounding what
+one response may cost, and the remainder belongs to a body it is about to refuse."
+  (let ((buffer (make-array limit :element-type '(unsigned-byte 8)))
+        (filled 0))
+    (loop while (< filled limit)
+          do (let ((next (read-sequence buffer stream :start filled)))
+               (when (= next filled) (return))
+               (setf filled next)))
+    (subseq buffer 0 filled)))
+
+(defun %capped-response (url method headers content max-bytes)
+  "One request whose body is read at most MAX-BYTES plus one octet.
+
+A declared `Content-Length' over the bound is refused before the body is read at
+all, which is the original's `readCapped' shape; otherwise the extra octet is what
+tells the caller its answer was cut, since the seam's own cap check then sees a body
+one byte over.  Either way the transport never holds more than the bound."
+  (handler-case
+      (multiple-value-bind (stream status response-headers)
+          (dex:request url
+                       :method (or method :get)
+                       :headers headers
+                       :content content
+                       :max-redirects 0
+                       :force-binary t
+                       :want-stream t)
+        (unwind-protect
+             (progn
+               (let ((declared (%declared-length response-headers)))
+                 (when (and declared (> declared max-bytes))
+                   (error 'http-response-too-large-error
+                          :max-bytes max-bytes :declared declared)))
+               (list :status status
+                     :headers (%response-headers response-headers)
+                     :body (%response-text (%read-at-most stream (1+ max-bytes)))))
+          (ignore-errors (close stream))))
+    (dex:http-request-failed (condition)
+      ;; The library raises this for every status from 400 up; its body is a stream
+      ;; here, so it is read under the same bound and closed.
+      (let ((stream (dex:response-body condition)))
+        (unwind-protect
+             (list :status (dex:response-status condition)
+                   :headers (%response-headers (dex:response-headers condition))
+                   :body (if (streamp stream)
+                             (%response-text (%read-at-most stream (1+ max-bytes)))
+                             (%response-text stream)))
+          (when (streamp stream) (ignore-errors (close stream))))))))
+
 (defun %response-text (payload)
   "PAYLOAD as the text the seam carries.
 
@@ -159,16 +219,32 @@ caller sees exactly the condition it would have without the bound.  SECONDS of N
 calls THUNK on this thread."
   (if (null seconds)
       (funcall thunk)
-      (let ((outcome
+      ;; The request runs on its own thread so the caller can wait with a bound.
+      ;; Threads do not inherit dynamic bindings, so the transport's own defaults
+      ;; are captured on this thread and re-bound on that one: without the capture a
+      ;; caller's `(let ((dexador:*default-proxy* nil)) ...)' — which the loopback
+      ;; mock server and any proxy-aware deployment rely on — had no effect on the
+      ;; request it wrapped, because the new thread read the global values.
+      (let* ((proxy dexador:*default-proxy*)
+             (read-timeout dexador:*default-read-timeout*)
+             (connect-timeout dexador:*default-connect-timeout*)
+             (not-verify-ssl dexador:*not-verify-ssl*)
+             (verbose dexador:*verbose*)
+             (outcome
               (sb-thread:join-thread
                (sb-thread:make-thread
                 (lambda ()
-                  ;; The tagged answer is what crosses the thread boundary: a
-                  ;; closure writing an outer variable would be read before the
-                  ;; write is guaranteed visible, and a `let' initial form cannot
-                  ;; even see the bindings it would target.
-                  (handler-case (list :ok (funcall thunk))
-                    (error (condition) (list :failed condition))))
+                  (let ((dexador:*default-proxy* proxy)
+                        (dexador:*default-read-timeout* read-timeout)
+                        (dexador:*default-connect-timeout* connect-timeout)
+                        (dexador:*not-verify-ssl* not-verify-ssl)
+                        (dexador:*verbose* verbose))
+                    ;; The tagged answer is what crosses the thread boundary: a
+                    ;; closure writing an outer variable would be read before the
+                    ;; write is guaranteed visible, and a `let' initial form cannot
+                    ;; even see the bindings it would target.
+                    (handler-case (list :ok (funcall thunk))
+                      (error (condition) (list :failed condition)))))
                 :name "dsh http request")
                :timeout seconds :default :timed-out)))
         (cond
@@ -183,26 +259,34 @@ calls THUNK on this thread."
 
 This function is the transport, and it is what a host passes as a `:fetch'.  See
 the file header for the shape of REQUEST and of the answer; the wait is bounded by
-`*REQUEST-DEADLINE-SECONDS*'."
-  (let ((headers (%header-alist (getf request :headers))))
+`*REQUEST-DEADLINE-SECONDS*'.
+
+A caller that states `:MAX-BYTES' gets a bounded read: a declared overrun is
+refused before the body is read, and anything else is read at most one octet past
+the bound, so the seam's own cap check still sees the truncation."
+  (let ((headers (%header-alist (getf request :headers)))
+        (max-bytes (getf request :max-bytes)))
     (%call-with-deadline
      *request-deadline-seconds*
      (lambda ()
-       (handler-case
-           (multiple-value-bind (payload status response-headers)
-               (dex:request (getf request :url)
-                            :method (or (getf request :method) :get)
-                            :headers headers
-                            :content (%request-content (getf request :body))
-                            :max-redirects 0
-                            :force-binary t)
-             (list :status status
-                   :headers (%response-headers response-headers)
-                   :body (%response-text payload)))
-         (dex:http-request-failed (condition)
-           ;; The library raises this for every status from 400 up, and for a
-           ;; status of 0, which is a reply too broken to have one.  Both are
-           ;; answers the caller classifies, so both become a response plist.
-           (list :status (dex:response-status condition)
-                 :headers (%response-headers (dex:response-headers condition))
-                 :body (%response-text (dex:response-body condition)))))))))
+       (if max-bytes
+           (%capped-response (getf request :url) (getf request :method) headers
+                             (%request-content (getf request :body)) max-bytes)
+           (handler-case
+               (multiple-value-bind (payload status response-headers)
+                   (dex:request (getf request :url)
+                                :method (or (getf request :method) :get)
+                                :headers headers
+                                :content (%request-content (getf request :body))
+                                :max-redirects 0
+                                :force-binary t)
+                 (list :status status
+                       :headers (%response-headers response-headers)
+                       :body (%response-text payload)))
+             (dex:http-request-failed (condition)
+               ;; The library raises this for every status from 400 up, and for a
+               ;; status of 0, which is a reply too broken to have one.  Both are
+               ;; answers the caller classifies, so both become a response plist.
+               (list :status (dex:response-status condition)
+                     :headers (%response-headers (dex:response-headers condition))
+                     :body (%response-text (dex:response-body condition))))))))))

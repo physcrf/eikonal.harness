@@ -2,10 +2,12 @@
 ;;;;
 ;;;; Port of packages/session/session-format-v1-to-v2/tests/validation.spec.ts.
 ;;;;
-;;;; One case is not ported.  "replacement misses current surface" reaches the
-;;;; sibling v0-to-v1 relationship walk, whose surface replacement reads a
-;;;; missing position as NIL where the original reads -1 and so signals a
-;;;; TYPE-ERROR rather than the expected message.  See `suite.lisp'.
+;;;; One case was skipped and is now a candidate to bring back:
+;;;; "replacement misses current surface" reaches the sibling v0-to-v1 relationship
+;;;; walk, whose surface replacement used to read a missing position as NIL and
+;;;; signal a TYPE-ERROR; that guard is fixed — the walk now reports "... replacement
+;;;; range is not on the current surface" — so the original's case can be ported
+;;;; again.  See `suite.lisp'.
 
 (in-package #:dsh.session.session-format-v1-to-v2/tests)
 

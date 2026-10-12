@@ -135,6 +135,20 @@ is the original's `program === undefined || program.length === 0'.")
              (declare (ignore condition))
              (format stream "invalid argv: expected a non-empty program name at argv[0]"))))
 
+(define-condition nul-in-spawn-input-error (subprocess-local-error)
+  ((field :initarg :field :reader nul-in-spawn-input-error-field))
+  (:default-initargs :code :nul-in-spawn-input)
+  (:documentation
+   "A spawn input carries a null character.
+
+The original's `validateNoNullByte' refuses one in any argv element, in the working
+directory, and in an environment name or value: the platform hands each to the
+kernel as a C string, so a null would silently truncate it at that boundary instead
+of failing.")
+  (:report (lambda (condition stream)
+             (format stream "~a carries a null character, which the platform would read as its end"
+                     (nul-in-spawn-input-error-field condition)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The output dispositions
 ;;; ---------------------------------------------------------------------------

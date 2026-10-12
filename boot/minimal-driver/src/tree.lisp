@@ -61,6 +61,18 @@ unexported constant, so the string is stated here rather than imported.")
 (defparameter +base-url-env+ "DEEPSEEK_BASE_URL"
   "The environment variable naming the endpoint when the driver config names none.")
 
+(defparameter +system-prompt-env+ "DSH_SYSTEM_PROMPT"
+  "The environment variable naming the deployment persona the upstream row states.")
+
+(defparameter +context-window-env+ "DSH_CONTEXT_WINDOW"
+  "The environment variable overriding the model's context capacity.")
+
+(defparameter +default-context-window+ 1000000
+  "The context capacity `sdk-minimal' gives the model when the environment states none.")
+
+(defparameter +default-persona-prefix+ "You are a helpful software engineer assistant."
+  "The persona `sdk-minimal' gives the model when the environment states none.")
+
 (defparameter +omitted-upstream-rows+
   '("session-log-deepseek" "plugin-package-inventory-deepseek" "session-title"
     "mcp-resources" "jobs-local" "invariants" "session-invariant"
@@ -100,14 +112,26 @@ agent-loop injects all precede it."
            :config (list :mode :danger-full-access :workspace-root workspace))
      (list :id "subprocess-local" :name "local-subprocess-runtime")
      (list :id "terminal" :name "terminal-session-service")
+     ;; Upstream's `sdk-minimal' row states `timeoutMs: 300000' (ten times this
+     ;; plugin's own 30000 default); the backend type is also left at its default
+     ;; spelling here because the port states it explicitly.
      (list :id "terminal-bash" :name "terminal-bash"
-           :config (list :backend-type "shell"))
+           :config (list :backend-type "shell" :timeout-ms 300000))
      ;; Upstream's `timer' row (`@deepseek-ai/cordis-plugin-timer').  Part of the
      ;; minimal bundle and this port has the plugin, so it is carried; nothing in
      ;; this tree injects the service, so the row adds a provider no other row
      ;; reads rather than a dependency.
      (list :id "timer" :name "timer")
-     (list :id "system-prompt" :name "system-prompt")
+     ;; Upstream's `sdk-minimal' row states all three: no harness identity, no
+     ;; runtime context, and the deployment persona from `DSH_SYSTEM_PROMPT' or its
+     ;; own sentence.  Without the config the row activated with every one of them
+     ;; reversed — the minimal profile handed the model the standard identity and
+     ;; the runtime block and no persona at all.
+     (list :id "system-prompt" :name "system-prompt"
+           :config (list :include-harness-identity nil
+                         :include-runtime-context nil
+                         :persona-prefix (or (getf config :system-prompt)
+                                             +default-persona-prefix+)))
      (list :id "tool-runtime" :name "tool-runtime")
      ;; Upstream's `persistent-bash' row (`@deepseek-ai/dsh-tool-bash-persistent'),
      ;; carried here because the one turn a driver runs reaches the shell through
@@ -129,7 +153,12 @@ agent-loop injects all precede it."
                                  ;; back and is callable.
                                  :fetch 'dsh.util.http:http-request)
                            (when protocol (list :protocol protocol))
-                           (when base-url (list :base-url base-url))))
+                           (when base-url (list :base-url base-url))
+                           ;; Upstream's `defaultContextWindow: Number(env
+                           ;; .DSH_CONTEXT_WINDOW ?? 1000000)'.
+                           (list :default-context-window
+                                 (or (getf config :context-window)
+                                     +default-context-window+))))
      (list :id "agent-loop" :name "agent-loop-service"
            :config (list :agents #())))))
 

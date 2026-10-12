@@ -84,6 +84,22 @@
              (is (not (null (cordis:context-get ctx dsh.core.agent:+agents-service-name+))))))
       (funcall (getf driver :stop)))))
 
+(test a-read-only-deployment-activates-every-row-too
+  ;; The permission row must carry `read-only' bundled with the approval policy
+  ;; the driver pairs with it.  The plugin's own default table holds only
+  ;; `workspace-write' and `danger-full-access', so without the row's config the
+  ;; constructor refused it in this mode -- and because the projection, the
+  ;; session seed, and `/permission' are registered after the constructor, the
+  ;; whole permission surface was missing rather than the row merely inactive.
+  (let* ((config (test-config :mode :read-only))
+         (driver (start config)))
+    (unwind-protect
+         (let ((inactive (getf driver :inactive)))
+           (is (null inactive)
+               (format nil "inactive rows:~%~{~a~%~}"
+                       (mapcar #'dsh.boot.standard-driver::%inactive-text inactive))))
+      (funcall (getf driver :stop)))))
+
 (test the-mounted-tree-holds-exactly-the-declared-rows
   "The audit sees only entries the loader created, so a row dropped before its
 entry existed would leave the audit empty and the tree quietly smaller.  This
@@ -113,3 +129,10 @@ pins the created set to the declared one — plus the loader's own include entry
              (is (= (length (tree-rows config)) (length rows)))
              (is (equal (row-ids (tree-rows config)) (row-ids rows)))))
       (ignore-errors (delete-file path)))))
+
+(test the-bash-sandbox-row-states-the-upstream-command-budget
+  ;; The upstream bundle carries `timeoutMs: 60000' on this row; without it the
+  ;; executor's own 120000 default applied, twice the profile's command budget.
+  (let ((row (find "bash-sandbox" (host-rows (test-config))
+                   :key (lambda (entry) (getf entry :id)) :test #'equal)))
+    (is (equal 60000 (getf (getf row :config) :timeout-ms)))))

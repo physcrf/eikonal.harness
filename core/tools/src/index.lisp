@@ -925,7 +925,13 @@ service is constructed, and the transport is stateless beyond its closures."
                 :require-runtime (lambda () (require-ptc-runtime registry (%default-mode registry)))
                 ;; Read at use time: an unmount mid-session degrades the ask to
                 ;; a denial on the next call, as it does upstream.
-                :peek-approver (lambda () (%peek-service ctx +approval-service-name+))
+                ;; The approval SERVICE is not an ESCALATION-APPROVER: the sandbox
+                ;; seam declares that protocol as an abstract condition class a
+                ;; tool layer satisfies by subclassing, so the raw service would
+                ;; answer NO-APPLICABLE-METHOD for every escalation.  Wrap it, as
+                ;; the filesystem and bash tools do.
+                :peek-approver (lambda () (%escalation-approver
+                                           (%peek-service ctx +approval-service-name+)))
                 :peek-runtime (lambda () (%peek-service ctx +ptc-runtime-service-name+))
                 :resolve-sandbox-policy
                 (lambda (exec)
@@ -1991,8 +1997,11 @@ captured, which is what lets the model self-correct on the next attempt."
                                              "")
                                          (if (getf sandbox :denied) "; operation denied" "")))))
           (error (make-code-run-failed-error
-                  (format nil "code run failed (~a): ~a~a~a~a"
-                          (string-upcase (string (getf failure :kind)))
+                  (format nil "code run failed (~(~a~)): ~a~a~a~a"
+                          ;; The kind is the original's lowercase closed vocabulary
+                          ;; (`exception', `timeout', `abort', `worker-exit') and the
+                          ;; model-visible sentence spells it as it stands.
+                          (getf failure :kind)
                           (getf failure :message)
                           logs-text
                           sandbox-text

@@ -17,12 +17,11 @@
 ;;;;     remains in `codec.lisp' unexercised, which is stated there.
 ;;;;
 ;;;; The migration spec's catalog harness is replaced by a direct stage harness
-;;;; of the same shape: the original builds a `createSessionFormatCatalog' over
-;;;; the v0-to-v1 and v1-to-v2 migrations, but this port's sibling v0-to-v1
-;;;; migration is not yet ported, and a chain demands every adjacent edge.  A v1
-;;;; source only ever needs the v1-to-v2 edge, so `MIGRATE-V1-TO-V2' builds that
+;;;; of the same shape: a chain demands every adjacent edge, and this suite is
+;;;; about the v1-to-v2 edge alone (the full v0->v3 chain is exercised by
+;;;; `dsh.session.session-format-catalog/tests'), so `MIGRATE-V1-TO-V2' builds that
 ;;;; stage directly and validates the target with the same testing helper the
-;;;; catalog used as `restoreCurrent'.
+;;;; catalog used as `restoreCurrent'.  The sibling v0-to-v1 migration IS ported.
 
 (in-package #:dsh.session.session-format-v1-to-v2/tests)
 

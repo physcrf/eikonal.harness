@@ -48,8 +48,14 @@
     (subseq path (1+ slash))))
 
 (defun %positive-integer (value name)
-  "VALUE when it is a positive integer, else a refusal naming NAME."
-  (unless (and (integerp value) (plusp value))
+  "VALUE when it is a positive integer, else a refusal naming NAME.
+
+A JSON `1.0' arrives as a double and the original's `Number.isInteger' accepts it;
+the parameter layer above already reads it as an integer, so refusing it here would
+make the tool reject an argument its own schema admitted."
+  (unless (and (or (integerp value)
+                   (and (floatp value) (= value (fround value))))
+               (plusp value))
     (refusal "~a must be a positive integer" name))
   value)
 

@@ -9,7 +9,11 @@ Proxy becomes (context-get ctx 'name), and Promise-driven lifecycle transitions
 become an explicit driver loop."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria" "serapeum" "cl-ppcre" "trivia" "closer-mop")
+  :depends-on ("alexandria" "serapeum" "cl-ppcre" "trivia" "closer-mop"
+               ;; The wall clock in milliseconds: the original's logger stamps
+               ;; `Date.now()', and `GET-UNIVERSAL-TIME' counts whole seconds, so
+               ;; every exporter that diffed two stamps read 1000x too small.
+               "cosmokit")
   :serial t
   :components ((:module "src"
                 :serial t

@@ -209,6 +209,10 @@ spill-path prediction and symlink planting in a shared temporary directory."
    (spill-dir :initarg :spill-dir :reader output-collector-spill-dir)
    (chunks :initform (make-array 16 :adjustable t :fill-pointer 0)
            :reader %collector-chunks)
+   ;; One lock for the whole mutable state below: the stream's reader thread pushes
+   ;; while a background job's read-output reads from the caller's thread.
+   (lock :initform (sb-thread:make-mutex :name "dsh output collector")
+         :reader %collector-lock)
    (chunk-start :initform 0 :accessor %collector-chunk-start)
    (bytes :initform 0 :accessor %collector-bytes)
    (dropped :initform nil :accessor %collector-dropped-p)
@@ -328,27 +332,31 @@ chunk from then on is appended there; the in-memory tail then drops whole chunks
 from its head, or the head of a single over-cap chunk, until it fits the cap
 again.  The retained window is therefore byte-exact at the cap, which is what a
 diagnostic tail has to be regardless of how the stream was chunked."
-  (incf (%collector-total collector) (length chunk))
-  (let ((max-bytes (output-collector-max-bytes collector)))
-    (when (and (not (%collector-spill-disabled-p collector))
-               (or (> (+ (%collector-bytes collector) (length chunk)) max-bytes)
-                   (%collector-spill-stream collector)))
-      (%spill-all collector chunk))
-    (vector-push-extend chunk (%collector-chunks collector))
-    (incf (%collector-bytes collector) (length chunk))
-    (loop while (> (%collector-bytes collector) max-bytes)
-          do (let* ((chunks (%collector-chunks collector))
-                    (head (aref chunks (%collector-chunk-start collector)))
-                    (excess (- (%collector-bytes collector) max-bytes)))
-               (if (<= (length head) excess)
-                   (%drop-oldest-chunk collector)
-                   (progn
-                     ;; Trim the head so the retained window is byte-exact at the
-                     ;; cap; a whole-chunk drop would leave it short.
-                     (setf (aref chunks (%collector-chunk-start collector))
-                           (subseq head excess))
-                     (decf (%collector-bytes collector) excess)))))
-    (setf (%collector-dropped-p collector) t))
+  (sb-thread:with-mutex ((%collector-lock collector))
+    (incf (%collector-total collector) (length chunk))
+    (let ((max-bytes (output-collector-max-bytes collector)))
+      (when (and (not (%collector-spill-disabled-p collector))
+                 (or (> (+ (%collector-bytes collector) (length chunk)) max-bytes)
+                     (%collector-spill-stream collector)))
+        (%spill-all collector chunk))
+      (vector-push-extend chunk (%collector-chunks collector))
+      (incf (%collector-bytes collector) (length chunk))
+      (loop while (> (%collector-bytes collector) max-bytes)
+            do (let* ((chunks (%collector-chunks collector))
+                      (head (aref chunks (%collector-chunk-start collector)))
+                      (excess (- (%collector-bytes collector) max-bytes)))
+                 (if (<= (length head) excess)
+                     (%drop-oldest-chunk collector)
+                     (progn
+                       ;; Trim the head so the retained window is byte-exact at the
+                       ;; cap; a whole-chunk drop would leave it short.
+                       (setf (aref chunks (%collector-chunk-start collector))
+                             (subseq head excess))
+                       (decf (%collector-bytes collector) excess)))
+                 ;; Set where the drop happens, as the original's loop body does:
+                 ;; the flag means "this collector dropped something", not "this
+                 ;; collector was pushed to".
+                 (setf (%collector-dropped-p collector) t)))))
   nil)
 
 (defun %decode-collected (octets)
@@ -364,14 +372,15 @@ the whole retained tail and the gap is only recoverable from the spill file,
 whose path is reported while the file is intact.  The window starts at
 TOTAL minus the retained byte count, which is the coordinate the first dropped
 chunk moved."
-  (let* ((window-start (- (%collector-total collector) (%collector-bytes collector)))
-         (retained (%retained-octets collector))
-         (lossy (< from-byte window-start))
-         (start (if lossy
-                    0
-                    (min (length retained) (max 0 (- from-byte window-start))))))
-    (append (list :text (%decode-collected (subseq retained start))
-                  :next-offset (%collector-total collector)
-                  :lossy lossy)
-            (let ((path (%collector-spill-file collector)))
-              (when path (list :spill-path path))))))
+  (sb-thread:with-mutex ((%collector-lock collector))
+    (let* ((window-start (- (%collector-total collector) (%collector-bytes collector)))
+           (retained (%retained-octets collector))
+           (lossy (< from-byte window-start))
+           (start (if lossy
+                      0
+                      (min (length retained) (max 0 (- from-byte window-start))))))
+      (append (list :text (%decode-collected (subseq retained start))
+                    :next-offset (%collector-total collector)
+                    :lossy lossy)
+              (let ((path (%collector-spill-file collector)))
+                (when path (list :spill-path path)))))))

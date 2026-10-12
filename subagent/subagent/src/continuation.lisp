@@ -479,6 +479,12 @@ dispatched."
           (when commit (funcall commit))
           message-id))
     (error (condition)
+      ;; The epoch was marked announced before the delivery so a child that settled
+      ;; inside it would still be announced; this rollback is the other side of
+      ;; that.  The original leaves `announced' false on its own failure path, so
+      ;; the disposal below raises no settlement notice for a message that never
+      ;; arrived.
+      (setf (activation-announced activation) nil)
       (handler-case
           (let ((failure (%completion-error
                           (dispose-activation (%manager-activations manager) activation))))
@@ -515,7 +521,9 @@ dispatched."
         (let* ((info (llm-resolve-model-info (cordis:context-root (%manager-ctx manager))
                                              provider model signal))
                (modalities (getf info :input-modalities)))
+          ;; The LLM seam's modalities are keywords (`#(:text :image)'), so this is
+          ;; a FIND over a vector, not a MEMBER over wire strings.
           (when (and modalities
-                     (not (member "image" modalities :test #'string=)))
+                     (not (find :image modalities)))
             (error 'model-does-not-support-images-error
                    :message (format nil "Model \"~a\" does not support image input." model))))))))

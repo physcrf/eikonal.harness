@@ -482,25 +482,27 @@ recovered through its flushed prefix, keeping whatever complete records it held.
                    (error 'jsonl-generation-error
                           :message (format nil "seed ~(~a~) at index ~d has an invalid embedded stream" type index)
                           :cause condition)))
-               (when (or (eq type :assistant/attempt) (zerop (length timed)))
-                 (return))
-               (let ((message (getf data :message)))
-                 (let ((content (if (eq (getf data :interrupted) t)
-                                    (assembler-interrupted-blocks assembler)
-                                    (assembler-blocks assembler))))
-                   (unless (deep-equal-json (getf message :content) content)
+               ;; The original CONTINUES here: an attempt seed or an empty stream
+               ;; skips this event, and every later assistant/message is still
+               ;; replayed against its own embedded stream.
+               (unless (or (eq type :assistant/attempt) (zerop (length timed)))
+                 (let ((message (getf data :message)))
+                   (let ((content (if (eq (getf data :interrupted) t)
+                                      (assembler-interrupted-blocks assembler)
+                                      (assembler-blocks assembler))))
+                     (unless (deep-equal-json (getf message :content) content)
+                       (error 'jsonl-generation-error
+                              :message (format nil "seed assistant/message at index ~d content disagrees with its embedded stream"
+                                               index))))
+                   (unless (deep-equal-json (getf data :usage) (assembler-usage assembler))
                      (error 'jsonl-generation-error
-                            :message (format nil "seed assistant/message at index ~d content disagrees with its embedded stream"
-                                             index))))
-                 (unless (deep-equal-json (getf data :usage) (assembler-usage assembler))
-                   (error 'jsonl-generation-error
-                          :message (format nil "seed assistant/message at index ~d usage disagrees with its embedded stream"
-                                           index)))
-                 (unless (deep-equal-json (getf (getf message :source) :replay-state)
-                                          (assembler-replay-state assembler))
-                   (error 'jsonl-generation-error
-                          :message (format nil "seed assistant/message at index ~d replay state disagrees with its embedded stream"
-                                           index)))))))
+                            :message (format nil "seed assistant/message at index ~d usage disagrees with its embedded stream"
+                                             index)))
+                   (unless (deep-equal-json (getf (getf message :source) :replay-state)
+                                            (assembler-replay-state assembler))
+                     (error 'jsonl-generation-error
+                            :message (format nil "seed assistant/message at index ~d replay state disagrees with its embedded stream"
+                                             index))))))))
   (values))
 
 (defun %finish-current-generation-scan (scanner)

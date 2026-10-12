@@ -22,10 +22,12 @@
 ;;;;     checkout, so the engine reads a meter from the `token-meter' seam
 ;;;;     (meter.lisp) through the context, and `:inject' names it so a composition
 ;;;;     supplies one.  A test may also pass `:meter' to MAKE-INSTANCE directly.
-;;;;   `dsh-compaction-tool-result-pruner' is an optional protocol
+;;;;   `dsh-compaction-tool-result-pruner' is an optional service
 ;;;;     `this.ctx.get("toolResultPruner")' is resolved through
-;;;;     +TOOL-RESULT-PRUNER-SERVICE-NAME+ and invoked when present; that package
-;;;;     is not ported, so only the protocol is defined here.
+;;;;     +TOOL-RESULT-PRUNER-SERVICE-NAME+ and invoked when present.  That name
+;;;;     and its `pruneSession' entry point are imported from the provider's own
+;;;;     package, because a context resolves a name by identity; the lookup stays
+;;;;     optional, so an absent registration means no pruning.
 ;;;;   `await' is a direct call and `reject' a condition
 ;;;;     There is no event loop: `compactIfNeeded', `compactNow', and the two
 ;;;;     listeners call each other directly and signal conditions instead of
@@ -55,21 +57,14 @@ resolves a name by identity, so a symbol of this package's own spelling would
 never reach the `llm' registration.  Found by the standard driver's whole-tree
 mount, which is the only test that resolves this row's injections.")
 
-(defconstant +tool-result-pruner-service-name+ 'tool-result-pruner
-  "The name an optional model-free tool-result pruner registers under.
-
-`@deepseek-ai/dsh-compaction-tool-result-pruner' is not ported here, so only the
-protocol below is defined; the engine resolves it optionally and skips pruning
-when nothing is mounted, exactly as the original's optional service lookup
-answers an absent member.")
-
-(defgeneric tool-result-pruner-prune-session (pruner session)
-  (:documentation
-   "Omit oversized retained tool results from SESSION, in place.
-
-The original calls `prune.pruneSession(session)'.  A pruning is a durable surface
-change, not a provider retry; the engine remeasures through the conversation
-meter after it runs."))
+;;; The service name and the prune-session entry point come from
+;;; DSH.COMPACTION.COMPACTION-TOOL-RESULT-PRUNER (see PACKAGE.LISP).  A context
+;;; resolves a name by identity, so spelling `tool-result-pruner' here would
+;;; never reach that registration, and the two-value `%CONTEXT-GET-OPTIONAL'
+;;; lookup below would answer NIL forever — silently skipping every pruning.
+;;;
+;;; The lookup stays optional: a deployment that does not mount the pruner gets
+;;; NIL and no pruning, which is the original's absent service member.
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service
@@ -89,8 +84,8 @@ meter after it runs."))
   :documentation
   "The replay-aware basic compaction backend, registered as `compaction'.
 
-See the file header for the six differences from the original and for how the
-unported token-meter and tool-result-pruner capabilities are substituted.")
+See the file header for the differences from the original and for how the
+token-meter seam is substituted and the optional tool-result pruner is resolved.")
 
 (defmethod initialize-instance :after ((engine basic-compaction-engine)
                                        &key &allow-other-keys)
@@ -228,7 +223,7 @@ ran."
       (if (eq trigger :context-overflow)
           (progn
             (when pruner
-              (funcall pruner session)
+              (tool-result-pruner-prune-session pruner session)
               (setf measurement (token-meter-measure meter session)))
             (let ((range (select-compactable-range session measurement 0)))
               (if (null range)
@@ -253,7 +248,7 @@ ran."
                 (when (< (token-measurement-total-tokens measurement) threshold)
                   (return-from compaction-engine-compact-if-needed nil))
                 (when pruner
-                  (funcall pruner session)
+                  (tool-result-pruner-prune-session pruner session)
                   (setf measurement (token-meter-measure meter session)))
                 (when (< (token-measurement-total-tokens measurement) threshold)
                   (return-from compaction-engine-compact-if-needed nil))

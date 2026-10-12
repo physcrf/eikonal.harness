@@ -126,17 +126,27 @@ and a blind edit is exactly what the guard stops.
 
 Nothing is weakened for `write': a full overwrite quotes nothing, has no anchor to
 check, and still needs its own read."
-  (let* ((info (ignore-errors (file-system-stat fs target (getf exec :signal))))
-         (text (and info
-                    (eq (fs-info-type info) :file)
-                    (ignore-errors
-                     (file-system-read-text fs target (getf exec :signal))))))
-    (when (and text (search old-string text))
-      (cordis:context-emit ctx 'fs/observed target
-                           (list :kind :present
-                                 :version (fs-info-version info))
-                           (%actor exec))
-      t)))
+  (flet ((observing (thunk)
+           ;; A cancellation is not a failed observation: it must reach the caller,
+           ;; while any other failure means there is nothing to anchor against.
+           (handler-case (funcall thunk)
+             (error (condition)
+               (if (and (getf exec :signal)
+                        (dsh.util.timeout:abort-signal-aborted-p (getf exec :signal)))
+                   (error condition)
+                   nil)))))
+    (let* ((info (observing (lambda () (file-system-stat fs target (getf exec :signal)))))
+           (text (and info
+                      (eq (fs-info-type info) :file)
+                      (observing (lambda ()
+                                   (file-system-read-text fs target
+                                                          (getf exec :signal)))))))
+      (when (and text (search old-string text))
+        (cordis:context-emit ctx 'fs/observed target
+                             (list :kind :present
+                                   :version (fs-info-version info))
+                             (%actor exec))
+        t))))
 
 (defun register-edit-tool (ctx sandbox)
   "Register the `edit' tool and its scope-aware system-prompt guidance."

@@ -53,6 +53,25 @@
   (let ((request (spec :argv #("/bin/true"))))
     (is (eq request (validate-subprocess-spec request)))))
 
+(test a-null-character-in-a-spawn-input-is-refused
+  ;; The platform hands an argument, a directory, and an environment entry to the
+  ;; kernel as C strings, so a null would silently truncate the value at that
+  ;; boundary; the original's `validateNoNullByte' refuses each of them.
+  (let ((condition (signaled-condition
+                    (lambda ()
+                      (validate-subprocess-spec
+                       (spec :argv (vector "/bin/true"
+                                           (format nil "a~c b" #\Null))))))))
+    (is (typep condition 'nul-in-spawn-input-error))
+    (is (eq :nul-in-spawn-input (subprocess-local-error-code condition)))
+    (is (not (null (search "args[0]" (princ-to-string condition))))))
+  (is (typep (signaled-condition
+              (lambda ()
+                (validate-subprocess-spec
+                 (spec :argv #("/bin/true")
+                       :cwd (format nil "/tmp~c" #\Null)))))
+             'nul-in-spawn-input-error)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The launch and its handle
 ;;; ---------------------------------------------------------------------------

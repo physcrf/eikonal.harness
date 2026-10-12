@@ -235,3 +235,16 @@ own length, so the two can never disagree.")
                      (length (tool-order-unregistered-tools-error-unknown condition))
                      (tool-order-unregistered-tools-error-unknown condition)
                      (tool-order-unregistered-tools-error-known condition)))))
+
+(define-condition tool-parameters-not-lossless-error (system-prompt-error)
+  ((tool-name :initarg :tool-name :reader tool-parameters-not-lossless-error-tool-name))
+  (:default-initargs :code :tool-parameters-not-lossless)
+  (:documentation
+   "A tool's declared parameters cannot be represented losslessly as JSON.
+
+The original's `structuredClone' throws at this point; this port's snapshot answers
+a second value instead, so the assembly reports it here rather than detaching the
+parameters as NIL — which the model would then receive as `\"parameters\": false'.")
+  (:report (lambda (condition stream)
+             (format stream "tool ~s declares parameters that cannot be represented as JSON"
+                     (tool-parameters-not-lossless-error-tool-name condition)))))

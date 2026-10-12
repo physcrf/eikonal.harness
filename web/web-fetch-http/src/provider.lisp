@@ -160,10 +160,23 @@ without one, RESOLVE-PUBLIC-ADDRESSES with the system resolver stands."
                 (funcall (or (getf options :fetch) #'http-request)
                          (list :url (fetch-url-href url)
                                :method :get
+                               ;; The bound goes to the transport, not only to the
+                               ;; checks below: an answer the model's URL made huge
+                               ;; is then never held in memory, which is the
+                               ;; original's `readCapped' shape.
+                               :max-bytes (getf options :max-response-bytes)
                                :headers (list "user-agent" (getf options :user-agent)
                                               "accept" +accept+)))
               (web-error (condition)
                 (error condition))
+              (dsh.util.http:http-response-too-large-error (condition)
+                ;; The bounded read refused the answer before taking it in, which the
+                ;; seam reports with the same code a declared overrun gets.
+                (error 'web-error
+                       :message (format nil "response exceeds the maximum of ~d bytes"
+                                        (getf options :max-response-bytes))
+                       :code "WEB_FETCH_TOO_LARGE"
+                       :cause condition))
               (error (condition)
                 ;; The original's abort check inside the fetch catch: an in-flight
                 ;; cancellation is not a transport failure.

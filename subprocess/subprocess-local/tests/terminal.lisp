@@ -169,7 +169,17 @@ write delivered before the shell was reading is nobody's error."
         (is (search "__dsh_shell_idle" text))
         (is (search "PROMPT_COMMAND" text))
         (is (search "PS0" text))
+        ;; Single-quoted: PS0 must hold the substitution as text so the shell runs
+        ;; it per command.  Unquoted it runs once while the rc file is sourced, PS0
+        ;; becomes the empty string, and the busy edge never fires.
+        (is (search "PS0+='$(builtin printf" text))
         (is (search "trap -p" text))))
+    ;; The zsh template's braces are single: FORMAT's directive character is `~', so
+    ;; a doubled `{{' would land in `.zshenv' verbatim and make it invalid.
+    (let ((lines (dsh.subprocess.subprocess-local::%zsh-env-lines "state" "guards" nil)))
+      (is (member "  { builtin trap; zle -F; } >| guards" lines :test #'equal))
+      (is (member "  elif [[ -s guards || -n ${(k)functions[(I)TRAP*]} ]]; then __dsh_shell_activity unknown"
+                  lines :test #'equal)))
     (shell-activity-dispose activity)
     (is (null (probe-file (shell-activity-directory activity))))
     ;; Not asked for, not a bare interactive shell, or not a shell at all.

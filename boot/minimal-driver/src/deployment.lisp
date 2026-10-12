@@ -48,6 +48,18 @@ value; replacing in place is what makes an override visible."
           do (setf (getf result key) value))
     result))
 
+(defun %parse-context-window (text)
+  "TEXT as a positive integer, or NIL when it states nothing.
+
+The original reads `Number(process.env.DSH_CONTEXT_WINDOW ?? 1000000)', so a value
+that is not a number is a misconfiguration rather than a variable to ignore; the
+whole string has to be the number, which is what makes `1000000x' a refusal."
+  (when (and text (plusp (length text)))
+    (multiple-value-bind (value end) (parse-integer text :junk-allowed t)
+      (unless (and value (= end (length text)) (plusp value))
+        (error 'driver-config-error :name :context-window))
+      value)))
+
 (defun %resolve-config (options)
   "The resolved driver configuration for the START options plist OPTIONS.
 
@@ -63,7 +75,10 @@ to point llm-deepseek at a local endpoint, a `:BASE-URL'."
                        :provider +default-provider+
                        :model +default-model+
                        :api-key-env +default-api-key-env+
-                       :base-url (uiop:getenv +base-url-env+)))
+                       :base-url (uiop:getenv +base-url-env+)
+                       :system-prompt (uiop:getenv +system-prompt-env+)
+                       :context-window (%parse-context-window
+                                        (uiop:getenv +context-window-env+))))
          (config (%config-merge config (getf options :config-overrides))))
     (unless (and (stringp (getf config :workspace))
                  (plusp (length (getf config :workspace))))
@@ -76,6 +91,15 @@ to point llm-deepseek at a local endpoint, a `:BASE-URL'."
     (when (getf config :base-url)
       (unless (stringp (getf config :base-url))
         (error 'driver-config-error :name :base-url)))
+    ;; The persona may be absent (the row supplies the original's sentence), but a
+    ;; stated one must be text: an empty string is a stated, empty persona.
+    (when (getf config :system-prompt)
+      (unless (stringp (getf config :system-prompt))
+        (error 'driver-config-error :name :system-prompt)))
+    (when (getf config :context-window)
+      (unless (and (integerp (getf config :context-window))
+                   (plusp (getf config :context-window)))
+        (error 'driver-config-error :name :context-window)))
     (when (getf config :protocol)
       (unless (member (getf config :protocol) '(:messages :chat-completions))
         (error 'driver-config-error :name :protocol)))

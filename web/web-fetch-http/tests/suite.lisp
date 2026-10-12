@@ -201,13 +201,30 @@ reaches the network; a case that needs the real resolution passes
                      "192.0.2.1"
                      "224.0.0.1"
                      "255.255.255.255"
+                     ;; ipaddr.js's as112 and amt anycast /24s: not `unicast'
+                     ;; there, so the original refuses them too.
+                     "192.31.196.1"
+                     "192.52.193.1"
+                     "192.175.48.1"
                      "::"
                      "::1"
                      "fe80::1"
+                     ;; fec0::/10 deprecated site-local: still used inside some
+                     ;; local networks, which is why it must not read as public.
+                     "fec0::1"
+                     "100::1"
                      "fc00::1"
                      "ff02::1"
                      "::ffff:127.0.0.1"
+                     ;; rfc6145 (::ffff:0:0:0/96) is NOT the IPv4-mapped prefix.
+                     "::ffff:0:0:0"
                      "64:ff9b::808:808"
+                     ;; 2001::/23 reserved, 5f00::/16 segment routing,
+                     ;; 3fff::/20 reserved, 2620:4f:8000::/48 as112-v6.
+                     "2001:2::1"
+                     "5f00::1"
+                     "3fff::1"
+                     "2620:4f:8000::1"
                      "not-an-ip"))
     (is (not (is-public-ip-address address)) address)))
 

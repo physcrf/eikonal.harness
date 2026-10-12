@@ -61,8 +61,12 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +skill-name-pattern+ "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-  "The public skill-name grammar: kebab-case, no leading or trailing hyphen.")
+(defparameter +skill-name-pattern+ "\\A[a-z0-9]+(?:-[a-z0-9]+)*\\z"
+  "The public skill-name grammar: kebab-case, no leading or trailing hyphen.
+
+The anchors are CL-PPCRE's modeless `\\A' and `\\z', not `^' and `$': a bare `$'
+also matches before a trailing newline, so `\"demo\n\"' would pass a check the
+original's RegExp refuses.")
 
 (defparameter +default-collect-cache-entries+ 128
   "How many completed catalogs one registry keeps when the config names none.")

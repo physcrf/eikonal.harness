@@ -132,18 +132,33 @@ whose continuation runs at once would report the end of a run before its start."
          (id (subagent-run-run-id run))
          (local (and (subagent-run-local-agent run) t))
          (identity (list :run-id run-id :provider provider :id id :local local))
+         ;; The completion listener runs on the thread that settles the run, which
+         ;; can be a worker while this thread is still publishing start; the two
+         ;; flags are therefore one critical section rather than two plain
+         ;; variables.  A listener that finds STARTED set publishes the end itself,
+         ;; and one that does not parks the result for this thread to publish after
+         ;; START, so a run whose settlement outran its start still reports both, in
+         ;; that order.
+         (handshake (sb-thread:make-mutex :name "subagent run settlement"))
          (early nil)
          (started nil))
     (job-completion-listen
      (subagent-run-result run)
      (lambda (result error)
-       (if started
-           (%emit-run-end emit provider parent run-id id local result error)
-           (setf early (list result error)))))
+       (let ((publish nil))
+         (sb-thread:with-mutex (handshake)
+           (if started
+               (setf publish t)
+               (setf early (list result error))))
+         (when publish
+           (%emit-run-end emit provider parent run-id id local result error)))))
     (lifecycle-emitter-emit emit 'subagent/start identity parent)
-    (setf started t)
-    (when early
-      (%emit-run-end emit provider parent run-id id local (first early) (second early)))
+    (let ((parked nil))
+      (sb-thread:with-mutex (handshake)
+        (setf started t
+              parked early))
+      (when parked
+        (%emit-run-end emit provider parent run-id id local (first parked) (second parked))))
     run))
 
 ;;; ---------------------------------------------------------------------------

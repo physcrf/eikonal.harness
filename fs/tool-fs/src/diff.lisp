@@ -64,6 +64,12 @@ An empty TEXT has no lines, which is what makes a pure insertion report
 
 Answers two values: the list of V snapshots (most recent first, one per completed
 depth) and the depth at which the two sequences were reconciled."
+  ;; Two empty inputs reconcile at depth 0 with no script, but V would hold the
+  ;; single cell 0 and the k = -d probe at depth 0 reads V[1].  The not-found
+  ;; sentinel is what %MYERS-SCRIPT maps to the empty script, which is the empty
+  ;; hunk list the original's `structuredPatch("","","","")' answers.
+  (when (zerop (+ (length a) (length b)))
+    (return-from %myers-forward (values '() -1)))
   (let* ((n (length a))
          (m (length b))
          (max (+ n m))

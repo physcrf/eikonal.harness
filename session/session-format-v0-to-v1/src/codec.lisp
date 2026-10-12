@@ -176,7 +176,10 @@ running event count, and the recorded issue."
                    (let ((seq (if packed
                                   (session-format-event-run-first-seq decoded)
                                   (getf decoded :seq))))
-                     (unless (eql seq event-count)
+                     ;; Numeric equality, not EQL: a row whose seq arrived as JSON
+                     ;; `0.0' is dense at 0 to the original (`0.0 !== 0' is false),
+                     ;; while EQL would read it as a gap and drop the row.
+                     (unless (and (realp seq) (= seq event-count))
                        (let ((gap (make-condition
                                    'session-format-error
                                    :message (format nil "released Session row ~d has seq gap (expected ~d, got ~a)"

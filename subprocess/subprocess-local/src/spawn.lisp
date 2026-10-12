@@ -32,13 +32,14 @@
 ;;;;     SPAWN.  The seam records that a spawn failure is signalled either from the
 ;;;;     spawn or from `done', so both are inside the contract.
 ;;;;
-;;;;   `targetEnvironment' is not ported
+;;;;   `targetEnvironment' is not ported, but its refusals are
 ;;;;     It materializes the child environment and rejects a NUL in argv, in the
-;;;;     directory, or in an environment name or value.  `spawn' calls it only to
-;;;;     feed the two containment launches, and `spawnSubprocess' recomputes its
-;;;;     own environment for the fallback, so the port's one path never reads its
-;;;;     answer.  Environment materialization here is CHILD-ENV plus
-;;;;     %CONTROL-ENVIRONMENT, which is what the fallback itself uses.
+;;;;     directory, or in an environment name or value.  Only the materialization
+;;;;     half is dropped: `VALIDATE-SUBPROCESS-SPEC' and `%LAUNCH' make the same
+;;;;     refusals (NUL-IN-SPAWN-INPUT-ERROR), because the original calls
+;;;;     `targetEnvironment' unconditionally rather than only for the containment
+;;;;     launches — the checks are a side effect every path needs.  Environment
+;;;;     materialization here is CHILD-ENV plus %CONTROL-ENVIRONMENT.
 ;;;;
 ;;;;   The control channel is refused rather than reserved
 ;;;;     `spawn' pads Node's stdio tuple out to descriptor seven and asks Node for
@@ -176,11 +177,20 @@ and is not exported."
                 (plusp value))
            (plusp value))))
 
+(defun %nul-p (value)
+  "Whether VALUE is a string carrying a null character.
+
+SBCL hands a program, an argument, a directory, and an environment entry to the
+platform as C strings, so a null would silently truncate the value there; the
+original refuses one in `targetEnvironment'."
+  (and (stringp value) (find #\Null value)))
+
 (defun validate-subprocess-spec (spec)
   "Validate the synchronous portion of one spawn request, before any launch.
 
-Signals INVALID-GRACE-ERROR, SPAWN-ABORTED-ERROR, or INVALID-ARGV-ERROR, which are
-the original's three throws, in its order: grace, then cancellation, then argv."
+Signals INVALID-GRACE-ERROR, SPAWN-ABORTED-ERROR, INVALID-ARGV-ERROR, or
+NUL-IN-SPAWN-INPUT-ERROR, which are the original's throws: grace, cancellation,
+argv, then the null-byte checks its `targetEnvironment' makes."
   (unless (%positive-finite-p (spawn-spec-grace-ms spec))
     (error 'invalid-grace-error))
   (let* ((signal (spawn-spec-signal spec))
@@ -189,7 +199,17 @@ the original's three throws, in its order: grace, then cancellation, then argv."
       (error 'spawn-aborted-error
              :reason (dsh.util.timeout:abort-signal-reason signal)))
     (when (or (null argv) (zerop (length argv)) (zerop (length (aref argv 0))))
-      (error 'invalid-argv-error)))
+      (error 'invalid-argv-error))
+    ;; The element names are the original's: `file' for the program and `args[i]'
+    ;; for the rest.
+    (loop for index from 0 below (length argv)
+          do (when (%nul-p (aref argv index))
+               (error 'nul-in-spawn-input-error
+                      :field (if (zerop index)
+                                 "file"
+                                 (format nil "args[~d]" (1- index))))))
+    (when (%nul-p (spawn-spec-cwd spec))
+      (error 'nul-in-spawn-input-error :field "options.cwd")))
   spec)
 
 (defun %throw-if-aborted (signal)
@@ -431,9 +451,18 @@ twice."
   (kill-group (local-subprocess-handle-pid handle) sb-posix:sigterm)
   (sb-thread:make-thread
    (lambda ()
-     (sleep (%handle-grace-seconds handle))
-     (unless (%handle-range-exit-observed handle)
-       (kill-group (local-subprocess-handle-pid handle) sb-posix:sigkill)))
+     ;; Tick rather than sleep the whole grace: the range observer sets its flag as
+     ;; soon as the group is gone, and a process that already exited on TERM must
+     ;; not keep this thread (and its reference to the handle) alive for the rest of
+     ;; the grace.  The original's `clearTimeout(graceTimer)' is the same effect.
+     (let ((deadline (+ (get-internal-real-time)
+                        (* (%handle-grace-seconds handle)
+                           internal-time-units-per-second))))
+       (loop until (or (%handle-range-exit-observed handle)
+                       (>= (get-internal-real-time) deadline))
+             do (sleep +tick-seconds+))
+       (unless (%handle-range-exit-observed handle)
+         (kill-group (local-subprocess-handle-pid handle) sb-posix:sigkill))))
    :name "subprocess kill escalation")
   nil)
 
@@ -469,12 +498,18 @@ original's `waitWithAbort'."
   (when (%handle-range-exit-observed handle)
     (return-from subprocess-handle-wait-for-exit t))
   (let ((thread (%observe-range-exit handle))
-        (aborted nil))
+        (aborted nil)
+        (unlisten nil))
     (when signal
-      (dsh.util.timeout:abort-signal-listen
-       signal (lambda (reason) (declare (ignore reason)) (setf aborted t))))
-    (loop until (or aborted (not (sb-thread:thread-alive-p thread)))
-          do (sleep +tick-seconds+))
+      (setf unlisten
+            (dsh.util.timeout:abort-signal-listen
+             signal (lambda (reason) (declare (ignore reason)) (setf aborted t)))))
+    (unwind-protect
+         (loop until (or aborted (not (sb-thread:thread-alive-p thread)))
+               do (sleep +tick-seconds+))
+      ;; Dropped on the way out, as the original's `removeEventListener' is: one
+      ;; left behind keeps firing into a flag nobody reads any more.
+      (when unlisten (funcall unlisten)))
     (if aborted nil t)))
 
 ;;; ---------------------------------------------------------------------------
@@ -558,6 +593,10 @@ pipe exactly when the spec asked for one.  Answers the process."
   (let* ((argv (spawn-spec-argv spec))
          (args (loop for index from 1 below (length argv) collect (aref argv index)))
          (stdin (stdio-stdin (spawn-spec-stdio spec))))
+    (loop for (name . value) in env
+          do (when (or (%nul-p name) (%nul-p value))
+               (error 'nul-in-spawn-input-error
+                      :field (format nil "options.env['~a']" name))))
     (sb-ext:run-program
      program args
      :search nil

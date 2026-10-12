@@ -876,6 +876,14 @@ the retry bound is reached and how the uncached result is observed."))
                                     registry ctx
                                     (list :name "Bad_Name" :description "Bad"
                                           :source "runtime" :content "bad")))))
+    ;; A trailing newline is outside the grammar.  CL-PPCRE's `$' also matches
+    ;; before one, so the check must use the modeless `\A'/`\z' anchors the
+    ;; original's RegExp has by default.
+    (is (signalled-with "invalid skill name"
+                        (lambda () (skill-registry-register
+                                    registry ctx
+                                    (list :name (format nil "demo~%") :description "Bad"
+                                          :source "runtime" :content "bad")))))
     (is (signalled-with "requires a description"
                         (lambda () (skill-registry-register
                                     registry ctx

@@ -198,8 +198,14 @@ files made either variable readonly cannot be hooked at all."
         "  else"
         "    PROMPT_COMMAND=\"${PROMPT_COMMAND}\"$'\\n'\"__dsh_shell_idle\""
         "  fi"
-        (format nil "  PS0+=$(builtin printf '%s:%s:busy' \"$__dsh_shell_pid\" \"$__dsh_shell_sequence\" >| ~a)"
-                state)
+        ;; Single-quoted, as the original's `quote()' makes it: PS0 must hold the
+        ;; command substitution as text so the shell runs it each time it reads a
+        ;; command.  Unquoted, the substitution runs once while the rc file is
+        ;; sourced, PS0 becomes the empty string, and the busy edge never fires.
+        (format nil "  PS0+=~a"
+                (%shell-quote
+                 (format nil "$(builtin printf '%s:%s:busy' \"$__dsh_shell_pid\" \"$__dsh_shell_sequence\" >| ~a)"
+                         state)))
         "fi"))
 
 (defun %zsh-env-lines (state guards zsh-dot-dir)
@@ -221,9 +227,12 @@ undefined means the shell's own `ZDOTDIR' must not survive into this file."
         "  return 0"
         "}"
         "__dsh_shell_idle() {"
-        (format nil "  {{ builtin trap; zle -F; }} >| ~a" guards)
+        ;; A single pair of braces: the original writes `{ builtin trap; zle -F; }',
+        ;; and the port's FORMAT has no use for `{', so a doubled brace would land
+        ;; in the file verbatim and make `.zshenv' invalid.
+        (format nil "  { builtin trap; zle -F; } >| ~a" guards)
         "  if [[ $CONTEXT != start || -n $BUFFER ]]; then __dsh_shell_activity busy"
-        (format nil "  elif [[ -s ~a || -n ${{(k)functions[(I)TRAP*]}} ]]; then __dsh_shell_activity unknown"
+        (format nil "  elif [[ -s ~a || -n ${(k)functions[(I)TRAP*]} ]]; then __dsh_shell_activity unknown"
                 guards)
         "  else __dsh_shell_activity idle; fi"
         "}"

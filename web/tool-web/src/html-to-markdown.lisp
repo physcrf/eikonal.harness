@@ -887,21 +887,49 @@ A THEAD row, or the first row of the table, whose every cell is a `th'."
                        (concatenate 'string out (string #\Newline) "|"))
                      (with-output-to-string (s)
                        (dotimes (i column-count)
-                         (let* ((row (first (%table-rows table)))
-                                (cell (nth i (%cells row)))
-                                (border (if cell (%table-border cell) "---")))
-                           (format s " ~a |" border)))))
+                         (format s " ~a |"
+                                 (%border-for-alignment (%column-alignment table i))))))
         "")))
 
-(defun %table-border (cell)
-  "Map an HTML table-cell alignment to the GFM separator marker."
+(defun %cell-alignment (cell)
+  "CELL's alignment as GFM spells it, or the empty string when it states none."
   (let* ((align (plump:get-attribute cell "align"))
          (style (%style-property cell "text-align"))
          (alignment (string-downcase (if (and align (plusp (length align))) align (or style "")))))
-    (cond ((equal alignment "left") ":---")
-          ((equal alignment "right") "---:")
-          ((equal alignment "center") ":---:")
-          (t "---"))))
+    (if (member alignment '("left" "right" "center") :test #'equal)
+        alignment
+        "")))
+
+(defun %border-for-alignment (alignment)
+  "The GFM separator marker for ALIGNMENT, or the unmarked `---'."
+  (cond ((equal alignment "left") ":---")
+        ((equal alignment "right") "---:")
+        ((equal alignment "center") ":---:")
+        (t "---")))
+
+(defun %table-border (cell)
+  "Map an HTML table-cell alignment to the GFM separator marker."
+  (%border-for-alignment (%cell-alignment cell)))
+
+(defun %column-alignment (table column-index)
+  "The alignment COLUMN-INDEX wins across TABLE's rows, or the empty string.
+
+The original's `getColumnAlignment': every row holding a cell in that column votes
+with its own alignment, the running leader changes only when a count strictly
+EXCEEDS the leader's, and the empty string leads from the start — so a column no row
+marks stays unmarked.  Reading only the first row, as this port did, lost the
+alignment of a headerless table whose marks sit on the later rows."
+  (let ((votes (list (cons "left" 0) (cons "right" 0) (cons "center" 0) (cons "" 0)))
+        (leader ""))
+    (dolist (row (%table-rows table))
+      (let ((cell (nth column-index (%cells row))))
+        (when cell
+          (let ((alignment (%cell-alignment cell)))
+            (incf (cdr (assoc alignment votes :test #'equal)))
+            (when (> (cdr (assoc alignment votes :test #'equal))
+                     (cdr (assoc leader votes :test #'equal)))
+              (setf leader alignment))))))
+    leader))
 
 (defun %contains-table-p (node)
   "Whether NODE has a descendant `table'."

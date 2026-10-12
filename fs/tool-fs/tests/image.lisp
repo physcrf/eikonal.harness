@@ -116,7 +116,7 @@ Its policy and geometry ride the plugin config, as every ported service's do.")
     (append (list :provider provider :id model
                   :name (or (and resolved (field resolved "name")) model))
             (let ((modalities (and resolved (field resolved "input-modalities"))))
-              (when modalities (list :input-modalities (copy-list modalities)))))))
+              (when modalities (list :input-modalities (coerce modalities 'vector)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Mounting
@@ -138,10 +138,10 @@ Its policy and geometry ride the plugin config, as every ported service's do.")
        (make-instance 'catalog-adapter
                       :models (list (list "provider" "visual" "id" "vision-model"
                                           "name" "Vision"
-                                          "input-modalities" (list "text" "image"))
+                                          "input-modalities" #(:text :image))
                                     (list "provider" "visual" "id" "text-model"
                                           "name" "Text"
-                                          "input-modalities" (list "text"))
+                                          "input-modalities" #(:text))
                                     (list "provider" "visual" "id" "legacy-model"
                                           "name" "Legacy")))))
     (list :ctx ctx :root root :fiber (plug ctx 'tool-fs))))

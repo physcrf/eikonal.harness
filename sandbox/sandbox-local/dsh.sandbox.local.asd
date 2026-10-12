@@ -29,6 +29,8 @@ upstream's `profiles.ts', the per-runner profile arguments; INDEX mirrors
                "schemastery"
                "dsh.sandbox.sandbox"
                "dsh.util.values"
+               ;; The caller's cancellation signal, checked before a runner probe.
+               "dsh.util.timeout"
                "uiop")
   :serial t
   :components ((:module "src"

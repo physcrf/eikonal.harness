@@ -59,3 +59,23 @@ the transport waited.")
              (format stream
                      "The HTTP request did not finish within ~a second~:p; the transport gave up on it (a connect or a read has its own bound, but a stalled request-body write has none in the library)."
                      (http-request-timeout-error-seconds condition)))))
+
+(define-condition http-response-too-large-error (http-error)
+  ((max-bytes :initarg :max-bytes
+              :initform nil
+              :reader http-response-too-large-error-max-bytes)
+   (declared :initarg :declared
+             :initform nil
+             :reader http-response-too-large-error-declared))
+  (:default-initargs :code "HTTP_RESPONSE_TOO_LARGE")
+  (:documentation
+   "A response the caller bounded exceeded the bound it stated.
+
+DECLARED is the provider's own `Content-Length' when it stated one, which is what
+lets a caller refuse an oversized answer before its body is read at all; the bound
+itself is carried so the report names it.")
+  (:report (lambda (condition stream)
+             (format stream
+                     "The response exceeds the maximum of ~a bytes~@[ (content-length ~a)~]."
+                     (http-response-too-large-error-max-bytes condition)
+                     (http-response-too-large-error-declared condition)))))

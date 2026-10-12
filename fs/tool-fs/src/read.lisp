@@ -83,8 +83,13 @@ end."
                (eql 0 (search "<path>" text))
                (not (find #\Newline (subseq text 0 head)))
                tail-start
+               (plusp tail-start)
                (string= +read-envelope-tail+ text :start2 tail-start)
-               (search (format nil "~%~a" +read-envelope-tail+) text :from-end t)
+               ;; The closing element must itself be preceded by the newline the
+               ;; original's `([\s\S]*)\n</content>$' requires: merely finding a
+               ;; `\n</content>' anywhere accepted malformed text and answered a
+               ;; body that carried the previous closing element along.
+               (char= (char text (1- tail-start)) #\Newline)
                (>= tail-start head-end))
       ;; The body stops before the newline the closing element is preceded by,
       ;; which is the capturing group's own boundary.

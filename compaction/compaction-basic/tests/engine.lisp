@@ -244,3 +244,17 @@ so the retention loop exhausts its attempts and reports the bound."))
     (is (> (surface-manager-replace-generation (session-surface session)) 0))
     ;; A retained tail node survives the forced reduction.
     (is (not (null (last-event-of-type session :compaction/summary))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The optional pruner seam
+;;; ---------------------------------------------------------------------------
+
+(test the-pruner-seam-is-the-providers-own-name-and-entry-point
+  ;; A context resolves a service name by identity, so a symbol this package
+  ;; spelled itself never reached the provider's registration: the optional
+  ;; lookup answered NIL forever and pruning silently never ran.  The second
+  ;; layer was the call shape -- the provider offers a function, not a CLOS
+  ;; generic this package declares.
+  (is (eq dsh.compaction.compaction-basic:+tool-result-pruner-service-name+
+          dsh.compaction.compaction-tool-result-pruner:+tool-result-pruner-service-name+))
+  (is (fboundp 'dsh.compaction.compaction-basic:tool-result-pruner-prune-session)))

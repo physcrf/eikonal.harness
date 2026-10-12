@@ -112,9 +112,11 @@ end the comment early."
   (unless (and (stringp description) (plusp (length description)))
     (return-from %ts-doc-lines '()))
   (let ((collapsed (%collapse-whitespace description)))
-    (when (plusp (length collapsed))
-      (list (format nil "~a/** ~a */" (%ts-pad indent)
-                    (with-output-to-string (out)
+    ;; A description that is nothing but whitespace still yields its own comment
+    ;; line: the original only refuses a non-string or an empty one, and the
+    ;; collapsed text it prints may be empty.
+    (list (format nil "~a/** ~a */" (%ts-pad indent)
+                  (with-output-to-string (out)
                       (let ((index 0))
                         (loop while (< index (length collapsed))
                               do (let ((character (char collapsed index)))
@@ -122,7 +124,7 @@ end the comment early."
                                             (< (1+ index) (length collapsed))
                                             (char= (char collapsed (1+ index)) #\/))
                                        (progn (write-string "*\\/" out) (incf index 2))
-                                       (progn (write-char character out) (incf index))))))))))))
+                                       (progn (write-char character out) (incf index)))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One schema node to one TypeScript type

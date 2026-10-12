@@ -93,7 +93,11 @@
                 #:message-content
                 #:message-source
                 #:message-source-kind
-                #:harness-error)
+                #:harness-error
+                ;; The two readers the family's own names forward to, so a
+                ;; SUBAGENT-ERROR is routable wherever a HARNESS-ERROR is.
+                #:harness-error-message
+                #:harness-error-code)
   (:import-from #:dsh.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime-get
@@ -166,6 +170,19 @@
                 #:sandbox-policy-override-of)
   (:import-from #:dsh.interaction.user-approval
                 #:+approval-service-name+)
+  (:import-from #:dsh.interaction.permission-presets
+                ;; The roster's service name, and the class this port's roster
+                ;; seam forwards to.  A symbol of this package's own spelling
+                ;; would never reach the registration.
+                #:+permission-presets-service-name+
+                #:permission-preset-service
+                #:permission-preset-service-current)
+  (:import-from #:dsh.session.session-projection-cache
+                ;; Likewise for the durable projection cache.  Its READER is not
+                ;; imported: this package's own seam generic carries that name,
+                ;; so the forwarding method below spells it in full.
+                #:+session-projection-cache-service-name+
+                #:session-projection-cache)
   (:import-from #:dsh.attachment.attachment
                 #:+attachments-service-name+
                 #:is-attachment-error
@@ -391,7 +408,6 @@
 
    ;; index.ts: the service
    #:subagent-runtime
-   #:subagent-runtime-p
    #:subagent-runtime-max-depth
    #:subagent-runtime-max-active-subagents
    #:subagent-runtime-resolve-max-depth

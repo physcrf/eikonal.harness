@@ -48,8 +48,12 @@ port's callers only ever pass file paths."
 
 Stands in for the original's `error.code === 'ENOENT'` test.  A file that exists
 but cannot be read is not absent, which is what makes an unreadable layer a
-reported misconfiguration rather than a missing one."
-  (not (uiop:file-exists-p path)))
+reported misconfiguration rather than a missing one.  UIOP's FILE-EXISTS-P answers
+NIL for a directory, so a directory standing where a layer file belongs would read
+as absence; DIRECTORY-EXISTS-P is asked as well, and the directory is then present
+and fails loud when the layer is read."
+  (and (not (uiop:file-exists-p path))
+       (not (uiop:directory-exists-p path))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading data

@@ -212,11 +212,18 @@ is omitted rather than printed as a level."
     (format stream "~a~@[ level ~a~]" (logger-name logger) (logger-level logger))))
 
 (defun %lookup-level (levels key)
-  "Return (VALUES LEVEL T) when LEVELS declares KEY."
-  (if levels
-      (multiple-value-bind (value present) (gethash key levels)
-        (values value present))
-      (values nil nil)))
+  "Return (VALUES LEVEL T) when LEVELS declares KEY.
+
+LEVELS is either a hash table — what this port's own callers build — or the plist a
+bundled configuration carries, since a deployment's `levels' member is plain data;
+reading that with GETHASH alone would signal on the first log line."
+  (cond ((null levels) (values nil nil))
+        ((hash-table-p levels) (gethash key levels))
+        ((consp levels)
+         (let ((cell (loop for (name value) on levels by #'cddr
+                           when (equal name key) return (cons value t))))
+           (if cell (values (car cell) t) (values nil nil))))
+        (t (values nil nil))))
 
 (defun logger-exporter-threshold (logger exporter)
   "Minimum level EXPORTER accepts for LOGGER.
@@ -238,7 +245,10 @@ Thresholds are resolved per exporter, so one call can reach some exporters and
 not others."
   (let* ((service (logger-service logger))
          (sn (incf (logger-service-sn-message service)))
-         (ts (get-universal-time))
+         ;; The original stamps `Date.now()' (milliseconds).  A whole-second stamp
+         ;; here made the console exporter's `show-diff' subtract seconds from
+         ;; milliseconds.
+         (ts (cosmokit:now-milliseconds))
          (fiber (getf (logger-meta logger) :fiber)))
     (loop for exporter being the hash-values of (logger-service-exporters service)
           when (>= (logger-exporter-threshold logger exporter) level)

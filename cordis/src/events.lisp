@@ -60,12 +60,10 @@ how a listener tells the two apart."
    ;; Synchronized because a dispatch can now run on a thread other than the one
    ;; registering: the agent loop hands parallel-safe tool bodies to workers, and
    ;; a body that emits an event reads this table while the caller may be adding a
-   ;; listener to it.  The lists under it need no such protection for an append —
-   ;; a hook-list is appended by writing the tail node's CDR before moving the
-   ;; tail, so a reader that races an append sees the new listener or does not,
-   ;; and either is legal — but *creating* one does: two threads that both find
-   ;; the key missing would each build a list and the loser's would be an orphan.
-   ;; HOOKS-LOCK serializes that creation alone.
+   ;; listener to it.  HOOKS-LOCK serializes creation, and also every append and
+   ;; removal: a reader that races one sees the new listener or does not, which is
+   ;; legal, but two *writers* that raced each other would both link onto the same
+   ;; tail node and lose one of the two listeners.
    (hooks :initform (make-hash-table :test 'eq :synchronized t) :accessor events-hooks)
    (hooks-lock :initform (sb-thread:make-mutex :name "cordis event hooks")
                :reader events-hooks-lock))
@@ -141,21 +139,32 @@ leave its listeners on an orphan no dispatch ever reads."
               (setf (gethash key (events-hooks events)) (make-hook-list)))))))
 
 (defun events-add-hook (events name hook &key prepend)
-  "Add HOOK to NAME's listeners, first when PREPEND is set."
-  (hook-list-add (events-hook-list events name) hook :prepend prepend))
+  "Add HOOK to NAME's listeners, first when PREPEND is set.
+
+The append shares the creation lock: two writers that raced an unprotected append
+would both link onto the same tail node, and whichever wrote second would drop the
+other's listener from the chain."
+  (let ((list (events-hook-list events name)))
+    (sb-thread:with-mutex ((events-hooks-lock events))
+      (hook-list-add list hook :prepend prepend))))
 
 (defun events-remove-hook (events name callback)
   "Remove the first hook for NAME whose callback is CALLBACK.
 
 Answers T when a listener was removed.  The chain is rebuilt rather than
 relinked, which costs one pass over the event's listeners and happens only when
-a disposer runs."
-  (let* ((list (events-hook-list events name))
-         (hooks (hook-list-hooks list))
-         (remaining (remove callback hooks :key #'hook-callback :test #'eq)))
-    (when (/= (length remaining) (length hooks))
-      (hook-list-reset list remaining)
-      t)))
+a disposer runs.  The rebuild takes the same lock as an append, so a listener
+added concurrently is never dropped by the replacement."
+  (let ((list (events-hook-list events name)))
+    (sb-thread:with-mutex ((events-hooks-lock events))
+      (let* ((hooks (hook-list-hooks list))
+             ;; One hook, not every hook with this callback: a callback registered
+             ;; twice owns two listeners, and the original's findIndex + splice
+             ;; removes only the first, so each disposer takes back its own.
+             (remaining (remove callback hooks :key #'hook-callback :test #'eq :count 1)))
+        (when (/= (length remaining) (length hooks))
+          (hook-list-reset list remaining)
+          t)))))
 
 (defun internal-event-p (name)
   "Return T when NAME is an internal framework event.

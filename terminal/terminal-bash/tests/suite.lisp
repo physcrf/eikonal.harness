@@ -166,6 +166,7 @@ its own buffer stays empty."
    (input-waiting :initform nil :accessor fake-terminal-input-waiting)
    (inspect-error :initform nil :accessor fake-terminal-inspect-error)
    (write-hook :initform nil :accessor fake-terminal-write-hook)
+   (inspect-hook :initform nil :accessor fake-terminal-inspect-hook)
    (throw-write :initform nil :accessor fake-terminal-throw-write)
    (throw-kill :initform nil :accessor fake-terminal-throw-kill)
    (terminate-error :initform nil :accessor fake-terminal-terminate-error)
@@ -257,6 +258,11 @@ vocabulary gives a signalled process."
   (list :state :unknown :revision 0))
 
 (defmethod subprocess-terminal-inspect-foreground ((terminal fake-terminal))
+  ;; The hook runs before the scripted error so a case can act *during* the
+  ;; inspection, which is the window the send thread's own pre-write check of the
+  ;; caller's signal cannot see.
+  (let ((hook (fake-terminal-inspect-hook terminal)))
+    (when hook (funcall hook)))
   (let ((error (fake-terminal-inspect-error terminal)))
     (when error (error error))
     (let ((pgid (fake-terminal-foreground-pgid terminal)))

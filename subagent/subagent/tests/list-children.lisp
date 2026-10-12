@@ -926,3 +926,14 @@ An absent ORIGIN is omitted rather than stated as NIL: the durable header's
   (let ((ctx (without-projections-stack)))
     (is (eq :subagent-control-projections-unavailable
             (refusal-code-of (lambda () (list-descendants-of ctx "no-projections-root")))))))
+
+(test the-cache-seam-reads-the-ported-service-under-its-own-name
+  ;; The durable projection cache IS carried, so a locally spelled service name
+  ;; made the optional lookup answer NIL forever: every cold candidate paid for an
+  ;; authoritative Session observation instead of the cached row.
+  (is (eq dsh.subagent.subagent:+session-projection-cache-service-name+
+          dsh.session.session-projection-cache:+session-projection-cache-service-name+))
+  (is (not (null (find-method #'dsh.subagent.subagent::session-projection-cache-cached-snapshot
+                              nil
+                              (list (find-class 'dsh.session.session-projection-cache:session-projection-cache)
+                                    (find-class 't) (find-class 't) (find-class 't)))))))

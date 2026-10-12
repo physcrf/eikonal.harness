@@ -1124,7 +1124,7 @@ box the call's `(provider model)' is pushed onto."
     (when records (push (list provider model) (car records)))
     (if (functionp modalities)
         (funcall modalities ctx provider model signal)
-        (list :input-modalities (coerce modalities 'list)))))
+        (list :input-modalities (coerce modalities 'vector)))))
 
 (test refuses-an-image-follow-up-when-the-child-model-declines-image-input
   "A text-only model refuses an image prompt and leaves no partial message."
@@ -1137,7 +1137,7 @@ box the call's `(provider model)' is pushed onto."
            (child-id (getf started :child-id)))
       (is (eq t (settled-p ctx child-id)))
       (with-replaced-collaborator
-          (llm-resolve-model-info (resolve-model-info-stub (vector "text") calls))
+          (llm-resolve-model-info (resolve-model-info-stub (vector :text) calls))
         (is (eq :model-does-not-support-images
                 (refusal-code-of
                  (lambda () (queue-prompt ctx parent child-id
@@ -1157,7 +1157,7 @@ box the call's `(provider model)' is pushed onto."
            (child-id (getf started :child-id)))
       (is (not (null (activation-of ctx child-id))))
       (with-replaced-collaborator
-          (llm-resolve-model-info (resolve-model-info-stub (vector "text" "image")))
+          (llm-resolve-model-info (resolve-model-info-stub (vector :text :image)))
         (is (stringp (queue-prompt ctx parent child-id (image-message "compare")))))
       (is (eq t (has-image-block-p (stored-events ctx child-id))))
       (drain-manager ctx))))
@@ -1178,7 +1178,7 @@ box the call's `(provider model)' is pushed onto."
              ;; The drain begins while the capability read is open; the delivery
              ;; must re-check its cutoff when the read returns.
              (drain-manager ctx)
-             (list :input-modalities (list "text" "image"))))
+             (list :input-modalities #(:text :image))))
         (is (eq :draining
                 (refusal-code-of
                  (lambda () (queue-prompt ctx parent child-id (image-message "late")))))))
@@ -1198,7 +1198,7 @@ box the call's `(provider model)' is pushed onto."
            (lambda (model-ctx provider model &optional signal)
              (declare (ignore model-ctx provider model signal))
              (drain-manager ctx)
-             (list :input-modalities (list "text" "image"))))
+             (list :input-modalities #(:text :image))))
         (is (eq :activation-closing
                 (refusal-code-of
                  (lambda () (queue-prompt ctx parent child-id (image-message "late")))))))
@@ -1216,7 +1216,7 @@ box the call's `(provider model)' is pushed onto."
            (child-id (getf started :child-id)))
       (is (not (null (activation-of ctx child-id))))
       (with-replaced-collaborator
-          (llm-resolve-model-info (resolve-model-info-stub (vector "text") calls))
+          (llm-resolve-model-info (resolve-model-info-stub (vector :text) calls))
         ;; Acceptance is the success boundary: with no declared route the image
         ;; message enters the child's inbox.
         (is (stringp (queue-prompt ctx parent child-id (image-message "unrouted")))))
@@ -1518,7 +1518,7 @@ window a case uses to act while the child is `running'."
                (setf raced t)
                (subagent-runtime-drain-continuable-children
                 (subagents-of ctx) parent (list child-id)))
-             (list :input-modalities (list "text" "image"))))
+             (list :input-modalities #(:text :image))))
         (is (stringp (queue-prompt ctx parent child-id (image-message "raced")))))
       (is (eq t (settled-p ctx child-id)))
       (is (eq t (has-user-text-p (stored-events ctx child-id) "raced"))))))

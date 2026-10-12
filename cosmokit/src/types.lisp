@@ -160,10 +160,12 @@ Plists compare by key set rather than entry order, and vectors element by
 element, which also covers strings and octet vectors.
 
 STRICT drops the shortcut that treats two nullish values as equal.  The original
-needs that flag because `null` and `undefined` are distinct values there; here
-both are NIL, so the flag cannot change an answer and is accepted only to mirror
-the call sites.  It is used by SIMPLIFY, where a dict compares against its
-default."
+needs that flag because `null` and `undefined` are distinct values there, and this
+port keeps them distinct too — `undefined' is NIL and JSON `null' is the symbol
+`NULL' — but the shortcut is NOT implemented here: `STRICT' is accepted and
+ignored, so a caller that needs `null' and `undefined' to compare equal must ask
+itself.  No current caller observes the difference (SIMPLIFY compares a dict
+against its default, where the two never meet)."
   (declare (ignore strict))
   (cond ((eql a b) t)
         ((and (consp a) (consp b)) (plist-equal a b))

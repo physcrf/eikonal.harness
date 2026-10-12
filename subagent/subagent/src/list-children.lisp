@@ -9,19 +9,24 @@
 ;;;; The projection fold is the single classification authority — this module
 ;;;; parses no descriptor itself.
 ;;;;
-;;;; Two peer services upstream are not part of this port, so their operations
-;;;; are stated here as generics with refusals as their default methods.  The
-;;;; lookup, the shapes, and the refusals are below; a deployment that mounts
-;;;; either service implements the generics and the rungs go live.
+;;;; One peer service upstream is not part of this port, so its operations are
+;;;; stated here as a generic with a refusal as its default method; the lookup, the
+;;;; shapes, and the refusals are below, and a deployment that mounts it
+;;;; implements the generic and the rung goes live.  The other peer, the durable
+;;;; projection cache, IS carried: its service name and class are imported from
+;;;; that package and adapted onto its own generic below.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   The two peer services are interfaces, not classes
-;;;;     `SessionQueryEngine' and `SessionProjectionCache' live in packages this
-;;;;     port does not carry.  Their operations are generics here whose default
-;;;;     methods signal UNIMPLEMENTED-OPERATION-ERROR, the idiom
+;;;;   The session-query peer service is an interface, not a class
+;;;;     `SessionQueryEngine' lives in a package this port does not carry, so its
+;;;;     operations are generics here whose default methods signal
+;;;;     UNIMPLEMENTED-OPERATION-ERROR, the idiom
 ;;;;     DSH.SESSION.SESSION-PERSISTENCE and DSH.SUBPROCESS.SUBPROCESS already
-;;;;     use; see the section below for the exact shapes a peer answers.
+;;;;     use.  `SessionProjectionCache' IS carried
+;;;;     (DSH.SESSION.SESSION-PROJECTION-CACHE): its name and class are imported
+;;;;     and its generic carries a forwarding method, so the rung is live; see the
+;;;;     section below for the exact shapes.
 ;;;;   The corpus is a hash table keyed by equal
 ;;;;     `Map<SessionId, CorpusRecord>' becomes an EQUAL hash table; the merged
 ;;;;     records are candidates only after the sort, so iteration order does not
@@ -55,13 +60,6 @@
 `dsh-session-query' is not part of this port, so the lookup below answers NIL
 until a deployment mounts it, and the listing refuses with
 QUERY-UNAVAILABLE-ERROR.")
-
-(defconstant +session-projection-cache-service-name+ 'session-projection-cache
-  "The service name the durable projection cache registers under.
-
-`dsh-session-projection-cache' is not part of this port.  The lookup is optional
-upstream and optional here: an absent cache only means every cold candidate takes
-the authoritative preparation rung, so the listing proceeds.")
 
 (defun %peer-unimplemented (object operation)
   "Report that the peer service OBJECT implements nothing for OPERATION."
@@ -118,6 +116,16 @@ answers.  The default method refuses; an absent cache service is never asked.")
   (:method (cache header offset keys)
     (declare (ignore header offset keys))
     (%peer-unimplemented cache 'session-projection-cache-cached-snapshot)))
+
+(defmethod session-projection-cache-cached-snapshot
+    ((cache session-projection-cache) header offset keys)
+  "Read the ported durable projection cache through its own reader.
+
+The generic is this port's seam so a test can stand in for the cache, and the
+service name the lookup uses is imported from that package: a symbol spelled here
+would never match the registration, and the lookup would answer NIL forever."
+  (dsh.session.session-projection-cache:session-projection-cache-cached-snapshot
+   cache header offset keys))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the listing

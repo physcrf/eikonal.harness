@@ -10,7 +10,9 @@
 ;;;;     `ipaddr.js' answers `parse' and `range' over a textual address, and
 ;;;;     `node:net' answers `isIP'.  This port hand-writes both: an address is
 ;;;;     read into its octets, and the octets are classified against the ranges
-;;;;     the original left to the library.  The IPv6 formatter is uncompressed
+;;;;     the original left to the library — the table here mirrors `ipaddr.js's
+;;;;     `SpecialRanges' entry for entry, because the original's test is
+;;;;     `range() === \'unicast\'` and a missing range would read as public.  The IPv6 formatter is uncompressed
 ;;;;     (eight groups, no `::'), which reparses to the same bytes.
 ;;;;   The DNS lookup is a seam, and its answer set is not pinned
 ;;;;     `systemLookup' from `node:dns/promises' becomes SYSTEM-RESOLVER, which
@@ -161,7 +163,11 @@ The empty string is the valid empty group list, which is what `::' still needs."
 ;;; ---------------------------------------------------------------------------
 
 (defun %ipv4-range (octets)
-  "The range of the four-octet vector OCTETS, as a keyword."
+  "The range of the four-octet vector OCTETS, as a keyword.
+
+The table mirrors ipaddr.js's `SpecialRanges', which is what the original's
+`range() === 'unicast'` test consults: as112 and amt are the anycast /24s that
+library refuses alongside the familiar private and reserved blocks."
   (let ((a (aref octets 0)) (b (aref octets 1)) (c (aref octets 2)) (d (aref octets 3)))
     (cond ((and (zerop a) (zerop b) (zerop c) (zerop d)) :unspecified)
           ((zerop a) :reserved)
@@ -174,6 +180,10 @@ The empty string is the valid empty group list, which is what `::' still needs."
           ((and (= a 192) (= b 0) (= c 2)) :reserved)
           ((and (= a 192) (= b 88) (= c 99)) :reserved)
           ((and (= a 192) (= b 168)) :private)
+          ;; as112 (192.31.196.0/24, 192.175.48.0/24) and amt (192.52.193.0/24)
+          ((and (= a 192) (= b 31) (= c 196)) :as112)
+          ((and (= a 192) (= b 52) (= c 193)) :amt)
+          ((and (= a 192) (= b 175) (= c 48)) :as112)
           ((and (= a 198) (<= 18 b 19)) :reserved)
           ((and (= a 198) (= b 51) (= c 100)) :reserved)
           ((and (= a 203) (= b 0) (= c 113)) :reserved)
@@ -188,22 +198,48 @@ The empty string is the valid empty group list, which is what `::' still needs."
        (= (aref bytes 11) 255)))
 
 (defun %ipv6-range (bytes)
-  "The range of the sixteen-octet BYTES, as a keyword."
-  (cond ((loop for index from 0 below 16 always (zerop (aref bytes index))) :unspecified)
-        ((and (loop for index from 0 below 15 always (zerop (aref bytes index)))
-              (= (aref bytes 15) 1)) :loopback)
-        ((= (logand (aref bytes 0) #xfe) #xfc) :unique-local)
-        ((and (= (aref bytes 0) #xfe) (= (logand (aref bytes 1) #xc0) #x80)) :link-local)
-        ((= (aref bytes 0) #xff) :multicast)
-        ((%ipv4-mapped-p bytes) :ipv4-mapped)
-        ((and (= (aref bytes 0) #x00) (= (aref bytes 1) #x64)
-              (= (aref bytes 2) #xff) (= (aref bytes 3) #x9b)) :rfc6052)
-        ((= (aref bytes 0) #x20)
-         (cond ((= (aref bytes 1) #x02) :6to4)
-               ((and (zerop (aref bytes 1)) (zerop (aref bytes 2)) (zerop (aref bytes 3))) :teredo)
-               ((and (= (aref bytes 1) #x0d) (= (aref bytes 2) #xb8)) :reserved)
-               (t :unicast)))
-        (t :unicast)))
+  "The range of the sixteen-octet BYTES, as a keyword.
+
+The table mirrors ipaddr.js's `SpecialRanges', which the original's
+`range() === 'unicast'` consults: every range that is not `unicast' there is
+non-public here."
+  (flet ((b (index) (aref bytes index)))
+    (cond ((loop for index from 0 below 16 always (zerop (b index))) :unspecified)
+          ((and (loop for index from 0 below 15 always (zerop (b index)))
+                (= (b 15) 1)) :loopback)
+          ;; 100::/64 discard
+          ((and (= (b 0) #x01)
+                (loop for index from 1 below 8 always (zerop (b index)))) :discard)
+          ;; ::ffff:0:0:0/96 rfc6145: bytes 8-9 are ffff while 10-11 are zero, so
+          ;; this is NOT the IPv4-mapped prefix tested further down.
+          ((and (loop for index from 0 below 8 always (zerop (b index)))
+                (= (b 8) 255) (= (b 9) 255) (zerop (b 10)) (zerop (b 11))) :rfc6145)
+          ((= (logand (b 0) #xfe) #xfc) :unique-local)
+          ;; fec0::/10 deprecated site-local
+          ((and (= (b 0) #xfe) (= (logand (b 1) #xc0) #xc0)) :deprecated-site-local)
+          ((and (= (b 0) #xfe) (= (logand (b 1) #xc0) #x80)) :link-local)
+          ((= (b 0) #xff) :multicast)
+          ((%ipv4-mapped-p bytes) :ipv4-mapped)
+          ;; 64:ff9b::/96 rfc6052
+          ((and (= (b 0) #x00) (= (b 1) #x64) (= (b 2) #xff) (= (b 3) #x9b)) :rfc6052)
+          ;; 5f00::/16 segment routing
+          ((and (= (b 0) #x5f) (zerop (b 1))) :segment-routing)
+          ;; 3fff::/20 reserved
+          ((and (= (b 0) #x3f) (= (b 1) #xff) (zerop (logand (b 2) #xf0))) :reserved)
+          ;; 2620:4f:8000::/48 as112-v6
+          ((and (= (b 0) #x26) (= (b 1) #x20) (zerop (b 2)) (= (b 3) #x4f)
+                (= (b 4) #x80) (zerop (b 5))) :as112)
+          ((= (b 0) #x20)
+           (cond ((= (b 1) #x02) :6to4)
+                 ;; 2001::/23 reserved.  This one entry covers Teredo
+                 ;; (2001::/32), benchmarking (2001:2::/48), amt (2001:3::/32),
+                 ;; as112-v6 (2001:4:112::/48), both ORCHID prefixes
+                 ;; (2001:10::/28, 2001:20::/28), drone (2001:30::/28) and the
+                 ;; documentation prefix (2001:db8::/32), which is why only the
+                 ;; ranges outside it are listed separately above.
+                 ((and (= (b 1) #x01) (<= (b 2) #x01)) :reserved)
+                 (t :unicast)))
+          (t :unicast))))
 
 (defun is-public-ip-address (input)
   "Whether INPUT is a globally reachable unicast address.

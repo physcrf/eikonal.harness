@@ -165,9 +165,33 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; log.md §4.8.
      (row "sandbox" "local-sandbox-provider")
      (row "sandbox-policy" "sandbox-policy" (list :mode mode :workspace-root workspace))
-     (row "bash-sandbox" "sandbox-bash-executor")
+     ;; Upstream carries `timeoutMs: 60000' here (bundle/base/cordis.patch.yml);
+     ;; without it the executor's own 120000 default applied, which is twice the
+     ;; command budget the standard profile states.  log.md §4.7 lists this row
+     ;; among those that must spell their value out.
+     (row "bash-sandbox" "sandbox-bash-executor" (list :timeout-ms 60000))
      (row "approval" "approval-service" (list :policy approval))
-     (row "permission" "permission-preset-service")
+     ;; log.md §4.7 lists this row's `presets' among the values the upstream bundle
+     ;; states concretely.  Without them the plugin's own two-entry default applies,
+     ;; and a `read-only' deployment -- which the sandbox-policy default already
+     ;; selects, so `DSH_PERMISSION_MODE=read-only' is a supported mode -- matches
+     ;; neither entry: the constructor refuses the row, and because the projection,
+     ;; the session seed, and `/permission' are all registered after it, the whole
+     ;; permission surface went missing instead of the row merely staying inactive.
+     ;; The labels are the plugin's own, which are upstream's defaults; upstream's
+     ;; bundle table states neither labels nor a read-only label.
+     (row "permission" "permission-preset-service"
+          (list :presets
+                (list "read-only"
+                      (list :sandbox :read-only :approval :ask)
+                      "workspace-write"
+                      (list :sandbox :workspace-write :approval :ask
+                            :name "workspace-write"
+                            :description "Write inside the workspace and permitted temporary directories; wider retries require approval.")
+                      "danger-full-access"
+                      (list :sandbox :danger-full-access :approval :never
+                            :name "danger-full-access"
+                            :description "Full file access without approval prompts."))))
      (row "shell-env" "shell-env")
      (row "settings" "file-settings-provider")
      (row "credentials" "credentials-local-provider")
@@ -196,7 +220,12 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "token-meter" "token-meter-runtime")
      (row "image-offload" "compaction-image-offload")
      (row "session-checkpoint-policy" "session-checkpoint-policy")
-     (row "spill-local" "local-spill-store" (list :root (join-path home "spills")))
+     ;; Upstream's `spill-local' row carries no config: the store then takes its
+     ;; process-private temporary root, which that package's own comment gives as
+     ;; the security default (a spilled tool result must not be readable by other
+     ;; local users).  Pinning it under the home directory kept possibly-content
+     ;; bearing spills there for the whole retention window instead.
+     (row "spill-local" "local-spill-store")
      (row "timeout-policy" "timeout-policy")
      (row "repeat-tool-reminder" "repeat-tool-reminder")
      (row "ptc-runtime" "ptc-runtime")

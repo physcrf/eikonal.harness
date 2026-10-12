@@ -358,9 +358,15 @@ The answer is the seam's `ConfinedArgv' plist.  A configured custom runner is us
 verbatim, with full enforcement asserted and its own signatures — the operator's
 assertion, which skips selection and probes — and otherwise the platform chain
 decides, failing closed when it has no usable rung.  SIGNAL is the caller's
-cancellation signal; a probe is bounded on its own, so nothing here reads it."
-  (declare (ignore signal))
-  ;; Upstream's first step in `confine' is
+cancellation signal, checked before anything else: upstream's first step in
+`confine' is `signal?.throwIfAborted()', and a cancelled caller must not pay for a
+runner probe (seconds long on a cold machine)."
+  (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+    (let ((reason (dsh.util.timeout:abort-signal-reason signal)))
+      (if (typep reason 'condition)
+          (error reason)
+          (error "~a" reason))))
+  ;; Upstream's next step in `confine' is
   ;; `policy = { ...policy, workspaceRoot: canonicalPath(policy.workspaceRoot) }':
   ;; the grant must name the path the kernel resolves, not the caller's spelling.
   ;; The seam documents the policy as fully specified, but its one producer

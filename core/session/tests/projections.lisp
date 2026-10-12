@@ -136,3 +136,17 @@ which is what a plugin owning a real event type does."
           ;; The decision's outcome is still what the caller already derived.
           (is (equalp (vector (text-block "changed"))
                       (message-content (aref before 0)))))))))
+
+(test a-projection-list-outlives-a-removal
+  ;; REMOVE rebuilt the items as a simple vector, so the next ADD answered "not an
+  ;; array with a fill pointer": unregistering a projection (an HMR reload, say)
+  ;; broke the *following* registration rather than only the removed one.
+  (let* ((list (make-projection-list))
+         (first (list :name "first"))
+         (second (list :name "second"))
+         (third (list :name "third")))
+    (projection-list-add list first)
+    (projection-list-add list second)
+    (is (projection-list-remove list first))
+    (is (eq third (projection-list-add list third)))
+    (is (= 2 (projection-list-length list)))))

@@ -125,11 +125,25 @@ instant.  A delay already past, or one stated unreadably, is not a delay."
     (and value (plusp (length value)) value)))
 
 (defun %error-detail (error)
-  "The provider's code, type, and message in one ERROR object, joined."
+  "The provider's code, type, and message in one ERROR object, joined.
+
+This is the classification side, whose original filters with `filter(Boolean)'."
   (format nil "~{~a~^ ~}"
           (remove-if #'null (list (wire-error-code error)
                                   (wire-error-type error)
                                   (wire-error-message error)))))
+
+(defun %error-detail-text (error)
+  "The provider error's STRING fields, joined.
+
+The Files retry and the diagnostic it feeds read only fields that are strings, as
+the original's `typeof field === 'string'' filter does: a numeric or structured
+field must not take part in the file-id matching that decides whether to discard
+an upload and re-send."
+  (format nil "~{~a~^ ~}"
+          (remove-if-not #'stringp (list (wire-error-code error)
+                                         (wire-error-type error)
+                                         (wire-error-message error)))))
 
 (defun http-error-code (status error)
   "Map an HTTP status and its parsed provider ERROR to a stable error code."
@@ -360,7 +374,12 @@ the one case where another attempt is worth making."
                       (append (when (getf options :session-id)
                                 (list :session-id (princ-to-string (getf options :session-id))))
                               (when (getf options :purpose)
-                                (list :purpose (getf options :purpose))))
+                                (list :purpose (getf options :purpose)))
+                              ;; The request's cancellation, which the extension
+                              ;; seam checks before doing its work; without it that
+                              ;; pre-check reads NIL and never fires.
+                              (when (getf options :signal)
+                                (list :signal (getf options :signal))))
                       (adapter-options-prepare-extensions config)))
          (fetch (or (adapter-options-fetch config) #'no-http-transport))
          (response (handler-case
@@ -381,7 +400,7 @@ the one case where another attempt is worth making."
              (text (or (http-response-body response) ""))
              (parsed (handler-case (dsh.util.json:json-parse text) (error () nil)))
              (error (wire-error-error parsed))
-             (detail (%error-detail error)))
+             (detail (%error-detail-text error)))
         (when (request-files-retry request-files detail)
           (return-from %chat-dispatch :retry))
         (let ((message (or (wire-error-message error)

@@ -136,8 +136,8 @@ serializer reads to choose a file reference over inline bytes."
                (dolist (ref (%image-refs (dsh.llm.llm:message-content message)))
                  (incf image)
                  (setf (gethash (dsh.llm.llm:attachment-ref-attachment-id ref) ids)
-                       (request-files-resolve (gethash (dsh.llm.llm:attachment-ref-attachment-id ref)
+                       (request-files-resolve files
+                                              (gethash (dsh.llm.llm:attachment-ref-attachment-id ref)
                                                        versions)
-                                              ref
                                               (list :message index :image image))))))
     ids))
