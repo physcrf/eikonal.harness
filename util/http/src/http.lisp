@@ -157,13 +157,30 @@ one response may cost, and the remainder belongs to a body it is about to refuse
                (setf filled next)))
     (subseq buffer 0 filled)))
 
+(defun %refuse-over-cap (body max-bytes)
+  "Refuse BODY when the bounded read took one octet more than MAX-BYTES.
+
+The read above leaves at most MAX-BYTES plus one octet, so a body that fits is no
+longer than the bound and anything longer was cut.  That extra octet is what turns
+a silent truncation into the same refusal a declared overrun gets, which is what
+the returned body's length cannot say on its own: a caller that merely truncated
+would answer half a document, and for a model-controlled URL the half is the point
+of the bound."
+  (when (> (length body) max-bytes)
+    (error 'http-response-too-large-error :max-bytes max-bytes :declared nil))
+  body)
+
 (defun %capped-response (url method headers content max-bytes)
   "One request whose body is read at most MAX-BYTES plus one octet.
 
 A declared `Content-Length' over the bound is refused before the body is read at
 all, which is the original's `readCapped' shape; otherwise the extra octet is what
 tells the caller its answer was cut, since the seam's own cap check then sees a body
-one byte over.  Either way the transport never holds more than the bound."
+one byte over.  Either way the transport never holds more than the bound.
+
+Both arms refuse a live body the read had to cut: a status the library reports as
+failed is no reason to take in a document that overran the bound, and the caller's
+same condition then covers both shapes."
   (handler-case
       (multiple-value-bind (stream status response-headers)
           (dex:request url
@@ -181,7 +198,9 @@ one byte over.  Either way the transport never holds more than the bound."
                           :max-bytes max-bytes :declared declared)))
                (list :status status
                      :headers (%response-headers response-headers)
-                     :body (%response-text (%read-at-most stream (1+ max-bytes)))))
+                     :body (%response-text
+                            (%refuse-over-cap (%read-at-most stream (1+ max-bytes))
+                                              max-bytes))))
           (ignore-errors (close stream))))
     (dex:http-request-failed (condition)
       ;; The library raises this for every status from 400 up; its body is a stream
@@ -191,7 +210,9 @@ one byte over.  Either way the transport never holds more than the bound."
              (list :status (dex:response-status condition)
                    :headers (%response-headers (dex:response-headers condition))
                    :body (if (streamp stream)
-                             (%response-text (%read-at-most stream (1+ max-bytes)))
+                             (%response-text
+                              (%refuse-over-cap (%read-at-most stream (1+ max-bytes))
+                                                max-bytes))
                              (%response-text stream)))
           (when (streamp stream) (ignore-errors (close stream))))))))
 

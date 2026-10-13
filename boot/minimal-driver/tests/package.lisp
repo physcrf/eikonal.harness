@@ -42,6 +42,7 @@
                 #:+terminals-service-name+)
   (:import-from #:dsh.llm.llm
                 #:adapter-stream
+                #:+empty-response-code+
                 #:content-block-content
                 #:content-block-text
                 #:content-block-type

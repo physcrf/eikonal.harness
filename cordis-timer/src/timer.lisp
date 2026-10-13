@@ -105,9 +105,9 @@ has no async iteration, so this object blocks instead: TICKER-NEXT waits for the
 tick and answers NIL once the ticker stopped.  The error-injection half of the
 protocol has no counterpart, because a loop here signals its own errors.
 
-The ticker keeps its own schedule, so a consumer that runs long makes the next call
-return at once rather than shifting every later tick, which is what the original's
-`setInterval` does.
+The ticker keeps its own schedule, so a consumer that runs long does not shift
+every later tick by its own running time.  Ticks that fall while the consumer is
+away are dropped, as the original's `setInterval` drops them; see TICKER-NEXT.
 
 DELAY and NEXT-TICK are exact rationals.  The clock is read as one, and an absolute
 reading carried in a single-float loses precision as the process runs, because the
@@ -226,16 +226,41 @@ the ticker and ends a TICKER-NEXT that is waiting."
                                  "ctx.interval()"))
     ticker))
 
+(defun %tick-boundary-after (next-tick delay now)
+  "The first boundary of the NEXT-TICK, +DELAY, … sequence that is strictly after NOW.
+
+The sequence is absolute, so a caller that was away for several delays answers the
+next boundary instead of one per boundary it missed."
+  (if (< now next-tick)
+      next-tick
+      (+ next-tick (* delay (1+ (floor (- now next-tick) delay))))))
+
 (defun ticker-next (ticker)
-  "Block until TICKER's next tick, or return NIL once it has stopped."
-  (loop
-    (when (ticker-stopped ticker) (return nil))
-    (let ((remaining (- (ticker-next-tick ticker) (%now))))
-      (when (<= remaining 0)
-        (setf (ticker-next-tick ticker)
-              (+ (ticker-next-tick ticker) (ticker-delay ticker)))
-        (return t))
-      (sleep (min remaining +poll-interval+)))))
+  "Block until TICKER's next tick, or return NIL once it has stopped.
+
+A tick that falls while the caller is away is dropped, not replayed: the original
+resolves only the promise its loop is already awaiting, so a body that runs for
+three delays meets the next boundary once instead of running three times at once.
+The boundary is absolute either way, so a slow body does not drag the whole
+schedule along behind it."
+  ;; The deadline is chosen once, from the first reading of the clock: it is the
+  ;; scheduled boundary, or, when that one has already passed, the first boundary
+  ;; after now, which is what skips the ticks the caller missed.  Choosing it per
+  ;; iteration would push it forward every time the wait ended and never answer.
+  (let ((deadline nil))
+    (loop
+      (when (ticker-stopped ticker) (return nil))
+      (let ((now (%now)))
+        (unless deadline
+          (setf deadline (%tick-boundary-after (ticker-next-tick ticker)
+                                               (ticker-delay ticker) now))))
+      (let ((remaining (- deadline (%now))))
+        (when (<= remaining 0)
+          ;; This boundary is due: consume it and answer the tick, so the next call
+          ;; measures from the boundary after it.
+          (setf (ticker-next-tick ticker) (+ deadline (ticker-delay ticker)))
+          (return t))
+        (sleep (min remaining +poll-interval+))))))
 
 (defun ticker-stop (ticker)
   "Stop TICKER, ending a TICKER-NEXT that is waiting.

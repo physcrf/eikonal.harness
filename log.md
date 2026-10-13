@@ -2187,3 +2187,124 @@ P1 收尾后开始 P2。这一批挑了「有明文上游对照 + 能跑既有�
   本轮不动它们（清掉要动 12 个测试文件、纯属除噪）。
 - **没验到的**：`dsh.fs.fs-sandbox` 在有可写 home 的机器上是否能全过（本机只能验到「失败发生在
   MKDIR 而不是断言」）。
+
+### 4.30 ㊲ P2 收尾批：marker 身份表、词表导出、收集器 dropped、ticker 丢拍、有界读拒绝、终端释放（2026-10-12）
+
+报告 §9 剩下的低危 P2 里能落地的一批，外加两条**报告自身的订正**。每项都先读上游确认语义。
+
+- **`subagent` 的 adjacent-Agent 工具标记改成「按对象身份」的表（§9 第 7 条）**
+  上游 `markAdjacentAgentSendMessageTool` 用 `Object.defineProperty` 在**同一个对象**上装一个
+  **不可枚举**的符号属性，并返回该对象；本仓原来用 `(list* 键 t 定义)` **复制**一个新 plist 并把关键字
+  塞到最前面——既让标记对任何遍历定义的人可见（上游恰恰不可枚举），又让「同一对象」这个身份丢失
+  （别的持有者看不到标记，而 `Object.defineProperty` 的语义正是它可见）。改成以定义为键的 EQ 表
+  `*ADJACENT-AGENT-SEND-MESSAGE-TOOLS*`：定义本身不被改动（等价于不可枚举）、同一对象的所有持有者都能
+  看到、`copy-list` 出来的副本不带标记——`defineProperty` 的三条性质逐条对上。代价是表项让定义活到镜像结束
+  （属性是随对象走的），定义本来就与组合同寿，故不做弱表。
+  **同时记下一处覆盖缺口**：上游唯一的调用方是 `tool-subagent-control`（它把打完标的
+  `send_message` 定义注册进工具表），而本仓只移植了 `dsh.subagent.subagent`，没有那个包，全仓也没有任何地方
+  注册 `send_message` 工具，所以 `is-…` 在出货组合里恒为 NIL、它闸住的那段「续跑返回指引」永不追加；
+  两个入口仍导出，供按上游方式注册标准工具的宿主使用。已写进 `internal.lisp` 文件头。
+- **`subagent` 的 `control-types` 词表导出面（§9 第 8 条）**
+  上游 `control-types.ts` 只导出**类型**（`SubagentListEntry` 的 `activity`/`reason` 联合、`declare module`
+  里的 `subagent/*` 失败码），所以类型层面的公开面就是那些拼写；本仓对应的常量里，`+…-activities+` 与
+  `+…-control-error-codes+` 因此**改为导出**，而 `+…-control-gateway-codes+` **保持内部**——`gateway/*`
+  是 Remote 网关协议的词表（`gateway/bad-request` 等在别的包），本仓只是借它拼自己的拒绝。导出策略与
+  「哪些常量必须覆盖住表面」都写进 `control-types.lisp` 文件头。原来那条「定义了却既不导出也无人引用」
+  的账面遗漏因此消失，并由新用例钉住：导出状态 + 每张表仍拼全 kind/reason/activity/七个 wire 码。
+- **收集器的 `dropped` 槽（§9 第 3 条）**
+  上游 `output.ts` 的私有 `dropped` 只在 `finalize()` 里被读一次（`truncated: this.dropped`）。本仓把
+  `finalize`/`snapshot` 并成「从 0 读一次」，而那次读的 `:lossy` 恰是 `TOTAL > 保留字节数`——这个不等式
+  在循环第一次丢弃时**严格为真**、之后任何 push 都撤不回，且循环没跑过时为假，所以它与 `dropped` 完全等价。
+  槽本身只写不读，按「当前需要才保留」删掉，并把这条等价关系连同证明写进文件头。回归：在既有溢出用例里
+  加两条断言，直接钉住「从 0 读的 `:lossy` == `TOTAL > 保留字节数`」。
+- **`util/http` 的「无声明长度」有界读（§9 第 5 条）**
+  这条经核对是**真缺陷**，而且报告定位有偏差：`%capped-response` 的文件头说「多读的那一个字节让
+  **调用方**的上限检查发现被截断」，`web-fetch-http` 的注释也说「有界读在收下之前就拒绝了」——但全仓
+  **没有任何调用方做那个检查**，唯一抛 `http-response-too-large-error` 的地方是**声明长度**那一支。
+  于是「服务器不声明长度 + 实测体超限」会被静默截断（对模型可控 URL 来说，截断正是这道闸要防的事），
+  而 provider 那条 `WEB_FETCH_TOO_LARGE` 接缝在该形状下不可达。修法：抽出 `%REFUSE-OVER-CAP`，把多读出来的
+  那一个字节变成与声明超限**同一个条件**（`:declared nil`），成功支与错误支都过它——错误状态没有理由
+  收下一份越界的正文。回归：mock 服务器**总是**写 `content-length`（`server.lisp:89-92` 明说不让用例与它发的
+  字节不一致），所以这条无法用真 socket 驱动，直接对 `%REFUSE-OVER-CAP` 断言：等于上限放行、超一个字节拒绝、
+  拒绝条件带着上限且 `:declared` 为 NIL。
+- **`cordis-timer` 的 `ticker-next` 会把错过的拍补发（§9 第 9 条）**
+  上游 `interval(delay)` 的迭代器在每次 tick 只 `nextTask?.resolve(...)`——**没有待决的 `next()` 时就丢掉**，
+  所以跑得慢的循环体等的是**下一个边界**而不是把错过的拍一次性补回来。本仓原来 `next-tick += delay` 后
+  立即返回，等于补发。改成：每次调用**只钉一次** deadline（首次读钟时决定），到点是「调度边界」或（已过去时）
+  「now 之后的第一个边界」，后者就是丢拍；钉一次很要紧——每轮迭代重算会把目标一直往后推，永不返回（第一版
+  就是这么写的，`cordis-timer` 直接挂住，已改）。回归用例把消费者放慢到 0.2 s / 0.05 s 的延迟：丢拍规则在
+  0.8 s 内大约遇到 4 个边界，补发会答 10 次左右，断言落在 `2..6`。
+- **终端的 master pty 不再在活读者脚下关闭（§9 第 2 条）**
+  `%terminal-finish-cleanup` 原来「join 超时 5 秒后照样关 pty」：读者线程此时可能正阻塞在**输出管道**的写里
+  （调用方不再 drain），pty 一关，它下一次读就会读到**被复用的 fd 号**。改成先 join，只有读者**真的结束**才关
+  master；没结束时先关输出管道的**读端**（那一端正属于停止读的调用方，且 shell 已死）把写者放出来，再给一次
+  短暂的 join；仍然不走就**延后释放**（新槽 `pty-release-deferred`，由进程对象回收时释放），用一个描述符换掉
+  use-after-close。
+  **没验到的（要紧）**：这条**没有自动化用例**。试过用 `seq 1 200000`（远超 64 KiB 管道）撑满管道再析构，但
+  读者被卡住意味着还有后代进程在写，而终止梯子在「仍有幸存者」时**故意不完成**清理（见 `%TERMINAL-CLEANUP`），
+  根本进不到 finish 那一步——所以那个形状下既不会关 pty、也不会走延后支路；写出来的用例钉的不是真实路径，
+  已删除。文件头把「实测到的是关读端能放出已阻塞的写者、延后支路是兜底」与「无用例可达」都写明了。
+- **订正两处报告自身的记账（§9 第 6 条、§3 的定位）**
+  §9 第 6 条「`storage-json`/`attachment-local` 之外的一处簿记细节（见 §3）」是**悬空引用**：§3 的 P2 清单里
+  没有 storage/attachment 条目，全报告里这一族只有 §2.4 的「失败路径对同一 fd close 两次」，而它**已修**
+  （`storage/storage-json/src/atomic.lisp:46-65`、`attachment/attachment-local/src/store.lisp:216-251` 现在都是
+  「流建成时只 `close` 流，流没建成才 `sb-posix:close` 原始 fd」）。已在报告里就地订正为「本项不存在」。
+  §9 第 5 条的定位也从 `web-fetch-http` 改指 `util/http`（provider 侧三条无声明长度的用例本来就存在，
+  缺的是传输层那道拒绝）。
+
+- **验证**：`dsh.subagent.subagent` **1052 全过**（+27）、`cordis-timer` **231 全过**、`dsh.util.http` **42 全过**、
+  `dsh.web.web-fetch-http` **134 全过**、`dsh.subprocess.subprocess-local` **226 全过**（+2）；均零 error。
+- **踩的坑**：ticker 第一版把 deadline 放在循环里重算，`cordis-timer` 直接挂死（已在上文记明）；终端那条
+  反复试错两次（先断言「读者被唤醒」、再断言「延后标志为真」）才认清**清理根本没被调用**，白跑两轮 5 分钟
+  级别的套件。
+- **没做完的**：§9 第 4 条（`util/json` 写出器与 `JSON.stringify` 的逐字节一致）仍需实现 ECMAScript 的
+  `Number::toString`（最短往返表示），成本远高于显示层收益，维持记档；§9 第 10 条（`settings` 的 redact 对只经
+  union/intersection/transform 可达的 secret 不 fail closed）是**有意复刻上游同款缺口**，继续记档。
+
+### 4.31 ㊳ `llm/llm-retry`：插件落地，零内容补全不再把整个回合打死（2026-10-13）
+
+eikonal 把本仓当聊天后端。provider 返回退化（零内容）补全时，deepseek 适配器判 `EMPTY_RESPONSE`，
+agent loop 的 attempt 以 `:error` 结束，而**全仓没有任何东西监听 `agent/request-error` 并答
+`(:kind :retry)`**——上游 `@deepseek-ai/dsh-llm-retry` 的插件部分从未移植（决策核早已在 `retry.lisp`），
+于是失败直接重新抛出，整个 turn 死掉、无输出。本轮把插件补齐。
+
+- **新增 `llm/llm-retry/src/plugin.lisp`**：上游 `apply` 的两半拆开——每个策略问题仍由
+  `RECOVER-REQUEST-ERROR` 回答，插件只做它周围那圈：注册 `llmRetry` projection（键 `"llmRetry"`、
+  state version 1；`step/start`/`turn/end` 返回空状态，`:llm/retry` 记 `:retry`+`:retry-id` 且同
+  pair 返回同一引用）、在 `agent/request-error` 上装监听器、按 `ENVIRONMENT` 契约把
+  `:state-of`/`:append`/`:delay`/`:warn`/`:lifetime` 交给决策核、fiber 卸载时 abort lifetime。
+  `:append` 走 `session-append`；`llm/retry` 与 `llm/retry-started` 本来就是会话格式的已知类型
+  （token-meter 已在消费），没有新增事件类型。
+- **两个事件常量改成关键字**：`+RETRY-EVENT+`/`+RETRY-STARTED-EVENT+` 原来写成非关键字符号
+  `'llm/retry`；`session-append` 的 lossless-JSON 检查会直接拒绝（符号既非 keyword 也非 `NULL`），
+  而 `+KNOWN-SESSION-EVENT-TYPES+` 与 token-meter 读的都是关键字 `:llm/retry`。这是决策核从未接过
+  真实会话才留下的缺陷，插件一接就暴露。
+- **与上游的差异**（同样写在 `plugin.lisp` 文件头）：
+  1. 监听器与等待是同步的。上游 `recover` 是 async、`ctx.effect` 要 drain 在飞的重试；CL 的 waterfall
+     监听器跑完才返回 dispatch，不存在能活过自己那次调用的 recovery，故无 drain。lifetime 仍保留：
+     它是「disposal 前被 waterfall 捕获的旧回调」的守卫，也是等待期间的取消源。
+  2. 等待按 25ms 分片轮询 fused signal（没有事件循环可被 abort 事件唤醒），取消在一个分片内被观察到。
+  3. 不移植 `internals.random`：`defplugin` 只有 ctx+config，函数进不了 loader 的数据文件；决策核仍接受
+     `ENVIRONMENT` 的 `:random`，jitter ratio 为 0 时无需注入即确定性。
+  4. projection 状态是按 `RETRY-STATE-KEY` 字符串键的 plist；空状态是 NIL（plist 拼不出 `{}`，见
+     `util/values` 文件头），state schema 读回即空记录，fold 与 checkpoint 不受影响。
+  5. config validator 从 `apply` 内移到 `defplugin` 的 `:config`：loader 在 body 之前就拒绝顶层
+     `retryPolicy` 与未知键。
+  6. `LOCAL-DELAY` 把整值浮点规整成整数：插件用宿主 `(random 1.0)`，jitter=0 时也会算出 `40.0`，而 JS
+     只有一种数、上游记的就是 `40`；`session-format` 的 `delayMs` 两种都收，但日志拼写要与上游一致。
+- **两棵树挂行**：standard host face 插在 `jobs` 之后、`session-projection-cache` 之前（上游 base 是
+  jobs 之后 settings 之前；本驱动的依赖序把 settings 提前），行数 49→50、`mounted+omitted` 仍 89，
+  `+HOST-FACE-IDS+` 同步；minimal 插在 `session-projection` 之后（上游 sdk-minimal 是 agent 之后、
+  本树没有的 jobs 行之前），`+OMITTED-UPSTREAM-ROWS+` 去掉 `llm-retry`，两处文件头/omitted 说明同步
+  改；两个 driver 的 `.asd` 加 `dsh.llm.llm-retry` 依赖。
+- **测试**：`llm/llm-retry/tests/plugin.lisp` 直接驱动 `agent/request-error` waterfall（真实 session
+  store + projection registry）：retryable 码按预算重试到 `:delegated`、非 retryable 直接委托、预算按
+  `step/start` 归零、`:llm/retry` 先于等待而 `:llm/retry-started` 在其后（并用墙钟证明等待真的发生在
+  两者之间）、已 abort 与等待中被 abort 都不产生 retry 决策、disposal 前被捕获的回调不再进入策略、
+  顶层 config 被拒。另在 `boot/minimal-driver/tests/server.lisp` 加一条**端到端**用例：真实树上 mock
+  适配器先给零内容补全再给正常回答，`session/run` 返回恢复后的文本且适配器恰好被调用两次——这就是
+  「不再无输出地死掉」的直接证据。
+- **验证**：`dsh.llm.llm-retry` **96 全过**、`dsh.boot.standard-driver` **155 全过**、
+  `dsh.boot.minimal-driver` **66 全过**（含新增端到端一条）、`dsh.core.agent-loop` **2429 全过**、
+  `dsh.llm.token-meter` **70 全过**；均零 error、零 fail。
+- **没验到的**：真实 provider 的 `EMPTY_RESPONSE`（本仓不跑真实 API）；eikonal 侧的接线（不在本仓）。

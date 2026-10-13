@@ -132,6 +132,38 @@
                  (is (search "dsh-minimal-ok" (tool-result-text second)))))
           (funcall (getf driver :stop))))))
 
+(test retries-a-degenerate-completion-instead-of-failing-the-turn
+  ;; The minimal tree mounts the ported llm-retry plugin, so the failed attempt's
+  ;; EMPTY_RESPONSE meets the default retry policy and the turn recovers.  Without
+  ;; the plugin the failure re-signals and the turn ends with no output.
+  (let* ((workspace (make-scratch-dir))
+         (driver (start (list :workspace workspace :port 0
+                              :config-overrides (list :provider "mock"
+                                                      :model "mock"))))
+         (ctx (getf driver :ctx))
+         (adapter (make-instance
+                   'mock-adapter
+                   :script (list (empty-completion-response)
+                                 (text-response "recovered-from-empty")))))
+    (unwind-protect
+         (progn
+           (llm-register-adapter ctx (list "mock") adapter)
+           (with-client (stream (getf driver :port))
+             (let* ((response
+                      (json-parse
+                       (call-rpc stream
+                                 (request 5 "session/run"
+                                          (list "prompt" "go"
+                                                "cwd" workspace)))))
+                    (result (nth-value 0 (field response "result"))))
+               (is (stringp (nth-value 0 (field result "sessionId"))))
+               (is (search "recovered-from-empty"
+                           (nth-value 0 (field result "text"))))))
+           ;; The failed attempt plus the retried one: a turn that dies without the
+           ;; plugin makes exactly one model call.
+           (is (= 2 (length (served-requests adapter)))))
+      (funcall (getf driver :stop)))))
+
 (test the-command-line-options-name-the-workspace-and-the-port
   ;; The executable entry's only inputs.  A refused option must be refused rather
   ;; than ignored: a typo that silently starts on the wrong workspace is worse than

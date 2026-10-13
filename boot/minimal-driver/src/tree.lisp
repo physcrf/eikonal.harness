@@ -7,14 +7,15 @@
 ;;;; and is read, never loaded, so the rows are built in code and written to a
 ;;;; file for DSH.BOOT.APP-BOOT:BOOT to mount.
 ;;;;
-;;;; One row of the upstream bundle has no counterpart here, and is therefore not
-;;;; carried: `llm-retry'.  The port of @deepseek-ai/dsh-llm-retry contains only
-;;;; the retry decision core (see that system's file header and log.md), not the
-;;;; Cordis plugin that injects `agents' and `sessionProjections' and listens on
-;;;; `agent/request-error'.  A row naming a plugin that is not registered would
-;;;; stay inactive on every boot, so the row is left out until the plugin is
-;;;; ported.  Every service the tree does mount resolves, and the audit sees no
-;;;; inactive entry.
+;;;; `llm-retry' is carried.  The port of @deepseek-ai/dsh-llm-retry now includes
+;;;; the Cordis plugin that injects `agents' and `sessionProjections' and listens
+;;;; on `agent/request-error', which is what the row names; an earlier reading of
+;;;; this file left the row out because only the retry decision core was ported.
+;;;; It sits after `session-projection' rather than at upstream's own position —
+;;;; after `agent' and before a `jobs-local' row this tree does not carry —
+;;;; because this tree states its rows in dependency order and the projection
+;;;; registry is what the plugin injects.  Every service the tree does mount
+;;;; resolves, and the audit sees no inactive entry.
 ;;;;
 ;;;; Differently from the original:
 ;;;;
@@ -77,13 +78,12 @@ unexported constant, so the string is stated here rather than imported.")
   '("session-log-deepseek" "plugin-package-inventory-deepseek" "session-title"
     "mcp-resources" "jobs-local" "invariants" "session-invariant"
     "agent-invariant" "scope-invariant" "agent-loop-invariant" "terminal-pwsh"
-    "persistent-pwsh" "sessions" "sandbox" "llm-retry")
+    "persistent-pwsh" "sessions" "sandbox")
   "Upstream bundle rows this tree does not mount, and why.
 
 The first thirteen are optional producers, Windows-only variants, or persistence
 backends a one-turn driver does not use.  `sandbox' is unnecessary under
-danger-full-access.  `llm-retry' has no plugin in this port, only the decision
-core; see the file header.")
+danger-full-access.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The rows
@@ -108,6 +108,11 @@ agent-loop injects all precede it."
      (list :id "agent-registry" :name "agent-registry")
      (list :id "session-store" :name "session-store")
      (list :id "session-projection" :name "session-projection-registry")
+     ;; Upstream's `sdk-minimal' row for @deepseek-ai/dsh-llm-retry.  It is placed
+     ;; after the projection registry it injects rather than at upstream's own
+     ;; position, which is after `agent' and before a `jobs-local' row this tree
+     ;; does not carry; see the file header.
+     (list :id "llm-retry" :name "llm-retry")
      (list :id "sandbox-policy" :name "sandbox-policy"
            :config (list :mode :danger-full-access :workspace-root workspace))
      (list :id "subprocess-local" :name "local-subprocess-runtime")

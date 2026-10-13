@@ -80,7 +80,6 @@ group's `:config' is the entry list it mounts rather than a plugin's settings."
     ("session-telemetry-otel" . "its seam is not ported and the OTel SDK has no counterpart here")
     ("plugin-package-inventory-deepseek" . "the contribution enumerates an npm package graph this port does not have")
     ("llm-pi-ai" . "an adapter for a provider SDK this port does not carry; llm-deepseek is the shipped route")
-    ("llm-retry" . "only the retry decision core is ported, not the plugin")
     ("spill-policy" . "only the notice spelling and scan are ported, not the automatic-retention plugin")
     ("skill-badge" . "disabled: true in the base tree")
     ("tool-bash" . "owned by the agent face (the web-app bundle disables the host row)")
@@ -122,6 +121,7 @@ standard profile's reduction.")
     "bash-sandbox" "approval" "permission" "shell-env" "settings" "credentials"
     "session-persistence-jsonl" "attachment-local" "session-log-deepseek"
     "session-title" "session-title-llm" "user-questions" "agent-default-model" "jobs"
+    "llm-retry"
     "session-projection-cache" "fs-observation-policy" "fs-sandbox" "skill" "commands"
     "command-feedback" "goal" "goal-round-driver" "token-meter" "image-offload"
     "session-checkpoint-policy" "spill-local" "timeout-policy" "repeat-tool-reminder"
@@ -208,6 +208,11 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "agent-default-model" "agent-default-model-config"
           (list :provider provider :model model))
      (row "jobs" "local-job-registry")
+     ;; Upstream's base tree places this row after `jobs' and before `settings';
+     ;; the driver's dependency order puts `settings' earlier, so the row keeps the
+     ;; one neighbour it can.  It injects the agent registry and the projection
+     ;; registry, both of which precede it here.
+     (row "llm-retry" "llm-retry")
      (row "session-projection-cache" "session-projection-cache"
           (list :write-every-events 200 :write-interval-ms 5000))
      (row "fs-observation-policy" "fs-observation-policy")

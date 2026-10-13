@@ -23,18 +23,16 @@
 ;;;;
 ;;;; Nine differences from the original:
 ;;;;
-;;;;   The plugin is not ported, and the decision core is the surface
+;;;;   The plugin is ported beside the decision core
 ;;;;
-;;;;     `apply` injects `agents` and `sessionProjections`, reads the retry count
-;;;;     out of a session projection, and writes two durable records into a session
-;;;;     log.  This port has no agent loop, no session, and no projection registry,
-;;;;     so there is nothing to register the listener with and nothing to count
-;;;;     retries in.  What is left is the part with the substance — which failures
-;;;;     are retryable, when the ceiling stops a chain, when a provider's
-;;;;     instruction is honoured, how long the wait is, and how one identity spans
-;;;;     a chain — so that is the package's surface, and the four operations the
-;;;;     missing layers would have supplied arrive in ENVIRONMENT.  Upstream keeps
-;;;;     these four functions private inside `apply`'s closure.
+;;;;     Upstream states both halves in one `apply`: the policy decisions, and the
+;;;;     closure around them that injects `agents` and `sessionProjections`, reads
+;;;;     the retry count out of a session projection, and writes two durable records
+;;;;     into a session log.  Here the policy lives in this file and the closure in
+;;;;     PLUGIN.LISP, and the closure hands the policy what it needs in ENVIRONMENT —
+;;;;     the state read, the record append, the cancellable wait, the warning sink,
+;;;;     and the plugin lifetime.  Upstream keeps those five operations private
+;;;;     inside `apply`'s closure, where the policy reaches them lexically.
 ;;;;
 ;;;;   There is no asynchrony
 ;;;;
@@ -78,27 +76,31 @@
 ;;;;     `ctx.sessions`; this port has neither service.  dsh.llm.llm's
 ;;;;     `invariant.ts` was left behind for the same reason.
 ;;;;
-;;;;   The session-projection unit is not ported
-;;;;     It needs the projection registry and zod, neither of which this port has.
-;;;;     What a caller keeps instead is a table keyed by RETRY-STATE-KEY, which is
-;;;;     what ENVIRONMENT's `:state-of` reads.
+;;;;   The session-projection unit lives with the plugin
+;;;;     PLUGIN.LISP registers the `llmRetry` unit, because the registry it
+;;;;     registers with is the same layer the listener needs.  What this file keeps
+;;;;     instead is a table keyed by RETRY-STATE-KEY, which is what ENVIRONMENT's
+;;;;     `:state-of` reads.
 ;;;;
-;;;;   The plugin's config validator is not ported
-;;;;     It exists to refuse `retryPolicy` at the executor's own top level, which
-;;;;     only a plugin config can reach.
+;;;;   The plugin's config validator lives with the plugin
+;;;;     PLUGIN.LISP declares it as the plugin's validator, so the loader refuses a
+;;;;     `retryPolicy` stated at the executor's own top level before the body runs.
 
 (in-package #:dsh.llm.llm-retry)
 
-(defparameter +retry-event+ 'llm/retry
+(defparameter +retry-event+ :llm/retry
   "Name of the durable record written before one scheduled retry wait.
 
-Its data is :RETRY-ID, :TURN, :STEP, :PROVIDER, :MODE, :POLICY-KEY, :RETRY,
-:MAX-RETRIES in normal mode only, :DELAY-MS, and :FAILURE.")
+It is the session format's own type, which DSH.CORE.SESSION lists as known and
+DSH.LLM.TOKEN-METER consumes.  Its data is :RETRY-ID, :TURN, :STEP, :PROVIDER,
+:MODE, :POLICY-KEY, :RETRY, :MAX-RETRIES in normal mode only, :DELAY-MS, and
+:FAILURE.")
 
-(defparameter +retry-started-event+ 'llm/retry-started
+(defparameter +retry-started-event+ :llm/retry-started
   "Name of the durable record written after one retry wait completes.
 
-Its data is :RETRY-ID, :TURN, :STEP, and :RETRY.")
+It is the session format's own type, as +RETRY-EVENT+ is.  Its data is
+:RETRY-ID, :TURN, :STEP, and :RETRY.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The policy's identity
@@ -152,14 +154,16 @@ RETRY is the attempt number being scheduled, counting from one.  The delay doubl
 per attempt up to the policy's ceiling, and RANDOM — a function answering a sample
 in the inclusive zero-to-one range — widens or narrows it symmetrically around
 one.  The result is clamped to the ceiling again, because jitter can push it back
-over."
+over, and an integral float is spelled as an integer, because JavaScript has one
+number type and the original records this value as a number rather than as the
+float this port's jitter arithmetic produces."
   (let* ((exponent (min (1- retry) 1024))
          (exponential (min (* (retry-policy-initial-delay-ms policy)
                               (expt 2 exponent))
                            (retry-policy-max-delay-ms policy)))
          (jitter (+ (- 1 (retry-policy-jitter-ratio policy))
                     (* 2 (retry-policy-jitter-ratio policy) (funcall random)))))
-    (min (* exponential jitter) (retry-policy-max-delay-ms policy))))
+    (%key-number (min (* exponential jitter) (retry-policy-max-delay-ms policy)))))
 
 (defun %random (environment)
   "One jitter sample, from ENVIRONMENT's `:random` or from the host."

@@ -48,7 +48,13 @@
 ;;;;     and `snapshot' as raw bytes plus the pre-truncation total.  A read from
 ;;;;     zero through SUBPROCESS-OUTPUT-READER-READ-FROM answers the same text, the
 ;;;;     same truncation fact, and the same spill path, so the two members have no
-;;;;     counterpart here.
+;;;;     counterpart here.  That read is also why the collector keeps no `dropped'
+;;;;     flag: the original's `finalize' answers `truncated: this.dropped', set in
+;;;;     the same loop that drops the head, and `:lossy' from zero is exactly
+;;;;     `TOTAL' greater than the retained octet count — an inequality the loop
+;;;;     makes true strictly on its first drop and that no later push can undo, and
+;;;;     which cannot hold when the loop never ran.  The flag would therefore be a
+;;;;     second copy of a fact the coordinates already carry.
 ;;;;
 ;;;;   The decoder replaces rather than rejects
 ;;;;     `slice.toString("utf8")' is WHATWG UTF-8 decoding, which substitutes
@@ -215,7 +221,6 @@ spill-path prediction and symlink planting in a shared temporary directory."
          :reader %collector-lock)
    (chunk-start :initform 0 :accessor %collector-chunk-start)
    (bytes :initform 0 :accessor %collector-bytes)
-   (dropped :initform nil :accessor %collector-dropped-p)
    (total :initform 0 :accessor %collector-total)
    (spill-stream :initform nil :accessor %collector-spill-stream)
    (spill-file :initform nil :accessor %collector-spill-file)
@@ -352,11 +357,7 @@ diagnostic tail has to be regardless of how the stream was chunked."
                        ;; cap; a whole-chunk drop would leave it short.
                        (setf (aref chunks (%collector-chunk-start collector))
                              (subseq head excess))
-                       (decf (%collector-bytes collector) excess)))
-                 ;; Set where the drop happens, as the original's loop body does:
-                 ;; the flag means "this collector dropped something", not "this
-                 ;; collector was pushed to".
-                 (setf (%collector-dropped-p collector) t)))))
+                       (decf (%collector-bytes collector) excess)))))))
   nil)
 
 (defun %decode-collected (octets)

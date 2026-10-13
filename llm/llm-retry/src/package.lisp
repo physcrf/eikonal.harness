@@ -1,4 +1,15 @@
 ;;;; package.lisp --- package definition
+;;;;
+;;;; The retry policy's own two files read four neighbours: the policy vocabulary
+;;;; DSH.LLM.LLM resolved from each provider registration, the plugin protocol and
+;;;; logger of CORDIS, the session log and agent accessor the listener writes
+;;;; through, and the projection registry the retry count is kept in.  A handful of
+;;;; names is not a vocabulary to adopt wholesale, so each is imported rather than
+;;;; `:use'd — the reading DSH.COMPACTION.COMPACTION-IMAGE-OFFLOAD and
+;;;; DSH.SESSION.SESSION-PROJECTION already take.
+;;;;
+;;;; The abort signal stays package-qualified in RETRY.LISP and PLUGIN.LISP, which
+;;;; is the same reading DSH.UTIL.TIMEOUT's other callers take.
 
 (defpackage #:dsh.llm.llm-retry
   (:use #:cl)
@@ -9,6 +20,32 @@
                 #:retry-policy-initial-delay-ms
                 #:retry-policy-max-delay-ms
                 #:retry-policy-jitter-ratio)
+  (:import-from #:cordis
+                #:context-effect
+                #:context-get
+                #:context-logger
+                #:context-on
+                #:defplugin
+                #:logger-warn)
+  (:import-from #:dsh.core.session
+                #:event-data
+                #:event-type
+                #:session-append)
+  (:import-from #:dsh.core.agent
+                #:+agents-service-name+
+                #:agent-session)
+  (:import-from #:dsh.session.session-projection
+                #:+session-projections-service-name+
+                #:make-projection-definition
+                #:session-projection-registry-register
+                #:session-projection-registry-state-of)
+  (:import-from #:schemastery
+                #:schema-dict
+                #:schema-is
+                #:schema-natural
+                #:schema-object
+                #:schema-required
+                #:schema-string)
   (:export
    ;; the durable records a scheduled retry writes
    #:+retry-event+
@@ -19,4 +56,9 @@
    ;; the delay one attempt waits
    #:local-delay
    ;; the decision
-   #:recover-request-error))
+   #:recover-request-error
+   ;; the plugin, the retry-count projection it registers, and that projection's key
+   #:llm-retry
+   #:+llm-retry-projection-key+
+   #:+llm-retry-projection-definition+
+   #:apply-llm-retry-projection))

@@ -318,9 +318,16 @@
    #:subagent-catalog-projection-definition
    #:establish-catalog-child
 
-   ;; control-types.ts: the client-safe control vocabulary
+   ;; control-types.ts: the client-safe control vocabulary.  The activity union
+   ;; and the wire failure codes are exported because the original exports their
+   ;; type-level counterparts, which a consumer routes on; the `gateway/*' codes
+   ;; stay internal, because that vocabulary belongs to the Remote gateway
+   ;; protocol rather than to this module, and this port hosts it only where its
+   ;; own refusals are built.
    #:+subagent-list-entry-kinds+
    #:+subagent-list-entry-reasons+
+   #:+subagent-list-entry-activities+
+   #:+subagent-control-error-codes+
 
    ;; control.ts
    #:validate-control-request

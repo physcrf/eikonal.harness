@@ -81,7 +81,14 @@ parent's entries rather than DIRECTORY's."
     (let ((first (subprocess-output-reader-read-from collector 0)))
       (is (string= "fghij" (getf first :text)))
       (is (= 10 (getf first :next-offset)))
-      (is (getf first :lossy)))
+      (is (getf first :lossy))
+      ;; The settled truncation fact the original's `finalize' answers with its
+      ;; private `dropped' flag is this read's `:lossy': a drop makes TOTAL
+      ;; exceed the retained octet count, and nothing else can.
+      (is (= 5 (dsh.subprocess.subprocess-local::%collector-bytes collector)))
+      (is (eq (getf first :lossy)
+              (> (dsh.subprocess.subprocess-local::%collector-total collector)
+                 (dsh.subprocess.subprocess-local::%collector-bytes collector)))))
     ;; a read inside the retained window loses nothing
     (let ((inside (subprocess-output-reader-read-from collector 5)))
       (is (string= "fghij" (getf inside :text)))

@@ -110,6 +110,7 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                 :serial t
                 :components ((:file "package")
                              (:file "suite")
+                             (:file "internal")
                              (:file "harness")
                              (:file "service")
                              (:file "descriptor")

@@ -155,3 +155,21 @@ provider did not use."
       (http-request (list :url (mock-server-url server)
                           :method :get
                           :max-bytes 8)))))
+
+(test a-bounded-body-the-read-had-to-cut-is-refused
+  ;; The mock server always writes `content-length', so a live over-cap body with no
+  ;; declared length cannot be driven through a socket here; what is checked
+  ;; directly is the step that turns the bounded read's extra octet into a refusal.
+  ;; Without it a response that declared nothing would be answered in part, and the
+  ;; provider's `WEB_FETCH_TOO_LARGE' arm would be unreachable for that shape.
+  (let ((at-cap (make-array 8 :element-type '(unsigned-byte 8) :initial-element 97))
+        (over-cap (make-array 9 :element-type '(unsigned-byte 8) :initial-element 97)))
+    (is (eq at-cap (dsh.util.http::%refuse-over-cap at-cap 8)))
+    (signals http-response-too-large-error
+      (dsh.util.http::%refuse-over-cap over-cap 8))
+    ;; the refusal names the bound and no declared length, which is what makes it
+    ;; the same condition the declared arm raises
+    (handler-case (dsh.util.http::%refuse-over-cap over-cap 8)
+      (http-response-too-large-error (condition)
+        (is (= 8 (http-response-too-large-error-max-bytes condition)))
+        (is (null (http-response-too-large-error-declared condition)))))))

@@ -162,6 +162,20 @@ depends on; the transport itself leaves the choice alone."
                           (list :type :finish :reason (list :kind :stop))))
             'vector)))
 
+(defun empty-completion-response ()
+  "One scripted reply that degenerates to no content, as both shipped adapters report it.
+
+The terminal chunk is an error finish carrying the canonical EMPTY_RESPONSE code,
+which is the shape the deepseek adapter emits for a completion with no content and
+the shape the default retry policy leads with."
+  (coerce (list (list :type :usage :usage (list :input-tokens 0 :output-tokens 0))
+                (list :type :finish
+                      :reason (list :kind :error
+                                    :failure
+                                    (list :message "model returned a completed response with no content"
+                                          :code +empty-response-code+))))
+          'vector))
+
 (defun tool-call-response (call-id name args)
   "One scripted reply calling NAME with ARGS, finishing on a tool call.
 

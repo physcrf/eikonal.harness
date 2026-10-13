@@ -7,6 +7,15 @@
 ;;;; a catalog row and a control request are written with, and the wire failure
 ;;;; codes the Remote surface answers with.
 ;;;;
+;;;; Which of those vocabularies are exported follows what the original exports.
+;;;; The row kinds, the row reasons, the activity sample, and the `subagent/*'
+;;;; failure codes are exported, because the types carrying those spellings are
+;;;; exported types a consumer routes on.  The `gateway/*' codes are not: that
+;;;; vocabulary is the Remote gateway protocol's, owned by another package
+;;;; upstream, and it is listed here only to spell what this port's own refusals
+;;;; answer.  Both lists are pinned by the suite, so a vocabulary that drifts from
+;;;; what the surface answers fails a test rather than being silently stale.
+;;;;
 ;;;; The row:
 ;;;;
 ;;;;   child row       (:kind :child :id "child" :activity :running|:inactive

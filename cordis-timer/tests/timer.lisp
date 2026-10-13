@@ -177,6 +177,28 @@ itself, so a test about a timeout counts only its own."
       (loop while (ticker-next ticker) do (incf seen))
       (is (<= 1 seen 2)))))
 
+(test a-ticker-drops-the-ticks-that-fall-while-the-consumer-is-away
+  ;; The original's iterator resolves only the promise its loop is already
+  ;; awaiting, so a body that runs for several delays meets the next boundary once.
+  ;; Replaying the missed ticks instead is what this case distinguishes: a slow
+  ;; consumer would then be answered several times per iteration.
+  (let* ((root (cordis:make-context))
+         (fiber (cordis:context-plugin root 'timer))
+         (ctx (cordis:fiber-ctx fiber))
+         (delay 0.05)
+         (ticker (timer-ticks ctx delay))
+         (ticks 0)
+         (before (seconds)))
+    ;; 0.2 s per tick against a 0.05 s delay: in 0.8 s the dropped-ticks rule meets
+    ;; about four boundaries, while replaying them would answer about ten.
+    (loop while (and (< ticks 20) (< (- (seconds) before) 0.8))
+          do (if (ticker-next ticker)
+                 (progn (incf ticks) (sleep 0.2))
+                 (return)))
+    (is (<= 2 ticks 6)
+        "a slow consumer meets the boundaries that pass, not every tick it missed")
+    (ticker-stop ticker)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Throttle and debounce
 ;;; ---------------------------------------------------------------------------

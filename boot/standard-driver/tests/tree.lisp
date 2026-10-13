@@ -21,7 +21,7 @@
 (test every-host-row-is-carried-or-deliberately-omitted
   (let ((mounted (host-rows (test-config)))
         (omitted (mapcar #'car +omitted-host-rows+)))
-    (is (= 49 (length mounted)))
+    (is (= 50 (length mounted)))
     (is (= +upstream-host-rows+ (+ (length mounted) (length omitted))))
     ;; The declared id list is the mounted one, in mount order.
     (is (equal +host-face-ids+ (mapcar (lambda (entry) (getf entry :id)) mounted)))

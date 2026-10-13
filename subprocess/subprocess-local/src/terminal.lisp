@@ -46,6 +46,26 @@
 ;;;;     stream.  Backpressure is the pipe's own: a caller that does not read fills
 ;;;;     it, and the thread then stops draining the terminal, which is the pause the
 ;;;;     original performs by hand.
+;;;;   An abandoned output stream defers the master's release
+;;;;     The original's pty read is event-driven, so nothing of its own can be inside
+;;;;     a pty read when teardown closes the pty.  Here the drain is a thread that
+;;;;     blocks inside the output pipe's write once the pipe is full, and a caller
+;;;;     that stopped draining leaves it there; joining cannot reach it, and closing
+;;;;     the master under it would let its next read land on a recycled descriptor.
+;;;;     Teardown therefore joins first, and closes the master only when the reader
+;;;;     ended.  When it did not, the output pipe's read end is closed (it belongs to
+;;;;     the caller that stopped reading, and the shell is gone) and the reader is
+;;;;     given a moment to notice; a reader still parked after that keeps the
+;;;;     descriptor, which PTY-RELEASE-DEFERRED-P records and the process object
+;;;;     releases when it is collected.  Measured on SBCL 2.6.0 with a `seq' whose
+;;;;     output filled the pipe: the close releases a writer already blocked in the
+;;;;     kernel, so the reader ends and the master is closed then; the deferred arm
+;;;;     is the fallback for a reader that stays inside the master anyway.  No
+;;;;     automated case reaches either arm: a parked reader means a descendant still
+;;;;     writing, and a ladder that sees survivors deliberately leaves the handle for
+;;;;     a later retry instead of finishing it (see %TERMINAL-CLEANUP), so the
+;;;;     finish path is not entered in that shape.  The arm is a guard, not a path a
+;;;;     test can drive from a live terminal.
 ;;;;   Windows is not ported
 ;;;;     `stopShellWindows' and the `win32' branches of signal delivery are the
 ;;;;     platform's console and job objects; this port has one platform.  The
@@ -138,6 +158,7 @@ is not free and a fixed cadence is the honest one.")
    (exited :initform nil :accessor %terminal-exited-p)
    (cleanup-complete :initform nil :accessor %terminal-cleanup-complete-p)
    (cleanup-survivors :initform nil :accessor %terminal-cleanup-survivors)
+   (pty-release-deferred :initform nil :accessor %terminal-pty-release-deferred-p)
    (quiescent :initform nil :accessor %terminal-quiescent-p)
    (activity-revision :initform 0 :accessor %terminal-activity-revision)
    (activity-key :initform nil :accessor %terminal-activity-key)
@@ -530,13 +551,35 @@ it holds a descriptor until the process object is collected."
   "Mark HANDLE quiescent, release its master pty, and dispose its integration."
   (setf (%terminal-quiescent-p handle) t
         (%terminal-cleanup-complete-p handle) t)
-  ;; Stop the reader before closing what it reads: the shell is already gone, so
-  ;; the reader sees end-of-file and ends, and only then is the descriptor safe
-  ;; to release.
-  (let ((reader (%terminal-reader-thread handle)))
-    (when reader
-      (sb-thread:join-thread reader :timeout 5 :default nil)))
-  (%terminal-close-pty-stream (%terminal-pty-stream handle))
+  ;; Stop the reader before closing what it reads: the shell is already gone, so in
+  ;; the ordinary case the reader sees end-of-file and ends on its own, and only then
+  ;; is the descriptor safe to release.
+  (let* ((reader (%terminal-reader-thread handle))
+         (stopped (if (null reader)
+                      t
+                      (not (eq :timed-out
+                               (sb-thread:join-thread reader :timeout 5
+                                                      :default :timed-out))))))
+    (unless stopped
+      ;; The reader is not reading the master at all: it is inside the blocking write
+      ;; that fills the output pipe, which is what a caller that stopped draining
+      ;; leaves behind, and no flag it could set would be seen from there.  Closing
+      ;; the pipe's read end makes that write fail, so the reader finishes.  Nothing
+      ;; is lost, because the end being closed belongs to exactly the caller that
+      ;; stopped reading, and the shell is gone.
+      (ignore-errors
+       (let ((output (subprocess-terminal-output handle)))
+         (when output (close output))))
+      (setf stopped (not (eq :timed-out
+                             (sb-thread:join-thread reader :timeout 1
+                                                    :default :timed-out)))))
+    (if stopped
+        (%terminal-close-pty-stream (%terminal-pty-stream handle))
+        ;; Still inside the master after its writer was released: closing the
+        ;; descriptor now would let the reader's next read land on a recycled fd
+        ;; number, so the release is deferred to the process object's collection
+        ;; instead of trading a use-after-close for a descriptor.
+        (setf (%terminal-pty-release-deferred-p handle) t)))
   (when (%terminal-activity handle)
     (shell-activity-dispose (%terminal-activity handle)))
   nil)

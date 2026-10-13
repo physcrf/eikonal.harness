@@ -29,6 +29,7 @@ stops."
                "dsh.util.home-paths"
                ;; the host face's systems
                "dsh.llm.llm"
+               "dsh.llm.llm-retry"
                "dsh.llm.deepseek-llm-api-extensions"
                "dsh.core.agent"
                "dsh.core.session"
