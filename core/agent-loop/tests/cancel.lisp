@@ -654,7 +654,7 @@ the terminal chunk must still leave a log a fresh instance can fold."
               (first (turn-end-reasons (agent-session agent)))))
     (is (same (list :kind :completed) (second (turn-end-reasons (agent-session agent)))))
     (is (some (lambda (block) (and (eq (getf block :type) :tool-result)
-                                   (getf block :error-p)))
+                                   (getf block :is-error)))
               (content-blocks (second-request adapter))))))
 
 ;;; ---------------------------------------------------------------------------

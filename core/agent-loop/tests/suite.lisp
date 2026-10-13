@@ -386,7 +386,7 @@ answering the result contexts the group accepted, oldest first."
 (defun result-error-p (session call-id)
   "Whether CALL-ID's result records a failure."
   (let ((event (session-result session call-id)))
-    (and event (getf (aref (message-content (getf (event-data event) :message)) 0) :error-p))))
+    (and event (getf (aref (message-content (getf (event-data event) :message)) 0) :is-error))))
 
 (defun result-error (session call-id)
   "CALL-ID's structured failure identity, or NIL for a success."

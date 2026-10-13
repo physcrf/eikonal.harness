@@ -98,7 +98,7 @@ Its id is derived rather than minted, so two repairs of one log agree."
          :content (vector
                    (list :type :tool-result
                          :tool-call-id call-id
-                         :error-p t
+                         :is-error t
                          :content (vector
                                    (list :type :text
                                          :text (if started

@@ -641,7 +641,7 @@ compare differently.")
    "A `tool/result' states `error' but its first content block does not mark the
 failure, so the event would read as a success.")
   (:report (lambda (condition stream)
-             (format stream "~a error requires message content[0] with :error-p t"
+             (format stream "~a error requires message content[0] with :is-error t"
                      (tool-result-error-block-error-subject condition)))))
 
 ;;; ---------------------------------------------------------------------------

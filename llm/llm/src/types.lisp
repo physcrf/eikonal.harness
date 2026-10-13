@@ -13,7 +13,7 @@
 ;;;;                   (:type :file :attachment REF)
 ;;;;                   (:type :tool-call :id "c1" :name "read" :arguments "{}")
 ;;;;                   (:type :tool-result :tool-call-id "c1" :content (BLOCK…)
-;;;;                    :error-p nil)
+;;;;                    :is-error nil)
 ;;;;   attachment ref  image  (:attachment-id "sha256:…" :media-type "image/png"
 ;;;;                            :bytes 4000 :width 8 :height 8 :name "x.png")
 ;;;;                   file   (:attachment-id "sha256:…" :name "x.txt" :bytes 42)
@@ -188,8 +188,14 @@ arise and this reads the key alone."
   (getf block :content))
 
 (defun content-block-error-p (block)
-  "Whether a :TOOL-RESULT BLOCK reports a failed call."
-  (getf block :error-p))
+  "Whether a :TOOL-RESULT BLOCK reports a failed call.
+
+`:IS-ERROR' is the released session format's field, so a block read back out of a
+log carries it; `:ERROR-P' is read too because this port wrote that spelling
+before the two were reconciled, and a log already on disk is not repaired by
+refusing to read it."
+  (or (getf block :is-error)
+      (getf block :error-p)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Attachment references

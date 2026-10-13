@@ -723,7 +723,7 @@ RAN is a cons, because a tool body is a closure and a case reads what it set."
                   (and (eq :tool/result (event-type event))
                        (not (getf (aref (message-content (getf (event-data event) :message))
                                         0)
-                                  :error-p))))
+                                  :is-error))))
                 (coerce (session-events session) 'list)))
       (is (some (lambda (message) (equal "audited" (first-text message)))
                 (plugin-messages session)))

@@ -199,16 +199,23 @@ holding nothing.  PLUGIN is the plugin that assembled the prompt."
                       (vector (list :type :text :text text)))
                   (list :kind :plugin :plugin plugin)))
 
-(defun create-tool-result-message (call-id content error-p)
+(defun create-tool-result-message (call-id content is-error)
   "Create one identified tool-result message for CALL-ID.
 
-CONTENT is the raw result blocks and ERROR-P the outcome.  The call identity is
+CONTENT is the raw result blocks and IS-ERROR the outcome.  The call identity is
 recorded twice, once as the source the message is attributed to and once as the
 block that retains the correlation the model sees, and both are written from
-this one argument so they cannot disagree."
+this one argument so they cannot disagree.
+
+The failure marker is spelled `:IS-ERROR', the released session format's own
+field: the migration out of a released v0 log writes it, and the v2-to-v3 encoder
+requires it beside a `tool/result' that states `error'.  It is the original's
+`isError' in this port's kebab spelling, like `:TOOL-CALL-ID' beside it.  The
+Lisp-flavoured `:ERROR-P' this function used to write made the encoder refuse
+every event that carried one, which ended the turn that produced it."
   (create-user-message
    (vector (list :type :tool-result
                  :tool-call-id call-id
                  :content content
-                 :error-p error-p))
+                 :is-error is-error))
    (list :kind :tool :call-id call-id)))

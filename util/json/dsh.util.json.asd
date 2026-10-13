@@ -35,12 +35,13 @@ differ, and for why the reader drives jzon's streaming parser rather than
 
 (defsystem "dsh.util.json/tests"
   :description "FiveAM test suite for the harness JSON Common Lisp port"
-  :depends-on ("dsh.util.json" "dsh.util.values" "fiveam")
+  :depends-on ("dsh.util.json" "dsh.util.values" "fiveam" "cl-quickcheck")
   :serial t
   :components ((:module "tests"
                 :serial t
                 :components ((:file "package")
                              (:file "suite")
-                             (:file "json"))))
+                             (:file "json")
+                             (:file "properties"))))
   :perform (test-op (operation component)
              (symbol-call '#:dsh.util.json/tests '#:run-tests)))

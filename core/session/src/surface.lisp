@@ -250,7 +250,7 @@ differently, or make a failure look like a success."
                 (block (and (%array-p content)
                             (plusp (length content))
                             (aref content 0))))
-           (unless (and (%record-p block) (eq (getf block :error-p) t))
+           (unless (and (%record-p block) (eq (getf block :is-error) t))
              (error 'tool-result-error-block-error :subject subject))))))))
 
 ;;; ---------------------------------------------------------------------------

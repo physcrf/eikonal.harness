@@ -69,6 +69,11 @@ violated it is not a usable refusal."
                            (list :content nil)
                            (list :content (vector))
                            (list :content (vector nil))
+                           ;; A block that names the canonical field with a value
+                           ;; that is not true, and one that uses the spelling this
+                           ;; port wrote before the two were reconciled: neither
+                           ;; marks the failure, so both are refused.
+                           (list :content (vector (list :is-error "true")))
                            (list :content (vector (list :error-p "true")))))
       (setf cases (append cases
                           (list (list "error requires"

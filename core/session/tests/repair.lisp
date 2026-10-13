@@ -82,7 +82,7 @@ correlation, and its own content holds the text the model reads."
     (is (eql 1 (getf (event-data result) :step)))
     (is (equal (list :kind :tool :call-id "call-1")
                (getf (getf (event-data result) :message) :source)))
-    (is (eq t (getf (aref (getf (getf (event-data result) :message) :content) 0) :error-p)))
+    (is (eq t (getf (aref (getf (getf (event-data result) :message) :content) 0) :is-error)))
     (is (equal +tool-not-started+ (getf (getf (event-data result) :error) :code)))
     (is (equal "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed."
                (text-of-first-closer closers)))))

@@ -79,6 +79,23 @@
     (is (null (content-block-error-p block)))
     (is (same content (content-block-content block)))))
 
+(test the-failure-marker-is-spelled-as-the-released-session-format
+  ;; The block field is the session format's own, not a Lisp-flavoured spelling of
+  ;; it: the v2-to-v3 encoder requires `:IS-ERROR' beside a `tool/result' whose
+  ;; data states `error', so a producer writing anything else makes the encoder
+  ;; refuse the event and the turn that produced it dies.  This is the one field
+  ;; where a rename inside the LLM layer reaches the durable format, so it is
+  ;; pinned here rather than left to the encoder's own suite.
+  (let* ((message (create-tool-result-message
+                   "call-1" (vector (text-block "boom")) t))
+         (block (aref (message-content message) 0)))
+    (is (eq t (getf block :is-error)))
+    (is (not (member :error-p block)))
+    (is (content-block-error-p block))
+    ;; A block read back out of a log this port wrote earlier still answers: the
+    ;; accessor reads the old spelling too.
+    (is (content-block-error-p (list :type :tool-result :error-p t)))))
+
 (test a-message-that-cannot-cross-the-json-boundary-is-refused
   (let ((content (vector (text-block "x")))
         (source (list :kind :plugin :plugin "test")))

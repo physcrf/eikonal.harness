@@ -447,7 +447,7 @@ original's `source.kind !== 'user''."
         (is (equal (guard-source "probe" 2) (getf (second found) :source)))
         (is (equal "downstream-ctx" (getf (third found) :text))))
       (let ((blocks (tool-result-blocks agent)))
-        (is (every (lambda (block) (getf block :error-p)) blocks))
+        (is (every (lambda (block) (getf block :is-error)) blocks))
         (is (equal "nope" (content-text (getf (second blocks) :content))))))))
 
 (test preserves-a-downstream-canonical-value-replacement-while-folding

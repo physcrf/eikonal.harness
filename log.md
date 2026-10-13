@@ -17,7 +17,8 @@
 - 第三方库按 quicklisp 分发版：`lparallel` 2.8.4、`com.inuoe.jzon` 1.1.4。只有 `util/json` 直接
   依赖 jzon，其余系统经由它间接使用。`dexador` 由 `util/http` 直接依赖（HTTP 传输），
   `plump`（20260101-git 分发版，经 `array-utils`／`documentation-utils`）由 `web/tool-web` 直接依赖
-  （HTML 解析，替代上游的 turndown 自带 DOM）。
+  （HTML 解析，替代上游的 turndown 自带 DOM）。`cl-quickcheck`（20200610-git）只由 `util/json`
+  的套件依赖（随机性质测试，见 §4.32），不进程运行时依赖图。
 
 ## 二、覆盖总表（122 个系统）
 
@@ -43,18 +44,18 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `util/deque/` | `packages/util/deque` | 142 行 | 112 行 | 167 |
 | `util/workspace-path/` | `packages/util/workspace-path` | 452 行 | 289 行 | 125 |
 | `util/output-retention/` | `packages/util/output-retention` | 452 行 | 381 行 | 91 |
-| `util/json/` | 上游没有，本项目新增 | 475 行 | 356 行 | 210 |
+| `util/json/` | 上游没有，本项目新增 | 475 行 | 647 行 | 215 |
 | `util/http/` | 上游没有，本项目新增 | 211 行 | 452 行 | 35 |
-| `llm/llm/` | `packages/llm/llm` | 4641 行 | 2912 行 | 623 |
-| `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心） | 301 行 | 400 行 | 71 |
+| `llm/llm/` | `packages/llm/llm` | 4654 行 | 2929 行 | 627 |
+| `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心＋插件） | 617 行 | 717 行 | 96 |
 | `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 447 行 | 232 行 | 30 |
 | `llm/llm-deepseek/` | `packages/llm/llm-deepseek` | 6670 行 | 2747 行 | 496 |
 | `llm/token-meter/` | `packages/llm/token-meter`（重放感知的 token 计量：固定密度估算器、按路由计价的 surface 计划／提交、请求期图片与文件替换价、`tokenUsage`／`contextPressure`／`contextBreakdown` 三个投影、单轮精确用量折叠；服务**继承** `dsh.compaction.compaction-basic` 的 `token-meter` 接缝类并注册同一个服务名，故组合只挂本提供方、不挂接缝插件；内部 surface 用向量、`commit` 返回新向量，可选成员按「键在不在」判 presence） | 1556 行 | 511 行 | 70 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 2272 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
 | `boot/plugin-manager/` | `packages/boot/plugin-manager` | 479 行 | 296 行 | 121 |
-| `boot/minimal-driver/` | `packages/bundle/sdk-app`＋`packages/sdk/server`＋`packages/bundle/headless`（CL 侧自定的最小驱动形态：装树＋一行一帧的 JSON-RPC over TCP＋交互式终端入口） | 1012 行 | 946 行 | 63 |
-| `boot/standard-driver/` | `packages/bundle/base/cordis.patch.yml`＋`packages/preset/agent-presets/presets/standard/agent.cordis.yml`（**standard 档驱动**：把上游两棵 YAML 面按削减口径装成 Lisp 行数据（host 面 49 行＋agent 面 15 个顶层条目／19 行含组内子行），经 `dsh.boot.app-boot` 挂载并做 `inactive-entries` 审计；host 面按「base 被模式 bundle 削过之后剩下的那棵」取——`bundle/web-app` 关掉的那批每会话行正是 agent 面重挂的，两棵全挂会重复提供服务；12 处 `!!js` 值在驱动配置里解析；delegation/workflow/webui 三刀之外，40 个 host 行与 13 个 agent 行按「不移植／归 agent 面／削减」三类逐条记明理由。**驱动一挂就查出两处既有缺陷**：`compaction-basic` 把 `llm` 服务名拼成自己包的符号（永远匹配不上提供方）、其 `validate-config` 已解析一次的配置在构造器里被二次解析而空 `modelPolicies` 会读成「声明了非数组」，两处见 §五） | 593 行 | 210 行 | 151 |
+| `boot/minimal-driver/` | `packages/bundle/sdk-app`＋`packages/sdk/server`＋`packages/bundle/headless`（CL 侧自定的最小驱动形态：装树＋一行一帧的 JSON-RPC over TCP＋交互式终端入口） | 1078 行 | 993 行 | 66 |
+| `boot/standard-driver/` | `packages/bundle/base/cordis.patch.yml`＋`packages/preset/agent-presets/presets/standard/agent.cordis.yml`（**standard 档驱动**：把上游两棵 YAML 面按削减口径装成 Lisp 行数据（host 面 50 行＋agent 面 15 个顶层条目／19 行含组内子行），经 `dsh.boot.app-boot` 挂载并做 `inactive-entries` 审计；host 面按「base 被模式 bundle 削过之后剩下的那棵」取——`bundle/web-app` 关掉的那批每会话行正是 agent 面重挂的，两棵全挂会重复提供服务；12 处 `!!js` 值在驱动配置里解析；delegation/workflow/webui 三刀之外，40 个 host 行与 13 个 agent 行按「不移植／归 agent 面／削减」三类逐条记明理由。**驱动一挂就查出两处既有缺陷**：`compaction-basic` 把 `llm` 服务名拼成自己包的符号（永远匹配不上提供方）、其 `validate-config` 已解析一次的配置在构造器里被二次解析而空 `modelPolicies` 会读成「声明了非数组」，两处见 §五） | 641 行 | 233 行 | 155 |
 | `spill/spill/` | `packages/spill/spill` | 258 行 | 92 行 | 12 |
 | `spill/spill-policy/` | `packages/spill/spill-policy` | 190 行 | 103 行 | 25 |
 | `spill/spill-local/` | `packages/spill/spill-local` | 856 行 | 936 行 | 94 |
@@ -72,7 +73,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `fs/fs-observation-policy/` | `packages/fs/fs-observation-policy` | 237 行 | 348 行 | 41 |
 | `fs/fs-sandbox/` | `packages/fs/fs-sandbox`（沙箱围栏的文件系统后端：继承 `fs-local`，只在两处写入上按每次调用的策略设栏——`read-only` 全拒、`workspace-write` 需规范化后落在可写根内、`danger-full-access` 放行；拒绝是结构化的 `FS_SANDBOX_DENIED`；包含判定走词法快路加设备/索引节点身份兜底） | 308 行 | 596 行 | 46 |
 | `core/scope/` | `packages/core/scope` | 551 行 | 599 行 | 83 |
-| `core/session/` | `packages/core/session` | 4333 行 | 3415 行 | 1181 |
+| `core/session/` | `packages/core/session` | 4339 行 | 3434 行 | 1198 |
 | `core/system-prompt/` | `packages/core/system-prompt` | 1118 行 | 1313 行 | 161 |
 | `core/agent/` | `packages/core/agent` | 1545 行 | 924 行 | 103 |
 | `core/agent-loop/` | `packages/core/agent-loop` | 3583 行 | 8462 行 | 2429 |
@@ -2308,3 +2309,85 @@ agent loop 的 attempt 以 `:error` 结束，而**全仓没有任何东西监听
   `dsh.boot.minimal-driver` **66 全过**（含新增端到端一条）、`dsh.core.agent-loop` **2429 全过**、
   `dsh.llm.token-meter` **70 全过**；均零 error、零 fail。
 - **没验到的**：真实 provider 的 `EMPTY_RESPONSE`（本仓不跑真实 API）；eikonal 侧的接线（不在本仓）。
+
+### 4.32 ㊴ `util/json`：接入 `cl-quickcheck`，把往返性质变成可跑的（2026-10-13）
+
+§9 第 4 条（`util/json` 写出器与 `JSON.stringify` 逐字节一致）一直记着「要复刻 ECMAScript 的
+`Number::toString`」，但那个改动今天没有安全网：`util/json` 的用例是**固定拼写**的枚举（210 条），
+覆盖不到「某个转义类只有一个码点会走到」「某个 double 的指数带」「超过 double 精确范围的整数」
+这些又宽又稀疏的形状。本轮把 `cl-quickcheck`（本机 quicklisp 分发版已有，20200610-git）接进
+`dsh.util.json/tests`，用随机值把这几条不变量钉住 —— 将来谁做 `Number::toString`，这就是他必须
+保持绿的那一组。
+
+- **判定仍归 FIVEAM**：CL-QUICKCHECK 自己打印报告并返回 T/NIL，这里把它的输出**捕获成字符串**、
+  把返回值交给 `(is (not (null passed)) "~&~a" report)` —— 通过时安静，失败时反例、绑定与种子作为
+  失败理由打出来；退出状态仍由 `run-tests` 的 `results-status` 决定，`asdf:test-system` 行为不变。
+- **五条性质**（新文件 `util/json/tests/properties.lisp`，每条 200 例、固定种子 `20261013`，绑定
+  `*RANDOM-STATE*` 使失败可复现）：
+  1. 字符串往返：每个码点类（可打印 ASCII、两个强制转义、C0、NBSP、BMP 汉字、星光面）原样回来；
+     并断言写出的字面里没有未转义的 C0 字符 —— JSON 不允许，本仓自己的读者也会拒。
+  2. 有限 double 往返：读回来是数值相同的浮点（写出器 docstring 自己那句话），覆盖整个指数带 ——
+     零、负零、整值 double、二进制不终止的 `0.1`、定/指数阈值两侧、次正规。
+  3. 整数往返：`eql`，含 2^53 两侧与最高 40 位的 bignum。
+  4. 文档结构往返：数组、非空对象、模型区分的那四个原子，用套件自己的 `same` 比 —— 不用文本比，
+     否则「键被换成等长的别的键」看不出来。
+  5. 没有 JSON 拼写的值一律被拒：ratio、complex、非关键字符号、专用数组、非字符串键的对象、无穷。
+- **生成器的三条硬约束**（都写进文件头）：空 plist 不是对象（NIL 是 false，空对象是
+  `+EMPTY-OBJECT+`，只作为原子出现）；引号列表陷阱（`'("a" 1)` 是值，但**值里再套一层引号**就是
+  `(QUOTE …)`，会被正确写成 `{"quote":…}`，故生成器用 `LIST`/`APPEND` 搭）；**同一对象的键互不相同**
+  —— 最后这条是性质跑出来的真反例：读者对重复键**取最后一个**（与 `JSON.parse` 一致），所以随机
+  生成重复键会拿两个不同的值去比。孤代理的转义留给固定用例。
+- **验证**：`asdf:test-system "dsh.util.json"` → **215 checks 全过**（原 210 + 5）、零 error、零 fail。
+  另做**变异测试**证明性质真的会咬：把 `%write-float` 的 float-format 绑定去掉（double 于是打出
+  `1.0d0`）后重跑，`A-FINITE-DOUBLE-SURVIVES-THE-ROUND-TRIP` 与 `A-DOCUMENT-SURVIVES-THE-ROUND-TRIP`
+  连同 5 条既有固定用例一起报红（7 fail）。
+- **顺带更正覆盖总表**（§4.31 与本批都改了行数与断言数，总表当时没跟上）：
+  `util/json` 356→647 行、210→215 checks；`llm/llm-retry` 301→617 / 400→717 / 71→96；
+  `boot/minimal-driver` 1012→1078 / 946→993 / 63→66；`boot/standard-driver` 593→641 / 210→233 /
+  151→155，并把正文里的「host 面 49 行」改成 50。（§4.30 那五个系统的行同样已过期，本轮没动。）
+- **没做的**：没有把 `node` 拉进套件做真对拍（`JSON.stringify` 只在开发时手工比过一次，差异表写在
+  `properties.lisp` 文件头：`1.0d0`→`1`、`1.0d20`→`1e+21` 那一族、`5.0d-324`→`5e-324`、`-0.0d0`→`0`，
+  以及模型差异 `9007199254740993` 对 JS 的 `…992`）；`Number::toString` 本身仍未实现，§9 第 4 条
+  继续记着；`session-format` 的迁移往返与 `.zstd` 分帧读写同样适合上这套性质，本轮没接。
+
+### 4.33 ㊵ `tool/result` 的失败标记拼错了字段：带结构化错误的工具结果会把回合打死（2026-10-13）
+
+用户报「eikonal 再次报错之后不动了」。这一回面板（§4.32 之前 eikonal 那侧刚落的改动）直接说出了
+原因：`出错代码 UNKNOWN：format v3 tool/result at seq 672 carries error metadata for a non-error
+tool result`。翻当场会话（`session-34eaa5ce`，turn 3 step 89）：模型调 `present`，传的是相对
+**eikonal 目录**的路径（它自己的 cwd 是工作区根），工具照规矩拒了 —— `Cannot present …: file not
+found`，带 `:error (:name … :code FS_NOT_FOUND)`。这一条**工具结果没能落盘**：日志停在 seq 671 的
+`tool/call`，回合以 `:error` 结束。
+
+- **根因是同一个字段在两个层里两种拼写。** LLM 层建这条消息时写的是 `:error-p`
+  （`llm/llm/src/message.lisp` 的 `create-tool-result-message`，一个 Lisp 味的谓词名），而会话格式
+  的 v2→v3 规范校验是从上游逐字端口来的 —— 上游只有一个名字 `isError`，校验的是
+  `content[0].isError === true`。于是只要事件的 `data.error` 在场，编码器就拒：
+  「有出错元数据，可工具结果不是出错的」。
+- **复现**（同一事件，只换 block 的键）：`:error-p` → `REFUSED: … carries error metadata for a
+  non-error tool result`；`:is-error` → `ENCODED OK`。
+- **为什么以前没看见**：这道校验只在 `data.error` 在场时跑，纯文本工具错误（没有 `:info`）不受
+  影响；而且**失败发生在编码/落盘那一步**，内存里的 append 已经成功 —— 所以面板上工具结果看得见、
+  会话日志里却没有。10:22 那次「会话记录停在 tool/call」正是同一件事，当时只当成「日志没落盘」。
+- **改法：让 LLM 层说会话格式自己的拼写**，也就是上游 `isError` 的 kebab 形式 `:is-error`——本仓
+  自己的 v0→v1 迁移（`session-format-v0-to-v1/src/migration.lisp`）就是写这个，旁边的
+  `:tool-call-id` 也是同一套拼法。
+  - `llm/llm/src/message.lisp`：`create-tool-result-message` 写 `:is-error`，形参随之改名
+    `is-error`（位置调用，无外部影响）；文件头/文档说明这个字段为什么必须与释放格式一致。
+  - `llm/llm/src/types.lisp`：块形状的文档行改成 `:is-error`；`content-block-error-p` 读
+    `:is-error`，**并兼容旧的 `:error-p`** —— 已经写在盘上的日志不该因为改名读不出来。
+  - `core/session/src/surface.lisp`（活体校验）、`core/session/src/errors.lisp`（拒绝文本）、
+    `core/session/src/repair.lisp`（修补中断工具结果时写的字段）三处跟着改成 `:is-error`。
+  - 测试：8 处断言/夹具改成 `:is-error`；`core/session/tests/envelopes.lisp` 的拒绝用例补一条
+    「canonical 字段但值不是 true」，旧的 `:error-p` 那条留着（它现在正好证明旧拼写不满足规则）；
+    **新增** `llm/llm/tests/message.lisp` 的 `the-failure-marker-is-spelled-as-the-released-session-format`
+    —— 这是唯一一处「LLM 层改个名就会漏进持久格式」的字段，钉在这里，别只靠编码器那套用例。
+- **验证**：受影响 11 套全过、零 error／零 fail —— `dsh.llm.llm` **627**、`dsh.core.session`
+  **1198**、`dsh.session.session-format-v2-to-v3` **520**、`dsh.session.session-persistence-jsonl`
+  **733**、`dsh.llm.llm-deepseek` **499**、`dsh.core.agent-loop` **2429**、
+  `dsh.boot.minimal-driver` **66**、`dsh.boot.standard-driver` **155**、
+  `dsh.compaction.compaction-tool-result-pruner` **57**、`dsh.guard.repeat-tool-reminder` **54**、
+  `dsh.deliverables.tool-present` **43**。端到端复跑：用 `create-tool-result-message` 真建一个带
+  `:error` 的工具结果，交给 v3 编码器 → `ENCODED OK`。
+- **顺带更正覆盖总表**：`llm/llm` 623→627、`core/session` 1181→1198。
+- **没验到的**：真窗口里跑一遍（要重启 eikonal）；`session-log-deepseek` 那条投递链在本机没接。

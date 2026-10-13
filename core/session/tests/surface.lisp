@@ -161,7 +161,7 @@ rule permits."
   (let* ((original (result-event 0 "call" "before"))
          (replacement (rewrite-of original 1 "after"))
          (block (aref (getf (getf (event-data replacement) :message) :content) 0)))
-    (setf (getf block :error-p) t)
+    (setf (getf block :is-error) t)
     (is (signalled-with "may change only content"
                         (lambda () (fold-surface (vector original replacement)))))))
 

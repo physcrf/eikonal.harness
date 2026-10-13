@@ -498,7 +498,7 @@
 (test rejects-tool-failure-metadata-that-contradicts-its-message
   (let ((session (session-create "tool-error")))
     (is (signalled-with
-         "error requires message content[0] with :error-p t"
+         "error requires message content[0] with :is-error t"
          (lambda () (session-append session :tool/result
                                     (list :turn 1 :step 1
                                           :message (tool-text "c1" "ok")
