@@ -136,7 +136,19 @@ barrier rather than on a timer.")
    (closed :initform nil :accessor %handle-closed-p)
    (observed-length :initform 0 :accessor %handle-observed-length)
    (buffered :initform '() :accessor %handle-buffered)
-   (drain-paused :initform nil :accessor %handle-drain-paused-p))
+   (drain-paused :initform nil :accessor %handle-drain-paused-p)
+   ;; Serializes every mutation of the routed buffer, CURSOR, MATERIALIZED, and
+   ;; CLOSED.  One handle is reachable from several threads at once: the session's
+   ;; own append path, the `session/flush' listener (and `flush-all' service
+   ;; barrier), the routing listener that feeds the live buffer, and close.  Two
+   ;; threads that both read a non-empty BUFFERED would each swap it out, persist
+   ;; the same events, and advance CURSOR once each — the log then holds the batch
+   ;; twice and the cursor sits past it, so every later append is refused with an
+   ;; `append seq mismatch'.  Recursive, because the persist body can signal
+   ;; through layers (lease, logger) that re-enter this handle on the same thread,
+   ;; and a plain mutex would deadlock where a plain lock-less race did not.
+   (lock :initform (sb-thread:make-mutex :name "jsonl session handle")
+         :reader %handle-lock))
   (:documentation
    "One open channel onto a JSONL-stored session.
 
@@ -145,7 +157,8 @@ contract; CURSOR is the stored next-seq this handle knows, MATERIALIZED whether
 a durable artifact exists, TORN-TRUNCATE-TO the pending torn-tail repair, and
 RECOVERED-TAIL the complete events recovered from it.  PRIMED is the validated
 stored prefix served to reads until the first append, BUFFERED the routed live
-events awaiting a barrier, and LEASE the held write lock."))
+events awaiting a barrier, and LEASE the held write lock.  LOCK guards every
+mutation of that state; see its slot comment."))
 
 (defun make-jsonl-session-handle (storage id header access
                                   &key cursor materialized torn-truncate-to
@@ -164,6 +177,14 @@ events awaiting a barrier, and LEASE the held write lock."))
                  :recovered-tail recovered-tail
                  :primed primed
                  :lease lease))
+
+(defmacro %with-handle-lock ((handle) &body body)
+  "Run BODY as one critical section on HANDLE's mutation state.
+
+The lock is recursive, so a critical section that re-enters the same handle on
+the same thread nests instead of deadlocking; see the LOCK slot."
+  `(sb-thread:with-recursive-lock ((%handle-lock ,handle))
+     ,@body))
 
 (defun %assert-open (handle operation)
   "Refuse OPERATION when HANDLE has been closed."
@@ -250,25 +271,33 @@ events awaiting a barrier, and LEASE the held write lock."))
 
 (defmethod session-handle-append ((handle jsonl-session-handle) events &key signal)
   (declare (ignore signal))
-  (%assert-open handle "append")
-  ;; Validate and deep-snapshot the batch HERE, so the checked value is exactly
-  ;; the value persisted.
-  (%persist-contiguous handle (materialize-append-batch events)))
+  ;; Validation, the durability write, and the cursor advance are one critical
+  ;; section: this path and a barrier drain can both be appending the same
+  ;; session, and two writers that both pass ASSERT-CONTIGUOUS against one cursor
+  ;; would persist overlapping seqs and leave the cursor ahead of the log.
+  (%with-handle-lock (handle)
+    (%assert-open handle "append")
+    ;; Validate and deep-snapshot the batch HERE, so the checked value is exactly
+    ;; the value persisted.
+    (%persist-contiguous handle (materialize-append-batch events))))
 
 (defmethod session-handle-flush ((handle jsonl-session-handle) &key signal)
   (declare (ignore signal))
-  (%assert-open handle "flush")
-  (unless (eq (session-handle-access handle) :write)
-    (error 'session-read-only-error
-           :session-id (session-handle-id handle)
-           :operation "flush"))
-  (unless (%handle-materialized-p handle)
-    (%ensure-lease handle)
-    (jsonl-storage-persist-header (%handle-storage handle)
-                                  (session-handle-header handle)
-                                  (session-handle-inherited-event-count handle))
-    (setf (%handle-materialized-p handle) t))
-  (values))
+  ;; The empty-session materialization is under the same lock: two threads that
+  ;; both saw an unmaterialized handle would each write the header.
+  (%with-handle-lock (handle)
+    (%assert-open handle "flush")
+    (unless (eq (session-handle-access handle) :write)
+      (error 'session-read-only-error
+             :session-id (session-handle-id handle)
+             :operation "flush"))
+    (unless (%handle-materialized-p handle)
+      (%ensure-lease handle)
+      (jsonl-storage-persist-header (%handle-storage handle)
+                                    (session-handle-header handle)
+                                    (session-handle-inherited-event-count handle))
+      (setf (%handle-materialized-p handle) t))
+    (values)))
 
 (defmethod session-handle-close ((handle jsonl-session-handle))
   "Release the handle.  Idempotent and not cancellable.
@@ -276,27 +305,31 @@ events awaiting a barrier, and LEASE the held write lock."))
 A write handle first drains its routed live buffer, then releases the lock.  A
 drain or lock-release failure still frees the in-process claim, then rejects;
 both failures together reject as one JSONL-AGGREGATE-ERROR."
-  (when (%handle-closed-p handle)
-    (return-from session-handle-close (values)))
-  (setf (%handle-closed-p handle) t)
-  (let ((failures '()))
-    (handler-case (drain-live handle)
-      (error (condition) (push condition failures)))
-    (let ((lease (%handle-lease handle)))
-      (when lease
-        (handler-case (session-write-lease-release lease)
-          (error (condition) (push condition failures)))))
-    (jsonl-storage-release-handle (%handle-storage handle)
-                                  handle
-                                  (%handle-materialized-p handle))
-    (when (> (length failures) 1)
-      (error 'jsonl-aggregate-error
-             :message (format nil "session \"~a\": close failed to drain and to release its write lock"
-                              (session-handle-id handle))
-             :errors (nreverse failures)))
-    (when failures
-      (error (first failures))))
-  (values))
+  ;; The closed test, the flag, and the final drain are one critical section, so
+  ;; a concurrent close (the `session/disposed' listener racing the teardown
+  ;; sweep) cannot drain or release the lease twice.
+  (%with-handle-lock (handle)
+    (when (%handle-closed-p handle)
+      (return-from session-handle-close (values)))
+    (setf (%handle-closed-p handle) t)
+    (let ((failures '()))
+      (handler-case (%drain-live-locked handle)
+        (error (condition) (push condition failures)))
+      (let ((lease (%handle-lease handle)))
+        (when lease
+          (handler-case (session-write-lease-release lease)
+            (error (condition) (push condition failures)))))
+      (jsonl-storage-release-handle (%handle-storage handle)
+                                    handle
+                                    (%handle-materialized-p handle))
+      (when (> (length failures) 1)
+        (error 'jsonl-aggregate-error
+               :message (format nil "session \"~a\": close failed to drain and to release its write lock"
+                                (session-handle-id handle))
+               :errors (nreverse failures)))
+      (when failures
+        (error (first failures))))
+    (values)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The routed live buffer
@@ -314,7 +347,12 @@ port has no deadline timer, so it is accepted and never called."
              :datum event
              :expected-type 'json-value
              :format-control "routed session event is not losslessly JSON-serializable"))
-    (push copy (%handle-buffered handle)))
+    ;; The snapshot is taken outside the lock, but the buffer it lands in is not:
+    ;; a drain that is retrying a failed batch puts that batch back, and an
+    ;; enqueue that slipped into the emptied buffer in between would be
+    ;; overwritten — one live event silently lost.
+    (%with-handle-lock (handle)
+      (push copy (%handle-buffered handle))))
   (values))
 
 (defun jsonl-session-handle-drain-live (handle)
@@ -325,7 +363,16 @@ loudly."
   (drain-live handle))
 
 (defun drain-live (handle)
-  "Drain HANDLE's routed live buffer through the mutation path."
+  "Drain HANDLE's routed live buffer through the mutation path.
+
+The batch swap, the durable write, and the cursor advance are one critical
+section.  Two callers that both found a non-empty buffer would otherwise write
+the same events twice and advance the cursor once each."
+  (%with-handle-lock (handle)
+    (%drain-live-locked handle)))
+
+(defun %drain-live-locked (handle)
+  "DRAIN-LIVE's body, which runs with HANDLE's lock already held."
   (setf (%handle-drain-paused-p handle) nil)
   (loop while (%handle-buffered handle)
         do (let ((batch (reverse (%handle-buffered handle))))

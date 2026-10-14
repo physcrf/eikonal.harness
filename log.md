@@ -96,7 +96,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `session/session-format-v2-to-v3/` | `packages/session/session-format-v2-to-v3` | 1538 行 | 2040 行 | 520 |
 | `session/session-format-catalog/` | `packages/session/session-format-catalog` | 305 行 | 572 行 | 171 |
 | `session/session-persistence/` | `packages/session/session-persistence` | 911 行 | 379 行 | 61 |
-| `session/session-persistence-jsonl/` | `packages/session/session-persistence-jsonl`（JSONL 持久化后端；未移植项见 §4.3） | 4458 行 | 3501 行 | 732 |
+| `session/session-persistence-jsonl/` | `packages/session/session-persistence-jsonl`（JSONL 持久化后端；未移植项见 §4.3） | 4536 行 | 3642 行 | 738 |
 | `session/session-checkpoint-policy/` | `packages/session/session-checkpoint-policy`（三处边界的检查点：模型请求前、工具派发前、单步前都把会话日志刷给持久化层；`sessionId` 缺席或会话未知即委托，无异步） | 192 行 | 407 行 | 25 |
 | `session/session-log-deepseek/` | `packages/session/session-log-deepseek`（官方式 DeepSeek 请求的增量会话日志字段：把已接受的投递水位折进本会话日志自身，贡献上次接受之后追加的规范事件；接受提交再追加一条 `session-log-deepseek/delivery-accepted`，重启即从该日志恢复水位；`invariant.ts` 伴随插件不移植，见套件头） | 513 行 | 504 行 | 143 |
 | `session/session-title/` | `packages/session/session-title`（日志承载的会话标题：首个合规人类消息的确定性回退、至多一个可注册的提供方、显式改名；每个被接受版本是一条仅入日志的 `session/title` 事件，配 `title`／`titleInput` 两个投影，永不进入模型面；提供方调用同步化、自动工作在有标记的模型请求处排空（本仓无微任务队列），`invariant.ts` 不移植，见文件头） | 1292 行 | 815 行 | 91 |
@@ -2391,3 +2391,64 @@ found`，带 `:error (:name … :code FS_NOT_FOUND)`。这一条**工具结果�
   `:error` 的工具结果，交给 v3 编码器 → `ENCODED OK`。
 - **顺带更正覆盖总表**：`llm/llm` 623→627、`core/session` 1181→1198。
 - **没验到的**：真窗口里跑一遍（要重启 eikonal）；`session-log-deepseek` 那条投递链在本机没接。
+
+### 4.34 ㊶ 会话排空没有串行化：并发 barrier 把同一批写两遍，此后每个 append 都被 `append seq mismatch` 拒掉（2026-10-14）
+
+用户报 `append seq mismatch for "session-5674e259-…": expected 259 at index 0, got 255`：回合以错误结束，
+之后这个会话写不进任何东西。盘上对得上 —— `session.v3.jsonl.zstd` 的 259 条带 seq 记录里，最后 8 条是
+**同一批四事件（251–254）写了两遍**，而内存游标按两批推进（=259），于是下一次 append 拿 255 去比 259。
+
+- **根因：这条路径在端口里没有串行化。** `session/session-persistence-jsonl/src/storage.lisp` 的
+  `drain-live` 是「读 buffer → 换出 → 落盘 → `incf` cursor」，`%persist-contiguous` 是
+  「`assert-contiguous` → 写 → 推 cursor」—— 两段都不是临界区。而这个 handle 在 eikonal 里同时被
+  **四个线程**摸：会话自己的 append、`session/flush` 监听器、`flush-all` 服务屏障、路由监听器
+  （`enqueue-live`），外加 `session/disposed` 与 teardown effect 两条 close。两个排空都读到非空 buffer
+  时，各自换出、各自写同一批、各自推一次游标：盘上两份、游标超前一倍。
+- **为什么端口里看不出来**：上游是单线程事件循环，本仓 `.asd` 的 long-description 也照抄了
+  「every operation is synchronous — there is no event loop」。单线程下这段代码是对的；eikonal 是第一
+  个把同一 handle 摊到多线程的调用者。
+- **更毒的一步在失败恢复里**：输的那个排空已经被 `assert-contiguous` 拒了，`handler-case` 却把**已经
+  落盘的那一批**放回 buffer（`(setf (%handle-buffered handle) (reverse batch))`）。于是 buffer 里永久
+  留着一条 seq 已写过的批次：之后每个 barrier 都重试它、每次都失败。用户看到的「日志停在某个工具调用、
+  之后每次落盘都报同一个错」就是这个形状，而不是每次新坏一点。
+- **另有第二条竞态，同一个锁一起解决**：`enqueue-live` 与失败排空的恢复互相覆盖 —— 路由进空 buffer 的
+  那条事件会被恢复路径的 `setf` 直接抹掉，静默丢一条活体事件。
+- **现场取证**（`~/.dsh/sessions/--home-crf-.quicklisp-local-projects---/session-5674e259-…/session.v3.jsonl.zstd`）：
+  文件是 139 个 zstd 帧、`torn-start` 为 NIL、每帧明文都以换行结束 —— **结构上完好**，坏的是**最后一帧与
+  倒数第二帧逐字节相同**（各 5581 字节明文，同一个 4 事件批次 251–254 写了两遍）：两次并发 append 各自
+  完整地写了一帧。后果比「重复四条」重得多 —— 第二份里 `session-log-deepseek/delivery-accepted` 的水位从
+  251 退回，扫描器拒绝提交该记录，于是 `committed-bytes < input-bytes`，读路径抛
+  `zstd-torn-record-error`（「complete frame contains a torn JSONL record」；这个名字对「尾部有未提交字节」
+  有点误导）。**整份日志因此打不开**，重开得到 `session-persistence-corruption-error`；前缀 0–254 本身完好，
+  只是在重复帧去掉之前谁也读不到。
+- **那条会话可以修**：截到最后一帧的起点（byte 344177，去掉 1373 字节；两份逐字节相同，删哪份都一样）。
+  修好的副本已用真实读路径验过：**`READ OK: 255 events`，seq 0–254 严格递增**（末条 `tool/call` 正是被打断
+  的回合，交给重开时的中断修复路径）。`session.v3.jsonl.zstd` 在 `~/.dsh/sessions/` 下，本会话的沙箱只能写
+  工作区，所以安装留给用户：先备份，再把
+  `dsh/.fasl/session-5674e259-repaired.v3.jsonl.zstd` 覆盖回去；或者直接 `C-x n` 开新会话。
+- **先复现，再修**：新增两个**端口本地**用例（无 `.spec.ts` 对应，见 `tests/storage.lisp` 头）：
+  `HANDLE-PARALLEL-DRAINS-PERSIST-EACH-ROUTED-EVENT-EXACTLY-ONCE`（两个线程由 semaphore 同时放行，
+  buffer 里 20000 条连续事件，12 轮）与 `HANDLE-AN-ENQUEUE-DURING-A-FAILING-DRAIN-SURVIVES-THE-RETRY`
+  （写入点故意慢 0.3 秒并拒绝，期间路由一条事件进来）。**把锁去掉跑：前者 3/3 检查全红**，第一条就是
+  `append seq mismatch for "drain-race": expected 40000 at index 0, got 20000` —— 与用户现场同一个错，
+  **后者 2 检查里红 1**（事件被恢复路径覆盖）。带上锁：5/5 全绿。
+- **改法：每个 handle 一把递归 mutex**（`LOCK` 槽 + `%with-handle-lock`），把所有会动
+  `BUFFERED`／`CURSOR`／`MATERIALIZED`／`CLOSED` 的入口圈起来：`session-handle-append`、
+  `session-handle-flush`（空会话物化，两个线程都看到未物化就会各写一次 header）、
+  `jsonl-session-handle-enqueue-live`、`drain-live`（正文拆成 `%drain-live-locked`，`close` 直接调它
+  以免自锁）、`session-handle-close`（closed 判定＋置位＋末次排空＋释放 lease 作为一个临界区）。
+  - **递归而不是普通 mutex**：临界区里会走到 lease 获取、日志这些外层，同线程重入时普通 mutex 会死锁 ——
+    宁可能重入；跨线程仍然互斥（SBCL `with-recursive-lock`，已单独验证过同线程嵌套与跨线程互斥）。
+  - **锁一直罩到落盘**，不是只罩 buffer 换出：两个排空即使各拿到自己那份批次，落盘顺序与游标推进顺序
+    仍要对齐，否则盘上顺序可以和游标推进不一致。
+  - `snapshot-json-value`（每个事件都走）留在锁外，只有 `push` 进锁，尽量少占锁。
+- **验证**：`dsh.session.session-persistence-jsonl` **738**（原 733 ＋ 5 条新检查）、
+  `dsh.session.session-persistence` **61**、`dsh.boot.standard-driver` **155**、
+  `dsh.boot.minimal-driver` **66** —— 全过、零 error／零 fail。
+- **顺带更正覆盖总表**：`session/session-persistence-jsonl` 4458/3501/732 → **4536/3642/738**。
+- **没动的**：tracker 的 `%tracker-writers`／`%tracker-pending` 两张表仍是普通 hash-table，
+  `flush-all` 的 `maphash` 与别的线程的 `adopt`/`release` 同时发生依然是未定义行为（另一类竞态，症状是
+  handle 登记丢失或重复，不是这次的 seq 错位）；用户那条已经写坏的会话日志没修（在 `~/.dsh/sessions/` 下，
+  属用户数据），重启 eikonal 会按盘上日志重算游标，但那份日志里 251–254 仍然重复。
+- **工具**：套件运行器模板里的 `(directory "**/*.asd")` 现在不必要 —— quicklisp local-projects 索引修好
+  之后 `asdf:find-system` 是 0.01 秒，删掉那一步后这套件从十分钟以上降到 **2.7 秒**。

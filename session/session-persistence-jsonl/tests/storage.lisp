@@ -24,6 +24,13 @@
 ;;;;   - the `JsonlBackendTracker' ownership bookkeeping (register/claim/release,
 ;;;;     pending visibility, adopt/release, service flush aggregation)
 ;;;;
+;;;; Port-local, with no `.spec.ts' counterpart: the port drives one handle from
+;;;; several threads (the session's append path, the `session/flush' listener and
+;;;; the flush-all sweep, the live routing listener, and close), which the
+;;;; single-threaded original never had to.  `HANDLE-AN-ENQUEUE-DURING-A-FAILING-
+;;;; DRAIN-SURVIVES-THE-RETRY' and the two parallel-drain cases at the end of this
+;;;; file pin the per-handle LOCK that serializes that state.
+;;;;
 ;;;; Deferred to phase B: everything that runs the plugin — `stat', `list',
 ;;;; discovery, revisions, the cold-log memo, torn-tail truncation through the
 ;;;; real file tree, `install' against a context's session events, and the
@@ -299,3 +306,116 @@
     (setf (mem-failure failing) nil)
     (jsonl-backend-tracker-flush-all tracker)
     (is (same (vector (turn-start 0)) (coerce (mem-events failing) 'vector)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Concurrency: one handle driven from several threads
+;;; ---------------------------------------------------------------------------
+;;;
+;;; Every mutation of the routed buffer, the cursor, and the closed flag shares
+;;; the handle's LOCK.  These cases are the two ways a live editor turn lost
+;;; durability before it: two barriers that both found a non-empty buffer wrote
+;;; the same batch twice and advanced the cursor once each — the log then holds
+;;; the batch twice with the cursor past it, and every later append is refused
+;;; with `append seq mismatch: expected 259 at index 0, got 255' — and an enqueue
+;;; that landed between a failed drain's swap and its restore was overwritten by
+;;; that restore, dropping one live event.
+
+(defclass concurrent-storage (memory-storage)
+  ((delay :initarg :delay :initform nil :accessor concurrent-delay)
+   (refuse :initarg :refuse :initform nil :accessor concurrent-refuse-p)
+   ;; Every persisted event's seq, recorded under a lock of its own: these cases
+   ;; are about what the HANDLE writes, so the recorder itself must not lose or
+   ;; corrupt anything.
+   (written :initform '() :accessor concurrent-written)
+   (recorder :initform (sb-thread:make-mutex :name "concurrent storage recorder")
+             :reader concurrent-recorder)))
+
+(defun make-concurrent-storage (&key delay refuse)
+  "One scratch-backed storage whose write can be made slow and/or refusing."
+  (let ((dir (make-scratch-dir "dsh-jsonl-concurrent-")))
+    (make-instance 'concurrent-storage
+                   :dir dir :path (make-path dir "session.jsonl")
+                   :delay delay :refuse refuse)))
+
+(defmethod jsonl-storage-persist-batch ((storage concurrent-storage) header events
+                                        materialized inherited-event-count)
+  (declare (ignore header materialized inherited-event-count))
+  (when (concurrent-delay storage)
+    (sleep (concurrent-delay storage)))
+  (when (concurrent-refuse-p storage)
+    (error 'simple-error :format-control "storage write refused"))
+  (sb-thread:with-mutex ((concurrent-recorder storage))
+    (loop for event across events do (push (getf event :seq) (concurrent-written storage))))
+  (setf (mem-materialized-p storage) t)
+  (values))
+
+(defun enqueue-silently (handle event)
+  "Route EVENT into HANDLE's live buffer, ignoring the background-failure hook."
+  (jsonl-session-handle-enqueue-live
+   handle event (lambda (error) (declare (ignore error)))))
+
+(defun persisted-seqs (storage)
+  "The seqs STORAGE was asked to persist, oldest first."
+  (reverse (concurrent-written storage)))
+
+(test handle-an-enqueue-during-a-failing-drain-survives-the-retry
+  (let* ((storage (make-concurrent-storage :delay 0.3 :refuse t))
+         (handle (make-write-handle storage (meta-header "drain-enqueue-race")))
+         (failure nil)
+         (drainer (sb-thread:make-thread
+                   (lambda ()
+                     (handler-case (jsonl-session-handle-drain-live handle)
+                       (error (condition) (setf failure condition)))))))
+    ;; e0 is buffered when the drain swaps it out and enters its slow, refusing
+    ;; write; e1 is routed while that write is in flight.
+    (enqueue-silently handle (turn-start 0))
+    (sleep 0.1)
+    (enqueue-silently handle (turn-end 1))
+    (sb-thread:join-thread drainer)
+    (is (typep failure 'simple-error) "the refusing write did not reach the drainer: ~a" failure)
+    ;; The retry persists both events in order: the failed batch's restore kept
+    ;; the event that was routed while the write was in flight.
+    (setf (concurrent-refuse-p storage) nil
+          (concurrent-delay storage) nil)
+    (jsonl-session-handle-drain-live handle)
+    (is (equal '(0 1) (persisted-seqs storage)))))
+
+(test handle-parallel-drains-persist-each-routed-event-exactly-once
+  ;; Two barriers released together against one non-empty buffer.  Without the
+  ;; handle lock both read it, both persist it, and the cursor advances twice.
+  (let* ((storage (make-concurrent-storage))
+         (handle (make-write-handle storage (meta-header "drain-race")))
+         (rounds 12)
+         (per-round 20000)
+         (total (* rounds per-round))
+         (go (sb-thread:make-semaphore :count 0))
+         (done (sb-thread:make-semaphore :count 0))
+         (failures '())
+         (failure-lock (sb-thread:make-mutex :name "parallel drain failures"))
+         (workers (loop repeat 2
+                        collect (sb-thread:make-thread
+                                 (lambda ()
+                                   (loop repeat rounds
+                                         do (sb-thread:wait-on-semaphore go)
+                                            (handler-case
+                                                (jsonl-session-handle-drain-live handle)
+                                              (error (condition)
+                                                (sb-thread:with-mutex (failure-lock)
+                                                  (push condition failures))))
+                                            (sb-thread:signal-semaphore done)))))))
+    (loop for round from 0 below rounds
+          for base = (* round per-round)
+          do (loop for index from 0 below per-round
+                   do (enqueue-silently handle (turn-start (+ base index))))
+             (sb-thread:signal-semaphore go 2)
+             (sb-thread:wait-on-semaphore done)
+             (sb-thread:wait-on-semaphore done))
+    (mapc #'sb-thread:join-thread workers)
+    (is (null failures) "a parallel drain was refused: ~a" failures)
+    (is (= total (dsh.session.session-persistence-jsonl::%handle-cursor handle))
+        "the cursor drifted past the log: ~a stored events, cursor ~a"
+        (length (concurrent-written storage))
+        (dsh.session.session-persistence-jsonl::%handle-cursor handle))
+    (is (equal (loop for seq from 0 below total collect seq)
+               (sort (copy-list (persisted-seqs storage)) #'<))
+        "the stored log is not each routed seq exactly once")))
