@@ -135,6 +135,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `fs/tool-fs/` | `packages/fs/tool-fs`（`read_image` 组合条件注册；provider 未移植，见 §4.3） | 2311 行 | 2551 行 | 422 |
 | `plan/plan-mode/` | `packages/plan/plan-mode`（评审通道与 `/plan` 命令尚未接线，两个接缝已落，见 §4.3） | 807 行 | 1069 行 | 117 |
 | `subagent/subagent/` | `packages/subagent/subagent`（委派接缝：provider 契约、子代描述符、目录发现、身份与计时投影、一次性 run 结算、续存管理器；`client.ts`／`invariant.ts`／Typert Remote 面不移植） | 5756 行 | 9147 行 | 1020 |
+| `subagent/subagent-in-process-driver/` | `packages/subagent/subagent-in-process-driver`（进程内一次性子代的共享驱动＋结构化输出运行时） | 431 行 | 362 行 | 30 |
 | `skill/skill/` | `packages/skill/skill`（技能 provider 注册表接缝） | 1373 行 | 1362 行 | 154 |
 | `skill/tool-skill/` | `packages/skill/tool-skill`（面向模型的 `skill` 工具、会话技能目录、`/name` 手势） | 901 行 | 833 行 | 96 |
 | `skill/skill-filesystem/` | `packages/skill/skill-filesystem`（本地文件系统技能 provider；文件监视器与 `yaml` 依赖不移植，见 §4.6） | 1486 行 | 1105 行 | 142 |
@@ -588,11 +589,11 @@ no launcher patching is involved」——即**不需要**启动脚手架打补�
   `storage-domain`、`settings`（`dsh-settings-file`）、`plugin-manager`、`timer`、`agent`／
   `agent-loop`／`system-prompt`／`tools`／`agent-default-model`、`skill`、`image-offload`；
   `tool-fs` 一族的 host 侧行同上。
-- **未移植（agent 面，16 个包）**：`delegation` 一族六件——`tool-subagent`、
-  `tool-subagent-control`（`list-agents` 是它的子路径）、`subagent-fork-in-process`、
-  `subagent-spawn-in-process`、`subagent-codex`、`subagent-claude-code`（接缝本体 `subagent`
-  已落；其 `subagent-in-process-driver` 后端与 `subagent-acp`／`subagent-dsh-sdk` 仍未移植，
-  三者不在本族的件数内）；
+- **未移植（agent 面，16 个包，delegation 一族已开始落）**：`delegation` 一族六件——
+  `tool-subagent`、`tool-subagent-control`（`list-agents` 是它的子路径）、
+  `subagent-fork-in-process`、`subagent-spawn-in-process`、`subagent-codex`、
+  `subagent-claude-code`（接缝本体 `subagent` 与**栈底** `subagent-in-process-driver` 已落，
+  见 §4.38；`subagent-acp`／`subagent-dsh-sdk` 仍未移植，二者不在本族的件数内）；
   `workflow` 一族四件——`workflow`、`workflow-ptc`、`tool-workflow`、`tool-ralph`；
   外围六件——`tool-todo`、`tool-web`、`tool-present`（批次⑥）、`interaction/permission-presets`、
   `fs-sandbox`（批次⑧）五件已落地，`skill-badge` 已随批次⑬ 落地；`preset/agent-presets`（名册机制本身）与
@@ -2588,3 +2589,45 @@ https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55�
   带 cause；多行 cause 被压成一行、消息里不留换行符）、`dsh.llm.llm` **632**、
   `dsh.core.agent-loop` **2432**、`dsh.boot.standard-driver` **155**、`dsh.boot.minimal-driver`
   **66**，全过零 fail。覆盖总表该行 7043/2986/590 → **7050/3010/597**。
+
+### 4.38 ㊺ delegation 一族开张：进程内一次性子代的共享驱动（2026-10-15）
+
+目标是把 `subagent` 这一族补上。上游 `packages/subagent/` 有十个包，端口原本只有接缝本体
+`subagent` 一个；这一批落的是**栈底**：`subagent-in-process-driver`（453 上游行 =
+`index.ts` + `structured.ts`），`subagent-spawn-in-process` 与 `subagent-fork-in-process`
+两个 provider、以及 `tool-subagent` / `tool-subagent-control` 都建在它上面。
+
+- **`start-in-process-run`**：断言递归预算 → 解析子代深度 → 取父代的委派策略覆盖（在任何
+  切换之前捕获）→ 在工厂的 `setup` 窗口里追加 `subagent/descriptor`、追加策略覆盖、应用子代
+  组合（persona／工具过滤）、按需挂结构化运行时 → `agent-registry-create` 建并发布子代 →
+  驱动一个回合 → 读结果。`to-stop-reason` 是**这个文件自己的**映射（`blocked` ⇒ `refusal`，
+  `interrupted` ⇒ `error`）：接缝的 epoch 映射把 `interrupted` 读成 `aborted`，两份上游文件本来
+  就不一致，不能合并。
+- **结构化运行时**：在子代自己的 scope 上注册 `structured_output` 捕获工具（参数模式就是调用方
+  给的**可信 wire schema**，不是作者 DSL，因此绕开 `define-tool` 直接按它的输出形状组装）、
+  追加一条 `:structured-output` 段落（端口早已在段落表里预留 9900 位）、装一条单调守卫，
+  并在 `tools/result` 上做两阶段提交（PTC 模式的嵌套捕获等外层提交）。捕获值用两个值回答，
+  因为 JSON 的 `null` 也是一个捕获到的值。
+- **三个端口本地差异**（都写进文件头）：驱动是同步的（`agent-followup` 把提示跑到静止，
+  于是 `:result` 是一个**已结清**的 `job-completion`，`dispose` 也是一个同步 thunk——
+  上游那里是 pending 的 promise）；descriptor 在 `setup` 里追加而不是注册
+  `agent/pre-step` 瀑布监听（端口的继续会话管理器就是这么做的，落在同一个初始回合里，
+  而且不用在销毁时摘监听）；`exec.concludeTurn()` 在端口里是 exec 上带着的**回调**。
+- **途中抓到一个真 bug**：我一开始按 TS 的写法把 `(setf (getf exec :conclude-turn) t)` 当
+  "结论这一回合"，结果回合没结——core/tools 把 `:conclude-turn` 放成**函数**，写字段等于把回调
+  换掉。改成调用它之后就对了（子代不再多问一轮）。
+- **验证**：新系统 `dsh.subagent.subagent-in-process-driver/tests` **30/30**（9 个用例：全新子代
+  一回合并带上 descriptor 与深度、失败的回合读作 `:error`、已被取消的请求不发布子代、取消规则
+  （直接驱动 `read-result`）、递归预算拒绝、停止词表映射、种子子代只把自己的活算作产出、
+  结构化捕获成功、结构化没调用工具读作 `:error`、非法参数被工具拒后同回合重试成功）；
+  邻居全绿：`dsh.subagent.subagent` **1052**、`dsh.boot.standard-driver` **155**、
+  `dsh.core.agent` **103**。新系统已列进 `dsh.asd` 伞，并重建了 quicklisp 的
+  local-projects `system-index.txt`（新 `.asd` 不在索引里时 ASDF 找不到它）。
+- **推迟**（文件头记了理由）：`subagent-in-process-driver.spec.ts` 里两条"在回合内部取消"的用例
+  （同步端口不能从自己正在跑的回调里中止回合；驱动这一侧的取消规则改为直接驱动 `read-result`，
+  循环那一侧的取消由接缝自己的用例覆盖）与 `preset-inheritance`（要挂 preset 注册表，
+  端口里 preset 那一族不属于本模块）。
+- **下一步**：`subagent-spawn-in-process`（185 行，全新子代 provider）→
+  `subagent-fork-in-process`（115 行，种子子代 provider）→ `tool-subagent`（1788 行，模型可见的
+  委派工具）→ `tool-subagent-control`＋`list-agents`（380 行）；之后才是需要外部 CLI 的
+  `subagent-codex`／`subagent-claude-code`／`subagent-acp`／`subagent-dsh-sdk`。

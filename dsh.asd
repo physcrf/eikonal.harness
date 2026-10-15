@@ -130,6 +130,8 @@ own definition beside its sources, and this file repeats only their names."
                "dsh.plan.plan-mode"
                ;; packages/subagent
                "dsh.subagent.subagent"
+               "dsh.subagent.subagent-in-process-driver"
+               "dsh.subagent.subagent-in-process-driver/tests"
                "dsh.subprocess.subprocess" "dsh.subprocess.subprocess-local"
                "dsh.terminal.terminal" "dsh.terminal.terminal-bash"
                "dsh.shell.tool-bash-persistent"
