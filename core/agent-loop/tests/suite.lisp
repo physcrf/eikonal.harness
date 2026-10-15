@@ -430,7 +430,7 @@ and then wait to be aborted.  Waiting is what a synchronous port cannot express,
 the case that needs one delivers its cancellation from inside a scripted function
 instead; see `tests/agent.lisp'."))
 
-(defmethod adapter-stream ((adapter mock-adapter) options)
+(defmethod adapter-stream ((adapter mock-adapter) options &key on-chunk)
   (push options (mock-adapter-requests adapter))
   (let ((entry (pop (mock-adapter-script adapter))))
     (unless entry

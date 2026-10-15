@@ -293,3 +293,29 @@ provider did not use."
       (is (eql 429 (getf response :status)))
       (is (string= "1" (header-value (getf response :headers) "retry-after")))
       (is (string= "{\"error\":\"slow down\"}" (getf response :body))))))
+
+(test a-streamed-response-head-reaches-the-caller-before-its-body
+  ;; A caller that streams has to know whether the answer is a success before the
+  ;; pieces mean anything: a rejection's body is a document about the failure, not
+  ;; a stream of events.  The head is delivered before the first piece, and a
+  ;; rejection carries its status and body like any other answer.
+  (with-mock-server (server (reply 429 '(("content-type" . "application/json")
+                                         ("retry-after" . "1"))
+                                      (list "{\"error\":\"slow down\"}")))
+    (let* ((events '())
+           (response (http-request (list :url (mock-server-url server)
+                                         :method :get
+                                         :idle-timeout-seconds 2
+                                         :on-response (lambda (status headers)
+                                                        (push (list :head status
+                                                                    (header-value headers
+                                                                                  "retry-after"))
+                                                              events))
+                                         :on-chunk (lambda (piece)
+                                                     (push (list :piece piece) events))))))
+      (is (eql 429 (getf response :status)))
+      (is (string= "{\"error\":\"slow down\"}" (getf response :body)))
+      (is (equal (list :head 429 "1") (first (last events)))
+          "the head arrived before the body pieces")
+      (is (every (lambda (event) (eq :piece (first event)))
+                 (butlast events))))))

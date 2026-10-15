@@ -224,18 +224,21 @@ COMMON-TYPES.LISP documents, and FILES the process-wide upload reuse store."))
   (declare (ignore signal))
   (let ((connection (funcall (adapter-options-options (%chat-config adapter)))))
     (list :model (model-info connection provider model)
-          :stream (lambda (options) (%chat-stream adapter options connection)))))
+          :stream (lambda (options &key on-chunk)
+                    (%chat-stream adapter options connection :on-chunk on-chunk)))))
 
-(defmethod dsh.llm.llm:adapter-stream ((adapter chat-completions-adapter) options)
+(defmethod dsh.llm.llm:adapter-stream ((adapter chat-completions-adapter) options
+                                        &key on-chunk)
   (%chat-stream adapter options
-                (funcall (adapter-options-options (%chat-config adapter)))))
+                (funcall (adapter-options-options (%chat-config adapter)))
+                :on-chunk on-chunk))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One call
 ;;; ---------------------------------------------------------------------------
 
-(defun %chat-stream (adapter options connection)
-  "Stream one chat-completions call as a chunk vector.
+(defun %chat-stream (adapter options connection &key on-chunk)
+  "Stream one chat-completions call as a chunk vector, or through ON-CHUNK.
 
 Connection facts and the credential freeze at entry and hold for this whole
 request, so an in-flight stream never observes a configuration change and the
@@ -266,7 +269,8 @@ and the secret sent to it can never come from different generations."
         (%chat-request adapter options connection
                        (funcall (adapter-options-resolve-api-key config) connection)
                        (funcall (adapter-options-resolve-user-id config))
-                       attachments)
+                       attachments
+                       :on-chunk on-chunk)
       (dsh.llm.llm:llm-error (condition) (error condition))
       (error (condition)
         (error (dsh.llm.llm:make-llm-error
@@ -297,7 +301,7 @@ and the secret sent to it can never come from different generations."
                                :byte-quantum byte-quantum
                                :count-quantum count-quantum))
 
-(defun %chat-request (adapter options connection api-key user-id attachments)
+(defun %chat-request (adapter options connection api-key user-id attachments &key on-chunk)
   "Run one chat-completions call, retrying at most once for a stale file id.
 
 The retry is the request-wide one: a rejected Files mapping is invalidated and
@@ -330,7 +334,7 @@ expired upload invisible to the caller."
             ;; retried with inline bytes; see REQUEST-FILES.LISP.
             (setf representation :base64)
             (let ((outcome (%chat-dispatch adapter options connection headers body
-                                           request-files)))
+                                           request-files :on-chunk on-chunk)))
               (unless (eq outcome :retry)
                 (return outcome))))))))
 
@@ -366,11 +370,23 @@ route without image support needs."
                                    (connection-image-offload-count-quantum connection))
               defaults)))))
 
-(defun %chat-dispatch (adapter options connection headers body request-files)
+(defun %chat-dispatch (adapter options connection headers body request-files
+                        &key on-chunk)
   "Send one serialized attempt and answer its chunks, or :RETRY.
 
 :RETRY means the provider rejected a Files id this request can replace, which is
-the one case where another attempt is worth making."
+the one case where another attempt is worth making.
+
+ON-CHUNK, when given, is how the caller takes the chunks as they are produced:
+the request asks the transport to answer the body as it arrives, each complete SSE
+frame is stepped through CHAT-TRANSLATOR-STEP, and every chunk that produces is
+handed over at once.  The answer is then an empty vector — the chunks have already
+been delivered — and a stream that ends without `[DONE]` is STREAM_CLOSED exactly
+as it is on the whole-body path.
+
+A response that is not a success is not stepped at all: its body is a document
+about the failure, so its pieces are only read for the error the adapter is about
+to raise."
   (let* ((config (%chat-config adapter))
          (extensions (prepare-request-extensions
                       body
@@ -385,19 +401,49 @@ the one case where another attempt is worth making."
                                 (list :signal (getf options :signal))))
                       (adapter-options-prepare-extensions config)))
          (fetch (or (adapter-options-fetch config) #'no-http-transport))
+         ;; The streamed path: the scanner frames the body as it arrives, the
+         ;; translator steps one payload at a time, and each chunk goes out at
+         ;; once.  ACCEPTED is what the response head said, because a rejection's
+         ;; body is a document about the failure rather than a stream of events;
+         ;; FED is whether the transport called back at all, so a transport that
+         ;; answers the whole body at the end is handled by the same code.
+         (translator (and on-chunk (make-chat-translator)))
+         (scanner (and on-chunk (make-sse-scanner)))
+         (accepted nil)
+         (fed nil)
+         (deliver-frame (and on-chunk
+                             (lambda (frame)
+                               (let ((payload (sse-frame-data frame)))
+                                 (when payload
+                                   (dolist (chunk (chat-translator-step translator payload))
+                                     (funcall on-chunk chunk)))))))
+         (feed (and on-chunk
+                    (lambda (text)
+                      (setf fed t)
+                      (when accepted (sse-scanner-write scanner text deliver-frame)))))
          (response (handler-case
                        (funcall fetch
-                                (list :url (concatenate 'string
-                                                        (connection-base-url connection)
-                                                        "/chat/completions")
-                                      :method :post
-                                      :headers headers
-                                      :body (%octets (getf extensions :payload))
-                                      ;; The provider's own idle bound, so the read
-                                      ;; is bounded by silence between chunks rather
-                                      ;; than by the length of the whole answer.
-                                      :idle-timeout-seconds
-                                      (connection-idle-seconds connection)))
+                                (append
+                                 (list :url (concatenate 'string
+                                                         (connection-base-url connection)
+                                                         "/chat/completions")
+                                       :method :post
+                                       :headers headers
+                                       :body (%octets (getf extensions :payload))
+                                       ;; The provider's own idle bound, so the read
+                                       ;; is bounded by silence between chunks rather
+                                       ;; than by the length of the whole answer.
+                                       :idle-timeout-seconds
+                                       (connection-idle-seconds connection))
+                                 (when on-chunk
+                                   ;; The head first, so a rejection is known
+                                   ;; before its body is read as a stream.
+                                   (list :on-response
+                                         (lambda (status response-headers)
+                                           (setf accepted
+                                                 (http-response-ok-p (list :status status
+                                                                           :headers response-headers))))
+                                         :on-chunk feed))))
                      (dsh.util.http:http-stream-idle-timeout-error (condition)
                        ;; Upstream's own wording for this arm, which names the
                        ;; bound it waited out; a timeout, not a transport failure.
@@ -436,4 +482,16 @@ the one case where another attempt is worth making."
       (unless (and text (plusp (length text)))
         (error (dsh.llm.llm:make-llm-error "DeepSeek API returned no response body"
                                            "EMPTY_RESPONSE")))
-      (chat-translate (%chat-sse-payloads text)))))
+      (if (null on-chunk)
+          (chat-translate (%chat-sse-payloads text))
+          (progn
+            ;; A transport that answered the whole body at the end never called
+            ;; back, so its answer is fed here; one that streamed has already been
+            ;; fed piece by piece, and feeding the body again would deliver every
+            ;; chunk twice.
+            (unless fed (sse-scanner-write scanner text deliver-frame))
+            (sse-scanner-finish scanner deliver-frame)
+            (unless (chat-translator-finished translator)
+              (error (dsh.llm.llm:make-llm-error "SSE stream ended without [DONE]"
+                                                 "STREAM_CLOSED")))
+            #())))))

@@ -48,7 +48,7 @@ The original's `EchoAdapter', which is deliberately not the scripted adapter: a
 schedule runs an unbounded number of turns, so no written-down script could serve
 it."))
 
-(defmethod adapter-stream ((adapter echo-adapter) options)
+(defmethod adapter-stream ((adapter echo-adapter) options &key on-chunk)
   (declare (ignore adapter options))
   (text-response "ok"))
 

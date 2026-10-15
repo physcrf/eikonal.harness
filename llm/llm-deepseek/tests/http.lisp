@@ -107,3 +107,46 @@
                                 #\Newline #\Newline #\Newline #\Newline))))
     (is (string= "one" (sse-frame-event (first result))))
     (is (null (sse-frame-event (second result))))))
+
+(test sse-frames-survive-arbitrary-splits
+  ;; A streamed body arrives in pieces whose boundaries are the socket's and not
+  ;; the protocol's: a piece can end inside a line, between the CR and the LF of
+  ;; one terminator, or between two `data:' fields of the same frame.  Feeding the
+  ;; same body at every split point — and one character at a time — must produce
+  ;; exactly the frames the whole-body walk produces.
+  (let* ((lf (string #\Newline))
+         (crlf (format nil "~c~c" #\Return #\Newline))
+         (text (concatenate 'string
+                            "event: message" lf
+                            "data: {\"a\": 1}" lf
+                            "data: 2" lf
+                            lf                            ; dispatches the frame
+                            ": keep-alive" crlf
+                            crlf                          ; a comment dispatches nothing
+                            "data: [DONE]" crlf
+                            crlf))
+         (whole (frames text))
+         ;; One frame whose data is two `data:' fields joined by a newline, then the
+         ;; sentinel; the comment contributes no frame at all.
+         (expected (list (list :event "message" :data (format nil "{\"a\": 1}~a2" lf))
+                         (list :event nil :data "[DONE]"))))
+    (is (same expected (mapcar (lambda (frame) (list :event (sse-frame-event frame)
+                                                    :data (sse-frame-data frame)))
+                               whole)))
+    (loop for split from 0 to (length text)
+          do (let ((pieces '())
+                   (scanner (dsh.llm.llm-deepseek::make-sse-scanner)))
+               (flet ((collect (frame) (push frame pieces)))
+                 (dsh.llm.llm-deepseek::sse-scanner-write scanner (subseq text 0 split) #'collect)
+                 (dsh.llm.llm-deepseek::sse-scanner-write scanner (subseq text split) #'collect)
+                 (dsh.llm.llm-deepseek::sse-scanner-finish scanner #'collect))
+               (is (same whole (nreverse pieces))
+                   "split at ~a disagreed with the whole-body walk" split)))
+    (let ((pieces '())
+          (scanner (dsh.llm.llm-deepseek::make-sse-scanner)))
+      (flet ((collect (frame) (push frame pieces)))
+        (loop for index from 0 below (length text)
+              do (dsh.llm.llm-deepseek::sse-scanner-write scanner (subseq text index (1+ index)) #'collect))
+        (dsh.llm.llm-deepseek::sse-scanner-finish scanner #'collect))
+      (is (same whole (nreverse pieces))
+          "one character at a time disagreed with the whole-body walk"))))

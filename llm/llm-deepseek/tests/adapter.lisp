@@ -345,3 +345,137 @@
         (is (string= "TIMEOUT" (dsh.llm.llm:harness-error-code condition)))
         (is (string= "DeepSeek Messages stream idle timeout"
                      (getf (dsh.llm.llm:llm-error-failure condition) :message)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Streaming the chunks out
+;;; ---------------------------------------------------------------------------
+;;;
+;;; ON-CHUNK is how a caller takes the pieces while the provider is still
+;;; producing them.  The adapter hands the transport its own callback, frames and
+;;; translates each piece as it arrives, and answers an EMPTY vector — the chunks
+;;; have already been delivered, and answering them again would duplicate them.
+;;; These cases drive a transport that calls back the way the real one does, so
+;;; what they pin is the delivery, not the translation: the whole-body cases above
+;;; already pin that the two translations are the same.
+
+(defun streaming-transport (&key (status 200) headers pieces)
+  "A transport answering the head and then PIECES through the request's callbacks.
+
+This is the half the real transport supplies: the status before the body and the
+body in pieces, so an adapter that streams is exercised the way the wire exercises
+it rather than with a body that arrives whole.  It still answers the assembled
+body, which is what the transport's own contract says it does."
+  (lambda (request)
+    (push request *requests*)
+    (let ((on-response (getf request :on-response))
+          (on-chunk (getf request :on-chunk)))
+      (when on-response (funcall on-response status headers))
+      (dolist (piece pieces)
+        (funcall on-chunk piece)))
+    (list :status status :headers headers
+          :body (apply #'concatenate 'string pieces))))
+
+(defun pieces-of (text)
+  "TEXT split at the awkward places a socket boundary lands on."
+  (list (subseq text 0 3) (subseq text 3 17) (subseq text 17)))
+
+(test a-chat-stream-delivers-every-chunk-through-on-chunk
+  (let* ((body (chat-stream-body))
+         (whole (dsh.llm.llm:adapter-stream
+                 (make-chat-completions-adapter
+                  (chat-options-for (fake-transport :body body)))
+                 (call-options :messages (vector (message :user #((:type :text :text "hi")))))))
+         (delivered '())
+         (returned (dsh.llm.llm:adapter-stream
+                    (make-chat-completions-adapter
+                     (chat-options-for (streaming-transport :pieces (pieces-of body))))
+                    (call-options :messages (vector (message :user #((:type :text :text "hi")))))
+                    :on-chunk (lambda (chunk) (push chunk delivered)))))
+    (is (equal #() returned) "the chunks were delivered, not answered again")
+    (is (same whole (coerce (nreverse delivered) 'vector))
+        "what the callback saw is what the whole-body path answers")))
+
+(test a-messages-stream-delivers-every-chunk-through-on-chunk
+  (let* ((body (messages-stream-body))
+         (whole (dsh.llm.llm:adapter-stream
+                 (messages-adapter-for (fake-transport :body body))
+                 (call-options :messages (vector (message :user #((:type :text :text "hi")))))))
+         (delivered '())
+         (returned (dsh.llm.llm:adapter-stream
+                    (messages-adapter-for (streaming-transport :pieces (pieces-of body)))
+                    (call-options :messages (vector (message :user #((:type :text :text "hi")))))
+                    :on-chunk (lambda (chunk) (push chunk delivered)))))
+    (is (equal #() returned))
+    (is (same whole (coerce (nreverse delivered) 'vector)))))
+
+(test a-transport-that-answers-at-once-still-delivers-through-on-chunk
+  ;; The transport's contract lets an implementation ignore ON-CHUNK and answer the
+  ;; whole body, which is what every other host in this port's tests does; the
+  ;; adapter then feeds that body itself, so a caller sees the same chunks either
+  ;; way and never twice.
+  (let* ((body (chat-stream-body))
+         (delivered '())
+         (whole (dsh.llm.llm:adapter-stream
+                 (make-chat-completions-adapter
+                  (chat-options-for (fake-transport :body body)))
+                 (call-options :messages (vector (message :user #((:type :text :text "hi")))))))
+         (returned (dsh.llm.llm:adapter-stream
+                    (make-chat-completions-adapter
+                     (chat-options-for (fake-transport :body body)))
+                    (call-options :messages (vector (message :user #((:type :text :text "hi")))))
+                    :on-chunk (lambda (chunk) (push chunk delivered)))))
+    (is (equal #() returned))
+    (is (same whole (coerce (nreverse delivered) 'vector)))))
+
+(test a-streamed-rejection-delivers-nothing-and-raises-the-provider-error
+  ;; A rejection's body is a document about the failure, not a stream of events.
+  ;; The head reaches the adapter before the body, which is why the pieces of a
+  ;; rejected call are never read as chunks.
+  (let ((delivered '())
+        (adapter (make-chat-completions-adapter
+                  (chat-options-for
+                   (streaming-transport
+                    :status 429
+                    :headers (list "retry-after" "3")
+                    :pieces (list (dsh.util.json:json-stringify
+                                   (list "error" (list "message" "slow down")))))))))
+    (handler-case (progn (dsh.llm.llm:adapter-stream
+                          adapter
+                          (call-options :messages (vector (message :user #((:type :text :text "hi")))))
+                          :on-chunk (lambda (chunk) (push chunk delivered)))
+                         (fail "expected the provider error"))
+      (dsh.llm.llm:llm-error (condition)
+        (is (string= "RATE_LIMIT" (dsh.llm.llm:harness-error-code condition)))
+        (is (= 3000 (getf (dsh.llm.llm:llm-error-failure condition)
+                          :provider-retry-after-ms)))
+        (is (null delivered) "a rejection's body was not streamed as events")))))
+
+(test a-streamed-chat-body-without-the-sentinel-is-closed
+  (let* ((body (sse-body (dsh.util.json:json-stringify
+                          (list "choices" (vector (list "delta" (list "content" "hi")))))))
+         (adapter (make-chat-completions-adapter
+                   (chat-options-for (streaming-transport :pieces (pieces-of body))))))
+    (is (string= "STREAM_CLOSED"
+                 (condition-code
+                  (lambda () (dsh.llm.llm:adapter-stream
+                              adapter
+                              (call-options :messages (vector (message :user #((:type :text :text "hi")))))
+                              :on-chunk (lambda (chunk) (declare (ignore chunk))))))))))
+
+(test a-streamed-messages-body-without-message-stop-is-closed
+  (let* ((body (named-sse-body
+                (cons "message_start"
+                      (dsh.util.json:json-stringify
+                       (list "type" "message_start"
+                             "message" (list "usage" (list "input_tokens" 5)))))
+                (cons "content_block_start"
+                      (dsh.util.json:json-stringify
+                       (list "type" "content_block_start" "index" 0
+                             "content_block" (list "type" "text" "text" ""))))))
+         (adapter (messages-adapter-for (streaming-transport :pieces (pieces-of body)))))
+    (is (string= "STREAM_CLOSED"
+                 (condition-code
+                  (lambda () (dsh.llm.llm:adapter-stream
+                              adapter
+                              (call-options :messages (vector (message :user #((:type :text :text "hi")))))
+                              :on-chunk (lambda (chunk) (declare (ignore chunk))))))))))

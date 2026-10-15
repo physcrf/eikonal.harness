@@ -129,7 +129,7 @@ and pushing into a parameter rebinds only the parameter."
 The case's own closure does the recording, so the adapter owns no mutable list —
 which is what lets a case keep its `order' in a lexical variable."))
 
-(defmethod adapter-stream ((adapter recording-adapter) options)
+(defmethod adapter-stream ((adapter recording-adapter) options &key on-chunk)
   "Record that the adapter was reached and answer a terminal stop chunk."
   (declare (ignore options))
   (funcall (recording-adapter-record adapter) "adapter")

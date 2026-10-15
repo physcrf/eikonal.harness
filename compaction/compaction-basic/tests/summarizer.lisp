@@ -68,7 +68,7 @@
         (append info (list :context (list :context-window (scripted-window adapter))))
         info)))
 
-(defmethod adapter-stream ((adapter scripted-adapter) options)
+(defmethod adapter-stream ((adapter scripted-adapter) options &key on-chunk)
   (setf (scripted-last-options adapter) options)
   (let ((chunks '()))
     (loop for block across (scripted-blocks adapter)

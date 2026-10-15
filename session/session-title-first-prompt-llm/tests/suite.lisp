@@ -37,7 +37,7 @@
   (declare (ignore adapter signal))
   (list :provider provider :id model :name model))
 
-(defmethod adapter-stream ((adapter recording-adapter) options)
+(defmethod adapter-stream ((adapter recording-adapter) options &key on-chunk)
   (push options (recording-requests adapter))
   (vector (list :type :text-delta :index 0 :text "First-message model title")
           (list :type :finish :reason (list :kind :stop))))

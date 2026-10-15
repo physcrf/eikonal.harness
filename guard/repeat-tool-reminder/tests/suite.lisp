@@ -119,7 +119,7 @@ creation resolves the route."
   (:documentation
    "An adapter replaying one written-down script, remembering every call it served."))
 
-(defmethod adapter-stream ((adapter scripted-adapter) options)
+(defmethod adapter-stream ((adapter scripted-adapter) options &key on-chunk)
   (push options (scripted-adapter-requests adapter))
   (let ((entry (pop (scripted-adapter-script adapter))))
     (unless entry

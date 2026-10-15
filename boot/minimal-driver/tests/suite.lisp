@@ -205,7 +205,7 @@ single `block-end'."
 Each call shifts the next entry, so the nth model call gets the nth reply and an
 exhausted script refuses the call."))
 
-(defmethod adapter-stream ((adapter mock-adapter) options)
+(defmethod adapter-stream ((adapter mock-adapter) options &key on-chunk)
   (push options (mock-adapter-requests adapter))
   (let ((entry (pop (mock-adapter-script adapter))))
     (unless entry

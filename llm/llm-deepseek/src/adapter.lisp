@@ -109,5 +109,6 @@ request that switches protocol mid-life reuses what the other one uploaded."
                                              &optional signal)
   (dsh.llm.llm:adapter-prepare-call (%deepseek-implementation adapter) provider model signal))
 
-(defmethod dsh.llm.llm:adapter-stream ((adapter deepseek-adapter) options)
+(defmethod dsh.llm.llm:adapter-stream ((adapter deepseek-adapter) options
+                                       &key on-chunk)
   (dsh.llm.llm:adapter-stream (%deepseek-implementation adapter) options))

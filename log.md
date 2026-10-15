@@ -45,11 +45,11 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `util/workspace-path/` | `packages/util/workspace-path` | 452 行 | 289 行 | 125 |
 | `util/output-retention/` | `packages/util/output-retention` | 452 行 | 381 行 | 91 |
 | `util/json/` | 上游没有，本项目新增 | 475 行 | 647 行 | 215 |
-| `util/http/` | 上游没有，本项目新增 | 724 行 | 647 行 | 63 |
-| `llm/llm/` | `packages/llm/llm` | 4654 行 | 2929 行 | 627 |
+| `util/http/` | 上游没有，本项目新增 | 736 行 | 673 行 | 67 |
+| `llm/llm/` | `packages/llm/llm` | 4677 行 | 2975 行 | 632 |
 | `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心＋插件） | 617 行 | 717 行 | 96 |
 | `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 447 行 | 232 行 | 30 |
-| `llm/llm-deepseek/` | `packages/llm/llm-deepseek` | 6751 行 | 2809 行 | 505 |
+| `llm/llm-deepseek/` | `packages/llm/llm-deepseek` | 7043 行 | 2986 行 | 590 |
 | `llm/token-meter/` | `packages/llm/token-meter`（重放感知的 token 计量：固定密度估算器、按路由计价的 surface 计划／提交、请求期图片与文件替换价、`tokenUsage`／`contextPressure`／`contextBreakdown` 三个投影、单轮精确用量折叠；服务**继承** `dsh.compaction.compaction-basic` 的 `token-meter` 接缝类并注册同一个服务名，故组合只挂本提供方、不挂接缝插件；内部 surface 用向量、`commit` 返回新向量，可选成员按「键在不在」判 presence） | 1556 行 | 511 行 | 70 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 2272 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
@@ -76,7 +76,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `core/session/` | `packages/core/session` | 4339 行 | 3434 行 | 1198 |
 | `core/system-prompt/` | `packages/core/system-prompt` | 1118 行 | 1313 行 | 161 |
 | `core/agent/` | `packages/core/agent` | 1545 行 | 924 行 | 103 |
-| `core/agent-loop/` | `packages/core/agent-loop` | 3583 行 | 8462 行 | 2429 |
+| `core/agent-loop/` | `packages/core/agent-loop` | 3613 行 | 8530 行 | 2432 |
 | `core/agent-tool-presentation/` | `packages/core/agent-tool-presentation` | 110 行 | 271 行 | 13 |
 | `core/agent-default-model/` | `packages/core/agent-default-model` | 184 行 | 168 行 | 7 |
 | `core/tools/` | `packages/core/tools` | 5005 行 | 4546 行 | 2010 |
@@ -2505,3 +2505,61 @@ found`，带 `:error (:name … :code FS_NOT_FOUND)`。这一条**工具结果�
   在末尾补 `:finish`，所以「拿前缀重跑一遍」这种取巧不成立：部分运行会把还没结束的块收尾，
   前缀就不是最终结果的前缀）、再让 `:ON-CHUNK` 穿过 `llm/llm` 的 `adapter-stream` 接缝到
   agent loop（`attempt-start` 要改成「第一块到时才起帧」，否则 live 帧会排在 `:start` 之前）。
+
+### 4.36 ㊸ 真增量投递：分片一到就成 live 帧，面板的实时思考才真的实时（2026-10-15）
+
+§4.35 把超时改对了 —— 长答复不再被整次交换的墙砍掉 —— 但两个 adapter 仍是「收完整段 →
+`parse-sse-frames` → `chat-translate` / `messages-translate`」，所以面板的实时思考框依旧整段
+到手才更新。这一步把投递也做增量，三处：
+
+- **有状态的 SSE 分帧器**（`sse.lisp`）：新增 `SSE-SCANNER-WRITE` / `SSE-SCANNER-FINISH`，
+  文本可以切在任意位置（行中、CRLF 的 CR 与 LF 之间、同一帧两个 `data:` 之间），未成行的尾巴
+  留到下一块；`PARSE-SSE-FRAMES` 现在是这个扫描器对整段跑一遍并 `FINISH`，所以「整段」与
+  「逐块」不可能对帧的定义产生分歧。两个细节是整段路径原本就有的语义：以裸 CR 结尾的正文在
+  流里要等下一块（可能是 CRLF 的一半），到 `FINISH` 才当终结符（不然会多出一个空行 ⇒ 多一帧）；
+  BOM 在传输层已经是一个字符，不可能被劈开。
+- **两个翻译器改成能逐步喂**（`chat-translate.lisp` / `messages-translate.lisp`）：状态从 `let`
+  搬进 `CHAT-TRANSLATOR` / `MESSAGES-TRANSLATOR`，新增 `…-TRANSLATOR-STEP`（吃一条 payload /
+  event，答它产出的块）与结构里的 `FINISHED` 标志；`CHAT-TRANSLATE` / `MESSAGES-TRANSLATE`
+  仍是原来的整段入口 —— 现在它是「对整段重复 STEP」—— 所以**原有全部用例继续钉着同一套语义**
+  （这也是这次等价性的证据）。正文用 `SYMBOL-MACROLET` 把槽映射回原来的局部名，逐句没改。
+- **`:ON-CHUNK` 穿过 `llm/llm` 的接缝到 agent loop**：`adapter-stream` / `llm-stream` /
+  `%adapter-stream` / `%stream-with-registration` 都多接一个 `&key on-chunk`，
+  `adapter-prepare-call` 与 `llm-prepare-call` 造出来的 `:stream` 闭包一并接受它（**只在有回调时
+  才把关键字传下去**，否则每一处「一次回答整段」的 host 适配器都会被要求认识一个它永远不会服务的
+  流式调用者）。契约写在 `ADAPTER-STREAM` 上：**认这个回调的适配器把每一块都通过它交出去、并答
+  一个空向量**；不认的照旧答整段向量 —— agent loop 两边都吃（`push-chunk`），所以一个 host
+  什么都不用改。
+- **两个 adapter 的流式路径**：请求带 `:ON-RESPONSE`（传输层新增：头先到，任何块之前）与
+  `:ON-CHUNK`。`ACCEPTED` 是头说的 —— **被拒的响应根本不喂分帧器**，因为它的正文是关于失败的
+  文档而不是事件流（上游也是先有 Response 才读 body）；`FED` 记传输有没有回调过，没回调就把
+  整段正文自己喂一遍，所以「流式 transport」与「整段 transport」走同一段代码、不会重复投递。
+  收尾照旧：没有 `[DONE]` / `message_stop` ⇒ `STREAM_CLOSED`、正文为空 ⇒ `EMPTY_RESPONSE`。
+- **agent loop 改「第一块到时才起帧」**：`ATTEMPT-START` 挪进 `push-chunk` 的第一次调用（没有块
+  的调用仍在返回后补一次），否则 live 帧会排在 `:START` 之前；派发在任何块之前失败仍然
+  `started` 为假、照旧不结算成空 attempt。回调里**不查** signal：它跑在 adapter 的派发内部，
+  那里一个取消会被报成传输失败 —— 每块之间与返回后的检查照旧。
+
+验证：16 套全过、零 fail —— `dsh.util.http` **67**（新增：头先于块的 `:ON-RESPONSE` 用例）、
+`dsh.llm.llm` **632**（新增两条：回调穿过注册/投影/waterfall 抵达适配器；不认回调的适配器照旧答
+整段）、`dsh.llm.llm-deepseek` **590**（新增六条：两个协议各一条「每块都从回调出去、且与整段
+翻译逐块相同」、一条「transport 只答整段也照样投递」、一条「被拒时一块都不投且抛 provider 错」、
+两个协议各一条「没有终结哨兵 ⇒ STREAM_CLOSED」；另加**分帧器的切分不变性**：正文在每一个切分
+点、以及逐字符喂，都必须与整段跑出同一组帧）、`dsh.core.agent-loop` **2432**（新增「帧在模型调用
+还在飞的时候就发出去了」：适配器在 `ADAPTER-STREAM` 内回调，回调返回时 listener 已经看到帧，
+且会话里落下的仍是完整那条流）、`dsh.subagent.subagent` **1052**、`dsh.compaction.compaction-basic`
+**229**、`dsh.llm.llm-retry` **96**、`dsh.llm.token-meter` **70**、`dsh.boot.minimal-driver` **66**、
+`dsh.boot.standard-driver` **155**、`dsh.goal.goal-round-driver` **91**、
+`dsh.session.session-title-llm` **56**、`dsh.session.session-title-first-prompt-llm` **23**、
+`dsh.session.session-checkpoint-policy` **25**、`dsh.guard.repeat-tool-reminder` **54**、
+`dsh.session.session-log-deepseek` **143**。
+
+顺带更正覆盖总表：`util/http` 724/647/63 → **736/673/67**、`llm/llm` 4654/2929/627 →
+**4677/2975/632**、`llm/llm-deepseek` 6751/2809/505 → **7043/2986/590**、`core/agent-loop`
+3583/8462/2429 → **3613/8530/2432**。
+
+**没做的**：**飞途中的取消**照旧没有 —— `options.signal` 仍在「每块之间」与调用返回后检查，
+所以一次很长的流在取消后最多再跑完当前这次 HTTP 读取（上游用 abort controller 立刻断）；
+真要做需要让传输层能中断那个阻塞读（与 §4.35 里「这里没有取消」同一条边界）。另外传输层的
+`*REQUEST-DEADLINE-SECONDS*` 对**流式**请求不再生效（按空闲判，§4.35），所以一个一直有数据、
+永不结束的流会一直读下去 —— 这是上游的语义，但它现在真的可能发生了。

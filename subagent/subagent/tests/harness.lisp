@@ -131,7 +131,7 @@ wrote it."
                               (list :id "high" :name "High")
                               (list :id "max" :name "Max"))))))
 
-(defmethod adapter-stream ((adapter scripted-adapter) options)
+(defmethod adapter-stream ((adapter scripted-adapter) options &key on-chunk)
   (push options (scripted-adapter-requests adapter))
   (let ((entry (pop (scripted-adapter-script adapter))))
     (unless entry

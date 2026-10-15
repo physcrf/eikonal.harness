@@ -459,8 +459,14 @@ failure."
       (error (condition) (%mailbox-post mailbox (list :failed condition)))))
   (%mailbox-post mailbox '(:end)))
 
-(defun %stream-collect (mailbox cell reader on-chunk idle-seconds)
+(defun %stream-collect (mailbox cell reader on-chunk idle-seconds &key on-response)
   "Consume MAILBOX into the seam's response plist, answering the body as text.
+
+ON-RESPONSE, when given, is called with the status and headers as soon as the
+response begins, before any body piece: a caller that streams has to know whether
+the answer is a success before it can decide what the pieces mean — a rejection's
+body is a document about the failure, not a stream of events.  Upstream's `fetch'
+gives a response head before its body for the same reason.
 
 Every message resets the bound, so the wait is per message and never over the
 whole exchange: that is what makes a long answer that keeps arriving survive, and
@@ -498,7 +504,8 @@ a streaming read; a NIL there waits without a bound."
           (when (eq message :timed-out) (give-up))
           (case (car message)
             (:status (setf status (second message)
-                           headers (third message)))
+                           headers (third message))
+                     (when on-response (funcall on-response status headers)))
             (:chunk (let ((piece (utf8-chunk-text decoder (second message))))
                       (when (plusp (length piece))
                         (when on-chunk (funcall on-chunk piece))
@@ -516,7 +523,7 @@ a streaming read; a NIL there waits without a bound."
       (list :status status :headers headers
             :body (apply #'concatenate 'string (nreverse pieces))))))
 
-(defun %streaming-request (request headers on-chunk idle-seconds)
+(defun %streaming-request (request headers on-chunk idle-seconds &key on-response)
   "One exchange whose body is read as it arrives.
 
 The library's own defaults are captured here, on the caller's thread, and rebound
@@ -544,7 +551,8 @@ same capture `%CALL-WITH-DEADLINE' makes, and for the same reason."
                       (%stream-read mailbox cell url method headers content
                                     (or idle-seconds *request-deadline-seconds*))))
                   :name "dsh http stream")))
-    (%stream-collect mailbox cell reader on-chunk idle-seconds)))
+    (%stream-collect mailbox cell reader on-chunk idle-seconds
+                     :on-response on-response)))
 
 (defun http-request (request)
   "Answer REQUEST as the seam's response plist.
@@ -557,11 +565,13 @@ The body is read in one of three ways, and REQUEST says which:
   `:MAX-BYTES'             the bounded whole read: a declared or observed length
                            over the bound is refused, and the caller holds text;
   `:ON-CHUNK' and/or
-  `:IDLE-TIMEOUT-SECONDS'  the streaming read: the body is answered as it arrives,
-                           `:ON-CHUNK' sees each decoded piece, and the idle bound
-                           is the silence between pieces rather than the exchange,
-                           so an answer that keeps arriving is never interrupted
-                           for taking long;
+  `:IDLE-TIMEOUT-SECONDS'
+  and/or `:ON-RESPONSE'    the streaming read: the body is answered as it arrives,
+                           `:ON-RESPONSE' sees the status and headers before the
+                           first piece, `:ON-CHUNK' sees each decoded piece, and
+                           the idle bound is the silence between pieces rather than
+                           the exchange, so an answer that keeps arriving is never
+                           interrupted for taking long;
   neither                  the whole body, bounded as one exchange by
                            `*REQUEST-DEADLINE-SECONDS*'.
 
@@ -570,6 +580,7 @@ is for a body the caller will hold whole, and the two are different shapes."
   (let ((headers (%header-alist (getf request :headers)))
         (max-bytes (getf request :max-bytes))
         (on-chunk (getf request :on-chunk))
+        (on-response (getf request :on-response))
         (idle-seconds (getf request :idle-timeout-seconds)))
     (cond
       (max-bytes
@@ -578,8 +589,9 @@ is for a body the caller will hold whole, and the two are different shapes."
         (lambda ()
           (%capped-response (getf request :url) (getf request :method) headers
                             (%request-content (getf request :body)) max-bytes))))
-      ((or on-chunk idle-seconds)
-       (%streaming-request request headers on-chunk idle-seconds))
+      ((or on-chunk idle-seconds on-response)
+       (%streaming-request request headers on-chunk idle-seconds
+                           :on-response on-response))
       (t
        (%call-with-deadline
         *request-deadline-seconds*

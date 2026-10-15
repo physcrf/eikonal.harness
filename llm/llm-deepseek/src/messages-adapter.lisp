@@ -39,32 +39,41 @@
 ;;; The protocol's SSE wrapper
 ;;; ---------------------------------------------------------------------------
 
-(defun %messages-sse-events (text)
-  "The decoded provider events TEXT carries, in arrival order.
+(defun %messages-sse-event (frame)
+  "The decoded provider event FRAME carries, validated.
 
 A frame whose payload is not JSON, whose declared event name disagrees with the
 type inside it, or which reports an in-band error is a failure: the first two are
 MALFORMED_RESPONSE and the third is classified by the transport's own
 classifier, which is what makes an in-band error reach the caller with the same
-code a non-success HTTP status would."
+code a non-success HTTP status would.  This is the per-frame half of the walk, so
+a streamed response can be validated as it arrives and a whole-body one cannot
+disagree with it."
+  (let* ((data (sse-frame-data frame))
+         (raw (handler-case (dsh.util.json:json-parse data)
+                (error ()
+                  (error (dsh.llm.llm:make-llm-error
+                          "DeepSeek Messages SSE contains invalid JSON"
+                          "MALFORMED_RESPONSE")))))
+         (event (messages-object raw))
+         (type (%wire-field event "type"))
+         (declared (sse-frame-event frame)))
+    (unless (and (stringp type) (or (null declared) (equal declared type)))
+      (error (dsh.llm.llm:make-llm-error
+              "DeepSeek Messages SSE event type mismatch"
+              "MALFORMED_RESPONSE")))
+    (when (equal type "error")
+      (error (messages-provider-error event nil)))
+    event))
+
+(defun %messages-sse-events (text)
+  "The decoded provider events TEXT carries, in arrival order.
+
+Framing is DSH.LLM.LLM-DEEPSEEK's own PARSE-SSE-FRAMES and each frame is
+validated by %MESSAGES-SSE-EVENT; this is both run once over a whole body."
   (let ((events '()))
     (loop for frame across (parse-sse-frames text)
-          do (let* ((data (sse-frame-data frame))
-                    (raw (handler-case (dsh.util.json:json-parse data)
-                           (error ()
-                             (error (dsh.llm.llm:make-llm-error
-                                     "DeepSeek Messages SSE contains invalid JSON"
-                                     "MALFORMED_RESPONSE")))))
-                    (event (messages-object raw))
-                    (type (%wire-field event "type"))
-                    (declared (sse-frame-event frame)))
-               (unless (and (stringp type) (or (null declared) (equal declared type)))
-                 (error (dsh.llm.llm:make-llm-error
-                         "DeepSeek Messages SSE event type mismatch"
-                         "MALFORMED_RESPONSE")))
-               (when (equal type "error")
-                 (error (messages-provider-error event nil)))
-               (push event events)))
+          do (push (%messages-sse-event frame) events))
     (coerce (nreverse events) 'vector)))
 
 ;;; ---------------------------------------------------------------------------
@@ -129,23 +138,25 @@ registry that prepares plugin-contributed fields."
   (declare (ignore signal))
   (let ((connection (%messages-connection adapter)))
     (list :model (model-info connection provider model)
-          :stream (lambda (options) (%messages-generate adapter options connection)))))
+          :stream (lambda (options &key on-chunk)
+                    (%messages-generate adapter options connection :on-chunk on-chunk)))))
 
-(defmethod dsh.llm.llm:adapter-stream ((adapter deepseek-messages-adapter) options)
-  (%messages-generate adapter options (%messages-connection adapter)))
+(defmethod dsh.llm.llm:adapter-stream ((adapter deepseek-messages-adapter) options
+                                        &key on-chunk)
+  (%messages-generate adapter options (%messages-connection adapter) :on-chunk on-chunk))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One call
 ;;; ---------------------------------------------------------------------------
 
-(defun %messages-generate (adapter options connection)
-  "Stream one Messages call as a chunk vector.
+(defun %messages-generate (adapter options connection &key on-chunk)
+  "Stream one Messages call as a chunk vector, or through ON-CHUNK as it arrives.
 
 The one error boundary the original keeps after its watchdog is kept here: an
 already-typed failure passes through, and anything else is a transport failure
 naming the endpoint."
   (handler-case
-      (%messages-request adapter options connection)
+      (%messages-request adapter options connection :on-chunk on-chunk)
     (dsh.llm.llm:llm-error (condition) (error condition))
     (error (condition)
       (error (dsh.llm.llm:make-llm-error
@@ -170,7 +181,7 @@ uploaded file, which is what the original's `fileIds.size === 0` test does."
           (when (eq (getf options :purpose) :compaction)
             (list "x-deepseek-harness-compact" "1"))))
 
-(defun %messages-request (adapter options connection)
+(defun %messages-request (adapter options connection &key on-chunk)
   "Run one Messages call, retrying at most once for a stale file id.
 
 An image the Files API cannot resolve switches the whole request to inline bytes
@@ -217,12 +228,24 @@ request is serialized and dispatched again."
                                                          :reason reason)))))
                             file-ids))
                      (outcome (%messages-dispatch adapter options connection body
-                                                  key file-ids files)))
+                                                  key file-ids files
+                                                  :on-chunk on-chunk)))
                 (unless (eq outcome :retry)
                   (return outcome))))))))))
 
-(defun %messages-dispatch (adapter options connection body key file-ids files)
-  "Send one serialized attempt and answer its chunks, or :RETRY."
+(defun %messages-dispatch (adapter options connection body key file-ids files &key on-chunk)
+  "Send one serialized attempt and answer its chunks, or :RETRY.
+
+ON-CHUNK, when given, is how the caller takes the chunks as they are produced:
+the request asks the transport to answer the body as it arrives, each complete
+SSE frame is validated and stepped through MESSAGES-TRANSLATOR-STEP, and every
+chunk that produces is handed over at once.  The answer is then an empty vector —
+the chunks have already been delivered — and a stream that ends without
+`message_stop` is STREAM_CLOSED exactly as it is on the whole-body path.
+
+A response that is not a success is not stepped at all: its body is a document
+about the failure, so the pieces are only read for the error the adapter is about
+to raise."
   (let* ((dependencies (%messages-dependencies adapter))
          (extensions (prepare-request-extensions
                       body
@@ -237,23 +260,52 @@ request is serialized and dispatched again."
                                 (list :signal (getf options :signal))))
                       (getf dependencies :prepare-extensions)))
          (fetch (or (getf dependencies :fetch) #'no-http-transport))
+         ;; The streamed path: the scanner frames the body as it arrives, the
+         ;; translator steps one event at a time, and each chunk goes out at once.
+         ;; ACCEPTED is what the response head said, because a rejection's body is
+         ;; a document about the failure rather than a stream of events; FED is
+         ;; whether the transport called back at all, so a transport that answers
+         ;; the whole body at the end is handled by the same code.
+         (translator (and on-chunk (make-messages-translator (getf options :model))))
+         (scanner (and on-chunk (make-sse-scanner)))
+         (accepted nil)
+         (fed nil)
+         (deliver-frame (and on-chunk
+                             (lambda (frame)
+                               (dolist (chunk (messages-translator-step
+                                               translator (%messages-sse-event frame)))
+                                 (funcall on-chunk chunk)))))
+         (feed (and on-chunk
+                    (lambda (text)
+                      (setf fed t)
+                      (when accepted (sse-scanner-write scanner text deliver-frame)))))
          (response (handler-case
                        (funcall fetch
-                                (list :url (concatenate 'string
-                                                        (messages-api-root
-                                                         (connection-base-url connection))
-                                                        "/messages")
-                                      :method :post
-                                      :headers (%messages-headers
-                                                options key
-                                                (funcall (getf dependencies :user-id))
-                                                file-ids)
-                                      :body (%octets (getf extensions :payload))
-                                      ;; The provider's own idle bound, so the read
-                                      ;; is bounded by silence between chunks rather
-                                      ;; than by the length of the whole answer.
-                                      :idle-timeout-seconds
-                                      (connection-idle-seconds connection)))
+                                (append
+                                 (list :url (concatenate 'string
+                                                         (messages-api-root
+                                                          (connection-base-url connection))
+                                                         "/messages")
+                                       :method :post
+                                       :headers (%messages-headers
+                                                 options key
+                                                 (funcall (getf dependencies :user-id))
+                                                 file-ids)
+                                       :body (%octets (getf extensions :payload))
+                                       ;; The provider's own idle bound, so the read
+                                       ;; is bounded by silence between chunks rather
+                                       ;; than by the length of the whole answer.
+                                       :idle-timeout-seconds
+                                       (connection-idle-seconds connection))
+                                 (when on-chunk
+                                   ;; The head first, so a rejection is known
+                                   ;; before its body is read as a stream.
+                                   (list :on-response
+                                         (lambda (status headers)
+                                           (setf accepted
+                                                 (http-response-ok-p (list :status status
+                                                                           :headers headers))))
+                                         :on-chunk feed))))
                      (dsh.util.http:http-stream-idle-timeout-error (condition)
                        ;; What the watchdog upstream refuses with: the provider
                        ;; said nothing for `streamIdleTimeoutMs'.  It is a timeout
@@ -290,4 +342,16 @@ request is serialized and dispatched again."
       (unless (and text (plusp (length text)))
         (error (dsh.llm.llm:make-llm-error
                 "DeepSeek Messages returned no response body" "EMPTY_RESPONSE")))
-      (messages-translate (%messages-sse-events text) (getf options :model)))))
+      (if (null on-chunk)
+          (messages-translate (%messages-sse-events text) (getf options :model))
+          (progn
+            ;; A transport that answered the whole body at the end never called
+            ;; back, so its answer is fed here; one that streamed has already been
+            ;; fed piece by piece, and feeding the body again would deliver every
+            ;; chunk twice.
+            (unless fed (sse-scanner-write scanner text deliver-frame))
+            (sse-scanner-finish scanner deliver-frame)
+            (unless (messages-translator-finished translator)
+              (error (dsh.llm.llm:make-llm-error
+                      "DeepSeek Messages stream ended before message_stop" "STREAM_CLOSED")))
+            #())))))

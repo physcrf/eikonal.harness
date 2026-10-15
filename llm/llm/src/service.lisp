@@ -333,23 +333,34 @@ that waits on I/O must settle promptly after it aborts.")
    "Bind exact model metadata and the eventual dispatch to one adapter generation.
 
 Returns a plist carrying :MODEL, the resolved metadata, and :STREAM, a function of
-one request.  A dynamic adapter overrides this so a settings change between
-preparation and dispatch cannot combine one generation's capabilities with
-another's endpoint.  SIGNAL is cancellation for model resolution.")
+one request and the `&KEY ON-CHUNK' ADAPTER-STREAM documents.  A dynamic adapter
+overrides this so a settings change between preparation and dispatch cannot
+combine one generation's capabilities with another's endpoint.  SIGNAL is
+cancellation for model resolution.")
   (:method ((adapter llm-adapter) provider model &optional signal)
     (list :model (adapter-resolve-model adapter provider model signal)
-          :stream (lambda (options) (adapter-stream adapter options)))))
+          :stream (lambda (options &key on-chunk)
+                    (adapter-stream adapter options :on-chunk on-chunk)))))
 
-(defgeneric adapter-stream (adapter options)
+(defgeneric adapter-stream (adapter options &key on-chunk)
   (:documentation
-   "Stream one model call as raw chunks, as a vector.
+   "Stream one model call as raw chunks, as a vector — or through ON-CHUNK.
 
 The only required method, and the only one with no useful default: the base
 method signals, the way SAVE-TEXT does for a spill backend that implements
 nothing.  Implementations must honor `options.signal` and obey the adapter
-contract documented on the stream chunk shape in TYPES.LISP.")
-  (:method ((adapter llm-adapter) options)
-    (declare (ignore options))
+contract documented on the stream chunk shape in TYPES.LISP.
+
+ON-CHUNK, when given, is a function of one chunk, and an adapter that honors it
+delivers every chunk through it **as the provider produces it** and answers an
+empty vector; the chunks have then already been delivered, and answering them
+again would duplicate them.  An adapter that does not honor it answers the whole
+vector, which is what a caller that passed no ON-CHUNK gets either way.  This is
+the port's answer to the original's async iterator: a pull loop cannot be
+expressed through a synchronously-answering seam, and the live view a caller
+draws is what needs the pieces early rather than the iteration itself.")
+  (:method ((adapter llm-adapter) options &key on-chunk)
+    (declare (ignore options on-chunk))
     (error 'adapter-stream-not-implemented-error
            :adapter-class (class-name (class-of adapter)))))
 
@@ -940,7 +951,8 @@ logging and dispatch, so a hot reload cannot combine one adapter's capability
 result with another's.  It carries :CONFIG, a detached config with adapter-owned
 defaults materialized, :RETRY-POLICY, :ADAPTER-DEFAULTS naming the fields the
 adapter rather than the caller supplied, :CONTEXT, :INPUT-MODALITIES,
-:SYSTEM-PROMPT-UPDATE, and :STREAM, the dispatch entry point.
+:SYSTEM-PROMPT-UPDATE, and :STREAM, the dispatch entry point — a function of the
+request and the `&KEY ON-CHUNK' ADAPTER-STREAM documents.
 
 STREAM must be called with a request whose call-config fields equal :CONFIG; a
 mismatch, or a second call, signals INVALID_PREPARED_CALL."
@@ -976,7 +988,7 @@ mismatch, or a second call, signals INVALID_PREPARED_CALL."
                                           (getf model-info :system-prompt-update)))))
       (append handle
               (list :stream
-                    (lambda (options)
+                    (lambda (options &key on-chunk)
                       (when dispatched
                         (error (make-llm-error "a prepared LLM call can only be dispatched once"
                                                "INVALID_PREPARED_CALL")))
@@ -990,7 +1002,8 @@ mismatch, or a second call, signals INVALID_PREPARED_CALL."
                        (list :registration registration
                              :config resolved-config
                              :model-info model-info
-                             :dispatch (getf adapter-call :stream)))))))))
+                             :dispatch (getf adapter-call :stream))
+                       :on-chunk on-chunk)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Request assembly
@@ -1089,8 +1102,11 @@ ABORTED, ends the stream as `aborted`; everything else ends it as `error`."
                                   :error)
                         :failure failure))))
 
-(defun %adapter-stream (ctx options prepared)
+(defun %adapter-stream (ctx options prepared &key on-chunk)
   "The final adapter boundary: selection, dispatch, and projection, in one vector.
+
+ON-CHUNK travels to the adapter's own `:stream' closure, which is the one the
+prepared call captured; see ADAPTER-STREAM for what honoring it means.
 
 Adapter selection, dispatch, and iteration failures become one terminal failure
 chunk, so nothing a provider SDK threw escapes as a raw condition.  Middleware
@@ -1144,11 +1160,18 @@ request."
           (let ((projected-options (if (eq projected messages)
                                        resolved-options
                                        (%plist-put resolved-options :messages projected))))
-            (funcall dispatch (%for-adapter service projected-options adapter)))))
+            ;; The keyword travels only when there is a callback: a dispatch the
+            ;; host built for the whole-vector contract is a function of one
+            ;; argument, and the port must not require every one of them to know
+            ;; about a streaming caller it will never serve.
+            (if on-chunk
+                (funcall dispatch (%for-adapter service projected-options adapter)
+                         :on-chunk on-chunk)
+                (funcall dispatch (%for-adapter service projected-options adapter))))))
     (error (condition)
       (vector (%adapter-failure-chunk condition (getf options :signal))))))
 
-(defun %stream-with-registration (ctx options prepared)
+(defun %stream-with-registration (ctx options prepared &key on-chunk)
   "Wrap one dispatch in the `llm/stream` waterfall.
 
 The last argument is the innermost continuation, which reaches the adapter's
@@ -1161,14 +1184,14 @@ request and the continuation, and returns the chunk vector."
    options
    (lambda (options next)
      (declare (ignore next))
-     (%adapter-stream ctx options prepared))))
+     (%adapter-stream ctx options prepared :on-chunk on-chunk))))
 
-(defun llm-stream (ctx options)
-  "Stream one model call as raw chunks, as a vector.
+(defun llm-stream (ctx options &key on-chunk)
+  "Stream one model call as raw chunks, as a vector, or through ON-CHUNK.
 
 OPTIONS is the full request and its :PROVIDER selects the adapter.  Replay state
 is retained only when the same adapter instance owns its historical provider and
 the target provider.  Adapter selection, dispatch, and iteration failures become
 a terminal `error` or `aborted` finish chunk; middleware and consumer failures
 remain signalled."
-  (%stream-with-registration ctx options nil))
+  (%stream-with-registration ctx options nil :on-chunk on-chunk))

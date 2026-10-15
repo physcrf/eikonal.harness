@@ -100,38 +100,125 @@ is why `data:  x` carries one leading space and `data: x` carries none."
                       (subseq value 1)
                       value))))))
 
+;;; ---------------------------------------------------------------------------
+;;; The incremental framer
+;;; ---------------------------------------------------------------------------
+;;;
+;;; `PARSE-SSE-FRAMES' below walks a whole body at once, which is what a transport
+;;; used to answer.  A transport that streams answers pieces instead, and a piece
+;;; can end anywhere — inside a line, inside a CRLF, inside a `data:' field — so
+;;; the same rules are kept here as state: text that is not yet a complete line
+;;; stays pending, and a frame is dispatched when the blank line that completes it
+;;; arrives.  `PARSE-SSE-FRAMES' is this scanner run once over a whole body, so the
+;;; two cannot disagree about what a frame is.
+
+(defstruct (sse-scanner (:constructor make-sse-scanner))
+  "The state an incremental SSE walk keeps between pieces."
+  (pending "")
+  (event nil)
+  (data '())
+  (started nil))
+
+(defun %sse-scanner-dispatch (scanner on-frame)
+  "Dispatch the frame SCANNER's accumulated fields complete, when they complete one.
+
+Empty data does not dispatch: the file header's own tightening, which is what
+keeps a keep-alive comment-shaped frame from reaching the reader as an empty
+document."
+  (let ((payload (format nil "~{~a~^~%~}" (nreverse (sse-scanner-data scanner)))))
+    (when (plusp (length payload))
+      (funcall on-frame (list :event (sse-scanner-event scanner) :data payload))))
+  (setf (sse-scanner-data scanner) '()
+        (sse-scanner-event scanner) nil))
+
+(defun %sse-scanner-line (scanner line on-frame)
+  "Consume one complete LINE of SCANNER's walk."
+  (cond ((zerop (length line)) (%sse-scanner-dispatch scanner on-frame))
+        ;; A comment carries transport activity and no payload; the original
+        ;; routes exactly these to its idle watchdog.
+        ((char= (char line 0) #\:) nil)
+        (t (multiple-value-bind (field value) (%sse-field line)
+             (cond ;; An empty value declares no event name: the parser the
+                   ;; original uses normalizes `event:' to `undefined', so a bare
+                   ;; field must not fail every frame's type check.
+                   ((string= field "event")
+                    (setf (sse-scanner-event scanner)
+                          (if (plusp (length value)) value nil)))
+                   ((string= field "data")
+                    (push value (sse-scanner-data scanner))))))))
+
+(defun %sse-scanner-lines (scanner pending complete-p on-frame)
+  "Consume every complete line of PENDING, answering the text left over.
+
+A carriage return that ends PENDING is left over unless COMPLETE-P: while more
+text may still arrive it can turn out to be half of a CRLF, and consuming it now
+would make the line feed that follows look like a second terminator — an empty
+line, and a spurious frame.  At the end of the body there is nothing to pair it
+with, so it is the bare terminator the walk above accepts."
+  (let ((position 0))
+    (loop
+      (let ((line-end (position-if (lambda (character)
+                                     (or (char= character #\Newline)
+                                         (char= character #\Return)))
+                                   pending :start position)))
+        (unless line-end (return))
+        (let ((terminator (char pending line-end)))
+          (when (and (char= terminator #\Return)
+                     (= (1+ line-end) (length pending))
+                     (not complete-p))
+            (return))
+          (%sse-scanner-line scanner (subseq pending position line-end) on-frame)
+          (setf position
+                (if (and (char= terminator #\Return)
+                         (< (1+ line-end) (length pending))
+                         (char= (char pending (1+ line-end)) #\Newline))
+                    (+ line-end 2)
+                    (1+ line-end))))))
+    (subseq pending position)))
+
+(defun sse-scanner-write (scanner text on-frame)
+  "Consume TEXT, calling ON-FRAME with each frame TEXT completes.
+
+An unterminated tail stays pending: a frame is complete at its blank line and not
+before, so a provider that dies mid-frame delivers nothing for it.  A carriage
+return at the very end also stays pending until the walk finishes or the next
+piece arrives; see SSE-SCANNER-FINISH."
+  (when (plusp (length text))
+    (setf (sse-scanner-pending scanner)
+          (concatenate 'string (sse-scanner-pending scanner) text)))
+  (let ((pending (sse-scanner-pending scanner)))
+    ;; A byte-order mark is one character by the time text reaches here — the
+    ;; transport decodes across pieces — so it cannot arrive split; it is stripped
+    ;; once, at the very beginning of the body.
+    (unless (sse-scanner-started scanner)
+      (when (plusp (length pending))
+        (when (= (char-code (char pending 0)) +byte-order-mark+)
+          (setf pending (subseq pending 1)))
+        (setf (sse-scanner-started scanner) t)))
+    (setf (sse-scanner-pending scanner)
+          (%sse-scanner-lines scanner pending nil on-frame)))
+  (values))
+
+(defun sse-scanner-finish (scanner on-frame)
+  "Consume the text the walk held back, as the end of the body.
+
+This is what makes a streamed read agree with a whole-body one: a body that ends
+on a bare carriage return dispatches its last frame here, and only the genuinely
+unterminated tail of a torn body is still dropped."
+  (setf (sse-scanner-pending scanner)
+        (%sse-scanner-lines scanner (sse-scanner-pending scanner) t on-frame))
+  (values))
+
 (defun parse-sse-frames (text)
   "The SSE frames TEXT carries, in order, as a vector.
 
 Each frame is a plist carrying :EVENT and :DATA; :EVENT is NIL for a frame whose
 provider sent no event name.  A trailing line without a terminator is dropped,
-so a truncated response yields the events it completed and nothing more."
+so a truncated response yields the events it completed and nothing more.  This is
+SSE-SCANNER-WRITE over a whole body; see the section above."
   (let ((frames '())
-        (event nil)
-        (data '())
-        (length (length text))
-        (position 0))
-    (when (and (plusp length) (= (char-code (char text 0)) +byte-order-mark+))
-      (setf position 1))
-    (loop
-      (when (>= position length) (return))
-      (multiple-value-bind (line-end next) (%sse-line-end text position)
-        ;; An unterminated tail is not an event; see the file header.
-        (unless line-end (return))
-        (let ((line (subseq text position line-end)))
-          (setf position next)
-          (cond ((zerop (length line))
-                 (let ((payload (format nil "~{~a~^~%~}" (nreverse data))))
-                   (when (plusp (length payload))
-                     (push (list :event event :data payload) frames)))
-                 (setf data '())
-                 (setf event nil))
-                ((char= (char line 0) #\:) nil)
-                (t (multiple-value-bind (field value) (%sse-field line)
-                     (cond                             ;; An empty value declares no event name: the parser the
-                            ;; original uses normalizes `event:' to `undefined', so a
-                            ;; bare field must not fail every frame's type check.
-                            ((string= field "event")
-                             (setf event (if (plusp (length value)) value nil)))
-                           ((string= field "data") (push value data)))))))))
+        (scanner (make-sse-scanner)))
+    (flet ((collect (frame) (push frame frames)))
+      (sse-scanner-write scanner text #'collect)
+      (sse-scanner-finish scanner #'collect))
     (coerce (nreverse frames) 'vector)))

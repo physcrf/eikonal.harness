@@ -55,7 +55,7 @@
   (declare (ignore adapter signal))
   (list :provider provider :id model :name model))
 
-(defmethod adapter-stream ((adapter scripted-adapter) options)
+(defmethod adapter-stream ((adapter scripted-adapter) options &key on-chunk)
   (when (scripted-probe adapter)
     (setf (scripted-probe-result adapter) (funcall (scripted-probe adapter))))
   (push options (scripted-requests adapter))
@@ -75,7 +75,7 @@ makes the caller's post-stream check the one that refuses the call."))
   (declare (ignore adapter signal))
   (list :provider provider :id model :name model))
 
-(defmethod adapter-stream ((adapter cooperative-adapter) options)
+(defmethod adapter-stream ((adapter cooperative-adapter) options &key on-chunk)
   (declare (ignore adapter))
   (let ((signal (getf options :signal)))
     (unless signal (error "expected title request signal"))

@@ -61,7 +61,7 @@ in one class, and CALL-NEXT-METHOD keeps every default reachable."))
   (let ((function (slot-value adapter 'prepare-fn)))
     (if function (funcall function provider model signal) (call-next-method))))
 
-(defmethod adapter-stream ((adapter stub-adapter) options)
+(defmethod adapter-stream ((adapter stub-adapter) options &key on-chunk)
   (setf (stub-adapter-last-options adapter) options)
   (let ((function (slot-value adapter 'stream-fn)))
     (if function (funcall function options) (call-next-method))))
@@ -982,3 +982,49 @@ prepared call captured."
                          (funcall next)))
     (llm-stream ctx (list :provider "initial" :model "m" :messages #()))
     (is (same "routed" (getf (stub-adapter-last-options adapter) :provider)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The callback a streamed call carries
+;;; ---------------------------------------------------------------------------
+
+(defclass callback-adapter (stub-adapter) ()
+  (:documentation
+   "A stub that honors ON-CHUNK the way a streaming adapter does: it hands its
+chunks over while the call is in flight and answers the empty vector, which is the
+contract ADAPTER-STREAM states."))
+
+(defmethod adapter-stream ((adapter callback-adapter) options &key on-chunk)
+  (declare (ignore options))
+  (if (null on-chunk)
+      +script+
+      (progn
+        (funcall on-chunk (list :type :text-delta :index 0 :text "streamed"))
+        #())))
+
+(test on-chunk-reaches-the-adapter-through-selection-and-projection
+  ;; The keyword is the port's answer to the original's async iterator: the adapter
+  ;; that can produce pieces early is the one that has to know about it, so it
+  ;; travels through registration, projection, and the `llm/stream` waterfall
+  ;; unchanged — and a caller that asked for it gets the pieces instead of a vector.
+  (let* ((ctx (setup))
+         (delivered '())
+         (adapter (make-instance 'callback-adapter)))
+    (llm-register-adapter ctx (list "route") adapter)
+    (let ((returned (llm-stream ctx (list :provider "route" :model "model")
+                                :on-chunk (lambda (chunk) (push chunk delivered)))))
+      (is (equal #() returned) "an adapter that honored the callback answered nothing")
+      (is (same (list (list :type :text-delta :index 0 :text "streamed")) delivered)))))
+
+(test a-dispatch-that-ignores-on-chunk-still-answers-the-whole-vector
+  ;; The keyword travels only when a caller asks for one, so an adapter that knows
+  ;; nothing about streaming keeps the whole-vector contract it always had.
+  (let* ((ctx (setup))
+         (delivered '())
+         (adapter (make-instance 'stub-adapter)))
+    (llm-register-adapter ctx (list "route") adapter)
+    (is (same +script+ (llm-stream ctx (list :provider "route" :model "model"))))
+    ;; and the same adapter with a callback still answers its vector: it does not
+    ;; honor the keyword, so nothing was delivered and nothing was lost.
+    (is (same +script+ (llm-stream ctx (list :provider "route" :model "model")
+                                   :on-chunk (lambda (chunk) (push chunk delivered)))))
+    (is (null delivered))))

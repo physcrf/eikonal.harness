@@ -534,22 +534,42 @@ inbox insertion."
                                                  (list :frame frame)))))
                    (started nil))
               ;; First boundary: dispatch the stream and settle it durably.
-              (handler-case
-                  (progn
-                    (let ((stream (if prepared-call
-                                      (funcall (getf prepared-call :stream) request)
-                                      (llm-stream (%agent-loop-ctx agent) request))))
-                      (%throw-if-aborted signal)
-                      (attempt-start live)
-                      (setf started t)
-                      (loop for chunk across stream
-                            do (progn (%throw-if-aborted signal)
-                                      (attempt-push live chunk)))
-                      (%throw-if-aborted signal)))
-                (error (condition)
-                  (unless started (error condition))
-                  (%settle-failed-attempt agent live request signal condition)
-                  (error condition)))
+              ;; The chunks can arrive while the call is still in flight (see
+              ;; ADAPTER-STREAM's ON-CHUNK), so the attempt starts on the first one:
+              ;; taking the pieces early is the whole point — a panel draws them as
+              ;; they land — and a live frame before ATTEMPT-START would be out of
+              ;; order.  A call that fails before any chunk leaves STARTED false,
+              ;; which is what keeps a dispatch failure from being settled as an
+              ;; empty attempt.  The callback itself does not test the signal: it
+              ;; runs inside the adapter's dispatch, where an abort would be
+              ;; reported as a transport failure instead of as the caller's own.
+              (let ((push-chunk (lambda (chunk)
+                                  (unless started
+                                    (attempt-start live)
+                                    (setf started t))
+                                  (attempt-push live chunk))))
+                (handler-case
+                    (progn
+                      (let ((stream (if prepared-call
+                                        (funcall (getf prepared-call :stream) request
+                                                 :on-chunk push-chunk)
+                                        (llm-stream (%agent-loop-ctx agent) request
+                                                    :on-chunk push-chunk))))
+                        (%throw-if-aborted signal)
+                        (unless started
+                          (attempt-start live)
+                          (setf started t))
+                        ;; An adapter that honored ON-CHUNK answers an empty vector;
+                        ;; one that did not answers the whole one, and this is where
+                        ;; those chunks are taken.
+                        (loop for chunk across stream
+                              do (progn (%throw-if-aborted signal)
+                                        (funcall push-chunk chunk)))
+                        (%throw-if-aborted signal)))
+                  (error (condition)
+                    (unless started (error condition))
+                    (%settle-failed-attempt agent live request signal condition)
+                    (error condition))))
               ;; Second boundary: the terminal reason is authoritative.
               (handler-case
                   (let ((finish (attempt-finish live)))

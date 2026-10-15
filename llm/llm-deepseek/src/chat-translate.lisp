@@ -94,6 +94,134 @@ anything but a non-empty string leaves the established value alone."
                       :name (or (getf block :name) "")
                       :arguments (getf block :text)))))
 
+(defstruct (chat-translator (:constructor make-chat-translator))
+  "The state one chat-completions translation keeps between payloads.
+
+The walk below is the original's, one payload at a time: the blocks it has opened
+and their order, what the finish reason and usage will be once the sentinel
+arrives, and the next block index to hand out.  Keeping that state here is what
+lets a streamed response be translated as it arrives instead of after it ends."
+  (next-index 0)
+  (text-block nil)
+  (reasoning-block nil)
+  (tool-blocks (make-hash-table :test #'eql))
+  (order '())
+  (pending-finish nil)
+  (pending-usage nil)
+  (finished nil))
+
+(defun chat-translator-step (translator payload)
+  "Consume one SSE data PAYLOAD, answering the chunks it produced, in order.
+
+The `[DONE]` sentinel answers every terminal chunk — the block ends, usage, and
+the finish — and marks TRANSLATOR finished.  Nothing after a sentinel produces
+anything, which is the original's own early exit, and a malformed payload is
+MALFORMED_RESPONSE.
+
+The body is the original walk with its local state moved into TRANSLATOR, so the
+two cannot drift: the SYMBOL-MACROLET below is what makes the same sentences read
+the same way."
+  (symbol-macrolet ((next-index (chat-translator-next-index translator))
+                    (text-block (chat-translator-text-block translator))
+                    (reasoning-block (chat-translator-reasoning-block translator))
+                    (tool-blocks (chat-translator-tool-blocks translator))
+                    (order (chat-translator-order translator))
+                    (pending-finish (chat-translator-pending-finish translator))
+                    (pending-usage (chat-translator-pending-usage translator)))
+    (unless (chat-translator-finished translator)
+      (let ((chunks '()))
+        (labels ((emit (chunk) (push chunk chunks))
+                 (open-block (kind)
+                   (let ((block (list :index next-index :kind kind :text ""
+                                      :call-id nil :name nil)))
+                     (incf next-index)
+                     (push block order)
+                     block)))
+          (if (equal payload +done+)
+              (progn
+                (dolist (block (nreverse order))
+                  (emit (list :type :block-end
+                              :index (getf block :index)
+                              :block (%close-block block))))
+                (when pending-usage
+                  (emit (list :type :usage :usage pending-usage)))
+                (let ((reason (or pending-finish (list :kind :stop))))
+                  (emit (list :type :finish
+                              :reason (if (and (eq (getf reason :kind) :stop)
+                                               (null order))
+                                          (list :kind :error
+                                                :failure (list :message "model returned a completed response with no content"
+                                                               :code dsh.llm.llm:+empty-response-code+))
+                                          reason))))
+                (setf (chat-translator-finished translator) t))
+              (let ((chunk (handler-case (dsh.util.json:json-parse payload)
+                             (error ()
+                               (error (dsh.llm.llm:make-llm-error
+                                       (format nil "malformed SSE payload: ~a"
+                                               (subseq payload 0 (min 120 (length payload))))
+                                       "MALFORMED_RESPONSE"))))))
+                (loop for choice across (or (%wire-nullish (wire-chunk-choices chunk)) #())
+                      do (let ((delta (wire-choice-delta choice)))
+                           ;; Reasoning first: thinking mode interleaves it before
+                           ;; text, and the empty-string first chunk must not open
+                           ;; a block.
+                           (let ((reasoning (wire-delta-reasoning-content delta)))
+                             (when (and (stringp reasoning) (plusp (length reasoning)))
+                               (unless reasoning-block
+                                 (setf reasoning-block (open-block :reasoning))
+                                 (emit (list :type :block-start
+                                             :index (getf reasoning-block :index)
+                                             :block-type :reasoning)))
+                               (setf (getf reasoning-block :text)
+                                     (concatenate 'string (getf reasoning-block :text) reasoning))
+                               (emit (list :type :reasoning-delta
+                                           :index (getf reasoning-block :index)
+                                           :text reasoning))))
+                           (let ((content (wire-delta-content delta)))
+                             (when (and (stringp content) (plusp (length content)))
+                               (unless text-block
+                                 (setf text-block (open-block :text))
+                                 (emit (list :type :block-start
+                                             :index (getf text-block :index)
+                                             :block-type :text)))
+                               (setf (getf text-block :text)
+                                     (concatenate 'string (getf text-block :text) content))
+                               (emit (list :type :text-delta
+                                           :index (getf text-block :index)
+                                           :text content))))
+                           (loop for call across (or (%wire-nullish (wire-delta-tool-calls delta)) #())
+                                 do (let* ((wire-index (wire-tool-call-index call))
+                                           (block (gethash wire-index tool-blocks)))
+                                      (unless block
+                                        (setf block (open-block :tool-call))
+                                        (setf (gethash wire-index tool-blocks) block)
+                                        (emit (list :type :block-start
+                                                    :index (getf block :index)
+                                                    :block-type :tool-call)))
+                                      (setf (getf block :call-id)
+                                            (%accept-identity (getf block :call-id)
+                                                              (wire-tool-call-id call)))
+                                      (setf (getf block :name)
+                                            (%accept-identity (getf block :name)
+                                                              (wire-tool-call-name call)))
+                                      (let ((fragment (or (%wire-nullish (wire-tool-call-arguments call)) "")))
+                                        (setf (getf block :text)
+                                              (concatenate 'string (getf block :text) fragment))
+                                        (emit (append (list :type :tool-call-delta
+                                                            :index (getf block :index)
+                                                            :id (or (getf block :call-id) ""))
+                                                      (when (getf block :name)
+                                                        (list :name (getf block :name)))
+                                                      (list :arguments-delta fragment))))))
+                           (let ((finish (wire-choice-finish-reason choice)))
+                             (when (stringp finish)
+                               (setf pending-finish (map-finish-reason finish))))))
+                ;; Usage may arrive attached to the finish chunk or as a trailing
+                ;; usage-only chunk, so the latest wins.
+                (when (wire-chunk-usage chunk)
+                  (setf pending-usage (map-usage (wire-chunk-usage chunk))))))
+          (nreverse chunks))))))
+
 (defun chat-translate (payloads)
   "Consume SSE data payloads ending with `[DONE]` and answer the chunk vector.
 
@@ -102,110 +230,21 @@ usage, and the finish reason are all deferred to the sentinel, and a stop or
 absent finish with no opened block is a degenerate provider completion, which maps
 to an EMPTY_RESPONSE error finish rather than a successful empty message.
 
-The walk exits by RETURN-FROM rather than by a loop return, because the loop's
-own value is discarded and the truncation failure below it has to stay
-unreachable on the sentinel path."
-  (let ((chunks '())
-        (next-index 0)
-        (text-block nil)
-        (reasoning-block nil)
-        (tool-blocks (make-hash-table :test 'eql))
-        (order '())
-        (pending-finish nil)
-        (pending-usage nil))
-    (block done
-      (labels ((emit (chunk) (push chunk chunks))
-               (open-block (kind)
-                 (let ((block (list :index next-index :kind kind :text ""
-                                  :call-id nil :name nil)))
-                   (incf next-index)
-                   (push block order)
-                   block)))
-        (loop for payload across payloads
-              do (if (equal payload +done+)
-                     (progn
-                       (dolist (block (nreverse order))
-                         (emit (list :type :block-end
-                                     :index (getf block :index)
-                                     :block (%close-block block))))
-                       (when pending-usage
-                         (emit (list :type :usage :usage pending-usage)))
-                       (let ((reason (or pending-finish (list :kind :stop))))
-                         (emit (list :type :finish
-                                     :reason (if (and (eq (getf reason :kind) :stop)
-                                                      (null order))
-                                                 (list :kind :error
-                                                       :failure (list :message "model returned a completed response with no content"
-                                                                      :code dsh.llm.llm:+empty-response-code+))
-                                                 reason))))
-                       (return-from done (coerce (nreverse chunks) 'vector)))
-                   (let ((chunk (handler-case (dsh.util.json:json-parse payload)
-                                  (error ()
-                                    (error (dsh.llm.llm:make-llm-error
-                                            (format nil "malformed SSE payload: ~a"
-                                                    (subseq payload 0 (min 120 (length payload))))
-                                            "MALFORMED_RESPONSE"))))))
-                     (loop for choice across (or (%wire-nullish (wire-chunk-choices chunk)) #())
-                           do (let ((delta (wire-choice-delta choice)))
-                                ;; Reasoning first: thinking mode interleaves it
-                                ;; before text, and the empty-string first chunk
-                                ;; must not open a block.
-                                (let ((reasoning (wire-delta-reasoning-content delta)))
-                                  (when (and (stringp reasoning) (plusp (length reasoning)))
-                                    (unless reasoning-block
-                                      (setf reasoning-block (open-block :reasoning))
-                                      (emit (list :type :block-start
-                                                  :index (getf reasoning-block :index)
-                                                  :block-type :reasoning)))
-                                    (setf (getf reasoning-block :text)
-                                          (concatenate 'string (getf reasoning-block :text) reasoning))
-                                    (emit (list :type :reasoning-delta
-                                                :index (getf reasoning-block :index)
-                                                :text reasoning))))
-                                (let ((content (wire-delta-content delta)))
-                                  (when (and (stringp content) (plusp (length content)))
-                                    (unless text-block
-                                      (setf text-block (open-block :text))
-                                      (emit (list :type :block-start
-                                                  :index (getf text-block :index)
-                                                  :block-type :text)))
-                                    (setf (getf text-block :text)
-                                          (concatenate 'string (getf text-block :text) content))
-                                    (emit (list :type :text-delta
-                                                :index (getf text-block :index)
-                                                :text content))))
-                                (loop for call across (or (%wire-nullish (wire-delta-tool-calls delta)) #())
-                                      do (let* ((wire-index (wire-tool-call-index call))
-                                                (block (gethash wire-index tool-blocks)))
-                                           (unless block
-                                             (setf block (open-block :tool-call))
-                                             (setf (gethash wire-index tool-blocks) block)
-                                             (emit (list :type :block-start
-                                                         :index (getf block :index)
-                                                         :block-type :tool-call)))
-                                           (setf (getf block :call-id)
-                                                 (%accept-identity (getf block :call-id)
-                                                                   (wire-tool-call-id call)))
-                                           (setf (getf block :name)
-                                                 (%accept-identity (getf block :name)
-                                                                   (wire-tool-call-name call)))
-                                           (let ((fragment (or (%wire-nullish (wire-tool-call-arguments call)) "")))
-                                             (setf (getf block :text)
-                                                   (concatenate 'string (getf block :text) fragment))
-                                             (emit (append (list :type :tool-call-delta
-                                                                 :index (getf block :index)
-                                                                 :id (or (getf block :call-id) ""))
-                                                           (when (getf block :name)
-                                                             (list :name (getf block :name)))
-                                                           (list :arguments-delta fragment))))))
-                                (let ((finish (wire-choice-finish-reason choice)))
-                                  (when (stringp finish)
-                                    (setf pending-finish (map-finish-reason finish))))))
-                     ;; Usage may arrive attached to the finish chunk or as a
-                     ;; trailing usage-only chunk, so the latest wins.
-                     (when (wire-chunk-usage chunk)
-                       (setf pending-usage (map-usage (wire-chunk-usage chunk)))))))
-      ;; `parse-sse` guarantees the sentinel or signals, so reaching here means
-      ;; the payload source violated that contract.
+This is CHAT-TRANSLATOR-STEP run over a whole payload vector, which is what a
+transport that answers at once hands over; a streamed response steps the same
+translator per frame instead, so the two cannot disagree."
+  (let ((translator (make-chat-translator))
+        (chunks '()))
+    (loop for payload across payloads
+          do (dolist (chunk (chat-translator-step translator payload))
+               (push chunk chunks))
+             ;; The original stops at the sentinel, so a payload after it is never
+             ;; parsed; so does this.
+             (when (chat-translator-finished translator)
+               (return)))
+    (unless (chat-translator-finished translator)
+      ;; `%chat-sse-payloads` guarantees the sentinel or signals, so reaching here
+      ;; means the payload source violated that contract.
       (error (dsh.llm.llm:make-llm-error "SSE payload stream ended without [DONE]"
-                                         "STREAM_CLOSED"))))))
+                                         "STREAM_CLOSED")))
+    (coerce (nreverse chunks) 'vector)))

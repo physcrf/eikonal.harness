@@ -156,7 +156,7 @@ Each call shifts the next entry, so the nth model call gets the nth reply and an
 exhausted script refuses the call.  An entry is a vector of chunks or a function
 of the request answering one."))
 
-(defmethod adapter-stream ((adapter scripted-adapter) options)
+(defmethod adapter-stream ((adapter scripted-adapter) options &key on-chunk)
   (push options (scripted-adapter-requests adapter))
   (let ((entry (pop (scripted-adapter-script adapter))))
     (unless entry

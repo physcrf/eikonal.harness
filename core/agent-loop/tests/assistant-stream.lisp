@@ -163,3 +163,70 @@ and `:REVISIONS' a thunk answering the revision counter's last value."
     (attempt-push attempt (chunk-start 0 :text))
     (is (same (list :kind :stop) (attempt-finish attempt)))
     (is (null (attempt-usage attempt)))))
+;;; ---------------------------------------------------------------------------
+;;; Frames reach a caller while the call is still in flight
+;;; ---------------------------------------------------------------------------
+;;;
+;;; ON-CHUNK is what makes a live view live: the driver hands the adapter a
+;;; callback, the adapter calls it with each chunk as the provider produces it, and
+;;; the frame for that chunk is published before the callback returns.  A caller
+;;; that draws frames — the editor's panel is one — therefore sees the text grow
+;;; while the answer is still being written instead of in one burst at the end.
+;;; The adapter below hands its chunks over inside ADAPTER-STREAM, which is where a
+;;; streaming transport makes it call back, and records what a frame listener had
+;;; already seen at each delivery.
+
+(defclass live-mock-adapter (mock-adapter)
+  ((watch :initarg :watch :initform nil :reader live-mock-adapter-watch)
+   (delivered-at :initform '() :accessor live-mock-adapter-delivered-at)))
+
+(defmethod dsh.llm.llm:adapter-stream ((adapter live-mock-adapter) options &key on-chunk)
+  (push options (mock-adapter-requests adapter))
+  (let* ((entry (pop (mock-adapter-script adapter)))
+         (chunks (if (functionp entry) (funcall entry options) entry)))
+    (unless entry
+      (error "LiveMockAdapter: script exhausted"))
+    (if (null on-chunk)
+        chunks
+        ;; The pieces are handed over before this call answers, which is the whole
+        ;; difference between a streamed reply and one that arrives at the end.
+        (progn
+          (loop for chunk across chunks
+                do (funcall on-chunk chunk)
+                   (let ((watch (live-mock-adapter-watch adapter)))
+                     (when watch
+                       (push (funcall watch) (live-mock-adapter-delivered-at adapter)))))
+          #()))))
+
+(test frames-are-published-while-the-model-call-is-still-in-flight
+  (let* ((ctx (plugin-ctx))
+         (agent nil)
+         (frames 0)
+         (adapter (make-instance 'live-mock-adapter
+                                 :watch (lambda () frames)
+                                 :script (list (vector (chunk-start 0 :text)
+                                                       (chunk-text 0 "hi")
+                                                       (list :type :finish
+                                                             :reason (list :kind :stop)))))))
+    (context-on ctx :agent/assistant-stream
+                (lambda (payload)
+                  (when (and agent (eq agent (getf payload :agent)))
+                    (incf frames))))
+    (setf agent (plugin-agent ctx "live-frames" adapter))
+    (agent-followup agent (user-text "go"))
+    (let* ((session (agent-session agent))
+           (message (event-of session :assistant/message)))
+      ;; Every delivery saw at least one frame already: the frame for the chunk just
+      ;; handed over, and for the first chunk the attempt's own start too.  This is
+      ;; the whole point — a panel drawing frames sees the text grow while the
+      ;; answer is still being written.
+      (is (plusp (length (live-mock-adapter-delivered-at adapter))))
+      (is (every #'plusp (live-mock-adapter-delivered-at adapter))
+          "each chunk was visible as a frame before the call answered")
+      ;; And the durable account is still the whole stream: taking the pieces early
+      ;; does not replace the attempt's own accumulation.
+      (is (some (lambda (chunk)
+                  (and (eq (getf chunk :type) :text-delta)
+                       (equal "hi" (getf chunk :text))))
+                (stream-chunks (getf (event-data message) :stream)))
+          "what streamed is what the session committed"))))
