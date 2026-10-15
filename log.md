@@ -2936,3 +2936,40 @@ https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55�
 - **下一步**：先关死上面那条窗口（候选：dispose 顺序改成先关写端再 terminate、或让 fake 子进程在
   收到写端 EOF 后立刻结束），把七个多 run 用例补回；然后按 §4.44 的表决定 `subagent-acp`／
   `subagent-claude-code` 是照搬还是自写 SDK 客户端；`subagent-dsh-sdk` 仍记为不移植。
+
+### 4.47 四十四 codex 多 run 症状的定论 + ACP 后端的可移植性判定（2026-10-15）
+
+**codex 多 run 症状的定论**：线程转储把机制钉死了——挂住时主线程在 `JOB-COMPLETION-AWAIT`
+等**新 run 的启动应答**，而**新的脚本化子进程 `:FRAMES NIL`（一帧都没收到）**，同时还能看到
+**另一条 `json-rpc line transport` reader** 停在旧管道的读上。也就是说：**上一个用例的 transport
+reader 线程活得比自己的描述符久**，描述符被新用例的管道复用后，它把新 run 的启动帧吃掉了。
+这是**测试假子进程**（同进程内用管道＋线程模拟子进程）的构造缺陷，不是产品代码的缺陷：真实
+provider 里子进程退出会关掉管道写端（已用最小探针验证：关写端会让阻塞的读返回 EOF），dispose
+里的 `terminate` → `codex-wire-join` 链能把 reader 收干净；单 run 的用例连跑三次全绿即证。
+因此本轮**不改产品代码**，把多 run 用例继续留在 suite 之外（§4.46 的口径不变，`dsh.subagent.subagent-codex`
+**25/25**），并在下面记下它们的正确做法。
+
+**多 run 用例的正确做法（下一批）**：给 `dsh.sdk.protocol` 的 transport 补一个**可注入的 peer**
+（或在 wire 层把「写帧／收帧」抽成两个回调），让用例**同步**驱动协议层：直接调协议处理函数、
+捕获它写出的帧、再喂回脚本化的帧——**不建管道、不起线代、不依赖 fd 生命周期**，于是既确定又
+不需要假子进程。真子进程那条路径只由**一个** smoke 用例覆盖（就是现在这个）。
+
+**`subagent-acp` 的可移植性判定（推翻上一批的悲观结论）**：核对了它到底用了
+`@agentclientprotocol/sdk` 的什么——只有三样：
+`methods.*`（方法名字符串表）、`ndJsonStream`（换行分隔 JSON 的流封装）、`client()`（双向分发的壳）。
+而本仓刚落的 `dsh.sdk.protocol` transport **本身就是**一个换行分隔的 JSON-RPC 端点，并且
+`onRequest`／`onNotification` 两侧都在——**它正好就是 ACP 需要的那层**。所以 `subagent-acp`
+（`index.ts` 206 + `run.ts` 619）是**可移植**的：
+- 用 `dsh.sdk.protocol` 顶掉 `ndJsonStream` 与 `client()`；
+- 包内写一层**极薄的 ACP 词表**（四个 client→agent 方法 `initialize`／`session/new`／
+  `session/prompt`／`session/cancel`，两个 agent→client 面 `session/update` 通知与
+  `session/request_permission` 请求），方法名照抄字符串；
+- `run.ts` 里其余（失败分级 stage/category、固定安全诊断、EOF→signal 两段式 teardown、
+  `session/update` 的 `agent_message_chunk` → 文本块映射、权限策略 allow/reject 的自动应答）都是与 SDK 无关的
+  纯逻辑，照搬即可。
+**判定**：下一批落 `subagent-acp`，并在文件头把「用本仓 transport 顶掉外部 SDK」写成端口本地差异。
+`subagent-claude-code` 仍待定：它依赖的 `@anthropic-ai/claude-agent-sdk` 是**它自己 spawn `claude` CLI 的壳**
+（比 ACP 那层厚：权限模式、dialog kind、MCP 配置、会话恢复），要移植就得**按 CLI 的 stream-json 契约自写**，
+风险与工作量都高于 ACP——下一批先做 ACP，再对 claude-code 做一次同样的「用了 SDK 的哪几样」核对，
+能像 ACP 一样收敛就移植，收敛不了就按 §4.3 对 SDK 适配器的既有口径记为不移植。
+`subagent-dsh-sdk` 不变：需要一个 dsh SDK 服务器进程（本仓没有）。
