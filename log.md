@@ -136,6 +136,8 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `plan/plan-mode/` | `packages/plan/plan-mode`（评审通道与 `/plan` 命令尚未接线，两个接缝已落，见 §4.3） | 807 行 | 1069 行 | 117 |
 | `subagent/subagent/` | `packages/subagent/subagent`（委派接缝：provider 契约、子代描述符、目录发现、身份与计时投影、一次性 run 结算、续存管理器；`client.ts`／`invariant.ts`／Typert Remote 面不移植） | 5756 行 | 9147 行 | 1020 |
 | `subagent/subagent-in-process-driver/` | `packages/subagent/subagent-in-process-driver`（进程内一次性子代的共享驱动＋结构化输出运行时） | 431 行 | 362 行 | 30 |
+| `subagent/subagent-spawn-in-process/` | `packages/subagent/subagent-spawn-in-process`（全新子代的进程内 provider） | 106 行 | 177 行 | 12 |
+| `subagent/subagent-fork-in-process/` | `packages/subagent/subagent-fork-in-process`（带父代完成回合前缀的进程内 provider） | 119 行 | 215 行 | 20 |
 | `skill/skill/` | `packages/skill/skill`（技能 provider 注册表接缝） | 1373 行 | 1362 行 | 154 |
 | `skill/tool-skill/` | `packages/skill/tool-skill`（面向模型的 `skill` 工具、会话技能目录、`/name` 手势） | 901 行 | 833 行 | 96 |
 | `skill/skill-filesystem/` | `packages/skill/skill-filesystem`（本地文件系统技能 provider；文件监视器与 `yaml` 依赖不移植，见 §4.6） | 1486 行 | 1105 行 | 142 |
@@ -592,8 +594,9 @@ no launcher patching is involved」——即**不需要**启动脚手架打补�
 - **未移植（agent 面，16 个包，delegation 一族已开始落）**：`delegation` 一族六件——
   `tool-subagent`、`tool-subagent-control`（`list-agents` 是它的子路径）、
   `subagent-fork-in-process`、`subagent-spawn-in-process`、`subagent-codex`、
-  `subagent-claude-code`（接缝本体 `subagent` 与**栈底** `subagent-in-process-driver` 已落，
-  见 §4.38；`subagent-acp`／`subagent-dsh-sdk` 仍未移植，二者不在本族的件数内）；
+  `subagent-claude-code`（接缝本体 `subagent`、**栈底** `subagent-in-process-driver` 与
+  `subagent-spawn-in-process`／`subagent-fork-in-process` 两个进程内 provider 已落，
+  见 §4.38 与 §4.39；`subagent-acp`／`subagent-dsh-sdk` 仍未移植，二者不在本族的件数内）；
   `workflow` 一族四件——`workflow`、`workflow-ptc`、`tool-workflow`、`tool-ralph`；
   外围六件——`tool-todo`、`tool-web`、`tool-present`（批次⑥）、`interaction/permission-presets`、
   `fs-sandbox`（批次⑧）五件已落地，`skill-badge` 已随批次⑬ 落地；`preset/agent-presets`（名册机制本身）与
@@ -2630,4 +2633,34 @@ https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55�
 - **下一步**：`subagent-spawn-in-process`（185 行，全新子代 provider）→
   `subagent-fork-in-process`（115 行，种子子代 provider）→ `tool-subagent`（1788 行，模型可见的
   委派工具）→ `tool-subagent-control`＋`list-agents`（380 行）；之后才是需要外部 CLI 的
+  `subagent-codex`／`subagent-claude-code`／`subagent-acp`／`subagent-dsh-sdk`。
+
+### 4.39 ㊻ delegation 一族续：spawn 与 fork 两个进程内 provider（2026-10-15）
+
+接着 §4.38 的栈底，把两个直接建在驱动上的 provider 落了（各自独立系统，照上游的包边界）：
+
+- **`subagent-spawn-in-process`**（106 源行 + 177 测试行）：最便宜的传输 —— 每个子代都是同一个
+  Cordis 上下文上的全新 agent（自己的会话、自己的系统提示词、零父代上下文），由共享驱动建、
+  驱动、并由 agent 工厂自己的静止销毁收尾。声明五个启动期能力（`agentOptions`／`outputSchema`／
+  `depthLimit`／`toolFilter`／`persona`），`inherits-parent-context` 为**假**；可续传贡献是空的
+  （新子代没有种子）。
+- **`subagent-fork-in-process`**（119 源行 + 215 测试行）：每个子代都**带父代会话日志的一段前缀**
+  作种子上场，于是继承父代的对话。种子的取法是 `completedTurnPrefix` —— 截到**最后一个 `turn/end`**：
+  在飞的回合是不平衡的、不能当作合法子代会话重放，而在任何一个完成回合之前没有东西可继承。
+  `inherits-parent-context` 为真；可续传贡献把这段前缀**只抓一次**（创建时抓，之后父代再完成回合也
+  不影响已经交出去的那份 spec —— 那份前缀会成为子代自己持久化记录的一部分，冷启动重放的是它）。
+- **两处端口本地差异**（两份文件头都写了）：provider 在端口里是**接缝 plist**（`:START` 是唯一必需
+  的操作，`:PREPARE-CONTINUABLE` 在场即表示支持可续传创建），而不是上游那种「方法存在即能力」的类；
+  可续传贡献答 plist 而不是 promise（端口的继续会话管理器同步读它）。fork 那一份另记一条：
+  端口直接读 `session-events`，而上游调用的是它自己标注为 deprecated 的 `snapshotEvents()`。
+- **验证**：`subagent/subagent-spawn-in-process` **12/12**（配置默认名、五个能力＋不继承、父代有历史时
+  子代仍然全新、可续传贡献没有种子）、`subagent/subagent-fork-in-process` **20/20**（配置默认名、
+  能力＋继承、**前缀以最后一个 `turn/end` 结尾**（在飞回合不扩前缀、第二个完成回合才扩）、
+  子代日志逐事件以该前缀开头且 `inherited-event-count` 对得上、没有完成回合时不带种子、
+  可续传贡献只抓一次）；邻居全绿：`dsh.subagent.subagent` **1052**、
+  `dsh.subagent.subagent-in-process-driver` **30**、`dsh.boot.standard-driver` **155**。
+  两个系统都进了 `dsh.asd` 伞并重建了 quicklisp 索引；顺带把接缝测试里那句
+  「shipped in-process backend, which is a separate package this port does not carry」改成实情。
+- **下一步**：`tool-subagent`（1788 行，模型可见的委派工具，含 `list-models`／模型选择状态／
+  `invariant.ts`）→ `tool-subagent-control`＋`list-agents`（380 行）；最后才是需要外部 CLI／SDK 的
   `subagent-codex`／`subagent-claude-code`／`subagent-acp`／`subagent-dsh-sdk`。

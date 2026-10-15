@@ -343,9 +343,9 @@ withdrawn message would report the child as stopped rather than finished."
 (defun stub-one-shot-provider (name &optional (text name))
   "A provider whose one-shot run is already settled when `start' answers.
 
-Stands in for the shipped in-process backend, which is a separate package this
-port does not carry; what a capacity case pins is that the one-shot lifetime is
-never counted."
+Stands in for the shipped in-process backends (`subagent-spawn-in-process' and
+`subagent-fork-in-process', which the port now carries as their own systems); what
+a capacity case pins is that the one-shot lifetime is never counted."
   (make-subagent-provider
    :name name
    :capabilities +no-caps+
