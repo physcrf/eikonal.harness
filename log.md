@@ -602,8 +602,10 @@ no launcher patching is involved」——即**不需要**启动脚手架打补�
   两个插件 `send_message`／`interrupt_agent`／`list_agents`，以及模型可见的委派工具 `tool-subagent` 本体与
   它的模型选择档 `list-models`／`model-selection-settings` 均已落，`subagent-codex` 及其前置件
   `sdk/protocol` 也已落地，`subagent-acp` 随 §4.48 落地（用本仓 transport 顶掉外部 ACP SDK），
-  见 §4.38～§4.48；`subagent-claude-code` 依赖 `@anthropic-ai/claude-agent-sdk`（照搬需按 CLI 契约自写）、
-  `subagent-dsh-sdk` 需要一个 dsh SDK 服务器进程（本仓没有），这两件不在本族的件数内）；
+  见 §4.38～§4.49；`subagent-claude-code` 依赖 `@anthropic-ai/claude-agent-sdk`（该 SDK 不是一层协议，
+  而是 0.3.263 的 1.52 MB bun 打包运行时 + 8 个平台包里的原生 CLI 载荷，本身实现着 CLI 的双向 control
+  协议，见 §4.49 判**不移植**）、`subagent-dsh-sdk` 需要一个 dsh SDK 服务器进程（本仓没有），
+  这两件不在本族的件数内）；
   `workflow` 一族四件——`workflow`、`workflow-ptc`、`tool-workflow`、`tool-ralph`；
   外围六件——`tool-todo`、`tool-web`、`tool-present`（批次⑥）、`interaction/permission-presets`、
   `fs-sandbox`（批次⑧）五件已落地，`skill-badge` 已随批次⑬ 落地；`preset/agent-presets`（名册机制本身）与
@@ -3009,3 +3011,39 @@ provider 里子进程退出会关掉管道写端（已用最小探针验证：�
   比 ACP 那层厚：权限模式、dialog kind、MCP 配置、会话恢复），能收敛就移植、收不成就按 §4.3 记不移植；
   `subagent-dsh-sdk` 维持不移植（需要 dsh SDK 服务器进程）。另可择机把 codex 的七个多 run 用例按
   §4.47 的 peer 方案补回。
+
+### 4.49 四十六 `subagent-claude-code` 判不移植（2026-10-15）
+
+§4.44 的侦察表里把它记成「同上（照搬需自写 SDK 客户端），且 SDK 面更大」。这一批把「更大」量了出来，
+结论是**不移植**：它与 `subagent-dsh-sdk` 同类——依赖一个本仓没有、也搬不进来的产品运行时，
+而不是像 `subagent-codex`（协议在包内，`wire.lisp` 自写）或 `subagent-acp`（协议层恰好本仓已有
+`dsh.sdk.protocol`）那样只差一层可写的客户端。事实如下（版本按 `package.json` 钉的 0.3.263）：
+
+- **包本身很薄**：`src/index.ts` 157 + `src/process.ts` 159 + `src/run.ts` 587 = **903 行**，
+  全是「定 Options → 调 `query()` → 迭代消息流 → 拆子进程」的胶水；测试 1770 行 spec + 572 行
+  real-product，其中 spec 用 `vi.mock('@anthropic-ai/claude-agent-sdk')` 把 `query` 整个换掉。
+  也就是说上游**自己的套件也把 SDK 当外部边界**，903 行里没有一行是实现产品协议的。
+- **SDK 是不可读的运行时**：`sdk.mjs` 1,522,502 字节、**225 行**（bun 打包后的压缩产物，文件头自己写着
+  `bun build --banner for every SDK bundle`），`sdk.d.ts` 8,804 行、246 个 `export declare`；
+  npm 元数据 15 个文件、unpacked 5,028,300 字节，`optionalDependencies` 是 8 个平台包
+  （`claude-agent-sdk-{darwin,linux}-{x64,arm64}[-musl]` + `win32-{x64,arm64}`），
+  peerDependencies 是 `zod`／`@anthropic-ai/sdk`／`@modelcontextprotocol/sdk`。
+- **真正的产品运行时在平台包里**：README 记着 darwin-arm64 载荷约 92 MB（解开约 325 MB），SDK 用
+  `exports["./extract"]`（`extractFromBunfs`）把它解出来当 `spawnClaudeCodeProcess` 的 `options.command`。
+  所以 `claudeSpawnSpec` 里那条 `[options.command, ...options.args]` 指的是 SDK 自带的 CLI，
+  而上游契约明写**绝不回落宿主 `claude` 可执行文件**（见包 README 的 Use／Known Limitations）。
+- **协议是双向 control 协议，不是单向消息流**：`sdk.d.ts` 里成型的 `control_request`／`control_response`／
+  `control_cancel_request` 信封、`can_use_tool`、`request_user_dialog`（带 `supportedDialogKinds` 闭集）、
+  MCP elicitation，以及**在 `initialize` 应答里重放 `pending_permission_requests`／
+  `pending_user_dialog_requests`**（多客户端可中途接入）——本包用到的 `Options` 只是它的一角。
+  要用 CL 复刻，等于给一个专有 CLI 写一个新的产品客户端，而不是移植这 903 行。
+- **本仓没有可复用的底座**：全仓唯一的 Claude Code 面是 `hooks/hooks-claude-code`，方向相反
+  （dsh 宿主供 Claude Code 回调的 hook），不碰这套流协议；除此没有任何地方出现过
+  `control_request`／`stream-json` 生成侧。
+
+**记账**：这一件不进 §二（无源码、无套件），在 §三 的未移植清单里保留并指向本条；
+delegation 一族的 10 件到此定为 **8 件已落**（`subagent`、`subagent-in-process-driver`、
+`subagent-spawn-in-process`、`subagent-fork-in-process`、`subagent-codex`、`subagent-acp`、
+`tool-subagent`、`tool-subagent-control`）＋ **2 件不移植**（`subagent-dsh-sdk`、
+`subagent-claude-code`），不移植的理由都是「外部产品运行时搬不进来」，与 §4.3 对 SDK 链的既有处理一致。
+余下的开放项只有一处：`subagent-codex` 的七个多 run 用例（§4.47 已定 peer 接缝方案，尚未补回）。
