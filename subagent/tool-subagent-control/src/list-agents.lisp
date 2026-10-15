@@ -1,0 +1,215 @@
+;;;; list-agents.lisp --- the `list_agents' discovery tool
+;;;;
+;;;; Port of `tool-subagent-control/src/list-agents.ts'.
+;;;;
+;;;; A thin model-facing adapter over the continuable projection of the subagent
+;;;; service's `listChildren' and, for the `descendants' scope,
+;;;; `listDescendants'.  It stays separately loadable from the root
+;;;; `send_message' plugin so a deployment can register continuation delivery
+;;;; without exposing discovery — which is why it is its own plugin here too.
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   The scope is a string, not a union
+;;;;     The author schema validates the closed set, so the resolver answers the
+;;;;     string the model sent (or `children') and the projection switches on it.
+;;;;     `assertNever' has no counterpart: a scope the schema admitted is one of
+;;;;     the two, and a request that spells anything else never reaches the
+;;;;     execute body through the registry.
+;;;;
+;;;;   The live registry is read through the agent service
+;;;;     `ctx.agents' is `+AGENTS-SERVICE-NAME+', `agents.get(id)' is
+;;;;     AGENT-REGISTRY-GET, and the status vocabulary is the Agent's own.
+;;;;
+;;;;   The projection answers the model-facing array
+;;;;     `listChildren' and `listDescendants' answer sequences of rows, so the
+;;;;     projection walks whichever sequence it is handed and answers the JSON
+;;;;     array the output schema declares.
+
+(in-package #:dsh.subagent.tool-subagent-control)
+
+(defparameter +list-agents-tool-name+ "list_agents"
+  "The model-facing name of the discovery tool.")
+
+(defparameter +list-agents-description+
+  (concatenate 'string
+               "List your continuable background subagents by durable id and label. Use it to recall which ones "
+               "you started, not to poll for completion — you are told when one finishes. Status comes from the live "
+               "registry: running means the agent is working right now, idle means it is loaded but between turns "
+               "(it may be waiting on agents it started), and ready means it exists only in storage — resumable, not "
+               "terminal, and not a result waiting to be collected; a `send_message` steers a running child at its nearest "
+               "step boundary or starts a turn for an idle or ready child, and a direct child remains a `send_message` "
+               "candidate in every status. The snapshot is not a delivery "
+               "promise — `send_message` performs the authoritative check and may still fail. Children that could "
+               "not be read are reported as diagnostics instead of being silently dropped. Scope `descendants` "
+               "walks the whole tree below you in stable pre-order, annotating each entry with its durable direct-parent "
+               "session id and depth. You may use `send_message` only for depth-1 entries; deeper entries are "
+               "candidates for `interrupt_agent` only.")
+  "The tool's own description, which is where the model learns what a status means.")
+
+(defun resolve-list-agents-request (arguments)
+  "The scope one model request names, defaulting to `children'.
+
+The author schema admits exactly `children' and `descendants'; the default is the
+original's, applied before anything reads the scope."
+  (let ((scope (and arguments (json-object-field arguments "scope"))))
+    (if (and (stringp scope) (string= scope "descendants"))
+        "descendants"
+        "children")))
+
+(defun %list-agents-status (agents id)
+  "Refine one candidate's status through the live agent registry.
+
+`running' for an Agent with an active driver, `idle' for a resident Agent between
+turns (possibly waiting on Agents it started), and `ready' when no live Agent
+remains — which preserves resumability without presenting an inactive
+conversation as a terminal result to collect."
+  (let ((agent (agent-registry-get agents id)))
+    (cond ((null agent) "ready")
+          ((eq :running (agent-status agent)) "running")
+          (t "idle"))))
+
+(defun %list-agents-position (entry)
+  "ENTRY's durable position as model-facing members.
+
+A row of the descendant walk always carries both; a direct child carries
+neither, and the caller does not ask."
+  (list "parent" (getf entry :parent-id)
+        "depth" (getf entry :depth)))
+
+(defun %list-agents-project (agents entry positioned)
+  "Project one service row into the model-facing entry, or NIL to omit it.
+
+POSITIONED is whether the row came from the descendant walk, the only walk whose
+rows carry a durable direct parent and depth."
+  (let ((at (and positioned (%list-agents-position entry))))
+    (cond
+      ((eq (getf entry :kind) :diagnostic)
+       (append (list "kind" "diagnostic"
+                     "id" (getf entry :id)
+                     ;; The vocabulary is a keyword set here and a lowercase
+                     ;; string on the wire, which is what the model reads.
+                     "reason" (string-downcase (symbol-name (getf entry :reason))))
+               at))
+      ;; A one-shot child cannot be continued by `send_message', so the model
+      ;; never selects one; discovery still traversed it for its descendants.
+      ((not (eq (getf entry :mode) :continuable)) nil)
+      (t (append (list "kind" "child"
+                       "id" (getf entry :id)
+                       "label" (or (getf entry :label) "")
+                       "status" (%list-agents-status agents (getf entry :id)))
+                 at)))))
+
+(defun %list-agents-entries (agents entries positioned)
+  "ENTRIES projected and filtered, as the JSON array the tool answers with."
+  (coerce (loop for entry in (coerce entries 'list)
+                for projected = (%list-agents-project agents entry positioned)
+                when projected collect projected)
+          'vector))
+
+(defun %list-agents-render (arguments entries)
+  "The `list_agents' text: one line per entry, or the empty catalog's marker.
+
+The scope, not the entry, decides whether a position renders: a descendants row
+always carries one and a children row never does."
+  (if (zerop (length entries))
+      "(no subagents)"
+      (let ((positioned (string= "descendants" (resolve-list-agents-request arguments))))
+        (with-output-to-string (out)
+          (loop for entry across (coerce entries 'vector)
+                for first = t then nil
+                do (unless first (write-char #\Newline out))
+                   (let ((at (if positioned
+                                 (format nil " parent=~a depth=~a"
+                                         (json-object-field entry "parent")
+                                         (json-object-field entry "depth"))
+                                 "")))
+                     (if (string= "child" (json-object-field entry "kind"))
+                         (format out "~a [~a]~a — ~a"
+                                 (json-object-field entry "id")
+                                 (json-object-field entry "status")
+                                 at
+                                 (json-object-field entry "label"))
+                         (format out "~a [diagnostic: ~a]~a"
+                                 (json-object-field entry "id")
+                                 (json-object-field entry "reason")
+                                 at))))))))
+
+(defun list-agents-tool-definition (ctx)
+  "The `list_agents' definition over CTX's subagent and agent services."
+  (let ((child-properties
+          (list "kind" (list "type" "string" "required" t "enum" (vector "child"))
+                "id" (list "type" "string" "required" t)
+                "label" (list "type" "string" "required" t)
+                "status" (list "type" "string" "required" t
+                               "enum" (vector "running" "idle" "ready"))
+                "parent" (list "type" "string")
+                "depth" (list "type" "number")))
+        (diagnostic-properties
+          (list "kind" (list "type" "string" "required" t "enum" (vector "diagnostic"))
+                "id" (list "type" "string" "required" t)
+                "reason" (list "type" "string" "required" t
+                               "enum" (vector "corrupt" "unsupported" "unavailable"))
+                "parent" (list "type" "string")
+                "depth" (list "type" "number"))))
+    (define-tool
+      (list :name +list-agents-tool-name+
+            :description +list-agents-description+
+            :parameters
+            (list "scope"
+                  (list "type" "string"
+                        "enum" (vector "children" "descendants")
+                        "description" (concatenate
+                                       'string
+                                       "children (default) lists direct children only; descendants walks the "
+                                       "complete tree below you.")))
+            :output
+            (list :schema
+                  (list "type" "array"
+                        "items" (list "oneOf"
+                                      (vector (list "type" "object"
+                                                    "additionalProperties" nil
+                                                    "properties" child-properties)
+                                              (list "type" "object"
+                                                    "additionalProperties" nil
+                                                    "properties" diagnostic-properties))))
+                  :render (lambda (arguments entries)
+                            (vector (list :type :text
+                                          :text (%list-agents-render arguments entries)))))
+            :execute
+            (lambda (arguments exec)
+              (let* ((parent (%calling-agent exec +list-agents-tool-name+))
+                     (runtime (cordis:context-get ctx +subagents-service-name+))
+                     (agents (cordis:context-get ctx +agents-service-name+))
+                     ;; The registry drains started tool bodies, so the scan
+                     ;; observes the call's own signal rather than finishing a
+                     ;; slow catalog after cancellation.
+                     (signal (getf exec :signal)))
+                (if (string= "descendants" (resolve-list-agents-request arguments))
+                    (%list-agents-entries
+                     agents
+                     (subagent-runtime-list-descendants runtime (agent-id parent) signal)
+                     t)
+                    (%list-agents-entries
+                     agents
+                     (subagent-runtime-list-children runtime (agent-id parent) signal)
+                     nil))))))))
+
+(defun apply-tool-subagent-list-agents (ctx)
+  "Register the `list_agents' tool on CTX.
+
+Answers the registration, which the plugin's fiber owns."
+  (tool-runtime-register (cordis:context-get ctx +tool-runtime-service-name+)
+                         ctx (list-agents-tool-definition ctx)))
+
+(cordis:defplugin tool-subagent-list-agents
+    (:inject (list +tool-runtime-service-name+ +subagents-service-name+ +agents-service-name+))
+    (ctx config)
+  "Register the `list_agents' discovery tool.
+
+The injected services make activation conditional on the tool registry, the
+subagent service, and the live Agent registry — the last being what turns a
+durable row into a status.  The plugin takes no configuration, which is what the
+original's `apply(ctx)' states."
+  (declare (ignore config))
+  (apply-tool-subagent-list-agents ctx))

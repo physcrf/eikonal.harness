@@ -508,7 +508,7 @@ or the supplied parent identity is stale."
 ;;; ---------------------------------------------------------------------------
 
 (defun subagent-runtime-list-children (runtime parent-session-id &optional signal)
-  "Enumerate PARENT-SESSION-ID's direct session-backed subagents, as a vector.
+  "Enumerate PARENT-SESSION-ID's direct session-backed subagents, as a list.
 
 No Agent is loaded or resumed.  The Session query service supplies one
 live-preferred corpus and shared point observations; the projection cache
@@ -520,7 +520,7 @@ mounted, or the caller cancels the listing."
   (list-children (cordis:service-ctx runtime) parent-session-id signal))
 
 (defun subagent-runtime-list-descendants (runtime root-session-id &optional signal)
-  "Enumerate ROOT-SESSION-ID's complete session-backed subagent tree, as a vector.
+  "Enumerate ROOT-SESSION-ID's complete session-backed subagent tree, as a list.
 
 Stable pre-order from one live-preferred corpus, without loading or resuming an
 Agent.  Ordinary sessions and one-shot children remain traversal nodes so

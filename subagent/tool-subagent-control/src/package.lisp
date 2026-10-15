@@ -9,6 +9,11 @@
 
 (defpackage #:dsh.subagent.tool-subagent-control
   (:use #:cl)
+  (:import-from #:dsh.core.agent
+                #:+agents-service-name+
+                #:agent-id
+                #:agent-registry-get
+                #:agent-status)
   (:import-from #:dsh.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
@@ -18,10 +23,15 @@
                 #:+subagents-service-name+
                 #:mark-adjacent-agent-send-message-tool
                 #:subagent-runtime-interrupt
+                #:subagent-runtime-list-children
+                #:subagent-runtime-list-descendants
                 #:subagent-runtime-send-message)
   (:export
    #:+send-message-tool-name+
    #:+interrupt-agent-tool-name+
+   #:+list-agents-tool-name+
    #:send-message-tool-definition
    #:interrupt-agent-tool-definition
-   #:apply-tool-subagent-control))
+   #:list-agents-tool-definition
+   #:apply-tool-subagent-control
+   #:apply-tool-subagent-list-agents))

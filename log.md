@@ -138,7 +138,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `subagent/subagent-in-process-driver/` | `packages/subagent/subagent-in-process-driver`（进程内一次性子代的共享驱动＋结构化输出运行时） | 431 行 | 362 行 | 30 |
 | `subagent/subagent-spawn-in-process/` | `packages/subagent/subagent-spawn-in-process`（全新子代的进程内 provider） | 106 行 | 177 行 | 12 |
 | `subagent/subagent-fork-in-process/` | `packages/subagent/subagent-fork-in-process`（带父代完成回合前缀的进程内 provider） | 119 行 | 215 行 | 20 |
-| `subagent/tool-subagent-control/` | `packages/subagent/tool-subagent-control`（全局命名 `send_message`／`interrupt_agent`；`list-agents` 子路径待落） | 176 行 | 164 行 | 23 |
+| `subagent/tool-subagent-control/` | `packages/subagent/tool-subagent-control`（两个可独立加载的插件：全局命名 `send_message`／`interrupt_agent`，以及 `list-agents` 子路径的 `list_agents`） | 401 行 | 433 行 | 66 |
 | `skill/skill/` | `packages/skill/skill`（技能 provider 注册表接缝） | 1373 行 | 1362 行 | 154 |
 | `skill/tool-skill/` | `packages/skill/tool-skill`（面向模型的 `skill` 工具、会话技能目录、`/name` 手势） | 901 行 | 833 行 | 96 |
 | `skill/skill-filesystem/` | `packages/skill/skill-filesystem`（本地文件系统技能 provider；文件监视器与 `yaml` 依赖不移植，见 §4.6） | 1486 行 | 1105 行 | 142 |
@@ -153,7 +153,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `guard/repeat-tool-reminder/` | `packages/guard/repeat-tool-reminder`（每个 agent 的连续重复调用检测：规范化参数后计数、按阈值升级提醒、把提醒折到下游决策上、配置失败即报错） | 530 行 | 551 行 | 52 |
 | `feedback/command-feedback/` | `packages/feedback/command-feedback`（人的 `/feedback` 命令与 `sessionFeedback` 服务：七类反馈词表、命令无感的记录生产者、把记录以 `feedback/record` 写进会话日志且不进模型上下文；Typert Remote 面不移植，见 §4.3） | 271 行 | 453 行 | 56 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 132491 行 | 115362 行 | 21625 |
+| 合计 | | 132716 行 | 115631 行 | 21668 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -593,12 +593,11 @@ no launcher patching is involved」——即**不需要**启动脚手架打补�
   `agent-loop`／`system-prompt`／`tools`／`agent-default-model`、`skill`、`image-offload`；
   `tool-fs` 一族的 host 侧行同上。
 - **未移植（agent 面，16 个包，delegation 一族已落一半）**：`delegation` 一族六件——
-  `tool-subagent`、`tool-subagent-control`（**根插件已落**：`send_message`／`interrupt_agent`；
-  `list-agents` 子路径待落，见 §4.40）、
-  `subagent-fork-in-process`、`subagent-spawn-in-process`、`subagent-codex`、
-  `subagent-claude-code`（接缝本体 `subagent`、**栈底** `subagent-in-process-driver` 与
-  `subagent-spawn-in-process`／`subagent-fork-in-process` 两个进程内 provider 已落，
-  见 §4.38 与 §4.39；`subagent-acp`／`subagent-dsh-sdk` 仍未移植，二者不在本族的件数内）；
+  `tool-subagent`、`subagent-codex`、
+  `subagent-claude-code`（接缝本体 `subagent`、**栈底** `subagent-in-process-driver`、两个进程内 provider
+  `subagent-spawn-in-process`／`subagent-fork-in-process`，以及 `tool-subagent-control` 的两个插件
+  `send_message`／`interrupt_agent`／`list_agents` 均已落，见 §4.38～§4.41；
+  `subagent-acp`／`subagent-dsh-sdk` 仍未移植，二者不在本族的件数内）；
   `workflow` 一族四件——`workflow`、`workflow-ptc`、`tool-workflow`、`tool-ralph`；
   外围六件——`tool-todo`、`tool-web`、`tool-present`（批次⑥）、`interaction/permission-presets`、
   `fs-sandbox`（批次⑧）五件已落地，`skill-badge` 已随批次⑬ 落地；`preset/agent-presets`（名册机制本身）与
@@ -2694,3 +2693,42 @@ https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55�
   scope、活的 agent registry 细化状态 running／idle／ready、按 `:mode :continuable` 过滤一次性子代、
   diagnostic 行照报）；之后是最后的大件 `tool-subagent`（本体的默认档已侦察完：固定路由 + one-shot
   前台/后台；模型选择与 continuable 是可选档，随 `model-selection*.ts` 与 `list-models.ts` 一起落）。
+
+### 4.41 ㊽ `tool-subagent-control` 的另一半：`list_agents` 发现面（2026-10-15）
+
+上一批落了根插件，这一批落 `list-agents` 子路径（215 源行 + 250 测试行），
+`dsh.subagent.tool-subagent-control` 由此整包对齐上游：两个可独立加载的插件都在。
+顺带把测试入口从 `tests/control.lisp` 挪到 `tests/suite.lisp`——包里有**两个**套件，
+`test-op` 的入口只能有一处，否则后加载的那个 `run-tests` 会把前一个套件悄悄漏掉（FiveAM 的
+`run` 收一个 test-spec，两个套件用 `'(control-suite list-agents-suite)` 一次跑）。
+
+- **两个 scope**：`children`（默认）走 `SUBAGENT-RUNTIME-LIST-CHILDREN`，`descendants` 走
+  `SUBAGENT-RUNTIME-LIST-DESCENDANTS`；两者都把**调用自己的 signal** 透给接缝——registry 会
+  drain 已启动的工具体，扫描必须能观察到这次调用的取消，而不是在取消后慢慢把一个目录读完。
+- **投影规则**：`:kind :diagnostic` 的行照报（`reason` 由端口的关键字词汇 `:corrupt`／
+  `:unsupported`／`:unavailable` 转成模型读的小写串）；`:mode :one-shot` 的子代**略去**
+  （`send_message` 续不上它，模型不会选它，但树遍历仍然穿过它，所以它下面的 continuable 子代照样发现）；
+  continuable 子代的状态由**活的 agent registry** 细化：`agent-registry-get` 读不到 → `ready`
+  （只剩存储里的会话，可续传但不是待收的结果，这个区分就是 `ready` 存在的理由）、
+  `agent-status` 为 `:running` → `running`、否则 `idle`（驻留但停在回合之间，可能在等它自己起的 agent）。
+- **位置只在 descendants 渲染**：descendants 的行带持久 `:parent-id`／`:depth`，投影进模型的
+  `parent`／`depth`，渲染成 ` parent=… depth=…`；children 的行没有位置，也不渲染（`String()` 在
+  上游只是替 schema 的可选形状兜底，端口按 scope 判断，与上游的 `request.scope === 'descendants'` 一致）。
+  空目录答 `(no subagents)`。
+- **端口本地差异**（文件头记了）：scope 是字符串而不是联合类型——作者 DSL 的 `enum` 已经把闭集
+  校验掉了，所以端口不需要 `assertNever` 那个「到不了」的默认分支，测试里也**验证了 schema 确实先拒绝**
+  （`scope: "siblings"` 在 body 之前就报 `must be one of ["children","descendants"]`，接缝一次都没被调），
+  这正好是上游那两行 `v8 ignore` 的同一件事；另外 `listChildren`／`listDescendants` 答的是序列，
+  投影按序列走。
+- **验证**：本套件 **66/66**（上批 23 条全在，新增 43 条：定义的模型可见形状（scope 闭集、
+  答案是两种 entry 的 `oneOf` 数组、两个 object 都 `additionalProperties: false`）、children 三个
+  状态（running／idle／ready）＋一次性子代被略去＋diagnostic 小写化、descendants 带上持久
+  parent/depth（diagnostic 也带）、scope 默认成 children 且非法 scope 被 schema 拒绝、
+  渲染逐行且位置只在 descendants 出现、空目录的标记、无调用者拒绝且不发出扫描、
+  扫描收到调用自己的 signal、插件注册答出 disposer）；邻居全绿：`dsh.subagent.subagent` **1052**、
+  `dsh.boot.standard-driver` **155**。
+- **下一步**：最后的大件 `tool-subagent`（`index.ts` 712 行 + `model-selection.ts` 196 +
+  `model-selection-state.ts` 81 + `model-selection-settings.ts` 101 + `list-models.ts` 113；
+  `invariant.ts` 50 不移植）——默认档是固定路由 + one-shot（模型选择关、`backgroundMode: 'one-shot'`），
+  另有前台／后台／continuable 三条 execute 路径与 `reconcileComposedAgents`。之后只剩需要外部
+  CLI／SDK 的 `subagent-codex`／`subagent-claude-code`／`subagent-acp`／`subagent-dsh-sdk`。

@@ -134,13 +134,3 @@ which is the boundary the tool itself uses; an unwind-protect puts them back."
     (let ((registrations (apply-tool-subagent-control (control-fixture-ctx fixture))))
       (is (= 2 (length registrations)))
       (is (every #'functionp registrations)))))
-
-(defun run-tests ()
-  "Run the suite and report; signals when anything failed."
-  (let* ((results (run 'control-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness subagent control tools Common Lisp port~%" passed)
-    (unless passed
-      (error "The harness subagent control tools test suite failed."))
-    passed))
