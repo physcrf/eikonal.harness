@@ -49,7 +49,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `llm/llm/` | `packages/llm/llm` | 4677 行 | 2975 行 | 632 |
 | `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心＋插件） | 617 行 | 717 行 | 96 |
 | `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 447 行 | 232 行 | 30 |
-| `llm/llm-deepseek/` | `packages/llm/llm-deepseek` | 7043 行 | 2986 行 | 590 |
+| `llm/llm-deepseek/` | `packages/llm/llm-deepseek` | 7050 行 | 3010 行 | 597 |
 | `llm/token-meter/` | `packages/llm/token-meter`（重放感知的 token 计量：固定密度估算器、按路由计价的 surface 计划／提交、请求期图片与文件替换价、`tokenUsage`／`contextPressure`／`contextBreakdown` 三个投影、单轮精确用量折叠；服务**继承** `dsh.compaction.compaction-basic` 的 `token-meter` 接缝类并注册同一个服务名，故组合只挂本提供方、不挂接缝插件；内部 surface 用向量、`commit` 返回新向量，可选成员按「键在不在」判 presence） | 1556 行 | 511 行 | 70 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 2272 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
@@ -2563,3 +2563,28 @@ found`，带 `:error (:name … :code FS_NOT_FOUND)`。这一条**工具结果�
 真要做需要让传输层能中断那个阻塞读（与 §4.35 里「这里没有取消」同一条边界）。另外传输层的
 `*REQUEST-DEADLINE-SECONDS*` 对**流式**请求不再生效（按空闲判，§4.35），所以一个一直有数据、
 永不结束的流会一直读下去 —— 这是上游的语义，但它现在真的可能发生了。
+
+### 4.37 ㊹ 传输失败的 cause 不再被丢掉：消息里直接写「为什么」（2026-10-15）
+
+用户报「eikonal 出错」，面板写的是 `出错代码 TRANSPORT：DeepSeek Messages request to
+https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55–22:03:16 之间连试 5 次
+（`llm-retry`，退避 0.5/0.9/1.8/4.0/7.8 秒）**全部 TRANSPORT**，然后回合以 `:error` 收尾；
+今天其它会话（包括 22:01 那 5 个回合）都 `:completed`、零 retry，接口此刻也通（不带 key 打
+`/anthropic/v1/messages` 得到 401、0.1 秒内返回）。
+
+- **不是这一轮两个提交引起的**：那个终端 scope 建于 **21:04:42**，而「空闲超时」提交是 21:45、
+  「真增量投递」是 22:02 —— 运行中的 eikonal 根本没有这两个改动（**要重启才生效**）。
+- **也不是模型/面板的问题**：五次尝试每次都**没有 HTTP 状态**（有状态就会被分类成 provider 错误
+  ——`INVALID_REQUEST` / `RATE_LIMIT` / `SERVER`），每次约 2–3 秒即失败，所以是传输层的失败
+  （socket / TLS / 连接被重置）。断在哪一层当时**看不出来**，因为端口把原因丢了：adapter 把条件
+  包成 `… request to <url> failed`、`:cause` 挂在条件上，而**消息与失败快照都不带它** —— 面板
+  只能说「请求失败」，这正是这次事故从外面读不出原因的原因。
+- **改法**：新 helper `TRANSPORT-FAILURE-TEXT`（`common-types.lisp`：`princ-to-string` 取报告文本、
+  换行/回车压成空格、渲染本身出错时退回 `~s`），四处包装消息带上它 ——
+  messages 的「request to … failed」「transport failed」、chat 的「API request to … failed」
+  「API stream from … failed」。**代码与分类一个都不动**（仍是 `TRANSPORT`、仍按原策略重试），
+  所以路由行为不变，只是下一次同类故障会直接写出「… failed: connection reset by peer」这样的原因。
+- **验证**：`dsh.llm.llm-deepseek` 590→**597**（三条新用例：chat 与 messages 的传输失败消息里都
+  带 cause；多行 cause 被压成一行、消息里不留换行符）、`dsh.llm.llm` **632**、
+  `dsh.core.agent-loop` **2432**、`dsh.boot.standard-driver` **155**、`dsh.boot.minimal-driver`
+  **66**，全过零 fail。覆盖总表该行 7043/2986/590 → **7050/3010/597**。

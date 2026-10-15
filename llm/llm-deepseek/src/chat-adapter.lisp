@@ -274,8 +274,9 @@ and the secret sent to it can never come from different generations."
       (dsh.llm.llm:llm-error (condition) (error condition))
       (error (condition)
         (error (dsh.llm.llm:make-llm-error
-                (format nil "DeepSeek API stream from ~a failed"
-                        (connection-base-url connection))
+                (format nil "DeepSeek API stream from ~a failed: ~a"
+                        (connection-base-url connection)
+                        (transport-failure-text condition))
                 "TRANSPORT" :cause condition))))))
 
 (defun %chat-headers (options api-key user-id)
@@ -453,8 +454,9 @@ to raise."
                                "TIMEOUT" :cause condition)))
                      (error (condition)
                        (error (dsh.llm.llm:make-llm-error
-                               (format nil "DeepSeek API request to ~a failed"
-                                       (connection-base-url connection))
+                               (format nil "DeepSeek API request to ~a failed: ~a"
+                                       (connection-base-url connection)
+                                       (transport-failure-text condition))
                                "TRANSPORT" :cause condition))))))
     (unless (http-response-ok-p response)
       (let* ((status (http-response-status response))

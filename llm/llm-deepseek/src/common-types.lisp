@@ -181,6 +181,23 @@ generation's URL with another generation's secret."
   "The maximum provider idle time CONNECTION allows while a read is outstanding."
   (getf connection :stream-idle-timeout-ms))
 
+(defun transport-failure-text (condition)
+  "CONDITION rendered as the one-line detail a transport failure carries.
+
+The cause is the only part of a transport failure that says WHY: a status the
+provider answered with would have arrived as a response and been classified as a
+provider error, so what reaches this wrapper is the socket, the TLS handshake, or
+the library itself.  Attaching it to the condition and then dropping it left a
+panel able to say only that the request failed, which is what made one real
+outage unreadable from the outside.
+
+The text is flattened to one line because these messages travel into a session log
+and into the panel's one-line process row, and it is guarded because rendering a
+condition's report is the one thing here that can itself signal."
+  (let ((text (handler-case (princ-to-string condition)
+                (error () (format nil "~s" condition)))))
+    (substitute #\Space #\Newline (substitute #\Space #\Return text))))
+
 (defun connection-idle-seconds (connection)
   "CONNECTION's stream idle bound in the seconds the transport states bounds in.
 

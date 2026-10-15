@@ -479,3 +479,59 @@ body, which is what the transport's own contract says it does."
                               adapter
                               (call-options :messages (vector (message :user #((:type :text :text "hi")))))
                               :on-chunk (lambda (chunk) (declare (ignore chunk))))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; A transport failure says why
+;;; ---------------------------------------------------------------------------
+;;;
+;;; The cause is the only part of a transport failure that says WHY: a status the
+;;; provider answered with arrives as a response and is classified as a provider
+;;; error instead, so what reaches these wrappers is the socket, the TLS handshake,
+;;; or the library.  Attaching it to the condition and then dropping it left a
+;;; panel able to say only that the request failed, which is what made one real
+;;; outage unreadable from the outside.
+
+(defun failing-transport (condition)
+  "A transport whose request fails with CONDITION, the way a socket does."
+  (lambda (request)
+    (push request *requests*)
+    (error condition)))
+
+(test a-chat-transport-failure-names-its-cause
+  (let ((adapter (make-chat-completions-adapter
+                  (chat-options-for
+                   (failing-transport (make-condition 'simple-error
+                                                      :format-control "connection reset by peer"))))))
+    (handler-case (progn (dsh.llm.llm:adapter-stream adapter (call-options))
+                         (fail "expected a transport failure"))
+      (dsh.llm.llm:llm-error (condition)
+        (is (string= "TRANSPORT" (dsh.llm.llm:harness-error-code condition)))
+        (is (search "connection reset by peer"
+                    (getf (dsh.llm.llm:llm-error-failure condition) :message))
+            "the message names what the transport met")))))
+
+(test a-messages-transport-failure-names-its-cause
+  (let ((adapter (messages-adapter-for
+                  (failing-transport (make-condition 'simple-error
+                                                     :format-control "Connection refused")))))
+    (handler-case (progn (dsh.llm.llm:adapter-stream adapter (call-options))
+                         (fail "expected a transport failure"))
+      (dsh.llm.llm:llm-error (condition)
+        (is (string= "TRANSPORT" (dsh.llm.llm:harness-error-code condition)))
+        (is (search "Connection refused"
+                    (getf (dsh.llm.llm:llm-error-failure condition) :message)))))))
+
+(test a-multiline-transport-cause-arrives-on-one-line
+  ;; These messages travel into a session log and into the panel's one-line process
+  ;; row, so a cause that reports across several lines is flattened.
+  (let ((adapter (make-chat-completions-adapter
+                  (chat-options-for
+                   (failing-transport (make-condition 'simple-error
+                                                      :format-control "openssl: handshake failed~%  at depth 1"))))))
+    (handler-case (progn (dsh.llm.llm:adapter-stream adapter (call-options))
+                         (fail "expected a transport failure"))
+      (dsh.llm.llm:llm-error (condition)
+        (let ((message (getf (dsh.llm.llm:llm-error-failure condition) :message)))
+          (is (search "openssl: handshake failed" message))
+          (is (search "at depth 1" message))
+          (is (not (find #\Newline message))))))))

@@ -160,7 +160,9 @@ naming the endpoint."
     (dsh.llm.llm:llm-error (condition) (error condition))
     (error (condition)
       (error (dsh.llm.llm:make-llm-error
-              "DeepSeek Messages transport failed" "TRANSPORT" :cause condition)))))
+              (format nil "DeepSeek Messages transport failed: ~a"
+                      (transport-failure-text condition))
+              "TRANSPORT" :cause condition)))))
 
 (defun %messages-headers (options key user-id file-ids)
   "The request headers one Messages call carries.
@@ -316,8 +318,9 @@ to raise."
                                "TIMEOUT" :cause condition)))
                      (error (condition)
                        (error (dsh.llm.llm:make-llm-error
-                               (format nil "DeepSeek Messages request to ~a failed"
-                                       (connection-base-url connection))
+                               (format nil "DeepSeek Messages request to ~a failed: ~a"
+                                       (connection-base-url connection)
+                                       (transport-failure-text condition))
                                "TRANSPORT" :cause condition))))))
     (unless (http-response-ok-p response)
       (let* ((status (http-response-status response))
