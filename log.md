@@ -10,20 +10,20 @@
 
 - 上游副本钉在 **`dsh-v0.1.6-alpha.2`（commit `ddefc45f`）**，`deepseek-harness/` 与 `.trae/`
   一同排除在版本控制之外。下文每一处「上游 N 行」都是这个版本下 `wc -l` 出来的，换版本就要重核。
-- 本仓库是 123 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
+- 本仓库是 124 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
   （如 `util/atomic-write/`、`boot/app-boot/`、`llm/llm-deepseek/`、`storage/storage/`），各有自己的
   `.asd` 与 FiveAM 套件。另加根目录的 `dsh.asd`，一个只列名字的总入口：`(ql:quickload "dsh")` 一次
-  编出全部 123 个，它自己没有组件，也不拉任何套件。所以目录里有 124 个 `.asd`，而有源码的系统是 123 个。
+  编出全部 124 个，它自己没有组件，也不拉任何套件。所以目录里有 125 个 `.asd`，而有源码的系统是 124 个。
 - 第三方库按 quicklisp 分发版：`lparallel` 2.8.4、`com.inuoe.jzon` 1.1.4。只有 `util/json` 直接
   依赖 jzon，其余系统经由它间接使用。`dexador` 由 `util/http` 直接依赖（HTTP 传输），
   `plump`（20260101-git 分发版，经 `array-utils`／`documentation-utils`）由 `web/tool-web` 直接依赖
   （HTML 解析，替代上游的 turndown 自带 DOM）。`cl-quickcheck`（20200610-git）只由 `util/json`
   的套件依赖（随机性质测试，见 §4.32），不进程运行时依赖图。
 
-## 二、覆盖总表（123 个系统）
+## 二、覆盖总表（124 个系统）
 
 src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（全量串跑时累加）。下表只列有源码的
-123 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
+124 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
@@ -153,8 +153,9 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `guard/timeout-policy/` | `packages/guard/timeout-policy`（`tools/execute` 协作式超时包装：读工具的 `timeout-ms` 预算，在 body 收到的信号上装 deadline，自己计时器先响时把结果换成结构化的 `TOOL_TIMEOUT`） | 179 行 | 366 行 | 25 |
 | `guard/repeat-tool-reminder/` | `packages/guard/repeat-tool-reminder`（每个 agent 的连续重复调用检测：规范化参数后计数、按阈值升级提醒、把提醒折到下游决策上、配置失败即报错） | 530 行 | 551 行 | 52 |
 | `feedback/command-feedback/` | `packages/feedback/command-feedback`（人的 `/feedback` 命令与 `sessionFeedback` 服务：七类反馈词表、命令无感的记录生产者、把记录以 `feedback/record` 写进会话日志且不进模型上下文；Typert Remote 面不移植，见 §4.3） | 271 行 | 453 行 | 56 |
+| `sdk/protocol/` | `packages/sdk/protocol`（DeepSeek Harness SDK 的共享线协议：字节流上的换行分隔 JSON-RPC 2.0 传输；`types.ts` 的命名请求／通知形状随第一个消费者 `subagent-codex` 落地，见 §4.44） | 447 行 | 463 行 | 49 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 134478 行 | 117015 行 | 21889 |
+| 合计 | | 134925 行 | 117478 行 | 21938 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -597,8 +598,10 @@ no launcher patching is involved」——即**不需要**启动脚手架打补�
   `subagent-codex`、`subagent-claude-code`（接缝本体 `subagent`、**栈底** `subagent-in-process-driver`、
   两个进程内 provider `subagent-spawn-in-process`／`subagent-fork-in-process`、`tool-subagent-control` 的
   两个插件 `send_message`／`interrupt_agent`／`list_agents`，以及模型可见的委派工具 `tool-subagent` 本体与
-  它的模型选择档 `list-models`／`model-selection-settings` 均已落，见 §4.38～§4.43；
-  `subagent-acp`／`subagent-dsh-sdk` 仍未移植，二者不在本族的件数内）；
+  它的模型选择档 `list-models`／`model-selection-settings` 均已落，而 `subagent-codex` 的前置件
+  `sdk/protocol`（SDK 线协议）也已落地，见 §4.38～§4.44；`subagent-acp`／`subagent-claude-code` 依赖
+  外部 npm SDK（照搬需重写该 SDK 客户端）、`subagent-dsh-sdk` 需要一个 dsh SDK 服务器进程（本仓没有），
+  这三件不在本族的件数内，见 §4.44）；
   `workflow` 一族四件——`workflow`、`workflow-ptc`、`tool-workflow`、`tool-ralph`；
   外围六件——`tool-todo`、`tool-web`、`tool-present`（批次⑥）、`interaction/permission-presets`、
   `fs-sandbox`（批次⑧）五件已落地，`skill-badge` 已随批次⑬ 落地；`preset/agent-presets`（名册机制本身）与
@@ -2824,3 +2827,43 @@ https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55�
 - **下一步**：delegation 一族只剩需要外部 CLI／SDK 的四件——`subagent-codex`（codex CLI）、
   `subagent-claude-code`（Claude Code CLI）、`subagent-acp`（ACP 协议）、`subagent-dsh-sdk`（dsh SDK）；
   它们都要求本机装好对应外部件，先侦察各包对进程／协议的依赖再决定可移植范围。
+
+### 4.44 四十一 delegation 余下四件的侦察 + SDK 线协议 `sdk/protocol` 落地（2026-10-15）
+
+先侦察了 delegation 一族最后四件的外部依赖，结论决定了移植顺序：
+
+| 包 | 外部依赖 | 结论 |
+|---|---|---|
+| `subagent-codex` | `@openai/codex`（codex CLI，运行时）+ `@deepseek-ai/dsh-sdk-protocol`（**本仓**，425 行） | 可移植：协议在包内实现（`wire.ts` 703 行），只需先落 `sdk/protocol` |
+| `subagent-acp` | `@agentclientprotocol/sdk` 1.4.0（外部 npm SDK） | 要移植就得自己把 ACP 客户端协议（ndjson + 方法／通知）写出来；非「照搬」而是重写 SDK |
+| `subagent-claude-code` | `@anthropic-ai/claude-agent-sdk` 0.3.263（外部 npm SDK，`query()` 驱动 `claude` CLI） | 同上，且 SDK 面更大（权限模式、dialog kind、MCP） |
+| `subagent-dsh-sdk` | `@deepseek-ai/dsh-sdk-client`（本仓 SDK 客户端）＋ 一个 **dsh SDK 服务器进程**（即 TS harness 本身） | 本端口没有 SDK 服务器，按 §4.3 对 SDK 链的既有处理记**不移植** |
+
+所以这一批落 **`sdk/protocol`**（`packages/sdk/protocol` → `dsh.sdk.protocol`，447 源行／463 测试行／
+**49 checks**）：它是 codex 后端的前置件，本身也小而无外部依赖（peer 只有本仓包）。`types.ts` 的命名
+请求／结果／通知形状**随第一个消费者落地**——端口惯例是「没有当前读者就不写 accessor」，形状先在
+包文件头记全（七组），`subagent-codex` 落地时再补 reader。
+
+- **`JsonRpcLineTransport`**：带 `id`+`method` 的是请求、只有 `id` 的是应答、只有 `method` 的是通知；
+  坏行忽略、无 handler 的请求答 `-32601`、handler 抛错答 `-32603`、无 handler 的通知丢弃、
+  `params` 非对象一律归一成空对象。应答帧的 `code`／`message`／`data` 原样保留，
+  缺失或类型不对时用 `-32601`／`"JSON-RPC error"` 兜底。
+- **端口本地差异**（文件头记了）：① 请求**阻塞**而非返回 promise——读完由 reader 线程 settle 一个
+  `JOB-COMPLETION`，调用方阻塞取结果（这正是 jobs 包为 `Promise<JobOutcome>` 给的替身，也是协议包
+  依赖 jobs 词表的原因）；② reader 是**一条线程**而不是流监听器：`close` 无法在不销毁流的前提下
+  「摘掉」一个阻塞在 `read-byte` 的线程，于是它改为标记关闭＋立刻让所有 pending 失败，reader 在
+  流结束时自行退出，流仍归调用方；③ 每帧写完即 `FINISH-OUTPUT`（CL 流有缓冲，不 flush 对方永远
+  等不到），`flush` 因此是对空屏障的写屏障，写失败在写处立刻报出；④ 中止原因按端口惯例：条件是
+  条件就原样抛，否则包成 `:aborted` 的传输错误；⑤ 逐**八位组**读取，跨块撕裂的 UTF-8 在构造上不可能。
+- **一处比上游更严的鲁棒性**：应答写失败不能让 reader 线程死掉——上游 `writeError` 在 catch 里再写一次，
+  失败就变成未处理的 rejection；端口把整段（含错误帧的写）包住，通道已断时不再尝试通知对方，
+  失败改由「输入结束」那条路径呈现。
+- **验证**：新套件 **49/49**（双向请求与通知、对端错误码、缺 handler 的 `-32601`、多字节文本、
+  非对象 params 归一与无 handler 通知丢弃、坏帧忽略、无 pending 的应答忽略、错误帧成员类型不对时
+  的兜底文案、`data` 原样保留、已中止的请求不再发、请求中途中止以原因上抛、输入结束／自身关闭让
+  pending 失败、写失败即报、`flush` 屏障、`start`／`close` 幂等且 close 可在 start 前），
+  连跑三次全绿（其间修掉两处测试自身的竞态：reader 线程里跑 FiveAM 断言、以及对端 transport
+  抢先把请求答掉）。
+- **下一步**：`subagent-codex`（`index.ts` 140 + `run.ts` 439 + `wire.ts` 703；`wire.ts` 用本包的
+  transport，运行时需要 codex CLI，测试用脚本化 peer／假 CLI 驱动）；`subagent-acp` 与
+  `subagent-claude-code` 要先决定「照搬还是自写 SDK 客户端」；`subagent-dsh-sdk` 记为不移植。
