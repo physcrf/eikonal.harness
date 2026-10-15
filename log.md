@@ -10,20 +10,20 @@
 
 - 上游副本钉在 **`dsh-v0.1.6-alpha.2`（commit `ddefc45f`）**，`deepseek-harness/` 与 `.trae/`
   一同排除在版本控制之外。下文每一处「上游 N 行」都是这个版本下 `wc -l` 出来的，换版本就要重核。
-- 本仓库是 125 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
+- 本仓库是 126 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
   （如 `util/atomic-write/`、`boot/app-boot/`、`llm/llm-deepseek/`、`storage/storage/`），各有自己的
   `.asd` 与 FiveAM 套件。另加根目录的 `dsh.asd`，一个只列名字的总入口：`(ql:quickload "dsh")` 一次
-  编出全部 125 个，它自己没有组件，也不拉任何套件。所以目录里有 126 个 `.asd`，而有源码的系统是 125 个。
+  编出全部 126 个，它自己没有组件，也不拉任何套件。所以目录里有 127 个 `.asd`，而有源码的系统是 126 个。
 - 第三方库按 quicklisp 分发版：`lparallel` 2.8.4、`com.inuoe.jzon` 1.1.4。只有 `util/json` 直接
   依赖 jzon，其余系统经由它间接使用。`dexador` 由 `util/http` 直接依赖（HTTP 传输），
   `plump`（20260101-git 分发版，经 `array-utils`／`documentation-utils`）由 `web/tool-web` 直接依赖
   （HTML 解析，替代上游的 turndown 自带 DOM）。`cl-quickcheck`（20200610-git）只由 `util/json`
   的套件依赖（随机性质测试，见 §4.32），不进程运行时依赖图。
 
-## 二、覆盖总表（125 个系统）
+## 二、覆盖总表（126 个系统）
 
 src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（全量串跑时累加）。下表只列有源码的
-125 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
+126 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
@@ -153,10 +153,11 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `guard/timeout-policy/` | `packages/guard/timeout-policy`（`tools/execute` 协作式超时包装：读工具的 `timeout-ms` 预算，在 body 收到的信号上装 deadline，自己计时器先响时把结果换成结构化的 `TOOL_TIMEOUT`） | 179 行 | 366 行 | 25 |
 | `guard/repeat-tool-reminder/` | `packages/guard/repeat-tool-reminder`（每个 agent 的连续重复调用检测：规范化参数后计数、按阈值升级提醒、把提醒折到下游决策上、配置失败即报错） | 530 行 | 551 行 | 52 |
 | `feedback/command-feedback/` | `packages/feedback/command-feedback`（人的 `/feedback` 命令与 `sessionFeedback` 服务：七类反馈词表、命令无感的记录生产者、把记录以 `feedback/record` 写进会话日志且不进模型上下文；Typert Remote 面不移植，见 §4.3） | 271 行 | 453 行 | 56 |
+| `subagent/subagent-acp/` | `packages/subagent/subagent-acp`（进程外 ACP 子代后端：握手、建会话、投一次 prompt、按策略自动答权限请求；用本仓 `dsh.sdk.protocol` 顶掉外部 ACP SDK，见 §4.48） | 893 行 | 428 行 | 58 |
 | `subagent/subagent-codex/` | `packages/subagent/subagent-codex`（profile 命名的 Codex app-server 一次性后端：握手、建 ephemeral thread、跑一个 turn；单次 run 已成链验证，多 run 用例待续，见 §4.45／§4.46） | 1210 行 | 452 行 | 25 |
 | `sdk/protocol/` | `packages/sdk/protocol`（DeepSeek Harness SDK 的共享线协议：字节流上的换行分隔 JSON-RPC 2.0 传输；`types.ts` 的命名请求／通知形状随第一个消费者 `subagent-codex` 落地，见 §4.44） | 447 行 | 463 行 | 49 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 136135 行 | 117930 行 | 21963 |
+| 合计 | | 137028 行 | 118358 行 | 22021 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -599,10 +600,10 @@ no launcher patching is involved」——即**不需要**启动脚手架打补�
   `subagent-codex`、`subagent-claude-code`（接缝本体 `subagent`、**栈底** `subagent-in-process-driver`、
   两个进程内 provider `subagent-spawn-in-process`／`subagent-fork-in-process`、`tool-subagent-control` 的
   两个插件 `send_message`／`interrupt_agent`／`list_agents`，以及模型可见的委派工具 `tool-subagent` 本体与
-  它的模型选择档 `list-models`／`model-selection-settings` 均已落，而 `subagent-codex` 的前置件
-  `sdk/protocol`（SDK 线协议）也已落地，见 §4.38～§4.44；`subagent-acp`／`subagent-claude-code` 依赖
-  外部 npm SDK（照搬需重写该 SDK 客户端）、`subagent-dsh-sdk` 需要一个 dsh SDK 服务器进程（本仓没有），
-  这三件不在本族的件数内，见 §4.44）；
+  它的模型选择档 `list-models`／`model-selection-settings` 均已落，`subagent-codex` 及其前置件
+  `sdk/protocol` 也已落地，`subagent-acp` 随 §4.48 落地（用本仓 transport 顶掉外部 ACP SDK），
+  见 §4.38～§4.48；`subagent-claude-code` 依赖 `@anthropic-ai/claude-agent-sdk`（照搬需按 CLI 契约自写）、
+  `subagent-dsh-sdk` 需要一个 dsh SDK 服务器进程（本仓没有），这两件不在本族的件数内）；
   `workflow` 一族四件——`workflow`、`workflow-ptc`、`tool-workflow`、`tool-ralph`；
   外围六件——`tool-todo`、`tool-web`、`tool-present`（批次⑥）、`interaction/permission-presets`、
   `fs-sandbox`（批次⑧）五件已落地，`skill-badge` 已随批次⑬ 落地；`preset/agent-presets`（名册机制本身）与
@@ -2973,3 +2974,38 @@ provider 里子进程退出会关掉管道写端（已用最小探针验证：�
 风险与工作量都高于 ACP——下一批先做 ACP，再对 claude-code 做一次同样的「用了 SDK 的哪几样」核对，
 能像 ACP 一样收敛就移植，收敛不了就按 §4.3 对 SDK 适配器的既有口径记为不移植。
 `subagent-dsh-sdk` 不变：需要一个 dsh SDK 服务器进程（本仓没有）。
+
+### 4.48 四十五 进程外 ACP 后端 `subagent-acp`（2026-10-15）
+
+按 §4.47 的判定落地：`subagent-acp`（893 源行／428 测试行／**58 checks**）用本仓 `dsh.sdk.protocol`
+顶掉外部 `@agentclientprotocol/sdk`，自己写一层极薄的 ACP 词表。
+
+- **`acp.lisp`**：方法名字符串（`initialize`／`session/new`／`session/prompt`／`session/cancel`，
+  以及 `session/update` 通知与 `session/request_permission` 请求）、`PROTOCOL_VERSION = 1`（照 SDK 的
+  生成表核过）、工具种类闭集与 `allow_once`／`allow_always` 两个选项种类、以及 **peer 接缝**：
+  一个 peer 是「`:START`／`:REQUEST`／`:NOTIFY`／`:ON-REQUEST`／`:ON-NOTIFICATION`／`:CLOSE`／`:JOIN`」
+  的函数 plist，生产实现是 `JSON-RPC-ACP-PEER`（包在真 transport 上），测试实现是脚本化 peer。
+  这正是 §4.47 记下的教训：**协议测试不碰管道、不起 reader 线程**，于是完全确定。
+- **`run.lisp`**：起子进程（`:stderr :inherit`，stdin/stdout 走 ACP 帧）、握手 + 建会话后才发布、
+  `session/update` 的 `agent_message_chunk` 进 `ASSISTANT-OUTPUT-FOLD`（thought 等其它 update 只消费不落）、
+  权限请求按策略自动答（`allow` 取第一个 `allow_once`／`allow_always`，否则答 `cancelled`，
+  并把「无人值守决定」记成一行固定安全诊断）、取消时 best-effort 发 `session/cancel` 并让 `settle-run-result`
+  结算成 `:aborted`、`dispose-acp-child` 走「stdin EOF → 有界等待 → terminate → 无界等待」两段式阶梯。
+- **端口本地差异**（文件头记了）：① connection 是 peer 接缝（`clientApp.connect(ndJsonStream(…))`
+  在这里是 `MAKE-ACP-CONNECTION` 包一个 peer，spec 另带 `:CONNECT` 覆盖点，供用例整条同步驱动）；
+  ② 进程 watcher 只**记录**子进程结局（不再像上游那样拿两个 promise 去 race）；
+  ③ 取消就是请求自己的 abort signal（transport 已支持），不必再造 `cancelSettled`；
+  ④ teardown 的聚合失败在端口合成一个条件（本端口没有自己的 aggregate 条件）。
+- **验证**：新套件 **58/58**，连跑两次全绿（词表与映射（文本块翻译、工具种类闭集、五个终局原因 + 未知、
+  非 `end_turn` 的诊断文案）、配置默认值与拒绝、直接调用的 grace 校验与空 cwd 拒绝、
+  一次 run 的握手／会话／prompt 载荷与 spawn spec、只有 `agent_message_chunk` 累积、
+  `allow` 选中第一个 allow 选项、`reject` 从不批准、`allow` 但无 allow 选项回落 `cancelled`、
+  非 `end_turn` 带权限诊断且保留部分输出、prompt 失败带 transport 事实、
+  取消结算 `:aborted` 并发出 `session/cancel`、dispose 幂等且只拆一次）。
+  邻居全绿：`dsh.sdk.protocol` **49**、`dsh.subagent.subagent-codex` **25**、`dsh.subagent.subagent` **1052**、
+  `dsh.subagent.tool-subagent` **221**、`dsh.boot.standard-driver` **155**。
+  系统进 `dsh.asd` 伞并重建 quicklisp 索引（378 项）。
+- **下一步**：`subagent-claude-code` 做同样的「用了 SDK 哪几样」核对（它的 `@anthropic-ai/claude-agent-sdk`
+  比 ACP 那层厚：权限模式、dialog kind、MCP 配置、会话恢复），能收敛就移植、收不成就按 §4.3 记不移植；
+  `subagent-dsh-sdk` 维持不移植（需要 dsh SDK 服务器进程）。另可择机把 codex 的七个多 run 用例按
+  §4.47 的 peer 方案补回。
