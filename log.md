@@ -10,20 +10,20 @@
 
 - 上游副本钉在 **`dsh-v0.1.6-alpha.2`（commit `ddefc45f`）**，`deepseek-harness/` 与 `.trae/`
   一同排除在版本控制之外。下文每一处「上游 N 行」都是这个版本下 `wc -l` 出来的，换版本就要重核。
-- 本仓库是 124 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
+- 本仓库是 125 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
   （如 `util/atomic-write/`、`boot/app-boot/`、`llm/llm-deepseek/`、`storage/storage/`），各有自己的
   `.asd` 与 FiveAM 套件。另加根目录的 `dsh.asd`，一个只列名字的总入口：`(ql:quickload "dsh")` 一次
-  编出全部 124 个，它自己没有组件，也不拉任何套件。所以目录里有 125 个 `.asd`，而有源码的系统是 124 个。
+  编出全部 125 个，它自己没有组件，也不拉任何套件。所以目录里有 126 个 `.asd`，而有源码的系统是 125 个。
 - 第三方库按 quicklisp 分发版：`lparallel` 2.8.4、`com.inuoe.jzon` 1.1.4。只有 `util/json` 直接
   依赖 jzon，其余系统经由它间接使用。`dexador` 由 `util/http` 直接依赖（HTTP 传输），
   `plump`（20260101-git 分发版，经 `array-utils`／`documentation-utils`）由 `web/tool-web` 直接依赖
   （HTML 解析，替代上游的 turndown 自带 DOM）。`cl-quickcheck`（20200610-git）只由 `util/json`
   的套件依赖（随机性质测试，见 §4.32），不进程运行时依赖图。
 
-## 二、覆盖总表（124 个系统）
+## 二、覆盖总表（125 个系统）
 
 src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（全量串跑时累加）。下表只列有源码的
-124 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
+125 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
@@ -153,9 +153,10 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `guard/timeout-policy/` | `packages/guard/timeout-policy`（`tools/execute` 协作式超时包装：读工具的 `timeout-ms` 预算，在 body 收到的信号上装 deadline，自己计时器先响时把结果换成结构化的 `TOOL_TIMEOUT`） | 179 行 | 366 行 | 25 |
 | `guard/repeat-tool-reminder/` | `packages/guard/repeat-tool-reminder`（每个 agent 的连续重复调用检测：规范化参数后计数、按阈值升级提醒、把提醒折到下游决策上、配置失败即报错） | 530 行 | 551 行 | 52 |
 | `feedback/command-feedback/` | `packages/feedback/command-feedback`（人的 `/feedback` 命令与 `sessionFeedback` 服务：七类反馈词表、命令无感的记录生产者、把记录以 `feedback/record` 写进会话日志且不进模型上下文；Typert Remote 面不移植，见 §4.3） | 271 行 | 453 行 | 56 |
+| `subagent/subagent-codex/` | `packages/subagent/subagent-codex`（profile 命名的 Codex app-server 一次性后端：做握手、建 ephemeral thread、跑一个 turn；运行期用例待续，见 §4.45） | 1196 行 | 425 行 | 18 |
 | `sdk/protocol/` | `packages/sdk/protocol`（DeepSeek Harness SDK 的共享线协议：字节流上的换行分隔 JSON-RPC 2.0 传输；`types.ts` 的命名请求／通知形状随第一个消费者 `subagent-codex` 落地，见 §4.44） | 447 行 | 463 行 | 49 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 134925 行 | 117478 行 | 21938 |
+| 合计 | | 136121 行 | 117903 行 | 21956 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -2867,3 +2868,45 @@ https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55�
 - **下一步**：`subagent-codex`（`index.ts` 140 + `run.ts` 439 + `wire.ts` 703；`wire.ts` 用本包的
   transport，运行时需要 codex CLI，测试用脚本化 peer／假 CLI 驱动）；`subagent-acp` 与
   `subagent-claude-code` 要先决定「照搬还是自写 SDK 客户端」；`subagent-dsh-sdk` 记为不移植。
+
+### 4.45 四十二 Codex app-server 后端 `subagent-codex`（源码已落，运行期用例待续）（2026-10-15）
+
+`subagent-codex` 是 delegation 一族第一个**外部产品后端**：每次委派起一个 Codex
+`app-server --stdio` 子进程，做 `initialize`/`initialized` 握手、建一个 **ephemeral** thread、投一个
+`turn/start`，并把 `turn/completed` 通知当作唯一权威终局帧。本批落了三个源文件
+（`index.lisp` 163 + `wire.lisp` 639 + `run.lisp` 277 + `package.lisp` 117 = 1196 源行）与测试骨架
+（425 测试行），**运行期用例尚未通过**，故 tests 只覆盖配置、任务准入与 provider 注册（18/18）。
+
+- **`wire.lisp`** 是 Codex app-server 0.153.4 的产品协议适配层：五个 server 端请求类
+  （命令／文件审批、权限授予、用户输入、MCP elicitation）一律**不授予权限**地回答，并把「无人值守决定」
+  压成一行安全诊断；`turn/completed` 之前到达的 `item/completed` 与 turn 身份**先缓冲后重放**；
+  终局原因按字符串／对象两套 `codexErrorInfo` 归组（`contextWindowExceeded` → `:max-tokens`，
+  `sandboxError` → access-policy + 安全诊断，对象形态只有**数值** `httpStatusCode` 被保留）；
+  未支持的 server 请求是**致命**的（连接失败＋在飞操作一起失败）。
+- **`run.lisp`** 是子进程生命周期：启动前校验任务全为文本且非空、按父会话 cwd 解析工作目录、按配置解析
+  app-server 命令、spawn 后**先握手与建线程再发布 run**；发布后由一个 watcher 线程观察子进程退出并
+  `fail` wire，turn 在另一条线程上跑并把结果 settle 进 `SETTLE-RUN-RESULT`；dispose 走
+  `SUBPROCESS-RUN-HANDLE`（先摘 abort 监听、本地取消、再关 wire→关 stdin→terminate→等退出）。
+- **端口本地差异**（文件头记了）：① app-server 命令与参数来自配置（默认 `codex` + `app-server --stdio`），
+  经 subprocess 接缝的 PATH 解析——本端口没有 npm 包图可读出上游那条 package-local wrapper 路径；
+  ② 没有事件循环，`setImmediate` 那些「让已排队的帧／stderr 先到」的让步在同步读模型下不存在；
+  ③ 子进程 stderr 用 `:stderr :inherit` 直接进宿主 stderr，而不是上游那条转发监听器；
+  ④ 一个 `codex-failure-facts` 结构同时服务 wire 与 run（上游是两个同形接口）；
+  ⑤ 中止原因是条件就原样抛，否则包成带前缀的 `SIMPLE-ERROR`。
+- **验证（诚实口径）**：`dsh.subagent.subagent-codex` **18/18**，只覆盖 `text-task` 的准入拒绝、
+  配置默认值与非法权限模式、provider 注册（无能力、不继承父上下文、无可续传贡献、直接调用时也套用默认值）。
+  用同一套 fixture 直接跑一次 `START-CODEX-RUN`（脚本化假 app-server 走真实 JSON-RPC 帧）**是通过的**：
+  能发布 run、跑完 turn、答回最终答案并 dispose；但**同样的序列放进 FiveAM 用例里就会以
+  `stage: initialize` 失败**（在把 run 结果改成可中止之前的表现是**挂住**）。已确认这不是
+  「代码不编译」也不是「单跑不行」，而是**同进程内多跑/在 FiveAM 里跑**才出现；首要假设是**上一个
+  用例的 transport reader 线程活得比它的管道久**，管道描述符被复用时它把下一个 run 的启动应答吃掉。
+  下一步就是钉死这一点（例如给 `dsh.sdk.protocol` 的 transport 一个可 join 的 reader，或在 wire 关闭时
+  等 reader 结束），然后补回被推迟的六个运行期用例：握手/thread/turn 载荷、nullable-phase 回退、
+  `contextWindowExceeded` → max-tokens、对象形态错误保留 HTTP 状态、sandbox 安全诊断、
+  未支持请求致命、五类无人值守请求的应答与诊断、被拒 item 诊断、提前通知重放、取消 → `:aborted`
+  ＋ best-effort `turn/interrupt`、以及 dispose 只释放一次。
+- **两个顺带修掉的源码 bug**（都被上面的调试逼出来）：`run-turn` 忘了把 `turn/start` 应答里的 turn 身份
+  **提交**（于是终局通知永远被当成「提前通知」缓冲 → 挂）；turn 线程与 run handle 的
+  `diagnostic` 共享变量绑定错了层（`collect-diagnostic` 闭包读的是另一个线程的 let 变量 → 未绑定）。
+- **下一步**：先钉死上面那条 reader/fd 证据并补回六个运行期用例，再决定 `subagent-acp`／
+  `subagent-claude-code` 是照搬还是自写 SDK 客户端（§4.44 的表），`subagent-dsh-sdk` 仍记为不移植。

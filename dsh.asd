@@ -140,6 +140,8 @@ own definition beside its sources, and this file repeats only their names."
                "dsh.subagent.tool-subagent-control/tests"
                "dsh.subagent.tool-subagent"
                "dsh.subagent.tool-subagent/tests"
+               "dsh.subagent.subagent-codex"
+               "dsh.subagent.subagent-codex/tests"
                ;; packages/sdk
                "dsh.sdk.protocol"
                "dsh.sdk.protocol/tests"
