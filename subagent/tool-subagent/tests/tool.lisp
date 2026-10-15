@@ -404,7 +404,10 @@
       ;; definition.
       (is (eq 'cl:null state)))))
 
-(test the-plugin-refuses-model-selection-until-that-half-is-ported
+(test a-model-selection-composition-demands-the-settings-service
   (with-tool-fixture (fixture :config (list :provider "spawn" :model-selection-settings t))
+    ;; Asking for the setting means the Sessions are to offer selection, so a
+    ;; composition without the service that supplies the preference is refused
+    ;; rather than silently served a fixed-route definition.
     (signals error (apply-tool-subagent (tool-fixture-ctx fixture)
                                         (tool-fixture-config fixture)))))

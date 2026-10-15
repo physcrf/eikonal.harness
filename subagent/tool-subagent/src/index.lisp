@@ -11,16 +11,13 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   The model-selection-enabled half is not ported yet
-;;;;     `list-models.ts' (the `list_subagent_models' tool) and
-;;;;     `model-selection-settings.ts' (the Host settings sampler that decides
-;;;;     whether a Session's definition offers provider/model selection) arrive
-;;;;     with their own batch.  What is here of that half is its policy plumbing:
-;;;;     the durable projection, the request resolution, and the route preflight
-;;;;     all run, and a definition may be built with a policy — which is what the
-;;;;     tests exercise.  `modelSelectionSettings: true' is refused at load rather
-;;;;     than silently ignored, because a deployment that asks for the setting
-;;;;     means its Sessions to offer selection.
+;;;;   The policy comes from the Host settings service, not from a global
+;;;;     `ctx.get('subagentModelSelection')' is the `subagent-model-selection'
+;;;;     service this system's own plugin provides; a composition that asks for
+;;;;     `modelSelectionSettings' without it is refused at load, because asking for
+;;;;     the setting means its Sessions are to offer selection.  A direct Agent
+;;;;     setup passes its Session to APPLY-TOOL-SUBAGENT and gets one definition;
+;;;;     a standing composition installs one per Agent its preset scope composes.
 ;;;;   `toolFilter' is validated here, not by the config schema
 ;;;;     Upstream declares an object of two arrays.  Schemastery gives an array
 ;;;;     the empty-array default, so a declared `allow' would materialize as `[]'
@@ -37,6 +34,13 @@
 ;;;;     seam takes synchronous hooks, so the starter owns a `job-completion' and
 ;;;;     a worker thread drives it — the same adaptation TOOL-BASH's background
 ;;;;     process makes.
+;;;;   A composed Agent's scope is parented explicitly
+;;;;     The standing composition decides which Agents it owns by their scope
+;;;;     chain, and this port's chain is the explicit parent table rather than the
+;;;;     context tree it also exposes through `scope-of'.  A composition that owns
+;;;;     an Agent's scope therefore states that parentage (BIND-SCOPE-PARENT),
+;;;;     which is what a preset composition does when it scopes the Agents it
+;;;;     creates.
 ;;;;   Termination is checked with an ordinary error
 ;;;;     `signal.throwIfAborted()' has no counterpart in this port's signal (see
 ;;;;     dsh.util.timeout/signal.lisp); the caller raises the signal's own reason,
@@ -305,28 +309,9 @@ schema, since the validator permits undeclared keys."
         ;; collection.
         (list :run-in-background (if present (and requested t) (and continuation-mode t))))))
 
-(defun delegation-model-request (arguments)
-  "The model-facing route fields ARGUMENTS states, as a request plist.
-
-Only stated fields are carried: `hasDelegationModelRequest' asks presence, and an
-omitted field must not read as a stated NIL."
-  (let ((request '()))
-    (dolist (pair '(("provider" . :provider)
-                    ("model" . :model)
-                    ("reasoning_effort" . :reasoning-effort)))
-      (multiple-value-bind (value present) (json-object-field arguments (car pair))
-        (when present
-          (setf request (append request (list (cdr pair) value))))))
-    request))
-
 ;;; ---------------------------------------------------------------------------
 ;;; Context and cancellation helpers
 ;;; ---------------------------------------------------------------------------
-
-(defun %context-get-optional (ctx name)
-  "Read service NAME from CTX, or NIL when it is not registered."
-  (handler-case (cordis:context-get ctx name)
-    (error () nil)))
 
 (defun %throw-if-aborted (signal)
   "Raise SIGNAL's reason when it has aborted, the original's `throwIfAborted'."
@@ -669,11 +654,17 @@ delegation."
     (when (and continuation-mode (null (subagent-provider-prepare-continuable provider)))
       (error "tool-subagent: provider \"~a\" does not support `backgroundMode: continuable`" name))))
 
-(defun %install-tool-subagent (ctx config)
+(defun %install-tool-subagent (ctx config &optional policy)
   "Install one delegation definition on CTX, following its provider's lifecycle.
 
-Answers T when a provider was already present and the tool registered at once, NIL
-when the definition waits for one, which is what the caller's caller observes."
+POLICY is the exact-route authority captured for the Session this definition
+serves, or NIL for the fixed-route definition.  Answers T when a provider was
+already present and the tool registered at once, NIL when the definition waits
+for one, which is what the caller's caller observes."
+  (when policy
+    ;; The discovery tool answers under the same authority as the definition it
+    ;; belongs to, so it is installed once here rather than per mount.
+    (register-list-subagent-models ctx policy))
   (let* ((runtime-ctx ctx)
          (subagents (cordis:context-get ctx +subagents-service-name+))
          (tools (cordis:context-get ctx +tool-runtime-service-name+))
@@ -692,7 +683,8 @@ when the definition waits for one, which is what the caller's caller observes."
                      (cons provider
                            (tool-runtime-register
                             tools ctx
-                            (subagent-tool-definition runtime-ctx config provider)))))
+                            (subagent-tool-definition runtime-ctx config provider
+                                                      :policy policy)))))
              (unmount ()
                (when mounted
                  (funcall (cdr mounted))
@@ -745,30 +737,172 @@ when the definition waits for one, which is what the caller's caller observes."
       ;; provider: the mount lifecycle's outcome, which a caller can observe.
       installed)))
 
-(defun apply-tool-subagent (ctx config)
+(defun %fresh-session-p (session)
+  "Whether SESSION has no live history yet and is not a resumed seed.
+
+A seeded Session carries its ancestor's prefix, so its first live sequence number
+is not zero; a resumed one may start at zero while carrying `session/end-seed'.
+That is the original's own test, including the event read it disables a lint for —
+which is why this port keeps SESSION-AT."
+  (and (zerop (session-first-live-seq session))
+       (let ((first (session-at session 0)))
+         (not (eq :session/end-seed (and first (event-type first)))))))
+
+(defun %selection-policy-for-session (ctx settings session)
+  "The exact-route authority SESSION's delegation definition must be built under.
+
+A Session that already recorded a policy keeps it.  Otherwise a child Session
+inherits its parent's decision — a child cannot widen what its parent was given —
+and a fresh top-level Session samples the Host preference.  A captured policy is
+written once, before its definition can reach a model request, which is what the
+projection's first-write-wins fold enforces."
+  (let* ((projections (cordis:context-get ctx +session-projections-service-name+))
+         (allowed (subagent-model-selection-policy projections session)))
+    (when (null allowed)
+      (let ((parent-id (and (eq :subagent (session-header-origin (session-header session)))
+                            (session-header-parent-session (session-header session)))))
+        (cond
+          (parent-id
+           (let ((sessions (%context-get-optional ctx +sessions-service-name+)))
+             (unless sessions
+               (error (concatenate
+                       'string
+                       "tool-subagent: child model-selection inheritance requires the "
+                       "Session registry")))
+             (let ((parent (session-store-get sessions parent-id)))
+               (setf allowed (and parent
+                                  (subagent-model-selection-policy projections parent))))))
+          ((%fresh-session-p session)
+           (let ((current (subagent-model-selection-current settings)))
+             (setf allowed (and (getf current :enabled)
+                                (getf current :allowed-models))))))))
+    (when allowed
+      (record-subagent-model-selection projections session allowed))
+    (when allowed (list :routes allowed))))
+
+(defun %install-tool-subagent-standing (ctx config settings)
+  "Install one definition per Agent this preset composes, in that Agent's scope.
+
+The composition scope decides which Agents belong here: a scoped preset context is
+what tells one preset's Agents from another's.  Each Agent's definition is
+installed in the Agent's own scope with the policy sampled for its Session, so a
+later settings change cannot mutate a live Session — which is why the section's
+`onChange' hook does nothing."
+  (let ((composition-scope (scope-of ctx)))
+    (unless composition-scope
+      (error (concatenate
+              'string
+              "tool-subagent: standing `modelSelectionSettings` requires a scoped preset "
+              "Context")))
+    (let ((agents (%context-get-optional ctx +agents-service-name+)))
+      (unless agents
+        (error (concatenate
+                'string
+                "tool-subagent: standing `modelSelectionSettings` requires the Agent "
+                "registry")))
+      (let ((installs (make-hash-table :test #'eq))
+            (installing (make-hash-table :test #'eq)))
+        (labels ((belongs-p (candidate)
+                   "Whether CANDIDATE was composed by this preset's scope."
+                   (and (member composition-scope
+                                 (scope-chain-of (scope-of (agent-ctx candidate)))
+                                 :test #'eq)
+                        t))
+                 (install-scoped (candidate)
+                   (or (gethash candidate installs)
+                       (when (gethash candidate installing) nil)
+                       ;; Reserve before the injected fiber runs: tool
+                       ;; registration emits `tools/change' synchronously, which
+                       ;; re-enters the reconciliation below.
+                       (progn
+                         (setf (gethash candidate installing) t)
+                         (unwind-protect
+                              (let ((fiber
+                                      (cordis:context-inject
+                                       (agent-ctx candidate)
+                                       (list +tool-runtime-service-name+
+                                             +subagents-service-name+
+                                             +system-prompt-service-name+)
+                                       (lambda (runtime-ctx runtime-config)
+                                         (declare (ignore runtime-config))
+                                         (%install-tool-subagent
+                                          runtime-ctx config
+                                          (%selection-policy-for-session
+                                           ctx settings (agent-session candidate)))))))
+                                (setf (gethash candidate installs) fiber)
+                                fiber)
+                           (remhash candidate installing)))))
+                 (remove-scoped (candidate)
+                   (let ((fiber (gethash candidate installs)))
+                     (when fiber
+                       (remhash candidate installs)
+                       (handler-case (cordis:fiber-dispose fiber)
+                         (error (condition)
+                           (cordis:logger-warn
+                            (cordis:context-logger ctx) "~a"
+                            (format nil
+                                    (concatenate
+                                     'string
+                                     "tool-subagent: failed to remove recomposed Agent "
+                                     "\"~a\" definitions: ~a")
+                                    (agent-id candidate) condition)))))))
+                 (reconcile ()
+                   (dolist (candidate (agent-registry-list agents))
+                     (if (belongs-p candidate)
+                         (install-scoped candidate)
+                         (remove-scoped candidate)))))
+          ;; The preset-scoped listener admits descendant Agents and installs the
+          ;; sampled definition in each Agent's own scope.
+          (cordis:context-on ctx 'agent/created
+                             (lambda (payload)
+                               (install-scoped (getf payload :agent))))
+          (cordis:context-on ctx 'agent/disposed
+                             (lambda (payload)
+                               (remove-scoped (getf payload :agent))))
+          ;; Reparenting an Agent between standing presets changes its inherited
+          ;; tool set and emits `tools/change'; other registry changes are
+          ;; idempotent no-ops here.
+          (cordis:context-on ctx 'tools/change
+                             (lambda (&rest arguments)
+                               (declare (ignore arguments))
+                               (reconcile)))
+          (reconcile)
+          t)))))
+
+(defun apply-tool-subagent (ctx config &optional session)
   "Install one delegation-tool composition on CTX.
 
 CTX owns every registration this makes; CONFIG is the deployment's configuration,
-already validated and defaulted by the schema.  Answers T when the definition
-registered at once and NIL while it waits for its configured provider to appear,
-so a caller can observe which happened; every registration is owned by CTX's
-fiber."
+already validated and defaulted by the schema.  SESSION is the unpublished Session
+a direct Agent setup supplies, whose captured route policy this definition serves;
+omitted, a `modelSelectionSettings' composition installs one definition per Agent
+its preset scope composes.
+
+Answers T when the definition registered at once and NIL while it waits for its
+configured provider to appear, so a caller can observe which happened; every
+registration is owned by CTX's fiber."
   ;; Direct apply() bypasses Schemastery's numeric constraints.  A direct-apply
   ;; omission stays capless (the schema default only runs through the loader).
   (unless (eq :provider-managed (configured-max-depth config))
     (assert-subagent-max-depth (getf config :max-depth)))
   ;; Reject an empty explicit filter at load instead of failing every delegation.
   (resolve-tool-filter config)
-  (when (eq t (getf config :model-selection-settings))
-    (error (concatenate
-            'string
-            "tool-subagent: `modelSelectionSettings` selects the Host "
-            "`subagentModelSelection` settings sampler, whose half of this plugin is "
-            "not ported yet; leave the setting off to run the fixed-route definition")))
   (session-projection-registry-register
    (cordis:context-get ctx +session-projections-service-name+)
    ctx subagent-model-selection-projection-definition)
-  (%install-tool-subagent ctx config))
+  (if (not (eq t (getf config :model-selection-settings)))
+      (%install-tool-subagent ctx config)
+      (let ((settings (%context-get-optional ctx +subagent-model-selection-service-name+)))
+        (unless settings
+          (error (concatenate
+                  'string
+                  "tool-subagent: `modelSelectionSettings` requires the Host "
+                  "`subagent-model-selection` service (the `subagent-model-selection-config` "
+                  "plugin of this system); mount it in the Host scope")))
+        (if session
+            (%install-tool-subagent ctx config
+                                    (%selection-policy-for-session ctx settings session))
+            (%install-tool-subagent-standing ctx config settings)))))
 
 (cordis:defplugin tool-subagent
     (:inject (list +tool-runtime-service-name+

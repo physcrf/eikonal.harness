@@ -139,7 +139,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `subagent/subagent-spawn-in-process/` | `packages/subagent/subagent-spawn-in-process`（全新子代的进程内 provider） | 106 行 | 177 行 | 12 |
 | `subagent/subagent-fork-in-process/` | `packages/subagent/subagent-fork-in-process`（带父代完成回合前缀的进程内 provider） | 119 行 | 215 行 | 20 |
 | `subagent/tool-subagent-control/` | `packages/subagent/tool-subagent-control`（两个可独立加载的插件：全局命名 `send_message`／`interrupt_agent`，以及 `list-agents` 子路径的 `list_agents`） | 401 行 | 433 行 | 66 |
-| `subagent/tool-subagent/` | `packages/subagent/tool-subagent`（配置的 provider 变成模型可见的委派工具：前台收结果、一次性后台登记 job、continuable 答持久 child id；`list-models`／`model-selection-settings` 两半待落，见 §4.42） | 1261 行 | 968 行 | 172 |
+| `subagent/tool-subagent/` | `packages/subagent/tool-subagent`（配置的 provider 变成模型可见的委派工具：前台收结果、一次性后台登记 job、continuable 答持久 child id；模型选择档含 `list_subagent_models` 发现工具与 Host 设置服务） | 1762 行 | 1384 行 | 221 |
 | `skill/skill/` | `packages/skill/skill`（技能 provider 注册表接缝） | 1373 行 | 1362 行 | 154 |
 | `skill/tool-skill/` | `packages/skill/tool-skill`（面向模型的 `skill` 工具、会话技能目录、`/name` 手势） | 901 行 | 833 行 | 96 |
 | `skill/skill-filesystem/` | `packages/skill/skill-filesystem`（本地文件系统技能 provider；文件监视器与 `yaml` 依赖不移植，见 §4.6） | 1486 行 | 1105 行 | 142 |
@@ -154,7 +154,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `guard/repeat-tool-reminder/` | `packages/guard/repeat-tool-reminder`（每个 agent 的连续重复调用检测：规范化参数后计数、按阈值升级提醒、把提醒折到下游决策上、配置失败即报错） | 530 行 | 551 行 | 52 |
 | `feedback/command-feedback/` | `packages/feedback/command-feedback`（人的 `/feedback` 命令与 `sessionFeedback` 服务：七类反馈词表、命令无感的记录生产者、把记录以 `feedback/record` 写进会话日志且不进模型上下文；Typert Remote 面不移植，见 §4.3） | 271 行 | 453 行 | 56 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 133977 行 | 116599 行 | 21840 |
+| 合计 | | 134478 行 | 117015 行 | 21889 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -596,8 +596,8 @@ no launcher patching is involved」——即**不需要**启动脚手架打补�
 - **未移植（agent 面，16 个包，delegation 一族只剩外部后端）**：`delegation` 一族六件——
   `subagent-codex`、`subagent-claude-code`（接缝本体 `subagent`、**栈底** `subagent-in-process-driver`、
   两个进程内 provider `subagent-spawn-in-process`／`subagent-fork-in-process`、`tool-subagent-control` 的
-  两个插件 `send_message`／`interrupt_agent`／`list_agents`，以及模型可见的委派工具 `tool-subagent` 本体
-  均已落，见 §4.38～§4.42；`tool-subagent` 的 `list-models`／`model-selection-settings` 两半待落，同见 §4.42；
+  两个插件 `send_message`／`interrupt_agent`／`list_agents`，以及模型可见的委派工具 `tool-subagent` 本体与
+  它的模型选择档 `list-models`／`model-selection-settings` 均已落，见 §4.38～§4.43；
   `subagent-acp`／`subagent-dsh-sdk` 仍未移植，二者不在本族的件数内）；
   `workflow` 一族四件——`workflow`、`workflow-ptc`、`tool-workflow`、`tool-ralph`；
   外围六件——`tool-todo`、`tool-web`、`tool-present`（批次⑥）、`interaction/permission-presets`、
@@ -2781,3 +2781,46 @@ https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55�
   与 `model-selection-settings.ts`（101 行，Host `subagentModelSelection` 设置采样器 + 按 Session 的
   作用域安装／`reconcileComposedAgents`），把 `modelSelectionSettings: true` 那条路接通；之后只剩需要外部
   CLI／SDK 的 `subagent-codex`／`subagent-claude-code`／`subagent-acp`／`subagent-dsh-sdk`。
+
+### 4.43 ㊿ `tool-subagent` 的模型选择档：发现工具与 Host 设置服务（2026-10-15）
+
+上一批落了默认档（固定路由 + one-shot）与策略管线，这一批把**模型选择档**补齐：
+`list-models.lisp`（`list_subagent_models` 发现工具，180 源行）与 `model-selection-settings.lisp`
+（Host 设置服务，124 源行），以及 `apply` 里那条按 Session／按 preset 作用域安装的路。
+`dsh.subagent.tool-subagent` 由此整包对齐上游（1762 源行／1384 测试行／**221 checks**）。
+
+- **发现工具**（`list-models.ts`）：不给参数就列「本 Session 的路由允许的」provider（`id — name`），
+  给 `provider` 就列它广告的、且在路由表内的模型（`provider/id — name[: 描述]`），给 `provider`+`model`
+  就报这一条确切模型与它的 reasoning efforts（默认 effort 标 `(default)`）。`model` 缺 `provider`、
+  空串、路由表外的 provider／model、以及「允许但没注册」都**拒绝**，后者的消息里带上可用的 provider id，
+  让模型自己改；目录只是广告，适配器仍可能接受未列出的 model id。
+- **Host 设置服务**（`model-selection-settings.ts`）：一个 Host 作用域的服务（`subagent-model-selection`）
+  持有 `enabled` + `allowed-models`，组合项是 base 层，`settings` provider 在场时由用户文档覆盖、
+  provider 消失时回落到 base（`SETTINGS-INSTALL-SECTION` 的三个钩子：`set-source`／`validate`／`on-change`——
+  最后一个**故意为空**，因为消费者按 Session 快照，设置变更不能重建已在运行的 Session 的定义）。
+  `enabled` 但一条路由都没有在装载时就拒（`current()` 答**脱钩**的副本）。
+- **三个安装形态**：没有 `modelSelectionSettings` → 固定路由定义（上一批）；有它且给了 `session`
+  （直接 Agent 组成）→ 按该 Session 采样一次策略、装**一份**定义；有它而没给 session（常驻组成）→
+  要求 `scope-of` 非空的 preset 作用域 + Agent 注册表，对「属于本组成作用域」的每个 Agent 在**它自己的
+  scope** 里装一份定义，并跟 `agent/created`／`agent/disposed`／`tools/change` 对账（安装前先占位，
+  因为工具注册会同步发 `tools/change` 重入对账）。三种情形下 `modelSelectionSettings` 而没有
+  `subagent-model-selection` 服务都在装载时拒，消息指出该挂哪个插件。
+- **策略采样的继承规则**：Session 已记录策略就用它；否则 **`:subagent` 子代继承父 Session 的策略**
+  （子代不能比父代更宽，父代要靠 Session 注册表在场解析，缺了就拒），**全新顶层 Session** 才采样
+  Host 偏好（「全新」= `first-live-seq` 为 0 且 0 号事件不是 `session/end-seed`，用 `SESSION-AT`
+  读那个事件——这正是上游禁用 lint 的那一处）。采样到的策略在定义能触达模型请求之前**写一次**。
+- **端口本地差异**（文件头记了）：① `ctx.get(name)` 的口径在端口是**从根上下文读全局服务表**
+  （`%CONTEXT-GET-OPTIONAL`），因为插件上下文的自身查找只解析自己 inject 声明的名字——嵌套 runtime
+  context 问 Host 服务必须够到根，这也是 `fs/tool-fs` 读 LLM 服务的既有惯例；② 端口的作用域**链**是显式
+  父表（`bind-scope-parent`）而不是上下文树，所以「本组成拥有某 Agent 的 scope」这件事要由组成显式声明；
+  ③ 发现与 preflight 在端口是同步的（`llm-list-models`／`llm-resolve-model-info` 不产生 provider I/O）。
+- **验证**：本套件 **221/221**（上一批 172 条全在，新增 49 条：偏好校验的拒绝／通过、装载期拒绝
+  enabled-空路由、服务条目与脱钩副本、用户文档覆盖 base 与回落、enabled 会话拿到选择参数＋发现工具＋
+  持久策略、偏好关闭的会话仍是固定路由且没有发现工具、子代继承父代策略、常驻组成按 Agent scope
+  装／卸定义且不碰别的 preset 的 Agent，以及发现工具的三档请求、「允许但未注册」的可纠正消息、
+  路由过滤与空广告的文案）；邻居全绿：`dsh.subagent.subagent` **1052**、
+  `dsh.subagent.tool-subagent-control` **66**、`dsh.boot.standard-driver` **155**、
+  `dsh.jobs.tool-jobs` **153**。
+- **下一步**：delegation 一族只剩需要外部 CLI／SDK 的四件——`subagent-codex`（codex CLI）、
+  `subagent-claude-code`（Claude Code CLI）、`subagent-acp`（ACP 协议）、`subagent-dsh-sdk`（dsh SDK）；
+  它们都要求本机装好对应外部件，先侦察各包对进程／协议的依赖再决定可移植范围。

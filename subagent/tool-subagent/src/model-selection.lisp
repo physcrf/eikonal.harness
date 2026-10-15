@@ -224,6 +224,32 @@ known without the adapter that owns it."
            (agent-options-reasoning-effort options))
        t))
 
+(defun delegation-model-request (arguments)
+  "The model-facing route fields ARGUMENTS states, as a request plist.
+
+Only stated fields are carried: HAS-DELEGATION-MODEL-REQUEST asks presence, and
+an omitted field must not read as a stated NIL.  A tool whose schema omits a field
+never sees it here, and the registry's validator admits undeclared keys, so the
+fields this reads are the interface's own three."
+  (let ((request '()))
+    (dolist (pair '(("provider" . :provider)
+                    ("model" . :model)
+                    ("reasoning_effort" . :reasoning-effort)))
+      (multiple-value-bind (value present) (json-object-field arguments (car pair))
+        (when present
+          (setf request (append request (list (cdr pair) value))))))
+    request))
+
+(defun %context-get-optional (ctx name)
+  "Read service NAME as the original's `ctx.get(name)' does, or NIL.
+
+The read is rooted: `ctx.get' consults the global service store, while a plugin
+context's own lookup resolves only what its inject list declares — so a nested
+runtime context asking for a Host service has to reach the root, which is the
+convention DSH.FS.TOOL-FS already follows for the LLM service.  A missing name
+answers NIL on a root context rather than signalling."
+  (cordis:context-get (cordis:context-root ctx) name :strict nil))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The preflight
 ;;; ---------------------------------------------------------------------------

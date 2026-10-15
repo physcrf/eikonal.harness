@@ -12,11 +12,14 @@
   (:use #:cl #:fiveam)
   (:import-from #:cordis
                 #:context-emit
+                #:context-inject
                 #:context-get
                 #:context-on
                 #:context-plugin
                 #:context-provide
+                #:fiber-await
                 #:fiber-dispose
+                #:fiber-state
                 #:make-context)
   (:import-from #:dsh.core.agent
                 #:+agents-service-name+
@@ -26,6 +29,7 @@
                 #:agent-registry-register
                 #:agent-session)
   (:import-from #:dsh.core.session
+                #:+session-format-version+
                 #:event-data
                 #:event-type
                 #:session-append
@@ -39,8 +43,19 @@
                 #:+tool-runtime-service-name+
                 #:json-object-field
                 #:tool-runtime-get)
+  (:import-from #:dsh.core.scope
+                #:create-scope
+                #:scope-ctx
+                #:scope-of)
   (:import-from #:dsh.llm.llm
-                #:llm)
+                #:llm
+                #:llm-list-models
+                #:llm-list-providers
+                #:llm-resolve-model-info)
+  (:import-from #:dsh.settings.settings
+                #:settings
+                #:settings-provider-load
+                #:settings-provider-writable-p)
   (:import-from #:dsh.jobs.jobs-local
                 #:local-job-registry)
   (:import-from #:dsh.jobs.tool-jobs
@@ -87,10 +102,18 @@
                 #:preflight-child-llm-route
                 #:record-subagent-model-selection
                 #:requested-agent-options
+                #:+list-subagent-models-name+
+                #:+subagent-model-selection-namespace+
+                #:+subagent-model-selection-service-name+
+                #:register-list-subagent-models
+                #:subagent-model-selection-config
+                #:subagent-model-selection-current
                 #:subagent-model-selection-policy
                 #:subagent-model-selection-projection-definition
+                #:validate-subagent-model-selection
                 #:subagent-tool-definition
                 #:tool-name
+                #:tool-subagent
                 #:validate-config)
   (:import-from #:dsh.test-support.agent-loop-testkit
                 #:mount-agent-loop-test-dependencies)

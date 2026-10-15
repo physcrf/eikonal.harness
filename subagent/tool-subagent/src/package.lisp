@@ -9,11 +9,12 @@
 ;;;; is this checkout's convention for the `@deepseek-ai/dsh-invariants'
 ;;;; companions.
 ;;;;
-;;;; The model-selection-enabled half is not ported yet: `backgroundMode' is the
-;;;; shipped `one-shot' default and `modelSelectionSettings' is refused at load
-;;;; with the reason.  See the index file header.  What IS ported of that half is
-;;;; its policy plumbing — the durable projection, the request resolution, and the
-;;;; route preflight — because the default definition consults all three.
+;;;; The model-selection-enabled half is `list-models.lisp' (the discovery tool)
+;;;; and `model-selection-settings.lisp' (the Host preference service): a
+;;;; composition that states `modelSelectionSettings' must also mount that service
+;;;; in its Host scope, and one that states it without the service is refused at
+;;;; load.  The policy plumbing — the durable projection, the request resolution,
+;;;; and the route preflight — is what both halves share.
 ;;;;
 ;;;; `CORDIS' stays qualified: what the files reach for is the framework itself,
 ;;;; which reads better spelled out at the few sites that use it than imported
@@ -22,12 +23,27 @@
 (defpackage #:dsh.subagent.tool-subagent
   (:use #:cl)
   (:import-from #:dsh.core.agent
+                #:+agents-service-name+
+                #:agent-ctx
+                #:agent-id
                 #:agent-options-model
                 #:agent-options-provider
-                #:agent-options-reasoning-effort)
+                #:agent-options-reasoning-effort
+                #:agent-registry-list
+                #:agent-session)
+  (:import-from #:dsh.core.scope
+                #:scope-chain-of
+                #:scope-of)
   (:import-from #:dsh.core.session
+                #:+sessions-service-name+
                 #:session
                 #:session-append
+                #:session-at
+                #:session-first-live-seq
+                #:session-header
+                #:session-header-origin
+                #:session-header-parent-session
+                #:session-store-get
                 #:event-data
                 #:event-type)
   (:import-from #:dsh.core.tools
@@ -44,13 +60,19 @@
                 #:content-block-text
                 #:content-block-type
                 #:llm
-                #:llm-resolve-call-config)
+                #:llm-list-models
+                #:llm-list-providers
+                #:llm-resolve-call-config
+                #:llm-resolve-model-info)
   (:import-from #:dsh.jobs.jobs
                 #:+jobs-service-name+
                 #:job-completion-await
                 #:job-completion-settle
                 #:job-registry-start
                 #:make-job-completion)
+  (:import-from #:dsh.settings.settings
+                #:settings
+                #:settings-install-section)
   (:import-from #:dsh.session.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
@@ -109,6 +131,21 @@
    #:subagent-model-selection-policy
    #:record-subagent-model-selection
 
+   ;; list-models.ts
+   #:+list-subagent-models-name+
+   #:register-list-subagent-models
+
+   ;; model-selection-settings.ts
+   #:+subagent-model-selection-namespace+
+   #:+subagent-model-selection-service-name+
+   #:+subagent-model-selection-settings-schema+
+   #:+subagent-model-selection-config-schema+
+   #:subagent-model-selection-config
+   #:subagent-model-selection-current
+   #:validate-subagent-model-selection
+
    ;; index.ts
    #:subagent-tool-definition
-   #:apply-tool-subagent))
+   #:apply-tool-subagent
+   ;; the plugin itself, so a composition can mount it by name
+   #:tool-subagent))

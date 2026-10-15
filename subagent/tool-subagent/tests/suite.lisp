@@ -89,6 +89,24 @@ replaced."
    :prepare-continuable (when continuable-capability
                           (lambda (request) (declare (ignore request)) '()))))
 
+(cordis:defservice stub-settings-provider (settings)
+    ((document :initform '() :accessor stub-settings-document))
+  :provide 'settings
+  :documentation
+  "A read-only settings provider over the document its configuration states.
+
+The port's settings seam is a service a provider implements; a case that wants the
+user layer resolved states the raw section here instead of writing a file.")
+
+(defmethod settings-provider-writable-p ((provider stub-settings-provider))
+  "Read-only, which is all a preference the case states needs to be."
+  (declare (ignore provider))
+  nil)
+
+(defmethod settings-provider-load ((provider stub-settings-provider))
+  "The document the provider's configuration states, or the empty document."
+  (getf (cordis:service-config provider) :document))
+
 (defmacro with-tool-fixture ((fixture &key config
                                         (capabilities '(:agent-options :output-schema
                                                         :depth-limit :tool-filter :persona))
@@ -97,6 +115,7 @@ replaced."
                                         (provider-name "spawn")
                                         (present t)
                                         (dependencies t)
+                                        selection selection-document
                                         jobs)
                              &body body)
   "Run BODY over a context carrying every service the tool reads, a placeholder
@@ -105,7 +124,11 @@ subagent runtime, and a provider PRESENT unless the case asks for its absence.
 CONFIG defaults to the fixed-route one-provider configuration.  The seam's four
 operations are replaced for the duration and restored afterwards; DEPENDENCIES
 says whether the shared test kit's services are mounted, which the route preflight
-needs (it resolves the LLM service) and a case about that refusal does not."
+needs (it resolves the LLM service) and a case about that refusal does not.
+SELECTION, when stated, is the configuration this system's model-selection service
+is mounted with — so a case can drive the model-selection-enabled composition —
+and SELECTION-DOCUMENT is the raw user section a stub settings provider serves for
+it."
   `(let* ((start-original (symbol-function 'dsh.subagent.subagent:subagent-runtime-start))
           (continuable-original
             (symbol-function 'dsh.subagent.subagent:subagent-runtime-start-continuable))
@@ -127,6 +150,15 @@ needs (it resolves the LLM service) and a case about that refusal does not."
                 ;; requires.
                 `((cordis:context-plugin (tool-fixture-ctx ,fixture) 'local-job-registry)
                   (cordis:context-plugin (tool-fixture-ctx ,fixture) 'tool-jobs)))
+            ,@(when selection-document
+                `((cordis:context-plugin
+                   (tool-fixture-ctx ,fixture) 'stub-settings-provider
+                   (list :document (list +subagent-model-selection-namespace+
+                                         ,selection-document)))))
+            ,@(when selection
+                `((cordis:context-plugin (tool-fixture-ctx ,fixture)
+                                         'subagent-model-selection-config
+                                         ,(if (eq selection t) '(list) selection))))
             (cordis:context-provide (tool-fixture-ctx ,fixture) +subagents-service-name+
                                     (list :placeholder t))
             (when ,present
@@ -178,14 +210,34 @@ needs (it resolves the LLM service) and a case about that refusal does not."
              depth-original
              (symbol-function 'dsh.llm.llm:llm-resolve-call-config) llm-original))))
 
-(defun fixture-provider (fixture)
-  "The seam provider FIXTURE's configuration names."
-  (first (tool-fixture-providers fixture)))
+(defmacro with-llm-catalog ((&key providers models model-info) &body body)
+  "Run BODY with the LLM discovery operations replaced by a canned catalog.
 
-(defun fixture-definition (fixture &key policy)
-  "The delegation definition FIXTURE's mounted provider produces."
-  (subagent-tool-definition (tool-fixture-ctx fixture) (tool-fixture-config fixture)
-                            (fixture-provider fixture) :policy policy))
+PROVIDERS, MODELS, and MODEL-INFO are the values the three answer; the LLM service
+itself is the one the shared test kit mounted."
+  `(let ((providers-original (symbol-function 'dsh.llm.llm:llm-list-providers))
+         (models-original (symbol-function 'dsh.llm.llm:llm-list-models))
+         (info-original (symbol-function 'dsh.llm.llm:llm-resolve-model-info)))
+     (unwind-protect
+          (progn
+            (setf (symbol-function 'dsh.llm.llm:llm-list-providers)
+                  (lambda (ctx) (declare (ignore ctx)) ,providers)
+                  (symbol-function 'dsh.llm.llm:llm-list-models)
+                  (lambda (ctx provider) (declare (ignore ctx provider)) ,models)
+                  (symbol-function 'dsh.llm.llm:llm-resolve-model-info)
+                  (lambda (ctx provider model &optional signal)
+                    (declare (ignore ctx provider model signal))
+                    ,model-info))
+            ,@body)
+       (setf (symbol-function 'dsh.llm.llm:llm-list-providers) providers-original
+             (symbol-function 'dsh.llm.llm:llm-list-models) models-original
+             (symbol-function 'dsh.llm.llm:llm-resolve-model-info) info-original))))
+
+(defun test-policy (&rest routes)
+  "One captured route policy over ROUTES, each `(provider model)'."
+  (list :routes (map 'vector (lambda (route)
+                               (make-allowed-model-route (first route) (second route)))
+                     routes)))
 
 (defun definition-parameters (definition)
   "DEFINITION's compiled argument object, whose `properties' hold the parameters."
@@ -194,6 +246,15 @@ needs (it resolves the LLM service) and a case about that refusal does not."
 (defun parameter-named (definition name)
   "The compiled parameter NAME DEFINITION declares, or NIL."
   (json-object-field (definition-parameters definition) name))
+
+(defun fixture-provider (fixture)
+  "The seam provider FIXTURE's configuration names."
+  (first (tool-fixture-providers fixture)))
+
+(defun fixture-definition (fixture &key policy)
+  "The delegation definition FIXTURE's mounted provider produces."
+  (subagent-tool-definition (tool-fixture-ctx fixture) (tool-fixture-config fixture)
+                            (fixture-provider fixture) :policy policy))
 
 (defun execute-tool (fixture arguments &key policy agent signal definition)
   "Run DEFINITION's body with ARGUMENTS from AGENT, as the registry would."
