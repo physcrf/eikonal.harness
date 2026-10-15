@@ -1,8 +1,10 @@
 ;;;; package.lisp --- package definition for the test suite
 ;;;;
-;;;; A case drives the real provider against a scripted app-server over a crossed
-;;;; pipe pair: the same frames a Codex binary would speak, so the wire, the run
-;;;; lifecycle, and the observation rules are all exercised without the binary.
+;;;; A case drives the real provider through a scripted protocol peer: the same
+;;;; frames a Codex binary would speak, so the wire, the run lifecycle, and the
+;;;; observation rules are all exercised without the binary.  One case keeps the
+;;;; crossed pipe pair and a scripted app-server thread, so the production peer
+;;;; over real streams stays covered too.
 
 (defpackage #:dsh.subagent.subagent-codex/tests
   (:use #:cl #:fiveam)
@@ -37,12 +39,21 @@
                 #:+default-provider-name+
                 #:apply-subagent-codex
                 #:codex-app-server-argv
+                #:codex-failure-facts-category
+                #:codex-failure-facts-http-status
                 #:codex-provider
                 #:codex-run-failure
                 #:codex-run-failure-cause
+                #:codex-wire-close
                 #:codex-wire-collect-diagnostic
                 #:codex-wire-collect-failure
                 #:codex-wire-ended-before-terminal-p
+                #:codex-wire-initialize
+                #:codex-wire-interrupt
+                #:codex-wire-run-turn
+                #:codex-wire-start
+                #:codex-wire-start-thread
+                #:make-codex-app-server-wire-over-peer
                 #:start-codex-run
                 #:text-task
                 #:validate-config)

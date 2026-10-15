@@ -1,33 +1,27 @@
 ;;;; suite.lisp --- the Codex backend's cases
 ;;;;
-;;;; Port of `subagent-codex.spec.ts'.  A case runs the real provider against a
-;;;; scripted app-server over a crossed pipe pair, so it observes the exact frames
-;;;; the provider sends, the answers it gives to unattended requests, and the
-;;;; result it settles — without the Codex binary the upstream suite needs.
+;;;; Port of `subagent-codex.spec.ts'.  The subject is driven through the protocol
+;;;; seam: a scripted peer answers the handshake, the thread, and the turn, and
+;;;; issues whatever notifications or server requests a case states.  Nothing there
+;;;; touches a pipe, so a case is exactly as deterministic as the frames it writes
+;;;; — the lesson the in-process fake app-server over pipes taught.  One case still
+;;;; drives the production peer over a real pipe pair with a scripted app-server
+;;;; thread, which is what keeps the transport path itself covered.
 ;;;;
 ;;;; The adaptations are stated once here rather than repeated:
 ;;;;
-;;;;   * `await tick()' has no counterpart: the turn's thread settles a completion
-;;;;     the case awaits, so no sleep stands in for an event-loop turn;
-;;;;   * the fake app-server answers in order and blocks on the client's answers,
-;;;;     which is the same single-threaded shape upstream's `PassThrough' pair
-;;;;     gives;
-;;;;   * a case states a turn script: what the fake sends after `turn/start'.
+;;;;   * a scripted peer answers on the caller's thread, so a case states its turn
+;;;;     as a function that runs while `turn/start' is answered — every notification
+;;;;     and request a case delivers therefore arrives before that answer, which is
+;;;;     the window the app-server answers in and the one the wire buffers and
+;;;;     replays;
+;;;;   * `await tick()' has no counterpart: the port has no event loop, so a case
+;;;;     that needs the wire to have committed the turn identity takes an explicit
+;;;;     rendezvous instead (a completion the scripted peer settles, or the frame it
+;;;;     records) rather than sleeping;
+;;;;   * the pipe-backed case keeps the crossed-pipe shape, where the fake
+;;;;     app-server answers in order and blocks on the client's answers.
 
-;;;;
-;;;; Deferred: the remaining run-driving cases.
-;;;;
-;;;; One run is covered here — publish after the ephemeral thread exists, run one
-;;;; turn, answer its final message, dispose once — together with the handshake,
-;;;; thread, turn, and spawn payloads it sends.  The cases that drive *several*
-;;;; runs in one process (the failure groupings, the unattended request answers,
-;;;; the declined-item diagnostic, the unsupported-request refusal, cancellation)
-;;;; are deferred: two of them in sequence intermittently leave the second run
-;;;; unsettled.  A thread dump of the hang shows the scripted child still blocked
-;;;; reading its input while the case waits for it to exit, so the write side of
-;;;; that pipe was still open at disposal; ending the child's stdin and joining
-;;;; the transport reader (CODEX-WIRE-JOIN, added with this suite) narrowed the
-;;;; window without closing it.  Those cases are the next step.
 (in-package #:dsh.subagent.subagent-codex/tests)
 
 (def-suite codex-suite
@@ -272,7 +266,7 @@ is where a case states the notifications and requests its turn sends."
                                       :name "fake codex app-server"))
          (unwind-protect
               (progn ,@body)
-           (ignore-errors (fake-handle-terminate handle))
+           (ignore-errors (subprocess-handle-terminate handle))
            (ignore-errors (close (fake-server-input server)))
            (ignore-errors (close (fake-server-output server))))))))
 
@@ -388,3 +382,460 @@ maintainer needs."
     (unless passed
       (error "The harness Codex subagent backend test suite failed."))
     passed))
+
+;;; ---------------------------------------------------------------------------
+;;; The scripted protocol peer
+;;; ---------------------------------------------------------------------------
+
+(defstruct peer-state
+  (thread-id "thread-1")
+  (turn-id "turn-1")
+  (permission-mode "never")
+  (ephemeral t)
+  (requests '())
+  (notifications '())
+  (request-handler nil)
+  (notification-handler nil)
+  (turn-script nil)
+  ;; What the script's own server requests were answered with, in reverse order:
+  ;; a case asserts these afterwards, because a FiveAM check belongs in the test
+  ;; body and not on the wire's call stack.
+  (answers '())
+  (dispatch-error nil)
+  ;; The scripted peer's own rendezvous points: the case waits on these instead of
+  ;; sleeping, because the port has no event-loop tick to yield.
+  (turn-started (make-job-completion))
+  (release-turn (make-job-completion))
+  (interrupt-seen (make-job-completion))
+  (interrupted nil)
+  (interrupt-count 0)
+  (interrupt-params nil)
+  (closed 0)
+  (joined 0)
+  (terminated 0)
+  (waits 0)
+  (done (make-job-completion)))
+
+(defun peer-notify (state method params)
+  "Deliver one server notification to the wire's handler, as the transport would."
+  (unless (peer-state-notification-handler state)
+    (error "scripted peer: the wire installed no notification handler"))
+  (funcall (peer-state-notification-handler state) method params))
+
+(defun peer-ask (state method params)
+  "Deliver one server request to the wire's handler, answering its result."
+  (unless (peer-state-request-handler state)
+    (error "scripted peer: the wire installed no request handler"))
+  (funcall (peer-state-request-handler state) method params))
+
+(defun peer-turn-completed (state &optional (status "completed") error-info)
+  "Deliver this turn's terminal notification."
+  (peer-notify state "turn/completed"
+               (list "threadId" (peer-state-thread-id state)
+                     "turn" (append (list "id" (peer-state-turn-id state)
+                                          "status" status)
+                                    (when error-info
+                                      (list "error" (list "codexErrorInfo" error-info)))))))
+
+(defun peer-agent-message (state text &optional (phase "final_answer"))
+  "Deliver one completed agent message."
+  (peer-notify state "item/completed"
+               (list "threadId" (peer-state-thread-id state)
+                     "turnId" (peer-state-turn-id state)
+                     "item" (list "type" "agentMessage" "text" text "phase" phase))))
+
+(defun assert-unattended-decision (wire state method params answer diagnostic)
+  "Deliver one server request and check its answer and the decision it recorded."
+  (is (equal answer (peer-ask state method params)))
+  (is (equal diagnostic (codex-wire-collect-diagnostic wire))))
+
+(defun peer-declined-item (state type)
+  "Deliver one declined command or file-change item."
+  (peer-notify state "item/completed"
+               (list "threadId" (peer-state-thread-id state)
+                     "turnId" (peer-state-turn-id state)
+                     "item" (list "type" type "status" "declined"))))
+
+(defun scripted-peer-request (state method params signal)
+  "Answer one client request, running the case's turn script for `turn/start'."
+  (declare (ignore signal))
+  ;; A closed peer refuses requests, which is how a woken operation meets the
+  ;; wire's recorded fatal failure rather than a fresh answer.
+  (when (plusp (peer-state-closed state))
+    (error "scripted peer: the connection is closed"))
+  (push (list method params) (peer-state-requests state))
+  (cond
+    ((equal method "initialize") +empty-object+)
+    ((equal method "initialized") +empty-object+)
+    ((equal method "thread/start")
+     (list "thread" (list "id" (peer-state-thread-id state)
+                          "ephemeral" (peer-state-ephemeral state))))
+    ((equal method "turn/start")
+     (job-completion-settle (peer-state-turn-started state) t)
+     (when (peer-state-turn-script state)
+       (funcall (peer-state-turn-script state) state))
+     (list "turn" (list "id" (peer-state-turn-id state))))
+    ((equal method "turn/interrupt")
+     (setf (peer-state-interrupted state) t
+           (peer-state-interrupt-params state) params)
+     (incf (peer-state-interrupt-count state))
+     (job-completion-settle (peer-state-interrupt-seen state) t)
+     +empty-object+)
+    (t (error "scripted peer: unexpected method ~s" method))))
+
+(defun scripted-peer (&rest options)
+  "One scripted Codex peer over a fresh PEER-STATE built from OPTIONS.
+
+Answers `(values PEER STATE)'."
+  (let ((state (apply #'make-peer-state options)))
+    (values
+     (list :start (lambda () nil)
+           :request (lambda (method params &optional signal)
+                      (scripted-peer-request state method params signal))
+           :notify (lambda (method &optional params)
+                     (push (list method params) (peer-state-notifications state))
+                     nil)
+           :flush (lambda () nil)
+           :on-request (lambda (handler) (setf (peer-state-request-handler state) handler))
+           :on-notification (lambda (handler)
+                              (setf (peer-state-notification-handler state) handler))
+           :close (lambda () (incf (peer-state-closed state)))
+           :join (lambda (&optional (seconds 5))
+                   (declare (ignore seconds))
+                   (incf (peer-state-joined state))
+                   t))
+     state)))
+
+(defclass peer-child (subprocess-handle)
+  ((state :initarg :state :reader peer-child-state))
+  (:documentation
+   "A child whose streams are never read: its peer answers every frame.
+
+The subprocess seam still owns the range, so the handle carries the exit
+completion the watcher and the disposal path both wait on."))
+
+(defmethod subprocess-handle-stdin ((child peer-child)) nil)
+
+(defmethod subprocess-handle-stdout ((child peer-child)) nil)
+
+(defmethod subprocess-handle-done ((child peer-child))
+  (multiple-value-bind (value failure)
+      (job-completion-await (peer-state-done (peer-child-state child)))
+    (or value (error failure))))
+
+(defmethod subprocess-handle-terminate ((child peer-child))
+  (incf (peer-state-terminated (peer-child-state child)))
+  (job-completion-settle (peer-state-done (peer-child-state child))
+                         (list :exit-code 0 :signal nil))
+  nil)
+
+(defmethod subprocess-handle-wait-for-exit ((child peer-child) &optional signal)
+  (declare (ignore signal))
+  (incf (peer-state-waits (peer-child-state child)))
+  t)
+
+;;; ---------------------------------------------------------------------------
+;;; The protocol fixtures
+;;; ---------------------------------------------------------------------------
+
+(defmacro with-wire ((wire state &rest options) &body body)
+  "Run BODY over one started wire whose scripted peer STATE was built from OPTIONS.
+
+The handshake and the ephemeral thread are already done, so a case states only its
+turn."
+  `(multiple-value-bind (peer ,state) (scripted-peer ,@options)
+     (let ((,wire (make-codex-app-server-wire-over-peer
+                   peer (peer-state-permission-mode ,state))))
+       (codex-wire-start ,wire)
+       (codex-wire-initialize ,wire)
+       (codex-wire-start-thread ,wire "/tmp")
+       (unwind-protect
+            (progn ,@body)
+         (codex-wire-close ,wire)))))
+
+(defstruct run-fixture run state signal spec)
+
+(defmacro with-peer-run ((fixture state &rest options) &body body)
+  "Run BODY over one published run whose scripted peer STATE was built from OPTIONS."
+  `(multiple-value-bind (peer ,state) (scripted-peer ,@options)
+     (let* ((child (make-instance 'peer-child :state ,state))
+            (signal (make-abort-signal))
+            (spec (list :cwd "/tmp"
+                        :command "codex"
+                        :args '("app-server" "--stdio")
+                        :model nil
+                        :permission-mode (peer-state-permission-mode ,state)
+                        :env nil
+                        :dispose-grace-ms +default-dispose-grace-ms+
+                        :spawn (lambda (spawn-spec)
+                                 (declare (ignore spawn-spec))
+                                 child)
+                        :resolve-executable (lambda (executable env)
+                                              (declare (ignore env))
+                                              executable)
+                        :connect (lambda (input output)
+                                   (declare (ignore input output))
+                                   peer)
+                        :on-error (lambda (error stop-reason)
+                                    (declare (ignore error stop-reason))
+                                    nil)))
+            (,fixture (make-run-fixture
+                       :state ,state
+                       :signal signal
+                       :spec spec
+                       :run (start-codex-run
+                             (list :prompt (vector (list :type :text :text "do it"))
+                                   :parent (test-parent)
+                                   :signal signal)
+                             spec))))
+       (unwind-protect
+            (progn ,@body)
+         (ignore-errors (funcall (subagent-run-dispose (run-fixture-run ,fixture))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Failure grouping and diagnostics
+;;; ---------------------------------------------------------------------------
+
+(test a-limit-failure-keeps-its-partial-answer-and-replays-early-notifications
+  "A turn that exceeded its context window answers max-tokens with what it wrote.
+
+The script's frames arrive while `turn/start' is answered, so they are buffered and
+replayed when the answer commits the turn identity."
+  (with-wire (wire state :turn-script
+                   (lambda (state)
+                     (peer-agent-message state "the partial plan")
+                     (peer-turn-completed state "failed" "contextWindowExceeded")))
+    (let ((result (codex-wire-run-turn wire '("do it"))))
+      (is (eq :max-tokens (getf result :stop-reason)))
+      (is (equal "the partial plan" (getf (aref (getf result :output) 0) :text)))
+      (is (equal "limit" (codex-failure-facts-category (codex-wire-collect-failure wire))))
+      ;; The replayed terminal notification is what marks the turn observed.
+      (is (null (codex-wire-ended-before-terminal-p wire))))))
+
+(test an-object-failure-preserves-its-numeric-http-status
+  (with-wire (wire state :turn-script
+                   (lambda (state)
+                     (peer-turn-completed state "failed"
+                                          (list "httpConnectionFailed"
+                                                (list "httpStatusCode" 503)))))
+    (signals error (codex-wire-run-turn wire '("do it")))
+    (let ((facts (codex-wire-collect-failure wire)))
+      (is (equal "transport" (codex-failure-facts-category facts)))
+      (is (= 503 (codex-failure-facts-http-status facts))))))
+
+(test a-sandbox-failure-records-one-safe-diagnostic
+  (with-wire (wire state :turn-script
+                   (lambda (state)
+                     (peer-turn-completed state "failed" "sandboxError")))
+    (signals error (codex-wire-run-turn wire '("do it")))
+    (is (equal "access-policy" (codex-failure-facts-category (codex-wire-collect-failure wire))))
+    (is (equal "Codex unattended decision (mode: never; request: sandbox execution; decision: failed): Codex reported a sandbox failure"
+               (codex-wire-collect-diagnostic wire)))))
+
+(test a-declined-item-records-one-safe-diagnostic-and-the-newest-wins
+  "A declined command or file change records the same fixed line an approval would.
+
+Both items arrive before the turn identity commits, so the newer observation wins
+when the wire replays them."
+  (with-wire (wire state :turn-script
+                   (lambda (state)
+                     (peer-declined-item state "commandExecution")
+                     (peer-declined-item state "fileChange")
+                     (peer-agent-message state "the answer")
+                     (peer-turn-completed state)))
+    (let ((result (codex-wire-run-turn wire '("do it"))))
+      (is (eq :completed (getf result :stop-reason)))
+      (is (equal "the answer" (getf (aref (getf result :output) 0) :text))))
+    (is (equal "Codex unattended decision (mode: never; request: file change; decision: declined): Codex declined the file change under the selected permission mode"
+               (codex-wire-collect-diagnostic wire)))))
+
+(test an-interrupted-turn-names-its-status-and-its-category
+  "A terminal reason the wire does not accept as success is reported with its facts.
+
+`interrupted' is a legal status whose category is the safe unknown fallback; the
+failure message is what carries both."
+  (with-wire (wire state :turn-script
+                   (lambda (state)
+                     (peer-turn-completed state "interrupted")))
+    (let ((condition (handler-case (codex-wire-run-turn wire '("do it"))
+                       (error (condition) condition))))
+      (is (search "status interrupted" (princ-to-string condition))))
+    ;; The category lives in the failure facts, not in that message.
+    (is (equal "unknown" (codex-failure-facts-category (codex-wire-collect-failure wire))))))
+
+(test protocol-violations-end-the-turn-with-fixed-facts
+  "Frames the product vocabulary does not define are refused, not guessed at."
+  ;; A terminal status outside the closed set.
+  (with-wire (wire state :turn-script
+                   (lambda (state) (peer-turn-completed state "inProgress")))
+    (let ((condition (handler-case (codex-wire-run-turn wire '("do it"))
+                       (error (condition) condition))))
+      (is (search "invalid terminal turn status" (princ-to-string condition)))))
+  ;; An agent message whose text is not a string.
+  (with-wire (wire state :turn-script
+                   (lambda (state)
+                     (peer-notify state "item/completed"
+                                  (list "threadId" (peer-state-thread-id state)
+                                        "turnId" (peer-state-turn-id state)
+                                        "item" (list "type" "agentMessage"
+                                                     "text" 42
+                                                     "phase" "final_answer")))))
+    (let ((condition (handler-case (codex-wire-run-turn wire '("do it"))
+                       (error (condition) condition))))
+      (is (search "invalid agent message" (princ-to-string condition)))))
+  ;; An agent message phase outside the known set.
+  (with-wire (wire state :turn-script
+                   (lambda (state) (peer-agent-message state "the answer" "future_phase")))
+    (let ((condition (handler-case (codex-wire-run-turn wire '("do it"))
+                       (error (condition) condition))))
+      (is (search "unknown agent message phase" (princ-to-string condition)))))
+  ;; A completed turn that produced no answer at all.
+  (with-wire (wire state :turn-script
+                   (lambda (state) (peer-turn-completed state)))
+    (let ((condition (handler-case (codex-wire-run-turn wire '("do it"))
+                       (error (condition) condition))))
+      (is (search "completed without a final answer" (princ-to-string condition))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The unattended decisions
+;;; ---------------------------------------------------------------------------
+
+(test a-command-approval-arriving-before-the-turn-answer-is-answered-and-recorded
+  "The provider answers a command approval without granting authority.
+
+`cancel' wins over `decline', and the decision is recorded at the commit that
+replays it."
+  (with-wire (wire state :turn-script
+                   (lambda (state)
+                     (push (peer-ask state "item/commandExecution/requestApproval"
+                                     (list "threadId" (peer-state-thread-id state)
+                                           "turnId" (peer-state-turn-id state)
+                                           "availableDecisions" (vector "decline" "cancel")))
+                           (peer-state-answers state))
+                     (peer-agent-message state "the answer")
+                     (peer-turn-completed state)))
+    (is (eq :completed (getf (codex-wire-run-turn wire '("do it")) :stop-reason)))
+    (is (equal (list "decision" "cancel") (first (peer-state-answers state))))
+    (is (equal "Codex unattended decision (mode: never; request: command approval; decision: cancelled): the provider does not grant interactive approval"
+               (codex-wire-collect-diagnostic wire)))))
+
+(test the-five-unattended-requests-are-answered-without-authority
+  "Every server request class the app-server can raise is answered safely.
+
+Each answer grants nothing: no decision, no permissions, no answers, and no
+elicitation content.  One class arrives before the turn identity commits (the
+deferred path); the rest arrive after it, where each decision is recorded as it is
+made."
+  (with-wire (wire state :turn-script
+                   (lambda (state)
+                     (push (peer-ask state "item/commandExecution/requestApproval"
+                                     (list "threadId" (peer-state-thread-id state)
+                                           "turnId" (peer-state-turn-id state)
+                                           "availableDecisions" (vector "decline" "cancel")))
+                           (peer-state-answers state))
+                     (peer-agent-message state "the answer")
+                     (peer-turn-completed state)))
+    (is (eq :completed (getf (codex-wire-run-turn wire '("do it")) :stop-reason)))
+    (is (equal (list "decision" "cancel") (first (peer-state-answers state))))
+    (let ((thread (peer-state-thread-id state))
+          (turn (peer-state-turn-id state)))
+      (assert-unattended-decision
+       wire state "item/fileChange/requestApproval"
+       (list "threadId" thread "turnId" turn "availableDecisions" (vector "decline"))
+       (list "decision" "decline")
+       "Codex unattended decision (mode: never; request: file approval; decision: declined): the provider does not grant interactive approval")
+      (assert-unattended-decision
+       wire state "item/fileChange/requestApproval"
+       (list "threadId" thread "turnId" turn "availableDecisions" (vector "cancel"))
+       (list "decision" "cancel")
+       "Codex unattended decision (mode: never; request: file approval; decision: cancelled): the provider does not grant interactive approval")
+      (assert-unattended-decision
+       wire state "item/permissions/requestApproval"
+       (list "threadId" thread "turnId" turn)
+       (list "permissions" +empty-object+ "scope" "turn")
+       "Codex unattended decision (mode: never; request: permission grant; decision: denied): the provider grants no additional turn permissions")
+      (assert-unattended-decision
+       wire state "item/tool/requestUserInput"
+       (list "threadId" thread "turnId" turn)
+       (list "answers" +empty-object+)
+       "Codex unattended decision (mode: never; request: user input; decision: empty response): the provider does not collect interactive answers")
+      ;; This class tolerates a null turn, which is not a turn identity at all.
+      (assert-unattended-decision
+       wire state "mcpServer/elicitation/request"
+       (list "threadId" thread "turnId" 'cl:null)
+       (list "action" "decline" "content" 'cl:null "_meta" 'cl:null)
+       "Codex unattended decision (mode: never; request: MCP elicitation; decision: declined): the provider does not collect interactive MCP input"))))
+
+(test an-unsupported-request-fails-the-connection-and-wins-over-later-ones
+  (with-wire (wire state :turn-script
+                   (lambda (state)
+                     (handler-case
+                         (peer-ask state "item/future/request"
+                                   (list "threadId" (peer-state-thread-id state)
+                                         "turnId" (peer-state-turn-id state)))
+                       (error (condition)
+                         (setf (peer-state-dispatch-error state) condition)))))
+    (signals error (codex-wire-run-turn wire '("do it")))
+    (is (search "unsupported app-server request"
+                (princ-to-string (peer-state-dispatch-error state))))
+    (is (codex-wire-ended-before-terminal-p wire))
+    ;; A later operation meets the recorded fatal failure, not a fresh answer.
+    (let ((condition (handler-case (codex-wire-start-thread wire "/tmp")
+                       (error (condition) condition))))
+      (is (search "unsupported app-server request" (princ-to-string condition))))))
+
+(test an-interrupt-carries-the-open-turn-and-a-closed-wire-sends-nothing
+  (with-wire (wire state :turn-script
+                   (lambda (state)
+                     (peer-agent-message state "the answer")
+                     (peer-turn-completed state)))
+    ;; No turn is open yet, so there is nothing to interrupt.
+    (codex-wire-interrupt wire)
+    (is (= 0 (peer-state-interrupt-count state)))
+    (is (eq :completed (getf (codex-wire-run-turn wire '("do it")) :stop-reason)))
+    (codex-wire-interrupt wire)
+    (is (job-completion-await (peer-state-interrupt-seen state) 5))
+    (is (equal "thread-1" (json-object-field (peer-state-interrupt-params state) "threadId")))
+    (is (equal "turn-1" (json-object-field (peer-state-interrupt-params state) "turnId")))
+    ;; Interrupting a closed connection spawns nothing at all.
+    (codex-wire-close wire)
+    (codex-wire-interrupt wire)
+    (is (= 1 (peer-state-interrupt-count state)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The run lifecycle
+;;; ---------------------------------------------------------------------------
+
+(test cancellation-before-the-turn-answer-settles-aborted-without-an-interrupt
+  "Cancellation wins locally whatever the child is doing.
+
+The case holds the turn/start answer until it has aborted, so the wire cannot have
+committed a turn identity: the run still settles aborted, and no interrupt frame is
+sent for a turn the wire never saw opened."
+  (with-peer-run (fixture state
+                          :turn-script
+                          (lambda (state)
+                            (job-completion-await (peer-state-release-turn state))))
+    (is (job-completion-await (peer-state-turn-started state) 5))
+    (abort-signal-abort (run-fixture-signal fixture) "stop")
+    (job-completion-settle (peer-state-release-turn state) t)
+    (let ((result (await-result (run-fixture-run fixture))))
+      (is (eq :aborted (getf result :stop-reason)))
+      (is (null (getf result :diagnostic))))
+    (is (null (peer-state-interrupted state)))))
+
+(test disposal-releases-the-managed-range-once
+  (with-peer-run (fixture state :turn-script
+                          (lambda (state)
+                            (peer-agent-message state "the answer")
+                            (peer-turn-completed state)))
+    (let ((run (run-fixture-run fixture)))
+      (is (eq :completed (getf (await-result run) :stop-reason)))
+      (let ((first (funcall (subagent-run-dispose run))))
+        (is (eq first (funcall (subagent-run-dispose run))))
+        (is (eq first (funcall (subagent-run-dispose run)))))
+      ;; The handle's disposal is memoized, and the wire's close is idempotent too.
+      (is (= 1 (peer-state-terminated state)))
+      (is (= 1 (peer-state-waits state)))
+      (is (= 1 (peer-state-closed state)))
+      (is (= 1 (peer-state-joined state))))))

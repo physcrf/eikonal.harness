@@ -34,6 +34,16 @@
 ;;;;     A request blocks in this port, and `interrupt' is called from the
 ;;;;     cancellation path, so the best-effort frame is written by a thread that
 ;;;;     ignores its answer — the original's `void …catch'.
+;;;;   The connection is a peer seam
+;;;;     `new JsonRpcLineTransport(input, output)' is MAKE-CODEX-WIRE-PEER — a plist
+;;;;     of the transport verbs this module uses — and the wire takes that peer
+;;;;     through MAKE-CODEX-APP-SERVER-WIRE-OVER-PEER.  A case can therefore drive
+;;;;     the whole protocol synchronously, calling the registered handlers itself
+;;;;     instead of standing up pipes and a reader thread: the shape the ACP port
+;;;;     already uses, and the one that keeps a reader from outliving its
+;;;;     descriptor and consuming a later run's frames.  Production still enters
+;;;;     through MAKE-CODEX-APP-SERVER-WIRE, which is that peer over the child's
+;;;;     streams.
 
 (in-package #:dsh.subagent.subagent-codex)
 
@@ -185,8 +195,28 @@ enters the line."
 ;;; The connection
 ;;; ---------------------------------------------------------------------------
 
+(defun make-codex-wire-peer (input output)
+  "The production peer: a line-delimited JSON-RPC endpoint over INPUT and OUTPUT.
+
+INPUT is a binary stream of octets and OUTPUT a character stream, which is what
+the subprocess seam's handle holds."
+  (let ((transport (make-json-rpc-line-transport input output)))
+    (list :start (lambda () (json-rpc-line-transport-start transport))
+          :request (lambda (method params &optional signal)
+                     (json-rpc-line-transport-request transport method params signal))
+          :notify (lambda (method &optional params)
+                    (json-rpc-line-transport-notify transport method params))
+          :flush (lambda () (json-rpc-line-transport-flush transport))
+          :on-request (lambda (handler)
+                        (json-rpc-line-transport-on-request transport handler))
+          :on-notification (lambda (handler)
+                             (json-rpc-line-transport-on-notification transport handler))
+          :close (lambda () (json-rpc-line-transport-close transport))
+          :join (lambda (&optional (seconds 5))
+                  (json-rpc-line-transport-join transport seconds)))))
+
 (defclass codex-app-server-wire ()
-  ((transport :initarg :transport :reader codex-wire-transport)
+  ((peer :initarg :peer :reader codex-wire-peer)
    (permission-mode :initarg :permission-mode :reader codex-wire-permission-mode)
    (model :initarg :model :initform nil :reader codex-wire-model)
    (lock :initform (sb-thread:make-mutex :name "codex wire") :reader %wire-lock)
@@ -212,23 +242,31 @@ enters the line."
 The object deliberately exposes no generic request surface: supporting another
 product method must first become part of the provider contract."))
 
-(defun make-codex-app-server-wire (input output permission-mode &optional model)
-  "One connection over INPUT (binary) and OUTPUT (character)."
+(defun make-codex-app-server-wire-over-peer (peer permission-mode &optional model)
+  "One connection over an explicit PEER, with its two dispatch handlers installed.
+
+The peer is the transport seam described in this file's header: a plist carrying
+`:START', `:REQUEST', `:NOTIFY', `:FLUSH', `:ON-REQUEST', `:ON-NOTIFICATION',
+`:CLOSE', and `:JOIN'.  Tests supply a scripted one; production reaches this
+through MAKE-CODEX-APP-SERVER-WIRE."
   (let ((wire (make-instance 'codex-app-server-wire
-                             :transport (make-json-rpc-line-transport input output)
+                             :peer peer
                              :permission-mode permission-mode
                              :model model)))
-    (json-rpc-line-transport-on-request
-     (codex-wire-transport wire)
-     (lambda (method params) (%dispatch-server-request wire method params)))
-    (json-rpc-line-transport-on-notification
-     (codex-wire-transport wire)
-     (lambda (method params) (%dispatch-notification wire method params)))
+    (funcall (getf peer :on-request)
+             (lambda (method params) (%dispatch-server-request wire method params)))
+    (funcall (getf peer :on-notification)
+             (lambda (method params) (%dispatch-notification wire method params)))
     wire))
+
+(defun make-codex-app-server-wire (input output permission-mode &optional model)
+  "One connection over INPUT (binary) and OUTPUT (character)."
+  (make-codex-app-server-wire-over-peer (make-codex-wire-peer input output)
+                                        permission-mode model))
 
 (defun codex-wire-start (wire)
   "Start reading app-server frames."
-  (json-rpc-line-transport-start (codex-wire-transport wire))
+  (funcall (getf (codex-wire-peer wire) :start))
   wire)
 
 (defun %fail (wire condition)
@@ -242,7 +280,7 @@ recorded failure rather than the closure it woke with."
       (setf (%wire-fatal wire) condition))
     (let ((completion (%wire-turn-completed wire)))
       (when completion (job-completion-fail completion condition)))
-    (json-rpc-line-transport-close (codex-wire-transport wire))
+    (funcall (getf (codex-wire-peer wire) :close))
     ;; The app-server's frames ended with it.
     (setf (%wire-input-ended-p wire) t))
   nil)
@@ -253,13 +291,12 @@ recorded failure rather than the closure it woke with."
 The transport's request already honors SIGNAL; a transport failure caused by this
 wire's fatal state is reported as that state, which is the error the original's
 guarded race answers with."
-  (handler-case (json-rpc-line-transport-request (codex-wire-transport wire)
-                                                 method params signal)
+  (handler-case (funcall (getf (codex-wire-peer wire) :request) method params signal)
     (error (condition)
       (error (or (%wire-fatal wire) condition)))))
 
 (defun %notify (wire method &optional params)
-  (json-rpc-line-transport-notify (codex-wire-transport wire) method params))
+  (funcall (getf (codex-wire-peer wire) :notify) method params))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The handshake and the thread
@@ -276,7 +313,7 @@ guarded race answers with."
                           signal)
                 "initialize response")
   (%notify wire "initialized")
-  (json-rpc-line-transport-flush (codex-wire-transport wire))
+  (funcall (getf (codex-wire-peer wire) :flush))
   nil)
 
 (defun codex-wire-start-thread (wire cwd &optional signal)
@@ -348,7 +385,7 @@ Answers the shared subagent result."
                                     :stop-reason :max-tokens))))
         (error "subagent-codex: Codex turn ended with status ~a~@[~a~]"
                (json-object-field terminal "status")
-               (let ((category (codex-wire-failure-facts-category (%wire-failure wire))))
+               (let ((category (codex-failure-facts-category (%wire-failure wire))))
                  (and (equal "failed" (json-object-field terminal "status"))
                       (format nil ": ~a" category)))))
       (let ((output (codex-wire-collect-output wire)))
@@ -370,10 +407,10 @@ its answer and its failure."
       (sb-thread:make-thread
        (lambda ()
          (handler-case
-             (json-rpc-line-transport-request (codex-wire-transport wire)
-                                              "turn/interrupt"
-                                              (list "threadId" thread-id
-                                                    "turnId" turn-id))
+             (funcall (getf (codex-wire-peer wire) :request)
+                      "turn/interrupt"
+                      (list "threadId" thread-id
+                            "turnId" turn-id))
            (error () nil)))
        :name "codex turn interrupt")))
   nil)
@@ -407,13 +444,13 @@ its answer and its failure."
 
 Called once the child's streams are gone, so the reader thread cannot outlive its
 descriptor and consume a later run's frames."
-  (json-rpc-line-transport-join (codex-wire-transport wire) seconds))
+  (funcall (getf (codex-wire-peer wire) :join) seconds))
 
 (defun codex-wire-close (wire)
   "Detach the transport and fail outstanding requests. Idempotent."
   (unless (%wire-closed-p wire)
     (setf (%wire-closed-p wire) t)
-    (json-rpc-line-transport-close (codex-wire-transport wire)))
+    (funcall (getf (codex-wire-peer wire) :close)))
   nil)
 
 ;;; ---------------------------------------------------------------------------

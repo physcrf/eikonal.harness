@@ -31,6 +31,10 @@
 ;;;;     The original aggregates the run failure and the cleanup failure into an
 ;;;;     `AggregateError'; this port has no aggregate condition of its own, so the
 ;;;;     cleanup text is appended to the failure's message.
+;;;;   The connection is injectable
+;;;;     SPEC carries an optional `:CONNECT' — a function of the child's streams
+;;;;     answering a wire peer — which is the same override the ACP port takes.
+;;;;     Omitted, the run builds the production peer over the child's streams.
 
 (in-package #:dsh.subagent.subagent-codex)
 
@@ -164,9 +168,11 @@ Answers the published run after initialization and ephemeral thread creation."
            (child (handler-case (funcall (getf spec :spawn) spawn-spec)
                     (error (condition)
                       (error (codex-startup-failure condition))))))
-      (let ((wire (make-codex-app-server-wire (subprocess-handle-stdout child)
-                                              (subprocess-handle-stdin child)
-                                              permission-mode model)))
+      (let ((wire (make-codex-app-server-wire-over-peer
+                   (funcall (or (getf spec :connect) #'make-codex-wire-peer)
+                            (subprocess-handle-stdout child)
+                            (subprocess-handle-stdin child))
+                   permission-mode model)))
         ;; Publication is unconditional after this point: every failure is
         ;; either raised before the run exists, or flattened into its result.
         (let ((process-facts nil)

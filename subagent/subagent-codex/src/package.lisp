@@ -81,7 +81,9 @@
    #:+codex-permission-modes+
    #:+default-codex-permission-mode+
    #:codex-app-server-wire
+   #:make-codex-wire-peer
    #:make-codex-app-server-wire
+   #:make-codex-app-server-wire-over-peer
    #:codex-wire-start
    #:codex-wire-initialize
    #:codex-wire-start-thread

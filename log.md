@@ -154,10 +154,10 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `guard/repeat-tool-reminder/` | `packages/guard/repeat-tool-reminder`（每个 agent 的连续重复调用检测：规范化参数后计数、按阈值升级提醒、把提醒折到下游决策上、配置失败即报错） | 530 行 | 551 行 | 52 |
 | `feedback/command-feedback/` | `packages/feedback/command-feedback`（人的 `/feedback` 命令与 `sessionFeedback` 服务：七类反馈词表、命令无感的记录生产者、把记录以 `feedback/record` 写进会话日志且不进模型上下文；Typert Remote 面不移植，见 §4.3） | 271 行 | 453 行 | 56 |
 | `subagent/subagent-acp/` | `packages/subagent/subagent-acp`（进程外 ACP 子代后端：握手、建会话、投一次 prompt、按策略自动答权限请求；用本仓 `dsh.sdk.protocol` 顶掉外部 ACP SDK，见 §4.48） | 893 行 | 428 行 | 58 |
-| `subagent/subagent-codex/` | `packages/subagent/subagent-codex`（profile 命名的 Codex app-server 一次性后端：握手、建 ephemeral thread、跑一个 turn；单次 run 已成链验证，多 run 用例待续，见 §4.45／§4.46） | 1210 行 | 452 行 | 25 |
+| `subagent/subagent-codex/` | `packages/subagent/subagent-codex`（profile 命名的 Codex app-server 一次性后端：握手、建 ephemeral thread、跑一个 turn；**连接是可注入的 peer 接缝**，全部协议用例由脚本化 peer 同步驱动，另有一个真传输 smoke，见 §4.45～§4.47／§4.50） | 1255 行 | 914 行 | 80 |
 | `sdk/protocol/` | `packages/sdk/protocol`（DeepSeek Harness SDK 的共享线协议：字节流上的换行分隔 JSON-RPC 2.0 传输；`types.ts` 的命名请求／通知形状随第一个消费者 `subagent-codex` 落地，见 §4.44） | 447 行 | 463 行 | 49 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 137028 行 | 118358 行 | 22021 |
+| 合计 | | 137073 行 | 118820 行 | 22076 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -602,10 +602,11 @@ no launcher patching is involved」——即**不需要**启动脚手架打补�
   两个插件 `send_message`／`interrupt_agent`／`list_agents`，以及模型可见的委派工具 `tool-subagent` 本体与
   它的模型选择档 `list-models`／`model-selection-settings` 均已落，`subagent-codex` 及其前置件
   `sdk/protocol` 也已落地，`subagent-acp` 随 §4.48 落地（用本仓 transport 顶掉外部 ACP SDK），
-  见 §4.38～§4.49；`subagent-claude-code` 依赖 `@anthropic-ai/claude-agent-sdk`（该 SDK 不是一层协议，
+  见 §4.38～§4.50；`subagent-claude-code` 依赖 `@anthropic-ai/claude-agent-sdk`（该 SDK 不是一层协议，
   而是 0.3.263 的 1.52 MB bun 打包运行时 + 8 个平台包里的原生 CLI 载荷，本身实现着 CLI 的双向 control
   协议，见 §4.49 判**不移植**）、`subagent-dsh-sdk` 需要一个 dsh SDK 服务器进程（本仓没有），
-  这两件不在本族的件数内）；
+  这两件不在本族的件数内，且这一族已无待办：`subagent-codex` 的多 run 用例随 §4.50 补回，
+  见 §4.45～§4.50）；
   `workflow` 一族四件——`workflow`、`workflow-ptc`、`tool-workflow`、`tool-ralph`；
   外围六件——`tool-todo`、`tool-web`、`tool-present`（批次⑥）、`interaction/permission-presets`、
   `fs-sandbox`（批次⑧）五件已落地，`skill-badge` 已随批次⑬ 落地；`preset/agent-presets`（名册机制本身）与
@@ -3047,3 +3048,49 @@ delegation 一族的 10 件到此定为 **8 件已落**（`subagent`、`subagent
 `tool-subagent`、`tool-subagent-control`）＋ **2 件不移植**（`subagent-dsh-sdk`、
 `subagent-claude-code`），不移植的理由都是「外部产品运行时搬不进来」，与 §4.3 对 SDK 链的既有处理一致。
 余下的开放项只有一处：`subagent-codex` 的七个多 run 用例（§4.47 已定 peer 接缝方案，尚未补回）。
+
+### 4.50 四十七 `subagent-codex`：用 peer 接缝补回全部协议用例，并找出多 run 挂住的真因（2026-10-15）
+
+承接 §4.47 的判定。这一批把 §4.45／§4.46 推迟的用例全部补回（`dsh.subagent.subagent-codex`
+**25 → 80 checks**，源 1210 → **1255** 行，测试 452 → **914** 行，连跑五次全绿），
+其中两条真缺陷是被这些用例逼出来的。
+
+- **做法就是 §4.47 写下的那条**：`wire.lisp` 的连接改成 **peer 接缝**——peer 是「`:START`／`:REQUEST`／
+  `:NOTIFY`／`:FLUSH`／`:ON-REQUEST`／`:ON-NOTIFICATION`／`:CLOSE`／`:JOIN`」的函数 plist，
+  生产实现 `MAKE-CODEX-WIRE-PEER` 包在 `dsh.sdk.protocol` 的 transport 上，
+  `MAKE-CODEX-APP-SERVER-WIRE-OVER-PEER` 收一个 peer，`MAKE-CODEX-APP-SERVER-WIRE`（原入口）改为
+  它就是「子进程流上的 peer」，`run.lisp` 的 spec 另加可选 `:CONNECT`（与 `subagent-acp` 同形）。
+  于是用例**同步**调协议处理函数、**直接**投递帧，不建管道、不起 reader 线程、不依赖 fd 生命周期；
+  真传输那条路径只由原有的一个 smoke 用例覆盖（仍是 §4.46 那个单 run 用例）。
+- **补回的用例**：① 失败归组——`contextWindowExceeded` → `:max-tokens` 且保留部分输出、
+  对象形态只保留**数值** `httpStatusCode`（`transport` + 503）、`sandboxError` → `access-policy`
+  ＋一行固定安全诊断；② 被拒 item（commandExecution／fileChange）的安全诊断，且**按观察序取最新**；
+  ③ `item/commandExecution/requestApproval` 的 `cancel` 优先与诊断文案；④ 五类无人值守请求的应答
+  与逐条诊断（file approval 的 decline／cancel 两态、permission grant、user input、MCP elicitation，
+  后者容忍 `turnId: null`）；⑤ 未支持请求致命，且**后续操作撞上已记录的那条致命失败**而不是新应答；
+  ⑥ `turn/interrupt` 只对**已提交的开放 turn**发出、连接关掉后一发不发；⑦ `interrupted` 终局状态的
+  事实（消息只带状态，category 在 failure facts 里）；⑧ 协议违规（未知终局状态、非字符串 agent message
+  text、未知 phase、completed 却无答案）各自拒绝；⑨ 取消：turn 身份**尚未提交**时也能就地结算
+  `:aborted` 且不发 interrupt（用例用 peer 的 `release-turn` completion 把「turn/start 应答」扣住，
+  这是本端口对上游 `await tick()` 的替代——没有事件循环，就用显式会合点）；⑩ 拆除只释放一次
+  （terminate／waitForExit／close／join 各一次）。
+- **真因一：管道 fixture 的清理从来没跑过**。`with-codex-fixture` 的 unwind-protect 调的是
+  `FAKE-HANDLE-TERMINATE`——**这个函数不存在**（真正的入口是 `SUBprocess-HANDLE-TERMINATE` 那个
+  gf），而它包在 `ignore-errors` 里，于是未定义函数错误被吞掉、脚本化子进程**从未被终结**，
+  fake server 线程与四个描述符活到下一个用例——这正是 §4.46 观察到的「新 run 的启动帧被上一个用例的
+  读者吃掉」。改成 `SUBprocess-HANDLE-TERMINATE` 后单 run 用例照旧全绿（1 秒内完成，join 不等待）。
+  **但仍不能就此说管道假子进程可复用**：我加过一个「同进程连跑两次真传输 run」的用例，它**照样挂住**，
+  所以 §4.47 的结论不变——多 run 用例走 peer 接缝，不走管道（该用例已撤掉，不留会挂的用例）。
+- **真因二：一处未定义函数**（被 ⑦ 逼出来）。`codex-wire-run-turn` 在非 completed／failed 终局状态的
+  错误消息里调用了 `CODEX-WIRE-FAILURE-FACTS-CATEGORY`；结构体访问器叫 `CODEX-FAILURE-FACTS-CATEGORY`，
+  原调用在运行期会变成未定义函数错误、把本该给出的消息顶掉（该分支此前无用例，故一直没暴露）。
+- **端口本地差异**（文件头记了）：连接的 peer 接缝与 `:CONNECT` 覆盖点；其余不变。
+  用例侧另有一条口径：peer 的 turn 脚本在 `turn/start` **应答之前**投帧，这正是 app-server 会答在
+  哪个窗口里，也是 wire 的 early-notification 缓冲＋重放路径；应答之后的路径与它走同一段处理函数。
+- **验证**：`dsh.subagent.subagent-codex` **80/80**，连跑五次全绿（每次 1 秒内）；
+  邻居全绿：`dsh.sdk.protocol` **49**、`dsh.subagent.subagent` **1052**、`dsh.subagent.subagent-acp` **58**、
+  `dsh.subagent.tool-subagent` **221**、`dsh.subagent.tool-subagent-control` **66**、
+  `dsh.jobs.tool-jobs` **153**、`dsh.boot.standard-driver` **155**。
+- **state**：delegation 一族到此无待办——10 件里 8 件落地、2 件（`subagent-dsh-sdk`、
+  `subagent-claude-code`）记明「外部产品运行时搬不进来」。§4.45／§4.46 里「用例待续／下一步补回」
+  的口径由本条取代。
