@@ -1,0 +1,790 @@
+;;;; index.lisp --- model-facing delegation through one configured provider
+;;;;
+;;;; Port of `tool-subagent/src/index.ts'.
+;;;;
+;;;; One configured `ctx.subagents' provider becomes one model-facing tool.
+;;;; Provider lifecycle decides whether the tool is registered at all and which
+;;;; conversation wording its schema uses; a foreground call always disposes the
+;;;; run after collection.  The background policy is this plugin's configuration:
+;;;; a one-shot call owns a plain job, while a continuable call goes through
+;;;; `startContinuable' and answers the durable child id.
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   The model-selection-enabled half is not ported yet
+;;;;     `list-models.ts' (the `list_subagent_models' tool) and
+;;;;     `model-selection-settings.ts' (the Host settings sampler that decides
+;;;;     whether a Session's definition offers provider/model selection) arrive
+;;;;     with their own batch.  What is here of that half is its policy plumbing:
+;;;;     the durable projection, the request resolution, and the route preflight
+;;;;     all run, and a definition may be built with a policy — which is what the
+;;;;     tests exercise.  `modelSelectionSettings: true' is refused at load rather
+;;;;     than silently ignored, because a deployment that asks for the setting
+;;;;     means its Sessions to offer selection.
+;;;;   `toolFilter' is validated here, not by the config schema
+;;;;     Upstream declares an object of two arrays.  Schemastery gives an array
+;;;;     the empty-array default, so a declared `allow' would materialize as `[]'
+;;;;     on an omitted filter — and an empty allow-list denies every tool.  The
+;;;;     port states the member as `schema-any' and validates and normalizes the
+;;;;     shape in RESOLVE-TOOL-FILTER, which is where the original's "configured
+;;;;     but names neither" refusal lives too.
+;;;;   The provider lifecycle is observed through the seam's events
+;;;;     `ctx.on('subagent/provider-added')' is `subagent/provider-added' and
+;;;;     `provider-removed' likewise; the port's event bus keys by name, so the
+;;;;     spelling here cannot split one event into several.
+;;;;   A background one-shot task runs on a thread and settles a completion
+;;;;     The original returns a `Task' whose `done' is a promise.  The port's job
+;;;;     seam takes synchronous hooks, so the starter owns a `job-completion' and
+;;;;     a worker thread drives it — the same adaptation TOOL-BASH's background
+;;;;     process makes.
+;;;;   Termination is checked with an ordinary error
+;;;;     `signal.throwIfAborted()' has no counterpart in this port's signal (see
+;;;;     dsh.util.timeout/signal.lisp); the caller raises the signal's own reason,
+;;;;     which for a model-facing tool is a refused call either way.
+
+(in-package #:dsh.subagent.tool-subagent)
+
+(defparameter +default-tool-name+ "subagent"
+  "The model-facing tool name a definition uses unless the deployment names one.")
+
+(defparameter +max-safe-integer+ 9007199254740991
+  "The largest integer JSON carries without loss, the original's bound on maxTokens.")
+
+(defparameter +default-background-mode+ "one-shot"
+  "The shipped background policy: a call waits for its result unless it asks not to.")
+
+;;; ---------------------------------------------------------------------------
+;;; Configuration
+;;; ---------------------------------------------------------------------------
+
+(defparameter +config-schema+
+  (schemastery:schema-object
+   (list :provider (schemastery:schema-required
+                    (schemastery:schema-min (schemastery:schema-string) 1))
+         :tool-name (schemastery:schema-default (schemastery:schema-string)
+                                                +default-tool-name+)
+         :model-selection-settings (schemastery:schema-default
+                                    (schemastery:schema-boolean) nil)
+         :enable-run-in-background (schemastery:schema-default
+                                    (schemastery:schema-boolean) t)
+         :background-mode (schemastery:schema-default
+                           (schemastery:schema-union
+                            (list (schemastery:schema-const "one-shot")
+                                  (schemastery:schema-const "continuable")))
+                           +default-background-mode+)
+         ;; Omission is preserved: an omitted member of this object stays absent
+         ;; rather than resolving to an empty object, because every member here
+         ;; resolves to nothing on its own and the object walk drops what is
+         ;; nullable and unstated.
+         :agent-options
+         (schemastery:schema-object
+          (list :provider (schemastery:schema-string)
+                :model (schemastery:schema-string)
+                :reasoning-effort (schemastery:schema-min
+                                   (schemastery:schema-string) 1)
+                :max-tokens (schemastery:schema-max
+                             (schemastery:schema-min
+                              (schemastery:schema-step
+                               (schemastery:schema-number) 1)
+                              1)
+                             +max-safe-integer+)))
+         :persona (schemastery:schema-string)
+         :tool-filter (schemastery:schema-any)
+         :max-depth (schemastery:schema-union
+                     (list (schemastery:schema-natural)
+                           (schemastery:schema-const "provider-managed")))))
+  "The plugin's configuration shape: the provider to delegate to, plus child defaults.
+
+`:PROVIDER' is the one required member; every other member has either a stated
+default or the omission-preserving shape above, and `:MAX-DEPTH' is a
+non-negative integer or the `provider-managed' marker that leaves the recursion
+budget to an out-of-process provider.")
+
+(defun validate-config (config)
+  "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
+  (schemastery:schema-validate +config-schema+ config))
+
+(defun tool-name (config)
+  "The model-facing tool name CONFIG states, or the default."
+  (or (getf config :tool-name) +default-tool-name+))
+
+(defun background-enabled-p (config)
+  "Whether CONFIG exposes `run_in_background'.
+
+The original writes `config.enableRunInBackground ?? true', which falls back only on
+`undefined'.  NIL is also this model's `false', so the fallback is a presence test:
+a key the schema resolved is used, and a config that bypassed the schema — the
+programmatic `apply(ctx, {})' path — takes the built-in true."
+  (if (member :enable-run-in-background config)
+      (and (getf config :enable-run-in-background) t)
+      t))
+
+(defun continuable-mode-p (config)
+  "Whether CONFIG's background policy is `continuable'.
+
+Read with EQUAL, not STRING=: a config that bypassed the schema has no
+`:BACKGROUND-MODE' at all, and that omission means the one-shot default."
+  (equal "continuable" (getf config :background-mode)))
+
+(defun configured-max-depth (config)
+  "CONFIG's depth policy as the seam states it: a number, `:PROVIDER-MANAGED', or NIL.
+
+The configuration carries the marker as the string a deployment writes;
+SUBAGENT-RUNTIME-RESOLVE-MAX-DEPTH reads the keyword, and the two are the same
+decision."
+  (let ((value (getf config :max-depth)))
+    (if (stringp value) :provider-managed value)))
+
+(defun resolve-tool-filter (config)
+  "The child tool restriction CONFIG states, normalized, or NIL when it states none.
+
+Presence is asked of the configuration plist, not of the value: a stated `{}'
+reaches this function as NIL and must be refused, while an omitted key is a tool
+instance with no filter.  A stated member is a vector of global tool names."
+  (unless (member :tool-filter config)
+    (return-from resolve-tool-filter nil))
+  (let* ((raw (getf config :tool-filter))
+         (allow-stated (and (consp raw) (member :allow raw) t))
+         (deny-stated (and (consp raw) (member :deny raw) t)))
+    (unless (or allow-stated deny-stated)
+      (error (concatenate 'string
+                          "tool-subagent: `toolFilter` is configured but names neither "
+                          "`allow` nor `deny` — remove the key or fill the filter")))
+    (let ((allow (and allow-stated (getf raw :allow)))
+          (deny (and deny-stated (getf raw :deny))))
+      (dolist (pair (list (cons "allow" allow) (cons "deny" deny)))
+        (let ((value (cdr pair)))
+          (when (and value (not (and (vectorp value) (every #'stringp value))))
+            (error "tool-subagent: `toolFilter.~a` must be an array of tool names" (car pair)))))
+      (append (when allow-stated (list :allow allow))
+              (when deny-stated (list :deny deny))))))
+
+;;; ---------------------------------------------------------------------------
+;;; One run's outcome
+;;; ---------------------------------------------------------------------------
+
+(defun output-value-text (values)
+  "The text blocks of canonical JSON block array VALUES, joined.
+
+Only a text block is read, and only one whose text is a string: the value crossed
+the tool-output boundary, so nothing about it may be assumed."
+  (with-output-to-string (out)
+    (loop for value across (coerce values 'vector)
+          when (and (consp value)
+                    (eq :text (content-block-type value))
+                    (stringp (content-block-text value)))
+            do (write-string (content-block-text value) out))))
+
+(defun stop-reason-error (result)
+  "The failure text RESULT's stop reason implies, or NIL when it completed cleanly.
+
+Every reason outside the closed vocabulary is a failure too: a backend may add
+one, and reporting partial output as success would be worse than naming it.
+Answers a lowercase spelling, which is what the original's `String(reason)' is."
+  (case (subagent-result-stop-reason result)
+    (:completed nil)
+    (:aborted "subagent run was cancelled")
+    (:error "subagent run failed")
+    (:max-tokens "subagent run hit its token limit before finishing")
+    (:refusal "subagent declined the task")
+    (t (format nil "subagent run ended abnormally (~a)"
+               (let ((reason (subagent-result-stop-reason result)))
+                 (if (symbolp reason)
+                     (string-downcase (symbol-name reason))
+                     reason))))))
+
+(defun with-diagnostic-and-partial-text (error result)
+  "Append RESULT's provider diagnostic and preserved partial answer to ERROR.
+
+The two stay labelled and separate from each other: the diagnostic is the
+provider's own failure detail, and the partial text is what the child had already
+said."
+  (let* ((diagnostic (if (subagent-result-diagnostic-p result)
+                         (format nil "~%Diagnostic: ~a" (subagent-result-diagnostic result))
+                         ""))
+         (text (output-value-text (subagent-result-output result)))
+         (partial (if (zerop (length text))
+                      ""
+                      (format nil "~%Partial output before the run ended:~%~a" text))))
+    (concatenate 'string error diagnostic partial)))
+
+(defun %foreground-execution (run)
+  "Collect RUN's result as the foreground tool value, or raise its failure."
+  (multiple-value-bind (result result-error) (job-completion-await (subagent-run-result run))
+    (if result-error
+        (error result-error)
+        (let ((stop-error (stop-reason-error result)))
+          (if stop-error
+              ;; The registry converts this to isError; partial output is not
+              ;; success, but the preserved partial answer still reaches the parent.
+              (error "~a" (with-diagnostic-and-partial-text stop-error result))
+              (list "kind" "foreground"
+                    "runId" (subagent-run-run-id run)
+                    ;; Content blocks already cross durable JSON boundaries
+                    ;; elsewhere; the registry performs the authoritative snapshot.
+                    "output" (subagent-result-output result)))))))
+
+(defun settle-foreground-run (run)
+  "Collect and release one foreground RUN without letting disposal replace an
+independent result failure.
+
+Both failures survive when both happen, because the caller has to know the run
+failed AND that its resources may still be held."
+  (let ((value nil)
+        (execution-error nil))
+    (handler-case (setf value (%foreground-execution run))
+      (error (condition) (setf execution-error condition)))
+    (let ((disposal-error (handler-case (progn (funcall (subagent-run-dispose run)) nil)
+                            (error (condition) condition))))
+      (cond ((and execution-error disposal-error)
+             (error "subagent run failed: ~a; dispose failed: ~a"
+                    execution-error disposal-error))
+            (execution-error (error execution-error))
+            (disposal-error (error disposal-error))
+            (t value)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Wording and scheduling
+;;; ---------------------------------------------------------------------------
+
+(defun provider-wording (inherits-conversation-p)
+  "The tool description and `prompt' description for one provider's inheritance.
+
+A fresh child needs a standalone prompt; a forked child already sees the
+conversation's completed turns, so telling the model to restate everything — or
+that the child cannot see the conversation — would be false for a fork.
+INHERITS-CONVERSATION-P says nothing about tool, service, scope, or authority
+inheritance."
+  (if inherits-conversation-p
+      (list :description
+            (concatenate
+             'string
+             "Delegate a task to a subagent that inherits this conversation: a child agent seeded with all "
+             "completed turns so far (it does not see the current in-flight turn). Use this when the subtask "
+             "builds on this conversation's context — a follow-up analysis, "
+             "a review, a continuation — without consuming this conversation's context for the work itself. "
+             "You receive its result, not its intermediate steps.")
+            :prompt-description
+            (concatenate
+             'string
+             "The task for the subagent. It already sees this conversation's completed turns, so build on them "
+             "freely and state only what is new."))
+      (list :description
+            (concatenate
+             'string
+             "Delegate a self-contained task to a subagent (a separate agent that works in its own context) "
+             "to offload focused, independent work — research, a scoped "
+             "implementation, an analysis — so it does not consume this conversation's context. The subagent "
+             "returns its result, not its intermediate steps. Give it a "
+             "complete, standalone prompt: it does not see this conversation.")
+            :prompt-description
+            (concatenate
+             'string
+             "The complete, self-contained task for the subagent. It does not share this "
+             "conversation's context, so include everything it needs."))))
+
+(defun resolve-delegation-run (arguments background-enabled continuation-mode)
+  "Resolve the model's optional scheduling request into one execution route.
+
+`run_in_background' is read by presence, because an explicit `false' and an
+omitted field differ: only the omission takes the policy's default.  A definition
+without the parameter refuses a forced background call here as well as in its
+schema, since the validator permits undeclared keys."
+  (multiple-value-bind (requested present) (json-object-field arguments "run_in_background")
+    (if (not background-enabled)
+        (progn
+          (when (and present (eq t requested))
+            (error (concatenate
+                    'string
+                    "run_in_background is disabled for this tool instance "
+                    "(enableRunInBackground: false)")))
+          (list :run-in-background nil))
+        ;; Continuable work is independently scheduled unless the caller
+        ;; explicitly needs the result before its next action.  One-shot policy
+        ;; keeps its foreground default because its background result requires job
+        ;; collection.
+        (list :run-in-background (if present (and requested t) (and continuation-mode t))))))
+
+(defun delegation-model-request (arguments)
+  "The model-facing route fields ARGUMENTS states, as a request plist.
+
+Only stated fields are carried: `hasDelegationModelRequest' asks presence, and an
+omitted field must not read as a stated NIL."
+  (let ((request '()))
+    (dolist (pair '(("provider" . :provider)
+                    ("model" . :model)
+                    ("reasoning_effort" . :reasoning-effort)))
+      (multiple-value-bind (value present) (json-object-field arguments (car pair))
+        (when present
+          (setf request (append request (list (cdr pair) value))))))
+    request))
+
+;;; ---------------------------------------------------------------------------
+;;; Context and cancellation helpers
+;;; ---------------------------------------------------------------------------
+
+(defun %context-get-optional (ctx name)
+  "Read service NAME from CTX, or NIL when it is not registered."
+  (handler-case (cordis:context-get ctx name)
+    (error () nil)))
+
+(defun %throw-if-aborted (signal)
+  "Raise SIGNAL's reason when it has aborted, the original's `throwIfAborted'."
+  (when (and signal (abort-signal-aborted-p signal))
+    (let ((reason (abort-signal-reason signal)))
+      (if (typep reason 'condition) (error reason) (error "~a" reason)))))
+
+(defun %background-subagent-run (subagents provider request)
+  "Adapt one synchronous subagent start into the hooks a background job owns.
+
+Answers `(:CANCEL FN :DONE COMPLETION)'.  The job owns its own cancellation signal,
+because the parent's call signal must not stop a background child, and the child
+session owns intermediate detail, so there is no output reader.  A start that
+throws settles `killed' when cancellation arrived and `failed' otherwise; a run
+that started settles through SETTLE-RUN, whose own failure folding already keeps a
+cleanup failure from reading as a clean kill."
+  (let ((cancel-signal (make-abort-signal))
+        (done (make-job-completion)))
+    (sb-thread:make-thread
+     (lambda ()
+       (handler-case
+           (job-completion-settle
+            done
+            (settle-run
+             (subagent-runtime-start subagents provider
+                                     (append request (list :signal cancel-signal)))))
+         (error (condition)
+           (job-completion-settle done
+                                  (if (abort-signal-aborted-p cancel-signal)
+                                      (list :status :killed)
+                                      (list :status :failed
+                                            :detail (princ-to-string condition)))))))
+     :name "tool-subagent background task")
+    (list :cancel (lambda (&optional reason)
+                    (abort-signal-abort cancel-signal
+                                        (or reason "background subagent task killed")))
+          :done done)))
+
+;;; ---------------------------------------------------------------------------
+;;; The tool
+;;; ---------------------------------------------------------------------------
+
+(defun %output-schema ()
+  "The delegation tool's output: one exact-one union over the three outcomes."
+  (list "oneOf"
+        (vector (list "type" "object" "additionalProperties" nil
+                      "properties" (list "kind" (list "type" "string" "required" t
+                                                      "const" "background")
+                                         "jobId" (list "type" "string" "required" t)))
+                (list "type" "object" "additionalProperties" nil
+                      "properties" (list "kind" (list "type" "string" "required" t
+                                                      "const" "continuable")
+                                         "subagentId" (list "type" "string" "required" t)))
+                (list "type" "object" "additionalProperties" nil
+                      "properties" (list "kind" (list "type" "string" "required" t
+                                                      "const" "foreground")
+                                         "runId" (list "type" "string" "required" t)
+                                         "output" (list "type" "array" "required" t
+                                                        "items" (list "type" "json")))))))
+
+(defun %output-render (arguments value)
+  "The model-facing text for one delegation outcome."
+  (declare (ignore arguments))
+  (let ((kind (json-object-field value "kind")))
+    (vector (list :type :text
+                  :text (cond ((equal kind "background")
+                               (format nil "started background subagent job ~a"
+                                       (json-object-field value "jobId")))
+                              ((equal kind "continuable")
+                               (format nil "started subagent ~a"
+                                       (json-object-field value "subagentId")))
+                              (t (output-value-text (json-object-field value "output"))))))))
+
+(defun %selection-description (route-defaults-p)
+  "The optional child-route paragraph, worded for how a missing route resolves."
+  (if route-defaults-p
+      (concatenate
+       'string
+       " Child LLM selection is optional. Omit `provider`, `model`, and `reasoning_effort` to use configured "
+       "child defaults and this provider's route defaults. Supply `provider` and `model` together after using "
+       "`list_subagent_models` to inspect advertised routes and efforts. Changing the effective route without "
+       "naming an effort uses the selected model's default effort.")
+      (concatenate
+       'string
+       " Child LLM selection is optional. Omit `provider`, `model`, and `reasoning_effort` to use configured "
+       "child defaults and inherit compatible missing values from the parent Agent. Supply `provider` and "
+       "`model` together after using `list_subagent_models` to inspect advertised routes and efforts. Changing "
+       "the effective route without naming an effort uses the selected model's default effort.")))
+
+(defun %tool-description (wording config provider route-defaults policy)
+  "The description the model reads for one mounted definition.
+
+POLICY present means this Session may select the child route, which adds the
+selection paragraph — and, for an inheriting provider, the warning that a changed
+route can prevent provider-side reuse of the inherited prefix."
+  (let* ((background-enabled (background-enabled-p config))
+         (continuation-mode (continuable-mode-p config))
+         (selection (if (null policy)
+                        ""
+                        (concatenate 'string
+                                     (%selection-description (and route-defaults t))
+                                     (if (subagent-provider-inherits-parent-context-p provider)
+                                         (concatenate
+                                          'string
+                                          " Changing the route can prevent provider-side reuse of the inherited "
+                                          "conversation prefix.")
+                                         "")))))
+    (concatenate
+     'string
+     (getf wording :description)
+     (if background-enabled
+         (if continuation-mode
+             (concatenate
+              'string
+              " This tool runs in the background by default, immediately returns a durable subagent id, and keeps "
+              "the child conversation available for later turns. When that run settles, the runtime sends the "
+              "parent a notice containing its outcome and any final assistant message; `send_message` steers the "
+              "child's nearest step while it is running and starts a turn while it is idle. Set "
+              "`run_in_background: false` only when your next action depends on receiving the result.")
+             (concatenate
+              'string
+              " This call waits for the result by default. Set `run_in_background: true` to return a job id; "
+              "collect with `job_output` and stop with `job_kill`."))
+         " This call waits for the subagent and returns its result.")
+     selection)))
+
+(defun %tool-parameters (wording config route-defaults policy)
+  "The delegation tool's argument declaration for one mounted definition."
+  (let* ((background-enabled (background-enabled-p config))
+         (continuation-mode (continuable-mode-p config))
+         (selection (and policy t))
+         (parameters
+           (list "description"
+                 (list "type" "string" "required" t
+                       "description" "A short (3-5 word) description of the delegated task, for display.")
+                 "prompt"
+                 (list "type" "string" "required" t
+                       "description" (getf wording :prompt-description)))))
+    (when selection
+      (setf parameters
+            (append parameters
+                    (list "provider"
+                          (list "type" "string"
+                                "description"
+                                (if route-defaults
+                                    (concatenate
+                                     'string
+                                     "LLM provider route for the child. Supply together with model; omit both to "
+                                     "use configured child defaults or this provider's route defaults.")
+                                    (concatenate
+                                     'string
+                                     "LLM provider route for the child. Supply together with model; omit both to "
+                                     "use configured child defaults or inherit the parent route.")))
+                          "model"
+                          (list "type" "string"
+                                "description"
+                                (if route-defaults
+                                    (concatenate
+                                     'string
+                                     "Model id interpreted by provider. Supply together with provider; omit both to "
+                                     "use configured child defaults or this provider's route defaults.")
+                                    (concatenate
+                                     'string
+                                     "Model id interpreted by provider. Supply together with provider; omit both to "
+                                     "use configured child defaults or inherit the parent route.")))
+                          "reasoning_effort"
+                          (list "type" "string"
+                                "description"
+                                (if route-defaults
+                                    (concatenate
+                                     'string
+                                     "Adapter-owned reasoning effort for the effective child route. Omit to use a "
+                                     "compatible configured effort or the selected model's default.")
+                                    (concatenate
+                                     'string
+                                     "Adapter-owned reasoning effort for the effective child route. Omit to "
+                                     "inherit a compatible configured/parent effort or use a newly selected "
+                                     "model's default.")))))))
+    (when background-enabled
+      (setf parameters
+            (append parameters
+                    (list "run_in_background"
+                          (list "type" "boolean"
+                                "description"
+                                (if continuation-mode
+                                    (concatenate
+                                     'string
+                                     "Whether to run in the background and return a durable subagent id "
+                                     "immediately. Defaults to true. Set false to wait for the result when your "
+                                     "next action depends on it.")
+                                    (concatenate
+                                     'string
+                                     "Whether to run as a background job and return its id. Defaults to false; "
+                                     "collect with job_output or stop with job_kill.")))))))
+    parameters))
+
+(defun %execute-delegation (runtime-ctx config provider policy route-defaults
+                            background-enabled continuation-mode filter parent arguments exec)
+  "Start, schedule, or collect one delegation of the calling PARENT.
+
+Every refusal this definition can make happens before a child exists: the
+provider's capabilities were asserted when it was mounted, the requested route is
+resolved through its live adapter, and the Session's policy is enforced here at
+the operation that creates the child."
+  (let* ((model-request (delegation-model-request arguments))
+         (parent-options (parent-agent-options-for-delegation parent))
+         (requires-route-preflight (or (has-delegation-model-request model-request)
+                                       (has-configured-llm-selection (getf config :agent-options))))
+         (configured (if (and requires-route-preflight route-defaults)
+                         (%merge-options (list route-defaults (getf config :agent-options)))
+                         (getf config :agent-options)))
+         (requested (requested-agent-options parent-options configured model-request
+                                             (and policy t)))
+         (subagents (cordis:context-get runtime-ctx +subagents-service-name+)))
+    (assert-allowed-model-selection policy parent-options requested model-request)
+    (when requires-route-preflight
+      (unless (%context-get-optional runtime-ctx 'llm)
+        (error (concatenate
+                'string
+                "cannot resolve the selected child LLM route because the `llm` service is unavailable")))
+      (preflight-child-llm-route runtime-ctx parent-options requested (getf exec :signal)
+                                 (null route-defaults))
+      (unless (eq provider (subagent-runtime-get-provider subagents (getf config :provider)))
+        (error "subagent provider \"~a\" changed while resolving the child LLM route; retry the delegation"
+               (getf config :provider))))
+    (%throw-if-aborted (getf exec :signal))
+    (let* ((max-depth (subagent-runtime-resolve-max-depth subagents
+                                                          (configured-max-depth config)))
+           (label (json-object-field arguments "description"))
+           (request (append (list :label label
+                                  :prompt (vector (list :type :text
+                                                        :text (json-object-field arguments "prompt")))
+                                  :parent parent)
+                            (when requested (list :agent-options requested))
+                            (when (member :persona config) (list :persona (getf config :persona)))
+                            (when filter (list :tool-filter filter))
+                            (when max-depth (list :max-depth max-depth))))
+           (run (resolve-delegation-run arguments background-enabled continuation-mode)))
+      (cond
+        ((not (getf run :run-in-background))
+         (settle-foreground-run
+          (subagent-runtime-start subagents (getf config :provider)
+                                  (append request (list :signal (getf exec :signal))))))
+        (continuation-mode
+         ;; Resolves at inbox acceptance: the child owns its own turns from there,
+         ;; so this call neither waits for nor collects a result.
+         (list "kind" "continuable"
+               "subagentId" (getf (subagent-runtime-start-continuable
+                                   subagents
+                                   (list :provider (getf config :provider)
+                                         :label label
+                                         :request request
+                                         :signal (getf exec :signal)))
+                                  :child-id)))
+        (t
+         (let ((jobs (%context-get-optional runtime-ctx +jobs-service-name+)))
+           (unless jobs
+             (error (concatenate
+                     'string
+                     "background jobs unavailable: load @deepseek-ai/dsh-jobs and "
+                     "@deepseek-ai/dsh-tool-jobs")))
+           ;; One-shot background child: job preflight finishes before the starter
+           ;; can spawn, and the task-owned signal covers startup.
+           (list "kind" "background"
+                 "jobId" (job-registry-start
+                          jobs
+                          (append (list :kind "subagent" :label label)
+                                  (list :owner parent)
+                                  (list :run (lambda ()
+                                               (%background-subagent-run
+                                                subagents (getf config :provider)
+                                                request))))))))))))
+
+(defun subagent-tool-definition (runtime-ctx config provider &key policy)
+  "The delegation tool definition for PROVIDER, over RUNTIME-CTX's seams.
+
+POLICY is the exact-route authority captured for the Session this definition
+serves, or NIL for the fixed-route definition — which is also what decides whether
+the model sees the selection parameters at all.  The deployment's own
+`modelSelectionSettings' is asserted against the provider when it mounts, because
+it requires the provider's `agentOptions' capability even for a Session whose
+setting is off."
+  (let* ((wording (provider-wording (subagent-provider-inherits-parent-context-p provider)))
+         (route-defaults (subagent-provider-agent-route-defaults provider))
+         (background-enabled (background-enabled-p config))
+         (continuation-mode (continuable-mode-p config))
+         (filter (resolve-tool-filter config)))
+    (define-tool
+      (list :name (tool-name config)
+            :description (%tool-description wording config provider route-defaults policy)
+            :parameters (%tool-parameters wording config route-defaults policy)
+            :output (list :schema (%output-schema)
+                          :render #'%output-render)
+            ;; Children never mutate the parent session; the one parent-owned
+            ;; write (a job registration) is a synchronous commutative insertion.
+            :is-concurrency-safe (lambda (arguments)
+                                   (declare (ignore arguments))
+                                   t)
+            :execute (lambda (arguments exec)
+                       (let ((parent (getf exec :agent)))
+                         (unless parent
+                           ;; Non-agent callers provide no parent for delegation
+                           ;; ownership.
+                           (error (concatenate
+                                   'string
+                                   "subagent tool requires a calling agent "
+                                   "(exec.agent was undefined)")))
+                         (%execute-delegation runtime-ctx config provider policy route-defaults
+                                              background-enabled continuation-mode filter
+                                              parent arguments exec)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The plugin
+;;; ---------------------------------------------------------------------------
+
+(defun %assert-provider-configuration (subagents config provider
+                                       model-selection-capable continuation-mode)
+  "Refuse a provider this configuration cannot be honoured by.
+
+PROVIDER is the registered seam provider the definition delegates to.  Every check
+is a capability the deployment's own configuration requires, so an incompatible
+provider rejects its registration or this plugin's load rather than failing every
+delegation."
+  (let ((capabilities (subagent-provider-capabilities provider))
+        (name (subagent-provider-name provider)))
+    (when (and (subagent-runtime-resolve-max-depth subagents (configured-max-depth config))
+               (not (subagent-capabilities-depth-limit-p capabilities)))
+      (error (concatenate
+              'string
+              "tool-subagent: provider \"~a\" cannot enforce maxDepth (no depthLimit "
+              "capability) — set maxDepth: 'provider-managed' to leave the recursion "
+              "budget to the provider")
+             name))
+    (when (and (member :agent-options config)
+               (not (subagent-capabilities-agent-options-p capabilities)))
+      (error "tool-subagent: provider \"~a\" does not support child agentOptions" name))
+    (when (and model-selection-capable
+               (not (subagent-capabilities-agent-options-p capabilities)))
+      (error "tool-subagent: provider \"~a\" does not support child model selection" name))
+    (when (and continuation-mode (null (subagent-provider-prepare-continuable provider)))
+      (error "tool-subagent: provider \"~a\" does not support `backgroundMode: continuable`" name))))
+
+(defun %install-tool-subagent (ctx config)
+  "Install one delegation definition on CTX, following its provider's lifecycle.
+
+Answers T when a provider was already present and the tool registered at once, NIL
+when the definition waits for one, which is what the caller's caller observes."
+  (let* ((runtime-ctx ctx)
+         (subagents (cordis:context-get ctx +subagents-service-name+))
+         (tools (cordis:context-get ctx +tool-runtime-service-name+))
+         (prompts (cordis:context-get ctx +system-prompt-service-name+))
+         (provider-name (getf config :provider))
+         (tool-name (tool-name config))
+         (background-enabled (background-enabled-p config))
+         (continuation-mode (continuable-mode-p config))
+         (model-selection-capable (eq t (getf config :model-selection-settings)))
+         (mounted nil)
+         (installed nil))
+    (labels ((mount (provider)
+               (%assert-provider-configuration subagents config provider
+                                               model-selection-capable continuation-mode)
+               (setf mounted
+                     (cons provider
+                           (tool-runtime-register
+                            tools ctx
+                            (subagent-tool-definition runtime-ctx config provider)))))
+             (unmount ()
+               (when mounted
+                 (funcall (cdr mounted))
+                 (setf mounted nil))))
+      ;; Register the lifecycle listeners before checking presence, so no
+      ;; synchronous change between the two can be missed.
+      (cordis:context-on
+       ctx 'subagent/provider-added
+       (lambda (provider)
+         (when (and (equal (subagent-provider-name provider) provider-name)
+                    (null mounted))
+           (mount provider))))
+      (cordis:context-on
+       ctx 'subagent/provider-removed
+       (lambda (name)
+         (when (and (equal name provider-name) mounted)
+           (unmount))))
+      (let ((present (subagent-runtime-get-provider subagents provider-name)))
+        (if present
+            (progn (mount present) (setf installed t))
+            ;; A backend fiber may activate later; a misspelled provider remains
+            ;; visible in this log.
+            (cordis:logger-info
+             (cordis:context-logger ctx)
+             "subagent provider \"~a\" not registered yet; the \"~a\" tool will register when it appears"
+             provider-name tool-name)))
+      (when (and background-enabled continuation-mode)
+        ;; The section follows provider availability without its own manual
+        ;; lifecycle: empty text is omitted from rendered prompts while the tool is
+        ;; absent, and the registration itself stays owned by this plugin fiber.
+        (system-prompt-section
+         prompts ctx
+         (list :name (format nil "tool:~a" tool-name)
+               :order (system-prompt-get-section-order prompts :tool-subagent)
+               :text (lambda (context)
+                       (if (or (null mounted)
+                               (null (tool-runtime-get tools tool-name
+                                                       (getf context :scope))))
+                           ""
+                           (format nil
+                                   (concatenate
+                                    'string
+                                    "Use ~a in the background by default. Start independent delegations "
+                                    "together in one assistant message and continue useful work while they run. "
+                                    "Set `run_in_background: false` only when your next action depends on that "
+                                    "subagent's result. When a background run settles, the runtime sends you a "
+                                    "notice containing its outcome and any final assistant message.")
+                                   tool-name))))))
+      ;; T when the definition registered at once, NIL while it waits for its
+      ;; provider: the mount lifecycle's outcome, which a caller can observe.
+      installed)))
+
+(defun apply-tool-subagent (ctx config)
+  "Install one delegation-tool composition on CTX.
+
+CTX owns every registration this makes; CONFIG is the deployment's configuration,
+already validated and defaulted by the schema.  Answers T when the definition
+registered at once and NIL while it waits for its configured provider to appear,
+so a caller can observe which happened; every registration is owned by CTX's
+fiber."
+  ;; Direct apply() bypasses Schemastery's numeric constraints.  A direct-apply
+  ;; omission stays capless (the schema default only runs through the loader).
+  (unless (eq :provider-managed (configured-max-depth config))
+    (assert-subagent-max-depth (getf config :max-depth)))
+  ;; Reject an empty explicit filter at load instead of failing every delegation.
+  (resolve-tool-filter config)
+  (when (eq t (getf config :model-selection-settings))
+    (error (concatenate
+            'string
+            "tool-subagent: `modelSelectionSettings` selects the Host "
+            "`subagentModelSelection` settings sampler, whose half of this plugin is "
+            "not ported yet; leave the setting off to run the fixed-route definition")))
+  (session-projection-registry-register
+   (cordis:context-get ctx +session-projections-service-name+)
+   ctx subagent-model-selection-projection-definition)
+  (%install-tool-subagent ctx config))
+
+(cordis:defplugin tool-subagent
+    (:inject (list +tool-runtime-service-name+
+                   +subagents-service-name+
+                   +system-prompt-service-name+
+                   +session-projections-service-name+)
+     :config #'validate-config)
+    (ctx config)
+  "Load the delegation tool plugin: register the configured provider as one tool.
+
+The injected services make activation conditional on the tool registry, the
+subagent runtime, the prompt registry, and the session-projection registry — so a
+deployment without any of them never loads this plugin.  CONFIG is the deployment
+configuration, already validated and defaulted by the schema.
+
+The entry point is APPLY-TOOL-SUBAGENT rather than an `apply' function: the
+original's `apply' export collides with CL:APPLY, and the port's plugin is a named
+function instead."
+  (apply-tool-subagent ctx config))

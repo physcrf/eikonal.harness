@@ -1,0 +1,100 @@
+;;;; package.lisp --- package definition for the test suite
+;;;;
+;;;; The tests reach the module through its exports and the seams it drives.  The
+;;;; subagent runtime is a placeholder context entry whose operations are replaced
+;;;; through their own function cells — the boundary the tool itself reaches for —
+;;;; so a case observes exactly what the tool asked the seam to do without
+;;;; mounting a provider; the tool registry, prompt registry, session-projection
+;;;; registry, and job registry are the real ones, because their behavior is part
+;;;; of what a case asserts.
+
+(defpackage #:dsh.subagent.tool-subagent/tests
+  (:use #:cl #:fiveam)
+  (:import-from #:cordis
+                #:context-emit
+                #:context-get
+                #:context-on
+                #:context-plugin
+                #:context-provide
+                #:fiber-dispose
+                #:make-context)
+  (:import-from #:dsh.core.agent
+                #:+agents-service-name+
+                #:agent
+                #:agent-id
+                #:agent-options
+                #:agent-registry-register
+                #:agent-session)
+  (:import-from #:dsh.core.session
+                #:event-data
+                #:event-type
+                #:session-append
+                #:session-create
+                #:session-events)
+  (:import-from #:dsh.core.system-prompt
+                #:+system-prompt-service-name+
+                #:system-prompt-assemble)
+  (:import-from #:dsh.core.tools
+                #:+empty-object+
+                #:+tool-runtime-service-name+
+                #:json-object-field
+                #:tool-runtime-get)
+  (:import-from #:dsh.llm.llm
+                #:llm)
+  (:import-from #:dsh.jobs.jobs-local
+                #:local-job-registry)
+  (:import-from #:dsh.jobs.tool-jobs
+                #:tool-jobs)
+  (:import-from #:dsh.jobs.jobs
+                #:+jobs-service-name+
+                #:job-completion-fail
+                #:job-completion-settle
+                #:job-registry-get
+                #:job-registry-wait
+                #:job-snapshot-status
+                #:make-job-completion)
+  (:import-from #:dsh.session.session-projection
+                #:+session-projections-service-name+
+                #:projection-definition-apply
+                #:projection-definition-init
+                #:session-projection-registry-register
+                #:session-projection-registry-state-of)
+  (:import-from #:dsh.subagent.subagent
+                #:+subagents-service-name+
+                #:make-subagent-provider
+                #:make-subagent-result
+                #:make-subagent-run
+                #:subagent-provider-name
+                #:subagent-result-output
+                #:subagent-run-result
+                #:subagent-runtime-get-provider
+                #:subagent-runtime-resolve-max-depth
+                #:subagent-runtime-start
+                #:subagent-runtime-start-continuable)
+  (:import-from #:dsh.subagent.tool-subagent
+                #:+config-schema+
+                #:+default-tool-name+
+                #:+model-selection-policy-key+
+                #:allowed-model-route-model
+                #:allowed-model-route-provider
+                #:apply-tool-subagent
+                #:assert-allowed-model-routes
+                #:assert-allowed-model-selection
+                #:has-configured-llm-selection
+                #:has-delegation-model-request
+                #:make-allowed-model-route
+                #:model-route-key
+                #:preflight-child-llm-route
+                #:record-subagent-model-selection
+                #:requested-agent-options
+                #:subagent-model-selection-policy
+                #:subagent-model-selection-projection-definition
+                #:subagent-tool-definition
+                #:tool-name
+                #:validate-config)
+  (:import-from #:dsh.test-support.agent-loop-testkit
+                #:mount-agent-loop-test-dependencies)
+  (:import-from #:dsh.util.timeout
+                #:abort-signal-abort
+                #:make-abort-signal)
+  (:export #:run-tests))

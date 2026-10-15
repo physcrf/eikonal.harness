@@ -10,20 +10,20 @@
 
 - 上游副本钉在 **`dsh-v0.1.6-alpha.2`（commit `ddefc45f`）**，`deepseek-harness/` 与 `.trae/`
   一同排除在版本控制之外。下文每一处「上游 N 行」都是这个版本下 `wc -l` 出来的，换版本就要重核。
-- 本仓库是 122 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
+- 本仓库是 123 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
   （如 `util/atomic-write/`、`boot/app-boot/`、`llm/llm-deepseek/`、`storage/storage/`），各有自己的
   `.asd` 与 FiveAM 套件。另加根目录的 `dsh.asd`，一个只列名字的总入口：`(ql:quickload "dsh")` 一次
-  编出全部 122 个，它自己没有组件，也不拉任何套件。所以目录里有 123 个 `.asd`，而有源码的系统是 122 个。
+  编出全部 123 个，它自己没有组件，也不拉任何套件。所以目录里有 124 个 `.asd`，而有源码的系统是 123 个。
 - 第三方库按 quicklisp 分发版：`lparallel` 2.8.4、`com.inuoe.jzon` 1.1.4。只有 `util/json` 直接
   依赖 jzon，其余系统经由它间接使用。`dexador` 由 `util/http` 直接依赖（HTTP 传输），
   `plump`（20260101-git 分发版，经 `array-utils`／`documentation-utils`）由 `web/tool-web` 直接依赖
   （HTML 解析，替代上游的 turndown 自带 DOM）。`cl-quickcheck`（20200610-git）只由 `util/json`
   的套件依赖（随机性质测试，见 §4.32），不进程运行时依赖图。
 
-## 二、覆盖总表（122 个系统）
+## 二、覆盖总表（123 个系统）
 
 src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（全量串跑时累加）。下表只列有源码的
-122 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
+123 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
@@ -139,6 +139,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `subagent/subagent-spawn-in-process/` | `packages/subagent/subagent-spawn-in-process`（全新子代的进程内 provider） | 106 行 | 177 行 | 12 |
 | `subagent/subagent-fork-in-process/` | `packages/subagent/subagent-fork-in-process`（带父代完成回合前缀的进程内 provider） | 119 行 | 215 行 | 20 |
 | `subagent/tool-subagent-control/` | `packages/subagent/tool-subagent-control`（两个可独立加载的插件：全局命名 `send_message`／`interrupt_agent`，以及 `list-agents` 子路径的 `list_agents`） | 401 行 | 433 行 | 66 |
+| `subagent/tool-subagent/` | `packages/subagent/tool-subagent`（配置的 provider 变成模型可见的委派工具：前台收结果、一次性后台登记 job、continuable 答持久 child id；`list-models`／`model-selection-settings` 两半待落，见 §4.42） | 1261 行 | 968 行 | 172 |
 | `skill/skill/` | `packages/skill/skill`（技能 provider 注册表接缝） | 1373 行 | 1362 行 | 154 |
 | `skill/tool-skill/` | `packages/skill/tool-skill`（面向模型的 `skill` 工具、会话技能目录、`/name` 手势） | 901 行 | 833 行 | 96 |
 | `skill/skill-filesystem/` | `packages/skill/skill-filesystem`（本地文件系统技能 provider；文件监视器与 `yaml` 依赖不移植，见 §4.6） | 1486 行 | 1105 行 | 142 |
@@ -153,7 +154,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `guard/repeat-tool-reminder/` | `packages/guard/repeat-tool-reminder`（每个 agent 的连续重复调用检测：规范化参数后计数、按阈值升级提醒、把提醒折到下游决策上、配置失败即报错） | 530 行 | 551 行 | 52 |
 | `feedback/command-feedback/` | `packages/feedback/command-feedback`（人的 `/feedback` 命令与 `sessionFeedback` 服务：七类反馈词表、命令无感的记录生产者、把记录以 `feedback/record` 写进会话日志且不进模型上下文；Typert Remote 面不移植，见 §4.3） | 271 行 | 453 行 | 56 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 132716 行 | 115631 行 | 21668 |
+| 合计 | | 133977 行 | 116599 行 | 21840 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -592,11 +593,11 @@ no launcher patching is involved」——即**不需要**启动脚手架打补�
   `storage-domain`、`settings`（`dsh-settings-file`）、`plugin-manager`、`timer`、`agent`／
   `agent-loop`／`system-prompt`／`tools`／`agent-default-model`、`skill`、`image-offload`；
   `tool-fs` 一族的 host 侧行同上。
-- **未移植（agent 面，16 个包，delegation 一族已落一半）**：`delegation` 一族六件——
-  `tool-subagent`、`subagent-codex`、
-  `subagent-claude-code`（接缝本体 `subagent`、**栈底** `subagent-in-process-driver`、两个进程内 provider
-  `subagent-spawn-in-process`／`subagent-fork-in-process`，以及 `tool-subagent-control` 的两个插件
-  `send_message`／`interrupt_agent`／`list_agents` 均已落，见 §4.38～§4.41；
+- **未移植（agent 面，16 个包，delegation 一族只剩外部后端）**：`delegation` 一族六件——
+  `subagent-codex`、`subagent-claude-code`（接缝本体 `subagent`、**栈底** `subagent-in-process-driver`、
+  两个进程内 provider `subagent-spawn-in-process`／`subagent-fork-in-process`、`tool-subagent-control` 的
+  两个插件 `send_message`／`interrupt_agent`／`list_agents`，以及模型可见的委派工具 `tool-subagent` 本体
+  均已落，见 §4.38～§4.42；`tool-subagent` 的 `list-models`／`model-selection-settings` 两半待落，同见 §4.42；
   `subagent-acp`／`subagent-dsh-sdk` 仍未移植，二者不在本族的件数内）；
   `workflow` 一族四件——`workflow`、`workflow-ptc`、`tool-workflow`、`tool-ralph`；
   外围六件——`tool-todo`、`tool-web`、`tool-present`（批次⑥）、`interaction/permission-presets`、
@@ -2731,4 +2732,52 @@ https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55�
   `model-selection-state.ts` 81 + `model-selection-settings.ts` 101 + `list-models.ts` 113；
   `invariant.ts` 50 不移植）——默认档是固定路由 + one-shot（模型选择关、`backgroundMode: 'one-shot'`），
   另有前台／后台／continuable 三条 execute 路径与 `reconcileComposedAgents`。之后只剩需要外部
+  CLI／SDK 的 `subagent-codex`／`subagent-claude-code`／`subagent-acp`／`subagent-dsh-sdk`。
+
+### 4.42 ㊾ delegation 一族：模型可见的委派工具 `tool-subagent`（2026-10-15）
+
+`tool-subagent` 是这一族里模型真正看见的那一件：一个配置好的 `ctx.subagents` provider 变成一件工具
+（1261 源行 + 968 测试行）。本批落**默认档**——固定路由 + `backgroundMode: 'one-shot'`——外加模型选择
+那半的**策略管线**（持久投影、请求归并、路由 preflight），因为默认档的 execute 三条都要走；
+`list-models.ts`（`list_subagent_models` 工具）与 `model-selection-settings.ts`（Host 设置采样器）随下一批，
+而 `modelSelectionSettings: true` **在装载时报错**而不是被静默降级——要这个设置就是要有选择的定义。
+
+- **三条执行路径**：前台调 `SUBAGENT-RUNTIME-START` 收结果、结算后**一定 dispose**（结果失败与 dispose
+  失败都保留，二者同时发生时报「subagent run failed: …; dispose failed: …」）；一次性后台把 provider 启动
+  适配成 job hooks（`:kind "subagent"`，**任务自己持有取消 signal**，child session 自己拥有中间细节所以没有
+  read-output）——端口用一条工作线程驱动一个 `job-completion`，与 `tool-bash` 的后台进程同一套适配；
+  continuable 走 `SUBAGENT-RUNTIME-START-CONTINUABLE`，在子代 inbox 接收时即答，交回**持久 child id**。
+- **模型可见措辞由 provider 决定**：`:inherits-parent-context` 选「子代已看完整回合」还是「它看不到这次对话」
+  两套描述；`backgroundMode: continuable` 再加「默认后台 + 结算通知 + `send_message` 转向」那段，并注册
+  `tool:<名字>` 的提示词段（工具不在该 scope 可见时文本为空）。工具名、`run_in_background`、选择参数
+  都按配置的出现／缺席拼装。
+- **provider 生命周期**：先挂 `subagent/provider-added` / `provider-removed` 监听再查在场情况（同步变化不漏），
+  换了 provider 就重挂工具；在场性缺失只是记一条日志等它出现，不是装载失败。装载时按配置校验 provider 能力
+  （数值 `maxDepth` 要有 `depthLimit`、配了 `agentOptions` 要有 `agentOptions`、`continuable` 要有
+  `prepare-continuable`），不合就拒绝注册／装载而不是让每次委派都失败。
+- **路由与授权**：模型给的 provider／model／reasoning_effort 按**出现**读（不是真值），provider 与 model
+  必须成对、不能为空；路由改了而没给 effort 就**丢掉为旧模型选定的 effort**；`agentOptions` 或模型选择
+  一旦出现就先用 live LLM 运行时的 `LLM-RESOLVE-CALL-CONFIG` 解析确切路由（并在解析后复查 provider 没被换掉），
+  Session 捕获的路由表在**创建子代那个操作里**再拒一次越权选择。持久策略是
+  `:subagent/model-selection-policy` 事件 + 一个 host-only 投影（键 `subagentModelSelectionPolicy`，版本 1）：
+  **第一次写入即权威**，空数组与重复路由都拒。
+- **端口本地差异**（文件头记了）：`toolFilter` 不交给配置 schema 校验——Schemastery 给数组的
+  空数组默认值会让缺席的 `allow` 物化成 `[]`，而空 allow-list 是「什么都不许」，会把子代工具全砍掉；
+  端口把它声明成 `schema-any` 并在 `RESOLVE-TOOL-FILTER` 里校验与归一（「配了但既没 `allow` 也没 `deny`」
+  的拒绝也在这里）。另外「已配了但省略成员」这件事靠 schema 的省略语义保住：嵌套对象里每个成员都解析成
+  空时，对象自己也是空的，于是整键被丢掉（用例里钉住了 `agentOptions`／`persona`／`toolFilter`／`maxDepth`
+  的缺席）。`signal.throwIfAborted()` 在本端口没有对应物，调用方按 `dsh.util.timeout` 的既有惯例抛 signal
+  自己的 reason。
+- **验证**：新套件 **172/172**（配置默认值与拒绝、toolFilter 的「省略／空」之分、固定路由与 fork 两套措辞、
+  一次性后台与 continuable 的参数与提示词段、选择关闭时拒绝路由参数、策略下的授权与越权拒绝、
+  无 LLM 服务时的 preflight 拒绝、前台成功／未完成时带 diagnostic 与部分输出／无法收集时仍释放／
+  dispose 失败与结果失败并存、后台 job 真的跑完并结算 `:completed`、continuable 交回 child id、
+  无调用者拒绝、装载时的四项能力拒绝、provider 后到与移除时工具的挂／卸、投影与工具一起注册、
+  `modelSelectionSettings` 的显式拒绝；以及模型选择那半的纯逻辑与折叠语义）；
+  邻居全绿：`dsh.subagent.subagent` **1052**、`dsh.subagent.tool-subagent-control` **66**、
+  `dsh.boot.standard-driver` **155**、`dsh.jobs.tool-jobs` **153**。系统进了 `dsh.asd` 伞并重建了
+  quicklisp 索引（375 个 `.asd`）。
+- **下一步**：`list-models.ts`（113 行，`list_subagent_models`：把 provider 广告的路由与 effort 交给模型看）
+  与 `model-selection-settings.ts`（101 行，Host `subagentModelSelection` 设置采样器 + 按 Session 的
+  作用域安装／`reconcileComposedAgents`），把 `modelSelectionSettings: true` 那条路接通；之后只剩需要外部
   CLI／SDK 的 `subagent-codex`／`subagent-claude-code`／`subagent-acp`／`subagent-dsh-sdk`。
