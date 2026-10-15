@@ -1,0 +1,149 @@
+;;;; index.lisp --- the globally named `send_message` and `interrupt_agent` tools
+;;;;
+;;;; Port of `tool-subagent-control/src/index.ts'.
+;;;;
+;;;; Thin model-facing adapters over the subagent service's send and interrupt
+;;;; operations.  They perform no lifecycle routing of their own — residency, cold
+;;;; resume, and interrupt authorization belong to the service — and they live
+;;;; apart from the provider-bound `tool-subagent' instances so several delegation
+;;;; tools share one control API.
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   The definitions are values, and the plugin registers them
+;;;;     `defineTool' builds a definition and `ctx.tools.register' installs it in
+;;;;     one expression.  The port keeps the two apart so a test can hold the
+;;;;     definition, which is why they are named here; the plugin registers exactly
+;;;;     those two.
+;;;;
+;;;;   `markAdjacentAgentSendMessageTool' marks the definition object
+;;;;     The original hangs a symbol-keyed property on the definition.  The port's
+;;;;     definitions are JSON objects, so the seam keeps an EQ set of the adjacent
+;;;;     messaging tools and answers membership from it; `send_message' is
+;;;;     registered through that mark.
+;;;;
+;;;;   The service calls are the seam's own operations
+;;;;     `ctx.subagents.sendMessage' and `.interrupt' are `SUBAGENT-RUNTIME-SEND-
+;;;;     MESSAGE' and `SUBAGENT-RUNTIME-INTERRUPT'; the authority plist and the
+;;;;     message content are the same values, and the answers are the seam's
+;;;;     (a durable message id, and acceptance).
+
+(in-package #:dsh.subagent.tool-subagent-control)
+
+(defparameter +send-message-tool-name+ "send_message"
+  "The model-facing name of the adjacent-agent messaging tool.")
+
+(defparameter +interrupt-agent-tool-name+ "interrupt_agent"
+  "The model-facing name of the ancestor-authorized interrupt tool.")
+
+(defparameter +send-message-description+
+  (concatenate 'string
+               "Send a message to a direct continuable child by its agent id. If you are a resident continuable child, "
+               "you may also target your direct parent. If the target is still working, the message steers its nearest step; "
+               "if it is idle, the message starts a turn. This call returns no answer from the agent — only confirmation "
+               "that the message was delivered. A failure means the message was NOT delivered.")
+  "The tool's own description, which also states what a failure means.")
+
+(defparameter +interrupt-agent-description+
+  (concatenate 'string
+               "Request cancellation of a background agent's current turn by its agent id. The target may be your "
+               "direct child or a deeper agent created under you. Only the current turn stops: messages already "
+               "queued for the agent stay parked until a later send_message, agents it started keep running, and "
+               "the agent itself stays available for follow-ups. This call returns as soon as the stop request is "
+               "accepted, so the target may keep running briefly; interrupting an agent that already finished is "
+               "an accepted no-op.")
+  "The tool's own description, which states exactly what stops.")
+
+(defun %calling-agent (exec operation)
+  "EXEC's calling agent, refusing OPERATION for a caller that has none.
+
+Ancestor authority and durable sender attribution both need an exact live agent,
+so a non-agent caller is refused rather than guessed at."
+  (or (getf exec :agent)
+      (error "~a requires a calling agent (exec.agent was undefined)" operation)))
+
+(defun send-message-tool-definition (ctx)
+  "The `send_message' definition over CTX's subagent service.
+
+Registered through the seam's adjacent-messaging mark, which is how the
+continuation manager recognizes the standard tool."
+  (mark-adjacent-agent-send-message-tool
+   (define-tool
+     (list :name +send-message-tool-name+
+           :description +send-message-description+
+           :parameters (list "agent_id"
+                             (list "type" "string" "required" t
+                                   "description" (concatenate
+                                                  'string
+                                                  "The agent id of your direct continuable child, or your direct "
+                                                  "parent when you are a resident continuable child."))
+                             "message"
+                             (list "type" "string" "required" t
+                                   "description" "The message to deliver to the agent."))
+           :output (list :schema (list "type" "object"
+                                       "additionalProperties" nil
+                                       "properties" (list "messageId"
+                                                          (list "type" "string" "required" t)))
+                         :render (lambda (arguments value)
+                                   (declare (ignore value))
+                                   (vector (list :type :text
+                                                 :text (format nil "message delivered to agent ~a"
+                                                               (json-object-field arguments "agent_id"))))))
+           :execute (lambda (arguments exec)
+                      (let ((sender (%calling-agent exec +send-message-tool-name+))
+                            (message (vector (list :type :text
+                                                   :text (json-object-field arguments "message")))))
+                        (list "messageId"
+                              (subagent-runtime-send-message
+                               (cordis:context-get ctx +subagents-service-name+)
+                               sender
+                               (json-object-field arguments "agent_id")
+                               message
+                               (list :signal (getf exec :signal))))))))))
+
+(defun interrupt-agent-tool-definition (ctx)
+  "The `interrupt_agent' definition over CTX's subagent service.
+
+The service authorizes the exact live caller against the target's recorded
+lineage; this tool adds no authority of its own."
+  (define-tool
+    (list :name +interrupt-agent-tool-name+
+          :description +interrupt-agent-description+
+          :parameters (list "agent_id"
+                            (list "type" "string" "required" t
+                                  "description" "The agent id of the running agent to interrupt."))
+          :output (list :schema (list "type" "object"
+                                      "additionalProperties" nil
+                                      "properties" (list "accepted"
+                                                         (list "type" "boolean" "required" t)))
+                        :render (lambda (arguments value)
+                                  (declare (ignore value))
+                                  (vector (list :type :text
+                                                :text (format nil "interrupt requested for agent ~a"
+                                                              (json-object-field arguments "agent_id"))))))
+          :execute (lambda (arguments exec)
+                     (let ((caller (%calling-agent exec +interrupt-agent-tool-name+)))
+                       (subagent-runtime-interrupt
+                        (cordis:context-get ctx +subagents-service-name+)
+                        (json-object-field arguments "agent_id")
+                        (list :kind :ancestor :agent caller))
+                       (list "accepted" t))))))
+
+(defun apply-tool-subagent-control (ctx)
+  "Register the `send_message' and `interrupt_agent' tools on CTX.
+
+Answers the two registrations, which the plugin's fiber owns."
+  (let ((tools (cordis:context-get ctx +tool-runtime-service-name+)))
+    (list (tool-runtime-register tools ctx (send-message-tool-definition ctx))
+          (tool-runtime-register tools ctx (interrupt-agent-tool-definition ctx)))))
+
+(cordis:defplugin tool-subagent-control
+    (:inject (list +tool-runtime-service-name+ +subagents-service-name+))
+    (ctx config)
+  "Register the globally named subagent control tools.
+
+The injected services make activation conditional on the tool registry and the
+subagent runtime, so a deployment without either never loads this plugin.  The
+plugin takes no configuration, which is what the original's `apply(ctx)' states."
+  (declare (ignore config))
+  (apply-tool-subagent-control ctx))

@@ -1,0 +1,41 @@
+(defsystem "dsh.subagent.tool-subagent-control"
+  :description "Common Lisp port of the global subagent control tools"
+  :long-description
+  "Port of @deepseek-ai/dsh-tool-subagent-control from TypeScript to Common Lisp.
+
+The module carries two independently loadable plugins.  The root one registers
+the globally named `send_message' and `interrupt_agent' tools — thin model-facing
+adapters over the subagent service's send and interrupt operations, which perform
+no lifecycle routing of their own.  The `list-agents' half registers the
+`list_agents' discovery tool and stays separately mountable, so a deployment can
+register continuation delivery without exposing discovery; it arrives with its own
+batch (see the file header).
+
+One port-local difference is recorded in the file header: the definitions are
+values that the plugin registers, rather than a definition built inline at the
+registration site, so a test can hold one."
+  :version "0.1.0"
+  :license "MIT"
+  :depends-on ("cordis"
+               "dsh.core.tools"
+               "dsh.subagent.subagent")
+  :serial t
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "index"))))
+  :in-order-to ((test-op (test-op "dsh.subagent.tool-subagent-control/tests"))))
+
+(defsystem "dsh.subagent.tool-subagent-control/tests"
+  :description "FiveAM test suite for the subagent control tools port"
+  :depends-on ("dsh.subagent.tool-subagent-control"
+               "dsh.core.tools"
+               "dsh.test-support.agent-loop-testkit"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "package")
+                             (:file "control"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:dsh.subagent.tool-subagent-control/tests '#:run-tests)))

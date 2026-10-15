@@ -138,6 +138,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `subagent/subagent-in-process-driver/` | `packages/subagent/subagent-in-process-driver`（进程内一次性子代的共享驱动＋结构化输出运行时） | 431 行 | 362 行 | 30 |
 | `subagent/subagent-spawn-in-process/` | `packages/subagent/subagent-spawn-in-process`（全新子代的进程内 provider） | 106 行 | 177 行 | 12 |
 | `subagent/subagent-fork-in-process/` | `packages/subagent/subagent-fork-in-process`（带父代完成回合前缀的进程内 provider） | 119 行 | 215 行 | 20 |
+| `subagent/tool-subagent-control/` | `packages/subagent/tool-subagent-control`（全局命名 `send_message`／`interrupt_agent`；`list-agents` 子路径待落） | 176 行 | 164 行 | 23 |
 | `skill/skill/` | `packages/skill/skill`（技能 provider 注册表接缝） | 1373 行 | 1362 行 | 154 |
 | `skill/tool-skill/` | `packages/skill/tool-skill`（面向模型的 `skill` 工具、会话技能目录、`/name` 手势） | 901 行 | 833 行 | 96 |
 | `skill/skill-filesystem/` | `packages/skill/skill-filesystem`（本地文件系统技能 provider；文件监视器与 `yaml` 依赖不移植，见 §4.6） | 1486 行 | 1105 行 | 142 |
@@ -591,8 +592,9 @@ no launcher patching is involved」——即**不需要**启动脚手架打补�
   `storage-domain`、`settings`（`dsh-settings-file`）、`plugin-manager`、`timer`、`agent`／
   `agent-loop`／`system-prompt`／`tools`／`agent-default-model`、`skill`、`image-offload`；
   `tool-fs` 一族的 host 侧行同上。
-- **未移植（agent 面，16 个包，delegation 一族已开始落）**：`delegation` 一族六件——
-  `tool-subagent`、`tool-subagent-control`（`list-agents` 是它的子路径）、
+- **未移植（agent 面，16 个包，delegation 一族已落一半）**：`delegation` 一族六件——
+  `tool-subagent`、`tool-subagent-control`（**根插件已落**：`send_message`／`interrupt_agent`；
+  `list-agents` 子路径待落，见 §4.40）、
   `subagent-fork-in-process`、`subagent-spawn-in-process`、`subagent-codex`、
   `subagent-claude-code`（接缝本体 `subagent`、**栈底** `subagent-in-process-driver` 与
   `subagent-spawn-in-process`／`subagent-fork-in-process` 两个进程内 provider 已落，
@@ -2664,3 +2666,31 @@ https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55�
 - **下一步**：`tool-subagent`（1788 行，模型可见的委派工具，含 `list-models`／模型选择状态／
   `invariant.ts`）→ `tool-subagent-control`＋`list-agents`（380 行）；最后才是需要外部 CLI／SDK 的
   `subagent-codex`／`subagent-claude-code`／`subagent-acp`／`subagent-dsh-sdk`。
+
+### 4.40 ㊼ delegation 一族续：全局命名的 `send_message` 与 `interrupt_agent`（2026-10-15）
+
+`tool-subagent-control` 上游是一个包、**两个可独立加载的插件**：根插件注册全局命名的
+`send_message`／`interrupt_agent`（对 `ctx.subagents.sendMessage()`／`.interrupt()` 的薄适配），
+`list-agents` 子路径注册 `list_agents`（发现面）——上游刻意分开，好让一个部署只注册继续投递、
+不暴露发现。这一批落**根插件**（176 源行 + 164 测试行 = 2 个文件），`list-agents` 随下一批。
+
+- **两个工具都只做适配**：生命周期路由（驻留、冷启动恢复、打断授权）全归接缝服务。`send_message`
+  把调用者的 agent、目标 id、一个文本块和调用自己的 signal 交给 `SUBAGENT-RUNTIME-SEND-MESSAGE`，
+  把服务答的**持久消息 id** 作为 `messageId` 交回模型；`interrupt_agent` 用
+  `(:kind :ancestor :agent caller)` 的授权调 `SUBAGENT-RUNTIME-INTERRUPT`，答 `accepted`。
+  两者都没有调用者时**拒绝**（祖先授权与发送者归属都需要一个确切的活 agent）。
+- **`send_message` 走接缝的相邻消息标记**：上游给定义对象挂一个 symbol 键的私有属性，
+  端口里定义是 JSON 对象、挂不了，于是接缝用一张 EQ 表记「哪些定义是标准相邻消息工具」
+  （`MARK-ADJACENT-AGENT-SEND-MESSAGE-TOOL` / `IS-…-P`）；本插件注册的就是带这个标记的那一份。
+- **端口本地差异**（文件头记了）：定义是**值**、插件负责注册（上游在注册点内联 `defineTool`），
+  于是测试握得住定义；服务调用就是接缝自己的两个操作。
+- **验证**：新套件 **23/23**（send_message 的模型可见形状（两参数必填、output 是对象 schema、
+  带相邻消息标记）、标记只在 send_message 上、无调用者时两个工具都拒绝且没有发出任何服务调用、
+  send_message 把「确切的发送者 / 目标 / 一个文本块 / 调用自己的 signal」交给服务并答回
+  `messageId`、interrupt_agent 用 `:ancestor` 授权并把确切的活调用者带上、插件注册两个工具且都
+  答出 disposer）；邻居全绿：`dsh.subagent.subagent` **1052**、`dsh.boot.standard-driver` **155**。
+  系统进了 `dsh.asd` 伞并重建了 quicklisp 索引。
+- **下一步**：`tool-subagent-control` 的 `list-agents`（193 行，发现面：children／descendants 两个
+  scope、活的 agent registry 细化状态 running／idle／ready、按 `:mode :continuable` 过滤一次性子代、
+  diagnostic 行照报）；之后是最后的大件 `tool-subagent`（本体的默认档已侦察完：固定路由 + one-shot
+  前台/后台；模型选择与 continuable 是可选档，随 `model-selection*.ts` 与 `list-models.ts` 一起落）。
