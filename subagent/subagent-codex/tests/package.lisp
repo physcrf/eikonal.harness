@@ -39,6 +39,7 @@
                 #:codex-app-server-argv
                 #:codex-provider
                 #:codex-run-failure
+                #:codex-run-failure-cause
                 #:codex-wire-collect-diagnostic
                 #:codex-wire-collect-failure
                 #:codex-wire-ended-before-terminal-p

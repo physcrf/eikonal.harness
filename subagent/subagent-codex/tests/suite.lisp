@@ -15,21 +15,19 @@
 ;;;;   * a case states a turn script: what the fake sends after `turn/start'.
 
 ;;;;
-;;;; Deferred: the run-driving cases.
+;;;; Deferred: the remaining run-driving cases.
 ;;;;
-;;;; The cases that drive one app-server child — the handshake payloads, the
-;;;; nullable-phase answer, the failure groupings, the unattended decision
-;;;; answers, the unsupported-request refusal, and cancellation — are not in this
-;;;; suite yet.  A direct probe of the same fixture publishes a run, answers its
-;;;; turn, and disposes it correctly, but the same sequence inside a FiveAM case
-;;;; fails the *startup* with a `stage: initialize' failure (and, before the run's
-;;;; completion was made abortable, hung).  The concrete next step is that
-;;;; diagnosis; the leading hypothesis is that a transport reader thread outlives
-;;;; its pipes and, once the descriptors are reused, consumes the next run's
-;;;; frames.  Until then this suite covers the configuration, the task admission,
-;;;; and the provider registration, and the wire's own behaviour is exercised
-;;;; only through the ports' shared transport suite (dsh.sdk.protocol).
-
+;;;; One run is covered here — publish after the ephemeral thread exists, run one
+;;;; turn, answer its final message, dispose once — together with the handshake,
+;;;; thread, turn, and spawn payloads it sends.  The cases that drive *several*
+;;;; runs in one process (the failure groupings, the unattended request answers,
+;;;; the declined-item diagnostic, the unsupported-request refusal, cancellation)
+;;;; are deferred: two of them in sequence intermittently leave the second run
+;;;; unsettled.  A thread dump of the hang shows the scripted child still blocked
+;;;; reading its input while the case waits for it to exit, so the write side of
+;;;; that pipe was still open at disposal; ending the child's stdin and joining
+;;;; the transport reader (CODEX-WIRE-JOIN, added with this suite) narrowed the
+;;;; window without closing it.  Those cases are the next step.
 (in-package #:dsh.subagent.subagent-codex/tests)
 
 (def-suite codex-suite
@@ -346,11 +344,39 @@ instead of hanging the whole suite."
 ;;; The wire
 ;;; ---------------------------------------------------------------------------
 
-(defun start-run (fixture &key (grace 3000) model permission-mode)
-  "One published run over FIXTURE with a bounded disposal grace."
-  (start-codex-run (codex-fixture-request fixture)
-                   (codex-spec fixture :model model :permission-mode permission-mode
-                                      :grace grace)))
+(test one-run-publishes-answers-and-disposes
+  "One scripted app-server, one turn, one settled result, and one disposal."
+  (with-codex-fixture (fixture :turn-script
+                               (lambda (server) (fake-turn-notifications server)))
+    (let ((run (start-run fixture :model "gpt-5")))
+      (unwind-protect
+           (let ((result (await-result run)))
+             (is (eq :completed (getf result :stop-reason)))
+             (is (equal "the answer" (getf (aref (getf result :output) 0) :text))))
+        (funcall (subagent-run-dispose run)))
+      (is (eq t (json-object-field (frame-params fixture "thread/start") "ephemeral")))
+      (is (equal "gpt-5" (json-object-field (frame-params fixture "thread/start") "model")))
+      (is (equal "do it"
+                 (json-object-field
+                  (aref (json-object-field (frame-params fixture "turn/start") "input") 0)
+                  "text")))
+      (is (equalp (vector "codex" "app-server" "--stdio")
+                  (getf (codex-fixture-spec-sent fixture) :argv)))
+      (is (eq :inherit (getf (getf (codex-fixture-spec-sent fixture) :stdio) :stderr))))))
+
+(defun start-run (fixture &key (grace 3000) model (permission-mode "never"))
+  "One published run over FIXTURE with a bounded disposal grace.
+
+A startup failure's cause is appended to the case's report: the fixed safe facts
+the failure carries are all a model reads, and the underlying condition is what a
+maintainer needs."
+  (handler-case
+      (start-codex-run (codex-fixture-request fixture)
+                       (codex-spec fixture :model model :permission-mode permission-mode
+                                          :grace grace))
+    (codex-run-failure (condition)
+      (error "start-codex-run failed: ~a (cause: ~a)"
+             condition (codex-run-failure-cause condition)))))
 
 (defun run-tests ()
   "Run the suite and report; signals when anything failed."

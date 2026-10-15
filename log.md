@@ -153,10 +153,10 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `guard/timeout-policy/` | `packages/guard/timeout-policy`（`tools/execute` 协作式超时包装：读工具的 `timeout-ms` 预算，在 body 收到的信号上装 deadline，自己计时器先响时把结果换成结构化的 `TOOL_TIMEOUT`） | 179 行 | 366 行 | 25 |
 | `guard/repeat-tool-reminder/` | `packages/guard/repeat-tool-reminder`（每个 agent 的连续重复调用检测：规范化参数后计数、按阈值升级提醒、把提醒折到下游决策上、配置失败即报错） | 530 行 | 551 行 | 52 |
 | `feedback/command-feedback/` | `packages/feedback/command-feedback`（人的 `/feedback` 命令与 `sessionFeedback` 服务：七类反馈词表、命令无感的记录生产者、把记录以 `feedback/record` 写进会话日志且不进模型上下文；Typert Remote 面不移植，见 §4.3） | 271 行 | 453 行 | 56 |
-| `subagent/subagent-codex/` | `packages/subagent/subagent-codex`（profile 命名的 Codex app-server 一次性后端：做握手、建 ephemeral thread、跑一个 turn；运行期用例待续，见 §4.45） | 1196 行 | 425 行 | 18 |
+| `subagent/subagent-codex/` | `packages/subagent/subagent-codex`（profile 命名的 Codex app-server 一次性后端：握手、建 ephemeral thread、跑一个 turn；单次 run 已成链验证，多 run 用例待续，见 §4.45／§4.46） | 1210 行 | 452 行 | 25 |
 | `sdk/protocol/` | `packages/sdk/protocol`（DeepSeek Harness SDK 的共享线协议：字节流上的换行分隔 JSON-RPC 2.0 传输；`types.ts` 的命名请求／通知形状随第一个消费者 `subagent-codex` 落地，见 §4.44） | 447 行 | 463 行 | 49 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 136121 行 | 117903 行 | 21956 |
+| 合计 | | 136135 行 | 117930 行 | 21963 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -2910,3 +2910,29 @@ https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55�
   `diagnostic` 共享变量绑定错了层（`collect-diagnostic` 闭包读的是另一个线程的 let 变量 → 未绑定）。
 - **下一步**：先钉死上面那条 reader/fd 证据并补回六个运行期用例，再决定 `subagent-acp`／
   `subagent-claude-code` 是照搬还是自写 SDK 客户端（§4.44 的表），`subagent-dsh-sdk` 仍记为不移植。
+
+### 4.46 四十三 `subagent-codex`：单次 run 打通，多 run 用例仍待续（2026-10-15）
+
+承接 §4.45。这一批把**一次完整 run** 打通并稳定下来（`dsh.subagent.subagent-codex` **25/25**，
+连跑三次全绿），修掉三处真 bug，并把「多 run 同进程」的残留症状钉到了具体证据上。
+
+- **修掉的 bug**：① `run-turn` 从未提交 `turn/start` 应答里的 turn 身份（终局通知永远被当「提前通知」
+  缓冲 → run 永不结束）；② 终局通知取 `turn` 时少走了一层（完成值携带的是 `(:params … :order …)`，
+  `turn` 在 `:params` 里）；③ turn 线程与 run handle 的 `diagnostic` 共享变量绑定层级错误
+  （`collect-diagnostic` 闭包读到的是另一线程的 `let` 变量 → 未绑定而把 run 打成 `:error`）。
+  另外给 `dsh.sdk.protocol` 补了 `json-rpc-line-transport-join`（可 join 的 reader）与
+  `codex-wire-join`，并在 dispose 关掉子进程 stdin、终结进程范围之后 join reader——理由写在代码里：
+  reader 若活得比自己的描述符久，描述符被复用后它会吃掉下一个流的帧。
+- **一次 run 现在钉住的东西**（`one-run-publishes-answers-and-disposes`）：握手载荷
+  （clientInfo／关掉 experimental 能力）、ephemeral thread 载荷（cwd／model／权限模式映射的
+  `approvalPolicy`）、turn 输入（每块一个 text block）、发布后能跑完 turn 并答回最终答案、dispose 一次、
+  以及交给 spawn 的 argv／stdio（stderr `:inherit`）。
+- **仍待续的多 run 用例**：失败归组（`contextWindowExceeded` → max-tokens、对象形态保留数值
+  `httpStatusCode`、sandbox 安全诊断）、被拒 item 的安全诊断、五类无人值守请求的应答、
+  未支持请求致命、取消 → `:aborted` ＋ best-effort `turn/interrupt`、dispose 幂等。症状是
+  **两个 run 用例接连跑时第二个偶发不结算**；线程转储显示**脚本化子进程仍阻塞在读自己的输入**、
+  而用例正等它退出，即 dispose 时那条管道的写端还没关——上一批加的「先关子进程 stdin＋join reader」
+  缩小了窗口但没关死。下一步就是这条（判据：dump 里子进程线程卡在读、主线程卡在 join）。
+- **下一步**：先关死上面那条窗口（候选：dispose 顺序改成先关写端再 terminate、或让 fake 子进程在
+  收到写端 EOF 后立刻结束），把七个多 run 用例补回；然后按 §4.44 的表决定 `subagent-acp`／
+  `subagent-claude-code` 是照搬还是自写 SDK 客户端；`subagent-dsh-sdk` 仍记为不移植。

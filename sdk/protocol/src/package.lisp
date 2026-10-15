@@ -62,6 +62,7 @@
    #:json-rpc-line-transport-request
    #:json-rpc-line-transport-notify
    #:json-rpc-line-transport-flush
+   #:json-rpc-line-transport-join
 
    ;; transport.ts: the failures it authors
    #:json-rpc-response-error

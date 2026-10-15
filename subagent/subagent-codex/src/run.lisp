@@ -129,6 +129,9 @@ path used to come from."
       (error (%run-failure (make-codex-failure-facts :stage "teardown"
                                                      :category "unknown")
                            condition))))
+  ;; The child's streams ended with it, so now the reader can be joined: a reader
+  ;; that outlived its descriptor would otherwise consume a later run's frames.
+  (codex-wire-join wire)
   (handler-case (subprocess-handle-done child)
     (error () nil))
   nil)

@@ -27,6 +27,7 @@
                 #:json-rpc-line-transport
                 #:json-rpc-line-transport-close
                 #:json-rpc-line-transport-flush
+                #:json-rpc-line-transport-join
                 #:json-rpc-line-transport-notify
                 #:json-rpc-line-transport-on-notification
                 #:json-rpc-line-transport-on-request
@@ -91,6 +92,7 @@
    #:codex-wire-collect-failure
    #:codex-wire-ended-before-terminal-p
    #:codex-wire-close
+   #:codex-wire-join
 
    ;; run.ts
    #:+default-dispose-grace-ms+

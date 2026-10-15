@@ -331,7 +331,9 @@ Answers the shared subagent result."
               (make-codex-failure-facts :stage "turn-start" :category "unknown"))
         (error condition)))
     (let* ((completed (%await-with-signal completion signal))
-           (terminal (%wire-object (json-object-field completed "turn")
+           ;; The completion carries the notification it settled with, whose
+           ;; `params' hold the terminal turn.
+           (terminal (%wire-object (json-object-field (getf completed :params) "turn")
                                    "turn/completed turn")))
       (unless (equal "completed" (json-object-field terminal "status"))
         (multiple-value-bind (facts max-tokens sandbox-failure)
@@ -399,6 +401,13 @@ its answer and its failure."
 (defun codex-wire-ended-before-terminal-p (wire)
   "Whether the protocol output ended before a terminal turn notification."
   (and (%wire-input-ended-p wire) (not (%wire-terminal-observed-p wire)) t))
+
+(defun codex-wire-join (wire &optional (seconds 5))
+  "Wait for the wire's reader to end, answering whether it did.
+
+Called once the child's streams are gone, so the reader thread cannot outlive its
+descriptor and consume a later run's frames."
+  (json-rpc-line-transport-join (codex-wire-transport wire) seconds))
 
 (defun codex-wire-close (wire)
   "Detach the transport and fail outstanding requests. Idempotent."

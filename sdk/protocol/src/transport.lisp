@@ -301,6 +301,20 @@ dispatches."
                                  :message "JSON-RPC transport closed"))
   transport)
 
+(defun json-rpc-line-transport-join (transport &optional (seconds 5))
+  "Wait for the reader to end, answering whether it did.
+
+A reader outlives `close' — it is blocked in `read-byte' until the input ends — and
+an ended input is the caller's to produce.  This is what lets an owner that has
+just ended its child's stream prove the reader is gone before the descriptor is
+reused: a stale reader blocked on a closed descriptor would otherwise consume the
+next stream's frames."
+  (let ((reader (%transport-reader transport)))
+    (if (null reader)
+        t
+        (not (eq :timeout (sb-thread:join-thread reader :timeout seconds
+                                                         :default :timeout))))))
+
 (defun json-rpc-line-transport-on-request (transport handler)
   "Install HANDLER for incoming requests, replacing any prior one.
 
