@@ -13,14 +13,17 @@
 ;;;;
 ;;;; Four differences from the original:
 ;;;;
-;;;;   One attempt is one synchronous call
+;;;;   One attempt is one synchronous call, with the idle bound at the transport
 ;;;;     Upstream wraps the request in an idle watchdog, an abort controller, and
 ;;;;     an async iterator whose `return` tears the transport down.  This port has
-;;;;     no asynchrony, so there is no outstanding read to bound, no mid-flight
-;;;;     cancellation, and no iterator to close: `stream` answers the whole chunk
-;;;;     vector, and the whole response body is framed at once.  `streamIdle
-;;;;     TimeoutMs` is therefore validated and unused, and the caller-abort and
-;;;;     idle-timeout error branches have no counterpart.
+;;;;     no asynchrony: `stream` answers the whole chunk vector, there is no
+;;;;     iterator to close, and the response body is framed at once.  What IS
+;;;;     applied is the bound the watchdog enforced: the request states
+;;;;     `:IDLE-TIMEOUT-SECONDS' (the connection's `streamIdleTimeoutMs'), the
+;;;;     transport answers the body as it arrives and refuses silence longer than
+;;;;     that, and the read below turns the refusal into the original's own
+;;;;     `TIMEOUT' failure.  The caller-abort branch still has no counterpart:
+;;;;     there is no mid-flight cancellation to make.
 ;;;;
 ;;;;   The transport is a value
 ;;;;     `fetch` is a platform global upstream; here it comes from the adapter
@@ -389,7 +392,19 @@ the one case where another attempt is worth making."
                                                         "/chat/completions")
                                       :method :post
                                       :headers headers
-                                      :body (%octets (getf extensions :payload))))
+                                      :body (%octets (getf extensions :payload))
+                                      ;; The provider's own idle bound, so the read
+                                      ;; is bounded by silence between chunks rather
+                                      ;; than by the length of the whole answer.
+                                      :idle-timeout-seconds
+                                      (connection-idle-seconds connection)))
+                     (dsh.util.http:http-stream-idle-timeout-error (condition)
+                       ;; Upstream's own wording for this arm, which names the
+                       ;; bound it waited out; a timeout, not a transport failure.
+                       (error (dsh.llm.llm:make-llm-error
+                               (format nil "DeepSeek stream idle timeout after ~ams"
+                                       (connection-stream-idle-timeout-ms connection))
+                               "TIMEOUT" :cause condition)))
                      (error (condition)
                        (error (dsh.llm.llm:make-llm-error
                                (format nil "DeepSeek API request to ~a failed"

@@ -181,6 +181,17 @@ generation's URL with another generation's secret."
   "The maximum provider idle time CONNECTION allows while a read is outstanding."
   (getf connection :stream-idle-timeout-ms))
 
+(defun connection-idle-seconds (connection)
+  "CONNECTION's stream idle bound in the seconds the transport states bounds in.
+
+`streamIdleTimeoutMs' is milliseconds because the original measures with
+`Date.now()'; the host transport's seam carries the same bound as seconds, and
+this is the one place the two units meet.  The value travels to the transport as
+the request's `:IDLE-TIMEOUT-SECONDS', which is what makes the bound silence
+between chunks rather than the length of the whole answer: a long generation that
+keeps arriving must not be interrupted, and one that stops arriving must be."
+  (/ (connection-stream-idle-timeout-ms connection) 1000))
+
 (defun connection-max-request-files-bytes (connection)
   "The accumulated file-referenced image bytes CONNECTION admits per request."
   (getf connection :max-request-files-bytes))

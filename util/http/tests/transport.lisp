@@ -173,3 +173,123 @@ provider did not use."
       (http-response-too-large-error (condition)
         (is (= 8 (http-response-too-large-error-max-bytes condition)))
         (is (null (http-response-too-large-error-declared condition)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The streaming read
+;;; ---------------------------------------------------------------------------
+;;;
+;;; A request that states `:ON-CHUNK' or `:IDLE-TIMEOUT-SECONDS' is read as it
+;;; arrives, and is bounded per message rather than as one exchange.  The two
+;;; halves of that are below: an answer that keeps arriving survives however long
+;;; it takes overall, and one that goes silent is refused on the idle bound.  The
+;;; other two cases pin what a streamed read needs — a decoder that spans a socket
+;;; boundary, and a rejection that is still a response.
+
+(defun elapsed-since (start)
+  "Seconds since START, an INTERNAL-TIME-UNITS-PER-SECOND reading."
+  (/ (- (get-internal-real-time) start) internal-time-units-per-second))
+
+(test the-incremental-decoder-holds-a-torn-character-until-its-octets-arrive
+  (let* ((decoder (dsh.util.http::make-utf8-chunk-decoder))
+         (octets (babel:string-to-octets "a汉b" :encoding :utf-8)))
+    ;; "a" is one octet, 汉 is three, "b" is one, so the split lands inside 汉.
+    (is (string= "a" (dsh.util.http::utf8-chunk-text decoder (subseq octets 0 2))))
+    (is (string= "" (dsh.util.http::utf8-chunk-text decoder (subseq octets 2 3))))
+    (is (string= "汉b" (dsh.util.http::utf8-chunk-text decoder (subseq octets 3))))))
+
+(test a-character-split-between-two-pieces-arrives-whole
+  ;; A socket boundary is arbitrary, so a codepoint can be split between two reads.
+  ;; The transport decodes across them, which is what keeps a caller's JSON reader
+  ;; from seeing a replacement character where the provider sent one character.
+  (let ((octets (babel:string-to-octets "他说：好" :encoding :utf-8)))
+    (with-mock-server (server (reply 200 '(("content-type" . "text/event-stream"))
+                                        (list (subseq octets 0 5) '(:sleep 0.05)
+                                              (subseq octets 5))))
+      (let ((response (http-request (list :url (mock-server-url server)
+                                          :method :get
+                                          :idle-timeout-seconds 2))))
+        (is (string= "他说：好" (getf response :body)))
+        (is (not (find #\Replacement_Character (getf response :body))))
+        (is (null (mock-server-errors server)))))))
+
+(test a-streamed-answer-arrives-in-pieces-and-answers-its-whole-body
+  (with-mock-server (server (reply 200 '(("content-type" . "text/event-stream"))
+                                      (list "alpha" '(:sleep 0.3) "beta")))
+    (let* ((start (get-internal-real-time))
+           (pieces '())
+           (first-at nil)
+           (response (http-request
+                      (list :url (mock-server-url server)
+                            :method :get
+                            :idle-timeout-seconds 2
+                            :on-chunk (lambda (piece)
+                                        (unless first-at
+                                          (setf first-at (elapsed-since start)))
+                                        (push piece pieces))))))
+      (is (eql 200 (getf response :status)))
+      (is (string= "alphabeta" (getf response :body)))
+      ;; The callback is the body's delivery as it arrives: the same text, in pieces.
+      ;; REVERSE, not NREVERSE: the checks below read this list again, and a
+      ;; destructive reversal leaves the variable pointing at the old tail.
+      (is (string= (getf response :body)
+                   (apply #'concatenate 'string (reverse pieces))))
+      (is (> (length pieces) 1)
+          "the answer arrived in ~a piece~:p: ~s"
+          (length pieces) (reverse (copy-list pieces)))
+      (is (< first-at 0.15) "the first piece arrived while the answer was still coming")
+      (is (null (mock-server-errors server))))))
+
+(test a-long-answer-that-keeps-arriving-is-not-interrupted-by-the-exchange-bound
+  ;; The regression this pins: a whole-exchange bound kills an answer at exactly its
+  ;; length even though data is arriving the whole time, which is the one shape a
+  ;; long generation has — and killing it there is what made a turn stall and then
+  ;; be retried every bound.  A caller that streams states the idle bound instead,
+  ;; and only silence is refused.
+  (with-mock-server (server (reply 200 '(("content-type" . "text/event-stream"))
+                                      (list "a" '(:sleep 0.15) "b" '(:sleep 0.15)
+                                            "c" '(:sleep 0.15) "d")))
+    (let* ((*request-deadline-seconds* 0.2)
+           (start (get-internal-real-time))
+           (response (http-request (list :url (mock-server-url server)
+                                         :method :get
+                                         :idle-timeout-seconds 2
+                                         :on-chunk (lambda (piece)
+                                                     (declare (ignore piece)))))))
+      (is (string= "abcd" (getf response :body)))
+      (is (> (elapsed-since start) 0.2)
+          "the answer outlasted the whole-exchange bound and was answered anyway")
+      (is (null (mock-server-errors server))))))
+
+(test a-stream-that-goes-silent-is-refused-on-the-idle-bound
+  (with-mock-server (server (reply 200 '(("content-type" . "text/event-stream"))
+                                      (list "a" '(:sleep 0.35) "b")))
+    (let* ((start (get-internal-real-time))
+           (condition (handler-case
+                          (progn (http-request
+                                  (list :url (mock-server-url server)
+                                        :method :get
+                                        :idle-timeout-seconds 0.1
+                                        :on-chunk (lambda (piece)
+                                                    (declare (ignore piece)))))
+                                 nil)
+                        (http-stream-idle-timeout-error (condition) condition))))
+      (is (typep condition 'http-stream-idle-timeout-error))
+      (is (= 0.1 (http-stream-idle-timeout-error-seconds condition)))
+      (is (< (elapsed-since start) 0.3)
+          "the refusal came on the idle bound, not after the server spoke again"))))
+
+(test a-streamed-rejection-is-a-response-with-its-body
+  ;; The library signals for a 4xx; streaming does not change that a rejection is an
+  ;; answer.  Its status, its headers and its body still reach the caller, which is
+  ;; what the seam's own `retry-after' handling reads.
+  (with-mock-server (server (reply 429 '(("content-type" . "application/json")
+                                         ("retry-after" . "1"))
+                                      (list "{\"error\":\"slow down\"}")))
+    (let ((response (http-request (list :url (mock-server-url server)
+                                        :method :get
+                                        :idle-timeout-seconds 2
+                                        :on-chunk (lambda (piece)
+                                                    (declare (ignore piece)))))))
+      (is (eql 429 (getf response :status)))
+      (is (string= "1" (header-value (getf response :headers) "retry-after")))
+      (is (string= "{\"error\":\"slow down\"}" (getf response :body))))))

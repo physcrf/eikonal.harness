@@ -13,6 +13,8 @@
    #:http-invalid-header-error-name
    #:http-request-timeout-error
    #:http-request-timeout-error-seconds
+   #:http-stream-idle-timeout-error
+   #:http-stream-idle-timeout-error-seconds
    #:http-response-too-large-error
    #:http-response-too-large-error-max-bytes
    #:http-response-too-large-error-declared))

@@ -45,11 +45,11 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `util/workspace-path/` | `packages/util/workspace-path` | 452 行 | 289 行 | 125 |
 | `util/output-retention/` | `packages/util/output-retention` | 452 行 | 381 行 | 91 |
 | `util/json/` | 上游没有，本项目新增 | 475 行 | 647 行 | 215 |
-| `util/http/` | 上游没有，本项目新增 | 211 行 | 452 行 | 35 |
+| `util/http/` | 上游没有，本项目新增 | 724 行 | 647 行 | 63 |
 | `llm/llm/` | `packages/llm/llm` | 4654 行 | 2929 行 | 627 |
 | `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心＋插件） | 617 行 | 717 行 | 96 |
 | `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 447 行 | 232 行 | 30 |
-| `llm/llm-deepseek/` | `packages/llm/llm-deepseek` | 6670 行 | 2747 行 | 496 |
+| `llm/llm-deepseek/` | `packages/llm/llm-deepseek` | 6751 行 | 2809 行 | 505 |
 | `llm/token-meter/` | `packages/llm/token-meter`（重放感知的 token 计量：固定密度估算器、按路由计价的 surface 计划／提交、请求期图片与文件替换价、`tokenUsage`／`contextPressure`／`contextBreakdown` 三个投影、单轮精确用量折叠；服务**继承** `dsh.compaction.compaction-basic` 的 `token-meter` 接缝类并注册同一个服务名，故组合只挂本提供方、不挂接缝插件；内部 surface 用向量、`commit` 返回新向量，可选成员按「键在不在」判 presence） | 1556 行 | 511 行 | 70 |
 | `boot/app-boot/` | `packages/boot/app-boot` | 2272 行 | 1339 行 | 246 |
 | `boot/cmdline/` | `packages/boot/cmdline` | 123 行 | 110 行 | 11 |
@@ -2452,3 +2452,56 @@ found`，带 `:error (:name … :code FS_NOT_FOUND)`。这一条**工具结果�
   属用户数据），重启 eikonal 会按盘上日志重算游标，但那份日志里 251–254 仍然重复。
 - **工具**：套件运行器模板里的 `(directory "**/*.asd")` 现在不必要 —— quicklisp local-projects 索引修好
   之后 `asdf:find-system` 是 0.01 秒，删掉那一步后这套件从十分钟以上降到 **2.7 秒**。
+
+### 4.35 ㊷ 模型请求改判「空闲」：整次交换 300 秒的墙拆掉（2026-10-15）
+
+用户报「eikonal 多次出现 300 秒没有新进展的错误信息」。看门狗没报错，它报的是真的：当天十次
+停滞里八次，回合线程正卡在 `DSH.LLM.LLM-DEEPSEEK::%MESSAGES-DISPATCH` →
+`DSH.UTIL.HTTP::%CALL-WITH-DEADLINE 300` → `JOIN-THREAD "dsh http request" :TIMEOUT 300`，
+也就是**在等一次模型请求**（第十次是 agent 自己跑的一次 `timeout 1200` 离屏探针，属正常的久工具）。
+而 dsh 这一层的上限是**整次交换 300 秒**（`*REQUEST-DEADLINE-SECONDS*`）：上游的
+`streamIdleTimeoutMs`（默认同样 300000 毫秒）在端口里只被解析、没人读，HTTP 接缝又是「整段读完
+才返回」，两个 adapter 拿到整段文本才解析 SSE。于是任何**总时长**超过 300 秒的答复（长推理、
+大上下文，或者只是流得慢）都会在 300 秒整被砍掉、分类成可重试的传输失败、再由 `llm-retry`
+重试一次 —— 面板每到 300 秒没有新消息就写一条说明，「多次」就是这个循环（16:30 那份 dump 抓到
+的 join 只跑了 1.3 秒，正是上一次刚在 300 秒处失败、重试刚开始）。
+
+- **传输层（`util/http`）加流式读取**：请求带 `:ON-CHUNK` 和/或 `:IDLE-TIMEOUT-SECONDS` 时，
+  响应体**边到边发** —— 读者线程用 `READ-BYTE` + `LISTEN` 排空（`READ-SEQUENCE` 会把缓冲区
+  读满才答，所以只能整段到），socket 的接收上限设成那个空闲上限，读者与调用者之间用一个小
+  邮箱传 `:STATUS` / `:CHUNK` / `:IDLE` / `:END`；**哪个上限生效由调用者选**：整段读取仍是
+  整次交换的 `*REQUEST-DEADLINE-SECONDS*`（`:MAX-BYTES` 那条路一点没动），流式读取则按
+  「两次数据之间隔多久」判。空闲越界报新条件 `HTTP-STREAM-IDLE-TIMEOUT-ERROR`
+  （代码 `HTTP_STREAM_IDLE_TIMEOUT`，带等待的秒数）；真沉默时读者自己的 socket 接收上限先醒，
+  同一个条件，所以既不会白等、也不留线程。
+- **跨分片的 UTF-8 解码**：socket 边界是任意的，一个汉字可能被劈在两次读里；新增
+  `UTF8-CHUNK-DECODER` 把不完整的尾巴留到下一块再解（不这样做，`util/json` 会读到替换字符）。
+- **两个 adapter 用上游的空闲语义**（`messages-adapter.lisp` / `chat-adapter.lisp`）：请求带
+  `:IDLE-TIMEOUT-SECONDS` = `(CONNECTION-IDLE-SECONDS connection)`（新helper，
+  `streamIdleTimeoutMs` 毫秒 → 秒，放在 `common-types.lisp` 的访问器旁边），并把传输的空闲条件
+  翻成上游自己的失败：chat 是 `` DeepSeek stream idle timeout after ~ams ``、messages 是
+  `DeepSeek Messages stream idle timeout`，代码 **`TIMEOUT`**（不是 `TRANSPORT`；`llm-retry`
+  照旧可重试）。两处文件头里「`streamIdleTimeoutMs` 只校验不使用 / no idle watchdog」的说法
+  随之改掉；`dsh.llm.llm-deepseek` 的 `:depends-on` 补上 `dsh.util.http`（它现在要认这个
+  传输自己的条件）。
+- **验证**：`dsh.util.http` 42→**63**（新增六条：分片逐块到达且回调按到达顺序拼回正文、
+  **总时长超过整次交换上限但一直有数据 ⇒ 照样答完**（本次回归的核心）、沉默 ⇒ 空闲拒绝且
+  等待秒数对得上、跨块汉字、分片 4xx 仍是响应、解码器单测）；`dsh.llm.llm-deepseek`
+  499→**505**（两个协议各一条「请求带连接的空闲上限」、各一条「传输报空闲 ⇒ `TIMEOUT` +
+  上游文案」）。受影响套件全过、零 fail：`dsh.llm.llm` **627**、`dsh.llm.llm-retry` **96**、
+  `dsh.llm.token-meter` **70**、`dsh.core.agent-loop` **2429**、`dsh.boot.minimal-driver`
+  **66**、`dsh.boot.standard-driver` **155**、`dsh.session.session-log-deepseek` **143**。
+- **顺带更正覆盖总表**：`util/http` 211/452/35 → **724/647/63**；
+  `llm/llm-deepseek` 6670/2747/496 → **6751/2809/505**（两行都早已过期）。
+- **同轮改掉 eikonal 那侧的过时说明**：`code/chat/watchdog.lisp` 的文件头原来写着
+  「这个移植版里，一次卡住的请求或工具调用没有上限……`stream-idle-timeout-ms` 没有任何地方
+  读它」，那是 10-10 加整次交换上限之前的话；改成「工具没有上限、请求按空闲判」，并写清这次
+  改动之后看门狗主要盯的是久工具与锁（真沉默时它仍会同时留一条，但那是实情而不是误报）。
+- **没做的（下一步）**：**真增量投递**。传输现在确实逐块给了，但两个 adapter 仍是「收完整段
+  再 `parse-sse-frames` + `chat-translate`/`messages-translate`」，所以面板的实时思考框依旧是
+  整段到手才更新（不是慢慢长出来）。要真流式得三步：把 `sse.lisp` 的分帧器改成有状态的
+  （现在它明说「没有字节流可喂，就是对整串走一遍」）、把两个**整段状态机**翻译器改成能一步一
+  事件地喂（`chat-translate` / `messages-translate` 现在按 `payloads`/`events` 向量一次走完并
+  在末尾补 `:finish`，所以「拿前缀重跑一遍」这种取巧不成立：部分运行会把还没结束的块收尾，
+  前缀就不是最终结果的前缀）、再让 `:ON-CHUNK` 穿过 `llm/llm` 的 `adapter-stream` 接缝到
+  agent loop（`attempt-start` 要改成「第一块到时才起帧」，否则 live 帧会排在 `:start` 之前）。

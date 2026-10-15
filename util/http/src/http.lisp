@@ -42,16 +42,23 @@
 ;;;;   response cut mid-character at the end is the host's to resolve, and the
 ;;;;   reply to a stream that died is its events and not a decoding failure.
 ;;;;
-;;;; The one timeout is the transport's own
-;;;;   There is still no cancellation: nothing here can interrupt a blocking write,
-;;;;   so the bound is on how long the `http-request' caller waits (the call runs
-;;;;   on its own thread) rather than on the call itself.  Without it a request
-;;;;   whose peer stops reading hangs forever — the library bounds a connect and
-;;;;   each read but NOT the request-body write, and that is the stall observed in
-;;;;   production (a turn that never produced anything while the body write sat in
-;;;;   `poll').  `streamIdleTimeoutMs' stays validated and unread: it configures
-;;;;   the adapter, and a utility may not depend on one, so the same default lives
-;;;;   here as `*REQUEST-DEADLINE-SECONDS*'.
+;;;; Two bounds, and the caller picks which one applies
+;;;;   A caller that asks for the whole body is bounded as ONE EXCHANGE by
+;;;;   `*REQUEST-DEADLINE-SECONDS*'.  There is still no cancellation: nothing here
+;;;;   can interrupt a blocking write, so the bound is on how long the
+;;;;   `http-request' caller waits (the call runs on its own thread) rather than on
+;;;;   the call itself.  Without it a request whose peer stops reading hangs
+;;;;   forever — the library bounds a connect and each read but NOT the
+;;;;   request-body write, and that is the stall observed in production (a turn
+;;;;   that never produced anything while the body write sat in `poll').
+;;;;
+;;;;   A caller that streams (`:ON-CHUNK' and/or `:IDLE-TIMEOUT-SECONDS') is
+;;;;   bounded PER MESSAGE instead: the body is answered as it arrives, and the
+;;;;   bound is the silence between pieces.  That is the provider's own
+;;;;   `streamIdleTimeoutMs' (300 s by default), which the adapter reads from its
+;;;;   connection and passes down; the whole-exchange bound would interrupt a long
+;;;;   answer that is arriving steadily, which is the one shape a long generation
+;;;;   has — and it used to kill one at exactly the bound and then retry it.
 ;;;;
 ;;;; The library is dexador, which is this ecosystem's HTTP client and already
 ;;;; carries the TLS, the compression and the chunked framing that a
@@ -74,7 +81,12 @@ the transport's own, applied to the whole exchange; it matches the provider row'
 rather than a per-call argument because the seam's `:fetch' is a function of one
 request plist.  A host that wants another value binds or `SETF's it.  NIL disables
 the bound, which is the pre-existing behavior and what a caller that wants to wait
-indefinitely asks for.")
+indefinitely asks for.
+
+A request that states `:ON-CHUNK' or `:IDLE-TIMEOUT-SECONDS' is not bounded by
+this one: it is read as it arrives, and `:IDLE-TIMEOUT-SECONDS' is the silence
+allowed between pieces.  A whole-exchange bound cannot express that, and applying
+it to a stream is what interrupted long generations at exactly this many seconds.")
 
 (defun %prohibited-header-character (text)
   "The first character of TEXT that a header may not carry, or NIL."
@@ -275,39 +287,318 @@ calls THUNK on this thread."
            (error (cadr outcome)))
           (t (cadr outcome))))))
 
+;;; ---------------------------------------------------------------------------
+;;; The streaming read
+;;; ---------------------------------------------------------------------------
+;;;
+;;; A caller that streams states `:ON-CHUNK', `:IDLE-TIMEOUT-SECONDS', or both.
+;;; The body is then answered as it arrives instead of after it ends, which is
+;;; what the two model protocols need: they carry server-sent events, a panel
+;;; draws each one as it lands, and the provider's own bound (`streamIdleTimeoutMs',
+;;; 300 s by default) is about the gap between chunks rather than the size of the
+;;; answer.  A whole-exchange bound cannot express that: it interrupts an answer
+;;; that is arriving slowly but steadily, which is the one shape a long generation
+;;; has.
+;;;
+;;; The read runs on its own thread because nothing here can interrupt the
+;;; library's blocking read; the caller consumes what that thread posts, and the
+;;; wait for each message is the bound.  Closing the response is how a caller that
+;;; gives up unblocks the reader, which is why the stream itself crosses the
+;;; boundary in a cell the reader publishes before its first chunk.
+
+(defconstant +stream-chunk-octets+ 8192
+  "How many octets one incremental read asks the library for.
+
+A read answers what the socket has rather than waiting for a full buffer, so this
+is a ceiling on one message between the reader and the caller, not a wait.")
+
+(defstruct (stream-mailbox (:constructor %make-stream-mailbox))
+  "One thread's messages to another, with a bounded wait.
+
+The queue and its semaphore move together: a message is enqueued under the lock
+before the semaphore is signalled, so a waiter that is woken always finds it."
+  (lock (sb-thread:make-mutex :name "dsh http stream mailbox"))
+  (queue '())
+  (semaphore (sb-thread:make-semaphore :name "dsh http stream" :count 0)))
+
+(defun %mailbox-post (mailbox message)
+  "Append MESSAGE to MAILBOX and wake one waiter."
+  (sb-thread:with-mutex ((stream-mailbox-lock mailbox))
+    (setf (stream-mailbox-queue mailbox)
+          (nconc (stream-mailbox-queue mailbox) (list message))))
+  (sb-thread:signal-semaphore (stream-mailbox-semaphore mailbox))
+  (values))
+
+(defun %mailbox-take (mailbox seconds)
+  "The oldest message in MAILBOX, or :TIMED-OUT after SECONDS (NIL waits forever)."
+  (if (sb-thread:wait-on-semaphore (stream-mailbox-semaphore mailbox) :timeout seconds)
+      (sb-thread:with-mutex ((stream-mailbox-lock mailbox))
+        (pop (stream-mailbox-queue mailbox)))
+      :timed-out))
+
+(defstruct (utf8-chunk-decoder (:constructor make-utf8-chunk-decoder))
+  "A UTF-8 decoder that spans chunk boundaries.
+
+The seam answers text and a socket boundary is arbitrary, so one character can be
+split between two reads.  The octets of an incomplete trailing sequence are held
+here until the rest of it arrives, which is what a stream decoder does and what
+decoding each read on its own gets wrong: `util/json' would then read a
+replacement character where the provider sent one CJK codepoint."
+  (pending (make-array 0 :element-type '(unsigned-byte 8) :adjustable t :fill-pointer 0)))
+
+(defun %utf8-sequence-length (octet)
+  "How many octets the UTF-8 sequence starting at OCTET takes.
+A continuation octet and an over-long lead are answered 1: neither can start a
+sequence, so one octet goes to the decoder, which replaces it."
+  (cond ((< octet #x80) 1)
+        ((< octet #xe0) 2)
+        ((< octet #xf0) 3)
+        ((< octet #xf8) 4)
+        (t 1)))
+
+(defun %utf8-incomplete-tail (octets)
+  "How many trailing octets of OCTETS are a sequence that is still incomplete.
+
+Four octets are looked at, which is the longest a UTF-8 sequence can be; a byte
+in front of the last run that is not a continuation octet is the start of that
+sequence, and the run stays incomplete while fewer octets follow it than the
+sequence takes.  A run with no lead octet in front of it can never be completed,
+so nothing is held back for it."
+  (let ((length (length octets)))
+    (block tail
+      (loop for back from 1 to (min 4 length)
+            for octet = (aref octets (- length back))
+            do (unless (<= #x80 octet #xbf)
+                 (return-from tail
+                   (if (< back (%utf8-sequence-length octet)) back 0))))
+      0)))
+
+(defun utf8-chunk-text (decoder octets)
+  "OCTETS as text, decoded with DECODER's held-back octets, keeping a torn tail.
+
+The answer may be empty when OCTETS is only the start of a character, which is why
+the caller tests the length before it calls a chunk callback."
+  (let* ((pending (utf8-chunk-decoder-pending decoder))
+         (held (length pending))
+         (buffer (make-array (+ held (length octets))
+                             :element-type '(unsigned-byte 8))))
+    (replace buffer pending)
+    (replace buffer octets :start1 held)
+    (let* ((tail (%utf8-incomplete-tail buffer))
+           (complete (- (length buffer) tail)))
+      (setf (fill-pointer pending) 0)
+      (loop for index from complete below (length buffer)
+            do (vector-push-extend (aref buffer index) pending))
+      (if (zerop complete)
+          ""
+          (%response-text (subseq buffer 0 complete))))))
+
+(defun %stream-read (mailbox cell url method headers content idle-seconds)
+  "Read one response into MAILBOX as :STATUS, :CHUNK, :IDLE, :END and :FAILED messages.
+
+A 4xx or 5xx is a response here like any other — the status and headers are what
+the caller classifies, and its body is read the same way — which is the seam's
+contract.  Anything else the reader meets travels as a `:FAILED' message, so the
+condition is signalled on the caller's thread rather than the reader's.
+
+The socket's own receive bound is IDLE-SECONDS, so a read that goes silent wakes
+here rather than in the library's default ten seconds — that default is shorter
+than a model's thinking pause, and the provider's own bound is the one that
+applies.  A wake-up for that reason is a `:IDLE' message, which is what lets the
+caller classify silence as the provider's idle timeout instead of a transport
+failure."
+  (flet ((drain (stream)
+           ;; READ-BYTE rather than READ-SEQUENCE: the latter fills its buffer
+           ;; before answering, so a body would arrive in one piece at the end —
+           ;; which is exactly what a panel drawing a stream cannot use.  One
+           ;; octet blocks until the stream has something, and LISTEN then takes
+           ;; whatever else already arrived, so a message is prompt and rarely
+           ;; one octet long.
+           (unwind-protect
+                (let ((buffer (make-array +stream-chunk-octets+
+                                          :element-type '(unsigned-byte 8))))
+                  (loop
+                    (let ((first (read-byte stream nil nil)))
+                      (when (null first) (return))
+                      (setf (aref buffer 0) first)
+                      (let ((filled 1))
+                        (loop while (and (< filled (length buffer)) (listen stream))
+                              do (let ((next (read-byte stream nil nil)))
+                                   (if (null next)
+                                       (return)
+                                       (progn (setf (aref buffer filled) next)
+                                              (incf filled)))))
+                        (%mailbox-post mailbox
+                                       (list :chunk (subseq buffer 0 filled)))))))
+             (ignore-errors (close stream)))))
+    (handler-case
+        (multiple-value-bind (stream status response-headers)
+            (dex:request url
+                         :method method
+                         :headers headers
+                         :content content
+                         :max-redirects 0
+                         :force-binary t
+                         :want-stream t
+                         :read-timeout idle-seconds)
+          (setf (first cell) stream)
+          (%mailbox-post mailbox (list :status status (%response-headers response-headers)))
+          (handler-case (drain stream)
+            (sb-sys:io-timeout () (%mailbox-post mailbox '(:idle)))))
+      (dex:http-request-failed (condition)
+        ;; The library raises this for every status from 400 up, and for a status
+        ;; of 0.  Its body is a stream here, so it is read like a success body.
+        (let ((stream (dex:response-body condition)))
+          (setf (first cell) (and (streamp stream) stream))
+          (%mailbox-post mailbox (list :status (dex:response-status condition)
+                                       (%response-headers (dex:response-headers condition))))
+          (if (streamp stream)
+              (handler-case (drain stream)
+                (sb-sys:io-timeout () (%mailbox-post mailbox '(:idle))))
+              (%mailbox-post mailbox (list :chunk (%response-text stream))))))
+      (error (condition) (%mailbox-post mailbox (list :failed condition)))))
+  (%mailbox-post mailbox '(:end)))
+
+(defun %stream-collect (mailbox cell reader on-chunk idle-seconds)
+  "Consume MAILBOX into the seam's response plist, answering the body as text.
+
+Every message resets the bound, so the wait is per message and never over the
+whole exchange: that is what makes a long answer that keeps arriving survive, and
+a silent one fail.  When the caller stated no idle bound, `*REQUEST-DEADLINE-SECONDS*'
+is what one message may take, which is the shape that bound had before there was
+a streaming read; a NIL there waits without a bound."
+  (let ((decoder (make-utf8-chunk-decoder))
+        (pieces '())
+        (status nil)
+        (headers nil)
+        (start (get-internal-real-time)))
+    (labels ((elapsed ()
+               (/ (- (get-internal-real-time) start) internal-time-units-per-second))
+             (wait ()
+               (%mailbox-take
+                mailbox
+                (or idle-seconds
+                    (and *request-deadline-seconds*
+                         (max 0.001 (- *request-deadline-seconds* (elapsed)))))))
+             (give-up ()
+               ;; Closing the response is what unblocks a reader sitting in a read;
+               ;; the reader's own receive bound is the same idle bound, so it is
+               ;; already on its way out and this is a handoff, not a wait.  The
+               ;; bound is small because a caller that has given up must not be
+               ;; held by a library that will not release the read yet.
+               (let ((stream (first cell)))
+                 (when stream (ignore-errors (close stream))))
+               (sb-thread:join-thread reader :timeout 0.05 :default nil)
+               (if idle-seconds
+                   (error 'http-stream-idle-timeout-error :seconds idle-seconds)
+                   (error 'http-request-timeout-error
+                          :seconds *request-deadline-seconds*))))
+      (loop
+        (let ((message (wait)))
+          (when (eq message :timed-out) (give-up))
+          (case (car message)
+            (:status (setf status (second message)
+                           headers (third message)))
+            (:chunk (let ((piece (utf8-chunk-text decoder (second message))))
+                      (when (plusp (length piece))
+                        (when on-chunk (funcall on-chunk piece))
+                        (push piece pieces))))
+            (:idle (if idle-seconds
+                       (error 'http-stream-idle-timeout-error :seconds idle-seconds)
+                       (error 'http-request-timeout-error
+                              :seconds *request-deadline-seconds*)))
+            (:end (return))
+            (:failed (error (second message))))))
+      ;; The reader has posted its last message, so this is a handoff rather than
+      ;; a wait; the bound is there because a close it is still inside may not
+      ;; have returned yet.
+      (sb-thread:join-thread reader :timeout 1 :default nil)
+      (list :status status :headers headers
+            :body (apply #'concatenate 'string (nreverse pieces))))))
+
+(defun %streaming-request (request headers on-chunk idle-seconds)
+  "One exchange whose body is read as it arrives.
+
+The library's own defaults are captured here, on the caller's thread, and rebound
+on the reader's: a thread does not inherit dynamic bindings, and a caller's
+`(let ((dexador:*default-proxy* nil)) …)' — which the loopback mock server and any
+proxy-aware deployment rely on — must reach the request it wraps.  This is the
+same capture `%CALL-WITH-DEADLINE' makes, and for the same reason."
+  (let* ((mailbox (%make-stream-mailbox))
+         (cell (list nil))
+         (proxy dexador:*default-proxy*)
+         (read-timeout dexador:*default-read-timeout*)
+         (connect-timeout dexador:*default-connect-timeout*)
+         (not-verify-ssl dexador:*not-verify-ssl*)
+         (verbose dexador:*verbose*)
+         (url (getf request :url))
+         (method (or (getf request :method) :get))
+         (content (%request-content (getf request :body)))
+         (reader (sb-thread:make-thread
+                  (lambda ()
+                    (let ((dexador:*default-proxy* proxy)
+                          (dexador:*default-read-timeout* read-timeout)
+                          (dexador:*default-connect-timeout* connect-timeout)
+                          (dexador:*not-verify-ssl* not-verify-ssl)
+                          (dexador:*verbose* verbose))
+                      (%stream-read mailbox cell url method headers content
+                                    (or idle-seconds *request-deadline-seconds*))))
+                  :name "dsh http stream")))
+    (%stream-collect mailbox cell reader on-chunk idle-seconds)))
+
 (defun http-request (request)
   "Answer REQUEST as the seam's response plist.
 
 This function is the transport, and it is what a host passes as a `:fetch'.  See
-the file header for the shape of REQUEST and of the answer; the wait is bounded by
-`*REQUEST-DEADLINE-SECONDS*'.
+the file header for the shape of REQUEST and of the answer.
 
-A caller that states `:MAX-BYTES' gets a bounded read: a declared overrun is
-refused before the body is read, and anything else is read at most one octet past
-the bound, so the seam's own cap check still sees the truncation."
+The body is read in one of three ways, and REQUEST says which:
+
+  `:MAX-BYTES'             the bounded whole read: a declared or observed length
+                           over the bound is refused, and the caller holds text;
+  `:ON-CHUNK' and/or
+  `:IDLE-TIMEOUT-SECONDS'  the streaming read: the body is answered as it arrives,
+                           `:ON-CHUNK' sees each decoded piece, and the idle bound
+                           is the silence between pieces rather than the exchange,
+                           so an answer that keeps arriving is never interrupted
+                           for taking long;
+  neither                  the whole body, bounded as one exchange by
+                           `*REQUEST-DEADLINE-SECONDS*'.
+
+`:MAX-BYTES' wins when a request states it together with a streaming key: capping
+is for a body the caller will hold whole, and the two are different shapes."
   (let ((headers (%header-alist (getf request :headers)))
-        (max-bytes (getf request :max-bytes)))
-    (%call-with-deadline
-     *request-deadline-seconds*
-     (lambda ()
-       (if max-bytes
-           (%capped-response (getf request :url) (getf request :method) headers
-                             (%request-content (getf request :body)) max-bytes)
-           (handler-case
-               (multiple-value-bind (payload status response-headers)
-                   (dex:request (getf request :url)
-                                :method (or (getf request :method) :get)
-                                :headers headers
-                                :content (%request-content (getf request :body))
-                                :max-redirects 0
-                                :force-binary t)
-                 (list :status status
-                       :headers (%response-headers response-headers)
-                       :body (%response-text payload)))
-             (dex:http-request-failed (condition)
-               ;; The library raises this for every status from 400 up, and for a
-               ;; status of 0, which is a reply too broken to have one.  Both are
-               ;; answers the caller classifies, so both become a response plist.
-               (list :status (dex:response-status condition)
-                     :headers (%response-headers (dex:response-headers condition))
-                     :body (%response-text (dex:response-body condition))))))))))
+        (max-bytes (getf request :max-bytes))
+        (on-chunk (getf request :on-chunk))
+        (idle-seconds (getf request :idle-timeout-seconds)))
+    (cond
+      (max-bytes
+       (%call-with-deadline
+        *request-deadline-seconds*
+        (lambda ()
+          (%capped-response (getf request :url) (getf request :method) headers
+                            (%request-content (getf request :body)) max-bytes))))
+      ((or on-chunk idle-seconds)
+       (%streaming-request request headers on-chunk idle-seconds))
+      (t
+       (%call-with-deadline
+        *request-deadline-seconds*
+        (lambda ()
+          (handler-case
+              (multiple-value-bind (payload status response-headers)
+                  (dex:request (getf request :url)
+                               :method (or (getf request :method) :get)
+                               :headers headers
+                               :content (%request-content (getf request :body))
+                               :max-redirects 0
+                               :force-binary t)
+                (list :status status
+                      :headers (%response-headers response-headers)
+                      :body (%response-text payload)))
+            (dex:http-request-failed (condition)
+              ;; The library raises this for every status from 400 up, and for a
+              ;; status of 0, which is a reply too broken to have one.  Both are
+              ;; answers the caller classifies, so both become a response plist.
+              (list :status (dex:response-status condition)
+                    :headers (%response-headers (dex:response-headers condition))
+                    :body (%response-text (dex:response-body condition)))))))))))

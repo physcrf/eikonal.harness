@@ -293,3 +293,55 @@
                                 (dsh.llm.llm:adapter-stream (make-deepseek-adapter options)
                                                 (call-options)))))))
     (is (not (null adapter)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The idle bound
+;;; ---------------------------------------------------------------------------
+;;;
+;;; What `streamIdleTimeoutMs' names travels to the host transport as the
+;;; request's `:IDLE-TIMEOUT-SECONDS', and a transport that gives up on silence
+;;; answers the original's own failure: the protocol's message, under the `TIMEOUT'
+;;; code a caller retries like any other transient failure.  The difference that
+;;; matters is the shape of the bound — silence between chunks rather than the
+;;; length of the whole answer — and the transport's own suite pins that half.
+
+(defun idle-transport ()
+  "A transport whose response went silent for longer than the connection allows."
+  (lambda (request)
+    (push request *requests*)
+    (error 'dsh.util.http:http-stream-idle-timeout-error :seconds 300)))
+
+(test a-chat-request-states-the-connection-s-idle-bound
+  (setf *requests* '())
+  (let ((adapter (make-chat-completions-adapter
+                  (chat-options-for (fake-transport :body (chat-stream-body))))))
+    (dsh.llm.llm:adapter-stream adapter
+                                (call-options :messages (vector (message :user #((:type :text :text "hi"))))))
+    (is (= 300 (getf (last-request) :idle-timeout-seconds))
+        "the request carries the provider's own bound, in seconds")))
+
+(test a-messages-request-states-the-connection-s-idle-bound
+  (setf *requests* '())
+  (let ((adapter (messages-adapter-for (fake-transport :body (messages-stream-body)))))
+    (dsh.llm.llm:adapter-stream adapter
+                                (call-options :messages (vector (message :user #((:type :text :text "hi"))))))
+    (is (= 300 (getf (last-request) :idle-timeout-seconds)))))
+
+(test a-chat-stream-that-goes-idle-fails-as-the-provider-s-timeout
+  (let ((adapter (make-chat-completions-adapter (chat-options-for (idle-transport)))))
+    (handler-case (progn (dsh.llm.llm:adapter-stream adapter (call-options))
+                         (fail "expected the idle bound to refuse the call"))
+      (dsh.llm.llm:llm-error (condition)
+        (is (string= "TIMEOUT" (dsh.llm.llm:harness-error-code condition)))
+        (is (string= "DeepSeek stream idle timeout after 300000ms"
+                     (getf (dsh.llm.llm:llm-error-failure condition) :message))
+            "the provider's own wording, which names the bound it waited out")))))
+
+(test a-messages-stream-that-goes-idle-fails-as-the-provider-s-timeout
+  (let ((adapter (messages-adapter-for (idle-transport))))
+    (handler-case (progn (dsh.llm.llm:adapter-stream adapter (call-options))
+                         (fail "expected the idle bound to refuse the call"))
+      (dsh.llm.llm:llm-error (condition)
+        (is (string= "TIMEOUT" (dsh.llm.llm:harness-error-code condition)))
+        (is (string= "DeepSeek Messages stream idle timeout"
+                     (getf (dsh.llm.llm:llm-error-failure condition) :message)))))))

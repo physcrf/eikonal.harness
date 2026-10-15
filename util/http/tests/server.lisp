@@ -83,28 +83,53 @@ the whole of what this server needs to know about the protocol."
     (500 "Internal Server Error")
     (otherwise "Status")))
 
+(defun %piece-octets (piece)
+  "PIECE as octets: text is encoded as UTF-8, octets are answered as they stand."
+  (if (stringp piece)
+      (babel:string-to-octets piece :encoding :utf-8)
+      piece))
+
+(defun %response-pieces (body)
+  "BODY as the pieces one response writes, in order.
+
+A body that is text or octets is one piece, which is the ordinary answer; a LIST
+is a sequence of pieces, and a piece that is `(:sleep SECONDS)' waits instead of writing.  An answer written over time is what the transport's incremental read and
+its idle bound are about, and one `write-sequence' cannot express either."
+  (if (listp body) body (list body)))
+
+(defun %piece-length (piece)
+  "How many octets PIECE contributes to the body."
+  (if (and (consp piece) (eq (car piece) :sleep))
+      0
+      (length (%piece-octets piece))))
+
 (defun write-response (stream status headers body)
   "Write one response to STREAM.
 
-BODY is text or octets.  The reply closes the connection, which keeps this
-server free of the keep-alive state a pooled connection would need, and the
-length is written here rather than by a test so that no test can disagree with
-the bytes it sends."
-  (let* ((payload (if (stringp body)
-                      (babel:string-to-octets body :encoding :utf-8)
-                      body))
+BODY is text or octets for an answer written at once, or a list of pieces for an
+answer written over time (see `%RESPONSE-PIECES').  The reply closes the
+connection, which keeps this server free of the keep-alive state a pooled
+connection would need, and the length is written here rather than by a test so
+that no test can disagree with the bytes it sends."
+  (let* ((pieces (%response-pieces body))
+         (length (loop for piece in pieces sum (%piece-length piece)))
          (head (with-output-to-string (out)
                  (format out "HTTP/1.1 ~d ~a~C~C"
                          status (reason-phrase status) #\Return #\Newline)
                  (dolist (header headers)
                    (format out "~a: ~a~C~C"
                            (car header) (cdr header) #\Return #\Newline))
-                 (format out "content-length: ~d~C~C" (length payload)
-                         #\Return #\Newline)
+                 (format out "content-length: ~d~C~C" length #\Return #\Newline)
                  (format out "connection: close~C~C" #\Return #\Newline)
                  (format out "~C~C" #\Return #\Newline))))
     (write-sequence (babel:string-to-octets head :encoding :utf-8) stream)
-    (write-sequence payload stream)
+    (dolist (piece pieces)
+      (if (and (consp piece) (eq (car piece) :sleep))
+          ;; Flushed before the wait, so the pieces around it really are separate
+          ;; reads on the client's side and the wait really is silence.
+          (progn (finish-output stream) (sleep (second piece)))
+          (progn (write-sequence (%piece-octets piece) stream)
+                 (finish-output stream))))
     (finish-output stream)))
 
 (defun close-mock-listener (server)

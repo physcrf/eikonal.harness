@@ -60,6 +60,25 @@ the transport waited.")
                      "The HTTP request did not finish within ~a second~:p; the transport gave up on it (a connect or a read has its own bound, but a stalled request-body write has none in the library)."
                      (http-request-timeout-error-seconds condition)))))
 
+(define-condition http-stream-idle-timeout-error (http-error)
+  ((seconds :initarg :seconds
+            :initform nil
+            :reader http-stream-idle-timeout-error-seconds))
+  (:default-initargs :code "HTTP_STREAM_IDLE_TIMEOUT")
+  (:documentation
+   "A streaming response sent nothing for longer than the caller's idle bound.
+
+This is the bound the provider configures (`streamIdleTimeoutMs', 300 s by
+default), and the one HTTP-REQUEST-TIMEOUT-ERROR is not: it is reset by every
+chunk that arrives, so an answer that keeps sending is never interrupted for
+taking long overall, and one that goes silent is refused once the bound is spent.
+The seconds the bound allowed are carried so the report says how long the
+transport listened before giving up.")
+  (:report (lambda (condition stream)
+             (format stream
+                     "The response sent no data for ~a second~:p; the transport gave up on the stream (the idle bound, which every arriving chunk resets, rather than the whole-exchange one)."
+                     (http-stream-idle-timeout-error-seconds condition)))))
+
 (define-condition http-response-too-large-error (http-error)
   ((max-bytes :initarg :max-bytes
               :initform nil

@@ -11,10 +11,12 @@
 ;;;;
 ;;;; Four differences from the original:
 ;;;;
-;;;;   One attempt is one synchronous call
-;;;;     No idle watchdog, no abort controller, and no async iterator; see
-;;;;     CHAT-ADAPTER.LISP, where the same absence is recorded.  `streamIdle
-;;;;     TimeoutMs` is validated and unused here too.
+;;;;   One attempt is one synchronous call, with the idle bound at the transport
+;;;;     No abort controller and no async iterator; see CHAT-ADAPTER.LISP, where
+;;;;     the same difference is recorded.  The idle bound is applied there too:
+;;;;     the request states `:IDLE-TIMEOUT-SECONDS' (the connection's
+;;;;     `streamIdleTimeoutMs'), the transport refuses silence longer than that,
+;;;;     and the read below answers the original's `TIMEOUT' failure.
 ;;;;
 ;;;;   The transport is a value
 ;;;;     `fetch` is a platform global upstream and one of these dependencies here.
@@ -246,7 +248,20 @@ request is serialized and dispatched again."
                                                 options key
                                                 (funcall (getf dependencies :user-id))
                                                 file-ids)
-                                      :body (%octets (getf extensions :payload))))
+                                      :body (%octets (getf extensions :payload))
+                                      ;; The provider's own idle bound, so the read
+                                      ;; is bounded by silence between chunks rather
+                                      ;; than by the length of the whole answer.
+                                      :idle-timeout-seconds
+                                      (connection-idle-seconds connection)))
+                     (dsh.util.http:http-stream-idle-timeout-error (condition)
+                       ;; What the watchdog upstream refuses with: the provider
+                       ;; said nothing for `streamIdleTimeoutMs'.  It is a timeout
+                       ;; rather than a transport failure, and it names the
+                       ;; protocol, which is what a caller reads.
+                       (error (dsh.llm.llm:make-llm-error
+                               "DeepSeek Messages stream idle timeout"
+                               "TIMEOUT" :cause condition)))
                      (error (condition)
                        (error (dsh.llm.llm:make-llm-error
                                (format nil "DeepSeek Messages request to ~a failed"
