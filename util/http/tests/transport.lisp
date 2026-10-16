@@ -415,6 +415,36 @@ provider did not use."
       (is (eql 401 (getf response :status)))
       (is (string= "{\"error\":\"bad key\"}" (getf response :body))))))
 
+(test a-streamed-request-does-not-reuse-a-pooled-connection
+  ;; The failure this pins, seen in production: the editor sat idle for hours, the
+  ;; home router dropped the mapping under the kept-alive connection the library had
+  ;; pooled, and the next turn's request body then sat in `poll' for the whole idle
+  ;; bound — the turn produced nothing at all and was retried after a backoff.  The
+  ;; library has no liveness check and no bound on a body write, so a streamed request
+  ;; must not use a pooled connection at all.
+  (with-mock-server (server (reply 200 (event-stream-headers "keep-alive") "data: x")
+                            :connections 2 :linger t)
+    (flet ((stream-once ()
+             (http-request (list :url (mock-server-url server)
+                                 :method :get
+                                 :idle-timeout-seconds 5
+                                 :on-chunk (lambda (piece)
+                                             (declare (ignore piece)))))))
+      (loop repeat 2
+            do (let ((response (stream-once)))
+                 (is (null (mock-server-errors server))
+                     "the server answered without failing")
+                 (is (eql 200 (getf response :status)))
+                 (is (string= "data: x" (getf response :body))))))
+    (is (= 2 (length (mock-server-requests server)))
+        "each streamed request reached the server")
+    ;; The first answer really was pooled — which is what makes the reuse possible
+    ;; and the discard necessary — and the second request still opened its own
+    ;; connection instead of writing into the connection the server is holding open
+    ;; and not reading (that one would only answer the caller's idle bound).
+    (is (= 1 (pool-size (mock-server-authority server)))
+        "one answer is pooled for ~a" (mock-server-authority server))))
+
 (test a-chunked-answer-arrives-in-pieces-rather-than-one-buffer
   ;; The chunked case without the wrapper, and a promptness case: CHUNGA's own LISTEN
   ;; blocks to refill the chunk, so batching through it would hold an arrived piece

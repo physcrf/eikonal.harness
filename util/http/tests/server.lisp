@@ -24,7 +24,11 @@
   respond
   (requests '())
   (errors '())
-  stopping)
+  stopping
+  ;; A responder that answered `connection: keep-alive' may have its connection kept
+  ;; open instead of closed here, so a case can see whether the client pooled it.
+  linger
+  (lingering '()))
 
 (defun read-line-octets (stream)
   "One line of STREAM as octets, without its terminator, or NIL at end of file.
@@ -181,7 +185,8 @@ this server free of the keep-alive state a pooled connection would need."
 
 (defun serve-connection (server)
   "Answer one connection on SERVER, recording what was received."
-  (let ((connection (usocket:socket-accept (mock-server-socket server))))
+  (let ((connection (usocket:socket-accept (mock-server-socket server)))
+        (keep-open nil))
     (unwind-protect
          (handler-case
              (multiple-value-bind (method target headers body)
@@ -192,10 +197,16 @@ this server free of the keep-alive state a pooled connection would need."
                (multiple-value-bind (status response-headers response-body)
                    (funcall (mock-server-respond server) method target headers body)
                  (write-response (usocket:socket-stream connection)
-                                 status response-headers response-body)))
+                                 status response-headers response-body)
+                 (setf keep-open
+                       (and (mock-server-linger server)
+                            (let ((value (%response-header response-headers "connection")))
+                              (and value (string-equal value "keep-alive")))))))
            (error (condition)
              (push condition (mock-server-errors server))))
-      (usocket:socket-close connection))))
+      (if keep-open
+          (push connection (mock-server-lingering server))
+          (usocket:socket-close connection)))))
 
 (defun serve-connections (server count)
   "Answer COUNT connections on SERVER's listener, one at a time, then close it.
@@ -214,7 +225,7 @@ on, where the client would wait out its read timeout before failing."
         (push condition (mock-server-errors server)))))
   (close-mock-listener server))
 
-(defun start-mock-server (respond &key (connections 1))
+(defun start-mock-server (respond &key (connections 1) linger)
   "Start a mock server answering CONNECTIONS requests through RESPOND.
 
 RESPOND takes the method, target, headers and body of a request and answers
@@ -231,6 +242,7 @@ serves one connection at a time and then exits on its own."
          (server (%make-mock-server
                   :socket socket
                   :respond respond
+                  :linger linger
                   :url (format nil "http://127.0.0.1:~d"
                                (usocket:get-local-port socket)))))
     (setf (mock-server-thread server)
@@ -238,6 +250,22 @@ serves one connection at a time and then exits on its own."
            (lambda () (serve-connections server connections))
            :name "dsh.util.http mock server"))
     server))
+
+(defun mock-server-authority (server)
+  "The pool key dexador would file this server's connections under.
+
+The URL is that key: the library files a connection under scheme and authority, and
+the listener is closed once its promised connections are served, so its port cannot be
+asked for afterwards."
+  (mock-server-url server))
+
+(defun pool-size (authority)
+  "How many connections dexador's pool holds for AUTHORITY."
+  (let ((pool dexador:*connection-pool*))
+    (if (null pool)
+        0
+        (length (gethash authority
+                         (dexador.connection-cache::lru-pool-hash-table pool))))))
 
 (defun stop-mock-server (server)
   "Stop SERVER and answer how many requests it received.
@@ -248,13 +276,15 @@ it starts.  It is bounded rather than a JOIN because a thread still inside
 SOCKET-ACCEPT cannot be woken by closing the listener, and a test that failed
 early must not hang the run waiting for a thread that will never finish."
   (setf (mock-server-stopping server) t)
+  (dolist (connection (mock-server-lingering server))
+    (ignore-errors (usocket:socket-close connection)))
   (close-mock-listener server)
   (loop repeat 50
         while (bordeaux-threads:thread-alive-p (mock-server-thread server))
         do (sleep 0.01))
   (length (mock-server-requests server)))
 
-(defmacro with-mock-server ((server respond &key (connections 1)) &body body)
+(defmacro with-mock-server ((server respond &key (connections 1) linger) &body body)
   "Run BODY with SERVER answering CONNECTIONS requests through RESPOND.
 
 The library's default proxy is bound off for the duration.  It defaults to
@@ -264,6 +294,6 @@ server would never see it.  The transport itself leaves the choice alone: this i
 the test pinning the ambient state it depends on, not the transport refusing a
 proxy."
   `(let ((dexador:*default-proxy* nil)
-         (,server (start-mock-server ,respond :connections ,connections)))
+         (,server (start-mock-server ,respond :connections ,connections :linger ,linger)))
      (unwind-protect (progn ,@body)
        (stop-mock-server ,server))))

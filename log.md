@@ -45,7 +45,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `util/workspace-path/` | `packages/util/workspace-path` | 452 行 | 289 行 | 125 |
 | `util/output-retention/` | `packages/util/output-retention` | 452 行 | 381 行 | 91 |
 | `util/json/` | 上游没有，本项目新增 | 475 行 | 647 行 | 215 |
-| `util/http/` | 上游没有，本项目新增（流式读的「是否已就绪」自判，一条流一个谓词；见 §4.51／§4.52） | 785 行 | 829 行 | 88 |
+| `util/http/` | 上游没有，本项目新增（流式读的「是否已就绪」自判、一条流一个谓词、每个请求先丢弃连接池；见 §4.51～§4.53） | 816 行 | 889 行 | 96 |
 | `llm/llm/` | `packages/llm/llm` | 4677 行 | 2975 行 | 632 |
 | `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心＋插件） | 617 行 | 717 行 | 96 |
 | `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 447 行 | 232 行 | 30 |
@@ -157,7 +157,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `subagent/subagent-codex/` | `packages/subagent/subagent-codex`（profile 命名的 Codex app-server 一次性后端：握手、建 ephemeral thread、跑一个 turn；**连接是可注入的 peer 接缝**，全部协议用例由脚本化 peer 同步驱动，另有一个真传输 smoke，见 §4.45～§4.47／§4.50） | 1255 行 | 914 行 | 80 |
 | `sdk/protocol/` | `packages/sdk/protocol`（DeepSeek Harness SDK 的共享线协议：字节流上的换行分隔 JSON-RPC 2.0 传输；`types.ts` 的命名请求／通知形状随第一个消费者 `subagent-codex` 落地，见 §4.44） | 447 行 | 463 行 | 49 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 137122 行 | 118976 行 | 22097 |
+| 合计 | | 137153 行 | 119036 行 | 22105 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -3150,3 +3150,47 @@ when called with arguments (#<DEXADOR.KEEP-ALIVE-STREAM:KEEP-ALIVE-CHUNKED-STREA
 - **真网复查**：`api.deepseek.com/anthropic/v1/messages`（错 key）现在拿到 **401 并把 JSON 正文读全**
   （修前是崩）；`https://httpbin.org/stream/8` 仍是 **200／2448 字节／7 条**。
   邻居全绿：`dsh.llm.llm-deepseek` **597**、`dsh.llm.llm` **632**。
+
+### 4.53 五十 「思考中没有输出 + 300 秒无进展」：不再复用连接池里的旧连接（2026-10-16）
+
+**症状**（用户报的）：eikonal 面板里一个回合从头到尾没有任何输出（连流式思考都没有），300 秒时面板写出
+「这一回合已经 300 秒没有任何新进展」并 dump 全部线程。**证据来自 eikonal 自己的 stall dump**
+（`~/.eikonal.d/turn-stall-4001130753.log`，17:12）：`dsh http stream` 线程停在
+
+```
+1: ("foreign function: poll")
+3: (SB-SYS:WAIT-UNTIL-FD-USABLE 41 :OUTPUT NIL T)
+8: (WRITE-SEQUENCE #(123 34 109 111 100 101 108 …) #<CL+SSL::SSL-STREAM …>)
+9: (DEXADOR.BACKEND.USOCKET:REQUEST … :WANT-STREAM T :READ-TIMEOUT 300)
+10: (DSH.UTIL.HTTP::%STREAM-READ …)
+```
+
+即**请求体还没写完**（停在等 socket 可写的 `poll` 上，超时是 NIL=无限），而 `eikonal chat turn` 已经在
+llm-retry 的退避里（`%CANCELLABLE-DELAY 547.7`）——也就是说这一回合的请求根本没送出去。
+上一次成功的回合是 **10:43**，这次是 **17:07**，中间隔了 6 小时半：dexador 的 keep-alive 连接池里那条连接
+早就被家用路由器/NAT 静默丢弃，而库**没有任何存活检查**，请求体写又**没有自己的时限**，于是下一回合把它
+捡起来写进了虚空，直到 300 秒的空闲上限才失败、再退避重试。
+
+- **修法一（本次的主修）**：`%DISCARD-POOLED-CONNECTIONS` —— 每个请求（流式、`max-bytes`、整段读三处）
+  发出前先 `dexador:clear-connection-pool`，于是**任何请求都自己开一条连接**。代价是每个请求一次握手
+  （相对一次答复可忽略），换来的是这一类故障整体消失；正在被读的连接已经不在池里，所以它不会关掉别的线程
+  正在用的连接。**注意**：一开始我试的是 `:keep-alive nil` + `:use-connection-pool nil`，那会引来
+  dexador 给「保活体 + 关池」挂的 finalizer（在读者手里把 socket 关掉 → `CLOSED-STREAM-ERROR`），
+  而且响应体改成「读到 TLS 关闭」定界（`CL-+SSL` 的 `SSL_ERROR_ZERO_RETURN` 会当条件抛出）——都撤了，
+  保留 `keep-alive`/连接池的原有定界语义，只丢池。
+- **修法二（顺带补上的同形漏洞）**：读体时任何错误都必须回到调用方。原来 `drain` 只接
+  `sb-sys:io-timeout`，而**在 `dex:http-request-failed` 那个 handler 分支里**读体时抛出的错误不会再被同一个
+  `handler-case` 接住 → 读者线程直接死掉、什么都不投递 → 调用方只能等满自己的上限（300 秒）——和上面
+  一模一样的「静默卡住」形状。现在两处读体都走 `READ-BODY`：io-timeout 照旧投 `:idle`，其它错误投
+  `:failed`，调用方**立刻**拿到真实条件。
+- **验证**：`dsh.util.http` **88 → 96 checks** 全绿。新用例「流式请求不重用一个已入池的连接」用模拟服务器
+  的 `:linger` 能力造出元凶现场：第一条答复声明 `keep-alive` 并**留在池里**（断言池里确实有 1 条），
+  服务器随后既不读也不答；第二条流式请求必须自己开连接（服务器上看到 2 条请求）——**变异检查**：把流式那处
+  丢池调用去掉，这条用例立刻以 `HTTP-STREAM-IDLE-TIMEOUT-ERROR`（5 秒空闲上限）失败，与生产里的形状一致。
+  真网复查：`api.deepseek.com`（错 key）**401 且正文读全**（修前用 keep-alive nil 时那一步会以
+  `SSL_ERROR_ZERO_RETURN` 打死读者线程）、`httpbin.org/stream/8` **200／2448 字节／5 条**。
+  邻居全绿：`dsh.llm.llm-deepseek` **597**、`dsh.llm.llm` **632**。
+- **另记（安全，不在本次改动内）**：stall dump 会把线程栈原样写进
+  `~/.eikonal.d/turn-stall-*.log`，而 `dexador:request` 那一帧带着**完整的 `x-api-key`**；而
+  `~/.eikonal.d` 是坚果云同步目录。这些日志里的 key 应当按泄露处理（轮换），dump 侧也可以加一道抹除——
+  那是 eikonal 看门狗的事，等用户定。

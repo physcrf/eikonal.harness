@@ -71,6 +71,17 @@
 ;;;;   answer that is arriving steadily, which is the one shape a long generation
 ;;;;   has — and it used to kill one at exactly the bound and then retry it.
 ;;;;
+;;;; No request reuses a pooled connection
+;;;;   The library keeps connections alive and reuses them with no liveness check, and
+;;;;   a request-body write has no bound of its own.  A connection that a home router
+;;;;   or a sleeping peer dropped while the editor sat idle therefore leaves the write
+;;;;   parked in `poll' until the caller's bound expires: the turn produced no output
+;;;;   at all, and it was retried after a backoff.  Every request discards the pool
+;;;;   first, so it opens its own connection; the cost is one handshake per request,
+;;;;   which is nothing beside the answer it carries.  A read error is also reported to
+;;;;   the caller rather than left to kill the reader, which had the same shape: the
+;;;;   caller waited out its bound because nothing was ever posted.
+;;;;
 ;;;; The library is dexador, which is this ecosystem's HTTP client and already
 ;;;; carries the TLS, the compression and the chunked framing that a
 ;;;; hand-written socket would put in this file.  A body that arrives compressed
@@ -193,6 +204,18 @@ of the bound."
     (error 'http-response-too-large-error :max-bytes max-bytes :declared nil))
   body)
 
+(defun %discard-pooled-connections ()
+  "Close every connection the library pooled, so the request that follows opens its own.
+
+The library reuses a kept-alive connection with no liveness check, and a request body
+write has no bound of its own: a connection that a home router or a sleeping peer
+dropped while the editor sat idle leaves the write parked in `poll' until the caller's
+bound expires, and the turn produces nothing at all before it is retried.  Discarding
+the pool first costs one handshake per request and removes that whole class.  A
+connection in use has already been taken out of the pool, so this never closes one that
+another thread is reading."
+  (dexador:clear-connection-pool))
+
 (defun %capped-response (url method headers content max-bytes)
   "One request whose body is read at most MAX-BYTES plus one octet.
 
@@ -204,6 +227,7 @@ one byte over.  Either way the transport never holds more than the bound.
 Both arms refuse a live body the read had to cut: a status the library reports as
 failed is no reason to take in a document that overran the bound, and the caller's
 same condition then covers both shapes."
+  (%discard-pooled-connections)
   (handler-case
       (multiple-value-bind (stream status response-headers)
           (dex:request url
@@ -454,7 +478,14 @@ than a model's thinking pause, and the provider's own bound is the one that
 applies.  A wake-up for that reason is a `:IDLE' message, which is what lets the
 caller classify silence as the provider's idle timeout instead of a transport
 failure."
-  (flet ((drain (stream)
+  (labels ((read-body (stream)
+           ;; A read error has to reach the caller as this request's failure.  Left to
+           ;; escape, it kills the reader thread with nothing posted, and the caller
+           ;; then waits out its whole idle bound — a silent stall instead of an error.
+           (handler-case (drain stream)
+             (sb-sys:io-timeout () (%mailbox-post mailbox '(:idle)))
+             (error (condition) (%mailbox-post mailbox (list :failed condition)))))
+         (drain (stream)
            ;; READ-BYTE rather than READ-SEQUENCE: the latter fills its buffer
            ;; before answering, so a body would arrive in one piece at the end —
            ;; which is exactly what a panel drawing a stream cannot use.  One
@@ -480,6 +511,7 @@ failure."
                           (%mailbox-post mailbox
                                          (list :chunk (subseq buffer 0 filled)))))))
                (ignore-errors (close stream))))))
+    (%discard-pooled-connections)
     (handler-case
         (multiple-value-bind (stream status response-headers)
             (dex:request url
@@ -492,8 +524,7 @@ failure."
                          :read-timeout idle-seconds)
           (setf (first cell) stream)
           (%mailbox-post mailbox (list :status status (%response-headers response-headers)))
-          (handler-case (drain stream)
-            (sb-sys:io-timeout () (%mailbox-post mailbox '(:idle)))))
+          (read-body stream))
       (dex:http-request-failed (condition)
         ;; The library raises this for every status from 400 up, and for a status
         ;; of 0.  Its body is a stream here, so it is read like a success body.
@@ -502,8 +533,7 @@ failure."
           (%mailbox-post mailbox (list :status (dex:response-status condition)
                                        (%response-headers (dex:response-headers condition))))
           (if (streamp stream)
-              (handler-case (drain stream)
-                (sb-sys:io-timeout () (%mailbox-post mailbox '(:idle))))
+              (read-body stream)
               (%mailbox-post mailbox (list :chunk (%response-text stream))))))
       (error (condition) (%mailbox-post mailbox (list :failed condition)))))
   (%mailbox-post mailbox '(:end)))
@@ -645,6 +675,7 @@ is for a body the caller will hold whole, and the two are different shapes."
        (%call-with-deadline
         *request-deadline-seconds*
         (lambda ()
+          (%discard-pooled-connections)
           (handler-case
               (multiple-value-bind (payload status response-headers)
                   (dex:request (getf request :url)
