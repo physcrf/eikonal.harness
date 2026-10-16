@@ -13,12 +13,13 @@ the transport knows nothing of a model, of a message, or of a file, and its only
 consumer supplies the vocabulary.  `util/json' is here for the same reason.
 
 The library is dexador.  A redirect is not followed, a 4xx or 5xx is a response
-rather than a failure, and the body is decoded as UTF-8 with errors suppressed;
-the source file headers say why each of the three is the shape the seam asks
+rather than a failure, a streamed body is asked whether it is ready rather than
+whether it can be listened on, and the body is decoded as UTF-8 with errors
+suppressed; the source file headers say why each one is the shape the seam asks
 for."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("dexador" "babel")
+  :depends-on ("dexador" "chunga" "babel")
   :serial t
   :components ((:module "src"
                 :serial t

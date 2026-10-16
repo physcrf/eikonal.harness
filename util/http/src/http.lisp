@@ -19,7 +19,7 @@
 ;;;; not code.  The shape is asserted against the seam's own readers in this
 ;;;; system's test suite.
 ;;;;
-;;;; Three decisions are worth recording, because each one is a place a reader
+;;;; Five decisions are worth recording, because each one is a place a reader
 ;;;; would expect the opposite.
 ;;;;
 ;;;; A redirect is not followed
@@ -34,6 +34,17 @@
 ;;;;   turns one into its own error with the provider's classification text — so
 ;;;;   the signal is caught and turned back into a response.  A host that did
 ;;;;   not do this would make every rejection look like a transport failure.
+;;;;
+;;;; A streamed body is asked whether it is ready, not whether it can be listened
+;;;; on
+;;;;   The batched read needs to know whether more octets have already arrived.
+;;;;   The obvious `(listen stream)' is wrong for a body the library keeps alive:
+;;;;   it wraps one in a class that implements no LISTEN, and the call fails with
+;;;;   `no applicable method for SB-GRAY:STREAM-LISTEN' — a transport failure on
+;;;;   an answer that was arriving.  `%INPUT-READY-PREDICATE' answers from the
+;;;;   stream's own buffered state instead, and the chunked case is more prompt
+;;;;   for it: CHUNGA's own LISTEN blocks to refill the chunk, so a piece could
+;;;;   wait for a whole buffer before the caller saw it.
 ;;;;
 ;;;; The body is decoded here, not by the library
 ;;;;   The library decodes according to the charset the provider declares and
@@ -393,6 +404,44 @@ the caller tests the length before it calls a chunk callback."
           ""
           (%response-text (subseq buffer 0 complete))))))
 
+(defun %input-ready-predicate (stream)
+  "A predicate answering whether STREAM has an octet already buffered.
+
+The read below batches what has already arrived, so it asks this between octets and
+never waits in it.  The stream it asks is whatever the library returned for the
+body, and a body the library keeps alive is wrapped: neither wrapper implements
+LISTEN, so asking one signals `no applicable method for SB-GRAY:STREAM-LISTEN' —
+which is how a streamed turn failed in production while its answer was arriving.
+The predicate is therefore built from what the stream is:
+
+  * a file-descriptor stream — the socket itself — answers LISTEN without blocking;
+  * a chunked stream answers its own buffered-chunk test rather than CHUNGA's
+    LISTEN, which blocks to refill the chunk; that is what keeps a piece from
+    waiting for a whole buffer before the caller sees it;
+  * a kept-alive wrapper is transparent: the content-length one is asked through
+    the stream beneath it, and the chunked one through the chunked stream it holds
+    (that accessor, and the buffered-chunk test below, are the two libraries'
+    internal spellings — asking a wrapper that implements no LISTEN leaves no other
+    way, and this system's suite pins both);
+  * any other stream that implements the gray LISTEN protocol (the TLS stream is
+    one) is asked through LISTEN;
+  * anything else answers NIL, which costs that response its batching — a piece per
+    octet — and nothing else."
+  (typecase stream
+    (sb-sys:fd-stream (lambda (stream) (listen stream)))
+    (dexador.keep-alive-stream:keep-alive-chunked-stream
+     (lambda (stream)
+       (chunga::chunked-input-available-p
+        (dexador.keep-alive-stream::chunga-stream stream))))
+    (dexador.keep-alive-stream:keep-alive-stream
+     (let ((inner (dexador.keep-alive-stream:keep-alive-stream-stream stream)))
+       (if inner (%input-ready-predicate inner) (constantly nil))))
+    (chunga:chunked-input-stream
+     (lambda (stream) (chunga::chunked-input-available-p stream)))
+    (t (if (compute-applicable-methods #'sb-gray:stream-listen (list stream))
+           (lambda (stream) (listen stream))
+           (constantly nil)))))
+
 (defun %stream-read (mailbox cell url method headers content idle-seconds)
   "Read one response into MAILBOX as :STATUS, :CHUNK, :IDLE, :END and :FAILED messages.
 
@@ -411,26 +460,28 @@ failure."
            ;; READ-BYTE rather than READ-SEQUENCE: the latter fills its buffer
            ;; before answering, so a body would arrive in one piece at the end —
            ;; which is exactly what a panel drawing a stream cannot use.  One
-           ;; octet blocks until the stream has something, and LISTEN then takes
-           ;; whatever else already arrived, so a message is prompt and rarely
-           ;; one octet long.
-           (unwind-protect
-                (let ((buffer (make-array +stream-chunk-octets+
-                                          :element-type '(unsigned-byte 8))))
-                  (loop
-                    (let ((first (read-byte stream nil nil)))
-                      (when (null first) (return))
-                      (setf (aref buffer 0) first)
-                      (let ((filled 1))
-                        (loop while (and (< filled (length buffer)) (listen stream))
-                              do (let ((next (read-byte stream nil nil)))
-                                   (if (null next)
-                                       (return)
-                                       (progn (setf (aref buffer filled) next)
-                                              (incf filled)))))
-                        (%mailbox-post mailbox
-                                       (list :chunk (subseq buffer 0 filled)))))))
-             (ignore-errors (close stream)))))
+           ;; octet blocks until the stream has something, and the readiness
+           ;; predicate then takes whatever else is already buffered, so a message
+           ;; is prompt and rarely one octet long.
+           (let ((ready-p (%input-ready-predicate stream)))
+             (unwind-protect
+                  (let ((buffer (make-array +stream-chunk-octets+
+                                            :element-type '(unsigned-byte 8))))
+                    (loop
+                      (let ((first (read-byte stream nil nil)))
+                        (when (null first) (return))
+                        (setf (aref buffer 0) first)
+                        (let ((filled 1))
+                          (loop while (and (< filled (length buffer))
+                                           (funcall ready-p stream))
+                                do (let ((next (read-byte stream nil nil)))
+                                     (if (null next)
+                                         (return)
+                                         (progn (setf (aref buffer filled) next)
+                                                (incf filled)))))
+                          (%mailbox-post mailbox
+                                         (list :chunk (subseq buffer 0 filled)))))))
+               (ignore-errors (close stream))))))
     (handler-case
         (multiple-value-bind (stream status response-headers)
             (dex:request url

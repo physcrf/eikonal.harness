@@ -319,3 +319,83 @@ provider did not use."
           "the head arrived before the body pieces")
       (is (every (lambda (event) (eq :piece (first event)))
                  (butlast events))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Chunked and kept-alive bodies
+;;; ---------------------------------------------------------------------------
+;;;
+;;; A provider streaming events sends `transfer-encoding: chunked', and the library
+;;; keeps the connection alive unless the response says otherwise: it then hands the
+;;; body back wrapped in a class that implements no LISTEN.  Asking one is how the
+;;; transport failed on a streamed turn whose answer was arriving, so the readiness
+;;; test it uses between octets is pinned here from both sides — what the library
+;;; hands back, and what the transport does with it.
+
+(defun event-stream-headers (&optional (connection "close"))
+  "The response headers a streaming provider sends, kept alive when CONNECTION says so."
+  (append '(("content-type" . "text/event-stream")
+            ("transfer-encoding" . "chunked"))
+          (when connection (list (cons "connection" connection)))))
+
+(test a-kept-alive-chunked-body-is-a-stream-that-implements-no-listen
+  ;; The hazard itself, from the library's side: this is the class the failing
+  ;; transport asked for LISTEN, and no method answers.  A readiness test of the
+  ;; transport's own is what the next case drives; this one says why it is needed.
+  (with-mock-server (server (reply 200 (event-stream-headers "keep-alive")
+                                      (list "data: one" "data: two")))
+    (multiple-value-bind (body status headers)
+        (dex:request (mock-server-url server) :method :get
+                                               :want-stream t :force-binary t)
+      (declare (ignore headers))
+      (unwind-protect
+           (progn
+             (is (eql 200 status))
+             (is (typep body 'dexador.keep-alive-stream:keep-alive-chunked-stream)
+                 "a kept-alive chunked body is wrapped: ~s" (type-of body))
+             (is (null (compute-applicable-methods #'sb-gray:stream-listen
+                                                   (list body)))
+                 "the wrapper implements no LISTEN, so asking it signals")
+             ;; The transport's own readiness test answers from the chunk the
+             ;; stream has buffered, without asking for a method it may not have.
+             (let ((ready-p (dsh.util.http::%input-ready-predicate body)))
+               (is (eql (char-code #\d) (read-byte body)))
+               (is (funcall ready-p body)
+                   "the rest of the chunk is buffered, so the next octet is ready")))
+        (close body)))))
+
+(test a-kept-alive-chunked-answer-streams-in-pieces
+  ;; The regression: this body used to fail the moment the read asked whether more
+  ;; had arrived, so a turn that had already received events settled as a transport
+  ;; failure.  It is read like any other streamed answer now.
+  (with-mock-server (server (reply 200 (event-stream-headers "keep-alive")
+                                      (list "alpha" '(:sleep 0.2) "beta")))
+    (let* ((pieces '())
+           (response (http-request (list :url (mock-server-url server)
+                                         :method :get
+                                         :idle-timeout-seconds 2
+                                         :on-chunk (lambda (piece) (push piece pieces))))))
+      (is (null (mock-server-errors server)) "the server answered without failing")
+      (is (eql 200 (getf response :status)))
+      (is (string= "alphabeta" (getf response :body)))
+      (is (string= "alphabeta" (apply #'concatenate 'string (reverse pieces))))
+      (is (> (length pieces) 1)
+          "the answer arrived in ~a piece~:p: ~s" (length pieces) (reverse pieces)))))
+
+(test a-chunked-answer-arrives-in-pieces-rather-than-one-buffer
+  ;; The chunked case without the wrapper, and a promptness case: CHUNGA's own LISTEN
+  ;; blocks to refill the chunk, so batching through it would hold an arrived piece
+  ;; until the next one came — or until the body ended, which is one piece for the
+  ;; whole answer.  The readiness test asks whether the chunk is buffered instead.
+  (with-mock-server (server (reply 200 (event-stream-headers)
+                                      (list "alpha" '(:sleep 0.2) "beta")))
+    (let* ((pieces '())
+           (response (http-request (list :url (mock-server-url server)
+                                         :method :get
+                                         :idle-timeout-seconds 2
+                                         :on-chunk (lambda (piece) (push piece pieces))))))
+      (is (null (mock-server-errors server)) "the server answered without failing")
+      (is (string= "alphabeta" (getf response :body)))
+      (is (string= "alphabeta" (apply #'concatenate 'string (reverse pieces))))
+      (is (> (length pieces) 1)
+          "the first piece was delivered before the second was written: ~s"
+          (reverse pieces)))))

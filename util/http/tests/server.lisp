@@ -103,24 +103,49 @@ its idle bound are about, and one `write-sequence' cannot express either."
       0
       (length (%piece-octets piece))))
 
+(defun %response-header (headers name)
+  "The value of NAME in HEADERS, or NIL."
+  (cdr (assoc name headers :test #'string-equal)))
+
+(defun response-chunked-p (headers)
+  "Whether the responder asked for a chunked reply."
+  (let ((value (%response-header headers "transfer-encoding")))
+    (and value (string-equal value "chunked"))))
+
 (defun write-response (stream status headers body)
   "Write one response to STREAM.
 
 BODY is text or octets for an answer written at once, or a list of pieces for an
-answer written over time (see `%RESPONSE-PIECES').  The reply closes the
-connection, which keeps this server free of the keep-alive state a pooled
-connection would need, and the length is written here rather than by a test so
-that no test can disagree with the bytes it sends."
+answer written over time (see `%RESPONSE-PIECES').  The length is written here
+rather than by a test so that no test can disagree with the bytes it sends.
+
+The responder chooses the framing through two of its headers.  A
+`transfer-encoding: chunked' header writes the body as one chunk per piece, which
+is what a provider streaming server-sent events sends and what makes the library
+wrap the body it hands back.  A `connection' header is written as given, so a test
+can ask for a kept-alive reply; without one the connection is closed, which keeps
+this server free of the keep-alive state a pooled connection would need."
   (let* ((pieces (%response-pieces body))
+         (chunked (response-chunked-p headers))
          (length (loop for piece in pieces sum (%piece-length piece)))
          (head (with-output-to-string (out)
                  (format out "HTTP/1.1 ~d ~a~C~C"
                          status (reason-phrase status) #\Return #\Newline)
                  (dolist (header headers)
-                   (format out "~a: ~a~C~C"
-                           (car header) (cdr header) #\Return #\Newline))
-                 (format out "content-length: ~d~C~C" length #\Return #\Newline)
-                 (format out "connection: close~C~C" #\Return #\Newline)
+                   ;; The framing and connection headers are this server's to
+                   ;; write, so a responder's spelling of one cannot contradict
+                   ;; the bytes below.
+                   (unless (member (car header)
+                                   '("content-length" "transfer-encoding" "connection")
+                                   :test #'string-equal)
+                     (format out "~a: ~a~C~C"
+                             (car header) (cdr header) #\Return #\Newline)))
+                 (if chunked
+                     (format out "transfer-encoding: chunked~C~C" #\Return #\Newline)
+                     (format out "content-length: ~d~C~C" length #\Return #\Newline))
+                 (format out "connection: ~a~C~C"
+                         (or (%response-header headers "connection") "close")
+                         #\Return #\Newline)
                  (format out "~C~C" #\Return #\Newline))))
     (write-sequence (babel:string-to-octets head :encoding :utf-8) stream)
     (dolist (piece pieces)
@@ -128,8 +153,25 @@ that no test can disagree with the bytes it sends."
           ;; Flushed before the wait, so the pieces around it really are separate
           ;; reads on the client's side and the wait really is silence.
           (progn (finish-output stream) (sleep (second piece)))
-          (progn (write-sequence (%piece-octets piece) stream)
-                 (finish-output stream))))
+          (let ((octets (%piece-octets piece)))
+            (when chunked
+              (write-sequence
+               (babel:string-to-octets (format nil "~x~C~C" (length octets)
+                                               #\Return #\Newline)
+                                       :encoding :utf-8)
+               stream))
+            (write-sequence octets stream)
+            (when chunked
+              (write-sequence (babel:string-to-octets (format nil "~C~C" #\Return #\Newline)
+                                                      :encoding :utf-8)
+                              stream))
+            (finish-output stream))))
+    (when chunked
+      (write-sequence
+       (babel:string-to-octets (format nil "0~C~C~C~C"
+                                       #\Return #\Newline #\Return #\Newline)
+                               :encoding :utf-8)
+       stream))
     (finish-output stream)))
 
 (defun close-mock-listener (server)

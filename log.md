@@ -45,7 +45,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `util/workspace-path/` | `packages/util/workspace-path` | 452 行 | 289 行 | 125 |
 | `util/output-retention/` | `packages/util/output-retention` | 452 行 | 381 行 | 91 |
 | `util/json/` | 上游没有，本项目新增 | 475 行 | 647 行 | 215 |
-| `util/http/` | 上游没有，本项目新增 | 736 行 | 673 行 | 67 |
+| `util/http/` | 上游没有，本项目新增（流式读的「是否已就绪」自判；见 §4.51） | 787 行 | 795 行 | 81 |
 | `llm/llm/` | `packages/llm/llm` | 4677 行 | 2975 行 | 632 |
 | `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心＋插件） | 617 行 | 717 行 | 96 |
 | `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 447 行 | 232 行 | 30 |
@@ -157,7 +157,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `subagent/subagent-codex/` | `packages/subagent/subagent-codex`（profile 命名的 Codex app-server 一次性后端：握手、建 ephemeral thread、跑一个 turn；**连接是可注入的 peer 接缝**，全部协议用例由脚本化 peer 同步驱动，另有一个真传输 smoke，见 §4.45～§4.47／§4.50） | 1255 行 | 914 行 | 80 |
 | `sdk/protocol/` | `packages/sdk/protocol`（DeepSeek Harness SDK 的共享线协议：字节流上的换行分隔 JSON-RPC 2.0 传输；`types.ts` 的命名请求／通知形状随第一个消费者 `subagent-codex` 落地，见 §4.44） | 447 行 | 463 行 | 49 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 137073 行 | 118820 行 | 22076 |
+| 合计 | | 137124 行 | 118942 行 | 22090 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -3094,3 +3094,39 @@ delegation 一族的 10 件到此定为 **8 件已落**（`subagent`、`subagent
 - **state**：delegation 一族到此无待办——10 件里 8 件落地、2 件（`subagent-dsh-sdk`、
   `subagent-claude-code`）记明「外部产品运行时搬不进来」。§4.45／§4.46 里「用例待续／下一步补回」
   的口径由本条取代。
+
+### 4.51 四十八 流式读的「是否已就绪」不再问 `LISTEN`：修掉 eikonal 聊天里的 TRANSPORT 失败（2026-10-16）
+
+**症状**（来自 eikonal 面板的会话落盘，不是猜的）：一个流式回合以 TRANSPORT 收尾，明细是
+`There is no applicable method for the generic function #<STANDARD-GENERIC-FUNCTION SB-GRAY:STREAM-LISTEN (9)>
+when called with arguments (#<DEXADOR.KEEP-ALIVE-STREAM:KEEP-ALIVE-CHUNKED-STREAM …>)`；
+同一段历史里这个错出现过两次，中间夹着许多正常回合——所以它是**按响应形状**发作的，不是稳定复现。
+
+- **根因**：`util/http` 的流式读（`%STREAM-READ` 的 `drain`）为了「一条消息里装走已经到达的字节」
+  在读了第一个八位组之后调 `(listen stream)`。而 dexador 对**保持连接**的响应体一律加壳：
+  `transfer-encoding: chunked` 的壳是 `KEEP-ALIVE-CHUNKED-STREAM`，它继承
+  trivial-gray-streams 的 `fundamental-input-stream`，**没有实现 `stream-listen`** ——
+  于是 `listen` 直接以 `no-applicable-method` 抛出，被上层当成传输失败。
+  哪个形状会出现由响应的 `connection` 头（与连接池状态）决定，这就是同一个提供方时而正常、时而报错的原因。
+- **同一行的第二个缺陷**：对**不带壳**的 chunked 体（chunga 自己的 `chunked-input-stream`，
+  它**有** `stream-listen`），chunga 的 `stream-listen` 在块缓冲耗尽时会**阻塞着去填下一块**；
+  于是这个批处理循环会把已经到达的一整块压到「下一块到达或整个响应结束」才发出去——实测就是整段回答
+  只来一条消息（面板要等很久才见字）。
+- **修法**：`%INPUT-READY-PREDICATE` —— 一次响应里算一次、**绝不阻塞**的「下一个八位组是否已在缓冲里」判据，
+  按流的实际类型取值：文件描述符流（socket）问 `listen`；chunga 的 chunked 流（无论是否被 keep-alive 壳包着）
+  问 `CHUNGA::CHUNKED-INPUT-AVAILABLE-P`；`keep-alive` 的长度壳递归问它下面那条流；
+  其余**实现了** gray `stream-listen` 协议的流（TLS 流就是）仍问 `listen`；都不匹配就答 NIL——
+  那条响应退化成「一个八位组一条消息」，**正确，只是话多**。
+  两个库内拼写（`dexador.keep-alive-stream::chunga-stream` 与 `chunga::chunked-input-available-p`）
+  在 docstring 里点明，并由套件钉住：给没有 `LISTEN` 的壳去问，本来也没有别的入口。
+- **验证**：`dsh.util.http` **67 → 81 checks**（新 4 条：① 从库这一侧钉住危险本身——保活 chunked 体确实是无
+  `stream-listen` 方法的那个类；② 回归——这种体现在按块流出，不再是传输失败；③ 无壳 chunked 的及时性——
+  一块到达就得发出，不等下一块；④ 模拟服务器新增「写 chunked 分帧 + 自定义 `connection` 头」的能力）。
+  **变异检查**：把修好的那行换回 `(listen stream)` 后，②按生产里的原文报 `no applicable method` 而 **X**、
+  ③在块数上 **f**，其余全绿——即新用例真的抓的是这个缺陷。
+  **真网验证**：`https://httpbin.org/stream/8` 回的正是 `transfer-encoding: chunked` + `connection: keep-alive`，
+  dexador 交回的正是 `KEEP-ALIVE-CHUNKED-STREAM`（`(listen body)` 报 `NO-APPLICABLE-METHOD-ERROR`，生产故障
+  在真流上复现）；走修好的 transport 同一 URL **200、2448 字节、分 6 条到达**。
+  邻居全绿：`dsh.llm.llm-deepseek` **597**、`dsh.llm.llm` **632**。
+- **记账**：`dsh.util.http` 的 `:depends-on` 补上 `chunga`（源码现在点到它的包），`.asd` 里那句「三条决策」的口径
+  改成不再数数（文件头现在是五条，新增的一条就是本条）。eikonal 侧**不改代码**：它加载的就是本 checkout。
