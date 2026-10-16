@@ -45,7 +45,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `util/workspace-path/` | `packages/util/workspace-path` | 452 行 | 289 行 | 125 |
 | `util/output-retention/` | `packages/util/output-retention` | 452 行 | 381 行 | 91 |
 | `util/json/` | 上游没有，本项目新增 | 475 行 | 647 行 | 215 |
-| `util/http/` | 上游没有，本项目新增（流式读的「是否已就绪」自判；见 §4.51） | 787 行 | 795 行 | 81 |
+| `util/http/` | 上游没有，本项目新增（流式读的「是否已就绪」自判，一条流一个谓词；见 §4.51／§4.52） | 785 行 | 829 行 | 88 |
 | `llm/llm/` | `packages/llm/llm` | 4677 行 | 2975 行 | 632 |
 | `llm/llm-retry/` | `packages/llm/llm-retry`（决策核心＋插件） | 617 行 | 717 行 | 96 |
 | `llm/deepseek-llm-api-extensions/` | `packages/llm/deepseek-llm-api-extensions` | 447 行 | 232 行 | 30 |
@@ -157,7 +157,7 @@ src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（�
 | `subagent/subagent-codex/` | `packages/subagent/subagent-codex`（profile 命名的 Codex app-server 一次性后端：握手、建 ephemeral thread、跑一个 turn；**连接是可注入的 peer 接缝**，全部协议用例由脚本化 peer 同步驱动，另有一个真传输 smoke，见 §4.45～§4.47／§4.50） | 1255 行 | 914 行 | 80 |
 | `sdk/protocol/` | `packages/sdk/protocol`（DeepSeek Harness SDK 的共享线协议：字节流上的换行分隔 JSON-RPC 2.0 传输；`types.ts` 的命名请求／通知形状随第一个消费者 `subagent-codex` 落地，见 §4.44） | 447 行 | 463 行 | 49 |
 | `mcp/mcp-resources/` | `packages/mcp/mcp-resources`（`mcpResources` 服务：按 scope 分层配置的 MCP 服务器、三件共用的模型工具 `list_mcp_resources`／`list_mcp_resource_templates`／`read_mcp_resource`、服务器名进提示词段；二进制负载在渲染时降级为描述文本；PTC 模式用例不移植，见 §五） | 629 行 | 536 行 | 91 |
-| 合计 | | 137124 行 | 118942 行 | 22090 |
+| 合计 | | 137122 行 | 118976 行 | 22097 |
 
 上游覆盖面（逐步补齐的批次）：`vendor` 七系统、`packages/util` 十六目录中的十一个、
 `packages/spill` 三个目录、`packages/llm` 七个目录中的四个、`packages/boot` 的三个、
@@ -3130,3 +3130,23 @@ when called with arguments (#<DEXADOR.KEEP-ALIVE-STREAM:KEEP-ALIVE-CHUNKED-STREA
   邻居全绿：`dsh.llm.llm-deepseek` **597**、`dsh.llm.llm` **632**。
 - **记账**：`dsh.util.http` 的 `:depends-on` 补上 `chunga`（源码现在点到它的包），`.asd` 里那句「三条决策」的口径
   改成不再数数（文件头现在是五条，新增的一条就是本条）。eikonal 侧**不改代码**：它加载的就是本 checkout。
+
+### 4.52 四十九 就绪判据的订正：一条流一个谓词（2026-10-16）
+
+§4.51 的修法**不完整**，而且是被真网探针当场抓到的：拿一个故意错的 key 打
+`https://api.deepseek.com/anthropic/v1/messages`，返回的是**错误响应**（`connection: keep-alive` +
+`content-length`），于是 dexador 交回的是 `KEEP-ALIVE-STREAM`（**不是** chunked 那个壳，它同样没有
+`stream-listen`）——我在 `keep-alive` 那一支里**递归**出了「为里层流构造的谓词」，而 `drain` 仍然拿
+**外层壳**去调它，于是 `(listen 外壳)` 又来了，线程以 `NO-APPLICABLE-METHOD-ERROR` 崩掉。
+
+- **修法**：`%INPUT-READY-PREDICATE` 现在答一个**零参数 thunk，闭包捕获它自己那条流**，`drain` 调
+  `(funcall ready-p)`；chunked 壳的 chunga 流也在构造时捕获。教训写在 docstring 里：判据必须与它问的
+  那条流一起被带走，把流当参数传出去正是让第二个壳重现同一个故障的原因。
+- **补的用例**（`81 → 88 checks`）：模拟服务器现在也能写「保活 + 声明长度」（不 chunked）的响应；
+  新两条——保活声明长度的体**分块流出**、保活 **401** 的体**照常读出来**（正是真 API 给探针的那个形状）。
+- **变异检查**：把 `keep-alive` 那一支改成直接问外壳（`(listen stream)`），声明长度那条以
+  `NO-APPLICABLE-METHOD-ERROR … KEEP-ALIVE-STREAM` **X**，而 reader 线程里未处理的错误会把整套带停——
+  即新用例抓的正是这个错位。
+- **真网复查**：`api.deepseek.com/anthropic/v1/messages`（错 key）现在拿到 **401 并把 JSON 正文读全**
+  （修前是崩）；`https://httpbin.org/stream/8` 仍是 **200／2448 字节／7 条**。
+  邻居全绿：`dsh.llm.llm-deepseek` **597**、`dsh.llm.llm` **632**。

@@ -359,7 +359,7 @@ provider did not use."
              ;; stream has buffered, without asking for a method it may not have.
              (let ((ready-p (dsh.util.http::%input-ready-predicate body)))
                (is (eql (char-code #\d) (read-byte body)))
-               (is (funcall ready-p body)
+               (is (funcall ready-p)
                    "the rest of the chunk is buffered, so the next octet is ready")))
         (close body)))))
 
@@ -380,6 +380,40 @@ provider did not use."
       (is (string= "alphabeta" (apply #'concatenate 'string (reverse pieces))))
       (is (> (length pieces) 1)
           "the answer arrived in ~a piece~:p: ~s" (length pieces) (reverse pieces)))))
+
+(test a-kept-alive-body-with-a-declared-length-streams
+  ;; The other wrapper, and the shape the provider actually answered an error with:
+  ;; a kept-alive reply that declares its length is wrapped too, and that wrapper has
+  ;; no LISTEN either.  Its predicate must be built for the stream *beneath* it —
+  ;; asking the wrapper is the same failure in a new place.
+  (with-mock-server (server (reply 200 '(("content-type" . "application/json")
+                                         ("connection" . "keep-alive"))
+                                      (list "{\"a\":" '(:sleep 0.2) "1}")))
+    (let* ((pieces '())
+           (response (http-request (list :url (mock-server-url server)
+                                         :method :get
+                                         :idle-timeout-seconds 2
+                                         :on-chunk (lambda (piece) (push piece pieces))))))
+      (is (null (mock-server-errors server)) "the server answered without failing")
+      (is (eql 200 (getf response :status)))
+      (is (string= "{\"a\":1}" (getf response :body)))
+      (is (string= (getf response :body)
+                   (apply #'concatenate 'string (reverse pieces))))
+      (is (> (length pieces) 1) "the answer arrived in pieces: ~s" (reverse pieces)))))
+
+(test a-kept-alive-rejection-is-read-like-any-other-body
+  ;; A rejection is read through the same drain, so the wrapper reaches it too — the
+  ;; real provider answered the probe that found this with exactly this shape.
+  (with-mock-server (server (reply 401 '(("content-type" . "application/json")
+                                         ("connection" . "keep-alive"))
+                                      "{\"error\":\"bad key\"}"))
+    (let ((response (http-request (list :url (mock-server-url server)
+                                        :method :get
+                                        :idle-timeout-seconds 2
+                                        :on-chunk (lambda (piece)
+                                                    (declare (ignore piece)))))))
+      (is (eql 401 (getf response :status)))
+      (is (string= "{\"error\":\"bad key\"}" (getf response :body))))))
 
 (test a-chunked-answer-arrives-in-pieces-rather-than-one-buffer
   ;; The chunked case without the wrapper, and a promptness case: CHUNGA's own LISTEN

@@ -412,34 +412,32 @@ never waits in it.  The stream it asks is whatever the library returned for the
 body, and a body the library keeps alive is wrapped: neither wrapper implements
 LISTEN, so asking one signals `no applicable method for SB-GRAY:STREAM-LISTEN' —
 which is how a streamed turn failed in production while its answer was arriving.
-The predicate is therefore built from what the stream is:
+The predicate is therefore built from what the stream is, and it closes over the
+stream it was built for:
 
   * a file-descriptor stream — the socket itself — answers LISTEN without blocking;
   * a chunked stream answers its own buffered-chunk test rather than CHUNGA's
     LISTEN, which blocks to refill the chunk; that is what keeps a piece from
     waiting for a whole buffer before the caller sees it;
-  * a kept-alive wrapper is transparent: the content-length one is asked through
-    the stream beneath it, and the chunked one through the chunked stream it holds
-    (that accessor, and the buffered-chunk test below, are the two libraries'
-    internal spellings — asking a wrapper that implements no LISTEN leaves no other
-    way, and this system's suite pins both);
+  * a kept-alive wrapper is transparent: it answers for the stream it wraps, which
+    is why the predicate and not the caller must carry that stream — asking the
+    wrapper with the stream beneath it is the same failure in a new place;
   * any other stream that implements the gray LISTEN protocol (the TLS stream is
     one) is asked through LISTEN;
   * anything else answers NIL, which costs that response its batching — a piece per
     octet — and nothing else."
   (typecase stream
-    (sb-sys:fd-stream (lambda (stream) (listen stream)))
+    (sb-sys:fd-stream (lambda () (listen stream)))
     (dexador.keep-alive-stream:keep-alive-chunked-stream
-     (lambda (stream)
-       (chunga::chunked-input-available-p
-        (dexador.keep-alive-stream::chunga-stream stream))))
+     (let ((chunked (dexador.keep-alive-stream::chunga-stream stream)))
+       (lambda () (chunga::chunked-input-available-p chunked))))
     (dexador.keep-alive-stream:keep-alive-stream
      (let ((inner (dexador.keep-alive-stream:keep-alive-stream-stream stream)))
        (if inner (%input-ready-predicate inner) (constantly nil))))
     (chunga:chunked-input-stream
-     (lambda (stream) (chunga::chunked-input-available-p stream)))
+     (lambda () (chunga::chunked-input-available-p stream)))
     (t (if (compute-applicable-methods #'sb-gray:stream-listen (list stream))
-           (lambda (stream) (listen stream))
+           (lambda () (listen stream))
            (constantly nil)))))
 
 (defun %stream-read (mailbox cell url method headers content idle-seconds)
@@ -473,7 +471,7 @@ failure."
                         (setf (aref buffer 0) first)
                         (let ((filled 1))
                           (loop while (and (< filled (length buffer))
-                                           (funcall ready-p stream))
+                                           (funcall ready-p))
                                 do (let ((next (read-byte stream nil nil)))
                                      (if (null next)
                                          (return)
