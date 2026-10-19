@@ -1,6 +1,6 @@
 ;;;; index.lisp --- the plugin's post-execute hook
 
-(in-package #:dsh.spill.spill-policy/tests)
+(in-package #:eikonal.harness.spill.spill-policy/tests)
 
 (in-suite spill-policy-suite)
 

@@ -17,7 +17,7 @@
 ;;;;     `SNAPSHOT-JSON-VALUE' refuses a lossless-JSON failure; the same check is a
 ;;;;     `DEEP-EQUAL-JSON' round trip here.
 
-(in-package #:dsh.experimental.webhook)
+(in-package #:eikonal.harness.experimental.webhook)
 
 (defstruct (verified-webhook-delivery (:constructor make-verified-webhook-delivery
                                           (&key kind source delivery-id received-at payload)))

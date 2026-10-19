@@ -23,7 +23,7 @@
 ;;;;     The cleaned text holds single spaces only, so splitting on one space and
 ;;;;     dropping the empties is the original's `split(" ").filter(Boolean)'.
 
-(in-package #:dsh.session.session-title)
+(in-package #:eikonal.harness.session.session-title)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The patterns

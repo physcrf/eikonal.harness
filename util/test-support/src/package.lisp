@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.test-support
+(defpackage #:eikonal.harness.util.test-support
   (:use #:cl)
   (:export
    #:refusal-of

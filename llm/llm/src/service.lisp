@@ -19,7 +19,7 @@
 ;;;;     the caller, so an effect a service registers belongs to the caller's
 ;;;;     fiber and unloading that plugin withdraws its registrations.  There is no
 ;;;;     proxy here, so the reading context is an explicit first argument — the
-;;;;     convention DSH.CORDIS.TIMER's helpers already follow — and the service
+;;;;     convention EIKONAL.HARNESS.CORDIS.TIMER's helpers already follow — and the service
 ;;;;     itself is resolved from it.  The same context is what the `llm/stream`
 ;;;;     waterfall dispatches from and what the two seams are looked up on, which
 ;;;;     is what `this.ctx` supplies there too.
@@ -27,7 +27,7 @@
 ;;;;   There is no asynchrony
 ;;;;
 ;;;;     `Promise` and `AsyncIterable` have no counterpart here, and the port has
-;;;;     none anywhere: DSH.SPILL.SPILL-LOCAL's startup sweep, which the original
+;;;;     none anywhere: EIKONAL.HARNESS.SPILL.SPILL-LOCAL's startup sweep, which the original
 ;;;;     launches without awaiting, already runs synchronously.  So every method
 ;;;;     that answered a promise answers its value, and a chunk stream is a
 ;;;;     general vector of chunks — the shape this port spells a JSON array with.
@@ -123,7 +123,7 @@
 ;;;;     beside them, so a condition built with MAKE-CONDITION directly answers the
 ;;;;     same plist.
 
-(in-package #:dsh.llm.llm)
+(in-package #:eikonal.harness.llm.llm)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The typed error
@@ -1104,7 +1104,7 @@ A request whose signal has aborted, or a failure that classifies itself as
 ABORTED, ends the stream as `aborted`; everything else ends it as `error`."
   (let ((failure (normalize-llm-failure error)))
     (list :type :finish
-          :reason (list :kind (if (or (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+          :reason (list :kind (if (or (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
                                       (equal "ABORTED" (getf failure :code)))
                                   :aborted
                                   :error)

@@ -21,7 +21,7 @@
 ;;;;     `applyGlobTool' is the entry point; the plugin's plugin function is
 ;;;;     REGISTER-TOOL-FS-SEARCH (see errors.lisp/index.lisp).
 
-(in-package #:dsh.fs.tool-fs-search)
+(in-package #:eikonal.harness.fs.tool-fs-search)
 
 (defparameter +glob-max-results+ 100
   "Default cap on paths retained inline by one `glob' call.")

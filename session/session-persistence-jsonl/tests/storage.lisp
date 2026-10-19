@@ -37,7 +37,7 @@
 ;;;; live-write contract (`LIVE_WRITE_BATCH_MAX_DELAY_MS' batching, which this
 ;;;; port replaces with a barrier drain).
 
-(in-package #:dsh.session.session-persistence-jsonl/tests)
+(in-package #:eikonal.harness.session.session-persistence-jsonl/tests)
 
 (in-suite jsonl-suite)
 
@@ -412,10 +412,10 @@
              (sb-thread:wait-on-semaphore done))
     (mapc #'sb-thread:join-thread workers)
     (is (null failures) "a parallel drain was refused: ~a" failures)
-    (is (= total (dsh.session.session-persistence-jsonl::%handle-cursor handle))
+    (is (= total (eikonal.harness.session.session-persistence-jsonl::%handle-cursor handle))
         "the cursor drifted past the log: ~a stored events, cursor ~a"
         (length (concurrent-written storage))
-        (dsh.session.session-persistence-jsonl::%handle-cursor handle))
+        (eikonal.harness.session.session-persistence-jsonl::%handle-cursor handle))
     (is (equal (loop for seq from 0 below total collect seq)
                (sort (copy-list (persisted-seqs storage)) #'<))
         "the stored log is not each routed seq exactly once")))

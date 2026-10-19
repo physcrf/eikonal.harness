@@ -1,10 +1,10 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.tool-worktree
+(defpackage #:eikonal.harness.experimental.tool-worktree
   (:use #:cl)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:define-tool)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-stringify)
   (:export

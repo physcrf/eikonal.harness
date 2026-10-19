@@ -33,7 +33,7 @@
 ;;;;     `registerProvider' files its effect into `this.ctx' upstream, which
 ;;;;     Cordis' traceable proxy rebinds to the caller, so a provider lives on the
 ;;;;     contributing fiber's lifetime.  There is no proxy here, so CTX is an
-;;;;     explicit argument — the convention DSH.JOBS.JOBS follows.  It decides the
+;;;;     explicit argument — the convention EIKONAL.HARNESS.JOBS.JOBS follows.  It decides the
 ;;;;     fiber that owns the registration, which is what makes the disposal of the
 ;;;;     contributing fiber unregister its provider (the HMR-safety property).
 ;;;;   The operational overrides come from the launch environment
@@ -48,7 +48,7 @@
 ;;;;     which an EQUAL hash table does not preserve.  The set of ids is the
 ;;;;     same; the sentence's order is made deterministic by sorting.
 
-(in-package #:dsh.web.web)
+(in-package #:eikonal.harness.web.web)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -58,7 +58,7 @@
   "The service name this seam provides.
 
 A symbol rather than the original's string, on the pattern the sibling service
-packages set: see DSH.SKILL.SKILL's +SKILLS-SERVICE-NAME+.")
+packages set: see EIKONAL.HARNESS.SKILL.SKILL's +SKILLS-SERVICE-NAME+.")
 
 (defparameter +search-provider-env+ "DSH_WEB_SEARCH_PROVIDER"
   "Environment override for the configured search provider id.")

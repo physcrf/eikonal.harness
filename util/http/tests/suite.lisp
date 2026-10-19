@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and the entry point
 
-(in-package #:dsh.util.http/tests)
+(in-package #:eikonal.harness.util.http/tests)
 
 (def-suite http-suite
   :description "The host HTTP transport over a real socket.")

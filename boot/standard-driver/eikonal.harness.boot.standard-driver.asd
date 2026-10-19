@@ -1,0 +1,129 @@
+(defsystem "eikonal.harness.boot.standard-driver"
+  :description "Common Lisp port of the standard profile's host and agent composition"
+  :long-description
+  "Port of the composition the `standard' agent preset names: the shared core
+bundle (`packages/bundle/base/cordis.patch.yml') plus the preset's own agent face
+(`packages/preset/agent-presets/presets/standard/agent.cordis.yml'), reduced to
+the profile this port implements — no delegation, no workflow, no web UI.
+
+The two upstream faces are YAML overlays naming npm packages whose `disabled'
+members are JavaScript expressions.  This driver builds the same composition as
+Lisp data, writes it to a file, and mounts it through EIKONAL.HARNESS.BOOT.APP-BOOT, so every
+row is resolved by the port's own plugin registry; the dependency list below is
+therefore the port's counterpart of the bundle's package.json, naming every system
+whose plugin a row mounts.  The host face is the base tree as the mode bundle
+leaves it: `bundle/web-app' disables exactly the per-session rows the agent face
+re-mounts, and mounting both faces whole would provide those services twice.  See
+log.md §4.7 for the row mapping and src/tree.lisp for the rule.
+
+Unlike the minimal driver, this one owns no transport.  Its deliverable is the
+composition: MAIN mounts the tree, reports every row that did not activate, and
+stops."
+  :version "0.1.0"
+  :license "MIT"
+  :depends-on ("cordis"
+               "cordis-loader"
+               "cordis-timer"
+               "eikonal.harness.boot.app-boot"
+               "eikonal.harness.util.crypto"
+               "eikonal.harness.util.home-paths"
+               ;; the host face's systems
+               "eikonal.harness.llm.llm"
+               "eikonal.harness.llm.llm-retry"
+               "eikonal.harness.llm.deepseek-llm-api-extensions"
+               "eikonal.harness.core.agent"
+               "eikonal.harness.core.session"
+               "eikonal.harness.session.session-projection"
+               "eikonal.harness.storage.storage"
+               "eikonal.harness.storage.storage-json"
+               "eikonal.harness.storage.storage-domain"
+               "eikonal.harness.subprocess.subprocess-local"
+               "eikonal.harness.sandbox.sandbox"
+               "eikonal.harness.sandbox.sandbox-policy"
+               "eikonal.harness.sandbox.local"
+               "eikonal.harness.shell.bash-sandbox"
+               "eikonal.harness.interaction.user-approval"
+               "eikonal.harness.interaction.permission-presets"
+               "eikonal.harness.shell.shell-env"
+               "eikonal.harness.settings.settings"
+               "eikonal.harness.credentials.credentials-local"
+               "eikonal.harness.session.session-persistence-jsonl"
+               "eikonal.harness.attachment.attachment-local"
+               "eikonal.harness.session.session-log-deepseek"
+               "eikonal.harness.session.session-title"
+               "eikonal.harness.session.session-title-first-prompt-llm"
+               "eikonal.harness.interaction.user-questions"
+               "eikonal.harness.core.agent-default-model"
+               "eikonal.harness.jobs.jobs-local"
+               "eikonal.harness.session.session-projection-cache"
+               "eikonal.harness.fs.fs-observation-policy"
+               "eikonal.harness.fs.fs-sandbox"
+               "eikonal.harness.session.working-directory"
+               "eikonal.harness.session.tool-working-directory"
+               "eikonal.harness.skill.skill"
+               "eikonal.harness.interaction.commands"
+               "eikonal.harness.feedback.command-feedback"
+               "eikonal.harness.goal.goal"
+               "eikonal.harness.goal.goal-round-driver"
+               "eikonal.harness.llm.token-meter"
+               "eikonal.harness.compaction.compaction-image-offload"
+               "eikonal.harness.session.session-checkpoint-policy"
+               "eikonal.harness.spill.spill-local"
+               "eikonal.harness.guard.timeout-policy"
+               "eikonal.harness.guard.repeat-tool-reminder"
+               "eikonal.harness.ptc-runtime.ptc-runtime"
+               "eikonal.harness.web.web"
+               "eikonal.harness.web.web-search-deepseek"
+               "eikonal.harness.web.web-fetch-http"
+               "eikonal.harness.mcp.mcp-resources"
+               "eikonal.harness.core.tools"
+               "eikonal.harness.core.system-prompt"
+               "eikonal.harness.llm.llm-deepseek"
+               ;; The HTTP transport seam the llm-deepseek row names (see TREE.LISP).
+               "eikonal.harness.util.http"
+               "eikonal.harness.core.agent-loop"
+               ;; the preset registry row
+               "eikonal.harness.preset.agent-preset-registry"
+               ;; The standard face is one agent-preset row, so the plugin that
+               ;; reads it must be registered in the loader's table.
+               "eikonal.harness.preset.agent-preset"
+               ;; the agent face's systems
+               "eikonal.harness.preset.persona"
+               "eikonal.harness.context.agent-instructions"
+               "eikonal.harness.shell.tool-bash"
+               "eikonal.harness.fs.tool-fs"
+               "eikonal.harness.fs.tool-fs-search"
+               "eikonal.harness.jobs.tool-jobs"
+               "eikonal.harness.skill.skill-filesystem"
+               "eikonal.harness.skill.tool-skill"
+               "eikonal.harness.goal.command-goal"
+               "eikonal.harness.goal.tool-goal"
+               "eikonal.harness.plan.plan-mode"
+               "eikonal.harness.compaction.compaction-basic"
+               "eikonal.harness.compaction.command-compact"
+               "eikonal.harness.compaction.compaction-tool-result-pruner"
+               "eikonal.harness.interaction.tool-ask-user"
+               "eikonal.harness.todo.tool-todo"
+               "eikonal.harness.web.tool-web"
+               "eikonal.harness.deliverables.tool-present")
+  :serial t
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "plan-section")
+                             (:file "tree")
+                             (:file "deployment")
+                             (:file "index"))))
+  :in-order-to ((test-op (test-op "eikonal.harness.boot.standard-driver/tests"))))
+
+(defsystem "eikonal.harness.boot.standard-driver/tests"
+  :description "FiveAM test suite for the standard driver Common Lisp port"
+  :depends-on ("eikonal.harness.boot.standard-driver" "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "package")
+                             (:file "suite")
+                             (:file "tree"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.boot.standard-driver/tests '#:run-tests)))

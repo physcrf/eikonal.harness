@@ -16,7 +16,7 @@
 ;;;; is this one; the tests that pin retention read it through the package's own
 ;;;; accessor rather than through a public query.
 
-(in-package #:dsh.util.deque)
+(in-package #:eikonal.harness.util.deque)
 
 (defconstant +min-capacity+ 16
   "Slots the storage falls back to, and never goes below.")

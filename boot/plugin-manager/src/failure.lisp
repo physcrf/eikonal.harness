@@ -7,7 +7,7 @@
 ;;;; A Common Lisp condition reports through the same slot, which means a caller
 ;;;; that wants a localized line catches the condition and ignores its report.
 
-(in-package #:dsh.boot.plugin-manager)
+(in-package #:eikonal.harness.boot.plugin-manager)
 
 (deftype management-code ()
   "The management rejections a caller can render."

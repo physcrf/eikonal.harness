@@ -20,7 +20,7 @@
 ;;;;     not part of this module's seam, so the usage answers the header's
 ;;;;     creation time with a zero window rather than inventing a pressure.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defparameter +mods-api-version+
   (list "version" "claude-code-mods/0.1" "engine" "deepseek-harness")

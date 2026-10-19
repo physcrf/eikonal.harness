@@ -23,7 +23,7 @@
 ;;;;     `request.agent_preset' is `:AGENT-PRESET' here, like every other tool
 ;;;;     argument this port models.
 
-(in-package #:dsh.subagent.tool-subagent)
+(in-package #:eikonal.harness.subagent.tool-subagent)
 
 (defstruct (subagent-preset-selection
             (:constructor %make-subagent-preset-selection

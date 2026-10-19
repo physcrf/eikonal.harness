@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the helper runtime's dispatch
 
-(in-package #:dsh.ssh.ssh-helper-runtime/tests)
+(in-package #:eikonal.harness.ssh.ssh-helper-runtime/tests)
 
 (def-suite helper-runtime-suite :description "The SSH helper runtime's dispatch.")
 

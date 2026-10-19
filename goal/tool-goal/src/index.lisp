@@ -27,7 +27,7 @@
 ;;;;     A service list must be a list of names; a vector would be read as an
 ;;;;     invalid declaration.
 
-(in-package #:dsh.goal.tool-goal)
+(in-package #:eikonal.harness.goal.tool-goal)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns

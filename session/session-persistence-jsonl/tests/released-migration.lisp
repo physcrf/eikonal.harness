@@ -23,7 +23,7 @@
 ;;;;     covered by `tests/generation.lisp'`s source-changed case.
 ;;;;   The generated system id is compared by shape, not by digest
 ;;;;     The original builds the `v2-to-v3-system-<sha256>' id inline; this port
-;;;;     digests with MD5 (recorded in DSH.SESSION.SESSION-FORMAT-V2-TO-V3), so the
+;;;;     digests with MD5 (recorded in EIKONAL.HARNESS.SESSION.SESSION-FORMAT-V2-TO-V3), so the
 ;;;;     case checks the `v2-to-v3-system-' prefix and the message rather than the
 ;;;;     exact hex.
 ;;;;   Derived-session assertions use this port's accessors
@@ -33,7 +33,7 @@
 ;;;;     `eventAt' have no counterpart here, so a case that asserts them asserts
 ;;;;     the equivalent stored-event slice instead.
 
-(in-package #:dsh.session.session-persistence-jsonl/tests)
+(in-package #:eikonal.harness.session.session-persistence-jsonl/tests)
 
 (in-suite jsonl-suite)
 
@@ -558,11 +558,11 @@ An `assistant/message' carries the assembled message and a surface operation; an
       ;; The provider-neutral message evidence survives the PTC rename.
       (is (eq :tool/ptc-dispatch-start (getf (aref events 6) :type)))
       (is (eq :tool/ptc-dispatch (getf (aref events 7) :type)))
-      (let* ((session (dsh.core.session:session-from-restore
+      (let* ((session (eikonal.harness.core.session:session-from-restore
                        id events (session-log-scan-meta published)
                        (session-log-offset (session-log-scan-inherited-event-count published))
                        :shared-frozen))
-             (messages (coerce (dsh.core.session:session-derive-messages session) 'vector)))
+             (messages (coerce (eikonal.harness.core.session:session-derive-messages session) 'vector)))
         ;; Provider-neutral message preservation across the PTC rename.
         (is (same #("tools-code-mode:user" "tools-code-mode:assistant"
                     "tools-code-mode:result" "tools-code-mode:root-call:image-context")

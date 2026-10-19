@@ -25,10 +25,10 @@
 ;;;;
 ;;;;   Immutability is not re-implemented
 ;;;;     `callConfigEquals` only reads, and the `deepFreeze` the loop applies to
-;;;;     each built request has no counterpart; see DSH.UTIL.VALUES, which drops
+;;;;     each built request has no counterpart; see EIKONAL.HARNESS.UTIL.VALUES, which drops
 ;;;;     it, and MESSAGE.LISP, where the detaching copy takes its place.
 
-(in-package #:dsh.llm.llm)
+(in-package #:eikonal.harness.llm.llm)
 
 (defparameter +agent-loop-requests+
   (make-hash-table :test #'eq :weakness :key)

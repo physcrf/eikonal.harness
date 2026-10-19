@@ -4,14 +4,14 @@
 ;;;; scope a row can be mounted into, through the prompt registry, the scope
 ;;;; store, and Cordis itself.
 
-(defpackage #:dsh.preset.persona/tests
+(defpackage #:eikonal.harness.preset.persona/tests
   (:use #:cl #:fiveam #:cordis)
-  (:import-from #:dsh.preset.persona
+  (:import-from #:eikonal.harness.preset.persona
                 #:persona
                 #:+config-schema+
                 #:check-config
                 #:register-persona)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:+persona-prefix-section+
                 #:+persona-suffix-section+
@@ -21,7 +21,7 @@
                 #:system-prompt-variable
                 #:system-prompt-assemble
                 #:render-prompt)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-of
                 #:scope-ctx

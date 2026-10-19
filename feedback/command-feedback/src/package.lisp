@@ -14,22 +14,22 @@
 ;;;; acknowledgement reports; and the JSON model's empty-object sentinel, which
 ;;;; is what a submission carrying neither text nor category records.
 
-(defpackage #:dsh.feedback.command-feedback
+(defpackage #:eikonal.harness.feedback.command-feedback
   (:use #:cl)
-  (:import-from #:dsh.interaction.commands
+  (:import-from #:eikonal.harness.interaction.commands
                 #:+commands-service-name+
                 #:command-definition-id
                 #:command-runtime-register)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:session-append
                 #:session-id
                 #:session-store-get)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
-  (:import-from #:dsh.identity.anonymous-user-id
+  (:import-from #:eikonal.harness.identity.anonymous-user-id
                 #:get-or-create-anonymous-user-id)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+)
   (:export
    ;; the module's own names

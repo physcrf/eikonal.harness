@@ -1,47 +1,47 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.claude-code-mods
+(defpackage #:eikonal.harness.experimental.claude-code-mods
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field
                 #:json-object-p
                 #:json-stringify
                 #:json-parse)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-id
                 #:agent-session
                 #:agent-options)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:make-deadline
                 #:deadline-signal
                 #:deadline-dispose
                 #:timeout-of)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-followup)
-  (:import-from #:dsh.interaction.commands
+  (:import-from #:eikonal.harness.interaction.commands
                 #:command-runtime-execute
                 #:command-runtime-list)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:define-tool
                 #:tool-runtime-execute
                 #:tool-runtime-register
                 #:tool-runtime-schemas)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:scope-of)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-ctx)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:subprocess-spawn
                 #:subprocess-handle-done
                 #:subprocess-handle-collected
                 #:subprocess-collected-stdout
                 #:subprocess-collected-stderr
                 #:subprocess-output-reader-read-from)
-  (:import-from #:dsh.fs.fs
+  (:import-from #:eikonal.harness.fs.fs
                 #:fs-dir-entry-name
                 #:fs-dir-entry-size
                 #:fs-dir-entry-type
@@ -53,7 +53,7 @@
                 #:file-system-resolve
                 #:file-system-stat
                 #:file-system-write-text)
-  (:import-from #:dsh.storage.storage-domain
+  (:import-from #:eikonal.harness.storage.storage-domain
                 #:make-domain-table
                 #:domain-define
                 #:domain-facility-open
@@ -61,7 +61,7 @@
                 #:kv-table-get
                 #:kv-table-put
                 #:kv-table-delete)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:event-type
                 #:session-derive-messages
                 #:session-events

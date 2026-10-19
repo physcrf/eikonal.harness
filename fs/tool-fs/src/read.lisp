@@ -22,7 +22,7 @@
 ;;;;     `args.offset ?? 1' treats `null' and an absent key alike, which `%NULLISH'
 ;;;;     reproduces for the pure presenter that runs on replayed arguments.
 
-(in-package #:dsh.fs.tool-fs)
+(in-package #:eikonal.harness.fs.tool-fs)
 
 (defparameter +read-limit+ 2000
   "Default and maximum number of lines returned by one `read' call.")

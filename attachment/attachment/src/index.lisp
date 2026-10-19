@@ -18,9 +18,9 @@
 ;;;;
 ;;;;   The service name is the string "attachments", not the symbol ATTACHMENTS
 ;;;;     `super(ctx, \'attachments\')' names the service with a string, and
-;;;;     DSH.LLM.LLM resolves the attachment store from the reflection store by
+;;;;     EIKONAL.HARNESS.LLM.LLM resolves the attachment store from the reflection store by
 ;;;;     that same string.  A string is therefore required, as it is for
-;;;;     DSH.FS.FS's \"fs\", and +ATTACHMENTS-SERVICE-NAME+ is the one name both
+;;;;     EIKONAL.HARNESS.FS.FS's \"fs\", and +ATTACHMENTS-SERVICE-NAME+ is the one name both
 ;;;;     sides spell.
 ;;;;   An abstract member is a generic function whose base method signals
 ;;;;     `imageLimits', `validateImage', `saveImage', and `readImage' are
@@ -35,7 +35,7 @@
 ;;;;     a caller catches it.  Cancellation happens in the call, so the default
 ;;;;     members check the signal first and refuse synchronously, exactly as the
 ;;;;     original's `signal.throwIfAborted()' does before its `Promise.reject'.
-;;;;   `AbortSignal' is DSH.UTIL.TIMEOUT's signal
+;;;;   `AbortSignal' is EIKONAL.HARNESS.UTIL.TIMEOUT's signal
 ;;;;     The two default members that read one call ABORT-SIGNAL-ABORTED-P and
 ;;;;     re-signal ABORT-SIGNAL-REASON, which is the whole of `throwIfAborted'.
 ;;;;   The `declare module' augmentation is not ported
@@ -43,7 +43,7 @@
 ;;;;     declaration with no runtime counterpart; a consumer resolves the service
 ;;;;     by +ATTACHMENTS-SERVICE-NAME+.
 
-(in-package #:dsh.attachment.attachment)
+(in-package #:eikonal.harness.attachment.attachment)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service name
@@ -52,7 +52,7 @@
 (defparameter +attachments-service-name+ "attachments"
   "The name the attachment store registers under, as a context key.
 
-A string, not a symbol, because DSH.LLM.LLM's attachment seam resolves it as the
+A string, not a symbol, because EIKONAL.HARNESS.LLM.LLM's attachment seam resolves it as the
 string \"attachments\" through the reflection store.  A DEFPARAMETER rather than
 a DEFCONSTANT because the value is a string; SBCL compares a redefined constant
 by EQL and two equal strings never are, which signals DEFCONSTANT-UNEQL on every
@@ -119,8 +119,8 @@ the slot, because a :BEFORE method runs before the slot initargs are stored."
 The original's `signal.throwIfAborted()' throws the abort reason; a reason that is
 a condition is re-signalled as it stands, so its identity survives, and any other
 reason becomes an error carrying its text."
-  (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
-    (let ((reason (dsh.util.timeout:abort-signal-reason signal)))
+  (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
+    (let ((reason (eikonal.harness.util.timeout:abort-signal-reason signal)))
       (if (typep reason 'condition)
           (error reason)
           (error 'simple-error
@@ -218,7 +218,7 @@ dimensions.")
    "Read one image and verify its bytes still match the recorded reference.
 
 REF is a durable reference from the session log and SIGNAL an optional
-DSH.UTIL.TIMEOUT:ABORT-SIGNAL.  Answers a `StoredImageAttachment' plist: the
+EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL.  Answers a `StoredImageAttachment' plist: the
 verified bytes and the normalized attachment reference.  Signals the signal's
 reason when aborted, or a storage failure when verification fails.")
   (:method ((store attachment-store) ref &optional signal)
@@ -308,7 +308,7 @@ keeps this default rejection.")
    "Read and verify one verbatim stored file as bounded chunks.
 
 REF is a durable file reference from the session log and SIGNAL an optional
-DSH.UTIL.TIMEOUT:ABORT-SIGNAL.  A provider must not collect the complete file in
+EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL.  A provider must not collect the complete file in
 memory.  Answers an iterable of exact file bytes in order; an integrity failure
 signals.  A backend without verbatim file reads keeps this default rejection, and
 an already-aborted SIGNAL is signalled before it.")
@@ -340,7 +340,7 @@ reference.")
 REF is a durable provider-independent normalized attachment reference and TARGET
 a route-chosen `ImageRequestTarget' plist: dimensions and a byte target, where an
 unmet byte target yields the smallest ladder output.  SIGNAL is an optional
-DSH.UTIL.TIMEOUT:ABORT-SIGNAL.  Answers a `RequestImageAttachment' plist: request
+EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL.  Answers a `RequestImageAttachment' plist: request
 bytes and the cache/upload identity covering every transform input.  A backend
 without request-image derivation keeps this default rejection, and an
 already-aborted SIGNAL is signalled before it.")

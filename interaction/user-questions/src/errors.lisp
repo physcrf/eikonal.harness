@@ -18,10 +18,10 @@
 ;;;;
 ;;;;   The code slot is inherited, and the reader is a function over it
 ;;;;     Upstream `UserQuestionError extends HarnessError', which already stores
-;;;;     `code' and `message'.  DSH.LLM.LLM's `HARNESS-ERROR' is the same base
+;;;;     `code' and `message'.  EIKONAL.HARNESS.LLM.LLM's `HARNESS-ERROR' is the same base
 ;;;;     here, so this class declares no slot of its own and
 ;;;;     USER-QUESTION-ERROR-CODE is the package's own reader over the inherited
-;;;;     one — the spelling DSH.FS.TOOL-FS-SEARCH's SEARCH-ERROR-CODE already
+;;;;     one — the spelling EIKONAL.HARNESS.FS.TOOL-FS-SEARCH's SEARCH-ERROR-CODE already
 ;;;;     uses.  A second `code' slot would be a distinct slot that merely shared
 ;;;;     a print name with the inherited one, so the reader is a function
 ;;;;     instead.
@@ -31,7 +31,7 @@
 ;;;;     object; here the same cause is the base's own `:cause' initarg, which is
 ;;;;     also what ABORTED-QUESTION passes when an abort raced an answerer.
 
-(in-package #:dsh.interaction.user-questions)
+(in-package #:eikonal.harness.interaction.user-questions)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The failure family

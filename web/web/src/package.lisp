@@ -14,14 +14,14 @@
 ;;;; CORDIS stays qualified at each site, as the sibling service packages keep
 ;;;; it, so the framework's shadowed `provide' never reaches this namespace.
 
-(defpackage #:dsh.web.web
+(defpackage #:eikonal.harness.web.web
   (:use #:cl)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error
                 #:harness-error-code
                 #:harness-error-message
                 #:harness-error-cause)
-  (:import-from #:dsh.util.launch-environment
+  (:import-from #:eikonal.harness.util.launch-environment
                 #:launch-environment-of
                 #:launch-environment-get
                 #:launch-environment-entry-value)

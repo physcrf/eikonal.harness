@@ -36,11 +36,11 @@
 ;;;;     plist states exactly one of `:retain-ratio' and `:retain-tokens'; the
 ;;;;     reader of the other answers NIL, which is the original's `undefined'.
 ;;;;   `deepFreeze' is the identity
-;;;;     See DSH.UTIL.VALUES; the calls are kept where the original makes them,
+;;;;     See EIKONAL.HARNESS.UTIL.VALUES; the calls are kept where the original makes them,
 ;;;;     because each names a contract — a resolved config shared by many readers
 ;;;;     — that the port states and cannot enforce.
 
-(in-package #:dsh.compaction.compaction-basic)
+(in-package #:eikonal.harness.compaction.compaction-basic)
 
 ;;; ---------------------------------------------------------------------------
 ;;; One resolved config

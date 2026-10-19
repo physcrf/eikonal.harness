@@ -11,7 +11,7 @@
 ;;;;     The original bounds the summary by characters after collapsing whitespace;
 ;;;;     the same rule applies here.
 
-(in-package #:dsh.experimental.hook-protocol)
+(in-package #:eikonal.harness.experimental.hook-protocol)
 
 (defparameter +default-stderr-summary-max-chars+ 2000
   "Default bound on a recorded stderr summary, in characters.")

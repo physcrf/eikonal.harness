@@ -25,12 +25,12 @@
 ;;;;     names — never differ in key order, so the difference is reachable only
 ;;;;     by a hand-built schema.
 
-(in-package #:dsh.core.session)
+(in-package #:eikonal.harness.core.session)
 
 (defun %adapter-defaults (header)
   "HEADER's adapter-default record, or NIL when it states none.
 
-An empty object is not a record here — it is `DSH.UTIL.JSON:+EMPTY-OBJECT+`, the
+An empty object is not a record here — it is `EIKONAL.HARNESS.UTIL.JSON:+EMPTY-OBJECT+`, the
 keyword that package spells `{}` with — and it marks nothing, which is what the
 original's `adapterDefaults?.reasoningEffort` reads off `{}`.  Returning NIL for
 it is what keeps the three readers below total."
@@ -73,7 +73,7 @@ comparison."
 (defun header-equals (a b)
   "Whether two canonical headers state the same request.
 
-Every field is compared: the call configuration through DSH.LLM.LLM's
+Every field is compared: the call configuration through EIKONAL.HARNESS.LLM.LLM's
 CALL-CONFIG-EQUALS, the two adapter-default markers, and the tool schemas in
 order.  An absent tool list and an empty one are the same canonical absence."
   (and (call-config-equals (getf a :config) (getf b :config))

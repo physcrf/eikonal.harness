@@ -25,7 +25,7 @@
 ;;;;     `noRefs' and `lineWidth: -1' are the semantics this writer states
 ;;;;     directly: values are emitted where they occur and never folded.
 
-(in-package #:dsh.preset.agent-preset-registry)
+(in-package #:eikonal.harness.preset.agent-preset-registry)
 
 (defparameter +yaml-reserved-scalars+
   '("true" "false" "null" "yes" "no" "on" "off" "~")

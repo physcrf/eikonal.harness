@@ -6,16 +6,16 @@
 ;;;; index.lisp — an export list is what a Common Lisp package has instead.
 ;;;;
 ;;;; The empty object is imported rather than used, the way
-;;;; DSH.SESSION.SESSION-PROJECTION imports what it reads from its neighbours:
-;;;; this module's object test is DSH.UTIL.JSON's, and `use' would adopt the
+;;;; EIKONAL.HARNESS.SESSION.SESSION-PROJECTION imports what it reads from its neighbours:
+;;;; this module's object test is EIKONAL.HARNESS.UTIL.JSON's, and `use' would adopt the
 ;;;; whole of that package to get one keyword and one predicate.
 
-(defpackage #:dsh.session.session-format
+(defpackage #:eikonal.harness.session.session-format
   (:use #:cl)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:snapshot-json-value
                 #:deep-freeze)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-p)
   (:export

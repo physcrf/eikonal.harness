@@ -24,7 +24,7 @@
 ;;;;     A promise is shared by handing it back; here the computed result or the
 ;;;;     signalled failure is cached, so a second `next' call answers the same.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (define-condition hook-timeout-error (error)
   ((budget-ms :initarg :budget-ms :reader hook-timeout-error-budget-ms))

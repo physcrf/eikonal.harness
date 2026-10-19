@@ -18,14 +18,14 @@
 ;;;;   The payload member is this port's spelling
 ;;;;     `{allowedModels}' is `(:ALLOWED-MODELS …)', which the log writer spells
 ;;;;     `allowed-models'.  The port reads only logs it wrote (see
-;;;;     dsh.session.session-persistence-jsonl/format.lisp).
+;;;;     eikonal.harness.session.session-persistence-jsonl/format.lisp).
 ;;;;
 ;;;;   State is the route array itself, or the NULL sentinel
 ;;;;     `stateOf(session, key)' answers `AllowedModelRoute[] | null'; this port
 ;;;;     spells JSON null as the symbol CL:NULL, so an unset policy is that
 ;;;;     sentinel and a live one is the vector of routes.
 
-(in-package #:dsh.subagent.tool-subagent)
+(in-package #:eikonal.harness.subagent.tool-subagent)
 
 (defparameter +model-selection-policy-key+ "subagentModelSelectionPolicy"
   "The projection key this unit registers and answers under.

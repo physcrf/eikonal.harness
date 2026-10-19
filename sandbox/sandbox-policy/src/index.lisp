@@ -25,7 +25,7 @@
 ;;;;     The original imports `dsh-agent' for its types alone, because its only use
 ;;;;     is the `Context.agents' declaration merge.  Reading `agent.session' is a
 ;;;;     property read there and a call here, and the port's `assemble-context-for'
-;;;;     puts the live agent in the context, so DSH.CORE.AGENT is a real dependency
+;;;;     puts the live agent in the context, so EIKONAL.HARNESS.CORE.AGENT is a real dependency
 ;;;;     rather than a type-only one.
 ;;;;
 ;;;;   The request-time contribution is an optional injection
@@ -39,7 +39,7 @@
 ;;;;     this port's writer for exactly that: a string becomes its quoted form.
 ;;;;
 ;;;;   The root is checked for absolute spelling, not for host identity
-;;;;     `isAbsolute' is `DSH.UTIL.HOME-PATHS:ABSOLUTE-PATH-P', a leading separator
+;;;;     `isAbsolute' is `EIKONAL.HARNESS.UTIL.HOME-PATHS:ABSOLUTE-PATH-P', a leading separator
 ;;;;     and nothing more.  A root holding `..' or a symlink is preserved verbatim,
 ;;;;     which is the point: the enforcing provider resolves filesystem identity on
 ;;;;     its own host, and this owner must not rewrite what it was handed.
@@ -55,7 +55,7 @@
 ;;;;     caller here from handing RESOLVE a mode outside the vocabulary, so the arm
 ;;;;     is kept and signals.
 
-(in-package #:dsh.sandbox.sandbox-policy)
+(in-package #:eikonal.harness.sandbox.sandbox-policy)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -64,7 +64,7 @@
 (defconstant +sandbox-policy-service-name+ 'sandbox-policy
   "The name the policy service registers under, as a context key.
 
-See DSH.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
 than the original's string: a context resolves a service by whatever key it was
 provided under, and EQUAL keeps a symbol and a string apart, so the name is one
 exported symbol every consumer imports rather than one string each spells.")
@@ -179,7 +179,7 @@ POLICY is a resolved plist as SANDBOX-POLICY-RESOLVE answers it."
   "The session of the agent an assembly is for, or NIL without one.
 
 CONTEXT is the caller's per-assembly plist, whose `:AGENT' is the live agent
-DSH.CORE.AGENT:ASSEMBLE-CONTEXT-FOR puts there.  A context that states no agent,
+EIKONAL.HARNESS.CORE.AGENT:ASSEMBLE-CONTEXT-FOR puts there.  A context that states no agent,
 or states something that is not one, is an assembly with no session to resolve a
 policy for."
   (let ((value (getf context :agent)))

@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:dsh.util.json/tests
-  (:use #:cl #:fiveam #:dsh.util.json)
+(defpackage #:eikonal.harness.util.json/tests
+  (:use #:cl #:fiveam #:eikonal.harness.util.json)
   (:export #:run-tests))

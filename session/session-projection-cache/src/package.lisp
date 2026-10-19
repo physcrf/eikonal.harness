@@ -10,14 +10,14 @@
 ;;;; json seam the wire-object reader and the empty object, and the values seam
 ;;;; the lossless snapshot.
 
-(defpackage #:dsh.session.session-projection-cache
+(defpackage #:eikonal.harness.session.session-projection-cache
   (:use #:cl)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:snapshot-json-value)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:event-type
                 #:session-header
@@ -30,14 +30,14 @@
                 #:session-inherited-event-count
                 #:session-store-flush
                 #:session-store-get)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-checkpoint
                 #:session-projection-registry-hydrate
                 #:session-projection-registry-restore
                 #:session-projection-registry-view-checkpoint)
-  (:import-from #:dsh.storage.storage-domain
+  (:import-from #:eikonal.harness.storage.storage-domain
                 #:+storage-domain-service-name+
                 #:domain-close
                 #:domain-define

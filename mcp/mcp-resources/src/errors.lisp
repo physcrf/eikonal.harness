@@ -18,7 +18,7 @@
 ;;;;     ported cases assert those substrings, so each family renders the same
 ;;;;     sentence from the SERVER slot rather than carrying a pre-rendered MESSAGE.
 
-(in-package #:dsh.mcp.mcp-resources)
+(in-package #:eikonal.harness.mcp.mcp-resources)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

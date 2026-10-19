@@ -26,7 +26,7 @@
 ;;;;     so both are slots and the report is computed from them: one place a
 ;;;;     message can be wrong instead of two.
 
-(in-package #:dsh.credentials.credentials)
+(in-package #:eikonal.harness.credentials.credentials)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

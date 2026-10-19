@@ -15,8 +15,8 @@
 ;;;;
 ;;;;   projection state  a plist of RETRY-STATE-KEY -> (:retry N :retry-id "…")
 ;;;;   record names      :LLM/RETRY and :LLM/RETRY-STARTED, the session format's
-;;;;                     own types, which DSH.CORE.SESSION knows and
-;;;;                     DSH.LLM.TOKEN-METER consumes
+;;;;                     own types, which EIKONAL.HARNESS.CORE.SESSION knows and
+;;;;                     EIKONAL.HARNESS.LLM.TOKEN-METER consumes
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -45,7 +45,7 @@
 ;;;;     The original's zod record is a JSON object with string keys, and its empty
 ;;;;     value is `{}'.  A plist keyed by the same RETRY-STATE-KEY strings is the
 ;;;;     port's spelling; its empty value is NIL, because a plist cannot spell the
-;;;;     empty object (see DSH.UTIL.VALUES).  The state schema reads NIL back as the
+;;;;     empty object (see EIKONAL.HARNESS.UTIL.VALUES).  The state schema reads NIL back as the
 ;;;;     empty record, so the fold and the durable checkpoint are unaffected.
 ;;;;   The config validator is the plugin's declared validator
 ;;;;     The original calls `validateConfig` inside `apply`, after the schema has
@@ -56,7 +56,7 @@
 ;;;;     `step/start` and `turn/end` answer a fresh NIL rather than a mutated one,
 ;;;;     which is the reference change the registry publishes on.
 
-(in-package #:dsh.llm.llm-retry)
+(in-package #:eikonal.harness.llm.llm-retry)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The cancellable wait
@@ -77,16 +77,16 @@ default and no recorded delay depends on it.")
 Answers NIL when SIGNAL was already aborted or aborts during the wait, and T once
 the full delay has elapsed.  This is ENVIRONMENT's `:delay', so it is what makes a
 retry wait cancellable by the request that owns it or by the plugin lifetime."
-  (when (dsh.util.timeout:abort-signal-aborted-p signal)
+  (when (eikonal.harness.util.timeout:abort-signal-aborted-p signal)
     (return-from %cancellable-delay nil))
   (let ((remaining (max 0 delay-ms)))
     (loop while (plusp remaining)
-          do (when (dsh.util.timeout:abort-signal-aborted-p signal)
+          do (when (eikonal.harness.util.timeout:abort-signal-aborted-p signal)
                (return-from %cancellable-delay nil))
              (let ((slice (min remaining +delay-slice-ms+)))
                (sleep (/ slice 1000))
                (decf remaining slice)))
-    (not (dsh.util.timeout:abort-signal-aborted-p signal))))
+    (not (eikonal.harness.util.timeout:abort-signal-aborted-p signal))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The retry-count projection
@@ -97,7 +97,7 @@ retry wait cancellable by the request that owns it or by the plugin lifetime."
 
 It is upstream's own `llmRetry', a string rather than a symbol because it is the
 key a projection value and its checkpoint row carry; see
-DSH.SESSION.SESSION-PROJECTION on why projection keys stay strings.")
+EIKONAL.HARNESS.SESSION.SESSION-PROJECTION on why projection keys stay strings.")
 
 (defun %state-entry (state key)
   "The retry entry STATE holds for KEY, or NIL when it holds none."
@@ -201,7 +201,7 @@ downstream continuation's own decision when this policy delegates, and
 `(:kind :retry)' when a retry was scheduled and its wait completed.  A lifetime
 that has already aborted answers NIL without entering the downstream policy, which
 is upstream's guard against a callback captured before disposal."
-  (if (dsh.util.timeout:abort-signal-aborted-p lifetime)
+  (if (eikonal.harness.util.timeout:abort-signal-aborted-p lifetime)
       nil
       (recover-request-error
        (%environment ctx registry (agent-session (getf payload :agent)) lifetime)
@@ -216,7 +216,7 @@ is upstream's guard against a callback captured before disposal."
 
 The original prints the JavaScript object key, which is the camelCase string it
 was written with.  This port's keys are keywords, so the report prints the
-lowercase symbol name — the spelling DSH.COMPACTION.COMPACTION-BASIC's config
+lowercase symbol name — the spelling EIKONAL.HARNESS.COMPACTION.COMPACTION-BASIC's config
 refusal already uses."
   (if (symbolp key) (string-downcase (symbol-name key)) (princ-to-string key)))
 
@@ -256,7 +256,7 @@ fiber, so unloading it withdraws both, and the lifetime signal it aborts is what
 stops a wait that is running or a callback the waterfall captured before disposal."
   (declare (ignore config))
   (let ((registry (context-get ctx +session-projections-service-name+))
-        (lifetime (dsh.util.timeout:make-abort-signal)))
+        (lifetime (eikonal.harness.util.timeout:make-abort-signal)))
     (session-projection-registry-register registry ctx +llm-retry-projection-definition+)
     (context-on ctx 'agent/request-error
                 (lambda (payload next)
@@ -264,7 +264,7 @@ stops a wait that is running or a callback the waterfall captured before disposa
     (context-effect ctx
                     (lambda ()
                       (lambda ()
-                        (dsh.util.timeout:abort-signal-abort lifetime "llm-retry plugin disposed")
+                        (eikonal.harness.util.timeout:abort-signal-abort lifetime "llm-retry plugin disposed")
                         nil))
                     "llm-retry: abort active recovery")
     nil))

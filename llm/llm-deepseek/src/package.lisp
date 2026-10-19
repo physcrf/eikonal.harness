@@ -14,21 +14,21 @@
 ;;;; identity casts; DEEPSEEK-FILE-SCOPE is kept, because it computes a digest.
 ;;;;
 ;;;; MD5 is required rather than assumed, for the same reason
-;;;; DSH.SPILL.SPILL-LOCAL requires it: SBCL ships it as a contrib, and reading
+;;;; EIKONAL.HARNESS.SPILL.SPILL-LOCAL requires it: SBCL ships it as a contrib, and reading
 ;;;; the SB-MD5 package without loading it is a package error.
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-md5))
 
-(defpackage #:dsh.llm.llm-deepseek
+(defpackage #:eikonal.harness.llm.llm-deepseek
   (:use #:cl)
   ;; Four names are imported rather than written with a package prefix: each is
   ;; the symbol a context matches a service by, and two packages writing the same
   ;; spelling intern two different symbols.  See INDEX.LISP's header.
-  (:import-from #:dsh.llm.llm #:llm)
-  (:import-from #:dsh.settings.settings #:settings)
-  (:import-from #:dsh.credentials.credentials #:credentials)
-  (:import-from #:dsh.llm.deepseek-llm-api-extensions #:deepseek-llm-api-extensions)
+  (:import-from #:eikonal.harness.llm.llm #:llm)
+  (:import-from #:eikonal.harness.settings.settings #:settings)
+  (:import-from #:eikonal.harness.credentials.credentials #:credentials)
+  (:import-from #:eikonal.harness.llm.deepseek-llm-api-extensions #:deepseek-llm-api-extensions)
   (:export
    ;; the Cordis plugin, registered under this name
    #:llm-deepseek

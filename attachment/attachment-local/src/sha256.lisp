@@ -4,7 +4,7 @@
 ;;;; `createHash('sha256')' in `store.ts', `file-store.ts', and
 ;;;; `request-image.ts'.  This port carries no crypto library and no external
 ;;;; binary, so the one algorithm those three files need is written out in full
-;;;; here — the same reading DSH.CONTEXT.AGENT-INSTRUCTIONS records for SHA-1,
+;;;; here — the same reading EIKONAL.HARNESS.CONTEXT.AGENT-INSTRUCTIONS records for SHA-1,
 ;;;; and for the same reason.
 ;;;;
 ;;;; Three members cover the three uses: a one-shot digest, a streaming state (a
@@ -18,7 +18,7 @@
 ;;;; in the state's own buffer, the schedule is expanded to 64 words, and the
 ;;;; eight working variables are folded back into the chaining value per block.
 
-(in-package #:dsh.attachment.attachment-local)
+(in-package #:eikonal.harness.attachment.attachment-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Constants

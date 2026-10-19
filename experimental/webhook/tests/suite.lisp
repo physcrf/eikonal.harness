@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the webhook runtime
 
-(in-package #:dsh.experimental.webhook/tests)
+(in-package #:eikonal.harness.experimental.webhook/tests)
 
 (def-suite webhook-suite :description "The webhook rule runtime.")
 
@@ -27,8 +27,8 @@ the default."
   (signals error (snapshot-delivery (delivery :received-at 1.5)))
   ;; The payload survives a JSON round trip.
   (is (equal "opened"
-             (dsh.util.json:json-object-field
-              (dsh.experimental.webhook:verified-webhook-delivery-payload (snapshot-delivery (delivery)))
+             (eikonal.harness.util.json:json-object-field
+              (eikonal.harness.experimental.webhook:verified-webhook-delivery-payload (snapshot-delivery (delivery)))
               "action"))))
 
 (test registering-a-rule-validates-it-and-refuses-a-duplicate

@@ -25,14 +25,14 @@
 ;;;; ported:
 ;;;;   - generationLogFilename(-0, 'none') is expected to refuse negative zero.
 ;;;;     A Common Lisp reader has no `-0' integer literal, so the value cannot be
-;;;;     constructed; the same reason DSH.SESSION.SESSION-FORMAT's own `json.lisp'
+;;;;     constructed; the same reason EIKONAL.HARNESS.SESSION.SESSION-FORMAT's own `json.lisp'
 ;;;;     records for its version of this check.
 ;;;;   - 'incrementally scans records split across reusable decoder chunks' relies
 ;;;;     on Node reusing a `Buffer' the scanner had to copy; the CL case splits at
 ;;;;     a multi-byte character's first byte and mutates the first chunk instead,
 ;;;;     which pins the same copy-the-fragment behavior.
 
-(in-package #:dsh.session.session-persistence-jsonl/tests)
+(in-package #:eikonal.harness.session.session-persistence-jsonl/tests)
 
 (in-suite jsonl-suite)
 

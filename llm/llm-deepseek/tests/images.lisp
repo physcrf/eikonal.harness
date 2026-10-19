@@ -1,6 +1,6 @@
 ;;;; images.lisp --- vision-token accounting and request-image geometry
 
-(in-package #:dsh.llm.llm-deepseek/tests)
+(in-package #:eikonal.harness.llm.llm-deepseek/tests)
 
 (in-suite deepseek-suite)
 
@@ -22,7 +22,7 @@
 
 (defun image-ref (&key (id +attachment-a+)
                        (width 100) (height 100) (name "x.png"))
-  "One durable image reference, shaped as DSH.LLM.LLM declares it."
+  "One durable image reference, shaped as EIKONAL.HARNESS.LLM.LLM declares it."
   (list :attachment-id id :media-type "image/png" :bytes 4000
         :width width :height height :name name))
 

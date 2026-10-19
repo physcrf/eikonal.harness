@@ -20,11 +20,11 @@
 ;;;;     `Buffer.byteLength(text, "utf8")' is the length of this port's UTF-8
 ;;;;     encoding of TEXT.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defun %fs-text-bytes (text)
   "The number of UTF-8 octets TEXT occupies."
-  (length (dsh.util.crypto:string-to-octets text)))
+  (length (eikonal.harness.util.crypto:string-to-octets text)))
 
 (defun %fs-kind (type)
   "Claude Code's entry kind for a filesystem TYPE."

@@ -13,7 +13,7 @@
 ;;;;     integer is a malformed record here, because a summary with `NaN' lines is worse
 ;;;;     than a refused one.
 
-(in-package #:dsh.deliverables.workspace-changes)
+(in-package #:eikonal.harness.deliverables.workspace-changes)
 
 (defun %split-nul (output)
   "OUTPUT split on NUL, with the trailing empty element kept."

@@ -13,7 +13,8 @@ become an explicit driver loop."
                ;; The wall clock in milliseconds: the original's logger stamps
                ;; `Date.now()', and `GET-UNIVERSAL-TIME' counts whole seconds, so
                ;; every exporter that diffed two stamps read 1000x too small.
-               "cosmokit")
+               "cosmokit"
+               "eikonal.harness.util.threads")
   :serial t
   :components ((:module "src"
                 :serial t

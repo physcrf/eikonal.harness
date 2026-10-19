@@ -16,12 +16,12 @@
 ;;;;   A subagent error renders through its report
 ;;;;     `String(error)' prefixes an `Error' with `Error: '; PRINC-TO-STRING of a
 ;;;;     condition writes its report, so a failure detail is the same sentence
-;;;;     without that prefix — the rendering DSH.INTERACTION.COMMANDS records.
+;;;;     without that prefix — the rendering EIKONAL.HARNESS.INTERACTION.COMMANDS records.
 ;;;;   The outcome is a plist
-;;;;     `JobOutcome' is a plist keyed by keyword kebab-case, as DSH.JOBS.JOBS
+;;;;     `JobOutcome' is a plist keyed by keyword kebab-case, as EIKONAL.HARNESS.JOBS.JOBS
 ;;;;     reads one.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 (defun %stop-reason-text (reason)
   "REASON rendered the way the original's `String(stopReason)' renders it."

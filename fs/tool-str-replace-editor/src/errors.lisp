@@ -22,7 +22,7 @@
 ;;;;     branch a second, and the two `view_range' bounds a third pair; each is
 ;;;;     one class parameterized by its slots rather than one class per call site.
 
-(in-package #:dsh.fs.tool-str-replace-editor)
+(in-package #:eikonal.harness.fs.tool-str-replace-editor)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

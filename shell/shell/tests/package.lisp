@@ -1,8 +1,8 @@
 ;;;; package.lisp --- package definition for the test suite
 
-(defpackage #:dsh.shell.shell/tests
+(defpackage #:eikonal.harness.shell.shell/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.shell.shell
+  (:import-from #:eikonal.harness.shell.shell
                 #:+shell-service-name+
                 #:+shell-settings-namespace+
                 #:+dsh-env-prefix+

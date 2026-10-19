@@ -7,13 +7,13 @@
 ;;;; Differences from the original:
 ;;;;
 ;;;;   * `expect(Object.isFrozen(resolved)).toBe(true)' has no counterpart: the
-;;;;     port's DEEP-FREEZE is the identity (see DSH.UTIL.VALUES), so the frozen
+;;;;     port's DEEP-FREEZE is the identity (see EIKONAL.HARNESS.UTIL.VALUES), so the frozen
 ;;;;     contract is stated in config.lisp's header rather than tested.
 ;;;;   * The bad-value table's keys are kebab-case keywords, so the unknown-key
 ;;;;     cases name `threshold-rato' where the original named `thresholdRato'.
 ;;;;   * `modelPolicies' is a general vector here, not a JavaScript array.
 
-(in-package #:dsh.compaction.compaction-basic/tests)
+(in-package #:eikonal.harness.compaction.compaction-basic/tests)
 
 (in-suite basic-compaction-suite)
 

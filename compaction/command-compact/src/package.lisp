@@ -11,13 +11,13 @@
 ;;;; point, and the result readers the accounting needs; and the two utilities —
 ;;;; the abort-signal predicate and the closed-union backstop.
 
-(defpackage #:dsh.compaction.command-compact
+(defpackage #:eikonal.harness.compaction.command-compact
   (:use #:cl)
-  (:import-from #:dsh.interaction.commands
+  (:import-from #:eikonal.harness.interaction.commands
                 #:+commands-service-name+
                 #:command-definition-id
                 #:command-runtime-register)
-  (:import-from #:dsh.compaction.compaction
+  (:import-from #:eikonal.harness.compaction.compaction
                 #:+compaction-service-name+
                 #:compaction-engine-compact-now
                 #:compaction-result-shadowed-seqs
@@ -25,9 +25,9 @@
                 #:compaction-result-summary-seq
                 #:manual-compaction-error
                 #:manual-compaction-error-code)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:assert-never)
   (:export
    ;; the module's own names

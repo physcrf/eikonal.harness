@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.api.account-controller
+(defpackage #:eikonal.harness.api.account-controller
   (:use #:cl)
   (:export
    #:+account-provider+

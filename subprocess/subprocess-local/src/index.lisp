@@ -48,7 +48,7 @@
 ;;;;     AggregateError.  Here one failure is signalled unchanged and several
 ;;;;     arrive as SUBPROCESS-TEARDOWN-ERROR, so both readings survive.
 
-(in-package #:dsh.subprocess.subprocess-local)
+(in-package #:eikonal.harness.subprocess.subprocess-local)
 
 (defconstant +executable-path-separator+ #\:
   "The character PATH entries are separated by on POSIX.
@@ -68,7 +68,7 @@ ported, as everywhere else in this backend.")
   "PATH with empty, `.`, and `..` segments folded away.
 
 The original gets this from `path.resolve'; the same folding appears in
-DSH.SPILL.SPILL-LOCAL, which needs it for the same reason and does not export it."
+EIKONAL.HARNESS.SPILL.SPILL-LOCAL, which needs it for the same reason and does not export it."
   (let ((segments '()))
     (dolist (segment (uiop:split-string path :separator "/"))
       (cond ((or (string= segment "") (string= segment ".")) nil)
@@ -126,7 +126,7 @@ bit is not one either."
 (cordis:defservice local-subprocess-runtime (subprocess-runtime)
     ((internals :initform nil :accessor local-subprocess-runtime-internals)
      (live :initform nil :accessor %runtime-live)
-     (lock :initform (sb-thread:make-mutex :name "local subprocess live set")
+     (lock :initform (dsh-threads:make-mutex :name "local subprocess live set")
            :reader %runtime-lock))
   :documentation
   "The local subprocess backend, registered as the `subprocess' service.
@@ -161,17 +161,17 @@ original's own disposer has."
      "local subprocess teardown")))
 
 (defun %add-live (runtime handle)
-  (sb-thread:with-mutex ((%runtime-lock runtime))
+  (dsh-threads:with-mutex ((%runtime-lock runtime))
     (push handle (%runtime-live runtime)))
   handle)
 
 (defun %forget-live (runtime handle)
-  (sb-thread:with-mutex ((%runtime-lock runtime))
+  (dsh-threads:with-mutex ((%runtime-lock runtime))
     (setf (%runtime-live runtime) (remove handle (%runtime-live runtime))))
   nil)
 
 (defun %live-handles (runtime)
-  (sb-thread:with-mutex ((%runtime-lock runtime))
+  (dsh-threads:with-mutex ((%runtime-lock runtime))
     (copy-list (%runtime-live runtime))))
 
 (defun %terminate-all-for-host-exit (runtime)
@@ -262,7 +262,7 @@ search sees exactly what a child started with the same spec would."
       (when (%executable-file-p candidate)
         (return-from subprocess-resolve-executable candidate)))
     (%throw-if-aborted signal)
-    (error 'dsh.subprocess.subprocess:subprocess-executable-not-found-error
+    (error 'eikonal.harness.subprocess.subprocess:subprocess-executable-not-found-error
            :command command
            :absolute absolute)))
 
@@ -298,7 +298,7 @@ empty, and the thread that releases it runs alongside, so `done' and
          (handle (spawn-subprocess spec program
                                    (local-subprocess-runtime-internals runtime))))
     (%add-live runtime handle)
-    (sb-thread:make-thread
+    (dsh-threads:make-thread
      (lambda ()
        ;; Ownership ends when the whole managed range is gone, not at the
        ;; command's own settlement: a TERM-trapping helper that outlives the leader

@@ -16,7 +16,7 @@
 ;;;; writes a history file and reads an inputrc, and a test must not touch the real
 ;;;; one.
 
-(in-package #:dsh.subprocess.subprocess-local/tests)
+(in-package #:eikonal.harness.subprocess.subprocess-local/tests)
 
 (in-suite subprocess-local-suite)
 
@@ -107,7 +107,7 @@ the letter r and never submit anything."
 terminal may not have read the first one: what this waits for is the outcome, and a
 write delivered before the shell was reading is nobody's error."
   (loop repeat 20
-        until (dsh.subprocess.subprocess-local::%terminal-exited-p handle)
+        until (eikonal.harness.subprocess.subprocess-local::%terminal-exited-p handle)
         do (submit handle "exit")
            (sleep 0.25))
   (subprocess-terminal-done handle))
@@ -134,7 +134,7 @@ write delivered before the shell was reading is nobody's error."
     (is (snapshot-live-p snapshot self))
     ;; An identity is a pid together with its start time: the same pid with another
     ;; start time is a process this one is not.
-    (let ((forged (dsh.subprocess.subprocess-local::%make-process-member
+    (let ((forged (eikonal.harness.subprocess.subprocess-local::%make-process-member
                    pid (cons pid (+ 1 (cdr (process-member-identity self))))
                    (process-member-ppid self) (process-member-pgrp self)
                    (process-member-session self) (process-member-tty-nr self)
@@ -161,7 +161,7 @@ write delivered before the shell was reading is nobody's error."
     ;; The launch is told to read the integration's own rc file, and that file
     ;; holds both hooks and the private state path.
     (let ((rc (namestring (merge-pathnames
-                           dsh.subprocess.subprocess-local::+shell-activity-bash-rc-file+
+                           eikonal.harness.subprocess.subprocess-local::+shell-activity-bash-rc-file+
                            (shell-activity-directory activity)))))
       (is (equal (list +test-shell+ "--rcfile" rc "-i")
                  (coerce (shell-activity-argv activity) 'list)))
@@ -176,7 +176,7 @@ write delivered before the shell was reading is nobody's error."
         (is (search "trap -p" text))))
     ;; The zsh template's braces are single: FORMAT's directive character is `~', so
     ;; a doubled `{{' would land in `.zshenv' verbatim and make it invalid.
-    (let ((lines (dsh.subprocess.subprocess-local::%zsh-env-lines "state" "guards" nil)))
+    (let ((lines (eikonal.harness.subprocess.subprocess-local::%zsh-env-lines "state" "guards" nil)))
       (is (member "  { builtin trap; zle -F; } >| guards" lines :test #'equal))
       (is (member "  elif [[ -s guards || -n ${(k)functions[(I)TRAP*]} ]]; then __dsh_shell_activity unknown"
                   lines :test #'equal)))
@@ -199,7 +199,7 @@ write delivered before the shell was reading is nobody's error."
                                       home)))))
 
 (test the-activity-state-machine-reads-only-its-own-shell
-  (let* ((directory (dsh.subprocess.subprocess-local::%shell-activity-directory))
+  (let* ((directory (eikonal.harness.subprocess.subprocess-local::%shell-activity-directory))
          (state (merge-pathnames "state" directory))
          (activity (make-instance 'shell-activity
                                   :directory directory

@@ -11,10 +11,10 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   The pool is DSH.CORE.AGENT-LOOP's own, not the runtime's
+;;;;   The pool is EIKONAL.HARNESS.CORE.AGENT-LOOP's own, not the runtime's
 ;;;;     The original reaches the platform's async functions and lets them overlap
 ;;;;     on the event loop; this port hands each dispatch to a worker of
-;;;;     DSH.CORE.AGENT-LOOP's pool (see dispatch-pool.lisp) and drains the group
+;;;;     EIKONAL.HARNESS.CORE.AGENT-LOOP's pool (see dispatch-pool.lisp) and drains the group
 ;;;;     one settled dispatch at a time.  What stays untouched is the part the
 ;;;;     ordering rules are about: a call is appended and prepared on the calling
 ;;;;     thread, its commit is `%COMMIT-SETTLED's head-of-line cursor, and a later
@@ -27,7 +27,7 @@
 ;;;;     barrier is one call and reads nothing.  A group with no pool, or a cap of
 ;;;;     one, dispatches on the calling thread, which is the one-lane shape this
 ;;;;     file had before the pool existed and is still what a deployment that sets
-;;;;     the cap to one asks for.  DSH.CORE.TOOLS gives its own
+;;;;     the cap to one asks for.  EIKONAL.HARNESS.CORE.TOOLS gives its own
 ;;;;     `maxParallelSubCalls' a scheduler that is one lane; this file's cap is
 ;;;;     live.
 ;;;;
@@ -48,7 +48,7 @@
 ;;;;     port keeps the name literal and takes the code from the registry's own
 ;;;;     export, so the two cannot drift.
 
-(in-package #:dsh.core.agent-loop)
+(in-package #:eikonal.harness.core.agent-loop)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Durable rows
@@ -63,21 +63,24 @@
                                    :arguments (content-block-arguments block)))))
 
 (defun %append-tool-result (session turn step block result call-seq)
-  "Append a model-ordered result linked to its call event."
+  "Append a model-ordered result linked to its call event.
+
+RESULT is the typed TOOL-RESULT this consumer converted once; the durable event
+still carries the same wire fields."
   (session-append session :tool/result
                   (append (list :turn turn :step step
                                 :message (create-tool-result-message
                                           (content-block-id block)
-                                          (getf result :content)
-                                          (getf result :is-error)))
-                          (when (getf (getf result :error) :info)
-                            (list :error (getf (getf result :error) :info)))
+                                          (tool-result-content result)
+                                          (tool-result-is-error-p result)))
+                          (when (tool-result-error-info result)
+                            (list :error (tool-result-error-info result)))
                           ;; The tool's private presentation payload (e.g. a
                           ;; result-time diff), persisted so a UI bridge can
                           ;; reproduce the card on replay.  Presence, not truth:
                           ;; JSON `false' is a legitimate payload.
-                          (when (%stated-p result :meta)
-                            (list :meta (getf result :meta))))
+                          (when (tool-result-meta-present-p result)
+                            (list :meta (tool-result-meta result))))
                   :surface-op :append
                   :source-event-seqs (vector call-seq)))
 
@@ -86,12 +89,13 @@
   (let ((call-seq (%append-tool-call session turn step block)))
     (%append-tool-result
      session turn step block
-     (list :content (vector (list :type :text
-                                  :text "Error: tool call aborted before dispatch"))
-           :is-error t
-           :error (list :message "tool call aborted before dispatch"
-                        :info (list :name "AbortError"
-                                    :code dsh.core.tools:+tool-aborted-before-dispatch+)))
+     (tool-result-from-plist
+      (list :content (vector (list :type :text
+                                   :text "Error: tool call aborted before dispatch"))
+            :is-error t
+            :error (list :message "tool call aborted before dispatch"
+                         :info (list :name "AbortError"
+                                     :code eikonal.harness.core.tools:+tool-aborted-before-dispatch+))))
      call-seq)))
 
 ;;; ---------------------------------------------------------------------------
@@ -101,9 +105,9 @@
 (defun %parse-arguments (raw)
   "Parse model arguments, preserving invalid JSON as text and mapping empty input to `{}'."
   (if (and (stringp raw) (plusp (length raw)))
-      (handler-case (dsh.util.json:json-parse raw)
+      (handler-case (eikonal.harness.util.json:json-parse raw)
         (error () raw))
-      dsh.util.json:+empty-object+))
+      eikonal.harness.util.json:+empty-object+))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The settled slot
@@ -117,16 +121,16 @@ has not produced yet — that is the call a worker runs.  The other two kinds
 already carry the result the registry settled, and `:NEEDS-POST' records whether
 that result still owes the post-execute stage, which is the original's
 `outcome.kind === 'post-result'`."
-  (let ((kind (getf prepared :kind)))
+  (let ((kind (tool-stage-kind prepared)))
     (case kind
-      (:dispatch (list :exec (getf prepared :exec) :needs-dispatch t))
-      (:post-result (list :exec (getf prepared :exec)
-                          :result (getf prepared :result)
+      (:dispatch (list :exec (tool-stage-exec prepared) :needs-dispatch t))
+      (:post-result (list :exec (tool-stage-exec prepared)
+                          :result (tool-stage-result prepared)
                           :needs-post t))
-      (:final-result (list :exec (getf prepared :exec)
-                           :result (getf prepared :result)
+      (:final-result (list :exec (tool-stage-exec prepared)
+                           :result (tool-stage-result prepared)
                            :needs-post nil))
-      (t (dsh.util.values:assert-never kind "tool-call scheduler prepare result")))))
+      (t (eikonal.harness.util.values:assert-never kind "tool-call scheduler prepare result")))))
 
 (defun %slot-dispatched (stage outcome)
   "STAGE with the dispatch OUTCOME the worker produced folded into it.
@@ -135,8 +139,8 @@ that result still owes the post-execute stage, which is the original's
 `post-result' still owes the post-execute stage and one that answered
 `final-result' does not."
   (list :exec (getf stage :exec)
-        :result (getf outcome :result)
-        :needs-post (eq (getf outcome :kind) :post-result)))
+        :result (tool-stage-result outcome)
+        :needs-post (eq (tool-stage-kind outcome) :post-result)))
 
 (defun %commit-settled (session turn step group slots committed call-seqs
                         finalize finish accept-context concluded)
@@ -151,16 +155,19 @@ bodies finish out of order still write its results in model order."
     (let ((slot (aref slots committed)))
       (unless slot (return))
       (let* ((call (nth committed group))
-             (result (if (getf slot :needs-post)
-                         (funcall finalize (getf slot :exec) (getf slot :result))
-                         (funcall finish (getf slot :exec) (getf slot :result)))))
+             (raw (if (getf slot :needs-post)
+                      (funcall finalize (getf slot :exec) (getf slot :result))
+                      (funcall finish (getf slot :exec) (getf slot :result))))
+             ;; One typed view per settled call: every read below names a field
+             ;; instead of repeating the wire key.
+             (result (tool-result-from-plist raw)))
         (%append-tool-result session turn step (getf call :block) result
                              (aref call-seqs committed))
-        ;; A result with no contexts is the common case; `GETF' already answers
-        ;; NIL for it, so there is no empty list to coerce from.
-        (dolist (context (coerce (getf result :additional-contexts) 'list))
+        ;; A result with no contexts is the common case; NIL coerces to the
+        ;; empty list, so there is no special case here.
+        (dolist (context (coerce (tool-result-additional-contexts result) 'list))
           (funcall accept-context context))
-        (when (eq t (getf result :concludes-turn)) (setf concluded t))
+        (when (tool-result-concludes-turn-p result) (setf concluded t))
         (incf committed))))
   (values committed concluded))
 
@@ -180,7 +187,7 @@ calls this group took — fewer than the group's length when a later call was
 reclassified to exclusive, in which case the rest are the caller's next group.
 ABORTED says every remaining call received a synthetic result; an internal failure
 instead signals, leaving the started calls' `tool/call' rows and no results."
-  (let* ((scheduler (dsh.core.tools:tool-runtime-scheduler registry))
+  (let* ((scheduler (eikonal.harness.core.tools:tool-runtime-scheduler registry))
          (prepare (getf scheduler :prepare))
          (dispatch (getf scheduler :dispatch))
          (finalize (getf scheduler :finalize))
@@ -202,7 +209,7 @@ instead signals, leaving the started calls' `tool/call' rows and no results."
          (in-flight 0)
          (started 0)
          (committed 0)
-         (aborted (dsh.util.timeout:abort-signal-aborted-p signal))
+         (aborted (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
          (failure nil)
          (concluded nil))
     (labels ((commit-ready ()
@@ -246,7 +253,7 @@ instead signals, leaving the started calls' `tool/call' rows and no results."
                                    ;; Re-read later modes before start: a registry
                                    ;; change can turn a parallel call into an
                                    ;; exclusive barrier, which ends this group.
-                                   (not (eq (getf (dsh.core.tools:tool-runtime-execution-mode
+                                   (not (eq (getf (eikonal.harness.core.tools:tool-runtime-execution-mode
                                                    registry (getf (nth next-to-start group)
                                                                   :exec))
                                                   :kind)
@@ -256,7 +263,7 @@ instead signals, leaving the started calls' `tool/call' rows and no results."
                         (incf next-to-start)
                         (commit-ready)
                         ;; Abort may arrive while a pre-execute or a body runs.
-                        (when (dsh.util.timeout:abort-signal-aborted-p signal)
+                        (when (eikonal.harness.util.timeout:abort-signal-aborted-p signal)
                           (setf aborted t)
                           (return))))
              (settle-one ()
@@ -307,7 +314,7 @@ dispatch, NIL for the timeout."
         ;; The caller's abort can land while a body settles, and the original
         ;; re-reads the signal here -- before FILL-POOL -- so a cancelled group
         ;; starts no further dispatch.
-        (when (dsh.util.timeout:abort-signal-aborted-p signal)
+        (when (eikonal.harness.util.timeout:abort-signal-aborted-p signal)
           (setf aborted t))
         (when (and (not aborted) (< next-to-start count)) (fill-pool))
         (when (or failure (zerop in-flight)) (return))
@@ -347,10 +354,10 @@ exclusive call is a barrier of one.  Ordinary completion commits every started
 call's result in order.  Abort drains them, records synthetic results for the calls
 it never started, and returns with the signal still aborted.  An internal failure
 signals, leaving the started calls' rows and no fabricated results."
-  (let* ((agents (cordis:context-get ctx dsh.core.agent:+agents-service-name+))
-         (agent (dsh.core.agent:agent-registry-require-initiator agents))
-         (session (dsh.core.agent:agent-session agent))
-         (registry (cordis:context-get ctx dsh.core.tools:+tool-runtime-service-name+))
+  (let* ((agents (cordis:context-get ctx eikonal.harness.core.agent:+agents-service-name+))
+         (agent (eikonal.harness.core.agent:agent-registry-require-initiator agents))
+         (session (eikonal.harness.core.agent:agent-session agent))
+         (registry (cordis:context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+))
          (planned (map 'list
                        (lambda (block)
                          (list :block block
@@ -366,7 +373,7 @@ signals, leaving the started calls' rows and no fabricated results."
          (concluded nil))
     (loop while (< next count)
           for first = (nth next planned)
-          for mode = (getf (dsh.core.tools:tool-runtime-execution-mode
+          for mode = (getf (eikonal.harness.core.tools:tool-runtime-execution-mode
                             registry (getf first :exec))
                            :kind)
           for group = (if (eq mode :parallel) (subseq planned next) (list first))

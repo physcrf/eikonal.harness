@@ -22,7 +22,7 @@
 ;;;;     that reader passes it and a caller without one gets the id alone — the
 ;;;;     same degradation, without this module needing the query service.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 (defun %subagent-child-p (agent)
   "Whether AGENT is a delegated child rather than an independent conversation."

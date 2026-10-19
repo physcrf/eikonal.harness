@@ -23,9 +23,9 @@
 ;;;;     builds the same plist, in the V4 tool-message shape the current format
 ;;;;     writes.
 ;;;;   `deepFreeze' is the identity
-;;;;     See DSH.UTIL.VALUES; the call is kept so the contract stays visible.
+;;;;     See EIKONAL.HARNESS.UTIL.VALUES; the call is kept so the contract stays visible.
 
-(in-package #:dsh.core.session)
+(in-package #:eikonal.harness.core.session)
 
 ;;; A string constant is a DEFPARAMETER, as it is everywhere in this port: SBCL
 ;;; refuses to redefine a string with DEFCONSTANT, because two spellings of the

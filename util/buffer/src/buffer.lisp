@@ -10,7 +10,7 @@
 ;;;; one adjustable vector and copies into it, so a chunk costs one `replace' rather than a new
 ;;;; allocation plus two copies.
 
-(in-package #:dsh.util.buffer)
+(in-package #:eikonal.harness.util.buffer)
 
 (defun make-byte-buffer (&key (capacity 0))
   "An empty octet buffer that can grow to CAPACITY without reallocating."

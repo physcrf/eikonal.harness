@@ -14,7 +14,7 @@
 ;;;;     A lossy normalization appends 12 hex characters of `sha256(server NUL raw)', so two
 ;;;;     MCP identities never collapse onto one public name.
 
-(in-package #:dsh.mcp.mcp-client)
+(in-package #:eikonal.harness.mcp.mcp-client)
 
 (defparameter +max-public-name-length+ 64
   "The DeepSeek function-name limit; a wire constant, not configuration.")
@@ -52,7 +52,7 @@ identities never collapse into one public name."
     (if (and (equal normalized joined)
              (<= (length normalized) +max-public-name-length+))
         normalized
-        (let* ((hash (subseq (dsh.util.crypto:sha256-hex
+        (let* ((hash (subseq (eikonal.harness.util.crypto:sha256-hex
                               (format nil "~a~c~a" server-name #\Null raw-name))
                              0 +public-name-hash-length+))
                (room (- +max-public-name-length+ +public-name-hash-length+ 1)))

@@ -15,7 +15,7 @@
 ;;;;     `Relationships' is a class with maps and arrays; here it is a structure
 ;;;;     whose surface is an adjustable vector (so `splice' is a rebuild) and whose
 ;;;;     sets are EQL/EQUAL hash tables.
-;;;;   `isDeepStrictEqual' is DSH.UTIL.VALUES:DEEP-EQUAL-JSON
+;;;;   `isDeepStrictEqual' is EIKONAL.HARNESS.UTIL.VALUES:DEEP-EQUAL-JSON
 ;;;;     The two places that compare structures — a PTC dispatch's payload and a
 ;;;;     shadowed surface span — use the port's JSON comparison, which compares
 ;;;;     general vectors element-wise.
@@ -25,7 +25,7 @@
 ;;;;   `findLast' is a reverse loop and `JSON.stringify([id, attempt])' is a list
 ;;;;     key in an EQUAL table, which is the same pair.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 (defparameter +surface-types+
   '(:system/message :user/message :developer/message :assistant/message :tool/result))

@@ -26,7 +26,7 @@
 ;;;;     the guard exists to stop.  `write' quotes nothing and keeps its own
 ;;;;     read requirement.
 
-(in-package #:dsh.fs.tool-fs)
+(in-package #:eikonal.harness.fs.tool-fs)
 
 (defparameter +edit-section-name+ "tool:edit"
   "The prompt section the `edit' tool contributes.")
@@ -132,7 +132,7 @@ check, and still needs its own read."
            (handler-case (funcall thunk)
              (error (condition)
                (if (and (getf exec :signal)
-                        (dsh.util.timeout:abort-signal-aborted-p (getf exec :signal)))
+                        (eikonal.harness.util.timeout:abort-signal-aborted-p (getf exec :signal)))
                    (error condition)
                    nil)))))
     (let* ((info (observing (lambda () (file-system-stat fs target (getf exec :signal)))))

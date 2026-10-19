@@ -6,7 +6,7 @@
 ;;;; attachment store the executor admits through, the JSON reader, and the abort
 ;;;; signal the platform would have given the original.
 
-(defpackage #:dsh.goal.command-goal/tests
+(defpackage #:eikonal.harness.goal.command-goal/tests
   (:use #:cl)
   (:import-from #:fiveam
                 #:def-suite
@@ -15,7 +15,7 @@
                 #:is
                 #:results-status
                 #:explain!)
-  (:import-from #:dsh.goal.command-goal
+  (:import-from #:eikonal.harness.goal.command-goal
                 #:+command-goal-name+
                 #:+command-goal-inject+
                 #:+goal-usage+
@@ -31,14 +31,14 @@
                 #:plugin-spec-name
                 #:plugin-spec-inject
                 #:plugin-spec-callback)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:session-store
                 #:session-id
                 #:session-events
                 #:event-type
                 #:session-store-create)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-registry
@@ -47,7 +47,7 @@
                 #:agent-session
                 #:agent-followup
                 #:agent-registry-register)
-  (:import-from #:dsh.goal.goal
+  (:import-from #:eikonal.harness.goal.goal
                 #:+goal-service-name+
                 #:goal-service
                 #:goal-service-get
@@ -57,27 +57,27 @@
                 #:goal-service-complete
                 #:goal-service-block
                 #:goal-service-disarm)
-  (:import-from #:dsh.interaction.commands
+  (:import-from #:eikonal.harness.interaction.commands
                 #:+commands-service-name+
                 #:command-runtime
                 #:command-runtime-list
                 #:command-runtime-find
                 #:command-runtime-execute
                 #:command-runtime-register-file-receipt-resolver)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry)
-  (:import-from #:dsh.attachment.attachment
+  (:import-from #:eikonal.harness.attachment.attachment
                 #:attachment-store
                 #:attachment-store-image-limits
                 #:attachment-store-validate-image
                 #:attachment-store-save-image
                 #:save-image-attachment-media-type
                 #:save-image-attachment-name)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)
   (:export #:run-tests))

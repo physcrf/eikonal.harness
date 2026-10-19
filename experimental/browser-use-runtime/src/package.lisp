@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.browser-use-runtime
+(defpackage #:eikonal.harness.experimental.browser-use-runtime
   (:use #:cl)
   (:export
    #:+browser-mcp-modes+

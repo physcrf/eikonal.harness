@@ -6,7 +6,7 @@
 ;;;; ownership: ADOPT takes an exclusively owned event and SNAPSHOT detaches a
 ;;;; borrowed one first.
 
-(in-package #:dsh.core.session/tests)
+(in-package #:eikonal.harness.core.session/tests)
 
 (in-suite session-suite)
 

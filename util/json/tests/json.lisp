@@ -1,6 +1,6 @@
 ;;;; json.lisp --- reading, writing, and the wire-object reader
 
-(in-package #:dsh.util.json/tests)
+(in-package #:eikonal.harness.util.json/tests)
 
 (in-suite json-suite)
 
@@ -65,7 +65,11 @@
   (is (not (eq +empty-object+ (json-parse "null"))))
   (is (not (eq +empty-object+ (json-parse "false"))))
   (is (json-object-p (json-parse "{}")))
-  (is (not (nth-value 1 (json-object-field (json-parse "{}") "a")))))
+  (is (not (nth-value 1 (json-object-field (json-parse "{}") "a"))))
+  ;; The marker registers itself on Cosmokit's protocol, which is how a schema
+  ;; resolver accepts `{}' without depending on this package.
+  (is (cosmokit:empty-object-p (json-parse "{}")))
+  (is (not (cosmokit:empty-object-p (json-parse "null")))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading strings
@@ -125,7 +129,7 @@
   (signals json-error (json-parse (format nil "\"a~cb\"" (code-char 1))))
   ;; SBCL's CHARACTER can hold a lone surrogate, and jzon reads one, so unlike
   ;; the hand-written reader this port no longer refuses it; writing it back
-  ;; escapes it again, which is what DSH.CORE.TOOLS quotes a Python literal with.
+  ;; escapes it again, which is what EIKONAL.HARNESS.CORE.TOOLS quotes a Python literal with.
   (is (string= (string (code-char #xdc00)) (json-parse "\"\\udc00\"")))
   (is (string= "\"\\ud800\"" (json-stringify (string (code-char #xd800)))))
   (is (string= "\"\\udc00\"" (json-stringify (string (code-char #xdc00)))))
@@ -205,7 +209,7 @@
   (signals json-error (json-stringify (list (list 1 2) 3)))
   (signals json-error (json-stringify (list 1 "a")))
   ;; A NaN is refused by the same predicate, which this SBCL cannot be asked to
-  ;; build without untrapping the invalid-operation exception; DSH.UTIL.VALUES'
+  ;; build without untrapping the invalid-operation exception; EIKONAL.HARNESS.UTIL.VALUES'
   ;; own suite leaves it out for the same reason.
   (signals json-error (json-stringify sb-ext:double-float-positive-infinity))
   (signals json-error (json-stringify sb-ext:double-float-negative-infinity)))
@@ -222,10 +226,10 @@
              (let ((value 1))
                (dotimes (index containers value)
                  (setf value (vector value))))))
-    (let ((deepest (nested dsh.util.json::+max-depth+)))
+    (let ((deepest (nested eikonal.harness.util.json::+max-depth+)))
       (is (same deepest (json-parse (json-stringify deepest)))))
     (signals json-error
-      (json-stringify (nested (1+ dsh.util.json::+max-depth+))))))
+      (json-stringify (nested (1+ eikonal.harness.util.json::+max-depth+))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The round trip
@@ -253,12 +257,12 @@
   ;; values model, and everything that model admits must be writable.
   (dolist (document '("null" "true" "false" "0" "-1" "1.5" "\"a\"" "[]" "{}"
                       "[1,2,3]" "{\"a\":[true,false,null],\"b\":\"c\"}"))
-    (is (dsh.util.values:is-json-value (json-parse document))
+    (is (eikonal.harness.util.values:is-json-value (json-parse document))
         "~a reads as a JSON value" document))
   (dolist (value (list nil t 'null +empty-object+ :text 0 -1 1.5d0 "a" #() '() #(1 2)
                        '("a" 1) '("a" #(nil 'null))))
-    (is (dsh.util.values:is-json-value value))
-    (is (dsh.util.values:is-json-value (json-parse (json-stringify value))))))
+    (is (eikonal.harness.util.values:is-json-value value))
+    (is (eikonal.harness.util.values:is-json-value (json-parse (json-stringify value))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading a wire object
@@ -299,6 +303,15 @@
   ;; The walk steps by CDDR, so an entry's value is never mistaken for a key.
   (is (not (nth-value 1 (json-object-field (list "a" "b") "b"))))
   (is (not (nth-value 1 (json-object-field (list "a" 1 "b" 2) 1)))))
+
+(test json-null-p-distinguishes-null-from-false
+  (is (json-null-p 'null))
+  (is (not (json-null-p nil)))
+  (is (not (json-null-p +empty-object+))))
+
+(test json-field-present-p-reads-the-second-value
+  (is (json-field-present-p (list "a" nil) "a"))
+  (is (not (json-field-present-p (list "a" 1) "b"))))
 
 (test json-object-field-compares-with-equal
   ;; A string key and a keyword of the same name are different entries.

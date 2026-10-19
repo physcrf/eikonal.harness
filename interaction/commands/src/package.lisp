@@ -6,36 +6,36 @@
 ;;;; carries the two phantom identifier constructors, which are identity here.
 ;;;;
 ;;;; Six neighbour vocabularies are imported rather than used, the way
-;;;; DSH.CORE.AGENT imports what it reads: this module consumes the session log,
+;;;; EIKONAL.HARNESS.CORE.AGENT imports what it reads: this module consumes the session log,
 ;;;; the live agent, the scope chain, the attachment seam, and two utilities, and
 ;;;; `use' would adopt the whole of each.  CORDIS is qualified at each site, as
 ;;;; the sibling interaction packages qualify it, so the framework's shadowed
 ;;;; `provide' never reaches this namespace.
 
-(defpackage #:dsh.interaction.commands
+(defpackage #:eikonal.harness.interaction.commands
   (:use #:cl)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-append)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-session)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:make-named-entries
                 #:named-entries-insert
                 #:make-scoped-layers
                 #:scoped-layers-merge
                 #:scoped-layers-effect)
-  (:import-from #:dsh.attachment.attachment
+  (:import-from #:eikonal.harness.attachment.attachment
                 #:+attachments-service-name+
                 #:admit-encoded-images
                 #:attachment-error
                 #:attachment-error-message)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-reason)
-  (:import-from #:dsh.util.crypto
+  (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
   (:export
    ;; the service name

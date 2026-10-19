@@ -10,7 +10,7 @@
 ;;;;     this function takes the already-committed parent directory, so the service
 ;;;;     read stays where the composition can do it.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 (defun resolve-subagent-directory (requested parent-directory)
   "The directory a child starts in.
@@ -27,7 +27,7 @@ addresses the parent's own `.'."
     (t
      ;; The merge keeps dot segments; NORMALIZE-PATH resolves them, which is what
      ;; `path.resolve' does in the original.
-     (dsh.util.home-paths:normalize-path
+     (eikonal.harness.util.home-paths:normalize-path
       (uiop:unix-namestring
        (uiop:merge-pathnames*
         (uiop:parse-unix-namestring requested)

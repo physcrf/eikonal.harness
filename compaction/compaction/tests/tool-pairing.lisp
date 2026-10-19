@@ -17,7 +17,7 @@
 ;;;;     through the raw reader so the refusal, not the fixture, is what a case
 ;;;;     observes.
 
-(in-package #:dsh.compaction.compaction/tests)
+(in-package #:eikonal.harness.compaction.compaction/tests)
 
 (in-suite compaction-suite)
 

@@ -33,7 +33,7 @@
 ;;;;     a render can throw is a PRINT-OBJECT method, and the same nesting holds:
 ;;;;     each level renders its cause inside its own guard.
 
-(in-package #:dsh.llm.llm)
+(in-package #:eikonal.harness.llm.llm)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition
@@ -59,6 +59,16 @@ The original narrows an arbitrary caught value for `instanceof` at a runtime
 boundary; here the same test is TYPEP, and it is equally exact — a foreign
 condition that happens to carry a code slot is not one."
   (typep value 'harness-error))
+
+(defmethod describe-object ((condition harness-error) stream)
+  "Describe CONDITION's routable code, message, and cause for the REPL.
+
+The condition's report already carries the sentence, which is what `~a` prints;
+this adds the two facts a debugger session reaches for first."
+  (format stream "~&~a~%  code: ~a~%" condition (harness-error-code condition))
+  (let ((cause (harness-error-cause condition)))
+    (when cause
+      (format stream "  cause: ~a~%" cause))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Canonical codes

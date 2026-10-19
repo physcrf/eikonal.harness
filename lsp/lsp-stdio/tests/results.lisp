@@ -1,6 +1,6 @@
 ;;;; results.lisp --- navigation and hover results
 
-(in-package #:dsh.lsp.lsp-stdio/tests)
+(in-package #:eikonal.harness.lsp.lsp-stdio/tests)
 
 (in-suite lsp-stdio-suite)
 

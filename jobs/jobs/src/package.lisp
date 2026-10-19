@@ -11,7 +11,7 @@
 ;;;; which reads better spelled out at the few sites that use it than imported
 ;;;; wholesale.
 
-(defpackage #:dsh.jobs.jobs
+(defpackage #:eikonal.harness.jobs.jobs
   (:use #:cl)
   (:export
    ;; events.lisp --- the registry's event stream

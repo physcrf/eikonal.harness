@@ -5,23 +5,23 @@
 ;;;; `index.ts' carries the registry, the identity brand, and the error codes.
 ;;;; `index.ts' re-exports `types.ts', so the module is one namespace.
 ;;;;
-;;;; DSH.CORE.AGENT is imported rather than used.  A session's owner is an AGENT
+;;;; EIKONAL.HARNESS.CORE.AGENT is imported rather than used.  A session's owner is an AGENT
 ;;;; and the registry reads two of its members, but this module is a consumer of
 ;;;; that vocabulary and not an extension of it, which is the reading
-;;;; DSH.SUBPROCESS.SUBPROCESS-LOCAL settled on for the same reason.  The
+;;;; EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS-LOCAL settled on for the same reason.  The
 ;;;; cancellation signal is imported the same way: a spawn reads it, so the
 ;;;; dependency is real rather than the docstring-only one the subprocess seam
 ;;;; keeps.
 
-(defpackage #:dsh.terminal.terminal
+(defpackage #:eikonal.harness.terminal.terminal
   (:use #:cl)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id
                 #:agent-ctx
                 #:agent-registry-get)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-reason)
   (:export

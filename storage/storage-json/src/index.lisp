@@ -35,7 +35,7 @@
 ;;;;     Both the root and every per-record directory are created private,
 ;;;;     matching the original's `mode: 0o700'.
 
-(in-package #:dsh.storage.storage-json)
+(in-package #:eikonal.harness.storage.storage-json)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration

@@ -16,7 +16,7 @@
 ;;;; exact instant upstream's `cancel' reaches it.  That boundary is recorded in
 ;;;; the log's sixth section.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 

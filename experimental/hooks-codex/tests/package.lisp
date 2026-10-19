@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.experimental.hooks-codex/tests
+(defpackage #:eikonal.harness.experimental.hooks-codex/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.experimental.hooks-codex
+  (:import-from #:eikonal.harness.experimental.hooks-codex
                 #:+codex-events+
                 #:parse-codex-config
                 #:parsed-codex-config-config
@@ -27,9 +27,9 @@
                 #:load-codex-config
                 #:run-codex-point
                 #:register-codex-hooks)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:dsh.experimental.hook-protocol
+  (:import-from #:eikonal.harness.experimental.hook-protocol
                 #:matcher-group-matcher
                 #:matcher-group-hooks
                 #:command-hook-command

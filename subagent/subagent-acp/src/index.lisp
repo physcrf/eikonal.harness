@@ -10,13 +10,13 @@
 ;;;;
 ;;;;   The entry point is APPLY-SUBAGENT-ACP
 ;;;;     The original's `apply' export collides with CL:APPLY, the naming
-;;;;     DSH.SUBAGENT.SUBAGENT-SPAWN-IN-PROCESS already follows.
+;;;;     EIKONAL.HARNESS.SUBAGENT.SUBAGENT-SPAWN-IN-PROCESS already follows.
 ;;;;   The `cwd' member is the path validation this port already carries
 ;;;;     `fromNodePath' plus the two filesystem probes are VALIDATE-CONFIGURED-CWD
 ;;;;     and RESOLVE-CHILD-CWD from the subagent seam, which is the same pair the
 ;;;;     in-process backends use.
 
-(in-package #:dsh.subagent.subagent-acp)
+(in-package #:eikonal.harness.subagent.subagent-acp)
 
 (defparameter +default-provider-name+ "acp"
   "The provider name a deployment gets unless it states one.")

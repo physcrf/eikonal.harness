@@ -22,7 +22,7 @@
 ;;;;     The refusal names no caller value — the accepted set is fixed — so the
 ;;;;     report writes the wording out and the condition carries nothing.
 
-(in-package #:dsh.interaction.user-approval)
+(in-package #:eikonal.harness.interaction.user-approval)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

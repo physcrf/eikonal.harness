@@ -11,7 +11,7 @@
 ;;;;     The controller decodes and re-encodes to prove the text was canonical; this port
 ;;;;     carries the codec because no library dependency is taken for one alphabet.
 
-(in-package #:dsh.experimental.speech-to-text)
+(in-package #:eikonal.harness.experimental.speech-to-text)
 
 (defparameter +max-audio-bytes-default+ (* 4 1024 1024)
   "The default byte limit of one recording.")

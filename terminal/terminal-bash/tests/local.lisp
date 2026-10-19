@@ -15,7 +15,7 @@
 ;;;; SBCL's "could not find a pty", which is why LOG.MD's §五 reports the full cold
 ;;;; build in two images.
 
-(in-package #:dsh.terminal.terminal-bash/tests)
+(in-package #:eikonal.harness.terminal.terminal-bash/tests)
 
 (in-suite terminal-bash-suite)
 
@@ -42,7 +42,7 @@ file, and a test must not touch the real home directory."))
 (defun boot-real-deployment ()
   "The deployment a real shell needs: no sandbox, the local subprocess provider."
   (let ((ctx (boot-deployment :mode :danger-full-access :workspace-root "/tmp")))
-    (plug ctx 'dsh.subprocess.subprocess-local:local-subprocess-runtime)
+    (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
     ctx))
 
 (defun local-backend-over (ctx home &rest overrides)

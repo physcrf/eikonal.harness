@@ -16,13 +16,13 @@
 ;;;;     external and that each still spells every activity, kind, reason, and code
 ;;;;     the surface answers.
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 
 (defun %external-symbol-p (name)
   "Whether NAME names an external symbol of the package under test."
-  (eq :external (nth-value 1 (find-symbol name '#:dsh.subagent.subagent))))
+  (eq :external (nth-value 1 (find-symbol name '#:eikonal.harness.subagent.subagent))))
 
 (test adjacent-send-message-tool-marking
   "The mark follows object identity: it answers the given object, leaves that
@@ -82,5 +82,5 @@ answers with, so a drifted vocabulary fails here rather than going stale."
     (is (member code +subagent-control-error-codes+ :test #'equal)
         (format nil "the wire ledger names ~a" code)))
   (dolist (code '(:bad-request :cancelled :internal))
-    (is (member code dsh.subagent.subagent::+subagent-control-gateway-codes+)
+    (is (member code eikonal.harness.subagent.subagent::+subagent-control-gateway-codes+)
         (format nil "the internal gateway ledger names ~a" code))))

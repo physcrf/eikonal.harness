@@ -17,14 +17,14 @@
 ;;;;     Upstream reads its own `package.json` so the `User-Agent` cannot drift
 ;;;;     from what is published.  The counterpart here is the ASDF system's
 ;;;;     `:version`, read through ASDF at load time, which keeps the same
-;;;;     property: the number is stated once, in LLM/LLM/DSH.LLM.LLM.ASD.
+;;;;     property: the number is stated once, in LLM/LLM/EIKONAL.HARNESS.LLM.LLM.ASD.
 ;;;;     ASDF names the accessor COMPONENT-VERSION rather than SYSTEM-VERSION.
 ;;;;
 ;;;;   Headers are a plist
 ;;;;     `Record<string, string>` is a plist whose keys are the lowercase header
 ;;;;     names, which is what a caller merges into a provider request.
 
-(in-package #:dsh.llm.llm)
+(in-package #:eikonal.harness.llm.llm)
 
 (defun app-identity-product (identity)
   "The `User-Agent` product token IDENTITY carries, lowercase and hyphenated."
@@ -40,7 +40,7 @@
 
 (defparameter +app-identity+
   (list :product "deepseek-harness"
-        :version (asdf:component-version (asdf:find-system "dsh.llm.llm"))
+        :version (asdf:component-version (asdf:find-system "eikonal.harness.llm.llm"))
         :url "https://github.com/deepseek-ai/deepseek-harness")
   "The harness's own identity, the default every adapter sends.
 

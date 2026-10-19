@@ -13,7 +13,7 @@
 ;;;;     `MCP-TOOL-ERROR' carries the tool name and a message, which is what the tool runtime
 ;;;;     reports to the model.
 
-(in-package #:dsh.mcp.mcp-client)
+(in-package #:eikonal.harness.mcp.mcp-client)
 
 (define-condition mcp-tool-error (error)
   ((tool-name :initarg :tool-name :reader mcp-tool-error-tool-name)

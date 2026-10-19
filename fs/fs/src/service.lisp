@@ -12,7 +12,7 @@
 ;;;;
 ;;;;   The service name is the string "fs"
 ;;;;     `super(ctx, 'fs')` names the service with a string, and a consumer
-;;;;     resolves it by that name.  DSH.LLM.LLM's filesystem seam already reads
+;;;;     resolves it by that name.  EIKONAL.HARNESS.LLM.LLM's filesystem seam already reads
 ;;;;     it as the string "fs" through the reflection store, which matches a name
 ;;;;     by EQUAL, so registering a symbol here would leave that seam unable to
 ;;;;     find any provider.  The name is therefore +FS-SERVICE-NAME+.
@@ -62,9 +62,9 @@
 ;;;;
 ;;;;   Immutability is not re-implemented
 ;;;;     `Object.isFrozen` and `deepFreeze` have no counterpart, which
-;;;;     DSH.UTIL.VALUES already records for the whole port.
+;;;;     EIKONAL.HARNESS.UTIL.VALUES already records for the whole port.
 
-(in-package #:dsh.fs.fs)
+(in-package #:eikonal.harness.fs.fs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service name
@@ -74,7 +74,7 @@
   "The name this service registers under.
 
 A string, not a symbol, because the original's context property is `ctx.fs` and
-DSH.LLM.LLM's filesystem seam resolves it as the string \"fs\" through the
+EIKONAL.HARNESS.LLM.LLM's filesystem seam resolves it as the string \"fs\" through the
 reflection store.  A DEFPARAMETER rather than a DEFCONSTANT because the value is
 a string; SBCL compares a redefined constant by EQL and two equal strings never
 are.")
@@ -135,7 +135,7 @@ The original hardcodes `'fs'` in the base constructor, so a subclass that calls
 `super` is registered under it no matter what the subclass is called.  A
 DEFSERVICE class would instead register under its own name, which would make
 LOCAL-FILE-SYSTEM reachable only as `local-file-system` — and would leave
-DSH.LLM.LLM's filesystem seam, which resolves the string \"fs\", unable to find
+EIKONAL.HARNESS.LLM.LLM's filesystem seam, which resolves the string \"fs\", unable to find
 any provider at all.
 
 The name has to be pinned here rather than in an :AFTER method.  CLOS runs :AFTER
@@ -203,7 +203,7 @@ another operating-system capability, but must keep treating the key as opaque.")
 
 The base provider exposes no mapping; a host-backed or explicitly shared backend
 overrides this.  NIL means this execution world cannot read that host file.
-DSH.LLM.LLM's filesystem seam consumes exactly this operation, which is why the
+EIKONAL.HARNESS.LLM.LLM's filesystem seam consumes exactly this operation, which is why the
 base method answers NIL rather than signalling.")
   (:method ((filesystem file-system) host-path)
     (declare (ignore filesystem host-path))

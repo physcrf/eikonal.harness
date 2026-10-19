@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.ssh.fs-ssh
+(defpackage #:eikonal.harness.ssh.fs-ssh
   (:use #:cl)
   (:export
    #:+fs-error-codes+

@@ -3,7 +3,7 @@
 ;;;; Port of the `sandbox escalation through the generic task producer' describe
 ;;;; block of `shell/tool-bash/tests/tools.spec.ts'.  What this tool contributes is
 ;;;; the composition guard, the per-call policy resolution, and the request it
-;;;; builds; the shared fail-closed sequence itself is DSH.SANDBOX's and is
+;;;; builds; the shared fail-closed sequence itself is EIKONAL.HARNESS.SANDBOX's and is
 ;;;; exercised by its own suite.
 ;;;;
 ;;;; Three upstream cases are not expressible without the unported pieces and are
@@ -19,7 +19,7 @@
 ;;;;     the port's session does not expose append observers with that hook, and the
 ;;;;     pipeline's own pre-dispatch abort window already covers the outcome.
 
-(in-package #:dsh.shell.tool-bash/tests)
+(in-package #:eikonal.harness.shell.tool-bash/tests)
 
 (in-suite tool-bash-suite)
 
@@ -113,7 +113,7 @@ registry and a controller."
     (plug ctx 'sandbox-policy '())
     (plug ctx 'recording-sandbox-executor)
     (when approval (plug ctx 'approval-service))
-    (plug ctx 'dsh.shell.shell-env:shell-env)
+    (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
     (plug ctx 'tool-bash)
     ctx))
 
@@ -135,7 +135,7 @@ registry and a controller."
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (plug ctx 'recording-sandbox-executor)
-    (plug ctx 'dsh.shell.shell-env:shell-env)
+    (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
     (let ((fiber (cordis:context-plugin ctx 'tool-bash)))
       (is (eq :failed (cordis:fiber-state fiber)))
       (is (signalled-with

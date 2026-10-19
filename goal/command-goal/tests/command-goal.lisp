@@ -20,7 +20,7 @@
 ;;;;     The attachment cases replace the original's `vi.fn()' follow-up with the
 ;;;;     stub agent's recorded follow-ups, and read the one admitted message.
 
-(in-package #:dsh.goal.command-goal/tests)
+(in-package #:eikonal.harness.goal.command-goal/tests)
 
 (in-suite command-goal-suite)
 

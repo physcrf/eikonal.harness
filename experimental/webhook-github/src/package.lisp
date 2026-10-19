@@ -1,15 +1,15 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.webhook-github
+(defpackage #:eikonal.harness.experimental.webhook-github
   (:use #:cl)
-  (:import-from #:dsh.util.crypto
+  (:import-from #:eikonal.harness.util.crypto
                 #:constant-time-equal-p
                 #:hmac-sha256
                 #:octets-to-hex
                 #:string-to-octets)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-object-p
                 #:json-parse)

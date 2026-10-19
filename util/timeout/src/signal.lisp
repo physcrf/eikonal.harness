@@ -37,7 +37,7 @@
 ;;;; would accumulate them, and the original's `AbortSignal.any` has the same
 ;;;; retention.
 
-(in-package #:dsh.util.timeout)
+(in-package #:eikonal.harness.util.timeout)
 
 (defstruct (abort-signal (:constructor %make-abort-signal)
                          (:conc-name %abort-signal-))

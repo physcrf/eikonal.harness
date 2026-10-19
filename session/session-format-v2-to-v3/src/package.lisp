@@ -20,12 +20,13 @@
 ;;;; testing helper the ported specs carry, and the original re-exports none of
 ;;;; them.
 
-(defpackage #:dsh.session.session-format-v2-to-v3
+(defpackage #:eikonal.harness.session.session-format-v2-to-v3
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
+                #:json-null-p
                 #:json-stringify)
-  (:import-from #:dsh.session.session-format
+  (:import-from #:eikonal.harness.session.session-format
                 #:session-format-error
                 #:session-format-unsupported-migration-error
                 #:session-format-count
@@ -48,13 +49,13 @@
                 #:session-format-current-encoder-encode-header
                 #:session-format-current-encoder-encode-event
                 #:session-format-event-run-expand)
-  (:import-from #:dsh.session.session-format-v1-to-v2
+  (:import-from #:eikonal.harness.session.session-format-v1-to-v2
                 #:released-v2-session-format-codec
                 #:released-v2-session-format-encoder
                 #:released-v2-event-disposition
                 #:assert-released-v2-header
                 #:restore-released-v2-artifact)
-  (:import-from #:dsh.session.session-format-v0-to-v1
+  (:import-from #:eikonal.harness.session.session-format-v0-to-v1
                 #:assert-released-payload-semantics
                 #:assert-released-surface-metadata)
   (:export

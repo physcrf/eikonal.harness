@@ -19,7 +19,7 @@
 ;;;;     string as it stands, so a caller reading the sentence sees the same field
 ;;;;     name upstream named.
 
-(in-package #:dsh.shell.bash-local)
+(in-package #:eikonal.harness.shell.bash-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

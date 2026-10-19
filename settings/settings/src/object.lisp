@@ -6,7 +6,7 @@
 ;;;; object, a write is a detached JSON-shaped clone of one, a resolution layers
 ;;;; one over another, and a path op edits one leaf of one.
 ;;;;
-;;;; The model here is DSH.UTIL.JSON's, and it is the one place this package
+;;;; The model here is EIKONAL.HARNESS.UTIL.JSON's, and it is the one place this package
 ;;;; differs from schemastery in a way a reader has to know about.
 ;;;;
 ;;;;   object        a plist, or +EMPTY-OBJECT+ for the empty one
@@ -43,7 +43,7 @@
 ;;;;     below name the Common Lisp type instead, so a caller reading
 ;;;;     "found a ratio at $.value" is told what to change.
 
-(in-package #:dsh.settings.settings)
+(in-package #:eikonal.harness.settings.settings)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Objects
@@ -53,7 +53,7 @@
   "Whether VALUE is an object of this port's model.
 
 A plist or +EMPTY-OBJECT+; NIL is JSON false, the symbol `NULL' is JSON null,
-and a vector is an array, none of which is an object.  DSH.UTIL.JSON's own
+and a vector is an array, none of which is an object.  EIKONAL.HARNESS.UTIL.JSON's own
 reader, reached through the package rather than copied, so the two packages
 cannot drift."
   (json-object-p value))
@@ -149,7 +149,7 @@ structure with the caller's value, and a vector with a declared element type is
 left alone — binary data is not an array here, and the schema is what refuses
 it."
   (cond ((eq value +empty-object+) nil)
-        ((eq value 'null) nil)
+        ((json-null-p value) nil)
         ((consp value)
          (loop for (key item) on value by #'cddr
                append (list key (schema-input item))))
@@ -205,7 +205,7 @@ one object referenced twice without a cycle passes where a cycle is refused."
     (labels ((walk (value path)
                (cond ((null value) nil)
                      ((eq value t) t)
-                     ((eq value 'null) 'null)
+                     ((json-null-p value) 'null)
                      ((eq value +empty-object+) +empty-object+)
                      ((keywordp value) value)
                      ((stringp value) (copy-seq value))

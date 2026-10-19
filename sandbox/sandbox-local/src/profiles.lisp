@@ -5,7 +5,7 @@
 ;;;; belong to rungs this port does not carry: `landlockProfileArgs' to the Linux
 ;;;; fallback, `sandbox-exec' and its SBPL profile to darwin, and the runner-side
 ;;;; grants to win32.  Their shared writable-root derivation is already ported
-;;;; (DSH.SANDBOX.SANDBOX:WRITABLE-ROOTS), which is where the mode's meaning lives;
+;;;; (EIKONAL.HARNESS.SANDBOX.SANDBOX:WRITABLE-ROOTS), which is where the mode's meaning lives;
 ;;;; bwrap, as that file records, keeps its own grant spellings.
 ;;;;
 ;;;; One difference from the original:
@@ -15,12 +15,12 @@
 ;;;;     fragments in.  The seam's ARGV is a vector of strings, which is the one
 ;;;;     place the shape is contractual, and INDEX coerces there once.
 
-(in-package #:dsh.sandbox.local)
+(in-package #:eikonal.harness.sandbox.local)
 
 (defun bwrap-profile-args (policy)
   "The bubblewrap profile arguments for POLICY, before the trailing separator.
 
-POLICY is a resolved policy plist (see DSH.SANDBOX.SANDBOX:SANDBOX-CONFINE): it
+POLICY is a resolved policy plist (see EIKONAL.HARNESS.SANDBOX.SANDBOX:SANDBOX-CONFINE): it
 carries `:MODE' and the absolute `:WORKSPACE-ROOT'.  The whole host filesystem is
 bound read-only, so every mode starts from the same readable world; a mode that
 promises writes adds exactly the grant its meaning names — an ephemeral `/tmp' and

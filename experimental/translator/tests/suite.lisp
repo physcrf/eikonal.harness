@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the anonymous provider protocols
 
-(in-package #:dsh.experimental.translator/tests)
+(in-package #:eikonal.harness.experimental.translator/tests)
 
 (def-suite translator-suite :description "The translator's anonymous provider protocols.")
 

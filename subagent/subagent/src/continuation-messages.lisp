@@ -10,12 +10,12 @@
 ;;;;   A message source is a plist
 ;;;;     `AgentMessageSource' and `SubagentSettledMessageSource' are declaration-
 ;;;;     merged `MessageSourceMap' members upstream; here each is the plist
-;;;;     DSH.LLM.LLM already reads a source with — `:KIND' `:FORM' and the
-;;;;     members below — which is what `dsh.session.session-format-v2-to-v3'
+;;;;     EIKONAL.HARNESS.LLM.LLM already reads a source with — `:KIND' `:FORM' and the
+;;;;     members below — which is what `eikonal.harness.session.session-format-v2-to-v3'
 ;;;;     validates at the durable boundary.
 ;;;;   A content block is a plist
 ;;;;     `{ type: 'text', text }' is `(:TYPE :TEXT :TEXT "…")', the shape
-;;;;     DSH.LLM.LLM's CONTENT-BLOCK-TYPE and CONTENT-BLOCK-TEXT read.
+;;;;     EIKONAL.HARNESS.LLM.LLM's CONTENT-BLOCK-TYPE and CONTENT-BLOCK-TEXT read.
 ;;;;   `sender.id' is the agent id, not the session id
 ;;;;     `sender.id' is the shared agent and session identity, so both the
 ;;;;     attribution and the guidance name `AGENT-ID'.
@@ -24,7 +24,7 @@
 ;;;;     merge-extensible) becomes a CASE, whose T arm reports an unnameable
 ;;;;     ending rather than silently as success.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 (defconstant +agent-message-source-kind+ :agent-message
   "The source kind of a message one Agent addressed to another.")

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the reviewer protocol
 
-(in-package #:dsh.experimental.auto-review/tests)
+(in-package #:eikonal.harness.experimental.auto-review/tests)
 
 (def-suite auto-review-suite :description "The auto-review protocol.")
 

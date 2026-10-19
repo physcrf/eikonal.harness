@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the workflow runtime's decisions
 
-(in-package #:dsh.workflow.workflow-ptc/tests)
+(in-package #:eikonal.harness.workflow.workflow-ptc/tests)
 
 (def-suite workflow-ptc-suite :description "The workflow script runtime's decisions.")
 
@@ -8,7 +8,7 @@
 
 (defun code-of (thunk)
   "The workflow failure code THUNK signalled, or NIL."
-  (dsh.util.test-support:code-of thunk #'workflow-error-code))
+  (eikonal.harness.util.test-support:code-of thunk #'workflow-error-code))
 
 (defun message-of (thunk)
   (let ((caught nil))
@@ -46,7 +46,7 @@
     (is (equal "explore" (getf options :phase)))
     (is (equal "p" (getf options :provider)))
     (is (equal "m" (getf options :model)))
-    (is (equal "object" (dsh.util.json:json-object-field (getf options :schema) "type"))))
+    (is (equal "object" (eikonal.harness.util.json:json-object-field (getf options :schema) "type"))))
   ;; An empty bag is fine; an absent bag too.
   (is (null (read-agent-options '())))
   (is (null (read-agent-options nil))))
@@ -112,4 +112,4 @@
   (is (equal "INVALID_ARGUMENT" (code-of (lambda () (check-phase 42)))))
   (is (equal "INVALID_ARGUMENT" (code-of (lambda () (check-log nil))))))
 
-(dsh.util.test-support:define-test-runner run-tests workflow-ptc-suite "Harness workflow runtime Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests workflow-ptc-suite "Harness workflow runtime Common Lisp port")

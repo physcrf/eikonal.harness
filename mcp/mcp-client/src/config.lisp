@@ -10,7 +10,7 @@
 ;;;;     answers the resolved configuration and refuses what the union refuses, so a caller that
 ;;;;     built its config in Lisp is judged by the same rules as one that came from YAML.
 
-(in-package #:dsh.mcp.mcp-client)
+(in-package #:eikonal.harness.mcp.mcp-client)
 
 (defparameter +default-tool-call-timeout-ms+ 60000
   "The per-call timeout a server gets when its configuration states none.")

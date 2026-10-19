@@ -1,6 +1,6 @@
 ;;;; sha256.lisp --- the digest every attachment identity is made of
 
-(in-package #:dsh.attachment.attachment-local/tests)
+(in-package #:eikonal.harness.attachment.attachment-local/tests)
 
 (in-suite attachment-local-suite)
 

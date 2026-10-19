@@ -15,7 +15,7 @@
 ;;;;     `LINE' and `CHARACTER' are protocol coordinates; a fractional or negative one is not a
 ;;;;     position and is refused with the rest of the malformed payload.
 
-(in-package #:dsh.lsp.lsp-stdio)
+(in-package #:eikonal.harness.lsp.lsp-stdio)
 
 (define-condition lsp-malformed-response (error)
   ((message-text :initarg :message-text :reader lsp-malformed-response-message))
@@ -30,32 +30,32 @@
   (and (integerp value) (not (minusp value))))
 
 (defun %position-p (value)
-  (and (dsh.util.json:json-object-p value)
-       (%coordinate-p (dsh.util.json:json-object-field value "line"))
-       (%coordinate-p (dsh.util.json:json-object-field value "character"))))
+  (and (eikonal.harness.util.json:json-object-p value)
+       (%coordinate-p (eikonal.harness.util.json:json-object-field value "line"))
+       (%coordinate-p (eikonal.harness.util.json:json-object-field value "character"))))
 
 (defun %range-p (value)
-  (and (dsh.util.json:json-object-p value)
-       (%position-p (dsh.util.json:json-object-field value "start"))
-       (%position-p (dsh.util.json:json-object-field value "end"))))
+  (and (eikonal.harness.util.json:json-object-p value)
+       (%position-p (eikonal.harness.util.json:json-object-field value "start"))
+       (%position-p (eikonal.harness.util.json:json-object-field value "end"))))
 
 (defun %range->plist (range)
   "RANGE as the seam's `(:start (:line N :character N) :end …)'."
   (flet ((wire-position (value)
-           (list :line (dsh.util.json:json-object-field value "line")
-                 :character (dsh.util.json:json-object-field value "character"))))
-    (list :start (wire-position (dsh.util.json:json-object-field range "start"))
-          :end (wire-position (dsh.util.json:json-object-field range "end")))))
+           (list :line (eikonal.harness.util.json:json-object-field value "line")
+                 :character (eikonal.harness.util.json:json-object-field value "character"))))
+    (list :start (wire-position (eikonal.harness.util.json:json-object-field range "start"))
+          :end (wire-position (eikonal.harness.util.json:json-object-field range "end")))))
 
 (defun %location-link-p (value)
-  (and (dsh.util.json:json-object-p value)
-       (stringp (dsh.util.json:json-object-field value "targetUri"))
-       (%range-p (dsh.util.json:json-object-field value "targetSelectionRange"))))
+  (and (eikonal.harness.util.json:json-object-p value)
+       (stringp (eikonal.harness.util.json:json-object-field value "targetUri"))
+       (%range-p (eikonal.harness.util.json:json-object-field value "targetSelectionRange"))))
 
 (defun %location-p (value)
-  (and (dsh.util.json:json-object-p value)
-       (stringp (dsh.util.json:json-object-field value "uri"))
-       (%range-p (dsh.util.json:json-object-field value "range"))))
+  (and (eikonal.harness.util.json:json-object-p value)
+       (stringp (eikonal.harness.util.json:json-object-field value "uri"))
+       (%range-p (eikonal.harness.util.json:json-object-field value "range"))))
 
 (defun normalize-locations (payload)
   "PAYLOAD normalized into `(:uri … :range …)' locations, or the empty list for null.
@@ -71,32 +71,32 @@ An element that is neither shape is malformed: guessing would report the wrong f
                          (list payload))))
        (loop for element in elements
              collect (cond
-                       ((not (dsh.util.json:json-object-p element))
+                       ((not (eikonal.harness.util.json:json-object-p element))
                         (%malformed "LSP navigation result contained a non-object entry"))
                        ((%location-link-p element)
-                        (list :uri (dsh.util.json:json-object-field element "targetUri")
+                        (list :uri (eikonal.harness.util.json:json-object-field element "targetUri")
                               :range (%range->plist
-                                      (dsh.util.json:json-object-field element
+                                      (eikonal.harness.util.json:json-object-field element
                                                                        "targetSelectionRange"))))
                        ((%location-p element)
-                        (list :uri (dsh.util.json:json-object-field element "uri")
+                        (list :uri (eikonal.harness.util.json:json-object-field element "uri")
                               :range (%range->plist
-                                      (dsh.util.json:json-object-field element "range"))))
+                                      (eikonal.harness.util.json:json-object-field element "range"))))
                        (t (%malformed "LSP navigation result contained neither a Location nor a LocationLink"))))))))
 
 (defun %marked-string-p (value)
   (or (stringp value)
-      (and (dsh.util.json:json-object-p value)
-           (stringp (dsh.util.json:json-object-field value "language"))
-           (stringp (dsh.util.json:json-object-field value "value")))))
+      (and (eikonal.harness.util.json:json-object-p value)
+           (stringp (eikonal.harness.util.json:json-object-field value "language"))
+           (stringp (eikonal.harness.util.json:json-object-field value "value")))))
 
 (defun %render-marked-string (value)
   "A marked string rendered: the string verbatim, or a language-tagged fenced block."
   (if (stringp value)
       value
       (format nil "```~a~%~a~%```"
-              (dsh.util.json:json-object-field value "language")
-              (dsh.util.json:json-object-field value "value"))))
+              (eikonal.harness.util.json:json-object-field value "language")
+              (eikonal.harness.util.json:json-object-field value "value"))))
 
 (defun %render-hover-contents (contents)
   "The three `Hover.contents' encodings rendered into one string."
@@ -110,15 +110,15 @@ An element that is neither shape is malformed: guessing would report the wrong f
                    collect (if (%marked-string-p value)
                                (%render-marked-string value)
                                (%malformed "LSP hover contents contained a malformed MarkedString")))))
-    ((dsh.util.json:json-object-p contents)
-     (let ((kind (dsh.util.json:json-object-field contents "kind"))
-           (value (dsh.util.json:json-object-field contents "value")))
+    ((eikonal.harness.util.json:json-object-p contents)
+     (let ((kind (eikonal.harness.util.json:json-object-field contents "kind"))
+           (value (eikonal.harness.util.json:json-object-field contents "value")))
        (cond
          ((member kind '("markdown" "plaintext") :test #'equal)
           (if (stringp value)
               value
               (%malformed "LSP hover MarkupContent value was not a string")))
-         ((and (stringp (dsh.util.json:json-object-field contents "language"))
+         ((and (stringp (eikonal.harness.util.json:json-object-field contents "language"))
                (stringp value))
           (%render-marked-string contents))
          (t (%malformed "LSP hover contents were not MarkupContent, MarkedString, or an array")))))
@@ -132,12 +132,12 @@ nothing is the same as no hover."
   (cond
     ((null payload) nil)
     ((eq payload :undefined) (%malformed "LSP hover result was missing"))
-    ((not (dsh.util.json:json-object-p payload)) (%malformed "LSP hover result was not an object"))
+    ((not (eikonal.harness.util.json:json-object-p payload)) (%malformed "LSP hover result was not an object"))
     (t
-     (let ((contents (%render-hover-contents (dsh.util.json:json-object-field payload "contents"))))
+     (let ((contents (%render-hover-contents (eikonal.harness.util.json:json-object-field payload "contents"))))
        (when (zerop (length contents))
          (return-from normalize-hover nil))
-       (let ((range (dsh.util.json:json-object-field payload "range")))
+       (let ((range (eikonal.harness.util.json:json-object-field payload "range")))
          (cond
            ((null range) (list :contents contents))
            ((%range-p range) (list :contents contents :range (%range->plist range)))

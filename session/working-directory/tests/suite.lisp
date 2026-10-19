@@ -6,7 +6,7 @@
 ;;;; read through the Inbox's own claim operation and a cancellation travels the
 ;;;; same path a tool's signal does.
 
-(in-package #:dsh.session.working-directory/tests)
+(in-package #:eikonal.harness.session.working-directory/tests)
 
 (def-suite working-directory-suite
   :description "The session working directory: durable changes, recovery, notices, context, and cancellation.")

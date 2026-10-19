@@ -1,20 +1,20 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.web.web-search-exa
+(defpackage #:eikonal.harness.web.web-search-exa
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-stringify
                 #:json-parse
                 #:json-object-field
                 #:json-object-p
                 #:+empty-object+)
-  (:import-from #:dsh.util.http
+  (:import-from #:eikonal.harness.util.http
                 #:http-request)
-  (:import-from #:dsh.util.launch-environment
+  (:import-from #:eikonal.harness.util.launch-environment
                 #:launch-environment-get
                 #:launch-environment-entry-value
                 #:launch-environment-of)
-  (:import-from #:dsh.web.web
+  (:import-from #:eikonal.harness.web.web
                 #:+web-service-name+
                 #:make-web-search-request
                 #:make-web-search-result

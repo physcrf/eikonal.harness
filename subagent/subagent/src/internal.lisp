@@ -39,7 +39,7 @@
 ;;;;     The original answers `Promise<MessageId>'; there is no event loop here,
 ;;;;     so the accepted message's inbox id is answered directly.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 (defvar *adjacent-agent-send-message-tools* (make-hash-table :test #'eq)
   "The definitions marked as the standard adjacent-Agent messaging tool.

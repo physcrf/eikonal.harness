@@ -14,12 +14,12 @@
 ;;;;     file is the string-keyed wire plist this port's value model spells an
 ;;;;     object with, and the `SessionEventMap' augmentation — which exists only
 ;;;;     to type the `deliverables/presented' payload — has no counterpart.  The
-;;;;     event type is already one of DSH.CORE.SESSION's known types.
+;;;;     event type is already one of EIKONAL.HARNESS.CORE.SESSION's known types.
 ;;;;
 ;;;;   `ToolCallId' is not a brand
 ;;;;     `ToolCallId' is a compile-time phantom from `@deepseek-ai/dsh-llm/brand';
 ;;;;     this port does not port brands, so a call id is an ordinary string in
-;;;;     every signature, exactly as DSH.JOBS.JOBS records for `JobId'.
+;;;;     every signature, exactly as EIKONAL.HARNESS.JOBS.JOBS records for `JobId'.
 ;;;;
 ;;;;   The plugin is a DEFPLUGIN function
 ;;;;     `export const name', `export const inject', `export const Config', and
@@ -31,7 +31,7 @@
 ;;;;     `Config' fills the defaulted `maxFiles' before `apply'.  The port keeps
 ;;;;     that schema, and APPLY-TOOL-PRESENT also reads the field with its
 ;;;;     default, so a direct call that skips the schema still gets a complete
-;;;;     configuration — the same belt-and-braces DSH.WEB.TOOL-WEB records.
+;;;;     configuration — the same belt-and-braces EIKONAL.HARNESS.WEB.TOOL-WEB records.
 ;;;;
 ;;;;   Execution is synchronous
 ;;;;     Every `await' is a plain call, so the filesystem primitives answer their
@@ -52,11 +52,11 @@
 ;;;;
 ;;;;   A plain `Error' is a named condition, and `FsError' is the seam's own
 ;;;;     See ERRORS.LISP: the per-call refusals become a harness-error subclass,
-;;;;     while the missing-file failure is DSH.FS.FS's FS-ERROR built by
+;;;;     while the missing-file failure is EIKONAL.HARNESS.FS.FS's FS-ERROR built by
 ;;;;     MAKE-FS-ERROR with +FS-NOT-FOUND-CODE+, which is the class and code the
 ;;;;     original's `FsError' names.
 
-(in-package #:dsh.deliverables.tool-present)
+(in-package #:eikonal.harness.deliverables.tool-present)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -82,7 +82,7 @@ same text are never EQL, so a string constant cannot be reloaded.")
   "The services the delivery tool requires, in the original's order.
 
 A list rather than a vector: the inject resolver reads a list as service names.
-The filesystem seam's name is a string because DSH.FS.FS registers it as one.")
+The filesystem seam's name is a string because EIKONAL.HARNESS.FS.FS registers it as one.")
 
 (defparameter +present-description+
   (concatenate 'string

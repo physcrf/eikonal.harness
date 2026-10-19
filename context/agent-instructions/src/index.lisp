@@ -22,7 +22,7 @@
 ;;;;     by the execution token.  A collected key's state is worth nothing, which
 ;;;;     is what the WeakMaps were for.
 ;;;;   The abort controller is the port's signal
-;;;;     `projectionLifecycle' is a `dsh.util.timeout' abort signal; disposal aborts
+;;;;     `projectionLifecycle' is a `eikonal.harness.util.timeout' abort signal; disposal aborts
 ;;;;     it with the original's reason string, and a failure logs only while it is
 ;;;;     not aborted.
 ;;;;   The optional filesystem is read from the root context
@@ -31,9 +31,9 @@
 ;;;;     under the seam's own name.
 ;;;;   A change and a message are plists
 ;;;;     `baseline.changes' is a scope-keyed map with its insertion order beside
-;;;;     it (see state.lisp); a message is the plist DSH.LLM.LLM builds.
+;;;;     it (see state.lisp); a message is the plist EIKONAL.HARNESS.LLM.LLM builds.
 
-(in-package #:dsh.context.agent-instructions)
+(in-package #:eikonal.harness.context.agent-instructions)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading a message and an execution
@@ -107,7 +107,7 @@ touch crossed."
               (and (floatp max-bytes)
                    (or (sb-ext:float-nan-p max-bytes) (sb-ext:float-infinity-p max-bytes))))
       (return-from compose nil)))
-  (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+  (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
     (return-from compose nil))
   (let ((file-system (cordis:context-get (cordis:context-root ctx) +fs-service-name+ :strict nil)))
     (when (null file-system)
@@ -277,7 +277,7 @@ the pending projection as a list."
   "Compose for AGENT and install the result on its inbox."
   (let ((desired (compose ctx resolved instruction-versions baseline-preparations
                           agent signal claimed (%pending-instructions agent) touched-paths)))
-    (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+    (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
       (return-from %compose-and-sync nil))
     (%sync-inbox agent claimed desired)))
 
@@ -305,7 +305,7 @@ the pending projection as a list."
       (%compose-and-sync ctx resolved instruction-versions baseline-preparations
                          agent lifecycle '() (list touched-path))
     (error (condition)
-      (unless (dsh.util.timeout:abort-signal-aborted-p lifecycle)
+      (unless (eikonal.harness.util.timeout:abort-signal-aborted-p lifecycle)
         (cordis:logger-warn (cordis:context-logger ctx)
                             "workspace instruction refresh failed: ~a" condition)))))
 
@@ -337,12 +337,12 @@ configuration, already validated and defaulted by the schema."
          (baseline-preparations (make-hash-table :test 'eq :weakness :key))
          (step-touches (make-hash-table :test 'eq :weakness :key))
          (execution-touches (make-hash-table :test 'eq))
-         (projection-lifecycle (dsh.util.timeout:make-abort-signal)))
+         (projection-lifecycle (eikonal.harness.util.timeout:make-abort-signal)))
     (cordis:context-effect
      ctx
      (lambda ()
        (lambda ()
-         (dsh.util.timeout:abort-signal-abort projection-lifecycle
+         (eikonal.harness.util.timeout:abort-signal-abort projection-lifecycle
                                                "agent-instructions disposed")
          (clrhash execution-touches)
          nil))
@@ -374,7 +374,7 @@ configuration, already validated and defaulted by the schema."
                            ;; A cancelled reconciliation leaves the pending context
                            ;; exactly as it was: the original rejects the pre-step,
                            ;; and this port returns the decision untouched.
-                           (if (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+                           (if (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
                                decision
                            ;; An empty first entry owns a no-step turn; keep context
                            ;; pending instead of turning it into a standalone request.
@@ -411,7 +411,7 @@ configuration, already validated and defaulted by the schema."
                            (remhash (getf exec :token) execution-touches)
                            (when (and (not (getf result :is-error))
                                       (getf exec :agent)
-                                      (not (dsh.util.timeout:abort-signal-aborted-p
+                                      (not (eikonal.harness.util.timeout:abort-signal-aborted-p
                                             (getf exec :signal))))
                              (let ((own-path (%file-path-from-execution exec)))
                                (when own-path

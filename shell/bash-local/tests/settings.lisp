@@ -4,7 +4,7 @@
 ;;;; carry' checks the `MAX_TIMER_DELAY_MS' bound, which this port does not carry
 ;;;; (LOG.MD §4.4), so there is no counterpart.
 
-(in-package #:dsh.shell.bash-local/tests)
+(in-package #:eikonal.harness.shell.bash-local/tests)
 
 (in-suite bash-local-suite)
 
@@ -41,7 +41,7 @@ into it and PERSIST is a no-op, so there is one place a section can be.")
 
 Answers (VALUES CTX SETTINGS BASH SETTINGS-FIBER EXECUTOR-FIBER)."
   (let* ((ctx (cordis:make-context)))
-    (plug ctx 'dsh.subprocess.subprocess-local:local-subprocess-runtime)
+    (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
     (let* ((settings-fiber (when with-settings
                              (plug ctx 'bash-memory-settings (list :doc '()))))
            (executor (plug ctx 'local-bash-executor config)))

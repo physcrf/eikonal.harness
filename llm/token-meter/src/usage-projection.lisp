@@ -17,7 +17,7 @@
 ;;;;     object, so every branch that would rewrite a member first checks whether
 ;;;;     the value actually moves — the original's own reference comparisons.
 
-(in-package #:dsh.llm.token-meter)
+(in-package #:eikonal.harness.llm.token-meter)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Presence helpers

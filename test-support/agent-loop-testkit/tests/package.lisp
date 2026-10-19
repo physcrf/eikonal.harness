@@ -6,23 +6,23 @@
 ;;;; message model, the session log, the prompt assembly, and the projection
 ;;;; registry.
 
-(defpackage #:dsh.test-support.agent-loop-testkit/tests
+(defpackage #:eikonal.harness.test-support.agent-loop-testkit/tests
   (:use #:cl #:fiveam #:cordis)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message
                 #:message-id)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:event-type
                 #:session-create
                 #:session-events)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:render-prompt
                 #:system-prompt-assemble)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry-state-of)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-inbox
                 #:agent-session
                 #:inbox-append
@@ -33,7 +33,7 @@
                 #:inbox-remove
                 #:inbox-replace
                 #:inbox-splice)
-  (:import-from #:dsh.test-support.agent-loop-testkit
+  (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:agent-loop-test-harness
                 #:create-inbox-stub
                 #:harness-claim

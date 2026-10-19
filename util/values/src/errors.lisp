@@ -20,7 +20,7 @@
 ;;;;     them, which SESSION-PERSISTENCE's reading: one place a message can be
 ;;;;     wrong instead of two.
 
-(in-package #:dsh.util.values)
+(in-package #:eikonal.harness.util.values)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

@@ -1,13 +1,13 @@
 ;;;; suite.lisp --- the GitHub webhook adapter
 
-(in-package #:dsh.experimental.webhook-github/tests)
+(in-package #:eikonal.harness.experimental.webhook-github/tests)
 
 (def-suite webhook-github-suite :description "The GitHub webhook adapter.")
 
 (in-suite webhook-github-suite)
 
 (defun octets (text)
-  (dsh.util.crypto:string-to-octets text))
+  (eikonal.harness.util.crypto:string-to-octets text))
 
 (defmacro refusal (expected-status &body body)
   "Assert BODY signals a webhook refusal of EXPECTED-STATUS, and answer it."
@@ -53,8 +53,8 @@
 (test a-signature-is-verified-in-constant-time
   (let* ((body "{\"action\":\"opened\"}")
          (octets (octets body))
-         (digest (dsh.util.crypto:octets-to-hex
-                  (dsh.util.crypto:hmac-sha256 "secret" octets))))
+         (digest (eikonal.harness.util.crypto:octets-to-hex
+                  (eikonal.harness.util.crypto:hmac-sha256 "secret" octets))))
     (is (verify-github-signature "secret" octets (format nil "sha256=~a" digest)))
     ;; A different secret, a tampered body, a missing prefix, and a short digest all fail.
     (is (not (verify-github-signature "other" octets (format nil "sha256=~a" digest))))
@@ -65,7 +65,7 @@
 
 (test a-payload-must-be-one-json-object
   (is (equal "opened"
-             (dsh.util.json:json-object-field
+             (eikonal.harness.util.json:json-object-field
               (parse-github-payload "{\"action\":\"opened\"}") "action")))
   (refusal 400 (parse-github-payload "not json"))
   (refusal 400 (parse-github-payload "[]"))

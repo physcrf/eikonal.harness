@@ -7,7 +7,7 @@
 ;;;; direct stage harness of the same shape.  Every case here runs end to end
 ;;;; through that harness.
 
-(in-package #:dsh.session.session-format-v1-to-v2/tests)
+(in-package #:eikonal.harness.session.session-format-v1-to-v2/tests)
 
 (in-suite v1-to-v2-suite)
 
@@ -347,7 +347,7 @@
                                                              (list :id "goal-message" :role :user
                                                                    :content (vector (list :type :text
                                                                                           :text (format nil "<goal_state>~a</goal_state>"
-                                                                                                        (dsh.util.json:json-stringify payload))))
+                                                                                                        (eikonal.harness.util.json:json-stringify payload))))
                                                                    :source (list :kind :goal :goal-id "goal-1"
                                                                                  :revision 1 :round 0
                                                                                  :change change)))))
@@ -824,7 +824,7 @@
                                                                                :content (vector
                                                                                          (list :type :text
                                                                                                :text (format nil "Generate the session title from this JSON array of human messages:~%~a"
-                                                                                                             (dsh.util.json:json-stringify
+                                                                                                             (eikonal.harness.util.json:json-stringify
                                                                                                               (vector (list :seq 1 :text "question"))))))
                                                                                :source (list :kind :plugin
                                                                                              :plugin "dsh-session-title-llm")))
@@ -871,7 +871,7 @@
 
 (test v1-to-v2-preserves-source-sequence-text-in-a-title-request
   (let* ((framed (format nil "Generate the session title from this JSON array of human messages:~%~a"
-                         (dsh.util.json:json-stringify (vector (list :seq 6 :text "question")))))
+                         (eikonal.harness.util.json:json-stringify (vector (list :seq 6 :text "question")))))
          (source (v1-artifact (v1-header :id "v1-title-source-seq") 0
                               (vector (v1-event :turn/start 0 1 (list :turn 1))
                                       (v1-event :step/start 1 2 (list :turn 1 :step 1))

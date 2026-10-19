@@ -1,6 +1,6 @@
 ;;;; wall.lisp --- the daily and weekly rules in a fixed-offset zone
 
-(in-package #:dsh.schedule.schedule/tests)
+(in-package #:eikonal.harness.schedule.schedule/tests)
 
 (in-suite schedule-suite)
 

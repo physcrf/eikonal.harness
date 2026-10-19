@@ -12,7 +12,7 @@
 ;;;;     legal JSON value, so the accepted value and the refusal would be the same
 ;;;;     value; the caller reads the second value instead.
 
-(in-package #:dsh.fs.tool-fs-search)
+(in-package #:eikonal.harness.fs.tool-fs-search)
 
 (defun accepted-direct-call-value (ctx tool exec result decision)
   "Return two values: the canonical value this call may project, and whether it may.

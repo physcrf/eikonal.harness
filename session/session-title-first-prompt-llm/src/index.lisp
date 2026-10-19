@@ -3,7 +3,7 @@
 ;;;; Port of `session-title-first-prompt-llm/src/index.ts'.  The plugin owns one
 ;;;; decision — a title is proposed from the first eligible human message — and
 ;;;; hands everything else to the shared policy in
-;;;; DSH.SESSION.SESSION-TITLE-LLM: `register-session-title-llm-provider' resolves
+;;;; EIKONAL.HARNESS.SESSION.SESSION-TITLE-LLM: `register-session-title-llm-provider' resolves
 ;;;; the configuration, frames the selected messages, runs the auxiliary call
 ;;;; under its deadline, and validates the answer.
 ;;;;
@@ -14,7 +14,7 @@
 ;;;;     exported here so the empty-request refusal is reachable from a test
 ;;;;     without a spy, which is the one structural deviation.
 
-(in-package #:dsh.session.session-title-first-prompt-llm)
+(in-package #:eikonal.harness.session.session-title-first-prompt-llm)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns

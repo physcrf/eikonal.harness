@@ -1,6 +1,6 @@
 ;;;; assembler.lisp --- incremental chunk-to-message assembly
 
-(in-package #:dsh.llm.llm/tests)
+(in-package #:eikonal.harness.llm.llm/tests)
 
 (in-suite llm-suite)
 
@@ -87,7 +87,7 @@
   ;; The invariant the original's mustGet asserts, forced by corrupting the
   ;; structures from outside.
   (let ((assembler (make-block-assembler)))
-    (vector-push-extend 99 (dsh.llm.llm::%assembler-order assembler))
+    (vector-push-extend 99 (eikonal.harness.llm.llm::%assembler-order assembler))
     (is (search "BlockAssembler invariant violated"
                 (error-text (lambda () (assembler-blocks assembler)))))))
 

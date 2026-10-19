@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the browser provider's configuration
 
-(in-package #:dsh.experimental.browser-use-runtime/tests)
+(in-package #:eikonal.harness.experimental.browser-use-runtime/tests)
 
 (def-suite browser-config-suite :description "The MCP browser provider's configuration.")
 

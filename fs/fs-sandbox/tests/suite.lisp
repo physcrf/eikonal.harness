@@ -33,7 +33,7 @@
 ;;;;     exercised directly here because this port runs on POSIX, where the
 ;;;;     default is case-sensitive.
 
-(in-package #:dsh.fs.fs-sandbox/tests)
+(in-package #:eikonal.harness.fs.fs-sandbox/tests)
 
 (def-suite fs-sandbox-suite
   :description "The sandbox-enforcing filesystem backend: the per-call policy fence on write and edit, reads passing through, and path containment.")
@@ -178,7 +178,7 @@ verdict rather than letting a leftover tree pass unnoticed."
   "The FS-ERROR code THUNK signalled, or NIL when it signalled nothing typed."
   (let ((condition (signalled thunk)))
     (and (typep condition 'fs-error)
-         (dsh.llm.llm:harness-error-code condition))))
+         (eikonal.harness.llm.llm:harness-error-code condition))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Mounting
@@ -199,8 +199,8 @@ The registry is mounted first because the policy service registers its mode fold
 at construction; the policy is mounted before the backend because the backend
 injects it."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'dsh.session.session-projection:session-projection-registry)
-    (load-plugin ctx 'dsh.sandbox.sandbox-policy:sandbox-policy
+    (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (load-plugin ctx 'eikonal.harness.sandbox.sandbox-policy:sandbox-policy
                  (list :mode mode :workspace-root workspace))
     (load-plugin ctx 'sandboxed-file-system (list :cwd workspace))
     ctx))
@@ -474,8 +474,8 @@ fails only on file type."
   (let* ((base (make-scratch-base))
          (workspace (join-path base "ws"))
          (ctx (make-context)))
-    (load-plugin ctx 'dsh.session.session-projection:session-projection-registry)
-    (load-plugin ctx 'dsh.sandbox.sandbox-policy:sandbox-policy
+    (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (load-plugin ctx 'eikonal.harness.sandbox.sandbox-policy:sandbox-policy
                  (list :mode :workspace-write :workspace-root workspace))
     (let ((fiber (load-plugin ctx 'sandboxed-file-system (list :cwd workspace))))
       (is (typep (fs-of ctx) 'sandboxed-file-system))
@@ -501,7 +501,7 @@ fails only on file type."
                      (lambda () (write-through fs (join-path workspace "x.txt") "x")))))
     (is (typep condition 'fs-error))
     (is (string= +fs-sandbox-denied-code+
-                 (dsh.llm.llm:harness-error-code condition)))))
+                 (eikonal.harness.llm.llm:harness-error-code condition)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Containment

@@ -18,7 +18,7 @@
 ;;;;     A refusal that names a value the caller needs keeps that value in a slot
 ;;;;     and computes the report from it: one place a message can be wrong.
 
-(in-package #:dsh.compaction.compaction)
+(in-package #:eikonal.harness.compaction.compaction)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base conditions

@@ -1,10 +1,10 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:dsh.session.session-format-v3-to-v4/tests
-  (:use #:cl #:fiveam #:dsh.session.session-format-v3-to-v4)
-  (:import-from #:dsh.util.json
+(defpackage #:eikonal.harness.session.session-format-v3-to-v4/tests
+  (:use #:cl #:fiveam #:eikonal.harness.session.session-format-v3-to-v4)
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+)
-  (:import-from #:dsh.session.session-format
+  (:import-from #:eikonal.harness.session.session-format
                 #:session-format-error
                 #:make-session-format-event-collector
                 #:session-format-event-collector-values

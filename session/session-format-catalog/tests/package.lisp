@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package for the session-format-catalog port
 
-(defpackage #:dsh.session.session-format-catalog/tests
-  (:use #:cl #:fiveam #:dsh.session.session-format-catalog)
-  (:import-from #:dsh.session.session-format
+(defpackage #:eikonal.harness.session.session-format-catalog/tests
+  (:use #:cl #:fiveam #:eikonal.harness.session.session-format-catalog)
+  (:import-from #:eikonal.harness.session.session-format
                 #:session-format-catalog-current-version
                 #:session-format-catalog-read-header
                 #:session-format-catalog-create-restore
@@ -12,7 +12,7 @@
                 #:session-format-restore-finish
                 #:session-format-error
                 #:session-format-unsupported-migration-error)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+message-projection-event-types+
                 #:message-projection-type
                 #:session-create
@@ -21,11 +21,11 @@
                 #:session-header
                 #:session-id
                 #:session-log-offset)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-stringify)
   (:export #:run-tests))

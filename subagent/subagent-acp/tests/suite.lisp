@@ -6,7 +6,7 @@
 ;;;; touches a pipe, so a case is exactly as deterministic as the frames it writes
 ;;;; — the lesson the codex backend's in-process fake taught.
 
-(in-package #:dsh.subagent.subagent-acp/tests)
+(in-package #:eikonal.harness.subagent.subagent-acp/tests)
 
 (def-suite acp-suite
   :description "The out-of-process ACP backend: its configuration, its protocol mapping, and one child's lifecycle.")

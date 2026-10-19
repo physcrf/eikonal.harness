@@ -1,6 +1,6 @@
 ;;;; installed.lisp --- the specs a recorded dependency resolves to, and the installed set
 
-(in-package #:dsh.boot.plugin-manager/tests)
+(in-package #:eikonal.harness.boot.plugin-manager/tests)
 
 (in-suite plugin-manager-suite)
 

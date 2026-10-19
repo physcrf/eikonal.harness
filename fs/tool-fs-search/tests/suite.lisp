@@ -7,7 +7,7 @@
 ;;;; registry, the tool registry, the fake subprocess provider, and — optionally —
 ;;;; the fake spill backend and the plugin under test.
 
-(in-package #:dsh.fs.tool-fs-search/tests)
+(in-package #:eikonal.harness.fs.tool-fs-search/tests)
 
 (def-suite fs-search-suite
   :description "The filesystem discovery tools: the search core, the presentation layer, the two tool definitions, and the plugin.")

@@ -1,6 +1,6 @@
 ;;;; dump.lisp --- rendering the configuration a boot would mount
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (in-suite app-boot-suite)
 

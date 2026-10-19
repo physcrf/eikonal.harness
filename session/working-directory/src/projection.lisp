@@ -14,7 +14,7 @@
 ;;;;     original's schema exists to refuse a corrupt fold, which the predicate
 ;;;;     states directly.
 
-(in-package #:dsh.session.working-directory)
+(in-package #:eikonal.harness.session.working-directory)
 
 (defparameter +working-directory-projection-key+ "workingDirectory"
   "The projection key the effective directory is served under.

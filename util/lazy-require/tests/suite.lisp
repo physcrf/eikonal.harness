@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.util.lazy-require/tests)
+(in-package #:eikonal.harness.util.lazy-require/tests)
 
 (def-suite lazy-require-suite
   :description "The caller-relative lazy loader: a loaded value answered through a zero-argument closure.")

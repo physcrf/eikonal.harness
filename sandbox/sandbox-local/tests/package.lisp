@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:dsh.sandbox.local/tests
+(defpackage #:eikonal.harness.sandbox.local/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.sandbox.local
+  (:import-from #:eikonal.harness.sandbox.local
                 #:local-sandbox-provider
                 #:local-sandbox-provider-runner-command
                 #:local-sandbox-provider-configured-runner-failure-signatures
@@ -25,7 +25,7 @@
                 #:runner-without-signatures-error
                 #:invalid-runner-signature-error
                 #:invalid-probe-timeout-error)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:+sandbox-service-name+
                 #:sandbox-confine
                 #:sandbox-unavailable-error

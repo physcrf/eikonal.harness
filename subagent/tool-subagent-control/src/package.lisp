@@ -7,19 +7,19 @@
 ;;;; split: a deployment can register continuation delivery without exposing
 ;;;; discovery.
 
-(defpackage #:dsh.subagent.tool-subagent-control
+(defpackage #:eikonal.harness.subagent.tool-subagent-control
   (:use #:cl)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-id
                 #:agent-registry-get
                 #:agent-status)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:json-object-field
                 #:tool-runtime-register)
-  (:import-from #:dsh.subagent.subagent
+  (:import-from #:eikonal.harness.subagent.subagent
                 #:+subagents-service-name+
                 #:mark-adjacent-agent-send-message-tool
                 #:subagent-runtime-interrupt

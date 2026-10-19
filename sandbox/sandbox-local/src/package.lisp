@@ -5,21 +5,21 @@
 ;;;; `index.ts' the provider, and `index.ts' re-exports the former, so the module
 ;;;; is one namespace.
 ;;;;
-;;;; DSH.SANDBOX.SANDBOX is imported from rather than reached through a package
+;;;; EIKONAL.HARNESS.SANDBOX.SANDBOX is imported from rather than reached through a package
 ;;;; prefix: the base class, the generic the provider implements, the fail-closed
 ;;;; constructor, and the root resolver `confine' canonicalizes with are the four
-;;;; members this module's whole seam is.  DSH.UTIL.VALUES:ASSERT-NEVER is imported
+;;;; members this module's whole seam is.  EIKONAL.HARNESS.UTIL.VALUES:ASSERT-NEVER is imported
 ;;;; for the runner dispatch's exhaustiveness guard, the counterpart of upstream's
 ;;;; `assertNever'.
 
-(defpackage #:dsh.sandbox.local
+(defpackage #:eikonal.harness.sandbox.local
   (:use #:cl)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:sandbox-provider
                 #:sandbox-confine
                 #:make-sandbox-unavailable-error
                 #:canonical-path)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:assert-never)
   (:export
    ;; the service

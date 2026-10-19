@@ -8,13 +8,13 @@
 ;;;;
 ;;;; The scoped-layer tables, the prompt registry, and the tool registry are
 ;;;; imported rather than `:use'd — a handful of names is not a vocabulary to
-;;;; adopt wholesale — the reading DSH.CORE.TOOLS and DSH.SESSION.SESSION-PROJECTION
+;;;; adopt wholesale — the reading EIKONAL.HARNESS.CORE.TOOLS and EIKONAL.HARNESS.SESSION.SESSION-PROJECTION
 ;;;; already take.  `CORDIS' stays qualified: what the plugin reaches for is the
 ;;;; framework itself.
 
-(defpackage #:dsh.mcp.mcp-resources
+(defpackage #:eikonal.harness.mcp.mcp-resources
   (:use #:cl)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:scope-of
                 #:layer-empty-p
                 #:make-named-entries
@@ -26,15 +26,15 @@
                 #:create-scope
                 #:scope-ctx
                 #:scope-raw-dispose)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-section
                 #:system-prompt-get-section-order)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime-register
                 #:define-tool)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field
                 #:json-object-p

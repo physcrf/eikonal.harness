@@ -13,9 +13,9 @@
 ;;;; the command registry, and the settings provider.  `CORDIS' and `SCHEMASTERY'
 ;;;; stay qualified — the framework and the configuration vocabulary.
 
-(defpackage #:dsh.interaction.permission-presets
+(defpackage #:eikonal.harness.interaction.permission-presets
   (:use #:cl)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session
                 #:+sessions-service-name+
                 #:session-append
@@ -25,29 +25,29 @@
                 #:session-store-list
                 #:event-type
                 #:event-data)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-modes+
                 #:set-sandbox-mode)
-  (:import-from #:dsh.interaction.user-approval
+  (:import-from #:eikonal.harness.interaction.user-approval
                 #:+approval-policies+
                 #:+approval-service-name+
                 #:set-approval-policy
                 #:approval-service-set-policy)
-  (:import-from #:dsh.shell.shell
+  (:import-from #:eikonal.harness.shell.shell
                 #:+shell-service-name+
                 #:shell-executor
                 #:shell-sandbox-mode)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register
                 #:session-projection-registry-state-of)
-  (:import-from #:dsh.settings.settings
+  (:import-from #:eikonal.harness.settings.settings
                 #:settings
                 #:settings-install-section)
-  (:import-from #:dsh.interaction.commands
+  (:import-from #:eikonal.harness.interaction.commands
                 #:+commands-service-name+
                 #:command-definition-id
                 #:command-runtime-register)

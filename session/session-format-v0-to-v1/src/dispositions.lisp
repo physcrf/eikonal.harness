@@ -21,8 +21,8 @@
 ;;;;     original's insertion order, which is what the second generation's
 ;;;;     filter relies on being able to reproduce.
 ;;;;   Keys are event-type keywords, not strings
-;;;;     An event type is a keyword throughout DSH.CORE.SESSION, and
-;;;;     DSH.SESSION.SESSION-PERSISTENCE records that the persistent vocabulary
+;;;;     An event type is a keyword throughout EIKONAL.HARNESS.CORE.SESSION, and
+;;;;     EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE records that the persistent vocabulary
 ;;;;     is matched with EQ.  So the table's keys are the keywords themselves.
 ;;;;   The sorted inventory sorts by code unit, not by collation
 ;;;;     Upstream sorts with `localeCompare(right, "en")'.  ICU collation
@@ -33,7 +33,7 @@
 ;;;;     this port uses the plain STRING< order and does not carry a collation
 ;;;;     table for one inventory list.
 
-(in-package #:dsh.session.session-format-v0-to-v1)
+(in-package #:eikonal.harness.session.session-format-v0-to-v1)
 
 (defun define-released-payload-disposition (&optional required optional opaque)
   "Build one exact released payload-member disposition.

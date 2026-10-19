@@ -17,7 +17,7 @@
 ;;;;     clean/smudge/process/required, and each driver contributes four
 ;;;;     `GIT_CONFIG_KEY_n'/`GIT_CONFIG_VALUE_n' pairs.
 
-(in-package #:dsh.experimental.worktree)
+(in-package #:eikonal.harness.experimental.worktree)
 
 (defparameter +git-environment-clears+
   '("GIT_DIR" "GIT_WORK_TREE" "GIT_COMMON_DIR" "GIT_INDEX_FILE"

@@ -60,12 +60,12 @@
 ;;;;     where the exit code is NIL when the process died from a signal and the
 ;;;;     signal is one of +TERMINAL-SIGNALS+ or NIL.  `null' has a spelling here,
 ;;;;     so the two members keep the distinction the original draws.
-;;;;   `AbortSignal' is DSH.UTIL.TIMEOUT's signal, named in docstrings only
+;;;;   `AbortSignal' is EIKONAL.HARNESS.UTIL.TIMEOUT's signal, named in docstrings only
 ;;;;     Nothing here reads a signal; a backend does, and this file names the type
 ;;;;     rather than the reader's own.  See the package header for why the
 ;;;;     dependency is real anyway.
 
-(in-package #:dsh.terminal.terminal)
+(in-package #:eikonal.harness.terminal.terminal)
 
 ;;; ---------------------------------------------------------------------------
 ;;; One spawn request, and the spec a backend receives
@@ -107,7 +107,7 @@ after the spawn returns, so this is information and not the authorization."
   (getf spec :cwd))
 
 (defun terminal-backend-spawn-spec-signal (spec)
-  "The DSH.UTIL.TIMEOUT:ABORT-SIGNAL that cancels SPEC's setup, or NIL.
+  "The EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL that cancels SPEC's setup, or NIL.
 
 This is the caller's own signal.  The original fuses it with the reservation's
 own controller, because a disposal that lands while the backend is starting has
@@ -361,7 +361,7 @@ and a failure is signalled."))
   "The signals the model-facing PTY surface permits.
 
 Kept member-identical to `SubprocessTerminalSignal' in
-DSH.SUBPROCESS.SUBPROCESS without a cross-seam dependency, as upstream keeps it
+EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS without a cross-seam dependency, as upstream keeps it
 identical to its own subprocess vocabulary; change both together.  The original
 spells them `'SIGINT'' … `'SIGHUP'' and the port spells them keywords.")
 

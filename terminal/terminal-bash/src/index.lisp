@@ -37,7 +37,7 @@
 ;;;;     `export const inject` are CORDIS:DEFPLUGIN here, whose `:inject' is the
 ;;;;     same list and whose `:config' is the schema validator the loader runs.
 
-(in-package #:dsh.terminal.terminal-bash)
+(in-package #:eikonal.harness.terminal.terminal-bash)
 
 (defparameter +subprocess-backend-type+ "shell"
   "The backend type a spawn request selects unless the config says otherwise.
@@ -47,7 +47,7 @@ greppable beside the schema that applies it: see CONFIG.LISP's `:BACKEND-TYPE'."
 (defparameter +sandbox-mode-projection-key+ "sandboxMode"
   "The session-projection key the effective sandbox mode folds into.
 
-Spelled here rather than imported because DSH.SANDBOX.SANDBOX-POLICY keeps its own
+Spelled here rather than imported because EIKONAL.HARNESS.SANDBOX.SANDBOX-POLICY keeps its own
 `+MODE-PROJECTION-KEY+' private; the two strings are the same key and must change
 together.")
 

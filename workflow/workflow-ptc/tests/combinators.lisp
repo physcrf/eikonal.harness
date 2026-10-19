@@ -1,6 +1,6 @@
 ;;;; combinators.lisp --- parallel(), pipeline(), and the slot pool
 
-(in-package #:dsh.workflow.workflow-ptc/tests)
+(in-package #:eikonal.harness.workflow.workflow-ptc/tests)
 
 (in-suite workflow-ptc-suite)
 

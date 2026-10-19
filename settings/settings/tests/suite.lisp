@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.settings.settings/tests)
+(in-package #:eikonal.harness.settings.settings/tests)
 
 (def-suite settings-suite
   :description "The user-settings seam: registration, resolution, writes, and events.")

@@ -1,6 +1,6 @@
 ;;;; official-bundles.lisp --- the official on-demand bundle catalog
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (in-suite app-boot-suite)
 

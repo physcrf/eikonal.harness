@@ -5,7 +5,7 @@
 ;;;; ATTACHMENT-STORE that records the batch it was handed, which is the same
 ;;;; contract with the language's own tool for it.
 
-(in-package #:dsh.attachment.attachment/tests)
+(in-package #:eikonal.harness.attachment.attachment/tests)
 
 (in-suite attachment-suite)
 

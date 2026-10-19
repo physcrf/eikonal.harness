@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.credentials.deepseek-account-platform
+(defpackage #:eikonal.harness.credentials.deepseek-account-platform
   (:use #:cl)
   (:export
    #:platform-auth-error

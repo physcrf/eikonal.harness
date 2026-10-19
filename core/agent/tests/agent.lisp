@@ -13,7 +13,7 @@
 ;;;; fiber identity comparison: the port passes the caller's context explicitly, so
 ;;;; the case asserts the factory saw exactly that context.
 
-(in-package #:dsh.core.agent/tests)
+(in-package #:eikonal.harness.core.agent/tests)
 
 (in-suite agent-suite)
 

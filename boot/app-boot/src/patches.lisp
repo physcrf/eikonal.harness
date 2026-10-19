@@ -22,7 +22,7 @@
 ;;;; patch file and the configuration it patches are read by the same reader in
 ;;;; the same scope package.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Anchoring inserted names
@@ -30,7 +30,7 @@
 
 (defun %path-name-p (name)
   "Return T when NAME is written as a filesystem path rather than as a plugin name."
-  (or (dsh.util.home-paths:absolute-path-p name)
+  (or (eikonal.harness.util.home-paths:absolute-path-p name)
       (uiop:string-prefix-p "./" name)
       (uiop:string-prefix-p "../" name)))
 

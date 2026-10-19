@@ -21,7 +21,7 @@
 ;;;;     An extension-less attachment object path needs a provider that owns host
 ;;;;     files (`imageHostPath'); the fixture store is in-memory, so it has none.
 
-(in-package #:dsh.fs.tool-fs/tests)
+(in-package #:eikonal.harness.fs.tool-fs/tests)
 
 (in-suite fs-suite)
 

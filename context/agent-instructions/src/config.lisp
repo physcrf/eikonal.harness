@@ -23,7 +23,7 @@
 ;;;;     compared with another computed by the same function, so the spelling is
 ;;;;     internal.
 
-(in-package #:dsh.context.agent-instructions)
+(in-package #:eikonal.harness.context.agent-instructions)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The defaults and the vocabulary
@@ -139,7 +139,7 @@ the original declares, and a stated empty array stays empty.")
   "Identify the discovery, precedence, and budget semantics of one baseline.
 
 Answers a stable serialized identity for compatibility checks on resume."
-  (dsh.util.json:json-stringify
+  (eikonal.harness.util.json:json-stringify
    (list :project-root (%relative-path cwd project-root)
          :project-root-markers (getf config :project-root-markers)
          :max-bytes (getf config :max-bytes)

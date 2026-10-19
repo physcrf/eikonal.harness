@@ -12,7 +12,7 @@
 ;;;;     fold, its route-priced image pricing, or its baseline accounting are not
 ;;;;     ported and are listed in each file's header.
 
-(in-package #:dsh.compaction.compaction-basic/tests)
+(in-package #:eikonal.harness.compaction.compaction-basic/tests)
 
 (def-suite basic-compaction-suite
   :description "The replay-aware basic compaction backend: configuration, the default summarizer, retention selection, the compaction transaction, and the engine policy.")
@@ -42,7 +42,7 @@
   "Call THUNK and answer whether it signalled a COMPACTION-BASIC-ERROR with CODE."
   (let ((condition (signalled-condition thunk)))
     (and (typep condition 'compaction-basic-error)
-         (eq (dsh.compaction.compaction-basic:compaction-basic-error-code condition) code))))
+         (eq (eikonal.harness.compaction.compaction-basic:compaction-basic-error-code condition) code))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Content blocks, messages, and appends

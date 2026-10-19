@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.experimental.hook-protocol/tests
+(defpackage #:eikonal.harness.experimental.hook-protocol/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.experimental.hook-protocol
+  (:import-from #:eikonal.harness.experimental.hook-protocol
                 #:make-hook-output
                 #:hook-output-decision
                 #:hook-output-reason

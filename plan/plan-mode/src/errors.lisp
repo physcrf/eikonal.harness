@@ -23,7 +23,7 @@
 ;;;;     refusal is terminal here and the later three are unreachable; a class
 ;;;;     for dead code would be dead code.
 
-(in-package #:dsh.plan.plan-mode)
+(in-package #:eikonal.harness.plan.plan-mode)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

@@ -1,6 +1,6 @@
 ;;;; where.lisp --- compiled predicates
 
-(in-package #:dsh.session-query.session-query-sqlite/tests)
+(in-package #:eikonal.harness.session-query.session-query-sqlite/tests)
 
 (in-suite sqlite-index-suite)
 

@@ -14,7 +14,7 @@
 ;;;; "could not find a pty", which is why LOG.MD's §五 reports the full cold build
 ;;;; in two images.
 
-(in-package #:dsh.shell.tool-bash-persistent/tests)
+(in-package #:eikonal.harness.shell.tool-bash-persistent/tests)
 
 (in-suite tool-bash-persistent-suite)
 

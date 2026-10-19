@@ -6,7 +6,7 @@
 ;;;; subclass whose GATHER-ROOTS is seamed.  Here that subclass is SWEPT-STORE,
 ;;;; and RUN-SWEEP/RUN-DISCOVERING-SWEEP are the two entry points.
 
-(in-package #:dsh.spill.spill-local/tests)
+(in-package #:eikonal.harness.spill.spill-local/tests)
 
 (in-suite spill-local-suite)
 

@@ -6,11 +6,11 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.credentials.credentials-local/tests
+(defpackage #:eikonal.harness.credentials.credentials-local/tests
   (:use #:cl #:fiveam
-        #:dsh.credentials.credentials
-        #:dsh.credentials.credentials-local)
-  (:import-from #:dsh.util.launch-environment
+        #:eikonal.harness.credentials.credentials
+        #:eikonal.harness.credentials.credentials-local)
+  (:import-from #:eikonal.harness.util.launch-environment
                 #:create-launch-environment-snapshot
                 #:+dsh-launch-environment-key+)
   (:export #:run-tests))

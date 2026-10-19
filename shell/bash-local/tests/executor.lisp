@@ -13,7 +13,7 @@
 ;;;; The `rejects on spawn failure (bad workdir)' case likewise reads this port's
 ;;;; own launch condition rather than Node's ENOENT-shaped one.
 
-(in-package #:dsh.shell.bash-local/tests)
+(in-package #:eikonal.harness.shell.bash-local/tests)
 
 (in-suite bash-local-suite)
 
@@ -319,7 +319,7 @@
 
 (test a-background-process-survives-executor-fiber-disposal-and-dies-with-the-service
   (let* ((ctx (cordis:make-context))
-         (manager (plug ctx 'dsh.subprocess.subprocess-local:local-subprocess-runtime)))
+         (manager (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)))
     (unwind-protect
          (progn
            (setf (local-subprocess-runtime-internals (subprocess-provider ctx))
@@ -348,7 +348,7 @@
 
 (test service-disposal-escalates-to-sigkill-for-term-trapping-children
   (let* ((ctx (cordis:make-context))
-         (manager (plug ctx 'dsh.subprocess.subprocess-local:local-subprocess-runtime)))
+         (manager (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)))
     (unwind-protect
          (progn
            (setf (local-subprocess-runtime-internals (subprocess-provider ctx))

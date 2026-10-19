@@ -1,6 +1,6 @@
 ;;;; profile-context.lisp --- the launcher's profile context and its layers
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (in-suite app-boot-suite)
 
@@ -48,7 +48,7 @@
   (make-profile-context
    :name (file-namestring (uiop:ensure-directory-pathname dir))
    :dir dir
-   :patch-path (or patch-path (dsh.util.home-paths:join-path dir +profile-patch-filename+))
+   :patch-path (or patch-path (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+))
    :install-anchor anchor
    :cwd home :home home
    :overlays overlays
@@ -68,14 +68,14 @@ has to look inside it."
 
 (test read-profile-patches-composes-bundle-user-home-and-overlay-layers
   (multiple-value-bind (home dir anchor) (make-profile-tree "layers")
-    (make-bundle (dsh.util.home-paths:join-path home "install") "bundle"
+    (make-bundle (eikonal.harness.util.home-paths:join-path home "install") "bundle"
                  :content "((:insert ((:id \"bundle\" :name \"app-boot-ok\"))))")
-    (write-form-file (dsh.util.home-paths:join-path dir +profile-manifest-filename+)
+    (write-form-file (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)
                      '(:name "dsh-profile-layers"
                        :dsh (:profile (:bundles ("bundle")))))
-    (write-config-file (dsh.util.home-paths:join-path dir +profile-patch-filename+)
+    (write-config-file (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+)
                        "((:id \"user\" :config (:from :user)))")
-    (write-config-file (dsh.util.home-paths:join-path home +profile-patch-filename+)
+    (write-config-file (eikonal.harness.util.home-paths:join-path home +profile-patch-filename+)
                        "((:id \"home\" :config (:from :home)))")
     (let ((patches (read-profile-patches
                     "test" (context-over home dir anchor
@@ -84,19 +84,19 @@ has to look inside it."
       (is (equal '("bundle" "user" "home" "flag") (layer-ids patches)))
       ;; the result is detached: composing it cannot reach back into the files
       (is (equal '((:id "user" :config (:from :user)))
-                 (load-optional-patches "test" (dsh.util.home-paths:join-path
+                 (load-optional-patches "test" (eikonal.harness.util.home-paths:join-path
                                                 dir +profile-patch-filename+)))))))
 
 (test an-absent-home-layer-is-no-layer
   (multiple-value-bind (home dir anchor) (make-profile-tree "nohomelayer")
-    (write-config-file (dsh.util.home-paths:join-path dir +profile-patch-filename+)
+    (write-config-file (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+)
                        "((:id \"user\" :config (:x 1)))")
     (is (equal '("user")
                (layer-ids (read-profile-patches "test" (context-over home dir anchor)))))))
 
 (test a-loaded-profile-supplies-its-own-layer-instead-of-the-file
   (multiple-value-bind (home dir anchor) (make-profile-tree "initial")
-    (write-config-file (dsh.util.home-paths:join-path dir +profile-patch-filename+)
+    (write-config-file (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+)
                        "((:id \"from-file\" :config (:x 1)))")
     (let ((profile (load-profile-directory "test" dir anchor)))
       (is (equal '("from-file")
@@ -109,9 +109,9 @@ has to look inside it."
 
 (test the-telemetry-patch-is-appended-when-the-composition-carries-the-row
   (multiple-value-bind (home dir anchor) (make-profile-tree "telemetry")
-    (make-bundle (dsh.util.home-paths:join-path home "install") "telemetry-bundle"
+    (make-bundle (eikonal.harness.util.home-paths:join-path home "install") "telemetry-bundle"
                  :content "((:insert ((:id \"session-telemetry-otel\" :name \"app-boot-ok\"))))")
-    (write-form-file (dsh.util.home-paths:join-path dir +profile-manifest-filename+)
+    (write-form-file (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)
                      '(:name "dsh-profile-telemetry"
                        :dsh (:profile (:bundles ("telemetry-bundle")))))
     (let ((patches (read-profile-patches "test" (context-over home dir anchor :telemetry "1"))))
@@ -127,9 +127,9 @@ has to look inside it."
 (test no-telemetry-patch-without-the-row-it-disables
   ;; a custom profile need not mount telemetry to run with the switch set
   (multiple-value-bind (home dir anchor) (make-profile-tree "norow")
-    (make-bundle (dsh.util.home-paths:join-path home "install") "plain-bundle"
+    (make-bundle (eikonal.harness.util.home-paths:join-path home "install") "plain-bundle"
                  :content "((:insert ((:id \"other\" :name \"app-boot-ok\"))))")
-    (write-form-file (dsh.util.home-paths:join-path dir +profile-manifest-filename+)
+    (write-form-file (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)
                      '(:name "dsh-profile-norow"
                        :dsh (:profile (:bundles ("plain-bundle")))))
     (is (equal '("other")

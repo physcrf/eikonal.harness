@@ -9,7 +9,7 @@
 ;;;; One harness substitution.  The original's specs restore through a compiled
 ;;;; catalog over the v0, v1, v2, and v3 codecs and the three adjacent
 ;;;; migrations; this suite is about the v2->v3 edge alone (the full chain is
-;;;; exercised by `dsh.session.session-format-catalog/tests'), so the harnesses
+;;;; exercised by `eikonal.harness.session.session-format-catalog/tests'), so the harnesses
 ;;;; below drive that stage directly: RESTORE-V2-PHYSICAL decodes released-v2
 ;;;; rows with the released-v2 codec and feeds them to the v2->v3 stage, then
 ;;;; validates the target with RESTORE-RELEASED-V3-ARTIFACT, which is exactly
@@ -22,7 +22,7 @@
 ;;;; seam, so the one-link context a decoder emits into is a structure here
 ;;;; rather than a compiled chain link.
 
-(in-package #:dsh.session.session-format-v2-to-v3/tests)
+(in-package #:eikonal.harness.session.session-format-v2-to-v3/tests)
 
 (def-suite v2-to-v3-suite
   :description "Released v2-to-v3 physical codec, logical validator, and migration.")

@@ -14,7 +14,7 @@
 ;;;;   The clock is internal
 ;;;;     `GET-INTERNAL-REAL-TIME' in milliseconds stands in for `performance.now()'.
 
-(in-package #:dsh.experimental.hooks-codex)
+(in-package #:eikonal.harness.experimental.hooks-codex)
 
 (defparameter +stderr-summary-max-chars+ 500
   "Default bound on a recorded stderr summary, in characters.")
@@ -101,7 +101,7 @@ stdout as context."
 ;;; ---------------------------------------------------------------------------
 
 (defun %session-of (agent)
-  (and agent (dsh.core.agent:agent-session agent)))
+  (and agent (eikonal.harness.core.agent:agent-session agent)))
 
 (defun register-codex-hooks (ctx config executor)
   "Install the interception listeners on CTX, answering their disposers.
@@ -124,7 +124,7 @@ forces continuation."
                   (session (%session-of agent))
                   (merged (run-codex-point executor parsed config "SessionStart" ""
                                            (session-start-payload
-                                            (and session (dsh.core.session:session-id session))
+                                            (and session (eikonal.harness.core.session:session-id session))
                                             (codex-config-model config)
                                             (or (getf payload :source) "startup"))
                                            (list :signal (getf payload :signal)
@@ -132,7 +132,7 @@ forces continuation."
                                                  :warn #'sink))))
              (let ((message (context-message merged)))
                (when (and message agent)
-                 (dsh.core.agent:agent-inject agent message)))
+                 (eikonal.harness.core.agent:agent-inject agent message)))
              nil)))
        ;; PreToolUse: only a denial matters.
        (cordis:context-on ctx 'tools/pre-execute
@@ -140,7 +140,7 @@ forces continuation."
            (let ((session (%session-of (getf exec :agent))))
              (let ((merged (run-codex-point
                             executor parsed config "PreToolUse" (getf exec :name)
-                            (pre-tool-payload (and session (dsh.core.session:session-id session))
+                            (pre-tool-payload (and session (eikonal.harness.core.session:session-id session))
                                               (codex-config-model config)
                                               (getf exec :turn)
                                               (getf exec :name)
@@ -158,7 +158,7 @@ forces continuation."
            (let ((session (%session-of (getf exec :agent))))
              (let ((merged (run-codex-point
                             executor parsed config "PostToolUse" (getf exec :name)
-                            (post-tool-payload (and session (dsh.core.session:session-id session))
+                            (post-tool-payload (and session (eikonal.harness.core.session:session-id session))
                                                (codex-config-model config)
                                                (getf exec :turn)
                                                (getf exec :name)
@@ -184,7 +184,7 @@ forces continuation."
                                                       (or (getf message :content) #())))
                                        messages :initial-value #()))))
              (let ((merged (run-codex-point executor parsed config "UserPromptSubmit" ""
-                                            (prompt-payload (and session (dsh.core.session:session-id session))
+                                            (prompt-payload (and session (eikonal.harness.core.session:session-id session))
                                                             (codex-config-model config)
                                                             (getf payload :turn)
                                                             content)
@@ -201,7 +201,7 @@ forces continuation."
                   (session (%session-of agent))
                   (merged (run-codex-point
                            executor parsed config "Stop" ""
-                           (stop-payload (and session (dsh.core.session:session-id session))
+                           (stop-payload (and session (eikonal.harness.core.session:session-id session))
                                          (codex-config-model config)
                                          (getf payload :turn))
                            (list :signal (getf payload :signal)
@@ -210,7 +210,7 @@ forces continuation."
                                  :warn #'sink))))
              (let ((text (stop-steering-text merged)))
                (when (and text agent)
-                 (dsh.core.agent:agent-steer
+                 (eikonal.harness.core.agent:agent-steer
                   agent
                   (list :role :user
                         :source (list :kind +context-source+)

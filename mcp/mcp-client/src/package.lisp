@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.mcp.mcp-client
+(defpackage #:eikonal.harness.mcp.mcp-client
   (:use #:cl)
   (:export
    #:public-tool-name

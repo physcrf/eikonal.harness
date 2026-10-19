@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the launcher's argument parsing
 
-(in-package #:dsh.apps.cli/tests)
+(in-package #:eikonal.harness.apps.cli/tests)
 
 (def-suite cli-suite :description "The dsh launcher's argument parsing.")
 
@@ -107,7 +107,7 @@
 ;;;
 
 (defun schema-document ()
-  (dsh.boot.app-boot:config-schema-document
+  (eikonal.harness.boot.app-boot:config-schema-document
    "web"
    (list (list :path (vector "a") :id "a" :name "tool-bash"
                :native (schemastery:schema-object (list :x (schemastery:schema-string)))))
@@ -117,10 +117,10 @@
   (let ((text (render-config-schema-dump (schema-document))))
     (is (char= #\Newline (char text (1- (length text)))))
     ;; The text parses back as a JSON object with the document's own members.
-    (let ((parsed (dsh.util.json:json-parse text)))
-      (is (stringp (dsh.util.json:json-object-field parsed "$schema")))
-      (is (equal "array" (dsh.util.json:json-object-field parsed "type")))
-      (is (dsh.util.json:json-object-field parsed "$defs")))))
+    (let ((parsed (eikonal.harness.util.json:json-parse text)))
+      (is (stringp (eikonal.harness.util.json:json-object-field parsed "$schema")))
+      (is (equal "array" (eikonal.harness.util.json:json-object-field parsed "type")))
+      (is (eikonal.harness.util.json:json-object-field parsed "$defs")))))
 
 (test a-broken-schema-document-is-not-printed
   (let ((document (list :$schema "https://json-schema.org/draft/2020-12/schema"

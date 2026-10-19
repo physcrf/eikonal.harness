@@ -37,7 +37,7 @@
 ;;;;     message is passed as an argument rather than as the control string, so a
 ;;;;     path holding a tilde cannot be read as format syntax.
 
-(in-package #:dsh.spill.spill-local)
+(in-package #:eikonal.harness.spill.spill-local)
 
 (defparameter +seconds-per-day+ (* 24 60 60)
   "Seconds in one day, which is how the config's days become a sweep cutoff.")
@@ -69,7 +69,7 @@ NIL is not a string.")
 Files land under `<root>/session-<hash>/` with unpredictable names, an exclusive
 owner-only (0600) write, and a private (0700) root, because a spilled tool result
 must not be readable by other local users or redirectable through a planted
-symlink.  The service name is the base class's; see DSH.SPILL.SPILL.
+symlink.  The service name is the base class's; see EIKONAL.HARNESS.SPILL.SPILL.
 
 After activation the service runs one best-effort sweep reclaiming files older
 than the configured age.  The sweep belongs to the plugin fiber, so unloading the

@@ -2,7 +2,7 @@
 ;;;;
 ;;;; The source package is used, because the provider, its constructor, the
 ;;;; constants, and the two response-mapping functions are resolved by the names
-;;;; a consumer would read.  DSH.WEB.WEB is used too, because the fixtures mount
+;;;; a consumer would read.  EIKONAL.HARNESS.WEB.WEB is used too, because the fixtures mount
 ;;;; the web seam and read its request/result vocabulary.
 ;;;;
 ;;;; HARNESS-ERROR-CODE and HARNESS-ERROR-MESSAGE are imported because the ported
@@ -11,15 +11,15 @@
 ;;;; MAKE-ABORT-SIGNAL and ABORT-SIGNAL-ABORT are imported because the
 ;;;; cancellation cases build and trip an abort signal.
 
-(defpackage #:dsh.web.web-search-deepseek/tests
-  (:use #:cl #:fiveam #:cordis #:dsh.web.web #:dsh.web.web-search-deepseek)
-  (:import-from #:dsh.llm.llm
+(defpackage #:eikonal.harness.web.web-search-deepseek/tests
+  (:use #:cl #:fiveam #:cordis #:eikonal.harness.web.web #:eikonal.harness.web.web-search-deepseek)
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error-code
                 #:harness-error-message)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-parse
                 #:json-stringify
                 #:json-object-field)

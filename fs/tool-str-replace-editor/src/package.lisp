@@ -12,13 +12,13 @@
 ;;;; vocabulary the caller's session the policy is resolved for; and the two
 ;;;; string-path helpers stand in for `node:path'.
 
-(defpackage #:dsh.fs.tool-str-replace-editor
+(defpackage #:eikonal.harness.fs.tool-str-replace-editor
   (:use #:cl)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register)
-  (:import-from #:dsh.fs.fs
+  (:import-from #:eikonal.harness.fs.fs
                 #:+fs-service-name+
                 #:file-system
                 #:file-system-sandbox-mode
@@ -42,19 +42,20 @@
                 #:+fs-edit-not-found-code+
                 #:+fs-ambiguous-edit-code+
                 #:+fs-sandbox-denied-code+)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error-code)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:sandbox-denial-marker)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-resolve)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-session)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:absolute-path-p)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
+                #:json-null-p
                 #:json-object-field)
   (:export
    ;; the plugin and its configuration

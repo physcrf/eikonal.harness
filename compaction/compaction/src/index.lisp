@@ -7,7 +7,7 @@
 ;;;; separate measurement service.  One implementation per context; loading a
 ;;;; second fails, which is cordis' standard duplicate-service behavior.  The
 ;;;; basic backend lives in `@deepseek-ai/dsh-compaction-basic' /
-;;;; DSH.COMPACTION.COMPACTION-BASIC.
+;;;; EIKONAL.HARNESS.COMPACTION.COMPACTION-BASIC.
 ;;;;
 ;;;; Implementations must honor these semantics, carried verbatim from the
 ;;;; original:
@@ -60,7 +60,7 @@
 ;;;;     rejecting.  A `CompactionResult | null' is a result plist or NIL.
 ;;;;   The caller's signal is an explicit argument
 ;;;;     `signal' is an `AbortSignal' upstream and an optional
-;;;;     DSH.UTIL.TIMEOUT:ABORT-SIGNAL here, named in docstrings only — the seam
+;;;;     EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL here, named in docstrings only — the seam
 ;;;;     reads no signal, so that dependency stays off this package.
 ;;;;   `CommandId' is a string and the brand is not ported
 ;;;;     See brand.lisp.  A signature that carried `CommandId' carries a string.
@@ -76,7 +76,7 @@
 ;;;; registered durable-goal-stream checks with a diagnostics service this port
 ;;;; does not provide.
 
-(in-package #:dsh.compaction.compaction)
+(in-package #:eikonal.harness.compaction.compaction)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -85,7 +85,7 @@
 (defconstant +compaction-service-name+ 'compaction
   "The name the compaction engine registers under, as a context key.
 
-See DSH.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why this port's service names are
+See EIKONAL.HARNESS.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why this port's service names are
 symbols a consumer imports rather than strings it spells.")
 
 ;;; ---------------------------------------------------------------------------
@@ -111,7 +111,7 @@ buys.")
 An instance of exactly this class is the abstract seam mounted as a composition
 row.  A subclass is a real implementation, so it passes.
 
-The name is pinned here for the reason DSH.SHELL.SHELL pins its own: the base
+The name is pinned here for the reason EIKONAL.HARNESS.SHELL.SHELL pins its own: the base
 registers under `compaction' whatever a subclass is called, so a consumer that
 reads +COMPACTION-SERVICE-NAME+ finds whichever provider is loaded.  The caller's
 NAME is read from the keyword arguments, because a :BEFORE method runs before the

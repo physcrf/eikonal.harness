@@ -11,7 +11,7 @@
 ;;;; dropped; the log's sixth and seventh sections record that, and the upstream
 ;;;; cases that have no counterpart at all.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 
@@ -38,13 +38,13 @@ what was stored.")
 
 (defmethod settings-provider-load ((provider memory-settings))
   "The configured document, detached so the caller cannot reach into the cache."
-  (dsh.settings.settings::detach (getf (cordis:service-config provider) :doc)))
+  (eikonal.harness.settings.settings::detach (getf (cordis:service-config provider) :doc)))
 
 (defmethod settings-provider-persist ((provider memory-settings) ns section)
   "Record the write; the base class has already cached the section."
   (setf (memory-settings-persisted provider)
         (append (memory-settings-persisted provider)
-                (list (list :ns ns :section (dsh.settings.settings::detach section)))))
+                (list (list :ns ns :section (eikonal.harness.settings.settings::detach section)))))
   (values))
 
 ;;; ---------------------------------------------------------------------------
@@ -88,10 +88,10 @@ case only asks whether a deferred resume reached the backend at all.")
 
 SYSTEM-PROMPT-CONFIG is the prompt registry's own configuration, for the case that
 means to observe the assembly's tool order."
-  (load-plugin ctx 'dsh.llm.llm:llm-runtime)
+  (load-plugin ctx 'eikonal.harness.llm.llm:llm-runtime)
   (load-plugin ctx 'session-store)
   (load-plugin ctx 'session-projection-registry)
-  (load-plugin ctx 'dsh.core.system-prompt:system-prompt system-prompt-config)
+  (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt system-prompt-config)
   (load-plugin ctx 'tool-runtime '())
   (load-plugin ctx 'agent-registry)
   ctx)
@@ -214,7 +214,7 @@ and a case that does not, does not."
                           :provider 'memory-settings))
          (provider (context-get ctx 'settings)))
     (is (eql 4 (getf (agent-loop-config (loop-service ctx)) :max-parallel-tool-calls)))
-    (dsh.settings.settings:settings-update provider +agent-loop-settings-namespace+
+    (eikonal.harness.settings.settings:settings-update provider +agent-loop-settings-namespace+
                                            (list :max-parallel-tool-calls 3))
     (is (eql 3 (getf (agent-loop-config (loop-service ctx)) :max-parallel-tool-calls)))))
 

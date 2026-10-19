@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.credentials.deepseek-account
+(defpackage #:eikonal.harness.credentials.deepseek-account
   (:use #:cl)
   (:export
    #:+attempt-phases+

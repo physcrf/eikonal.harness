@@ -17,8 +17,8 @@
 ;;;;   The prompt registry is an explicit argument, not a `ctx' property
 ;;;;     The original reads `ctx.systemPrompt'.  There is no traceable proxy
 ;;;;     here, so the registry is resolved from the registering context with
-;;;;     CONTEXT-GET under the service name DSH.CORE.SYSTEM-PROMPT exports — the
-;;;;     convention DSH.CORE.TOOLS and DSH.CORE.AGENT-DEFAULT-MODEL follow.
+;;;;     CONTEXT-GET under the service name EIKONAL.HARNESS.CORE.SYSTEM-PROMPT exports — the
+;;;;     convention EIKONAL.HARNESS.CORE.TOOLS and EIKONAL.HARNESS.CORE.AGENT-DEFAULT-MODEL follow.
 ;;;;   `ctx.effect(…)` is the registration call itself
 ;;;;     Upstream wraps each `ctx.systemPrompt.section(…)' in `ctx.effect' to
 ;;;;     give the registration a disposal boundary and a label.  The port's
@@ -40,7 +40,7 @@
 ;;;;     original declares, so a real load fills the key; the fallback serves the
 ;;;;     programmatic `register-persona' path.
 
-(in-package #:dsh.preset.persona)
+(in-package #:eikonal.harness.preset.persona)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The configuration

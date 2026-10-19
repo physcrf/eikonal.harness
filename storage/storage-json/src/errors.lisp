@@ -13,8 +13,8 @@
 ;;;;   Each bare Error is a condition class on this module's base
 ;;;;     `unit '...' is already open', `does not declare table ...', `does not
 ;;;;     declare a global slot', and `... is not path-safe' each become a class
-;;;;     carrying a stable `code', following `dsh.spill.spill' and
-;;;;     `dsh.storage.storage'.  A Common Lisp caller routes on the class, and
+;;;;     carrying a stable `code', following `eikonal.harness.spill.spill' and
+;;;;     `eikonal.harness.storage.storage'.  A Common Lisp caller routes on the class, and
 ;;;;     the code is what a caller that reads the discriminant instead gets.
 ;;;;   The base inherits the hub's condition
 ;;;;     The hub documents STORAGE-ERROR as "the base for every refusal the
@@ -26,7 +26,7 @@
 ;;;;     the table, and the key are slots and the report is computed from them,
 ;;;;     so a report cannot disagree with its own data.
 
-(in-package #:dsh.storage.storage-json)
+(in-package #:eikonal.harness.storage.storage-json)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

@@ -7,7 +7,7 @@
 ;;;; is not ported — `@deepseek-ai/dsh-invariants' is recorded as not ported, so
 ;;;; there is nothing for the companion to register with.
 
-(in-package #:dsh.compaction.compaction/tests)
+(in-package #:eikonal.harness.compaction.compaction/tests)
 
 (in-suite compaction-suite)
 

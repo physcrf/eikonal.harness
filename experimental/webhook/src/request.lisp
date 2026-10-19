@@ -17,7 +17,7 @@
 ;;;;     `isAbsolute' answers whether the host considers the path absolute;
 ;;;;     UIOP's absolute-pathname-p does the same for the port's hosts.
 
-(in-package #:dsh.experimental.webhook)
+(in-package #:eikonal.harness.experimental.webhook)
 
 (defparameter +max-safe-integer+ 9007199254740991
   "The largest integer JSON numbers can carry exactly (2^53 − 1).")

@@ -27,7 +27,7 @@
 ;;;;     it too, so `-0.0' is lossless here and the filter would only remove legal
 ;;;;     values — the schema layer records that deviation in its own right.
 
-(in-package #:dsh.core.tools/tests)
+(in-package #:eikonal.harness.core.tools/tests)
 
 (in-suite tools-suite)
 

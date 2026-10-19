@@ -31,7 +31,7 @@
 ;;;;     zero-argument function answering the committed sequence number, because
 ;;;;     the settlement event's shape belongs to the driver that appends it.
 
-(in-package #:dsh.core.agent-loop)
+(in-package #:eikonal.harness.core.agent-loop)
 
 (defclass assistant-stream-attempt ()
   ((session-id :initarg :session-id :reader %attempt-session-id)
@@ -40,9 +40,9 @@
    (turn :initarg :turn :reader attempt-turn)
    (step :initarg :step :reader attempt-step)
    (emit :initarg :emit :reader %attempt-emit)
-   (accumulator :initform (dsh.llm.llm:make-assistant-stream-accumulator)
+   (accumulator :initform (eikonal.harness.llm.llm:make-assistant-stream-accumulator)
                 :reader %attempt-accumulator)
-   (assembler :initform (dsh.llm.llm:make-block-assembler)
+   (assembler :initform (eikonal.harness.llm.llm:make-block-assembler)
               :reader %attempt-assembler)
    (index :initform 0 :accessor %attempt-index)
    (terminal :initform nil :accessor %attempt-terminal)
@@ -87,12 +87,12 @@ frame."))
 
 (defun attempt-push (attempt chunk)
   "Snapshot one chunk once, then feed durable compaction, assembly, and live publication."
-  (let* ((timed (dsh.llm.llm:accumulator-push
+  (let* ((timed (eikonal.harness.llm.llm:accumulator-push
                  (%attempt-accumulator attempt)
                  (list :time (cosmokit:now-milliseconds) :chunk chunk)))
          (snapshot (getf timed :chunk))
          (index (%attempt-index attempt)))
-    (dsh.llm.llm:assembler-push (%attempt-assembler attempt) snapshot)
+    (eikonal.harness.llm.llm:assembler-push (%attempt-assembler attempt) snapshot)
     (setf (%attempt-index attempt) (1+ index))
     (%attempt-emit-frame attempt
                          (list :type :chunk
@@ -135,24 +135,24 @@ attempt and re-signals: no durable row exists to settle against."
 
 (defun attempt-stream (attempt)
   "The exact compact stream for the final durable event."
-  (dsh.llm.llm:accumulator-snapshot (%attempt-accumulator attempt)))
+  (eikonal.harness.llm.llm:accumulator-snapshot (%attempt-accumulator attempt)))
 
 (defun attempt-blocks (attempt)
   "The canonical completed-message blocks from the same chunks."
-  (dsh.llm.llm:assembler-blocks (%attempt-assembler attempt)))
+  (eikonal.harness.llm.llm:assembler-blocks (%attempt-assembler attempt)))
 
 (defun attempt-interrupted-blocks (attempt)
   "The safe visible prefix when cancellation interrupts the attempt."
-  (dsh.llm.llm:assembler-interrupted-blocks (%attempt-assembler attempt)))
+  (eikonal.harness.llm.llm:assembler-interrupted-blocks (%attempt-assembler attempt)))
 
 (defun attempt-usage (attempt)
   "The latest adapter-reported usage in the stream, or NIL."
-  (dsh.llm.llm:assembler-usage (%attempt-assembler attempt)))
+  (eikonal.harness.llm.llm:assembler-usage (%attempt-assembler attempt)))
 
 (defun attempt-finish (attempt)
   "The terminal reason, defaulting to stop when the stream omitted one."
-  (dsh.llm.llm:assembler-finish (%attempt-assembler attempt)))
+  (eikonal.harness.llm.llm:assembler-finish (%attempt-assembler attempt)))
 
 (defun attempt-replay-state (attempt)
   "The replay state carried by the terminal finish record, or NIL."
-  (dsh.llm.llm:assembler-replay-state (%attempt-assembler attempt)))
+  (eikonal.harness.llm.llm:assembler-replay-state (%attempt-assembler attempt)))

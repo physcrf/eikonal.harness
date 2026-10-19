@@ -48,9 +48,9 @@
 ;;;;   `String(id)' renders an absent id as the original renders `undefined'
 ;;;;     See REFUSE-FOREIGN-FORMAT-VERSION.
 ;;;;   `absolute-path-p' replaces `node:path.isAbsolute'
-;;;;     The same leading-separator test DSH.SESSION.SESSION-FORMAT-V1-TO-V2 uses.
+;;;;     The same leading-separator test EIKONAL.HARNESS.SESSION.SESSION-FORMAT-V1-TO-V2 uses.
 
-(in-package #:dsh.session.session-persistence-jsonl)
+(in-package #:eikonal.harness.session.session-persistence-jsonl)
 
 (defconstant +max-safe-integer+ 9007199254740991
   "2^53-1, the largest integer a JavaScript reader represents exactly.")
@@ -106,7 +106,7 @@ itself signal and must not replace the failure it describes."
   "The member names whose string values this reader interns as keywords.
 
 Upstream every discriminant is a string and TypeScript switches on it; this port
-spells a closed vocabulary with keywords, and `DSH.CORE.SESSION' and `DSH.LLM.LLM'
+spells a closed vocabulary with keywords, and `EIKONAL.HARNESS.CORE.SESSION' and `EIKONAL.HARNESS.LLM.LLM'
 read these members' values with `EQ' (an event type, a content-block type, a
 stream-chunk type, a `kind', a `mode', an `operation', a `phase', a `rating', a
 `role', a `surface-op', a `form', a `reason', a `state', a `delivery', a
@@ -124,7 +124,7 @@ belong.")
 (defun %intern-json (value)
   "VALUE with member names interned as keywords, recursively.
 
-An object is a plist keyed by strings here (DSH.UTIL.JSON's reader) and an array a
+An object is a plist keyed by strings here (EIKONAL.HARNESS.UTIL.JSON's reader) and an array a
 general vector; a string is a vector too and is left alone.  A member named by
 +DISCRIMINANT-KEYS+ gets its string value interned too, so a value the vocabulary
 switches on is a keyword like its key."
@@ -443,7 +443,7 @@ A string is itself; an absent id is `undefined' upstream and a JSON null is
 `null', so both are named rather than printed as the Lisp `NIL'."
   (cond ((stringp id) id)
         ((null id) "undefined")
-        ((eq id 'null) "null")
+        ((json-null-p id) "null")
         (t (format nil "~a" id))))
 
 (defun %refuse-foreign-format-version (parsed)

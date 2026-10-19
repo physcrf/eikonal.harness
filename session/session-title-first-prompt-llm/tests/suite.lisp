@@ -5,7 +5,7 @@
 ;;;; projection, the title service, and this provider — and register one scripted
 ;;;; adapter, so a title is produced through the same path a deployment uses.
 
-(in-package #:dsh.session.session-title-first-prompt-llm/tests)
+(in-package #:eikonal.harness.session.session-title-first-prompt-llm/tests)
 
 (def-suite session-title-first-prompt-llm-suite
   :description "The first-prompt model provider: its metadata, its selector, and its composition.")
@@ -105,7 +105,7 @@
       (llm-stream ctx
                   (mark-agent-loop-request
                    (list :provider "main" :model "main-model"
-                         :messages (dsh.core.session:session-derive-messages session)
+                         :messages (eikonal.harness.core.session:session-derive-messages session)
                          :session-id (session-id session))))
     (error () nil)))
 
@@ -146,7 +146,7 @@
   (let ((condition (signalled-condition
                     (lambda ()
                       (session-title-first-prompt-select-messages (vector))))))
-    (is (typep condition 'dsh.session.session-title-llm:session-title-llm-error))
+    (is (typep condition 'eikonal.harness.session.session-title-llm:session-title-llm-error))
     (is (search "requires one human message" (princ-to-string condition)))))
 
 ;;; ---------------------------------------------------------------------------

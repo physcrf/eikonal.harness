@@ -14,7 +14,7 @@
 ;;;;   The rendered value is JSON text
 ;;;;     The original renders `JSON.stringify(value)'; the same text here.
 
-(in-package #:dsh.experimental.tool-worktree)
+(in-package #:eikonal.harness.experimental.tool-worktree)
 
 (defparameter +create-worktree-description+
   (concatenate 'string

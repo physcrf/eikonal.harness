@@ -4,7 +4,7 @@
 ;;;; services the rows provide and through the loader audit: no row is inactive,
 ;;;; which is the claim the whole batch rests on.
 
-(in-package #:dsh.boot.minimal-driver/tests)
+(in-package #:eikonal.harness.boot.minimal-driver/tests)
 
 (in-suite minimal-driver-suite)
 

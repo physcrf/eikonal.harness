@@ -1,6 +1,6 @@
 ;;;; dump-layers.lisp --- the layers a configuration dump reads
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (def-suite dump-layers-suite :description "The layered sources a configuration dump reads.")
 

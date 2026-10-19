@@ -9,7 +9,7 @@
 ;;;; window are dropped because a synchronous spawn has no such window, and the
 ;;;; port's README-level reading of that is in the registry's own header.
 
-(in-package #:dsh.terminal.terminal-bash/tests)
+(in-package #:eikonal.harness.terminal.terminal-bash/tests)
 
 (in-suite terminal-bash-suite)
 

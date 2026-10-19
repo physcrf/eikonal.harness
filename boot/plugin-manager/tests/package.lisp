@@ -5,8 +5,8 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.boot.plugin-manager/tests
+(defpackage #:eikonal.harness.boot.plugin-manager/tests
   ;; The boot glue is used alongside the system under test because the patch
   ;; layer tests read the file back with the same reader a boot would.
-  (:use #:cl #:fiveam #:dsh.boot.plugin-manager #:dsh.boot.app-boot)
+  (:use #:cl #:fiveam #:eikonal.harness.boot.plugin-manager #:eikonal.harness.boot.app-boot)
   (:export #:run-tests))

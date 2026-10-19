@@ -30,7 +30,7 @@
 ;;;;     its metadata on the name symbol, so those facts are read from the plugin
 ;;;;     spec instead, which is what the name/inject case below does.
 
-(in-package #:dsh.guard.timeout-policy/tests)
+(in-package #:eikonal.harness.guard.timeout-policy/tests)
 
 (def-suite timeout-policy-suite
   :description "The cooperative tool-call timeout enforcer: delegation, signal derivation and restoration, TOOL_TIMEOUT replacement, and disposal.")
@@ -59,7 +59,7 @@
 The prompt registry is mounted first because the tool registry injects it, and the
 policy last because it injects `tools'."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'dsh.core.system-prompt:system-prompt '())
+    (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
     (load-plugin ctx 'tool-runtime)
     (load-plugin ctx 'timeout-policy)
     ctx))
@@ -293,7 +293,7 @@ web-provider shape the original's second replacement case models."
   (let* ((ctx (make-context))
          (seen nil)
          (upstream (make-abort-signal)))
-    (load-plugin ctx 'dsh.core.system-prompt:system-prompt '())
+    (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
     (load-plugin ctx 'tool-runtime)
     (register ctx (ok-tool "probe" :timeout-ms 10000
                                   :capture (lambda (signal) (setf seen signal))))

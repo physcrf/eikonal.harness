@@ -4,20 +4,20 @@
 ;;;; depends on the app boot layer (which mounts a data file) and on the home
 ;;;; paths and crypto utilities its configuration needs.
 
-(defpackage #:dsh.boot.standard-driver
+(defpackage #:eikonal.harness.boot.standard-driver
   (:use #:cl)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:resolve-dsh-home
                 #:join-path)
   ;; The isolate map names services by their registered symbols, not by the
   ;; strings the YAML writes: `(context-isolate-label ctx name)' matches by
   ;; EQ on the symbol the provider used.  Importing the constants is what makes
   ;; the group's realm statement name the same symbol the plugin provides.
-  (:import-from #:dsh.plan.plan-mode
+  (:import-from #:eikonal.harness.plan.plan-mode
                 #:+plan-mode-service-name+)
-  (:import-from #:dsh.compaction.compaction
+  (:import-from #:eikonal.harness.compaction.compaction
                 #:+compaction-service-name+)
-  (:import-from #:dsh.compaction.compaction-tool-result-pruner
+  (:import-from #:eikonal.harness.compaction.compaction-tool-result-pruner
                 #:+tool-result-pruner-service-name+)
   (:export
    ;; the tree

@@ -12,7 +12,7 @@
 ;;;;     `speechToText.transcribe' needs a live provider; DECODE-SPEECH-AUDIO stops
 ;;;;     at the validated octets, and SPEECH-CATALOG projects a snapshot.
 
-(in-package #:dsh.experimental.api-speech-to-text)
+(in-package #:eikonal.harness.experimental.api-speech-to-text)
 
 (define-condition speech-remote-error (error)
   ((code :initarg :code :reader speech-remote-error-code)

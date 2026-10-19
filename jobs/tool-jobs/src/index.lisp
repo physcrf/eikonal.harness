@@ -29,13 +29,13 @@
 ;;;;   The three tools are the authoring DSL, and their values use string keys
 ;;;;     `defineTool({...})' becomes DEFINE-TOOL's plist, whose output value must
 ;;;;     carry string keys because the schema compiler reads them with EQUAL, as
-;;;;     DSH.FS.TOOL-FS records.
+;;;;     EIKONAL.HARNESS.FS.TOOL-FS records.
 ;;;;   `signal' is carried untouched
 ;;;;     The original passes `exec.signal' to a bounded wait; here it is the
-;;;;     DSH.UTIL.TIMEOUT:ABORT-SIGNAL the registry names but does not read, so it
+;;;;     EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL the registry names but does not read, so it
 ;;;;     rides through with no dependency of this package on that vocabulary.
 
-(in-package #:dsh.jobs.tool-jobs)
+(in-package #:eikonal.harness.jobs.tool-jobs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns

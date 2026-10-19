@@ -9,7 +9,7 @@
 ;;;;     `MERGED-HOOK-OUTCOME' holds the decision, reason, stop flags, and the two
 ;;;;     accumulating lists with the same names.
 
-(in-package #:dsh.experimental.hook-protocol)
+(in-package #:eikonal.harness.experimental.hook-protocol)
 
 (defparameter +merged-decisions+ '(:allow :ask :deny :none)
   "The single decision a hook point resolves to after merging.")

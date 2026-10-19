@@ -19,7 +19,7 @@
 ;;;;     `isError !== undefined' is %MEMBER-PRESENT-P, because NIL is JSON false
 ;;;;     here and an indexed read cannot tell false from absent.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 (defparameter +wrapper-fields+ '(:type :tool-call-id :content :is-error)
   "The released `tool-result' wrapper's own members.

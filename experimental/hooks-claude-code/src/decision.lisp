@@ -18,7 +18,7 @@
 ;;;;     `CONTEXT-SOURCE' is stamped on every injected message, as the original
 ;;;;     stamps its own producer source.
 
-(in-package #:dsh.experimental.hooks-claude-code)
+(in-package #:eikonal.harness.experimental.hooks-claude-code)
 
 (defun context-message (merged)
   "A user message carrying MERGED's additional context, or NIL when it has none."

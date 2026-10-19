@@ -15,7 +15,7 @@
 ;;;;     selects the idle bound the transport reads for a streaming request and is
 ;;;;     otherwise ignored, which is one bound instead of two racing ones.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defparameter +http-max-bytes+ (* 4 1024 1024)
   "Largest response body `$.http.fetch' accepts, Claude Code's own limit.")
@@ -33,7 +33,7 @@ can observe."
       (push (cdr pair) object))
     (nreverse object)))
 
-(defun host-http-ops (&key (fetch #'dsh.util.http:http-request)
+(defun host-http-ops (&key (fetch #'eikonal.harness.util.http:http-request)
                            (process-timeout-ms 30000))
   "The `http.fetch' handler, as a function of the op name.
 

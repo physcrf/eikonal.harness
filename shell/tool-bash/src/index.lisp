@@ -27,7 +27,7 @@
 ;;;;     structured result — `tool-aborted-result' / `tool-aborted-before-dispatch-
 ;;;;     result' — when it OBSERVES the caller signal aborted, so the body returns
 ;;;;     without starting work and the pipeline supersedes its placeholder.  See
-;;;;     DSH.CORE.TOOLS's header: only the two canonical cancellation results carry
+;;;;     EIKONAL.HARNESS.CORE.TOOLS's header: only the two canonical cancellation results carry
 ;;;;     the name "AbortError", so throwing a condition here could not reproduce it.
 ;;;;   `HarnessError' is not imported
 ;;;;     With the abort outcome owned by the pipeline, nothing in this file builds a
@@ -37,15 +37,15 @@
 ;;;;     `escalationApprover' is a structural interface upstream, satisfied by the
 ;;;;     approval service with no import in either direction.  Common Lisp has no
 ;;;;     structural typing, so this file defines the ESCALATION-APPROVER subclass
-;;;;     DSH.SANDBOX left for it and forwards each request to
-;;;;     APPROVAL-SERVICE-REQUEST, the reading DSH.CORE.TOOLS settled on.
+;;;;     EIKONAL.HARNESS.SANDBOX left for it and forwards each request to
+;;;;     APPROVAL-SERVICE-REQUEST, the reading EIKONAL.HARNESS.CORE.TOOLS settled on.
 ;;;;   A service is resolved from the root context
 ;;;;     `ctx.get(\'jobs\')', `ctx.get(\'approval\')', and `ctx.get(\'sandboxPolicy\')'
 ;;;;     are read at use time and may be absent; the port reads them from the root
 ;;;;     context, where a deployment-wide service is visible from every scope —
-;;;;     the context DSH.CORE.TOOLS reaches for the same reason.
+;;;;     the context EIKONAL.HARNESS.CORE.TOOLS reaches for the same reason.
 ;;;;   `isAbsolute' is a leading-separator check
-;;;;     `path.isAbsolute' is DSH.UTIL.HOME-PATHS:ABSOLUTE-PATH-P, and the join is a
+;;;;     `path.isAbsolute' is EIKONAL.HARNESS.UTIL.HOME-PATHS:ABSOLUTE-PATH-P, and the join is a
 ;;;;     literal `\'/\'' because only the POSIX branch is ported, as everywhere else.
 ;;;;   The `TODO(permissions)' note is not carried
 ;;;;     Deployment policy lives in `tools/pre-execute' here as it does upstream;
@@ -61,7 +61,7 @@
 ;;;;     original declares, so a real load fills the key; the fallback serves the
 ;;;;     programmatic `apply(ctx, {})' path.
 
-(in-package #:dsh.shell.tool-bash)
+(in-package #:eikonal.harness.shell.tool-bash)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names and the configuration

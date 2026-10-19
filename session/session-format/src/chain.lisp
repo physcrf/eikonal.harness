@@ -35,7 +35,7 @@
 ;;;;     The original renders `error.message' for an Error and `String(error)'
 ;;;;     otherwise; see %DETAIL for what that becomes here.
 
-(in-package #:dsh.session.session-format)
+(in-package #:eikonal.harness.session.session-format)
 
 ;;; ---------------------------------------------------------------------------
 ;;; One validated declaration

@@ -6,7 +6,7 @@
 ;;;; vocabulary, which is the same three assemblies without three copies of the
 ;;;; setup.
 
-(in-package #:dsh.sandbox.sandbox-policy/tests)
+(in-package #:eikonal.harness.sandbox.sandbox-policy/tests)
 
 (in-suite sandbox-policy-suite)
 

@@ -12,7 +12,7 @@
 ;;;;     by the original's own field names, and the handlers answer a
 ;;;;     CommandResult plist with keyword keys.
 
-(in-package #:dsh.interaction.commands/tests)
+(in-package #:eikonal.harness.interaction.commands/tests)
 
 (def-suite commands-suite
   :description "The plugin-owned human-command registry: parsing, registration scoping, listing, execution, and command attachments.")

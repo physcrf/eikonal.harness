@@ -5,7 +5,7 @@
 ;;;; caller reasons about before it runs a query: how wide a window may be, how much work
 ;;;; one read may start, and what a cursor value is (an opaque token the provider owns).
 
-(in-package #:dsh.session-query.session-query)
+(in-package #:eikonal.harness.session-query.session-query)
 
 (defparameter +session-query-read-window-max+ 50
   "Default maximum `before'/'after' raw-event window.")

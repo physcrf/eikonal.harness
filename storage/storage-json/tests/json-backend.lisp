@@ -25,15 +25,15 @@
 ;;;;     the lazy load) signals rather than reading the medium as empty.
 ;;;;   Fixture documents are built with JSON-STRINGIFY
 ;;;;     The original writes fixtures with `JSON.stringify', which is compact;
-;;;;     DSH.UTIL.JSON's writer is compact too, so the fixtures are the same text.
+;;;;     EIKONAL.HARNESS.UTIL.JSON's writer is compact too, so the fixtures are the same text.
 ;;;;   The "in flight" payloads are small, not 4 MiB
 ;;;;     The original repeats a 4 MiB blob to force a write to overlap a close.
-;;;;     With synchronous writes there is nothing to overlap, and DSH.UTIL.JSON's
+;;;;     With synchronous writes there is nothing to overlap, and EIKONAL.HARNESS.UTIL.JSON's
 ;;;;     reader carries jzon's default one-mebibyte cap on a single string, so the
 ;;;;     payload is 64 KiB; the assertion — the record landed on disk whole — is
 ;;;;     unchanged.
 
-(in-package #:dsh.storage.storage-json/tests)
+(in-package #:eikonal.harness.storage.storage-json/tests)
 
 (in-suite json-storage-suite)
 

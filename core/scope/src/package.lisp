@@ -9,7 +9,7 @@
 ;;;; subject type the port does not know, which is the seam the original gets
 ;;;; from reading a symbol-keyed filter property off the receiver object.
 
-(defpackage #:dsh.core.scope
+(defpackage #:eikonal.harness.core.scope
   (:use #:cl #:cordis)
   (:export
    ;; scope identity and the parent chain

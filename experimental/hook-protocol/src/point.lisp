@@ -17,7 +17,7 @@
 ;;;;     Both bridges add it to the payload before framing, so the hook sees the
 ;;;;     directory it runs in.
 
-(in-package #:dsh.experimental.hook-protocol)
+(in-package #:eikonal.harness.experimental.hook-protocol)
 
 (defun %plain-stdout-context-p (output plain-stdout-as-context)
   "Whether OUTPUT's plain stdout becomes additional context."

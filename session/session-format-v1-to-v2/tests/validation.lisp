@@ -9,7 +9,7 @@
 ;;;; range is not on the current surface" — so the original's case can be ported
 ;;;; again.  See `suite.lisp'.
 
-(in-package #:dsh.session.session-format-v1-to-v2/tests)
+(in-package #:eikonal.harness.session.session-format-v1-to-v2/tests)
 
 (in-suite v1-to-v2-suite)
 

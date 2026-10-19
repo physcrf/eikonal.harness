@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its helpers, and its entry point
 
-(in-package #:dsh.core.session/tests)
+(in-package #:eikonal.harness.core.session/tests)
 
 (def-suite session-suite
   :description "The event-sourced session log: surface, derivation, store, and fork.")

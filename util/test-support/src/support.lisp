@@ -10,7 +10,7 @@
 ;;;; refusal must fail loudly when the call *succeeds*, and `refusal-of' answering NIL is how that
 ;;;; shows up in an `is' assertion.
 
-(in-package #:dsh.util.test-support)
+(in-package #:eikonal.harness.util.test-support)
 
 (defun condition-of (thunk)
   "The condition THUNK signalled, or NIL when it returned normally."
@@ -48,7 +48,7 @@ so the assertion names the code without repeating the class."
 The failure block is what a batch runner greps for, so it is written once here instead of once per
 system with a different label."
   ;; The FiveAM names are written out, not read in this package: a bare `run' here would intern
-  ;; `dsh.util.test-support::run', which is not the function the expansion needs.
+  ;; `eikonal.harness.util.test-support::run', which is not the function the expansion needs.
   `(defun ,name ()
      (let* ((results (fiveam:run ',suite))
             (passed (fiveam:results-status results)))

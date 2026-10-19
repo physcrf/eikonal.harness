@@ -13,7 +13,7 @@
 ;;;;     It depends on the calling Agent's Session, so the service resolves it
 ;;;;     inside `worktree-service-create' rather than at mount time.
 
-(in-package #:dsh.experimental.worktree)
+(in-package #:eikonal.harness.experimental.worktree)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The mounted service

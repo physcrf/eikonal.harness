@@ -20,7 +20,7 @@
 ;;;;     the log accepts the write and the strict replay retains the failure —
 ;;;;     rather than the write-time refusal the companion gives the original.
 
-(in-package #:dsh.goal.goal/tests)
+(in-package #:eikonal.harness.goal.goal/tests)
 
 (in-suite goal-suite)
 
@@ -81,7 +81,7 @@
                        (lambda () (goal-service-create (goals-of ctx) agent
                                                        (list :objective "x" :max-goal-rounds 1.5))))))
       (is (typep fractional 'goal-error))
-      (is (typep fractional 'dsh.llm.llm:harness-error)))
+      (is (typep fractional 'eikonal.harness.llm.llm:harness-error)))
     (is (typep (signalled-condition
                 (lambda () (goal-service-create (goals-of ctx) agent
                                                 (list :objective "x"

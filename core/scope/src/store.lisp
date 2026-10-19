@@ -19,7 +19,7 @@
 ;;;; * Names are compared with EQUAL, so a caller may spell them as strings the
 ;;;;   way the original does or as the symbols a Common Lisp caller reaches for.
 
-(in-package #:dsh.core.scope)
+(in-package #:eikonal.harness.core.scope)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Named entries

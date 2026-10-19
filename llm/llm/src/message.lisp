@@ -18,14 +18,14 @@
 ;;;;
 ;;;;   Immutability becomes a detached copy
 ;;;;     `deepFreeze` has no counterpart, because Common Lisp cannot make a
-;;;;     value immutable; see DSH.UTIL.VALUES, which drops it for the same
+;;;;     value immutable; see EIKONAL.HARNESS.UTIL.VALUES, which drops it for the same
 ;;;;     reason.  What survives is the other half of `freezeMessage`, the
 ;;;;     `structuredClone` that detaches the caller's object, and that is what
 ;;;;     FREEZE-MESSAGE returns.
 ;;;;
 ;;;;   The copy is taken through the JSON boundary
 ;;;;     `structuredClone` refuses a function and accepts a Date; the snapshot in
-;;;;     DSH.UTIL.VALUES refuses both a function and anything else without a
+;;;;     EIKONAL.HARNESS.UTIL.VALUES refuses both a function and anything else without a
 ;;;;     JSON spelling.  The messages this package builds hold strings, keywords,
 ;;;;     numbers, vectors, and plists, all of which qualify, so the narrower
 ;;;;     reading is not observable here and it is the one the durable log needs.
@@ -43,7 +43,7 @@
 ;;;;     `role: 'user'` is `:role :user` and `source.kind` is `:kind :user`,
 ;;;;     which is how this port spells every closed union tag.
 
-(in-package #:dsh.llm.llm)
+(in-package #:eikonal.harness.llm.llm)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading a message
@@ -146,7 +146,7 @@ result is never longer than the bound."
 MESSAGE has to survive the JSON boundary, which is the same requirement the
 durable log imposes, so a message that cannot is refused here rather than at the
 write.  See the file header for why this stands in for `structuredClone`."
-  (multiple-value-bind (copy lossless) (dsh.util.values:snapshot-json-value message)
+  (multiple-value-bind (copy lossless) (eikonal.harness.util.values:snapshot-json-value message)
     (unless lossless
       (error 'message-not-lossless-error :message message))
     copy))
@@ -166,7 +166,7 @@ ROLE is :USER, :SYSTEM, :ASSISTANT, or :DEVELOPER, CONTENT the model-facing
 blocks, and
 SOURCE the producer attribution.  The identity is a fresh version 4 uuid, which
 is what the original's RANDOM-UUID minted through the same helper."
-  (%detached (list :id (dsh.util.crypto:random-uuid)
+  (%detached (list :id (eikonal.harness.util.crypto:random-uuid)
                    :role role
                    :content content
                    :source source)))
@@ -179,7 +179,7 @@ than as a user message wrapping a `tool-result' block.  The call is stated once
 as :TOOL-CALL-ID and once as the source the message is attributed to, so the two
 cannot disagree, and IS-ERROR is stated only for a failed result — the same
 optional member the released `tool/result' message carries."
-  (let ((message (list :id (dsh.util.crypto:random-uuid)
+  (let ((message (list :id (eikonal.harness.util.crypto:random-uuid)
                        :role :tool
                        :tool-call-id call-id
                        :content content

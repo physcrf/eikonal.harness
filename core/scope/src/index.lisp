@@ -30,7 +30,7 @@
 ;;;; * NIL is not a valid scope key.  The original compares keys by identity and
 ;;;;   its `undefined' means absence; here NIL plays that second role.
 
-(in-package #:dsh.core.scope)
+(in-package #:eikonal.harness.core.scope)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Scope identity and the parent chain

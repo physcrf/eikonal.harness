@@ -18,7 +18,7 @@
 ;;;;     JSON null: the member exists with a null value, and this port stores it
 ;;;;     as `NULL' rather than dropping it.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defparameter +store-domain-spec+
   (domain-define

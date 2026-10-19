@@ -19,7 +19,7 @@
 ;;;;     ported test asserts those substrings, so the families keep the rendered
 ;;;;     sentence in a MESSAGE slot rather than rebuilding it from parts.
 
-(in-package #:dsh.guard.repeat-tool-reminder)
+(in-package #:eikonal.harness.guard.repeat-tool-reminder)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

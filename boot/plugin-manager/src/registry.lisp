@@ -16,7 +16,7 @@
 ;;;;   Failure attribution answers a keyword
 ;;;;     `:registry', `:spec-host', or `:other', as the original's union.
 
-(in-package #:dsh.boot.plugin-manager)
+(in-package #:eikonal.harness.boot.plugin-manager)
 
 (defparameter +official-npm-registry+ "https://registry.npmjs.org/"
   "npm's own registry: what pnpm names without configuration.")

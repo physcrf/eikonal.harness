@@ -1,6 +1,6 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:dsh.core.session/tests
-  (:use #:cl #:fiveam #:cordis #:dsh.core.session #:dsh.llm.llm #:dsh.core.scope
-        #:dsh.util.values)
+(defpackage #:eikonal.harness.core.session/tests
+  (:use #:cl #:fiveam #:cordis #:eikonal.harness.core.session #:eikonal.harness.llm.llm #:eikonal.harness.core.scope
+        #:eikonal.harness.util.values)
   (:export #:run-tests))

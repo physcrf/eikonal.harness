@@ -7,9 +7,9 @@
 ;;;; readers.  The Inbox stub is the one standing test-support fixture, because a
 ;;;; live agent needs an Inbox even when a case never touches its queue.
 
-(defpackage #:dsh.jobs.tool-jobs/tests
+(defpackage #:eikonal.harness.jobs.tool-jobs/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.jobs.tool-jobs
+  (:import-from #:eikonal.harness.jobs.tool-jobs
                 #:+tool-jobs-name+
                 #:+tool-jobs-inject+
                 #:+config-schema+
@@ -42,10 +42,10 @@
                 #:make-exporter
                 #:+log-warn+
                 #:message-args)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-create
                 #:session-id)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-registry
@@ -59,15 +59,15 @@
                 #:agent-registry-register
                 #:agent-registry-get
                 #:emit-agent-event)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime
                 #:tool-runtime-execute
                 #:tool-runtime-get)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt)
-  (:import-from #:dsh.jobs.jobs
+  (:import-from #:eikonal.harness.jobs.jobs
                 #:+jobs-service-name+
                 #:job-registry-start
                 #:job-registry-list
@@ -81,21 +81,21 @@
                 #:job-snapshot-detail
                 #:job-snapshot-reported
                 #:job-snapshot-output-limit-bytes)
-  (:import-from #:dsh.jobs.jobs-local
+  (:import-from #:eikonal.harness.jobs.jobs-local
                 #:local-job-registry
                 #:local-job-registry-wait-resolver-count)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-ctx
                 #:scope-of
                 #:scope-dispose)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field)
-  (:import-from #:dsh.test-support.agent-loop-testkit
+  (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:create-inbox-stub)
   (:export #:run-tests))

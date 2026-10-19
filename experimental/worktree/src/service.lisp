@@ -9,7 +9,7 @@
 ;;;;     `ctx.subprocess', `ctx.sandbox', and the resolved policy are arguments of
 ;;;;     one plist, `SERVICES', so the module does not decide where a service
 ;;;;     lives.  The original reaches them through the context.
-;;;;   The deadline is DSH.UTIL.TIMEOUT's
+;;;;   The deadline is EIKONAL.HARNESS.UTIL.TIMEOUT's
 ;;;;     `deadline(signal, timeoutMs, "WORKTREE_TIMEOUT")' is MAKE-DEADLINE (which
 ;;;;     takes seconds) plus DEADLINE-SIGNAL; the fused signal is what the spawn
 ;;;;     and the confinement receive.
@@ -17,7 +17,7 @@
 ;;;;     `captured.stdout.readFrom(0)' is SUBPROCESS-OUTPUT-READER-READ-FROM on the
 ;;;;     collect-mode readers.
 
-(in-package #:dsh.experimental.worktree)
+(in-package #:eikonal.harness.experimental.worktree)
 
 (defparameter +worktrees-service-name+ 'worktrees
   "The service name the worktree runtime registers under.
@@ -52,8 +52,8 @@ REQUEST is the tool's argument plist.  Answers the created checkout record:
   (max-output-bytes 65536 :read-only t))
 
 (defun %throw-if-aborted (signal)
-  (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
-    (let ((reason (dsh.util.timeout:abort-signal-reason signal)))
+  (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
+    (let ((reason (eikonal.harness.util.timeout:abort-signal-reason signal)))
       (if (typep reason 'condition)
           (error reason)
           (error "~a" reason)))))

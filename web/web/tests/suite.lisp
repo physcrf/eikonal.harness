@@ -24,7 +24,7 @@
 ;;;;     the root-level registrations and mount a real injecting plugin for the
 ;;;;     fiber-disposal case, whose `{ inject: [\'web\'] }' becomes `:inject'.
 
-(in-package #:dsh.web.web/tests)
+(in-package #:eikonal.harness.web.web/tests)
 
 (def-suite web-suite
   :description "The web capability seam: registration, provider selection, result capping, and refusal.")

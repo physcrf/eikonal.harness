@@ -27,7 +27,7 @@
 ;;;; -32603 internal error), and that is a fact about the wire rather than about
 ;;;; the conditions, which stayed wire-agnostic in ERRORS.LISP.
 
-(in-package #:dsh.boot.minimal-driver)
+(in-package #:eikonal.harness.boot.minimal-driver)
 
 (defparameter +listen-backlog+ 16
   "How many pending connections the listener queues before refusing new ones.")
@@ -84,7 +84,7 @@ back through SERVER-PORT."
                    :socket socket
                    :port (nth-value 1 (sb-bsd-sockets:socket-name socket)))))
       (setf (server-thread server)
-            (sb-thread:make-thread (lambda () (%accept-loop server))
+            (dsh-threads:make-thread (lambda () (%accept-loop server))
                                    :name "dsh minimal driver server"))
       server)))
 
@@ -101,7 +101,7 @@ SERVER-STOP knows the accept thread has left it."
     (error () nil))
   (let ((thread (server-thread server)))
     (when thread
-      (sb-thread:join-thread thread :timeout 5 :default nil)))
+      (dsh-threads:join-thread thread :timeout 5 :default nil)))
   nil)
 
 ;;; ---------------------------------------------------------------------------
@@ -178,20 +178,20 @@ request it belongs to rather than being unattributable."
       (return-from %handle-line nil))
     (let ((id nil))
       (handler-case
-          (let ((request (dsh.util.json:json-parse text)))
-            (unless (dsh.util.json:json-object-p request)
+          (let ((request (eikonal.harness.util.json:json-parse text)))
+            (unless (eikonal.harness.util.json:json-object-p request)
               (error 'invalid-params-error
                      :method nil
                      :detail "a request must be a JSON object"))
-            (setf id (nth-value 0 (dsh.util.json:json-object-field request "id")))
-            (dsh.util.json:json-stringify (%handle-request server id request)))
+            (setf id (nth-value 0 (eikonal.harness.util.json:json-object-field request "id")))
+            (eikonal.harness.util.json:json-stringify (%handle-request server id request)))
         (error (condition)
-          (dsh.util.json:json-stringify
+          (eikonal.harness.util.json:json-stringify
            (%rpc-error id (%rpc-error-code condition) (princ-to-string condition))))))))
 
 (defun %handle-request (server id request)
   "The full JSON-RPC response plist for REQUEST."
-  (let ((method (nth-value 0 (dsh.util.json:json-object-field request "method"))))
+  (let ((method (nth-value 0 (eikonal.harness.util.json:json-object-field request "method"))))
     (unless (and (stringp method) (plusp (length method)))
       (error 'invalid-params-error
              :method nil
@@ -205,9 +205,9 @@ request it belongs to rather than being unattributable."
 
 (defun %run-session (server request)
   "Run one agent turn for REQUEST's params and answer its session id and text."
-  (let* ((params (nth-value 0 (dsh.util.json:json-object-field request "params")))
-         (prompt (nth-value 0 (dsh.util.json:json-object-field params "prompt")))
-         (cwd (nth-value 0 (dsh.util.json:json-object-field params "cwd"))))
+  (let* ((params (nth-value 0 (eikonal.harness.util.json:json-object-field request "params")))
+         (prompt (nth-value 0 (eikonal.harness.util.json:json-object-field params "prompt")))
+         (cwd (nth-value 0 (eikonal.harness.util.json:json-object-field params "cwd"))))
     (unless (and (stringp prompt) (plusp (length prompt)))
       (error 'invalid-params-error
              :method "session/run"

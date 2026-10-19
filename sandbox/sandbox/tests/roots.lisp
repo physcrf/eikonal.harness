@@ -5,7 +5,7 @@
 ;;;; The mode's meaning as a canonical allow-list, pinned here so the fs fence and
 ;;;; the Seatbelt profile — both deriving from WRITABLE-ROOTS — cannot drift.
 
-(in-package #:dsh.sandbox.sandbox/tests)
+(in-package #:eikonal.harness.sandbox.sandbox/tests)
 
 (in-suite sandbox-suite)
 

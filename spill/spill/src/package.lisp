@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.spill.spill
+(defpackage #:eikonal.harness.spill.spill
   (:use #:cl)
   (:export
    ;; the locator

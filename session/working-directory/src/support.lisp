@@ -14,7 +14,7 @@
 ;;;;     `process.cwd()' answers an absolute path without a trailing slash; UIOP's
 ;;;;     answer keeps one, so it is stripped except at the root.
 
-(in-package #:dsh.session.working-directory)
+(in-package #:eikonal.harness.session.working-directory)
 
 (defun %json-quote (text)
   "TEXT as a JSON string literal, quotes included.
@@ -50,9 +50,9 @@ rest, which is what `JSON.stringify' emits for a path."
 
 (defun %check-aborted (signal)
   "Signal WORKING-DIRECTORY-ABORTED-ERROR when SIGNAL has already fired."
-  (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+  (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
     (error 'working-directory-aborted-error
-           :reason (dsh.util.timeout:abort-signal-reason signal)))
+           :reason (eikonal.harness.util.timeout:abort-signal-reason signal)))
   (values))
 
 (defun %assert-agent-active (agent)

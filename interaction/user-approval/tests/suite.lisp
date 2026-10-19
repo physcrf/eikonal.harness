@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.interaction.user-approval/tests)
+(in-package #:eikonal.harness.interaction.user-approval/tests)
 
 (def-suite approval-suite
   :description "The approval capability seam: the request path, the audit pair, and the policy fold.")

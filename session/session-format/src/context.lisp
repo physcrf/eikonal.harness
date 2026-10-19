@@ -9,11 +9,11 @@
 ;;;; One difference from the original.  A retained event is appended to a vector
 ;;;; with a fill pointer, and `vector-push-extend' may relocate the vector, so
 ;;;; the growth is done here and the answer stored back into the slot — the same
-;;;; care DSH.CORE.SESSION's own log vector takes.  The contract is therefore
+;;;; care EIKONAL.HARNESS.CORE.SESSION's own log vector takes.  The contract is therefore
 ;;;; about contents, not identity: a caller that holds the vector across further
 ;;;; emissions may be holding the old one.
 
-(in-package #:dsh.session.session-format)
+(in-package #:eikonal.harness.session.session-format)
 
 (defstruct (session-format-event-collector
             (:constructor make-session-format-event-collector ()))

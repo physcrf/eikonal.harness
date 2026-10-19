@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- paths, accounting, and the durable shapes
 
-(in-package #:dsh.workspace.workspace/tests)
+(in-package #:eikonal.harness.workspace.workspace/tests)
 
 (def-suite workspace-suite :description "The workspace registry's entity rules.")
 
@@ -136,4 +136,4 @@
       (error () (setf caught t)))
     (is (not (null caught)))))
 
-(dsh.util.test-support:define-test-runner run-tests workspace-suite "Harness workspace entity Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests workspace-suite "Harness workspace entity Common Lisp port")

@@ -31,7 +31,7 @@
 ;;;;     tears its own agent down runs the reverse teardown after that dispatch
 ;;;;     unwinds.  A synchronous port cannot await the dispatch it is inside, so
 ;;;;     the disposal is DEFERRED instead: the request is recorded and the
-;;;;     publication's own cleanup runs it.  DSH.CORE.AGENT's registry defers a
+;;;;     publication's own cleanup runs it.  EIKONAL.HARNESS.CORE.AGENT's registry defers a
 ;;;;     detach the same way, and for the same reason.
 ;;;;
 ;;;;   The driver's quiescence is not awaited either
@@ -61,14 +61,14 @@
 ;;;;   The launcher identity map is an EQUAL hash table
 ;;;;     `ConfiguredAgentIdentities' is a record keyed by a configured agent's
 ;;;;     `id', which is an arbitrary string rather than a field name, so it is an
-;;;;     EQUAL hash table — the spelling DSH.CORE.AGENT and DSH.CORE.SESSION
+;;;;     EQUAL hash table — the spelling EIKONAL.HARNESS.CORE.AGENT and EIKONAL.HARNESS.CORE.SESSION
 ;;;;     already use for their own id-keyed stores.
 ;;;;
-;;;;   `randomUUID' is DSH.UTIL.CRYPTO's
+;;;;   `randomUUID' is EIKONAL.HARNESS.UTIL.CRYPTO's
 ;;;;     The fresh configured-agent identity is `<config-id>-session-<uuid>', as
 ;;;;     upstream spells it, with this port's uuid source.
 
-(in-package #:dsh.core.agent-loop)
+(in-package #:eikonal.harness.core.agent-loop)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary
@@ -77,7 +77,7 @@
 (defconstant +agent-loop-service-name+ 'agent-loop
   "The name this plugin registers its service under, as a context key.
 
-See DSH.CORE.TOOLS's +TOOL-RUNTIME-SERVICE-NAME+ for why this is a symbol rather
+See EIKONAL.HARNESS.CORE.TOOLS's +TOOL-RUNTIME-SERVICE-NAME+ for why this is a symbol rather
 than the original's string: a context resolves a service by whatever key it was
 provided under, and EQUAL keeps a symbol and a string apart.")
 
@@ -97,7 +97,7 @@ configuration row keeps the model route as ordinary patchable config.")
 (defconstant +max-safe-integer+ 9007199254740991
   "The largest integer JavaScript carries exactly, as the original's Number field.
 
-Defined here as every other package defines it: DSH.LLM.LLM keeps its own
+Defined here as every other package defines it: EIKONAL.HARNESS.LLM.LLM keeps its own
 internal, so this is the same constant spelled where it is read.")
 
 ;;; ---------------------------------------------------------------------------
@@ -338,8 +338,8 @@ The original reads these with `ctx.get(name)', which resolves through the isolat
 where a sibling plugin's service is visible from every context.  A lookup scoped to
 the reading fiber chain would instead signal for a name nothing injected — and
 would miss a sibling deployment besides — so the read goes to the reflection store,
-which is the same reading DSH.LLM.LLM's and
-DSH.CORE.AGENT-DEFAULT-MODEL's optional lookups make."
+which is the same reading EIKONAL.HARNESS.LLM.LLM's and
+EIKONAL.HARNESS.CORE.AGENT-DEFAULT-MODEL's optional lookups make."
   (cordis:reflect-get (cordis:context-reflect ctx) ctx name))
 
 (defun %configured-agent-identities (ctx)
@@ -402,7 +402,7 @@ is the configuration rather than a live occupant."
 ;;; The service
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice agent-loop-service (cordis:service dsh.core.agent:agent-factory)
+(cordis:defservice agent-loop-service (cordis:service eikonal.harness.core.agent:agent-factory)
     ((resolved :initform nil :accessor %resolved-config)
      (cap-source :initform nil :accessor %cap-source)
      (ownership :initform nil :accessor %ownership)
@@ -412,7 +412,7 @@ is the configuration rather than a live occupant."
   :provide +agent-loop-service-name+
   :inject (list +agents-service-name+
                 +sessions-service-name+
-                'dsh.llm.llm:llm
+                'eikonal.harness.llm.llm:llm
                 +tool-runtime-service-name+
                 +system-prompt-service-name+
                 +session-projections-service-name+)

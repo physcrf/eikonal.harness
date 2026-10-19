@@ -11,7 +11,7 @@
 ;;;;     `getDshRuntimeVersion' reads app-boot's own package.json; a Lisp image has
 ;;;;     no such manifest, so every caller states the version it runs.
 
-(in-package #:dsh.boot.plugin-compatibility)
+(in-package #:eikonal.harness.boot.plugin-compatibility)
 
 (defstruct (plugin-compatibility
             (:constructor make-plugin-compatibility
@@ -110,7 +110,7 @@ is met."
                  "Running it may cause crashes or data loss. "
                  "Update the plugin or install a plugin version compatible with this dsh runtime. "
                  "To accept this risk explicitly, grant the exact-version exemption for ~a on dsh ~a "
-                 "with `dsh plugin allow-version` or the plugin manager, then retry the installation or restart dsh. "
+                 "with `dsh plugin allow-version` or the plugin manager, then retry the installation or restart eikonal.harness. "
                  "Exact-version exemption: ~a.")
             key
             (plugin-compatibility-runtime-version issue)

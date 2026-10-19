@@ -41,11 +41,11 @@
 ;;;;     counts the encoded octets for the same reason.
 ;;;;
 ;;;;   The sandbox policy is accepted and ignored
-;;;;     See DSH.FS.FS's FILE-SYSTEM-WRITE-TEXT: no backend in this batch
+;;;;     See EIKONAL.HARNESS.FS.FS's FILE-SYSTEM-WRITE-TEXT: no backend in this batch
 ;;;;     confines anything, and the original's own local backend never reads the
 ;;;;     argument either.
 
-(in-package #:dsh.fs.fs-local)
+(in-package #:eikonal.harness.fs.fs-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration
@@ -100,7 +100,7 @@ constructor runs."
   "Whether VALUE is an integer a JavaScript reader represents exactly.
 
 A Common Lisp integer is exact whatever its size, so this bound is about the
-boundary rather than about arithmetic here; DSH.LLM.LLM keeps the same predicate
+boundary rather than about arithmetic here; EIKONAL.HARNESS.LLM.LLM keeps the same predicate
 for the same reason."
   (and (integerp value) (<= (abs value) (1- (expt 2 53)))))
 
@@ -197,8 +197,8 @@ seams; see MAKE-FSIO-INTERNALS.")
 A relative path has no mapping: it names nothing until someone resolves it, and
 guessing a base is what the original refuses to do."
   (declare (ignore filesystem))
-  (when (dsh.util.home-paths:absolute-path-p host-path)
-    (dsh.util.home-paths:normalize-path host-path)))
+  (when (eikonal.harness.util.home-paths:absolute-path-p host-path)
+    (eikonal.harness.util.home-paths:normalize-path host-path)))
 
 (defmethod file-system-file-url ((filesystem local-file-system) target)
   (declare (ignore filesystem))

@@ -4,7 +4,7 @@
 ;;;; for every other system in this port, and the directory mirrors the upstream
 ;;;; path `packages/boot/plugin-manager`.
 
-(defpackage #:dsh.boot.plugin-manager
+(defpackage #:eikonal.harness.boot.plugin-manager
   (:use #:cl)
   (:export
    ;; the localizable management rejection

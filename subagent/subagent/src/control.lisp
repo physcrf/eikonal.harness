@@ -17,7 +17,7 @@
 ;;;;     `validateControlRequest' is reached from the Remote boundary with a
 ;;;;     decoded JSON object, so the members are read by their wire names
 ;;;;     (`"parentSessionId"' and friends) rather than by keywords, the way
-;;;;     DSH.INTERACTION.COMMANDS reads a command descriptor.
+;;;;     EIKONAL.HARNESS.INTERACTION.COMMANDS reads a command descriptor.
 ;;;;   The closed-union members are checked against either spelling
 ;;;;     A payload decoded from JSON spells a union tag as its wire string, while
 ;;;;     an in-process caller may spell it as the keyword the port uses; the
@@ -27,7 +27,7 @@
 ;;;;     `(:key … :message …)' plist per failing member, which is what a caller
 ;;;;     can route on without the Zod issue vocabulary.
 ;;;;   The AttachmentError arm is live
-;;;;     `DSH.ATTACHMENT.ATTACHMENT' is ported, so its own condition class is
+;;;;     `EIKONAL.HARNESS.ATTACHMENT.ATTACHMENT' is ported, so its own condition class is
 ;;;;     read here by class rather than by name.
 ;;;;   The failure code keywords are the port's
 ;;;;     A `subagent-error' code is a keyword here, where the original used an
@@ -35,7 +35,7 @@
 ;;;;     the keyword, spelled on the wire the way every other closed tag in this
 ;;;;     port is.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading a decoded payload

@@ -13,7 +13,7 @@
 ;;;;     `:approve', `:block', `:allow', `:deny', `:ask', or NIL for "no explicit
 ;;;;     decision".
 
-(in-package #:dsh.experimental.hook-protocol)
+(in-package #:eikonal.harness.experimental.hook-protocol)
 
 (defstruct (hook-output (:constructor make-hook-output
                             (&key exit-code stderr stdout continue stop-reason

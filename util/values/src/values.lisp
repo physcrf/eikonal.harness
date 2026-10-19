@@ -39,7 +39,7 @@
 ;;;; admits symbols for the same reason, that a plist key is always visible.
 ;;;;
 ;;;; The one other symbol admitted is CL:NULL, and it is admitted because it is
-;;;; JSON null.  DSH.UTIL.JSON's model is jzon's, where NIL is JSON false and
+;;;; JSON null.  EIKONAL.HARNESS.UTIL.JSON's model is jzon's, where NIL is JSON false and
 ;;;; null is a value of its own; the symbol NULL is that value, so a document
 ;;;; carrying null produces a value this walk has to accept or a payload read
 ;;;; from a provider could not be written back to one.
@@ -60,7 +60,7 @@
 ;;;; weak-keyed association whose every caller sits in the client tree, so it
 ;;;; waits for that tree.
 
-(in-package #:dsh.util.values)
+(in-package #:eikonal.harness.util.values)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Unreachable variants
@@ -119,7 +119,7 @@ A container is registered on the way in and dropped on the way out, so the table
 holds the path from the root rather than everything seen, and a diamond is fine
 where a cycle is not.  The one place the plist model leaks is the empty object,
 which a plist cannot spell: the empty plist is NIL, and NIL is JSON false here.
-DSH.UTIL.JSON answers +EMPTY-OBJECT+ for it, and a keyword is admitted below, so
+EIKONAL.HARNESS.UTIL.JSON answers +EMPTY-OBJECT+ for it, and a keyword is admitted below, so
 this walk still answers T for `{}' read by that reader."
   (cond
     ((eq value 'null) (values value t))

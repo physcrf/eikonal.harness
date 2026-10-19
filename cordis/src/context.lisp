@@ -106,6 +106,20 @@ initform, so both reads are guarded."
               root-p
               (and fiber (fiber-state-name fiber))))))
 
+(defmethod describe-object ((ctx context) stream)
+  "Describe CTX's place in the tree and its local tables for the REPL."
+  (let ((root-p (and (slot-boundp ctx 'root) (eq (context-root ctx) ctx)))
+        (fiber (and (slot-boundp ctx 'fiber) (context-fiber ctx)))
+        (parent (and (slot-boundp ctx 'parent) (context-parent ctx))))
+    (format stream "~&~a~%  role: ~a~%  fiber: ~a~%  parent: ~a~%"
+            ctx
+            (if root-p "root" "child")
+            (if fiber (fiber-state-name fiber) "(none)")
+            (or parent "(none)"))
+    (format stream "  intercepts: ~d~%  isolates: ~d~%"
+            (hash-table-count (context-intercept-table ctx))
+            (hash-table-count (context-isolate-table ctx)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Derived contexts
 ;;; ---------------------------------------------------------------------------

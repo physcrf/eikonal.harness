@@ -5,9 +5,9 @@
 ;;;; LLM seam and its scripted adapter, and the timeout seam the deadline is read
 ;;;; through.
 
-(defpackage #:dsh.session.session-title-llm/tests
+(defpackage #:eikonal.harness.session.session-title-llm/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.session.session-title-llm
+  (:import-from #:eikonal.harness.session.session-title-llm
                 #:+session-title-timeout-code+
                 #:+session-title-llm-config-schema+
                 #:session-title-llm-config-fields
@@ -20,7 +20,7 @@
                 #:make-context
                 #:context-plugin
                 #:context-get)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:session-store
                 #:session-store-create
@@ -30,7 +30,7 @@
                 #:event-type
                 #:event-data
                 #:event-seq)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:adapter-resolve-model
                 #:adapter-stream
                 #:content-block-type
@@ -41,7 +41,7 @@
                 #:llm-error
                 #:llm-register-adapter
                 #:llm-runtime)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-abort
                 #:make-abort-signal

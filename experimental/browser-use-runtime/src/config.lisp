@@ -13,7 +13,7 @@
 ;;;;     The scheme and whitespace checks read the same parsed parts the account
 ;;;;     platform's validator reads, written here so this system stands alone.
 
-(in-package #:dsh.experimental.browser-use-runtime)
+(in-package #:eikonal.harness.experimental.browser-use-runtime)
 
 (defparameter +browser-mcp-modes+ '(:launch :attach)
   "The two fixed browser selections.")

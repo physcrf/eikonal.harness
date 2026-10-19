@@ -19,13 +19,13 @@
 ;;;;     writer's string keys lands on the same arm here, because the port reads
 ;;;;     its own keyword keys — recorded in src/catalog.lisp.
 
-(in-package #:dsh.skill.tool-skill/tests)
+(in-package #:eikonal.harness.skill.tool-skill/tests)
 
 (in-suite tool-skill-suite)
 
 (defun make-skill-summary-for (name description)
   "One winning summary built the way the catalog reads it."
-  (dsh.skill.skill:make-skill-summary
+  (eikonal.harness.skill.skill:make-skill-summary
    :name name
    :description description
    :invocation (make-skill-invocation-policy)

@@ -10,16 +10,16 @@
 ;;;; so nothing declares it.
 ;;;;
 ;;;; Five neighbour vocabularies are imported rather than used, the way
-;;;; DSH.CORE.AGENT imports what it reads: this module consumes the tool
+;;;; EIKONAL.HARNESS.CORE.AGENT imports what it reads: this module consumes the tool
 ;;;; registry, the live agent, the session log and its surface, the message
 ;;;; constructors, and the skill registry, and `use' would adopt the whole of
 ;;;; each.  CORDIS stays qualified at each site, as the sibling plugin packages
 ;;;; keep it, so the framework's shadowed `provide' never reaches this
 ;;;; namespace.
 
-(defpackage #:dsh.skill.tool-skill
+(defpackage #:eikonal.harness.skill.tool-skill
   (:use #:cl)
-  (:import-from #:dsh.skill.skill
+  (:import-from #:eikonal.harness.skill.skill
                 #:+skills-service-name+
                 #:skill-name-p
                 #:skill-model-invocable-p
@@ -45,15 +45,15 @@
                 #:make-skill-directory-base
                 #:make-skill-url-base
                 #:make-skill-opaque-base)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register
                 #:tool-runtime-get)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-session)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-at
                 #:session-seq
                 #:session-next-seq
@@ -64,15 +64,15 @@
                 #:event-data
                 #:session-header
                 #:session-header-cwd)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message
                 #:message-id
                 #:message-source
                 #:message-source-kind)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-stringify)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-reason)
   (:export

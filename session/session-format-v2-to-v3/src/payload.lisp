@@ -35,7 +35,7 @@
 ;;;;   The generated system id is not built here
 ;;;;     See `migration.lisp'.
 
-(in-package #:dsh.session.session-format-v2-to-v3)
+(in-package #:eikonal.harness.session.session-format-v2-to-v3)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The frozen vocabularies

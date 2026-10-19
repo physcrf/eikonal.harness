@@ -17,23 +17,23 @@
 ;;;; and session vocabularies the caller's cwd; the prompt registry the guidance
 ;;;; section; and the approval seam the adapter the escalation choreography needs.
 
-(defpackage #:dsh.shell.tool-bash
+(defpackage #:eikonal.harness.shell.tool-bash
   (:use #:cl)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-session)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-header
                 #:session-header-cwd)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-section
                 #:system-prompt-get-section-order)
-  (:import-from #:dsh.shell.shell
+  (:import-from #:eikonal.harness.shell.shell
                 #:+shell-service-name+
                 #:+dsh-env-prefix+
                 #:shell-executor
@@ -72,10 +72,10 @@
                 #:parsed-exit-status-body
                 #:parsed-exit-status-exit-code
                 #:parsed-exit-status-signal)
-  (:import-from #:dsh.shell.shell-env
+  (:import-from #:eikonal.harness.shell.shell-env
                 #:+shell-env-service-name+
                 #:shell-env-registry-collect)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:+escalation-targets+
                 #:validate-escalation-args
                 #:sandbox-denial-marker
@@ -83,24 +83,25 @@
                 #:escalation-approver
                 #:escalation-approver-request
                 #:approve-escalation)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-resolve)
-  (:import-from #:dsh.interaction.user-approval
+  (:import-from #:eikonal.harness.interaction.user-approval
                 #:+approval-service-name+
                 #:approval-service-request)
-  (:import-from #:dsh.jobs.jobs
+  (:import-from #:eikonal.harness.jobs.jobs
                 #:+jobs-service-name+
                 #:job-registry-start
                 #:make-job-completion
                 #:job-completion-settle)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-aborted-p
                 #:abort-signal-abort)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:absolute-path-p)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
+                #:json-null-p
                 #:json-object-field)
   (:export
    ;; the plugin and its configuration

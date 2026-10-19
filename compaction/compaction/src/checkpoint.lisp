@@ -25,7 +25,7 @@
 ;;;;     collapse here: the member is added only when one was given, so a
 ;;;;     checkpoint of an automatic compaction carries no key rather than a NIL.
 
-(in-package #:dsh.compaction.compaction)
+(in-package #:eikonal.harness.compaction.compaction)
 
 (defparameter +compact-checkpoint-marker+
   (list :kind :compact-checkpoint)

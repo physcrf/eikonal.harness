@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of tests/consumed-work.spec.ts, eleven cases.
 
-(in-package #:dsh.core.agent/tests)
+(in-package #:eikonal.harness.core.agent/tests)
 
 (in-suite agent-suite)
 

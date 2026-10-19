@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.boot.plugin-compatibility/tests
+(defpackage #:eikonal.harness.boot.plugin-compatibility/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.boot.plugin-compatibility
+  (:import-from #:eikonal.harness.boot.plugin-compatibility
                 #:parse-version
                 #:version<
                 #:version=

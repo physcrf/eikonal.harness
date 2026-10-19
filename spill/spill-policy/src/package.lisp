@@ -1,28 +1,28 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.spill.spill-policy
+(defpackage #:eikonal.harness.spill.spill-policy
   (:use #:cl)
-  (:import-from #:dsh.util.output-retention
+  (:import-from #:eikonal.harness.util.output-retention
                 #:describe-omitted)
-  (:import-from #:dsh.spill.spill
+  (:import-from #:eikonal.harness.spill.spill
                 #:spill-ref-locator
                 #:spill-ref-retrieval-hint
                 #:spill-store
                 #:save-text)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:attachment-store-image-host-path
                 #:create-user-message
                 #:filesystem-process-path-from-host-path
                 #:llm
                 #:llm-image-request-pricing
                 #:resolve-image-attachment-access)
-  (:import-from #:dsh.llm.token-meter
+  (:import-from #:eikonal.harness.llm.token-meter
                 #:estimate-content)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-header
                 #:session-header-id
                 #:session-request-header)

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the account configuration generation
 
-(in-package #:dsh.llm.llm-deepseek-account/tests)
+(in-package #:eikonal.harness.llm.llm-deepseek-account/tests)
 
 (def-suite account-suite :description "The DeepSeek account route's configuration.")
 
@@ -240,7 +240,7 @@
                   (list "anthropic_messages"
                         (if system-prompt-update
                             (list "system_prompt_update" system-prompt-update)
-                            dsh.util.json:+empty-object+))))
+                            eikonal.harness.util.json:+empty-object+))))
           (when requirement
             (list "client_requirements" (list "dsh" (list "min_version" requirement))))))
 
@@ -314,8 +314,8 @@
 (test a-body-that-is-not-a-listing-is-refused
   (flet ((code-of (body)
            (handler-case (progn (parse-model-listing body) nil)
-             (dsh.llm.llm:llm-error (condition)
-               (dsh.llm.llm:harness-error-code condition)))))
+             (eikonal.harness.llm.llm:llm-error (condition)
+               (eikonal.harness.llm.llm:harness-error-code condition)))))
     (is (equal "INVALID_RESPONSE" (code-of (list "models" (vector)))))
     (is (equal "INVALID_RESPONSE" (code-of (listing-body))))
     (is (equal "INVALID_RESPONSE" (code-of (listing-body (list "no_id" "x")))))))
@@ -327,9 +327,9 @@
 (defun code-and-message (thunk)
   "The LLM error THUNK raises, as a plist of :code and :message."
   (handler-case (progn (funcall thunk) nil)
-    (dsh.llm.llm:llm-error (condition)
-      (list :code (dsh.llm.llm:harness-error-code condition)
-            :message (dsh.llm.llm:harness-error-message condition)))))
+    (eikonal.harness.llm.llm:llm-error (condition)
+      (list :code (eikonal.harness.llm.llm:harness-error-code condition)
+            :message (eikonal.harness.llm.llm:harness-error-message condition)))))
 
 (test a-refused-model-names-the-version-or-its-absence
   ;; An upgrade requirement names the version to install.
@@ -358,7 +358,7 @@
 
 (test a-quota-or-token-failure-belongs-to-the-account
   (is (equal "ACCOUNT_QUOTA"
-             (getf (map-request-error dsh.llm.llm:+quota-exceeded-code+ "quota" 200) :code)))
+             (getf (map-request-error eikonal.harness.llm.llm:+quota-exceeded-code+ "quota" 200) :code)))
   (is (equal "ACCOUNT_TOKEN_INVALID"
              (getf (map-request-error "OTHER" "unauthorized" 401) :code)))
   ;; Any other failure is kept as it is.

@@ -34,7 +34,7 @@
 ;;;;     called as (FUNCALL … TYPE) and answering T or NIL.  NIL stands for the
 ;;;;     absent Set of a vocabulary-neutral read.
 ;;;;   `isAbsolute' is this port's own path test
-;;;;     Node's `path.isAbsolute' is DSH.UTIL.HOME-PATHS:ABSOLUTE-PATH-P.
+;;;;     Node's `path.isAbsolute' is EIKONAL.HARNESS.UTIL.HOME-PATHS:ABSOLUTE-PATH-P.
 ;;;;   `session/end-seed' is a JSON object check on the payload
 ;;;;     `data['inherited'] === true' is read from the nested object, which the
 ;;;;     original narrows with `releasedV2Record'; the same call is made here.
@@ -45,7 +45,7 @@
 ;;;;     relationship walk: `:STEP-EVENTS' names `assistant/attempt', and
 ;;;;     `:PRESERVED-SOURCE-TITLE-REQUEST-TEXT' is true.
 
-(in-package #:dsh.session.session-format-v1-to-v2)
+(in-package #:eikonal.harness.session.session-format-v1-to-v2)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The frozen member lists

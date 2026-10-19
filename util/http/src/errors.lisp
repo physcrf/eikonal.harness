@@ -7,11 +7,11 @@
 ;;;; of this system look like".  A request that cannot be refused in advance —
 ;;;; a host that is not listening, a TLS handshake that fails — is left to the
 ;;;; library that meets it, because the library names the failure more precisely
-;;;; than a wrapper around it would (this is the same choice `dsh.spill' makes
+;;;; than a wrapper around it would (this is the same choice `eikonal.harness.spill' makes
 ;;;; for a full disk).  What is refused here is the one thing the transport can
 ;;;; see before a socket exists: a header that would split the request.
 
-(in-package #:dsh.util.http)
+(in-package #:eikonal.harness.util.http)
 
 (define-condition http-error (error)
   ((code :initarg :code

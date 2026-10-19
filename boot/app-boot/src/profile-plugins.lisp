@@ -16,7 +16,7 @@
 ;;;;     performs.  What survives is the manifest write, which the profile's own
 ;;;;     recovery also uses.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 (defun write-profile-bundles (profile-dir manifest bundles)
   "Write BUNDLES as PROFILE-DIR's ordered bundle list, returning the manifest.

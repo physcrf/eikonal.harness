@@ -13,7 +13,7 @@
 ;;;;   Counts are characters
 ;;;;     MAX-CHARS bounds the excerpt in characters, as the original documents.
 
-(in-package #:dsh.session-query.session-query-sqlite)
+(in-package #:eikonal.harness.session-query.session-query-sqlite)
 
 (defun %whitespace-p (character)
   (member character '(#\Space #\Tab #\Newline #\Return #\Page #\Linefeed) :test #'char=))

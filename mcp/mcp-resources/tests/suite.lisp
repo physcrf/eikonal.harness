@@ -12,7 +12,7 @@
 ;;;;     case, and the case that removes PTC declarations and bindings) drive
 ;;;;     `run_code' through a local `BindingProbe' runtime.  The PTC transport, its
 ;;;;     declarations and bindings, and their disposal cascade belong to
-;;;;     `dsh.core.tools', which this checkout tests at its own level
+;;;;     `eikonal.harness.core.tools', which this checkout tests at its own level
 ;;;;     (`core/tools/tests/ptc.lisp'); this module registers through the same
 ;;;;     TOOL-RUNTIME-REGISTER call in every mode, so the port drives the
 ;;;;     NATIVE presentation, which is the one every deployment has.  The two
@@ -24,7 +24,7 @@
 ;;;;     The original's `awaits scoped tool teardown before its provider owner
 ;;;;     finishes unloading' gates an asynchronous cleanup with
 ;;;;     `Promise.withResolvers' and drains microtasks with `setImmediate'.  Scope
-;;;;     disposal is synchronous here (DSH.CORE.SCOPE's DISPOSE is FIBER-DISPOSE),
+;;;;     disposal is synchronous here (EIKONAL.HARNESS.CORE.SCOPE's DISPOSE is FIBER-DISPOSE),
 ;;;;     so there is no pending-fiber boundary to order; the case keeps its
 ;;;;     observable claim — an owner's disposal withdraws its tools — as
 ;;;;     DISPOSES-A-SCOPED-PROVIDERS-TOOLS-WITH-ITS-SCOPE.
@@ -41,7 +41,7 @@
 ;;;;     scope is minted from any active context, so the cases call CREATE-SCOPE
 ;;;;     (or CONTEXT-INJECT for an owner plugin) directly.
 
-(in-package #:dsh.mcp.mcp-resources/tests)
+(in-package #:eikonal.harness.mcp.mcp-resources/tests)
 
 (def-suite mcp-resources-suite
   :description "Scoped MCP resource providers, the three shared resource tools, and the server-name prompt section.")
@@ -65,7 +65,7 @@
 The prompt registry is mounted first because the tool registry injects it, and
 this plugin injects the tool registry."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'dsh.core.system-prompt:system-prompt)
+    (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt)
     (load-plugin ctx 'tool-runtime '())
     (load-plugin ctx 'mcp-resource-runtime)
     ctx))
@@ -374,7 +374,7 @@ leaves the prompt."
 (test withdraws-all-shared-tools-and-server-name-context-when-its-plugin-unloads
   "Unloading the plugin withdraws the tools and the prompt section."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'dsh.core.system-prompt:system-prompt)
+    (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt)
     (load-plugin ctx 'tool-runtime '())
     (let ((fiber (load-plugin ctx 'mcp-resource-runtime)))
       (register ctx "docs" (provider-fn (make-resource-provider :value (list "resources" #()))))

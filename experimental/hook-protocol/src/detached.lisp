@@ -14,11 +14,11 @@
 ;;;;     whose call performs its side effects; TRACK records it and DRAIN aborts
 ;;;;     the signal, then calls each tracked run once (absorbing a refusal the way
 ;;;;     `allSettled' absorbs a rejection) and reports whether any refused.
-;;;;   The abort signal is DSH.UTIL.TIMEOUT's
+;;;;   The abort signal is EIKONAL.HARNESS.UTIL.TIMEOUT's
 ;;;;     `AbortController' is MAKE-ABORT-SIGNAL; `abort(reason)' is
 ;;;;     ABORT-SIGNAL-ABORT with the reason.
 
-(in-package #:dsh.hook.hook-protocol)
+(in-package #:eikonal.harness.hook.hook-protocol)
 
 (defstruct (detached-runs (:constructor %make-detached-runs (signal)))
   "In-flight registry for one bridge's detached hook runs.

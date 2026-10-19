@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.util.chunked-list/tests)
+(in-package #:eikonal.harness.util.chunked-list/tests)
 
 (def-suite chunked-list-suite
   :description "Persistent chunk chains: sharing, traversal, and checkpoint validation.")

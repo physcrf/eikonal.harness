@@ -19,7 +19,7 @@
 ;;;;   The event vocabulary is a keyword set
 ;;;;     Membership and the unknown-type diagnostic render through %TYPE-TEXT.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 (defparameter +v4-required-header-fields+
   '(:version :id :created-at :is-seeded :delegation-depth))
@@ -56,7 +56,7 @@
              :message "format v4 header isSeeded must be boolean")))
   (when (%member-present-p header :cwd)
     (let ((cwd (%field header :cwd)))
-      (unless (and (stringp cwd) (dsh.util.home-paths:absolute-path-p cwd))
+      (unless (and (stringp cwd) (eikonal.harness.util.home-paths:absolute-path-p cwd))
         (error 'session-format-error
                :message "format v4 header cwd must be absolute"))))
   (dolist (field '(:parent-session :agent-preset))

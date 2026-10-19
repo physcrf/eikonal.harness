@@ -16,7 +16,7 @@
 ;;;;     The original's `sessionFormatCount' is the same seam here, so a
 ;;;;     fractional or unsafe count refuses with the shared sentence.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 (defparameter +system-image-media-types+
   '("image/png" "image/jpeg" "image/webp" "image/gif")

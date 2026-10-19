@@ -7,8 +7,8 @@
 ;;;; and its local backend, and the scope layer are imported, because each
 ;;;; fixture mounts one of them; FIVEAM is used for the suite itself.
 
-(defpackage #:dsh.deliverables.tool-present/tests
-  (:use #:cl #:fiveam #:dsh.deliverables.tool-present)
+(defpackage #:eikonal.harness.deliverables.tool-present/tests
+  (:use #:cl #:fiveam #:eikonal.harness.deliverables.tool-present)
   (:import-from #:cordis
                 #:make-context
                 #:context-plugin
@@ -22,47 +22,47 @@
                 #:plugin-spec-name
                 #:plugin-spec-inject
                 #:plugin-spec-callback)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime
                 #:define-tool
                 #:tool-runtime-register
                 #:tool-runtime-get
                 #:tool-runtime-execute)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:system-prompt)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-session)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:session-create
                 #:session-append
                 #:session-events
                 #:event-type
                 #:event-data)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-register)
-  (:import-from #:dsh.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent-loop
                 #:+turn-boundary-projection-definition+)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-ctx)
-  (:import-from #:dsh.fs.fs
+  (:import-from #:eikonal.harness.fs.fs
                 #:+fs-service-name+
                 #:file-system-stat
                 #:file-system-read-bytes)
-  (:import-from #:dsh.fs.fs-local
+  (:import-from #:eikonal.harness.fs.fs-local
                 #:local-file-system)
-  (:import-from #:dsh.test-support.agent-loop-testkit
+  (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:create-inbox-stub)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)
   (:export #:run-tests))

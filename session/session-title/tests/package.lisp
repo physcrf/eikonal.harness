@@ -6,9 +6,9 @@
 ;;;; builder and the LLM stream, the agent-loop request marker, and the JSON
 ;;;; comparison.
 
-(defpackage #:dsh.session.session-title/tests
+(defpackage #:eikonal.harness.session.session-title/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.session.session-title
+  (:import-from #:eikonal.harness.session.session-title
                 #:+session-title-service-name+
                 #:+title-projection-key+
                 #:+title-input-projection-key+
@@ -63,7 +63,7 @@
                 #:make-exporter
                 #:+log-warn+
                 #:message-args)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:session-store
                 #:session-store-create
@@ -76,20 +76,20 @@
                 #:event-type
                 #:event-data
                 #:event-seq)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-register
                 #:session-projection-registry-state-of
                 #:session-projection-registry-snapshot
                 #:json-object-field)
-  (:import-from #:dsh.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent-loop
                 #:+turn-boundary-projection-definition+)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message
                 #:llm-runtime
                 #:llm-stream
                 #:mark-agent-loop-request)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
   (:export #:run-tests))

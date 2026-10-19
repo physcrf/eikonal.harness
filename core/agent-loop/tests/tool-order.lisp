@@ -21,7 +21,7 @@
 ;;;;     the log as soon as the send returns and the idle waiter the original spins
 ;;;;     has nothing to wait for.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 

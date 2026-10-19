@@ -5,9 +5,9 @@
 ;;;; and the agent loop's turn-boundary projection, the LLM seam and its
 ;;;; scripted adapter, and the title service the provider registers with.
 
-(defpackage #:dsh.session.session-title-first-prompt-llm/tests
+(defpackage #:eikonal.harness.session.session-title-first-prompt-llm/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.session.session-title-first-prompt-llm
+  (:import-from #:eikonal.harness.session.session-title-first-prompt-llm
                 #:+first-prompt-plugin-name+
                 #:+first-prompt-inject+
                 #:+first-prompt-config-schema+
@@ -23,18 +23,18 @@
                 #:plugin-spec-callback
                 #:plugin-spec-inject
                 #:plugin-spec-name)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:event-seq
                 #:session-store
                 #:session-store-create
                 #:session-append
                 #:session-id)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-register)
-  (:import-from #:dsh.session.session-title
+  (:import-from #:eikonal.harness.session.session-title
                 #:+session-title-service-name+
                 #:session-title
                 #:session-title-get
@@ -45,9 +45,9 @@
                 #:session-title-source-kind
                 #:session-title-source-model
                 #:session-title-source-provider)
-  (:import-from #:dsh.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent-loop
                 #:+turn-boundary-projection-definition+)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:adapter-resolve-model
                 #:adapter-stream
                 #:create-user-message
@@ -56,7 +56,7 @@
                 #:llm-runtime
                 #:llm-stream
                 #:mark-agent-loop-request)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:make-abort-signal)
   (:export #:run-tests))

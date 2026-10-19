@@ -14,12 +14,12 @@
 ;;;; so it is not asserted directly; its effect is pinned by the config-validation
 ;;;; cases in tools.lisp.
 
-(in-package #:dsh.fs.tool-fs-search/tests)
+(in-package #:eikonal.harness.fs.tool-fs-search/tests)
 
 (in-suite fs-search-suite)
 
 (test declares-the-three-injections
-  (let ((spec (cordis:lookup-plugin 'dsh.fs.tool-fs-search:tool-fs-search)))
+  (let ((spec (cordis:lookup-plugin 'eikonal.harness.fs.tool-fs-search:tool-fs-search)))
     (is (not (null spec)))
     (is (same (list +tool-runtime-service-name+
                      +system-prompt-service-name+

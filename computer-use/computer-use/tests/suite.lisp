@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the exclusive registration
 
-(in-package #:dsh.computer-use.computer-use/tests)
+(in-package #:eikonal.harness.computer-use.computer-use/tests)
 
 (def-suite computer-use-suite :description "The computer-use capability registry.")
 

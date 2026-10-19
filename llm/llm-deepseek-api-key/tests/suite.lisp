@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the credential decision
 
-(in-package #:dsh.llm.llm-deepseek-api-key/tests)
+(in-package #:eikonal.harness.llm.llm-deepseek-api-key/tests)
 
 (def-suite api-key-suite :description "The DeepSeek API-key provider route.")
 

@@ -15,22 +15,22 @@
 ;;;; CORDIS stays qualified in index.lisp, as the sibling service packages keep
 ;;;; it, so the framework's shadowed names never reach this namespace.
 
-(defpackage #:dsh.session.session-checkpoint-policy
+(defpackage #:eikonal.harness.session.session-checkpoint-policy
   (:use #:cl)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:session-store-flush
                 #:session-store-get)
-  (:import-from #:dsh.session.session-persistence
+  (:import-from #:eikonal.harness.session.session-persistence
                 #:+session-persistence-service-name+)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-aborted-before-dispatch-result)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:llm)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
   (:export
    ;; the module's own names

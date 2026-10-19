@@ -20,7 +20,7 @@
 ;;;;     SKILL-PROVIDER slot's default, because the name is fixed for this
 ;;;;     provider and a caller cannot vary it.
 
-(in-package #:dsh.skill.skill-badge)
+(in-package #:eikonal.harness.skill.skill-badge)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -49,11 +49,11 @@
 
 (defun assets-directory ()
   "The directory holding the bundled badge assets, as a namestring."
-  (namestring (asdf:system-relative-pathname "dsh.skill.skill-badge" "assets/")))
+  (namestring (asdf:system-relative-pathname "eikonal.harness.skill.skill-badge" "assets/")))
 
 (defun skill-body-path ()
   "The bundled `dsh-badge.md' body, as a namestring."
-  (namestring (asdf:system-relative-pathname "dsh.skill.skill-badge"
+  (namestring (asdf:system-relative-pathname "eikonal.harness.skill.skill-badge"
                                              "assets/dsh-badge.md")))
 
 ;;; ---------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.workflow.workflow/tests
-  (:use #:cl #:fiveam #:dsh.workflow.workflow)
+(defpackage #:eikonal.harness.workflow.workflow/tests
+  (:use #:cl #:fiveam #:eikonal.harness.workflow.workflow)
   (:export #:run-tests #:workflow-engine-suite))

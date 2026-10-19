@@ -29,7 +29,7 @@
 ;;;;     this repository does not carry.  See the sibling packages' headers for the
 ;;;;     same omission.
 ;;;;   `zod' is not used; the schemas are the port's two vocabularies
-;;;;     The tool parameters and output are the plist author DSL DSH.CORE.TOOLS
+;;;;     The tool parameters and output are the plist author DSL EIKONAL.HARNESS.CORE.TOOLS
 ;;;;     compiles (`type'/'required'/'items'/'enum' as strings), not a `zod' object.
 ;;;;     The plugin configuration is a SCHEMASTERY object, the counterpart of
 ;;;;     `@deepseek-ai/schemastery', whose one required boolean becomes
@@ -55,7 +55,7 @@
 ;;;;     The three `toTodoList' failures and the missing-agent failure are classes
 ;;;;     in ERRORS.LISP, extending the harness base, rather than bare `Error's.
 
-(in-package #:dsh.todo.tool-todo)
+(in-package #:eikonal.harness.todo.tool-todo)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns

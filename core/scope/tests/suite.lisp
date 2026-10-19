@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its helpers, and its entry point
 
-(in-package #:dsh.core.scope/tests)
+(in-package #:eikonal.harness.core.scope/tests)
 
 (def-suite scope-suite
   :description "The scoped-context primitive: scope identity, event routing, and layer storage.")

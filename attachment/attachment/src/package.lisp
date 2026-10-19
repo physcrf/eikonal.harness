@@ -16,7 +16,7 @@
 ;;;; geometry is PROJECTED-DIMENSIONS-*, and the service's members are
 ;;;; ATTACHMENT-STORE-*.
 
-(defpackage #:dsh.attachment.attachment
+(defpackage #:eikonal.harness.attachment.attachment
   (:use #:cl)
   (:export
    ;; the service name, a string rather than a symbol

@@ -52,7 +52,7 @@
 ;;;;     that it is already taken, one that its value cannot be spelled as JSON —
 ;;;;     so none is the same template with another name, and they do not merge.
 
-(in-package #:dsh.llm.deepseek-llm-api-extensions)
+(in-package #:eikonal.harness.llm.deepseek-llm-api-extensions)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

@@ -4,7 +4,7 @@
 ;;;; Port of `common/defaults.ts`, `common/models.ts`, `common/file-id.ts`, and
 ;;;; `common/messages-api.ts`.  They are four short files that name constants and
 ;;;; one pure endpoint rule, so they share a compilation unit the way
-;;;; DSH.LLM.LLM's TYPES.LISP holds its vocabulary.
+;;;; EIKONAL.HARNESS.LLM.LLM's TYPES.LISP holds its vocabulary.
 ;;;;
 ;;;; Three differences from the original:
 ;;;;
@@ -29,7 +29,7 @@
 ;;;;     HTTP(S) root with no credentials, query, or fragment, so there is
 ;;;;     nothing else for the parse to strip.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Shared provider limits
@@ -74,7 +74,7 @@
   "2^53-1, the largest integer JavaScript represents exactly as a Number.
 
 The configuration schema bounds `maxTokens` by it, and the value is written out
-rather than dropped the way DSH.UTIL.TIMEOUT's timer ceiling was: a token count
+rather than dropped the way EIKONAL.HARNESS.UTIL.TIMEOUT's timer ceiling was: a token count
 above it is one a JavaScript consumer reads rounded, which is what the bound is
 about.")
 

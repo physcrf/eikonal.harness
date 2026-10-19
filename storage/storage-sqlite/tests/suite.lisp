@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- names, modes, and the open sequence
 
-(in-package #:dsh.storage.storage-sqlite/tests)
+(in-package #:eikonal.harness.storage.storage-sqlite/tests)
 
 (def-suite storage-sqlite-suite :description "The SQLite storage backend's schema rules.")
 
@@ -66,4 +66,4 @@
     (is (search "has schema version 2, incompatible with this build (1)" message))
     (is (search "/tmp/db" message))))
 
-(dsh.util.test-support:define-test-runner run-tests storage-sqlite-suite "Harness SQLite storage Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests storage-sqlite-suite "Harness SQLite storage Common Lisp port")

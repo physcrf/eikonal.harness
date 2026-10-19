@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- Schedule input validation
 
-(in-package #:dsh.schedule.schedule/tests)
+(in-package #:eikonal.harness.schedule.schedule/tests)
 
 (def-suite schedule-suite :description "Schedule input validation.")
 

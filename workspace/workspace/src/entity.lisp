@@ -13,7 +13,7 @@
 ;;;;     These functions answer `(values RECORD CHANGED-P)', so the caller can skip the
 ;;;;     write and the change event without an exception.
 
-(in-package #:dsh.workspace.workspace)
+(in-package #:eikonal.harness.workspace.workspace)
 
 (define-condition workspace-move-invalid-error (error)
   ((message-text :initarg :message-text :reader workspace-move-invalid-error-message))

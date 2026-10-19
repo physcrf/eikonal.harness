@@ -6,8 +6,8 @@
 ;;;; object reader, and the timeout seam are imported, because each fixture mounts
 ;;;; or reads one of them; FIVEAM is used for the suite itself.
 
-(defpackage #:dsh.guard.timeout-policy/tests
-  (:use #:cl #:fiveam #:dsh.guard.timeout-policy)
+(defpackage #:eikonal.harness.guard.timeout-policy/tests
+  (:use #:cl #:fiveam #:eikonal.harness.guard.timeout-policy)
   (:import-from #:cordis
                 #:make-context
                 #:context-plugin
@@ -21,7 +21,7 @@
                 #:plugin-spec-name
                 #:plugin-spec-inject
                 #:plugin-spec-callback)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:+tool-aborted+
                 #:tool-runtime
@@ -29,14 +29,14 @@
                 #:tool-runtime-register
                 #:tool-runtime-get
                 #:tool-runtime-execute)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:system-prompt)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-abort
                 #:make-abort-signal)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error)
   (:export #:run-tests))

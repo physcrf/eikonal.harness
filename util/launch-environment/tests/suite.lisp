@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.util.launch-environment/tests)
+(in-package #:eikonal.harness.util.launch-environment/tests)
 
 (def-suite launch-environment-suite
   :description "Layer trust order, provenance, and the launcher's fallback.")

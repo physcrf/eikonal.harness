@@ -13,7 +13,7 @@
 ;;;;     rather than a ported shape.  AGENT-INSTRUCTIONS-ERROR-CODE is the
 ;;;;     programmatic tag and no caller parses a report.
 
-(in-package #:dsh.context.agent-instructions)
+(in-package #:eikonal.harness.context.agent-instructions)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

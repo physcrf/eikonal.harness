@@ -17,7 +17,7 @@
 ;;;;     a sub-millisecond bound into an inclusive float range.  CL has no such primitive,
 ;;;;     so the significand is stepped directly.
 
-(in-package #:dsh.experimental.tool-session-query)
+(in-package #:eikonal.harness.experimental.tool-session-query)
 
 (define-condition session-query-tool-error (error)
   ((message-text :initarg :message-text :reader session-query-tool-error-message)

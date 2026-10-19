@@ -26,7 +26,7 @@
 ;;;;     name))': the key is stated only when the caller supplied a name, so a
 ;;;;     store input has no `name' member at all when the upload had none.
 
-(in-package #:dsh.attachment.attachment)
+(in-package #:eikonal.harness.attachment.attachment)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Canonical base64

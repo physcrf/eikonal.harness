@@ -9,14 +9,14 @@
 ;;;; Differences from the original:
 ;;;;   Versions are plists, not objects
 ;;;;     `(:MAJOR N :MINOR N :PATCH N [:PRERELEASE "…")' is the same shape
-;;;;     DSH.UTIL.PLUGIN-MARKET-INDEX reads, so a caller may reuse either.
+;;;;     EIKONAL.HARNESS.UTIL.PLUGIN-MARKET-INDEX reads, so a caller may reuse either.
 ;;;;   The range is parsed here
 ;;;;     node-semver remains the reference implementation; this is the grammar's
 ;;;;     documented subset, and a range outside it is refused rather than guessed
 ;;;;     (`NIL' answers "does not satisfy", as node-semver answers false for an
 ;;;;     invalid range under a caller that does not throw).
 
-(in-package #:dsh.boot.plugin-compatibility)
+(in-package #:eikonal.harness.boot.plugin-compatibility)
 
 (defparameter +version-scanner+
   (ppcre:create-scanner

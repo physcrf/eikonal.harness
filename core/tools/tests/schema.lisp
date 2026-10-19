@@ -6,7 +6,7 @@
 ;;;; this port has no compile-time inference over one — and the cases that forge
 ;;;; a prototype, hide a key, or decorate an array are named where they stood.
 
-(in-package #:dsh.core.tools/tests)
+(in-package #:eikonal.harness.core.tools/tests)
 
 (in-suite tools-suite)
 

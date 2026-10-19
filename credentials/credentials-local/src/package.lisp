@@ -10,9 +10,9 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.credentials.credentials-local
+(defpackage #:eikonal.harness.credentials.credentials-local
   (:use #:cl)
-  (:import-from #:dsh.credentials.credentials
+  (:import-from #:eikonal.harness.credentials.credentials
                 #:credentials
                 #:credential-ref
                 #:parse-credential-key
@@ -31,28 +31,29 @@
                 #:credential-delete-record
                 #:credential-notify-updated
                 #:credential-notify-record-updated)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:resolve-dsh-home
                 #:join-path
                 #:normalize-path
                 #:blank-p)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-parse
                 #:json-stringify
+                #:json-null-p
                 #:json-object-p
                 #:json-object-field
                 #:+empty-object+
                 #:json-error
                 #:json-error-message
                 #:json-error-position)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:is-json-value
                 #:deep-equal-json)
-  (:import-from #:dsh.util.atomic-write
+  (:import-from #:eikonal.harness.util.atomic-write
                 #:ensure-directories
                 #:with-file-lock
                 #:write-file-atomic)
-  (:import-from #:dsh.util.launch-environment
+  (:import-from #:eikonal.harness.util.launch-environment
                 #:launch-environment-of
                 #:launch-environment-get-from
                 #:launch-environment-entry-value

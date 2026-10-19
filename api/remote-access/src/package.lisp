@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.api.remote-access
+(defpackage #:eikonal.harness.api.remote-access
   (:use #:cl)
   (:export
    #:+follow-action+

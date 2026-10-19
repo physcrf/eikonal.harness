@@ -43,7 +43,7 @@
 ;;;;     the wording.  A `{ cause }' of the original's frame-refusal wrapper is
 ;;;;     carried in the same slot.
 
-(in-package #:dsh.session.session-persistence-jsonl)
+(in-package #:eikonal.harness.session.session-persistence-jsonl)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The in-process libzstd binding

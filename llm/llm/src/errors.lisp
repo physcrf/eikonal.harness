@@ -29,7 +29,7 @@
 ;;;;     CORE/TOOLS' file header gives: the original's `errorInfo' tests
 ;;;;     `instanceof HarnessError' and answers undefined for a plain Error, so a
 ;;;;     refusal filed under HARNESS-ERROR would acquire an `:info' member
-;;;;     upstream never wrote, and DSH.LLM.LLM's own error chain reads that root's
+;;;;     upstream never wrote, and EIKONAL.HARNESS.LLM.LLM's own error chain reads that root's
 ;;;;     `message' slot instead of the report.
 ;;;;   The base is named for the module, not for LLM-ERROR
 ;;;;     Every other module's base is `<module>-error'.  Here that name is taken:
@@ -65,7 +65,7 @@
 ;;;; it by where it happened to pass.  It was never a plain `(error "…")' and is
 ;;;; not counted among the sites this file collects.
 
-(in-package #:dsh.llm.llm)
+(in-package #:eikonal.harness.llm.llm)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

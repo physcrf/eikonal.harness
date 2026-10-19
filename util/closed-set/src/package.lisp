@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.closed-set
+(defpackage #:eikonal.harness.util.closed-set
   (:use #:cl)
   (:export
    #:define-closed-set

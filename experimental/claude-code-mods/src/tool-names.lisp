@@ -15,7 +15,7 @@
 ;;;;     `ToolNameAliases' is two closures over maps in the original; two hash
 ;;;;     tables with readers make the direction explicit here.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defparameter +default-tool-aliases+
   '(("Bash" . "bash")

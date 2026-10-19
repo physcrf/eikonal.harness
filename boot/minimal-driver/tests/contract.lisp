@@ -1,6 +1,6 @@
 ;;;; contract.lisp --- the in-process turn API a co-resident host uses
 
-(in-package #:dsh.boot.minimal-driver/tests)
+(in-package #:eikonal.harness.boot.minimal-driver/tests)
 
 (in-suite minimal-driver-suite)
 
@@ -11,11 +11,11 @@
 (test the-in-process-turn-api-is-exported
   (dolist (name '("RUN-TURN" "TURN-TRANSCRIPT"))
     (multiple-value-bind (symbol status)
-        (find-symbol name '#:dsh.boot.minimal-driver)
+        (find-symbol name '#:eikonal.harness.boot.minimal-driver)
       (is (not (null symbol)))
       (is (eq status :external)))
     ;; An exported name is only a contract if it also names a function.
-    (is (fboundp (find-symbol name '#:dsh.boot.minimal-driver)))))
+    (is (fboundp (find-symbol name '#:eikonal.harness.boot.minimal-driver)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The main agent's preset
@@ -25,14 +25,14 @@
 
 (test an-absent-preset-leaves-the-deployment-route-alone
   ;; NIL must reproduce exactly what the driver passed before presets existed.
-  (let ((normalized (dsh.boot.minimal-driver:normalize-agent-preset nil +config+)))
+  (let ((normalized (eikonal.harness.boot.minimal-driver:normalize-agent-preset nil +config+)))
     (is (null (getf normalized :id)))
     (is (null (getf normalized :meta)))
     (is (equal (list :provider "deepseek" :model "deepseek-chat")
                (getf normalized :options)))))
 
 (test a-preset-overrides-the-route-and-records-its-id
-  (let ((normalized (dsh.boot.minimal-driver:normalize-agent-preset
+  (let ((normalized (eikonal.harness.boot.minimal-driver:normalize-agent-preset
                      (list :id "standard" :model "deepseek-reasoner" :max-tokens 4096)
                      +config+)))
     (is (equal "standard" (getf normalized :id)))
@@ -45,18 +45,18 @@
 
 (test a-preset-must-state-an-id
   (is (search "must state a non-empty :id string"
-              (dsh.util.test-support:refusal-of
-               (lambda () (dsh.boot.minimal-driver:normalize-agent-preset
+              (eikonal.harness.util.test-support:refusal-of
+               (lambda () (eikonal.harness.boot.minimal-driver:normalize-agent-preset
                            (list :model "m") +config+)))))
   (is (search "must state a non-empty :id string"
-              (dsh.util.test-support:refusal-of
-               (lambda () (dsh.boot.minimal-driver:normalize-agent-preset
+              (eikonal.harness.util.test-support:refusal-of
+               (lambda () (eikonal.harness.boot.minimal-driver:normalize-agent-preset
                            (list :id 42) +config+))))))
 
 (test an-unknown-preset-key-is-refused-by-name
   ;; A typo must fail here, not by silently leaving the model on the wrong route.
-  (let ((message (dsh.util.test-support:refusal-of
-                  (lambda () (dsh.boot.minimal-driver:normalize-agent-preset
+  (let ((message (eikonal.harness.util.test-support:refusal-of
+                  (lambda () (eikonal.harness.boot.minimal-driver:normalize-agent-preset
                               (list :id "standard" :temprature 0.2) +config+)))))
     ;; The report prints symbols the way the reader does, so the comparison is case-insensitive.
     (let ((folded (string-upcase message)))

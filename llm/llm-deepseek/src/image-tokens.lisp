@@ -24,7 +24,7 @@
 ;;;; a fixpoint, and the closed-form solve stays inside the budget for every
 ;;;; positive geometry.  Both guards signal the original's message.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 (defconstant +patch-size+ 14
   "Vision patch edge in pixels.")

@@ -1,6 +1,6 @@
 ;;;; pool.lisp --- the activation pool's capacity slots
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 

@@ -14,7 +14,7 @@
 ;;;;
 ;;;;   Reading an event is a call
 ;;;;     Upstream reads `event.type' and `event.data.turn' as properties; here
-;;;;     they are DSH.CORE.SESSION's readers, which is why this system depends on
+;;;;     they are EIKONAL.HARNESS.CORE.SESSION's readers, which is why this system depends on
 ;;;;     that package rather than importing its types alone.
 ;;;;   The two seen-turn sets are hash tables
 ;;;;     The original uses `Set<number>' for the turns that stepped and the turns
@@ -26,7 +26,7 @@
 ;;;;     the accounting turn with CONSUMED-WORK-END and cannot mistake an absent
 ;;;;     one for a turn number of zero.
 
-(in-package #:dsh.core.agent)
+(in-package #:eikonal.harness.core.agent)
 
 (defstruct (consumed-work (:constructor %make-consumed-work (end dropped-unrun)))
   "How one agent log accounts for the work it consumed.

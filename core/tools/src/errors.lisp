@@ -29,7 +29,7 @@
 ;;;;     The base inherits the bare `error' rather than HARNESS-ERROR, because
 ;;;;     the original's `errorInfo' tests `instanceof HarnessError' and answers
 ;;;;     undefined for a plain Error: a refusal filed under HARNESS-ERROR would
-;;;;     acquire an `:info' member upstream never wrote, and DSH.LLM.LLM's
+;;;;     acquire an `:info' member upstream never wrote, and EIKONAL.HARNESS.LLM.LLM's
 ;;;;     error chain reads that root's `message' slot instead of the report.
 ;;;;   A report is derived from the condition's own slots
 ;;;;     Most refusals name a value the caller needs — a tool name, a mode, the
@@ -57,7 +57,7 @@
 ;;;; module did not author those failures, so filing them here would classify a
 ;;;; foreign error by where it happened to pass.
 
-(in-package #:dsh.core.tools)
+(in-package #:eikonal.harness.core.tools)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition
@@ -533,3 +533,19 @@ call rather than the tool.")
   (:report (lambda (condition stream)
              (format stream "defineTool(~a): timeoutMs must be a positive finite number"
                      (define-tool-timeout-error-name condition)))))
+
+(define-condition define-tool-retryable-error (tools-error)
+  ((name :initarg :name :reader define-tool-retryable-error-name)
+   (value :initarg :value :reader define-tool-retryable-error-value))
+  (:default-initargs :code :define-tool-retryable)
+  (:documentation
+   "`defineTool' was given a `retryable' declaration that is neither T, NIL, nor
+a predicate.
+
+T means every body failure is retryable; a predicate is called with the original
+condition and answers whether this one is.  NIL is the same as omitting the
+option, and anything else would be a declaration the policy cannot honour.")
+  (:report (lambda (condition stream)
+             (format stream "defineTool(~a): retryable must be T, NIL, or a function of one argument, got ~s"
+                     (define-tool-retryable-error-name condition)
+                     (define-tool-retryable-error-value condition)))))

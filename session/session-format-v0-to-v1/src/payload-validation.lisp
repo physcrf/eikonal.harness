@@ -13,7 +13,7 @@
 ;;;;   A tag is a keyword; a foreign payload value is a string
 ;;;;     Upstream every discriminant is a string, because a JavaScript type has
 ;;;;     one string kind.  Here the durable reader of this port interns the
-;;;;     values `DSH.CORE.SESSION' switches on — an event type, a content-block
+;;;;     values `EIKONAL.HARNESS.CORE.SESSION' switches on — an event type, a content-block
 ;;;;     type, a stream-chunk type, a `kind', a `mode', an `operation', a
 ;;;;     `phase' — so those values are keywords and every `case' below matches
 ;;;;     one.  Two payloads are not this module's vocabulary and keep their
@@ -24,7 +24,7 @@
 ;;;;     *string* rather than a name of any kind.
 ;;;;   A member is named as this log spells it
 ;;;;     A refusal names the member it is about, and this port's log spells a
-;;;;     member exactly as DSH.UTIL.JSON's writer does: the downcased symbol
+;;;;     member exactly as EIKONAL.HARNESS.UTIL.JSON's writer does: the downcased symbol
 ;;;;     name.  So `member' renders as `member-name' where the original's
 ;;;;     camelCase renders as `memberName'.  The same rule already governs
 ;;;;     `%KEY-TEXT' in `validation-helpers.lisp'.
@@ -40,7 +40,7 @@
 ;;;;   The two recorded texts are rebuilt with this port's writer
 ;;;;     A legacy goal message carries its payload as JSON inside the message
 ;;;;     text, and a title request frames its message list the same way.  Both
-;;;;     are rebuilt here with DSH.UTIL.JSON's writer.  That text is data a
+;;;;     are rebuilt here with EIKONAL.HARNESS.UTIL.JSON's writer.  That text is data a
 ;;;;     released harness wrote, so its member names are the wire's: the goal
 ;;;;     payload states `clearedAt', `roundsStarted', `createdAt', and
 ;;;;     `updatedAt', which are string keys here rather than this port's
@@ -50,7 +50,7 @@
 ;;;;   `-0' is not a separate refusal
 ;;;;     `Object.is(value, -0)' exists because `JSON.stringify(-0)' writes `0'.
 ;;;;     A Common Lisp reader has no `-0' literal to read, so the case cannot
-;;;;     arise; the same reasoning DSH.SESSION.SESSION-FORMAT's own
+;;;;     arise; the same reasoning EIKONAL.HARNESS.SESSION.SESSION-FORMAT's own
 ;;;;     `json.lisp' records for its version of this check.
 ;;;;   A kind the inventory does not enumerate may be a keyword
 ;;;;     The `default' arm of the message-source switch refuses a kind that is not
@@ -62,7 +62,7 @@
 ;;;;     the compact plugin is matched on that string rather than on an `EQ' that no
 ;;;;     string could ever satisfy.
 
-(in-package #:dsh.session.session-format-v0-to-v1)
+(in-package #:eikonal.harness.session.session-format-v0-to-v1)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Labels
@@ -109,7 +109,7 @@ See `ASSERT-RELEASED-V0-KEYS' for the two refusals and their order."
   "Whether VALUE is a JSON array here, which is a general vector.
 
 A string is a vector in Common Lisp and an Array only in neither language, so
-the element type is what separates the two: DSH.UTIL.JSON reads an array as a
+the element type is what separates the two: EIKONAL.HARNESS.UTIL.JSON reads an array as a
 vector `T' and a string as a vector of characters."
   (and (vectorp value) (eq (array-element-type value) t)))
 
@@ -182,7 +182,7 @@ identity test below.  A member that is absent reads as NIL and every nullable
 member in this inventory is required, so absence has already been refused by
 `ASSERT-RELEASED-V0-KEYS' before this is reached; a value that is absent anyway
 reaches VALIDATE and is refused there."
-  (unless (eq value 'null)
+  (unless (json-null-p value)
     (funcall validate value label))
   nil)
 
@@ -587,7 +587,7 @@ stores without reinterpreting."
                  (%non-empty-string (getf reference :session-id)
                                     (%sub-label member-label "sessionId"))
                  (%string-value (getf reference :label) (%sub-label member-label "label"))
-                 (unless (eq (getf reference :captured-through-seq) 'null)
+                 (unless (json-null-p (getf reference :captured-through-seq))
                    (%count-value (getf reference :captured-through-seq)
                                  (%sub-label member-label "capturedThroughSeq")))
                  (when (%member-present-p reference :captured-format-version)

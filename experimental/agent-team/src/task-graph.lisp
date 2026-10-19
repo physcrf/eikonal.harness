@@ -11,7 +11,7 @@
 ;;;;     `(:id "task-1" :status :pending|:in_progress|:completed|:deleted
 ;;;;     :blocked-by (…) …)'; a deleted task is out of the graph.
 
-(in-package #:dsh.experimental.agent-team)
+(in-package #:eikonal.harness.experimental.agent-team)
 
 (define-condition team-task-graph-error (error)
   ((message-text :initarg :message-text :reader team-task-graph-error-message)

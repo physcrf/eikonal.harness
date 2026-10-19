@@ -1,25 +1,25 @@
 ;;;; package.lisp --- package definition
 ;;;;
 ;;;; The one package this system defines.  It reads the message-projection
-;;;; protocol and the session log from DSH.CORE.SESSION, the LLM failure
+;;;; protocol and the session log from EIKONAL.HARNESS.CORE.SESSION, the LLM failure
 ;;;; vocabulary and the agent/session service names its recovery listeners match
-;;;; on, and the two value helpers it needs from DSH.UTIL.VALUES; each is imported
+;;;; on, and the two value helpers it needs from EIKONAL.HARNESS.UTIL.VALUES; each is imported
 ;;;; rather than `:use'd, because a handful of names is not a vocabulary to adopt
-;;;; wholesale (the reading DSH.CORE.SESSION and DSH.SESSION.SESSION-PROJECTION
+;;;; wholesale (the reading EIKONAL.HARNESS.CORE.SESSION and EIKONAL.HARNESS.SESSION.SESSION-PROJECTION
 ;;;; already take).
 ;;;;
 ;;;; The empty-object keyword is not imported: this package's one durable value
 ;;;; is a targets array, and the predicate that validates a record refuses the
 ;;;; empty object on its own terms rather than spelling it.
 
-(defpackage #:dsh.compaction.compaction-image-offload
+(defpackage #:eikonal.harness.compaction.compaction-image-offload
   (:use #:cl)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-freeze)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-reason)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:make-message-projection
                 #:event-type
                 #:event-data
@@ -35,10 +35,10 @@
                 #:surface-manager-nodes
                 #:+sessions-service-name+
                 #:session-store-register-message-projection)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-session)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:+image-offload-required-code+
                 #:llm-error
                 #:llm-error-failure

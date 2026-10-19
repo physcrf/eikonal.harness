@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- containment, error codes, and confinement facts
 
-(in-package #:dsh.ssh.fs-ssh/tests)
+(in-package #:eikonal.harness.ssh.fs-ssh/tests)
 
 (def-suite fs-ssh-suite :description "The remote filesystem and sandbox decisions.")
 
@@ -90,4 +90,4 @@
   (is (equal "sandbox (workspace-write) unavailable: no bubblewrap"
              (sandbox-unavailable-text :workspace-write "no bubblewrap"))))
 
-(dsh.util.test-support:define-test-runner run-tests fs-ssh-suite "Harness remote filesystem Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests fs-ssh-suite "Harness remote filesystem Common Lisp port")

@@ -14,7 +14,7 @@
 ;;;;     `create daily/weekly/cron' resolve their first target with the same search the
 ;;;;     rules use, so an IANA zone is refused as schedule input.
 
-(in-package #:dsh.schedule.schedule)
+(in-package #:eikonal.harness.schedule.schedule)
 
 (defun schedule-prompt (prompt)
   "PROMPT trimmed and validated."
@@ -208,7 +208,7 @@
 An omitted CHANGE, title, or prompt keeps the stored value; a supplied name or
 instruction never re-anchors the schedule on its own; an equivalent normalized
 timing change keeps the committed target."
-  (unless (dsh.util.values:deep-equal-json current expected)
+  (unless (eikonal.harness.util.values:deep-equal-json current expected)
     (return-from resolve-schedule-update
       (list :id (getf current :id) :updated nil :code :schedule-conflict)))
   (handler-case

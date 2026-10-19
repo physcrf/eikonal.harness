@@ -26,7 +26,7 @@
 ;;;;     port's render callback is handed the same two arguments, so each tool's
 ;;;;     definition carries one function object and no captured state.
 
-(in-package #:dsh.mcp.mcp-resources)
+(in-package #:eikonal.harness.mcp.mcp-resources)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The shared declarations

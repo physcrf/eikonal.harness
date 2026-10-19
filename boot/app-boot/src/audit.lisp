@@ -24,7 +24,7 @@
 ;;;; `StartupError`'s non-enumerable `entries` and `startup` fields
 ;;;;   A CLOS condition has no enumerability, so both are ordinary readers.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Conditions

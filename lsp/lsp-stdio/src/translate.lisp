@@ -10,23 +10,23 @@
 ;;;;     The server's `capabilities` object keeps its wire member names and is read with
 ;;;;     `JSON-OBJECT-FIELD'.
 
-(in-package #:dsh.lsp.lsp-stdio)
+(in-package #:eikonal.harness.lsp.lsp-stdio)
 
-(dsh.util.closed-set:define-closed-set +lsp-operations+ lsp-operation-p
+(eikonal.harness.util.closed-set:define-closed-set +lsp-operations+ lsp-operation-p
   (:go-to-definition :find-references :go-to-implementation :hover))
 
-(dsh.util.closed-set:define-closed-dispatch request-method (operation) +lsp-operations+
+(eikonal.harness.util.closed-set:define-closed-dispatch request-method (operation) +lsp-operations+
   (:go-to-definition "textDocument/definition")
   (:find-references "textDocument/references")
   (:go-to-implementation "textDocument/implementation")
   (:hover "textDocument/hover"))
 
-(dsh.util.closed-set:define-closed-dispatch %capability-value (operation capabilities)
+(eikonal.harness.util.closed-set:define-closed-dispatch %capability-value (operation capabilities)
     +lsp-operations+
-  (:go-to-definition (dsh.util.json:json-object-field capabilities "definitionProvider"))
-  (:find-references (dsh.util.json:json-object-field capabilities "referencesProvider"))
-  (:go-to-implementation (dsh.util.json:json-object-field capabilities "implementationProvider"))
-  (:hover (dsh.util.json:json-object-field capabilities "hoverProvider")))
+  (:go-to-definition (eikonal.harness.util.json:json-object-field capabilities "definitionProvider"))
+  (:find-references (eikonal.harness.util.json:json-object-field capabilities "referencesProvider"))
+  (:go-to-implementation (eikonal.harness.util.json:json-object-field capabilities "implementationProvider"))
+  (:hover (eikonal.harness.util.json:json-object-field capabilities "hoverProvider")))
 
 (defun supports-operation (capabilities operation)
   "Whether CAPABILITIES advertise OPERATION.
@@ -50,7 +50,7 @@ form requires an explicit `openClose: true', because the protocol defaults an om
   (cond
     ((null sync) nil)
     ((integerp sync) (member sync '(1 2) :test #'=))
-    ((consp sync) (and (eq (dsh.util.json:json-object-field sync "openClose") t) t))
+    ((consp sync) (and (eq (eikonal.harness.util.json:json-object-field sync "openClose") t) t))
     (t nil)))
 
 (defun negotiate-position-encoding (encoding)

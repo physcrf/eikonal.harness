@@ -59,7 +59,7 @@
 ;;;;     whenIdle()' inside disposal has no counterpart beyond the `AGENT-WHEN-IDLE'
 ;;;;     guard the settlement check already applies.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Shared capacity

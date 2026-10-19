@@ -5,7 +5,7 @@
 ;;;; surface node, it answers a candidate only when the rendered context actually
 ;;;; differs, and it follows the session it was built for and no other.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 

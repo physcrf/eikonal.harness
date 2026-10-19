@@ -18,7 +18,7 @@
 ;;;;     `header.agentPreset' is SESSION-HEADER-AGENT-PRESET, so a header whose
 ;;;;     preset is absent answers NIL, the collapse the original's `?? null' makes.
 
-(in-package #:dsh.preset.agent-preset-registry)
+(in-package #:eikonal.harness.preset.agent-preset-registry)
 
 (defparameter +agent-preset-projection-key+ "agentPreset"
   "The projection key the session's preset is served under.

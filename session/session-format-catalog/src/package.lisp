@@ -10,10 +10,10 @@
 ;;;;
 ;;;; The headline value is renamed.  Upstream calls it `sessionFormatCatalog',
 ;;;; whose kebab spelling `session-format-catalog' is already the name of the
-;;;; seam's own catalog structure type in DSH.SESSION.SESSION-FORMAT.  The two
+;;;; seam's own catalog structure type in EIKONAL.HARNESS.SESSION.SESSION-FORMAT.  The two
 ;;;; would be confusable to a reader even though they live in different packages,
 ;;;; so the exported value is `+session-format-catalog+' — a DEFPARAMETER, the
-;;;; reading DSH.COMPACTION.COMPACTION-IMAGE-OFFLOAD records for its
+;;;; reading EIKONAL.HARNESS.COMPACTION.COMPACTION-IMAGE-OFFLOAD records for its
 ;;;; `+image-offload-projection+'.
 ;;;;
 ;;;; The two `current.ts` validators and the message-projection value are
@@ -29,9 +29,9 @@
 ;;;; `session-format-v0-to-v1' from the sibling port alongside the released
 ;;;; codecs and the v3 validators it already took from it.
 
-(defpackage #:dsh.session.session-format-catalog
+(defpackage #:eikonal.harness.session.session-format-catalog
   (:use #:cl)
-  (:import-from #:dsh.session.session-format
+  (:import-from #:eikonal.harness.session.session-format
                 #:session-format-unsupported-migration-error
                 #:create-session-format-catalog
                 #:session-format-catalog-current-version
@@ -41,27 +41,27 @@
                 #:session-format-catalog-encode-current-event
                 #:session-format-restore-decode-row
                 #:session-format-restore-finish)
-  (:import-from #:dsh.session.session-format-v0-to-v1
+  (:import-from #:eikonal.harness.session.session-format-v0-to-v1
                 #:released-v0-session-format-codec
                 #:released-v1-session-format-codec
                 #:session-format-v0-to-v1)
-  (:import-from #:dsh.session.session-format-v1-to-v2
+  (:import-from #:eikonal.harness.session.session-format-v1-to-v2
                 #:released-v2-session-format-codec
                 #:released-v2-session-format-encoder
                 #:session-format-v1-to-v2)
-  (:import-from #:dsh.session.session-format-v2-to-v3
+  (:import-from #:eikonal.harness.session.session-format-v2-to-v3
                 #:released-v3-session-format-codec
                 #:released-v3-session-format-encoder
                 #:session-format-v2-to-v3
                 #:assert-released-v3-header
                 #:restore-released-v3-artifact)
-  (:import-from #:dsh.session.session-format-v3-to-v4
+  (:import-from #:eikonal.harness.session.session-format-v3-to-v4
                 #:released-v4-session-format-codec
                 #:released-v4-session-format-encoder
                 #:create-session-format-v3-to-v4
                 #:restore-released-v4-artifact
                 #:assert-released-v4-header)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:+known-session-event-types+
                 #:session-from-restore
@@ -69,7 +69,7 @@
                 #:session-log-offset
                 #:known-session-event-type-p
                 #:make-projection-list)
-  (:import-from #:dsh.compaction.compaction-image-offload
+  (:import-from #:eikonal.harness.compaction.compaction-image-offload
                 #:+image-offload-projection+)
   (:export
    ;; the composed catalog value, renamed from the seam's structure type

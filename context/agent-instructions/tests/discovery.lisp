@@ -8,7 +8,7 @@
 ;;;;   - `defaults dshHome …', `honors DSH_HOME …', `labels the default DSH home
 ;;;;     as ~/.dsh …', and `expands a configured ~/.dsh home …' mutate the process
 ;;;;     environment and stub `node:os'; the port's DSH_HOME handling is
-;;;;     dsh.util.home-paths's own tested contract, and this system always passes
+;;;;     eikonal.harness.util.home-paths's own tested contract, and this system always passes
 ;;;;     `dshHome' explicitly.
 ;;;;   - `re-reads content after a same-version, same-size rewrite' rewrites mtime
 ;;;;     with `utimes'; the port's loader reads content on every call, so the
@@ -18,7 +18,7 @@
 ;;;;     symlink and directory cases cover, so the permission-bit spelling of the
 ;;;;     same rule is left out.
 
-(in-package #:dsh.context.agent-instructions/tests)
+(in-package #:eikonal.harness.context.agent-instructions/tests)
 
 (in-suite agent-instructions-suite)
 

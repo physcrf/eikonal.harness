@@ -38,7 +38,7 @@
 ;;;;     PUBLIC-ADDRESS structures with read-only accessors, so a resolver's
 ;;;;     answer cannot be confused with any other two-element value.
 
-(in-package #:dsh.web.web-fetch-http)
+(in-package #:eikonal.harness.web.web-fetch-http)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The address vocabulary

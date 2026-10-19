@@ -5,8 +5,8 @@
 ;;;; the approval service, the settings provider, and the command registry — are
 ;;;; reached through their own packages or through the context API.
 
-(defpackage #:dsh.interaction.permission-presets/tests
-  (:use #:cl #:fiveam #:dsh.interaction.permission-presets)
+(defpackage #:eikonal.harness.interaction.permission-presets/tests
+  (:use #:cl #:fiveam #:eikonal.harness.interaction.permission-presets)
   (:import-from #:cordis
                 #:defservice
                 #:make-context
@@ -24,7 +24,7 @@
                 #:message-args
                 #:+log-debug+
                 #:+log-warn+)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:session-create
                 #:session-append
@@ -36,36 +36,36 @@
                 #:session-store-get
                 #:event-type
                 #:event-data)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-session
                 #:agent-inject)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:create-scope)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-state-of
                 #:session-projection-registry-snapshot
                 #:session-projection-registry-on-changed)
-  (:import-from #:dsh.interaction.user-approval
+  (:import-from #:eikonal.harness.interaction.user-approval
                 #:+approval-service-name+
                 #:approval-service)
-  (:import-from #:dsh.shell.shell
+  (:import-from #:eikonal.harness.shell.shell
                 #:shell-executor
                 #:shell-sandbox-mode)
-  (:import-from #:dsh.settings.settings
+  (:import-from #:eikonal.harness.settings.settings
                 #:settings
                 #:settings-update
                 #:settings-provider-writable-p
                 #:settings-provider-load
                 #:settings-provider-persist)
-  (:import-from #:dsh.interaction.commands
+  (:import-from #:eikonal.harness.interaction.commands
                 #:+commands-service-name+
                 #:command-runtime
                 #:command-runtime-execute)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)
   (:export #:run-tests))

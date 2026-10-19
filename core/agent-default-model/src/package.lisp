@@ -1,17 +1,17 @@
 ;;;; package.lisp --- package definition
 ;;;;
 ;;;; This module sits on two seams and names both by name: the live selection
-;;;; the agent reads is built by DSH.CORE.AGENT's constructor, and the settings
-;;;; section is installed through DSH.SETTINGS.SETTINGS' own entry points.  The
+;;;; the agent reads is built by EIKONAL.HARNESS.CORE.AGENT's constructor, and the settings
+;;;; section is installed through EIKONAL.HARNESS.SETTINGS.SETTINGS' own entry points.  The
 ;;;; selection constructor and the settings service are imported rather than
 ;;;; qualified, because what this file reaches for is a handful of entry points
 ;;;; rather than the whole of either package.
 
-(defpackage #:dsh.core.agent-default-model
+(defpackage #:eikonal.harness.core.agent-default-model
   (:use #:cl)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:make-model-selection)
-  (:import-from #:dsh.settings.settings
+  (:import-from #:eikonal.harness.settings.settings
                 #:settings
                 #:settings-install-section
                 #:settings-replace)

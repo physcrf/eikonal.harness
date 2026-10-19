@@ -41,11 +41,11 @@
 ;;;;     `done' is a promise of nothing.  This port has no promise, so
 ;;;;     SHELL-PROCESS-DONE blocks until the underlying process settles and answers
 ;;;;     nothing — the reading SUBPROCESS-HANDLE-DONE settled on.
-;;;;   `AbortSignal' is DSH.UTIL.TIMEOUT's signal, named in docstrings only
+;;;;   `AbortSignal' is EIKONAL.HARNESS.UTIL.TIMEOUT's signal, named in docstrings only
 ;;;;     Nothing here reads a signal; a provider does.  See the package header for
 ;;;;     why the dependency stays off this package.
 
-(in-package #:dsh.shell.shell)
+(in-package #:eikonal.harness.shell.shell)
 
 ;;; ---------------------------------------------------------------------------
 ;;; One caller request, and its resolved spec
@@ -68,7 +68,7 @@
   (getf request :stdout-max-bytes))
 
 (defun shell-exec-request-signal (request)
-  "The DSH.UTIL.TIMEOUT:ABORT-SIGNAL that kills REQUEST's command, or NIL."
+  "The EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL that kills REQUEST's command, or NIL."
   (getf request :signal))
 
 (defun shell-exec-request-stdin (request)
@@ -104,7 +104,7 @@
   (getf spec :stdout-max-bytes))
 
 (defun shell-exec-spec-signal (spec)
-  "The DSH.UTIL.TIMEOUT:ABORT-SIGNAL that kills SPEC's command, or NIL."
+  "The EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL that kills SPEC's command, or NIL."
   (getf spec :signal))
 
 (defun shell-exec-spec-stdin (spec)

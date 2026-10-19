@@ -12,7 +12,7 @@
 ;;;;   The payload is built here
 ;;;;     `JSON.stringify({...body, ...extensions.fields})` merges the base request
 ;;;;     with the contributed fields and renders it.  The merge is the same
-;;;;     append, because a collision was refused just above; DSH.UTIL.JSON renders
+;;;;     append, because a collision was refused just above; EIKONAL.HARNESS.UTIL.JSON renders
 ;;;;     it.  Both the base body and the fields are wire-keyed plists, so the keys
 ;;;;     are strings and the collision check compares them with EQUAL.
 ;;;;
@@ -22,11 +22,11 @@
 ;;;;     a repeated acceptance join one settlement lives in the registry, which is
 ;;;;     where it belongs.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 (defun %extension-failure (message cause)
   "One REQUEST_EXTENSION failure carrying CAUSE."
-  (dsh.llm.llm:make-llm-error message "REQUEST_EXTENSION" :cause cause))
+  (eikonal.harness.llm.llm:make-llm-error message "REQUEST_EXTENSION" :cause cause))
 
 (defun %extension-field-names (fields)
   "The top-level names FIELDS states, in order."
@@ -55,17 +55,17 @@ a caller routes on one code across both DeepSeek protocols."
                          (error (%extension-failure
                                  "DeepSeek request extension preparation failed"
                                  condition)))))
-         (fields (dsh.llm.deepseek-llm-api-extensions:api-extensions-fields extensions)))
+         (fields (eikonal.harness.llm.deepseek-llm-api-extensions:api-extensions-fields extensions)))
     (dolist (field (%extension-field-names fields))
       (when (%base-states-field-p body field)
-        (error (dsh.llm.llm:make-llm-error
+        (error (eikonal.harness.llm.llm:make-llm-error
                 (format nil "DeepSeek request extension field ~a collides with the base request"
-                        (dsh.util.json:json-stringify field))
+                        (eikonal.harness.util.json:json-stringify field))
                 "REQUEST_EXTENSION"))))
-    (list :payload (dsh.util.json:json-stringify (append body fields))
+    (list :payload (eikonal.harness.util.json:json-stringify (append body fields))
           :accept (lambda ()
                     (handler-case
-                        (funcall (dsh.llm.deepseek-llm-api-extensions:api-extensions-accept
+                        (funcall (eikonal.harness.llm.deepseek-llm-api-extensions:api-extensions-accept
                                   extensions))
                       (error (condition)
                         (error (%extension-failure

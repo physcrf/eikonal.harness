@@ -4,7 +4,7 @@
 ;;;; file: the adapter a test drives is the same shape whether the test is about
 ;;;; a call or about a registry event.
 
-(in-package #:dsh.llm.llm/tests)
+(in-package #:eikonal.harness.llm.llm/tests)
 
 (in-suite llm-suite)
 
@@ -118,8 +118,8 @@ a caller routes on."
 The overrides exist so a test can state a request that drifted from the config a
 prepared call captured."
   (let ((result config))
-    (when provider (setf result (dsh.llm.llm::%plist-put result :provider provider)))
-    (when model (setf result (dsh.llm.llm::%plist-put result :model model)))
+    (when provider (setf result (eikonal.harness.llm.llm::%plist-put result :provider provider)))
+    (when model (setf result (eikonal.harness.llm.llm::%plist-put result :model model)))
     (append result (list :messages messages))))
 
 (defun terminal-reason (chunks)
@@ -425,13 +425,13 @@ prepared call captured."
 
 (test maps-an-adapter-failure-to-aborted-when-the-request-signal-aborted
   (let* ((ctx (setup))
-         (signal (dsh.util.timeout:make-abort-signal)))
+         (signal (eikonal.harness.util.timeout:make-abort-signal)))
     (llm-register-adapter ctx (list "test")
                           (make-instance 'stub-adapter
                                          :stream (lambda (options)
                                                    (declare (ignore options))
                                                    (error "stopped"))))
-    (dsh.util.timeout:abort-signal-abort signal "cancelled")
+    (eikonal.harness.util.timeout:abort-signal-abort signal "cancelled")
     (let ((chunks (llm-stream ctx (list :provider "test" :model "test" :messages #()
                                         :signal signal))))
       (is (eq :aborted (finish-reason-kind (terminal-reason chunks))))
@@ -729,18 +729,18 @@ prepared call captured."
 (test passes-cancellation-through-exact-model-resolution
   (let* ((ctx (setup))
          (seen nil)
-         (signal (dsh.util.timeout:make-abort-signal))
+         (signal (eikonal.harness.util.timeout:make-abort-signal))
          (adapter (make-instance
                    'stub-adapter
                    :resolve (lambda (provider model signal)
                               (setf seen signal)
-                              (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+                              (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
                                 (error "reasoning aborted"))
                               (list :provider provider :id model :name model)))))
     (llm-register-adapter ctx (list "route") adapter)
     (llm-resolve-call-config ctx (list :provider "route" :model "model") signal)
     (is (eq signal seen))
-    (dsh.util.timeout:abort-signal-abort signal "cancel reasoning")
+    (eikonal.harness.util.timeout:abort-signal-abort signal "cancel reasoning")
     (is (same "reasoning aborted"
               (error-text (lambda () (llm-resolve-call-config
                                       ctx (list :provider "route" :model "model") signal)))))))

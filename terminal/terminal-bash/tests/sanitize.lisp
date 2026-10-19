@@ -5,7 +5,7 @@
 ;;;; case, which is the original's sixth.  Nothing here is dropped: the sanitizer
 ;;;; is pure text handling and every case it states is a case this port can state.
 
-(in-package #:dsh.terminal.terminal-bash/tests)
+(in-package #:eikonal.harness.terminal.terminal-bash/tests)
 
 (in-suite terminal-bash-suite)
 

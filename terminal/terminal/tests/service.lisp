@@ -8,7 +8,7 @@
 ;;;; synchronous reading of the same contract, and each says so above itself; the
 ;;;; rest are recorded as dropped in LOG.MD's §七 and §八.
 
-(in-package #:dsh.terminal.terminal/tests)
+(in-package #:eikonal.harness.terminal.terminal/tests)
 
 (in-suite terminal-suite)
 
@@ -32,10 +32,10 @@
       ;; Replacing the entry by hand is how the original states "the disposer
       ;; must delete exactly what it installed": the answer has to still name
       ;; the type, and it has to still be the replacement.
-      (setf (dsh.terminal.terminal::%backends service) (list replacement))
+      (setf (eikonal.harness.terminal.terminal::%backends service) (list replacement))
       (funcall dispose)
       (is (equal '("stub") (terminal-list-backends service)))
-      (is (eq replacement (first (dsh.terminal.terminal::%backends service)))))))
+      (is (eq replacement (first (eikonal.harness.terminal.terminal::%backends service)))))))
 
 (test an-empty-backend-type-is-refused
   ;; `rejects empty backend types'.
@@ -202,7 +202,7 @@
     (is (terminal-has-owner-activity service owner))
     (let ((disposal (signalled-condition
                      (lambda ()
-                       (dsh.terminal.terminal::%dispose-owned service owner)))))
+                       (eikonal.harness.terminal.terminal::%dispose-owned service owner)))))
       (is (typep disposal 'terminal-lifecycle-error))
       (let ((rollback (first (terminal-aggregate-error-failures disposal))))
         (is (typep rollback 'terminal-pending-rollback-error))
@@ -231,7 +231,7 @@
                                (make-abort-signal))))))
     (is (terminal-has-owner-activity service owner))
     (let ((disposal (signalled-condition
-                     (lambda () (dsh.terminal.terminal::%dispose-all service)))))
+                     (lambda () (eikonal.harness.terminal.terminal::%dispose-all service)))))
       (is (typep disposal 'terminal-lifecycle-error))
       (is (equal (list cleanup-failure)
                  (terminal-aggregate-error-failures
@@ -256,7 +256,7 @@
     (is (eq :lifecycle
             (terminal-error-code
              (signalled-condition
-              (lambda () (dsh.terminal.terminal::%dispose-owned service owner))))))))
+              (lambda () (eikonal.harness.terminal.terminal::%dispose-owned service owner))))))))
 
 (test a-close-failure-leaves-the-session-published
   ;; `reports rollback and close failures without publishing false success',
@@ -346,7 +346,7 @@
                              (terminal-session-snapshot-session-id created)))
           (is (equal '("model request")
                      (stub-session-closed (first (stub-backend-sessions backend)))))
-          (dsh.terminal.terminal::%dispose-all service)
+          (eikonal.harness.terminal.terminal::%dispose-all service)
           (is (equal '("PTY service disposed")
                      (stub-session-closed (second (stub-backend-sessions backend)))))
           (is (eq :service-disposing
@@ -374,14 +374,14 @@
       (is (signalled-with
            "failed to close 1 PTY session"
            (lambda ()
-             (dsh.terminal.terminal::%close-records
-              service (dsh.terminal.terminal::%sessions service) "test failure"))))
-      (is (= 1 (length (dsh.terminal.terminal::%sessions service))))
+             (eikonal.harness.terminal.terminal::%close-records
+              service (eikonal.harness.terminal.terminal::%sessions service) "test failure"))))
+      (is (= 1 (length (eikonal.harness.terminal.terminal::%sessions service))))
       (setf (stub-session-reject-close session) nil)
-      (dsh.terminal.terminal::%close-records
-       service (dsh.terminal.terminal::%sessions service) "retry")
+      (eikonal.harness.terminal.terminal::%close-records
+       service (eikonal.harness.terminal.terminal::%sessions service) "retry")
       (is (equal '("test failure" "retry") (stub-session-closed session)))
-      (is (null (dsh.terminal.terminal::%sessions service))))))
+      (is (null (eikonal.harness.terminal.terminal::%sessions service))))))
 
 (test a-failed-close-still-clears-the-registries-and-runs-the-owner-cleanups
   ;; `clears registries and runs owner cleanups even when a session close fails'.
@@ -395,6 +395,6 @@
     (is (eq :lifecycle
             (terminal-error-code
              (signalled-condition
-              (lambda () (dsh.terminal.terminal::%dispose-all service))))))
-    (is (null (dsh.terminal.terminal::%backends service)))
-    (is (zerop (hash-table-count (dsh.terminal.terminal::%owner-cleanups service))))))
+              (lambda () (eikonal.harness.terminal.terminal::%dispose-all service))))))
+    (is (null (eikonal.harness.terminal.terminal::%backends service)))
+    (is (zerop (hash-table-count (eikonal.harness.terminal.terminal::%owner-cleanups service))))))

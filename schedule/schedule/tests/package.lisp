@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.schedule.schedule/tests
+(defpackage #:eikonal.harness.schedule.schedule/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.schedule.schedule
+  (:import-from #:eikonal.harness.schedule.schedule
                 #:+max-title-length+
                 #:+min-every-interval-seconds+
                 #:schedule-input-error

@@ -51,7 +51,7 @@
 ;;;;     cancellation immediately after — the same instant upstream's `cancel'
 ;;;;     reaches, observed through the same request object.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 
@@ -78,7 +78,7 @@ configuration member reads as a request key."
 
 Upstream reaches it as the plugin fiber's own `ctx'; the factory reads it as its
 service's runtime context, and the two are the same context."
-  (dsh.core.agent-loop::%runtime-ctx (loop-service ctx)))
+  (eikonal.harness.core.agent-loop::%runtime-ctx (loop-service ctx)))
 
 (defun restored-session (ctx id events)
   "A detached session restored over EVENTS, entered into CTX's store.
@@ -159,7 +159,7 @@ from the store."
                                                :reason (list :kind :stop))))))
             (is (not (eq before first-messages)))
             (setf (aref before (1- (length before))) nil)
-            (let ((held (dsh.util.json:json-stringify first-messages)))
+            (let ((held (eikonal.harness.util.json:json-stringify first-messages)))
               (agent-followup agent (user-text "second"))
               (is (= 2 (length requests)))
               (let ((second (getf (nth-served requests 1) :messages)))
@@ -187,7 +187,7 @@ from the store."
                   (is (not (eq (aref third 0) (aref first-messages 0))))
                   ;; The first request never moved, through three sends and a
                   ;; compaction.
-                  (is (equal held (dsh.util.json:json-stringify first-messages))))
+                  (is (equal held (eikonal.harness.util.json:json-stringify first-messages))))
                 ;; A second loop instance over the same session continues from the
                 ;; adopted graph, which is what a resumed process does.
                 (let ((resumed (make-react-loop-agent (loop-ctx-of ctx) id
@@ -280,7 +280,7 @@ from the store."
                 (lambda (request next)
                   (let ((signal (getf request :signal)))
                     (push (list :dispatched
-                                (dsh.util.timeout:abort-signal-aborted-p signal))
+                                (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
                           observed)
                     ;; Dispatch first, as the original does by awaiting the request
                     ;; before it cancels; the cancellation then arrives with the
@@ -288,8 +288,8 @@ from the store."
                     (let ((stream (funcall next)))
                       (agent-cancel (first holder) (list :kind :user))
                       (push (list :cancelled
-                                  (dsh.util.timeout:abort-signal-aborted-p signal)
-                                  (dsh.util.timeout:abort-signal-reason signal))
+                                  (eikonal.harness.util.timeout:abort-signal-aborted-p signal)
+                                  (eikonal.harness.util.timeout:abort-signal-reason signal))
                             observed)
                       stream))))
     (let ((agent (agent-loop-create (loop-service ctx) "cancel-freeze"

@@ -35,7 +35,7 @@
 ;;;; now false: a model that calls a tool with no arguments sends `{}`, and
 ;;;; writing the empty plist would send `false` instead.  +EMPTY-OBJECT+ is a
 ;;;; keyword, and a keyword is a JSON value here (it denotes the string its name
-;;;; spells), so it survives a snapshot in DSH.UTIL.VALUES unchanged.
+;;;; spells), so it survives a snapshot in EIKONAL.HARNESS.UTIL.VALUES unchanged.
 ;;;;
 ;;;; An object is a plist here, and the order of its entries is the document's,
 ;;;; which is why the reader drives jzon's *streaming* parser rather than
@@ -54,7 +54,7 @@
 ;;;; The reading is jzon's and the writing is not, and the reason is a caller.
 ;;;; jzon has a writer, and it was tried here first, but it escapes text its own
 ;;;; way: a lone surrogate goes out raw, and a control character's `\uXXXX' uses
-;;;; upper-case hex digits.  DSH.CORE.TOOLS quotes a Python string literal with
+;;;; upper-case hex digits.  EIKONAL.HARNESS.CORE.TOOLS quotes a Python string literal with
 ;;;; this writer, and a tool name carrying a lone surrogate has to come out
 ;;;; escaped, so the `JSON.stringify' rule — escape C0 and an unpaired surrogate,
 ;;;; in lower case — is written out here instead.  What reading gains from jzon
@@ -89,7 +89,7 @@
 ;;;; original's parser is stricter than its own writer, and jzon's parser is
 ;;;; strict about it too.
 
-(in-package #:dsh.util.json)
+(in-package #:eikonal.harness.util.json)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Failure
@@ -113,7 +113,7 @@ failure, which has no input to point into.")
 ;;; ---------------------------------------------------------------------------
 ;;; What a JSON value is here
 ;;; ---------------------------------------------------------------------------
-;;; These are the same judgements DSH.UTIL.VALUES makes, kept in step with it by
+;;; These are the same judgements EIKONAL.HARNESS.UTIL.VALUES makes, kept in step with it by
 ;;; the round-trip cases in the test suite rather than by a shared call: the
 ;;; writer would otherwise walk every value twice.
 
@@ -127,14 +127,23 @@ the provider instead.  The empty object is therefore a keyword of its own,
 spelled `{}` and read from `{}`.
 
 A keyword is a JSON value here — it denotes the string its name spells — so
-DSH.UTIL.VALUES admits it and it survives a snapshot.")
+EIKONAL.HARNESS.UTIL.VALUES admits it and it survives a snapshot.")
+
+(defmethod cosmokit:empty-object-p ((value (eql :empty-object)))
+  "The one marker this port uses for a JSON empty object.
+
+Registering it on COSMOKIT's protocol lets a consumer that also accepts the
+empty plist — Schemastery's object and dict resolvers — ask one predicate instead
+of naming this constant.  The specializer spells the keyword literally because an
+EQL specializer is not evaluated; +EMPTY-OBJECT+'s value is that same keyword."
+  t)
 
 (defun %json-number-p (value)
   "Whether VALUE is a number JSON carries without loss.
 
 An integer qualifies, as does a finite float.  A ratio and a complex have no
 JSON spelling, and an infinity or a NaN is what `JSON.stringify` writes as null,
-which DSH.UTIL.VALUES refuses outright."
+which EIKONAL.HARNESS.UTIL.VALUES refuses outright."
   (cond ((integerp value) t)
         ((floatp value) (not (or (sb-ext:float-infinity-p value)
                                  (sb-ext:float-nan-p value))))
@@ -301,7 +310,7 @@ because jzon reaches it through an arithmetic overflow."
 ;;; The writing is this file's own, unlike the reading.  jzon has a writer, and
 ;;; it was tried here first, but it escapes the text its own way: it leaves a
 ;;; lone surrogate raw and writes a control character's `\uXXXX' with upper-case
-;;; hex digits.  DSH.CORE.TOOLS quotes a Python string literal with this writer
+;;; hex digits.  EIKONAL.HARNESS.CORE.TOOLS quotes a Python string literal with this writer
 ;;; and compares the result against `"a\ud800b"', so a tool name carrying a lone
 ;;; surrogate has to come out escaped and lower-case.  Reading keeps jzon's
 ;;; spelling; writing keeps the original's, which is what a caller depends on.
@@ -353,7 +362,7 @@ exponent marker unless the default format is its format: a double float would
 otherwise come out as `1.0d0` and a single float as `1.0f0`, and neither is JSON.
 The digits are then the shortest that read back to the same float, which is what
 the original prints too.  An infinity or a NaN is refused, because
-`JSON.stringify` writes null for both and DSH.UTIL.VALUES refuses them."
+`JSON.stringify` writes null for both and EIKONAL.HARNESS.UTIL.VALUES refuses them."
   (unless (%json-number-p value)
     (error 'json-error :message (format nil "~s has no JSON spelling" value)))
   (let ((*read-default-float-format*
@@ -384,7 +393,7 @@ bound, which is not recoverable, instead of a condition."
   "VALUE as a JSON object, VALUE being DEPTH containers deep.
 
 Entry order is the plist's, and an odd trailing element is written as an entry
-holding null, which is how DSH.UTIL.VALUES reads such a plist too."
+holding null, which is how EIKONAL.HARNESS.UTIL.VALUES reads such a plist too."
   (%check-write-depth depth)
   (write-char #\{ out)
   (loop for (key item) on value by #'cddr
@@ -442,6 +451,13 @@ or the empty object."
            (loop for (key) on value by #'cddr
                  always (%json-key-p key)))))
 
+(defun json-null-p (value)
+  "Whether VALUE is the JSON null this model spells with the symbol NULL.
+
+NIL is JSON false here, and an absent entry also answers NIL; this predicate names
+the third value so a call site does not spell `(eq value 'null)' and drift."
+  (eq value 'null))
+
 (defun json-object-field (object name)
   "Return two values: the value NAME holds in OBJECT, and whether it states one.
 
@@ -456,3 +472,7 @@ also what an entry holding false answers."
       (loop for (key value) on object by #'cddr
             when (equal key name) return (values value t)
             finally (return (values nil nil)))))
+
+(defun json-field-present-p (object name)
+  "Whether OBJECT states NAME, even when its value is NIL (JSON false)."
+  (nth-value 1 (json-object-field object name)))

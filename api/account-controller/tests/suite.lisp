@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the account controller's decisions
 
-(in-package #:dsh.api.account-controller/tests)
+(in-package #:eikonal.harness.api.account-controller/tests)
 
 (def-suite account-controller-suite :description "The account controller's decisions.")
 

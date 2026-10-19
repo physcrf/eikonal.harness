@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.credentials.credentials-local/tests)
+(in-package #:eikonal.harness.credentials.credentials-local/tests)
 
 (def-suite credentials-local-suite
   :description "The file-backed credentials provider: layering, document, records, migration.")
@@ -106,7 +106,7 @@ already compares pairwise."
 
 (defun document (path)
   "PATH read back as the port's JSON value model."
-  (dsh.util.json:json-parse (read-text path)))
+  (eikonal.harness.util.json:json-parse (read-text path)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Loading

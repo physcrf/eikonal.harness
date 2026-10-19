@@ -15,7 +15,7 @@
 ;;;;     `schema.dict' is `SCHEMA-DICT-ENTRIES', a plist of key to schema, so a
 ;;;;     walk is a loop over pairs rather than `Object.entries'.
 
-(in-package #:dsh.settings.settings)
+(in-package #:eikonal.harness.settings.settings)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Volatile values

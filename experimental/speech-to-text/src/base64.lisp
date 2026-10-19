@@ -4,7 +4,7 @@
 ;;;; the controller accepts only canonical base64 and bounds the encoded text before it
 ;;;; decodes anything.
 
-(in-package #:dsh.experimental.speech-to-text)
+(in-package #:eikonal.harness.experimental.speech-to-text)
 
 (defparameter +base64-alphabet+
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"

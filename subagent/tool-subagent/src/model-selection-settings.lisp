@@ -24,7 +24,7 @@
 ;;;;     `:SET-SOURCE' hook receives a thunk answering the authoritative value and
 ;;;;     whose `:OWNER' is the consuming service's context.
 
-(in-package #:dsh.subagent.tool-subagent)
+(in-package #:eikonal.harness.subagent.tool-subagent)
 
 (defparameter +subagent-model-selection-namespace+ "subagent-model-selection"
   "The settings section this service installs, the original's own string.")
@@ -33,7 +33,7 @@
   "The service name this plugin's settings owner registers under.
 
 A context resolves a name by identity, so a symbol of another package's spelling
-would never reach the registration; see dsh.compaction.compaction-basic for the
+would never reach the registration; see eikonal.harness.compaction.compaction-basic for the
 same reasoning about the LLM service's name.")
 
 (defun make-subagent-model-selection-schema ()

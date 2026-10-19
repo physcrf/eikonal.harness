@@ -7,13 +7,13 @@
 ;;;;
 ;;;; The session log, the agent handle, the LLM vocabulary, and the compaction
 ;;;; seam are imported rather than `:use'd — a handful of names is not a
-;;;; vocabulary to adopt wholesale — the reading DSH.CORE.SESSION and
-;;;; DSH.COMPACTION.COMPACTION-IMAGE-OFFLOAD already take.  `CORDIS' stays
+;;;; vocabulary to adopt wholesale — the reading EIKONAL.HARNESS.CORE.SESSION and
+;;;; EIKONAL.HARNESS.COMPACTION.COMPACTION-IMAGE-OFFLOAD already take.  `CORDIS' stays
 ;;;; qualified: what the plugin reaches for is the framework itself.
 
-(defpackage #:dsh.compaction.compaction-basic
+(defpackage #:eikonal.harness.compaction.compaction-basic
   (:use #:cl)
-  (:import-from #:dsh.compaction.compaction
+  (:import-from #:eikonal.harness.compaction.compaction
                 #:compaction-engine
                 #:compaction-engine-compact-if-needed
                 #:compaction-engine-compact-now
@@ -32,7 +32,7 @@
                 #:compaction-result-shadowed-range
                 #:compaction-result-shadowed-seqs
                 #:compaction-result-shadowed-token-count)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session
                 #:session-id
                 #:session-at
@@ -50,7 +50,7 @@
                 #:make-replace-surface-op
                 #:+sessions-service-name+
                 #:session-store-flush)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-session
                 #:agent-options
@@ -58,7 +58,7 @@
                 #:agent-options-model
                 #:agent-run-maintenance
                 #:+agents-service-name+)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 ;; The service name the `llm' registration is provided under.  A
                 ;; symbol of this package's own spelling would never match it: a
                 ;; context resolves a name by identity, so the constant below has
@@ -83,18 +83,18 @@
                 #:make-llm-error
                 #:error-chain
                 #:+context-window-exceeded-code+)
-  (:import-from #:dsh.compaction.compaction-tool-result-pruner
+  (:import-from #:eikonal.harness.compaction.compaction-tool-result-pruner
                 ;; The optional pruner's service name and its prune-session entry
                 ;; point, for the same identity reason as `#:llm' above: a symbol
                 ;; of this package's own spelling would never match the
                 ;; registration.
                 #:+tool-result-pruner-service-name+
                 #:tool-result-pruner-prune-session)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-freeze
                 #:deep-equal-json
                 #:assert-never)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-reason
                 #:fuse-abort-signals)

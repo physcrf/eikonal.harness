@@ -1,6 +1,6 @@
 ;;;; fork.lisp --- forking a live session into a seeded child
 
-(in-package #:dsh.core.session/tests)
+(in-package #:eikonal.harness.core.session/tests)
 
 (in-suite session-suite)
 
@@ -150,7 +150,7 @@
   (multiple-value-bind (ctx store) (mount-store)
     (let ((source (create-session ctx "corrupt-parent")))
       (append-closed-turn source 1)
-      (let ((log (dsh.core.session::%session-log source)))
+      (let ((log (eikonal.harness.core.session::%session-log source)))
         (setf (aref log 2) (list :type :turn/end :seq 99 :time 2
                                  :data (list :turn 1 :reason (list :kind :completed))))
         (is (equal "INVALID_BOUNDARY"

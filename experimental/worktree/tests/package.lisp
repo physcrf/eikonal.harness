@@ -1,10 +1,10 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.experimental.worktree/tests
+(defpackage #:eikonal.harness.experimental.worktree/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:dsh.experimental.worktree
+  (:import-from #:eikonal.harness.experimental.worktree
                 #:resolve-worktree-config
                 #:worktree-config-directory
                 #:worktree-config-name-prefix

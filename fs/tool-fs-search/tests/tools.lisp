@@ -17,7 +17,7 @@
 ;;;;     exists here.  A single case pins the PATH resolution instead, and another
 ;;;;     pins the missing-binary condition.
 
-(in-package #:dsh.fs.tool-fs-search/tests)
+(in-package #:eikonal.harness.fs.tool-fs-search/tests)
 
 (in-suite fs-search-suite)
 

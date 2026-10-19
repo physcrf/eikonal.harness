@@ -5,8 +5,8 @@
 ;;;; suite reaches for from another package is imported rather than `:use'd, the
 ;;;; reading every other ported suite takes.
 
-(defpackage #:dsh.mcp.mcp-resources/tests
-  (:use #:cl #:fiveam #:dsh.mcp.mcp-resources)
+(defpackage #:eikonal.harness.mcp.mcp-resources/tests
+  (:use #:cl #:fiveam #:eikonal.harness.mcp.mcp-resources)
   (:import-from #:cordis
                 #:make-context
                 #:context-plugin
@@ -15,17 +15,17 @@
                 #:fiber-state
                 #:fiber-await
                 #:fiber-dispose)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:bind-scope-parent
                 #:create-scope
                 #:scope-ctx
                 #:scope-dispose)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt
                 #:system-prompt-assemble
                 #:render-prompt)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:+unknown-tool-code+
                 #:tool-runtime
@@ -34,8 +34,8 @@
                 #:tool-runtime-schemas
                 #:tool-runtime-execute
                 #:define-tool)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
   (:export #:run-tests))

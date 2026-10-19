@@ -33,7 +33,7 @@
 ;;;;     zero-argument thunk to absorb them.  A caller therefore passes the same
 ;;;;     shape upstream's `...rest' ends with.
 
-(in-package #:dsh.core.agent)
+(in-package #:eikonal.harness.core.agent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The dispatcher

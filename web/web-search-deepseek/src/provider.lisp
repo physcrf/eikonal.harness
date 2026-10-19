@@ -12,7 +12,7 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   The wire vocabulary is read through DSH.UTIL.JSON's plist model
+;;;;   The wire vocabulary is read through EIKONAL.HARNESS.UTIL.JSON's plist model
 ;;;;     `types.ts' declares interfaces for shapes that arrive already parsed.
 ;;;;     There is no parsed-JSON class here: a JSON object is a plist keyed by
 ;;;;     strings, an array a general vector, `null' the symbol CL:NULL, `false'
@@ -34,20 +34,20 @@
 ;;;;     dispatches nothing; a resolver that aborts the caller synchronously is
 ;;;;     still seen as an abort before dispatch.
 ;;;;   The HTTP transport is an option, and the seam's own by default
-;;;;     `fetch' with `redirect: "error"' becomes DSH.UTIL.HTTP:HTTP-REQUEST,
+;;;;     `fetch' with `redirect: "error"' becomes EIKONAL.HARNESS.UTIL.HTTP:HTTP-REQUEST,
 ;;;;     which sets MAX-REDIRECTS to zero, so a 3xx reaches this file as a status
 ;;;;     it classifies instead of following a cross-origin `Location'.  The
 ;;;;     request is a plist and the answer is a response plist.  The transport is
-;;;;     an option rather than a platform global — the seam DSH.LLM.LLM-DEEPSEEK
+;;;;     an option rather than a platform global — the seam EIKONAL.HARNESS.LLM.LLM-DEEPSEEK
 ;;;;     established — so the tests can observe the request the way the
 ;;;;     original's `vi.stubGlobal' did.
 ;;;;   An abort is an ABORT-SIGNAL and its reason a condition
-;;;;     `AbortSignal.reason' is DSH.UTIL.TIMEOUT:ABORT-SIGNAL-REASON, which
+;;;;     `AbortSignal.reason' is EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL-REASON, which
 ;;;;     answers the condition the signal was aborted with.  `DOMException'
 ;;;;     abort detection has no counterpart: the transport cannot be interrupted,
 ;;;;     so there is no in-flight fetch error to classify as an abort.
 
-(in-package #:dsh.web.web-search-deepseek)
+(in-package #:eikonal.harness.web.web-search-deepseek)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary
@@ -110,7 +110,7 @@ protocol it selected.")
   "VALUE's elements when it is a JSON array, else the empty list.
 
 A JSON array is a general vector; a string is a vector too, so the element type
-is what tells them apart, exactly as DSH.UTIL.JSON's own array test does."
+is what tells them apart, exactly as EIKONAL.HARNESS.UTIL.JSON's own array test does."
   (if (and (vectorp value) (eq (array-element-type value) t))
       (coerce value 'list)
       '()))

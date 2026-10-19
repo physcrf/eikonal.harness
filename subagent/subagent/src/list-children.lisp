@@ -22,9 +22,9 @@
 ;;;;     `SessionQueryEngine' lives in a package this port does not carry, so its
 ;;;;     operations are generics here whose default methods signal
 ;;;;     UNIMPLEMENTED-OPERATION-ERROR, the idiom
-;;;;     DSH.SESSION.SESSION-PERSISTENCE and DSH.SUBPROCESS.SUBPROCESS already
+;;;;     EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE and EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS already
 ;;;;     use.  `SessionProjectionCache' IS carried
-;;;;     (DSH.SESSION.SESSION-PROJECTION-CACHE): its name and class are imported
+;;;;     (EIKONAL.HARNESS.SESSION.SESSION-PROJECTION-CACHE): its name and class are imported
 ;;;;     and its generic carries a forwarding method, so the rung is live; see the
 ;;;;     section below for the exact shapes.
 ;;;;   The corpus is a hash table keyed by equal
@@ -48,7 +48,7 @@
 ;;;;     The row shapes are CONTROL-TYPES.LISP's, and a listing is a list; the
 ;;;;     original answers an array.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The unported peer services
@@ -70,7 +70,7 @@ QUERY-UNAVAILABLE-ERROR.")
 (defgeneric session-query-list-sessions (query signal)
   (:documentation
    "The durable session records QUERY can enumerate, as a list of `(:HEADER …)'
-plists, each header read with DSH.CORE.SESSION's SESSION-HEADER-* accessors.
+plists, each header read with EIKONAL.HARNESS.CORE.SESSION's SESSION-HEADER-* accessors.
 
 SIGNAL is the caller's cancellation, or NIL.  The default method refuses.")
   (:method (query signal)
@@ -124,7 +124,7 @@ answers.  The default method refuses; an absent cache service is never asked.")
 The generic is this port's seam so a test can stand in for the cache, and the
 service name the lookup uses is imported from that package: a symbol spelled here
 would never match the registration, and the lookup would answer NIL forever."
-  (dsh.session.session-projection-cache:session-projection-cache-cached-snapshot
+  (eikonal.harness.session.session-projection-cache:session-projection-cache-cached-snapshot
    cache header offset keys))
 
 ;;; ---------------------------------------------------------------------------

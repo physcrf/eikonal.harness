@@ -19,7 +19,7 @@
 ;;;;     member instead of writing it, and a cleared row that carries only
 ;;;;     identity is dropped.
 
-(in-package #:dsh.boot.config-editor)
+(in-package #:eikonal.harness.boot.config-editor)
 
 (defun patch-row-id (row)
   (getf row :id))

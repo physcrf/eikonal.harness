@@ -8,7 +8,7 @@
 ;;;; registry, and job registry are the real ones, because their behavior is part
 ;;;; of what a case asserts.
 
-(defpackage #:dsh.subagent.tool-subagent/tests
+(defpackage #:eikonal.harness.subagent.tool-subagent/tests
   (:use #:cl #:fiveam)
   (:import-from #:cordis
                 #:context-emit
@@ -21,46 +21,46 @@
                 #:fiber-dispose
                 #:fiber-state
                 #:make-context)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id
                 #:agent-options
                 #:agent-registry-register
                 #:agent-session)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:event-data
                 #:event-type
                 #:session-append
                 #:session-create
                 #:session-events)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-assemble)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+empty-object+
                 #:+tool-runtime-service-name+
                 #:json-object-field
                 #:tool-runtime-get)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-ctx
                 #:scope-of)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:llm
                 #:llm-list-models
                 #:llm-list-providers
                 #:llm-resolve-model-info)
-  (:import-from #:dsh.settings.settings
+  (:import-from #:eikonal.harness.settings.settings
                 #:settings
                 #:settings-provider-load
                 #:settings-provider-writable-p)
-  (:import-from #:dsh.jobs.jobs-local
+  (:import-from #:eikonal.harness.jobs.jobs-local
                 #:local-job-registry)
-  (:import-from #:dsh.jobs.tool-jobs
+  (:import-from #:eikonal.harness.jobs.tool-jobs
                 #:tool-jobs)
-  (:import-from #:dsh.jobs.jobs
+  (:import-from #:eikonal.harness.jobs.jobs
                 #:+jobs-service-name+
                 #:job-completion-fail
                 #:job-completion-settle
@@ -68,17 +68,17 @@
                 #:job-registry-wait
                 #:job-snapshot-status
                 #:make-job-completion)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:projection-definition-apply
                 #:projection-definition-init
                 #:session-projection-registry-register
                 #:session-projection-registry-state-of)
-  (:import-from #:dsh.preset.agent-preset-registry
+  (:import-from #:eikonal.harness.preset.agent-preset-registry
                 #:make-agent-preset-policy
                 #:make-agent-preset-registry
                 #:agent-preset-registry-register)
-  (:import-from #:dsh.subagent.subagent
+  (:import-from #:eikonal.harness.subagent.subagent
                 #:+subagents-service-name+
                 #:make-subagent-capabilities
                 #:make-subagent-provider
@@ -91,7 +91,7 @@
                 #:subagent-runtime-resolve-max-depth
                 #:subagent-runtime-start
                 #:subagent-runtime-start-continuable)
-  (:import-from #:dsh.subagent.tool-subagent
+  (:import-from #:eikonal.harness.subagent.tool-subagent
                 #:delegation-request
                 #:make-subagent-preset-selection
                 #:subagent-preset-selection-configured-p
@@ -129,9 +129,9 @@
                 #:tool-name
                 #:tool-subagent
                 #:validate-config)
-  (:import-from #:dsh.test-support.agent-loop-testkit
+  (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:mount-agent-loop-test-dependencies)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:make-abort-signal)
   (:export #:run-tests))

@@ -45,7 +45,7 @@
 ;;;;     attempt, competing, and checkpoint fields, and the case's second half needs
 ;;;;     the asynchronous window again.
 
-(in-package #:dsh.goal.goal-round-driver/tests)
+(in-package #:eikonal.harness.goal.goal-round-driver/tests)
 
 (in-suite goal-round-driver-suite)
 

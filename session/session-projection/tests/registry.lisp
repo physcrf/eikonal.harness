@@ -3,7 +3,7 @@
 ;;;; Port of tests/registry.spec.ts.  The original is one `describe' block of
 ;;;; twenty-eight cases; the same cases are one FiveAM suite, in the same order.
 
-(in-package #:dsh.session.session-projection/tests)
+(in-package #:eikonal.harness.session.session-projection/tests)
 
 (in-suite session-projection-suite)
 

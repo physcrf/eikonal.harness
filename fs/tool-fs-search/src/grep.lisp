@@ -20,7 +20,7 @@
 ;;;;     `applyGrepTool' is the entry point; the plugin's plugin function is
 ;;;;     REGISTER-TOOL-FS-SEARCH (see index.lisp).
 
-(in-package #:dsh.fs.tool-fs-search)
+(in-package #:eikonal.harness.fs.tool-fs-search)
 
 (defparameter +grep-max-matches+ 250
   "Default cap on flat matches retained inline by one `grep' call.")

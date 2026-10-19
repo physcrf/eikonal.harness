@@ -12,7 +12,7 @@
 ;;;;     function that releases the id and every extension it claimed — the same unit of
 ;;;;     lifetime, without a context.
 
-(in-package #:dsh.lsp.lsp)
+(in-package #:eikonal.harness.lsp.lsp)
 
 (define-condition lsp-error (error)
   ((code :initarg :code :reader lsp-error-code)

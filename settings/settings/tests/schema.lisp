@@ -1,6 +1,6 @@
 ;;;; schema.lisp --- the form and value projections
 
-(in-package #:dsh.settings.settings/tests)
+(in-package #:eikonal.harness.settings.settings/tests)
 
 (in-suite settings-suite)
 
@@ -81,3 +81,14 @@
                                           :extra "dropped"))))
     ;; A node below object level is answered unchanged.
     (is (equal "fast" (project-form (schemastery:schema-string) "fast")))))
+
+(test a-json-empty-object-validates-as-an-empty-config
+  ;; The JSON reader keeps `{}` distinct from NIL and false; the schema resolver
+  ;; accepts it through the shared empty-object protocol rather than by
+  ;; depending on the reader.
+  (multiple-value-bind (value issues)
+      (schemastery:schema-validate
+       (schemastery:schema-object (list :mode (schemastery:schema-string)))
+       +empty-object+)
+    (is (null issues))
+    (is (null value))))

@@ -1,6 +1,6 @@
 ;;;; projections.lisp --- plugin-owned message projections
 
-(in-package #:dsh.core.session/tests)
+(in-package #:eikonal.harness.core.session/tests)
 
 (in-suite session-suite)
 

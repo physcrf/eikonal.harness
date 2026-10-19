@@ -23,7 +23,7 @@
 ;;;;     same JSON array, so the check accepts either; a string stays invalid
 ;;;;     because it is a sequence but not a row list.
 
-(in-package #:dsh.preset.agent-preset-registry)
+(in-package #:eikonal.harness.preset.agent-preset-registry)
 
 (defun %entry-row-p (row)
   "Whether ROW is a JSON object, which is what a plugin row must be."

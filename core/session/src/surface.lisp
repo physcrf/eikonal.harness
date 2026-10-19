@@ -38,7 +38,7 @@
 ;;;;   `structuredClone' is not needed here
 ;;;;     The original clones nothing in this file; it builds fresh objects.
 
-(in-package #:dsh.core.session)
+(in-package #:eikonal.harness.core.session)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Borrowed message-projection definitions

@@ -24,7 +24,7 @@
 ;;;;
 ;;;;   A directory listing is one READDIR
 ;;;;     The original calls `readdir' and so does this, through
-;;;;     DSH.FS.FS-LOCAL:DIRECTORY-ENTRY-NAMES.  UIOP's two walks were tried
+;;;;     EIKONAL.HARNESS.FS.FS-LOCAL:DIRECTORY-ENTRY-NAMES.  UIOP's two walks were tried
 ;;;;     first on the belief that SB-POSIX:READDIR was unusable in this build;
 ;;;;     it is not — its end is a null ALIEN POINTER rather than NIL, which a sap
 ;;;;     comparison detects — and UIOP's listing silently drops every entry SBCL
@@ -43,7 +43,7 @@
 ;;;;     up.  UIOP:TRUENAME* answers NIL for every failure, so this port cannot
 ;;;;     tell them apart and gives up quietly.  The root is then simply not swept.
 
-(in-package #:dsh.spill.spill-local)
+(in-package #:eikonal.harness.spill.spill-local)
 
 (defparameter +session-dir-length+ 20
   "How long a backend-generated session directory name is: `session-` plus 12 hex.")
@@ -193,13 +193,13 @@ replace.  Every other outcome is reported to WARN and answers NIL."
 (defun %directory-entries (directory)
   "The names directly under DIRECTORY, files and subdirectories alike.
 
-READDIR, through DSH.FS.FS-LOCAL:DIRECTORY-ENTRY-NAMES, rather than UIOP's two
+READDIR, through EIKONAL.HARNESS.FS.FS-LOCAL:DIRECTORY-ENTRY-NAMES, rather than UIOP's two
 walks: UIOP's listing drops every entry SBCL cannot STAT, which is exactly the
 dangling symbolic link this sweep must still see.  A directory that cannot be
 opened answers no names, which is what UIOP's walks answered too; the callers
 check existence first, so this is the race in which the directory went away
 between that check and this read."
-  (handler-case (dsh.fs.fs-local:directory-entry-names directory)
+  (handler-case (eikonal.harness.fs.fs-local:directory-entry-names directory)
     (sb-posix:syscall-error () '())))
 
 ;;; ---------------------------------------------------------------------------

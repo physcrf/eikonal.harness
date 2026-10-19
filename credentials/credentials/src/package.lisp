@@ -6,7 +6,7 @@
 ;;;; symbol, so a consumer has to reach this one by importing it rather than by
 ;;;; writing a symbol of its own.
 
-(defpackage #:dsh.credentials.credentials
+(defpackage #:eikonal.harness.credentials.credentials
   (:use #:cl)
   (:export
    ;; the reference grammar

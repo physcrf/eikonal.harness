@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.deliverables.workspace-changes
+(defpackage #:eikonal.harness.deliverables.workspace-changes
   (:use #:cl)
   (:export
    #:parse-numstat

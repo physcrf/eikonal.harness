@@ -6,7 +6,7 @@
 ;;;; specs have no counterpart: a synchronous backend cannot interleave two
 ;;;; operations, so there is no lock to release and no race to settle.
 
-(in-package #:dsh.fs.fs-local/tests)
+(in-package #:eikonal.harness.fs.fs-local/tests)
 
 (in-suite fs-local-suite)
 
@@ -425,7 +425,7 @@ Answers (VALUES DIR CTX FS FIBER), which is what a spec destructures."
                                       fs target "ours" (list :kind :create-if-absent)))))
           (is (string= (format nil "cannot overwrite existing \"~a\" without reading it first"
                                (join linked-directory "a.txt"))
-                       (dsh.llm.llm:harness-error-message condition))))
+                       (eikonal.harness.llm.llm:harness-error-message condition))))
         (is (string= "competitor" (read-file (join real-directory "a.txt"))))))))
 
 (test create-if-absent-rejects-a-competing-directory-as-not-a-regular-file

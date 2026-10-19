@@ -29,7 +29,7 @@
 ;;;;     cross Node's microtask checkpoints so a rejection is observed at the right
 ;;;;     time.  Settlement is synchronous here, so there is no checkpoint to cross.
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 
@@ -319,7 +319,7 @@
     ;; The original's `SubagentError' extends `HarnessError', so a tool result that
     ;; classifies failures by walking HARNESS-ERROR keeps this family's code and
     ;; cause chain instead of dropping both.
-    (is (typep error 'dsh.llm.llm:harness-error))
+    (is (typep error 'eikonal.harness.llm.llm:harness-error))
     (is (eq :no-provider (subagent-error-code error)))
     (is (equal "boom" (subagent-error-message error)))
     (is (eq :no-provider (subagent-error-code (make-condition 'no-provider-error

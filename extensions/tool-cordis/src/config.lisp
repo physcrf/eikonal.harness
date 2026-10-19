@@ -12,7 +12,7 @@
 ;;;;   A listing is a plist
 ;;;;     `(:id … :patch-id … :name … :status …)' is the JSON object the tool answers.
 
-(in-package #:dsh.extensions.tool-cordis)
+(in-package #:eikonal.harness.extensions.tool-cordis)
 
 (defparameter +default-config-limit+ 25
   "The page size a query gets without stating one.")

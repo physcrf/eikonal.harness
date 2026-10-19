@@ -8,7 +8,7 @@
 ;;;; extending it: the base lives in `@deepseek-ai/dsh-llm', which itself depends
 ;;;; on this package (`ImageBlock' references `ImageAttachmentRef'), so sharing
 ;;;; the base would create a dependency cycle.  The same reading holds here, for
-;;;; the same reason: this system does not depend on DSH.LLM.LLM, so the class
+;;;; the same reason: this system does not depend on EIKONAL.HARNESS.LLM.LLM, so the class
 ;;;; stands on the bare `error'.
 ;;;;
 ;;;; Differences from the original:
@@ -28,11 +28,11 @@
 ;;;;     `isAttachmentError' accepts any `Error' whose `code' is in the set, so a
 ;;;;     failure from a duplicate package installation is recognized.  A Common
 ;;;;     Lisp condition's class is its identity, so the test is TYPEP — the same
-;;;;     narrowing DSH.LLM.LLM's IS-HARNESS-ERROR performs, and for the same
+;;;;     narrowing EIKONAL.HARNESS.LLM.LLM's IS-HARNESS-ERROR performs, and for the same
 ;;;;     reason: there is one installation of a system in an image, and a foreign
 ;;;;     condition that happens to carry a code slot is not one.
 
-(in-package #:dsh.attachment.attachment)
+(in-package #:eikonal.harness.attachment.attachment)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The failure class

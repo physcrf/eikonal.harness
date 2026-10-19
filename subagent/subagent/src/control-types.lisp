@@ -39,7 +39,7 @@
 ;;;; `SubagentPromptRequestId' is the Session Controller's `session-request-id'
 ;;;; brand; a brand is an identity cast, so it stays the string here.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The closed row vocabularies

@@ -10,12 +10,12 @@
 ;;;; its class as its class, so the names are not ported.
 ;;;;
 ;;;; The MESSAGE is a slot rather than a format control, matching the original's
-;;;; `super(message)' and DSH.UTIL.JSON's JSON-ERROR: every message here is
+;;;; `super(message)' and EIKONAL.HARNESS.UTIL.JSON's JSON-ERROR: every message here is
 ;;;; built from values the caller cannot restate, and several are model-facing
 ;;;; enough that the exact sentence matters.  CAUSE carries the original
 ;;;; failure when this condition replaces one.
 
-(in-package #:dsh.session.session-format)
+(in-package #:eikonal.harness.session.session-format)
 
 (define-condition session-format-error (error)
   ((message :initarg :message :reader session-format-error-message)

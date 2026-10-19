@@ -19,7 +19,7 @@
 ;;;;     `toBeNull()' is the symbol `COMMON-LISP:NULL', the value this port's JSON
 ;;;;     model spells null with.
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 

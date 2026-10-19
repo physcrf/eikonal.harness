@@ -6,7 +6,7 @@
 ;;;; hole an array, install a throwing getter, or read own properties off a
 ;;;; prototype chain.  None of those shapes exists in this port's model.
 
-(in-package #:dsh.core.tools/tests)
+(in-package #:eikonal.harness.core.tools/tests)
 
 (in-suite tools-suite)
 

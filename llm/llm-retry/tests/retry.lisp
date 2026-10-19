@@ -1,6 +1,6 @@
 ;;;; retry.lisp --- provider-routed request retry decisions
 
-(in-package #:dsh.llm.llm-retry/tests)
+(in-package #:eikonal.harness.llm.llm-retry/tests)
 
 (in-suite retry-suite)
 
@@ -36,7 +36,7 @@
     failure))
 
 (defun payload (&key (turn 1) (step 1) (provider "mock") (failure (llm-failure)) policy
-                     (signal (dsh.util.timeout:make-abort-signal)))
+                     (signal (eikonal.harness.util.timeout:make-abort-signal)))
   "One failed-attempt payload."
   (list :turn turn :step step :provider provider :failure failure
         :retry-policy policy :signal signal))
@@ -67,7 +67,7 @@ answers, and NIL is a wait the request cancelled."
           :warn (lambda (control &rest arguments)
                   (push (apply #'format nil control arguments) (car warnings))
                   nil)
-          :lifetime (or lifetime (dsh.util.timeout:make-abort-signal))
+          :lifetime (or lifetime (eikonal.harness.util.timeout:make-abort-signal))
           :random (or random (lambda () 0)))))
 
 (defun recorded (box name)
@@ -283,8 +283,8 @@ answers, and NIL is a wait the request cancelled."
     (let* ((records (list nil))
            (delays (list nil))
            (environment (harness :records records :delays delays))
-           (signal (dsh.util.timeout:make-abort-signal)))
-      (dsh.util.timeout:abort-signal-abort signal "cancelled")
+           (signal (eikonal.harness.util.timeout:make-abort-signal)))
+      (eikonal.harness.util.timeout:abort-signal-abort signal "cancelled")
       (is (null (recover-request-error environment
                                        (payload :failure (llm-failure) :policy policy :signal signal)
                                        (delegating))))
@@ -297,8 +297,8 @@ answers, and NIL is a wait the request cancelled."
   (let* ((records (list nil))
          (called nil)
          (environment (harness :records records))
-         (signal (dsh.util.timeout:make-abort-signal)))
-    (dsh.util.timeout:abort-signal-abort signal "cancelled")
+         (signal (eikonal.harness.util.timeout:make-abort-signal)))
+    (eikonal.harness.util.timeout:abort-signal-abort signal "cancelled")
     (is (null (recover-request-error
                environment
                (payload :failure (llm-failure) :policy (always-policy) :signal signal)
@@ -307,9 +307,9 @@ answers, and NIL is a wait the request cancelled."
 
 (test returns-nothing-when-the-owner-aborted
   (let* ((records (list nil))
-         (lifetime (dsh.util.timeout:make-abort-signal))
+         (lifetime (eikonal.harness.util.timeout:make-abort-signal))
          (environment (harness :records records :lifetime lifetime)))
-    (dsh.util.timeout:abort-signal-abort lifetime "plugin disposed")
+    (eikonal.harness.util.timeout:abort-signal-abort lifetime "plugin disposed")
     (is (null (recover-request-error environment (payload :policy (normal-policy))
                                      (delegating))))
     (is (null (car records)))))

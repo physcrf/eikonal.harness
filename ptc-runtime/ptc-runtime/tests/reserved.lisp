@@ -6,7 +6,7 @@
 ;;;; contract: a namespace list valid on one backend is valid on all.  These
 ;;;; assertions pin the shared membership backends import rather than re-declare.
 
-(in-package #:dsh.ptc-runtime.ptc-runtime/tests)
+(in-package #:eikonal.harness.ptc-runtime.ptc-runtime/tests)
 
 (in-suite ptc-runtime-suite)
 

@@ -6,7 +6,7 @@
 ;;;;
 ;;;;   The structured failure's `name' is the condition class
 ;;;;     Upstream asserts `error.info.name === 'UserQuestionError''.  The port
-;;;;     derives that member from the condition class — see DSH.CORE.TOOLS's
+;;;;     derives that member from the condition class — see EIKONAL.HARNESS.CORE.TOOLS's
 ;;;;     %ERROR-INFO — so the value is the lowercased class name,
 ;;;;     `"user-question-error"'.  The cases assert that spelling.
 ;;;;
@@ -26,7 +26,7 @@
 ;;;;     `equal' would keep two vectors apart — while the structured `info' plist
 ;;;;     compares with EQUAL, whose string comparison is by value.
 
-(in-package #:dsh.interaction.tool-ask-user/tests)
+(in-package #:eikonal.harness.interaction.tool-ask-user/tests)
 
 (in-suite tool-ask-user-suite)
 

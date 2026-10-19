@@ -11,7 +11,7 @@
 ;;;;   The timer ceiling is gone
 ;;;;     `initialDelayMs` and `maxDelayMs` are capped at MAX_TIMER_DELAY_MS
 ;;;;     upstream, which exists only because Node's `setTimeout` silently clamps a
-;;;;     larger value to one millisecond.  DSH.UTIL.TIMEOUT drops that constant
+;;;;     larger value to one millisecond.  EIKONAL.HARNESS.UTIL.TIMEOUT drops that constant
 ;;;;     for the same reason and this file drops its use: the bound is a
 ;;;;     positive finite number and nothing else.
 ;;;;
@@ -31,7 +31,7 @@
 ;;;;     the resolver is what captures the immutable policy, and the two answer
 ;;;;     different questions.  The resolver's checks are the authoritative ones.
 
-(in-package #:dsh.llm.llm)
+(in-package #:eikonal.harness.llm.llm)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Defaults

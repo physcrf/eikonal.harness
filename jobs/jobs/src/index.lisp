@@ -5,7 +5,7 @@
 ;;;; abstract members, and load the subclass as a plugin.  One implementation per
 ;;;; context; loading a second fails, which is cordis' standard duplicate-service
 ;;;; behavior.  The process-local registry lives in `@deepseek-ai/dsh-jobs-local' /
-;;;; DSH.JOBS.JOBS-LOCAL.
+;;;; EIKONAL.HARNESS.JOBS.JOBS-LOCAL.
 ;;;;
 ;;;; Implementations must honor these semantics, carried verbatim from the
 ;;;; original:
@@ -57,11 +57,11 @@
 ;;;;     `onJobDone', `onJobsChanged', and `attachController' file into `this.ctx'
 ;;;;     upstream, which Cordis' traceable proxy rebinds to the caller.  There is no
 ;;;;     proxy here, so CTX is an explicit first argument — the convention
-;;;;     DSH.CORE.AGENT, DSH.CORE.SESSION, and DSH.CORE.TOOLS follow.
+;;;;     EIKONAL.HARNESS.CORE.AGENT, EIKONAL.HARNESS.CORE.SESSION, and EIKONAL.HARNESS.CORE.TOOLS follow.
 ;;;;   A disposer is a plain function
 ;;;;     `() => void' and `() => disposer' are the same Common Lisp function; the
 ;;;;     optional `signal' argument of `wait' is a
-;;;;     DSH.UTIL.TIMEOUT:ABORT-SIGNAL, named in docstrings only — the seam reads no
+;;;;     EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL, named in docstrings only — the seam reads no
 ;;;;     signal, so that dependency stays off this package.
 ;;;;   `JobId' is a string and the brand is not ported
 ;;;;     See vocabulary.lisp.  A signature that carried `JobId' carries a string.
@@ -75,7 +75,7 @@
 ;;;; registered snapshot checks with a diagnostics service this port does not
 ;;;; provide.
 
-(in-package #:dsh.jobs.jobs)
+(in-package #:eikonal.harness.jobs.jobs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -84,7 +84,7 @@
 (defconstant +jobs-service-name+ 'jobs
   "The name the job registry registers under, as a context key.
 
-See DSH.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why this port's service names are
+See EIKONAL.HARNESS.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why this port's service names are
 symbols a consumer imports rather than strings it spells.")
 
 ;;; ---------------------------------------------------------------------------
@@ -111,7 +111,7 @@ An instance of exactly this class is the abstract seam mounted as a composition
 row, which the original refuses in its constructor.  A subclass is a real
 implementation, so it passes.
 
-The name is pinned here for the reason DSH.SHELL.SHELL pins its own: the base
+The name is pinned here for the reason EIKONAL.HARNESS.SHELL.SHELL pins its own: the base
 registers under `jobs' whatever a subclass is called, so a consumer that reads
 +JOBS-SERVICE-NAME+ finds whichever provider is loaded.  The caller's NAME is read
 from the keyword arguments, because a :BEFORE method runs before the slot initargs
@@ -223,7 +223,7 @@ invalid, unknown, or foreign input.  Answers the snapshot at settlement or timeo
 
 TIMEOUT-MS is a positive finite wait bound in milliseconds and CALLER is the
 waiting agent, checked against the owner.  SIGNAL is the optional cancellation of
-the wait itself, a DSH.UTIL.TIMEOUT:ABORT-SIGNAL carried untouched.")
+the wait itself, a EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL carried untouched.")
   (:method ((registry job-registry) id timeout-ms &optional caller signal)
     (declare (ignore id timeout-ms caller signal))
     (%unimplemented registry 'wait)))
@@ -234,7 +234,7 @@ the wait itself, a DSH.UTIL.TIMEOUT:ABORT-SIGNAL carried untouched.")
 
 CTX is the registering context — the port's answer for the original's traceable
 `this.ctx', which Cordis rebinds to the caller and which a Common Lisp call passes
-explicitly (see DSH.CORE.SYSTEM-PROMPT).  It decides both the scope whose owners
+explicitly (see EIKONAL.HARNESS.CORE.SYSTEM-PROMPT).  It decides both the scope whose owners
 the listener hears and the fiber that owns the registration.  LISTENER is a
 function of `(snapshot owner)' called with each terminal snapshot of those owners.
 Every listener is contained and never awaited.  No listener runs after service

@@ -7,7 +7,7 @@
 ;;;; and cold-read ladders observable across a "restart": a second context opens
 ;;;; the same root and reads what the first one wrote.
 
-(in-package #:dsh.session.session-projection-cache/tests)
+(in-package #:eikonal.harness.session.session-projection-cache/tests)
 
 (def-suite session-projection-cache-suite
   :description "The persisted projection cache: mandatory and throttled writes, the listing read, and the cold-read shortcut.")
@@ -129,7 +129,7 @@
     (ensure-directories-exist path)
     (with-open-file (out path :direction :output :if-exists :supersede
                               :if-does-not-exist :create)
-      (write-string (dsh.util.json:json-stringify
+      (write-string (eikonal.harness.util.json:json-stringify
                      (list :version +projection-cache-domain-version+
                            :record (list :identity identity :rows rows)))
                     out))))
@@ -547,7 +547,7 @@
     (ensure-directories-exist path)
     (with-open-file (out path :direction :output :if-exists :supersede
                               :if-does-not-exist :create)
-      (write-string (dsh.util.json:json-stringify
+      (write-string (eikonal.harness.util.json:json-stringify
                      (list :version 2
                            :record (list :identity (list :format-version +session-format-version+
                                                          :created-at 0 :is-seeded nil

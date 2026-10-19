@@ -9,7 +9,7 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.util.atomic-write
+(defpackage #:eikonal.harness.util.atomic-write
   (:use #:cl)
   (:export
    ;; replacement

@@ -26,7 +26,7 @@
 ;;;;     its name is in the sentence rather than in a slot of its own: one place
 ;;;;     a message can be wrong instead of two.
 
-(in-package #:dsh.spill.spill)
+(in-package #:eikonal.harness.spill.spill)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

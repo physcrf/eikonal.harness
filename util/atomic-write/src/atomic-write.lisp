@@ -27,7 +27,7 @@
 ;;;; against an open handle.  Here a failed rename or lock create is reported as
 ;;;; the kernel reported it, and only "already exists" is read as contention.
 
-(in-package #:dsh.util.atomic-write)
+(in-package #:eikonal.harness.util.atomic-write)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Protocol invariants

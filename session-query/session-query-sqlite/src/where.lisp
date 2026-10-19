@@ -11,7 +11,7 @@
 ;;;;     `(:sql "…" :params (…) :predicate-count N)' is the original's `SqlWhere'.  The SQL text is
 ;;;;     the same, because a test can read it.
 
-(in-package #:dsh.session-query.session-query-sqlite)
+(in-package #:eikonal.harness.session-query.session-query-sqlite)
 
 (defun %append-list-bindings (params values)
   "VALUES appended to PARAMS, answering `?, ?, …' for them.
@@ -74,10 +74,10 @@ and SQLite compares the cast form with the integer bound."
             params (append params (list to))))
     (values clauses params)))
 
-(dsh.util.closed-set:define-closed-set +availability-kinds+ availability-kind-p
+(eikonal.harness.util.closed-set:define-closed-set +availability-kinds+ availability-kind-p
   (:live :persisted))
 
-(dsh.util.closed-set:define-closed-dispatch %availability-column (value) +availability-kinds+
+(eikonal.harness.util.closed-set:define-closed-dispatch %availability-column (value) +availability-kinds+
   (:live "live = 1")
   (:persisted "persisted = 1"))
 
@@ -87,7 +87,7 @@ and SQLite compares the cast form with the integer bound."
 The dispatch is exhaustive at compile time; at run time a caller's value still leaves the seam
 through the code the service documents, not through a generic closed-set error."
   (handler-case (%availability-column value)
-    (dsh.util.closed-set:closed-set-error ()
+    (eikonal.harness.util.closed-set:closed-set-error ()
       (%fail "SESSION_QUERY_INVALID_FILTER"
              "session availability filter contains unknown value ~s" value))))
 

@@ -14,7 +14,7 @@
 ;;;;     walk stops after 400 days (the Gregorian repetition window) and answers the
 ;;;;     committed target, which is the same value when the walk would succeed.
 
-(in-package #:dsh.schedule.schedule)
+(in-package #:eikonal.harness.schedule.schedule)
 
 (defparameter +wall-search-days+ 400
   "How many local dates a wall-clock search walks before giving up.")

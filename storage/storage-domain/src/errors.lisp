@@ -8,7 +8,7 @@
 ;;;; spec and for a caller naming an undeclared member.  A Common Lisp caller
 ;;;; routes on the condition's type, which the framework compares for it, so
 ;;;; each code is also a class here on one base that keeps the code readable —
-;;;; the reading dsh.storage.storage and dsh.session.session-projection record
+;;;; the reading eikonal.harness.storage.storage and eikonal.harness.session.session-projection record
 ;;;; for theirs.
 ;;;;
 ;;;; Differences from the original:
@@ -18,7 +18,7 @@
 ;;;;     failures pass through as `StorageError' and the domain layer never
 ;;;;     rewraps them.  The same split is kept here, so a handler for the hub's
 ;;;;     family does not catch a domain refusal and the reverse is also true.
-;;;;     DSH.STORAGE.STORAGE-JSON, being a backend, descends from the hub's base
+;;;;     EIKONAL.HARNESS.STORAGE.STORAGE-JSON, being a backend, descends from the hub's base
 ;;;;     instead; see that system's `errors.lisp'.
 ;;;;   The untagged Errors are classes with codes too
 ;;;;     A misdeclared spec (bad name, version, layout, …) and a caller naming
@@ -37,7 +37,7 @@
 ;;;;     asked to accept; the report spells the sentinel in prose rather than
 ;;;;     quoting the symbol.
 
-(in-package #:dsh.storage.storage-domain)
+(in-package #:eikonal.harness.storage.storage-domain)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

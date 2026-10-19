@@ -1,13 +1,13 @@
 ;;;; suite.lisp --- the suite, its assertion helpers, and the entry point
 ;;;;
-;;;; The reporting style is the one dsh.storage.storage and
-;;;; dsh.storage.storage-json use.  Two refusal readers live here rather than
+;;;; The reporting style is the one eikonal.harness.storage.storage and
+;;;; eikonal.harness.storage.storage-json use.  Two refusal readers live here rather than
 ;;;; one, because this form's own family descends from `error' while the hub's
 ;;;; family and a backend's are a different family: a case that expects a
 ;;;; pass-through backend refusal and one that expects a domain refusal must not
 ;;;; be satisfied by the other.
 
-(in-package #:dsh.storage.storage-domain/tests)
+(in-package #:eikonal.harness.storage.storage-domain/tests)
 
 (def-suite storage-domain-suite
   :description "The storage domain data form: declarations, opened domains, the change event, and the durability contract.")

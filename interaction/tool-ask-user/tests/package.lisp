@@ -5,13 +5,13 @@
 ;;;; own package: the tool registry, the prompt registry, the agent registry, the
 ;;;; session store, and the user-questions seam.
 ;;;;
-;;;; CORDIS is qualified rather than used, the way DSH.SHELL.TOOL-BASH's suite
+;;;; CORDIS is qualified rather than used, the way EIKONAL.HARNESS.SHELL.TOOL-BASH's suite
 ;;;; does, so the scope-chain vocabulary the module itself never mentions stays
 ;;;; out of scope.
 
-(defpackage #:dsh.interaction.tool-ask-user/tests
+(defpackage #:eikonal.harness.interaction.tool-ask-user/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.interaction.tool-ask-user
+  (:import-from #:eikonal.harness.interaction.tool-ask-user
                 #:tool-ask-user
                 #:+tool-name+
                 #:ask-user-tool-definition
@@ -24,27 +24,27 @@
                 #:timed-parameters-spec
                 #:timed-output-schema-spec
                 #:is-timed-ask-user-question-schema)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime
                 #:tool-runtime-get
                 #:tool-runtime-schemas
                 #:tool-runtime-execute)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:system-prompt)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-registry
                 #:agent-registry-enter)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-create)
-  (:import-from #:dsh.interaction.user-questions
+  (:import-from #:eikonal.harness.interaction.user-questions
                 #:user-question-service)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)
   (:export #:run-tests))

@@ -10,12 +10,12 @@
 ;;;;   The transport is a fixture, not a stubbed global
 ;;;;     The original stubs `undici' or spies on `publicHttpNetwork'.  Here the
 ;;;;     provider carries a `:fetch' option, so a recording transport observes the
-;;;;     same request plist DSH.UTIL.HTTP would send.  The custom resolver the
+;;;;     same request plist EIKONAL.HARNESS.UTIL.HTTP would send.  The custom resolver the
 ;;;;     provider tests inject stands in for `vi.spyOn(publicHttpNetwork, "resolve")'.
 ;;;;   The proxy cases are not ported
 ;;;;     `proxy.spec.ts' drives a real proxy and a real origin server to prove a
 ;;;;     request is tunnelled and that loopback is never routed through a proxy.
-;;;;     There is no proxy policy in this port — the transport is DSH.UTIL.HTTP,
+;;;;     There is no proxy policy in this port — the transport is EIKONAL.HARNESS.UTIL.HTTP,
 ;;;;     whose proxy behavior belongs to its own suite — so those cases have no
 ;;;;     counterpart.  The one pure predicate that file also exercises,
 ;;;;     `isNonPublicIpLiteral', is ported here directly.
@@ -41,7 +41,7 @@
 ;;;;     resolver or transport that aborts synchronously, and a transport failure
 ;;;;     observed under an aborted signal.
 
-(in-package #:dsh.web.web-fetch-http/tests)
+(in-package #:eikonal.harness.web.web-fetch-http/tests)
 
 (def-suite web-fetch-http-suite
   :description "The public HTTP(S) fetch provider: URL and content policy, public addresses, caps, redirects, and refusal.")

@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.schedule.schedule
+(defpackage #:eikonal.harness.schedule.schedule
   (:use #:cl)
   (:export
    #:+max-title-length+

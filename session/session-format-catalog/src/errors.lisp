@@ -4,8 +4,8 @@
 ;;;; sites of packages/session/session-format-catalog/src/current.ts.  Each throw
 ;;;; carries no type, so the only thing a caller can match is the wording; the
 ;;;; class is new information rather than a ported shape.  It lives on the one
-;;;; base condition below, keeping the reading DSH.CORE.SESSION and
-;;;; DSH.COMPACTION.COMPACTION-IMAGE-OFFLOAD record for theirs: a base with a
+;;;; base condition below, keeping the reading EIKONAL.HARNESS.CORE.SESSION and
+;;;; EIKONAL.HARNESS.COMPACTION.COMPACTION-IMAGE-OFFLOAD record for theirs: a base with a
 ;;;; stable `code' slot, its reader, and one subclass per refusal whose report is
 ;;;; computed from its slots.
 ;;;;
@@ -27,7 +27,7 @@
 ;;;;     artifact site, so one class carries both; the slot-based report renders
 ;;;;     whichever versions that site supplied.
 
-(in-package #:dsh.session.session-format-catalog)
+(in-package #:eikonal.harness.session.session-format-catalog)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

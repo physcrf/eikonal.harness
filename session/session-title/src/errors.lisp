@@ -8,7 +8,7 @@
 ;;;; other refusal is a SESSION-TITLE-ERROR, both carrying the sentence a caller
 ;;;; and the test suite read.
 
-(in-package #:dsh.session.session-title)
+(in-package #:eikonal.harness.session.session-title)
 
 (define-condition session-title-error (error)
   ((message :initarg :message :initform nil :reader session-title-error-message)

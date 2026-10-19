@@ -8,9 +8,9 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.session.session-projection-cache/tests
+(defpackage #:eikonal.harness.session.session-projection-cache/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.session.session-projection-cache
+  (:import-from #:eikonal.harness.session.session-projection-cache
                 #:+session-projection-cache-service-name+
                 #:+projection-cache-domain-name+
                 #:+projection-cache-domain-version+
@@ -36,7 +36,7 @@
                 #:service-ctx
                 #:+log-warn+
                 #:message-args)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:+sessions-service-name+
                 #:event-data
@@ -57,23 +57,23 @@
                 #:session-store-create
                 #:session-store-fork
                 #:session-store-get)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry
                 #:session-projection-registry-register)
-  (:import-from #:dsh.storage.storage
+  (:import-from #:eikonal.harness.storage.storage
                 #:storage)
-  (:import-from #:dsh.storage.storage-json
+  (:import-from #:eikonal.harness.storage.storage-json
                 #:storage-json)
-  (:import-from #:dsh.storage.storage-domain
+  (:import-from #:eikonal.harness.storage.storage-domain
                 #:domain-table
                 #:kv-table-get
                 #:storage-domain-plugin)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field
                 #:json-parse)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
   (:export #:run-tests))

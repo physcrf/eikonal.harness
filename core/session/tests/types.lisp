@@ -1,6 +1,6 @@
 ;;;; types.lisp --- log positions, the storage header, and the event envelope
 
-(in-package #:dsh.core.session/tests)
+(in-package #:eikonal.harness.core.session/tests)
 
 (in-suite session-suite)
 

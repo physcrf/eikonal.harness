@@ -14,7 +14,7 @@
 ;;;;
 ;;;;     `SessionFeedbackService extends TypertRemoteService' and marks `record'
 ;;;;     with `@Remote'.  This repository does not port typert's Remote (see
-;;;;     DSH.INTERACTION.COMMANDS and DSH.GOAL.GOAL, which record the same), so
+;;;;     EIKONAL.HARNESS.INTERACTION.COMMANDS and EIKONAL.HARNESS.GOAL.GOAL, which record the same), so
 ;;;;     the class is an ordinary CORDIS:DEFSERVICE and `record' is the plain
 ;;;;     function SESSION-FEEDBACK-RECORD.  The published namespace and the
 ;;;;     Remote method name have no counterpart.
@@ -30,7 +30,7 @@
 ;;;;
 ;;;;     `recordFeedback' spreads two optional members, so a submission carrying
 ;;;;     neither records `{}'.  The empty plist is NIL here and NIL is JSON false,
-;;;;     so the correctly spelled empty object is DSH.UTIL.JSON's +EMPTY-OBJECT+,
+;;;;     so the correctly spelled empty object is EIKONAL.HARNESS.UTIL.JSON's +EMPTY-OBJECT+,
 ;;;;     which is what an entry with neither member records.
 ;;;;
 ;;;;   The anonymous identity is read from the process home
@@ -48,7 +48,7 @@
 ;;;;     reads have the same answer through DERIVE-EVENT-MESSAGE, which is NIL for
 ;;;;     a `feedback/record' event.
 
-(in-package #:dsh.feedback.command-feedback)
+(in-package #:eikonal.harness.feedback.command-feedback)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns

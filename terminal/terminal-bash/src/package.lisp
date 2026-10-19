@@ -6,16 +6,16 @@
 ;;;; Every name this module consumes from another seam is imported rather than
 ;;;; reached through a package prefix, because this is a consumer of those
 ;;;; vocabularies and not an extension of them — the reading
-;;;; DSH.SUBPROCESS.SUBPROCESS-LOCAL settled on.  The terminal seam lends the
+;;;; EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS-LOCAL settled on.  The terminal seam lends the
 ;;;; backend, session, operation, and request shapes this module implements; the
 ;;;; subprocess seam lends the terminal primitive it spawns; the sandbox seam
 ;;;; lends CONFINEMENT and its policy owner lends the resolved policy; the
 ;;;; projection registry lends the folded sandbox mode the fence reads; and the
 ;;;; agent vocabulary lends the owner a session belongs to.
 
-(defpackage #:dsh.terminal.terminal-bash
+(defpackage #:eikonal.harness.terminal.terminal-bash
   (:use #:cl)
-  (:import-from #:dsh.terminal.terminal
+  (:import-from #:eikonal.harness.terminal.terminal
                 #:+terminals-service-name+
                 #:+terminal-signals+
                 #:terminal-signal-p
@@ -54,7 +54,7 @@
                 #:terminal-send-read-truncated
                 #:terminal-backend-cleanup-error
                 #:unimplemented-operation-error)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-spawn-terminal
                 #:subprocess-terminal-handle
@@ -73,25 +73,25 @@
                 #:spawn-terminal-spec-terminal-type
                 #:spawn-terminal-spec-grace-ms
                 #:spawn-terminal-spec-signal)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:+sandbox-service-name+
                 #:sandbox-confine)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-resolve
                 #:sandbox-policy-default-mode)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry-state-of)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:event-type
                 #:event-data)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-id
                 #:agent-ctx
                 #:agent-session)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-reason)
   (:export

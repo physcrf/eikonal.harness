@@ -1,6 +1,6 @@
 ;;;; tool-updates.lisp --- the developer-message and declaration projection
 
-(in-package #:dsh.llm.llm/tests)
+(in-package #:eikonal.harness.llm.llm/tests)
 
 (in-suite llm-suite)
 

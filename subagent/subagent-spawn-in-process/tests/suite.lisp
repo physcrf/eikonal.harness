@@ -5,7 +5,7 @@
 ;;;; production loop and factory), a scripted adapter for the child's one call,
 ;;;; and one published parent agent whose log the backend reads.
 
-(in-package #:dsh.subagent.subagent-spawn-in-process/tests)
+(in-package #:eikonal.harness.subagent.subagent-spawn-in-process/tests)
 
 (def-suite spawn-suite
   :description "The in-process spawn subagent backend: its provider contract, its fresh children, and its continuable contribution.")
@@ -59,25 +59,25 @@
 The provider backends read a parent's log rather than its behaviour, so a case
 that is about the seed writes the log it wants instead of driving a model."
   (let ((session (agent-session parent)))
-    (dsh.core.session:session-append session :turn/start (list :turn turn))
-    (dsh.core.session:session-append session :turn/end
+    (eikonal.harness.core.session:session-append session :turn/start (list :turn turn))
+    (eikonal.harness.core.session:session-append session :turn/end
                                      (list :turn turn :reason (list :kind kind)))))
 
 (defun request-for (fixture &optional prompt)
   "The resolved one-shot request the seam would hand the provider."
   (list :parent (provider-fixture-parent fixture)
         :prompt (vector (list :type :text :text (or prompt "go")))
-        :descriptor (dsh.subagent.subagent:snapshot-subagent-descriptor
+        :descriptor (eikonal.harness.subagent.subagent:snapshot-subagent-descriptor
                      (list :mode :one-shot :provider "spawn"))))
 
 (defun child-of (run)
   "RUN's local child agent."
-  (dsh.subagent.subagent:subagent-run-local-agent run))
+  (eikonal.harness.subagent.subagent:subagent-run-local-agent run))
 
 (defun run-result (run)
   "RUN's settled result, or the error it settled with."
   (multiple-value-bind (value error)
-      (job-completion-await (dsh.subagent.subagent:subagent-run-result run))
+      (job-completion-await (eikonal.harness.subagent.subagent:subagent-run-result run))
     (or value error)))
 
 (defun run-tests ()

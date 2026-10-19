@@ -9,7 +9,7 @@
 ;;;; rather than a constructor argument, because a Common Lisp service is
 ;;;; constructed by the framework from the config its fiber resolved.
 
-(in-package #:dsh.credentials.credentials/tests)
+(in-package #:eikonal.harness.credentials.credentials/tests)
 
 (cordis:defservice memory-credentials (credentials)
     ((store :initform (make-hash-table :test #'equal)

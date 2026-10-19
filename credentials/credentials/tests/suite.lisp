@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.credentials.credentials/tests)
+(in-package #:eikonal.harness.credentials.credentials/tests)
 
 (def-suite credentials-suite
   :description "The two credential key grammars and the seam over them.")

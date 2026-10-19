@@ -6,9 +6,9 @@
 ;;;; subprocess seam and its local provider, the spill seam, and the shared
 ;;;; harness-error vocabulary.
 
-(defpackage #:dsh.fs.tool-fs-search/tests
+(defpackage #:eikonal.harness.fs.tool-fs-search/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.fs.tool-fs-search
+  (:import-from #:eikonal.harness.fs.tool-fs-search
                 #:tool-fs-search
                 #:+config-schema+
                 #:check-config
@@ -58,7 +58,7 @@
                 #:present-grep-call
                 #:present-grep-result
                 #:apply-grep-tool)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime
                 #:tool-runtime-register
@@ -68,14 +68,14 @@
                 #:tool-runtime-restrict
                 #:define-tool
                 #:+tool-aborted-before-dispatch+)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt
                 #:system-prompt-section
                 #:system-prompt-assemble
                 #:system-prompt-get-section-order
                 #:render-prompt)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id
@@ -83,7 +83,7 @@
                 #:agent-session
                 #:agent-registry
                 #:agent-registry-register)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:+sessions-service-name+
                 #:session-create
@@ -92,11 +92,11 @@
                 #:session-header
                 #:session-header-cwd
                 #:session-id)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-of
                 #:scope-ctx)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-runtime
                 #:subprocess-spawn
@@ -117,18 +117,18 @@
                 #:stdio-stdout
                 #:stdio-stderr
                 #:collect-max-bytes)
-  (:import-from #:dsh.subprocess.subprocess-local
+  (:import-from #:eikonal.harness.subprocess.subprocess-local
                 #:local-subprocess-runtime)
-  (:import-from #:dsh.spill.spill
+  (:import-from #:eikonal.harness.spill.spill
                 #:spill-store
                 #:save-text)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field
                 #:json-stringify)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort
                 #:abort-signal-aborted-p

@@ -1,6 +1,6 @@
 ;;;; protocol.lisp --- the handshake and the paged listing
 
-(in-package #:dsh.mcp.mcp-client/tests)
+(in-package #:eikonal.harness.mcp.mcp-client/tests)
 
 (in-suite mcp-client-suite)
 

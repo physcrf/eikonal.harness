@@ -30,7 +30,7 @@
 ;;;;   %EVENT-LABEL       is the original's `` `${type} ${seq}' '', downcased
 ;;;;                      because an event type is a keyword here.
 
-(in-package #:dsh.session.session-format-v1-to-v2)
+(in-package #:eikonal.harness.session.session-format-v1-to-v2)
 
 (defconstant +max-safe-integer+ 9007199254740991
   "2^53-1, the largest integer a JavaScript reader represents exactly.")
@@ -85,7 +85,7 @@ keeps a refusal's wording identical across the two implementations."
   (cond ((stringp value) value)
         ((eq value t) "true")
         ((null value) "false")
-        ((eq value 'null) "null")
+        ((json-null-p value) "null")
         ((integerp value) (format nil "~d" value))
         ((symbolp value) (string-downcase (symbol-name value)))
         (t (format nil "~a" value))))

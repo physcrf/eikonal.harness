@@ -16,7 +16,7 @@
 ;;;;     The original's callbacks are "contained by the registry, never awaited"; one
 ;;;;     listener's error must not stop the rest, so each call is guarded.
 
-(in-package #:dsh.jobs.jobs)
+(in-package #:eikonal.harness.jobs.jobs)
 
 (defstruct (job-event-stream (:constructor make-job-event-stream
                                  (&key (owner-in-scope-p (constantly nil)))))

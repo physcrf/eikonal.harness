@@ -28,7 +28,7 @@
 ;;;;     ABORT-SIGNAL-REASON, so only a non-condition reason reaches
 ;;;;     COMMAND-ABORTED-ERROR, whose slot is always a string.
 
-(in-package #:dsh.interaction.commands)
+(in-package #:eikonal.harness.interaction.commands)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

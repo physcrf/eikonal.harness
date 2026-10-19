@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.telemetry.otel/tests
-  (:use #:cl #:fiveam #:dsh.telemetry.otel)
+(defpackage #:eikonal.harness.telemetry.otel/tests
+  (:use #:cl #:fiveam #:eikonal.harness.telemetry.otel)
   (:export #:run-tests #:otel-suite))

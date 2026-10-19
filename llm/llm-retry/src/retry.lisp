@@ -65,7 +65,7 @@
 ;;;;
 ;;;;     `RetryId` is a branded string whose constructor is an identity cast; the
 ;;;;     port mints the uuid directly, as it does for the five branded ids of
-;;;;     dsh.llm.llm.
+;;;;     eikonal.harness.llm.llm.
 ;;;;
 ;;;;   The open-step route lookup is not ported
 ;;;;     `history.ts`'s `providerForOpenStep` has one production caller, the
@@ -73,7 +73,7 @@
 ;;;;
 ;;;;   The invariant companion is not ported
 ;;;;     `invariant.ts` validates retry records through `ctx.invariants` and
-;;;;     `ctx.sessions`; this port has neither service.  dsh.llm.llm's
+;;;;     `ctx.sessions`; this port has neither service.  eikonal.harness.llm.llm's
 ;;;;     `invariant.ts` was left behind for the same reason.
 ;;;;
 ;;;;   The session-projection unit lives with the plugin
@@ -86,13 +86,13 @@
 ;;;;     PLUGIN.LISP declares it as the plugin's validator, so the loader refuses a
 ;;;;     `retryPolicy` stated at the executor's own top level before the body runs.
 
-(in-package #:dsh.llm.llm-retry)
+(in-package #:eikonal.harness.llm.llm-retry)
 
 (defparameter +retry-event+ :llm/retry
   "Name of the durable record written before one scheduled retry wait.
 
-It is the session format's own type, which DSH.CORE.SESSION lists as known and
-DSH.LLM.TOKEN-METER consumes.  Its data is :RETRY-ID, :TURN, :STEP, :PROVIDER,
+It is the session format's own type, which EIKONAL.HARNESS.CORE.SESSION lists as known and
+EIKONAL.HARNESS.LLM.TOKEN-METER consumes.  Its data is :RETRY-ID, :TURN, :STEP, :PROVIDER,
 :MODE, :POLICY-KEY, :RETRY, :MAX-RETRIES in normal mode only, :DELAY-MS, and
 :FAILURE.")
 
@@ -175,8 +175,8 @@ float this port's jitter arithmetic produces."
 
 (defun %aborted-p (signal lifetime)
   "Whether the request's SIGNAL or the plugin's LIFETIME has aborted."
-  (or (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
-      (dsh.util.timeout:abort-signal-aborted-p lifetime)))
+  (or (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
+      (eikonal.harness.util.timeout:abort-signal-aborted-p lifetime)))
 
 (defun %settle-downstream (next)
   "NEXT's decision, or the failure that replaced it.
@@ -193,9 +193,9 @@ await."
 Answers NIL when the wait was cancelled — which is also what an already-aborted
 request answers — and `(:kind :retry)` once the wait completed."
   (let* ((signal (getf payload :signal))
-         (fused (dsh.util.timeout:fuse-abort-signals
+         (fused (eikonal.harness.util.timeout:fuse-abort-signals
                  (list signal (getf environment :lifetime)))))
-    (when (dsh.util.timeout:abort-signal-aborted-p fused)
+    (when (eikonal.harness.util.timeout:abort-signal-aborted-p fused)
       (return-from %retry-backoff nil))
     (let ((data (list :retry-id retry-id
                       :turn (getf payload :turn)
@@ -266,7 +266,7 @@ sample."
                  (>= previous-retry (retry-policy-max-retries policy)))
         (return-from recover-request-error (funcall next)))
       (let* ((retry (1+ previous-retry))
-             (retry-id (or (getf previous :retry-id) (dsh.util.crypto:random-uuid)))
+             (retry-id (or (getf previous :retry-id) (eikonal.harness.util.crypto:random-uuid)))
              (sample (lambda () (%random environment)))
              (hint (getf (getf payload :failure) :provider-retry-after-ms))
              (delay-ms

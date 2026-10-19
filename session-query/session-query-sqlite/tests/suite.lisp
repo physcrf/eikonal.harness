@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- budgets, quoting, and page sizes
 
-(in-package #:dsh.session-query.session-query-sqlite/tests)
+(in-package #:eikonal.harness.session-query.session-query-sqlite/tests)
 
 (def-suite sqlite-index-suite :description "The SQLite session-search index's query rules.")
 
@@ -8,7 +8,7 @@
 
 (defun code-of (thunk)
   "The session-search failure code THUNK signalled, or NIL."
-  (dsh.util.test-support:code-of thunk #'session-query-sqlite-error-code))
+  (eikonal.harness.util.test-support:code-of thunk #'session-query-sqlite-error-code))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The budgets
@@ -70,4 +70,4 @@
   (is (equal "abc" (materialize-cursor "abc")))
   (is (equal "SESSION_QUERY_INVALID_CURSOR" (code-of (lambda () (materialize-cursor 42))))))
 
-(dsh.util.test-support:define-test-runner run-tests sqlite-index-suite "Harness SQLite index Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests sqlite-index-suite "Harness SQLite index Common Lisp port")

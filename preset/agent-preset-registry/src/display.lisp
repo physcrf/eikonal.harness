@@ -17,7 +17,7 @@
 ;;;;     `t(key)' is `(FUNCALL TRANSLATOR KEY)'; it answers the active locale's
 ;;;;     copy for that key.
 
-(in-package #:dsh.preset.agent-preset-registry)
+(in-package #:eikonal.harness.preset.agent-preset-registry)
 
 (defparameter +built-in-preset-keys+
   '(("standard" . (:preset-standard-name :preset-standard-description))

@@ -16,13 +16,13 @@
 ;;;;     `{ default, selectedDefault }' is `(:default "standard" :selected-default
 ;;;;     nil)'; a NIL selection is the original's absent volatile value.
 
-(in-package #:dsh.preset.agent-preset-registry)
+(in-package #:eikonal.harness.preset.agent-preset-registry)
 
 (defparameter +agent-presets-service-name+ 'agent-presets
   "The service name the preset registry registers under.
 
 A symbol like the port's other service names; the child-composition glue in
-DSH.SUBAGENT.SUBAGENT already looks it up by this spelling.")
+EIKONAL.HARNESS.SUBAGENT.SUBAGENT already looks it up by this spelling.")
 
 (defun make-agent-preset-policy (&key default selected-default)
   "One registry selection policy.

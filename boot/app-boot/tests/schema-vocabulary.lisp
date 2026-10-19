@@ -1,6 +1,6 @@
 ;;;; schema-vocabulary.lisp --- the document's keyword vocabulary
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (def-suite schema-vocabulary-suite
   :description "The JSON Schema vocabulary a configuration document may use.")

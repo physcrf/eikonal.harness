@@ -1,13 +1,13 @@
 ;;;; suite.lisp --- the Perplexity search provider
 
-(in-package #:dsh.web.web-search-perplexity/tests)
+(in-package #:eikonal.harness.web.web-search-perplexity/tests)
 
 (def-suite perplexity-suite :description "The Perplexity-backed search provider.")
 
 (in-suite perplexity-suite)
 
 (defun json-body (value)
-  (dsh.util.json:json-stringify value))
+  (eikonal.harness.util.json:json-stringify value))
 
 (defun recording-transport (response)
   "A transport answering RESPONSE and recording the request it was given."
@@ -18,7 +18,7 @@
             (lambda () requests))))
 
 (defun field (object name)
-  (dsh.util.json:json-object-field object name))
+  (eikonal.harness.util.json:json-object-field object name))
 
 (test a-structured-result-omits-blank-fields
   (let ((source (map-perplexity-result (list "url" "https://example.test/a"
@@ -61,7 +61,7 @@
                                                        :fetch transport))))
       (web-search-provider-search provider (make-web-search-request :query "q" :max-results 9))
       (let* ((request (first (funcall requests)))
-             (body (dsh.util.json:json-parse (getf request :body)))
+             (body (eikonal.harness.util.json:json-parse (getf request :body)))
              (message (aref (field body "messages") 0)))
         (is (equal "https://api.perplexity.ai/chat/completions" (getf request :url)))
         (is (equal :post (getf request :method)))
@@ -78,7 +78,7 @@
     (let ((provider (make-perplexity-search-provider
                      :options (make-perplexity-options :api-key "k" :fetch transport))))
       (web-search-provider-search provider (make-web-search-request :query "q"))
-      (let ((body (dsh.util.json:json-parse (getf (first (funcall requests)) :body))))
+      (let ((body (eikonal.harness.util.json:json-parse (getf (first (funcall requests)) :body))))
         (is (null (field body "search_recency_filter")))))))
 
 (test an-http-error-carries-the-nested-or-string-detail

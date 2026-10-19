@@ -15,7 +15,7 @@
 ;;;;     `resolve(profileDir, path)' is a merge against the profile directory, with
 ;;;;     a leading `~' expanded first, as the original does.
 
-(in-package #:dsh.boot.plugin-manager)
+(in-package #:eikonal.harness.boot.plugin-manager)
 
 (defparameter +non-registry-value+
   (ppcre:create-scanner

@@ -16,14 +16,14 @@
 ;;;; lossless snapshot and freeze, and the compaction seam's `token-meter'
 ;;;; service class with the two generics this package implements.
 
-(defpackage #:dsh.llm.token-meter
+(defpackage #:eikonal.harness.llm.token-meter
   (:use #:cl)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-freeze
                 #:snapshot-json-value)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-stringify)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:canonical-header
                 #:derive-event-message
                 #:event-data
@@ -36,11 +36,11 @@
                 #:session-log-offset
                 #:session-next-seq
                 #:session-seq)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:assemble-assistant-stream
                 #:assembler-blocks
                 #:content-block-type
@@ -59,7 +59,7 @@
                 #:token-usage-output-tokens
                 #:token-usage-reasoning-tokens
                 #:token-usage-total-tokens)
-  (:import-from #:dsh.compaction.compaction-basic
+  (:import-from #:eikonal.harness.compaction.compaction-basic
                 #:+token-meter-service-name+
                 #:make-token-measurement
                 #:make-token-measurement-node

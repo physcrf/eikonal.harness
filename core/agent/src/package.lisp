@@ -6,25 +6,25 @@
 ;;;; exports, so everything the module publishes is exported from here.
 ;;;;
 ;;;; Three neighbour vocabularies are imported rather than used, the way
-;;;; DSH.CORE.SESSION imports what it reads: this module is a consumer of the
+;;;; EIKONAL.HARNESS.CORE.SESSION imports what it reads: this module is a consumer of the
 ;;;; session log and the scope chain, and `use' would adopt the whole of each.
 
-(defpackage #:dsh.core.agent
+(defpackage #:eikonal.harness.core.agent
   (:use #:cl)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:scope-of
                 #:scope-target)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:event-data
                 #:event-seq
                 #:event-type
                 #:session-append
                 #:session-id
                 #:session-request-header)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:bound-context-summary
                 #:create-user-message)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
   (:export
    ;; the service name

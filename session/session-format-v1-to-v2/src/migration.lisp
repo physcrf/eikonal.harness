@@ -53,7 +53,7 @@
 ;;;;     kebab keyword by %MEMBER-NAME; a bare interpolation is %RENDER.  See
 ;;;;     `helpers.lisp'.
 
-(in-package #:dsh.session.session-format-v1-to-v2)
+(in-package #:eikonal.harness.session.session-format-v1-to-v2)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The frozen chunk envelope

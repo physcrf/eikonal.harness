@@ -8,7 +8,7 @@
 ;;;; message, so a case that checks a logged shadow price checks that the price
 ;;;; belongs to the node the event names.
 
-(in-package #:dsh.compaction.compaction-tool-result-pruner/tests)
+(in-package #:eikonal.harness.compaction.compaction-tool-result-pruner/tests)
 
 (def-suite pruner-suite
   :description "The tool-result pruner: the budgets and their refusals, the content transform, and the session transaction.")

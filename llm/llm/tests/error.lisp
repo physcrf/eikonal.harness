@@ -1,6 +1,6 @@
 ;;;; error.lisp --- the harness error base and the provider-message classifiers
 
-(in-package #:dsh.llm.llm/tests)
+(in-package #:eikonal.harness.llm.llm/tests)
 
 (in-suite llm-suite)
 
@@ -81,7 +81,7 @@
 (test marks-a-cycle-where-it-returns
   (let* ((first (harness "a" "X"))
          (second (harness "b" "X" first)))
-    (setf (slot-value first 'dsh.llm.llm::cause) second)
+    (setf (slot-value first 'eikonal.harness.llm.llm::cause) second)
     (is (same "a: b: <circular cause>" (error-chain first)))))
 
 (test renders-a-shared-cause-in-full-both-times

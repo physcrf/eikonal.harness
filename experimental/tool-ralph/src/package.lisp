@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.tool-ralph
+(defpackage #:eikonal.harness.experimental.tool-ralph
   (:use #:cl)
   (:export
    #:+ralph-tool-name+

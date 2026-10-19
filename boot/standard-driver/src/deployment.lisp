@@ -17,9 +17,9 @@
 ;;;;     states it as the keyword the sandbox policy and the approval row validate
 ;;;;     against, so a typo fails at configuration resolution rather than at a row.
 
-(in-package #:dsh.boot.standard-driver)
+(in-package #:eikonal.harness.boot.standard-driver)
 
-(defparameter +bin-name+ "dsh.boot.standard-driver"
+(defparameter +bin-name+ "eikonal.harness.boot.standard-driver"
   "The diagnostic prefix every boot failure from this driver carries.")
 
 ;;; ---------------------------------------------------------------------------
@@ -113,11 +113,11 @@ set to it."
   "Write TREE-ROWS for CONFIG to a fresh file and answer its namestring.
 
 The file is written with `*print-readably*' bound, so a workspace path holding
-reader syntax round-trips, and it is read back by DSH.BOOT.APP-BOOT:BOOT in the
+reader syntax round-trips, and it is read back by EIKONAL.HARNESS.BOOT.APP-BOOT:BOOT in the
 loader's expression package with `*read-eval*' off."
   (let ((path (merge-pathnames
                (format nil "dsh-standard-driver-~a.lisp"
-                       (dsh.util.crypto:random-uuid))
+                       (eikonal.harness.util.crypto:random-uuid))
                (uiop:temporary-directory))))
     (with-open-file (out path :direction :output
                               :if-exists :supersede
@@ -134,7 +134,7 @@ loader's expression package with `*read-eval*' off."
 A tree that fails to mount removes the file it was written to before signalling,
 so a failed boot leaves no generated file behind."
   (let ((path (write-tree-file config)))
-    (values (handler-case (dsh.boot.app-boot:boot +bin-name+ path)
+    (values (handler-case (eikonal.harness.boot.app-boot:boot +bin-name+ path)
               (error (condition)
                 (ignore-errors (delete-file path))
                 (error condition)))
@@ -157,4 +157,4 @@ teardown called twice, or on a half-built deployment, still answers T."
 
 This is the goal's own criterion made checkable: a standard tree whose audit is
 empty mounted every row it declares."
-  (dsh.boot.app-boot:inactive-entries ctx))
+  (eikonal.harness.boot.app-boot:inactive-entries ctx))

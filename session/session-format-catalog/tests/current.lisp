@@ -4,7 +4,7 @@
 ;;;; the same cases are the two tests below, in the same order, over the two
 ;;;; validators of `current.ts'.
 
-(in-package #:dsh.session.session-format-catalog/tests)
+(in-package #:eikonal.harness.session.session-format-catalog/tests)
 
 (in-suite catalog-suite)
 

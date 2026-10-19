@@ -18,9 +18,9 @@
 ;;;; service packages keep them, so the framework's shadowed names never reach
 ;;;; this namespace.
 
-(defpackage #:dsh.web.web-fetch-http
+(defpackage #:eikonal.harness.web.web-fetch-http
   (:use #:cl)
-  (:import-from #:dsh.web.web
+  (:import-from #:eikonal.harness.web.web
                 #:web-fetch-provider
                 #:web-fetch-provider-available-p
                 #:web-fetch-provider-fetch
@@ -31,9 +31,9 @@
                 #:web-fetch-request-url
                 #:+web-service-name+
                 #:web-runtime-register-fetch-provider)
-  (:import-from #:dsh.util.http
+  (:import-from #:eikonal.harness.util.http
                 #:http-request)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-reason)
   (:import-from #:babel

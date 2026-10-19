@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.fs.fs/tests)
+(in-package #:eikonal.harness.fs.fs/tests)
 
 (def-suite fs-suite
   :description "The filesystem seam: registration, disposal, and the provider contract.")

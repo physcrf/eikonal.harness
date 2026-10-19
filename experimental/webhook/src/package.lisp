@@ -1,10 +1,10 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.webhook
+(defpackage #:eikonal.harness.experimental.webhook
   (:use #:cl)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-object-p)
   (:export

@@ -23,7 +23,7 @@
 ;;;;     The option is accepted for parity and ignored, since this port has no
 ;;;;     `AbortSignal'; a cancellation cannot interrupt a synchronous call.
 
-(in-package #:dsh.session.session-persistence-jsonl)
+(in-package #:eikonal.harness.session.session-persistence-jsonl)
 
 (defun verify-current-generation-in-worker (path compression expected-id expected-event-count
                                             &optional expected-prefix signal)

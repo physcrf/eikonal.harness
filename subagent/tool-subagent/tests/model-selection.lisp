@@ -5,7 +5,7 @@
 ;;;; call those functions directly; the only fixture they need is the stubbed LLM
 ;;;; resolver the preflight reaches through.
 
-(in-package #:dsh.subagent.tool-subagent/tests)
+(in-package #:eikonal.harness.subagent.tool-subagent/tests)
 
 (in-suite model-selection-suite)
 

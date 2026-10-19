@@ -20,7 +20,7 @@
 ;;;;     An unchanged block, chunk, message, content vector, or stream answers the
 ;;;;     original object, which is how the original's `===' checks are written.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 (defparameter +v3-block-types+ '(:text :reasoning :image :file :tool-call :tool-result)
   "The block tags released V3 defines; every other tag is namespaced.")

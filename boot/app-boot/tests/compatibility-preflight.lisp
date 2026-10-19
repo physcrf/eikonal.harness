@@ -1,6 +1,6 @@
 ;;;; compatibility-preflight.lisp --- the row policy that denies incompatible plugins
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (in-suite app-boot-suite)
 

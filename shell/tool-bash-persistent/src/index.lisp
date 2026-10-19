@@ -27,12 +27,12 @@
 ;;;;     contract that matters: a persistent shell has one foreground.
 ;;;;   Deadlines are seconds, and the timeout sentence rounds them back
 ;;;;     `deadline(upstream, timeoutMs, code)' and `timeoutOf(...).timeoutMs' are
-;;;;     carried in MILLISECONDS upstream.  DSH.UTIL.TIMEOUT's MAKE-DEADLINE takes
+;;;;     carried in MILLISECONDS upstream.  EIKONAL.HARNESS.UTIL.TIMEOUT's MAKE-DEADLINE takes
 ;;;;     seconds and its TIMEOUT-REASON carries them, so the millisecond
 ;;;;     configuration is divided here and the sentence — which upstream rounds
 ;;;;     back to seconds — reads the reason's own seconds.
 ;;;;   A marker nonce is a UUID
-;;;;     `randomUUID()' is DSH.UTIL.CRYPTO:RANDOM-UUID, which is what the original
+;;;;     `randomUUID()' is EIKONAL.HARNESS.UTIL.CRYPTO:RANDOM-UUID, which is what the original
 ;;;;     calls.
 ;;;;   `ctx.tools.register' names the context explicitly
 ;;;;     The original relies on Cordis rebinding `this.ctx' to the caller.  A
@@ -43,7 +43,7 @@
 ;;;;     bare throws upstream; they are named conditions here, on the pattern the
 ;;;;     rest of this checkout follows.
 
-(in-package #:dsh.shell.tool-bash-persistent)
+(in-package #:eikonal.harness.shell.tool-bash-persistent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The marker and message vocabulary
@@ -359,7 +359,7 @@ checks does not read it twice."
            :accessor %queues)
    (lifecycle :initform (make-abort-signal)
               :reader persistent-shells-lifecycle)
-   (lock :initform (sb-thread:make-mutex :name "tool-bash-persistent shells")
+   (lock :initform (dsh-threads:make-mutex :name "tool-bash-persistent shells")
          :reader %shells-lock))
   (:documentation
    "One plugin load's owner-scoped shells and the per-owner serialization over them.
@@ -375,7 +375,7 @@ reaches a shell that is still being created."))
 
 (defmacro %with-shells-lock ((shells) &body body)
   "Run BODY holding SHELLS's lock.  Callers must not nest this."
-  `(sb-thread:with-mutex ((%shells-lock ,shells)) ,@body))
+  `(dsh-threads:with-mutex ((%shells-lock ,shells)) ,@body))
 
 (defun make-persistent-shells (ctx config)
   "Build the table and install its teardown on CTX's fiber."
@@ -505,9 +505,9 @@ Upstream chains promises per owner; the mutex states the same exclusivity."
   (let ((mutex (%with-shells-lock (shells)
                   (or (gethash owner (%queues shells))
                       (setf (gethash owner (%queues shells))
-                            (sb-thread:make-mutex
+                            (dsh-threads:make-mutex
                              :name "tool-bash-persistent owner"))))))
-    (sb-thread:with-mutex (mutex) (funcall thunk))))
+    (dsh-threads:with-mutex (mutex) (funcall thunk))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One command

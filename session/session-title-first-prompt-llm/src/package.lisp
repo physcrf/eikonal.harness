@@ -6,15 +6,15 @@
 ;;;; package re-exports the name, the inject list, the schema, and the installer
 ;;;; for the suite and for a host that composes the plugin by hand.
 
-(defpackage #:dsh.session.session-title-first-prompt-llm
+(defpackage #:eikonal.harness.session.session-title-first-prompt-llm
   (:use #:cl)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:llm)
-  (:import-from #:dsh.session.session-title
+  (:import-from #:eikonal.harness.session.session-title
                 #:+session-title-service-name+)
-  (:import-from #:dsh.session.session-title-llm
+  (:import-from #:eikonal.harness.session.session-title-llm
                 #:register-session-title-llm-provider
                 #:session-title-llm-config-fields
                 #:session-title-llm-error)

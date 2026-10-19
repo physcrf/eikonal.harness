@@ -73,7 +73,7 @@
 ;;;;     `handler-case' around the waterfall covers both, and a rogue return
 ;;;;     value outside the vocabulary is normalized the same way.
 
-(in-package #:dsh.interaction.user-approval)
+(in-package #:eikonal.harness.interaction.user-approval)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -82,7 +82,7 @@
 (defconstant +approval-service-name+ 'approval
   "The name the approval service registers under, as a context key.
 
-See DSH.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
 than the original's string.")
 
 (defparameter +approval-outcomes+ '(:allowed-once :rejected :cancelled :unavailable)

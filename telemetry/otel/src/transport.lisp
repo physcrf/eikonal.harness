@@ -13,7 +13,7 @@
 ;;;;     `LOG-TRANSPORT-OPTIONS' takes the environment as an alist, which is what makes
 ;;;;     the precedence (explicit options over environment over defaults) testable.
 
-(in-package #:dsh.telemetry.otel)
+(in-package #:eikonal.harness.telemetry.otel)
 
 (defparameter +default-timeout-millis+ 10000
   "The SDK's default export timeout, in milliseconds.")

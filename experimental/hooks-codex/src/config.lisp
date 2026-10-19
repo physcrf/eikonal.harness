@@ -15,7 +15,7 @@
 ;;;;   A timeout may use either spelling
 ;;;;     `timeout' or the `timeoutSec' alias, as the original accepts.
 
-(in-package #:dsh.experimental.hooks-codex)
+(in-package #:eikonal.harness.experimental.hooks-codex)
 
 (defparameter +codex-events+
   '("PreToolUse" "PostToolUse" "SessionStart" "UserPromptSubmit" "Stop")

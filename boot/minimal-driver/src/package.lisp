@@ -15,9 +15,9 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.boot.minimal-driver
+(defpackage #:eikonal.harness.boot.minimal-driver
   (:use #:cl)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:content-block-arguments
                 #:content-block-name
                 #:content-block-text
@@ -25,13 +25,13 @@
                 #:create-user-message
                 #:message-content
                 #:message-role)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-derive-messages)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-ctx
                 #:agent-followup
                 #:agent-session)
-  (:import-from #:dsh.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent-loop
                 #:+agent-loop-service-name+
                 #:agent-loop-create)
   (:export

@@ -5,7 +5,7 @@
 ;;;; that does depend on the host — whether this machine can really run bubblewrap —
 ;;;; asserts whichever of the two honest outcomes applies, and says so.
 
-(in-package #:dsh.sandbox.local/tests)
+(in-package #:eikonal.harness.sandbox.local/tests)
 
 (def-suite sandbox-local-suite
   :description "The local process-sandbox provider: its bubblewrap profile, its runner selection, its facts, its configuration refusals, and its fail-closed wrap.")

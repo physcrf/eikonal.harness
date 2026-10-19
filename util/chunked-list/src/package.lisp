@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.chunked-list
+(defpackage #:eikonal.harness.util.chunked-list
   (:use #:cl)
   (:export
    #:+chunk-capacity+

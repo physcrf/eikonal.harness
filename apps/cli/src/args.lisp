@@ -16,7 +16,7 @@
 ;;;;     Commander exits inside the parser; here `:help' and `:version' are modes, so a
 ;;;;     caller decides how to print and what status to answer.
 
-(in-package #:dsh.apps.cli)
+(in-package #:eikonal.harness.apps.cli)
 
 (define-condition cli-usage-error (error)
   ((message-text :initarg :message-text :reader cli-usage-error-message))

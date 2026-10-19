@@ -7,7 +7,7 @@
 ;;;; adapter before exercising a boundary.  Upstream's `crash-recovery.e2e.ts'
 ;;;; spawns a child process and SIGKILLs it at a failpoint to prove hard-crash
 ;;;; recovery; that belongs to the durable backend's own level
-;;;; (DSH.SESSION.SESSION-PERSISTENCE-JSONL) and is not ported here.
+;;;; (EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE-JSONL) and is not ported here.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -30,7 +30,7 @@
 ;;;;     so the name, inject list, and callback are read from the plugin spec
 ;;;;     instead.
 
-(in-package #:dsh.session.session-checkpoint-policy/tests)
+(in-package #:eikonal.harness.session.session-checkpoint-policy/tests)
 
 (def-suite session-checkpoint-policy-suite
   :description "The semantic durability checkpoints: the request, tool, and step boundaries, their fail-closed behavior, and disposal.")
@@ -61,7 +61,7 @@ session store and the persistence seam carry no injected dependency.  The
 persistence seam is the bare base class: these cases only need its presence, so
 none opens a handle through it."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'dsh.core.system-prompt:system-prompt '())
+    (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
     (load-plugin ctx 'session-store)
     (load-plugin ctx 'session-persistence)
     (load-plugin ctx 'tool-runtime)

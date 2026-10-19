@@ -7,7 +7,7 @@
 ;;;; authors therefore gets a condition class here, the collection CORDIS
 ;;;; already performed for property access, and the reports reproduce that
 ;;;; wording exactly: the text is what a surface renders and what
-;;;; DSH.LLM.LLM's ERROR-CHAIN walks into a `turn/end' failure.
+;;;; EIKONAL.HARNESS.LLM.LLM's ERROR-CHAIN walks into a `turn/end' failure.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -20,7 +20,7 @@
 ;;;;   A report is derived from the condition's own slots
 ;;;;     Six of the refusals name a value the caller needs — an agent id, a
 ;;;;     session id, an offending option — so that value is a slot and the
-;;;;     report is computed from it, which is DSH.SESSION.SESSION-PERSISTENCE's
+;;;;     report is computed from it, which is EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE's
 ;;;;     reading: one place a message can be wrong instead of two.
 ;;;;
 ;;;;   Two re-signals are deliberately outside the family
@@ -34,7 +34,7 @@
 ;;;;     reader per member, since the two members are the one shape this
 ;;;;     aggregate ever has.
 
-(in-package #:dsh.core.agent-loop)
+(in-package #:eikonal.harness.core.agent-loop)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

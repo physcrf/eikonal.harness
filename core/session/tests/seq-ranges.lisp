@@ -1,6 +1,6 @@
 ;;;; seq-ranges.lisp --- lossless range encoding for stored source sequences
 
-(in-package #:dsh.core.session/tests)
+(in-package #:eikonal.harness.core.session/tests)
 
 (in-suite session-suite)
 

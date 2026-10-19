@@ -11,7 +11,7 @@
 ;;;; The booting itself lives in DEPLOYMENT.LISP, because the interactive entry in
 ;;;; TERMINAL.LISP boots through the same door and opens no port at all.
 
-(in-package #:dsh.boot.minimal-driver)
+(in-package #:eikonal.harness.boot.minimal-driver)
 
 (defun parse-options (argv)
   "ARGV as the driver's own option plist.
@@ -69,7 +69,7 @@ the parsing without starting a process."
           (force-output)
           (unwind-protect
                (progn
-                 (sb-thread:join-thread (server-thread server) :default nil)
+                 (dsh-threads:join-thread (server-thread server) :default nil)
                  ;; A listener that died of its own error is not a normal stop,
                  ;; and a host reading only "stopped" could not tell.
                  (let ((failure (server-failure server)))

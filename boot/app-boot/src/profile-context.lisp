@@ -15,7 +15,7 @@
 ;;;;     executable.  It exists to run package operations, which this port has no
 ;;;;     package manager to perform.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 (defparameter +telemetry-row-id+ "session-telemetry-otel"
   "The row the telemetry opt-out switch disables.")
@@ -74,7 +74,7 @@ function does not touch the loader."
                        (load-optional-patches bin-name (profile-context-patch-path context))))
       (push (cosmokit:clone patch) patches))
     (dolist (patch (load-optional-patches
-                    bin-name (dsh.util.home-paths:join-path (profile-context-home context)
+                    bin-name (eikonal.harness.util.home-paths:join-path (profile-context-home context)
                                                             +profile-patch-filename+)))
       (push (cosmokit:clone patch) patches))
     (dolist (patch (profile-context-overlays context))

@@ -60,7 +60,7 @@
 ;;;;     `WeakSet' and is a weak-key hash table here, which is the same statement:
 ;;;;     an owner nothing else holds is not remembered.
 
-(in-package #:dsh.terminal.terminal)
+(in-package #:eikonal.harness.terminal.terminal)
 
 ;;; ---------------------------------------------------------------------------
 ;;; What the registry holds
@@ -86,7 +86,7 @@ session already being torn down."
   "The name the PTY registry registers under, as a context key.
 
 The original names it with the string \"terminals\", which is the property a
-consumer reaches.  See DSH.CORE.AGENT's +AGENTS-SERVICE-NAME+ for why this port's
+consumer reaches.  See EIKONAL.HARNESS.CORE.AGENT's +AGENTS-SERVICE-NAME+ for why this port's
 service names are symbols a consumer imports rather than strings it spells.")
 
 (defparameter +default-kill-reason+ "model request"
@@ -189,7 +189,7 @@ A fresh list, so a caller that sorts it does not reorder the registry."
   "Create and publish one owner-scoped session, and answer its spawn result.
 
 OWNER is the exact registered agent that will own access and cleanup, REQUEST is
-`(:TYPE … [:NAME …] [:CWD …])', and SIGNAL is a DSH.UTIL.TIMEOUT:ABORT-SIGNAL that
+`(:TYPE … [:NAME …] [:CWD …])', and SIGNAL is a EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL that
 cancels the setup, or NIL.
 
 The session is not published until the backend has answered it and the owner has
@@ -378,7 +378,7 @@ here, and Cordis makes a sibling plugin's service visible to every context; this
 port's lookup walks the reader's own fiber chain, which only an injected
 dependency fills, so the service's own context cannot see it.  The root answers
 NIL for a name nothing provides, which is what the original's `?.' makes of
-`undefined`, and it is the reading DSH.CORE.TOOLS and DSH.PTC-RUNTIME already
+`undefined`, and it is the reading EIKONAL.HARNESS.CORE.TOOLS and EIKONAL.HARNESS.PTC-RUNTIME already
 settled on for their own opportunistic service reads."
   (and (not (gethash owner (%disposed-owners service)))
        (let ((registry (cordis:context-get

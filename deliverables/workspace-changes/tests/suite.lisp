@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the numstat parser and path helpers
 
-(in-package #:dsh.deliverables.workspace-changes/tests)
+(in-package #:eikonal.harness.deliverables.workspace-changes/tests)
 
 (def-suite workspace-changes-suite :description "The workspace-changes numstat parser.")
 
@@ -70,4 +70,4 @@
   ;; A trailing separator on either side does not change the answer.
   (is (path-inside-p "/work/project/" "/work/project/a.lisp")))
 
-(dsh.util.test-support:define-test-runner run-tests workspace-changes-suite "Harness workspace changes Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests workspace-changes-suite "Harness workspace changes Common Lisp port")

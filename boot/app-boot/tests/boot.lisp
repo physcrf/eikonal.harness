@@ -1,6 +1,6 @@
 ;;;; boot.lisp --- mounting the root include and booting the tree
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (in-suite app-boot-suite)
 

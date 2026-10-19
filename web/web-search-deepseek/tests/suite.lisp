@@ -10,9 +10,9 @@
 ;;;;
 ;;;;   The transport is a fixture, not a stubbed global
 ;;;;     `vi.stubGlobal('fetch', …)' becomes an option the provider carries, so
-;;;;     the port observes the same request plist DSH.UTIL.HTTP would send.  The
+;;;;     the port observes the same request plist EIKONAL.HARNESS.UTIL.HTTP would send.  The
 ;;;;     one thing a stub cannot prove is that a redirect is not followed; that
-;;;;     is the transport's own guarantee and DSH.UTIL.HTTP's suite asserts it
+;;;;     is the transport's own guarantee and EIKONAL.HARNESS.UTIL.HTTP's suite asserts it
 ;;;;     (`a-redirect-is-answered-rather-than-followed'), so the case here only
 ;;;;     checks that this file classifies the 3xx answer as a provider error.
 ;;;;   Execution is synchronous
@@ -32,7 +32,7 @@
 ;;;;     case asserts the port's own wording.
 ;;;;   The egress case is not ported
 ;;;;     `installProxyFromEnvironment' has no counterpart here; the transport is
-;;;;     DSH.UTIL.HTTP, whose proxy behavior belongs to its own suite.  The
+;;;;     EIKONAL.HARNESS.UTIL.HTTP, whose proxy behavior belongs to its own suite.  The
 ;;;;     credential-rotation case is not ported either, because the local
 ;;;;     credential provider (`credentials-local') is not yet in this checkout.
 ;;;;   A window frame from a second context is not ported
@@ -40,7 +40,7 @@
 ;;;;     entry, a stored value, a detached provider, and an unloaded plugin are
 ;;;;     all covered here through the section's own lifecycle.
 
-(in-package #:dsh.web.web-search-deepseek/tests)
+(in-package #:eikonal.harness.web.web-search-deepseek/tests)
 
 (def-suite web-search-deepseek-suite
   :description "The DeepSeek web search provider: response mapping, availability, request mapping, and refusal.")
@@ -60,14 +60,14 @@
   "Whether THUNK signalled a HARNESS-ERROR carrying the code EXPECTED."
   (let ((condition (signalled-error thunk)))
     (and condition
-         (typep condition 'dsh.web.web:web-error)
+         (typep condition 'eikonal.harness.web.web:web-error)
          (equal (harness-error-code condition) expected))))
 
 (defun signals-message (expected thunk)
   "Whether THUNK signalled a harness error whose message contains EXPECTED."
   (let ((condition (signalled-error thunk)))
     (and condition
-         (typep condition 'dsh.web.web:web-error)
+         (typep condition 'eikonal.harness.web.web:web-error)
          (let ((message (harness-error-message condition)))
            (and message (search expected message))))))
 
@@ -522,7 +522,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (test classifies-a-redirect-answer-as-a-provider-error
-  ;; The transport does not follow a redirect — DSH.UTIL.HTTP sets
+  ;; The transport does not follow a redirect — EIKONAL.HARNESS.UTIL.HTTP sets
   ;; MAX-REDIRECTS to zero and its own suite proves the Location is never
   ;; contacted — so a 3xx arrives here and is a provider error.
   (dolist (status '(301 302 303 307 308))

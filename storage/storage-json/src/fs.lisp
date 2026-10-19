@@ -19,7 +19,7 @@
 ;;;;   Directory creation is this file's own, always at #o700
 ;;;;     `mkdir(path, {recursive: true, mode: 0o700})' has no standard
 ;;;;     counterpart: the standard's ENSURE-DIRECTORIES-EXIST cannot state a
-;;;;     mode, and DSH.UTIL.ATOMIC-WRITE's ENSURE-DIRECTORIES takes a directory
+;;;;     mode, and EIKONAL.HARNESS.UTIL.ATOMIC-WRITE's ENSURE-DIRECTORIES takes a directory
 ;;;;     pathname whose trailing component is the directory itself — this
 ;;;;     backend holds plain path strings and creates every directory private, so
 ;;;;     one small recursive mkdir states that once.  A component that already
@@ -30,7 +30,7 @@
 ;;;;     opened for reading.  This port's platform is POSIX, so it fsyncs the
 ;;;;     parent after a rename without a guard.
 
-(in-package #:dsh.storage.storage-json)
+(in-package #:eikonal.harness.storage.storage-json)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Paths
@@ -97,7 +97,7 @@ SB-POSIX:READDIR answers a NULL ALIEN POINTER there, and `NULL' cannot detect it
 because an alien value is never NIL.  The sap is compared instead, and only then
 is the entry dereferenced.  SB-POSIX:DIRENT-NAME does not work here — it derefs a
 struct-valued field the pointer does not carry, which faults in compiled code —
-so the name is read through the struct's own field, as DSH.FS.FS-LOCAL does."
+so the name is read through the struct's own field, as EIKONAL.HARNESS.FS.FS-LOCAL does."
   (sb-sys:sap= (sb-alien:alien-sap entry) (sb-sys:int-sap 0)))
 
 (defun %dirent-name (entry)

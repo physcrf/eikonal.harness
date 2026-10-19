@@ -35,7 +35,7 @@
 ;;;;     `error.message`, and both fall back to the same text.  One guarded read
 ;;;;     serves both here.
 
-(in-package #:dsh.llm.llm)
+(in-package #:eikonal.harness.llm.llm)
 
 (defparameter +adapter-failure-fallback+ "LLM adapter failed"
   "What an adapter failure renders as when the thrown value names nothing.")

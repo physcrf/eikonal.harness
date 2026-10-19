@@ -3,7 +3,7 @@
 ;;;; Port of @deepseek-ai/dsh-fs-observation-policy (src/types.ts).
 ;;;;
 ;;;; The provider vocabulary — a target, a version, a write intent, an edit
-;;;; request — is re-used from DSH.FS.FS; this package owns only the observed-state
+;;;; request — is re-used from EIKONAL.HARNESS.FS.FS; this package owns only the observed-state
 ;;;; owner structure on top of it.
 ;;;;
 ;;;; One difference from the original:
@@ -17,7 +17,7 @@
 ;;;;     execution context is a CLOS object writes a method instead of reshaping
 ;;;;     its actor, and the seam stays in one place either way.
 
-(in-package #:dsh.fs.fs-observation-policy)
+(in-package #:eikonal.harness.fs.fs-observation-policy)
 
 (defgeneric fs-observation-owner (actor)
   (:documentation

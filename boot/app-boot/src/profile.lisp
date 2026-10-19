@@ -6,7 +6,7 @@
 ;;;; A profile is a directory under `$DSH_HOME/profiles/<name>` holding a manifest
 ;;;; (out-of-tree plugin dependencies plus the ordered `bundles` list) and the
 ;;;; user's own patch layer, applied after every bundle layer.  A bundle is a
-;;;; package whose manifest declares `dsh.bundle.patch`; the tree is composed by
+;;;; package whose manifest declares `eikonal.harness.bundle.patch`; the tree is composed by
 ;;;; applying each bundle's patch list in `bundles` order over an empty entry
 ;;;; list, then the profile's own patches, then any launcher layers.
 ;;;;
@@ -22,7 +22,7 @@
 ;;;; A bundle is resolved from two directories, not through `node_modules`
 ;;;;   The original probes Node's own module search paths from two anchors, which
 ;;;;   is what makes an in-box bundle always come from the same installation as
-;;;;   the running dsh.  There is no module graph here -- a plugin name resolves
+;;;;   the running eikonal.harness.  There is no module graph here -- a plugin name resolves
 ;;;;   against the plugin table -- so the probe is reduced to the two anchors
 ;;;;   themselves: a bundle is a directory named by the package name beside the
 ;;;;   installation manifest, or inside the profile.  The precedence contract
@@ -50,7 +50,7 @@
 ;;;; this port has no plugin CLI, and naming a command that does not exist is
 ;;;; worse than naming none.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Where profiles live and what they are called
@@ -81,7 +81,7 @@ One name for both, as the original uses one `package.json` for both.")
     "@deepseek-ai/dsh-experimental-agent-team-web-profile")
   "The bundles the dsh installation ships for a person to switch on.
 
-Each is a runtime dependency of the installation that declares `dsh.bundle.patch`,
+Each is a runtime dependency of the installation that declares `eikonal.harness.bundle.patch`,
 is selected by no shipped template, and is offered switched off by the plugin
 manager.")
 
@@ -147,10 +147,10 @@ is a misconfiguration, which LOAD-PROFILE-DIRECTORY reports."
     (and (listp bundle) (getf bundle :patch))))
 
 (defun %manifest-with-bundles (manifest bundles)
-  "MANIFEST with its `dsh.profile.bundles` list replaced by BUNDLES.
+  "MANIFEST with its `eikonal.harness.profile.bundles` list replaced by BUNDLES.
 
-Every other manifest field, and every other `dsh.profile` field, is preserved:
-the original spreads `manifest.dsh.profile` into the replacement for the same
+Every other manifest field, and every other `eikonal.harness.profile` field, is preserved:
+the original spreads `manifest.eikonal.harness.profile` into the replacement for the same
 reason."
   (let* ((dsh (getf manifest :dsh))
          (profile (and (listp dsh) (getf dsh :profile))))
@@ -164,7 +164,7 @@ reason."
 BIN-NAME prefixes the diagnostic.  A file that cannot be read, or whose text is
 not a property list, signals: a manifest that cannot be parsed is a
 misconfiguration, never a profile to skip."
-  (let ((path (dsh.util.home-paths:join-path dir +profile-manifest-filename+)))
+  (let ((path (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)))
     (let ((text (handler-case (uiop:read-file-string path)
                   (error (condition)
                     (error 'file-read-error
@@ -183,7 +183,7 @@ misconfiguration, never a profile to skip."
 
 The original writes two-space JSON with a trailing newline, so a manifest a
 person edits by hand diffs cleanly against one dsh wrote."
-  (with-open-file (stream (dsh.util.home-paths:join-path dir +profile-manifest-filename+)
+  (with-open-file (stream (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)
                           :direction :output :if-exists :supersede
                           :if-does-not-exist :create)
     (let ((*print-pretty* t))
@@ -210,14 +210,14 @@ Existing files are never touched, so re-running is a no-op on an initialized
 profile.  The original also writes a `pnpm-workspace.yaml` for the hoisted linker
 out-of-tree plugins need; this port has no package manager to configure."
   (ensure-directories-exist (uiop:ensure-directory-pathname dir))
-  (let ((manifest-path (dsh.util.home-paths:join-path dir +profile-manifest-filename+)))
+  (let ((manifest-path (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)))
     (when (file-absent-p manifest-path)
       (write-profile-manifest
        dir (list :name (format nil "dsh-profile-~a" (%basename dir))
                  :private t
                  :dependencies '()
                  :dsh (list :profile (list :bundles (copy-list bundles)))))))
-  (let ((patch-path (dsh.util.home-paths:join-path dir +profile-patch-filename+)))
+  (let ((patch-path (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+)))
     (when (file-absent-p patch-path)
       (with-open-file (stream patch-path :direction :output :if-exists :supersede
                                          :if-does-not-exist :create)
@@ -228,7 +228,7 @@ out-of-tree plugins need; this port has no package manager to configure."
 ;;; Resolving a profile and its bundles
 ;;; ---------------------------------------------------------------------------
 
-(defun resolve-profile-dir (name &optional (home (dsh.util.home-paths:resolve-dsh-home)))
+(defun resolve-profile-dir (name &optional (home (eikonal.harness.util.home-paths:resolve-dsh-home)))
   "Resolve a profile's directory under HOME, which may not exist yet.
 
 A name is a single path component, so a separator, a relative reference, or the
@@ -245,7 +245,7 @@ HOME defaults to the harness home, resolved at each call rather than at load."
             (string= name "..")
             (string= name "node_modules"))
     (error 'invalid-profile-name-error :name name))
-  (dsh.util.home-paths:join-path home +profiles-dir+ name))
+  (eikonal.harness.util.home-paths:join-path home +profiles-dir+ name))
 
 (defun resolve-bundle-dir (bin-name package-name install-anchor profile-dir)
   "Resolve one bundle package's directory, or signal when there is none.
@@ -260,9 +260,9 @@ module graph, so each anchor is probed directly for a directory named by
 PACKAGE-NAME.  A scoped name keeps its separator and so lands one level deeper,
 which is how the original's `node_modules` layout reads too."
   (dolist (root (list (%dirname install-anchor) profile-dir))
-    (let ((candidate (dsh.util.home-paths:join-path root package-name)))
+    (let ((candidate (eikonal.harness.util.home-paths:join-path root package-name)))
       (unless (file-absent-p
-               (dsh.util.home-paths:join-path candidate +profile-manifest-filename+))
+               (eikonal.harness.util.home-paths:join-path candidate +profile-manifest-filename+))
         (return-from resolve-bundle-dir candidate))))
   (error 'profile-bundle-resolution-error
          :bin-name bin-name :package-name package-name :profile-dir profile-dir))
@@ -331,14 +331,14 @@ broken user layer."
                                     :package-dir package-dir
                                     :patch-path patch-path
                                     :patches (load-overlay-patches bin-name patch-path))))))
-         (patch-path (dsh.util.home-paths:join-path dir +profile-patch-filename+))
+         (patch-path (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+))
          (patches (if (and user-layer (not (file-absent-p patch-path)))
                       (load-overlay-patches bin-name patch-path)
                       '())))
     (make-profile :name (%basename dir) :dir dir :layers layers
                   :patch-path patch-path :patches patches)))
 
-(defun load-profile (bin-name name install-anchor &key (home (dsh.util.home-paths:resolve-dsh-home))
+(defun load-profile (bin-name name install-anchor &key (home (eikonal.harness.util.home-paths:resolve-dsh-home))
                                                 (user-layer t))
   "Load the profile NAME from HOME, initializing a shipped template if needed.
 
@@ -351,7 +351,7 @@ option beside it is a keyword here and Common Lisp allows only one of the two in
 a lambda list.  HOME is resolved at each call rather than at load, so a caller
 that changes `$DSH_HOME` between calls sees the change."
   (let ((dir (resolve-profile-dir name home)))
-    (when (file-absent-p (dsh.util.home-paths:join-path dir +profile-manifest-filename+))
+    (when (file-absent-p (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+))
       (let ((template (cdr (assoc name +profile-templates+ :test #'string=))))
         (unless template
           (error 'profile-missing-error :bin-name bin-name :name name))

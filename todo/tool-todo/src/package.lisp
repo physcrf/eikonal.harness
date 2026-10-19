@@ -8,7 +8,7 @@
 ;;;; What another seam owns is imported rather than reached through a package
 ;;;; prefix.  Two names are the service keys a context matches by symbol identity,
 ;;;; so they must be the very symbols the providing packages intern: `tools' from
-;;;; DSH.CORE.TOOLS and `sessionProjections' from DSH.SESSION.SESSION-PROJECTION.
+;;;; EIKONAL.HARNESS.CORE.TOOLS and `sessionProjections' from EIKONAL.HARNESS.SESSION.SESSION-PROJECTION.
 ;;;; The harness error base is imported for the same reason the sibling tool
 ;;;; packages import it: the refusals here extend it and read its code and message
 ;;;; through the same readers.
@@ -17,31 +17,31 @@
 ;;;; service packages keep the first two, so the framework's shadowed names never
 ;;;; reach this namespace.
 
-(defpackage #:dsh.todo.tool-todo
+(defpackage #:eikonal.harness.todo.tool-todo
   (:use #:cl)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error
                 #:harness-error-code
                 #:harness-error-message)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:event-data
                 #:event-seq
                 #:event-type
                 #:session-append
                 #:session-events)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-get
                 #:tool-runtime-register
                 #:tool-runtime-schemas)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-stringify)
   (:export

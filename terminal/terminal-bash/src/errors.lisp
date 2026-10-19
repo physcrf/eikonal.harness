@@ -32,7 +32,7 @@
 ;;;;     condition has no platform cause, so the slot holds it and a case reads it
 ;;;;     by name.
 
-(in-package #:dsh.terminal.terminal-bash)
+(in-package #:eikonal.harness.terminal.terminal-bash)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

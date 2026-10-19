@@ -9,7 +9,7 @@
 ;;;; that cannot open a pty master cannot run the tool, which is a known sandbox
 ;;;; condition rather than a defect, so the case skips instead of failing.
 
-(in-package #:dsh.boot.minimal-driver/tests)
+(in-package #:eikonal.harness.boot.minimal-driver/tests)
 
 (in-suite minimal-driver-suite)
 

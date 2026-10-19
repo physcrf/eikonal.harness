@@ -41,7 +41,7 @@
 ;;;;     needs one more reply than its script holds.  The assertions and which
 ;;;;     request each reads are the original's.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 

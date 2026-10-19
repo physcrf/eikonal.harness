@@ -10,7 +10,7 @@
 ;;;; Differences from the original:
 ;;;;
 ;;;;   The transport is an injected function
-;;;;     `fetch' is `DSH.UTIL.HTTP:HTTP-REQUEST' by default and a slot on the
+;;;;     `fetch' is `EIKONAL.HARNESS.UTIL.HTTP:HTTP-REQUEST' by default and a slot on the
 ;;;;     provider otherwise, which is how every HTTP consumer in this port takes
 ;;;;     its seam (see the llm-deepseek row).
 ;;;;   JSON is the port's value model
@@ -27,7 +27,7 @@
 ;;;;     here, which is the one place the original's `instanceof' judgment has no
 ;;;;     counterpart; the seam itself reports cancellation from the signal.
 
-(in-package #:dsh.web.web-search-exa)
+(in-package #:eikonal.harness.web.web-search-exa)
 
 (defparameter +exa-provider-id+ "exa"
   "Stable id this provider registers under.")

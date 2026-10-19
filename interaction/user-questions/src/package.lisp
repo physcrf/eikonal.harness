@@ -5,24 +5,24 @@
 ;;;; exported from here.
 ;;;;
 ;;;; Four neighbour vocabularies are imported rather than used, the way
-;;;; DSH.CORE.AGENT imports what it reads: this module is a consumer of the live
+;;;; EIKONAL.HARNESS.CORE.AGENT imports what it reads: this module is a consumer of the live
 ;;;; agent registry, of the scope chain, of the harness failure base, and of the
 ;;;; abort signal, and `use' would adopt the whole of each.
 
-(defpackage #:dsh.interaction.user-questions
+(defpackage #:eikonal.harness.interaction.user-questions
   (:use #:cl)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id
                 #:agent-registry-get
                 #:agent-registry-roots)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:scope-target)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error
                 #:harness-error-code)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
   (:export
    ;; the service name

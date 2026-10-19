@@ -38,7 +38,7 @@
 ;;;;     port has, but the case reaches the registry directly for the seeded
 ;;;;     handle; see ADMISSION-RESUMED.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 

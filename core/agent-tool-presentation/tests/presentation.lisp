@@ -6,7 +6,7 @@
 ;;;; runtime stops at mount — where a preset's activation audit can name it —
 ;;;; rather than at the first prompt assembly.
 
-(in-package #:dsh.core.agent-tool-presentation/tests)
+(in-package #:eikonal.harness.core.agent-tool-presentation/tests)
 
 (in-suite presentation-suite)
 

@@ -44,7 +44,7 @@
 ;;;;   :request/context  (:provider "p" :model "m" [:context-window 128000]
 ;;;;                       [:system-prompt-update :in-history])
 ;;;;   :session/end-seed ([:inherited t])
-;;;; A MESSAGE is DSH.LLM.LLM's plist; its shape is written out in that
+;;;; A MESSAGE is EIKONAL.HARNESS.LLM.LLM's plist; its shape is written out in that
 ;;;; package's TYPES.LISP.
 ;;;;
 ;;;; Differences from the original:
@@ -68,7 +68,7 @@
 ;;;;   An empty object is `+EMPTY-OBJECT+`
 ;;;;     A plist that states no entries is NIL, and NIL is what false is spelled
 ;;;;     with, so the one place a session event carries an empty object —
-;;;;     `session/end-seed`'s data — uses `DSH.UTIL.JSON:+EMPTY-OBJECT+`, the
+;;;;     `session/end-seed`'s data — uses `EIKONAL.HARNESS.UTIL.JSON:+EMPTY-OBJECT+`, the
 ;;;;     keyword that package exists to spell it with.
 ;;;;
 ;;;;   A JSON boolean is T or NIL, and must be STATED
@@ -85,7 +85,7 @@
 ;;;;     value.  A CL type cannot say that about a plist slot, so the version is
 ;;;;     checked where the header is validated, in ENVELOPE.LISP.
 
-(in-package #:dsh.core.session)
+(in-package #:eikonal.harness.core.session)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The format version and the log positions
@@ -163,7 +163,7 @@ PLIST must be a record; see %RECORD-P."
 (defun %json-boolean-p (value)
   "Whether VALUE is one of the two JSON booleans.
 
-T is `true` and NIL is `false`; see DSH.UTIL.JSON for why the symbol `NULL` is
+T is `true` and NIL is `false`; see EIKONAL.HARNESS.UTIL.JSON for why the symbol `NULL` is
 neither — it is null, and a field whose original type is `boolean` has no null."
   (or (eq value t) (null value)))
 
@@ -171,7 +171,7 @@ neither — it is null, and a field whose original type is `boolean` has no null
   "Whether VALUE is a general vector, which is what this port spells a JSON array with.
 
 A string is a vector too, and so is a bit-vector; each of those has its own JSON
-spelling, so neither is an array here.  This is the test DSH.UTIL.VALUES makes,
+spelling, so neither is an array here.  This is the test EIKONAL.HARNESS.UTIL.VALUES makes,
 and it has to be the same one: a payload whose `content' is a string must be
 refused by both readers or by neither."
   (and (vectorp value) (eq (array-element-type value) t)))

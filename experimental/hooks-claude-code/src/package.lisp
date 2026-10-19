@@ -1,17 +1,17 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.hooks-claude-code
+(defpackage #:eikonal.harness.experimental.hooks-claude-code
   (:use #:cl)
   (:import-from #:cl-ppcre)
-  (:import-from #:dsh.experimental.hook-protocol
+  (:import-from #:eikonal.harness.experimental.hook-protocol
                 #:run-hook-point)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-object-p
                 #:json-parse)
-  (:import-from #:dsh.experimental.hook-protocol
+  (:import-from #:eikonal.harness.experimental.hook-protocol
                 #:run-hook-point
                 #:merged-decision
                 #:merged-reason

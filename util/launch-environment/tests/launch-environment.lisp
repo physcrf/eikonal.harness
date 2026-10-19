@@ -1,6 +1,6 @@
 ;;;; launch-environment.lisp --- trust order, provenance, and the fallback
 
-(in-package #:dsh.util.launch-environment/tests)
+(in-package #:eikonal.harness.util.launch-environment/tests)
 
 (in-suite launch-environment-suite)
 

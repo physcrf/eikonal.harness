@@ -18,17 +18,17 @@
 ;;;;     committed header, which is the directory the session will start in.  A
 ;;;;     composition with the working-directory service passes CWD-OF instead.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defun %bridge-root-p (agent)
   "Whether AGENT is a runtime root by durable lineage, the default predicate."
-  (null (dsh.core.session:session-header-parent-session
-         (dsh.core.session:session-header (agent-session agent)))))
+  (null (eikonal.harness.core.session:session-header-parent-session
+         (eikonal.harness.core.session:session-header (agent-session agent)))))
 
 (defun install-mods-bridge (engine ctx &key (root-p #'%bridge-root-p)
                                            (cwd-of (lambda (agent)
-                                                     (dsh.core.session:session-header-cwd
-                                                      (dsh.core.session:session-header
+                                                     (eikonal.harness.core.session:session-header-cwd
+                                                      (eikonal.harness.core.session:session-header
                                                        (agent-session agent)))))
                                            (is-interactive nil))
   "Install ENGINE's session lifecycle events on CTX, answering the two disposers.

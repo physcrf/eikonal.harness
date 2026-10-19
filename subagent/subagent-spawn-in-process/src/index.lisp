@@ -22,7 +22,7 @@
 ;;;;     spawned child starts fresh.  The port answers the plist itself; the
 ;;;;     continuation manager reads it synchronously.
 
-(in-package #:dsh.subagent.subagent-spawn-in-process)
+(in-package #:eikonal.harness.subagent.subagent-spawn-in-process)
 
 (defparameter +spawn-provider-name+ "spawn"
   "The provider key a spawn backend registers under unless configured otherwise.")

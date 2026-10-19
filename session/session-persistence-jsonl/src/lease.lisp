@@ -45,7 +45,7 @@
 ;;;;     There is no Windows branch; the kernel semaphore and its release are gone
 ;;;;     with the platform.
 
-(in-package #:dsh.session.session-persistence-jsonl)
+(in-package #:eikonal.harness.session.session-persistence-jsonl)
 
 (defparameter +lease-filename+ "session.lock"
   "Base name of the exclusive lock file inside a session's directory.")

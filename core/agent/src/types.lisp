@@ -15,8 +15,8 @@
 ;;;; `dsh-agent-loop', which is a separate package, and a Common Lisp port has no
 ;;;; compile-time obligation to implement an interface.  An abstract class whose
 ;;;; methods signal is what a backend subclasses, and a forgotten method fails at
-;;;; the call rather than at compile time — the same shape DSH.CREDENTIALS
-;;;; .CREDENTIALS, DSH.SPILL.SPILL, and DSH.SESSION.SESSION-PERSISTENCE take.
+;;;; the call rather than at compile time — the same shape EIKONAL.HARNESS.CREDENTIALS
+;;;; .CREDENTIALS, EIKONAL.HARNESS.SPILL.SPILL, and EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE take.
 ;;;;
 ;;;; The value shapes, with the keys this port spells them with:
 ;;;;
@@ -74,7 +74,7 @@
 ;;;;   agent/turn-stopping       serial     (:agent :turn :signal)
 ;;;;   agent/error               emit       (:agent :turn :step :error)
 
-(in-package #:dsh.core.agent)
+(in-package #:eikonal.harness.core.agent)
 
 (defun %unimplemented (object operation)
   "Report that OBJECT implements nothing for OPERATION."
@@ -272,3 +272,25 @@ is the messages the splice removed.")
   (:method ((inbox inbox) target start delete-count inserted)
     (declare (ignore target start delete-count inserted))
     (%unimplemented inbox 'inbox-splice)))
+
+;;; ---------------------------------------------------------------------------
+;;; Inspection
+;;; ---------------------------------------------------------------------------
+
+(defmethod print-object ((agent agent) stream)
+  "Print AGENT as its id, status, and session, without walking the inbox."
+  (print-unreadable-object (agent stream :type t :identity t)
+    (format stream "~a ~(~a~) session=~a"
+            (agent-id agent)
+            (agent-status agent)
+            (agent-session agent))))
+
+(defmethod describe-object ((agent agent) stream)
+  "Describe AGENT's identity, route, and session for the REPL."
+  (format stream "~&~a~%  id: ~a~%  status: ~(~a~)~%  provider: ~a~%  model: ~a~%  session: ~a~%"
+          agent
+          (agent-id agent)
+          (agent-status agent)
+          (or (agent-options-provider (agent-options agent)) "(none)")
+          (or (agent-options-model (agent-options agent)) "(none)")
+          (agent-session agent)))

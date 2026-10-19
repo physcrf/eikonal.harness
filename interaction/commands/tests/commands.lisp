@@ -31,7 +31,7 @@
 ;;;;     exercised; its warning also drops the JavaScript `Error: ' prefix the
 ;;;;     original's String coercion adds.
 
-(in-package #:dsh.interaction.commands/tests)
+(in-package #:eikonal.harness.interaction.commands/tests)
 
 (in-suite commands-suite)
 

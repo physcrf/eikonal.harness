@@ -1,13 +1,13 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.translator
+(defpackage #:eikonal.harness.experimental.translator
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-object-p
                 #:json-stringify
                 #:json-parse)
-  (:import-from #:dsh.util.crypto
+  (:import-from #:eikonal.harness.util.crypto
                 #:sha256-hex)
   (:export
    #:translation-error

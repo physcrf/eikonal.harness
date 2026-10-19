@@ -44,7 +44,7 @@
 ;;;;     methods are plain functions and REMOTE-EXPORT-CREATE stays as the one
 ;;;;     wired-shaped call.
 
-(in-package #:dsh.goal.goal)
+(in-package #:eikonal.harness.goal.goal)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -121,7 +121,7 @@ on the array and is checked whatever the current goal is."
     (let ((current (getf state :current)))
       ;; NIL is the empty-object default an omitted member falls back to, and
       ;; `NULL' is the stated absence; both mean there is no current goal.
-      (unless (or (null current) (eq current 'null))
+      (unless (or (null current) (json-null-p current))
         (let* ((goal (getf current :goal))
                (created-at (getf current :created-at))
                (updated-at (getf current :updated-at)))
@@ -198,7 +198,7 @@ refusal carries its sentence in its own slot, and anything else is printed."
 An event this unit does not own answers STATE itself, which is what produces no
 downstream work.  The first invalid owned event is retained in `:FAILURE'; host
 access refuses that state, while the client view stays at the last valid goal."
-  (unless (eq (getf state :failure) 'null)
+  (unless (json-null-p (getf state :failure))
     (return-from apply-goal-projection state))
   (let ((type (event-type event)))
     (unless (or (eq type :goal/change)
@@ -356,7 +356,7 @@ caller cannot tell apart from a valid empty state."
       (unless present
         (error 'goal-projection-missing-error))
       (let ((failure (getf state :failure)))
-        (unless (eq failure 'null)
+        (unless (json-null-p failure)
           (error 'goal-replay-failure-error :message failure)))
       (getf state :current))))
 
@@ -402,7 +402,7 @@ publishing a goal it cannot trust."
            (registry (cordis:context-get ctx +session-projections-service-name+)))
       (multiple-value-bind (state present)
           (session-projection-registry-state-of registry session +goal-projection-key+)
-        (unless (and present (eq (getf state :failure) 'null))
+        (unless (and present (json-null-p (getf state :failure)))
           (return-from %set-activation nil))
         (let ((goal (%view service (getf state :current) runtime)))
           (cordis:context-emit

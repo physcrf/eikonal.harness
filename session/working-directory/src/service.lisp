@@ -39,7 +39,7 @@
 ;;;;     a client nor that transport, so the constructor knob is the whole
 ;;;;     configuration.
 
-(in-package #:dsh.session.working-directory)
+(in-package #:eikonal.harness.session.working-directory)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -48,7 +48,7 @@
 (defconstant +working-directory-service-name+ 'working-directory
   "The name the service registers under, as a context key.
 
-A symbol, per this port's convention (see DSH.SHELL.SHELL's service-name
+A symbol, per this port's convention (see EIKONAL.HARNESS.SHELL.SHELL's service-name
 constant): a consumer imports the name instead of each spelling it with a string.")
 
 (defparameter +working-directory-context-name+ "working-directory:current"

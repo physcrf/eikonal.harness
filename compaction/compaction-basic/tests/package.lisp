@@ -1,8 +1,8 @@
 ;;;; package.lisp --- package definition for the test suite
 
-(defpackage #:dsh.compaction.compaction-basic/tests
+(defpackage #:eikonal.harness.compaction.compaction-basic/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.compaction.compaction-basic
+  (:import-from #:eikonal.harness.compaction.compaction-basic
                 #:resolve-config
                 #:validate-config
                 #:resolve-target-policy
@@ -58,7 +58,7 @@
                 #:basic-compaction-engine
                 #:compaction-engine-summarize
                 #:compaction-basic-error)
-  (:import-from #:dsh.compaction.compaction
+  (:import-from #:eikonal.harness.compaction.compaction
                 #:compaction-engine
                 #:compaction-engine-compact-if-needed
                 #:compaction-engine-compact-region
@@ -70,7 +70,7 @@
                 #:compaction-result-summary
                 #:compact-checkpoint-source
                 #:is-compact-checkpoint-source)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-create
                 #:session-append
                 #:session-events
@@ -86,11 +86,11 @@
                 #:event-type
                 #:event-data
                 #:make-replace-surface-op)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-session
                 #:agent-options)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message
                 #:create-assistant-message
                 #:create-system-message
@@ -103,9 +103,9 @@
                 #:adapter-stream
                 #:llm-register-adapter
                 #:make-llm-error)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort)
   (:export #:run-tests))

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- stop reasons and prompt content
 
-(in-package #:dsh.acp.acp/tests)
+(in-package #:eikonal.harness.acp.acp/tests)
 
 (def-suite acp-suite :description "The ACP bridge's pure translation.")
 
@@ -86,4 +86,4 @@
   (is (equal (format nil "~%[resource_link name=\"a\\\"b\" uri=\"u\"]~%")
              (resource-link-text "a\"b" "u"))))
 
-(dsh.util.test-support:define-test-runner run-tests acp-suite "Harness ACP content Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests acp-suite "Harness ACP content Common Lisp port")

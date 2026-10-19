@@ -1,6 +1,6 @@
 ;;;; timeout.lisp --- the reason, the arithmetic, the deadline, and the watchdog
 
-(in-package #:dsh.util.timeout/tests)
+(in-package #:eikonal.harness.util.timeout/tests)
 
 (in-suite timeout-suite)
 

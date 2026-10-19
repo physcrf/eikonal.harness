@@ -15,7 +15,7 @@
 ;;;;     `NOW' is a millisecond clock the caller supplies, as the original's
 ;;;;     parameter is.
 
-(in-package #:dsh.experimental.hook-protocol)
+(in-package #:eikonal.harness.experimental.hook-protocol)
 
 (defparameter +default-hook-timeout-ms+ 600000
   "The reference default per-hook timeout: ten minutes, in milliseconds.")
@@ -29,7 +29,7 @@
   "PAYLOAD as the hook's stdin text, newline-terminated when TRAILING-NEWLINE."
   (let ((text (if (stringp payload)
                   payload
-                  (dsh.util.json:json-stringify payload))))
+                  (eikonal.harness.util.json:json-stringify payload))))
     (if trailing-newline
         (concatenate 'string text (string #\Newline))
         text)))

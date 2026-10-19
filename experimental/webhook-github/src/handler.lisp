@@ -12,12 +12,12 @@
 ;;;;     them and maps WEBHOOK-HTTP-ERROR onto its status.
 ;;;;   Verification uses this port's HMAC
 ;;;;     `@octokit/webhooks` verifies `sha256=<hex>' over the raw body; the same
-;;;;     HMAC is computed with DSH.UTIL.CRYPTO and compared in constant time.
+;;;;     HMAC is computed with EIKONAL.HARNESS.UTIL.CRYPTO and compared in constant time.
 ;;;;   The delivery is a plist
 ;;;;     `(:kind "github" :source … :delivery-id … :event (:name … :payload …)
 ;;;;     :received-at …)', which the webhook runtime's snapshot accepts.
 
-(in-package #:dsh.experimental.webhook-github)
+(in-package #:eikonal.harness.experimental.webhook-github)
 
 (defun required-header (headers name)
   "HEADERS' NAME value, which must be present exactly once and non-empty."

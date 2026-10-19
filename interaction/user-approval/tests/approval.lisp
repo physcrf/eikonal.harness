@@ -3,7 +3,7 @@
 ;;;; One file for the original's two describes, because both exercise one service
 ;;;; and the fixtures they share already live in SUITE.
 
-(in-package #:dsh.interaction.user-approval/tests)
+(in-package #:eikonal.harness.interaction.user-approval/tests)
 
 (in-suite approval-suite)
 

@@ -13,7 +13,7 @@
 ;;;;     clears the cache on failure so the release stays retryable.  A cached result does the
 ;;;;     same here: a failure is forgotten, a success is kept.
 
-(in-package #:dsh.ptc-runtime.ptc-runtime-node)
+(in-package #:eikonal.harness.ptc-runtime.ptc-runtime-node)
 
 (defstruct (policy-processes (:constructor make-policy-processes))
   "The processes a mode change can invalidate."

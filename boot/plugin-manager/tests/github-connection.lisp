@@ -1,6 +1,6 @@
 ;;;; github-connection.lisp --- the pre-install GitHub reachability check
 
-(in-package #:dsh.boot.plugin-manager/tests)
+(in-package #:eikonal.harness.boot.plugin-manager/tests)
 
 (in-suite plugin-manager-suite)
 

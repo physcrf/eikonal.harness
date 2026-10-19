@@ -30,7 +30,7 @@
 ;;;;
 ;;;;   The attachment store and the filesystem are strings
 ;;;;     `ctx.get('attachments')` and `ctx.get('fs')` name services this port does
-;;;;     not have.  DSH.LLM.LLM already reaches both by those strings, and the two
+;;;;     not have.  EIKONAL.HARNESS.LLM.LLM already reaches both by those strings, and the two
 ;;;;     operations the adapter asks of them are generic functions a provider
 ;;;;     writes a method on.  The other three service names are imported symbols,
 ;;;;     because a context matches a symbol-registered service by the caller's own
@@ -40,7 +40,7 @@
 ;;;;   The image-access bridge names the store read itself
 ;;;;     `resolveImageAttachmentAccess(attachments, …)` reads the host path through
 ;;;;     the store's own `imageHostPath` method.  The store is an opaque value
-;;;;     here, so the bridge is built from DSH.LLM.LLM's
+;;;;     here, so the bridge is built from EIKONAL.HARNESS.LLM.LLM's
 ;;;;     ATTACHMENT-STORE-FILE-HOST-PATH.
 ;;;;
 ;;;;   The default extension answer states no fields
@@ -55,7 +55,7 @@
 ;;;;     while the unloading check follows the consumer, which is what
 ;;;;     SETTINGS-INSTALL-SECTION's two context arguments are for.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary
@@ -123,7 +123,7 @@ sees a live settings section."
                (return-from options last-good))
              (handler-case
                  (let ((next (resolve-adapter-options
-                              raw (dsh.util.launch-environment:launch-environment-of ctx))))
+                              raw (eikonal.harness.util.launch-environment:launch-environment-of ctx))))
                    (setf last-raw raw)
                    (setf raw-seen t)
                    (setf last-good next)
@@ -148,30 +148,30 @@ endpoint on purpose, so the diagnostic always names the setting to change and
 never any part of the secret."
            (let* ((ref (connection-api-key-env connection))
                   (store (%optional-service ctx 'credentials))
-                  (environment (dsh.util.launch-environment:launch-environment-of ctx)))
+                  (environment (eikonal.harness.util.launch-environment:launch-environment-of ctx)))
              (if store
-                 (let ((hit (dsh.credentials.credentials:credential-resolve store ref)))
+                 (let ((hit (eikonal.harness.credentials.credentials:credential-resolve store ref)))
                    (when hit
                      (return-from resolve-api-key
-                       (dsh.llm.llm:assert-usable-api-key
-                        (dsh.credentials.credentials:resolved-credential-value hit)
+                       (eikonal.harness.llm.llm:assert-usable-api-key
+                        (eikonal.harness.credentials.credentials:resolved-credential-value hit)
                         "llm-deepseek" ref))))
-                 (let* ((entry (dsh.util.launch-environment:launch-environment-get
+                 (let* ((entry (eikonal.harness.util.launch-environment:launch-environment-get
                                 environment ref))
                         (value (and entry
-                                    (dsh.util.launch-environment:launch-environment-entry-value
+                                    (eikonal.harness.util.launch-environment:launch-environment-entry-value
                                      entry))))
                    (when (and value (plusp (length value)))
                      (return-from resolve-api-key
-                       (dsh.llm.llm:assert-usable-api-key value "llm-deepseek" ref)))))
-             (error (dsh.llm.llm:make-llm-error
+                       (eikonal.harness.llm.llm:assert-usable-api-key value "llm-deepseek" ref)))))
+             (error (eikonal.harness.llm.llm:make-llm-error
                      (format nil
                              "llm-deepseek: no API key for provider route ~s; store ~a through the credentials service (the web Models page writes it), or export ~a in the launching environment"
                              +provider-id+ ref ref)
                      "MISSING_CREDENTIAL"))))
          (resolve-user-id ()
            "The harness home's anonymous id, minted on first use and then memoized."
-           (or user-id (setf user-id (dsh.identity.anonymous-user-id:get-or-create-anonymous-user-id)))))
+           (or user-id (setf user-id (eikonal.harness.identity.anonymous-user-id:get-or-create-anonymous-user-id)))))
       (options)
       (let ((adapter
               (make-deepseek-adapter
@@ -194,25 +194,25 @@ never any part of the secret."
                 :resolve-attachments (lambda () (%optional-service ctx "attachments"))
                 :resolve-image-access
                 (lambda (attachments ref)
-                  (dsh.llm.llm:resolve-image-attachment-access
+                  (eikonal.harness.llm.llm:resolve-image-attachment-access
                    (lambda (ref)
-                     (dsh.llm.llm:attachment-store-image-host-path attachments ref))
+                     (eikonal.harness.llm.llm:attachment-store-image-host-path attachments ref))
                    (lambda (host-path)
                      (let ((filesystem (%optional-service ctx "fs")))
                        (when filesystem
-                         (dsh.llm.llm:filesystem-process-path-from-host-path
+                         (eikonal.harness.llm.llm:filesystem-process-path-from-host-path
                           filesystem host-path))))
                    ref))
                 :prepare-extensions
                 (lambda (request)
                   (if (%optional-service ctx 'deepseek-llm-api-extensions)
-                      (dsh.llm.deepseek-llm-api-extensions:api-extensions-prepare ctx request)
+                      (eikonal.harness.llm.deepseek-llm-api-extensions:api-extensions-prepare ctx request)
                       (list :fields '() :accept (lambda () nil))))))))
-        (dsh.llm.llm:llm-register-configurable-providers
+        (eikonal.harness.llm.llm:llm-register-configurable-providers
          ctx (list (list :provider +provider-id+ :display-name "DeepSeek"
                          :settings-ns +settings-ns+ :settings-path '())))
         (multiple-value-bind (dispose replace)
-            (dsh.llm.llm:llm-register-adapter ctx (list +provider-id+) adapter)
+            (eikonal.harness.llm.llm:llm-register-adapter ctx (list +provider-id+) adapter)
           (declare (ignore dispose))
           (let ((registered-policy (connection-retry-policy (options))))
             (labels
@@ -225,7 +225,7 @@ disposing and re-registering instead would publish an empty route set between th
 two, and an observer that reacted to it would see this provider disappear and come
 back."
                    (let ((policy (connection-retry-policy (options))))
-                     (when (dsh.util.values:deep-equal-json policy registered-policy)
+                     (when (eikonal.harness.util.values:deep-equal-json policy registered-policy)
                        (return-from ensure-registration-facts nil))
                      (funcall replace (list +provider-id+))
                      (setf registered-policy policy))))
@@ -233,7 +233,7 @@ back."
                ctx (list 'settings)
                (lambda (settings-ctx settings-config)
                  (declare (ignore settings-config))
-                 (dsh.settings.settings:settings-install-section
+                 (eikonal.harness.settings.settings:settings-install-section
                   (cordis:context-get settings-ctx 'settings)
                   settings-ctx +settings-ns+ +config-schema+ config
                   (list :set-source (lambda (source) (setf current source))

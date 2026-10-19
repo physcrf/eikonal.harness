@@ -19,7 +19,7 @@
 ;;;;     takes — and, when the composition supplies an HMR hub, runs the whole cycle as
 ;;;;     one exclusive transaction, so a reload cannot start inside an edit.
 
-(in-package #:dsh.boot.config-editor)
+(in-package #:eikonal.harness.boot.config-editor)
 
 (defstruct (config-editor
             (:constructor make-config-editor
@@ -50,7 +50,7 @@ failure restores the layer text that was there before."
         (hmr (config-editor-hmr editor)))
     (flet ((transaction ()
              (if lock-path
-                 (dsh.util.atomic-write:with-file-lock (lock-path)
+                 (eikonal.harness.util.atomic-write:with-file-lock (lock-path)
                    (%config-editor-edit editor entry change))
                  (%config-editor-edit editor entry change))))
       (if hmr

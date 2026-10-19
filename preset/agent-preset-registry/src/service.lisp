@@ -25,7 +25,7 @@
 ;;;;     caller passes that state (or NIL) so the service stays readable without
 ;;;;     a projection registry.
 
-(in-package #:dsh.preset.agent-preset-registry)
+(in-package #:eikonal.harness.preset.agent-preset-registry)
 
 (defstruct (generation (:constructor %make-generation (scope key mount)))
   "One retained composition revision.
@@ -75,9 +75,9 @@ so a resumed or forked session reconstructs the preset it actually ran."
     (when owner
       (let ((projections (ignore-errors
                            (cordis:context-get owner
-                                               dsh.session.session-projection:+session-projections-service-name+))))
+                                               eikonal.harness.session.session-projection:+session-projections-service-name+))))
         (when projections
-          (dsh.session.session-projection:session-projection-registry-register
+          (eikonal.harness.session.session-projection:session-projection-registry-register
            projections owner (agent-preset-projection-definition)))))
     registry))
 
@@ -125,10 +125,10 @@ every construction path — a mounted service and a cold reader alike — agrees
       (let ((projections (ignore-errors
                            (cordis:context-get
                             (cordis:context-root ctx)
-                            dsh.session.session-projection:+session-projections-service-name+
+                            eikonal.harness.session.session-projection:+session-projections-service-name+
                             :strict nil))))
         (when projections
-          (dsh.session.session-projection:session-projection-registry-register
+          (eikonal.harness.session.session-projection:session-projection-registry-register
            projections ctx (agent-preset-projection-definition))))
       ;; A committed selection is announced on the hosting context, which is what
       ;; a client watching the roster listens to.  The request is the service's own
@@ -136,10 +136,10 @@ every construction path — a mounted service and a cold reader alike — agrees
       (cordis:context-on
        ctx 'session/event
        (lambda (session event)
-         (when (eq (dsh.core.session:event-type event) +agent-preset-selected-event+)
+         (when (eq (eikonal.harness.core.session:event-type event) +agent-preset-selected-event+)
            (cordis:context-emit ctx 'agent-preset/selected
-                                (dsh.core.session:session-id session)
-                                (getf (dsh.core.session:event-data event) :agent-preset)))
+                                (eikonal.harness.core.session:session-id session)
+                                (getf (eikonal.harness.core.session:event-data event) :agent-preset)))
          nil))))
   nil)
 
@@ -209,9 +209,9 @@ the definition registered and broken, which is what the roster reports."
              (entry-list-problem (getf config :plugins))))
       (t
         (let* ((key (list id))
-               (scope (dsh.core.scope:create-scope context key)))
+               (scope (eikonal.harness.core.scope:create-scope context key)))
           (handler-case
-              (let* ((mount (mount-preset (dsh.core.scope:scope-ctx scope) id
+              (let* ((mount (mount-preset (eikonal.harness.core.scope:scope-ctx scope) id
                                           (getf config :plugins)))
                    (generation (%make-generation scope key mount)))
                 (setf (agent-preset-definition-scope definition) scope
@@ -221,7 +221,7 @@ the definition registered and broken, which is what the roster reports."
                 nil)
             (error (condition)
               (setf (agent-preset-definition-broken definition) (mount-detail condition))
-              (ignore-errors (dsh.core.scope:scope-dispose scope))
+              (ignore-errors (eikonal.harness.core.scope:scope-dispose scope))
               (agent-preset-definition-broken definition))))))
     definition))
 
@@ -255,7 +255,7 @@ NIL to use the registry's owner.  Answers an idempotent unregister function."
   (when (and (generation-retired generation) (zerop (generation-users generation)))
     (when (generation-scope generation)
       (remhash (generation-key generation) (agent-preset-registry-generations registry))
-      (dsh.core.scope:scope-dispose (generation-scope generation))
+      (eikonal.harness.core.scope:scope-dispose (generation-scope generation))
       (setf (generation-scope generation) nil))
     nil)
   nil)
@@ -479,7 +479,7 @@ event so a resume or fork rebuilds the same composition.  Answers the committed
 identity."
   (let ((boundary (or boundary
                       (and projections
-                           (nth-value 0 (dsh.session.session-projection:session-projection-registry-state-of
+                           (nth-value 0 (eikonal.harness.session.session-projection:session-projection-registry-state-of
                                          projections session "turnBoundary"))))))
     (when (selection-locked-p boundary)
       (error 'agent-preset-error
@@ -494,12 +494,12 @@ identity."
         (when (or broken (null generation))
           (agent-preset-invalid id (or broken "preset is not active")))
         (let ((projected (and projections
-                              (nth-value 0 (dsh.session.session-projection:session-projection-registry-state-of
+                              (nth-value 0 (eikonal.harness.session.session-projection:session-projection-registry-state-of
                                             projections session "agentPreset")))))
           (when (and ctx
                      (eq (agent-preset-registry-generation-for registry ctx) generation)
                      (equal projected id))
             (return-from agent-preset-registry-select id)))))
-    (dsh.core.session:session-append session +agent-preset-selected-event+
+    (eikonal.harness.core.session:session-append session +agent-preset-selected-event+
                                      (list :agent-preset id))
     id))

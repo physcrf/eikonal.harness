@@ -14,7 +14,7 @@
 ;;;;     prefix are recognized by inspection.  The judgments are the ones the original
 ;;;;     makes with `win32.parse(path).root'.
 
-(in-package #:dsh.workspace.workspace)
+(in-package #:eikonal.harness.workspace.workspace)
 
 (defun %windows-drive-absolute-p (path)
   "Whether PATH is `X:\\…' or `X:/…' with a letter drive."

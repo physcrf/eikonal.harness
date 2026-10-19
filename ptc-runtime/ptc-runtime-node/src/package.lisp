@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.ptc-runtime.ptc-runtime-node
+(defpackage #:eikonal.harness.ptc-runtime.ptc-runtime-node
   (:use #:cl)
   (:export
    #:+node-config-defaults+

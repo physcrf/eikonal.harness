@@ -1,6 +1,6 @@
 ;;;; events.lisp --- the registry's job event stream
 
-(in-package #:dsh.jobs.jobs/tests)
+(in-package #:eikonal.harness.jobs.jobs/tests)
 
 (in-suite jobs-suite)
 

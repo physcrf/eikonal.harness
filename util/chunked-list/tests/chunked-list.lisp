@@ -1,6 +1,6 @@
 ;;;; chunked-list.lisp --- persistent chains, traversal, and checkpoint validation
 
-(in-package #:dsh.util.chunked-list/tests)
+(in-package #:eikonal.harness.util.chunked-list/tests)
 
 (in-suite chunked-list-suite)
 

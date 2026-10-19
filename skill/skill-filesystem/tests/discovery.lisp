@@ -14,12 +14,12 @@
 ;;;;     the controller that races the pending promise.  Here the load runs to
 ;;;;     completion inside the call, so the injected read aborts the lookup's own
 ;;;;     signal and the provider observes the reason on the way out, which is the
-;;;;     arm DSH.SKILL.SKILL's synchronous providers document.
+;;;;     arm EIKONAL.HARNESS.SKILL.SKILL's synchronous providers document.
 ;;;;   `setupLocal' omits `watch'
 ;;;;     There is no `watch' field to set, so the fixture states only the two
 ;;;;     home roots.
 
-(in-package #:dsh.skill.skill-filesystem/tests)
+(in-package #:eikonal.harness.skill.skill-filesystem/tests)
 
 (in-suite skill-filesystem-suite)
 

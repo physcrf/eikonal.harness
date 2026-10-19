@@ -18,7 +18,7 @@
 ;;;;     bad directory through `done'; this port's provider refuses one synchronously
 ;;;;     at launch, which the ordinary-error cases below assert instead.
 
-(in-package #:dsh.shell.bash-sandbox/tests)
+(in-package #:eikonal.harness.shell.bash-sandbox/tests)
 
 (in-suite bash-sandbox-suite)
 
@@ -78,10 +78,10 @@
       (declare (ignore ctx provider))
       (let ((spec (shell-resolve bash (list :command "echo hi"))))
         (let ((condition (signalled-condition (lambda () (shell-run bash spec)))))
-          (is (typep condition 'dsh.sandbox.sandbox:sandbox-unavailable-error))
+          (is (typep condition 'eikonal.harness.sandbox.sandbox:sandbox-unavailable-error))
           (is (equal +sandbox-unavailable-code+ (harness-error-code condition))))
         (is (typep (signalled-condition (lambda () (shell-start bash spec)))
-                   'dsh.sandbox.sandbox:sandbox-unavailable-error))))))
+                   'eikonal.harness.sandbox.sandbox:sandbox-unavailable-error))))))
 
 (test preserves-an-already-aborted-foreground-call-as-cancellation
   (with-sandbox (ctx bash provider)
@@ -102,7 +102,7 @@
                                               (list :command "true"
                                                     :workdir "/nonexistent-dsh")))))))
       (is (not (null condition)))
-      (is (not (typep condition 'dsh.sandbox.sandbox:sandbox-unavailable-error))))))
+      (is (not (typep condition 'eikonal.harness.sandbox.sandbox:sandbox-unavailable-error))))))
 
 (test keeps-an-invalid-workdir-ordinary-when-danger-full-access-bypasses-the-provider
   (with-sandbox-of (ctx bash provider) '(:config (:grace-ms 200) :mode :danger-full-access)
@@ -114,7 +114,7 @@
                                               (list :command "true"
                                                     :workdir "/nonexistent-dsh")))))))
       (is (not (null condition)))
-      (is (not (typep condition 'dsh.sandbox.sandbox:sandbox-unavailable-error))))))
+      (is (not (typep condition 'eikonal.harness.sandbox.sandbox:sandbox-unavailable-error))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; danger-full-access
@@ -267,7 +267,7 @@
              (lambda ()
                (shell-run bash (shell-resolve
                                 bash (list :command "echo \"fake-runner: ruleset rejected\" >&2; exit 125")))))))
-      (is (typep condition 'dsh.sandbox.sandbox:sandbox-unavailable-error))
+      (is (typep condition 'eikonal.harness.sandbox.sandbox:sandbox-unavailable-error))
       (is (equal +sandbox-unavailable-code+ (harness-error-code condition)))
       (is (search "fake-runner: ruleset rejected" (princ-to-string condition))))))
 
@@ -282,7 +282,7 @@
                                                    'string
                                                    "echo \"fake-runner: cannot open rule path: "
                                                    "/x: Permission denied\" >&2; exit 125"))))))
-               'dsh.sandbox.sandbox:sandbox-unavailable-error))))
+               'eikonal.harness.sandbox.sandbox:sandbox-unavailable-error))))
 
 (test a-settled-background-runner-failure-stamps-runner-failed-not-denied
   (with-sandbox (ctx bash provider)

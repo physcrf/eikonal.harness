@@ -26,7 +26,7 @@
 ;;;;     interpolating the resolved path and the image limits; a message slot is
 ;;;;     what lets each keep its exact upstream wording without seventeen classes.
 
-(in-package #:dsh.fs.tool-fs)
+(in-package #:eikonal.harness.fs.tool-fs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

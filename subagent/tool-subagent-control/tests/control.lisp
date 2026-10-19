@@ -6,7 +6,7 @@
 ;;;; their own function cell, which is where the tool reaches for them, and the
 ;;;; service itself is a placeholder because nothing else about it is read.
 
-(in-package #:dsh.subagent.tool-subagent-control/tests)
+(in-package #:eikonal.harness.subagent.tool-subagent-control/tests)
 
 (def-suite control-suite
   :description "The globally named subagent control tools: their model-facing shape and the seam calls they make.")
@@ -21,28 +21,28 @@ registry, and with the seam's send and interrupt operations recording their call
 
 The two operations are replaced through their function cells for the duration,
 which is the boundary the tool itself uses; an unwind-protect puts them back."
-  `(let* ((send-original (symbol-function 'dsh.subagent.subagent:subagent-runtime-send-message))
-          (interrupt-original (symbol-function 'dsh.subagent.subagent:subagent-runtime-interrupt))
+  `(let* ((send-original (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-send-message))
+          (interrupt-original (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-interrupt))
           (,fixture (make-control-fixture :ctx (cordis:make-context))))
      (unwind-protect
           (progn
             (cordis:context-provide (control-fixture-ctx ,fixture) +subagents-service-name+
                                     (list :placeholder t))
             (mount-agent-loop-test-dependencies (control-fixture-ctx ,fixture))
-            (setf (symbol-function 'dsh.subagent.subagent:subagent-runtime-send-message)
+            (setf (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-send-message)
                   (lambda (runtime sender target content options)
                     (declare (ignore runtime))
                     (push (list sender target content options)
                           (control-fixture-send-calls ,fixture))
                     "message-1")
-                  (symbol-function 'dsh.subagent.subagent:subagent-runtime-interrupt)
+                  (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-interrupt)
                   (lambda (runtime target authority)
                     (declare (ignore runtime))
                     (push (list target authority) (control-fixture-interrupt-calls ,fixture))
                     t))
             ,@body)
-       (setf (symbol-function 'dsh.subagent.subagent:subagent-runtime-send-message) send-original
-             (symbol-function 'dsh.subagent.subagent:subagent-runtime-interrupt) interrupt-original))))
+       (setf (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-send-message) send-original
+             (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-interrupt) interrupt-original))))
 
 (defun execute-definition (definition arguments exec)
   "Call DEFINITION's body with ARGUMENTS and EXEC, as the registry would."

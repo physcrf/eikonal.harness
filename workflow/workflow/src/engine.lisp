@@ -14,7 +14,7 @@
 ;;;;     `(:status :completed|:failed|:cancelled :value … :error TEXT)' is the port's answer to
 ;;;;     the original's promise that resolves with either outcome.
 
-(in-package #:dsh.workflow.workflow)
+(in-package #:eikonal.harness.workflow.workflow)
 
 (defparameter +workflow-event-names+
   '("workflow/start" "workflow/phase" "workflow/log"

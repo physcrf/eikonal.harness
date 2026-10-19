@@ -4,9 +4,9 @@
 ;;;; stand in for a service the module consumes, through that service's own
 ;;;; package: the agent registry, the session store, and the scope chain.
 
-(defpackage #:dsh.jobs.jobs-local/tests
+(defpackage #:eikonal.harness.jobs.jobs-local/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.jobs.jobs-local
+  (:import-from #:eikonal.harness.jobs.jobs-local
                 #:output-ring
                 #:make-output-ring
                 #:ring-append
@@ -40,7 +40,7 @@
                 #:stale-job-owner-error
                 #:invalid-wait-timeout-error
                 #:wait-aborted-error)
-  (:import-from #:dsh.jobs.jobs
+  (:import-from #:eikonal.harness.jobs.jobs
                 #:+jobs-service-name+
                 #:job-registry
                 #:job-registry-start
@@ -67,7 +67,7 @@
                 #:make-job-completion
                 #:job-completion-settle
                 #:job-completion-fail)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id
@@ -75,15 +75,15 @@
                 #:agent-registry
                 #:agent-registry-register
                 #:agent-registry-get)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-create)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-of
                 #:scope-ctx
                 #:scope-dispose
                 #:bind-scope-parent)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort
                 #:abort-signal-aborted-p)

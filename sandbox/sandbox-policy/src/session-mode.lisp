@@ -23,10 +23,10 @@
 ;;;;   The vocabulary is a list and a predicate
 ;;;;     `SANDBOX_MODES.includes(mode)' is how a consumer validates an untrusted
 ;;;;     mode string.  A Common Lisp list answers the membership test and the
-;;;;     predicate names it, which is the same pairing DSH.PTC-RUNTIME.PTC-RUNTIME
+;;;;     predicate names it, which is the same pairing EIKONAL.HARNESS.PTC-RUNTIME.PTC-RUNTIME
 ;;;;     uses for its four exclusion tables.
 
-(in-package #:dsh.sandbox.sandbox-policy)
+(in-package #:eikonal.harness.sandbox.sandbox-policy)
 
 (defparameter +sandbox-modes+ '(:read-only :workspace-write :danger-full-access)
   "Every sandbox mode, for option advertisement and validation of untrusted input.

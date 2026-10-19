@@ -17,13 +17,13 @@
 ;;;;     The escalation choreography needs the approval service structurally; the
 ;;;;     seam's abstract ESCALATION-APPROVER is what an approval service satisfies
 ;;;;     by subclassing, so this file defines that subclass and forwards each
-;;;;     request to APPROVAL-SERVICE-REQUEST — the reading DSH.SHELL.TOOL-BASH
+;;;;     request to APPROVAL-SERVICE-REQUEST — the reading EIKONAL.HARNESS.SHELL.TOOL-BASH
 ;;;;     settled on.
 ;;;;   A sandbox policy is a plist
 ;;;;     `SandboxExecutionPolicy' is `(:mode :workspace-root [:session-id])', and
 ;;;;     its `mode' is replaced through one helper rather than an object spread.
 
-(in-package #:dsh.fs.tool-fs)
+(in-package #:eikonal.harness.fs.tool-fs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The escalation choreography's approval channel

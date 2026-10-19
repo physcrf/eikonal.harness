@@ -10,30 +10,30 @@
 ;;;; session the request-time contribution reads, and the two helpers that stand in
 ;;;; for a Node builtin.
 
-(defpackage #:dsh.sandbox.sandbox-policy
+(defpackage #:eikonal.harness.sandbox.sandbox-policy
   (:use #:cl)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register
                 #:session-projection-registry-state-of)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-context
                 #:system-prompt-get-context-order)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:event-data
                 #:event-type
                 #:session-append
                 #:session-header
                 #:session-header-cwd
                 #:session-id)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-session)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:absolute-path-p)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-stringify)
   (:export
    ;; the service name

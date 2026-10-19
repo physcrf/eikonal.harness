@@ -25,10 +25,10 @@
 ;;;;     `known-session-event-type-p'.
 ;;;;   The v0-to-v1 edge is imported from its own package
 ;;;;     `sessionFormatV0ToV1' comes from @deepseek-ai/dsh-session-format-v0-to-v1
-;;;;     upstream and from the sibling DSH.SESSION.SESSION-FORMAT-V0-TO-V1 here,
+;;;;     upstream and from the sibling EIKONAL.HARNESS.SESSION.SESSION-FORMAT-V0-TO-V1 here,
 ;;;;     like the other two edges.
 
-(in-package #:dsh.session.session-format-catalog)
+(in-package #:eikonal.harness.session.session-format-catalog)
 
 (defun %known-vocabulary ()
   "The installed event vocabulary as the set RESTORE-RELEASED-V4-ARTIFACT reads.

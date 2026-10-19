@@ -5,23 +5,23 @@
 ;;;; session, prompt, permission answers, cancellation, disposal — is exercised
 ;;;; synchronously, with no pipes, no child process, and no reader threads.
 
-(defpackage #:dsh.subagent.subagent-acp/tests
+(defpackage #:eikonal.harness.subagent.subagent-acp/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:session-create)
-  (:import-from #:dsh.jobs.jobs
+  (:import-from #:eikonal.harness.jobs.jobs
                 #:job-completion-await
                 #:job-completion-settle
                 #:make-job-completion)
-  (:import-from #:dsh.subagent.subagent
+  (:import-from #:eikonal.harness.subagent.subagent
                 #:+subagents-service-name+
                 #:make-subagent-provider
                 #:subagent-run-dispose
                 #:subagent-run-result)
-  (:import-from #:dsh.subagent.subagent-acp
+  (:import-from #:eikonal.harness.subagent.subagent-acp
                 #:+acp-method-initialize+
                 #:+acp-method-request-permission+
                 #:+acp-method-session-cancel+
@@ -46,7 +46,7 @@
                 #:terminal-failure
                 #:to-acp-prompt
                 #:validate-config)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-handle
                 #:subprocess-handle-done
@@ -54,10 +54,10 @@
                 #:subprocess-handle-stdout
                 #:subprocess-handle-terminate
                 #:subprocess-handle-wait-for-exit)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:make-abort-signal)
   (:export #:run-tests))

@@ -18,7 +18,7 @@
 ;;;;     members with keyword keys, and `isSessionFormatJsonObject' admits the
 ;;;;     empty object.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 (defun %producer-owned-kind-p (kind)
   "Whether KIND is a producer-owned source kind: present and not the V3 wrapper."

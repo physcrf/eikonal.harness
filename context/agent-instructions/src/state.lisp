@@ -18,7 +18,7 @@
 ;;;;     The original iterates a `Set' in insertion order; a Common Lisp hash
 ;;;;     table has none, so the insertion order is kept beside it.
 
-(in-package #:dsh.context.agent-instructions)
+(in-package #:eikonal.harness.context.agent-instructions)
 
 (defparameter +plugin-name+ "agent-instructions"
   "The plugin name attributed to a baseline message's source.")
@@ -44,7 +44,7 @@
 
 (defun %is-record (value)
   "Whether VALUE is a JSON object, the original's `isRecord'."
-  (dsh.util.json:json-object-p value))
+  (eikonal.harness.util.json:json-object-p value))
 
 (defun %action-keyword (value)
   "VALUE as one of :SET, :REPLACE, or :REMOVE, or NIL when it is none."

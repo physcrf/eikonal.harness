@@ -3,9 +3,9 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.shell.bash-sandbox/tests
+(defpackage #:eikonal.harness.shell.bash-sandbox/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.shell.bash-sandbox
+  (:import-from #:eikonal.harness.shell.bash-sandbox
                 #:sandbox-bash-executor
                 #:bash-sandbox-executor-mode
                 #:bash-sandbox-process-facts
@@ -15,7 +15,7 @@
                 #:is-runner-spawn-failure
                 #:classify-runner-failure
                 #:matches-signature)
-  (:import-from #:dsh.shell.shell
+  (:import-from #:eikonal.harness.shell.shell
                 #:+shell-service-name+
                 #:shell-sandbox-mode
                 #:shell-resolve
@@ -37,28 +37,28 @@
                 #:shell-sandbox-info-denied
                 #:shell-sandbox-info-enforcement
                 #:shell-sandbox-info-runner-failed)
-  (:import-from #:dsh.shell.bash-local
+  (:import-from #:eikonal.harness.shell.bash-local
                 #:bash-local-current-directory)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+)
-  (:import-from #:dsh.subprocess.subprocess-local
+  (:import-from #:eikonal.harness.subprocess.subprocess-local
                 #:local-subprocess-runtime-internals)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:+sandbox-service-name+
                 #:+sandbox-unavailable-code+
                 #:sandbox-provider
                 #:sandbox-confine
                 #:make-sandbox-unavailable-error)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy
                 #:sandbox-policy-default-mode
                 #:sandbox-policy-resolve)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:session-projection-registry)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error-code)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort)
   (:export #:run-tests))

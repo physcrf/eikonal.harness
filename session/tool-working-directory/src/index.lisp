@@ -19,7 +19,7 @@
 ;;;;     The original throws a bare Error without one; the port's service package
 ;;;;     owns that refusal so the tool authors no error type of its own.
 
-(in-package #:dsh.session.tool-working-directory)
+(in-package #:eikonal.harness.session.tool-working-directory)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names and the description

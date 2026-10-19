@@ -1,6 +1,6 @@
 ;;;; http.lisp --- the transport seam and SSE framing
 
-(in-package #:dsh.llm.llm-deepseek/tests)
+(in-package #:eikonal.harness.llm.llm-deepseek/tests)
 
 (in-suite deepseek-suite)
 
@@ -135,18 +135,18 @@
                                whole)))
     (loop for split from 0 to (length text)
           do (let ((pieces '())
-                   (scanner (dsh.llm.llm-deepseek::make-sse-scanner)))
+                   (scanner (eikonal.harness.llm.llm-deepseek::make-sse-scanner)))
                (flet ((collect (frame) (push frame pieces)))
-                 (dsh.llm.llm-deepseek::sse-scanner-write scanner (subseq text 0 split) #'collect)
-                 (dsh.llm.llm-deepseek::sse-scanner-write scanner (subseq text split) #'collect)
-                 (dsh.llm.llm-deepseek::sse-scanner-finish scanner #'collect))
+                 (eikonal.harness.llm.llm-deepseek::sse-scanner-write scanner (subseq text 0 split) #'collect)
+                 (eikonal.harness.llm.llm-deepseek::sse-scanner-write scanner (subseq text split) #'collect)
+                 (eikonal.harness.llm.llm-deepseek::sse-scanner-finish scanner #'collect))
                (is (same whole (nreverse pieces))
                    "split at ~a disagreed with the whole-body walk" split)))
     (let ((pieces '())
-          (scanner (dsh.llm.llm-deepseek::make-sse-scanner)))
+          (scanner (eikonal.harness.llm.llm-deepseek::make-sse-scanner)))
       (flet ((collect (frame) (push frame pieces)))
         (loop for index from 0 below (length text)
-              do (dsh.llm.llm-deepseek::sse-scanner-write scanner (subseq text index (1+ index)) #'collect))
-        (dsh.llm.llm-deepseek::sse-scanner-finish scanner #'collect))
+              do (eikonal.harness.llm.llm-deepseek::sse-scanner-write scanner (subseq text index (1+ index)) #'collect))
+        (eikonal.harness.llm.llm-deepseek::sse-scanner-finish scanner #'collect))
       (is (same whole (nreverse pieces))
           "one character at a time disagreed with the whole-body walk"))))

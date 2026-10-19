@@ -13,7 +13,7 @@
 ;;;;     answers `.' for the workspace itself; a non-`file:' or malformed URI stays verbatim, which is
 ;;;;     the property that matters — the tool never invents a display path it cannot justify.
 
-(in-package #:dsh.lsp.tool-lsp)
+(in-package #:eikonal.harness.lsp.tool-lsp)
 
 (defparameter +lsp-operations+
   '("goToDefinition" "findReferences" "goToImplementation" "hover")
@@ -34,10 +34,10 @@ The model counts from one; the seam and the protocol count from zero.  Convertin
 boundary — is what keeps every later layer from having to remember which it holds."
   (unless (and (consp args) (stringp (first args)))
     (%fail "LSP tool arguments must be an object"))
-  (let ((operation (dsh.util.json:json-object-field args "operation"))
-        (file-path (dsh.util.json:json-object-field args "file_path"))
-        (line (dsh.util.json:json-object-field args "line"))
-        (character (dsh.util.json:json-object-field args "character")))
+  (let ((operation (eikonal.harness.util.json:json-object-field args "operation"))
+        (file-path (eikonal.harness.util.json:json-object-field args "file_path"))
+        (line (eikonal.harness.util.json:json-object-field args "line"))
+        (character (eikonal.harness.util.json:json-object-field args "character")))
     (unless (member operation +lsp-operations+ :test #'equal)
       (%fail "operation must be one of ~{~a~^, ~}" +lsp-operations+))
     (unless (and (stringp file-path)

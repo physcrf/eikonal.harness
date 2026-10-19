@@ -15,12 +15,12 @@
 ;;;;     `PROJECT-MCP-CONTENT' takes an `:IMAGE' function; the default projects the same
 ;;;;     diagnostic text the original uses when an image is not admitted.
 
-(in-package #:dsh.mcp.mcp-client)
+(in-package #:eikonal.harness.mcp.mcp-client)
 
 (defun image-diagnostic (block reason)
   "The text an unavailable image BLOCK is projected as."
   (format nil "[image unavailable: ~a; ~a; raw image data remains available to programmatic callers]"
-          (or (dsh.util.json:json-object-field block "mimeType") "unknown media type")
+          (or (eikonal.harness.util.json:json-object-field block "mimeType") "unknown media type")
           reason))
 
 (defun %json-record-p (value)
@@ -47,11 +47,11 @@ nothing."
                  ((not (%json-record-p value))
                   (push "[unsupported MCP content block: expected an object]" pending))
                  (t
-                  (let ((type (dsh.util.json:json-object-field value "type")))
+                  (let ((type (eikonal.harness.util.json:json-object-field value "type")))
                     (cond
                       ((equal type "text")
-                       (when (dsh.util.json:json-object-field value "text")
-                         (push (dsh.util.json:json-object-field value "text") pending)))
+                       (when (eikonal.harness.util.json:json-object-field value "text")
+                         (push (eikonal.harness.util.json:json-object-field value "text") pending)))
                       ((equal type "image")
                        (flush)
                        (push (if image
@@ -62,15 +62,15 @@ nothing."
                                               "this result was not admitted to durable model context")))
                              projected))
                       ((equal type "resource_link")
-                       (let ((name (dsh.util.json:json-object-field value "name"))
-                             (uri (dsh.util.json:json-object-field value "uri")))
+                       (let ((name (eikonal.harness.util.json:json-object-field value "name"))
+                             (uri (eikonal.harness.util.json:json-object-field value "uri")))
                          (push (if (and name uri)
                                    (format nil "Resource link: ~a (~a)" name uri)
                                    "[resource link unavailable: the MCP block is missing its name or URI]")
                                pending)))
                       ((equal type "audio")
                        (push (format nil "[audio result unsupported: ~a; raw audio data remains available to programmatic callers]"
-                                     (or (dsh.util.json:json-object-field value "mimeType")
+                                     (or (eikonal.harness.util.json:json-object-field value "mimeType")
                                          "unknown media type"))
                              pending))
                       ((equal type "resource")

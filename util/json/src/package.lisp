@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.json
+(defpackage #:eikonal.harness.util.json
   (:use #:cl)
   (:export
    ;; reading
@@ -12,6 +12,8 @@
    ;; reading a wire object, whose keys are strings
    #:json-object-p
    #:json-object-field
+   #:json-field-present-p
+   #:json-null-p
    ;; failure
    #:json-error
    #:json-error-message

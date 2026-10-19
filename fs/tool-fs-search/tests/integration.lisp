@@ -13,7 +13,7 @@
 ;;;;     creation instead; the case pins that synchronous classification, the same
 ;;;;     divergence `shell/bash-local/tests/executor.lisp' records.
 
-(in-package #:dsh.fs.tool-fs-search/tests)
+(in-package #:eikonal.harness.fs.tool-fs-search/tests)
 
 (in-suite fs-search-suite)
 
@@ -22,7 +22,7 @@
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'dsh.subprocess.subprocess-local:local-subprocess-runtime)
+    (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
     (plug ctx 'tool-fs-search (merge-config config))
     ctx))
 

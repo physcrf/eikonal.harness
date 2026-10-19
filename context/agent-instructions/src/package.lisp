@@ -11,28 +11,28 @@
 ;;;; its inbox; the projection registry the turn boundary comes from; and the
 ;;;; filesystem seam whose optional provider is read live.
 
-(defpackage #:dsh.context.agent-instructions
+(defpackage #:eikonal.harness.context.agent-instructions
   (:use #:cl)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:resolve-dsh-home
                 #:dsh-home-display
                 #:join-path
                 #:absolute-path-p
                 #:normalize-path)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json
                 #:snapshot-json-value)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:+empty-object+)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message
                 #:message-id
                 #:message-content
                 #:message-source
                 #:message-source-kind
                 #:message-source-form)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-header
                 #:session-header-cwd
                 #:session-surface
@@ -40,7 +40,7 @@
                 #:session-at
                 #:event-type
                 #:event-data)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-session
                 #:agent-inbox
@@ -48,10 +48,10 @@
                 #:inbox-remove
                 #:inbox-prepend
                 #:inbox-replace)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry-state-of)
-  (:import-from #:dsh.fs.fs
+  (:import-from #:eikonal.harness.fs.fs
                 #:+fs-service-name+
                 #:file-system
                 #:file-system-resolve

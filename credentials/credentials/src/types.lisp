@@ -27,7 +27,7 @@
 ;;;;
 ;;;; A `payload` is whatever the owning plugin wrote.  The seam never reads,
 ;;;; validates, or reshapes it; the one constraint is that it survives a JSON
-;;;; round trip, which is DSH.UTIL.VALUES' judgement and the owner's business.
+;;;; round trip, which is EIKONAL.HARNESS.UTIL.VALUES' judgement and the owner's business.
 ;;;;
 ;;;; Two brands are dropped.  `CredentialRef` and `CredentialKey` are
 ;;;; `Branded<'…'>` strings whose constructors are validating casts, and a Common
@@ -39,7 +39,7 @@
 ;;;; control carries the original's own sentence — which a plain TYPE-ERROR
 ;;;; cannot, its report being fixed by the standard.
 
-(in-package #:dsh.credentials.credentials)
+(in-package #:eikonal.harness.credentials.credentials)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The two grammars

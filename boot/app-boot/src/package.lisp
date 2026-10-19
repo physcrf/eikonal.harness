@@ -3,7 +3,7 @@
 ;;;; The system name and the package name are the same dotted string, as they are
 ;;;; for every other system in this port.
 
-(defpackage #:dsh.boot.app-boot
+(defpackage #:eikonal.harness.boot.app-boot
   (:use #:cl)
   (:export
    ;; conditions and startup diagnostics

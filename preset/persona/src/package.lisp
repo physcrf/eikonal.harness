@@ -9,9 +9,9 @@
 ;;;; this module is a consumer of that seam, and `use' would adopt the whole
 ;;;; registry vocabulary.
 
-(defpackage #:dsh.preset.persona
+(defpackage #:eikonal.harness.preset.persona
   (:use #:cl)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:+persona-prefix-section+
                 #:+persona-suffix-section+

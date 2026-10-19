@@ -15,7 +15,7 @@
 ;;;;   The spec is a plist
 ;;;;     `(:kind :git :spec STRING :host STRING)' is the parsed install spec.
 
-(in-package #:dsh.boot.plugin-manager)
+(in-package #:eikonal.harness.boot.plugin-manager)
 
 (defparameter +github-check-environment+
   '(("LC_ALL" . "C")

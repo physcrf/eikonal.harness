@@ -54,7 +54,7 @@
 ;;;;     ported +FS-SANDBOX-DENIED-CODE+, so the tool layer routes on the same
 ;;;;     typed code and the same message text.
 
-(in-package #:dsh.fs.fs-sandbox)
+(in-package #:eikonal.harness.fs.fs-sandbox)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service
@@ -62,7 +62,7 @@
 
 (cordis:defservice sandboxed-file-system (local-file-system)
     ((default-mode :initform nil :accessor sandboxed-file-system-default-mode))
-  :config #'dsh.fs.fs-local:validate-config
+  :config #'eikonal.harness.fs.fs-local:validate-config
   :inject (list +sandbox-policy-service-name+)
   :documentation
   "Sandbox-enforcing filesystem backend, registered as the `fs' service.

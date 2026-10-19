@@ -4,7 +4,7 @@
 ;;;; language hints accepted by both the provider metadata and native inference,
 ;;;; and the checks a recording passes before the recognizer is touched.
 
-(in-package #:dsh.experimental.speech-to-text-sensevoice)
+(in-package #:eikonal.harness.experimental.speech-to-text-sensevoice)
 
 (define-condition speech-input-error (error)
   ((message :initarg :message :reader speech-input-error-message))

@@ -8,7 +8,7 @@
 ;;;; arguments into the request, which would thread model input into the
 ;;;; post-scrub environment merge.
 
-(in-package #:dsh.shell.tool-bash/tests)
+(in-package #:eikonal.harness.shell.tool-bash/tests)
 
 (in-suite tool-bash-suite)
 
@@ -65,7 +65,7 @@
     (plug ctx 'local-job-registry)
     (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller")
     (plug ctx 'recording-bash-executor)
-    (plug ctx 'dsh.shell.shell-env:shell-env (list :dsh-home home))
+    (plug ctx 'eikonal.harness.shell.shell-env:shell-env (list :dsh-home home))
     (plug ctx 'tool-bash)
     ctx))
 

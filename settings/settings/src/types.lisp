@@ -37,7 +37,7 @@
 ;;;; api layer this port does not have; `describe` already answers the same facts
 ;;;; as descriptors.
 
-(in-package #:dsh.settings.settings)
+(in-package #:eikonal.harness.settings.settings)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The namespace grammar

@@ -10,12 +10,16 @@
 ;;;; needs no helper for, so there is no upstream counterpart to translate.
 ;;;; NOW-MILLISECONDS is an addition for the same reason, standing in for the
 ;;;; `Date.now()` global the original calls.
+;;;; EMPTY-OBJECT-P is an addition too: the port's JSON reader keeps `{}` apart
+;;;; from NIL with an explicit marker, and a consumer that must accept both asks
+;;;; this protocol instead of depending on that reader.  The default answers NIL;
+;;;; the marker's owner registers a method.
 
 (defpackage #:cosmokit
   (:use #:cl)
   (:export
    ;; misc
-   #:is-nullable #:is-plain-object #:plist-value
+   #:is-nullable #:is-plain-object #:plist-value #:empty-object-p
    #:filter-keys #:value-map #:pick
    ;; types
    #:clone #:deep-equal

@@ -26,7 +26,7 @@
 ;;;;     projection walks whichever sequence it is handed and answers the JSON
 ;;;;     array the output schema declares.
 
-(in-package #:dsh.subagent.tool-subagent-control)
+(in-package #:eikonal.harness.subagent.tool-subagent-control)
 
 (defparameter +list-agents-tool-name+ "list_agents"
   "The model-facing name of the discovery tool.")

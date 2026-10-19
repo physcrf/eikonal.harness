@@ -18,7 +18,7 @@
 ;;;;     Upstream uses a Set keyed by failure kind; the kinds are strings, and a
 ;;;;     list compared with EQUAL carries the same membership.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defstruct (loaded-mod
             (:constructor make-loaded-mod

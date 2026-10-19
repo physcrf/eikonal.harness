@@ -36,7 +36,7 @@
 ;;;;     word stays its own class: "idle watchdog is disposed" and "idle watchdog
 ;;;;     already has a demand outstanding" are each their own thing a caller reads.
 
-(in-package #:dsh.util.timeout)
+(in-package #:eikonal.harness.util.timeout)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

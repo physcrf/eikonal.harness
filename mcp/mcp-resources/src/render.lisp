@@ -11,14 +11,14 @@
 ;;;;     The original transforms while serializing, keyed on the walk it is
 ;;;;     already doing.  This port has no replacer hook, so the same transform is
 ;;;;     a pure walk of the value model — a plist per object, a general vector per
-;;;;     array — that answers a new value, and DSH.UTIL.JSON's writer then
+;;;;     array — that answers a new value, and EIKONAL.HARNESS.UTIL.JSON's writer then
 ;;;;     serializes it with the original's key order and compact spelling.
 ;;;;
 ;;;;   The base64 length is a character count
 ;;;;     `item.length' is UTF-16 code units upstream; the string here holds the
 ;;;;     same base64 alphabet, so the two agree character for character.
 
-(in-package #:dsh.mcp.mcp-resources)
+(in-package #:eikonal.harness.mcp.mcp-resources)
 
 (defun %json-array (value)
   "Whether VALUE is an array of this JSON model: a general vector, not a string."

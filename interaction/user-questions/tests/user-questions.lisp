@@ -27,10 +27,10 @@
 ;;;;   Codes and structured values compare by content, not identity
 ;;;;     The original compares a code string with `toMatchObject' and a shape with
 ;;;;     `toEqual'.  Here CODE-IS compares the code string with EQUAL and SAME
-;;;;     compares a shape with DSH.UTIL.VALUES' DEEP-EQUAL-JSON, since `eq' keeps
+;;;;     compares a shape with EIKONAL.HARNESS.UTIL.VALUES' DEEP-EQUAL-JSON, since `eq' keeps
 ;;;;     two spellings of one string apart and `equal' keeps two vectors apart.
 
-(in-package #:dsh.interaction.user-questions/tests)
+(in-package #:eikonal.harness.interaction.user-questions/tests)
 
 (in-suite user-questions-suite)
 
@@ -335,8 +335,8 @@
                              (user-question-service-ask-timed
                               service (questions-request :agent agent) "c4" bad))))))
     ;; A registered wait refuses the second call for the same id.
-    (setf (gethash "c4" (dsh.interaction.user-questions::%waits-of service agent))
-          (dsh.interaction.user-questions::%make-timed-question-wait
+    (setf (gethash "c4" (eikonal.harness.interaction.user-questions::%waits-of service agent))
+          (eikonal.harness.interaction.user-questions::%make-timed-question-wait
            :call-id "c4" :timeout-ms 1000))
     (is (equal "DUPLICATE_WAIT"
                (ask-code (lambda ()

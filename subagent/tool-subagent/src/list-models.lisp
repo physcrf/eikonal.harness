@@ -23,7 +23,7 @@
 ;;;;     non-empty").  Every route the tool answers with was checked against the
 ;;;;     policy captured for this Session.
 
-(in-package #:dsh.subagent.tool-subagent)
+(in-package #:eikonal.harness.subagent.tool-subagent)
 
 (defparameter +list-subagent-models-name+ "list_subagent_models"
   "The model-facing name of the child-route discovery tool.")

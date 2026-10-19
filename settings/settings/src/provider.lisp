@@ -19,7 +19,7 @@
 ;;;;     The document is JSON; a non-JSON path is refused rather than read as something it
 ;;;;     is not.
 
-(in-package #:dsh.settings.settings)
+(in-package #:eikonal.harness.settings.settings)
 
 (defparameter +default-file-document-name+ "settings.json"
   "The document name the provider reads when the configuration states no path.")
@@ -37,10 +37,10 @@ An explicit `:path' wins; otherwise the document lives at `<harness home>/settin
 A path whose extension is not `.json' is refused, because this port cannot read the YAML
 document the original accepted."
   (let* ((path (or (getf config :path)
-                   (dsh.util.home-paths:join-path
-                    (dsh.util.home-paths:resolve-dsh-home (getf config :dsh-home))
+                   (eikonal.harness.util.home-paths:join-path
+                    (eikonal.harness.util.home-paths:resolve-dsh-home (getf config :dsh-home))
                     +default-file-document-name+)))
-         (filename (dsh.util.home-paths:normalize-path path))
+         (filename (eikonal.harness.util.home-paths:normalize-path path))
          (extension (pathname-type filename)))
     (unless (and extension (string-equal extension "json"))
       (error "settings: document ~a must be JSON; this port has no YAML reader" filename))
@@ -60,7 +60,7 @@ makes it — so blank text is the empty document, not a parse failure."
   (if (or (null text)
           (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return) text))))
       (return-from parse-file-document +empty-object+))
-  (let ((root (dsh.util.json:json-parse text)))
+  (let ((root (eikonal.harness.util.json:json-parse text)))
     (unless (consp root)
       (error "settings: document ~a must be a JSON object" filename))
     (document-from-json root)))
@@ -99,7 +99,7 @@ also the self-write suppression.")
   "Materialize an absent owner-only document, then answer its resolved path."
   (let ((filename (settings-file-filename provider)))
     (ensure-directories-exist (uiop:pathname-directory-pathname filename))
-    (dsh.util.atomic-write:with-file-lock (filename)
+    (eikonal.harness.util.atomic-write:with-file-lock (filename)
       (when (create-exclusive-file filename)
         (setf (settings-file-text provider) "")
         (settings-publish provider +empty-object+)))
@@ -124,7 +124,7 @@ so the next reconcile recognises this provider's own write."
   (let* ((filename (settings-file-filename provider))
          (cached (settings-file-text provider)))
     (ensure-directories-exist (uiop:pathname-directory-pathname filename))
-    (dsh.util.atomic-write:with-file-lock (filename)
+    (eikonal.harness.util.atomic-write:with-file-lock (filename)
       (multiple-value-bind (disk present) (read-file-document filename)
         (let ((action (file-layer-reconcile-action cached present disk)))
           (when (eq (getf action :action) :publish)
@@ -136,9 +136,9 @@ so the next reconcile recognises this provider's own write."
           ((current (if (settings-file-text provider)
                         (parse-file-document filename (settings-file-text provider))
                         '()))
-             (output (dsh.util.json:json-stringify
+             (output (eikonal.harness.util.json:json-stringify
                       (file-layer-rendered-document current (string ns) section))))
-        (dsh.util.atomic-write:write-file-atomic filename output :mode #o600 :dir-mode #o700)
+        (eikonal.harness.util.atomic-write:write-file-atomic filename output :mode #o600 :dir-mode #o700)
         (setf (settings-file-text provider) output)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -148,7 +148,7 @@ so the next reconcile recognises this provider's own write."
 (defun legacy-documents-present (directory)
   "The legacy document names DIRECTORY holds, in preference order."
   (loop for name in +legacy-document-names+
-        for candidate = (dsh.util.home-paths:join-path directory name)
+        for candidate = (eikonal.harness.util.home-paths:join-path directory name)
         when (uiop:file-exists-p candidate)
           collect candidate))
 
@@ -175,9 +175,9 @@ exclusively and owner-only, and the provider reconciles to it."
               ;; Parse first: a malformed legacy document must not create the target.
               (parse-file-document (getf outcome :name) text)
               (ensure-directories-exist (uiop:pathname-directory-pathname filename))
-              (dsh.util.atomic-write:with-file-lock (filename)
+              (eikonal.harness.util.atomic-write:with-file-lock (filename)
                 (when (create-exclusive-file filename)
-                  (dsh.util.atomic-write:write-file-atomic filename text
+                  (eikonal.harness.util.atomic-write:write-file-atomic filename text
                                                             :mode #o600 :dir-mode #o700)
                   (setf (settings-file-text provider) text)))
               (list :imported t)))))))))

@@ -4,7 +4,7 @@
 ;;;; types only, re-exported from `index.ts'; a TypeScript interface has no
 ;;;; runtime presence, so each shape is a plist here and the readers below are
 ;;;; what a caller uses in place of the original's property read.  One reader is
-;;;; named per member, the reading DSH.FS.FS settled on.
+;;;; named per member, the reading EIKONAL.HARNESS.FS.FS settled on.
 ;;;;
 ;;;; The shapes, spelled once:
 ;;;;
@@ -30,7 +30,7 @@
 ;;;;                            (:type :file :attachment FILE-REF)
 ;;;;   stored image bytes       (:ref IMAGE-REF :data #(octets))
 ;;;;
-;;;; Two conventions carry over from DSH.UTIL.JSON.  A JSON array is a general
+;;;; Two conventions carry over from EIKONAL.HARNESS.UTIL.JSON.  A JSON array is a general
 ;;;; vector: `mediaTypes' is one, and a string is not an array.  A `Uint8Array'
 ;;;; is a `(unsigned-byte 8)' vector, written `#(octets)' above.
 ;;;;
@@ -39,7 +39,7 @@
 ;;;;   The two brand constructors are not ported
 ;;;;     `AttachmentId()' and `ImageVariantId()' are each `return value as T', so
 ;;;;     there is nothing to port and nothing to validate: an attachment id and a
-;;;;     request-variant id are strings, the reading DSH.IDENTITY.ANONYMOUS-USER-ID
+;;;;     request-variant id are strings, the reading EIKONAL.HARNESS.IDENTITY.ANONYMOUS-USER-ID
 ;;;;     records for its own brand.
 ;;;;   `ImageMediaType' is a plain string
 ;;;;     The union of four literals has no runtime presence; a media type here is
@@ -50,7 +50,7 @@
 ;;;;     They are single-value literal types upstream and interned keywords here,
 ;;;;     so a reader of a request image can compare with EQ.
 
-(in-package #:dsh.attachment.attachment)
+(in-package #:eikonal.harness.attachment.attachment)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The durable reference to one immutable normalized image
@@ -143,7 +143,7 @@ Present only when normalization reduced the image."
   (getf input :data))
 
 (defun save-file-stream-attachment-signal (input)
-  "INPUT's optional cancellation as a DSH.UTIL.TIMEOUT:ABORT-SIGNAL."
+  "INPUT's optional cancellation as a EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL."
   (getf input :signal))
 
 (defun save-file-stream-attachment-name (input)

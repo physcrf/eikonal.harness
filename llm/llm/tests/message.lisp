@@ -1,6 +1,6 @@
 ;;;; message.lisp --- message identity and construction
 
-(in-package #:dsh.llm.llm/tests)
+(in-package #:eikonal.harness.llm.llm/tests)
 
 (in-suite llm-suite)
 

@@ -14,7 +14,7 @@
 ;;;;     `(:header (:id … :created-at …) :live B :persisted B [:format-status :current|
 ;;;;     :migration-required])' — `SessionRecord' with its two availability flags.
 
-(in-package #:dsh.session-query.session-query)
+(in-package #:eikonal.harness.session-query.session-query)
 
 (defun session-record-less-p (a b)
   "The corpus order: newest first, ties broken by id.

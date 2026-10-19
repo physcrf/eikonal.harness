@@ -13,7 +13,7 @@
 ;;;;     seam's readers here, so CLASSIFY-DENIAL names the two members it reads
 ;;;;     rather than taking a `ShellRunResult' shape for granted.
 
-(in-package #:dsh.shell.bash-sandbox)
+(in-package #:eikonal.harness.shell.bash-sandbox)
 
 (defun classify-denial (result signatures)
   "Whether RESULT's failed run matches the active backend's denial dialect.

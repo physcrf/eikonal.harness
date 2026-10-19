@@ -32,13 +32,13 @@
 ;;;;     `JsonlPhysicalIdentity' is `{dev, ino, size, mtimeNs, ctimeNs}' of
 ;;;;     bigints.  `SB-POSIX:STAT' carries seconds, not nanoseconds, and this port
 ;;;;     holds a plain `(:dev N :ino N :size N :mtime N :ctime N)' plist, the same
-;;;;     second-resolution token DSH.FS.FS-LOCAL records.  It is an in-process
+;;;;     second-resolution token EIKONAL.HARNESS.FS.FS-LOCAL records.  It is an in-process
 ;;;;     change token compared only against identities from this build.
 ;;;;   The digests are MD5
 ;;;;     Upstream hashes with SHA-256; both digests here are in-process integrity
 ;;;;     tokens compared only against this build's own values — a staged file's
 ;;;;     bytes against a competing target's — so 128 bits is enough, the same
-;;;;     substitution DSH.SESSION.SESSION-FORMAT-V2-TO-V3 and DSH.SPILL.SPILL-LOCAL
+;;;;     substitution EIKONAL.HARNESS.SESSION.SESSION-FORMAT-V2-TO-V3 and EIKONAL.HARNESS.SPILL.SPILL-LOCAL
 ;;;;     already make for their internal digests.
 ;;;;   A parsed row is interned into this port's keyword vocabulary
 ;;;;     `JSON.parse' answers string keys; `PARSE-ROW-JSON' interns them the way
@@ -53,7 +53,7 @@
 ;;;;     prepared value's `PUBLICATION' slot, so a second call answers the same
 ;;;;     identity or re-signals the same condition.
 
-(in-package #:dsh.session.session-persistence-jsonl)
+(in-package #:eikonal.harness.session.session-persistence-jsonl)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Filesystem errnos

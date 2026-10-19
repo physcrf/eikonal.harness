@@ -1,7 +1,7 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 ;;;;
 ;;;; Port of the fixtures in `jobs/jobs-local/tests/jobs.spec.ts'.  A stub agent is
-;;;; a real DSH.CORE.AGENT:AGENT over a real session, registered in a real agent
+;;;; a real EIKONAL.HARNESS.CORE.AGENT:AGENT over a real session, registered in a real agent
 ;;;; registry, because owner cleanup is attached to the exact agent's scope.  A
 ;;;; controllable producer is a job-completion the case settles on demand, which is
 ;;;; the port's answer for a JS `Promise.withResolvers'.
@@ -12,7 +12,7 @@
 ;;;; settling call, so a case observes the settled record immediately after it
 ;;;; settles the producer — no tick is needed and none is written.
 
-(in-package #:dsh.jobs.jobs-local/tests)
+(in-package #:eikonal.harness.jobs.jobs-local/tests)
 
 (def-suite jobs-local-suite
   :description "The process-local job registry: admission, ids, ownership isolation, reads, settlement listeners, kill, wait, owner cleanup, and disposal.")
@@ -78,12 +78,12 @@ reaches that preset's layer.  Answers (VALUES AGENT FIBER)."
                             (declare (ignore inner config))
                             nil)))
          (owner-ctx (if preset-scope
-                        (dsh.core.scope:scope-ctx
-                         (dsh.core.scope:create-scope (cordis:fiber-ctx fiber)
+                        (eikonal.harness.core.scope:scope-ctx
+                         (eikonal.harness.core.scope:create-scope (cordis:fiber-ctx fiber)
                                                       (gensym "AGENT-SCOPE-")
                                                       :parent preset-scope))
                         (cordis:fiber-ctx fiber)))
-         (session (dsh.core.session:session-create raw-id))
+         (session (eikonal.harness.core.session:session-create raw-id))
          (agent (make-instance 'agent
                                :id raw-id
                                :session session

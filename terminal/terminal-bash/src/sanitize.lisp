@@ -27,7 +27,7 @@
 ;;;;     computes the same two answers inline; naming them is what keeps the loop
 ;;;;     readable once the `break' positions become CL's `return'.
 
-(in-package #:dsh.terminal.terminal-bash)
+(in-package #:eikonal.harness.terminal.terminal-bash)
 
 (defparameter +prompt-marker-prefix+ "133;D;"
   "The OSC marker bash emits before each controlled prompt.

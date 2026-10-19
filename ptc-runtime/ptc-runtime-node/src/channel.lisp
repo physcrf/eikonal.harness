@@ -12,7 +12,7 @@
 ;;;;     `(:message M :bytes N)' is what a decode answers, so a caller can account for bytes
 ;;;;     without re-measuring the frame.
 
-(in-package #:dsh.ptc-runtime.ptc-runtime-node)
+(in-package #:eikonal.harness.ptc-runtime.ptc-runtime-node)
 
 (defparameter +channel-header-bytes+ 4
   "The big-endian length preamble every control frame carries.")
@@ -23,7 +23,7 @@
 The body is the UTF-8 JSON text, and the length prefix counts those bytes.  A message whose body
 exceeds MAX-BYTES is refused before it reaches the stream: the peer would reject the frame
 anyway, and writing it would spend the budget on a frame nobody can read."
-  (let* ((text (dsh.util.json:json-stringify message))
+  (let* ((text (eikonal.harness.util.json:json-stringify message))
          (body (sb-ext:string-to-octets text :external-format :utf-8))
          (length (length body)))
     (when (> length max-bytes)
@@ -43,7 +43,7 @@ anyway, and writing it would spend the budget on a frame nobody can read."
 
 (defstruct (frame-decoder (:constructor %make-frame-decoder (max-bytes)))
   (max-bytes 0 :read-only t)
-  (buffer (dsh.util.buffer:make-byte-buffer))
+  (buffer (eikonal.harness.util.buffer:make-byte-buffer))
   (expected nil))
 
 (defun make-frame-decoder (&key max-bytes)
@@ -54,12 +54,12 @@ anyway, and writing it would spend the budget on a frame nobody can read."
   "BUFFER's first four octets as a big-endian length."
   (let ((total 0))
     (loop for index from 0 below +channel-header-bytes+
-          do (setf total (+ (ash total 8) (dsh.util.buffer:buffer-aref buffer index))))
+          do (setf total (+ (ash total 8) (eikonal.harness.util.buffer:buffer-aref buffer index))))
     total))
 
 (defun %shift (decoder count)
   "Drop COUNT octets from DECODER's buffer."
-  (dsh.util.buffer:buffer-drop-prefix (frame-decoder-buffer decoder) count))
+  (eikonal.harness.util.buffer:buffer-drop-prefix (frame-decoder-buffer decoder) count))
 
 (defun frame-decoder-push (decoder chunk)
   "CHUNK appended to DECODER, answering every complete frame in arrival order.
@@ -67,10 +67,10 @@ anyway, and writing it would spend the budget on a frame nobody can read."
 Each answer is `(:message M :bytes N)'.  A chunk may end mid-header or mid-body; the decoder
 resumes where it stopped.  An empty frame and one above the ceiling are protocol failures, and a
 body that is not UTF-8 JSON is one too."
-  (dsh.util.buffer:buffer-append (frame-decoder-buffer decoder) chunk)
+  (eikonal.harness.util.buffer:buffer-append (frame-decoder-buffer decoder) chunk)
   (let ((frames '()))
     (loop
-      for length = (dsh.util.buffer:buffer-length (frame-decoder-buffer decoder))
+      for length = (eikonal.harness.util.buffer:buffer-length (frame-decoder-buffer decoder))
       while (>= length +channel-header-bytes+)
       do (let ((declared (%header-length (frame-decoder-buffer decoder))))
            (when (or (zerop declared) (> declared (frame-decoder-max-bytes decoder)))
@@ -78,13 +78,13 @@ body that is not UTF-8 JSON is one too."
                     (frame-decoder-max-bytes decoder)))
            (when (< length (+ +channel-header-bytes+ declared))
              (return))
-           (let* ((body (dsh.util.buffer:buffer-contents
+           (let* ((body (eikonal.harness.util.buffer:buffer-contents
                          (frame-decoder-buffer decoder)
                          :start +channel-header-bytes+
                          :end (+ +channel-header-bytes+ declared)))
                   (text (handler-case (sb-ext:octets-to-string body :external-format :utf-8)
                           (error () (error "control frame body was not valid UTF-8"))))
-                  (message (handler-case (dsh.util.json:json-parse text)
+                  (message (handler-case (eikonal.harness.util.json:json-parse text)
                              (error () (error "control frame body was not valid JSON")))))
              (%shift decoder (+ +channel-header-bytes+ declared))
              (push (list :message message :bytes declared) frames))))

@@ -19,17 +19,17 @@
 ;;;;     to the caller; here the service's own context is an explicit argument.
 ;;;;   The three registration entries take the registering context
 ;;;;     `onJobDone', `onJobsChanged', and `attachController' file into `this.ctx'
-;;;;     upstream; the port passes CTX explicitly, the convention DSH.CORE.TOOLS
+;;;;     upstream; the port passes CTX explicitly, the convention EIKONAL.HARNESS.CORE.TOOLS
 ;;;;     follows.  See the seam's header.
 ;;;;   `hooks.done.then(...)' is a completion subscription
-;;;;     A producer's `done' is a JOB-COMPLETION (see DSH.JOBS.JOBS's COMPLETION
+;;;;     A producer's `done' is a JOB-COMPLETION (see EIKONAL.HARNESS.JOBS.JOBS's COMPLETION
 ;;;;     unit), so the settlement continuation is JOB-COMPLETION-LISTEN.  It runs on
 ;;;;     whichever thread settles the producer, which for a background process is
 ;;;;     its watcher thread — the port's answer for `then''s microtask.
 ;;;;   A record keeps its insertion order explicitly
 ;;;;     `Map' promises insertion order and LIST answers in it, which several cases
 ;;;;     pin.  A Common Lisp hash table has no order, so the registry keeps the id
-;;;;     list beside the table, as DSH.CORE.AGENT does for the same reason.
+;;;;     list beside the table, as EIKONAL.HARNESS.CORE.AGENT does for the same reason.
 ;;;;   `wait' blocks, and its abort race is decided by whichever runs first
 ;;;;     The original's `await Promise.race' is gone: JOB-REGISTRY-WAIT blocks on the
 ;;;;     job's release completion until settlement, its bound, or the caller's
@@ -43,7 +43,7 @@
 ;;;;     its watcher thread therefore reaches the store from that thread; the
 ;;;;     completion primitive is the one lock-bearing part.
 
-(in-package #:dsh.jobs.jobs-local)
+(in-package #:eikonal.harness.jobs.jobs-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -114,7 +114,7 @@ disposer, never by a name a second registrant could shadow."
   :config #'validate-config
   :documentation
   "The in-memory `jobs' registry.  See the Service Definition contract in
-DSH.JOBS.JOBS for the ownership, isolation, and lifecycle semantics this
+EIKONAL.HARNESS.JOBS.JOBS for the ownership, isolation, and lifecycle semantics this
 implementation honors.
 
 The scope layer store files a controller or a listener into the scope that
@@ -416,12 +416,12 @@ instance."
 `random' answers `<kind>-<16 lowercase hex>' from a fresh UUID, which is the
 original's `randomUUID().replaceAll("-", "").slice(0, 16)'.  `sequential' answers
 the per-kind counter this port used before that shape, for fixtures that name ids."
-  (if (equal (dsh.jobs.jobs-local::id-mode-of registry) "sequential")
+  (if (equal (eikonal.harness.jobs.jobs-local::id-mode-of registry) "sequential")
       (let ((count (1+ (or (gethash kind (%counters registry)) 0))))
         (setf (gethash kind (%counters registry)) count)
         (format nil "~a-~d" kind count))
       (format nil "~a-~a" kind
-              (subseq (remove #\- (dsh.util.crypto:random-uuid)) 0 16))))
+              (subseq (remove #\- (eikonal.harness.util.crypto:random-uuid)) 0 16))))
 
 (defmethod job-registry-update-progress ((registry local-job-registry) id line)
   "Replace the live progress line of ID's job, or clear it with NIL.  Answers LINE."

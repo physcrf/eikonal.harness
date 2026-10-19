@@ -60,7 +60,7 @@
 ;;;;     factory builds the options it hands its driver, so the case reads the
 ;;;;     route off them instead of comparing the container.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 
@@ -489,7 +489,7 @@ schema subset keeps as the empty-object sentinel rather than as an empty list."
 (test tags-the-agent-context-with-the-agent-scope-key
   (let* ((ctx (lifecycle-harness))
          (agent (create-configured ctx "a1")))
-    (is (eq agent (dsh.core.scope:scope-of (agent-ctx agent))))
+    (is (eq agent (eikonal.harness.core.scope:scope-of (agent-ctx agent))))
     (is (agent-when-idle agent))))
 
 (test records-an-explicitly-owned-agent-as-a-non-root-runtime-child
@@ -1113,7 +1113,7 @@ schema subset keeps as the empty-object sentinel rather than as an empty list."
     ;; The rollback also disposed the scope fiber: re-creating works cleanly.
     (let* ((retry (lifecycle-create ctx "bad-s"))
            (agent (agent-of retry)))
-      (is (eq agent (dsh.core.scope:scope-of (agent-ctx agent))))
+      (is (eq agent (eikonal.harness.core.scope:scope-of (agent-ctx agent))))
       (dispose-handle retry))))
 
 (test pairs-session-and-agent-announcements-when-creation-aborts-publication

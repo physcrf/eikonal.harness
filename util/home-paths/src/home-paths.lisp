@@ -22,7 +22,7 @@
 ;;;;     `path.resolve` and `path.join` carry branches for them.  This port reads
 ;;;;     POSIX separators only, as it does everywhere else.
 
-(in-package #:dsh.util.home-paths)
+(in-package #:eikonal.harness.util.home-paths)
 
 (defparameter +dsh-home-dir-name+ ".dsh"
   "Directory name for the default harness home under the operating-system home.
@@ -60,19 +60,13 @@ every concatenation."
 A `~` that names a user (`~other/...`) is left alone, as the original leaves it:
 only a bare `~` and the two `~/` spellings are supported."
   (cond ((string= path "~") (home-directory))
-        ((or (starts-with-p path "~/") (starts-with-p path "~\\"))
+        ((or (uiop:string-prefix-p "~/" path) (uiop:string-prefix-p "~\\" path))
          (join-path (home-directory) (subseq path 2)))
         (t path)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Joining and normalizing
 ;;; ---------------------------------------------------------------------------
-
-(defun starts-with-p (text prefix)
-  "Return T when TEXT begins with PREFIX."
-  (let ((length (length prefix)))
-    (and (>= (length text) length)
-         (string= text prefix :end1 length))))
 
 (defun join-path (base &rest segments)
   "BASE with SEGMENTS appended, separated by `/`.

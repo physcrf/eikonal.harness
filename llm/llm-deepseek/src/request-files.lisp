@@ -32,7 +32,7 @@
 ;;;;     Every identifier this class looks for is ASCII, so the two agree on
 ;;;;     every input that can occur.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 (defun image-wire-location-message (location)
   "The conversation message index LOCATION names, counting from one."
@@ -144,8 +144,8 @@ implicates every distinct mapping, which is the conservative reading."
   (let* ((version (getf file :version))
          (attachment (getf version :attachment))
          (location (getf file :location))
-         (name (or (dsh.llm.llm:attachment-ref-name attachment)
-                   (dsh.llm.llm:attachment-ref-attachment-id attachment)))
+         (name (or (eikonal.harness.llm.llm:attachment-ref-name attachment)
+                   (eikonal.harness.llm.llm:attachment-ref-attachment-id attachment)))
          (colour (if (getf version :has-alpha) "sRGBA" "sRGB")))
     (format nil "\"~a\" at message ~a, image ~a (~a, 8-bit ~a, ~ax~a)"
             name

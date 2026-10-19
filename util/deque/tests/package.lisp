@@ -1,4 +1,4 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.util.deque/tests
-  (:use #:cl #:fiveam #:dsh.util.deque))
+(defpackage #:eikonal.harness.util.deque/tests
+  (:use #:cl #:fiveam #:eikonal.harness.util.deque))

@@ -40,7 +40,7 @@
 ;;;; the copy it takes is the whole guarantee, as it is everywhere else in this
 ;;;; port.  A caller that mutates the list it reads back is on its own.
 
-(in-package #:dsh.boot.cmdline)
+(in-package #:eikonal.harness.boot.cmdline)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The three launcher facts

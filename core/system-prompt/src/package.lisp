@@ -5,15 +5,15 @@
 ;;;; upstream and is not ported, so there is no second package to make.
 ;;;;
 ;;;; The layer-store vocabulary is imported rather than used, the way
-;;;; DSH.CORE.SESSION imports what it reads from its neighbours: this module is
+;;;; EIKONAL.HARNESS.CORE.SESSION imports what it reads from its neighbours: this module is
 ;;;; a registry built ON that store, and `use' would also adopt the whole of
-;;;; CORDIS, which DSH.CORE.SCOPE re-exports.
+;;;; CORDIS, which EIKONAL.HARNESS.CORE.SCOPE re-exports.
 
-(defpackage #:dsh.core.system-prompt
+(defpackage #:eikonal.harness.core.system-prompt
   (:use #:cl)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:snapshot-json-value)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:layer-empty-p
                 #:make-named-entries #:named-entries-insert #:named-entries-entries
                 #:named-entries-empty-p

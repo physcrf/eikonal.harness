@@ -1,8 +1,8 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.skill.tool-workspace-dependencies
+(defpackage #:eikonal.harness.skill.tool-workspace-dependencies
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field
                 #:json-object-p)

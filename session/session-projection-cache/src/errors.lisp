@@ -5,7 +5,7 @@
 ;;;; no durable spelling at all, so it is refused here rather than half-written;
 ;;;; the durable-domain and storage refusals stay those seams' own conditions.
 
-(in-package #:dsh.session.session-projection-cache)
+(in-package #:eikonal.harness.session.session-projection-cache)
 
 (define-condition session-projection-cache-error (error)
   ((message :initarg :message :initform nil :reader session-projection-cache-error-message))

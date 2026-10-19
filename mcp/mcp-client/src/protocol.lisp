@@ -14,7 +14,7 @@
 ;;;;     A server that repeats a cursor or cycles through them would otherwise hang the
 ;;;;     sync forever; the accumulator refuses both, naming the cursor.
 
-(in-package #:dsh.mcp.mcp-client)
+(in-package #:eikonal.harness.mcp.mcp-client)
 
 (defparameter +mcp-protocol-versions+
   '("2025-06-18" "2025-03-26" "2024-11-05")

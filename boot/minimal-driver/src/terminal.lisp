@@ -25,7 +25,7 @@
 ;;;;     A reader gets the turn's rows in order but not as they happen; see
 ;;;;     DEPLOYMENT.LISP for why there is no listener to stream from.
 
-(in-package #:dsh.boot.minimal-driver)
+(in-package #:eikonal.harness.boot.minimal-driver)
 
 (defparameter +repl-prompt+ "dsh> "
   "What the interactive entry prints before it reads a line.")

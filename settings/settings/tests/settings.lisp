@@ -1,6 +1,6 @@
 ;;;; settings.lisp --- registration, resolution, writes, events, and observation
 
-(in-package #:dsh.settings.settings/tests)
+(in-package #:eikonal.harness.settings.settings/tests)
 
 (in-suite settings-suite)
 
@@ -76,30 +76,30 @@ already compares character by character, so only vectors and conses recurse."
   ;; A plist section can repeat a key where a JavaScript object cannot, so the
   ;; layering keeps one pair for it rather than building a malformed spine.
   (is (equal '(:a 2)
-             (dsh.settings.settings::merge-layers +empty-object+ '(:a 1 :a 2))))
+             (eikonal.harness.settings.settings::merge-layers +empty-object+ '(:a 1 :a 2))))
   (is (equal '(:a 3 :b 2)
-             (dsh.settings.settings::merge-layers +empty-object+ '(:a 1 :b 2 :a 3))))
+             (eikonal.harness.settings.settings::merge-layers +empty-object+ '(:a 1 :b 2 :a 3))))
   ;; A key the lower layer already carries keeps that layer's position.
   (is (equal '(:a 2 :b 3)
-             (dsh.settings.settings::merge-layers '(:a 1 :b 2) '(:b 3 :a 2)))))
+             (eikonal.harness.settings.settings::merge-layers '(:a 1 :b 2) '(:b 3 :a 2)))))
 
 (test a-null-layer-replaces-where-an-empty-object-merges
   ;; JSON null is the symbol NULL here and JSON false is NIL: neither is an
   ;; object, so each replaces the layer below wholesale, where an empty object
   ;; merges into it.
-  (is (eq 'null (dsh.settings.settings::merge-layers '(:a 1) 'null)))
-  (is (null (dsh.settings.settings::merge-layers '(:a 1) nil)))
+  (is (eq 'null (eikonal.harness.settings.settings::merge-layers '(:a 1) 'null)))
+  (is (null (eikonal.harness.settings.settings::merge-layers '(:a 1) nil)))
   (is (equal '(:a 1 :b 2)
-             (dsh.settings.settings::merge-layers '(:a 1) (list :b 2))))
+             (eikonal.harness.settings.settings::merge-layers '(:a 1) (list :b 2))))
   (is (equal '(:a 1)
-             (dsh.settings.settings::merge-layers '(:a 1) +empty-object+))))
+             (eikonal.harness.settings.settings::merge-layers '(:a 1) +empty-object+))))
 
 (test a-write-input-keeps-null-and-false-apart
   ;; A snapshot carries a write input across the JSON boundary: JSON null is the
   ;; symbol NULL and false is NIL, so a patch can tell `{theme: null}` from
   ;; `{theme: false}`.
   (is (same (list :theme 'null :off nil)
-            (dsh.settings.settings::snapshot-input
+            (eikonal.harness.settings.settings::snapshot-input
              (list :theme 'null :off nil)
              (lambda (label path)
                (error "unexpected ~a at ~a" label path))))))

@@ -11,10 +11,10 @@
 ;;;;     `SubagentRunId()' is `return id as SubagentRunId'; a brand is a
 ;;;;     type-level device with no runtime counterpart, so SUBAGENT-RUN-ID
 ;;;;     returns its argument unchanged and validates nothing.  See
-;;;;     DSH.INTERACTION.COMMANDS, which ports `brand.ts' the same way.
+;;;;     EIKONAL.HARNESS.INTERACTION.COMMANDS, which ports `brand.ts' the same way.
 ;;;;   A request, a result, and a provider are plists
 ;;;;     The original's interfaces are object literals; here a Lisp-facing value
-;;;;     is a plist, keyed by keyword kebab-case, as DSH.JOBS.JOBS keys a
+;;;;     is a plist, keyed by keyword kebab-case, as EIKONAL.HARNESS.JOBS.JOBS keys a
 ;;;;     JobOutcome.  An optional member is stated only when present, so
 ;;;;     `KEY in object' is `(member key plist)'.
 ;;;;   The observed lifecycle payloads are keyword-keyed plists
@@ -28,13 +28,13 @@
 ;;;;     It carries two functions (`result' and `dispose') beside its identity,
 ;;;;     so a structure names its slots and gives the predicate and readers
 ;;;;     something to check.  The result slot holds the promise stand-in
-;;;;     DSH.JOBS.JOBS:JOB-COMPLETION (see run-settlement.lisp).
+;;;;     EIKONAL.HARNESS.JOBS.JOBS:JOB-COMPLETION (see run-settlement.lisp).
 ;;;;   A capability set is a plist of flags
 ;;;;     `SubagentCapabilities' is five booleans with no other content, so it is
 ;;;;     a plist keyed by keyword kebab-case and the readers are the `<name>-p'
 ;;;;     predicates the port uses for booleans.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The run identity brand

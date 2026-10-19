@@ -13,7 +13,7 @@
 ;;;;   A class and a code per refusal, on a root of its own
 ;;;;     `throw new Error("...")' carries no type, so the classes are new
 ;;;;     information rather than a ported shape.  COMPACTION-BASIC-ERROR-CODE is
-;;;;     the programmatic tag on the pattern the compaction seam and DSH.CORE.SESSION
+;;;;     the programmatic tag on the pattern the compaction seam and EIKONAL.HARNESS.CORE.SESSION
 ;;;;     already set; no caller parses a report.
 ;;;;   Fields are slots, and every report is derived
 ;;;;     The original interpolates the offending name, key, or number at the
@@ -29,9 +29,9 @@
 ;;;;
 ;;;; `summarizeWithLlm' turns a provider finish failure into the typed LLM error
 ;;;; and a visual summary into an UNSUPPORTED_CONTENT one; both go through
-;;;; DSH.LLM.LLM's MAKE-LLM-ERROR, which is upstream's `new LlmError(...)'.
+;;;; EIKONAL.HARNESS.LLM.LLM's MAKE-LLM-ERROR, which is upstream's `new LlmError(...)'.
 
-(in-package #:dsh.compaction.compaction-basic)
+(in-package #:eikonal.harness.compaction.compaction-basic)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

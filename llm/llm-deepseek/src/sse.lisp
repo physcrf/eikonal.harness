@@ -5,7 +5,7 @@
 ;;;; dependency and no byte stream to feed it: the transport answers a decoded
 ;;;; response body, so framing is a walk over a string and nothing else.  It
 ;;;; lives here rather than in a system of its own because its only two callers
-;;;; are the two protocols below, which is the same reason DSH.SPILL keeps its
+;;;; are the two protocols below, which is the same reason EIKONAL.HARNESS.SPILL keeps its
 ;;;; locator.
 ;;;;
 ;;;;   frame   (:event "message_start" :data "{…}")
@@ -43,7 +43,7 @@
 ;;;; strips it here, which is the one place the decoding that used to precede
 ;;;; this walk still leaves a trace.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 (defconstant +byte-order-mark+ #xfeff
   "The code point a UTF-8 byte-order mark decodes to.")

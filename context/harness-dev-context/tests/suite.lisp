@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the harness development context
 
-(in-package #:dsh.context.harness-dev-context/tests)
+(in-package #:eikonal.harness.context.harness-dev-context/tests)
 
 (def-suite dev-context-suite :description "The harness development context.")
 

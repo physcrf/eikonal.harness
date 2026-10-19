@@ -16,7 +16,7 @@
 ;;;;   An unchanged position answers the event itself
 ;;;;     The original's early `return event' is the EQ answer here.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 (defun %reference-container (value)
   "VALUE admitted as a reference container object."

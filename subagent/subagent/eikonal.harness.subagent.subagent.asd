@@ -1,0 +1,139 @@
+(defsystem "eikonal.harness.subagent.subagent"
+  :description "Common Lisp port of the harness subagent delegation seam"
+  :long-description
+  "Port of @deepseek-ai/dsh-subagent from TypeScript to Common Lisp.
+
+The seam every delegation backend implements: the provider contract, the durable
+child descriptor carried in the child's own log, the parent-owned discovery
+catalog, the subagent identity and timing projections, the one-shot run
+settlement used by the background-Task path, and the continuation manager that
+owns every continuable child's lifecycle.  Backends live beside it —
+the in-process driver (`ACTIVATION.LISP`) and the `fork'/'spawn' providers.
+
+Components load in the order PACKAGE, ERRORS, TYPES, DEPTH, ASSISTANT-OUTPUT,
+INBOX, INTERNAL, RUN-SETTLEMENT, DESCRIPTOR, PROJECTION-TYPES, PROJECTION,
+CATALOG, CONTROL-TYPES, CONTROL, LIFECYCLE, CHILD-AGENT,
+CONTINUATION-MESSAGES, OUT-OF-PROCESS, LIST-CHILDREN, CONTINUATION-ACTIVATION,
+CONTINUATION, INDEX.  ERRORS precedes INDEX because every condition class must
+exist before a call site names it; DESCRIPTOR precedes PROJECTION because the
+identity projection folds through FOLD-SUBAGENT-DESCRIPTOR.
+
+`client.ts' (a pure wire-type re-export) and `invariant.ts' (a companion that
+belongs to `dsh-invariants') are recorded as not ported, so neither has a
+counterpart.  The Typert Remote face of `index.ts' is not ported either: the
+`@Remote' members become ordinary local functions and `RemoteError' becomes the
+control surface's condition classes.  See src/index.lisp for the deviations."
+  :version "0.1.0"
+  :license "MIT"
+  :depends-on ("cordis"
+               "alexandria"
+               "cl-ppcre"
+               "schemastery"
+               "eikonal.harness.core.session"
+               "eikonal.harness.core.agent"
+               "eikonal.harness.core.scope"
+               "eikonal.harness.preset.agent-preset-registry"
+               "eikonal.harness.llm.llm"
+               "eikonal.harness.core.tools"
+               "eikonal.harness.attachment.attachment"
+               "eikonal.harness.core.system-prompt"
+               "eikonal.harness.jobs.jobs"
+               "eikonal.harness.session.session-projection"
+               ;; The durable projection cache is ported too: its name and class
+               ;; come from that package (a context resolves a service name by
+               ;; identity), and this port adapts it onto its cache seam.
+               "eikonal.harness.session.session-projection-cache"
+               "eikonal.harness.session.session-persistence"
+               "eikonal.harness.settings.settings"
+               "eikonal.harness.sandbox.sandbox"
+               "eikonal.harness.sandbox.sandbox-policy"
+               "eikonal.harness.interaction.user-approval"
+               ;; The permission roster is ported, and a context resolves a
+               ;; service name by identity: the name and the class this port
+               ;; adapts onto its roster seam have to come from that package.
+               "eikonal.harness.interaction.permission-presets"
+               "eikonal.harness.util.values"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.chunked-list"
+               "eikonal.harness.util.crypto"
+               "eikonal.harness.util.home-paths"
+               "eikonal.harness.session.working-directory"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.util.threads")
+  :serial t
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "errors")
+                             (:file "types")
+                             (:file "depth")
+                             (:file "assistant-output")
+                             (:file "structured")
+                             (:file "inbox")
+                             (:file "internal")
+                             (:file "run-settlement")
+                             (:file "descriptor")
+                             (:file "projection-types")
+                             (:file "projection")
+                             (:file "catalog")
+                             (:file "control-types")
+                             (:file "control")
+                             (:file "lifecycle")
+                             (:file "archive-admission")
+                             (:file "child-agent")
+                             (:file "continuation-messages")
+                             (:file "out-of-process")
+                             (:file "list-children")
+                             (:file "continuation-activation")
+                             (:file "continuation")
+                             (:file "index")
+                             (:file "directory")
+                             (:file "activation"))))
+  :in-order-to ((test-op (test-op "eikonal.harness.subagent.subagent/tests"))))
+
+(defsystem "eikonal.harness.subagent.subagent/tests"
+  :description "FiveAM test suite for the subagent delegation seam port"
+  :depends-on ("eikonal.harness.subagent.subagent"
+               "eikonal.harness.core.session"
+               "eikonal.harness.core.agent"
+               "eikonal.harness.core.agent-loop"
+               "eikonal.harness.core.scope"
+               "eikonal.harness.preset.agent-preset-registry"
+               "eikonal.harness.core.system-prompt"
+               "eikonal.harness.core.tools"
+               "eikonal.harness.llm.llm"
+               "eikonal.harness.session.session-persistence"
+               "eikonal.harness.session.session-persistence-jsonl"
+               "eikonal.harness.session.session-projection"
+               "eikonal.harness.sandbox.sandbox-policy"
+               "eikonal.harness.interaction.user-approval"
+               "eikonal.harness.jobs.jobs"
+               "eikonal.harness.test-support.agent-loop-testkit"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.timeout"
+               "cordis"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "package")
+                             (:file "suite")
+                             (:file "internal")
+                             (:file "harness")
+                             (:file "service")
+                             (:file "descriptor")
+                             (:file "archive-admission")
+                             (:file "assistant-output")
+                             (:file "child-agent")
+                             (:file "catalog")
+                             (:file "continuation-messages")
+                             (:file "control")
+                             (:file "continuation-inheritance")
+                             (:file "list-children")
+                             (:file "continuation")
+                             (:file "projection")
+                             (:file "settlement")
+                             (:file "pool")
+                             (:file "directory"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.subagent.subagent/tests '#:run-tests)))

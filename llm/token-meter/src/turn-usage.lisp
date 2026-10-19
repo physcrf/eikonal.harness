@@ -17,7 +17,7 @@
 ;;;;   `Map' insertion order is a list of seen keys
 ;;;;     The routes answer keeps first-seen order, which a hash table would not.
 
-(in-package #:dsh.llm.token-meter)
+(in-package #:eikonal.harness.llm.token-meter)
 
 (defconstant +max-safe-integer+ (1- (expt 2 53))
   "JavaScript's `Number.MAX_SAFE_INTEGER', the largest exact integer.")

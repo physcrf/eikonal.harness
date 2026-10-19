@@ -14,7 +14,7 @@
 ;;;;     cancellation answers, and the "completed results are not retained" rule are
 ;;;;     what this module owns.
 
-(in-package #:dsh.boot.plugin-manager)
+(in-package #:eikonal.harness.boot.plugin-manager)
 
 (defparameter +install-phases+ '(:checking :installing :applying)
   "The phases one installation passes through, in order.

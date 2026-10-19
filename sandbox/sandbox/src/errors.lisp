@@ -43,7 +43,7 @@
 ;;;;     and a sentence that changes a fixed word is a different thing a caller
 ;;;;     reads, not the same template with another name.  So no two sites merge.
 
-(in-package #:dsh.sandbox.sandbox)
+(in-package #:eikonal.harness.sandbox.sandbox)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

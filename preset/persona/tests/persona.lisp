@@ -4,7 +4,7 @@
 ;;;; cases, one of them parameterized over two environments; the eleven cases are
 ;;;; here, in the same order.
 
-(in-package #:dsh.preset.persona/tests)
+(in-package #:eikonal.harness.preset.persona/tests)
 
 (in-suite persona-suite)
 

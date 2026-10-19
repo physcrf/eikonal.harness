@@ -22,7 +22,7 @@
 ;;;;
 ;;;;   A selection is a plist built by the agent package
 ;;;;     `currentSelection()' answers an object literal upstream; here it is the
-;;;;     plist DSH.CORE.AGENT's constructor builds, which is the same shape the
+;;;;     plist EIKONAL.HARNESS.CORE.AGENT's constructor builds, which is the same shape the
 ;;;;     logged request header carries and the loop compares against.
 ;;;;
 ;;;;   The settings section is installed on the injection fiber
@@ -40,7 +40,7 @@
 ;;;;     `agentDefaultModel' is spelled `agent-default-model', as this port spells
 ;;;;     every camelCase service name.
 
-(in-package #:dsh.core.agent-default-model)
+(in-package #:eikonal.harness.core.agent-default-model)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary
@@ -49,7 +49,7 @@
 (defconstant +default-model-service-name+ 'agent-default-model
   "The name this service registers under, as a context key.
 
-See DSH.CORE.TOOLS's +TOOL-RUNTIME-SERVICE-NAME+ for why this is a symbol rather
+See EIKONAL.HARNESS.CORE.TOOLS's +TOOL-RUNTIME-SERVICE-NAME+ for why this is a symbol rather
 than the original's string: a context matches a service by the caller's own
 symbol, so the name is one exported symbol every consumer imports.")
 

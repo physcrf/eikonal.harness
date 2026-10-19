@@ -8,7 +8,7 @@
 ;;;;   The close transaction is a job-completion
 ;;;;     `closingPromise: Promise<void> | undefined' and
 ;;;;     `Promise.withResolvers<void>()' have no direct counterpart; the port's
-;;;;     synchronous-completion stand-in is DSH.JOBS.JOBS:JOB-COMPLETION, which
+;;;;     synchronous-completion stand-in is EIKONAL.HARNESS.JOBS.JOBS:JOB-COMPLETION, which
 ;;;;     is what CLOSING memoizes and what CLOSE answers.
 ;;;;   `release' answers the completion it starts, not a promise
 ;;;;     The original takes `release: () => Promise<void>' and chains
@@ -17,9 +17,9 @@
 ;;;;     synchronous release that fails is rejected through the same pair.
 ;;;;   Delivery is synchronous
 ;;;;     `agent.steer' and `agent.followup' are the synchronous generics
-;;;;     DSH.CORE.AGENT spells AGENT-STEER and AGENT-FOLLOWUP.
+;;;;     EIKONAL.HARNESS.CORE.AGENT spells AGENT-STEER and AGENT-FOLLOWUP.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 (defparameter +subagent-deliveries+ '(:queue :steer)
   "The two Agent inbox destinations a human prompt may select.")

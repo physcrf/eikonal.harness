@@ -7,7 +7,7 @@
 ;;;; call, the next answers with a final text, and the remembered calls are what
 ;;;; prove the tool result was fed back into the second request.
 
-(in-package #:dsh.boot.minimal-driver/tests)
+(in-package #:eikonal.harness.boot.minimal-driver/tests)
 
 (def-suite minimal-driver-suite
   :description "The minimal driver: the tree it mounts, the socket it serves, and the one turn it runs.")

@@ -10,8 +10,8 @@
 ;;;;   The timer ceiling is gone
 ;;;;     The schema bounds `streamIdleTimeoutMs` and `filesApiTimeoutMs` by
 ;;;;     MAX_TIMER_DELAY_MS, which exists only because Node's `setTimeout`
-;;;;     silently clamps a larger value to one millisecond.  DSH.UTIL.TIMEOUT
-;;;;     dropped that constant and DSH.LLM.LLM's retry policy dropped its use,
+;;;;     silently clamps a larger value to one millisecond.  EIKONAL.HARNESS.UTIL.TIMEOUT
+;;;;     dropped that constant and EIKONAL.HARNESS.LLM.LLM's retry policy dropped its use,
 ;;;;     so the bound here is a positive finite number and nothing else.
 ;;;;
 ;;;;   Modes and tags are keywords
@@ -32,7 +32,7 @@
 ;;;;     here.  A configured root is not adversarial input and the two agree on
 ;;;;     every URL that names an endpoint.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Bounds
@@ -92,7 +92,7 @@ MAX_TIMER_DELAY_MS upper bound at once; see the file header."
 (defparameter +reasoning-efforts+ #("off" "low" "high" "max")
   "The thinking efforts a configuration or a request may name.
 
-These are strings rather than keywords because DSH.LLM.LLM declares them so: its
+These are strings rather than keywords because EIKONAL.HARNESS.LLM.LLM declares them so: its
 exact-model validator requires a string effort id and its call-config resolver
 compares a request's effort against those ids with EQUAL.  The thinking policy
 above stays a keyword, because no other package names it.")
@@ -194,7 +194,7 @@ above stays a keyword, because no other package names it.")
            (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
            1000)
           +default-file-quota-cleanup-batch+)
-         :retry-policy dsh.llm.llm:+retry-policy-schema+))
+         :retry-policy eikonal.harness.llm.llm:+retry-policy-schema+))
   "Plugin config, validated by this schema and doubling as the settings section.
 
 Every field is optional in a configuration file: a missing API key resolves
@@ -404,10 +404,10 @@ and a request can never pair a stale endpoint with a newer key."
     ;; the whole resolution with a structure type error.
     (let* ((configured (getf config :base-url))
            (entry (and environment
-                       (dsh.util.launch-environment:launch-environment-get
+                       (eikonal.harness.util.launch-environment:launch-environment-get
                         environment +base-url-env+)))
            (ambient (and entry
-                         (dsh.util.launch-environment:launch-environment-entry-value
+                         (eikonal.harness.util.launch-environment:launch-environment-entry-value
                           entry)))
            (base-url (or configured
                          ambient
@@ -420,7 +420,7 @@ and a request can never pair a stale endpoint with a newer key."
             ;; `credentialRef(...)' does: the schemastery `:credential-ref' role is
             ;; only metadata, so without this a malformed name loads silently and
             ;; then reads as MISSING_CREDENTIAL at the first request.
-            :api-key-env (dsh.credentials.credentials:credential-ref
+            :api-key-env (eikonal.harness.credentials.credentials:credential-ref
                           (or (getf config :api-key-env) +default-api-key-env+))
             :defaults (list :thinking (getf config :thinking)
                             :reasoning-effort (getf config :reasoning-effort))
@@ -453,6 +453,6 @@ and a request can never pair a stale endpoint with a newer key."
                                :quota-cleanup-batch
                                (or (getf config :file-quota-cleanup-batch)
                                    +default-file-quota-cleanup-batch+))
-            :retry-policy (dsh.llm.llm:resolve-retry-policy
+            :retry-policy (eikonal.harness.llm.llm:resolve-retry-policy
                            (getf config :retry-policy)
                            "llm-deepseek: retryPolicy")))))

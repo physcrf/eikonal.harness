@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the Schedule tools' validation and schemas
 
-(in-package #:dsh.schedule.tool-schedule/tests)
+(in-package #:eikonal.harness.schedule.tool-schedule/tests)
 
 (def-suite tool-schedule-suite :description "The Schedule tools' decision layer.")
 
@@ -117,7 +117,7 @@
 
 (defun jget (object name)
   "OBJECT's member NAME, for the wire's string keys."
-  (dsh.util.json:json-object-field object name))
+  (eikonal.harness.util.json:json-object-field object name))
 
 (test a-property-name-becomes-its-wire-spelling
   (is (equal "every_seconds" (wire-property-name :every-seconds)))
@@ -188,7 +188,7 @@
 
 (defun execute-tool (definition arguments &key agent)
   "DEFINITION's EXECUTE for ARGUMENTS."
-  (funcall (dsh.util.json:json-object-field definition "execute")
+  (funcall (eikonal.harness.util.json:json-object-field definition "execute")
            arguments
            (list :agent agent :signal nil)))
 
@@ -197,10 +197,10 @@
   (let ((tools (make-schedule-tools service)))
     (find names tools
           :test (lambda (name tool)
-                  (equal name (dsh.util.json:json-object-field tool "name"))))))
+                  (equal name (eikonal.harness.util.json:json-object-field tool "name"))))))
 
 (test the-four-tools-are-present-in-catalog-order
-  (let ((names (mapcar (lambda (tool) (dsh.util.json:json-object-field tool "name"))
+  (let ((names (mapcar (lambda (tool) (eikonal.harness.util.json:json-object-field tool "name"))
                        (make-schedule-tools (getf (recording-service) :service)))))
     (is (equal '("schedule_create" "schedule_list" "schedule_delete" "schedule_update")
                names))))
@@ -210,9 +210,9 @@
          (create (tool-named "schedule_create" (getf fixture :service))))
     (let ((caught nil))
       (handler-case (execute-tool create (list "prompt" "p" "title" "t")
-                                       :agent (make-instance 'dsh.core.agent:agent
+                                       :agent (make-instance 'eikonal.harness.core.agent:agent
                                                              :id "session-1"
-                                                             :session (dsh.core.session:session-create "session-1")
+                                                             :session (eikonal.harness.core.session:session-create "session-1")
                                                              :inbox nil))
         (schedule-tool-refusal (condition)
           (setf caught (schedule-tool-refusal-code condition))))
@@ -223,9 +223,9 @@
   (let* ((fixture (recording-service))
          (create (tool-named "schedule_create" (getf fixture :service))))
     (execute-tool create (list "prompt" "p" "title" "t" "every_seconds" 60)
-                  :agent (make-instance 'dsh.core.agent:agent
+                  :agent (make-instance 'eikonal.harness.core.agent:agent
                                         :id "session-1"
-                                        :session (dsh.core.session:session-create "session-1")
+                                        :session (eikonal.harness.core.session:session-create "session-1")
                                         :inbox nil))
     (let ((call (first (funcall (getf fixture :calls)))))
       (is (eq :create (first call)))
@@ -237,20 +237,20 @@
   (let* ((fixture (recording-service))
          (list-tool (tool-named "schedule_list" (getf fixture :service)))
          ;; A minimal agent whose session has the id the service receives.
-         (session (dsh.core.session:session-create "session-1"))
-         (agent (make-instance 'dsh.core.agent:agent
+         (session (eikonal.harness.core.session:session-create "session-1"))
+         (agent (make-instance 'eikonal.harness.core.agent:agent
                                :id "session-1"
                                :session session
                                :inbox nil)))
     ;; Without the subagent composition the depth is zero, so the call succeeds.
-    (execute-tool list-tool dsh.util.json:+empty-object+ :agent agent)
+    (execute-tool list-tool eikonal.harness.util.json:+empty-object+ :agent agent)
     (is (equal '((:list "session-1")) (funcall (getf fixture :calls))))))
 
 (test a-call-without-an-agent-is-refused
   (let* ((fixture (recording-service))
          (list-tool (tool-named "schedule_list" (getf fixture :service))))
     (let ((caught nil))
-      (handler-case (execute-tool list-tool dsh.util.json:+empty-object+)
+      (handler-case (execute-tool list-tool eikonal.harness.util.json:+empty-object+)
         (schedule-tool-refusal (condition)
           (setf caught (schedule-tool-refusal-code condition))))
       (is (eq :invalid-rule caught)))))

@@ -12,7 +12,7 @@
 ;;;;   The command kinds are keyword tags
 ;;;;     Upstream's `GoalCommand' is a closed discriminated union of object
 ;;;;     literals.  Here each member is a plist tagged by `:KIND', and the closed
-;;;;     union's backstop (`assertNever') is ASSERT-NEVER from DSH.UTIL.VALUES, so
+;;;;     union's backstop (`assertNever') is ASSERT-NEVER from EIKONAL.HARNESS.UTIL.VALUES, so
 ;;;;     the same unreachable branch is written the way the rest of the port
 ;;;;     writes it.
 ;;;;   A missing blocker reason is a defined condition
@@ -29,7 +29,7 @@
 ;;;;   A promise is its value, and the command handler is synchronous
 ;;;;     `executeGoalCommand' is synchronous: the goal service's members answer a
 ;;;;     value, not a promise, so no `await' appears.  The handler contract is the
-;;;;     synchronous `CommandResult' DSH.INTERACTION.COMMANDS documents.
+;;;;     synchronous `CommandResult' EIKONAL.HARNESS.INTERACTION.COMMANDS documents.
 ;;;;   `ctx.goals' is resolved through the context by its service name
 ;;;;     `ctx.goals.get(...)' reads the injected `goals' service.  This resolves
 ;;;;     the same service with CONTEXT-GET over the plugin's own context, which is
@@ -38,7 +38,7 @@
 ;;;;     `error instanceof GoalError' becomes HANDLER-CASE over GOAL-ERROR; every
 ;;;;     other failure is re-signalled, which is what the original's rethrow does.
 
-(in-package #:dsh.goal.command-goal)
+(in-package #:eikonal.harness.goal.command-goal)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns

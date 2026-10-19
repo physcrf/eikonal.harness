@@ -18,7 +18,7 @@
 ;;;;   %TYPE-TEXT  renders an event type the way the wire spells it: the released
 ;;;;               row's own slash-separated name, recovered from the keyword.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 (defun %field (record key)
   "The value RECORD holds for KEY, or NIL when it holds none."

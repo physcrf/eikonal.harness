@@ -5,9 +5,9 @@
 ;;;; are the plugin's declaration and the installer it names; the package
 ;;;; re-exports the provider vocabulary it registers with.
 
-(defpackage #:dsh.skill.skill-badge
+(defpackage #:eikonal.harness.skill.skill-badge
   (:use #:cl)
-  (:import-from #:dsh.skill.skill
+  (:import-from #:eikonal.harness.skill.skill
                 #:+bundled-skill-rank+
                 #:+skills-service-name+
                 #:make-skill-candidate

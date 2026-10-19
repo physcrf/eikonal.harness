@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.sandbox.sandbox-policy/tests)
+(in-package #:eikonal.harness.sandbox.sandbox-policy/tests)
 
 (def-suite sandbox-policy-suite
   :description "The sandbox policy home: the deployment fallbacks, per-session resolution, and the request-time contribution.")

@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.agent-team
+(defpackage #:eikonal.harness.experimental.agent-team
   (:use #:cl)
   (:export
    #:scopes-overlap-p

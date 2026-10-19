@@ -7,7 +7,7 @@
 ;;;; agent registry, the PTY registry, the projection registry, a recording sandbox,
 ;;;; and the policy service — the composition a backend spawns inside.
 
-(in-package #:dsh.terminal.terminal-bash/tests)
+(in-package #:eikonal.harness.terminal.terminal-bash/tests)
 
 (def-suite terminal-bash-suite
   :description "The persistent shell PTY backend: the streaming sanitizer, the narrow protocol responder, the bounded scrollback, the session's readiness contract, the backend's spawn, and the plugin's registration.")

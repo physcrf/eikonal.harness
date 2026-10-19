@@ -17,7 +17,7 @@
 ;;;;     the registered list are arguments to a format control.  A condition whose
 ;;;;     report is computed from slots cannot disagree with itself, so they are
 ;;;;     slots and the report is derived, which is the reading
-;;;;     DSH.SPILL.SPILL and DSH.SESSION.SESSION-PERSISTENCE record for theirs.
+;;;;     EIKONAL.HARNESS.SPILL.SPILL and EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE record for theirs.
 ;;;;   `cause' is a slot on the base
 ;;;;     `ErrorOptions.cause' is optional chaining onto the platform's error
 ;;;;     class.  A condition has no cause of its own, so the base carries one;
@@ -31,7 +31,7 @@
 ;;;;     the unit name and the cause.  The prose each reports is this port's: the
 ;;;;     original leaves it to the backend, so there is no wording to port.
 
-(in-package #:dsh.storage.storage)
+(in-package #:eikonal.harness.storage.storage)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

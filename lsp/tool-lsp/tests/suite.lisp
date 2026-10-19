@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- arguments, locations, hover, and URIs
 
-(in-package #:dsh.lsp.tool-lsp/tests)
+(in-package #:eikonal.harness.lsp.tool-lsp/tests)
 
 (def-suite tool-lsp-suite :description "The LSP tool's arguments and rendering.")
 
@@ -97,4 +97,4 @@
   (is (equal "https://x/y" (render-uri "https://x/y" "file:///w/")))
   (is (equal "file:not-a-url" (render-uri "file:not-a-url" "file:///w/"))))
 
-(dsh.util.test-support:define-test-runner run-tests tool-lsp-suite "Harness LSP tool Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests tool-lsp-suite "Harness LSP tool Common Lisp port")

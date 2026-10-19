@@ -19,7 +19,7 @@
 ;;;;     Nothing here is awaited, so there is no quiescence promise for racing
 ;;;;     callers to share.
 
-(in-package #:dsh.core.session)
+(in-package #:eikonal.harness.core.session)
 
 (defstruct (session-preparation (:constructor %make-session-preparation (session release)))
   "One exact unpublished session and the provider state that keeps it usable.

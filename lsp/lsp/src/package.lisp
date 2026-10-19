@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.lsp.lsp
+(defpackage #:eikonal.harness.lsp.lsp
   (:use #:cl)
   (:export
    #:lsp-error

@@ -2,7 +2,7 @@
 ;;;;
 ;;;; One test per upstream `it' in `ts-types.spec.ts'; every case is portable.
 
-(in-package #:dsh.core.tools/tests)
+(in-package #:eikonal.harness.core.tools/tests)
 
 (in-suite tools-suite)
 

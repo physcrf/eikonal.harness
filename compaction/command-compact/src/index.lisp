@@ -30,12 +30,12 @@
 ;;;;     than only the seam.
 ;;;;   The abort check reads the invocation's signal
 ;;;;     `invocation.signal.aborted' is ABORT-SIGNAL-ABORTED-P over
-;;;;     DSH.UTIL.TIMEOUT's abort signal; it runs BEFORE the classification, so a
+;;;;     EIKONAL.HARNESS.UTIL.TIMEOUT's abort signal; it runs BEFORE the classification, so a
 ;;;;     cancellation wins over a backend's own `:CANCELLED' result.
 ;;;;   `CommandDefinitionId' is a string and its brand is not ported
 ;;;;     An identity is the plain string COMMAND-DEFINITION-ID answers unchanged.
 
-(in-package #:dsh.compaction.command-compact)
+(in-package #:eikonal.harness.compaction.command-compact)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -65,7 +65,7 @@ fresh object each time.")
     (:persistence . "Compaction finished, but the session could not be saved."))
   "One human-only result text per expected manual-compaction failure class.
 
-The keys are exactly +DSH.COMPACTION.COMPACTION:+MANUAL-COMPACTION-ERROR-CODES+;
+The keys are exactly +EIKONAL.HARNESS.COMPACTION.COMPACTION:+MANUAL-COMPACTION-ERROR-CODES+;
 ASSERT-NEVER in EXPECTED-FAILURE is what keeps the two in step if the union ever
 grows.")
 
@@ -76,7 +76,7 @@ grows.")
 (defun expected-failure (error)
   "Convert one expected manual-compaction ERROR into a concise human-only result.
 
-ERROR is a DSH.COMPACTION.COMPACTION:MANUAL-COMPACTION-ERROR whose `:CODE' names
+ERROR is a EIKONAL.HARNESS.COMPACTION.COMPACTION:MANUAL-COMPACTION-ERROR whose `:CODE' names
 the failure class.  A class outside the closed union is a programming error, not a
 result, which is what the original's `assertNever' backstop buys."
   (let ((code (manual-compaction-error-code error)))

@@ -29,7 +29,7 @@
 ;;;;   There is no asynchrony
 ;;;;     `await summarizeCompaction(...)' and `await options.flush()' are direct
 ;;;;     calls; cancellation is the explicit optional signal, whose reason is
-;;;;     rethrown by %THROW-IF-ABORTED (the reading DSH.SHELL.TOOL-BASH-PERSISTENT
+;;;;     rethrown by %THROW-IF-ABORTED (the reading EIKONAL.HARNESS.SHELL.TOOL-BASH-PERSISTENT
 ;;;;     takes).
 ;;;;   A failure is an ordinary condition, not a `TransactionFailure' record
 ;;;;     The original wraps `{ error, stage }'.  The same record is a plist here
@@ -42,11 +42,11 @@
 ;;;;     `dependencies.meter.measure/estimateMessage' go through the token-meter
 ;;;;     seam (see meter.lisp); `isDeepStrictEqual' is DEEP-EQUAL-JSON, which
 ;;;;     ignores plist key order but compares numbers with EQL.
-;;;;   Random identity comes from DSH.UTIL.CRYPTO
+;;;;   Random identity comes from EIKONAL.HARNESS.UTIL.CRYPTO
 ;;;;     `randomUUID' is RANDOM-UUID; the brand is not ported, so the id is a
 ;;;;     plain string.
 
-(in-package #:dsh.compaction.compaction-basic)
+(in-package #:eikonal.harness.compaction.compaction-basic)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Cancellation
@@ -417,7 +417,7 @@ successful durable compaction result."
                      (if (null (getf entry-state :open-turn))
                          (error 'region-no-open-turn-error)
                          (getf entry-state :open-turn)))))
-      (let* ((compaction-identity (compaction-id (dsh.util.crypto:random-uuid)))
+      (let* ((compaction-identity (compaction-id (eikonal.harness.util.crypto:random-uuid)))
              (lifecycle (append (list :compaction-id compaction-identity)
                                 (when (getf options :source-command-id)
                                   (list :source-command-id (getf options :source-command-id)))

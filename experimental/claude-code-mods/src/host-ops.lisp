@@ -18,7 +18,7 @@
 ;;;;     Each op core maps onto a harness service; that table belongs with the
 ;;;;     bridge that composes them, not with these shapes.  See log.md.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defparameter +mods-api-version+
   (list "version" "claude-code-mods/0.1" "engine" "deepseek-harness")

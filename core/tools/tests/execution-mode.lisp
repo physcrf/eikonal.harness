@@ -6,7 +6,7 @@
 ;;;; compile-time types, so it is not portable; the union's shape is pinned by the
 ;;;; plist every case below reads instead.
 
-(in-package #:dsh.core.tools/tests)
+(in-package #:eikonal.harness.core.tools/tests)
 
 (in-suite tools-suite)
 

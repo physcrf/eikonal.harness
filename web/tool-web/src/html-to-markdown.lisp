@@ -58,7 +58,7 @@
 ;;;;     they are applied in the same order here, so an escaped character a later
 ;;;;     rule introduces is not re-escaped.
 
-(in-package #:dsh.web.tool-web)
+(in-package #:eikonal.harness.web.tool-web)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Fixed converter options

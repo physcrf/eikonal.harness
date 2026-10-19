@@ -40,7 +40,7 @@
 ;;;;     the second sentence — the one about a published session — has a class
 ;;;;     here.  See INDEX.LISP's header.
 
-(in-package #:dsh.terminal.terminal)
+(in-package #:eikonal.harness.terminal.terminal)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base conditions

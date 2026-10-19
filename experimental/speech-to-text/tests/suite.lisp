@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the audio checks
 
-(in-package #:dsh.experimental.speech-to-text/tests)
+(in-package #:eikonal.harness.experimental.speech-to-text/tests)
 
 (def-suite speech-suite :description "The speech capability's audio validation.")
 

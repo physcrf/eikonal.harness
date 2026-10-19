@@ -10,7 +10,7 @@
 ;;;; store-published one would; the original's `ctx.sessions.create' and
 ;;;; `ctx.agents.register' exist there only to publish the session.
 
-(in-package #:dsh.plan.plan-mode/tests)
+(in-package #:eikonal.harness.plan.plan-mode/tests)
 
 (in-suite plan-mode-suite)
 

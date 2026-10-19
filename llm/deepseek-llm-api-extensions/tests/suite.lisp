@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.llm.deepseek-llm-api-extensions/tests)
+(in-package #:eikonal.harness.llm.deepseek-llm-api-extensions/tests)
 
 (def-suite api-extensions-suite
   :description "The DeepSeek top-level request-field registry.")

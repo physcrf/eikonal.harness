@@ -14,7 +14,7 @@
 ;;;; the cases the original refuses: a temporary, uppercase, leading-zero, `.v0',
 ;;;; or compression-suffixed name is not canonical.
 
-(in-package #:dsh.session.session-format)
+(in-package #:eikonal.harness.session.session-format)
 
 (defparameter +log-filename-prefix+ "session"
   "The fixed head of every canonical raw log basename.")

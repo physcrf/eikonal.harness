@@ -22,7 +22,7 @@
 ;;;;     pass its own compact node shape.  The two generics below stand in, with
 ;;;;     methods for the priced node and for the breakdown fold's plist.
 
-(in-package #:dsh.llm.token-meter)
+(in-package #:eikonal.harness.llm.token-meter)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The priced node

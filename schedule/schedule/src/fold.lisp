@@ -12,7 +12,7 @@
 ;;;;     `FOLDED-SCHEDULES' holds the active records in creation order and every id
 ;;;;     ever used, which is what the allocator reads.
 
-(in-package #:dsh.schedule.schedule)
+(in-package #:eikonal.harness.schedule.schedule)
 
 (defstruct (folded-schedules (:constructor %make-folded-schedules
                                (&key (active '()) (seen-ids '()))))

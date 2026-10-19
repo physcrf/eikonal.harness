@@ -19,7 +19,7 @@
 ;;;;     `Number(suffix)' with the safe-integer guard is PARSE-INTEGER plus the
 ;;;;     shared count admission, stated once instead of inline twice.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 (defparameter +forked-result-prefix+ "forked-tool-result-"
   "The generated identity's fixed prefix.")

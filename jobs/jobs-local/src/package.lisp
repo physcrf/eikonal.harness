@@ -11,12 +11,12 @@
 ;;;; a job belongs to, and the timeout package the bounded wait and its
 ;;;; cancellation.
 
-(defpackage #:dsh.jobs.jobs-local
+(defpackage #:eikonal.harness.jobs.jobs-local
   (:use #:cl)
-  (:import-from #:dsh.util.crypto
+  (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid
                 #:string-to-octets)
-  (:import-from #:dsh.jobs.jobs
+  (:import-from #:eikonal.harness.jobs.jobs
                 #:+jobs-service-name+
                 #:job-registry
                 #:job-registry-start
@@ -51,7 +51,7 @@
                 #:job-completion-settle
                 #:job-completion-await
                 #:job-completion-error)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:scope-of
                 #:layer-empty-p
                 #:make-anonymous-entries
@@ -62,16 +62,16 @@
                 #:scoped-layers-global
                 #:scoped-layers-chain-layers
                 #:scoped-layers-effect)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-session
                 #:+agents-service-name+
                 #:agent
                 #:agent-id
                 #:agent-ctx
                 #:agent-registry-get)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-append)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-deadline
                 #:deadline-signal
                 #:deadline-dispose

@@ -9,9 +9,9 @@
 ;;;; reached through a package prefix; the schema builder stays qualified, because
 ;;;; what the one schema reaches for is the framework itself.
 
-(defpackage #:dsh.compaction.compaction-tool-result-pruner
+(defpackage #:eikonal.harness.compaction.compaction-tool-result-pruner
   (:use #:cl)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session
                 #:session-at
                 #:session-append
@@ -22,7 +22,7 @@
                 #:event-type
                 #:event-data
                 #:make-replace-surface-op)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:freeze-message)
   (:export
    ;; config.ts: the fixed marker, the defaults, and the measure

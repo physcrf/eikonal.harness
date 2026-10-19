@@ -20,7 +20,7 @@
 ;;;;     their signalling sites; a provider's codes are open, exactly as the
 ;;;;     original's docstring requires.
 
-(in-package #:dsh.web.web)
+(in-package #:eikonal.harness.web.web)
 
 (define-condition web-error (harness-error) ()
   (:documentation

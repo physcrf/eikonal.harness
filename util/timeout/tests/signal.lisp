@@ -1,6 +1,6 @@
 ;;;; signal.lisp --- the abort signal and the fuse
 
-(in-package #:dsh.util.timeout/tests)
+(in-package #:eikonal.harness.util.timeout/tests)
 
 (in-suite timeout-suite)
 

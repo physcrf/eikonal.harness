@@ -15,7 +15,7 @@
 ;;;;     this object's own memory, so the port compares the endpoint and token
 ;;;;     directly instead of keeping a digest of a secret.
 
-(in-package #:dsh.llm.llm-deepseek-account)
+(in-package #:eikonal.harness.llm.llm-deepseek-account)
 
 (defstruct (account-model-catalog (:constructor make-account-model-catalog ()))
   "One account route's listing cache."

@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.apps.cli
+(defpackage #:eikonal.harness.apps.cli
   (:use #:cl)
   (:export
    #:cli-usage-error

@@ -44,7 +44,7 @@
 ;;;;     iterator protocol has no counterpart, for the reason cordis-timer records:
 ;;;;     a loop here signals its own errors.
 
-(in-package #:dsh.util.timeout)
+(in-package #:eikonal.harness.util.timeout)
 
 (defun %positive-finite-number-p (value)
   "Return T when VALUE is a real greater than zero, with no infinity and no NaN.

@@ -5,7 +5,7 @@
 ;;;; the store on purpose: one case populates a session BEFORE the registry exists,
 ;;;; so the reconstruction is what reads the log.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (def-suite agent-loop-suite
   :description "The agent loop's projection layer: the two surface-message folds and the durable inbox projection and facade.")
@@ -203,7 +203,7 @@ out the empty list the listener is about to push onto."
 the agent registry — everything the scheduler reaches, and nothing more."
   (let ((ctx (make-context)))
     (context-plugin ctx 'session-store)
-    (context-plugin ctx 'dsh.core.system-prompt:system-prompt '())
+    (context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
     (context-plugin ctx 'tool-runtime '())
     (context-plugin ctx 'agent-registry)
     ctx))
@@ -320,7 +320,7 @@ the body sees."
 The arguments are the raw JSON text a model emits, which is what the scheduler
 parses back into the tool's own value."
   (list :type :tool-call :id id :name name
-        :arguments (dsh.util.json:json-stringify args)))
+        :arguments (eikonal.harness.util.json:json-stringify args)))
 
 (defun run-scheduled (ctx session blocks &key signal cap
                                                   (accept-context nil accept-supplied-p))
@@ -470,7 +470,7 @@ the same place and the case observes it through the same event."
 The original's `toolCallResponse': the arguments arrive as two deltas, which is
 what makes the assembler accumulate them rather than take a `block-end' at face
 value, and the finish reason is `tool-calls' rather than `stop'."
-  (let* ((arguments (dsh.util.json:json-stringify args))
+  (let* ((arguments (eikonal.harness.util.json:json-stringify args))
          (index (if text 1 0))
          (split (min 5 (length arguments)))
          (call (list (list :type :block-start :index index :block-type :tool-call)
@@ -572,7 +572,7 @@ walk from its own fiber up through the loop's, which is where an injected
 dependency lives."
   (let ((ctx (loop-ctx)))
     (context-plugin ctx 'session-projection-registry)
-    (context-plugin ctx 'dsh.llm.llm:llm-runtime)
+    (context-plugin ctx 'eikonal.harness.llm.llm:llm-runtime)
     (register-inbox ctx)
     (cordis:fiber-ctx
      (context-inject ctx (list +agents-service-name+
@@ -580,7 +580,7 @@ dependency lives."
                                ;; The LLM runtime's service is named `llm', and
                                ;; the symbol is the provider's own: an inject
                                ;; entry is matched by name identity.
-                               'dsh.llm.llm:llm
+                               'eikonal.harness.llm.llm:llm
                                +session-projections-service-name+
                                +system-prompt-service-name+
                                +tool-runtime-service-name+)

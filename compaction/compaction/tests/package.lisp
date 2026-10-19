@@ -1,8 +1,8 @@
 ;;;; package.lisp --- package definition for the test suite
 
-(defpackage #:dsh.compaction.compaction/tests
+(defpackage #:eikonal.harness.compaction.compaction/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.compaction.compaction
+  (:import-from #:eikonal.harness.compaction.compaction
                 #:+compaction-service-name+
                 #:compaction-engine
                 #:compaction-engine-compact-if-needed
@@ -20,7 +20,7 @@
                 #:compaction-result-summary
                 #:compaction-result-shadowed-range
                 #:compaction-result-shadowed-seqs)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-create
                 #:session-append
                 #:session-events
@@ -30,10 +30,10 @@
                 #:event-type
                 #:event-data
                 #:make-replace-surface-op)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message
                 #:create-assistant-message
                 #:create-tool-result-message)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
   (:export #:run-tests))

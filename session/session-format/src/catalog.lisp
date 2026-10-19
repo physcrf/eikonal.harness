@@ -43,7 +43,7 @@
 ;;;;     examined with TYPEP in that order inside one handler, so the two clauses
 ;;;;     cannot depend on how a HANDLER-CASE's clauses are searched.
 
-(in-package #:dsh.session.session-format)
+(in-package #:eikonal.harness.session.session-format)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Construction

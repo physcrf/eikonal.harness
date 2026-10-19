@@ -18,7 +18,7 @@
 ;;;;     Membership is `VECTOR' (JSON array), and equality applies to every other
 ;;;;     non-regexp value.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defparameter +engine-events+
   '("tool.call" "tool.check" "tool.describe"

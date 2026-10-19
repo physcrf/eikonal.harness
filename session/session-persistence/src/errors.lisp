@@ -14,7 +14,7 @@
 ;;;;     Each class upstream carries a `name' string, because a JavaScript error
 ;;;;     has no class to be caught by; a Common Lisp condition's class is its
 ;;;;     class, so the names are not ported.  The reader for a field is named
-;;;;     after the condition that holds it, the way DSH.UTIL.JSON's JSON-ERROR
+;;;;     after the condition that holds it, the way EIKONAL.HARNESS.UTIL.JSON's JSON-ERROR
 ;;;;     names its two.
 ;;;;   The message is a report, not a slot, wherever it is derived
 ;;;;     Nine of the eleven failures have a message that is a function of their
@@ -35,7 +35,7 @@
 ;;;;     plist is here.  It is carried, not read: its only use is a diagnostic
 ;;;;     suffix, and a caller that wants it reads the two keys.
 
-(in-package #:dsh.session.session-persistence)
+(in-package #:eikonal.harness.session.session-persistence)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Lifecycle failures

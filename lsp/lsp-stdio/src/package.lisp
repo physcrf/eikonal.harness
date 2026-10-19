@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.lsp.lsp-stdio
+(defpackage #:eikonal.harness.lsp.lsp-stdio
   (:use #:cl)
   (:export
    #:encode-message

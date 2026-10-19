@@ -7,7 +7,7 @@
 ;;;; Provider behavior is each implementation's suite (`dsh-sandbox-local');
 ;;;; consumer behavior is each consumer's (`dsh-bash-sandbox').
 
-(in-package #:dsh.sandbox.sandbox/tests)
+(in-package #:eikonal.harness.sandbox.sandbox/tests)
 
 (in-suite sandbox-suite)
 

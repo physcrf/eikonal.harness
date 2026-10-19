@@ -53,7 +53,7 @@
 ;;;;     the provider tears the terminal down as soon as it exits, exactly as the
 ;;;;     original's unrequested integration does.
 
-(in-package #:dsh.terminal.terminal-bash)
+(in-package #:eikonal.harness.terminal.terminal-bash)
 
 (defparameter +reader-chunk-bytes+ (* 64 1024)
   "The largest read the session's reader thread makes from the terminal at once.")
@@ -157,11 +157,11 @@ middle of."))
   ((session :initarg :session :reader %operation-session)
    (output-buffer :initarg :output-buffer :reader operation-output-buffer)
    (started-at :initarg :started-at :reader operation-started-at)
-   (lock :initform (sb-thread:make-mutex :name "terminal-bash operation")
+   (lock :initform (dsh-threads:make-mutex :name "terminal-bash operation")
          :reader %operation-lock)
-   (queue :initform (sb-thread:make-waitqueue :name "terminal-bash operation")
+   (queue :initform (dsh-threads:make-waitqueue :name "terminal-bash operation")
           :reader %operation-queue)
-   (buffer-lock :initform (sb-thread:make-mutex :name "terminal-bash operation buffer")
+   (buffer-lock :initform (dsh-threads:make-mutex :name "terminal-bash operation buffer")
                 :reader %operation-buffer-lock)
    (settled :initform nil :accessor %operation-settled)
    (result :initform nil :accessor %operation-result)
@@ -178,7 +178,7 @@ however often the caller asks."))
 
 (defun %operation-append (operation text)
   "Append TEXT to OPERATION's own output, for its caller to consume."
-  (sb-thread:with-mutex ((%operation-buffer-lock operation))
+  (dsh-threads:with-mutex ((%operation-buffer-lock operation))
     (bounded-text-buffer-append (operation-output-buffer operation) text)))
 
 (defun operation-settle (operation wait-reason session-status inherited-truncation)
@@ -187,7 +187,7 @@ however often the caller asks."))
 INHERITED-TRUNCATION is the session's scrollback truncation, which the result
 reports alongside the operation's own: either bound dropping output is the fact
 the caller reads."
-  (sb-thread:with-mutex ((%operation-lock operation))
+  (dsh-threads:with-mutex ((%operation-lock operation))
     (unless (%operation-settled operation)
       ;; The claim and the result it publishes are one critical section: with the
       ;; claim in one and the result in another, two concurrent settlers both pass
@@ -195,7 +195,7 @@ the caller reads."
       ;; SNAPSHOT, as the original's `snapshot()' is: the operation's buffer is not
       ;; consumed until READ-OUTPUT asks, so a caller that reads the operation after
       ;; DONE still sees the increment this settlement published.
-      (let ((read (sb-thread:with-mutex ((%operation-buffer-lock operation))
+      (let ((read (dsh-threads:with-mutex ((%operation-buffer-lock operation))
                     (bounded-text-buffer-look (operation-output-buffer operation)))))
         (setf (%operation-settled operation) t
               (%operation-result operation)
@@ -203,22 +203,22 @@ the caller reads."
                     :wait-reason wait-reason
                     :session-status session-status
                     :truncated (or (getf read :truncated) inherited-truncation)))
-        (sb-thread:condition-broadcast (%operation-queue operation)))))
+        (dsh-threads:condition-broadcast (%operation-queue operation)))))
   nil)
 
 (defun operation-fail (operation condition)
   "Fail OPERATION with CONDITION, unless it has already settled."
-  (sb-thread:with-mutex ((%operation-lock operation))
+  (dsh-threads:with-mutex ((%operation-lock operation))
     (unless (%operation-settled operation)
       (setf (%operation-settled operation) t
             (%operation-failure operation) condition)
-      (sb-thread:condition-broadcast (%operation-queue operation))))
+      (dsh-threads:condition-broadcast (%operation-queue operation))))
   nil)
 
 (defmethod terminal-send-operation-done ((operation send-operation-local))
-  (sb-thread:with-mutex ((%operation-lock operation))
+  (dsh-threads:with-mutex ((%operation-lock operation))
     (loop until (%operation-settled operation)
-          do (sb-thread:condition-wait (%operation-queue operation)
+          do (dsh-threads:condition-wait (%operation-queue operation)
                                        (%operation-lock operation)))
     (let ((failure (%operation-failure operation)))
       (if failure
@@ -226,16 +226,16 @@ the caller reads."
           (%operation-result operation)))))
 
 (defmethod terminal-send-operation-read-output ((operation send-operation-local))
-  (sb-thread:with-mutex ((%operation-buffer-lock operation))
+  (dsh-threads:with-mutex ((%operation-buffer-lock operation))
     (bounded-text-buffer-consume (operation-output-buffer operation))))
 
 (defmethod terminal-send-operation-settled-p ((operation send-operation-local))
-  (sb-thread:with-mutex ((%operation-lock operation))
+  (dsh-threads:with-mutex ((%operation-lock operation))
     (%operation-settled operation)))
 
 (defmethod terminal-send-operation-cancel ((operation send-operation-local))
   (let ((delivered nil))
-    (sb-thread:with-mutex ((%operation-lock operation))
+    (dsh-threads:with-mutex ((%operation-lock operation))
       (unless (%operation-settled operation)
         (setf (operation-cancel-requested operation) t
               delivered t)))
@@ -277,9 +277,9 @@ is what makes a holdover read not count as this send's answer."
    (protocol :initarg :protocol :reader pty-session-protocol)
    (scrollback :initarg :scrollback :reader pty-session-scrollback)
    (decoder :initform (make-instance 'utf8-decoder) :reader %session-decoder)
-   (lock :initform (sb-thread:make-mutex :name "terminal-bash session")
+   (lock :initform (dsh-threads:make-mutex :name "terminal-bash session")
          :reader %session-lock)
-   (queue :initform (sb-thread:make-waitqueue :name "terminal-bash session")
+   (queue :initform (dsh-threads:make-waitqueue :name "terminal-bash session")
           :reader %session-queue)
    (status :initform '(:kind :running) :accessor pty-session-status)
    (active :initform nil :accessor pty-session-active)
@@ -312,7 +312,7 @@ appended.  Every other member is guarded by LOCK."))
 
 (defmacro %with-lock ((session) &body body)
   "Run BODY holding SESSION's lock.  Callers must not nest this."
-  `(sb-thread:with-mutex ((%session-lock ,session)) ,@body))
+  `(dsh-threads:with-mutex ((%session-lock ,session)) ,@body))
 
 (defun make-local-pty-session (terminal config)
   "A session over an already-spawned TERMINAL, running CONFIG's bounds."
@@ -344,10 +344,10 @@ is torn down by CLOSE, which is what joins them."
   (%with-lock (session)
     (setf (%session-last-output-at session) (pty-session-now-ms)))
   (setf (%session-reader-thread session)
-        (sb-thread:make-thread (lambda () (%session-reader-loop session))
+        (dsh-threads:make-thread (lambda () (%session-reader-loop session))
                                :name "terminal-bash reader")
         (%session-watcher-thread session)
-        (sb-thread:make-thread (lambda () (%session-watcher-loop session))
+        (dsh-threads:make-thread (lambda () (%session-watcher-loop session))
                                :name "terminal-bash watcher"))
   nil)
 
@@ -402,7 +402,7 @@ reads that stream, so its own buffer stays empty and the two never interleave."
         (%session-on-output-end session))
       (%with-lock (session)
         (setf (pty-session-output-ended session) t)
-        (sb-thread:condition-broadcast (%session-queue session))))))
+        (dsh-threads:condition-broadcast (%session-queue session))))))
 
 (defun %session-on-output-bytes (session buffer count)
   "Decode and consume one chunk of terminal output."
@@ -430,7 +430,7 @@ settling on a foreground state the reply is about to change."
          (pty-session-on-data session data))
     (%with-lock (session)
       (decf (%session-protocol-pending session))
-      (sb-thread:condition-broadcast (%session-queue session)))
+      (dsh-threads:condition-broadcast (%session-queue session)))
     (%release-settled-active session)))
 
 (defun pty-session-protocol-work-pending-p (session)
@@ -441,7 +441,7 @@ settling on a foreground state the reply is about to change."
   "Wait until SESSION's terminal-protocol replies have all been written."
   (%with-lock (session)
     (loop until (zerop (%session-protocol-pending session))
-          do (sb-thread:condition-wait (%session-queue session)
+          do (dsh-threads:condition-wait (%session-queue session)
                                        (%session-lock session))))
   nil)
 
@@ -515,7 +515,7 @@ reply's own error handler reads, so a write that fails after teardown began is n
 reported as a transport failure."
   (%with-lock (session)
     (setf (%session-protocol-closed session) t)
-    (sb-thread:condition-broadcast (%session-queue session)))
+    (dsh-threads:condition-broadcast (%session-queue session)))
   nil)
 
 (defun %session-on-output-end (session)
@@ -546,7 +546,7 @@ not what the caller should be told, and the original's `??=' says the same."
       (setf (pty-session-transport-failure session) condition))
     (setf (pty-session-status session) '(:kind :exited :exit-code nil :signal nil)
           (%session-protocol-closed session) t)
-    (sb-thread:condition-broadcast (%session-queue session)))
+    (dsh-threads:condition-broadcast (%session-queue session)))
   (%fail-active session condition)
   (handler-case (subprocess-terminal-terminate (pty-session-terminal session))
     (error () nil))
@@ -610,7 +610,7 @@ not what the caller should be told, and the original's `??=' says the same."
                                                         :max-read-bytes)))))
         (setf (pty-session-active session) operation)
         (%reset-readiness-evidence session)
-        (sb-thread:make-thread (lambda () (pty-session-run-send session operation request))
+        (dsh-threads:make-thread (lambda () (pty-session-run-send session operation request))
                                :name "terminal-bash send")
         operation))))
 
@@ -637,7 +637,7 @@ and the shell's read of them would land on the wrong command."
            (error condition)))
     (%with-lock (session)
       (setf (%session-write-in-flight session) nil)
-      (sb-thread:condition-broadcast (%session-queue session)))
+      (dsh-threads:condition-broadcast (%session-queue session)))
     (%release-settled-active session)))
 
 (defun %session-await-active-write (session)
@@ -648,7 +648,7 @@ A send with no write to wait for answers T, which is what the original's
 after the signal."
   (%with-lock (session)
     (loop until (not (%session-write-in-flight session))
-          do (sb-thread:condition-wait (%session-queue session)
+          do (dsh-threads:condition-wait (%session-queue session)
                                        (%session-lock session)))
     (%session-last-write-ok session)))
 
@@ -863,7 +863,7 @@ own completion releases it then."
       (when (eq (%session-interrupting session) operation)
         (setf (%session-interrupting session) nil))
       (setf (pty-session-active session) nil)
-      (sb-thread:condition-broadcast (%session-queue session))))
+      (dsh-threads:condition-broadcast (%session-queue session))))
   nil)
 
 (defun %release-settled-active (session)
@@ -880,7 +880,7 @@ successor's foreground be signalled by this send's canceller."
                  (not (eq (%session-interrupting session) operation))
                  (zerop (%session-protocol-pending session)))
         (setf (pty-session-active session) nil)
-        (sb-thread:condition-broadcast (%session-queue session)))))
+        (dsh-threads:condition-broadcast (%session-queue session)))))
   nil)
 
 (defun %fail-active (session condition)
@@ -915,7 +915,7 @@ nothing to interrupt."
     (%with-lock (session)
       (when (eq (%session-interrupting session) operation)
         (setf (%session-interrupting session) nil))
-      (sb-thread:condition-broadcast (%session-queue session))))
+      (dsh-threads:condition-broadcast (%session-queue session))))
   (when (and (eq (%with-lock (session) (pty-session-active session)) operation)
              (terminal-send-operation-settled-p operation))
     (%release-settled-active session))
@@ -932,7 +932,7 @@ nothing to interrupt."
 The backend calls this for every session it creates, so it is the seam a test
 stubs when it wants to exercise the backend's spawn without a live shell — the
 same substitution the original makes by handing its constructor a stand-in whose
-`initialize' it observes.  SIGNAL is a DSH.UTIL.TIMEOUT:ABORT-SIGNAL that cancels
+`initialize' it observes.  SIGNAL is a EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL that cancels
 the startup, or NIL.")
   (:method ((session terminal-backend-session) &optional signal)
     (declare (ignore signal))
@@ -1084,7 +1084,7 @@ outcome during the grace period."
   ;; Quiescence is the active send's terminal outcome, so the watcher that
   ;; publishes it is joined before the failure is re-reported.
   (when (%session-watcher-thread session)
-    (sb-thread:join-thread (%session-watcher-thread session)
+    (dsh-threads:join-thread (%session-watcher-thread session)
                            :timeout 5 :default nil))
   (let ((failure (%with-lock (session) (pty-session-transport-failure session))))
     (when failure (error failure)))

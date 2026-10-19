@@ -31,7 +31,7 @@
 ;;;; answers NIL, which is how the original's `catch' reads its URIError; a
 ;;;; subclass of `error' keeps that reading.
 
-(in-package #:dsh.util.workspace-path)
+(in-package #:eikonal.harness.util.workspace-path)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

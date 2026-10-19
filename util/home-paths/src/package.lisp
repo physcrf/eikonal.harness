@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.home-paths
+(defpackage #:eikonal.harness.util.home-paths
   (:use #:cl)
   (:export
    #:+dsh-home-dir-name+ #:+default-dsh-home-display+ #:+dsh-home-env+

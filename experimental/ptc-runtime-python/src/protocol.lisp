@@ -15,7 +15,7 @@
 ;;;;     refuses both outright, but a frame assembled in Lisp could still hold one, so the scan is
 ;;;;     kept.
 
-(in-package #:dsh.experimental.ptc-runtime-python)
+(in-package #:eikonal.harness.experimental.ptc-runtime-python)
 
 (defparameter +protocol-fd+ 3
   "The file descriptor the framed channel uses, from the child's perspective.")
@@ -41,7 +41,7 @@ be written back, and the second re-serializes as `0', colliding with a real zero
   (cond
     ((and (realp value) (not (consp value)))
      (or (not (%finite-number-p value)) (%negative-zero-p value)))
-    ((dsh.util.json:json-object-p value)
+    ((eikonal.harness.util.json:json-object-p value)
      (loop for (nil item) on value by #'cddr
            thereis (non-lossless-number-p item)))
     ((listp value)
@@ -55,36 +55,36 @@ be written back, and the second re-serializes as `0', colliding with a real zero
 
 A frame that fails any rule is dropped: the honest child never sends one, so a malformed frame is
 either a bug or a forgery, and both must not change the host's state."
-  (when (dsh.util.json:json-object-p frame)
-    (let ((type (dsh.util.json:json-object-field frame "type")))
+  (when (eikonal.harness.util.json:json-object-p frame)
+    (let ((type (eikonal.harness.util.json:json-object-field frame "type")))
       (cond
         ((equal type "boot-ack") (list :type :boot-ack))
         ((equal type "log")
-         (let ((text (dsh.util.json:json-object-field frame "text")))
+         (let ((text (eikonal.harness.util.json:json-object-field frame "text")))
            (when (stringp text)
              ;; Rebuilt rather than passed through: only the literal `true' counts, so a forged
              ;; truthy value cannot silence capture.
              (append (list :type :log :text text)
-                     (when (eq (dsh.util.json:json-object-field frame "truncated") t)
+                     (when (eq (eikonal.harness.util.json:json-object-field frame "truncated") t)
                        (list :truncated t))
-                     (when (eq (dsh.util.json:json-object-field frame "open") t)
+                     (when (eq (eikonal.harness.util.json:json-object-field frame "open") t)
                        (list :open t))))))
         ((equal type "call")
-         (let ((id (dsh.util.json:json-object-field frame "id"))
-               (global (dsh.util.json:json-object-field frame "global"))
-               (name (dsh.util.json:json-object-field frame "name")))
+         (let ((id (eikonal.harness.util.json:json-object-field frame "id"))
+               (global (eikonal.harness.util.json:json-object-field frame "global"))
+               (name (eikonal.harness.util.json:json-object-field frame "name")))
            (when (and (realp id) (%finite-number-p id) (not (%negative-zero-p id))
                       (stringp global) (stringp name)
                       ;; A present argument is required: the honest child always sends one, and
                       ;; `undefined' would bypass the lossless-JSON boundary.
                       (member "args" (loop for (key nil) on frame by #'cddr collect key)
                               :test #'equal))
-             (let ((arguments (dsh.util.json:json-object-field frame "args")))
+             (let ((arguments (eikonal.harness.util.json:json-object-field frame "args")))
                (unless (non-lossless-number-p arguments)
                  (list :type :call :id id :global global :name name :args arguments))))))
         ((equal type "done")
-         (let ((value (dsh.util.json:json-object-field frame "value"))
-               (error (dsh.util.json:json-object-field frame "error"))
+         (let ((value (eikonal.harness.util.json:json-object-field frame "value"))
+               (error (eikonal.harness.util.json:json-object-field frame "error"))
                (value-p (member "value" (loop for (key nil) on frame by #'cddr collect key)
                                 :test #'equal)))
            (cond
@@ -92,9 +92,9 @@ either a bug or a forgery, and both must not change the host's state."
               (append (list :type :done) (when value-p (list :value value))))
              ;; A forged frame may carry both; both are preserved, and a consumer checks `error'
              ;; first.  Dropping either would guess which one the child meant.
-             ((dsh.util.json:json-object-p error)
-              (let ((kind (dsh.util.json:json-object-field error "kind"))
-                    (message (dsh.util.json:json-object-field error "message")))
+             ((eikonal.harness.util.json:json-object-p error)
+              (let ((kind (eikonal.harness.util.json:json-object-field error "kind"))
+                    (message (eikonal.harness.util.json:json-object-field error "message")))
                 (when (and (member kind +done-error-kinds+ :test #'equal)
                            (stringp message))
                   (append (list :type :done)

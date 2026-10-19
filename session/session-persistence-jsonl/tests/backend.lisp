@@ -51,7 +51,7 @@
 ;;;;     reproduce; the generation layer's own migration coverage lives in
 ;;;;     `tests/generation.lisp'.
 
-(in-package #:dsh.session.session-persistence-jsonl/tests)
+(in-package #:eikonal.harness.session.session-persistence-jsonl/tests)
 
 (in-suite jsonl-suite)
 
@@ -134,7 +134,7 @@
 (defun rewrite-header (path change)
   "Rewrite PATH's header line, applying CHANGE to its interned plist."
   (let* ((lines (uiop:split-string (file-text path) :separator '(#\Newline)))
-         (header (dsh.session.session-persistence-jsonl::%intern-json
+         (header (eikonal.harness.session.session-persistence-jsonl::%intern-json
                   (json-parse (first lines)))))
     (funcall change header)
     (let ((rest (rest lines)))

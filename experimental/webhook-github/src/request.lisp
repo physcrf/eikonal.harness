@@ -16,9 +16,9 @@
 ;;;;     `(NAME . (VALUE …))' with the names already lower-cased is the same shape.
 ;;;;   The signature check is this port's own HMAC
 ;;;;     Octokit's `verify' is HMAC-SHA-256 over the exact body, compared with the
-;;;;     `sha256=' prefixed hex digest; DSH.UTIL.CRYPTO supplies both halves.
+;;;;     `sha256=' prefixed hex digest; EIKONAL.HARNESS.UTIL.CRYPTO supplies both halves.
 
-(in-package #:dsh.experimental.webhook-github)
+(in-package #:eikonal.harness.experimental.webhook-github)
 
 (defparameter +max-safe-integer+ 9007199254740991
   "The largest integer JSON numbers can carry exactly (2^53 − 1).")

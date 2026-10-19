@@ -28,7 +28,7 @@
 ;;;; `rejects-invalid-…-config', `defaults-each-owner-bucket-…', and
 ;;;; `accepts-the-largest-safe-integer-limit' cases above.
 
-(in-package #:dsh.jobs.jobs-local/tests)
+(in-package #:eikonal.harness.jobs.jobs-local/tests)
 
 (in-suite jobs-local-suite)
 

@@ -1,6 +1,6 @@
 ;;;; timed.lisp --- the foreground timed wait
 
-(in-package #:dsh.interaction.user-questions/tests)
+(in-package #:eikonal.harness.interaction.user-questions/tests)
 
 (in-suite user-questions-suite)
 

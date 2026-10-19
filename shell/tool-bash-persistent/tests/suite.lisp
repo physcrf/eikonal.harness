@@ -8,7 +8,7 @@
 ;;;; subprocess provider, with a scratch HOME so an interactive bash writes
 ;;;; nothing to the real one.
 
-(in-package #:dsh.shell.tool-bash-persistent/tests)
+(in-package #:eikonal.harness.shell.tool-bash-persistent/tests)
 
 (def-suite tool-bash-persistent-suite
   :description "The persistent-bash tool: the marker vocabulary and output formatting, the owner-scoped shell table, the command execution loop, the tool definition, and the plugin.")
@@ -167,7 +167,7 @@ needs no backend at all."
     (plug ctx 'agent-registry)
     (plug ctx 'session-store)
     (plug ctx 'session-projection-registry)
-    (plug ctx 'dsh.subprocess.subprocess-local:local-subprocess-runtime)
+    (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
     (plug ctx 'sandbox-policy (list :mode :danger-full-access
                                     :workspace-root "/tmp"))
     (plug ctx 'terminal-session-service)

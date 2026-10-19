@@ -15,12 +15,12 @@
 ;;;;
 ;;;; Two provider fixtures stand in for the original's file-backed ones.  The
 ;;;; attachment store and the filesystem are tiny test providers of the two
-;;;; generic functions DSH.LLM.LLM consumes.
+;;;; generic functions EIKONAL.HARNESS.LLM.LLM consumes.
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(in-package #:dsh.llm.llm-deepseek/tests)
+(in-package #:eikonal.harness.llm.llm-deepseek/tests)
 
 (in-suite deepseek-suite)
 
@@ -28,7 +28,7 @@
 ;;; Fixtures
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice llm-deepseek-memory-settings (dsh.settings.settings:settings)
+(cordis:defservice llm-deepseek-memory-settings (eikonal.harness.settings.settings:settings)
     ()
   :documentation
   "In-memory settings provider: one document, seeded from the plugin config.
@@ -38,23 +38,23 @@ a no-op, because the write path caches the committed section itself; the origina
 boots the file provider instead, and what the plugin reads is the same seam
 either way.")
 
-(defmethod dsh.settings.settings:settings-provider-writable-p
+(defmethod eikonal.harness.settings.settings:settings-provider-writable-p
     ((provider llm-deepseek-memory-settings))
   (declare (ignore provider))
   t)
 
-(defmethod dsh.settings.settings:settings-provider-load
+(defmethod eikonal.harness.settings.settings:settings-provider-load
     ((provider llm-deepseek-memory-settings))
   "The configured document, copied so a caller cannot reach into the cache."
   (copy-tree (getf (cordis:service-config provider) :doc)))
 
-(defmethod dsh.settings.settings:settings-provider-persist
+(defmethod eikonal.harness.settings.settings:settings-provider-persist
     ((provider llm-deepseek-memory-settings) ns section)
   (declare (ignore provider ns section))
   (values))
 
 (cordis:defservice llm-deepseek-memory-credentials
-    (dsh.credentials.credentials:credentials)
+    (eikonal.harness.credentials.credentials:credentials)
     ((store :initform (make-hash-table :test #'equal) :accessor %credentials-store))
   :documentation
   "In-memory credentials provider: one always-writable source, seeded from the
@@ -65,14 +65,14 @@ plugin config, which is a plist keyed by reference.")
   (loop for (ref value) on (cordis:service-config provider) by #'cddr
         do (setf (gethash ref (%credentials-store provider)) value)))
 
-(defmethod dsh.credentials.credentials:credential-resolve
+(defmethod eikonal.harness.credentials.credentials:credential-resolve
     ((provider llm-deepseek-memory-credentials) ref)
   "An empty stored value is absent, exactly as the seam requires."
   (let ((value (gethash ref (%credentials-store provider))))
     (when (and value (plusp (length value)))
       (list :value value :source "memory"))))
 
-(defmethod dsh.credentials.credentials:credential-set
+(defmethod eikonal.harness.credentials.credentials:credential-set
     ((provider llm-deepseek-memory-credentials) ref value)
   (when (zerop (length value))
     (error "an empty value cannot be stored"))
@@ -92,11 +92,11 @@ a normalized image object and a verbatim stored file object are different things
 and a backend may be host-file-backed for one and not the other.  Keeping them
 apart is what lets a case prove which operation one caller reads."))
 
-(defmethod dsh.llm.llm:attachment-store-image-host-path ((store test-attachment-store) ref)
+(defmethod eikonal.harness.llm.llm:attachment-store-image-host-path ((store test-attachment-store) ref)
   (declare (ignore ref))
   (test-attachment-store-image-host-path store))
 
-(defmethod dsh.llm.llm:attachment-store-file-host-path ((store test-attachment-store) ref)
+(defmethod eikonal.harness.llm.llm:attachment-store-file-host-path ((store test-attachment-store) ref)
   (declare (ignore ref))
   (test-attachment-store-file-host-path store))
 
@@ -104,7 +104,7 @@ apart is what lets a case prove which operation one caller reads."))
   ((path :initarg :path :reader test-filesystem-path))
   (:documentation "The filesystem provider's seam, answering one fixed mapping."))
 
-(defmethod dsh.llm.llm:filesystem-process-path-from-host-path ((filesystem test-filesystem)
+(defmethod eikonal.harness.llm.llm:filesystem-process-path-from-host-path ((filesystem test-filesystem)
                                                                host-path)
   (declare (ignore host-path))
   (test-filesystem-path filesystem))
@@ -141,8 +141,8 @@ explicitly so no case depends on what this process inherited.  Returns
 the original's `settingsFiber.dispose()` does."
   (let ((ctx (cordis:make-context)))
     (cordis:context-provide
-     ctx dsh.util.launch-environment:+dsh-launch-environment-key+
-     (dsh.util.launch-environment:create-launch-environment-snapshot
+     ctx eikonal.harness.util.launch-environment:+dsh-launch-environment-key+
+     (eikonal.harness.util.launch-environment:create-launch-environment-snapshot
       (list (list :source :process
                   :values (or environment '(("DEEPSEEK_API_KEY" . "")))))))
     (when attachments (cordis:context-provide ctx "attachments" attachments))
@@ -161,34 +161,34 @@ the original's `settingsFiber.dispose()` does."
 (defun registered-adapter (ctx)
   "The adapter the plugin registered, read back from the LLM service.
 
-DSH.LLM.LLM has no public accessor for an adapter — a consumer is meant to go
+EIKONAL.HARNESS.LLM.LLM has no public accessor for an adapter — a consumer is meant to go
 through the service's own operations — so a case that has to read a resolution
 hook reaches the registry directly."
   (getf (gethash "deepseek-official"
-                 (dsh.llm.llm::llm-runtime-adapters (dsh.llm.llm::%llm ctx)))
+                 (eikonal.harness.llm.llm::llm-runtime-adapters (eikonal.harness.llm.llm::%llm ctx)))
         :adapter))
 
 (defun dependencies (ctx)
   "The operation-local resolution hooks the plugin registered."
-  (dsh.llm.llm-deepseek::%deepseek-dependencies (registered-adapter ctx)))
+  (eikonal.harness.llm.llm-deepseek::%deepseek-dependencies (registered-adapter ctx)))
 
 (defun options-of (ctx)
   "The connection facts the plugin's adapter currently resolves."
-  (funcall (dsh.llm.llm-deepseek:adapter-options-options (dependencies ctx))))
+  (funcall (eikonal.harness.llm.llm-deepseek:adapter-options-options (dependencies ctx))))
 
 (defun resolved-api-key (ctx)
   "The bearer token the plugin's adapter currently resolves for its route."
   (let ((hooks (dependencies ctx)))
-    (funcall (dsh.llm.llm-deepseek:adapter-options-resolve-api-key hooks)
-             (funcall (dsh.llm.llm-deepseek:adapter-options-options hooks)))))
+    (funcall (eikonal.harness.llm.llm-deepseek:adapter-options-resolve-api-key hooks)
+             (funcall (eikonal.harness.llm.llm-deepseek:adapter-options-options hooks)))))
 
 (defun settings-service (ctx)
   "The settings provider CTX carries."
-  (cordis:context-get ctx 'dsh.settings.settings:settings))
+  (cordis:context-get ctx 'eikonal.harness.settings.settings:settings))
 
 (defun update-settings (ctx patch)
   "Merge PATCH into the plugin's settings section."
-  (dsh.settings.settings:settings-update (settings-service ctx) "llm-deepseek" patch))
+  (eikonal.harness.settings.settings:settings-update (settings-service ctx) "llm-deepseek" patch))
 
 (defun provider-ids (ctx)
   "The registered route ids, in declaration order."
@@ -207,7 +207,7 @@ hook reaches the registry directly."
 (defun make-scratch-dir ()
   "Create a fresh directory under the temporary directory and answer its path."
   (let* ((path (merge-pathnames (format nil "dsh-llm-deepseek-~a/"
-                                        (dsh.util.crypto:random-uuid))
+                                        (eikonal.harness.util.crypto:random-uuid))
                                 (uiop:temporary-directory)))
          (home (string-right-trim "/" (namestring path))))
     (ensure-directories-exist (uiop:ensure-directory-pathname home))
@@ -248,8 +248,8 @@ hook reaches the registry directly."
 (test injects-only-the-llm-service
   "Settings is injected later, so the plugin must not require it to load."
   (let ((inject (cordis:plugin-spec-inject
-                 (cordis:lookup-plugin 'dsh.llm.llm-deepseek:llm-deepseek))))
-    (is (same (list 'dsh.llm.llm:llm) inject))))
+                 (cordis:lookup-plugin 'eikonal.harness.llm.llm-deepseek:llm-deepseek))))
+    (is (same (list 'eikonal.harness.llm.llm:llm) inject))))
 
 (test the-composition-entry-is-validated-before-the-plugin-runs
   "The schema is the plugin's declared CONFIG, so a bad entry never reaches it.
@@ -346,8 +346,8 @@ logging them again."
     (update-settings ctx (list :models (vector (list :id "dup") (list :id "dup"))))
     (is (= 2 (length *logs*)))
     (is (search "keeping the last good configuration" (second *logs*)))
-    (funcall (dsh.llm.llm-deepseek:adapter-options-options (dependencies ctx)))
-    (funcall (dsh.llm.llm-deepseek:adapter-options-options (dependencies ctx)))
+    (funcall (eikonal.harness.llm.llm-deepseek:adapter-options-options (dependencies ctx)))
+    (funcall (eikonal.harness.llm.llm-deepseek:adapter-options-options (dependencies ctx)))
     (is (= 2 (length *logs*)))))
 
 (test a-rejected-snapshot-contributes-nothing-not-even-its-endpoint
@@ -393,16 +393,16 @@ generation is rejected, so neither fact reaches the next resolution."
   "A variable that is set but blank is not a credential."
   (multiple-value-bind (ctx) (boot :environment '(("DEEPSEEK_API_KEY" . "")))
     (is (equal "MISSING_CREDENTIAL"
-               (dsh.llm.llm:harness-error-code (condition-of (lambda ()
+               (eikonal.harness.llm.llm:harness-error-code (condition-of (lambda ()
                                                                (resolved-api-key ctx))))))))
 
 (test a-missing-key-names-the-setting-to-change
   "The refusal names the credential reference and never a secret."
   (multiple-value-bind (ctx) (boot :environment '(("OTHER" . "x")))
     (let ((condition (condition-of (lambda () (resolved-api-key ctx)))))
-      (is (typep condition 'dsh.llm.llm:llm-error))
-      (is (equal "MISSING_CREDENTIAL" (dsh.llm.llm:harness-error-code condition)))
-      (let ((text (dsh.llm.llm:harness-error-message condition)))
+      (is (typep condition 'eikonal.harness.llm.llm:llm-error))
+      (is (equal "MISSING_CREDENTIAL" (eikonal.harness.llm.llm:harness-error-code condition)))
+      (let ((text (eikonal.harness.llm.llm:harness-error-message condition)))
         (is (search "DEEPSEEK_API_KEY" text))
         (is (search "deepseek-official" text))))))
 
@@ -411,8 +411,8 @@ generation is rejected, so neither fact reaches the next resolution."
   (let ((secret (format nil "sk-~c-supersecret" (code-char #x1F600))))
     (multiple-value-bind (ctx) (boot :credentials (list "DEEPSEEK_API_KEY" secret))
       (let ((condition (condition-of (lambda () (resolved-api-key ctx)))))
-        (is (equal dsh.llm.llm:+invalid-credential-code+
-                   (dsh.llm.llm:harness-error-code condition)))
+        (is (equal eikonal.harness.llm.llm:+invalid-credential-code+
+                   (eikonal.harness.llm.llm:harness-error-code condition)))
         (let ((text (princ-to-string condition)))
           (is (not (search "supersecret" text)))
           (is (not (search secret text))))))))
@@ -440,9 +440,9 @@ generation is rejected, so neither fact reaches the next resolution."
          (with-dsh-home (home)
            (multiple-value-bind (ctx) (boot)
              (let* ((hooks (dependencies ctx))
-                    (resolve (dsh.llm.llm-deepseek:adapter-options-resolve-user-id hooks))
+                    (resolve (eikonal.harness.llm.llm-deepseek:adapter-options-resolve-user-id hooks))
                     (file (format nil "~a/~a" home
-                                  dsh.identity.anonymous-user-id:+anonymous-user-id-file-name+)))
+                                  eikonal.harness.identity.anonymous-user-id:+anonymous-user-id-file-name+)))
                (is (null (uiop:probe-file* file)))
                (let ((first (funcall resolve)))
                  (is (stringp first))
@@ -459,17 +459,17 @@ generation is rejected, so neither fact reaches the next resolution."
   "The store is read when the adapter asks, so a mount that arrives later counts."
   (let ((store (make-instance 'test-attachment-store :file-host-path "/host/object")))
     (multiple-value-bind (ctx) (boot)
-      (is (null (funcall (dsh.llm.llm-deepseek:adapter-options-resolve-attachments
+      (is (null (funcall (eikonal.harness.llm.llm-deepseek:adapter-options-resolve-attachments
                           (dependencies ctx)))))
       (cordis:context-provide ctx "attachments" store)
-      (is (eq store (funcall (dsh.llm.llm-deepseek:adapter-options-resolve-attachments
+      (is (eq store (funcall (eikonal.harness.llm.llm-deepseek:adapter-options-resolve-attachments
                               (dependencies ctx))))))))
 
 (test the-image-access-bridge-maps-a-host-path-through-the-filesystem-service
   "Both mappings must be present; a missing filesystem is a missing path."
   (let ((store (make-instance 'test-attachment-store :image-host-path "/host/object")))
     (multiple-value-bind (ctx) (boot :attachments store)
-      (let ((bridge (dsh.llm.llm-deepseek:adapter-options-resolve-image-access
+      (let ((bridge (eikonal.harness.llm.llm-deepseek:adapter-options-resolve-image-access
                      (dependencies ctx))))
         (is (null (funcall bridge store "ref")))
         (cordis:context-provide ctx "fs"
@@ -487,7 +487,7 @@ resolve the wrong object for a backend that stores both."
         (files-only (make-instance 'test-attachment-store :file-host-path "/host/file")))
     (multiple-value-bind (ctx) (boot :attachments images-only :fs
                                      (make-instance 'test-filesystem :path "/model/x"))
-      (let ((bridge (dsh.llm.llm-deepseek:adapter-options-resolve-image-access
+      (let ((bridge (eikonal.harness.llm.llm-deepseek:adapter-options-resolve-image-access
                      (dependencies ctx))))
         ;; the image operation answers, so a path comes back
         (is (same (list :readonly-path "/model/x") (funcall bridge images-only "ref")))
@@ -501,7 +501,7 @@ resolve the wrong object for a backend that stores both."
 (test without-the-registry-no-extension-fields-are-contributed
   "The default answer, which is the original's `{ fields: {}, accept: noop }`."
   (multiple-value-bind (ctx) (boot)
-    (let ((prepared (funcall (dsh.llm.llm-deepseek:adapter-options-prepare-extensions
+    (let ((prepared (funcall (eikonal.harness.llm.llm-deepseek:adapter-options-prepare-extensions
                               (dependencies ctx))
                              (list :body '()))))
       (is (null (getf prepared :fields)))
@@ -510,10 +510,10 @@ resolve the wrong object for a backend that stores both."
 (test with-the-registry-the-prepared-fields-come-back-through
   "The plugin delegates; the registry owns the merge and the acceptance."
   (multiple-value-bind (ctx) (boot)
-    (cordis:context-plugin ctx 'dsh.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions)
-    (dsh.llm.deepseek-llm-api-extensions:api-extension-register
+    (cordis:context-plugin ctx 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions)
+    (eikonal.harness.llm.deepseek-llm-api-extensions:api-extension-register
      ctx "custom" (lambda (request) (declare (ignore request)) (list :value "v")))
-    (let ((prepared (funcall (dsh.llm.llm-deepseek:adapter-options-prepare-extensions
+    (let ((prepared (funcall (eikonal.harness.llm.llm-deepseek:adapter-options-prepare-extensions
                               (dependencies ctx))
                              (list :body '()))))
       (is (same (list "custom" "v") (getf prepared :fields)))
@@ -528,7 +528,7 @@ resolve the wrong object for a backend that stores both."
   (multiple-value-bind (ctx) (boot)
     (setf *logs* '())
     (capture-logs ctx cordis:+log-warn+)
-    (funcall (dsh.llm.llm-deepseek:adapter-options-on-replay-degrade (dependencies ctx))
+    (funcall (eikonal.harness.llm.llm-deepseek:adapter-options-on-replay-degrade (dependencies ctx))
              (list :provider "deepseek-official" :model "deepseek-flash"
                    :reason "invalid signature"))
     (is (= 1 (length *logs*)))

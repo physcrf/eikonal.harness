@@ -6,26 +6,27 @@
 ;;;; instead of an `index.ts', so there is no `index.lisp' — phase B's `index.ts'
 ;;;; becomes the plugin and the exports it adds.
 ;;;;
-;;;; The seam is imported rather than used, the way DSH.SESSION.SESSION-PROJECTION
+;;;; The seam is imported rather than used, the way EIKONAL.HARNESS.SESSION.SESSION-PROJECTION
 ;;;; imports what it reads from its neighbours: `use' would adopt the whole of
-;;;; DSH.SESSION.SESSION-PERSISTENCE, whose own base class the storage handle
+;;;; EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE, whose own base class the storage handle
 ;;;; subclasses explicitly.
 
-(defpackage #:dsh.session.session-persistence-jsonl
+(defpackage #:eikonal.harness.session.session-persistence-jsonl
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
+                #:json-null-p
                 #:json-parse
                 #:json-stringify
                 #:json-object-p
                 #:json-object-field)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:snapshot-json-value
                 #:deep-equal-json)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:absolute-path-p
                 #:normalize-path)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:make-block-assembler
                 #:assembler-push
                 #:assembler-blocks
@@ -33,14 +34,14 @@
                 #:assembler-usage
                 #:assembler-replay-state
                 #:expand-assistant-stream)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:session-log-offset
                 #:session-id
                 #:session-header-id
                 #:session-from-restore
                 #:make-projection-list)
-  (:import-from #:dsh.session.session-format
+  (:import-from #:eikonal.harness.session.session-format
                 #:session-format-error
                 #:session-format-error-message
                 #:session-format-unsupported-migration-error
@@ -55,14 +56,14 @@
                 #:session-format-catalog-encode-current-event
                 #:session-format-restore-decode-row
                 #:session-format-restore-finish)
-  (:import-from #:dsh.session.session-format-catalog
+  (:import-from #:eikonal.harness.session.session-format-catalog
                 #:+session-format-catalog+
                 #:+current-session-message-projections+)
-  (:import-from #:dsh.session.session-format-v2-to-v3
+  (:import-from #:eikonal.harness.session.session-format-v2-to-v3
                 #:assert-v3-row-admission)
-  (:import-from #:dsh.session.session-format-v3-to-v4
+  (:import-from #:eikonal.harness.session.session-format-v3-to-v4
                 #:assert-v4-row-admission)
-  (:import-from #:dsh.session.session-persistence
+  (:import-from #:eikonal.harness.session.session-persistence
                 #:session-handle
                 #:session-handle-id
                 #:session-handle-header

@@ -11,7 +11,7 @@
 ;;;; behavior — answering its value on every call — is what the first case
 ;;;; checks.  See src/index.lisp for the reading.
 
-(in-package #:dsh.util.lazy-require/tests)
+(in-package #:eikonal.harness.util.lazy-require/tests)
 
 (in-suite lazy-require-suite)
 

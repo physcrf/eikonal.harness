@@ -14,7 +14,7 @@
 ;;;; still not ported — failure quiescence, which needs the patchable scheduler
 ;;;; object this port does not have.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 
@@ -155,7 +155,7 @@
          (signal (make-abort-signal)))
     (tool-runtime-register (tools-of ctx) ctx
                            (note-tool "p" :journal journal :parallel t))
-    (dsh.util.timeout:abort-signal-abort signal "user cancel")
+    (eikonal.harness.util.timeout:abort-signal-abort signal "user cancel")
     (run-scheduled ctx session
                    (vector (call-block "c1" "p" (list :id "1"))
                            (call-block "c2" "p" (list :id "2")))
@@ -167,7 +167,7 @@
     (is (equal '("c1" "c2") (event-call-ids session :tool/result)))
     (is (result-error-p session "c1"))
     (is (same (list :name "AbortError"
-                    :code dsh.core.tools:+tool-aborted-before-dispatch+)
+                    :code eikonal.harness.core.tools:+tool-aborted-before-dispatch+)
               (result-error session "c1")))
     (is (result-error-p session "c2"))
     (is (contains "aborted before dispatch" (result-text session "c2")))))
@@ -195,10 +195,10 @@
     (is (equal '("c1" "c2") (event-call-ids session :tool/call)))
     (is (equal '("c1" "c2") (event-call-ids session :tool/result)))
     (is (same (list :name "AbortError"
-                    :code dsh.core.tools:+tool-aborted-before-dispatch+)
+                    :code eikonal.harness.core.tools:+tool-aborted-before-dispatch+)
               (result-error session "c1")))
     (is (same (list :name "AbortError"
-                    :code dsh.core.tools:+tool-aborted-before-dispatch+)
+                    :code eikonal.harness.core.tools:+tool-aborted-before-dispatch+)
               (result-error session "c2")))))
 
 (test commits-the-started-call-and-parks-its-context-when-post-execute-aborts
@@ -238,10 +238,10 @@
       (is (equal '("c1" "c2") (event-call-ids session :tool/result)))
       (is (equal "Error: tool call aborted" (result-text session "c1")))
       (is (same (list :name "AbortError"
-                      :code dsh.core.tools:+tool-aborted+)
+                      :code eikonal.harness.core.tools:+tool-aborted+)
                 (result-error session "c1")))
       (is (same (list :name "AbortError"
-                      :code dsh.core.tools:+tool-aborted-before-dispatch+)
+                      :code eikonal.harness.core.tools:+tool-aborted-before-dispatch+)
                 (result-error session "c2")))
       ;; The committed call's accepted context rode out with it and is parked for the
       ;; next step rather than dropped with the group.

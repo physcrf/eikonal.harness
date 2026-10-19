@@ -46,7 +46,7 @@
 ;;;;     resolves again, as the original's own `validateThresholds' re-checks
 ;;;;     `thresholds' at `apply' time.
 
-(in-package #:dsh.guard.repeat-tool-reminder)
+(in-package #:eikonal.harness.guard.repeat-tool-reminder)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -86,7 +86,7 @@ escalation.")
   "CONFIG as a proper plist, folding away the two spellings of no configuration.
 
 An absent configuration is NIL here; on the wire an absent one reads as
-+EMPTY-OBJECT+, which DSH.UTIL.JSON's keyword model uses for `{}'."
++EMPTY-OBJECT+, which EIKONAL.HARNESS.UTIL.JSON's keyword model uses for `{}'."
   (cond ((null config) '())
         ((eq config +empty-object+) '())
         ((listp config) config)

@@ -22,7 +22,7 @@
 ;;;;   The document is a plist
 ;;;;     `$SCHEMA' is `:$schema' and so on; entries and diagnostics are vectors.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 (defparameter +loader-expression-schema+
   (list :x-cordis-loader (list :expression t)

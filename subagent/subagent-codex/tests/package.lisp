@@ -6,24 +6,24 @@
 ;;;; crossed pipe pair and a scripted app-server thread, so the production peer
 ;;;; over real streams stays covered too.
 
-(defpackage #:dsh.subagent.subagent-codex/tests
+(defpackage #:eikonal.harness.subagent.subagent-codex/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:session-create)
-  (:import-from #:dsh.jobs.jobs
+  (:import-from #:eikonal.harness.jobs.jobs
                 #:job-completion-await
                 #:job-completion-settle
                 #:make-job-completion)
-  (:import-from #:dsh.sdk.protocol
+  (:import-from #:eikonal.harness.sdk.protocol
                 #:+empty-object+)
-  (:import-from #:dsh.sdk.protocol
+  (:import-from #:eikonal.harness.sdk.protocol
                 #:json-object-field
                 #:json-parse
                 #:json-stringify)
-  (:import-from #:dsh.subagent.subagent
+  (:import-from #:eikonal.harness.subagent.subagent
                 #:+subagents-service-name+
                 #:make-subagent-run
                 #:subagent-provider-capabilities
@@ -32,7 +32,7 @@
                 #:subagent-provider-prepare-continuable
                 #:subagent-run-dispose
                 #:subagent-run-result)
-  (:import-from #:dsh.subagent.subagent-codex
+  (:import-from #:eikonal.harness.subagent.subagent-codex
                 #:+codex-permission-modes+
                 #:+config-schema+
                 #:+default-dispose-grace-ms+
@@ -57,7 +57,7 @@
                 #:start-codex-run
                 #:text-task
                 #:validate-config)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-handle
                 #:subprocess-handle-done
@@ -65,9 +65,9 @@
                 #:subprocess-handle-stdout
                 #:subprocess-handle-terminate
                 #:subprocess-handle-wait-for-exit)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-p)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:make-abort-signal)
   (:export #:run-tests))

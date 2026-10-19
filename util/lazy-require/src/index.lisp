@@ -34,7 +34,7 @@
 ;;;;     A TypeScript generic is a compile-time device with no runtime presence,
 ;;;;     so it has no counterpart in a dynamically typed language.
 
-(in-package #:dsh.util.lazy-require)
+(in-package #:eikonal.harness.util.lazy-require)
 
 (defun create-lazy-require (specifier parent-url value)
   "Return a zero-argument loader that answers VALUE on every call.

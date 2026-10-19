@@ -14,7 +14,7 @@
 ;;;;     `+SSH-STREAM-TLS-OPTIONS+' states the one PSK suite and the single TLS version; there is no
 ;;;;     certificate fallback, which is the property the original relies on.
 
-(in-package #:dsh.ssh.ssh)
+(in-package #:eikonal.harness.ssh.ssh)
 
 (defparameter +ssh-max-process-handles+ 128
   "One helper's process table ceiling.")

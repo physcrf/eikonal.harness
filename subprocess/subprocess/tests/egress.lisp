@@ -12,7 +12,7 @@
 ;;;; test did not set is never touched, which is what lets the cases run in any
 ;;;; order against a real environment.
 
-(in-package #:dsh.subprocess.subprocess/tests)
+(in-package #:eikonal.harness.subprocess.subprocess/tests)
 
 (in-suite subprocess-suite)
 

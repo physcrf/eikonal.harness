@@ -35,7 +35,7 @@
 ;;;; all the same: an inherited descriptor says where the bytes came from, never
 ;;;; who wrote them.
 
-(in-package #:dsh.subprocess.subprocess)
+(in-package #:eikonal.harness.subprocess.subprocess)
 
 (defconstant +subprocess-control-fd+ 7
   "The descriptor reserved for the optional subprocess control channel.

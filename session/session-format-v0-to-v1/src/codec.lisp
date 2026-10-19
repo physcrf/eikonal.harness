@@ -49,7 +49,7 @@
 ;;;;     Whether a member is present at all is %MEMBER-PRESENT-P, because a
 ;;;;     present false and an absent member are the same NIL in a plist.
 
-(in-package #:dsh.session.session-format-v0-to-v1)
+(in-package #:eikonal.harness.session.session-format-v0-to-v1)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The frozen member and tag lists
@@ -413,7 +413,7 @@ the delta an unpacked row would have carried."
 
 A released log is JSON, where a JavaScript number has no integer/float split, so a
 stored `5.0' means the sequence 5 — `Number.isSafeInteger(5.0)' is true — while
-this port's reader keeps the two apart.  DSH.CORE.SESSION's own SEQ-RANGES reader
+this port's reader keeps the two apart.  EIKONAL.HARNESS.CORE.SESSION's own SEQ-RANGES reader
 normalizes the same way, so the same encoded list reads the same in both."
   (session-format-count
    (if (and (floatp value)

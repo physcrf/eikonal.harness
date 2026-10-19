@@ -5,8 +5,8 @@
 ;;;; live here rather than waiting for the attachment package, because
 ;;;; REQUEST-PRICING.LISP and IMAGE-TOKENS.LISP are their only callers and the
 ;;;; whole file is arithmetic: nothing here reads an attachment, a store, or a
-;;;; service.  They move to `dsh.attachment` when that package lands, which is
-;;;; the same arrangement DSH.LLM.LLM's attachment-reference accessors are under.
+;;;; service.  They move to `eikonal.harness.attachment` when that package lands, which is
+;;;; the same arrangement EIKONAL.HARNESS.LLM.LLM's attachment-reference accessors are under.
 ;;;;
 ;;;;   dimensions  (:width 8 :height 8)
 ;;;;
@@ -18,7 +18,7 @@
 ;;;;     arithmetic is spelled out as `floor(x + 0.5)`, which is what
 ;;;;     `Math.round` computes, and every dimension here is positive.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 (defun projected-dimensions-width (dimensions)
   "The projected width DIMENSIONS carries."

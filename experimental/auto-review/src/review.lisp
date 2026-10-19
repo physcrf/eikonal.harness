@@ -16,7 +16,7 @@
 ;;;;   `scopedCallKey' separates with NUL
 ;;;;     The separator is the same `\0' the engine's state slots use.
 
-(in-package #:dsh.experimental.auto-review)
+(in-package #:eikonal.harness.experimental.auto-review)
 
 (defparameter +auto-review-denied-error-name+ "AutoReviewDeniedError"
   "The name of the reviewer's denial error.")

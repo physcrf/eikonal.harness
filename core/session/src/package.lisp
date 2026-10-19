@@ -9,20 +9,21 @@
 ;;;; is the `Session.seq' reader: upstream can spell it `seq' because its
 ;;;; `SessionSeq' constructor lives in a different namespace, and CL has one.
 
-(defpackage #:dsh.core.session
+(defpackage #:eikonal.harness.core.session
   (:use #:cl)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:assert-never
                 #:deep-equal-json
                 #:deep-freeze
                 #:snapshot-json-value)
-  (:import-from #:dsh.util.json
-                #:+empty-object+)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.json
+                #:+empty-object+
+                #:json-null-p)
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:absolute-path-p)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:call-config-equals)
   (:export
    ;; the format version and the two admitted log positions
@@ -182,7 +183,7 @@
    ;; the refusals this module authors itself
    ;; The original throws an undifferentiated `Error' at each of these, so the
    ;; classes are new information rather than a ported shape.  SESSION-ERROR-CODE
-   ;; is the stable programmatic tag, on the pattern DSH.UTIL.VALUES and the
+   ;; is the stable programmatic tag, on the pattern EIKONAL.HARNESS.UTIL.VALUES and the
    ;; other condition families already set; no caller parses a report.
    #:session-error
    #:session-error-code

@@ -4,7 +4,7 @@
 ;;;; the slash-separated spelling a changed file is reported under, and whether a path is
 ;;;; the workspace root or lies under it.
 
-(in-package #:dsh.deliverables.workspace-changes)
+(in-package #:eikonal.harness.deliverables.workspace-changes)
 
 (defun to-posix-path (path &optional (separator #\/))
   "PATH with SEPARATOR written as `/'.

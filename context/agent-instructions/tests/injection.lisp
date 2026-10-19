@@ -7,7 +7,7 @@
 ;;;; (`tools/result') cases this block also contains are ported in `nested.lisp'
 ;;;; and `sync.lisp' now that the agent-loop testkit exists.
 
-(in-package #:dsh.context.agent-instructions/tests)
+(in-package #:eikonal.harness.context.agent-instructions/tests)
 
 (in-suite agent-instructions-suite)
 

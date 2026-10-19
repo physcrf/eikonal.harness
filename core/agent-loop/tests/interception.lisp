@@ -45,7 +45,7 @@
 ;;;;     `source' is a string upstream and a keyword here, the spelling the registry
 ;;;;     announces and the session store validates.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 
@@ -85,7 +85,7 @@
 
 (defun json-of (value)
   "VALUE's JSON spelling, which is how a case reads a request without walking it."
-  (dsh.util.json:json-stringify value))
+  (eikonal.harness.util.json:json-stringify value))
 
 (defun messages-json (adapter index)
   "The messages of the INDEXth request ADAPTER served, as JSON."

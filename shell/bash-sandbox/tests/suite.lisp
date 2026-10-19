@@ -6,7 +6,7 @@
 ;;;; SANDBOX-PROVIDER subclass, so it registers as the `sandbox' service and the
 ;;;; executor consults it exactly as it consults the shipped one.
 
-(in-package #:dsh.shell.bash-sandbox/tests)
+(in-package #:eikonal.harness.shell.bash-sandbox/tests)
 
 (def-suite bash-sandbox-suite
   :description "The sandbox-consuming bash executor: provider hand-off, fail-closed propagation, classification, and result facts.")
@@ -167,7 +167,7 @@ Answers (VALUES CTX BASH PROVIDER)."
     (plug ctx 'session-projection-registry)
     (plug ctx 'fake-sandbox-provider (list :behavior behavior))
     (plug ctx 'sandbox-policy (list :mode mode :workspace-root workspace-root))
-    (plug ctx 'dsh.subprocess.subprocess-local:local-subprocess-runtime)
+    (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
     (setf (local-subprocess-runtime-internals (subprocess-provider ctx))
           (list :spill-dir *spill-dir*))
     (plug ctx 'sandbox-bash-executor config)

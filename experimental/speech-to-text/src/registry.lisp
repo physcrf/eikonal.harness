@@ -18,7 +18,7 @@
 ;;;; unsupported language is refused with both identities — never silently routed to
 ;;;; another provider.
 
-(in-package #:dsh.experimental.speech-to-text)
+(in-package #:eikonal.harness.experimental.speech-to-text)
 
 (defstruct (speech-provider (:constructor make-speech-provider
                                 (&key id name (location "host-local") (languages '())

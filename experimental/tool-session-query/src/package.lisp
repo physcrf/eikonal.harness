@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.tool-session-query
+(defpackage #:eikonal.harness.experimental.tool-session-query
   (:use #:cl)
   (:export
    #:session-query-tool-error

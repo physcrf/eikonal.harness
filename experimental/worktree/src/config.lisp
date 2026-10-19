@@ -21,10 +21,10 @@
 ;;;;     `+MAX-TIMER-DELAY-MS+' carries Node's value and the refusal message names
 ;;;;     it, exactly as the original does.
 ;;;;   A generated name uses the port's UUID
-;;;;     `randomUUID()' is DSH.UTIL.CRYPTO:RANDOM-UUID; the shape is the same
+;;;;     `randomUUID()' is EIKONAL.HARNESS.UTIL.CRYPTO:RANDOM-UUID; the shape is the same
 ;;;;     hyphenated UUIDv4 text.
 
-(in-package #:dsh.experimental.worktree)
+(in-package #:eikonal.harness.experimental.worktree)
 
 (defparameter +max-timer-delay-ms+ 2147483647
   "The largest delay the reference runtime's timers accept (2^31 − 1 ms).

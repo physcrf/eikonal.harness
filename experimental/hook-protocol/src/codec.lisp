@@ -11,7 +11,7 @@
 ;;;;     A JSON object is a string-keyed plist, so members are read with
 ;;;;     JSON-OBJECT-FIELD rather than GETF.
 
-(in-package #:dsh.experimental.hook-protocol)
+(in-package #:eikonal.harness.experimental.hook-protocol)
 
 (defparameter +blocking-exit-code+ 2
   "The exit code a hook uses to signal a blocking error (stderr becomes the reason).")

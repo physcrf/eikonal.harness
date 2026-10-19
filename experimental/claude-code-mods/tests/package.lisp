@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.experimental.claude-code-mods/tests
+(defpackage #:eikonal.harness.experimental.claude-code-mods/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.experimental.claude-code-mods
+  (:import-from #:eikonal.harness.experimental.claude-code-mods
                 #:mod-timer-cancel
                 #:host-session-ops
                 #:host-store-ops
@@ -179,9 +179,9 @@
                 #:surface-state-written
                 #:surface-forget
                 #:surface-dispose)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field)
   (:export #:run-tests #:claude-code-mods-suite))

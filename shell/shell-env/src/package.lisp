@@ -11,17 +11,17 @@
 ;;;; session vocabularies the calling session whose id becomes `DSH_SESSION_ID',
 ;;;; and schemastery the configuration schema.
 
-(defpackage #:dsh.shell.shell-env
+(defpackage #:eikonal.harness.shell.shell-env
   (:use #:cl)
-  (:import-from #:dsh.shell.shell
+  (:import-from #:eikonal.harness.shell.shell
                 #:+dsh-env-prefix+)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:+dsh-home-env+
                 #:resolve-dsh-home)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-session)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-header
                 #:session-header-id)
   (:export

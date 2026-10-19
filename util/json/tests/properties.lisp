@@ -59,7 +59,7 @@
 ;;;; to keep.  The rest are spelling, which is what Number::toString would fix.
 ;;;; Every property below is the harness such a change has to keep green.
 
-(in-package #:dsh.util.json/tests)
+(in-package #:eikonal.harness.util.json/tests)
 
 (in-suite json-suite)
 

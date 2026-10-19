@@ -27,7 +27,7 @@
 ;;;;     The catalog's own payload schema refuses an invalid fact, so the case
 ;;;;     asserts that a restore signals rather than naming the JS error class.
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 

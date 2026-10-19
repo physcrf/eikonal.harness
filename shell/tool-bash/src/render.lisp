@@ -11,7 +11,7 @@
 ;;;;     Upstream `ShellRunResult' and the tool's canonical JSON output happen to
 ;;;;     carry the same camelCase keys, so `renderResult(result as …ShellRunResult)'
 ;;;;     is a cast.  The port's `ShellRunResult' is a keyword-keyed plist (see
-;;;;     DSH.SHELL.SHELL) while the canonical output is the WIRE object the declared
+;;;;     EIKONAL.HARNESS.SHELL.SHELL) while the canonical output is the WIRE object the declared
 ;;;;     output schema validates, so RENDER-RESULT reads `"exitCode"', `"stdout"',
 ;;;;     and the rest by their wire names — the shape the `render' callback receives.
 ;;;;   `renderProcessRead' takes the seam's own shapes
@@ -22,11 +22,11 @@
 ;;;;     scan counts them, because CL-PPCRE is not a dependency of this package for
 ;;;;     one anchored pattern.
 ;;;;   `parseExitStatus' is re-exported from the shell seam
-;;;;     Its one home is DSH.SHELL.SHELL, which owns the marker contract both bash
+;;;;     Its one home is EIKONAL.HARNESS.SHELL.SHELL, which owns the marker contract both bash
 ;;;;     and (unported) pwsh renderers emit; this file re-exports it so a consumer
 ;;;;     keeps one import root, exactly as upstream re-exports it.
 
-(in-package #:dsh.shell.tool-bash)
+(in-package #:eikonal.harness.shell.tool-bash)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the canonical wire object
@@ -100,7 +100,7 @@ anchors there."
       (when (%wire result "timedOut")
         (push (format nil "[timed out after ~ams]" (%wire result "timeoutMs")) markers))
       (let ((signal (%wire result "signal")))
-        (if (not (eq signal 'null))
+        (if (not (json-null-p signal))
             (push (format nil "[killed by signal: ~a]" signal) markers)
             (unless (eql (%wire result "exitCode") 0)
               (push (format nil "[exit code: ~a]" (%wire result "exitCode")) markers))))
@@ -119,7 +119,7 @@ anchors there."
 (defun render-process-read (read &optional sandbox (escalation-modes '()))
   "Shape one background-process READ into the `job_output' delta the model sees.
 
-READ is a DSH.SHELL.SHELL plist carrying `:DELTA' and `:LOSSY', plus the
+READ is a EIKONAL.HARNESS.SHELL.SHELL plist carrying `:DELTA' and `:LOSSY', plus the
 full-stream spill paths when in-memory truncation dropped unread bytes.  SANDBOX,
 when supplied, is the settled sandbox fact of a confined process.
 

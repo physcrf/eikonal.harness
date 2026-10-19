@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.ptc-runtime-python
+(defpackage #:eikonal.harness.experimental.ptc-runtime-python
   (:use #:cl)
   (:export
    #:+protocol-fd+

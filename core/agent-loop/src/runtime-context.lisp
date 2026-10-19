@@ -37,7 +37,7 @@
 ;;;;     `%DORMANT-P' therefore compares with EQUAL against the empty string and
 ;;;;     lets NIL through as live text.
 
-(in-package #:dsh.core.agent-loop)
+(in-package #:eikonal.harness.core.agent-loop)
 
 (defparameter +source+ "runtime-context"
   "The producer kind the dynamic runtime-context snapshot is attributed to.")

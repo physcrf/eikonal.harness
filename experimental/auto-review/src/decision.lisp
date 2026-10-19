@@ -15,7 +15,7 @@
 ;;;;     member is invisible in the parsed result — which is why the raw text is
 ;;;;     counted separately, exactly as the original does.
 
-(in-package #:dsh.experimental.auto-review)
+(in-package #:eikonal.harness.experimental.auto-review)
 
 (defparameter +auto-review-denied-error-name+ "AutoReviewDeniedError"
   "The structured error name a final reviewer denial persists.")

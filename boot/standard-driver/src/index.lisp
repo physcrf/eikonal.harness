@@ -13,7 +13,7 @@
 ;;;; deployment then drives are the minimal driver's, and this driver's job is to
 ;;;; prove that the standard profile's own rows mount.
 
-(in-package #:dsh.boot.standard-driver)
+(in-package #:eikonal.harness.boot.standard-driver)
 
 (defun parse-options (argv)
   "ARGV as the driver's own option plist.
@@ -62,17 +62,17 @@ step cannot strand the other."
 
 (defun %inactive-text (failure)
   "One line for FAILURE, the entry and the reason it is not active."
-  (let* ((entry (dsh.boot.app-boot:inactive-entry-entry failure))
-         (outcome (dsh.boot.app-boot:inactive-entry-outcome failure))
+  (let* ((entry (eikonal.harness.boot.app-boot:inactive-entry-entry failure))
+         (outcome (eikonal.harness.boot.app-boot:inactive-entry-outcome failure))
          (options (cordis-loader:entry-options entry)))
     (format nil "~a (~a): ~a"
             (getf options :id)
             (getf options :name)
-            (if (eq (dsh.boot.app-boot:startup-outcome-kind outcome) :failed)
+            (if (eq (eikonal.harness.boot.app-boot:startup-outcome-kind outcome) :failed)
                 (format nil "failed: ~a"
-                        (dsh.boot.app-boot:startup-outcome-error outcome))
+                        (eikonal.harness.boot.app-boot:startup-outcome-error outcome))
                 (format nil "pending on ~a"
-                        (dsh.boot.app-boot:startup-outcome-missing outcome))))))
+                        (eikonal.harness.boot.app-boot:startup-outcome-missing outcome))))))
 
 (defun main (&optional (argv (rest sb-ext:*posix-argv*)))
   "Mount the standard tree named by ARGV, report the audit, and stop.

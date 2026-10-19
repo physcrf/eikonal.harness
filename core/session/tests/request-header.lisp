@@ -1,6 +1,6 @@
 ;;;; request-header.lisp --- canonicalization, equality, and the two folds
 
-(in-package #:dsh.core.session/tests)
+(in-package #:eikonal.harness.core.session/tests)
 
 (in-suite session-suite)
 
@@ -26,7 +26,7 @@
 
 (test header-equals-compares-every-canonical-field
   (let ((base (canonical-header (list :config +config+ :tools (vector (tool-schema "a"))))))
-    (multiple-value-bind (clone present) (dsh.util.values:snapshot-json-value base)
+    (multiple-value-bind (clone present) (eikonal.harness.util.values:snapshot-json-value base)
       (is (not (null present)))
       (is (header-equals base clone)))
     (is (not (header-equals base (list :config (list :provider "mock" :model "other")
@@ -127,7 +127,7 @@
 
 (test request-context-answers-a-detached-record
   ;; The original freezes the folded record so a reader cannot desync a later
-  ;; comparison.  A Common Lisp value cannot be frozen — see DSH.UTIL.VALUES — so
+  ;; comparison.  A Common Lisp value cannot be frozen — see EIKONAL.HARNESS.UTIL.VALUES — so
   ;; what this pins is the half the port does keep: the fold is a copy of the
   ;; event's payload, detached from the log.
   (let* ((session (seeded-capacity-session "detached-capacity" +capacity+))

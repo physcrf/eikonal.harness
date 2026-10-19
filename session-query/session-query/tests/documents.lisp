@@ -1,6 +1,6 @@
 ;;;; documents.lisp --- surface-aware records and documents
 
-(in-package #:dsh.session-query.session-query/tests)
+(in-package #:eikonal.harness.session-query.session-query/tests)
 
 (in-suite session-query-suite)
 
@@ -34,15 +34,15 @@
 (defun bare-session (&rest events)
   "A minimal session whose log is EVENTS, in sequence order."
   (let* ((id "s1")
-         (header (list :version dsh.core.session:+session-format-version+
+         (header (list :version eikonal.harness.core.session:+session-format-version+
                        :id id :created-at 0 :is-seeded nil))
-         (session (dsh.core.session:session-create id :header header)))
+         (session (eikonal.harness.core.session:session-create id :header header)))
     (dolist (event events)
       ;; A surface-eligible event must say how it joins the surface.
-      (dsh.core.session:session-append session (getf event :type)
+      (eikonal.harness.core.session:session-append session (getf event :type)
                                        (getf event :data)
                                        :surface-op :append))
-    (values session (dsh.core.session:session-events session))))
+    (values session (eikonal.harness.core.session:session-events session))))
 
 (test a-records-project-every-event-with-its-surface
   (multiple-value-bind (session events) (bare-session (user-event 0 "hello"))

@@ -69,7 +69,7 @@
 ;;;;     watermark it reads on its own, so the companion would only add a second
 ;;;;     spelling of the same checks.  See the test suite.
 
-(in-package #:dsh.session.session-log-deepseek)
+(in-package #:eikonal.harness.session.session-log-deepseek)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -88,17 +88,17 @@ constant cannot hold a string without a redefinition warning.")
 (defconstant +acceptance-event-type+ :session-log-deepseek/delivery-accepted
   "The canonical event type recording one accepted delivery.
 
-The very symbol DSH.CORE.SESSION lists in its known-event vocabulary, so the
+The very symbol EIKONAL.HARNESS.CORE.SESSION lists in its known-event vocabulary, so the
 event is a recognized log record rather than an opaque ignorable one.")
 
 (defconstant +max-safe-integer+ 9007199254740991
   "2^53-1, the largest integer JavaScript represents exactly as a Number.
 
-A local copy of the bound DSH.CORE.SESSION keeps private.  A format generation
+A local copy of the bound EIKONAL.HARNESS.CORE.SESSION keeps private.  A format generation
 above it would arrive rounded at a JavaScript reader of the acceptance event.")
 
 (defparameter +session-log-deepseek-inject+
-  (list 'dsh.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions
+  (list 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions
         +sessions-service-name+)
   "The services whose presence gates activation, in the original's own order.
 
@@ -144,7 +144,7 @@ port's JSON reader keeps a literal like `5.0' a double."
 `sessionFormatVersion ?? 0' treats an absent member and JSON null alike, and JSON
 null is the symbol NULL here rather than NIL."
   (let ((value (getf (event-data event) :session-format-version)))
-    (if (or (null value) (eq value 'null)) 0 value)))
+    (if (or (null value) (json-null-p value)) 0 value)))
 
 (defun %fold-acceptance (session event through-seq)
   "Validate one acceptance EVENT of SESSION and answer the updated watermark.

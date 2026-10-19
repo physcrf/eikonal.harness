@@ -33,7 +33,7 @@
 ;;;;     The caller checks presence first, so a deployment without the LLM
 ;;;;     service hears why the route cannot be resolved.
 
-(in-package #:dsh.subagent.tool-subagent)
+(in-package #:eikonal.harness.subagent.tool-subagent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Routes and their authority
@@ -246,7 +246,7 @@ fields this reads are the interface's own three."
 The read is rooted: `ctx.get' consults the global service store, while a plugin
 context's own lookup resolves only what its inject list declares — so a nested
 runtime context asking for a Host service has to reach the root, which is the
-convention DSH.FS.TOOL-FS already follows for the LLM service.  A missing name
+convention EIKONAL.HARNESS.FS.TOOL-FS already follows for the LLM service.  A missing name
 answers NIL on a root context rather than signalling."
   (cordis:context-get (cordis:context-root ctx) name :strict nil))
 

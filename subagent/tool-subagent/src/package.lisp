@@ -20,11 +20,11 @@
 ;;;; which reads better spelled out at the few sites that use it than imported
 ;;;; wholesale.
 
-(defpackage #:dsh.subagent.tool-subagent
+(defpackage #:eikonal.harness.subagent.tool-subagent
   (:use #:cl)
-  (:import-from #:dsh.preset.agent-preset-registry
+  (:import-from #:eikonal.harness.preset.agent-preset-registry
                 #:agent-preset-registry-document)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-ctx
                 #:agent-id
@@ -33,10 +33,10 @@
                 #:agent-options-reasoning-effort
                 #:agent-registry-list
                 #:agent-session)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:scope-chain-of
                 #:scope-of)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:session
                 #:session-append
@@ -48,17 +48,17 @@
                 #:session-store-get
                 #:event-data
                 #:event-type)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:json-object-field
                 #:tool-runtime-get
                 #:tool-runtime-register)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-get-section-order
                 #:system-prompt-section)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:content-block-text
                 #:content-block-type
                 #:llm
@@ -66,21 +66,21 @@
                 #:llm-list-providers
                 #:llm-resolve-call-config
                 #:llm-resolve-model-info)
-  (:import-from #:dsh.jobs.jobs
+  (:import-from #:eikonal.harness.jobs.jobs
                 #:+jobs-service-name+
                 #:job-completion-await
                 #:job-completion-settle
                 #:job-registry-start
                 #:make-job-completion)
-  (:import-from #:dsh.settings.settings
+  (:import-from #:eikonal.harness.settings.settings
                 #:settings
                 #:settings-install-section)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register
                 #:session-projection-registry-state-of)
-  (:import-from #:dsh.subagent.subagent
+  (:import-from #:eikonal.harness.subagent.subagent
                 #:+subagents-service-name+
                 #:assert-subagent-max-depth
                 #:parent-agent-options-for-delegation
@@ -104,7 +104,7 @@
                 #:subagent-runtime-resolve-max-depth
                 #:subagent-runtime-start
                 #:subagent-runtime-start-continuable)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:abort-signal-aborted-p
                 #:abort-signal-reason

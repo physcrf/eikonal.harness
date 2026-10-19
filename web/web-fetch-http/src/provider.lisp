@@ -11,14 +11,14 @@
 ;;;;     `publicHttpNetwork.request' and `requestVia' hand a URL and a dispatcher
 ;;;;     to `undici'.  There is no dispatcher here, so the request is one call to
 ;;;;     the `:fetch' option — a function of one request plist answering one
-;;;;     response plist, defaulting to DSH.UTIL.HTTP:HTTP-REQUEST — which is the
+;;;;     response plist, defaulting to EIKONAL.HARNESS.UTIL.HTTP:HTTP-REQUEST — which is the
 ;;;;     seam the search provider established.  The request carries the URL, the
 ;;;;     method, and the two headers; the response carries a status, a header
 ;;;;     plist, and an already-decoded body string.
 ;;;;   A redirect is refused, not followed
 ;;;;     The original follows same-origin hops up to `maxRedirects' and refuses a
 ;;;;     cross-origin or over-budget one.  The transport chosen here does not
-;;;;     follow redirects — DSH.UTIL.HTTP sets MAX-REDIRECTS to zero and answers
+;;;;     follow redirects — EIKONAL.HARNESS.UTIL.HTTP sets MAX-REDIRECTS to zero and answers
 ;;;;     the 3xx — and the provider has no dispatcher of its own to re-issue a
 ;;;;     hop, so every redirect status reaching this layer is refused with
 ;;;;     `WEB_REDIRECT_BLOCKED'.  `maxRedirects' is therefore validated but
@@ -44,7 +44,7 @@
 ;;;;     raised; a caller's own cancellation is still observed at the checkpoints
 ;;;;     and reported as `WEB_ABORTED'.
 
-(in-package #:dsh.web.web-fetch-http)
+(in-package #:eikonal.harness.web.web-fetch-http)
 
 (defparameter +local-fetch-provider-id+ "http"
   "Stable id this provider registers under.")
@@ -169,7 +169,7 @@ without one, RESOLVE-PUBLIC-ADDRESSES with the system resolver stands."
                                               "accept" +accept+)))
               (web-error (condition)
                 (error condition))
-              (dsh.util.http:http-response-too-large-error (condition)
+              (eikonal.harness.util.http:http-response-too-large-error (condition)
                 ;; The bounded read refused the answer before taking it in, which the
                 ;; seam reports with the same code a declared overrun gets.
                 (error 'web-error

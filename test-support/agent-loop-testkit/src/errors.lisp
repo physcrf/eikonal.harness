@@ -17,7 +17,7 @@
 ;;;;     The report reproduces the message `rejectMutation' threw verbatim,
 ;;;;     because that wording is the one thing a caller can already match.
 
-(in-package #:dsh.test-support.agent-loop-testkit)
+(in-package #:eikonal.harness.test-support.agent-loop-testkit)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

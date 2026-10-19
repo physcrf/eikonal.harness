@@ -12,7 +12,7 @@
 ;;;;     `archivedSessionIds' and `pinnedSessionIds' default to empty, so a record written
 ;;;;     before those fields existed parses unchanged — the original's `.default([])'.
 
-(in-package #:dsh.workspace.workspace)
+(in-package #:eikonal.harness.workspace.workspace)
 
 (defparameter +workspace-domain-name+ "workspace"
   "The domain's identity in the storage composition.")
@@ -28,13 +28,13 @@
   value)
 
 (defun %require-string (object name)
-  (let ((value (dsh.util.json:json-object-field object name)))
+  (let ((value (eikonal.harness.util.json:json-object-field object name)))
     (unless (stringp value)
       (error "workspace record ~a must be a string" name))
     value))
 
 (defun %string-list (object name &key (default '()))
-  (let ((value (dsh.util.json:json-object-field object name)))
+  (let ((value (eikonal.harness.util.json:json-object-field object name)))
     (cond
       ((null value) default)
       ((vectorp value) (coerce value 'list))
@@ -62,22 +62,22 @@ account (array order is display order), and the timestamps are ISO-8601 strings.
 `initialized' distinguishes a valid empty registry from one that still needs the
 header-only bootstrap; `workspaceIds' is the authoritative display order.  The archive and
 pin sets are registry-global and never participate in the one-owner accounting."
-  (let ((initialized (dsh.util.json:json-object-field object "initialized"))
-        (pending (dsh.util.json:json-object-field object "pendingMutation")))
+  (let ((initialized (eikonal.harness.util.json:json-object-field object "initialized"))
+        (pending (eikonal.harness.util.json:json-object-field object "pendingMutation")))
     (unless (or (eq initialized t) (null initialized))
       (error "workspace state initialized must be a boolean"))
     (when pending
-      (let ((operation (dsh.util.json:json-object-field pending "operation")))
+      (let ((operation (eikonal.harness.util.json:json-object-field pending "operation")))
         (unless (member operation '("create" "delete") :test #'equal)
           (error "workspace pending mutation operation must be create or delete"))))
     (append (list :initialized (and initialized t)
                   :workspace-ids (%string-list object "workspaceIds")
                   :archived-session-ids (%string-list object "archivedSessionIds")
                   :pinned-session-ids (%string-list object "pinnedSessionIds"))
-            (when (dsh.util.json:json-object-field object "defaultWorkspaceId")
+            (when (eikonal.harness.util.json:json-object-field object "defaultWorkspaceId")
               (list :default-workspace-id
-                    (dsh.util.json:json-object-field object "defaultWorkspaceId")))
+                    (eikonal.harness.util.json:json-object-field object "defaultWorkspaceId")))
             (when pending
               (list :pending-mutation
-                    (list :operation (dsh.util.json:json-object-field pending "operation")
-                          :workspace-id (dsh.util.json:json-object-field pending "workspaceId")))))))
+                    (list :operation (eikonal.harness.util.json:json-object-field pending "operation")
+                          :workspace-id (eikonal.harness.util.json:json-object-field pending "workspaceId")))))))

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the workflow tool's outcomes
 
-(in-package #:dsh.workflow.tool-workflow/tests)
+(in-package #:eikonal.harness.workflow.tool-workflow/tests)
 
 (def-suite tool-workflow-suite :description "The workflow tool's result text and status.")
 
@@ -72,4 +72,4 @@
     (is (equal "boom" (getf outcome :detail))))
   (is (equal "unknown error" (getf (job-outcome-of :error 0 nil nil 100 t) :detail))))
 
-(dsh.util.test-support:define-test-runner run-tests tool-workflow-suite "Harness workflow tool Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests tool-workflow-suite "Harness workflow tool Common Lisp port")

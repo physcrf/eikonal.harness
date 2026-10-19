@@ -1,6 +1,6 @@
 ;;;; service.lisp --- the mounted provider over the seam
 
-(in-package #:dsh.attachment.attachment-local/tests)
+(in-package #:eikonal.harness.attachment.attachment-local/tests)
 
 (in-suite attachment-local-suite)
 
@@ -92,7 +92,7 @@
       (declare (ignore ctx))
       (let* ((data (octets "uploaded"))
              (ref (attachment-store-admit-encoded-file
-                   store (list :data (dsh.util.crypto:bytes-to-base64 data)
+                   store (list :data (eikonal.harness.util.crypto:bytes-to-base64 data)
                                :name "upload.bin"))))
         (is (= (length data) (file-attachment-ref-bytes ref)))
         (is (same data (read-octets (stored-file-path (local-attachment-root store) ref))))))))
@@ -190,8 +190,8 @@ integer test alone would accept it here."
                          (list :width (ash 1 60) :height 1 :max-bytes 1)))))))
 
 (test an-aborted-signal-is-signalled-before-any-work
-  (let ((signal (dsh.util.timeout:make-abort-signal)))
-    (dsh.util.timeout:abort-signal-abort signal "cancelled")
+  (let ((signal (eikonal.harness.util.timeout:make-abort-signal)))
+    (eikonal.harness.util.timeout:abort-signal-abort signal "cancelled")
     (is (search "cancelled" (error-text (lambda () (throw-if-aborted signal)))))
     (let* ((directory (make-scratch-dir))
            (root (attachment-root directory)))

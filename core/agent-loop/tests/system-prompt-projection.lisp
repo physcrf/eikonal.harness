@@ -11,7 +11,7 @@
 ;;;; The three route facts the original threads through as `SystemPromptDecisionInput'
 ;;;; are plists here (`:in-history' and `:starts-series'), named once below.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 

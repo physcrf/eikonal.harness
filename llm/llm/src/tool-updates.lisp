@@ -19,7 +19,7 @@
 ;;;;     fresh vector of the same message objects except where a content filter
 ;;;;     replaces one.
 
-(in-package #:dsh.llm.llm)
+(in-package #:eikonal.harness.llm.llm)
 
 (defun %tool-name (tool)
   (getf tool :name))

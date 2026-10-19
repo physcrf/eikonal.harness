@@ -38,7 +38,7 @@
 ;;;;     `acceptedInheritedCut' may be zero, so absence is `NIL' and a stated
 ;;;;     zero is carried by the flag beside it.
 
-(in-package #:dsh.session.session-format-v2-to-v3)
+(in-package #:eikonal.harness.session.session-format-v2-to-v3)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The structural wrapper

@@ -6,9 +6,9 @@
 ;;;; session store, and — for the end-to-end cases — the shell backend and the
 ;;;; local subprocess provider, mounted exactly as a deployment mounts them.
 
-(defpackage #:dsh.shell.tool-bash-persistent/tests
+(defpackage #:eikonal.harness.shell.tool-bash-persistent/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.shell.tool-bash-persistent
+  (:import-from #:eikonal.harness.shell.tool-bash-persistent
                 #:tool-bash-persistent
                 #:+default-description+
                 #:+config-schema+
@@ -63,13 +63,13 @@
                 #:empty-command-error
                 #:missing-owner-error
                 #:shell-not-initialized-error)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime
                 #:tool-runtime-schemas
                 #:tool-runtime-register
                 #:define-tool)
-  (:import-from #:dsh.terminal.terminal
+  (:import-from #:eikonal.harness.terminal.terminal
                 #:+terminals-service-name+
                 #:terminal-session-service
                 #:terminal-list
@@ -77,25 +77,25 @@
                 #:terminal-read
                 #:terminal-register-backend
                 #:terminal-session-snapshot-session-id)
-  (:import-from #:dsh.terminal.terminal-bash
+  (:import-from #:eikonal.harness.terminal.terminal-bash
                 #:bash-terminal-backend
                 #:backend-spawn-terminal
                 #:make-bash-terminal-backend)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-runtime
                 #:subprocess-spawn-terminal
                 #:spawn-terminal-spec-env)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id
@@ -103,14 +103,14 @@
                 #:agent-session
                 #:agent-registry
                 #:agent-registry-register)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:+sessions-service-name+
                 #:session-store
                 #:session-store-create)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort)
   (:export #:run-tests))

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.boot.standard-driver/tests)
+(in-package #:eikonal.harness.boot.standard-driver/tests)
 
 (def-suite standard-driver-suite
   :description "The standard profile's two faces and the tree they mount.")

@@ -20,7 +20,7 @@
 ;;;;     keyword-keyed plist so a test can compare its members without rendering
 ;;;;     it.
 
-(in-package #:dsh.interaction.tool-ask-user)
+(in-package #:eikonal.harness.interaction.tool-ask-user)
 
 (defparameter +timed-wait-parameter+ "timeout"
   "The parameter whose presence marks the timed `ask_user_question' schema.

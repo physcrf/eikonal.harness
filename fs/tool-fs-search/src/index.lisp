@@ -24,7 +24,7 @@
 ;;;;     decimal spelling of a cap appears in a deployment config, and the check's
 ;;;;     message names the field either way.
 
-(in-package #:dsh.fs.tool-fs-search)
+(in-package #:eikonal.harness.fs.tool-fs-search)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The configuration

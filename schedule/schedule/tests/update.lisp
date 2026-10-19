@@ -1,6 +1,6 @@
 ;;;; update.lisp --- name, instruction, and timing updates
 
-(in-package #:dsh.schedule.schedule/tests)
+(in-package #:eikonal.harness.schedule.schedule/tests)
 
 (in-suite schedule-suite)
 

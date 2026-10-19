@@ -10,7 +10,7 @@
 ;;;; condition's class is its identity, so those arms have no counterpart and are
 ;;;; not asserted.
 
-(in-package #:dsh.attachment.attachment/tests)
+(in-package #:eikonal.harness.attachment.attachment/tests)
 
 (in-suite attachment-suite)
 

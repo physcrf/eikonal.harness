@@ -22,13 +22,13 @@
 ;;;;     adds the quotes, which is what the JSON writer of this port spells that
 ;;;;     same key as.
 
-(in-package #:dsh.session.session-format-v0-to-v1)
+(in-package #:eikonal.harness.session.session-format-v0-to-v1)
 
 (defun %key-text (key)
   "KEY as a quoted JSON member name, which is how a refusal names a member.
 
 A keyword renders by its downcased name, because that is the spelling
-DSH.UTIL.JSON writes it as and reads it back from; anything else is printed as it
+EIKONAL.HARNESS.UTIL.JSON writes it as and reads it back from; anything else is printed as it
 stands, having no wire spelling to honour."
   (if (symbolp key)
       (format nil "~s" (string-downcase (symbol-name key)))

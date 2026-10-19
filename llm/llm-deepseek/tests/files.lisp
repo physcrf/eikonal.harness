@@ -1,6 +1,6 @@
 ;;;; files.lisp --- the Files API client, the upload index, and one request's state
 
-(in-package #:dsh.llm.llm-deepseek/tests)
+(in-package #:eikonal.harness.llm.llm-deepseek/tests)
 
 (in-suite deepseek-suite)
 
@@ -31,14 +31,14 @@ implementation answers with too."
 (defun chat-file-json (&key (id "file-1") (bytes 4) (expires-at 2000000000)
                             (filename "dsh-x.png"))
   "One Chat Completions file object as JSON."
-  (dsh.util.json:json-stringify
+  (eikonal.harness.util.json:json-stringify
    (list* "id" id "object" "file" "bytes" bytes "created_at" 1000
           "filename" filename "purpose" "user_data"
           (when expires-at (list "expires_at" expires-at)))))
 
 (defun messages-file-json (&key (id "file-1"))
   "One Messages file object as JSON."
-  (dsh.util.json:json-stringify
+  (eikonal.harness.util.json:json-stringify
    (list "id" id "type" "file" "size_bytes" 4
          "created_at" "2026-01-15T12:00:00Z"
          "filename" "dsh-x.png" "mime_type" "image/png")))
@@ -47,11 +47,11 @@ implementation answers with too."
   (if (eq protocol :messages) (messages-file-json) (chat-file-json)))
 
 (defun list-response-json (&optional (files (vector)))
-  (dsh.util.json:json-stringify
+  (eikonal.harness.util.json:json-stringify
    (list "object" "list" "data" files "has_more" nil)))
 
 (defun delete-response-json (&optional (id "file-1"))
-  (dsh.util.json:json-stringify (list "id" id "object" "file" "deleted" t)))
+  (eikonal.harness.util.json:json-stringify (list "id" id "object" "file" "deleted" t)))
 
 (defun store-transport (&key (upload-body (upload-response-json :chat-completions))
                              (list-body (list-response-json))
@@ -90,7 +90,7 @@ an upload, a page, and a delete acknowledgement."
   "Run BODY with VARIABLE bound to an upload index in a fresh temporary tree."
   (let ((directory (gensym "DIRECTORY")))
     `(let* ((,directory (merge-pathnames
-                         (format nil "dsh-deepseek-~a/" (dsh.util.crypto:random-uuid))
+                         (format nil "dsh-deepseek-~a/" (eikonal.harness.util.crypto:random-uuid))
                          (uiop:temporary-directory)))
             (,variable (make-deepseek-upload-index
                         :path (namestring (merge-pathnames "files-v3.json" ,directory)))))
@@ -183,14 +183,14 @@ an upload, a page, and a delete acknowledgement."
                  :base-url "https://api.example" :api-key "k" :protocol :chat-completions
                  :fetch (fake-transport
                          :status 429
-                         :body (dsh.util.json:json-stringify
+                         :body (eikonal.harness.util.json:json-stringify
                                 (list "error" (list "message" "slow down"
                                                     "type" "rate_limit_error")))))))
     (handler-case (progn (deepseek-files-client-retrieve client "file-1")
                          (fail "expected a failure"))
       (deepseek-files-error (condition)
-        (is (= 429 (getf (dsh.llm.llm:llm-error-failure condition) :status)))
-        (is (string= "RATE_LIMIT" (dsh.llm.llm:harness-error-code condition)))
+        (is (= 429 (getf (eikonal.harness.llm.llm:llm-error-failure condition) :status)))
+        (is (string= "RATE_LIMIT" (eikonal.harness.llm.llm:harness-error-code condition)))
         (is (search "rate_limit_error" (deepseek-files-error-detail condition)))
         (is (not (is-files-quota-error condition)))))))
 
@@ -199,7 +199,7 @@ an upload, a page, and a delete acknowledgement."
                  :base-url "https://api.example" :api-key "k" :protocol :chat-completions
                  :fetch (fake-transport
                          :status 400
-                         :body (dsh.util.json:json-stringify
+                         :body (eikonal.harness.util.json:json-stringify
                                 (list "error" (list "message" "stored files quota exceeded")))))))
     (handler-case (progn (deepseek-files-client-retrieve client "file-1")
                          (fail "expected a failure"))
@@ -211,12 +211,12 @@ an upload, a page, and a delete acknowledgement."
   (let* ((chat (make-deepseek-files-client
                 :base-url "https://api.example" :api-key "k" :protocol :chat-completions
                 :fetch (fake-transport
-                        :body (dsh.util.json:json-stringify
+                        :body (eikonal.harness.util.json:json-stringify
                                (list "object" "list" "data" (vector) "has_more" nil)))))
          (messages (make-deepseek-files-client
                     :base-url "https://api.example" :api-key "k" :protocol :messages
                     :fetch (fake-transport
-                            :body (dsh.util.json:json-stringify
+                            :body (eikonal.harness.util.json:json-stringify
                                    (list "data" (vector) "has_more" nil))))))
     (let ((page (deepseek-files-client-list chat :after "file-1" :limit 1000 :order "asc")))
       (is (string= "https://api.example/files?purpose=user_data&after=file-1&limit=1000&order=asc"
@@ -232,7 +232,7 @@ an upload, a page, and a delete acknowledgement."
   (let ((client (make-deepseek-files-client
                  :base-url "https://api.example" :api-key "k" :protocol :chat-completions
                  :fetch (fake-transport
-                         :body (dsh.util.json:json-stringify (list "data" (vector)))))))
+                         :body (eikonal.harness.util.json:json-stringify (list "data" (vector)))))))
     (is (string= "INVALID_RESPONSE"
                  (condition-code (lambda () (deepseek-files-client-list client)))))))
 
@@ -245,7 +245,7 @@ an upload, a page, and a delete acknowledgement."
           (make-deepseek-files-client
            :base-url "https://api.example" :api-key "k" :protocol :chat-completions
            :fetch (fake-transport
-                   :body (dsh.util.json:json-stringify
+                   :body (eikonal.harness.util.json:json-stringify
                           (list "object" "list" "data" (vector) "has_more" 'null))))))
     (is (string= "INVALID_RESPONSE"
                  (condition-code (lambda () (deepseek-files-client-list has-more-null))))))
@@ -253,7 +253,7 @@ an upload, a page, and a delete acknowledgement."
           (make-deepseek-files-client
            :base-url "https://api.example" :api-key "k" :protocol :messages
            :fetch (fake-transport
-                   :body (dsh.util.json:json-stringify
+                   :body (eikonal.harness.util.json:json-stringify
                           (list "data" (vector) "has_more" nil
                                 "first_id" 'null "last_id" 'null))))))
     (let ((page (deepseek-files-client-list messages-null)))
@@ -263,7 +263,7 @@ an upload, a page, and a delete acknowledgement."
           (make-deepseek-files-client
            :base-url "https://api.example" :api-key "k" :protocol :chat-completions
            :fetch (fake-transport
-                   :body (dsh.util.json:json-stringify
+                   :body (eikonal.harness.util.json:json-stringify
                           (list "object" "list" "data" (vector)
                                 "has_more" nil "first_id" 'null))))))
     (is (string= "INVALID_RESPONSE"
@@ -273,19 +273,19 @@ an upload, a page, and a delete acknowledgement."
   (let ((client (make-deepseek-files-client
                  :base-url "https://api.example" :api-key "k" :protocol :chat-completions
                  :fetch (fake-transport
-                         :body (dsh.util.json:json-stringify
+                         :body (eikonal.harness.util.json:json-stringify
                                 (list "id" "file-1" "object" "file" "deleted" t))))))
     (is (null (deepseek-files-client-delete client "file-1"))))
   (let ((client (make-deepseek-files-client
                  :base-url "https://api.example" :api-key "k" :protocol :messages
                  :fetch (fake-transport
-                         :body (dsh.util.json:json-stringify
+                         :body (eikonal.harness.util.json:json-stringify
                                 (list "id" "file-1" "type" "file_deleted"))))))
     (is (null (deepseek-files-client-delete client "file-1"))))
   (let ((client (make-deepseek-files-client
                  :base-url "https://api.example" :api-key "k" :protocol :chat-completions
                  :fetch (fake-transport
-                         :body (dsh.util.json:json-stringify
+                         :body (eikonal.harness.util.json:json-stringify
                                 (list "id" "file-2" "object" "file" "deleted" t))))))
     (is (string= "INVALID_RESPONSE"
                  (condition-code (lambda () (deepseek-files-client-delete client "file-1")))))))
@@ -315,7 +315,7 @@ an upload, a page, and a delete acknowledgement."
 
 (defun stored-record (record)
   "RECORD as the JSON object the index file holds."
-  (dsh.util.json:json-parse (dsh.util.json:json-stringify record)))
+  (eikonal.harness.util.json:json-parse (eikonal.harness.util.json:json-stringify record)))
 
 (test upload-index-round-trips
   (with-temporary-index (index)
@@ -356,7 +356,7 @@ an upload, a page, and a delete acknowledgement."
   ;; A cache that cannot be read is discarded rather than propagated, so a
   ;; damaged file costs an upload instead of failing every request.
   (with-temporary-index (index)
-    (dsh.util.atomic-write:write-file-atomic (deepseek-upload-index-path index) "not json"
+    (eikonal.harness.util.atomic-write:write-file-atomic (deepseek-upload-index-path index) "not json"
                                              :mode #o600 :dir-mode #o700)
     (is (null (deepseek-upload-index-get index +scope-a+ +variant-a+ 0 1000)))
     (is (upload-index-commit-accepted
@@ -364,9 +364,9 @@ an upload, a page, and a delete acknowledgement."
 
 (test upload-index-discards-a-duplicate-mapping
   (with-temporary-index (index)
-    (dsh.util.atomic-write:write-file-atomic
+    (eikonal.harness.util.atomic-write:write-file-atomic
      (deepseek-upload-index-path index)
-     (dsh.util.json:json-stringify
+     (eikonal.harness.util.json:json-stringify
       (list "formatVersion" 3
             "records" (vector (stored-record (upload-record))
                               (stored-record (upload-record)))))
@@ -375,9 +375,9 @@ an upload, a page, and a delete acknowledgement."
 
 (test upload-index-refuses-an-unsupported-format
   (with-temporary-index (index)
-    (dsh.util.atomic-write:write-file-atomic
+    (eikonal.harness.util.atomic-write:write-file-atomic
      (deepseek-upload-index-path index)
-     (dsh.util.json:json-stringify (list "formatVersion" 2 "records" (vector)))
+     (eikonal.harness.util.json:json-stringify (list "formatVersion" 2 "records" (vector)))
      :mode #o600 :dir-mode #o700)
     (is (null (deepseek-upload-index-get index +scope-a+ +variant-a+ 0 1000)))))
 
@@ -433,14 +433,14 @@ an upload, a page, and a delete acknowledgement."
                                  (incf attempts)
                                  (if (= attempts 1)
                                      (list :status 400
-                                           :body (dsh.util.json:json-stringify
+                                           :body (eikonal.harness.util.json:json-stringify
                                                   (list "error" (list "message" "stored files quota exceeded"))))
                                      (list :status 200 :body (upload-response-json :chat-completions))))
                                 ((search "order=asc" url)
                                  ;; A page carries file objects, not upload records.
                                  (list :status 200
                                        :body (list-response-json
-                                              (vector (dsh.util.json:json-parse
+                                              (vector (eikonal.harness.util.json:json-parse
                                                        (chat-file-json :id "old-1"))))))
                                 (t (list :status 200 :body (delete-response-json "old-1")))))))
            (store (make-deepseek-file-store :index index :now (lambda () 0) :fetch transport))
@@ -465,10 +465,10 @@ an upload, a page, and a delete acknowledgement."
   (with-temporary-index (index)
     (let* ((attempts 0)
            (page (list-response-json
-                  (vector (dsh.util.json:json-parse (chat-file-json :id "own-1"))
-                          (dsh.util.json:json-parse
+                  (vector (eikonal.harness.util.json:json-parse (chat-file-json :id "own-1"))
+                          (eikonal.harness.util.json:json-parse
                            (chat-file-json :id "foreign" :filename "other.png"))
-                          (dsh.util.json:json-parse (chat-file-json :id "own-2")))))
+                          (eikonal.harness.util.json:json-parse (chat-file-json :id "own-2")))))
            (transport (lambda (request)
                         (push request *requests*)
                         (let ((url (getf request :url)))
@@ -476,7 +476,7 @@ an upload, a page, and a delete acknowledgement."
                                  (incf attempts)
                                  (if (= attempts 1)
                                      (list :status 400
-                                           :body (dsh.util.json:json-stringify
+                                           :body (eikonal.harness.util.json:json-stringify
                                                   (list "error"
                                                         (list "message"
                                                               "stored files quota exceeded"))))

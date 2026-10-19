@@ -7,7 +7,7 @@
 ;;;; The maps are keyword plists the port's `DEFINE-TOOL' compiles: a field's keys are
 ;;;; `:type', `:description', `:required', and — for an object — `:properties'.
 
-(in-package #:dsh.schedule.tool-schedule)
+(in-package #:eikonal.harness.schedule.tool-schedule)
 
 (defparameter +create-description+
   "Schedule a reminder for a future time. Choose exactly one timing parameter."

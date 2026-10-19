@@ -4,9 +4,9 @@
 ;;;; rather than reached by a package prefix; everything else the suite touches
 ;;;; it touches the way the source files do, by prefix.
 
-(defpackage #:dsh.llm.llm-deepseek/tests
-  (:use #:cl #:fiveam #:dsh.llm.llm-deepseek)
-  (:import-from #:dsh.llm.llm
+(defpackage #:eikonal.harness.llm.llm-deepseek/tests
+  (:use #:cl #:fiveam #:eikonal.harness.llm.llm-deepseek)
+  (:import-from #:eikonal.harness.llm.llm
                 #:llm-runtime
                 #:llm-list-providers
                 #:llm-list-models

@@ -6,9 +6,9 @@
 ;;;; `index.ts' re-exports `types.ts', so the module is one namespace.
 ;;;;
 ;;;; Nothing is imported.  The cancellation argument a spec may carry is a
-;;;; DSH.UTIL.TIMEOUT:ABORT-SIGNAL, named in docstrings only: no file here reads
+;;;; EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL, named in docstrings only: no file here reads
 ;;;; it, which keeps that dependency off this package — the choice
-;;;; DSH.SANDBOX.SANDBOX and DSH.PTC-RUNTIME.PTC-RUNTIME both made for the same
+;;;; EIKONAL.HARNESS.SANDBOX.SANDBOX and EIKONAL.HARNESS.PTC-RUNTIME.PTC-RUNTIME both made for the same
 ;;;; type.
 ;;;;
 ;;;; `dsh-http-proxy' is a dependency upstream for the child-environment proxy
@@ -20,7 +20,7 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.subprocess.subprocess
+(defpackage #:eikonal.harness.subprocess.subprocess
   (:use #:cl)
   (:export
    ;; the environment vocabulary

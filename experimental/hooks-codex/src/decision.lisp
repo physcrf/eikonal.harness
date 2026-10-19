@@ -18,7 +18,7 @@
 ;;;;     happened; the original notes the same loop-guard gap, so a Stop hook must
 ;;;;     self-limit.
 
-(in-package #:dsh.experimental.hooks-codex)
+(in-package #:eikonal.harness.experimental.hooks-codex)
 
 (defun context-message (merged)
   "A user message carrying MERGED's additional context, or NIL when it has none."

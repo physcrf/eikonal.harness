@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.util.timeout/tests
-  (:use #:cl #:fiveam #:dsh.util.timeout)
+(defpackage #:eikonal.harness.util.timeout/tests
+  (:use #:cl #:fiveam #:eikonal.harness.util.timeout)
   (:export #:run-tests))

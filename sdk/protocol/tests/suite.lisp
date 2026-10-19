@@ -17,7 +17,7 @@
 ;;;;   * the ids a request mints are random, so the two cases that answer a raw
 ;;;;     frame stub RANDOM-UUID for a known id.
 
-(in-package #:dsh.sdk.protocol/tests)
+(in-package #:eikonal.harness.sdk.protocol/tests)
 
 (def-suite transport-suite
   :description "The newline-delimited JSON-RPC transport: framing, correlation, failures, and closure.")

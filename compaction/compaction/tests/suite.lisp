@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.compaction.compaction/tests)
+(in-package #:eikonal.harness.compaction.compaction/tests)
 
 (def-suite compaction-suite
   :description "The compaction capability seam: a concrete subclass registers as `compaction', one implementation per context, the bare seam refuses to mount, and the tool-pairing fold classifies surface cuts.")

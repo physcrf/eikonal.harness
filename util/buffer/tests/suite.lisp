@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- appending, dropping, and searching
 
-(in-package #:dsh.util.buffer/tests)
+(in-package #:eikonal.harness.util.buffer/tests)
 
 (def-suite buffer-suite :description "The shared octet buffer.")
 
@@ -78,4 +78,4 @@
     ;; A needle longer than the buffer cannot be present.
     (is (null (buffer-find-sequence buffer (octets 1 2 3 4))))))
 
-(dsh.util.test-support:define-test-runner run-tests buffer-suite "Harness octet buffer Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests buffer-suite "Harness octet buffer Common Lisp port")

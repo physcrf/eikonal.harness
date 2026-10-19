@@ -28,7 +28,7 @@
 ;;;;     with no runtime counterpart; a consumer resolves the service by
 ;;;;     +SHELL-SERVICE-NAME+.
 
-(in-package #:dsh.shell.shell)
+(in-package #:eikonal.harness.shell.shell)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -38,7 +38,7 @@
   "The name the bash executor registers under, as a context key.
 
 The original names it with the string \"shell\", which is the property a consumer
-reaches.  See DSH.TERMINAL.TERMINAL's +TERMINALS-SERVICE-NAME+ for why this port's
+reaches.  See EIKONAL.HARNESS.TERMINAL.TERMINAL's +TERMINALS-SERVICE-NAME+ for why this port's
 service names are symbols a consumer imports rather than strings it spells.")
 
 (defparameter +shell-settings-namespace+ "shell"
@@ -90,7 +90,7 @@ reachable only as `my-executor' and would leave a consumer that reads
 The name has to be pinned in a :BEFORE method on this base class rather than in an
 :AFTER method: CLOS runs :AFTER methods least-specific first, so SERVICE's own
 :AFTER — the one that registers — would run before any :AFTER written on a
-subclass.  See DSH.SANDBOX.SANDBOX:SANDBOX-PROVIDER for the long form.
+subclass.  See EIKONAL.HARNESS.SANDBOX.SANDBOX:SANDBOX-PROVIDER for the long form.
 
 The caller's NAME is read from the keyword arguments rather than from the slot,
 because a :BEFORE method runs before the slot initargs are stored, so the slot is

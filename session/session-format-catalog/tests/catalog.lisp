@@ -4,7 +4,7 @@
 ;;;; The upstream system/message identity literal is checked by prefix and shape;
 ;;;; see `suite.lisp' for why.
 
-(in-package #:dsh.session.session-format-catalog/tests)
+(in-package #:eikonal.harness.session.session-format-catalog/tests)
 
 (in-suite catalog-suite)
 

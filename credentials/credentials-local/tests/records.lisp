@@ -1,6 +1,6 @@
 ;;;; records.lisp --- the record half: storage, mutation, and admission
 
-(in-package #:dsh.credentials.credentials-local/tests)
+(in-package #:eikonal.harness.credentials.credentials-local/tests)
 
 (in-suite credentials-local-suite)
 
@@ -145,7 +145,7 @@ keyword and not the empty list; the write normalizes it away rather than failing
          (ctx (boot (list :path path)))
          (provider (cordis:context-get ctx 'credentials)))
     (put provider "llm-pi-ai/amazon-bedrock"
-         (list :kind :api-key :key "sk-empty-env" :env dsh.util.json:+empty-object+))
+         (list :kind :api-key :key "sk-empty-env" :env eikonal.harness.util.json:+empty-object+))
     (is (same (list :kind :api-key :key "sk-empty-env")
               (credential-read-record provider "llm-pi-ai/amazon-bedrock")))
     ;; No env member is written, which is the shape the read path accepts.
@@ -167,7 +167,7 @@ the write."
                            (setf relayed t)
                            (credential-set provider (credential-ref "DSH_INNER") "relayed"))))
     ;; A regression fails in a second rather than waiting out the production bound.
-    (let ((dsh.credentials.credentials-local::+document-lock-wait-seconds+ 1))
+    (let ((eikonal.harness.credentials.credentials-local::+document-lock-wait-seconds+ 1))
       (credential-set provider (credential-ref "DSH_OUTER") "outer"))
     (is (eq t relayed))
     (is (same (list :value "outer" :source "file")
@@ -308,7 +308,7 @@ failing at the file-work default."
       (is (same (vector (list :key "llm-pi-ai/openai-codex" :kind :grant)
                         (list :key "llm-pi-ai/amazon-bedrock" :kind :api-key))
                 listed))
-      (let ((text (dsh.util.json:json-stringify listed)))
+      (let ((text (eikonal.harness.util.json:json-stringify listed)))
         (is (not (search "do-not-list" text)))
         (is (not (search "sk-listed" text)))))))
 

@@ -4,7 +4,7 @@
 ;;;; capabilities and inheritance, the fresh child it starts, and the empty
 ;;;; continuable contribution.
 
-(in-package #:dsh.subagent.subagent-spawn-in-process/tests)
+(in-package #:eikonal.harness.subagent.subagent-spawn-in-process/tests)
 
 (in-suite spawn-suite)
 
@@ -43,7 +43,7 @@
       ;; in the child's log.
       (is (= 0 (session-inherited-event-count child)))
       (is (notany (lambda (event)
-                    (eql 7 (getf (dsh.core.session:event-data event) :turn)))
+                    (eql 7 (getf (eikonal.harness.core.session:event-data event) :turn)))
                   (session-events child))))))
 
 (test the-continuable-contribution-carries-no-seed

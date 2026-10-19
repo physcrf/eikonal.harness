@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.util.atomic-write/tests
-  (:use #:cl #:fiveam #:dsh.util.atomic-write)
+(defpackage #:eikonal.harness.util.atomic-write/tests
+  (:use #:cl #:fiveam #:eikonal.harness.util.atomic-write)
   (:export #:run-tests))

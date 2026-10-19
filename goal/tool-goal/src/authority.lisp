@@ -24,7 +24,7 @@
 ;;;;     The source keys are the ones the goal fold already fixes for a
 ;;;;     goal-sourced message: `:GOAL-ID', `:REVISION', `:ROUND'.
 
-(in-package #:dsh.goal.tool-goal)
+(in-package #:eikonal.harness.goal.tool-goal)
 
 ;;; ---------------------------------------------------------------------------
 ;;; What one authenticated call carries

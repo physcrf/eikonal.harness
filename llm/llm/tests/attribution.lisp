@@ -1,6 +1,6 @@
 ;;;; attribution.lisp --- the product identity every provider request carries
 
-(in-package #:dsh.llm.llm/tests)
+(in-package #:eikonal.harness.llm.llm/tests)
 
 (in-suite llm-suite)
 
@@ -11,7 +11,7 @@
 (test the-version-comes-from-the-system-definition
   ;; The number is stated once, in the system definition, so the User-Agent
   ;; cannot drift from it.
-  (is (same (asdf:component-version (asdf:find-system "dsh.llm.llm"))
+  (is (same (asdf:component-version (asdf:find-system "eikonal.harness.llm.llm"))
              (app-identity-version +app-identity+))))
 
 (test carries-only-static-public-product-facts

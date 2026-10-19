@@ -4,7 +4,7 @@
 ;;;; for every other system in this port, and the directory mirrors the upstream
 ;;;; path `packages/boot/cmdline`.
 
-(defpackage #:dsh.boot.cmdline
+(defpackage #:eikonal.harness.boot.cmdline
   (:use #:cl)
   (:export
    #:+cmdline-args-key+ #:+app-exit-key+ #:+app-ready-key+

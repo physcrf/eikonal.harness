@@ -34,7 +34,7 @@
 ;;;; origin; the second belongs to a cancellation model this port does not have,
 ;;;; which is the same absence recorded for the streaming adapters.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 (defun no-http-transport (request)
   "Refuse REQUEST, there being no transport installed.

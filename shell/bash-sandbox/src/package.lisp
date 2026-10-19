@@ -6,9 +6,9 @@
 ;;;; module consumes from another seam is imported rather than reached through a
 ;;;; package prefix, the reading the rest of this checkout settled on.
 
-(defpackage #:dsh.shell.bash-sandbox
+(defpackage #:eikonal.harness.shell.bash-sandbox
   (:use #:cl)
-  (:import-from #:dsh.shell.shell
+  (:import-from #:eikonal.harness.shell.shell
                 #:+shell-service-name+
                 #:shell-resolve
                 #:shell-run
@@ -30,14 +30,14 @@
                 #:shell-sandbox-info-denied
                 #:shell-sandbox-info-enforcement
                 #:shell-sandbox-info-runner-failed)
-  (:import-from #:dsh.shell.bash-local
+  (:import-from #:eikonal.harness.shell.bash-local
                 #:local-bash-executor
                 #:bash-local-run-argv
                 #:bash-local-start-argv
                 #:bash-local-on-process-done
                 #:+config-schema+
                 #:validate-config)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:+sandbox-service-name+
                 #:sandbox-provider
                 #:sandbox-confine
@@ -45,15 +45,15 @@
                 #:is-runner-spawn-failure
                 #:classify-runner-failure
                 #:matches-signature)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-default-mode
                 #:sandbox-policy-resolve)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-executable-not-found-error
                 #:subprocess-executable-not-found-error-command)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-reason)
   (:export

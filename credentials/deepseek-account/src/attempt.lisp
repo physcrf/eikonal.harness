@@ -14,7 +14,7 @@
 ;;;;     `:initializing', `:waiting-browser', `:exchanging', `:committing',
 ;;;;     `:succeeded', `:cancelled', `:expired', `:failed', as the original's union.
 
-(in-package #:dsh.credentials.deepseek-account)
+(in-package #:eikonal.harness.credentials.deepseek-account)
 
 (defparameter +attempt-phases+
   '(:initializing :waiting-browser :exchanging :committing

@@ -37,7 +37,7 @@
 ;;;;     registry's lazy cell build folds that log on the first read, so no
 ;;;;     session store is needed to observe the boundary.
 
-(in-package #:dsh.deliverables.tool-present/tests)
+(in-package #:eikonal.harness.deliverables.tool-present/tests)
 
 (def-suite tool-present-suite
   :description "The present delivery tool: file validation, delivery recording, scope shadowing, and configuration.")

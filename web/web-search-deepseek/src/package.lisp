@@ -12,12 +12,12 @@
 ;;;; name.  The last two are the planes `ctx.get' reads upstream by string.
 ;;;;
 ;;;; `types.ts' declares no runtime value, so it produced no file here; the wire
-;;;; shapes it names are read through DSH.UTIL.JSON's plist model and the shape
+;;;; shapes it names are read through EIKONAL.HARNESS.UTIL.JSON's plist model and the shape
 ;;;; is spelled out in PROVIDER.LISP's header and in its readers.
 
-(defpackage #:dsh.web.web-search-deepseek
+(defpackage #:eikonal.harness.web.web-search-deepseek
   (:use #:cl)
-  (:import-from #:dsh.web.web
+  (:import-from #:eikonal.harness.web.web
                 #:web-search-provider
                 #:web-search-provider-available-p
                 #:web-search-provider-search
@@ -27,37 +27,37 @@
                 #:web-search-request-query
                 #:+web-service-name+
                 #:web-runtime-register-search-provider)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error-message)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-parse
                 #:json-stringify
                 #:json-object-p
                 #:json-object-field
                 #:json-error)
-  (:import-from #:dsh.util.http
+  (:import-from #:eikonal.harness.util.http
                 #:http-request)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-reason)
-  (:import-from #:dsh.util.launch-environment
+  (:import-from #:eikonal.harness.util.launch-environment
                 #:launch-environment-of
                 #:launch-environment-get
                 #:launch-environment-entry-value)
-  (:import-from #:dsh.credentials.credentials
+  (:import-from #:eikonal.harness.credentials.credentials
                 #:credentials
                 #:credential-ref
                 #:credential-resolve
                 #:resolved-credential-value)
-  (:import-from #:dsh.settings.settings
+  (:import-from #:eikonal.harness.settings.settings
                 #:settings
                 #:settings-install-section)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-registry-current-initiator
                 #:agent-session
                 #:initiator-scope-disposed-error)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-append)
   (:export
    ;; the Cordis plugin, registered under this name

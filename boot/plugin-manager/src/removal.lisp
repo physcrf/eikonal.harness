@@ -17,7 +17,7 @@
 ;;;;     `:not-removable', `:stop-profile', or `:bundle-in-use', as the original's
 ;;;;     ManagementFailure codes; NIL means removal may proceed.
 
-(in-package #:dsh.boot.plugin-manager)
+(in-package #:eikonal.harness.boot.plugin-manager)
 
 (defparameter +removal-refusals+
   '(:not-removable :stop-profile :bundle-in-use)

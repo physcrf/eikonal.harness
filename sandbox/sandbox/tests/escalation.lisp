@@ -7,7 +7,7 @@
 ;;;; tool families delegate here, so the ordering and the verbatim texts are pinned
 ;;;; once, next to the vocabulary that owns them.
 
-(in-package #:dsh.sandbox.sandbox/tests)
+(in-package #:eikonal.harness.sandbox.sandbox/tests)
 
 (in-suite sandbox-suite)
 

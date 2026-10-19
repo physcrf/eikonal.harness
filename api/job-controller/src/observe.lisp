@@ -12,7 +12,7 @@
 ;;;;     The original measures `Buffer.byteLength(chunk.text)'; the ring already stores
 ;;;;     each chunk's UTF-8 length in `:BYTES', which is what these frames measure.
 
-(in-package #:dsh.api.job-controller)
+(in-package #:eikonal.harness.api.job-controller)
 
 (defun is-terminal-status-p (status)
   "Whether STATUS ends a job: anything but running or stopping."

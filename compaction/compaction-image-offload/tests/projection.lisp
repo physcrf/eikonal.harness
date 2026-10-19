@@ -9,10 +9,10 @@
 ;;;; that DEEP-FREEZE actually froze a JavaScript object.  Common Lisp cannot make
 ;;;; a plist or a vector immutable, so DEEP-FREEZE is the identity here and the
 ;;;; assertion would always fail; the contract it states survives in the call
-;;;; sites, not in a checkable fact.  See DSH.UTIL.VALUES and the port's own
+;;;; sites, not in a checkable fact.  See EIKONAL.HARNESS.UTIL.VALUES and the port's own
 ;;;; `project-message.lisp'.
 
-(in-package #:dsh.compaction.compaction-image-offload/tests)
+(in-package #:eikonal.harness.compaction.compaction-image-offload/tests)
 
 (in-suite image-offload-suite)
 

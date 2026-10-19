@@ -24,14 +24,14 @@
 ;;;;   A report is derived from the condition's own slots
 ;;;;     A refusal that names a value the caller needs keeps that value in a slot
 ;;;;     and computes the report from it, which is the reading
-;;;;     DSH.SANDBOX.SANDBOX settled on: one place a message can be wrong instead
+;;;;     EIKONAL.HARNESS.SANDBOX.SANDBOX settled on: one place a message can be wrong instead
 ;;;;     of two.
 ;;;;
 ;;;;   The program is quoted, not JSON-quoted
 ;;;;     Both lookup sentences interpolate `JSON.stringify(command)' upstream,
 ;;;;     which escapes a backslash, a quote, and every control character.  The
 ;;;;     port writes the program between plain double quotes instead, the
-;;;;     spelling DSH.SANDBOX.SANDBOX:MAKE-SANDBOX-UNAVAILABLE-ERROR uses, so a
+;;;;     spelling EIKONAL.HARNESS.SANDBOX.SANDBOX:MAKE-SANDBOX-UNAVAILABLE-ERROR uses, so a
 ;;;;     program name holding one of those characters renders differently.  A
 ;;;;     program name is a path or a bare name, so the two agree on everything
 ;;;;     that reaches this refusal in practice.
@@ -42,7 +42,7 @@
 ;;;;     would need a slot for it; the port keeps the original's text as it
 ;;;;     stands until such a provider exists.
 
-(in-package #:dsh.subprocess.subprocess)
+(in-package #:eikonal.harness.subprocess.subprocess)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition
@@ -65,7 +65,7 @@ for, the wording this port gave them.")
 
 Lives here rather than beside the members that signal it — VOCABULARY — because
 this is the first component loaded, so both the handle members and the service
-methods can reach it.  DSH.SANDBOX.SANDBOX:%%UNIMPLEMENTED sits in its index
+methods can reach it.  EIKONAL.HARNESS.SANDBOX.SANDBOX:%%UNIMPLEMENTED sits in its index
 instead, its members all being on the one service class."
   (error 'unimplemented-operation-error
          :object-class (class-name (class-of object))

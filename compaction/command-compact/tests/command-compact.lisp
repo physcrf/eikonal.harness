@@ -20,7 +20,7 @@
 ;;;;     implementation's own table, so a drifted text is a failure and not a
 ;;;;     tautology.
 
-(in-package #:dsh.compaction.command-compact/tests)
+(in-package #:eikonal.harness.compaction.command-compact/tests)
 
 (in-suite command-compact-suite)
 

@@ -15,7 +15,7 @@
 ;;;; cleanup can log after the tree is gone.  It is a second context sharing the
 ;;;; root's logging service, and it is disposed last.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 (defun mount-root-include (ctx absolute-config-path &optional patches)
   "Mount the root include of CTX over ABSOLUTE-CONFIG-PATH and remember it.
@@ -104,7 +104,7 @@ the partial context."
          (handler-case
              (progn
                (cordis:context-provide ctx 'cordis-loader/config::dsh-home-path
-                                       #'dsh.util.home-paths:dsh-home-path)
+                                       #'eikonal.harness.util.home-paths:dsh-home-path)
                ;; Fiber.update discards the restart's failure; observe it here,
                ;; where the waterfall returns, so it reaches the logger rather
                ;; than the activation audit alone.

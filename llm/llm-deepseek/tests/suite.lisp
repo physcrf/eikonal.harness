@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its helpers, and its entry point
 
-(in-package #:dsh.llm.llm-deepseek/tests)
+(in-package #:eikonal.harness.llm.llm-deepseek/tests)
 
 (def-suite deepseek-suite
   :description "The DeepSeek LLM adapter: wire protocols, Files layer, and seams.")
@@ -43,7 +43,7 @@ why a test that overrides one resolution hook needs this."
 (defun condition-code (thunk)
   "The stable code the condition THUNK signals carries, or NIL."
   (handler-case (progn (funcall thunk) nil)
-    (dsh.llm.llm:harness-error (condition) (dsh.llm.llm:harness-error-code condition))))
+    (eikonal.harness.llm.llm:harness-error (condition) (eikonal.harness.llm.llm:harness-error-code condition))))
 
 (defun run-tests ()
   "Run the whole suite and report.

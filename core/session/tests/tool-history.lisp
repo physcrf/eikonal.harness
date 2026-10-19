@@ -1,6 +1,6 @@
 ;;;; tool-history.lisp --- the session-folded tool history
 
-(in-package #:dsh.core.session/tests)
+(in-package #:eikonal.harness.core.session/tests)
 
 (in-suite session-suite)
 

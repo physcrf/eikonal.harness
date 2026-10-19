@@ -7,9 +7,9 @@
 ;;;; sandbox-policy seams, the approval seam, and — for background cases — the
 ;;;; process-local job registry and the local subprocess provider.
 
-(defpackage #:dsh.shell.tool-bash/tests
+(defpackage #:eikonal.harness.shell.tool-bash/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.shell.tool-bash
+  (:import-from #:eikonal.harness.shell.tool-bash
                 #:tool-bash
                 #:+tool-name+
                 #:+config-schema+
@@ -32,7 +32,7 @@
                 #:run-in-background-disabled-error
                 #:jobs-unavailable-error
                 #:escalation-unavailable-error)
-  (:import-from #:dsh.shell.shell
+  (:import-from #:eikonal.harness.shell.shell
                 #:+shell-service-name+
                 #:+dsh-env-prefix+
                 #:shell-executor
@@ -61,10 +61,10 @@
                 #:shell-process-read-output
                 #:shell-process-kill
                 #:parse-exit-status)
-  (:import-from #:dsh.shell.shell-env
+  (:import-from #:eikonal.harness.shell.shell-env
                 #:+shell-env-service-name+
                 #:shell-env-registry-collect)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime
                 #:tool-runtime-register
@@ -74,13 +74,13 @@
                 #:define-tool
                 #:+tool-aborted+
                 #:+tool-aborted-before-dispatch+)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt
                 #:system-prompt-section
                 #:system-prompt-assemble
                 #:system-prompt-get-section-order)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id
@@ -88,7 +88,7 @@
                 #:agent-session
                 #:agent-registry
                 #:agent-registry-register)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:+sessions-service-name+
                 #:session-create
@@ -98,29 +98,29 @@
                 #:session-header
                 #:session-header-cwd
                 #:session-id)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-of
                 #:scope-ctx)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:+escalation-targets+)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy)
-  (:import-from #:dsh.interaction.user-approval
+  (:import-from #:eikonal.harness.interaction.user-approval
                 #:+approval-service-name+
                 #:approval-service)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry)
-  (:import-from #:dsh.shell.bash-local
+  (:import-from #:eikonal.harness.shell.bash-local
                 #:local-bash-executor)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+)
-  (:import-from #:dsh.subprocess.subprocess-local
+  (:import-from #:eikonal.harness.subprocess.subprocess-local
                 #:local-subprocess-runtime
                 #:local-subprocess-runtime-internals)
-  (:import-from #:dsh.jobs.jobs
+  (:import-from #:eikonal.harness.jobs.jobs
                 #:+jobs-service-name+
                 #:job-registry-attach-controller
                 #:job-hooks-cancel
@@ -129,15 +129,15 @@
                 #:make-job-completion
                 #:job-completion-settle
                 #:job-completion-await)
-  (:import-from #:dsh.jobs.jobs-local
+  (:import-from #:eikonal.harness.jobs.jobs-local
                 #:local-job-registry)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort
                 #:abort-signal-aborted-p
                 #:abort-signal-reason
                 #:abort-signal-listen)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field)
   (:export #:run-tests))

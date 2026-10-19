@@ -6,17 +6,17 @@
 ;;;; derivation, and `diagnostics.ts' the runner-failure classifiers.  `index.ts'
 ;;;; re-exports the last three, so the module is one namespace.
 ;;;;
-;;;; DSH.UTIL.VALUES:ASSERT-NEVER is imported rather than reached through a package
+;;;; EIKONAL.HARNESS.UTIL.VALUES:ASSERT-NEVER is imported rather than reached through a package
 ;;;; prefix: it is the exhaustiveness guard APPROVE-ESCALATION ends on.  The base of
-;;;; the fail-closed condition, DSH.LLM.LLM:HARNESS-ERROR, is written with its
-;;;; prefix, the way DSH.FS.FS writes it.
+;;;; the fail-closed condition, EIKONAL.HARNESS.LLM.LLM:HARNESS-ERROR, is written with its
+;;;; prefix, the way EIKONAL.HARNESS.FS.FS writes it.
 ;;;;
 ;;;; `dsh-session' is a devDependency upstream for its `SessionId' type alone, and a
-;;;; session id is a string here, so nothing is imported from DSH.CORE.SESSION.
+;;;; session id is a string here, so nothing is imported from EIKONAL.HARNESS.CORE.SESSION.
 
-(defpackage #:dsh.sandbox.sandbox
+(defpackage #:eikonal.harness.sandbox.sandbox
   (:use #:cl)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:assert-never)
   (:export
    ;; the service and its seam

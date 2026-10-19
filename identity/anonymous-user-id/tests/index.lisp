@@ -1,6 +1,6 @@
 ;;;; index.lisp --- the identity's lifecycle
 
-(in-package #:dsh.identity.anonymous-user-id/tests)
+(in-package #:eikonal.harness.identity.anonymous-user-id/tests)
 
 (in-suite anonymous-user-id-suite)
 

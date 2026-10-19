@@ -5,7 +5,7 @@
 ;;;; call the crash left unanswered — without it a resumed session replays a
 ;;;; dangling assistant tool call and the provider rejects the transcript.
 
-(in-package #:dsh.core.session/tests)
+(in-package #:eikonal.harness.core.session/tests)
 
 (in-suite session-suite)
 

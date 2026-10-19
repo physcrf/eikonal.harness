@@ -1,6 +1,6 @@
 ;;;; directory.lisp --- the child's starting directory
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 

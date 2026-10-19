@@ -14,7 +14,7 @@
 ;;;;     unknown declaration-merged events — contributes nothing, because a payload that
 ;;;;     happens to contain strings is not a definition.
 
-(in-package #:dsh.session-query.session-query)
+(in-package #:eikonal.harness.session-query.session-query)
 
 (defun %join-text (parts)
   "PARTS trimmed, with empty parts dropped, joined by a newline."

@@ -10,7 +10,7 @@
 ;;;;     returned condition's message and code, which `FsError' keeps in its own
 ;;;;     slots, and its cause through the shared harness-error reader.
 
-(in-package #:dsh.fs.tool-fs/tests)
+(in-package #:eikonal.harness.fs.tool-fs/tests)
 
 (in-suite fs-suite)
 
@@ -18,7 +18,7 @@
   (let* ((original (make-fs-error "cannot edit \"x\": file changed since it was read"
                                   +fs-stale-version-code+))
          (remedied (remediate-fs-error original "x")))
-    (is (typep remedied 'dsh.fs.fs:fs-error))
+    (is (typep remedied 'eikonal.harness.fs.fs:fs-error))
     (is (string= "cannot edit \"x\": file changed since it was read — re-read the file, then retry"
                  (harness-error-message remedied)))
     (is (string= "FS_STALE_VERSION" (harness-error-code remedied)))

@@ -15,7 +15,7 @@
 ;;;;     The original reads `this.ctx`, which Cordis' traceable proxy rebinds to
 ;;;;     the caller, so the registration a service makes belongs to the caller's
 ;;;;     fiber and unloading that plugin withdraws it.  There is no proxy here, so
-;;;;     the context is an explicit argument — the convention DSH.LLM.LLM's
+;;;;     the context is an explicit argument — the convention EIKONAL.HARNESS.LLM.LLM's
 ;;;;     registry already follows.
 ;;;;
 ;;;;   There is no asynchrony, and with it no write queue
@@ -59,7 +59,7 @@
 ;;;;     type here for it to narrow to.  Containment itself — every listener runs,
 ;;;;     and one broken observer cannot wedge the commit path — is ported in full.
 
-(in-package #:dsh.settings.settings)
+(in-package #:eikonal.harness.settings.settings)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Shared helpers
@@ -75,7 +75,7 @@
   "A copy of VALUE sharing no structure with it.
 
 `structuredClone` plus `deepFreeze` becomes this, which is the detaching copy both
-were taken for; DSH.UTIL.VALUES records that the freeze has no counterpart."
+were taken for; EIKONAL.HARNESS.UTIL.VALUES records that the freeze has no counterpart."
   (nth-value 0 (snapshot-json-value value)))
 
 ;;; ---------------------------------------------------------------------------
@@ -268,7 +268,7 @@ the owner will."
 ;;; ---------------------------------------------------------------------------
 ;;; Both reach the raw listener list rather than going through CONTEXT-EMIT,
 ;;; because that function stops at the first throwing listener and starves the
-;;; ones behind it.  DSH.LLM.LLM's own notification does the same.
+;;; ones behind it.  EIKONAL.HARNESS.LLM.LLM's own notification does the same.
 
 (defun emit-document-updated (provider ns revision)
   "Fan `settings/document-updated` out, containing every listener failure."

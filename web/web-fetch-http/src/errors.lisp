@@ -20,7 +20,7 @@
 ;;;;     the seam's error carries a machine-routable code that a configuration
 ;;;;     mistake has none of.
 
-(in-package #:dsh.web.web-fetch-http)
+(in-package #:eikonal.harness.web.web-fetch-http)
 
 (define-condition web-fetch-config-error (error)
   ((message :initarg :message :reader web-fetch-config-error-message))

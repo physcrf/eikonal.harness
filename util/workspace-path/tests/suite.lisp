@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.util.workspace-path/tests)
+(in-package #:eikonal.harness.util.workspace-path/tests)
 
 (def-suite workspace-path-suite
   :description "Path classification, joining, display, and file addresses.")

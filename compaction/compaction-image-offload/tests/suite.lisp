@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its helpers, and its entry point
 
-(in-package #:dsh.compaction.compaction-image-offload/tests)
+(in-package #:eikonal.harness.compaction.compaction-image-offload/tests)
 
 (def-suite image-offload-suite
   :description "The image/offload message projection and the two pure helpers around it.")

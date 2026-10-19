@@ -13,7 +13,7 @@
 ;;;; Where one plist serves two upstream types (a `chunk` record is also a
 ;;;; TimedStreamChunk) there is one reader group rather than two.
 
-(defpackage #:dsh.llm.llm
+(defpackage #:eikonal.harness.llm.llm
   (:use #:cl)
   (:export
    ;; a message and its source

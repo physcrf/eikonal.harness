@@ -17,7 +17,7 @@
 ;;;;     and computes the report from it, the reading TERMINAL-BASH-ERROR settled
 ;;;;     on: one place a message can be wrong.
 
-(in-package #:dsh.jobs.jobs-local)
+(in-package #:eikonal.harness.jobs.jobs-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

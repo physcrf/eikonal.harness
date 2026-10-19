@@ -8,7 +8,7 @@
 ;;;; ignores object key order, so an order-insensitive comparison is what makes
 ;;;; the ported assertions assert the same thing the originals did.
 
-(in-package #:dsh.storage.storage-json/tests)
+(in-package #:eikonal.harness.storage.storage-json/tests)
 
 (def-suite json-storage-suite
   :description "The JSON storage backend: the file-tree medium, both layouts, and the shared KV backend conformance suite.")

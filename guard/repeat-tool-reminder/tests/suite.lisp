@@ -30,7 +30,7 @@
 ;;;;     re-signals it, so each config case catches that condition and asserts the
 ;;;;     substring its validator wrote.
 
-(in-package #:dsh.guard.repeat-tool-reminder/tests)
+(in-package #:eikonal.harness.guard.repeat-tool-reminder/tests)
 
 (def-suite repeat-tool-reminder-suite
   :description "The advisory repeat-call guard: chain semantics, threshold escalation, canonicalization, folding onto a downstream decision, and fail-loud config validation.")

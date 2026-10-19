@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.workflow.workflow-ptc
+(defpackage #:eikonal.harness.workflow.workflow-ptc
   (:use #:cl)
   (:export
    #:workflow-error

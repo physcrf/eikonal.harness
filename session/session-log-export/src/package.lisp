@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.session.session-log-export
+(defpackage #:eikonal.harness.session.session-log-export
   (:use #:cl)
   (:export
    #:+session-log-filename+

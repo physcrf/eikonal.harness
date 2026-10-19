@@ -8,21 +8,21 @@
 ;;;; grows with it instead of being stated once for a surface that does not exist
 ;;;; yet.
 
-(defpackage #:dsh.session.session-format-v3-to-v4
+(defpackage #:eikonal.harness.session.session-format-v3-to-v4
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-p)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:absolute-path-p)
-  (:import-from #:dsh.session.session-format-v1-to-v2
+  (:import-from #:eikonal.harness.session.session-format-v1-to-v2
                 #:released-v2-session-format-codec
                 #:released-v2-session-format-encoder)
-  (:import-from #:dsh.session.session-format-v2-to-v3
+  (:import-from #:eikonal.harness.session.session-format-v2-to-v3
                 #:assert-released-v3-header)
-  (:import-from #:dsh.session.session-format
+  (:import-from #:eikonal.harness.session.session-format
                 #:define-session-format-migration
                 #:emit-event
                 #:make-session-format-migration

@@ -16,14 +16,14 @@
 ;;;;     arithmetic is spelled out as `floor(x + 0.5)', which is what
 ;;;;     `Math.round' computes, and every dimension here is positive.
 ;;;;
-;;;; DSH.LLM.LLM-DEEPSEEK already carries a private copy of these two functions:
+;;;; EIKONAL.HARNESS.LLM.LLM-DEEPSEEK already carries a private copy of these two functions:
 ;;;; its REQUEST-PRICING and IMAGE-TOKENS are their only callers upstream and the
 ;;;; attachment package had not landed when that system was ported.  This is the
 ;;;; canonical home the original gives them; the copy in LLM-DEEPSEEK is not
 ;;;; moved, because that system is outside this port's file scope.  The two are
 ;;;; behaviorally identical, and the header there records the same intention.
 
-(in-package #:dsh.attachment.attachment)
+(in-package #:eikonal.harness.attachment.attachment)
 
 (defun projected-dimensions-width (dimensions)
   "The projected width DIMENSIONS carries."

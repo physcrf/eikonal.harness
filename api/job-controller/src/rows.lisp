@@ -13,7 +13,7 @@
 ;;;;     `JOB-ROWS-FRAME' takes a lister of `(SESSION)` answering the visible jobs, which
 ;;;;     is the registry's own `list'.
 
-(in-package #:dsh.api.job-controller)
+(in-package #:eikonal.harness.api.job-controller)
 
 (defparameter +default-observe-flush-ms+ 100
   "Default coalescing window between reads.")

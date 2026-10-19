@@ -3,7 +3,7 @@
 ;;;; One suite for the four upstream cases.  The fixtures are the original's own:
 ;;;; a user message builder, and the structural comparisons the cases make.
 
-(in-package #:dsh.test-support.agent-loop-testkit/tests)
+(in-package #:eikonal.harness.test-support.agent-loop-testkit/tests)
 
 (def-suite agent-loop-testkit-suite
   :description "The agent-loop test harness: the prerequisite spine, the production loop driver, and the two structural Inbox stubs.")

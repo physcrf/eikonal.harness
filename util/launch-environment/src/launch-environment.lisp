@@ -17,7 +17,7 @@
 ;;;; interface.  Common Lisp has no such declaration, so the name a launcher
 ;;;; provides is exported as +DSH-LAUNCH-ENVIRONMENT-KEY+.
 
-(in-package #:dsh.util.launch-environment)
+(in-package #:eikonal.harness.util.launch-environment)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Layers

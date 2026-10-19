@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.telemetry.otel
+(defpackage #:eikonal.harness.telemetry.otel
   (:use #:cl)
   (:export
    #:+default-timeout-millis+

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the agent-preset registry definitions
 
-(in-package #:dsh.preset.agent-preset-registry/tests)
+(in-package #:eikonal.harness.preset.agent-preset-registry/tests)
 
 (def-suite agent-preset-registry-suite
   :description "The agent-preset domain's payloads, entry-list validator, and session projection.")
@@ -88,10 +88,10 @@
 
 (test the-projection-seeds-from-the-header-and-folds-its-one-event
   (let* ((definition (agent-preset-projection-definition))
-         (init (dsh.session.session-projection:projection-definition-init definition))
-         (apply-fn (dsh.session.session-projection:projection-definition-apply definition)))
+         (init (eikonal.harness.session.session-projection:projection-definition-init definition))
+         (apply-fn (eikonal.harness.session.session-projection:projection-definition-apply definition)))
     (is (string= "agentPreset"
-                 (dsh.session.session-projection:projection-definition-key definition)))
+                 (eikonal.harness.session.session-projection:projection-definition-key definition)))
     (is (string= "custom" (funcall init (list :id "s" :agent-preset "custom") 0)))
     (is (null (funcall init (list :id "s") 0)))
     (is (string= "next"
@@ -203,7 +203,7 @@ SBCL run both report the failure through their exit status."
   (signals error (make-agent-preset-composition-row :module-name "" :enabled t))
   (signals error (make-agent-preset-composition-row :module-name "m" :enabled :maybe))
   (let ((composition (make-agent-preset-composition :id "a" :rows (vector))))
-    (is (string= "a" (dsh.preset.agent-preset-registry:agent-preset-composition-id composition)))))
+    (is (string= "a" (eikonal.harness.preset.agent-preset-registry:agent-preset-composition-id composition)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Registry selection
@@ -670,7 +670,7 @@ SBCL run both report the failure through their exit status."
     (agent-preset-registry-register registry (preset-config :id "a"
                                                            :plugins (vector (list :name "mount-probe")))
                                     :context owner)
-    (is (null (dsh.core.scope:scope-of agent-ctx)))
+    (is (null (eikonal.harness.core.scope:scope-of agent-ctx)))
     (is (string= "a" (agent-preset-registry-mount registry agent-ctx)))
     (is (string= "a" (agent-preset-registry-composed-preset registry agent-ctx)))
     (let ((child-ctx (cordis:context-extend agent-ctx)))

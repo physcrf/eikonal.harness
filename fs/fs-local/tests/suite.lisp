@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.fs.fs-local/tests)
+(in-package #:eikonal.harness.fs.fs-local/tests)
 
 (def-suite fs-local-suite
   :description "The local filesystem backend: resolution, reads, atomic writes, and edits.")
@@ -150,11 +150,11 @@ The counterpart of `path.relative`, for the one spec that needs a relative cwd."
 
 (defun abort-signal ()
   "An already-aborted cancellation signal."
-  (dsh.util.timeout:abort-signal-abort (dsh.util.timeout:make-abort-signal)))
+  (eikonal.harness.util.timeout:abort-signal-abort (eikonal.harness.util.timeout:make-abort-signal)))
 
 (defun live-signal ()
   "A cancellation signal that has not fired."
-  (dsh.util.timeout:make-abort-signal))
+  (eikonal.harness.util.timeout:make-abort-signal))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Failure observation
@@ -174,8 +174,8 @@ The counterpart of `path.relative`, for the one spec that needs a relative cwd."
 (defmacro is-fs-code (code &body body)
   "Assert that BODY signals an FS-ERROR carrying CODE, and answer the condition."
   `(let ((condition (signalled (lambda () ,@body))))
-     (is (typep condition 'dsh.fs.fs:fs-error))
-     (is (string= ,code (dsh.llm.llm:harness-error-code condition)))
+     (is (typep condition 'eikonal.harness.fs.fs:fs-error))
+     (is (string= ,code (eikonal.harness.llm.llm:harness-error-code condition)))
      condition))
 
 ;;; ---------------------------------------------------------------------------

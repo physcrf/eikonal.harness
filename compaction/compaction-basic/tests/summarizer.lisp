@@ -10,7 +10,7 @@
 ;;;;
 ;;;;   * `records the model actually dispatched after one-shot stream routing'
 ;;;;     drives a `llm/stream' waterfall middleware; that middleware seam is
-;;;;     DSH.LLM.LLM's tested behavior and is not re-tested here;
+;;;;     EIKONAL.HARNESS.LLM.LLM's tested behavior and is not re-tested here;
 ;;;;   * `requires complete raw output when a subclass marks one local LLM stream
 ;;;;     call' is a TypeScript type-level assertion (`expectTypeOf') with no
 ;;;;     runtime counterpart;
@@ -18,7 +18,7 @@
 ;;;;     ported in `compactRegion' terms in engine.lisp, where a routed policy is
 ;;;;     observable end to end.
 
-(in-package #:dsh.compaction.compaction-basic/tests)
+(in-package #:eikonal.harness.compaction.compaction-basic/tests)
 
 (in-suite basic-compaction-suite)
 
@@ -90,7 +90,7 @@
 (defun summarizer-context (&key blocks finish usage (provider +model+) (window 1000))
   "Mount the LLM seam and register one scripted adapter for PROVIDER."
   (let ((ctx (cordis:make-context)))
-    (cordis:context-plugin ctx 'dsh.llm.llm:llm-runtime)
+    (cordis:context-plugin ctx 'eikonal.harness.llm.llm:llm-runtime)
     (let ((adapter (make-instance 'scripted-adapter
                                   :blocks (or blocks (vector))
                                   :finish (or finish (list :kind :stop))
@@ -164,7 +164,7 @@
       (summarizer-context :blocks (vector (text-block "summary")))
     (declare (ignore adapter))
     (is (eq :no-summarization-target
-            (dsh.compaction.compaction-basic:compaction-basic-error-code
+            (eikonal.harness.compaction.compaction-basic:compaction-basic-error-code
              (signalled-condition
               (lambda ()
                 (summarize-with-llm ctx (summary-config "" "")

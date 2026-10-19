@@ -16,7 +16,7 @@
 ;;;;     `CREATE-PARAMETERS' and the rest are the parameter maps
 ;;;;     `define-tool' compiles; the descriptions travel with them.
 
-(in-package #:dsh.schedule.tool-schedule)
+(in-package #:eikonal.harness.schedule.tool-schedule)
 
 (defparameter +min-every-interval-seconds+ 60
   "The fixed lower bound of a fixed-rate reminder, as the schedule package states it.")

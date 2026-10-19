@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:dsh.util.code-language/tests
-  (:use #:cl #:fiveam #:dsh.util.code-language)
+(defpackage #:eikonal.harness.util.code-language/tests
+  (:use #:cl #:fiveam #:eikonal.harness.util.code-language)
   (:export #:run-tests))

@@ -12,7 +12,7 @@
 ;;;;
 ;;;;     `CommandRuntime extends TypertRemoteService' and marks `list' and
 ;;;;     `execute' with `@Remote'.  This repository does not port typert's
-;;;;     Remote (see DSH.CORE.AGENT and DSH.LLM.LLM, which record the same), so
+;;;;     Remote (see EIKONAL.HARNESS.CORE.AGENT and EIKONAL.HARNESS.LLM.LLM, which record the same), so
 ;;;;     the service is an ordinary CORDIS:DEFSERVICE and the two members are
 ;;;;     plain local functions: COMMAND-RUNTIME-LIST and COMMAND-RUNTIME-EXECUTE.
 ;;;;     `register', `find', and `registerFileReceiptResolver' were never Remote
@@ -48,7 +48,7 @@
 ;;;;
 ;;;;   Registration is a scope-layer effect
 ;;;;
-;;;;     `ScopedLayers' and `NamedEntries' are ported in DSH.CORE.SCOPE; the
+;;;;     `ScopedLayers' and `NamedEntries' are ported in EIKONAL.HARNESS.CORE.SCOPE; the
 ;;;;     layer is the named-entry table itself, so SCOPED-LAYERS-MERGE already
 ;;;;     answers the insertion-ordered alist the registry's `view' walks, with
 ;;;;     the nearest scope shadowing an outer one.
@@ -83,7 +83,7 @@
 ;;;;     lifecycle `command/done' error text is the same sentence without that
 ;;;;     prefix.
 
-(in-package #:dsh.interaction.commands)
+(in-package #:eikonal.harness.interaction.commands)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -92,7 +92,7 @@
 (defconstant +commands-service-name+ 'commands
   "The name the command registry registers under, as a context key.
 
-See DSH.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
 than the original's string.")
 
 (defparameter +command-name-pattern+ "^[a-z][a-z0-9_-]*$"
@@ -121,7 +121,7 @@ answer.")
 
 A `CommandDefinition' and a `CommandDescriptor' are keyed by wire field names,
 so their keys are strings and GETF cannot read them.  This reads through
-JSON-OBJECT-FIELD, the reader DSH.CORE.TOOLS uses for the same reason, which
+JSON-OBJECT-FIELD, the reader EIKONAL.HARNESS.CORE.TOOLS uses for the same reason, which
 matches with EQUAL."
   (json-object-field object name))
 
@@ -336,7 +336,7 @@ A definition registered through a plain context is global; one registered throug
 a command-injected child of an agent context shadows globals for that agent.
 REGISTER takes the reading context, which is how that scope is chosen: there is
 no Cordis traceable proxy here, so the context is explicit — the convention
-DSH.CORE.TOOLS's TOOL-RUNTIME-REGISTER already follows.")
+EIKONAL.HARNESS.CORE.TOOLS's TOOL-RUNTIME-REGISTER already follows.")
 
 (defmethod initialize-instance :after ((runtime command-runtime) &key &allow-other-keys)
   "Build the layer store, which needs the constructed service to notify through."

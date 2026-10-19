@@ -19,7 +19,7 @@
 ;;;; discovered file setting one of them is exactly the redirect this list is
 ;;;; meant to refuse.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 ;;; ---------------------------------------------------------------------------
 ;;; What a discovered file may not set
@@ -262,7 +262,7 @@ The harness home resolves before either file, both files are checked before
 either is applied, and an accepted value never replaces an inherited one.  The
 snapshot records which layer supplied each value, so a consumer can tell a
 proxied run from a direct one."
-  (let* ((home (dsh.util.home-paths:resolve-dsh-home))
+  (let* ((home (eikonal.harness.util.home-paths:resolve-dsh-home))
          (inherited (%process-environment-alist))
          (project (read-env-layer bin-name cwd warn home))
          (user (unless (string= home (%resolve (%cwd) cwd))
@@ -272,7 +272,7 @@ proxied run from a direct one."
         (dolist (pair (getf layer :values))
           (unless (uiop:getenv (car pair))
             (setf (uiop:getenv (car pair)) (cdr pair))))))
-    (dsh.util.launch-environment:create-launch-environment-snapshot
+    (eikonal.harness.util.launch-environment:create-launch-environment-snapshot
      (append (list (list :source :process :values inherited))
              (when project
                (list (list :source :project-env

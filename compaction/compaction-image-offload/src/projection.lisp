@@ -12,7 +12,7 @@
 ;;;; The original augments `SessionEventMap' (through `declare module') with the
 ;;;; `image/offload' entry.  A Common Lisp port has no declaration merging, and
 ;;;; needs none here: `image/offload' is already a known event type in
-;;;; DSH.CORE.SESSION, listed in `+message-projection-event-types+'.  That list is
+;;;; EIKONAL.HARNESS.CORE.SESSION, listed in `+message-projection-event-types+'.  That list is
 ;;;; exactly why this package must exist: a surface fold that meets an
 ;;;; `image/offload' event with no interpreter registered refuses with
 ;;;; `projection-required-error', so the projection below is the plugin's required
@@ -35,7 +35,7 @@
 ;;;;   `Object.keys(x).length === 1' is a key count
 ;;;;     A plist's entry count is the test; `Object.keys' also refuses a symbol
 ;;;;     key, which a plist always names, so the count is the whole of what the
-;;;;     original's length check decides here (see DSH.UTIL.VALUES for why a
+;;;;     original's length check decides here (see EIKONAL.HARNESS.UTIL.VALUES for why a
 ;;;;     symbol key is admitted).
 ;;;;   `Array.isArray' is %ARRAY-P
 ;;;;     A general vector is a JSON array; a string and a bit-vector are refused,
@@ -50,11 +50,11 @@
 ;;;;     the two that name a sequence number or an index carry it as a slot.
 ;;;;   The answer is an alist of `(seq . message)' pairs
 ;;;;     The original returns a JavaScript `Map' keyed by sequence number, whose
-;;;;     insertion order the fold follows.  DSH.CORE.SESSION's protocol is an
+;;;;     insertion order the fold follows.  EIKONAL.HARNESS.CORE.SESSION's protocol is an
 ;;;;     alist, which preserves that order; the fresh table below is only the
 ;;;;     duplicate-target detector.
 
-(in-package #:dsh.compaction.compaction-image-offload)
+(in-package #:eikonal.harness.compaction.compaction-image-offload)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The exact selection shape
@@ -80,13 +80,13 @@ and IMAGE-INDEXES a nonempty vector of strictly increasing occurrence indices."
 
 (defconstant +max-safe-integer+ 9007199254740991
   "2^53-1, the largest integer a JavaScript reader represents exactly.
-Same bound and same reason as DSH.CORE.SESSION's; see that file.")
+Same bound and same reason as EIKONAL.HARNESS.CORE.SESSION's; see that file.")
 
 (defun %record-p (value)
   "Whether VALUE is a plist, which is what this port spells a JSON object with.
 
 A non-empty proper even-length list qualifies.  NIL is false rather than the empty
-object — that is DSH.UTIL.JSON's keyword — and a general vector is a JSON array, so
+object — that is EIKONAL.HARNESS.UTIL.JSON's keyword — and a general vector is a JSON array, so
 both are refused along with every scalar."
   (and (consp value)
        (loop for tail = value then (cddr tail)

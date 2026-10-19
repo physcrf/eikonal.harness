@@ -7,9 +7,9 @@
 ;;;; the attachment seam, the session projection registry, the agent and session
 ;;;; stores, and the llm runtime the image gate resolves through.
 
-(defpackage #:dsh.fs.tool-fs/tests
+(defpackage #:eikonal.harness.fs.tool-fs/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.fs.tool-fs
+  (:import-from #:eikonal.harness.fs.tool-fs
                 #:tool-fs
                 #:+config-schema+
                 #:check-config
@@ -51,14 +51,14 @@
                 #:invalid-image-read-error
                 #:sandbox-policy-missing-composition-error
                 #:sandbox-escalation-unavailable-error)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-ctx)
-  (:import-from #:dsh.session.working-directory
+  (:import-from #:eikonal.harness.session.working-directory
                 #:+working-directory-service-name+
                 #:working-directory-service
                 #:working-directory-service-set)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime
                 #:tool-runtime-register
@@ -69,28 +69,28 @@
                 #:define-tool
                 #:define-content-tool-fixture
                 #:+tool-aborted-before-dispatch+)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt
                 #:system-prompt-section
                 #:system-prompt-assemble
                 #:system-prompt-get-section-order
                 #:render-prompt)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id
                 #:agent-session)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:session-create
                 #:session-header
                 #:session-append)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-ctx
                 #:scope-dispose)
-  (:import-from #:dsh.fs.fs
+  (:import-from #:eikonal.harness.fs.fs
                 #:+fs-service-name+
                 #:file-system
                 #:file-system-sandbox-mode
@@ -106,20 +106,20 @@
                 #:+fs-not-found-code+
                 #:+fs-stale-version-code+
                 #:+fs-not-observed-code+)
-  (:import-from #:dsh.fs.fs-local
+  (:import-from #:eikonal.harness.fs.fs-local
                 #:local-file-system
                 #:validate-config)
-  (:import-from #:dsh.fs.fs-observation-policy
+  (:import-from #:eikonal.harness.fs.fs-observation-policy
                 #:fs-observation-policy)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:sandbox-denial-marker)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy)
-  (:import-from #:dsh.interaction.user-approval
+  (:import-from #:eikonal.harness.interaction.user-approval
                 #:+approval-service-name+
                 #:approval-service)
-  (:import-from #:dsh.attachment.attachment
+  (:import-from #:eikonal.harness.attachment.attachment
                 #:+attachments-service-name+
                 #:attachment-store
                 #:attachment-store-image-limits
@@ -144,9 +144,9 @@
                 #:stored-image-attachment-ref
                 #:stored-image-attachment-data
                 #:attachment-error)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:session-projection-registry)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:llm-runtime
                 #:llm-adapter
                 #:adapter-list-models
@@ -155,12 +155,12 @@
                 #:harness-error-code
                 #:harness-error-message
                 #:harness-error-cause)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field
                 #:json-object-p
                 #:json-stringify)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort)
   (:export #:run-tests))

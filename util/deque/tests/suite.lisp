@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.util.deque/tests)
+(in-package #:eikonal.harness.util.deque/tests)
 
 (def-suite deque-suite
   :description "Circular storage: order, growth, compaction, and release.")
@@ -12,7 +12,7 @@
 
 Retention is the behaviour under test and the storage has no public query, so
 the tests read it the way the original's do, through the object itself."
-  (dsh.util.deque::deque-buffer deque))
+  (eikonal.harness.util.deque::deque-buffer deque))
 
 (defun run-tests ()
   "Run the whole suite and report.

@@ -6,7 +6,7 @@
 ;;;; given, and a refusal of any splice that would leave one identity pending
 ;;;; twice or move a coordinate the log cannot have held.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 

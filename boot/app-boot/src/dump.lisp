@@ -23,7 +23,7 @@
 ;;;; across snapshots and a layer whose addition changed the row is listed as
 ;;;; having patched it.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 (defstruct (config-dump-layer (:constructor make-config-dump-layer (&key label patches)))
   "One overlay patch list with the source label printed in dump comments."

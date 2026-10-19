@@ -8,11 +8,11 @@
 ;;;; have given the original.
 ;;;;
 ;;;; FIVEAM is imported name by name rather than `:use'd, the reading
-;;;; DSH.COMPACTION.COMMAND-COMPACT's suite takes; its own `RUN' is what the entry
+;;;; EIKONAL.HARNESS.COMPACTION.COMMAND-COMPACT's suite takes; its own `RUN' is what the entry
 ;;;; point executes the suite with, so the fixture's execution helper is named
 ;;;; `EXECUTE' after the registry's own entry point instead.
 
-(defpackage #:dsh.feedback.command-feedback/tests
+(defpackage #:eikonal.harness.feedback.command-feedback/tests
   (:use #:cl)
   (:import-from #:fiveam
                 #:def-suite
@@ -30,7 +30,7 @@
                 #:fiber-state
                 #:fiber-await
                 #:fiber-dispose)
-  (:import-from #:dsh.feedback.command-feedback
+  (:import-from #:eikonal.harness.feedback.command-feedback
                 #:+command-feedback-name+
                 #:+command-feedback-inject+
                 #:+feedback-categories+
@@ -40,13 +40,13 @@
                 #:session-feedback-service
                 #:session-feedback-record
                 #:command-feedback)
-  (:import-from #:dsh.interaction.commands
+  (:import-from #:eikonal.harness.interaction.commands
                 #:+commands-service-name+
                 #:command-runtime
                 #:command-runtime-execute
                 #:command-runtime-find
                 #:command-runtime-list)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:session-store
                 #:session-store-create
@@ -58,20 +58,20 @@
                 #:derive-event-message
                 #:event-type
                 #:event-data)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-session)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field
                 #:json-stringify)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:+dsh-home-env+)
-  (:import-from #:dsh.identity.anonymous-user-id
+  (:import-from #:eikonal.harness.identity.anonymous-user-id
                 #:get-or-create-anonymous-user-id)
   (:export #:run-tests))

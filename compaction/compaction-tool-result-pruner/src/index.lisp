@@ -16,7 +16,7 @@
 ;;;;     repository, so the capability is an argument instead:
 ;;;;     TOOL-RESULT-PRUNER-ESTIMATE-MESSAGE is a function of one message, and a
 ;;;;     service built without one refuses at the pricing site with
-;;;;     MISSING-ESTIMATOR-ERROR.  This is the reading DSH.LLM.LLM-RETRY takes for
+;;;;     MISSING-ESTIMATOR-ERROR.  This is the reading EIKONAL.HARNESS.LLM.LLM-RETRY takes for
 ;;;;     the capabilities its own environment supplies.
 ;;;;   The service is its own plugin
 ;;;;     `export default ToolResultPruner' is both the service and the plugin, so
@@ -33,7 +33,7 @@
 ;;;;   `session.eventAt(seq)' is SESSION-AT
 ;;;;     The original's non-null assertion drops a seq the log does not hold;
 ;;;;     SESSION-AT answers NIL there and the candidate is skipped as the
-;;;;     non-result it is (the reading DSH.COMPACTION.COMPACTION-IMAGE-OFFLOAD
+;;;;     non-result it is (the reading EIKONAL.HARNESS.COMPACTION.COMPACTION-IMAGE-OFFLOAD
 ;;;;     records for the same reader).
 ;;;;   `{...original, content: …}' is a copied plist
 ;;;;     A JavaScript spread overwrites a member in place.  A Common Lisp plist
@@ -46,12 +46,12 @@
 ;;;;     `(:pruned … :chars-removed …)'; a content block list is walked with
 ;;;;     `across', and the marker test is `plusp' rather than a length comparison.
 
-(in-package #:dsh.compaction.compaction-tool-result-pruner)
+(in-package #:eikonal.harness.compaction.compaction-tool-result-pruner)
 
 (defconstant +tool-result-pruner-service-name+ 'tool-result-pruner
   "The name the pruner registers under, as a context key.
 
-See DSH.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why this port's service names are
+See EIKONAL.HARNESS.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why this port's service names are
 symbols a consumer imports rather than strings it spells.")
 
 ;;; ---------------------------------------------------------------------------

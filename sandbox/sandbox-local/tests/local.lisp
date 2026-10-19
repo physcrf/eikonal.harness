@@ -1,6 +1,6 @@
 ;;;; local.lisp --- the provider cases: selection, the wrap, its facts, and its refusals
 
-(in-package #:dsh.sandbox.local/tests)
+(in-package #:eikonal.harness.sandbox.local/tests)
 
 (in-suite sandbox-local-suite)
 
@@ -65,7 +65,7 @@
                                      :argv #("bash" "-c" "true")))
                   (args (getf confined :argv))
                   (index (position "--bind" args :test #'string=))
-                  (resolved (dsh.sandbox.sandbox:canonical-path link)))
+                  (resolved (eikonal.harness.sandbox.sandbox:canonical-path link)))
              ;; The seam really is exercised: the link resolves elsewhere.
              (is (not (equal link resolved)))
              ;; The bind's two sides name the resolved root, not the link.
@@ -93,7 +93,7 @@
     (let ((condition (signalled-condition (lambda () (confine provider)))))
       (is (typep condition 'sandbox-unavailable-error))
       (is (string= +sandbox-unavailable-code+
-                   (dsh.llm.llm:harness-error-code condition))))
+                   (eikonal.harness.llm.llm:harness-error-code condition))))
     ;; The cached verdict must not soften into a wrap on the next call.
     (is (typep (signalled-condition (lambda () (confine provider)))
                'sandbox-unavailable-error))

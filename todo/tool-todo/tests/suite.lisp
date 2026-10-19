@@ -31,7 +31,7 @@
 ;;;;     directly.  The port does the same with `SESSION-CREATE', because the log
 ;;;;     mechanics it pins are the session's, not the tool's.
 
-(in-package #:dsh.todo.tool-todo/tests)
+(in-package #:eikonal.harness.todo.tool-todo/tests)
 
 (def-suite tool-todo-suite
   :description "The model-facing todo_write tool and the todos projection: registration, execution, policy, and the folded list.")

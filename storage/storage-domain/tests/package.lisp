@@ -1,7 +1,7 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:dsh.storage.storage-domain/tests
+(defpackage #:eikonal.harness.storage.storage-domain/tests
   (:use #:cl #:fiveam
-        #:dsh.storage.storage
-        #:dsh.storage.storage-domain)
+        #:eikonal.harness.storage.storage
+        #:eikonal.harness.storage.storage-domain)
   (:export #:run-tests))

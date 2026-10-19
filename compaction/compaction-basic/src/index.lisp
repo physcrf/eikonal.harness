@@ -14,9 +14,9 @@
 ;;;;     `export default BasicCompactionEngine' with `inject = ["llm", "tokenMeter",
 ;;;;     "sessions"]' is a service registered under the `compaction' name a
 ;;;;     subclass of the seam reaches (the seam pins it); `:inject' lists the
-;;;;     service names this port resolves by (see DSH.SHELL.SHELL's
+;;;;     service names this port resolves by (see EIKONAL.HARNESS.SHELL.SHELL's
 ;;;;     +SHELL-SERVICE-NAME+).  `+LLM-SERVICE-NAME+' is spelled here because
-;;;;     DSH.LLM.LLM exports no constant for its `llm' name.
+;;;;     EIKONAL.HARNESS.LLM.LLM exports no constant for its `llm' name.
 ;;;;   `dsh-token-meter' is substituted, not injected from a port
 ;;;;     The original injects `tokenMeter'.  That package is not ported in this
 ;;;;     checkout, so the engine reads a meter from the `token-meter' seam
@@ -43,14 +43,14 @@
 ;;;;     checkout, so the companion that registered durable-goal-stream checks has
 ;;;;     no counterpart.
 
-(in-package #:dsh.compaction.compaction-basic)
+(in-package #:eikonal.harness.compaction.compaction-basic)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
 (defconstant +llm-service-name+ 'llm
-  "The name DSH.LLM.LLM registers its service under.
+  "The name EIKONAL.HARNESS.LLM.LLM registers its service under.
 
 The symbol is imported from that package rather than spelled here: a context
 resolves a name by identity, so a symbol of this package's own spelling would
@@ -58,7 +58,7 @@ never reach the `llm' registration.  Found by the standard driver's whole-tree
 mount, which is the only test that resolves this row's injections.")
 
 ;;; The service name and the prune-session entry point come from
-;;; DSH.COMPACTION.COMPACTION-TOOL-RESULT-PRUNER (see PACKAGE.LISP).  A context
+;;; EIKONAL.HARNESS.COMPACTION.COMPACTION-TOOL-RESULT-PRUNER (see PACKAGE.LISP).  A context
 ;;; resolves a name by identity, so spelling `tool-result-pruner' here would
 ;;; never reach that registration, and the two-value `%CONTEXT-GET-OPTIONAL'
 ;;; lookup below would answer NIL forever — silently skipping every pruning.

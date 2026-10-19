@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.boot.hmr
+(defpackage #:eikonal.harness.boot.hmr
   (:use #:cl)
   (:export
    #:hmr-hub

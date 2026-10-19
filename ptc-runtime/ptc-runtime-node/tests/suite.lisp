@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- bounds and process invalidation
 
-(in-package #:dsh.ptc-runtime.ptc-runtime-node/tests)
+(in-package #:eikonal.harness.ptc-runtime.ptc-runtime-node/tests)
 
 (def-suite ptc-runtime-node-suite :description "The Node PTC provider's decisions.")
 
@@ -104,4 +104,4 @@
     (is (null (policy-process-invalidate-for-mode-change processes nil :danger-full-access)))
     (is (zerop (policy-process-wait processes nil)))))
 
-(dsh.util.test-support:define-test-runner run-tests ptc-runtime-node-suite "Harness Node PTC provider Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests ptc-runtime-node-suite "Harness Node PTC provider Common Lisp port")

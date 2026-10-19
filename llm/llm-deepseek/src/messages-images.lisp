@@ -24,7 +24,7 @@
 ;;;;     Messages module can be imported as a whole.  A Common Lisp package has no
 ;;;;     module graph, so the adapter calls the pricing function directly.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 (defun %image-bounds (connection representation)
   "The offload budget one REPRESENTATION of a request uses.
@@ -47,29 +47,29 @@ the inline limit, and the two have their own byte quanta."
   (let ((refs '()))
     (labels ((walk (content)
                (loop for block across content
-                     do (cond ((eq (dsh.llm.llm:content-block-type block) :image)
-                               (push (dsh.llm.llm:content-block-attachment block) refs))
-                              ((eq (dsh.llm.llm:content-block-type block) :tool-result)
-                               (walk (dsh.llm.llm:content-block-content block)))))))
+                     do (cond ((eq (eikonal.harness.llm.llm:content-block-type block) :image)
+                               (push (eikonal.harness.llm.llm:content-block-attachment block) refs))
+                              ((eq (eikonal.harness.llm.llm:content-block-type block) :tool-result)
+                               (walk (eikonal.harness.llm.llm:content-block-content block)))))))
       (walk blocks))
     (nreverse refs)))
 
 (defun %assert-images-fit (messages versions connection representation)
   "Refuse a request whose retained occurrences still exceed one route budget."
   (let ((offload-images
-          (dsh.llm.llm:required-image-offload
+          (eikonal.harness.llm.llm:required-image-offload
            messages
            (%image-bounds connection representation)
            (lambda (block)
-             (getf (gethash (dsh.llm.llm:attachment-ref-attachment-id
-                             (dsh.llm.llm:content-block-attachment block))
+             (getf (gethash (eikonal.harness.llm.llm:attachment-ref-attachment-id
+                             (eikonal.harness.llm.llm:content-block-attachment block))
                             versions)
                    :bytes)))))
     (when (plusp offload-images)
-      (error (dsh.llm.llm:make-llm-error
+      (error (eikonal.harness.llm.llm:make-llm-error
               (format nil "DeepSeek Messages ~(~a~) request images exceed the route budget; ~a more oldest occurrence(s) must be offloaded."
                       representation offload-images)
-              dsh.llm.llm:+image-offload-required-code+
+              eikonal.harness.llm.llm:+image-offload-required-code+
               :offload-images offload-images)))))
 
 (defun messages-prepare-images (history connection model-id attachments access)
@@ -83,31 +83,31 @@ history and the prepared request versions keyed by attachment id.
 A history holding no image answers itself unchanged, and the versions table is
 empty, which is what keeps a text request free of the attachment service."
   (let ((versions (make-hash-table :test 'equal))
-        (messages (dsh.llm.llm:project-offloaded-images
+        (messages (eikonal.harness.llm.llm:project-offloaded-images
                    history
-                   (lambda (ref) (dsh.llm.llm:offloaded-image-text ref (funcall access ref))))))
+                   (lambda (ref) (eikonal.harness.llm.llm:offloaded-image-text ref (funcall access ref))))))
     (unless (some (lambda (message)
-                    (dsh.llm.llm:content-has-image (dsh.llm.llm:message-content message)))
+                    (eikonal.harness.llm.llm:content-has-image (eikonal.harness.llm.llm:message-content message)))
                   messages)
       (return-from messages-prepare-images (values messages versions)))
     (let ((model (find model-id (connection-models connection)
                        :key #'catalog-model-id :test #'equal)))
       (unless (and model (find :image (catalog-model-input-modalities model)) attachments)
-        (error (dsh.llm.llm:make-llm-error
+        (error (eikonal.harness.llm.llm:make-llm-error
                 "DeepSeek Messages image input requires a vision model and attachment service"
                 "UNSUPPORTED_CONTENT"))))
     (when (some (lambda (message)
-                  (and (not (eq (dsh.llm.llm:message-role message) :user))
-                       (dsh.llm.llm:content-has-image (dsh.llm.llm:message-content message))))
+                  (and (not (eq (eikonal.harness.llm.llm:message-role message) :user))
+                       (eikonal.harness.llm.llm:content-has-image (eikonal.harness.llm.llm:message-content message))))
                 messages)
-      (error (dsh.llm.llm:make-llm-error
+      (error (eikonal.harness.llm.llm:make-llm-error
               "DeepSeek Messages supports images only in user messages and tool results"
               "UNSUPPORTED_CONTENT")))
     (let ((model (find model-id (connection-models connection)
                        :key #'catalog-model-id :test #'equal)))
       (loop for message across messages
-            do (dolist (ref (%image-refs (dsh.llm.llm:message-content message)))
-                 (let ((id (dsh.llm.llm:attachment-ref-attachment-id ref)))
+            do (dolist (ref (%image-refs (eikonal.harness.llm.llm:message-content message)))
+                 (let ((id (eikonal.harness.llm.llm:attachment-ref-attachment-id ref)))
                    (unless (gethash id versions)
                      (setf (gethash id versions)
                            (attachment-store-read-image-request
@@ -133,11 +133,11 @@ serializer reads to choose a file reference over inline bytes."
     (loop for message across messages
           for index from 1
           do (let ((image 0))
-               (dolist (ref (%image-refs (dsh.llm.llm:message-content message)))
+               (dolist (ref (%image-refs (eikonal.harness.llm.llm:message-content message)))
                  (incf image)
-                 (setf (gethash (dsh.llm.llm:attachment-ref-attachment-id ref) ids)
+                 (setf (gethash (eikonal.harness.llm.llm:attachment-ref-attachment-id ref) ids)
                        (request-files-resolve files
-                                              (gethash (dsh.llm.llm:attachment-ref-attachment-id ref)
+                                              (gethash (eikonal.harness.llm.llm:attachment-ref-attachment-id ref)
                                                        versions)
                                               (list :message index :image image))))))
     ids))

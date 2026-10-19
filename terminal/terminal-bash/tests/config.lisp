@@ -4,7 +4,7 @@
 ;;;; resolution is not ported, because the dialect itself is not; every case that
 ;;;; does not name pwsh is here, and the two that do are recorded in LOG.MD's §八.
 
-(in-package #:dsh.terminal.terminal-bash/tests)
+(in-package #:eikonal.harness.terminal.terminal-bash/tests)
 
 (in-suite terminal-bash-suite)
 

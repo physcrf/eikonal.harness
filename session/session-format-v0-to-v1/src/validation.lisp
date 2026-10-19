@@ -30,7 +30,7 @@
 ;;;;   A rendered value is spelled the way the log spells it
 ;;;;     The four refusals that JSON.stringify a value render it with %KEY-TEXT,
 ;;;;     which spells a keyword by its downcased name in quotes — the same
-;;;;     spelling DSH.UTIL.JSON gives that value.  The one refusal whose member
+;;;;     spelling EIKONAL.HARNESS.UTIL.JSON gives that value.  The one refusal whose member
 ;;;;     name is a runtime value renders it with %MEMBER-NAME, as every other
 ;;;;     key-list loop in this module does; the literal member names elsewhere
 ;;;;     are kept as the original wrote them.
@@ -39,7 +39,7 @@
 ;;;;     called as (FUNCALL … TYPE) and answering T or NIL.  NIL stands for the
 ;;;;     absent Set of a vocabulary-neutral read.
 ;;;;   `isAbsolute' is this port's own path test
-;;;;     Node's `path.isAbsolute' is DSH.UTIL.HOME-PATHS:ABSOLUTE-PATH-P, which
+;;;;     Node's `path.isAbsolute' is EIKONAL.HARNESS.UTIL.HOME-PATHS:ABSOLUTE-PATH-P, which
 ;;;;     is the one place this port decides what an absolute path is.
 ;;;;   Unseeded is read as "not T"
 ;;;;     `artifact.header.isSeeded' is tested with `(not (eq … T))' rather than
@@ -52,7 +52,7 @@
 ;;;;     plist answers NIL for a member that is present and false and for one
 ;;;;     that is absent alike.
 
-(in-package #:dsh.session.session-format-v0-to-v1)
+(in-package #:eikonal.harness.session.session-format-v0-to-v1)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The frozen member lists

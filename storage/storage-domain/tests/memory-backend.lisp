@@ -25,7 +25,7 @@
 ;;;;     reachable, so the version map is read with GETHASH's second value.  The
 ;;;;     original compares against `undefined' and reaches the same reading.
 
-(in-package #:dsh.storage.storage-domain/tests)
+(in-package #:eikonal.harness.storage.storage-domain/tests)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Conditions the doubles raise

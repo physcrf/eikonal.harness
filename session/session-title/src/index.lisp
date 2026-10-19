@@ -40,7 +40,7 @@
 ;;;;     `@deepseek-ai/dsh-invariants' companion is recorded as not ported
 ;;;;     throughout this checkout, so its checks have no counterpart here.
 
-(in-package #:dsh.session.session-title)
+(in-package #:eikonal.harness.session.session-title)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -50,7 +50,7 @@
   "The name the title service registers under, as a context key.
 
 Spelled as a symbol every consumer imports rather than a string each spells; see
-DSH.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why.")
+EIKONAL.HARNESS.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why.")
 
 (defparameter +title-projection-key+ "title"
   "The client-visible projection key holding the accepted title string.")
@@ -337,9 +337,9 @@ rule the original states through `.superRefine'."
   (let* ((first (getf state :first))
          (last-seq (getf state :last-seq))
          (count (getf state :count))
-         (empty (and (eq first 'null) (eq last-seq 'null) (= count 0)))
+         (empty (and (json-null-p first) (json-null-p last-seq) (= count 0)))
          (populated (and (consp first)
-                         (not (eq last-seq 'null))
+                         (not (json-null-p last-seq))
                          (> count 0)
                          (<= (getf first :seq) last-seq))))
     (unless (or empty populated)
@@ -369,7 +369,7 @@ and answers the state unchanged, which is upstream's schema plus `.superRefine'.
   (let ((message (%session-title-user-message-of event)))
     (if (null message)
         state
-        (list :first (if (eq (getf state :first) 'null)
+        (list :first (if (json-null-p (getf state :first))
                          message
                          (getf state :first))
               :count (1+ (getf state :count))
@@ -604,7 +604,7 @@ append, and an underivable fallback appends nothing."
   (or (session-title-get service session)
       (let* ((input (%title-input-of service session))
              (first (getf input :first)))
-        (if (eq first 'null)
+        (if (json-null-p first)
             nil
             (let ((title (fallback-session-title
                           (getf first :text)
@@ -769,14 +769,14 @@ explicit refresh signals the provider's own failure."
         (input (%title-input-of service session)))
     (if (or (null registration)
             (getf registration :closing)
-            (eq (getf input :last-seq) 'null))
+            (json-null-p (getf input :last-seq)))
         ;; Explicit refresh is the unpin even without a provider: a standing user
         ;; title must not short-circuit the fallback into a no-op, so re-derive
         ;; and append it over the pin when one is derivable.
         (let ((current (session-title-get service session))
               (first (getf input :first)))
           (if (and (eq (getf (getf current :source) :kind) :user)
-                   (not (eq first 'null)))
+                   (not (json-null-p first)))
               (progn (%append-fallback service session first)
                      (%assert-not-aborted signal)
                      (session-title-get service session))

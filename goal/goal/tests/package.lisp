@@ -5,9 +5,9 @@
 ;;;; projection registry, the agent registry and its scoped dispatcher, the
 ;;;; message builder, and the JSON readers.
 
-(defpackage #:dsh.goal.goal/tests
+(defpackage #:eikonal.harness.goal.goal/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.goal.goal
+  (:import-from #:eikonal.harness.goal.goal
                 #:+goal-service-name+
                 #:+goal-change-version+
                 #:+goal-projection-key+
@@ -65,7 +65,7 @@
                 #:make-exporter
                 #:+log-warn+
                 #:message-args)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:session-store
                 #:session-create
@@ -83,7 +83,7 @@
                 #:event-type
                 #:event-data
                 #:event-seq)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:inbox
@@ -99,7 +99,7 @@
                 #:agent-dispatch-serial
                 #:inbox-next-step
                 #:inbox-next-turn)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-state-of
@@ -108,8 +108,8 @@
                 #:projection-definition-init
                 #:projection-definition-apply
                 #:json-object-field)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
   (:export #:run-tests))

@@ -14,7 +14,7 @@
 ;;;;     A backend instance's configured default and maximum page sizes are passed in, as the
 ;;;;     original's `QueryLimits' does.
 
-(in-package #:dsh.session-query.session-query-sqlite)
+(in-package #:eikonal.harness.session-query.session-query-sqlite)
 
 (define-condition session-query-sqlite-error (error)
   ((code :initarg :code :reader session-query-sqlite-error-code)

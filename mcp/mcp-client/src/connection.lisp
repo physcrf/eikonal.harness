@@ -3,7 +3,7 @@
 ;;;; Port of `resolveReconnectPolicy' in `packages/mcp/mcp-client/src/connection.ts': the
 ;;;; defaults a transport reconnects with, and how a stated policy is validated.
 
-(in-package #:dsh.mcp.mcp-client)
+(in-package #:eikonal.harness.mcp.mcp-client)
 
 (defparameter +reconnect-defaults+
   '(:max-attempts 5 :initial-delay-ms 500 :max-delay-ms 10000 :jitter-p nil)

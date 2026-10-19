@@ -18,7 +18,7 @@
 ;;;;     `foldLegacyPrompt' is the projection's `apply'; registering it with the
 ;;;;     session-projection registry belongs to the composing plugin.
 
-(in-package #:dsh.context.harness-dev-context)
+(in-package #:eikonal.harness.context.harness-dev-context)
 
 (defparameter +harness-source+ "harness:source"
   "Prompt-section and runtime-context name for the implementation checkout.")

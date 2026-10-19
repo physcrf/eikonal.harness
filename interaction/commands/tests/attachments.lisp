@@ -20,7 +20,7 @@
 ;;;;     fires once and is cleared, which is how the cancellation and the plain
 ;;;;     storage failure are injected during admission.
 
-(in-package #:dsh.interaction.commands/tests)
+(in-package #:eikonal.harness.interaction.commands/tests)
 
 (in-suite commands-suite)
 

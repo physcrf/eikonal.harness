@@ -6,7 +6,7 @@
 ;;;; pending-state presenter), the two things the body refuses, and that the plugin
 ;;;; puts exactly one `bash' tool in the registry.
 
-(in-package #:dsh.shell.tool-bash-persistent/tests)
+(in-package #:eikonal.harness.shell.tool-bash-persistent/tests)
 
 (in-suite tool-bash-persistent-suite)
 

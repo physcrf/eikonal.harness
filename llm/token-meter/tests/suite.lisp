@@ -4,7 +4,7 @@
 ;;;; states; the service case mounts the session store, the projection registry,
 ;;;; and the meter, and measures a live session's durable tail.
 
-(in-package #:dsh.llm.token-meter/tests)
+(in-package #:eikonal.harness.llm.token-meter/tests)
 
 (def-suite token-meter-suite
   :description "The token meter: the fixed estimator, the surface plan/commit, route pricing, the three units, and the service.")
@@ -343,10 +343,10 @@ file pricing would never apply while the fixed heuristic was reported as the pri
                        (plug ctx 'session-projection-registry)
                        (plug ctx 'token-meter-runtime)
                        (context-get ctx +token-meter-service-name+))))
-    (is (null (dsh.llm.token-meter::%llm-service (dsh.llm.token-meter::%ctx meter))))
-    (cordis:context-provide ctx 'dsh.llm.llm:llm (list :stub-llm))
+    (is (null (eikonal.harness.llm.token-meter::%llm-service (eikonal.harness.llm.token-meter::%ctx meter))))
+    (cordis:context-provide ctx 'eikonal.harness.llm.llm:llm (list :stub-llm))
     (is (equal (list :stub-llm)
-               (dsh.llm.token-meter::%llm-service (dsh.llm.token-meter::%ctx meter))))))
+               (eikonal.harness.llm.token-meter::%llm-service (eikonal.harness.llm.token-meter::%ctx meter))))))
 
 (defun usage-chunk (time usage)
   "One streamed chunk carrying provider USAGE."
@@ -366,7 +366,7 @@ chunk and request-header branches, which is where an anchored usage comes from."
     (let ((usage (list :input-tokens 20 :output-tokens 7)))
       (session-append session :step/start (list :turn 1 :step 1))
       (session-append session :request/header
-                      (list :header (dsh.core.session:canonical-header
+                      (list :header (eikonal.harness.core.session:canonical-header
                                      (list :config (list :provider "mock" :model "m")))
                             :reason :initial))
       (session-append session :assistant/message
@@ -396,7 +396,7 @@ store the helper does."
   (let* ((ctx (make-context))
          (meter (progn (plug ctx 'session-store)
                        (plug ctx 'session-projection-registry)
-                       (plug ctx 'dsh.llm.llm:llm-runtime)
+                       (plug ctx 'eikonal.harness.llm.llm:llm-runtime)
                        (plug ctx 'token-meter-runtime)
                        (context-get ctx +token-meter-service-name+)))
          (session (session-store-create (store-of ctx) ctx "route")))
@@ -407,9 +407,9 @@ store the helper does."
     (is (= 9 (token-measurement-total-tokens
               (token-meter-runtime-measure
                meter session
-               (dsh.core.session:canonical-header
+               (eikonal.harness.core.session:canonical-header
                 (list :config (list :provider "mock" :model "m")))))))
-    (is (not (null (dsh.llm.token-meter::%llm-service (dsh.llm.token-meter::%ctx meter)))))))
+    (is (not (null (eikonal.harness.llm.token-meter::%llm-service (eikonal.harness.llm.token-meter::%ctx meter)))))))
 
 (test re-marking-an-offloaded-image-replaces-its-member
   "The original spreads the object (`{...image, offloaded: true}'), which REPLACES
@@ -425,7 +425,7 @@ appending one would need the offload plugin's projection definition mounted."
                                         :bytes 16)
                       :offloaded nil))
          (node (make-meter-surface-node :seq 0 :images (vector image)))
-         (marked (dsh.llm.token-meter::%apply-image-offload
+         (marked (eikonal.harness.llm.token-meter::%apply-image-offload
                   (vector node)
                   (list :targets (vector (list :seq 0 :image-indexes (vector 0))))))
          (out (aref (meter-surface-node-images (aref marked 0)) 0))

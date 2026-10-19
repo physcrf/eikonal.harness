@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the inspection query and its page
 
-(in-package #:dsh.extensions.tool-cordis/tests)
+(in-package #:eikonal.harness.extensions.tool-cordis/tests)
 
 (def-suite tool-cordis-suite :description "The tool-cordis inspection query.")
 

@@ -3,7 +3,7 @@
 ;;;; The names of the seam this backend implements are imported rather than
 ;;;; package-prefixed, because a method's generic function and a condition's
 ;;;; class are written far more often than a reader is; everything else is
-;;;; reached with its own package prefix, the way DSH.LLM.LLM-DEEPSEEK reaches
+;;;; reached with its own package prefix, the way EIKONAL.HARNESS.LLM.LLM-DEEPSEEK reaches
 ;;;; its dependencies.
 ;;;;
 ;;;; FSIO.LISP is Cordis-free mechanics and INDEX.LISP is the service, which is
@@ -12,9 +12,9 @@
 ;;;;
 ;;;; `win32.ts` is not ported; see FSIO.LISP's header.
 
-(defpackage #:dsh.fs.fs-local
+(defpackage #:eikonal.harness.fs.fs-local
   (:use #:cl)
-  (:import-from #:dsh.fs.fs
+  (:import-from #:eikonal.harness.fs.fs
                 #:file-system
                 #:fs-error
                 #:make-fs-error

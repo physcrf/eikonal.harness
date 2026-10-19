@@ -1,6 +1,6 @@
 ;;;; framing.lisp --- the model-facing reminder text
 
-(in-package #:dsh.schedule.schedule/tests)
+(in-package #:eikonal.harness.schedule.schedule/tests)
 
 (in-suite schedule-suite)
 
@@ -31,8 +31,8 @@
     ;; The payload is valid JSON and keeps the delivery order.
     (let* ((json (subseq text (+ (search "reminders_json: " text)
                                  (length "reminders_json: "))))
-           (parsed (dsh.util.json:json-parse json)))
+           (parsed (eikonal.harness.util.json:json-parse json)))
       (is (= 2 (length parsed)))
-      (is (equal "a" (dsh.util.json:json-object-field (aref parsed 0) "schedule_id")))
-      (is (equal "b" (dsh.util.json:json-object-field (aref parsed 1) "schedule_id")))
-      (is (equal "two" (dsh.util.json:json-object-field (aref parsed 1) "reminder_prompt"))))))
+      (is (equal "a" (eikonal.harness.util.json:json-object-field (aref parsed 0) "schedule_id")))
+      (is (equal "b" (eikonal.harness.util.json:json-object-field (aref parsed 1) "schedule_id")))
+      (is (equal "two" (eikonal.harness.util.json:json-object-field (aref parsed 1) "reminder_prompt"))))))

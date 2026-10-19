@@ -6,9 +6,9 @@
 ;;;; the agent seam, the session log, the message builder, the temporary abort
 ;;;; signal, and the JSON field reader.
 
-(defpackage #:dsh.plan.plan-mode/tests
+(defpackage #:eikonal.harness.plan.plan-mode/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.plan.plan-mode
+  (:import-from #:eikonal.harness.plan.plan-mode
                 #:+plan-mode-service-name+
                 #:+exit-plan-mode-name+
                 #:+plan-policy-section-name+
@@ -42,7 +42,7 @@
                 #:fiber-state
                 #:fiber-await
                 #:fiber-dispose)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime
                 #:define-content-tool-fixture
@@ -50,17 +50,17 @@
                 #:tool-runtime-get
                 #:tool-runtime-schemas
                 #:tool-runtime-execute)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt
                 #:system-prompt-assemble)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-session
                 #:agent-inject
                 #:agent-events
                 #:agent-dispatch-waterfall)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:session-create
                 #:session-id
@@ -69,9 +69,9 @@
                 #:event-type
                 #:event-data
                 #:event-seq)
-  (:import-from #:dsh.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent-loop
                 #:+turn-boundary-projection-definition+)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-register
@@ -79,11 +79,11 @@
                 #:session-projection-registry-snapshot
                 #:projection-definition-init
                 #:projection-definition-apply)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)
   (:export #:run-tests))

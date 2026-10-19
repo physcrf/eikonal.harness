@@ -20,7 +20,7 @@
 ;;;;     and have no such ceiling — so the check has no counterpart and is omitted;
 ;;;;     the four positive-finite checks remain.
 
-(in-package #:dsh.shell.bash-local)
+(in-package #:eikonal.harness.shell.bash-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The model-friendly environment

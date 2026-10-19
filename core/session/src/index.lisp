@@ -40,12 +40,12 @@
 ;;;;     is logged instead of becoming unhandled.  A Common Lisp listener
 ;;;;     returns a value, so only the synchronous throw is contained.
 ;;;;   `deepFreeze' is the identity
-;;;;     See DSH.UTIL.VALUES.  The calls are kept where the original makes them,
+;;;;     See EIKONAL.HARNESS.UTIL.VALUES.  The calls are kept where the original makes them,
 ;;;;     because each one names a contract — a derived fold published to many
 ;;;;     readers, a header a comparison depends on — that the port states and
 ;;;;     cannot enforce.
 
-(in-package #:dsh.core.session)
+(in-package #:eikonal.harness.core.session)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Store attachments
@@ -522,3 +522,34 @@ in it are shared and frozen, so a consumer cannot reach the log through them."
 The original durable event is unchanged.  Answers NIL when EVENT produces no
 message."
   (surface-manager-derive-event-message (%session-surface-manager session) event))
+
+;;; ---------------------------------------------------------------------------
+;;; Inspection
+;;; ---------------------------------------------------------------------------
+;;; A session is the object a REPL user reaches for first, and the default
+;;; printer showed only `#<SESSION {id}>'.  These two methods are the Lisp-side
+;;; equivalent of the durable log's header: they read the log, never mutate it.
+
+(defmethod print-object ((session session) stream)
+  "Print SESSION as its id and log length, without deriving the transcript."
+  (print-unreadable-object (session stream :type t :identity t)
+    (format stream "~a events=~d"
+            (session-id session)
+            (length (%session-log session)))))
+
+(defmethod describe-object ((session session) stream)
+  "Describe SESSION's header and derived history for the REPL."
+  (let* ((header (session-header session))
+         (messages (length (session-derive-messages session))))
+    (format stream "~&~a~%  id: ~a~%  created-at: ~a~%"
+            session
+            (session-id session)
+            (session-header-created-at header))
+    (format stream "  cwd: ~a~%  parent: ~a~%  origin: ~a~%"
+            (or (session-header-cwd header) "(none)")
+            (or (session-header-parent-session header) "(none)")
+            (or (session-header-origin header) ":root"))
+    (format stream "  events: ~d (inherited ~d)~%  messages: ~d~%"
+            (length (%session-log session))
+            (session-inherited-event-count session)
+            messages)))

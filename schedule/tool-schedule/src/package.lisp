@@ -1,8 +1,8 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.schedule.tool-schedule
+(defpackage #:eikonal.harness.schedule.tool-schedule
   (:use #:cl)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:define-tool)
   (:export
    #:schedule-tool-error

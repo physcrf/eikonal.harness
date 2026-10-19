@@ -13,7 +13,7 @@
 ;;;;     `COMPUTER-USE-PROVIDER-NAME-OF' is the identity function; it exists so a
 ;;;;     provider names its registration in one place.
 
-(in-package #:dsh.computer-use.computer-use)
+(in-package #:eikonal.harness.computer-use.computer-use)
 
 (defstruct (computer-use-registry (:constructor make-computer-use-registry))
   "The capability's single provider slot."

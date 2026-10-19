@@ -4,9 +4,9 @@
 ;;;; through the ported seam: the summary, definition, invocation, and resource
 ;;;; accessors the two cases assert against.
 
-(defpackage #:dsh.skill.skill-badge/tests
+(defpackage #:eikonal.harness.skill.skill-badge/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.skill.skill-badge
+  (:import-from #:eikonal.harness.skill.skill-badge
                 #:+skill-badge-description+
                 #:+skill-badge-plugin-name+
                 #:+skill-badge-provider-name+
@@ -18,7 +18,7 @@
                 #:context-plugin
                 #:fiber-dispose
                 #:make-context)
-  (:import-from #:dsh.skill.skill
+  (:import-from #:eikonal.harness.skill.skill
                 #:+skills-service-name+
                 #:skill-definition-content
                 #:skill-invocation-policy-model-invocable

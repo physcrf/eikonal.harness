@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the remote access decisions
 
-(in-package #:dsh.api.remote-access/tests)
+(in-package #:eikonal.harness.api.remote-access/tests)
 
 (def-suite remote-access-suite :description "The remote access decisions.")
 

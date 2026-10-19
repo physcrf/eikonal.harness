@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.llm.llm/tests)
+(in-package #:eikonal.harness.llm.llm/tests)
 
 (def-suite llm-suite
   :description "The provider-neutral LLM vocabulary and the algorithms over it.")

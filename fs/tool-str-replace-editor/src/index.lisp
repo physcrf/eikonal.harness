@@ -14,16 +14,16 @@
 ;;;;
 ;;;;   `FsInfo', `FsTarget', and `FsWriteIntent' are plists
 ;;;;     The original reads properties off typed objects; here they are the
-;;;;     plists DSH.FS.FS's readers answer, and the readers are called where the
+;;;;     plists EIKONAL.HARNESS.FS.FS's readers answer, and the readers are called where the
 ;;;;     original writes a property.
 ;;;;   `ctx.fs' and `ctx.sandboxPolicy' are context reads at use time
 ;;;;     `ctx.fs.resolve(…)' and `ctx.get('sandboxPolicy')' read services the
 ;;;;     original reaches through a traceable proxy.  Here the filesystem is read
 ;;;;     with CONTEXT-GET under the seam's own name, and the policy from the ROOT
 ;;;;     context, where a deployment-wide service is visible from every scope —
-;;;;     the context DSH.CORE.TOOLS reaches for the same reason.
+;;;;     the context EIKONAL.HARNESS.CORE.TOOLS reaches for the same reason.
 ;;;;   The `fs/*' actor carries the calling session as its agent member
-;;;;     DSH.FS.FS-OBSERVATION-POLICY's owner seam reads `actor.agent.session'; the
+;;;;     EIKONAL.HARNESS.FS.FS-OBSERVATION-POLICY's owner seam reads `actor.agent.session'; the
 ;;;;     ambient tool execution this port hands the events carries a LIVE AGENT
 ;;;;     object, which that seam's default reader cannot see.  The events'
 ;;;;     `:AGENT' member is therefore the session plist the seam reads, with every
@@ -32,7 +32,7 @@
 ;;;;     The write intent and edit guard are fresh plists handed to one write, so
 ;;;;     the original's detaching copy has nothing to detach here.
 ;;;;   `HarnessError' is not built here
-;;;;     The two mutation families reuse DSH.FS.FS:MAKE-FS-ERROR and its code set,
+;;;;     The two mutation families reuse EIKONAL.HARNESS.FS.FS:MAKE-FS-ERROR and its code set,
 ;;;;     which is what the original does; every untagged refusal is this package's
 ;;;;     own condition (see errors.lisp).
 ;;;;   `apply' is REGISTER-STR-REPLACE-EDITOR
@@ -45,7 +45,7 @@
 ;;;;     into `omitted'.  `str_replace.new_str' is the one place the original keeps
 ;;;;     the two apart — a stated null is refused there — so it reads the raw value.
 
-(in-package #:dsh.fs.tool-str-replace-editor)
+(in-package #:eikonal.harness.fs.tool-str-replace-editor)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names, description, and configuration
@@ -110,7 +110,7 @@ resolves to the same value and an explicit one stands — including a stated
 
 (defun %nullish (value)
   "VALUE with the JSON null folded into NIL, the original's `?? undefined' operand."
-  (if (eq value 'null) nil value))
+  (if (json-null-p value) nil value))
 
 (defun %optional (args key)
   "KEY's value in ARGS, with a stated null treated as omitted."
@@ -418,7 +418,7 @@ VIEW-RANGE, when supplied, is a two-element integer vector selecting lines."
 
 NEW-STR is the raw wire value: a stated null is refused, while an omitted one
 deletes the match."
-  (when (eq new-str 'null)
+  (when (json-null-p new-str)
     (error 'replace-new-str-null-error))
   (let* ((fs (cordis:context-get ctx +fs-service-name+))
          (signal (getf exec :signal))
@@ -515,7 +515,7 @@ deletes the match."
 (defun %present-old-text (args)
   "The diff's replaced text, a stated or absent null staying the null placeholder."
   (let ((value (%wire args "old_str")))
-    (if (or (null value) (eq value 'null)) 'null value)))
+    (if (or (null value) (json-null-p value)) 'null value)))
 
 (defun present-editor-call (args)
   "Present one pending call, by the selected command."
@@ -545,7 +545,7 @@ deletes the match."
          (list :card :generic
                :title (format nil "insert ~a" path)
                :kind :edit
-               :locations (vector (if (or (null line) (eq line 'null))
+               :locations (vector (if (or (null line) (json-null-p line))
                                       (list :path path)
                                       (list :path path :line (max 1 (1+ line))))))))
       (t nil))))

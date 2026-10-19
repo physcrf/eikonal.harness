@@ -1,6 +1,6 @@
 ;;;; notice.lisp --- the persisted notice convention
 
-(in-package #:dsh.spill.spill-policy/tests)
+(in-package #:eikonal.harness.spill.spill-policy/tests)
 
 (in-suite spill-policy-suite)
 

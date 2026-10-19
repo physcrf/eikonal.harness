@@ -1,8 +1,8 @@
 ;;;; package.lisp --- package definition for the test suite
 
-(defpackage #:dsh.attachment.attachment/tests
+(defpackage #:eikonal.harness.attachment.attachment/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.attachment.attachment
+  (:import-from #:eikonal.harness.attachment.attachment
                 #:+attachments-service-name+
                 #:attachment-store
                 #:attachment-store-image-limits
@@ -43,7 +43,7 @@
                 #:long-edge-dimensions
                 #:projected-dimensions-width
                 #:projected-dimensions-height)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort)
   (:export #:run-tests))

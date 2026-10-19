@@ -9,7 +9,7 @@
 ;;;;     session facts they need — the token, the request failure, the client version —
 ;;;;     are arguments, so each refusal is testable on its own.
 
-(in-package #:dsh.llm.llm-deepseek-account)
+(in-package #:eikonal.harness.llm.llm-deepseek-account)
 
 (defparameter +provider-route+ "deepseek-account"
   "The provider route this package authenticates.")
@@ -31,12 +31,12 @@ version to install, the other says this build does not support the model."
   (cond
     ((null refusal) nil)
     ((eq (getf refusal :kind) :upgrade-required)
-     (error 'dsh.llm.llm:llm-error
+     (error 'eikonal.harness.llm.llm:llm-error
             :code "CLIENT_UPGRADE_REQUIRED"
             :message (format nil "DeepSeek model ~s requires DeepSeek Harness ~a or later; current version is ~a"
                              model (getf refusal :required-version) client-version)))
     ((eq (getf refusal :kind) :unsupported)
-     (error 'dsh.llm.llm:llm-error
+     (error 'eikonal.harness.llm.llm:llm-error
             :code "MODEL_UNSUPPORTED"
             :message (format nil "DeepSeek model ~s is not supported by DeepSeek Harness; current version is ~a"
                              model client-version)))
@@ -44,7 +44,7 @@ version to install, the other says this build does not support the model."
 
 (defun sign-in-required-error ()
   "The refusal an account request answers with no token."
-  (error 'dsh.llm.llm:llm-error
+  (error 'eikonal.harness.llm.llm:llm-error
          :code "ACCOUNT_SIGN_IN_REQUIRED"
          :message "Sign in to DeepSeek to use the account provider. The request destination must allow account authentication."))
 
@@ -61,7 +61,7 @@ A quota failure belongs to the account service once it is signed in, and a 401 m
 the token was rejected — the caller removes that token, and the removal's own failure
 must never replace the inference failure."
   (cond
-    ((equal code dsh.llm.llm:+quota-exceeded-code+)
+    ((equal code eikonal.harness.llm.llm:+quota-exceeded-code+)
      (list :code +account-quota-exceeded-code+ :message message :status status))
     ((eql status 401)
      (list :code +account-token-invalid-code+ :message message :status status))

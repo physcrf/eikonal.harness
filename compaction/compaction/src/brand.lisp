@@ -8,7 +8,7 @@
 ;;;; runtime counterpart is the same string — so an identity is a plain string
 ;;;; here and the constructor is an identity function under the same name.
 
-(in-package #:dsh.compaction.compaction)
+(in-package #:eikonal.harness.compaction.compaction)
 
 (defun compaction-id (id)
   "Brand ID as a compaction identity, answering it unchanged.

@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:dsh.util.crypto/tests
-  (:use #:cl #:fiveam #:dsh.util.crypto)
+(defpackage #:eikonal.harness.util.crypto/tests
+  (:use #:cl #:fiveam #:eikonal.harness.util.crypto)
   (:export #:run-tests))

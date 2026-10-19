@@ -13,7 +13,7 @@
 ;;;;     Bodies are read with the port's JSON parser, so a plugin-owned member survives as the
 ;;;;     string-keyed plist it is.
 
-(in-package #:dsh.lsp.lsp-stdio)
+(in-package #:eikonal.harness.lsp.lsp-stdio)
 
 (defparameter +max-header-bytes+ 65536
   "Cap on the header section, so a server that never sends the separator cannot grow without end.")
@@ -26,7 +26,7 @@
 
 The length counts **bytes**, not characters: a message holding non-ASCII text would otherwise
 be truncated by the server at the first multibyte character."
-  (let* ((body (dsh.util.json:json-stringify message))
+  (let* ((body (eikonal.harness.util.json:json-stringify message))
          (octets (sb-ext:string-to-octets body :external-format :utf-8)))
     (concatenate 'string
                  (format nil "Content-Length: ~a~c~c~c~c" (length octets) #\Return #\Newline
@@ -39,7 +39,7 @@ be truncated by the server at the first multibyte character."
 
 (defstruct (message-decoder (:constructor %make-message-decoder (max-message-bytes)))
   (max-message-bytes (error "a maximum message size is required") :read-only t)
-  (buffer (dsh.util.buffer:make-byte-buffer)))
+  (buffer (eikonal.harness.util.buffer:make-byte-buffer)))
 
 (defun make-message-decoder (&key max-message-bytes)
   "A decoder that refuses any single framed body larger than MAX-MESSAGE-BYTES."
@@ -47,7 +47,7 @@ be truncated by the server at the first multibyte character."
 
 (defun %header-text (buffer end)
   "BUFFER's first END octets as ASCII text."
-  (sb-ext:octets-to-string (dsh.util.buffer:buffer-contents buffer :start 0 :end end)
+  (sb-ext:octets-to-string (eikonal.harness.util.buffer:buffer-contents buffer :start 0 :end end)
                            :external-format :ascii))
 
 (defun %content-length (header-text)
@@ -71,13 +71,13 @@ be truncated by the server at the first multibyte character."
 
 (defun %consume (decoder count)
   "Drop COUNT octets from DECODER's buffer."
-  (dsh.util.buffer:buffer-drop-prefix (message-decoder-buffer decoder) count))
+  (eikonal.harness.util.buffer:buffer-drop-prefix (message-decoder-buffer decoder) count))
 
 (defun %next-message (decoder)
   "The next complete message from DECODER, or `:incomplete'."
   (let* ((buffer (message-decoder-buffer decoder))
-         (length (dsh.util.buffer:buffer-length buffer))
-         (separator (dsh.util.buffer:buffer-find-sequence buffer +header-separator+)))
+         (length (eikonal.harness.util.buffer:buffer-length buffer))
+         (separator (eikonal.harness.util.buffer:buffer-find-sequence buffer +header-separator+)))
     (unless separator
       (when (> length +max-header-bytes+)
         (error "LSP header exceeded ~a bytes without a terminator" +max-header-bytes+))
@@ -93,11 +93,11 @@ be truncated by the server at the first multibyte character."
       (when (< length (+ body-start content-length))
         (return-from %next-message :incomplete))
       (let ((body (sb-ext:octets-to-string
-                   (dsh.util.buffer:buffer-contents buffer :start body-start
+                   (eikonal.harness.util.buffer:buffer-contents buffer :start body-start
                                                     :end (+ body-start content-length))
                    :external-format :utf-8)))
         (%consume decoder (+ body-start content-length))
-        (handler-case (dsh.util.json:json-parse body)
+        (handler-case (eikonal.harness.util.json:json-parse body)
           (error (condition)
             (error "LSP message body was not valid JSON: ~a" condition)))))))
 
@@ -107,7 +107,7 @@ be truncated by the server at the first multibyte character."
 CHUNK is an octet vector.  A chunk may end mid-header or mid-body; the decoder answers
 `:incomplete' for that piece and resumes where it stopped on the next push, which is what a
 byte stream requires."
-  (dsh.util.buffer:buffer-append (message-decoder-buffer decoder) chunk)
+  (eikonal.harness.util.buffer:buffer-append (message-decoder-buffer decoder) chunk)
   (let ((messages '()))
     (loop for message = (%next-message decoder)
           until (eq message :incomplete)

@@ -541,3 +541,16 @@ here has an initform, so none of them can be unbound."
             (if (typep fiber 'plugin-fiber)
                 (plugin-runtime-name (fiber-runtime fiber))
                 "root"))))
+
+(defmethod describe-object ((fiber fiber) stream)
+  "Describe FIBER's state, identity, parent, plugin, and last error."
+  (format stream "~&~a~%  state: ~a~%  uid: ~a~%  plugin: ~a~%"
+          fiber
+          (fiber-state-name fiber)
+          (fiber-uid fiber)
+          (if (typep fiber 'plugin-fiber)
+              (plugin-runtime-name (fiber-runtime fiber))
+              "root"))
+  (format stream "  parent: ~a~%  error: ~a~%"
+          (or (fiber-parent fiber) "(none)")
+          (or (fiber-error fiber) "(none)")))

@@ -8,7 +8,7 @@
 ;;;; LOCAL-SUBPROCESS-RUNTIME-INTERNALS and the collector's own internals, are
 ;;;; the seams the original's specs reach as well.
 
-(in-package #:dsh.subprocess.subprocess-local/tests)
+(in-package #:eikonal.harness.subprocess.subprocess-local/tests)
 
 (def-suite subprocess-local-suite
   :description "The local subprocess backend: executable resolution, the spawn request and its handle, the bounded collector, and the service.")
@@ -248,7 +248,7 @@ writes below the process's own private directory."
 
 (defun live-handles (runtime)
   "The handles RUNTIME still owns."
-  (dsh.subprocess.subprocess-local::%live-handles runtime))
+  (eikonal.harness.subprocess.subprocess-local::%live-handles runtime))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point
@@ -276,9 +276,9 @@ PRIVATE-SPILL-DIR memoizes."
            passed)
       (dolist (directory *scratch-dirs*)
         (unless (remove-scratch directory) (incf leaked)))
-      (let ((private dsh.subprocess.subprocess-local::*default-spill-dir*))
+      (let ((private eikonal.harness.subprocess.subprocess-local::*default-spill-dir*))
         (when private
           (unless (remove-scratch private) (incf leaked))
-          (setf dsh.subprocess.subprocess-local::*default-spill-dir* nil))))
+          (setf eikonal.harness.subprocess.subprocess-local::*default-spill-dir* nil))))
     (when (plusp leaked)
       (error "~d scratch dir(s) could not be removed" leaked))))

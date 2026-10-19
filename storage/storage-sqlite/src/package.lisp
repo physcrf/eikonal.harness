@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.storage.storage-sqlite
+(defpackage #:eikonal.harness.storage.storage-sqlite
   (:use #:cl)
   (:export
    #:+storage-sqlite-schema-version+

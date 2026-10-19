@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.context.harness-dev-context/tests
+(defpackage #:eikonal.harness.context.harness-dev-context/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.context.harness-dev-context
+  (:import-from #:eikonal.harness.context.harness-dev-context
                 #:+harness-source+
                 #:+web-surface+
                 #:+harness-source-guidance+

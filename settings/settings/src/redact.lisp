@@ -40,7 +40,7 @@
 ;;;; verbatim, with nothing recording that it was missed.  Reproducing the gap is
 ;;;; the faithful choice while the fail-closed behaviour does not exist upstream.
 
-(in-package #:dsh.settings.settings)
+(in-package #:eikonal.harness.settings.settings)
 
 (defun secret-node-p (node)
   "Whether NODE declares itself a secret."

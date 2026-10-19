@@ -4,8 +4,8 @@
 ;;;; and `storage.ts' that are not already seam conditions.  Every one upstream
 ;;;; is an untagged platform Error, so the only thing a caller can match is the
 ;;;; wording; the class and its `code' are new information rather than a ported
-;;;; shape, following DSH.STORAGE.STORAGE-JSON and
-;;;; DSH.SESSION.SESSION-FORMAT-CATALOG.
+;;;; shape, following EIKONAL.HARNESS.STORAGE.STORAGE-JSON and
+;;;; EIKONAL.HARNESS.SESSION.SESSION-FORMAT-CATALOG.
 ;;;;
 ;;;; Where upstream already throws a seam condition the seam's is reused and
 ;;;; nothing is authored here: `SessionAlreadyOwnedError' for the lease,
@@ -56,7 +56,7 @@
 ;;;;     and a message that spells the name in upper case, which is what a caller
 ;;;;     matching `/ENOTDIR/' needs.
 
-(in-package #:dsh.session.session-persistence-jsonl)
+(in-package #:eikonal.harness.session.session-persistence-jsonl)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

@@ -4,9 +4,9 @@
 ;;;; frames as bytes rather than through a mock: the same object graph a
 ;;;; subprocess backend builds around a child's stdio.
 
-(defpackage #:dsh.sdk.protocol/tests
+(defpackage #:eikonal.harness.sdk.protocol/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.sdk.protocol
+  (:import-from #:eikonal.harness.sdk.protocol
                 #:json-rpc-line-transport
                 #:json-rpc-line-transport-close
                 #:json-rpc-line-transport-closed-p
@@ -27,11 +27,11 @@
                 #:json-rpc-transport-error-code
                 #:json-rpc-transport-error-message
                 #:make-json-rpc-line-transport)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field
                 #:json-parse)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:make-abort-signal)
   (:export #:run-tests))

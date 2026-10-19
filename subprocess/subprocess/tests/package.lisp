@@ -7,6 +7,6 @@
 ;;;; descriptors and names the few calls it makes with their package prefix, so
 ;;;; the set it may reach is visible where it is used rather than everywhere.
 
-(defpackage #:dsh.subprocess.subprocess/tests
-  (:use #:cl #:fiveam #:dsh.subprocess.subprocess)
+(defpackage #:eikonal.harness.subprocess.subprocess/tests
+  (:use #:cl #:fiveam #:eikonal.harness.subprocess.subprocess)
   (:export #:run-tests))

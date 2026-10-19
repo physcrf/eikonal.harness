@@ -1,6 +1,6 @@
 ;;;; tree.lisp --- the two faces, their omissions, and the mounted tree
 
-(in-package #:dsh.boot.standard-driver/tests)
+(in-package #:eikonal.harness.boot.standard-driver/tests)
 
 (in-suite standard-driver-suite)
 
@@ -87,22 +87,22 @@ whole face from 0.2.1.")
          (let ((inactive (getf driver :inactive)))
            (is (null inactive)
                (format nil "inactive rows:~%~{~a~%~}"
-                       (mapcar #'dsh.boot.standard-driver::%inactive-text inactive)))
+                       (mapcar #'eikonal.harness.boot.standard-driver::%inactive-text inactive)))
            ;; The tree mounted the host registries and the agent-face tools.
            (let* ((ctx (getf driver :ctx))
                   (presets (cordis:context-get
-                            ctx dsh.preset.agent-preset-registry:+agent-presets-service-name+)))
-             (is (not (null (cordis:context-get ctx dsh.core.tools:+tool-runtime-service-name+))))
-             (is (not (null (cordis:context-get ctx dsh.core.session:+sessions-service-name+))))
-             (is (not (null (cordis:context-get ctx dsh.core.agent:+agents-service-name+))))
+                            ctx eikonal.harness.preset.agent-preset-registry:+agent-presets-service-name+)))
+             (is (not (null (cordis:context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+))))
+             (is (not (null (cordis:context-get ctx eikonal.harness.core.session:+sessions-service-name+))))
+             (is (not (null (cordis:context-get ctx eikonal.harness.core.agent:+agents-service-name+))))
              ;; The declarative preset registry is mounted and reaches the
              ;; projection its selections are recorded through.
-             (is (typep presets 'dsh.preset.agent-preset-registry:agent-preset-registry))
+             (is (typep presets 'eikonal.harness.preset.agent-preset-registry:agent-preset-registry))
              (is (string= "standard"
-                          (dsh.preset.agent-preset-registry:agent-preset-default-id
-                           (dsh.preset.agent-preset-registry:agent-preset-registry-policy presets))))
+                          (eikonal.harness.preset.agent-preset-registry:agent-preset-default-id
+                           (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-policy presets))))
              (is (not (null (cordis:context-get
-                             ctx dsh.session.session-projection:+session-projections-service-name+))))))
+                             ctx eikonal.harness.session.session-projection:+session-projections-service-name+))))))
       (funcall (getf driver :stop)))))
 
 (test a-read-only-deployment-activates-every-row-too
@@ -118,7 +118,7 @@ whole face from 0.2.1.")
          (let ((inactive (getf driver :inactive)))
            (is (null inactive)
                (format nil "inactive rows:~%~{~a~%~}"
-                       (mapcar #'dsh.boot.standard-driver::%inactive-text inactive))))
+                       (mapcar #'eikonal.harness.boot.standard-driver::%inactive-text inactive))))
       (funcall (getf driver :stop)))))
 
 (test the-mounted-tree-holds-exactly-the-declared-rows

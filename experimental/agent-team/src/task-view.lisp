@@ -11,7 +11,7 @@
 ;;;;   A warning is text
 ;;;;     The original collects a `Set<string>'; the view carries the same strings in order.
 
-(in-package #:dsh.experimental.agent-team)
+(in-package #:eikonal.harness.experimental.agent-team)
 
 (defparameter +task-statuses+ '(:pending :in_progress :completed)
   "Every status a durable task may carry.")

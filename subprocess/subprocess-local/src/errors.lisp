@@ -34,7 +34,7 @@
 ;;;;
 ;;;;   The grace ceiling is not named, because there is none
 ;;;;     The original refuses a `graceMs' above `MAX_TIMER_DELAY_MS' and names that
-;;;;     ceiling in the sentence.  DSH.UTIL.TIMEOUT records why this port has no
+;;;;     ceiling in the sentence.  EIKONAL.HARNESS.UTIL.TIMEOUT records why this port has no
 ;;;;     such ceiling -- Node clamps a larger `setTimeout' to one millisecond and
 ;;;;     SBCL neither clamps nor has a bound a caller could reach -- so the check
 ;;;;     here is positivity and finiteness and the sentence stops there.
@@ -45,7 +45,7 @@
 ;;;;     `util.inspect'.  It is called only by the two launches this port does not
 ;;;;     have; see SPAWN.LISP's header.
 
-(in-package #:dsh.subprocess.subprocess-local)
+(in-package #:eikonal.harness.subprocess.subprocess-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

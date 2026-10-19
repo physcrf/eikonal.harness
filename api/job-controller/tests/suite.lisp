@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the roster projection
 
-(in-package #:dsh.api.job-controller/tests)
+(in-package #:eikonal.harness.api.job-controller/tests)
 
 (def-suite job-controller-suite :description "The job controller's roster projection.")
 

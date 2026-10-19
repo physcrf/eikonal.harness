@@ -39,7 +39,7 @@
 ;;;;     `:WORKSPACE-WRITE', and the profile builder compares them with EQ.
 ;;;;
 ;;;;   Runner facts are plists and vectors
-;;;;     `ConfinedArgv' members are read from the plist DSH.SANDBOX.SANDBOX:
+;;;;     `ConfinedArgv' members are read from the plist EIKONAL.HARNESS.SANDBOX.SANDBOX:
 ;;;;     SANDBOX-CONFINE documents, exactly as the bash-sandbox consumer reads
 ;;;;     them, and a rule's signature list is a vector.
 ;;;;
@@ -49,7 +49,7 @@
 ;;;;     runner, which this port does not carry.  The bubblewrap rung owns no
 ;;;;     server-lifetime state, so the provider registers no disposer.
 
-(in-package #:dsh.sandbox.local)
+(in-package #:eikonal.harness.sandbox.local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Shared spellings
@@ -79,7 +79,7 @@ carried.  A platform absent from this list has no chain and confines nothing.
 The runner names are keywords, like every other part of this seam's vocabulary: a
 `Runner' is the closed union upstream spells `'bwrap' | 'landlock' | 'seatbelt' |
 'windows-acl'', and the port spells a TS string-literal union as keywords so that
-`case' and plain `assoc' can dispatch by EQL (see DSH.SANDBOX.SANDBOX-POLICY's
+`case' and plain `assoc' can dispatch by EQL (see EIKONAL.HARNESS.SANDBOX.SANDBOX-POLICY's
 header for the same reading of the mode union).  The chain's runners are the keys
 of +STATIC-ENFORCEMENT+, +DENIAL-SIGNATURES+, and +RUNNER-FAILURE-RULES+, and
 %PROBE-RUNNER / %RUNNER-ARGV dispatch on them.")
@@ -361,8 +361,8 @@ decides, failing closed when it has no usable rung.  SIGNAL is the caller's
 cancellation signal, checked before anything else: upstream's first step in
 `confine' is `signal?.throwIfAborted()', and a cancelled caller must not pay for a
 runner probe (seconds long on a cold machine)."
-  (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
-    (let ((reason (dsh.util.timeout:abort-signal-reason signal)))
+  (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
+    (let ((reason (eikonal.harness.util.timeout:abort-signal-reason signal)))
       (if (typep reason 'condition)
           (error reason)
           (error "~a" reason))))
@@ -370,7 +370,7 @@ runner probe (seconds long on a cold machine)."
   ;; `policy = { ...policy, workspaceRoot: canonicalPath(policy.workspaceRoot) }':
   ;; the grant must name the path the kernel resolves, not the caller's spelling.
   ;; The seam documents the policy as fully specified, but its one producer
-  ;; (DSH.SANDBOX.SANDBOX-POLICY) deliberately PRESERVES the root's spelling, so
+  ;; (EIKONAL.HARNESS.SANDBOX.SANDBOX-POLICY) deliberately PRESERVES the root's spelling, so
   ;; the resolution happens here — the same place the original does it.  A copy
   ;; keeps the caller's plist intact.
   (let ((policy (copy-list policy)))

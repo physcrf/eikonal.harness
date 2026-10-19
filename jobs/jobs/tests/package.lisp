@@ -1,8 +1,8 @@
 ;;;; package.lisp --- package definition for the test suite
 
-(defpackage #:dsh.jobs.jobs/tests
+(defpackage #:eikonal.harness.jobs.jobs/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.jobs.jobs
+  (:import-from #:eikonal.harness.jobs.jobs
                 #:+jobs-service-name+
                 #:job-registry
                 #:job-registry-start

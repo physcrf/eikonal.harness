@@ -8,13 +8,13 @@
 ;;;;   `JSON.stringify' is JSON-STRINGIFY
 ;;;;     `Objective: ${JSON.stringify(goal.objective)}' quotes and escapes the
 ;;;;     objective so a multi-line or quote-bearing objective cannot break the
-;;;;     delimiters around it.  DSH.UTIL.JSON's writer spells a Common Lisp string
+;;;;     delimiters around it.  EIKONAL.HARNESS.UTIL.JSON's writer spells a Common Lisp string
 ;;;;     the same way, so the objective reaches the model as the same JSON string.
 ;;;;   The block is a vector, not an array
 ;;;;     `ContentBlock[]' is a JSON array, and this port's array is a general
 ;;;;     vector everywhere message content is built.
 
-(in-package #:dsh.goal.goal-round-driver)
+(in-package #:eikonal.harness.goal.goal-round-driver)
 
 (defparameter +goal-round-continuation-instruction+
   "Continue working toward the objective in this same session. Treat the current workspace, tool results, and durable session state as authoritative; inspect them instead of assuming earlier narration is still current. Make concrete progress and verify the result. Before claiming completion, gather evidence that the whole objective is achieved, read the current goal, and mark it complete. If work remains, leave the goal active for the next round. Follow the configured goal-tool policy before reporting a blocker."

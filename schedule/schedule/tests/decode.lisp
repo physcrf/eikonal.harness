@@ -1,6 +1,6 @@
 ;;;; decode.lisp --- the durable record and change decoders
 
-(in-package #:dsh.schedule.schedule/tests)
+(in-package #:eikonal.harness.schedule.schedule/tests)
 
 (in-suite schedule-suite)
 

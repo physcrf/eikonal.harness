@@ -14,7 +14,7 @@
 ;;;; failure here would look like a transport that answered nothing, which is
 ;;;; the wrong lesson to learn from a broken test.
 
-(in-package #:dsh.util.http/tests)
+(in-package #:eikonal.harness.util.http/tests)
 
 (defstruct (mock-server (:constructor %make-mock-server))
   "A listener, its thread, and what it has received."
@@ -248,7 +248,7 @@ serves one connection at a time and then exits on its own."
     (setf (mock-server-thread server)
           (bordeaux-threads:make-thread
            (lambda () (serve-connections server connections))
-           :name "dsh.util.http mock server"))
+           :name "eikonal.harness.util.http mock server"))
     server))
 
 (defun mock-server-authority (server)

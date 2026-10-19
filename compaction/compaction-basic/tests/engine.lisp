@@ -25,7 +25,7 @@
 ;;;;   * the loader-composition spec needs `cordis-loader', the YAML composition,
 ;;;;     and four unported services, so it has no counterpart.
 
-(in-package #:dsh.compaction.compaction-basic/tests)
+(in-package #:eikonal.harness.compaction.compaction-basic/tests)
 
 (in-suite basic-compaction-suite)
 
@@ -36,7 +36,7 @@
 (defun engine-context (&key (window 1000))
   "A context carrying the LLM seam and one routed adapter for the fixtures."
   (let ((ctx (cordis:make-context)))
-    (cordis:context-plugin ctx 'dsh.llm.llm:llm-runtime)
+    (cordis:context-plugin ctx 'eikonal.harness.llm.llm:llm-runtime)
     (llm-register-adapter ctx (list +model+ "unlisted-provider" "unknown-context")
                           (make-instance 'scripted-adapter
                                          :window window
@@ -183,8 +183,8 @@ the headroom itself passes its own value."
                      (lambda ()
                        (compaction-engine-compact-now engine (stub-agent (conversation 2))
                                                       (make-abort-signal))))))
-    (is (typep condition 'dsh.compaction.compaction:manual-compaction-error))
-    (is (eq :busy (dsh.compaction.compaction:manual-compaction-error-code condition)))))
+    (is (typep condition 'eikonal.harness.compaction.compaction:manual-compaction-error))
+    (is (eq :busy (eikonal.harness.compaction.compaction:manual-compaction-error-code condition)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The automatic listeners
@@ -262,6 +262,6 @@ the headroom itself passes its own value."
   ;; lookup answered NIL forever and pruning silently never ran.  The second
   ;; layer was the call shape -- the provider offers a function, not a CLOS
   ;; generic this package declares.
-  (is (eq dsh.compaction.compaction-basic:+tool-result-pruner-service-name+
-          dsh.compaction.compaction-tool-result-pruner:+tool-result-pruner-service-name+))
-  (is (fboundp 'dsh.compaction.compaction-basic:tool-result-pruner-prune-session)))
+  (is (eq eikonal.harness.compaction.compaction-basic:+tool-result-pruner-service-name+
+          eikonal.harness.compaction.compaction-tool-result-pruner:+tool-result-pruner-service-name+))
+  (is (fboundp 'eikonal.harness.compaction.compaction-basic:tool-result-pruner-prune-session)))

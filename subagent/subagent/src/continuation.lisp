@@ -51,9 +51,9 @@
 ;;;;   `ReasoningEffortId(…)', a brand, is the identity
 ;;;;     The reconstructed reasoning effort is the persisted string itself.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
-(defconstant +llm-service-name+ (intern "LLM" :dsh.llm.llm)
+(defconstant +llm-service-name+ (intern "LLM" :eikonal.harness.llm.llm)
   "The service name the LLM registry registers under.
 
 The image-capability preflight reads the registry through the root context, so

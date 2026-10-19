@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of `renderText' in `packages/context/time-context/src/index.ts'.
 
-(in-package #:dsh.context.time-context)
+(in-package #:eikonal.harness.context.time-context)
 
 (defparameter +default-refresh-interval-ms+ 600000
   "Minimum milliseconds between durable injections in one session.")

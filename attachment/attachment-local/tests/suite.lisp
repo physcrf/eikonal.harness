@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.attachment.attachment-local/tests)
+(in-package #:eikonal.harness.attachment.attachment-local/tests)
 
 (def-suite attachment-local-suite
   :description "The local attachment backend: digests, publication, files, and the service.")

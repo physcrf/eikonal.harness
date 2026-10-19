@@ -55,7 +55,7 @@
 ;;;;     SUMMARY parent, so one accessor reads all three.  The scope-identity
 ;;;;     table mirrors the original's WeakMap with an EQ hash table of weak keys.
 
-(in-package #:dsh.skill.skill)
+(in-package #:eikonal.harness.skill.skill)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary
@@ -94,7 +94,7 @@ runtime registration of the same name within one layer.")
   "The service name this registry provides.
 
 A symbol rather than the original's string, on the pattern the sibling service
-packages set: see DSH.CORE.SESSION's +SESSIONS-SERVICE-NAME+.")
+packages set: see EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The name grammar and the invocation policy
@@ -706,7 +706,7 @@ CREATE is a synchronous factory receiving this registration's lifecycle and
 invalidation control.  CTX decides the layer: a scope-carrying context registers
 for that scope alone, a plain one registers context-globally.  The original
 takes the owning context from the service member `ctx.skills' resolves to; the
-port passes it explicitly, on the pattern DSH.INTERACTION.COMMANDS set.
+port passes it explicitly, on the pattern EIKONAL.HARNESS.INTERACTION.COMMANDS set.
 Duplicate names within one layer and the reserved runtime name are refused.
 Fiber disposal unregisters the provider, aborts its lifetime, and invalidates
 the catalog caches."

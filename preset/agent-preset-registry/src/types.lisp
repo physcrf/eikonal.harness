@@ -18,7 +18,7 @@
 ;;;;     The row always states :IS-DEFAULT, true or false, because the original's
 ;;;;     field is required and a caller reads it with `.isDefault'.
 
-(in-package #:dsh.preset.agent-preset-registry)
+(in-package #:eikonal.harness.preset.agent-preset-registry)
 
 (defparameter +agent-preset-selected-event+ :agent-preset/selected
   "The durable event a committed selection appends; log-only and replayable.")

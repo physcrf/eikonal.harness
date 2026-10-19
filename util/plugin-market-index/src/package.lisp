@@ -1,8 +1,8 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.plugin-market-index
+(defpackage #:eikonal.harness.util.plugin-market-index
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field
                 #:json-object-p

@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:dsh.session.session-format/tests
-  (:use #:cl #:fiveam #:dsh.session.session-format)
+(defpackage #:eikonal.harness.session.session-format/tests
+  (:use #:cl #:fiveam #:eikonal.harness.session.session-format)
   (:export #:run-tests))

@@ -28,7 +28,7 @@
 ;;;; so the checkpoint a caller reads back may hold fewer keys than the one it
 ;;;; was handed; the tests pin that rather than pretend otherwise.
 
-(in-package #:dsh.util.chunked-list)
+(in-package #:eikonal.harness.util.chunked-list)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The list

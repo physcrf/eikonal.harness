@@ -4,7 +4,7 @@
 ;;;; below are what a reader uses in place of the original's property reads.
 ;;;; See the source file header for the shapes.
 
-(defpackage #:dsh.llm.deepseek-llm-api-extensions
+(defpackage #:eikonal.harness.llm.deepseek-llm-api-extensions
   (:use #:cl)
   (:export
    ;; the service, registered under this name

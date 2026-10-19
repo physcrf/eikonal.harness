@@ -11,25 +11,25 @@
 ;;;; vocabulary — the message model, the session log, the loop — for the handful
 ;;;; of entry points it actually calls.
 
-(defpackage #:dsh.test-support.agent-loop-testkit
+(defpackage #:eikonal.harness.test-support.agent-loop-testkit
   (:use #:cl)
   (:import-from #:cordis
                 #:context-get
                 #:context-plugin
                 #:fiber-await
                 #:fiber-state)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:llm-runtime
                 #:message-id)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-store)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:session-projection-registry)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:system-prompt)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:tool-runtime)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-inbox
                 #:inbox
                 #:inbox-append
@@ -41,7 +41,7 @@
                 #:inbox-replace
                 #:inbox-splice
                 #:agent-registry)
-  (:import-from #:dsh.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent-loop
                 #:+agent-loop-service-name+
                 #:agent-loop-create
                 #:agent-loop-service

@@ -16,7 +16,7 @@
 ;;;;     `Temporal.Instant.epochMilliseconds' becomes integer arithmetic on
 ;;;;     `ENCODE-UNIVERSAL-TIME'.
 
-(in-package #:dsh.schedule.schedule)
+(in-package #:eikonal.harness.schedule.schedule)
 
 (defparameter +max-title-length+ 120
   "Longest stored task title.")

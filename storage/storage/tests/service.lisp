@@ -1,6 +1,6 @@
 ;;;; service.lisp --- the hub on a context, and the profile of its facilities
 
-(in-package #:dsh.storage.storage/tests)
+(in-package #:eikonal.harness.storage.storage/tests)
 
 (in-suite storage-suite)
 

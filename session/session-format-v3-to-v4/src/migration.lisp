@@ -23,7 +23,7 @@
 ;;;;     `number[]' grows with every emitted target event; the stage pushes the
 ;;;;     target position of each source event as it emits.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The declaration

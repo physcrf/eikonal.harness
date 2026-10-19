@@ -6,7 +6,7 @@
 ;;;; keys, so the text the driver mounts has to be exactly the text the preset
 ;;;; declares; keeping it in one place makes that comparison mechanical.
 
-(in-package #:dsh.boot.standard-driver)
+(in-package #:eikonal.harness.boot.standard-driver)
 
 (defparameter +plan-mode-section+
   "You are in plan mode. Stay in plan mode until exit_plan_mode succeeds or the user switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.

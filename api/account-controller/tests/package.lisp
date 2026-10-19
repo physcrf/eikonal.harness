@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.api.account-controller/tests
-  (:use #:cl #:fiveam #:dsh.api.account-controller)
+(defpackage #:eikonal.harness.api.account-controller/tests
+  (:use #:cl #:fiveam #:eikonal.harness.api.account-controller)
   (:export #:run-tests #:account-controller-suite))

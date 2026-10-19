@@ -14,7 +14,7 @@
 ;;;;     A task is `(:session-id … :record … :status :active|:inactive …)' as
 ;;;;     DELIVERY.LISP decodes it.
 
-(in-package #:dsh.schedule.schedule)
+(in-package #:eikonal.harness.schedule.schedule)
 
 (defparameter +max-timer-delay-ms+ 2147483647
   "The largest delay a platform timer represents without clamping.")

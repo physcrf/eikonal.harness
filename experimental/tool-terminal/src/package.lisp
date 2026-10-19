@@ -1,20 +1,20 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.tool-terminal
+(defpackage #:eikonal.harness.experimental.tool-terminal
   (:use #:cl)
-  (:import-from #:dsh.util.output-retention
+  (:import-from #:eikonal.harness.util.output-retention
                 #:make-text-retainer
                 #:text-retainer-push
                 #:text-retainer-finish
                 #:retained-text-text)
-  (:import-from #:dsh.util.crypto
+  (:import-from #:eikonal.harness.util.crypto
                 #:string-to-octets)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
-  (:import-from #:dsh.terminal.terminal
+  (:import-from #:eikonal.harness.terminal.terminal
                 #:+terminals-service-name+
                 #:terminal-kill
                 #:terminal-list
@@ -40,14 +40,14 @@
                 #:terminal-spawn
                 #:terminal-spawn-result-motd
                 #:terminal-start-send)
-  (:import-from #:dsh.session.working-directory
+  (:import-from #:eikonal.harness.session.working-directory
                 #:+working-directory-service-name+
                 #:working-directory-service-ensure)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-get-section-order
                 #:system-prompt-section)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register)

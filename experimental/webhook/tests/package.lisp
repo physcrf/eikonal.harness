@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.experimental.webhook/tests
+(defpackage #:eikonal.harness.experimental.webhook/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.experimental.webhook
+  (:import-from #:eikonal.harness.experimental.webhook
                 #:make-verified-webhook-delivery
                 #:verified-webhook-delivery-kind
                 #:snapshot-delivery

@@ -3,9 +3,9 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.storage.storage-json/tests
+(defpackage #:eikonal.harness.storage.storage-json/tests
   (:use #:cl #:fiveam
-        #:dsh.storage.storage
-        #:dsh.storage.storage-json
-        #:dsh.util.json)
+        #:eikonal.harness.storage.storage
+        #:eikonal.harness.storage.storage-json
+        #:eikonal.harness.util.json)
   (:export #:run-tests))

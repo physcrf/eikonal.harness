@@ -36,7 +36,7 @@
 ;;;;     construction that bypassed the schema cannot install an unusable bound —
 ;;;;     the same two-step the original performs.
 
-(in-package #:dsh.attachment.attachment-local)
+(in-package #:eikonal.harness.attachment.attachment-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Deployment defaults

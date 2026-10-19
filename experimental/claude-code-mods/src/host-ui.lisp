@@ -16,7 +16,7 @@
 ;;;;     `ui.open' answers `isPlaced: false' with the original's reason; a mod that
 ;;;;     degrades to the band is drawn there after the redraw.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defun %ui-agent (context op)
   (let ((agent (getf (getf context :binding) :agent)))

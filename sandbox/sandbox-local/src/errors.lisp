@@ -8,7 +8,7 @@
 ;;;; and what the module's cases match with `search'.
 ;;;;
 ;;;; The class the pre-existing fail-closed refusal uses — SANDBOX-UNAVAILABLE-ERROR
-;;;; in DSH.SANDBOX.SANDBOX — is not touched here: it is already a typed refusal
+;;;; in EIKONAL.HARNESS.SANDBOX.SANDBOX — is not touched here: it is already a typed refusal
 ;;;; that travels with its code, and the provider signals it through its own
 ;;;; constructor.
 ;;;;
@@ -27,7 +27,7 @@
 ;;;;     interpolates a value the caller needs, so no class carries a slot: the
 ;;;;     report is the whole of what a caller can match, exactly as upstream.
 
-(in-package #:dsh.sandbox.local)
+(in-package #:eikonal.harness.sandbox.local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

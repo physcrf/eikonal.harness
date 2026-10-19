@@ -14,7 +14,7 @@
 ;;;;     `GET-INTERNAL-REAL-TIME' in milliseconds stands in for
 ;;;;     `performance.now()'.
 
-(in-package #:dsh.experimental.hooks-claude-code)
+(in-package #:eikonal.harness.experimental.hooks-claude-code)
 
 (defparameter +stderr-summary-max-chars+ 500
   "Default bound on a recorded stderr summary, in characters.")
@@ -109,7 +109,7 @@ EXECUTOR is the shell executor; OPTIONS carries `:signal', `:session', `:turn',
   "EXEC's session, when its agent has one."
   (let ((agent (getf exec :agent)))
     (when agent
-      (dsh.core.agent:agent-session agent))))
+      (eikonal.harness.core.agent:agent-session agent))))
 
 (defun register-claude-hooks (ctx config executor)
   "Install the interception listeners on CTX, answering their disposers.
@@ -135,7 +135,7 @@ retained-child bookkeeping and are not registered."
            (let ((session (%session-of exec)))
              (let ((merged (run-claude-point
                             executor parsed config "PreToolUse" (getf exec :name)
-                            (pre-tool-payload (and session (dsh.core.session:session-id session))
+                            (pre-tool-payload (and session (eikonal.harness.core.session:session-id session))
                                               (getf exec :name)
                                               (getf exec :arguments)
                                               (getf exec :call-id))
@@ -151,7 +151,7 @@ retained-child bookkeeping and are not registered."
            (let ((session (%session-of exec)))
              (let ((merged (run-claude-point
                             executor parsed config "PostToolUse" (getf exec :name)
-                            (post-tool-payload (and session (dsh.core.session:session-id session))
+                            (post-tool-payload (and session (eikonal.harness.core.session:session-id session))
                                                (getf exec :name)
                                                (getf exec :arguments)
                                                (getf exec :call-id)
@@ -167,7 +167,7 @@ retained-child bookkeeping and are not registered."
          (lambda (payload next)
            (let* ((messages (getf payload :messages))
                   (agent (getf payload :agent))
-                  (session (and agent (dsh.core.agent:agent-session agent)))
+                  (session (and agent (eikonal.harness.core.agent:agent-session agent)))
                   (content (if (null messages)
                                #()
                                (reduce (lambda (accumulator message)
@@ -176,7 +176,7 @@ retained-child bookkeeping and are not registered."
                                        messages :initial-value #()))))
              (let ((merged (run-claude-point
                             executor parsed config "UserPromptSubmit" ""
-                            (prompt-payload (and session (dsh.core.session:session-id session))
+                            (prompt-payload (and session (eikonal.harness.core.session:session-id session))
                                             content)
                             (list :signal (getf payload :signal)
                                   :session session
@@ -188,10 +188,10 @@ retained-child bookkeeping and are not registered."
        (cordis:context-on ctx 'agent/turn-stopping
          (lambda (payload)
            (let* ((agent (getf payload :agent))
-                  (session (and agent (dsh.core.agent:agent-session agent)))
+                  (session (and agent (eikonal.harness.core.agent:agent-session agent)))
                   (merged (run-claude-point
                            executor parsed config "Stop" ""
-                           (stop-payload (and session (dsh.core.session:session-id session)))
+                           (stop-payload (and session (eikonal.harness.core.session:session-id session)))
                            (list :signal (getf payload :signal)
                                  :session session
                                  :turn (getf payload :turn)
@@ -199,7 +199,7 @@ retained-child bookkeeping and are not registered."
                                  :warn #'sink))))
              (let ((text (stop-steering-text merged)))
                (when (and text agent)
-                 (dsh.core.agent:agent-steer
+                 (eikonal.harness.core.agent:agent-steer
                   agent
                   (list :role :user
                         :source (list :kind +context-source+)
@@ -219,9 +219,9 @@ kept until its stop edge; every retained entry relies on that paired end."
 
 (defun %child-agent (ctx run)
   "RUN's child agent from the agents registry, when one is registered."
-  (let ((registry (cordis:context-get ctx 'dsh.core.agent:+agents-service-name+)))
+  (let ((registry (cordis:context-get ctx 'eikonal.harness.core.agent:+agents-service-name+)))
     (and registry
-         (handler-case (dsh.core.agent:agent-registry-get registry (getf run :id))
+         (handler-case (eikonal.harness.core.agent:agent-registry-get registry (getf run :id))
            (error () nil)))))
 
 (defun %register-subagent-points (ctx config executor parsed retention sink)
@@ -230,28 +230,28 @@ kept until its stop edge; every retained entry relies on that paired end."
    (cordis:context-on ctx 'subagent/start
      (lambda (info)
        (let* ((child (%child-agent ctx info))
-              (session (and child (dsh.core.agent:agent-session child))))
+              (session (and child (eikonal.harness.core.agent:agent-session child))))
          (when child
            (setf (gethash (getf info :run-id) (subagent-retention-children retention)) child))
          (let ((merged (run-claude-point
                         executor parsed config "SubagentStart" +subagent-type+
                         (subagent-payload "SubagentStart"
-                                          (and session (dsh.core.session:session-id session))
+                                          (and session (eikonal.harness.core.session:session-id session))
                                           (getf info :id))
                         (list :signal nil :session session :warn sink))))
            (let ((message (context-message merged)))
              (when (and message child)
-               (dsh.core.agent:agent-inject child message))))
+               (eikonal.harness.core.agent:agent-inject child message))))
          nil)))
    (cordis:context-on ctx 'subagent/end
      (lambda (info)
        (let* ((retained (gethash (getf info :run-id) (subagent-retention-children retention)))
               (child (or retained (%child-agent ctx info)))
-              (session (and child (dsh.core.agent:agent-session child))))
+              (session (and child (eikonal.harness.core.agent:agent-session child))))
          (remhash (getf info :run-id) (subagent-retention-children retention))
          (run-claude-point executor parsed config "SubagentStop" +subagent-type+
                            (subagent-payload "SubagentStop"
-                                             (and session (dsh.core.session:session-id session))
+                                             (and session (eikonal.harness.core.session:session-id session))
                                              (getf info :id))
                            (list :signal nil :session session :warn sink))
          nil)))))

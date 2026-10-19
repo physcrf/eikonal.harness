@@ -12,7 +12,7 @@
 ;;;;     `WORKFLOW-ERROR' carries the code and the fatality flag, which is what the
 ;;;;     combinators consult instead of catching an `instanceof'.
 
-(in-package #:dsh.workflow.workflow-ptc)
+(in-package #:eikonal.harness.workflow.workflow-ptc)
 
 (defparameter +workflow-error-codes+
   '("SCRIPT_PARSE" "META_INVALID" "INVALID_ARGUMENT" "UNSUPPORTED_OPTION"
@@ -73,14 +73,14 @@ is what keeps a workflow's behaviour predictable from its source."
                    "agent() option \"~a\" is not recognized (supported: label, phase, schema, provider, model)"
                    entry))))
     (dolist (key '("label" "phase" "provider" "model"))
-      (let ((value (dsh.util.json:json-object-field options key)))
+      (let ((value (eikonal.harness.util.json:json-object-field options key)))
         (when (and value (not (stringp value)))
           (%error "INVALID_ARGUMENT" "agent() option \"~a\" must be a string" key))))
-    (let ((schema (dsh.util.json:json-object-field options "schema")))
+    (let ((schema (eikonal.harness.util.json:json-object-field options "schema")))
       (append
        (loop for (wire key) in '(("label" :label) ("phase" :phase)
                                  ("provider" :provider) ("model" :model))
-             for value = (dsh.util.json:json-object-field options wire)
+             for value = (eikonal.harness.util.json:json-object-field options wire)
              when value append (list key value))
        (when schema (list :schema schema))))))
 
@@ -101,8 +101,8 @@ progress list stays readable."
 Only text blocks contribute: a child's tool calls and reasoning are not its answer."
   (format nil "~{~a~}"
           (loop for block across (coerce blocks 'vector)
-                when (equal (dsh.util.json:json-object-field block "type") "text")
-                  collect (or (dsh.util.json:json-object-field block "text") ""))))
+                when (equal (eikonal.harness.util.json:json-object-field block "type") "text")
+                  collect (or (eikonal.harness.util.json:json-object-field block "text") ""))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The caps

@@ -25,7 +25,7 @@
 ;;;;     and an explicit JSON false (`search: false') is told from an omission by
 ;;;;     the key's presence, which is the presence test the value model needs.
 
-(in-package #:dsh.web.tool-web)
+(in-package #:eikonal.harness.web.tool-web)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns

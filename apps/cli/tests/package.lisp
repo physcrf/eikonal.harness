@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.apps.cli/tests
-  (:use #:cl #:fiveam #:dsh.apps.cli)
+(defpackage #:eikonal.harness.apps.cli/tests
+  (:use #:cl #:fiveam #:eikonal.harness.apps.cli)
   (:export #:run-tests #:cli-suite))

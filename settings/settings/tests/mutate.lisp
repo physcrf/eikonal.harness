@@ -1,6 +1,6 @@
 ;;;; mutate.lisp --- path-addressed writes, write-input validation, and revisions
 
-(in-package #:dsh.settings.settings/tests)
+(in-package #:eikonal.harness.settings.settings/tests)
 
 (in-suite settings-suite)
 

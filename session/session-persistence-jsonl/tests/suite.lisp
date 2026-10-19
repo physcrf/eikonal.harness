@@ -11,7 +11,7 @@
 ;;;; order-insensitive comparison is what makes a ported assertion assert what the
 ;;;; original's Vitest `toEqual' did.
 
-(in-package #:dsh.session.session-persistence-jsonl/tests)
+(in-package #:eikonal.harness.session.session-persistence-jsonl/tests)
 
 (def-suite jsonl-suite
   :description "Phase A of the JSONL session-persistence backend: format, lease, and storage runtime.")

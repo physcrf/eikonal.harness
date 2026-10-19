@@ -16,7 +16,7 @@
 ;;;;     `new AssistantOutputFold()' is MAKE-ASSISTANT-OUTPUT-FOLD, and its
 ;;;;     `pushText' is ASSISTANT-OUTPUT-FOLD-PUSH-TEXT.
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 

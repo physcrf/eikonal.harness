@@ -20,7 +20,7 @@
 ;;;;     `undefined' has no block vector spelling, so a child that produced
 ;;;;     neither a message nor any text answers NIL.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 (defstruct (assistant-output-fold (:constructor make-assistant-output-fold ()))
   "Incremental fold of the final-assistant-output selection rule.

@@ -37,7 +37,7 @@
 ;;;;     than obeyed, so a full-screen program's cursor query would be answered
 ;;;;     from the last line-oriented position.
 
-(in-package #:dsh.terminal.terminal-bash)
+(in-package #:eikonal.harness.terminal.terminal-bash)
 
 (defparameter +response-primary-device-attributes+ "?1;2c"
   "What this port answers to a primary device-attributes request.

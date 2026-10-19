@@ -39,7 +39,7 @@
 ;;;;     A string is a vector in Common Lisp, so the element type is what tells
 ;;;;     the two apart.
 
-(in-package #:dsh.session.session-format-v1-to-v2)
+(in-package #:eikonal.harness.session.session-format-v1-to-v2)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The frozen member lists

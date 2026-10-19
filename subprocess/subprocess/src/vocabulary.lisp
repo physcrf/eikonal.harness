@@ -54,8 +54,8 @@
 ;;;;     promise, so `done' is SUBPROCESS-HANDLE-DONE, which blocks until the
 ;;;;     process has settled and answers the outcome; `waitForExit' is
 ;;;;     SUBPROCESS-HANDLE-WAIT-FOR-EXIT, which blocks and answers the boolean.
-;;;;     This is the reading DSH.LLM.LLM and
-;;;;     DSH.SESSION.SESSION-PERSISTENCE settled on for the same type.
+;;;;     This is the reading EIKONAL.HARNESS.LLM.LLM and
+;;;;     EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE settled on for the same type.
 ;;;;
 ;;;;   An outcome is a plist and a signal is a keyword
 ;;;;     `SubprocessOutcome' is `(:exit-code 0 :signal NIL)', where the exit code
@@ -69,11 +69,11 @@
 ;;;;     plist — COLLECT-MODE-P tells the two apart, which is how a consumer
 ;;;;     branches without a type test.
 ;;;;
-;;;;   `AbortSignal' is DSH.UTIL.TIMEOUT's signal, named in docstrings only
+;;;;   `AbortSignal' is EIKONAL.HARNESS.UTIL.TIMEOUT's signal, named in docstrings only
 ;;;;     Nothing here reads a signal; the provider does, and this package does not
 ;;;;     depend on that one.  See the package header.
 
-(in-package #:dsh.subprocess.subprocess)
+(in-package #:eikonal.harness.subprocess.subprocess)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The managed environment namespace
@@ -126,7 +126,7 @@ held by a survivor cannot hold the outcome open indefinitely."
   (getf spec :grace-ms))
 
 (defun spawn-spec-signal (spec)
-  "The DSH.UTIL.TIMEOUT:ABORT-SIGNAL whose firing starts range termination, or NIL.
+  "The EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL whose firing starts range termination, or NIL.
 
 The caller owns deadlines and cause classification; this seam only reacts to the
 abort."
@@ -246,7 +246,7 @@ original answers nothing and the port answers nothing either."))
 Not until the spawned command reports its outcome: surviving work stays
 observable, so a term-trapping helper that outlives the leader holds this call
 open.  Answers T when the range is empty and NIL when SIGNAL aborted first.
-SIGNAL is a DSH.UTIL.TIMEOUT:ABORT-SIGNAL, or NIL to wait without a bound.
+SIGNAL is a EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL, or NIL to wait without a bound.
 
 Signals when the provider can no longer observe its managed range."))
 

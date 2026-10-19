@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.spill.spill-local/tests)
+(in-package #:eikonal.harness.spill.spill-local/tests)
 
 (def-suite spill-local-suite
   :description "The local spill backend: naming, the write, and the startup sweep.")
@@ -222,7 +222,7 @@ also sees what a plugin loaded under CTX logs."
   "What a swept-store answers for the roots its startup sweep covers.")
 
 (cordis:defservice swept-store (local-spill-store) ()
-  :config #'dsh.spill.spill-local::validate-config
+  :config #'eikonal.harness.spill.spill-local::validate-config
   :documentation
   "A backend whose startup sweep covers exactly *SWEEP-ROOTS*.
 
@@ -239,7 +239,7 @@ backend registers under the base class's service name.")
   "What a discovering-store answers for the directory it scans for default roots.")
 
 (cordis:defservice discovering-store (local-spill-store) ()
-  :config #'dsh.spill.spill-local::validate-config
+  :config #'eikonal.harness.spill.spill-local::validate-config
   :documentation
   "A backend that discovers prior default roots below *DEFAULT-ROOTS-BASE*.
 
@@ -349,9 +349,9 @@ and the `ignore-errors' that covered it made the run look the same either way."
            passed)
       (dolist (directory *scratch-dirs*)
         (unless (remove-scratch directory) (incf leaked)))
-      (let ((private dsh.spill.spill-local::*private-root*))
+      (let ((private eikonal.harness.spill.spill-local::*private-root*))
         (when private
           (unless (remove-scratch private) (incf leaked))
-          (setf dsh.spill.spill-local::*private-root* nil))))
+          (setf eikonal.harness.spill.spill-local::*private-root* nil))))
     (when (plusp leaked)
       (error "~d scratch dir(s) could not be removed" leaked))))

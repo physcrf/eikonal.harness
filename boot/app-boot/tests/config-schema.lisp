@@ -1,6 +1,6 @@
 ;;;; config-schema.lisp --- the JSON Schema projection
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (in-suite app-boot-suite)
 
@@ -111,7 +111,7 @@
 
 (defun self-check-schema ()
   "A minimal but valid schema document of the shape the projection answers."
-  (list :$schema dsh.boot.app-boot::+config-schema-uri+
+  (list :$schema eikonal.harness.boot.app-boot::+config-schema-uri+
         :type "array"
         :items (list :$ref "#/$defs/entry")
         :$defs (list "entry" (list :type "object"))))
@@ -123,7 +123,7 @@
 
 (test a-dangling-ref-and-a-wrong-root-are-reported
   ;; The referenced definition is missing.
-  (let ((document (list :$schema dsh.boot.app-boot::+config-schema-uri+
+  (let ((document (list :$schema eikonal.harness.boot.app-boot::+config-schema-uri+
                         :type "array"
                         :items (list :$ref "#/$defs/entry")
                         :$defs (list "other" (list :type "object")))))
@@ -159,7 +159,7 @@
     ;; The non-recursive parts still project.
     ;; A property map is string-keyed, so it is read with the JSON accessor.
     (let ((properties (getf projected :properties)))
-      (is (equal "string" (getf (dsh.util.json:json-object-field properties "name") :type)))))))
+      (is (equal "string" (getf (eikonal.harness.util.json:json-object-field properties "name") :type)))))))
 
 (test a-shared-but-not-recursive-schema-is-projected-twice
   ;; The same leaf used in two places is not a recursion: neither is inside the other.
@@ -169,8 +169,8 @@
          (projected (project-config-schema schema limitations)))
     (is (null (car limitations)))
     (let ((properties (getf projected :properties)))
-      (is (equal "string" (getf (dsh.util.json:json-object-field properties "a") :type)))
-      (is (equal "string" (getf (dsh.util.json:json-object-field properties "b") :type))))))
+      (is (equal "string" (getf (eikonal.harness.util.json:json-object-field properties "a") :type)))
+      (is (equal "string" (getf (eikonal.harness.util.json:json-object-field properties "b") :type))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Recursive definitions in a document
@@ -200,10 +200,10 @@
     (is (not (null name)))
     (is (null (config-schema-document-problems document)))
     ;; It refers to itself through a $ref, which is what makes it recursive.
-    (let ((definition (dsh.util.json:json-object-field defs name)))
+    (let ((definition (eikonal.harness.util.json:json-object-field defs name)))
       (is (equal "object" (getf definition :type)))
       (is (some (lambda (ref) (search (format nil "#/$defs/~a" name) ref))
-                (dsh.boot.app-boot::%schema-refs definition))))))
+                (eikonal.harness.boot.app-boot::%schema-refs definition))))))
 
 (test a-projection-outside-a-document-does-not-claim-a-definition
   ;; Without a document there is nowhere to put the definition, so the walk stops with

@@ -37,7 +37,7 @@
 ;;;;   A field value is detached by the JSON snapshot
 ;;;;     `freezeJson(structuredClone(value))` clones and then freezes.  Common
 ;;;;     Lisp cannot freeze, and the clone is what makes the provider's own object
-;;;;     unreachable; DSH.UTIL.VALUES:SNAPSHOT-JSON-VALUE is that clone.  It also
+;;;;     unreachable; EIKONAL.HARNESS.UTIL.VALUES:SNAPSHOT-JSON-VALUE is that clone.  It also
 ;;;;     refuses a value with no lossless JSON spelling, which the original's
 ;;;;     compile-time type cannot.
 ;;;;
@@ -58,7 +58,7 @@
 ;;;;     There is no proxy here, so the reading context is an explicit first
 ;;;;     argument and the service is resolved from it.
 
-(in-package #:dsh.llm.deepseek-llm-api-extensions)
+(in-package #:eikonal.harness.llm.deepseek-llm-api-extensions)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Several acceptance failures at once
@@ -209,8 +209,8 @@ that releases the field."
 The original's `signal.throwIfAborted()` throws the abort reason.  A reason that
 is a condition is re-signalled as it stands, so its identity survives; any other
 reason becomes an error carrying its text."
-  (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
-    (let ((reason (dsh.util.timeout:abort-signal-reason signal)))
+  (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
+    (let ((reason (eikonal.harness.util.timeout:abort-signal-reason signal)))
       (if (typep reason 'condition)
           (error reason)
           (error "~a" (or reason "the request was cancelled"))))))
@@ -221,7 +221,7 @@ reason becomes an error carrying its text."
 The original clones and then freezes; the clone is what makes the provider's own
 object unreachable, and the snapshot is that clone here.  A value with no lossless
 JSON spelling is refused rather than half-copied."
-  (multiple-value-bind (copy lossless) (dsh.util.values:snapshot-json-value value)
+  (multiple-value-bind (copy lossless) (eikonal.harness.util.values:snapshot-json-value value)
     (unless lossless
       (error 'field-not-lossless-json-error :field field :value value))
     copy))

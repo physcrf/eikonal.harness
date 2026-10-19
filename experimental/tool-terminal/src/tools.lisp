@@ -20,7 +20,7 @@
 ;;;;     `sessionId', `motd', `waitReason', and the rest keep their JSON spelling,
 ;;;;     because an output schema's property names are strings.
 
-(in-package #:dsh.experimental.tool-terminal)
+(in-package #:eikonal.harness.experimental.tool-terminal)
 
 (defparameter +default-max-result-bytes+ (* 256 1024)
   "Default cap for one complete model-facing terminal result.")
@@ -228,7 +228,7 @@ MAX-RESULT-BYTES must be a safe integer of at least +MIN-MAX-RESULT-BYTES+."
                                        :signal (getf exec :signal))))
                      (result (terminal-send-operation-done operation)))
                 (when (and (getf exec :signal)
-                           (dsh.util.timeout:abort-signal-aborted-p (getf exec :signal)))
+                           (eikonal.harness.util.timeout:abort-signal-aborted-p (getf exec :signal)))
                   (error "terminal send aborted"))
                 (list "kind" "foreground"
                       "viewport" (terminal-send-result-viewport result)

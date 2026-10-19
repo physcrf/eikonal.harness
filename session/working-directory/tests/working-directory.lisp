@@ -1,6 +1,6 @@
 ;;;; working-directory.lisp --- the committed value, its recovery, and its context
 
-(in-package #:dsh.session.working-directory/tests)
+(in-package #:eikonal.harness.session.working-directory/tests)
 
 (in-suite working-directory-suite)
 

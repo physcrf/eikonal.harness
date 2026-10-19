@@ -20,7 +20,7 @@
 ;;;;     `null | undefined | false' all draw nothing and are NIL or :FALSE here;
 ;;;;     what a number draws is its decimal text.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defstruct (ui-element (:constructor %make-ui-element (type props)))
   "One element a constructor returned: its type and its props."

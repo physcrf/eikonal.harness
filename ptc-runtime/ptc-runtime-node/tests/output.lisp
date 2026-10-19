@@ -1,6 +1,6 @@
 ;;;; output.lisp --- the combined byte ledger
 
-(in-package #:dsh.ptc-runtime.ptc-runtime-node/tests)
+(in-package #:eikonal.harness.ptc-runtime.ptc-runtime-node/tests)
 
 (in-suite ptc-runtime-node-suite)
 

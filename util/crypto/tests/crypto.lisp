@@ -1,6 +1,6 @@
 ;;;; crypto.lisp --- the encoding and the identifiers
 
-(in-package #:dsh.util.crypto/tests)
+(in-package #:eikonal.harness.util.crypto/tests)
 
 (in-suite crypto-suite)
 

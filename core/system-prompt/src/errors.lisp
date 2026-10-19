@@ -31,7 +31,7 @@
 ;;;;     value the same way; the only thing that tells them apart is the role
 ;;;;     named in the message, so it is a slot.
 
-(in-package #:dsh.core.system-prompt)
+(in-package #:eikonal.harness.core.system-prompt)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

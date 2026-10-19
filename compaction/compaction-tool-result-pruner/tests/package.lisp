@@ -1,9 +1,9 @@
 ;;;; package.lisp --- test package
 ;;;;
 ;;;; FIVEAM is imported name by name rather than `:use'd, the reading
-;;;; DSH.GOAL.COMMAND-GOAL's suites take.
+;;;; EIKONAL.HARNESS.GOAL.COMMAND-GOAL's suites take.
 
-(defpackage #:dsh.compaction.compaction-tool-result-pruner/tests
+(defpackage #:eikonal.harness.compaction.compaction-tool-result-pruner/tests
   (:use #:cl)
   (:import-from #:fiveam
                 #:def-suite
@@ -15,7 +15,7 @@
                 #:explain!)
   (:import-from #:cordis
                 #:make-context)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-create
                 #:session-id
                 #:session-append
@@ -33,17 +33,17 @@
                 #:surface-op-start-seq
                 #:surface-op-end-seq
                 #:make-projection-list)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-stringify)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-assistant-message
                 #:create-tool-result-message)
-  (:import-from #:dsh.compaction.compaction-image-offload
+  (:import-from #:eikonal.harness.compaction.compaction-image-offload
                 #:+image-offload-projection+
                 #:make-image-offload-target)
-  (:import-from #:dsh.compaction.compaction-tool-result-pruner
+  (:import-from #:eikonal.harness.compaction.compaction-tool-result-pruner
                 #:+prune-marker+
                 #:+defaults+
                 #:code-point-length

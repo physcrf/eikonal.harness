@@ -7,7 +7,7 @@
 ;;;; which a tool call and its result appear in order.  The tool case needs a real
 ;;;; shell and is guarded on `/dev/ptmx' like the socket suite's cases are.
 
-(in-package #:dsh.boot.minimal-driver/tests)
+(in-package #:eikonal.harness.boot.minimal-driver/tests)
 
 (in-suite minimal-driver-suite)
 

@@ -12,7 +12,7 @@
 ;;;;     `((KEY . ((NAME . DATA) …)) …)' in dump order, which is what a resolution pass
 ;;;;     iterates.
 
-(in-package #:dsh.host.open-in-app)
+(in-package #:eikonal.harness.host.open-in-app)
 
 (defparameter +path-token+ "{path}"
   "The placeholder a catalog entry's argument template carries for the file.")
@@ -59,7 +59,7 @@ nonsense path."
                                        (if (and (>= (length expanded) 2)
                                                 (char= (char expanded 0) #\~)
                                                 (char= (char expanded 1) #\/))
-                                           (dsh.util.home-paths:join-path
+                                           (eikonal.harness.util.home-paths:join-path
                                             home (subseq expanded 2))
                                            expanded))))))))
 

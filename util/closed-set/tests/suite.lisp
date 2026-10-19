@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the set, its predicate, and the exhaustive dispatcher
 
-(in-package #:dsh.util.closed-set/tests)
+(in-package #:eikonal.harness.util.closed-set/tests)
 
 (def-suite closed-set-suite :description "Closed sets and their dispatchers.")
 
@@ -78,4 +78,4 @@
                              '(define-closed-dispatch nowhere (value) +nope+
                                ("a" 1))))))))
 
-(dsh.util.test-support:define-test-runner run-tests closed-set-suite "Harness closed set Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests closed-set-suite "Harness closed set Common Lisp port")

@@ -33,7 +33,7 @@
 ;;;;     other a live cell's advance, so each keeps its own class, the same reading
 ;;;;     SETTINGS/SETTINGS took of its fixed-word pairs.
 
-(in-package #:dsh.session.session-projection)
+(in-package #:eikonal.harness.session.session-projection)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

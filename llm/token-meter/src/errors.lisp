@@ -6,7 +6,7 @@
 ;;;; replacement with no adjacent shadow price.  The seam's own
 ;;;; MISSING-TOKEN-METER-ERROR stays the compaction seam's condition.
 
-(in-package #:dsh.llm.token-meter)
+(in-package #:eikonal.harness.llm.token-meter)
 
 (define-condition token-meter-error (error)
   ((message :initarg :message :initform nil :reader token-meter-error-message))

@@ -27,7 +27,7 @@
 ;;;; idempotent, but it rewrites the layer whole, and the comment block that
 ;;;; INIT-PROFILE writes into a new layer is among what goes.
 
-(in-package #:dsh.boot.plugin-manager)
+(in-package #:eikonal.harness.boot.plugin-manager)
 
 (defparameter +relative-package-argument+
   (cl-ppcre:create-scanner "^(?:(?:file|link):)?(\\.{1,2}(?:[/\\\\].*)?)$")
@@ -50,8 +50,8 @@ spec, a URL or an absolute path is returned as it stands."
         (let* ((path (aref groups 0))
                (prefix (subseq argument 0 (- (length argument) (length path)))))
           (concatenate 'string prefix
-                       (dsh.util.home-paths:normalize-path
-                        (dsh.util.home-paths:join-path cwd path)))))))
+                       (eikonal.harness.util.home-paths:normalize-path
+                        (eikonal.harness.util.home-paths:join-path cwd path)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The profile patch layer
@@ -95,7 +95,7 @@ The scope package is bound while printing, so an expression reads back as
 replacement is atomic so a reader sees one complete layer."
   (let ((*package* (find-package '#:cordis-loader/config))
         (*print-pretty* t))
-    (dsh.util.atomic-write:write-file-atomic
+    (eikonal.harness.util.atomic-write:write-file-atomic
      filename
      (with-output-to-string (stream)
        (prin1 patches stream)
@@ -122,8 +122,8 @@ cannot be read or is not a patch layer signals, and is left as it was."
          ;; parsing the document.  Its answer is discarded: it anchors an inserted
          ;; row's path-like name against the file, and the file must be written
          ;; back as the person wrote it.
-         (patches (dsh.boot.app-boot:read-data-text text)))
-    (dsh.boot.app-boot:parse-patch-list "plugin-manager" filename text "patches")
+         (patches (eikonal.harness.boot.app-boot:read-data-text text)))
+    (eikonal.harness.boot.app-boot:parse-patch-list "plugin-manager" filename text "patches")
     (unless (%patch-list-p patches)
       (error 'patch-layer-shape-error :file filename))
     (let ((target (%last-enablement-target patches id name)))

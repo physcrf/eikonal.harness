@@ -35,7 +35,7 @@
 ;;;;     objects throughout.  Here the renderer is handed the canonical value the
 ;;;;     registry validated, so it reads the wire plist.
 
-(in-package #:dsh.web.tool-web)
+(in-package #:eikonal.harness.web.tool-web)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary

@@ -17,7 +17,7 @@
 ;;;;     is not written anywhere in this package.
 ;;;;   The code slot and reader come from the shared harness-error base
 ;;;;     `SearchError extends HarnessError' and overrides `readonly code'.  Here
-;;;;     SEARCH-ERROR subclasses DSH.LLM.LLM:HARNESS-ERROR, which already owns a
+;;;;     SEARCH-ERROR subclasses EIKONAL.HARNESS.LLM.LLM:HARNESS-ERROR, which already owns a
 ;;;;     stable CODE slot and its reader, so SEARCH-ERROR-CODE forwards to it — the
 ;;;;     port's shape for "extends HarnessError and re-declares code".  The tool
 ;;;;     result's `{ name, code }' info is produced by the registry from a
@@ -31,7 +31,7 @@
 ;;;;     port signals RG-NOT-FOUND-ERROR when `rg' is absent from PATH, naming the
 ;;;;     binary in the report; that is the one refusal with no upstream counterpart.
 
-(in-package #:dsh.fs.tool-fs-search)
+(in-package #:eikonal.harness.fs.tool-fs-search)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The search failure family

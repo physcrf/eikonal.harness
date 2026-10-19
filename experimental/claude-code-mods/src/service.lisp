@@ -16,7 +16,7 @@
 ;;;;     `ctx.logger.warn' becomes the report line, so a test can assert the
 ;;;;     wording the way it asserts every other engine diagnostic.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defparameter +served-events+
   '("session.start" "session.end" "prompt.submit" "turn.start" "turn.complete"

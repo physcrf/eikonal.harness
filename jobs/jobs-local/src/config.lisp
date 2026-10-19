@@ -21,7 +21,7 @@
 ;;;;     that a Cordis validator returns, so a refused load reports what failed
 ;;;;     without a second refusal channel.
 
-(in-package #:dsh.jobs.jobs-local)
+(in-package #:eikonal.harness.jobs.jobs-local)
 
 (defparameter +default-max-concurrent-jobs-per-owner+ 10
   "Default maximum number of active jobs in one exact-owner bucket.")

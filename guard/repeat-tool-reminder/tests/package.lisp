@@ -7,8 +7,8 @@
 ;;;; because each fixture mounts or reads one of them; FIVEAM is used for the
 ;;;; suite itself.
 
-(defpackage #:dsh.guard.repeat-tool-reminder/tests
-  (:use #:cl #:fiveam #:dsh.guard.repeat-tool-reminder)
+(defpackage #:eikonal.harness.guard.repeat-tool-reminder/tests
+  (:use #:cl #:fiveam #:eikonal.harness.guard.repeat-tool-reminder)
   (:import-from #:cordis
                 #:make-context
                 #:context-plugin
@@ -17,31 +17,31 @@
                 #:fiber-state
                 #:fiber-await
                 #:fiber-dispose)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-content-tool-fixture
                 #:tool-runtime-register
                 #:tool-runtime-execute)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-events
                 #:event-type
                 #:event-data)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-session
                 #:agent-followup
                 #:agent-when-idle)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:llm-adapter
                 #:adapter-stream
                 #:llm-register-adapter
                 #:create-user-message
                 #:message-content)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-stringify)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)
-  (:import-from #:dsh.test-support.agent-loop-testkit
+  (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:mount-agent-loop-test-dependencies
                 #:mount-agent-loop-test-harness
                 #:harness-create)

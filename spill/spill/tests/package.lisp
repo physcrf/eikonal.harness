@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:dsh.spill.spill/tests
-  (:use #:cl #:fiveam #:dsh.spill.spill)
+(defpackage #:eikonal.harness.spill.spill/tests
+  (:use #:cl #:fiveam #:eikonal.harness.spill.spill)
   (:export #:run-tests))

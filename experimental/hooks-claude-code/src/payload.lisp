@@ -15,7 +15,7 @@
 ;;;;     that field empty; the agent's session id and current directory are passed
 ;;;;     in rather than read from the agent object.
 
-(in-package #:dsh.experimental.hooks-claude-code)
+(in-package #:eikonal.harness.experimental.hooks-claude-code)
 
 (defparameter +subagent-type+ "general-purpose"
   "The CC-default agent type a SubagentStart/SubagentStop payload states.")

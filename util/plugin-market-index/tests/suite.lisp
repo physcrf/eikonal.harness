@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the market index validator
 
-(in-package #:dsh.util.plugin-market-index/tests)
+(in-package #:eikonal.harness.util.plugin-market-index/tests)
 
 (def-suite market-index-suite :description "Plugin market index format 1.")
 

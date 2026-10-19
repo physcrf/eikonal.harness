@@ -10,7 +10,7 @@
 ;;;;     provider, which keeps a reader regression from surfacing only as a
 ;;;;     cryptic catalog difference.
 
-(in-package #:dsh.skill.skill-filesystem/tests)
+(in-package #:eikonal.harness.skill.skill-filesystem/tests)
 
 (in-suite skill-filesystem-suite)
 
@@ -122,7 +122,7 @@
     (is (string= "" (getf parsed :body))))
   ;; A body trailing CRLF is kept; the caller trims it.
   (let ((parsed (parse-frontmatter (format nil "---~%name: demo~%description: Demo~%---~%~%Body.~%"))))
-    (is (string= "Body." (string-trim dsh.skill.skill-filesystem::+yaml-whitespace+
+    (is (string= "Body." (string-trim eikonal.harness.skill.skill-filesystem::+yaml-whitespace+
                                     (getf parsed :body))))))
 
 (test parse-frontmatter-refuses-what-is-not-one

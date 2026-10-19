@@ -1,10 +1,10 @@
 ;;;; service.lisp --- the seam contract
 ;;;;
-;;;; The provider primitives and policy live in DSH.FS.FS-LOCAL and
-;;;; DSH.FS.FS-OBSERVATION-POLICY; this seam owns only the abstract service
+;;;; The provider primitives and policy live in EIKONAL.HARNESS.FS.FS-LOCAL and
+;;;; EIKONAL.HARNESS.FS.FS-OBSERVATION-POLICY; this seam owns only the abstract service
 ;;;; contract, so a minimal in-memory fake backend exercises it.
 
-(in-package #:dsh.fs.fs/tests)
+(in-package #:eikonal.harness.fs.fs/tests)
 
 (in-suite fs-suite)
 
@@ -217,7 +217,7 @@ local backend."
                            (progn (file-system-read-bytes fs target 1) nil)
                          (fs-error (caught) caught))))
         (is (typep condition 'fs-error))
-        (is (string= +fs-too-large-code+ (dsh.llm.llm:harness-error-code condition)))))))
+        (is (string= +fs-too-large-code+ (eikonal.harness.llm.llm:harness-error-code condition)))))))
 
 (test listing-answers-child-targets-without-reading-content
   (multiple-value-bind (ctx fiber) (mount-fake)
@@ -259,14 +259,14 @@ local backend."
   (let ((condition (make-fs-error "nope" +fs-not-found-code+)))
     (is (typep condition 'fs-error))
     (is (typep condition 'error))
-    (is (typep condition 'dsh.llm.llm:harness-error))
-    (is (string= "FS_NOT_FOUND" (dsh.llm.llm:harness-error-code condition)))))
+    (is (typep condition 'eikonal.harness.llm.llm:harness-error))
+    (is (string= "FS_NOT_FOUND" (eikonal.harness.llm.llm:harness-error-code condition)))))
 
 (test the-typed-error-chains-an-underlying-cause
   (let* ((root (make-condition 'simple-error :format-control "EACCES"))
          (condition (make-fs-error "cannot read" +fs-aborted-code+ :cause root)))
-    (is (eq root (dsh.llm.llm:harness-error-cause condition)))
-    (is (string= "FS_ABORTED" (dsh.llm.llm:harness-error-code condition)))))
+    (is (eq root (eikonal.harness.llm.llm:harness-error-cause condition)))
+    (is (string= "FS_ABORTED" (eikonal.harness.llm.llm:harness-error-code condition)))))
 
 (test a-code-outside-the-closed-set-is-a-programming-error
   ;; The original's `FsErrorCode` union is a compile-time constraint with no

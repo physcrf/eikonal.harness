@@ -19,7 +19,7 @@
 ;;;;     one refusal channel and one wording, and no class exists with a throw site
 ;;;;     that the plugin path never reaches.
 
-(in-package #:dsh.jobs.tool-jobs)
+(in-package #:eikonal.harness.jobs.tool-jobs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

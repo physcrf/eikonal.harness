@@ -46,7 +46,7 @@
 ;;;;     write to fail through a `FileHandle.prototype.sync' mock, which has no
 ;;;;     seam here; the plaintext teardown of that path is the same code.
 
-(in-package #:dsh.session.session-persistence-jsonl/tests)
+(in-package #:eikonal.harness.session.session-persistence-jsonl/tests)
 
 (in-suite jsonl-suite)
 

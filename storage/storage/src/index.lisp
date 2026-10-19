@@ -23,7 +23,7 @@
 ;;;;     of this package.  The original builds a string and so does the port,
 ;;;;     which is what a loader row injects.
 
-(in-package #:dsh.storage.storage)
+(in-package #:eikonal.harness.storage.storage)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service

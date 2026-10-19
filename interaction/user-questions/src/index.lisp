@@ -5,7 +5,7 @@
 ;;;; The service (`ctx.userQuestions', registered here as the `user-questions'
 ;;;; symbol) validates one human-interaction request and dispatches it through
 ;;;; the Agent-scoped answerer waterfall.  The model-facing tool lives in
-;;;; `@deepseek-ai/dsh-tool-ask-user', ported as `dsh.interaction.tool-ask-user';
+;;;; `@deepseek-ai/dsh-tool-ask-user', ported as `eikonal.harness.interaction.tool-ask-user';
 ;;;; UI packages compose answerers on the waterfall.
 ;;;;
 ;;;; Differences from the original:
@@ -25,7 +25,7 @@
 ;;;;   The context key is a symbol
 ;;;;
 ;;;;     Upstream registers under the string `"userQuestions"'.  See
-;;;;     DSH.CORE.AGENT's +AGENTS-SERVICE-NAME+ for why this port uses one
+;;;;     EIKONAL.HARNESS.CORE.AGENT's +AGENTS-SERVICE-NAME+ for why this port uses one
 ;;;;     exported symbol instead, so a consumer imports the name rather than
 ;;;;     each spelling the same string.
 ;;;;
@@ -72,7 +72,7 @@
 ;;;;     For the plain label strings this seam accepts that is the value in double
 ;;;;     quotes, which %JSON-STRING writes; no structured value is ever a label.
 
-(in-package #:dsh.interaction.user-questions)
+(in-package #:eikonal.harness.interaction.user-questions)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -81,7 +81,7 @@
 (defconstant +user-questions-service-name+ 'user-questions
   "The name the user-questions service registers under, as a context key.
 
-Upstream registers under the string `userQuestions'; see DSH.CORE.AGENT's
+Upstream registers under the string `userQuestions'; see EIKONAL.HARNESS.CORE.AGENT's
 +AGENTS-SERVICE-NAME+ for why this is a symbol rather than the original's string.")
 
 ;;; ---------------------------------------------------------------------------

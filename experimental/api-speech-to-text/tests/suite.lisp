@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the speech request's admission checks
 
-(in-package #:dsh.experimental.api-speech-to-text/tests)
+(in-package #:eikonal.harness.experimental.api-speech-to-text/tests)
 
 (def-suite api-speech-suite :description "The speech request's admission checks.")
 

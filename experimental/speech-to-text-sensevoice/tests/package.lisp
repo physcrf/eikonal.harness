@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.experimental.speech-to-text-sensevoice/tests
+(defpackage #:eikonal.harness.experimental.speech-to-text-sensevoice/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.experimental.speech-to-text-sensevoice
+  (:import-from #:eikonal.harness.experimental.speech-to-text-sensevoice
                 #:+languages+
                 #:speech-input-error
                 #:validate-input

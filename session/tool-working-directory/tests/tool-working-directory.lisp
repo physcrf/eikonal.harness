@@ -1,6 +1,6 @@
 ;;;; tool-working-directory.lisp --- the schema, the two routes, and the refusal
 
-(in-package #:dsh.session.tool-working-directory/tests)
+(in-package #:eikonal.harness.session.tool-working-directory/tests)
 
 (in-suite tool-working-directory-suite)
 

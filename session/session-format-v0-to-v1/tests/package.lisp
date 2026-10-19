@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package for the released v0/v1 format port
 
-(defpackage #:dsh.session.session-format-v0-to-v1/tests
-  (:use #:cl #:fiveam #:dsh.session.session-format-v0-to-v1)
-  (:import-from #:dsh.session.session-format
+(defpackage #:eikonal.harness.session.session-format-v0-to-v1/tests
+  (:use #:cl #:fiveam #:eikonal.harness.session.session-format-v0-to-v1)
+  (:import-from #:eikonal.harness.session.session-format
                 #:make-session-format-event-collector
                 #:session-format-event-collector-values
                 #:session-format-artifact-decoder-header
@@ -28,6 +28,6 @@
                 #:session-format-restore-finish
                 #:emit-event
                 #:emit-run)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+)
   (:export #:run-tests))

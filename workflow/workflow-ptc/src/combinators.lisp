@@ -16,7 +16,7 @@
 ;;;;     `ACQUIRE-AGENT-SLOT' answers `:acquired' or a ticket; releasing wakes the oldest
 ;;;;     waiter, which is the FIFO promise chain.
 
-(in-package #:dsh.workflow.workflow-ptc)
+(in-package #:eikonal.harness.workflow.workflow-ptc)
 
 (defun %run-protected (thunk)
   "THUNK's value, `:null' for an ordinary failure, or a propagated fatal workflow error."

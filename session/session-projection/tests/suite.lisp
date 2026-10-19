@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its helpers, and its entry point
 
-(in-package #:dsh.session.session-projection/tests)
+(in-package #:eikonal.harness.session.session-projection/tests)
 
 (def-suite session-projection-suite
   :description "The projection unit table and its drive: eager apply, the two identity gates, snapshots, and checkpoints.")

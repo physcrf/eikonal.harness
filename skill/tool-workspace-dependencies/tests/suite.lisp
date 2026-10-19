@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the primary runtime manifest and its paths
 
-(in-package #:dsh.skill.tool-workspace-dependencies/tests)
+(in-package #:eikonal.harness.skill.tool-workspace-dependencies/tests)
 
 (def-suite runtime-suite :description "Primary runtime metadata.")
 

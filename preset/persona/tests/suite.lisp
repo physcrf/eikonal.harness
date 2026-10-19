@@ -3,9 +3,9 @@
 ;;;; The fixtures mount the prompt registry, mint scopes, and read assemblies.
 ;;;; A scope is minted through an injecting plugin, because a scoped context
 ;;;; resolves services through the minting plugin's dependency chain — the same
-;;;; helper DSH.CORE.SYSTEM-PROMPT's own suite uses for the same reason.
+;;;; helper EIKONAL.HARNESS.CORE.SYSTEM-PROMPT's own suite uses for the same reason.
 
-(in-package #:dsh.preset.persona/tests)
+(in-package #:eikonal.harness.preset.persona/tests)
 
 (def-suite persona-suite
   :description "The per-agent persona row: scoped shadowing, interpolation, the complete-prompt policy, and runtime-context suppression.")

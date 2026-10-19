@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.identity.anonymous-user-id/tests)
+(in-package #:eikonal.harness.identity.anonymous-user-id/tests)
 
 (def-suite anonymous-user-id-suite
   :description "One random identity per harness home, minted once and kept.")

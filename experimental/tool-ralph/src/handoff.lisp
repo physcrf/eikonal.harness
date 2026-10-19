@@ -14,7 +14,7 @@
 ;;;;     `(:status :continue|:complete|:blocked :summary … :evidence (…) :next-steps (…)
 ;;;;     :blocker …)'; the JSON schema upstream's child must answer maps one-to-one.
 
-(in-package #:dsh.experimental.tool-ralph)
+(in-package #:eikonal.harness.experimental.tool-ralph)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The deployment policy

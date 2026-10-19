@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.values
+(defpackage #:eikonal.harness.util.values
   (:use #:cl)
   (:export
    #:assert-never

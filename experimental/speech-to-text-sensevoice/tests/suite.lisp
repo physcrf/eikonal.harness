@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- SenseVoice's input checks and download diagnostics
 
-(in-package #:dsh.experimental.speech-to-text-sensevoice/tests)
+(in-package #:eikonal.harness.experimental.speech-to-text-sensevoice/tests)
 
 (def-suite sensevoice-suite :description "SenseVoice input and download diagnostics.")
 

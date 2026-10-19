@@ -22,13 +22,13 @@
 ;;;;     `unknown' is a plist object, a general vector, the symbol `CL:NULL', NIL,
 ;;;;     T, a keyword, a string, or a number.  The empty object cannot be the empty
 ;;;;     plist (NIL is JSON false), so `+EMPTY-OBJECT+' is written for it; see
-;;;;     `log.md' §3.1 and DSH.UTIL.JSON.
+;;;;     `log.md' §3.1 and EIKONAL.HARNESS.UTIL.JSON.
 ;;;;   Object presence is asked explicitly
 ;;;;     `globalValue ?? null' treats "field absent" and "field null" the same, so
 ;;;;     the port asks presence with JSON-OBJECT-FIELD's second value rather than
 ;;;;     reading NIL, which is also JSON false.
-;;;;   The pretty printer is this file's own, over DSH.UTIL.JSON's writer
-;;;;     `JSON.stringify(value, null, 2)' has no counterpart in DSH.UTIL.JSON,
+;;;;   The pretty printer is this file's own, over EIKONAL.HARNESS.UTIL.JSON's writer
+;;;;     `JSON.stringify(value, null, 2)' has no counterpart in EIKONAL.HARNESS.UTIL.JSON,
 ;;;;     whose writer is compact.  Leaves are rendered by JSON-STRINGIFY — so the
 ;;;;     escape set is the repo's, not a second copy — and the containers are
 ;;;;     indented here.  `+EMPTY-OBJECT+' and an empty array print inline as `{}'
@@ -40,15 +40,15 @@
 ;;;;   An inner table whose value is not an object is rejected as malformed
 ;;;;     The whole-unit parser checks each declared table's records are an object
 ;;;;     (`Array.isArray' rejects an array), exactly as the original does.
-;;;;   DSH.UTIL.JSON's reader caps one string at jzon's default
-;;;;     The reading half of DSH.UTIL.JSON is jzon's, whose parser refuses a
+;;;;   EIKONAL.HARNESS.UTIL.JSON's reader caps one string at jzon's default
+;;;;     The reading half of EIKONAL.HARNESS.UTIL.JSON is jzon's, whose parser refuses a
 ;;;;     single string token longer than its `:max-string-length' default of one
 ;;;;     mebibyte.  `JSON.parse' in the original has no such cap, so a record
 ;;;;     holding a string over that size reads as malformed here.  This is a limit
 ;;;;     of the shared reader, not of this file, and it is recorded rather than
 ;;;;     worked around by re-implementing the parse.
 
-(in-package #:dsh.storage.storage-json)
+(in-package #:eikonal.harness.storage.storage-json)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The in-memory state
@@ -250,7 +250,7 @@ false from a discarded document."
   "Write VALUE to OUT at nesting DEPTH.
 
 Containers are indented here; every leaf — including the empty object and the
-empty array, which print inline — is rendered by DSH.UTIL.JSON's writer, so the
+empty array, which print inline — is rendered by EIKONAL.HARNESS.UTIL.JSON's writer, so the
 escape set is that package's."
   (cond ((and (consp value) (json-object-p value))
          (%pretty-object value out depth))

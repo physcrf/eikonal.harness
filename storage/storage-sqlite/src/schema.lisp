@@ -11,7 +11,7 @@
 ;;;;     statement list and the name checks, so the sequencing that matters — stamp the version
 ;;;;     **last**, so a failure leaves the medium unstamped — is stated and testable.
 
-(in-package #:dsh.storage.storage-sqlite)
+(in-package #:eikonal.harness.storage.storage-sqlite)
 
 (defparameter +storage-sqlite-schema-version+ 1
   "The schema version this build writes and accepts.")

@@ -29,7 +29,7 @@
 ;;;;     caller of ABORT-SIGNAL-REASON, so only a non-condition reason reaches
 ;;;;     SKILL-THROWN-ERROR, whose slot is always a string.
 
-(in-package #:dsh.skill.skill)
+(in-package #:eikonal.harness.skill.skill)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

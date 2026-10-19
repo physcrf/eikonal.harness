@@ -14,7 +14,7 @@
 ;;;;     and the namespaced type is the keyword with a PLUGIN: prefix.  The wire
 ;;;;     spelling appears only in diagnostics.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 (defparameter +released-v3-event-types+
   (let ((table (make-hash-table :test #'eq)))

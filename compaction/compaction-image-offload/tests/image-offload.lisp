@@ -16,7 +16,7 @@
 ;;;; span, and its refusal to log anything once nothing remains.  Those are the
 ;;;; tests below, named for the original cases they carry.
 
-(in-package #:dsh.compaction.compaction-image-offload/tests)
+(in-package #:eikonal.harness.compaction.compaction-image-offload/tests)
 
 (in-suite image-offload-suite)
 

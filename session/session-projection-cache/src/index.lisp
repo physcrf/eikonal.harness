@@ -36,7 +36,7 @@
 ;;;;     each row's state the same way.  Without it a restart's record would read
 ;;;;     as unrelated, and a stale-but-valid value could not seed a fold.
 
-(in-package #:dsh.session.session-projection-cache)
+(in-package #:eikonal.harness.session.session-projection-cache)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns

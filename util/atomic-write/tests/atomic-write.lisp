@@ -1,6 +1,6 @@
 ;;;; atomic-write.lisp --- replacement and lock behaviour
 
-(in-package #:dsh.util.atomic-write/tests)
+(in-package #:eikonal.harness.util.atomic-write/tests)
 
 (in-suite atomic-write-suite)
 

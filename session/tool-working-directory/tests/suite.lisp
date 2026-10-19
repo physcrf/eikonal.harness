@@ -4,7 +4,7 @@
 ;;;; backend, the working-directory service, and the tool — the composition the
 ;;;; standard preset ships, reduced to what this tool needs.
 
-(in-package #:dsh.session.tool-working-directory/tests)
+(in-package #:eikonal.harness.session.tool-working-directory/tests)
 
 (def-suite tool-working-directory-suite
   :description "The model-facing working_directory tool: its schema, its read and cd routes, and its agent requirement.")

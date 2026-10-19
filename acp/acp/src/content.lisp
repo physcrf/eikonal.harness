@@ -13,7 +13,7 @@
 ;;;;   Blocks are string-keyed plists
 ;;;;     They are JSON, so `JSON-OBJECT-FIELD' reads them.
 
-(in-package #:dsh.acp.acp)
+(in-package #:eikonal.harness.acp.acp)
 
 (define-condition acp-content-error (error)
   ((message-text :initarg :message-text :reader acp-content-error-message)
@@ -51,11 +51,11 @@ is why KIND is not simply translated by name."
 
 The name and URI are JSON-quoted so a newline or bracket in either cannot forge a second line."
   (format nil "~%[resource_link name=~a uri=~a]~%"
-          (dsh.util.json:json-stringify name)
-          (dsh.util.json:json-stringify uri)))
+          (eikonal.harness.util.json:json-stringify name)
+          (eikonal.harness.util.json:json-stringify uri)))
 
 (defun %block-type (block)
-  (dsh.util.json:json-object-field block "type"))
+  (eikonal.harness.util.json:json-object-field block "type"))
 
 (defun admit-acp-prompt (prompt image-enabled)
   "PROMPT validated and assembled into ordered core content.
@@ -76,8 +76,8 @@ turn with nothing to say must fail here rather than reach the model as a blank m
           ((equal type "image")
            (unless image-enabled
              (%fail "inline image prompts were not advertised by this connection"))
-           (let ((media-type (dsh.util.json:json-object-field block "mimeType"))
-                 (data (dsh.util.json:json-object-field block "data")))
+           (let ((media-type (eikonal.harness.util.json:json-object-field block "mimeType"))
+                 (data (eikonal.harness.util.json:json-object-field block "data")))
              (unless (and (stringp media-type) (stringp data))
                (%fail "inline image prompts require an mimeType and data"))))
           ((equal type "audio") (%fail "audio prompt content is not supported"))
@@ -97,12 +97,12 @@ turn with nothing to say must fail here rather than reach the model as a blank m
           (let ((type (%block-type block)))
             (cond
               ((equal type "text")
-               (write-string (or (dsh.util.json:json-object-field block "text") "") pending)
+               (write-string (or (eikonal.harness.util.json:json-object-field block "text") "") pending)
                (setf pending-p t))
               ((equal type "resource_link")
                (write-string (resource-link-text
-                              (dsh.util.json:json-object-field block "name")
-                              (dsh.util.json:json-object-field block "uri"))
+                              (eikonal.harness.util.json:json-object-field block "name")
+                              (eikonal.harness.util.json:json-object-field block "uri"))
                              pending)
                (setf pending-p t))
               ((equal type "image")

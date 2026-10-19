@@ -5,7 +5,7 @@
 ;;;; result, config rejection, and the two test seams.  Everything here goes
 ;;;; through the plugin, never around it.
 
-(in-package #:dsh.spill.spill-local/tests)
+(in-package #:eikonal.harness.spill.spill-local/tests)
 
 (in-suite spill-local-suite)
 

@@ -5,7 +5,7 @@
 ;;;; all an implementation owes the abstract class — and the three cases here are
 ;;;; its registration, the duplicate-service refusal, and the scrub.
 
-(in-package #:dsh.subprocess.subprocess/tests)
+(in-package #:eikonal.harness.subprocess.subprocess/tests)
 
 (in-suite subprocess-suite)
 

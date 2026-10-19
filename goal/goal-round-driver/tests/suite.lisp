@@ -25,7 +25,7 @@
 ;;;;     driver tasks; neither has a synchronous counterpart.  The cases that need
 ;;;;     them are recorded as skipped in the test file's header.
 
-(in-package #:dsh.goal.goal-round-driver/tests)
+(in-package #:eikonal.harness.goal.goal-round-driver/tests)
 
 (def-suite goal-round-driver-suite
   :description "The same-session goal-round driver: reservation, race fences, cancellation, and durability checkpoints.")

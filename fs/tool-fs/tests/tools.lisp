@@ -20,7 +20,7 @@
 ;;;;     A Common Lisp DEFPLUGIN has no default export to collapse.
 ;;;;   The two scope-aware guidance blocks keep their own cases.
 
-(in-package #:dsh.fs.tool-fs/tests)
+(in-package #:eikonal.harness.fs.tool-fs/tests)
 
 (in-suite fs-suite)
 

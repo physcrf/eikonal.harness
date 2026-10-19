@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.util.home-paths/tests)
+(in-package #:eikonal.harness.util.home-paths/tests)
 
 (def-suite home-paths-suite
   :description "Resolving the harness home and joining paths onto it.")

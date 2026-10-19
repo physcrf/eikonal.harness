@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.client-ui-cot-translation
+(defpackage #:eikonal.harness.experimental.client-ui-cot-translation
   (:use #:cl)
   (:export
    #:+provider-preferences+

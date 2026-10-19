@@ -12,23 +12,23 @@
 ;;;; event readers, the projection registry's state reader, the goal service, and
 ;;;; the llm seam's harness error and message builders.
 
-(defpackage #:dsh.goal.tool-goal
+(defpackage #:eikonal.harness.goal.tool-goal
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field
                 #:json-stringify)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:bound-context-summary
                 #:create-user-message
                 #:harness-error
                 #:harness-error-code
                 #:harness-error-message)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:event-data
                 #:event-type
                 #:session-events)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-id
                 #:agent-registry-current-initiator
@@ -36,15 +36,15 @@
                 #:agent-registry-roots
                 #:agent-session
                 #:agent-status)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-get-section-order
                 #:system-prompt-section)
-  (:import-from #:dsh.goal.goal
+  (:import-from #:eikonal.harness.goal.goal
                 #:+goal-service-name+
                 #:+max-safe-integer+
                 #:goal-service-block
@@ -54,7 +54,7 @@
                 #:goal-service-get
                 #:goal-service-pause
                 #:goal-service-resume)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry-state-of)
   (:export

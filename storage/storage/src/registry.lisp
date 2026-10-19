@@ -16,7 +16,7 @@
 ;;;;     `names()' builds an array per call so a caller cannot reach the table
 ;;;;     through what it answers.  A freshly consed list is the same guarantee.
 
-(in-package #:dsh.storage.storage)
+(in-package #:eikonal.harness.storage.storage)
 
 (defclass backend-registry ()
   ((backends :initform (make-hash-table :test #'equal)

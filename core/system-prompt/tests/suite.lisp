@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its helpers, and its entry point
 
-(in-package #:dsh.core.system-prompt/tests)
+(in-package #:eikonal.harness.core.system-prompt/tests)
 
 (def-suite system-prompt-suite
   :description "Ordered prompt sections, runtime context, tool schemas, and variables.")

@@ -32,7 +32,7 @@
 ;;;;     that wants more than the report walks the cause; a refusal whose wording
 ;;;;     is fixed, such as a re-entered append, needs no such slot.
 
-(in-package #:dsh.core.session)
+(in-package #:eikonal.harness.core.session)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

@@ -33,12 +33,12 @@
 ;;;;     and is refused.  Every value that reaches these checks from the wire is
 ;;;;     an integer in both.
 ;;;;   A record is a plist, and an array a general vector
-;;;;     `isUnknownRecord' and `Array.isArray' have their DSH.COMPACTION.COMPACTION-IMAGE-OFFLOAD
+;;;;     `isUnknownRecord' and `Array.isArray' have their EIKONAL.HARNESS.COMPACTION.COMPACTION-IMAGE-OFFLOAD
 ;;;;     counterparts, spelled here.
 ;;;;   `deepFreeze' is the identity
-;;;;     See DSH.UTIL.VALUES.
+;;;;     See EIKONAL.HARNESS.UTIL.VALUES.
 
-(in-package #:dsh.compaction.compaction-basic)
+(in-package #:eikonal.harness.compaction.compaction-basic)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Defaults and the public key sets
@@ -90,7 +90,7 @@ key holding NIL is still seen."
   "Whether VALUE is a plist, which is what this port spells a JSON object with.
 
 A non-empty proper even-length list qualifies.  NIL is false rather than the empty
-object — that is DSH.UTIL.JSON's keyword — and a general vector is a JSON array, so
+object — that is EIKONAL.HARNESS.UTIL.JSON's keyword — and a general vector is a JSON array, so
 both are refused along with every scalar."
   (and (consp value)
        (loop for tail = value then (cddr tail)

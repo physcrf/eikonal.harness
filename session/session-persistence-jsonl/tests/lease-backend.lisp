@@ -31,7 +31,7 @@
 ;;;;     inject a release failure through a prototype spy; there is no seam here
 ;;;;     to fail one release.
 
-(in-package #:dsh.session.session-persistence-jsonl/tests)
+(in-package #:eikonal.harness.session.session-persistence-jsonl/tests)
 
 (in-suite jsonl-suite)
 

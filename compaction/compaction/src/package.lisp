@@ -10,9 +10,9 @@
 ;;;; framework itself, which reads better spelled out at the few sites than
 ;;;; imported wholesale.
 
-(defpackage #:dsh.compaction.compaction
+(defpackage #:eikonal.harness.compaction.compaction
   (:use #:cl)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session
                 #:session-at
                 #:event-seq

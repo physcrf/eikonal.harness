@@ -41,7 +41,7 @@
 ;;;;     the classes stay apart: a `positive integer' is not a `positive safe
 ;;;;     integer', and a catalog entry's diagnostic names its model.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition
@@ -235,7 +235,7 @@ implement, which is the thing a reader has to change to.")
   (:documentation
    "A configured reasoning effort is not one of the four ids.
 
-The effort is a string rather than a keyword because DSH.LLM.LLM declares the
+The effort is a string rather than a keyword because EIKONAL.HARNESS.LLM.LLM declares the
 ids, so the refusal cannot name the value without the same spelling question.")
   (:report (lambda (condition stream)
              (declare (ignore condition))

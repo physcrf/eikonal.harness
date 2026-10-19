@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.timeout
+(defpackage #:eikonal.harness.util.timeout
   (:use #:cl)
   (:export
    ;; the abort signal, which the original takes from the platform

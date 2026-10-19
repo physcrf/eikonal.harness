@@ -5,7 +5,7 @@
 ;;;; array node, an object node whose openness must be declared, an author-only
 ;;;; `json` node for unconstrained JSON, an exact-one `oneOf` union, and the four
 ;;;; annotations.  Compiling it produces a node of the enforced raw subset in
-;;;; DSH.CORE.TOOLS's JSON-SCHEMA unit, so every author mistake is refused at
+;;;; EIKONAL.HARNESS.CORE.TOOLS's JSON-SCHEMA unit, so every author mistake is refused at
 ;;;; compile time rather than enforced at run time.
 ;;;;
 ;;;; DEFINE-TOOL is the author-facing entry point of the same upstream file.  It
@@ -38,7 +38,7 @@
 ;;;;     here — and the case that pins it, a parameter literally named
 ;;;;     `__proto__', still holds.
 
-(in-package #:dsh.core.tools)
+(in-package #:eikonal.harness.core.tools)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary
@@ -285,7 +285,7 @@ OPTIONS is a plist of:
                PRESENTATION-META is the pure replayable projection computed only
                for top-level calls
   [:defer-loading T]           requests deferred loading of the definition's
-                               schema; see DSH.LLM.LLM's deferLoading contract
+                               schema; see EIKONAL.HARNESS.LLM.LLM's deferLoading contract
   [:timeout-ms N]              a positive cooperative timeout budget
   :execute     the body, called with arguments and the run context
   [:project-content FN]        the execution-prepared content transform, called once
@@ -300,6 +300,10 @@ OPTIONS is a plist of:
                                arguments and the final result
   [:is-concurrency-safe FN]    the sibling-overlap classifier, called with
                                arguments
+  [:retryable T|FN|NIL]       whether a body failure may be retried.  T means
+                               any failure; FN is called with the original
+                               condition and answers whether this one is; NIL
+                               is the same as omitting the option.
 
 The execute path validates the arguments and signals TOOL-ARGS-ERROR on any
 violation, so a body never sees model input that does not satisfy the tool's own
@@ -328,7 +332,11 @@ value and is never handed to a JSON writer as one."
            (present-call (getf options :present-call))
            (present-result (getf options :present-result))
            (is-concurrency-safe (getf options :is-concurrency-safe))
+           (retryable (getf options :retryable))
            (presentation-meta (getf output :presentation-meta)))
+      (when (and (member :retryable options)
+                 (not (or (null retryable) (eq retryable t) (functionp retryable))))
+        (error 'define-tool-retryable-error :name name :value retryable))
       (append
        (list "name" name
              "description" (getf options :description)
@@ -343,6 +351,8 @@ value and is never handed to a JSON writer as one."
                              (error (make-tool-args-error violations))))
                          (funcall execute args exec)))
        (when timeout-ms (list "timeout-ms" timeout-ms))
+       (when (member :retryable options)
+         (list "retryable" retryable))
        (when (member :defer-loading options)
          (list "defer-loading" (getf options :defer-loading)))
        (when project-content (list "project-content" project-content))

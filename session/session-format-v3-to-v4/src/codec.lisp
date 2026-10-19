@@ -19,7 +19,7 @@
 ;;;;     the delegated row reader and finisher, which is the same immutable value
 ;;;;     the original spreads.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 (defun %physical-v2 (value)
   "VALUE admitted as a V4 physical header, answered with the released v2 version.

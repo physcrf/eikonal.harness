@@ -19,8 +19,8 @@
 ;;;;     the caller, so a registration made through `scope.ctx.sessionProjections'
 ;;;;     belongs to that scope's fiber and unloading the scope withdraws it.  There
 ;;;;     is no proxy here, so REGISTER and ON-CHANGED take the registering context
-;;;;     as an explicit argument — the convention DSH.CORE.SESSION,
-;;;;     DSH.SETTINGS.SETTINGS, and DSH.LLM.LLM already follow.  The two
+;;;;     as an explicit argument — the convention EIKONAL.HARNESS.CORE.SESSION,
+;;;;     EIKONAL.HARNESS.SETTINGS.SETTINGS, and EIKONAL.HARNESS.LLM.LLM already follow.  The two
 ;;;;     subscriptions the service itself installs are effects on its own fiber,
 ;;;;     which is the same edge the original's constructor has.
 ;;;;   A projection key is a string
@@ -72,7 +72,7 @@
 ;;;;     the drive relation would require re-running the drive to check, and the
 ;;;;     served-value relation lives on each carrier's wire path.
 
-(in-package #:dsh.session.session-projection)
+(in-package #:eikonal.harness.session.session-projection)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service name and the absent-view marker
@@ -81,7 +81,7 @@
 (defconstant +session-projections-service-name+ 'session-projections
   "The name the registry registers under, as a context key.
 
-See DSH.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
 than the original's string: a context resolves a service by whatever key it was
 provided under, and EQUAL keeps a symbol and a string apart, so the name is one
 exported symbol every consumer imports rather than one string each spells.")

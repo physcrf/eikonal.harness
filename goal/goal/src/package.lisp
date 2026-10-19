@@ -15,26 +15,27 @@
 ;;;; registration call, and the state reader, the llm seam the harness error the
 ;;;; domain's errors extend, and the json seam the empty object marker.
 
-(defpackage #:dsh.goal.goal
+(defpackage #:eikonal.harness.goal.goal
   (:use #:cl)
-  (:import-from #:dsh.util.json
-                #:+empty-object+)
-  (:import-from #:dsh.util.crypto
+  (:import-from #:eikonal.harness.util.json
+                #:+empty-object+
+                #:json-null-p)
+  (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid)
   (:import-from #:cosmokit
                 #:now-milliseconds)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error
                 #:harness-error-code
                 #:harness-error-message)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:event-data
                 #:event-seq
                 #:event-type
                 #:session-append
                 #:session-id
                 #:session-next-seq)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-dispatch-emit
@@ -42,7 +43,7 @@
                 #:agent-id
                 #:agent-registry-get
                 #:agent-session)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register

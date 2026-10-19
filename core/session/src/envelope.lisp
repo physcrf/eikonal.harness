@@ -45,7 +45,7 @@
 ;;;;     `surface.ts' declares `SURFACE_EVENT_TYPES' with.  The port keeps
 ;;;;     SURFACE-ELIGIBLE-TYPE-P and reads it from both places.
 
-(in-package #:dsh.core.session)
+(in-package #:eikonal.harness.core.session)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The storage header

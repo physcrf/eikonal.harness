@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.util.values/tests)
+(in-package #:eikonal.harness.util.values/tests)
 
 (def-suite values-suite
   :description "Lossless JSON validation, detached snapshots, and comparison.")

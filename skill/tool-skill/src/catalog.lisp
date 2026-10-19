@@ -10,7 +10,7 @@
 ;;;;   The digest is MD5, not SHA-256
 ;;;;     Node's `node:crypto' offers SHA-256; this port has no SHA-256 and
 ;;;;     digests with SBCL's MD5 instead, the same substitution
-;;;;     DSH.SESSION.SESSION-FORMAT-V2-TO-V3 records.  The digest is an identity
+;;;;     EIKONAL.HARNESS.SESSION.SESSION-FORMAT-V2-TO-V3 records.  The digest is an identity
 ;;;;     device for one catalog's entries and nothing verifies it, so the
 ;;;;     substitution changes no outcome.
 ;;;;   Length counts characters, not UTF-16 units
@@ -31,7 +31,7 @@
 ;;;;     a malformed one is — as not this plugin's catalog.  The posture and the
 ;;;;     test that reaches it are the same; only the vocabulary is narrower.
 
-(in-package #:dsh.skill.tool-skill)
+(in-package #:eikonal.harness.skill.tool-skill)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary

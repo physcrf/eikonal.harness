@@ -16,7 +16,7 @@
 ;;;; this port's log spells it, so the v0-only-member refusal names
 ;;;; `session-format-version' rather than upstream's `sessionFormatVersion'.
 
-(in-package #:dsh.session.session-format-v0-to-v1/tests)
+(in-package #:eikonal.harness.session.session-format-v0-to-v1/tests)
 
 (def-suite v0-to-v1-suite
   :description "Released v0 and v1 physical codecs, logical validators, and cross-event relationships.")
@@ -294,16 +294,16 @@ assistant/chunk events it stands for."
                     (list :id "m1" :role :user
                           :content (vector (list :type :text :text text))))))
     (finishes
-     (dsh.session.session-format-v0-to-v1::%legacy-goal-message-value
+     (eikonal.harness.session.session-format-v0-to-v1::%legacy-goal-message-value
       (funcall message
                (format nil "<goal_state>~a</goal_state>"
-                       (dsh.util.json:json-stringify
+                       (eikonal.harness.util.json:json-stringify
                         (list "cleared" ref "clearedAt" 7))))
       source "user/message 2"))
     (is (signalled-with
          "legacy goal content does not match its change"
          (lambda ()
-           (dsh.session.session-format-v0-to-v1::%legacy-goal-message-value
+           (eikonal.harness.session.session-format-v0-to-v1::%legacy-goal-message-value
             (funcall message
                      (concatenate 'string
                                   "<goal_state>{\"cleared\":{\"id\":\"g\",\"revision\":1},"
@@ -541,9 +541,9 @@ assistant/chunk events it stands for."
 
 (defun assert-v1-artifact (artifact)
   "Validate one released-v1 logical artifact, as the original's testing facade does."
-  (dsh.session.session-format-v0-to-v1::assert-released-session-format-header
+  (eikonal.harness.session.session-format-v0-to-v1::assert-released-session-format-header
    (getf artifact :header) 1)
-  (dsh.session.session-format-v0-to-v1::assert-released-artifact-coordinates
+  (eikonal.harness.session.session-format-v0-to-v1::assert-released-artifact-coordinates
    artifact nil #'v0-event-type-p nil t)
   (loop for event across (getf artifact :events)
         do (when (released-v0-event-disposition (getf event :type))
@@ -553,9 +553,9 @@ assistant/chunk events it stands for."
 
 (defun assert-v1-migration-source (artifact)
   "Validate one v1 migration source artifact, as the original's testing facade does."
-  (dsh.session.session-format-v0-to-v1::assert-released-session-format-header
+  (eikonal.harness.session.session-format-v0-to-v1::assert-released-session-format-header
    (getf artifact :header) 1)
-  (dsh.session.session-format-v0-to-v1::assert-released-artifact-coordinates
+  (eikonal.harness.session.session-format-v0-to-v1::assert-released-artifact-coordinates
    artifact nil #'v0-event-type-p nil t)
   (loop for event across (getf artifact :events)
         do (when (released-v0-event-disposition (getf event :type))
@@ -1097,7 +1097,7 @@ assistant/chunk events it stands for."
                                                          :source (list :kind :plugin
                                                                        :plugin "dsh-session-title-llm")))))))))
     (let ((expected (format nil "Generate the session title from this JSON array of human messages:~%~a"
-                            (dsh.util.json:json-stringify (vector (list :seq 0 :text "hi"))))))
+                            (eikonal.harness.util.json:json-stringify (vector (list :seq 0 :text "hi"))))))
       (finishes (assert-released-artifact-relationships (artifact expected)))
       (is (signalled-with "messages do not represent messageSeqs"
                           (lambda () (assert-released-artifact-relationships (artifact "wrong")))))
@@ -1150,12 +1150,12 @@ assistant/chunk events it stands for."
   ;; names kinds the released inventory never did — `agent-message' is one — so the
   ;; switch's default arm has to admit an interned keyword, as the original admits
   ;; any non-empty string kind.  This is the arm every v2-to-v3 source passes.
-  (finishes (dsh.session.session-format-v0-to-v1::%message-source-value
+  (finishes (eikonal.harness.session.session-format-v0-to-v1::%message-source-value
              (list :kind :agent-message) "user/message 2 source" 2 nil))
   ;; A kind that is neither a name nor a non-empty string is still refused.
   (is (signalled-with "kind must be a non-empty string"
                       (lambda ()
-                        (dsh.session.session-format-v0-to-v1::%message-source-value
+                        (eikonal.harness.session.session-format-v0-to-v1::%message-source-value
                          (list :kind 7) "user/message 2 source" 2 nil)))))
 
 (test the-compact-plugin-source-is-named-by-its-string
@@ -1163,13 +1163,13 @@ assistant/chunk events it stands for."
   ;; plugin's two identifiers have to be allowed by a string comparison: an `EQ'
   ;; against a keyword never held, and every compact plugin source was therefore
   ;; refused for naming the identifiers its own shape requires.
-  (finishes (dsh.session.session-format-v0-to-v1::%plugin-source-value
+  (finishes (eikonal.harness.session.session-format-v0-to-v1::%plugin-source-value
              (list :kind :plugin :plugin "compact"
                    :compaction-id "c" :source-command-id "s")
              "user/message 3 source"))
   (is (signalled-with "unexpected member"
                       (lambda ()
-                        (dsh.session.session-format-v0-to-v1::%plugin-source-value
+                        (eikonal.harness.session.session-format-v0-to-v1::%plugin-source-value
                          (list :kind :plugin :plugin "other" :compaction-id "c")
                          "user/message 3 source")))))
 

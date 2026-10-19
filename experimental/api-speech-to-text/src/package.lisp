@@ -1,11 +1,11 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.api-speech-to-text
+(defpackage #:eikonal.harness.experimental.api-speech-to-text
   (:use #:cl)
-  (:import-from #:dsh.util.crypto
+  (:import-from #:eikonal.harness.util.crypto
                 #:base64-to-bytes
                 #:bytes-to-base64)
-  (:import-from #:dsh.experimental.speech-to-text
+  (:import-from #:eikonal.harness.experimental.speech-to-text
                 #:speech-snapshot
                 #:speech-resolve
                 #:validate-wave)

@@ -23,7 +23,7 @@
 ;;;; credential reference, and it lives beside LLM-ERROR in the original's
 ;;;; `index.ts`, so it lands with the service in this port.
 
-(in-package #:dsh.llm.llm)
+(in-package #:eikonal.harness.llm.llm)
 
 (defun normalize-api-key (raw)
   "Judge one supplied API key RAW, trimming surrounding whitespace first.

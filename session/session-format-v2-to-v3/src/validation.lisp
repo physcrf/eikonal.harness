@@ -30,7 +30,7 @@
 ;;;;     RESTORE-RELEASED-V2-ARTIFACT; the artifact this function answers is the
 ;;;;     caller's own.
 
-(in-package #:dsh.session.session-format-v2-to-v3)
+(in-package #:eikonal.harness.session.session-format-v2-to-v3)
 
 (defun assert-released-v3-header (header)
   "Validate the logical header of a v3 artifact with the released-v2 fields."

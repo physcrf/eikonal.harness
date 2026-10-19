@@ -1,6 +1,6 @@
 ;;;; package.lisp --- the package of the host HTTP transport
 
-(defpackage #:dsh.util.http
+(defpackage #:eikonal.harness.util.http
   (:use #:cl)
   (:export
    ;; the transport

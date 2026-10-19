@@ -1,6 +1,6 @@
 ;;;; profile-sanitize.lisp --- recovering a profile without loading it
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (in-suite app-boot-suite)
 
@@ -11,7 +11,7 @@
 (test sanitizing-moves-the-patch-layer-aside-with-its-text
   (multiple-value-bind (home dir anchor) (make-profile-tree "sanitize")
     (declare (ignore home anchor))
-    (let* ((patch-path (dsh.util.home-paths:join-path dir +profile-patch-filename+))
+    (let* ((patch-path (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+))
            (text (read-text patch-path))
            (backup (sanitize-profile "test" dir '("@deepseek-ai/dsh-base"))))
       (is (stringp backup))
@@ -26,7 +26,7 @@
 (test sanitizing-keeps-every-other-manifest-field
   (multiple-value-bind (home dir anchor) (make-profile-tree "sanitize-fields")
     (declare (ignore home anchor))
-    (write-form-file (dsh.util.home-paths:join-path dir +profile-manifest-filename+)
+    (write-form-file (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)
                      '(:name "dsh-profile-sanitize-fields" :private t
                        :dependencies (("kept" . "^2.0.0"))
                        :dsh (:profile (:bundles ("old")))))
@@ -39,7 +39,7 @@
 (test a-profile-with-no-manifest-still-gets-its-layer-moved-aside
   (multiple-value-bind (home dir anchor) (make-profile-tree "sanitize-nomanifest")
     (declare (ignore home anchor))
-    (let ((manifest-path (dsh.util.home-paths:join-path dir +profile-manifest-filename+)))
+    (let ((manifest-path (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)))
       (delete-file manifest-path)
       (let ((backup (sanitize-profile "test" dir '("new"))))
         (is (stringp backup))
@@ -49,7 +49,7 @@
 (test a-profile-with-no-patch-layer-answers-nil
   (multiple-value-bind (home dir anchor) (make-profile-tree "sanitize-nolayer")
     (declare (ignore home anchor))
-    (delete-file (dsh.util.home-paths:join-path dir +profile-patch-filename+))
+    (delete-file (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+))
     (is (null (sanitize-profile "test" dir '("@deepseek-ai/dsh-base"))))
     ;; the manifest is still rewritten, because there was one to rewrite
     (is (equal '("@deepseek-ai/dsh-base")
@@ -58,7 +58,7 @@
 (test a-backup-never-overwrites-an-earlier-one
   (multiple-value-bind (home dir anchor) (make-profile-tree "sanitize-twice")
     (declare (ignore home anchor))
-    (let* ((patch-path (dsh.util.home-paths:join-path dir +profile-patch-filename+))
+    (let* ((patch-path (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+))
            (first-backup (sanitize-profile "test" dir '("first"))))
       (write-config-file patch-path "((:id \"second\" :config (:x 2)))")
       (let ((second-backup (sanitize-profile "test" dir '("second"))))

@@ -10,9 +10,9 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.attachment.attachment-local
+(defpackage #:eikonal.harness.attachment.attachment-local
   (:use #:cl)
-  (:import-from #:dsh.attachment.attachment
+  (:import-from #:eikonal.harness.attachment.attachment
                 #:attachment-store
                 #:attachment-error
                 #:attachment-error-code
@@ -60,17 +60,17 @@
                 #:attachment-store-read-file-stream
                 #:attachment-store-file-host-path
                 #:attachment-store-read-image-request)
-  (:import-from #:dsh.util.atomic-write
+  (:import-from #:eikonal.harness.util.atomic-write
                 #:ensure-directories)
-  (:import-from #:dsh.util.crypto
+  (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:resolve-dsh-home
                 #:join-path
                 #:dsh-cache-path)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-stringify)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-reason)
   (:export

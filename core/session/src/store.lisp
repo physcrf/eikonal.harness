@@ -15,7 +15,7 @@
 ;;;;     the caller, so a session created through `scope.ctx.sessions.create()'
 ;;;;     is owned by that scope's fiber and its events are routed to that scope.
 ;;;;     There is no proxy here, so the context is an explicit argument — the
-;;;;     convention DSH.SETTINGS.SETTINGS and DSH.LLM.LLM already follow.  The
+;;;;     convention EIKONAL.HARNESS.SETTINGS.SETTINGS and EIKONAL.HARNESS.LLM.LLM already follow.  The
 ;;;;     entry points that read it are CREATE, ENTER, FORK, and
 ;;;;     REGISTER-MESSAGE-PROJECTION; ANNOUNCE and FLUSH do not, because each
 ;;;;     dispatches through the carrier ENTER captured.
@@ -49,7 +49,7 @@
 ;;;;     so `ctx.inject([...])' would never run its callback; see section six of
 ;;;;     `log.md'.
 
-(in-package #:dsh.core.session)
+(in-package #:eikonal.harness.core.session)
 
 (defconstant +sessions-service-name+ 'sessions
   "The name the store registers under, as a context key.
@@ -177,7 +177,7 @@ would later remove the real session.
 When called from a synchronous `session/created' listener, removal and disposal
 wait until that creation dispatch unwinds."
   (let* ((id (session-id session))
-         (carrier (dsh.core.scope:scope-target ctx session (dsh.core.scope:scope-of ctx))))
+         (carrier (eikonal.harness.core.scope:scope-target ctx session (eikonal.harness.core.scope:scope-of ctx))))
     (when (%store-entry store id)
       (error 'session-exists-error :id id))
     (when (gethash session *attachments*)
@@ -330,11 +330,11 @@ test below that answers the original's nullish read."
          (header (list :version +session-format-version+
                        :id id
                        :created-at (if (or (not created-at-stated)
-                                           (eq stated-created-at 'null))
+                                           (json-null-p stated-created-at))
                                        (cosmokit:now-milliseconds)
                                        stated-created-at)
                        :is-seeded (let ((seeded (getf meta :is-seeded)))
-                                    (if (eq seeded 'null) nil seeded)))))
+                                    (if (json-null-p seeded) nil seeded)))))
     (dolist (key '(:cwd :parent-session :origin :delegation-depth :agent-preset))
       (when (%stated-key-p meta key)
         (setf header (append header (list key (getf meta key))))))

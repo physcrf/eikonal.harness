@@ -10,7 +10,7 @@
 ;;;; is the behaviour itself — which reads and signals happened, in what order, and
 ;;;; what the readiness contract decided.  LOG.MD's §八 records the mapping.
 
-(in-package #:dsh.terminal.terminal-bash/tests)
+(in-package #:eikonal.harness.terminal.terminal-bash/tests)
 
 (in-suite terminal-bash-suite)
 

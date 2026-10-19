@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.ssh.subprocess-ssh
+(defpackage #:eikonal.harness.ssh.subprocess-ssh
   (:use #:cl)
   (:export
    #:remote-environment

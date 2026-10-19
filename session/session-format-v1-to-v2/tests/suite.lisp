@@ -19,11 +19,11 @@
 ;;;; The migration spec's catalog harness is replaced by a direct stage harness
 ;;;; of the same shape: a chain demands every adjacent edge, and this suite is
 ;;;; about the v1-to-v2 edge alone (the full v0->v3 chain is exercised by
-;;;; `dsh.session.session-format-catalog/tests'), so `MIGRATE-V1-TO-V2' builds that
+;;;; `eikonal.harness.session.session-format-catalog/tests'), so `MIGRATE-V1-TO-V2' builds that
 ;;;; stage directly and validates the target with the same testing helper the
 ;;;; catalog used as `restoreCurrent'.  The sibling v0-to-v1 migration IS ported.
 
-(in-package #:dsh.session.session-format-v1-to-v2/tests)
+(in-package #:eikonal.harness.session.session-format-v1-to-v2/tests)
 
 (def-suite v1-to-v2-suite
   :description "Released v1-to-v2 physical codec, logical validators, and migration.")
@@ -220,16 +220,16 @@ state."
   (let* ((type (getf event :type))
          (seq (getf event :seq))
          (label (format nil "~a ~a" (%event-label-text type) seq))
-         (data (dsh.session.session-format-v1-to-v2::released-v2-record
+         (data (eikonal.harness.session.session-format-v1-to-v2::released-v2-record
                 (getf event :data) (format nil "~a data" label))))
-    (dsh.session.session-format-v1-to-v2::assert-released-v2-keys
+    (eikonal.harness.session.session-format-v1-to-v2::assert-released-v2-keys
      data (getf disposition :required) (getf disposition :optional)
      (format nil "~a data" label))
     (dolist (key (getf disposition :opaque))
-      (when (dsh.session.session-format-v1-to-v2::%member-present-p data key)
+      (when (eikonal.harness.session.session-format-v1-to-v2::%member-present-p data key)
         (snapshot-session-format-json (getf data key)
                                       (format nil "~a opaque ~a" label
-                                              (dsh.session.session-format-v1-to-v2::%member-name key)))))
+                                              (eikonal.harness.session.session-format-v1-to-v2::%member-name key)))))
     (when (member type '(:assistant/attempt :assistant/message) :test #'eq)
       (let ((turn (session-format-count (getf data :turn) (format nil "~a turn" label)))
             (step (session-format-count (getf data :step) (format nil "~a step" label)))
@@ -252,7 +252,7 @@ state."
           (return-from %v2-payload nil))
         (assert-released-payload-semantics event 2)
         (when (plusp (length timed))
-          (let* ((message (dsh.session.session-format-v1-to-v2::released-v2-record
+          (let* ((message (eikonal.harness.session.session-format-v1-to-v2::released-v2-record
                            (getf data :message) (format nil "assistant/message ~a message" seq)))
                  (content (if (eq (getf data :interrupted) t)
                               (assembler-interrupted-blocks assembler)
@@ -264,7 +264,7 @@ state."
             (unless (deep-equal-json (getf data :usage) (assembler-usage assembler))
               (error 'session-format-error
                      :message (format nil "assistant/message ~a usage disagrees with its embedded stream" seq)))
-            (let ((source (dsh.session.session-format-v1-to-v2::released-v2-record
+            (let ((source (eikonal.harness.session.session-format-v1-to-v2::released-v2-record
                            (getf message :source) (format nil "assistant/message ~a source" seq))))
               (unless (deep-equal-json (getf source :replay-state) (assembler-replay-state assembler))
                 (error 'session-format-error
@@ -272,7 +272,7 @@ state."
                                         seq)))))))
       (return-from %v2-payload nil))
     (when (eq type :session/end-seed)
-      (when (and (dsh.session.session-format-v1-to-v2::%member-present-p data :inherited)
+      (when (and (eikonal.harness.session.session-format-v1-to-v2::%member-present-p data :inherited)
                  (not (eq (getf data :inherited) t)))
         (error 'session-format-error
                :message (format nil "session/end-seed ~a inherited must be true when present" seq)))
@@ -282,15 +282,15 @@ state."
 
 (defun assert-released-v2-artifact (artifact)
   "Validate the frozen released-v2 writer image in tests."
-  (dsh.session.session-format-v1-to-v2::assert-released-v2-physical-artifact artifact)
+  (eikonal.harness.session.session-format-v1-to-v2::assert-released-v2-physical-artifact artifact)
   (loop for index from 0 below (length (getf artifact :events))
         for event = (aref (getf artifact :events) index)
         for type = (getf event :type)
-        for disposition = (dsh.session.session-format-v1-to-v2::released-v2-event-disposition type)
+        for disposition = (eikonal.harness.session.session-format-v1-to-v2::released-v2-event-disposition type)
         do (unless disposition
              (error 'session-format-unsupported-migration-error
                     :message (format nil "format v2 contains unknown event type ~a at seq ~d"
-                                     (dsh.session.session-format-v1-to-v2::%key-text type) index)))
+                                     (eikonal.harness.session.session-format-v1-to-v2::%key-text type) index)))
            (when (member type '(:user/message :assistant/message :tool/result) :test #'eq)
              (assert-released-surface-metadata event index type :forbid-assistant))
            (%v2-payload event disposition))
@@ -359,7 +359,7 @@ target is validated with the same helper the catalog used."
 (defun packed-run (&key (first-seq 0) (event-count 1) (turn 1) (step 1)
                         (last-time 0) stream)
   "One released packed Assistant run, built by the sibling's own constructor."
-  (dsh.session.session-format-v0-to-v1::make-released-assistant-chunk-run
+  (eikonal.harness.session.session-format-v0-to-v1::make-released-assistant-chunk-run
    :first-seq first-seq
    :event-count event-count
    :turn turn

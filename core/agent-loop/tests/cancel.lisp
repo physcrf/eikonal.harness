@@ -68,7 +68,7 @@
 ;;;;     Pins the turn/end reason after a disposal races a live turn; it is the same
 ;;;;     teardown difference, recorded with the two cases above.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 
@@ -191,7 +191,7 @@ nothing streamed."
 (defun stream-chunks (stream)
   "STREAM expanded into the chunk sequence it delivered, oldest first."
   (map 'list (lambda (member) (getf member :chunk))
-       (dsh.llm.llm:expand-assistant-stream stream)))
+       (eikonal.harness.llm.llm:expand-assistant-stream stream)))
 
 (defun content-blocks (request)
   "Every content block REQUEST's messages carry, in order."
@@ -495,7 +495,7 @@ the terminal chunk must still leave a log a fresh instance can fold."
                                     ;; signal for the abort and sends from that
                                     ;; listener; the same listener here is armed
                                     ;; from inside the call it belongs to.
-                                    (dsh.util.timeout:abort-signal-listen
+                                    (eikonal.harness.util.timeout:abort-signal-listen
                                      (getf request :signal)
                                      (lambda (reason)
                                        (declare (ignore reason))
@@ -576,7 +576,7 @@ the terminal chunk must still leave a log a fresh instance can fold."
     (agent-followup agent (user-text "go"))
     ;; What the runtime carries is the very object the caller supplied, and the
     ;; durable outcome names the same cause.
-    (is (eq cause (dsh.util.timeout:abort-signal-reason (first seen))))
+    (is (eq cause (eikonal.harness.util.timeout:abort-signal-reason (first seen))))
     (let ((reason (first (turn-end-reasons (agent-session agent)))))
       (is (eq :aborted (getf reason :kind)))
       ;; The durable append detaches its payload, so the turn boundary names the
@@ -645,7 +645,7 @@ the terminal chunk must still leave a log a fresh instance can fold."
       (is (same '("c1") (event-call-ids session :tool/result)))
       (is (result-error-p session "c1"))
       (is (same (list :name "AbortError"
-                      :code dsh.core.tools:+tool-aborted-before-dispatch+)
+                      :code eikonal.harness.core.tools:+tool-aborted-before-dispatch+)
                 (result-error session "c1"))))
     ;; The next step replays the pair as a failed tool result, so the resumed turn
     ;; is valid and completes.
@@ -765,7 +765,7 @@ the terminal chunk must still leave a log a fresh instance can fold."
            (event (event-of session :assistant/message))
            (message (getf (event-data event) :message)))
       (is (same replay-state
-                (dsh.llm.llm:message-source-replay-state (message-source message))))
+                (eikonal.harness.llm.llm:message-source-replay-state (message-source message))))
       (is (eq t (getf (event-data event) :interrupted)))
       ;; And the log still restores: a cancellation that raced the final chunk left
       ;; a replayable account of what the user saw.

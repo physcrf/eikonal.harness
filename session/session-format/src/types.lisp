@@ -7,14 +7,14 @@
 ;;;; interface does at compile time have to be done by a value.  A caller has to
 ;;;; construct a migration, a codec, a row decoder, or an encoder, and a
 ;;;; structure is how this port hands over a declaration with functions in it —
-;;;; the same shape DSH.SESSION.SESSION-PROJECTION's projection definition and
-;;;; DSH.SPILL.SPILL's save request take.  And the two operations a migration
+;;;; the same shape EIKONAL.HARNESS.SESSION.SESSION-PROJECTION's projection definition and
+;;;; EIKONAL.HARNESS.SPILL.SPILL's save request take.  And the two operations a migration
 ;;;; context answers have to be dispatchable on whatever object is handed in, so
 ;;;; they are generic functions with one method per kind of context.
 ;;;;
 ;;;; The shapes and what this port spells each with:
 ;;;;
-;;;;   header, event      plists; DSH.CORE.SESSION's TYPES.LISP writes both out.
+;;;;   header, event      plists; EIKONAL.HARNESS.CORE.SESSION's TYPES.LISP writes both out.
 ;;;;   artifact           `(:header H :inherited-event-count N :events #(…))',
 ;;;;                      which is also what a restorer answers.
 ;;;;   read result        one plist with the discriminant first —
@@ -35,7 +35,7 @@
 ;;;;
 ;;;; What is not ported.  The JSON value types — `SessionFormatJsonPrimitive',
 ;;;; `SessionFormatJsonValue', `SessionFormatJsonObject' — have no counterpart:
-;;;; DSH.UTIL.VALUES is the one judgement this port makes about what survives a
+;;;; EIKONAL.HARNESS.UTIL.VALUES is the one judgement this port makes about what survives a
 ;;;; JSON round trip, and a header or an event is a plist.  `SessionFormatAccess'
 ;;;; and its neighbours in the persistence package are the same story there.
 ;;;;
@@ -43,7 +43,7 @@
 ;;;; `number | undefined' upstream and `NIL' here, because a cut may be unknown
 ;;;; until EOF and zero is a legal cut: absent is NIL and a stated zero is zero.
 
-(in-package #:dsh.session.session-format)
+(in-package #:eikonal.harness.session.session-format)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The sink protocol

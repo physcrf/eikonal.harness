@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.subprocess.subprocess/tests)
+(in-package #:eikonal.harness.subprocess.subprocess/tests)
 
 (def-suite subprocess-suite
   :description "The subprocess capability seam: its vocabulary, its service and its abstract members, its inherited control channel, and its credential scrub.")

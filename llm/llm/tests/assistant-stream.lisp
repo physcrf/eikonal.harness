@@ -1,6 +1,6 @@
 ;;;; assistant-stream.lisp --- the compact attempt stream and its readers
 
-(in-package #:dsh.llm.llm/tests)
+(in-package #:eikonal.harness.llm.llm/tests)
 
 (in-suite llm-suite)
 
@@ -301,17 +301,17 @@
   ;; The scan's early exit, read through the fragment predicate: only the
   ;; fragments up to and including the qualifying one are examined.
   (let ((seen '()))
-    (is (= 1 (dsh.llm.llm::%first-run-member-time
+    (is (= 1 (eikonal.harness.llm.llm::%first-run-member-time
               (text-run 0 '(1 1 1) '("" "x" "unread"))
               (lambda (fragment) (push fragment seen) (plusp (length fragment))))))
     ;; SEEN is built by pushing, so it reads newest first
     (is (same '("x" "") seen)))
   (let ((seen '()))
-    (is (= 2 (dsh.llm.llm::%first-run-member-time
+    (is (= 2 (eikonal.harness.llm.llm::%first-run-member-time
               (reasoning-run 0 '(1 1 1) '(" " " " "v" "unread"))
               (lambda (fragment)
                 (push fragment seen)
-                (dsh.llm.llm::%has-non-whitespace fragment)))))
+                (eikonal.harness.llm.llm::%has-non-whitespace fragment)))))
     (is (same '("v" " " " ") seen))))
 
 ;;; ---------------------------------------------------------------------------

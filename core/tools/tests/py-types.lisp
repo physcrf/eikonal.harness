@@ -3,7 +3,7 @@
 ;;;; One test per upstream `it' in `py-types.spec.ts' that has a counterpart here.
 ;;;; The dropped case and the three rewritten shapes are named where they stood.
 
-(in-package #:dsh.core.tools/tests)
+(in-package #:eikonal.harness.core.tools/tests)
 
 (in-suite tools-suite)
 
@@ -75,7 +75,7 @@
   ;; Nothing here escapes anything itself: the JSON writer carries both classes of
   ;; code point CPython refuses anywhere in source.  NUL escapes as `\u0000'; a
   ;; lone surrogate as `\ud800', which is ES2019 well-formed stringification and
-  ;; what `JSON.stringify' emits (see DSH.UTIL.JSON's writer).
+  ;; what `JSON.stringify' emits (see EIKONAL.HARNESS.UTIL.JSON's writer).
   (is (string= "Literal[\"a\\u0000b\"]"
                (json-schema-to-py (list "type" "string" "const" (format nil "a~cb" (code-char 0))))))
   (is (string= "Literal[\"a\\ud800b\"]"

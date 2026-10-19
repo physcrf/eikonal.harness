@@ -1,6 +1,6 @@
 ;;;; config.lisp --- one server's configuration resolved
 
-(in-package #:dsh.mcp.mcp-client/tests)
+(in-package #:eikonal.harness.mcp.mcp-client/tests)
 
 (in-suite mcp-client-suite)
 

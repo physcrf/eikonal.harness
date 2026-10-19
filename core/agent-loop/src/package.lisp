@@ -3,16 +3,16 @@
 ;;;; One package for the module, because upstream is one npm package with a
 ;;;; subpath outlet for its invariant companion (`./invariant', recorded as not
 ;;;; ported).  Everything the module publishes is exported, plus the internals the
-;;;; test suite drives by name, the way DSH.CORE.TOOLS exports its own layers.
+;;;; test suite drives by name, the way EIKONAL.HARNESS.CORE.TOOLS exports its own layers.
 ;;;;
 ;;;; CORDIS stays qualified: what this file reaches for is the framework, and the
 ;;;; few names below are the neighbour vocabularies the driver reads — the message
 ;;;; model, the session log's surface readers, the projection seam, and the agent
 ;;;; contract this module implements.
 
-(defpackage #:dsh.core.agent-loop
+(defpackage #:eikonal.harness.core.agent-loop
   (:use #:cl)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:content-block-arguments
                 #:content-block-id
                 #:content-block-name
@@ -35,7 +35,7 @@
                 #:message-source
                 #:message-source-kind
                 #:message-source-plugin)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:canonical-header
                 #:event-data
@@ -67,7 +67,7 @@
                 #:session-surface
                 #:surface-manager-content-generation
                 #:surface-manager-nodes)
-  (:import-from #:dsh.session.session-persistence
+  (:import-from #:eikonal.harness.session.session-persistence
                 #:+session-persistence-service-name+
                 #:session-handle-append
                 #:session-handle-close
@@ -77,38 +77,50 @@
                 #:session-persistence-create
                 #:session-persistence-not-found-error
                 #:session-persistence-open)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register
                 #:session-projection-registry-state-of)
-  (:import-from #:dsh.core.tools
-                #:+tool-runtime-service-name+)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.tools
+                #:+tool-runtime-service-name+
+                #:tool-result
+                #:tool-result-from-plist
+                #:tool-result-content
+                #:tool-result-is-error-p
+                #:tool-result-error-info
+                #:tool-result-meta
+                #:tool-result-meta-present-p
+                #:tool-result-additional-contexts
+                #:tool-result-concludes-turn-p
+                #:tool-stage-kind
+                #:tool-stage-exec
+                #:tool-stage-result)
+  (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-ctx
                 #:scope-dispose
                 #:scope-raw-dispose)
-  (:import-from #:dsh.settings.settings
+  (:import-from #:eikonal.harness.settings.settings
                 #:settings
                 #:settings-install-section)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:join-context-sections
                 #:render-context-sections
                 #:render-prompt
                 #:system-prompt-assemble
                 #:system-prompt-variable)
-  (:import-from #:dsh.util.crypto
+  (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:abort-signal-aborted-p
                 #:abort-signal-listen
                 #:abort-signal-reason
                 #:fuse-abort-signals
                 #:make-abort-signal)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-cancel

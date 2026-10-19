@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- query normalization and exact timestamps
 
-(in-package #:dsh.experimental.tool-session-query/tests)
+(in-package #:eikonal.harness.experimental.tool-session-query/tests)
 
 (def-suite tool-session-query-suite :description "The session-query tool's input.")
 
@@ -111,4 +111,4 @@
                                                   "2026-01-01T00:00:00Z")))))
   (is (null (timestamp-range "created_at" nil nil))))
 
-(dsh.util.test-support:define-test-runner run-tests tool-session-query-suite "Harness tool-session-query input Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests tool-session-query-suite "Harness tool-session-query input Common Lisp port")

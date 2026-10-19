@@ -11,7 +11,7 @@
 ;;;; on it and puts it back.  Nothing else in this suite opens a descriptor
 ;;;; between those two points, which is what makes plain CLOSE safe here.
 
-(in-package #:dsh.subprocess.subprocess/tests)
+(in-package #:eikonal.harness.subprocess.subprocess/tests)
 
 (in-suite subprocess-suite)
 

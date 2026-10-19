@@ -23,16 +23,16 @@
 ;;;;   The reasoning effort is a string
 ;;;;     `ReasoningEffortId' is a brand around a string, and brands are not
 ;;;;     ported, so a selection holds whatever the adapter names.
-;;;;   `signal.aborted' is DSH.UTIL.TIMEOUT's predicate
+;;;;   `signal.aborted' is EIKONAL.HARNESS.UTIL.TIMEOUT's predicate
 ;;;;     The original reads the Web AbortSignal's own property.  The port's signal
-;;;;     type lives in `dsh.util.timeout', which is why this system depends on it.
+;;;;     type lives in `eikonal.harness.util.timeout', which is why this system depends on it.
 ;;;;   The route pair is applied by rebuilding the plist
 ;;;;     `{...resolved, provider, model}' lets a later key win in JavaScript.  A
 ;;;;     Common Lisp plist is read with GETF, which answers the FIRST match, so the
 ;;;;     selected pair is prepended and the inherited entries are dropped — the
 ;;;;     same answer, and the reason the two helpers below exist.
 
-(in-package #:dsh.core.agent)
+(in-package #:eikonal.harness.core.agent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The selection

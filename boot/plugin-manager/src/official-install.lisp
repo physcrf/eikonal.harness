@@ -21,7 +21,7 @@
 ;;;;     `(:spec … :version …)' on success; a refusal signals a simple error whose text is
 ;;;;     the original's message.
 
-(in-package #:dsh.boot.plugin-manager)
+(in-package #:eikonal.harness.boot.plugin-manager)
 
 (defparameter +source-package-name+ "@deepseek-ai/dsh"
   "The installation package name a source checkout carries.")

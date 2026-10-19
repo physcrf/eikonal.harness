@@ -14,7 +14,7 @@
 ;;;; escalation choreography (which `sandbox.sandbox' owns and tests), and the
 ;;;; cases that observe a promise or a frozen object.
 
-(in-package #:dsh.core.tools/tests)
+(in-package #:eikonal.harness.core.tools/tests)
 
 (in-suite tools-suite)
 
@@ -33,8 +33,8 @@ that can confine; a case about an unconfining runtime says so."
       ;; before a program runs, so the deployment it stands in for composes the
       ;; policy seam — which itself needs the projection registry that drives its
       ;; mode fold.
-      (load-plugin ctx 'dsh.session.session-projection:session-projection-registry)
-      (load-plugin ctx 'dsh.sandbox.sandbox-policy:sandbox-policy '()))
+      (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+      (load-plugin ctx 'eikonal.harness.sandbox.sandbox-policy:sandbox-policy '()))
     (scripted-run ctx program :sandbox sandbox :budget budget :language language)
     ctx))
 
@@ -382,14 +382,14 @@ PROJECTION, so that is what a case about a flavor reads."
     (unwind-protect
          (progn
            (ensure-directories-exist (concatenate 'string child "/"))
-           (load-plugin ctx 'dsh.session.session-projection:session-projection-registry)
-           (load-plugin ctx 'dsh.fs.fs-local:local-file-system (list :cwd root))
-           (load-plugin ctx 'dsh.session.working-directory:working-directory-service)
+           (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+           (load-plugin ctx 'eikonal.harness.fs.fs-local:local-file-system (list :cwd root))
+           (load-plugin ctx 'eikonal.harness.session.working-directory:working-directory-service)
            (scripted-run ctx nil :sandbox nil)
            (let* ((scope (mint-scope ctx (list :agent "run-code-wd")))
                   (session (session-create
                             "run-code-wd"
-                            :header (list :version dsh.core.session:+session-format-version+
+                            :header (list :version eikonal.harness.core.session:+session-format-version+
                                           :id "run-code-wd" :created-at 0
                                           :is-seeded nil :cwd root)))
                   (agent (make-instance 'agent :id "run-code-wd"
@@ -397,13 +397,13 @@ PROJECTION, so that is what a case about a flavor reads."
                                                :inbox nil :ctx (scope-ctx scope)))
                   (service (context-get
                             ctx
-                            dsh.session.working-directory:+working-directory-service-name+)))
+                            eikonal.harness.session.working-directory:+working-directory-service-name+)))
              (let ((result (call ctx +run-code-name+
                                  :arguments (run-code-arguments "return 1")
                                  :agent agent)))
                (is (not (getf result :is-error)))
                (is (equal root (bound-spec (stand-in-of ctx) :cwd))))
-             (dsh.session.working-directory:working-directory-service-set
+             (eikonal.harness.session.working-directory:working-directory-service-set
               service agent child)
              (call ctx +run-code-name+
                    :arguments (run-code-arguments "return 1")

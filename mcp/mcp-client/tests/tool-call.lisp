@@ -1,6 +1,6 @@
 ;;;; tool-call.lisp --- the result contract of one MCP tool call
 
-(in-package #:dsh.mcp.mcp-client/tests)
+(in-package #:eikonal.harness.mcp.mcp-client/tests)
 
 (in-suite mcp-client-suite)
 
@@ -22,18 +22,18 @@
 
 (test the-output-schema-requires-what-it-can-guarantee
   (let ((schema (mcp-output-schema nil)))
-    (is (equal "object" (dsh.util.json:json-object-field schema "type")))
+    (is (equal "object" (eikonal.harness.util.json:json-object-field schema "type")))
     ;; Without a structured schema, only content is required.
-    (is (equalp #("content") (dsh.util.json:json-object-field schema "required")))
-    (is (null (dsh.util.json:json-object-field schema "additionalProperties"))))
+    (is (equalp #("content") (eikonal.harness.util.json:json-object-field schema "required")))
+    (is (null (eikonal.harness.util.json:json-object-field schema "additionalProperties"))))
   (let ((schema (mcp-output-schema (list "type" "object"))))
     ;; With one, both members are required, and the declared schema is nested as it came.
-    (is (equalp #("content" "structuredContent") (dsh.util.json:json-object-field schema "required")))
+    (is (equalp #("content" "structuredContent") (eikonal.harness.util.json:json-object-field schema "required")))
     ;; The declared schema is nested as it arrived, so it is read the same way.
     (is (equal "object"
-               (dsh.util.json:json-object-field
-                (dsh.util.json:json-object-field
-                 (dsh.util.json:json-object-field schema "properties") "structuredContent")
+               (eikonal.harness.util.json:json-object-field
+                (eikonal.harness.util.json:json-object-field
+                 (eikonal.harness.util.json:json-object-field schema "properties") "structuredContent")
                 "type")))))
 
 ;;; ---------------------------------------------------------------------------
@@ -48,7 +48,7 @@
   (let ((value (mcp-call-result "srv.read"
                                 (append (call-response (text-block "hi"))
                                         (list :structured-content (list "count" 2))))))
-    (is (equal 2 (dsh.util.json:json-object-field (getf value :structured) "count")))))
+    (is (equal 2 (eikonal.harness.util.json:json-object-field (getf value :structured) "count")))))
 
 (test a-result-whose-content-is-not-an-array-is-refused
   ;; A server that answers with a bare string is broken, and the bridge says which tool.

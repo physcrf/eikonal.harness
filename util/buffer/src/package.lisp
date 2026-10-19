@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.buffer
+(defpackage #:eikonal.harness.util.buffer
   (:use #:cl)
   (:export
    #:make-byte-buffer

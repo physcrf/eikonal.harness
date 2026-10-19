@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.experimental.translator/tests
+(defpackage #:eikonal.harness.experimental.translator/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.experimental.translator
+  (:import-from #:eikonal.harness.experimental.translator
                 #:translation-error
                 #:translation-error-code
                 #:anonymous-recipe
@@ -11,7 +11,7 @@
                 #:translation-of
                 #:translation-request-data
                 #:translation-identity-key)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-parse)
   (:export #:run-tests #:translator-suite))

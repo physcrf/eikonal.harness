@@ -13,7 +13,7 @@
 ;;;;
 ;;;;   `depth' and `space' are keywords
 ;;;;     They are single-value literal types upstream (`'uchar'', `'srgb'').
-;;;;     DSH.ATTACHMENT.ATTACHMENT already settles that a request image's `depth'
+;;;;     EIKONAL.HARNESS.ATTACHMENT.ATTACHMENT already settles that a request image's `depth'
 ;;;;     and `space' are the keywords :UCHAR and :SRGB, so the raster facts this
 ;;;;     module reports use the same spelling and compare with EQ.
 ;;;;   `undefined' alpha is a third state
@@ -26,7 +26,7 @@
 ;;;;     reports instead, and the module header for why no external binary is
 ;;;;     introduced.
 
-(in-package #:dsh.attachment.attachment-local)
+(in-package #:eikonal.harness.attachment.attachment-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The vocabulary

@@ -34,7 +34,7 @@
 ;;;;     … "body" …)' the session log stores, since a session payload is the JSON
 ;;;;     value model rather than a class.
 
-(in-package #:dsh.web.web-search-deepseek)
+(in-package #:eikonal.harness.web.web-search-deepseek)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The settings namespace

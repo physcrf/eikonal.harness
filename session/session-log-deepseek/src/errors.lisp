@@ -19,7 +19,7 @@
 ;;;;     rendered sentence once at construction and keep it in a MESSAGE slot
 ;;;;     rather than re-deriving it in a reporter.
 
-(in-package #:dsh.session.session-log-deepseek)
+(in-package #:eikonal.harness.session.session-log-deepseek)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

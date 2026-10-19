@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.workspace.workspace
+(defpackage #:eikonal.harness.workspace.workspace
   (:use #:cl)
   (:export
    #:fully-qualified-workspace-path-p

@@ -18,7 +18,7 @@
 ;;;;
 ;;;;   The summarization call is synchronous
 ;;;;     `for await (const chunk of ctx.llm.stream(options))' is a loop over the
-;;;;     vector DSH.LLM.LLM's LLM-STREAM answers; there is no async iterable here.
+;;;;     vector EIKONAL.HARNESS.LLM.LLM's LLM-STREAM answers; there is no async iterable here.
 ;;;;   A summary result is a plist with named members
 ;;;;     `SummaryResult' is plain data, so a plist carries it.  The two variants of
 ;;;;     the original's intersection type are one shape here: `:llm-stream-call'
@@ -39,7 +39,7 @@
 ;;;;     `createUserMessage({ content, source })' is `(create-user-message content
 ;;;;     source)' here.
 
-(in-package #:dsh.compaction.compaction-basic)
+(in-package #:eikonal.harness.compaction.compaction-basic)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The durable checkpoint framing

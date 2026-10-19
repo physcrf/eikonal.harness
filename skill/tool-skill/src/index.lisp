@@ -21,9 +21,9 @@
 ;;;;     The original compares `ctx.tools.get(name, agent) === skillTool'.  The
 ;;;;     port compares the definition object `define-tool' answered against the
 ;;;;     one `tool-runtime-get' resolves, which is the same identity test — see
-;;;;     DSH.FS.TOOL-FS-SEARCH's direct-call seam, which relies on it too.
+;;;;     EIKONAL.HARNESS.FS.TOOL-FS-SEARCH's direct-call seam, which relies on it too.
 
-(in-package #:dsh.skill.tool-skill)
+(in-package #:eikonal.harness.skill.tool-skill)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary

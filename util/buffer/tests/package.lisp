@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.util.buffer/tests
-  (:use #:cl #:fiveam #:dsh.util.buffer)
+(defpackage #:eikonal.harness.util.buffer/tests
+  (:use #:cl #:fiveam #:eikonal.harness.util.buffer)
   (:export #:run-tests #:buffer-suite))

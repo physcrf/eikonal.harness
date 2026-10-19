@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.util.plugin-market-index/tests
+(defpackage #:eikonal.harness.util.plugin-market-index/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.util.plugin-market-index
+  (:import-from #:eikonal.harness.util.plugin-market-index
                 #:market-index-error
                 #:market-index-error-path
                 #:market-index-error-reason
@@ -13,6 +13,6 @@
                 #:semver<
                 #:semver>
                 #:semver-rcompare)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
   (:export #:run-tests #:market-index-suite))

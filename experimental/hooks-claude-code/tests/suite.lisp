@@ -1,13 +1,13 @@
 ;;;; suite.lisp --- Claude Code hook config parsing
 
-(in-package #:dsh.experimental.hooks-claude-code/tests)
+(in-package #:eikonal.harness.experimental.hooks-claude-code/tests)
 
 (def-suite hooks-claude-code-suite :description "Claude Code's hook config.")
 
 (in-suite hooks-claude-code-suite)
 
 (defun json (text)
-  (dsh.util.json:json-parse text))
+  (eikonal.harness.util.json:json-parse text))
 
 (defun group (parsed event &optional (index 0))
   (nth index (hooks-for-event (parsed-claude-config-config parsed) event)))
@@ -152,15 +152,15 @@
 
 (test the-hook-environment-always-exports-the-project-directory
   ;; The environment is a string-keyed JSON-style object, not a keyword plist.
-  (is (equal "/proj" (dsh.util.json:json-object-field
+  (is (equal "/proj" (eikonal.harness.util.json:json-object-field
                       (hook-environment "/proj") "CLAUDE_PROJECT_DIR")))
   ;; An omitted project directory still yields the variable.
-  (is (equal "" (dsh.util.json:json-object-field
+  (is (equal "" (eikonal.harness.util.json:json-object-field
                  (hook-environment nil) "CLAUDE_PROJECT_DIR")))
-  (is (equal "/plugin" (dsh.util.json:json-object-field
+  (is (equal "/plugin" (eikonal.harness.util.json:json-object-field
                         (hook-environment "/proj" :plugin-root "/plugin")
                         "CLAUDE_PLUGIN_ROOT")))
-  (is (null (dsh.util.json:json-object-field
+  (is (null (eikonal.harness.util.json:json-object-field
              (hook-environment "/proj") "CLAUDE_PLUGIN_ROOT"))))
 
 ;;; ---------------------------------------------------------------------------
@@ -168,7 +168,7 @@
 ;;;
 
 (defun merged (&rest args)
-  (apply #'dsh.experimental.hook-protocol:make-merged-hook-outcome args))
+  (apply #'eikonal.harness.experimental.hook-protocol:make-merged-hook-outcome args))
 
 (test a-pre-tool-outcome-maps-onto-deny-ask-or-delegation
   ;; A deny states its reason, or a generic one when the hook gave none.
@@ -251,9 +251,9 @@
   (signals error (resolve-claude-config (list :config-path "/x" :default-timeout-ms 0)))
   (signals error (resolve-claude-config (list :config-path "/x" :stderr-summary-max-chars 0)))
   (let ((config (resolve-claude-config (list :config-path "/x" :plugin-root "/p"))))
-    (is (equal "/x" (dsh.experimental.hooks-claude-code::claude-config-config-path config)))
-    (is (= 600000 (dsh.experimental.hooks-claude-code::claude-config-default-timeout-ms config)))
-    (is (equal "/p" (dsh.experimental.hooks-claude-code::claude-config-plugin-root config)))))
+    (is (equal "/x" (eikonal.harness.experimental.hooks-claude-code::claude-config-config-path config)))
+    (is (= 600000 (eikonal.harness.experimental.hooks-claude-code::claude-config-default-timeout-ms config)))
+    (is (equal "/p" (eikonal.harness.experimental.hooks-claude-code::claude-config-plugin-root config)))))
 
 (test a-bad-hook-config-warns-and-registers-nothing
   (let ((warnings '())
@@ -262,13 +262,13 @@
     (is (= 1 (length warnings)))
     (is (search "could not load hook config" (first warnings)))))
 
-(defclass stub-executor (dsh.shell.shell:shell-executor)
+(defclass stub-executor (eikonal.harness.shell.shell:shell-executor)
   ((result :initarg :result :initform nil :accessor stub-result)))
 
-(defmethod dsh.shell.shell:shell-resolve ((executor stub-executor) request)
+(defmethod eikonal.harness.shell.shell:shell-resolve ((executor stub-executor) request)
   request)
 
-(defmethod dsh.shell.shell:shell-run ((executor stub-executor) spec)
+(defmethod eikonal.harness.shell.shell:shell-run ((executor stub-executor) spec)
   (declare (ignore spec))
   (stub-result executor))
 
@@ -288,14 +288,14 @@
                                       "PreToolUse" "Bash" '()
                                       (list :warn nil))))
         ;; The blocking exit is decoded and merged.
-        (is (eq :deny (dsh.experimental.hook-protocol:merged-decision merged)))
-        (is (equal "no" (dsh.experimental.hook-protocol:merged-reason merged))))
+        (is (eq :deny (eikonal.harness.experimental.hook-protocol:merged-decision merged)))
+        (is (equal "no" (eikonal.harness.experimental.hook-protocol:merged-reason merged))))
       ;; A non-matching subject selects nothing.
       (let ((merged (run-claude-point executor parsed
                                       (resolve-claude-config (list :config-path (namestring path)))
                                       "PreToolUse" "Read" '()
                                       (list :warn nil))))
-        (is (eq :none (dsh.experimental.hook-protocol:merged-decision merged)))))))
+        (is (eq :none (eikonal.harness.experimental.hook-protocol:merged-decision merged)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Listener registration

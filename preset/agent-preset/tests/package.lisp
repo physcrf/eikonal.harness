@@ -1,11 +1,11 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.preset.agent-preset/tests
+(defpackage #:eikonal.harness.preset.agent-preset/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.preset.agent-preset
+  (:import-from #:eikonal.harness.preset.agent-preset
                 #:agent-preset-plugin
                 #:validate-config)
-  (:import-from #:dsh.preset.agent-preset-registry
+  (:import-from #:eikonal.harness.preset.agent-preset-registry
                 #:+agent-presets-service-name+
                 #:make-agent-preset-policy
                 #:make-agent-preset-registry

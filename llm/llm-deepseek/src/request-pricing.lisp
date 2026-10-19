@@ -11,7 +11,7 @@
 ;;;;   price     (:visual-tokens N :text "…")
 ;;;;
 ;;;; The images a pricing function receives are image content blocks, which is
-;;;; the vocabulary DSH.LLM.LLM declares: `(:type :image :attachment REF
+;;;; the vocabulary EIKONAL.HARNESS.LLM.LLM declares: `(:type :image :attachment REF
 ;;;; [:offloaded t])`.  The access resolver is a function of one reference
 ;;;; answering an access plist or NIL, which is what the original's optional
 ;;;; `resolveAccess` is.
@@ -22,7 +22,7 @@
 ;;;; trusts the entry it was handed, because its schema ran first; this port's
 ;;;; resolver is the one that ran, and it leaves the same facts.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 (defconstant +default-max-request-files-bytes+ 134217728
   "Default bound on accumulated file-referenced image bytes per request, 128 MiB.")
@@ -78,10 +78,10 @@ never enlarged."
 (defun %text-only-price (block)
   "Price one occurrence a text-only route substitutes with deterministic text.
 
-This reproduces the substitution DSH.LLM.LLM's PROJECT-IMAGES-FOR-TEXT-MODEL
+This reproduces the substitution EIKONAL.HARNESS.LLM.LLM's PROJECT-IMAGES-FOR-TEXT-MODEL
 applies before dispatching to a route without the :IMAGE modality."
   (list :visual-tokens 0
-        :text (dsh.llm.llm:text-only-image-text (dsh.llm.llm:content-block-attachment block))))
+        :text (eikonal.harness.llm.llm:text-only-image-text (eikonal.harness.llm.llm:content-block-attachment block))))
 
 (defun deepseek-image-request-pricing (connection model &optional resolve-access)
   "The request-image pricing one DeepSeek route applies, as a pricing plist.
@@ -104,15 +104,15 @@ changes before the request only shifts the text price by its own length."
               (lambda (images)
                 (map 'vector
                      (lambda (block)
-                       (let ((ref (dsh.llm.llm:content-block-attachment block)))
-                         (if (dsh.llm.llm:content-block-offloaded-p block)
+                       (let ((ref (eikonal.harness.llm.llm:content-block-attachment block)))
+                         (if (eikonal.harness.llm.llm:content-block-offloaded-p block)
                              (list :visual-tokens 0
-                                   :text (dsh.llm.llm:offloaded-image-text
+                                   :text (eikonal.harness.llm.llm:offloaded-image-text
                                           ref (and resolve-access (funcall resolve-access ref))))
                              (let ((target (resolve-request-image-target catalog-model ref)))
                                (list :visual-tokens (deepseek-image-tokens
                                                      (getf target :width) (getf target :height))
-                                     :text (dsh.llm.llm:request-image-handle-text
+                                     :text (eikonal.harness.llm.llm:request-image-handle-text
                                             ref target
                                             (and resolve-access (funcall resolve-access ref))))))))
                      images)))

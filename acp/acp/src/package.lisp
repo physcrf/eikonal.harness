@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.acp.acp
+(defpackage #:eikonal.harness.acp.acp
   (:use #:cl)
   (:export
    #:acp-content-error

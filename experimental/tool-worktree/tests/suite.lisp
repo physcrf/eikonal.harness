@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the create_worktree tool
 
-(in-package #:dsh.experimental.tool-worktree/tests)
+(in-package #:eikonal.harness.experimental.tool-worktree/tests)
 
 (def-suite tool-worktree-suite :description "The create_worktree model tool.")
 

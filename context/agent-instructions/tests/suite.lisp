@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.context.agent-instructions/tests)
+(in-package #:eikonal.harness.context.agent-instructions/tests)
 
 (def-suite agent-instructions-suite
   :description "The workspace instruction loader: discovery, rendering, session state, and request injection.")
@@ -118,7 +118,7 @@
          (session (session-create id :header header)))
     (dolist (event seed)
       (session-append session (getf event :type) (getf event :data)))
-    (session-append session :session/end-seed dsh.util.json:+empty-object+)
+    (session-append session :session/end-seed eikonal.harness.util.json:+empty-object+)
     (make-instance 'test-agent :id id :session session :ctx nil
                                :inbox (make-instance 'test-inbox))))
 
@@ -148,7 +148,7 @@ FS, when true, also mounts the local filesystem backend rooted at `/`."
   (agent-dispatch-waterfall
    (agent-events ctx agent) 'agent/pre-step
    (list :messages (coerce messages 'vector) :turn turn :step step
-         :signal (dsh.util.timeout:make-abort-signal))
+         :signal (eikonal.harness.util.timeout:make-abort-signal))
    (lambda () (list :kind :enter :messages (coerce messages 'vector)))))
 
 (defun message-text (message)

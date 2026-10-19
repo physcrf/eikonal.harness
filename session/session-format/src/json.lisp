@@ -15,8 +15,8 @@
 ;;;;     sign is lost on the way out.  The literal -0 is the integer zero here
 ;;;;     and the float -0.0 is not an integer at all, so the case cannot arise
 ;;;;     and the check is not ported — the same reasoning
-;;;;     DSH.CORE.SESSION's TYPES.LISP records for its own brand constructors.
-;;;;   An object is DSH.UTIL.JSON's judgement
+;;;;     EIKONAL.HARNESS.CORE.SESSION's TYPES.LISP records for its own brand constructors.
+;;;;   An object is EIKONAL.HARNESS.UTIL.JSON's judgement
 ;;;;     `typeof value === 'object' && value !== null && !Array.isArray(value)'
 ;;;;     is what a JavaScript object is.  Here it is JSON-OBJECT-P, which is the
 ;;;;     one test this port spells an object with, so the two readers can never
@@ -33,12 +33,12 @@
 ;;;;     false here and is lossless, so the second value
 ;;;;     SNAPSHOT-JSON-VALUE answers is the whole test.
 
-(in-package #:dsh.session.session-format)
+(in-package #:eikonal.harness.session.session-format)
 
 (defconstant +max-safe-integer+ 9007199254740991
   "2^53-1, the largest integer a JavaScript reader represents exactly.
 
-Defined here as well as in DSH.CORE.SESSION because the original's package has no
+Defined here as well as in EIKONAL.HARNESS.CORE.SESSION because the original's package has no
 dependency on `dsh-session' and this port keeps that boundary: a version, a
 count, and a timestamp are what crosses it, and a value above this bound would
 arrive rounded on the other side.")
@@ -63,7 +63,7 @@ presence and value together, which is what the original's `typeof … ===
   "Whether VALUE is a JSON object, which is what a header must be.
 
 Kept under the original's name because it is part of this package's exported
-surface; the judgement itself is DSH.UTIL.JSON's, so a header this module
+surface; the judgement itself is EIKONAL.HARNESS.UTIL.JSON's, so a header this module
 accepts is one the JSON reader can carry too."
   (json-object-p value))
 
@@ -122,7 +122,7 @@ that dispatches on this gets the object complaint rather than a missing-slot one
 
 The copy shares no structure with VALUE, so a later write to the caller's value
 cannot reach it.  A value with no JSON spelling is refused rather than flattened;
-see DSH.UTIL.VALUES for what has none.  The original also freezes the copy, which
+see EIKONAL.HARNESS.UTIL.VALUES for what has none.  The original also freezes the copy, which
 DEEP-FREEZE records as an intent here rather than an act."
   (multiple-value-bind (snapshot present) (snapshot-json-value value)
     (unless present

@@ -1,6 +1,6 @@
 ;;;; extension-identities.lisp --- opaque namespacing and the fixed V3 vocabulary
 
-(in-package #:dsh.session.session-format-v3-to-v4/tests)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4/tests)
 
 (in-suite session-format-v3-to-v4-suite)
 

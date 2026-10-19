@@ -15,7 +15,7 @@
 ;;;;     writes the value with its one JSON writer and measures the octets, which is the same
 ;;;;     number without a second walker.
 
-(in-package #:dsh.ptc-runtime.ptc-runtime-node)
+(in-package #:eikonal.harness.ptc-runtime.ptc-runtime-node)
 
 (defun %character-bytes (character)
   "Serialized bytes one CHARACTER contributes inside JSON quotes."
@@ -59,7 +59,7 @@ A multi-byte character is never split: half of one is not text, and the wire cou
 
 (defun json-value-bytes-up-to (value max-bytes)
   "VALUE's serialized size when it fits MAX-BYTES, else NIL."
-  (let* ((text (dsh.util.json:json-stringify value))
+  (let* ((text (eikonal.harness.util.json:json-stringify value))
          (bytes (length (sb-ext:string-to-octets text :external-format :utf-8))))
     (if (<= bytes max-bytes) bytes nil)))
 

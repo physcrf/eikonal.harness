@@ -12,14 +12,14 @@
 ;;;; CORDIS stays qualified in index.lisp, as the sibling service packages keep
 ;;;; it, so the framework's shadowed names never reach this namespace.
 
-(defpackage #:dsh.guard.timeout-policy
+(defpackage #:eikonal.harness.guard.timeout-policy
   (:use #:cl)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime-get)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:deadline-dispose
                 #:deadline-signal
                 #:make-deadline

@@ -8,7 +8,7 @@
 ;;;;
 ;;;;   `JSON.stringify(x).length' is the JSON writer's length, of THIS port's spelling
 ;;;;     The original prices a block's structure by the length of its JSON
-;;;;     spelling.  This port writes the block with DSH.UTIL.JSON and counts its
+;;;;     spelling.  This port writes the block with EIKONAL.HARNESS.UTIL.JSON and counts its
 ;;;;     characters, but the spelling is not byte-identical to the original's: a
 ;;;;     plist key here is the kebab-case name of the field the original spells in
 ;;;;     camelCase, so a multi-word field costs one character more.  An image block
@@ -22,7 +22,7 @@
 ;;;;   `Math.ceil(characters / 4)' is CL:CEILING
 ;;;;     Both operands are non-negative integers, where the two agree.
 
-(in-package #:dsh.llm.token-meter)
+(in-package #:eikonal.harness.llm.token-meter)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The fixed densities

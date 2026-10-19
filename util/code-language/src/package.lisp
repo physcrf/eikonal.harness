@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.code-language
+(defpackage #:eikonal.harness.util.code-language
   (:use #:cl)
   (:export
    #:language-for-path

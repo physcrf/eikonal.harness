@@ -1,6 +1,6 @@
 ;;;; adapter-failure.lisp --- normalizing a value thrown by an adapter
 
-(in-package #:dsh.llm.llm/tests)
+(in-package #:eikonal.harness.llm.llm/tests)
 
 (in-suite llm-suite)
 
@@ -19,7 +19,7 @@
 The class stands in for the one that lands with the service: it exists here to
 exercise the seam NORMALIZE-LLM-FAILURE reads the facts through."))
 
-(defmethod dsh.llm.llm::%carried-failure ((condition carrying-error))
+(defmethod eikonal.harness.llm.llm::%carried-failure ((condition carrying-error))
   (carrying-error-failure condition))
 
 (defun carrying (failure)

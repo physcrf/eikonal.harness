@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, its helpers, and its entry point
 
-(in-package #:dsh.attachment.attachment/tests)
+(in-package #:eikonal.harness.attachment.attachment/tests)
 
 (def-suite attachment-suite
   :description "The durable attachment storage seam: request-image geometry, wire-form admission, and the store's contract.")

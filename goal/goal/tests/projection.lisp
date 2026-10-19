@@ -7,7 +7,7 @@
 ;;;; plists rather than through a store, because a fold reads only `type', `seq',
 ;;;; and `data'.  Nothing else about them changes.
 
-(in-package #:dsh.goal.goal/tests)
+(in-package #:eikonal.harness.goal.goal/tests)
 
 (in-suite goal-suite)
 

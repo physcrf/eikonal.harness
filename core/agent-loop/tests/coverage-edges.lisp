@@ -69,7 +69,7 @@
 ;;;;     and `PLUGIN-AGENT' mount the same seven deployments and create through the
 ;;;;     same factory.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 
@@ -314,7 +314,7 @@ case here drives exactly one."
              :parameters +empty-object+
              :execute (lambda (args exec)
                         (declare (ignore args exec))
-                        (error (make-condition 'dsh.llm.llm:harness-error
+                        (error (make-condition 'eikonal.harness.llm.llm:harness-error
                                                :message "exploded" :code "BOOM"))))))
     (let* ((agent (plugin-agent ctx "a1" adapter))
            (session (agent-session agent)))
@@ -358,7 +358,7 @@ case here drives exactly one."
                   (let ((decision (funcall next)))
                     (declare (ignore decision))
                     (agent-cancel (getf payload :agent) (list :kind :user))
-                    (is (dsh.util.timeout:abort-signal-aborted-p (getf payload :signal)))
+                    (is (eikonal.harness.util.timeout:abort-signal-aborted-p (getf payload :signal)))
                     (list :kind :retry))))
     (agent-followup agent (user-text "go"))
     (is (= 1 (length (mock-adapter-requests adapter))))
@@ -429,7 +429,7 @@ case here drives exactly one."
          (ctx (plugin-ctx)))
     (tool-runtime-register
      (tools-of ctx) ctx
-     (dsh.core.tools:define-tool
+     (eikonal.harness.core.tools:define-tool
       (list :name "meta-tool"
             :description "carries presentation meta"
             :parameters +empty-object+
@@ -520,7 +520,7 @@ case here drives exactly one."
          (ctx (plugin-ctx))
          (agent (plugin-agent ctx "turn-without-reservation" adapter)))
     (is (signalled-with "turn without driver reservation"
-                        (lambda () (dsh.core.agent-loop::%turn agent))))
+                        (lambda () (eikonal.harness.core.agent-loop::%turn agent))))
     (is (eq :idle (agent-status agent)))))
 
 (test closes-a-turn-as-blocked-when-its-next-step-is-rejected

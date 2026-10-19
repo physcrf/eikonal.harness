@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.storage.storage
+(defpackage #:eikonal.harness.storage.storage
   (:use #:cl)
   (:export
    ;; the hub, its service name, and its facilities

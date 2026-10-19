@@ -1,6 +1,6 @@
 ;;;; store.lisp --- publication, references, and the raster judgements
 
-(in-package #:dsh.attachment.attachment-local/tests)
+(in-package #:eikonal.harness.attachment.attachment-local/tests)
 
 (in-suite attachment-local-suite)
 

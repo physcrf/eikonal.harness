@@ -6,8 +6,8 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.attachment.attachment-local/tests
+(defpackage #:eikonal.harness.attachment.attachment-local/tests
   (:use #:cl #:fiveam
-        #:dsh.attachment.attachment
-        #:dsh.attachment.attachment-local)
+        #:eikonal.harness.attachment.attachment
+        #:eikonal.harness.attachment.attachment-local)
   (:export #:run-tests))

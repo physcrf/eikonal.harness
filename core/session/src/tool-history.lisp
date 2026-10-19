@@ -26,7 +26,7 @@
 ;;;;     does the same with a sequence counter, so a per-step read costs O(new
 ;;;;     events).
 
-(in-package #:dsh.core.session)
+(in-package #:eikonal.harness.core.session)
 
 (defstruct (tool-history-projection
             (:constructor make-tool-history-projection ()))

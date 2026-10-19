@@ -17,7 +17,7 @@
 ;;;;     from that mod; here the bridge that raises it owns that bookkeeping, and
 ;;;;     this op is the registry execution alone.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defparameter +registered-tool-name-pattern+
   '("^[A-Za-z0-9_-]{1,64}$")
@@ -30,7 +30,7 @@
           append (list key value)))
 
 (defun %tool-call-id ()
-  (format nil "mod-~a" (dsh.util.crypto:random-uuid)))
+  (format nil "mod-~a" (eikonal.harness.util.crypto:random-uuid)))
 
 (defun host-tool-ops (registry aliases &key (mod-context nil))
   "The `tool.*' handlers over REGISTRY, as a function of the op name.
@@ -49,7 +49,7 @@ engine's caller supplies; NIL registers nothing and makes `tool.register' refuse
                          (list "name" (tool-alias-to-mod aliases (getf schema :name))
                                "description" (getf schema :description)))
                  (tool-runtime-schemas registry
-                                       (and agent (dsh.core.scope:scope-of (agent-ctx agent)))))
+                                       (and agent (eikonal.harness.core.scope:scope-of (agent-ctx agent)))))
             'vector))))
       ((equal op "tool.call")
        (lambda (input context)

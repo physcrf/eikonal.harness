@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- expansion and the registry dump
 
-(in-package #:dsh.host.open-in-app/tests)
+(in-package #:eikonal.harness.host.open-in-app/tests)
 
 (def-suite open-in-app-suite :description "The open-in-app resolver's pure half.")
 
@@ -74,4 +74,4 @@
     ;; Other value types are skipped rather than misread.
     (is (null (second first-key)))))
 
-(dsh.util.test-support:define-test-runner run-tests open-in-app-suite "Harness open-in-app resolver Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests open-in-app-suite "Harness open-in-app resolver Common Lisp port")

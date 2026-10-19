@@ -2,11 +2,11 @@
 ;;;;
 ;;;; Port of `jobs/jobs/tests/service.spec.ts'.  A minimal concrete registry, one
 ;;;; canned record, serves the abstract API; the registry behavior suite lives
-;;;; with DSH.JOBS.JOBS-LOCAL, exactly as upstream keeps it.  The invariant spec is
+;;;; with EIKONAL.HARNESS.JOBS.JOBS-LOCAL, exactly as upstream keeps it.  The invariant spec is
 ;;;; not ported — `@deepseek-ai/dsh-invariants' is recorded as not ported, so there
 ;;;; is nothing for the companion to register with.
 
-(in-package #:dsh.jobs.jobs/tests)
+(in-package #:eikonal.harness.jobs.jobs/tests)
 
 (in-suite jobs-suite)
 

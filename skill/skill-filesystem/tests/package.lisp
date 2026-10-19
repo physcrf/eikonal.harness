@@ -4,17 +4,17 @@
 ;;;; frontmatter reader, and the condition family are resolved by the names a
 ;;;; consumer would read.
 ;;;;
-;;;; DSH.SKILL.SKILL is imported from rather than used: the cases mount the real
+;;;; EIKONAL.HARNESS.SKILL.SKILL is imported from rather than used: the cases mount the real
 ;;;; registry, read its snapshots, and register runtime skills, and USE would
-;;;; adopt the whole registry vocabulary into this namespace.  DSH.FS.FS is
+;;;; adopt the whole registry vocabulary into this namespace.  EIKONAL.HARNESS.FS.FS is
 ;;;; imported from for the same reason — the fixture subclasses the abstract
 ;;;; service and the stubs signal its typed error.  CORDIS is used, as the
 ;;;; sibling plugin suites use it, because the fixtures mount plugins and emit
 ;;;; events through it.
 
-(defpackage #:dsh.skill.skill-filesystem/tests
-  (:use #:cl #:fiveam #:cordis #:dsh.skill.skill-filesystem)
-  (:import-from #:dsh.skill.skill
+(defpackage #:eikonal.harness.skill.skill-filesystem/tests
+  (:use #:cl #:fiveam #:cordis #:eikonal.harness.skill.skill-filesystem)
+  (:import-from #:eikonal.harness.skill.skill
                 #:+skills-service-name+
                 #:skill-registry
                 #:skill-registry-list
@@ -44,7 +44,7 @@
                 #:skill-provider-list
                 #:skill-provider-name
                 #:make-skill-provider-control)
-  (:import-from #:dsh.fs.fs
+  (:import-from #:eikonal.harness.fs.fs
                 #:+fs-service-name+
                 #:file-system
                 #:file-system-resolve
@@ -58,7 +58,7 @@
                 #:fs-target-target-key
                 #:make-fs-error
                 #:+fs-not-found-code+)
-  (:import-from #:dsh.fs.fs-local
+  (:import-from #:eikonal.harness.fs.fs-local
                 #:directory-entry-names
                 #:probe
                 #:probe-no-follow
@@ -68,10 +68,10 @@
                 #:resolve-local-target
                 #:local-target-target-key
                 #:read-whole-text)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort
                 #:abort-signal-reason)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:join-path)
   (:export #:run-tests))

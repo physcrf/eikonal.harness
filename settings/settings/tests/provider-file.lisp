@@ -1,6 +1,6 @@
 ;;;; provider-file.lisp --- the merged file-backed provider
 
-(in-package #:dsh.settings.settings/tests)
+(in-package #:eikonal.harness.settings.settings/tests)
 
 (in-suite settings-suite)
 
@@ -56,13 +56,13 @@
     ;; A fresh provider reads the same section, spelled as the document spells it.
     (let* ((reader (provider-at path))
          (document (settings-provider-load reader)))
-      (is (equal "dark" (getf (dsh.util.json:json-object-field document "tui") :THEME))))
+      (is (equal "dark" (getf (eikonal.harness.util.json:json-object-field document "tui") :THEME))))
     ;; A second namespace is appended without dropping the first.
     (settings-provider-persist provider "other" (list :x 1))
     (let* ((reader (provider-at path))
            (document (settings-provider-load reader)))
-      (is (dsh.util.json:json-object-field document "tui"))
-      (is (dsh.util.json:json-object-field document "other")))))
+      (is (eikonal.harness.util.json:json-object-field document "tui"))
+      (is (eikonal.harness.util.json:json-object-field document "other")))))
 
 (test a-write-folds-in-a-hand-edit-it-has-not-seen
   (let* ((directory (provider-scratch-dir "reconcile"))
@@ -70,16 +70,16 @@
          (provider (provider-at path)))
     (settings-provider-persist provider "tui" (list :theme "dark"))
     ;; A hand edit adds another namespace behind this provider's back.
-    (dsh.util.atomic-write:write-file-atomic
+    (eikonal.harness.util.atomic-write:write-file-atomic
      path
-     (dsh.util.json:json-stringify (list "hand" (list :Y 2)
+     (eikonal.harness.util.json:json-stringify (list "hand" (list :Y 2)
                                          "tui" (list :THEME "dark"))))
     ;; The next write keeps the hand-edited namespace.
     (settings-provider-persist provider "tui" (list :theme "light"))
     (let* ((reader (provider-at path))
            (document (settings-provider-load reader)))
-      (is (dsh.util.json:json-object-field document "hand"))
-      (is (equal "light" (getf (dsh.util.json:json-object-field document "tui") :THEME))))))
+      (is (eikonal.harness.util.json:json-object-field document "hand"))
+      (is (equal "light" (getf (eikonal.harness.util.json:json-object-field document "tui") :THEME))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The one-time legacy import
@@ -100,7 +100,7 @@
     (is (equal '(:imported t) (import-legacy-document provider directory)))
     ;; The section is readable from the provider's own document.
     (let ((document (settings-provider-load provider)))
-      (is (equal "dark" (getf (dsh.util.json:json-object-field document "tui") :THEME))))
+      (is (equal "dark" (getf (eikonal.harness.util.json:json-object-field document "tui") :THEME))))
     ;; The import created it owner-only.
     (is (= #o600 (logand #o777 (sb-posix:stat-mode (sb-posix:stat target)))))
     ;; A second import is a no-op: the target now exists.

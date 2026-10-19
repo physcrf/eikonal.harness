@@ -18,7 +18,7 @@
 ;;;;     A hook that changes the tool name is refused through `validate-next', as
 ;;;;     the original refuses it, because the logged call runs the tool it named.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defun %tool-call-input (exec aliases)
   "EXEC's arguments as the `tool.call' event input."

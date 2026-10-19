@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.session.session-format-v3-to-v4/tests)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4/tests)
 
 (def-suite session-format-v3-to-v4-suite
   :description "Declared message traversal, released V3 source conversion, and native V4 producer attribution.")

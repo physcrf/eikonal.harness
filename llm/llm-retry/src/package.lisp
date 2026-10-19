@@ -1,19 +1,19 @@
 ;;;; package.lisp --- package definition
 ;;;;
 ;;;; The retry policy's own two files read four neighbours: the policy vocabulary
-;;;; DSH.LLM.LLM resolved from each provider registration, the plugin protocol and
+;;;; EIKONAL.HARNESS.LLM.LLM resolved from each provider registration, the plugin protocol and
 ;;;; logger of CORDIS, the session log and agent accessor the listener writes
 ;;;; through, and the projection registry the retry count is kept in.  A handful of
 ;;;; names is not a vocabulary to adopt wholesale, so each is imported rather than
-;;;; `:use'd — the reading DSH.COMPACTION.COMPACTION-IMAGE-OFFLOAD and
-;;;; DSH.SESSION.SESSION-PROJECTION already take.
+;;;; `:use'd — the reading EIKONAL.HARNESS.COMPACTION.COMPACTION-IMAGE-OFFLOAD and
+;;;; EIKONAL.HARNESS.SESSION.SESSION-PROJECTION already take.
 ;;;;
 ;;;; The abort signal stays package-qualified in RETRY.LISP and PLUGIN.LISP, which
-;;;; is the same reading DSH.UTIL.TIMEOUT's other callers take.
+;;;; is the same reading EIKONAL.HARNESS.UTIL.TIMEOUT's other callers take.
 
-(defpackage #:dsh.llm.llm-retry
+(defpackage #:eikonal.harness.llm.llm-retry
   (:use #:cl)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:retry-policy-mode
                 #:retry-policy-max-retries
                 #:retry-policy-retryable-codes
@@ -27,14 +27,14 @@
                 #:context-on
                 #:defplugin
                 #:logger-warn)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:event-data
                 #:event-type
                 #:session-append)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-session)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register

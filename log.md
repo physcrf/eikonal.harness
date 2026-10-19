@@ -1,5 +1,8 @@
 # Deepseek Harness 核心的 Common Lisp 移植
 
+> 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
+> `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。
+
 本文件记录项目当前状态。旧版逐批变更日志（约 9700 行）已清空；其内容仍可在 git 历史里取回，
 清理前的副本另存在 `/tmp/log.md.bak`。
 
@@ -12,7 +15,7 @@
   一同排除在版本控制之外。下文每一处「上游 N 行」都是这个版本下 `wc -l` 出来的，换版本就要重核。
 - 本仓库是 135 个 ASDF 系统，`vendor/` 的六个系统各一个平级目录，`packages/` 的按上游路径镜像
   （如 `util/atomic-write/`、`boot/app-boot/`、`llm/llm-deepseek/`、`storage/storage/`），各有自己的
-  `.asd` 与 FiveAM 套件。另加根目录的 `dsh.asd`，一个只列名字的总入口：`(ql:quickload "dsh")` 一次
+  `.asd` 与 FiveAM 套件。另加根目录的 `eikonal.harness.asd`，一个只列名字的总入口：`(ql:quickload "eikonal.harness")` 一次
   编出全部 135 个，它自己没有组件，也不拉任何套件。所以目录里有 136 个 `.asd`，而有源码的系统是 135 个。
 - 第三方库按 quicklisp 分发版：`lparallel` 2.8.4、`com.inuoe.jzon` 1.1.4。只有 `util/json` 直接
   依赖 jzon，其余系统经由它间接使用。`dexador` 由 `util/http` 直接依赖（HTTP 传输），
@@ -23,7 +26,7 @@
 ## 二、覆盖总表（135 个系统）
 
 src／tests 是 CL 侧行数，checks 是该系统 FiveAM 套件的断言数（全量串跑时累加）。下表只列有源码的
-135 个系统；根目录的 `dsh.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
+135 个系统；根目录的 `eikonal.harness.asd` 是它们的名字汇总，没有源码与套件，故不占一行。
 
 | 系统 | 对应上游 | src | tests | checks |
 |---|---|---|---|---|
@@ -316,7 +319,7 @@ string    字符串                        number  整数或有限浮点
 
 - **`mcp/mcp-client` 整件未移植（2026-10-12 审计补记）**：上游的 JSON-RPC 分帧与 id 关联、initialize
   握手、stdio 进程生命周期与超时、错误对象映射、`McpResourceProvider` 实现，在本仓**没有对应系统**——
-  `dsh.asd` 只列 `dsh.mcp.mcp-resources`，而这条此前既不在本节的清单里、也没有别的记录。后果是
+  `eikonal.harness.asd` 只列 `dsh.mcp.mcp-resources`，而这条此前既不在本节的清单里、也没有别的记录。后果是
   `mcp-resources` 的三件工具端到端不可用：本仓没有任何组件能创建 provider。要接上得先把 client 那一半
   移植进来（或由一个宿主提供等价的 provider）。
 - `vendor/hmr`（要文件监视器）；`util/brand`、`util/package-manifest`（纯类型层或无调用方）；
@@ -889,8 +892,8 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   `tool-bash-persistent`／`boot.minimal-driver`）。逐系统跑里它们若被打断只计到 193／968／101／50，
   重跑各得 217／979／115／63 全过，累加值已按重跑结果计入。跑 terminal 系列须带
   `dangerouslyDisableSandbox`，并按当次输出里的门禁报文判断结果。
-- **计数订正**：`cordis` 由陈值 421 改为实测 425。§二标题的「N 个系统」数的是 `dsh.asd` 的
-  `depends-on` 名字（122），目录里 123 个 `.asd`（含 `dsh.asd` 自身），表 122 行，三者已对齐。
+- **计数订正**：`cordis` 由陈值 421 改为实测 425。§二标题的「N 个系统」数的是 `eikonal.harness.asd` 的
+  `depends-on` 名字（122），目录里 123 个 `.asd`（含 `eikonal.harness.asd` 自身），表 122 行，三者已对齐。
 - **逐批 checks 实测值**（各起独立进程跑全过，明细见 §二）：批次① `interaction` 三件 194；
   批次② `skill-filesystem` 142；批次③ `goal` 四件＋`tool-jobs` 698；批次④ `compaction` 五件 638（`compaction-basic` 复跑 227）；
   批次⑤ `subagent` 接缝 1020；批次⑥ 六件 571；批次⑦ 五件 249；批次⑧ 两件 163；
@@ -900,7 +903,7 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   （整树挂载审计，见下）。其中 `web-fetch-http`、
   `tool-web`、`tool-todo`、`tool-present` 四套另经独立重跑复核；`tool-web` 还以脚本逐条比对上游
   `tool-web.spec.ts` 的 16 条转换断言与两处精确截断断言，逐字符一致。
-- **⑭ 开工前的整树实测**（2026-10-03）：把 `dsh.asd` 的全部 `.asd` 用 `asdf:load-asd` 注册后
+- **⑭ 开工前的整树实测**（2026-10-03）：把 `eikonal.harness.asd` 的全部 `.asd` 用 `asdf:load-asd` 注册后
   `asdf:load-system "dsh"`，**120 个系统在同一镜像里全部编译通过、0 条 warning**（19 条 style-warning，
   与上面那条既有清单同类，无新增），`cordis::*plugins*` 注册表得 **93 个插件名**；该清单是 §4.7 行映射的
   依据（留在 `.fasl/plugins.txt`，属编译缓存目录、不入库）。
@@ -1039,8 +1042,8 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   （`.gitignore` 覆盖 `deepseek-harness/`、`.trae/`、`*.fasl`、`/.fasl/`）。各批的 src／tests／checks
   见 §二，checks 合计见 §五。
 - `(ql:register-local-projects)` 已在**沙箱外**重建 `system-index.txt`；`plump` 是批次⑥ 新引入的第三方
-  直接依赖，也在沙箱外取回。`(ql:quickload "dsh")` 实测能解析并编译全部 112 个系统；本批新系统只在
-  沙箱内以 `asdf:load-asd` 注册（见 §五），其名字已进 `dsh.asd`。
+  直接依赖，也在沙箱外取回。`(ql:quickload "eikonal.harness")` 实测能解析并编译全部 112 个系统；本批新系统只在
+  沙箱内以 `asdf:load-asd` 注册（见 §五），其名字已进 `eikonal.harness.asd`。
 - §4.6 那份未移植规模随登记口径多次更正（由 14743 起，经 48087／69702／49、44882／65382／44、
   41954／59786／40、34526／54156／39，到本批的 **34166 源行／53265 测试行／38 个包**，对照基数
   97→98），都是账面更正而不涉及既有代码；`subagent/subagent` 由「未移植」转入 §二。
@@ -1061,7 +1064,7 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
   改由 `define-tool` 的 plist／JSON-Schema 表达。
 - **两行判不移植的审计要点**（2026-10-03，`session-telemetry-otel` 与 `session-query-sqlite`）：
   ①两者的接缝都不在本仓——`packages/session/session-telemetry`（src 473／tests 809）与
-  `packages/session-query/session-query`（src 2185／tests 2927）在 `dsh.asd` 里没有任何对应系统；
+  `packages/session-query/session-query`（src 2185／tests 2927）在 `eikonal.harness.asd` 里没有任何对应系统；
   ②`session-telemetry` 的 `SessionTelemetryBackend` 是抽象 Service，没有子类就不注册任何实例，且
   base＋agent 两棵树里没有一处读 `ctx.sessionTelemetry`（唯一读者 `extensions/tool-cordis` 不是 base 行）；
   ③`session-query-sqlite` 的 SQLite/FTS5 半边在 `bundle/base/cordis.patch.yml` L136-140 的 standard 配置里
@@ -1143,7 +1146,7 @@ option plist），写进临时文件后由 `dsh.boot.app-boot` 挂载；standard
 
 ### 4.7 ⑭ standard 档驱动：行归属与落地结果（2026-10-03）
 
-⑭ 开工前的实测侦察（把 `dsh.asd` 的全部 `.asd` 注册后 `asdf:load-system "dsh"`：120 个系统 0 warning
+⑭ 开工前的实测侦察（把 `eikonal.harness.asd` 的全部 `.asd` 注册后 `asdf:load-system "dsh"`：120 个系统 0 warning
 编译通过，插件注册表 **93 个插件名**，清单留在 `.fasl/plugins.txt`）得到一条必须先定的规则：**上游 standard
 档的 host 面不是 `bundle/base` 单棵，而是 `base` 被模式 bundle 削过之后剩下的那棵。**
 
@@ -1323,7 +1326,7 @@ src 569／tests 412／81 checks），注册为 `sandbox` 服务；standard 档�
   直接回 `:full`，该表运行期无人读（只被 totality 测试读）；docstring「selected WITHOUT a probe」已不
   成立。按事实改注释：本仓每条 rung 都 probe、运行期值来自 `%probe-runner`，该表保留用于「每条链上的
   runner 都在表里」的词汇表完整性断言。行为不变。
-- **记账更正。** §一 仍写「112 个系统／113 个 `.asd`」、`dsh.asd` 文件头仍写「the 121 systems」，与本批
+- **记账更正。** §一 仍写「112 个系统／113 个 `.asd`」、`eikonal.harness.asd` 文件头仍写「the 121 systems」，与本批
   已更新的 §二 122 不一致；改为 122／123／122。§4.8 的「0 warning」加注为「指 WARNING 级，冷编仍有既有
   STYLE-WARNING」。
 - **观感。** `sandbox-local-error` 基类 `:report` 用 `~(~a~)` 渲染 keyword 会带前导冒号；改走
@@ -2653,7 +2656,7 @@ https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55�
   （直接驱动 `read-result`）、递归预算拒绝、停止词表映射、种子子代只把自己的活算作产出、
   结构化捕获成功、结构化没调用工具读作 `:error`、非法参数被工具拒后同回合重试成功）；
   邻居全绿：`dsh.subagent.subagent` **1052**、`dsh.boot.standard-driver` **155**、
-  `dsh.core.agent` **103**。新系统已列进 `dsh.asd` 伞，并重建了 quicklisp 的
+  `dsh.core.agent` **103**。新系统已列进 `eikonal.harness.asd` 伞，并重建了 quicklisp 的
   local-projects `system-index.txt`（新 `.asd` 不在索引里时 ASDF 找不到它）。
 - **推迟**（文件头记了理由）：`subagent-in-process-driver.spec.ts` 里两条"在回合内部取消"的用例
   （同步端口不能从自己正在跑的回调里中止回合；驱动这一侧的取消规则改为直接驱动 `read-result`，
@@ -2688,7 +2691,7 @@ https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55�
   子代日志逐事件以该前缀开头且 `inherited-event-count` 对得上、没有完成回合时不带种子、
   可续传贡献只抓一次）；邻居全绿：`dsh.subagent.subagent` **1052**、
   `dsh.subagent.subagent-in-process-driver` **30**、`dsh.boot.standard-driver` **155**。
-  两个系统都进了 `dsh.asd` 伞并重建了 quicklisp 索引；顺带把接缝测试里那句
+  两个系统都进了 `eikonal.harness.asd` 伞并重建了 quicklisp 索引；顺带把接缝测试里那句
   「shipped in-process backend, which is a separate package this port does not carry」改成实情。
 - **下一步**：`tool-subagent`（1788 行，模型可见的委派工具，含 `list-models`／模型选择状态／
   `invariant.ts`）→ `tool-subagent-control`＋`list-agents`（380 行）；最后才是需要外部 CLI／SDK 的
@@ -2716,7 +2719,7 @@ https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55�
   send_message 把「确切的发送者 / 目标 / 一个文本块 / 调用自己的 signal」交给服务并答回
   `messageId`、interrupt_agent 用 `:ancestor` 授权并把确切的活调用者带上、插件注册两个工具且都
   答出 disposer）；邻居全绿：`dsh.subagent.subagent` **1052**、`dsh.boot.standard-driver` **155**。
-  系统进了 `dsh.asd` 伞并重建了 quicklisp 索引。
+  系统进了 `eikonal.harness.asd` 伞并重建了 quicklisp 索引。
 - **下一步**：`tool-subagent-control` 的 `list-agents`（193 行，发现面：children／descendants 两个
   scope、活的 agent registry 细化状态 running／idle／ready、按 `:mode :continuable` 过滤一次性子代、
   diagnostic 行照报）；之后是最后的大件 `tool-subagent`（本体的默认档已侦察完：固定路由 + one-shot
@@ -2802,7 +2805,7 @@ https://api.deepseek.com/anthropic failed`。现场：这一回合在 22:02:55�
   无调用者拒绝、装载时的四项能力拒绝、provider 后到与移除时工具的挂／卸、投影与工具一起注册、
   `modelSelectionSettings` 的显式拒绝；以及模型选择那半的纯逻辑与折叠语义）；
   邻居全绿：`dsh.subagent.subagent` **1052**、`dsh.subagent.tool-subagent-control` **66**、
-  `dsh.boot.standard-driver` **155**、`dsh.jobs.tool-jobs` **153**。系统进了 `dsh.asd` 伞并重建了
+  `dsh.boot.standard-driver` **155**、`dsh.jobs.tool-jobs` **153**。系统进了 `eikonal.harness.asd` 伞并重建了
   quicklisp 索引（375 个 `.asd`）。
 - **下一步**：`list-models.ts`（113 行，`list_subagent_models`：把 provider 广告的路由与 effort 交给模型看）
   与 `model-selection-settings.ts`（101 行，Host `subagentModelSelection` 设置采样器 + 按 Session 的
@@ -3026,7 +3029,7 @@ provider 里子进程退出会关掉管道写端（已用最小探针验证：�
   取消结算 `:aborted` 并发出 `session/cancel`、dispose 幂等且只拆一次）。
   邻居全绿：`dsh.sdk.protocol` **49**、`dsh.subagent.subagent-codex` **25**、`dsh.subagent.subagent` **1052**、
   `dsh.subagent.tool-subagent` **221**、`dsh.boot.standard-driver` **155**。
-  系统进 `dsh.asd` 伞并重建 quicklisp 索引（378 项）。
+  系统进 `eikonal.harness.asd` 伞并重建 quicklisp 索引（378 项）。
 - **下一步**：`subagent-claude-code` 做同样的「用了 SDK 哪几样」核对（它的 `@anthropic-ai/claude-agent-sdk`
   比 ACP 那层厚：权限模式、dialog kind、MCP 配置、会话恢复），能收敛就移植、收不成就按 §4.3 记不移植；
   `subagent-dsh-sdk` 维持不移植（需要 dsh SDK 服务器进程）。另可择机把 codex 的七个多 run 用例按
@@ -5196,13 +5199,13 @@ Session 写入格式 V3→V4。逐包计划、优先级与「不移植」边界�
 
 ### 7.143 第一百四十二批：清点与激活迁移的执行计划（2026-10-17）
 
-- **规模清点**：`dsh.asd` 的伞形系统列出 **100** 个顶层系统，仓内共 **168** 个 `.asd`
+- **规模清点**：`eikonal.harness.asd` 的伞形系统列出 **100** 个顶层系统，仓内共 **168** 个 `.asd`
   （含测试系统），**160** 个 FiveAM 套件。
 - **决定不在本轮搬 `start-in-process-run`**：它是 208 行、依赖 `subagent` 自身多个内部助手
   （`make-child-composition`、`attach-structured-runtime`、`child-session-meta`…）的移动，需要
   包级手术；一旦中途失败会同时影响 fork/spawn 两个 provider 与 245 checks 的 tool-subagent。
 - **把步骤写进 PORTING-0.2.1.md**：① `subagent` 内新增 `activation.lisp` 搬入该函数；
-  ② 两个 provider 改 `import-from` 指向 `dsh.subagent.subagent`；③ 删驱动包与 `dsh.asd` 两行；
+  ② 两个 provider 改 `import-from` 指向 `dsh.subagent.subagent`；③ 删驱动包与 `eikonal.harness.asd` 两行；
   ④ 跑 fork/spawn/tool-subagent/subagent 四个套件。下一轮照此执行。
 
 ### 7.144 第一百四十三批：把 in-process 驱动搬进 `subagent` 并删除旧包（2026-10-17）
@@ -5215,7 +5218,7 @@ Session 写入格式 V3→V4。逐包计划、优先级与「不移植」边界�
    `+system-prompt-service-name+` 三个导入；
 2. **两个 provider 改指向**：`subagent-fork-in-process` / `subagent-spawn-in-process` 的
    `start-in-process-run` 改为从 `dsh.subagent.subagent` 导入，asd 依赖同步替换；
-3. **删除 `subagent/subagent-in-process-driver/`**（含其 tests），并从 `dsh.asd` 移除两行；
+3. **删除 `subagent/subagent-in-process-driver/`**（含其 tests），并从 `eikonal.harness.asd` 移除两行；
 4. **验证**：subagent 1064、fork 20、spawn 12、tool-subagent 245 全绿；全仓 `DSH LOADED`
    （顶层系统 100 → 98，asd 166）。
 
@@ -6130,7 +6133,7 @@ Session 写入格式 V3→V4。逐包计划、优先级与「不移植」边界�
   - `round-outcome`：complete/blocked 在该轮结束，continue 在最后一轮变成 `:budget-limited`；
   - `round-failed-outcome`：子代理什么都没答时是 `:round-failed`，带上一轮报告。
 - **未移植**：工具注册与 workflow 循环（每轮一个新子代理、按 schema 取结构化答案）。
-- **端口陷阱**：`dsh.asd` 的依赖列表是**手写**的，新系统必须显式加入，否则 `asdf:load-system "dsh"` 不会装载它。
+- **端口陷阱**：`eikonal.harness.asd` 的依赖列表是**手写**的，新系统必须显式加入，否则 `asdf:load-system "dsh"` 不会装载它。
 - **验证**：新系统 **28 checks** 全绿；全仓 `DSH LOADED`。
 
 ### 7.213 第二百一十二批：LLM 的按调用配置（2026-10-17）
@@ -6493,7 +6496,7 @@ Session 写入格式 V3→V4。逐包计划、优先级与「不移植」边界�
 
 ### 7.244 第二百四十三批：删除旧 settings-file 包（合并完成）（2026-10-17）
 
-- **旧包已删**：`settings/settings-file/` 整个目录移除，`dsh.asd` 里的 `dsh.settings.settings-file`
+- **旧包已删**：`settings/settings-file/` 整个目录移除，`eikonal.harness.asd` 里的 `dsh.settings.settings-file`
   一并去掉；功能（文档形状、reconcile/render、独占创建、provider 服务、旧文档导入）
   全部已在 `settings/settings` 里，驱动行指向新插件 `settings-file`。
 - **回归**：全仓 `DSH LOADED`（注册 179 个 asd，旧包消失后无悬空依赖）；
@@ -7750,3 +7753,327 @@ claude-code-mods 的 `testing`（测试工具包）或 op 表本体；`schedule`
   session-format-v3-to-v4 **303**、session-format-catalog **171**、session-persistence **61**、
   session-log-export **25**、session-projection **85**、goal **195** 全绿；
   全仓 `DSH LOADED`。
+
+### 7.309 工具与审批的 restart 协议（2026-10-19）
+
+- **背景**：`core/tools` 有 793 个条件类，却没有任何 restart；body 失败一律被
+  `handler-case` 收成 `isError` 结果，宿主即使知道「这是暂时故障」「缓存值够用」
+  「用户刚放宽了策略」也没有地方表达。这一批先补工具执行与审批两个边界。
+- **新增 `core/tools/src/recovery.lisp`**：
+  - body 失败先 `signal` **`TOOL-CALL-FAILED`**（普通 condition，不是 error），
+    携带原始 `cause`、`exec`、零起 `attempt`；
+  - 在它的动态范围内提供三个 restart：**`RETRY-TOOL-CALL`**（默认最多 1 次，
+    超限答 `TOOL_RETRY_EXHAUSTED`）、**`CONTINUE-TOOL-CALL`**（把手给的值走正常
+    成功投影）、**`ABORT-TOOL-CALL`**（带自定义 message/code 的失败结果）；
+  - 审批拒绝再 `signal` **`TOOL-APPROVAL-REFUSED`**，提供 `RETRY-APPROVAL`
+    （默认最多再问 1 次，每次都照常审计）与 `DENY-APPROVAL`（不再问，按拒绝收）。
+  - 没有 handler 时 `signal` 返回，管线照旧产出原来的 `isError`/deny 结果——
+    **默认行为不变**；重启是宿主显式 `handler-bind` 的选择，不做自动重试。
+- **接入**：`dispatch-tool-body` 用 `restart-case` + 内层 `handler-case` 包住 body；
+  `service-ask` 把审批调用包进 `restart-case`，在非授权结果上发信号。重试前清空
+  该次执行的 deferred contexts，避免失败尝试留下的 note 在重试成功后重复。
+- **不做 turn 级重试**：`RUN-TURN` 会重新发送一条 user message，重试会重复持久事件；
+  `agent/request-error` 的 waterfall 已经负责请求重试，且发生在 attempt 落盘之后。
+  这一条写进 `core/tools/RECOVERY.md` 的「Deliberately out of scope」。
+- **验证**：`eikonal.harness.core.tools` **2049 checks** 全绿（原 2033，新增 6 条
+  restart 用例与 1 条 deferred-context 断言）；`eikonal.harness.core.agent-loop`
+  **2432 checks** 全绿；两套 0 fail。新增 `core/tools/RECOVERY.md` 记录 API、
+  用法与边界。
+
+### 7.310 工具声明的自动恢复策略（2026-10-19）
+
+- **背景**：§7.309 的 restart 只有显式 `handler-bind` 才会用；「工具自己知道哪些失败
+  值得再试一次」这件事还没有地方声明，所以默认路径仍是一次失败就收工。这一批补上。
+- **`define-tool` 新增 `:retryable`**：`T`、`NIL`，或一个以原始 condition 为参数的谓词。
+  非法值由新的 `DEFINE-TOOL-RETRYABLE-ERROR` 在构造期拒绝；声明存在 definition 的
+  `"retryable"` 成员里，SDK 投影的 allowlist 不带它，模型看不到。
+- **`tool-runtime` 新增 `recovery-policy` 槽**：默认 `RETRY-DECLARED-TOOL-FAILURE`；
+  `tool-runtime-recovery-policy` 可读可写，写 NIL 只关自动策略，不关 restart。
+  策略在 `TOOL-CALL-FAILED` 之前运行，拿到的是 body 的原始 condition 与 exec。
+- **安全边界**：调用已取消时不重试；策略自身出错不覆盖 body 的原始失败
+  （`handler-case` 包住策略）；`TOOL-ARGS-ERROR` 即使在 `:retryable T` 下也不重试，
+  因为同样的参数会同样失败。`create-execution` 快照 `:retryable`，重注册不改写
+  已派发调用的策略。
+- **第一个真实用户是 `web_fetch`**：只对 `web-error` 的 `WEB_PROVIDER_ERROR` 声明可
+  重试（传输层失败）；`WEB_BLOCKED_URL`、`WEB_UNSUPPORTED_CONTENT_TYPE`、
+  `WEB_FETCH_TOO_LARGE` 等确定性拒绝不声明，仍然一次失败就返回。
+- **验证**：`eikonal.harness.core.tools` **2061 checks** 全绿（原 2049，新增 5 条
+  默认策略用例 + 1 条非法声明用例）；`eikonal.harness.web.tool-web` **225 checks**
+  全绿（原 222，新增 1 条「传输失败重试一次后成功」的端到端用例）；
+  `eikonal.harness.core.agent-loop` **2432 checks** 全绿；三套 0 fail。
+  `core/tools/RECOVERY.md` 增补默认策略与 `:retryable` 的用法。
+
+### 7.311 REPL 与调试器里的可读对象（2026-10-19）
+
+- **背景**：`session`、`agent`、`tool-runtime` 原来只有默认打印器（`#<… {id}>`）；
+  在 REPL 里看一个会话要手写四五个 accessor，调试器里也读不到「这是哪个会话、
+  什么状态、装了什么工具」。这一批补 `print-object` 与 `describe-object`。
+- **`session`**（`core/session/src/index.lisp`）：`print-object` 只读日志长度，不派生
+  transcript；`describe-object` 打印 id、created-at、cwd、parent、origin、事件数
+  （含 inherited）与派生消息数。
+- **`agent`**（`core/agent/src/types.lisp`）：`print-object` 打印 id、status、session；
+  `describe-object` 再打印 provider 与 model。
+- **`tool-runtime`**（`core/tools/src/index.lisp`）：`print-object` 打印 presentation
+  mode 与自动恢复是否开着；`describe-object` 再打印 `maxParallelSubCalls` 与全局工具名。
+- **`harness-error`**（`llm/llm/src/error.lisp`）：只加 `describe-object`（code、message、
+  cause），**不加** `print-object`——`~a` 仍走 `:report`，既有错误文本一字不变。
+- **验证**：`eikonal.harness.core.tools` **2067 checks** 全绿（原 2061，新增 6 条
+  inspection 断言）；`eikonal.harness.llm.llm` **685 checks** 全绿；
+  `eikonal.harness.core.agent-loop` **2432 checks** 全绿；三套 0 fail。
+
+### 7.312 空对象协议：P1 的第一个边界（2026-10-19）
+
+- **背景**：本仓有**两种** `{}`。Lisp 调用方写 NIL（空 plist）；JSON 读取器写
+  `+EMPTY-OBJECT+`（`:empty-object`），因为 NIL 同时是 JSON `false` 与「缺席」。
+  `schemastery` 的 `resolve-dict` / `resolve-object` 只认 NIL，于是 `json-parse "{}"`
+  交给 schema 会被拒——这是 §4.1 记的那条「`{}` 读反」，也是 P1 data-model 里最典型的
+  「wire 形状内渗」。
+- **共享协议**：`cosmokit` 新增 `EMPTY-OBJECT-P` 泛函数（默认 NIL）；它不认识任何
+  具体 marker，只规定「谁是空对象」这个问题由 marker 的拥有者回答。
+- **JSON 侧注册**：`eikonal.harness.util.json` 为 `:empty-object` 定义方法，并在 ASDF
+  里依赖 `cosmokit`。注意 EQL specializer 不求值，所以写的是字面量 `:empty-object`，
+  不是 `+EMPTY-OBJECT+` 这个符号。
+- **schema 侧消费**：`schemastery` 的 `resolve-dict` / `resolve-object` 先用
+  `cosmokit:empty-object-p` 把 marker 归一成 NIL，再走原有校验；它不依赖 JSON 包。
+- **验证**：`cosmokit` **107 checks**（新增 3）、`schemastery` **209 checks**（新增 2）、
+  `eikonal.harness.util.json` **217 checks**（新增 2）、
+  `eikonal.harness.settings.settings` **220 checks**（新增 1，端到端：
+  `json-parse "{}"` 经 `schema-validate` 得到空配置）。回归：
+  `eikonal.harness.core.tools` **2067**、`eikonal.harness.web.tool-web` **225** 全绿。
+- **范围**：这是 P1 的第一块——先把「空对象/缺席/false」的判定收进一个协议；完整的
+  typed tool-result / 单一 codec 仍是下一批。
+
+### 7.313 typed tool value 的第一个 codec（2026-10-19）
+
+- **背景**：tool body 过去只能手工拼 wire plist；值本身没有类型，`render` /
+  `presentationMeta` / schema 校验都直接吃这个 plist。P1 想要的是「内部对象 + 边界
+  一次转换」，这一批先落**出站**方向。
+- **协议**：`core/tools` 新增 `TOOL-VALUE->JSON` 泛函数，默认恒等；`%SNAPSHOT-TOOL-VALUE`
+  在**校验、render、presentationMeta、materialize 之前**调用它一次。因此后续所有阶段
+  与 durable log 只看见 JSON 值，域对象不会进日志。
+- **第一个用户**：`web_fetch` 的 body 现在返回 `FETCH-VALUE` 结构（url / statusCode /
+  body / truncated），`web_fetch` 自己定义 `tool-value->json` 方法把它转成原来的 wire
+  plist。输出、schema、render、meta、retry 声明、replay 全部不变。
+- **不做的**：只做出站转换；codec 是 per-value-type，不是 per-tool；不回读（需要时由
+  工具自己从 wire 值构造）；不替代 output schema。
+- **验证**：`eikonal.harness.core.tools` **2069 checks** 全绿（原 2067，新增 2：一个
+  测试专用的 typed value + codec）；`eikonal.harness.web.tool-web` **225 checks** 全绿
+  （输出逐字不变）；`eikonal.harness.core.agent-loop` **2432**、`eikonal.harness.llm.llm`
+  **685** 全绿。新增 `core/tools/VALUES.md` 记录协议与阶段顺序。
+
+### 7.314 第二个 typed tool value：`read_image` 的嵌套 codec（2026-10-19）
+
+- **形状**：`read_image` 的 body 不再返回手拼 plist，而是
+  `READ-IMAGE-VALUE`（`path` + `image`），其中 `image` 是
+  `READ-IMAGE-OUTCOME`（attachmentId / mediaType / bytes / width / height / name /
+  originalDimensions）。两个结构都在 `fs/tool-fs/src/read-image.lisp`。
+- **嵌套 codec**：外层 `tool-value->json` 调内层 `tool-value->json`，转换仍然只发生在
+  注册表那一处；`name` 与 `originalDimensions` 的可选语义按原来的 `when` 保留。
+- **输出不变**：`image-read-content`、`image-ref-from-value`、presentation-meta、
+  output schema、replay 全部继续读 wire 值，因此模型侧与 durable log 一字不变。
+- **验证**：`eikonal.harness.fs.tool-fs` **440 checks** 全绿（含 `read_image` 的
+  render/meta/attachment 用例）；`eikonal.harness.core.tools` **2069**、
+  `eikonal.harness.web.tool-web` **225** 全绿。`core/tools/VALUES.md` 增补嵌套 codec
+  的说明。
+
+### 7.315 `web_fetch` 的 body 与 presence 词汇（2026-10-19）
+
+- **`fetch-body`**：`web_fetch` 的 body 从 plist 换成 `FETCH-BODY`（kind/content），
+  `fetch-value` 的 codec 调内层 `tool-value->json`。输出、schema、render、meta 不变；
+  `web_fetch` 的 typed value 到此完整。
+- **presence API**：`util/json` 新增 `JSON-NULL-P` 与 `JSON-FIELD-PRESENT-P`：
+  前者把「JSON null 是符号 NULL，不是 NIL」收成一个谓词；后者直接读
+  `JSON-OBJECT-FIELD` 的第二个值，省掉每个调用点的 `nth-value`。
+- **第一个消费者**：`settings` 的 `schema-input` / `snapshot-input` 不再写
+  `(eq value 'null)`，改用 `json-null-p`；语义不变，只是把两个 private 判断收进
+  公共词汇。
+- **验证**：`eikonal.harness.util.json` **222 checks**（原 217，新增 5）、
+  `eikonal.harness.settings.settings` **220**、`eikonal.harness.web.tool-web` **225**、
+  `eikonal.harness.core.tools` **2069** 全绿。`core/tools/VALUES.md` 的示例更新为
+  嵌套的 `fetch-body` + `fetch-value`。
+
+### 7.316 presence 词汇推广到工具边界（2026-10-19）
+
+- **背景**：§7.315 把 `JSON-NULL-P` / `JSON-FIELD-PRESENT-P` 放进 `util/json`，但只有
+  `settings` 一个消费者；工具边界仍散着 `(eq x 'null)`。
+- **迁移**（语义不变，只是改用公共谓词）：
+  - `fs/tool-fs`：`diff.lisp` 的 `oldText`、`read-target.lisp` 的 `%nullish`、
+    `write.lisp` 的 `before`；
+  - `shell/tool-bash`：`render.lisp` 的 `signal`；
+  - `fs/tool-str-replace-editor`：`%nullish`、`new_str` 拒绝、`old_str` 占位、
+    `insert_line` 的可选行号。
+  共 8 处；三个包的 `util/json` import 补上 `JSON-NULL-P`。
+- **验证**：`eikonal.harness.fs.tool-fs` **440**、`eikonal.harness.shell.tool-bash`
+  **206**、`eikonal.harness.fs.tool-str-replace-editor` **113**、
+  `eikonal.harness.util.json` **222** 全绿。
+
+### 7.317 tool result 的 typed consumer view（2026-10-19）
+
+- **背景**：registry 的公共结果仍是 wire plist（durable log 与 `tools/result`
+  observer 都依赖它），不能一次改；但消费者可以在自己这一侧先 type。
+- **新增 `core/tools/src/result.lisp`**：`TOOL-RESULT` 结构 + `TOOL-RESULT-FROM-PLIST`
+  codec；`META` 与 `ADDITIONAL-CONTEXTS` 带显式 presence 槽（NIL 是合法值，缺席也读
+  NIL，所以不能只靠值判断）；`TOOL-RESULT-ERROR-INFO` 收掉 `(getf (getf result :error)
+  :info)`。
+- **第一个消费者**：`core/agent-loop` 的 `%commit-settled` 把每个 settled result 转换
+  一次，`%append-tool-result` 用 accessor 读；写入 `tool/result` 事件的字段逐字不变。
+- **不做**：registry 仍返回 plist；`tools/result` observer 仍收 plist；`run_code` 桥仍
+  直接读 plist。等 registry 改为返回对象时，只有 codec 与调用方需要动。
+- **验证**：`eikonal.harness.core.tools` **2076 checks**（原 2069，新增 7）、
+  `eikonal.harness.core.agent-loop` **2432** 全绿。新增 `core/tools/RESULTS.md`。
+
+### 7.318 `run_code` 子派发迁到 typed result（2026-10-19）
+
+- **改动**：`%dispatch-ptc-sub-call` 在返回前把 settled result 转成 `TOOL-RESULT`；
+  `%forward-ptc-result`、`%append-ptc-settle`、`%ptc-binding` 全部改用 accessor。
+  `tool/ptc-dispatch` 事件的 `:is-error` / `:error` / `:content` 字段逐字不变。
+- **边界**：`%run-code-output` 读的是 PTC runtime 自己的 run result（logs / sandbox /
+  failure），不是 tool result，因此不迁。
+- **验证**：`eikonal.harness.core.tools` **2076**、`eikonal.harness.core.agent-loop`
+  **2432** 全绿。`core/tools/RESULTS.md` 的 consumer 清单更新。
+
+### 7.319 scheduler 的终态返回 typed result（2026-10-19）
+
+- **改动**：`finish-scheduled-execution` 在 `notify-result`（observer 仍收 wire
+  plist）之后返回 `TOOL-RESULT`；`:finalize` / `:finish` 两个终态因此都是 typed，
+  `prepare` / `dispatch` 仍是 stage plist。
+- **公共边界**：`tool-runtime-execute` 用 `tool-result-to-plist` 转回 plist。
+  `TOOL-RESULT` 保留读取时的 `SOURCE` plist，所以 codec 对「从 plist 读出来的视图」
+  返回**同一份 plist**，键序与在场成员逐字不变；手工构造的视图才按 codec 自己的
+  顺序重建。核心测试的 `(equal result observed)` 因此仍然成立。
+- **消费者**：agent-loop 与 `run_code` 子派发桥早已吃 accessor，`tool-result-from-plist`
+  对已经是视图的值原样返回，所以两者无需改动。
+- **验证**：`eikonal.harness.core.tools` **2076**、`eikonal.harness.core.agent-loop`
+  **2432**、`eikonal.harness.fs.tool-fs` **440**、`eikonal.harness.web.tool-web`
+  **225**、`eikonal.harness.shell.tool-bash` **206**、
+  `eikonal.harness.fs.tool-str-replace-editor` **113** 全绿。
+  `core/tools/RESULTS.md` 与 `tool-runtime-scheduler` 的 docstring 同步。
+
+### 7.320 goal 的 null 词汇与 tool-result 的 REPL 视图（2026-10-19）
+
+- **presence 推广**：`goal/goal` 的 5 处 `(eq x 'null)`（current goal、failure 三处、
+  fold 的渲染）改用 `json-null-p`；包补 import。语义不变。
+- **inspection**：`TOOL-RESULT` 补 `print-object`（`ok blocks=2 value=yes` /
+  `error CODE blocks=1`）与 `describe-object`（is-error、blocks、value/error/meta/
+  contexts presence、concludes-turn）。这是 7.317 那个 typed view 的 REPL 面。
+- **验证**：`eikonal.harness.core.tools` **2079 checks**（原 2076，新增 3）、
+  `eikonal.harness.goal.goal` **195** 全绿。`core/tools/RESULTS.md` 增补 inspection。
+
+### 7.321 scheduler 的 stage 也 typed（2026-10-19）
+
+- **`TOOL-STAGE`**：`result.lisp` 新增结构（kind / exec / result）。`prepare` 与
+  `dispatch` 两个 stage 过去答 `(:kind … :exec … :result …)` plist，现在统一答
+  `TOOL-STAGE`；终态 `:finalize` / `:finish` 仍答 `TOOL-RESULT`。
+- **生产者**：`create-execution`、`prepare-execution`、`dispatch-scheduled-execution`、
+  `complete-scheduled-execution` 全部改用构造器/accessor；`%dispatch-ptc-sub-call` 也读
+  stage accessor。
+- **消费者**：agent-loop 的 `%slot-stage` / `%slot-dispatched` 改用
+  `tool-stage-kind/exec/result`；`run_code` 的子派发同样。
+- **公共边界不变**：`tool-runtime-execute` 仍用 `tool-result-to-plist` 返回 wire plist，
+  observer 仍收 plist。
+- **验证**：`eikonal.harness.core.tools` **2082 checks**（原 2079，新增 3）、
+  `eikonal.harness.core.agent-loop` **2432**、`eikonal.harness.fs.tool-fs` **440**、
+  `eikonal.harness.web.tool-web` **225**、`eikonal.harness.shell.tool-bash` **206**、
+  `eikonal.harness.fs.tool-str-replace-editor` **113** 全绿。
+  `core/tools/RESULTS.md` 的 scheduler 段落同步。
+
+### 7.322 presence 推广到 session 与 deepseek（2026-10-19）
+
+- **`core/session`**：`store.lisp` 的 created-at 与 is-seeded 两处 `(eq x 'null)`
+  改用 `json-null-p`；包补 import。
+- **`llm-deepseek`**：`files-api.lisp` 的 nullish 读与 cursor 判定、
+  `messages-translate.lisp` 的 stop reason 判定共 3 处改用 qualified
+  `eikonal.harness.util.json:json-null-p`（该包一直用 qualified 引用，未加 import）。
+- **验证**：`eikonal.harness.core.session` **1222 checks**、
+  `eikonal.harness.llm.llm-deepseek` **615 checks** 全绿。语义不变。
+- **未做**：`session-title` / session-format 的三个版本 / `storage-domain` 仍有
+  直接 `'null`；前两者可加 `util/json` 依赖，`storage-domain` 是更底层的模块，
+  是否加依赖留给下一批决定。
+
+### 7.323 presence 推广到 session codec 与 plan-mode（2026-10-19）
+
+- **session-format**：v0→v1 的 4 处（payload 校验、captured-through-seq、turn owner、
+  accepted version）、v1→v2 的 `json-render`、v2→v3 的 `json-render` 全部改用
+  `json-null-p`；包补 import。
+- **session-persistence-jsonl**：`format.lisp` 的 id 渲染。
+- **plan-mode**：running、pending 判定、header 比对共 3 处。
+- 共 10 处；语义不变。
+- **验证**：v0→v1 **108**、v1→v2 **218**、v2→v3 **520**、
+  session-persistence-jsonl **738**、plan-mode **117** 全绿。
+- **仍未迁**：`session-title`（无 `util/json` 依赖，需先定依赖方向）、
+  `session-log-deepseek`（同）、`storage-domain`（更低层）。
+
+### 7.324 credentials 的 null 与 tool-stage 的 REPL 视图（2026-10-19）
+
+- **credentials-local**：`document.lisp` 的 section 判定改用 `json-null-p`；包补 import。
+  到此，所有**已依赖 `util/json`** 的模块都不再手写 `(eq x 'null)`；剩下的
+  `session-title` / `session-log-deepseek` / `storage-domain` 是依赖方向未定的模块。
+- **tool-stage inspection**：`print-object` 打印 kind 与 exec/result 是否在场；
+  `describe-object` 列出三者。`READS-A-SCHEDULER-STAGE` 扩了 3 条断言。
+- **验证**：`eikonal.harness.core.tools` **2085 checks**（原 2082，新增 3）、
+  `eikonal.harness.credentials.credentials-local` **157** 全绿。
+  `core/tools/RESULTS.md` 增补 stage 的打印形状。
+
+### 7.325 presence 收尾：title / log / storage-domain / core.tools（2026-10-19）
+
+- **依赖决定**：`session-title`、`session-log-deepseek`、`storage-domain` 都补上
+  `eikonal.harness.util.json`。理由：三者处理的都是 JSON 形状的数据，`util/json` 只依赖
+  `cosmokit`，不构成环；为了一个谓词复制一份实现，比加这条低层依赖更差。
+- **迁移**：`session-title` 7 处（first/last-seq 的空判定、header 比对、fallback 路径）、
+  `session-log-deepseek` 1 处（session-format-version）、`storage-domain` 1 处
+  （stored global 的 null）、`core/tools` 3 处（json-schema 的 null 类型与标量校验、
+  index 的 JSON 标量判定）。
+- **结果**：应用代码里只剩 `util/json`（定义 `json-null-p`）、`util/values`（它比
+  `util/json` 更底层，不能反向依赖）、`cosmokit`（`is-nullable` 的定义）还在写
+  `(eq x 'null)`；`todo/tool-todo` 那条是 `(eq type :turn/start)`，不是 null 判定。
+- **验证**：`session-title` **93**、`session-log-deepseek` **143**、
+  `storage-domain` **72**、`core.tools` **2085** 全绿。
+
+### 7.326 `tool-runtime-execute` 可按需返回 typed result（2026-10-19）
+
+- **改动**：`tool-runtime-execute` 增加 `&key (result-form :plist)`。
+  `:PLIST` 是默认，保持 observer/durable 的 wire 契约；`:TYPED` 返回
+  `TOOL-RESULT`，调用方不必再自己 `tool-result-from-plist`。
+- **不破坏**：所有既有调用不传这个 key，返回形状不变。`ecase` 拒绝未知取值。
+- **验证**：`eikonal.harness.core.tools` **2088 checks**（原 2085，新增 3）。
+  `core/tools/RESULTS.md` 增补用法。
+
+### 7.327 context / fiber 的 describe-object（2026-10-19）
+
+- **`context`**：`describe-object` 打印 role（root/child）、fiber 状态、parent、
+  intercept 与 isolate 表项数。`print-object` 原样保留。
+- **`fiber`**：`describe-object` 打印 state、uid、plugin、parent、error。
+  `print-object` 原样保留。
+- **验证**：`cordis` **432 checks**（原 425，新增 7），含
+  `CONTEXT-AND-FIBER-DESCRIBE-THEMSELVES`。
+
+### 7.328 收束文档：restart 与 typed boundary（2026-10-19）
+
+- 新增 `RESTARTS-AND-TYPED-BOUNDARIES.md`：把 §7.301–§7.327 的实现按 P0（restart /
+  自动策略）、P1（空对象协议、typed tool value/result/stage、presence）、P2
+  （print/describe）三块收在一起。
+- 文档明确记录三个取舍：公共 plist 契约保留（typed 是 opt-in）；**不**把 Cordis
+  waterfall 换成 CLOS method combination（listener 的 fiber 生命周期没有对应物）；
+  CLIM presentation 延后（面板是顶层 output record + 显式坐标，需要 UI 设计）。
+- 文档含测试矩阵与「如果继续做」的四条线索。此后 P0/P1 与 P2 的可调试性部分视为收口；
+  CLIM presentation 是独立的新任务。
+
+### 7.329 线程词汇收口到 `util/threads`（2026-10-19）
+
+- **新系统** `eikonal.harness.util.threads`（昵称 `dsh-threads`）：在
+  `bordeaux-threads` 之上保留源码原来的名字（`make-mutex` / `with-mutex` /
+  `make-thread` / `make-waitqueue` / 信号量……），三个 BORDEAUX 没有的名字集中实现：
+  - `condition-broadcast`：BORDEAUX 只有 `condition-notify`（唤醒一个）；SBCL 上用
+    `sb-thread:condition-broadcast`，别的实现只需换这一个函数；
+  - `join-thread :timeout/:default`：轮询 + 正常 join，超时才返回 default；
+  - `*current-thread*` / `list-all-threads` 改成函数 `current-thread` / `all-threads`。
+- **迁移**：22 个 `src` 文件、16 个系统；`sb-thread:` 只剩 shim 里那一处
+  `condition-broadcast`。ASDF 各主系统都补了 `eikonal.harness.util.threads` 依赖。
+- **顺带**：`util/home-paths` 的 `starts-with-p` 删除，改 `uiop:string-prefix-p`
+  （项目别处早就在用后者）。
+- **验证**：17 个系统共 **6970 checks** 全绿（含新 shim 的 14 条），另
+  `util.home-paths` **32** 全绿。`cordis` 432、`agent-loop` 2432、
+  `subagent` 1083、`terminal-bash` 984、`session-persistence-jsonl` 738 都在其中。
+- **仍未动**：`sb-ext:`（60 个 src 文件）与 `sb-posix:`（26 个）没有一起搬；
+  它们不是线程层，且 `string-to-octets` / `stat` 这类要么没有等价物、要么要单独设计。
+  线程 shim 里仍有一处 SBCL 条件变量广播，已在文档里标明。

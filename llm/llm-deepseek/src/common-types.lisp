@@ -42,7 +42,7 @@
 ;;;;     A `CredentialRef` is minted by an identity cast in a package this port
 ;;;;     does not have; see COMMON-CONSTANTS.LISP.
 ;;;;
-;;;;   `retryPolicy` is DSH.LLM.LLM's resolved policy
+;;;;   `retryPolicy` is EIKONAL.HARNESS.LLM.LLM's resolved policy
 ;;;;     It is the plist RESOLVE-RETRY-POLICY answers, not the raw configuration,
 ;;;;     because the registry captures it at registration and the plugin re-reads
 ;;;;     it only when it changes.
@@ -52,7 +52,7 @@
 ;;;;     `attachments.imageHostPath(ref)` and maps that host path into the tool
 ;;;;     execution world.  The attachment store is a package this port does not
 ;;;;     have, so the bridge takes the store value opaquely and the provider
-;;;;     supplies the resolution; DSH.LLM.LLM's
+;;;;     supplies the resolution; EIKONAL.HARNESS.LLM.LLM's
 ;;;;     RESOLVE-IMAGE-ATTACHMENT-ACCESS is what an implementation calls.
 ;;;;
 ;;;;   There is a `:fetch`
@@ -60,7 +60,7 @@
 ;;;;     value, so the options carry it and the adapter hands it to every request
 ;;;;     it makes; see HTTP.LISP.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The advisory catalog

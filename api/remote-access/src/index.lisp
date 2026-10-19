@@ -13,7 +13,7 @@
 ;;;;   A decision is a keyword or a reason
 ;;;;     `:allow', `:no-allow', `:policy-failed', or `(:refuse REASON)'.
 
-(in-package #:dsh.api.remote-access)
+(in-package #:eikonal.harness.api.remote-access)
 
 (defparameter +follow-action+ "remoteAccess/follow"
   "The one action every peer may perform on its own snapshot.")
@@ -58,7 +58,7 @@ their members arrived in."
                                  (%json-string (car entry))
                                  (canonical-json (cdr entry))))
                        entries))))
-    ((and (consp value) (dsh.util.json:json-object-p value))
+    ((and (consp value) (eikonal.harness.util.json:json-object-p value))
      (let ((entries '()))
        (loop for (key item) on value by #'cddr
              do (push (cons key item) entries))
@@ -69,11 +69,11 @@ their members arrived in."
                                  (%json-string (car entry))
                                  (canonical-json (cdr entry))))
                        entries))))
-    ((eq value dsh.util.json:+empty-object+) "{}")
+    ((eq value eikonal.harness.util.json:+empty-object+) "{}")
     ((null value) "null")
     ((keywordp value) (%json-string (string-downcase (symbol-name value))))
     ((numberp value) (princ-to-string value))
-    (t (dsh.util.json:json-stringify value))))
+    (t (eikonal.harness.util.json:json-stringify value))))
 
 (defun same-resource-p (left right)
   "Whether two resources name the same kind and id; `global' carries no id."

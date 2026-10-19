@@ -28,7 +28,7 @@
 ;;;;     the report is the sentence.  The reading that puts a named value in a
 ;;;;     slot applies where a refusal names one.
 
-(in-package #:dsh.core.scope)
+(in-package #:eikonal.harness.core.scope)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

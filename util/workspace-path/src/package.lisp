@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.workspace-path
+(defpackage #:eikonal.harness.util.workspace-path
   (:use #:cl)
   (:export
    ;; path classification and joining

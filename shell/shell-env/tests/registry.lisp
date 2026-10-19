@@ -13,7 +13,7 @@
 ;;;; contribution.  Nothing about the contract is weakened; only which fiber owns
 ;;;; the effect differs.
 
-(in-package #:dsh.shell.shell-env/tests)
+(in-package #:eikonal.harness.shell.shell-env/tests)
 
 (in-suite shell-env-suite)
 
@@ -56,8 +56,8 @@
                   (lambda (execution)
                     (if (member :agent execution)
                         (list (cons "DSH_SESSION_OPTIONAL"
-                                    (dsh.core.session:session-id
-                                     (dsh.core.agent:agent-session (getf execution :agent)))))
+                                    (eikonal.harness.core.session:session-id
+                                     (eikonal.harness.core.agent:agent-session (getf execution :agent)))))
                         '()))))
     (shell-env-registry-register registry (always-available-contributor))
 

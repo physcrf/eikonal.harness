@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the test suite and its entry point
 
-(in-package #:dsh.boot.cmdline/tests)
+(in-package #:eikonal.harness.boot.cmdline/tests)
 
 (def-suite cmdline-suite
   :description "Common Lisp port of the harness command-line handoff.")
@@ -24,7 +24,7 @@ non-interactive SBCL run both report the failure through their exit status."
   (let* ((results (run 'cmdline-suite))
          (passed (results-status results)))
     (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: dsh.boot.cmdline Common Lisp port~%" passed)
+    (format t "~&~:[FAILED~;PASSED~]: eikonal.harness.boot.cmdline Common Lisp port~%" passed)
     (unless passed
-      (error "dsh.boot.cmdline test suite failed"))
+      (error "eikonal.harness.boot.cmdline test suite failed"))
     t))

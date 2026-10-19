@@ -1,6 +1,6 @@
 ;;;; content.lisp --- MCP result blocks projected
 
-(in-package #:dsh.mcp.mcp-client/tests)
+(in-package #:eikonal.harness.mcp.mcp-client/tests)
 
 (in-suite mcp-client-suite)
 

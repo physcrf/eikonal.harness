@@ -1,6 +1,6 @@
 ;;;; delivery.lisp --- retained delivery history and the durable task
 
-(in-package #:dsh.schedule.schedule/tests)
+(in-package #:eikonal.harness.schedule.schedule/tests)
 
 (in-suite schedule-suite)
 

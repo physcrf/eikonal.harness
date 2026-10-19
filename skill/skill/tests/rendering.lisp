@@ -12,7 +12,7 @@
 ;;;;     so the source is the plist SKILL-INVOCATION-SOURCE builds and the
 ;;;;     predicate is the membership test the reading side would write.
 
-(in-package #:dsh.skill.skill/tests)
+(in-package #:eikonal.harness.skill.skill/tests)
 
 (in-suite skill-suite)
 

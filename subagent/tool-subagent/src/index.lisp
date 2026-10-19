@@ -43,10 +43,10 @@
 ;;;;     creates.
 ;;;;   Termination is checked with an ordinary error
 ;;;;     `signal.throwIfAborted()' has no counterpart in this port's signal (see
-;;;;     dsh.util.timeout/signal.lisp); the caller raises the signal's own reason,
+;;;;     eikonal.harness.util.timeout/signal.lisp); the caller raises the signal's own reason,
 ;;;;     which for a model-facing tool is a refused call either way.
 
-(in-package #:dsh.subagent.tool-subagent)
+(in-package #:eikonal.harness.subagent.tool-subagent)
 
 (defparameter +default-tool-name+ "subagent"
   "The model-facing tool name a definition uses unless the deployment names one.")
@@ -340,7 +340,7 @@ that started settles through SETTLE-RUN, whose own failure folding already keeps
 cleanup failure from reading as a clean kill."
   (let ((cancel-signal (make-abort-signal))
         (done (make-job-completion)))
-    (sb-thread:make-thread
+    (dsh-threads:make-thread
      (lambda ()
        (handler-case
            (job-completion-settle

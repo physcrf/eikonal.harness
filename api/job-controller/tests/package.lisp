@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.api.job-controller/tests
-  (:use #:cl #:fiveam #:dsh.api.job-controller)
+(defpackage #:eikonal.harness.api.job-controller/tests
+  (:use #:cl #:fiveam #:eikonal.harness.api.job-controller)
   (:export #:run-tests #:job-controller-suite))

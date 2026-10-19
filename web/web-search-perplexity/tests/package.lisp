@@ -1,15 +1,15 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.web.web-search-perplexity/tests
+(defpackage #:eikonal.harness.web.web-search-perplexity/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.web.web-search-perplexity
+  (:import-from #:eikonal.harness.web.web-search-perplexity
                 #:web-search-perplexity
                 #:map-perplexity-result
                 #:map-perplexity-response
                 #:make-perplexity-options
                 #:make-perplexity-search-provider
                 #:perplexity-search-provider-options)
-  (:import-from #:dsh.web.web
+  (:import-from #:eikonal.harness.web.web
                 #:+web-service-name+
                 #:web-runtime
                 #:make-web-search-request

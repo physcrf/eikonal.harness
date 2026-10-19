@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- framing and capability negotiation
 
-(in-package #:dsh.lsp.lsp-stdio/tests)
+(in-package #:eikonal.harness.lsp.lsp-stdio/tests)
 
 (def-suite lsp-stdio-suite :description "The LSP stdio framing and capability questions.")
 
@@ -29,8 +29,8 @@
            (declared (parse-integer framed :start (length "Content-Length: ")
                                     :end separator)))
       (is (= (length (octets body)) declared))
-      (is (equal "initialize" (dsh.util.json:json-object-field
-                               (dsh.util.json:json-parse body) "method"))))))
+      (is (equal "initialize" (eikonal.harness.util.json:json-object-field
+                               (eikonal.harness.util.json:json-parse body) "method"))))))
 
 (test a-non-ascii-body-is-measured-in-bytes
   (let* ((framed (encode-message (list "text" "héllo")))
@@ -49,7 +49,7 @@
          (messages (message-decoder-push decoder
                                          (octets (encode-message (list "id" 7 "result" t))))))
     (is (= 1 (length messages)))
-    (is (= 7 (dsh.util.json:json-object-field (first messages) "id")))))
+    (is (= 7 (eikonal.harness.util.json:json-object-field (first messages) "id")))))
 
 (test a-frame-split-across-chunks-resumes
   (let* ((decoder (make-message-decoder :max-message-bytes 1000))
@@ -58,7 +58,7 @@
     (is (null (message-decoder-push decoder (subseq framed 0 split))))
     (let ((messages (message-decoder-push decoder (subseq framed split))))
       (is (= 1 (length messages)))
-      (is (equal "ok" (dsh.util.json:json-object-field (first messages) "result"))))))
+      (is (equal "ok" (eikonal.harness.util.json:json-object-field (first messages) "result"))))))
 
 (test two-frames-in-one-chunk-both-decode-in-order
   (let* ((decoder (make-message-decoder :max-message-bytes 1000))
@@ -67,8 +67,8 @@
                                      (encode-message (list "id" 2)))))
          (messages (message-decoder-push decoder chunk)))
     (is (= 2 (length messages)))
-    (is (= 1 (dsh.util.json:json-object-field (first messages) "id")))
-    (is (= 2 (dsh.util.json:json-object-field (second messages) "id")))))
+    (is (= 1 (eikonal.harness.util.json:json-object-field (first messages) "id")))
+    (is (= 2 (eikonal.harness.util.json:json-object-field (second messages) "id")))))
 
 (test an-oversized-body-and-a-missing-length-are-refused
   ;; A body above the limit is refused before its bytes are buffered.
@@ -141,4 +141,4 @@
       (error (condition) (setf caught (princ-to-string condition))))
     (is (search "utf-8" caught))))
 
-(dsh.util.test-support:define-test-runner run-tests lsp-stdio-suite "Harness LSP stdio Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests lsp-stdio-suite "Harness LSP stdio Common Lisp port")

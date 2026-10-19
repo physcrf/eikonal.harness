@@ -7,16 +7,16 @@
 ;;;; rather than a reader of its internals.
 ;;;;
 ;;;; The session vocabulary is imported rather than used, the way
-;;;; DSH.SESSION.SESSION-PROJECTION imports what it reads from its neighbours:
+;;;; EIKONAL.HARNESS.SESSION.SESSION-PROJECTION imports what it reads from its neighbours:
 ;;;; three names are not a vocabulary to adopt, and `use' would also adopt the
-;;;; whole of CORDIS, which DSH.CORE.SESSION re-exports.
+;;;; whole of CORDIS, which EIKONAL.HARNESS.CORE.SESSION re-exports.
 
-(defpackage #:dsh.session.session-persistence
+(defpackage #:eikonal.harness.session.session-persistence
   (:use #:cl)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:snapshot-json-value
                 #:json-value)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:adopt-session-event
                 #:known-session-event-type-p)

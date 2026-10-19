@@ -22,7 +22,7 @@
 ;;;;     It is kept so each case ends where the original's does, but a synchronous
 ;;;;     port has no pending work for it to await.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 

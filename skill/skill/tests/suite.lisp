@@ -12,14 +12,14 @@
 ;;;;     The original's `registerProvider(ctx, provider)' reaches
 ;;;;     `ctx.skills.registerProvider', whose service member carries the calling
 ;;;;     context.  The port passes that context as its own argument, on the
-;;;;     pattern DSH.INTERACTION.COMMANDS set, so a scoped case spells the
+;;;;     pattern EIKONAL.HARNESS.INTERACTION.COMMANDS set, so a scoped case spells the
 ;;;;     owning context once.
 ;;;;   A hostile reason is a structure whose printer throws
 ;;;;     The original proves the total renderer with an object literal whose
 ;;;;     `Symbol.toPrimitive' throws.  A structure with a PRINT-OBJECT method
 ;;;;     that signals is the same subject here.
 
-(in-package #:dsh.skill.skill/tests)
+(in-package #:eikonal.harness.skill.skill/tests)
 
 (def-suite skill-suite
   :description "The agent skill provider registry: merging, scoped layering, catalog caching, rendering, and refusal.")

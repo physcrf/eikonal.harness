@@ -20,7 +20,7 @@
 ;;;;     `ctx.claudeCodeMods.add(definition)' is CLAUDE-CODE-MODS-ADD, so this
 ;;;;     module does not decide where the bridge service lives.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defparameter +claude-code-mods-service-name+ "claudeCodeMods"
   "The bridge service a mod registers with.

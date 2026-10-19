@@ -4,7 +4,7 @@
 ;;;; `privateRoot`, and `isErrno` straight from the package and drive them
 ;;;; directly, because nothing in src/store.ts knows about the framework.
 
-(in-package #:dsh.spill.spill-local/tests)
+(in-package #:eikonal.harness.spill.spill-local/tests)
 
 (in-suite spill-local-suite)
 

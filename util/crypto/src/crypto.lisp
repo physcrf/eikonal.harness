@@ -24,7 +24,7 @@
 ;;;; such string; the type below checks the version 4 shape RANDOM-UUID actually
 ;;;; mints, so it is narrower than what it replaces.
 
-(in-package #:dsh.util.crypto)
+(in-package #:eikonal.harness.util.crypto)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Base64

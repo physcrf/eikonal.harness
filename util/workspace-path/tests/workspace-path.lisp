@@ -1,6 +1,6 @@
 ;;;; workspace-path.lisp --- classification, joining, and display
 
-(in-package #:dsh.util.workspace-path/tests)
+(in-package #:eikonal.harness.util.workspace-path/tests)
 
 (in-suite workspace-path-suite)
 

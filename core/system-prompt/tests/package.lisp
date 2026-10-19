@@ -1,7 +1,7 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:dsh.core.system-prompt/tests
-  (:use #:cl #:fiveam #:cordis #:dsh.core.system-prompt #:dsh.core.scope)
-  (:import-from #:dsh.util.json
+(defpackage #:eikonal.harness.core.system-prompt/tests
+  (:use #:cl #:fiveam #:cordis #:eikonal.harness.core.system-prompt #:eikonal.harness.core.scope)
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+)
   (:export #:run-tests))

@@ -1,6 +1,6 @@
 ;;;; cmdline.lisp --- the handoff a launcher publishes and a row reads back
 
-(in-package #:dsh.boot.cmdline/tests)
+(in-package #:eikonal.harness.boot.cmdline/tests)
 
 (in-suite cmdline-suite)
 

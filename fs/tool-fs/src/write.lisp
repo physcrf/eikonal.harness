@@ -10,14 +10,14 @@
 ;;;;     `FileDiff' is persisted JSON, but the pending and completed cards are UI
 ;;;;     values, so PRESENT-RESULT re-keys the narrowed hunks onto the card's
 ;;;;     vocabulary (`:PATH', `:OLD-TEXT', `:NEW-TEXT') — the reading
-;;;;     DSH.FS.TOOL-STR-REPLACE-EDITOR settled on.  Both cards then carry one
+;;;;     EIKONAL.HARNESS.FS.TOOL-STR-REPLACE-EDITOR settled on.  Both cards then carry one
 ;;;;     shape rather than the pending one keyword-keyed and the settled one not.
 ;;;;   `value.before === null' is EQ to the symbol NULL
 ;;;;     The canonical value is JSON, where null is `CL:NULL'; a create therefore
 ;;;;     projects an empty hunk list, which the `operation' member distinguishes
 ;;;;     from an unchanged overwrite.
 
-(in-package #:dsh.fs.tool-fs)
+(in-package #:eikonal.harness.fs.tool-fs)
 
 (defparameter +write-section-name+ "tool:write"
   "The prompt section the `write' tool contributes.")
@@ -134,7 +134,7 @@ for a create, an unchanged overwrite, or malformed replay metadata."
                (lambda (args value)
                  (let ((before (json-object-field value "before")))
                    (list "operation" (json-object-field value "operation")
-                         "diffs" (if (eq before 'null)
+                         "diffs" (if (json-null-p before)
                                      (vector)
                                      (compute-hunk-diffs (%wire args "file_path")
                                                          before

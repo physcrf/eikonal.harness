@@ -12,6 +12,13 @@
   ;; an empty array is a value, not an omission
   (is (not (is-nullable (vector)))))
 
+(test empty-object-is-a-protocol-not-nil
+  ;; The default knows no marker: an owner of one registers a method, which is
+  ;; what keeps this layer independent of any particular JSON reader.
+  (is (not (empty-object-p nil)))
+  (is (not (empty-object-p (list :a 1))))
+  (is (not (empty-object-p (vector)))))
+
 (test is-plain-object-reads-a-plist
   (is (is-plain-object (list :a 1)))
   (is (is-plain-object (list "a" 1)))

@@ -10,7 +10,7 @@
 ;;;; notification shapes belong to the two wire ends — the runtime server (not
 ;;;; ported: it is the harness itself exposed as a server) and the SDK clients
 ;;;; (not ported).  The vocabulary lands with the first ported consumer, which is
-;;;; `dsh.subagent.subagent-codex'; until then the shapes are recorded in this
+;;;; `eikonal.harness.subagent.subagent-codex'; until then the shapes are recorded in this
 ;;;; module's README-equivalent, the file header above, so a reader knows what the
 ;;;; transport is for and why its named types have no counterparts yet.
 ;;;;
@@ -28,22 +28,22 @@
 ;;;;                            :status :ok|:error :stop-reason … [:last-assistant-message …]))
 ;;;;   the server identity     "deepseek-harness-sdk-runtime", the wire-stable name
 
-(defpackage #:dsh.sdk.protocol
+(defpackage #:eikonal.harness.sdk.protocol
   (:use #:cl)
-  (:import-from #:dsh.jobs.jobs
+  (:import-from #:eikonal.harness.jobs.jobs
                 #:job-completion-await
                 #:job-completion-fail
                 #:job-completion-settle
                 #:make-job-completion)
-  (:import-from #:dsh.util.crypto
+  (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field
                 #:json-object-p
                 #:json-parse
                 #:json-stringify)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-listen
                 #:abort-signal-reason)

@@ -16,7 +16,7 @@
 ;;;;     plugin's name, inject list, and config schema are one DEFPLUGIN here.
 ;;;;   Optional services are read through the reflection store
 ;;;;     `ctx.get("attachments")' and friends become root-context optional reads,
-;;;;     the same shape DSH.SUBAGENT and DSH.WEB.WEB-SEARCH-DEEPSEEK use: a
+;;;;     the same shape EIKONAL.HARNESS.SUBAGENT and EIKONAL.HARNESS.WEB.WEB-SEARCH-DEEPSEEK use: a
 ;;;;     `context-get' on the reading fiber would raise instead of answering the
 ;;;;     absent case.
 ;;;;   The decision's contexts are a vector
@@ -30,7 +30,7 @@
 ;;;;   `retainContent' and the notice are this package's own ports
 ;;;;     See retention.lisp and notice.lisp.
 
-(in-package #:dsh.spill.spill-policy)
+(in-package #:eikonal.harness.spill.spill-policy)
 
 (defparameter +config-schema+
   (schemastery:schema-object
@@ -106,12 +106,12 @@ recovery path, so a copy that omits an image would lie about what was saved."
                         (fs (%optional-service ctx "fs"))
                         (attachment (getf block :attachment))
                         (access (and attachments fs
-                                     (dsh.llm.llm:resolve-image-attachment-access
+                                     (eikonal.harness.llm.llm:resolve-image-attachment-access
                                       (lambda (ref)
-                                        (dsh.llm.llm:attachment-store-image-host-path
+                                        (eikonal.harness.llm.llm:attachment-store-image-host-path
                                          attachments ref))
                                       (lambda (host-path)
-                                        (dsh.llm.llm:filesystem-process-path-from-host-path
+                                        (eikonal.harness.llm.llm:filesystem-process-path-from-host-path
                                          fs host-path))
                                       attachment))))
                    (unless access

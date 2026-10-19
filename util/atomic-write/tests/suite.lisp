@@ -5,7 +5,7 @@
 ;;;; stubs would replace: which inode ends up at the target, with which mode, and
 ;;;; what a second writer sees while the first holds the lock.
 
-(in-package #:dsh.util.atomic-write/tests)
+(in-package #:eikonal.harness.util.atomic-write/tests)
 
 (def-suite atomic-write-suite
   :description "Atomic replacement and the cross-process writer lock.")

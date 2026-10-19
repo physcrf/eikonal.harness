@@ -46,7 +46,7 @@
 ;;;;     already committed on both planes, so a throwing observer must not
 ;;;;     retroactively reject it — the original's own reasoning, kept.
 
-(in-package #:dsh.storage.storage-domain)
+(in-package #:eikonal.harness.storage.storage-domain)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The change event, contained

@@ -18,7 +18,7 @@
 ;;;;     The fixed script's orchestration needs the workflow engine; only the data
 ;;;;     contract it enforces is here.  See log.md.
 
-(in-package #:dsh.experimental.tool-ralph)
+(in-package #:eikonal.harness.experimental.tool-ralph)
 
 (defparameter +default-subagent-provider+ "spawn"
   "Fresh structured-output provider used for every round.")

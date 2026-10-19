@@ -4,7 +4,7 @@
 ;;;; fifty-one cases (three of them parameterized); the same cases are here, in the
 ;;;; same order.
 
-(in-package #:dsh.core.system-prompt/tests)
+(in-package #:eikonal.harness.core.system-prompt/tests)
 
 (in-suite system-prompt-suite)
 

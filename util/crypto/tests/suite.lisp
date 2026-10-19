@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.util.crypto/tests)
+(in-package #:eikonal.harness.util.crypto/tests)
 
 (def-suite crypto-suite
   :description "Canonical base64 and random version 4 identifiers.")

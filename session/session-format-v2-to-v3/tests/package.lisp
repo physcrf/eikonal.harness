@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package for the released v2-to-v3 format port
 
-(defpackage #:dsh.session.session-format-v2-to-v3/tests
-  (:use #:cl #:fiveam #:dsh.session.session-format-v2-to-v3)
-  (:import-from #:dsh.session.session-format
+(defpackage #:eikonal.harness.session.session-format-v2-to-v3/tests
+  (:use #:cl #:fiveam #:eikonal.harness.session.session-format-v2-to-v3)
+  (:import-from #:eikonal.harness.session.session-format
                 #:make-session-format-event-collector
                 #:session-format-event-collector-values
                 #:session-format-artifact-decoder-header
@@ -29,21 +29,21 @@
                 #:session-format-migration-stage-transform-event
                 #:session-format-migration-stage-transform-run
                 #:session-format-migration-stage-finish)
-  (:import-from #:dsh.session.session-format-v1-to-v2
+  (:import-from #:eikonal.harness.session.session-format-v1-to-v2
                 #:released-v2-session-format-codec
                 #:released-v2-session-format-encoder)
-  (:import-from #:dsh.session.session-format-v0-to-v1
+  (:import-from #:eikonal.harness.session.session-format-v0-to-v1
                 #:assert-released-payload-semantics
                 #:assert-released-surface-metadata)
-  (:import-from #:dsh.session.session-format-v2-to-v3
+  (:import-from #:eikonal.harness.session.session-format-v2-to-v3
                 ;; the module internals the ported specs reach directly
                 #:assert-event
                 #:assert-v3-event
                 #:assert-v3-structural-row
                 #:canonicalize-transformed-event
                 #:remap-event)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+)
   (:export #:run-tests))

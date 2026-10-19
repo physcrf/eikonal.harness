@@ -29,7 +29,7 @@
 ;;;;     spelling, the other the mode outside the closed vocabulary — so neither
 ;;;;     is the same template with another name, and they do not merge.
 
-(in-package #:dsh.sandbox.sandbox-policy)
+(in-package #:eikonal.harness.sandbox.sandbox-policy)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

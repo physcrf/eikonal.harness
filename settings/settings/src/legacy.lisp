@@ -14,7 +14,7 @@
 ;;;;     `shell' became two entries — `pwsh-sandbox' on Windows, `bash-sandbox'
 ;;;;     elsewhere — which is a mapping, not a constant.
 
-(in-package #:dsh.settings.settings)
+(in-package #:eikonal.harness.settings.settings)
 
 (defparameter +legacy-section-entries+
   '(("ui-developer-tools" . "ui-settings")

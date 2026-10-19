@@ -13,7 +13,7 @@
 ;;;;     already wire names.  Here the keyword spelling is the source of truth and the
 ;;;;     converter derives the wire name, which keeps one spelling in the Lisp data.
 
-(in-package #:dsh.schedule.tool-schedule)
+(in-package #:eikonal.harness.schedule.tool-schedule)
 
 (defparameter +schema-member-names+
   '(("type" :type)
@@ -66,7 +66,7 @@ of schemas; a list is an array of schemas; anything else is a value."
 An empty map is the empty JSON object, not NIL: NIL is JSON false, and the schema
 compiler refuses it as a property map."
   (let ((properties (wire-property-map parameters)))
-    (if properties properties dsh.util.json:+empty-object+)))
+    (if properties properties eikonal.harness.util.json:+empty-object+)))
 
 (defun wire-parameters (parameters)
   "PARAMETERS as the complete wire object DEFINE-TOOL's `:parameters' takes.

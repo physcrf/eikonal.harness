@@ -1,6 +1,6 @@
 ;;;; store.lisp --- entry tables and scoped layer ownership
 
-(in-package #:dsh.core.scope/tests)
+(in-package #:eikonal.harness.core.scope/tests)
 
 (in-suite scope-suite)
 

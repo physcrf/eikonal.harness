@@ -1,8 +1,8 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.llm.llm-deepseek-account
+(defpackage #:eikonal.harness.llm.llm-deepseek-account
   (:use #:cl)
-  (:import-from #:dsh.llm.llm-deepseek
+  (:import-from #:eikonal.harness.llm.llm-deepseek
                 #:resolve-adapter-options)
   (:export
    #:+plugin-name+

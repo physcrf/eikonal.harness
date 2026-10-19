@@ -25,7 +25,7 @@
 ;;;;
 ;;;;   Randomness comes from the system random source
 ;;;;     `randomBytes(6)` and the suffix `mkdtemp` draws are both
-;;;;     DSH.UTIL.CRYPTO:RANDOM-OCTETS over /dev/urandom.  The alphabet is
+;;;;     EIKONAL.HARNESS.UTIL.CRYPTO:RANDOM-OCTETS over /dev/urandom.  The alphabet is
 ;;;;     mkdtemp's own, and the two names this package mints are the two the
 ;;;;     original mints: six characters for a private root, twelve hex digits for
 ;;;;     a spill file.
@@ -40,7 +40,7 @@
 ;;;; original could have encoded: a character above U+FFFF is two units there and
 ;;;; is split into its surrogate pair here, so both spell the same `~XXXX` pairs.
 
-(in-package #:dsh.spill.spill-local)
+(in-package #:eikonal.harness.spill.spill-local)
 
 (defparameter +default-root-prefix+ "dsh-spill-"
   "The prefix shared by private-root creation and startup discovery.")
@@ -195,7 +195,7 @@ traverse, and the empty string encodes to `~` rather than to an empty segment."
 
 (defun %root-suffix ()
   "Six characters from the alphabet MKDIR-TEMP uses."
-  (let ((octets (dsh.util.crypto:random-octets 6)))
+  (let ((octets (eikonal.harness.util.crypto:random-octets 6)))
     (map 'string (lambda (octet) (char +root-suffix-alphabet+ (mod octet 62)))
          octets)))
 
@@ -280,7 +280,7 @@ writer into a failure."
     (loop
       (setf path (%join directory
                         (concatenate 'string (%hexadecimal
-                                              (dsh.util.crypto:random-octets 6))
+                                              (eikonal.harness.util.crypto:random-octets 6))
                                      "-" (encode-segment suggested-name))))
       (%mkdir-recursive directory)
       (handler-case (return (%write-exclusive path content))

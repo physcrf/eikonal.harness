@@ -15,7 +15,7 @@
 ;;;;     `createHmac(...).update(string)' encodes UTF-8; STRING-TO-OCTETS does the
 ;;;;     same, and a byte vector passes through unchanged.
 
-(in-package #:dsh.util.crypto)
+(in-package #:eikonal.harness.util.crypto)
 
 (defparameter +sha256-round-constants+
   #(#x428a2f98 #x71374491 #xb5c0fbcf #xe9b5dba5 #x3956c25b #x59f111f1 #x923f82a4 #xab1c5ed5

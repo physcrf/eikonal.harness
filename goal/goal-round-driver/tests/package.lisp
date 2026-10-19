@@ -10,7 +10,7 @@
 ;;;; observe a logger: FIBER-DISPOSE for teardown and SERVICE-ARG-less mounting,
 ;;;; and the logger's exporter machinery for the one case that reads a warning.
 
-(defpackage #:dsh.goal.goal-round-driver/tests
+(defpackage #:eikonal.harness.goal.goal-round-driver/tests
   (:use #:cl)
   (:import-from #:fiveam
                 #:def-suite
@@ -19,7 +19,7 @@
                 #:is
                 #:results-status
                 #:explain!)
-  (:import-from #:dsh.goal.goal-round-driver
+  (:import-from #:eikonal.harness.goal.goal-round-driver
                 #:+goal-round-driver-name+
                 #:+goal-round-driver-inject+
                 #:render-goal-round-prompt
@@ -40,7 +40,7 @@
                 #:make-exporter
                 #:message-args
                 #:+log-warn+)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:session-store
                 #:session-id
@@ -48,7 +48,7 @@
                 #:event-type
                 #:event-data
                 #:session-store-flush)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id
@@ -70,12 +70,12 @@
                 #:inbox-next-step
                 #:inbox-prepend
                 #:inbox-append)
-  (:import-from #:dsh.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent-loop
                 #:+agent-loop-service-name+
                 #:agent-loop-service
                 #:agent-loop-create
                 #:inbox-claim)
-  (:import-from #:dsh.goal.goal
+  (:import-from #:eikonal.harness.goal.goal
                 #:+goal-service-name+
                 #:goal-service
                 #:goal-service-get
@@ -87,10 +87,10 @@
                 #:goal-service-block
                 #:goal-service-complete
                 #:goal-service-clear)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:llm-adapter
                 #:adapter-stream
                 #:llm-register-adapter
@@ -99,9 +99,9 @@
                 #:message-id
                 #:message-content
                 #:message-source)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.test-support.agent-loop-testkit
+  (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:mount-agent-loop-test-dependencies
                 #:mount-agent-loop-test-harness
                 #:harness-create)

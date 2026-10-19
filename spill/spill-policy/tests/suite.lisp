@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.spill.spill-policy/tests)
+(in-package #:eikonal.harness.spill.spill-policy/tests)
 
 (def-suite spill-policy-suite
   :description "Persisted spill notice: spelling, omission forms, recognition.")

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the helpers themselves
 
-(in-package #:dsh.util.test-support/tests)
+(in-package #:eikonal.harness.util.test-support/tests)
 
 (def-suite support-suite :description "The shared test helpers.")
 
@@ -29,4 +29,4 @@
              (code-of (lambda () (error 'code-error :code "the-code"))
                       #'code-error-code))))
 
-(dsh.util.test-support:define-test-runner run-tests support-suite "Harness test support Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests support-suite "Harness test support Common Lisp port")

@@ -15,7 +15,7 @@
 ;;;;     The original answers a `RegExp'; this port answers a CL-PPCRE scanner with the same
 ;;;;     semantics: literal parts, `\s+' between them, case-insensitive.
 
-(in-package #:dsh.session-query.session-query)
+(in-package #:eikonal.harness.session-query.session-query)
 
 (define-condition session-query-error (error)
   ((message-text :initarg :message-text :reader session-query-error-message)

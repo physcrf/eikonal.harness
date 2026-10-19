@@ -47,7 +47,7 @@
 ;;;;     there — the property the sibling case asserts on purpose.  The cold half
 ;;;;     of the same rule (a throwing fold becomes one corrupt child) is asserted.
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 
@@ -931,9 +931,9 @@ An absent ORIGIN is omitted rather than stated as NIL: the durable header's
   ;; The durable projection cache IS carried, so a locally spelled service name
   ;; made the optional lookup answer NIL forever: every cold candidate paid for an
   ;; authoritative Session observation instead of the cached row.
-  (is (eq dsh.subagent.subagent:+session-projection-cache-service-name+
-          dsh.session.session-projection-cache:+session-projection-cache-service-name+))
-  (is (not (null (find-method #'dsh.subagent.subagent::session-projection-cache-cached-snapshot
+  (is (eq eikonal.harness.subagent.subagent:+session-projection-cache-service-name+
+          eikonal.harness.session.session-projection-cache:+session-projection-cache-service-name+))
+  (is (not (null (find-method #'eikonal.harness.subagent.subagent::session-projection-cache-cached-snapshot
                               nil
-                              (list (find-class 'dsh.session.session-projection-cache:session-projection-cache)
+                              (list (find-class 'eikonal.harness.session.session-projection-cache:session-projection-cache)
                                     (find-class 't) (find-class 't) (find-class 't)))))))

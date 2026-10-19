@@ -8,12 +8,12 @@
 ;;;; One fixture is not carried verbatim.  `catalog.spec.ts` asserts the exact
 ;;;; generated `system/message' identity `v2-to-v3-system-9673c4ed…' of the v2-to-v3
 ;;;; migration, which upstream digests with SHA-256.  This port digests that
-;;;; identity with MD5 (see DSH.SESSION.SESSION-FORMAT-V2-TO-V3's header and
+;;;; identity with MD5 (see EIKONAL.HARNESS.SESSION.SESSION-FORMAT-V2-TO-V3's header and
 ;;;; log.md §4.5), so the case checks the identity's prefix and hex shape rather
 ;;;; than the upstream literal.  The behavior under test — that a system head is
 ;;;; inserted with a stable, collision-checked identity — is unchanged.
 
-(in-package #:dsh.session.session-format-catalog/tests)
+(in-package #:eikonal.harness.session.session-format-catalog/tests)
 
 (def-suite catalog-suite
   :description "The first-party Session format catalog, its current validators, and its projections.")

@@ -34,7 +34,7 @@
 ;;;;     blank line the collector saw; the final newline of the last line is
 ;;;;     included, so the common case is exact.
 
-(in-package #:dsh.skill.skill-filesystem)
+(in-package #:eikonal.harness.skill.skill-filesystem)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary

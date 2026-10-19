@@ -10,7 +10,7 @@
 ;;;; `ctx.fs.stat' and `ctx.fs.writeText'; the port's backend is a CLOS service,
 ;;;; so the cases mount a subclass whose one method is overridden.
 
-(in-package #:dsh.fs.tool-str-replace-editor/tests)
+(in-package #:eikonal.harness.fs.tool-str-replace-editor/tests)
 
 (in-suite editor-suite)
 

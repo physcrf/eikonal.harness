@@ -9,7 +9,7 @@
 ;;;; read-model cache can skip work, and it plays no part in open, read, or
 ;;;; resume.
 
-(in-package #:dsh.session.session-persistence)
+(in-package #:eikonal.harness.session.session-persistence)
 
 (defun session-persistence-revision (value)
   "Brand VALUE as a backend revision for the provider-neutral persistence contract.
@@ -18,5 +18,5 @@ The brand is what stops a plain string being passed where a revision is meant.
 It is not ported — `dsh-brand' is recorded as not ported, its two constructors
 being identity casts — so this is the identity, kept under the original's name
 because it is part of the package's exported surface and the original's own case
-calls it, the same reading DSH.SPILL.SPILL gives its locator."
+calls it, the same reading EIKONAL.HARNESS.SPILL.SPILL gives its locator."
   value)

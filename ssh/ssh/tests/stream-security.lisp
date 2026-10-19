@@ -1,6 +1,6 @@
 ;;;; stream-security.lisp --- capabilities and table bounds
 
-(in-package #:dsh.ssh.ssh/tests)
+(in-package #:eikonal.harness.ssh.ssh/tests)
 
 (in-suite ssh-suite)
 

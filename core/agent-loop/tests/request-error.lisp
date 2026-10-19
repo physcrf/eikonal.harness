@@ -19,7 +19,7 @@
 ;;;;     `followup' drives the turn to the end before it answers, so every case
 ;;;;     reads the log and the recorded events after the send returns.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 

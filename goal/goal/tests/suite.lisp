@@ -8,7 +8,7 @@
 ;;;; listener.  The second builds detached sessions and change payloads, which is
 ;;;; what the replay-validation cases fold.
 
-(in-package #:dsh.goal.goal/tests)
+(in-package #:eikonal.harness.goal.goal/tests)
 
 (def-suite goal-suite
   :description "The goal projection and service: strict replay, compare-and-set mutations, activation, and HMR.")

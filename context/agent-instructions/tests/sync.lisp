@@ -3,7 +3,7 @@
 ;;;; Port of the `workspace context inbox synchronization' and `workspace context
 ;;;; plugin export shape' describe blocks of agent-instructions.spec.ts.
 
-(in-package #:dsh.context.agent-instructions/tests)
+(in-package #:eikonal.harness.context.agent-instructions/tests)
 
 (in-suite agent-instructions-suite)
 
@@ -72,8 +72,8 @@
       (emit-tools-result ctx
                          (stub-exec :arguments (list "file_path" "a/file.txt") :agent agent)
                          +accepted-result+)
-      (let ((controller (dsh.util.timeout:make-abort-signal)))
-        (dsh.util.timeout:abort-signal-abort controller "abort pre-step reconciliation")
+      (let ((controller (eikonal.harness.util.timeout:make-abort-signal)))
+        (eikonal.harness.util.timeout:abort-signal-abort controller "abort pre-step reconciliation")
         (agent-dispatch-waterfall (agent-events ctx agent) 'agent/pre-step
                                   (list :messages (vector) :turn 1 :step 1 :signal controller)
                                   (lambda () (list :kind :enter :messages (vector)))))
@@ -129,6 +129,6 @@
   ;; The original checks that the module keeps `name'/`Config'/`apply' for the
   ;; Loader; here the plugin is a named function with its schema and no stray
   ;; second entry point.
-  (is (fboundp 'dsh.context.agent-instructions:agent-instructions))
-  (is (typep (symbol-value 'dsh.context.agent-instructions:+config-schema+)
+  (is (fboundp 'eikonal.harness.context.agent-instructions:agent-instructions))
+  (is (typep (symbol-value 'eikonal.harness.context.agent-instructions:+config-schema+)
              'schemastery:schema)))

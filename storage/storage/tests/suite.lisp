@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its helpers, and the entry point
 
-(in-package #:dsh.storage.storage/tests)
+(in-package #:eikonal.harness.storage.storage/tests)
 
 (def-suite storage-suite
   :description "The storage hub: the named-backend registry, the mounted data forms, and the unit vocabulary.")

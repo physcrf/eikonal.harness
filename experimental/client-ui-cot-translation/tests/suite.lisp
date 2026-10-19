@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the reasoning-translation preferences
 
-(in-package #:dsh.experimental.client-ui-cot-translation/tests)
+(in-package #:eikonal.harness.experimental.client-ui-cot-translation/tests)
 
 (def-suite cot-translation-suite :description "The reasoning-translation preferences.")
 

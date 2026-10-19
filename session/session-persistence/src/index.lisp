@@ -34,8 +34,8 @@
 ;;;;     constructor, so a backend subclass registers under that name whatever it
 ;;;;     is called.  DEFSERVICE would register each class under its own name, so
 ;;;;     the base class pins the name in an INITIALIZE-INSTANCE :BEFORE method —
-;;;;     the same three lines DSH.CREDENTIALS.CREDENTIALS,
-;;;;     DSH.SPILL.SPILL, and DSH.FS.FS each need, and for the same reason.
+;;;;     the same three lines EIKONAL.HARNESS.CREDENTIALS.CREDENTIALS,
+;;;;     EIKONAL.HARNESS.SPILL.SPILL, and EIKONAL.HARNESS.FS.FS each need, and for the same reason.
 ;;;;   An abstract method is a method that signals
 ;;;;     Five operations are abstract upstream, which is a compile-time
 ;;;;     obligation; each is a generic function here whose method on the base
@@ -51,12 +51,12 @@
 ;;;;     cannot tell it from a backend that does not measure it — which is the
 ;;;;     original's own reading of an optional member.
 
-(in-package #:dsh.session.session-persistence)
+(in-package #:eikonal.harness.session.session-persistence)
 
 (defconstant +session-persistence-service-name+ 'session-persistence
   "The name the seam registers under, as a context key.
 
-See DSH.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
 than the original's string: a context resolves a service by whatever key it was
 provided under, and EQUAL keeps a symbol and a string apart, so the name is one
 exported symbol every consumer imports rather than one string each spells.")

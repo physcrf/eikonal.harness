@@ -14,7 +14,7 @@
 ;;;;     a plist whose `:KIND' is `:IDLE', `:MAINTENANCE', or `:RUNNING'.  The
 ;;;;     original carries an `AbortController' per active phase; its only two uses
 ;;;;     are reading `.signal' and calling `.abort(cause)', which is exactly
-;;;;     DSH.UTIL.TIMEOUT's abort signal, so the signal itself is stored.
+;;;;     EIKONAL.HARNESS.UTIL.TIMEOUT's abort signal, so the signal itself is stored.
 ;;;;     `SETF' on a `GETF' place mutates the phase in place, which is what the
 ;;;;     original's `phase.wakeRequested = …' and `phase.step = …' do; every key
 ;;;;     is therefore written out when the phase is built.
@@ -55,7 +55,7 @@
 ;;;;
 ;;;;   The header reason marker is a keyword
 ;;;;     `reason' is a string on the wire, and this port spells that vocabulary as
-;;;;     keywords, which is the spelling DSH.CORE.SESSION's envelope validates and
+;;;;     keywords, which is the spelling EIKONAL.HARNESS.CORE.SESSION's envelope validates and
 ;;;;     its own readers compare against.  A string would be refused the moment a
 ;;;;     log this driver wrote was replayed through `SESSION-CREATE'.
 ;;;;
@@ -64,10 +64,10 @@
 ;;;;     implementation's own reading of an index past the end.
 ;;;;
 ;;;;   `AbortSignal.throwIfAborted' is `%THROW-IF-ABORTED'
-;;;;     DSH.UTIL.TIMEOUT's signal carries the abort state and the reason but no
+;;;;     EIKONAL.HARNESS.UTIL.TIMEOUT's signal carries the abort state and the reason but no
 ;;;;     throwing reader, so this file writes the one call the driver needs.
 
-(in-package #:dsh.core.agent-loop)
+(in-package #:eikonal.harness.core.agent-loop)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Small readers
@@ -170,7 +170,7 @@ resumed session continues its numbering; an unregistered projection reads as no
 turn boundary, which is the zero a fresh session starts from."
   (let* ((projections (cordis:context-get
                        loop-ctx
-                       dsh.session.session-projection:+session-projections-service-name+))
+                       eikonal.harness.session.session-projection:+session-projections-service-name+))
          (boundary (session-projection-registry-state-of projections session "turnBoundary"))
          (agent (make-instance 'react-loop-agent
                                :id id
@@ -191,7 +191,7 @@ turn boundary, which is the zero a fresh session starts from."
             (%agent-inbox agent)
             (make-react-loop-inbox
              (cordis:context-get
-              ctx dsh.session.session-projection:+session-projections-service-name+)
+              ctx eikonal.harness.session.session-projection:+session-projections-service-name+)
              session dispatch))
       (setf (%agent-runtime-context agent) (make-runtime-context-projection ctx session)
             (%agent-system-prompt agent) (make-system-prompt-projection session)))
@@ -289,7 +289,7 @@ inbox insertion."
         ;; replay at convergence.  Live drivers claim queued work themselves, and
         ;; disposal never latches, so teardown waits on no model turn.
         (let ((agents (cordis:context-get (%agent-loop-ctx agent)
-                                          dsh.core.agent:+agents-service-name+)))
+                                          eikonal.harness.core.agent:+agents-service-name+)))
           (%set-phase agent (list :kind :running
                                   :signal (make-abort-signal)
                                   :turn (getf phase :last-turn)
@@ -341,7 +341,7 @@ inbox insertion."
          (claimed (inbox-claim (agent-inbox agent) target turn))
          (assembly (system-prompt-assemble
                     (cordis:context-get (%agent-loop-ctx agent)
-                                        dsh.core.system-prompt:+system-prompt-service-name+)
+                                        eikonal.harness.core.system-prompt:+system-prompt-service-name+)
                     (%agent-loop-ctx agent)
                     (assemble-context-for agent signal))))
     (%throw-if-aborted signal)

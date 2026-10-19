@@ -55,14 +55,14 @@
 ;;;;
 ;;;;   `AbortSignal' is named in docstrings only
 ;;;;     The optional signal of an approval request is a
-;;;;     DSH.UTIL.TIMEOUT:ABORT-SIGNAL, passed through untouched.  Nothing in this
+;;;;     EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL, passed through untouched.  Nothing in this
 ;;;;     file reads it, so the type is named rather than imported.
 ;;;;
-;;;;   `assertNever' is DSH.UTIL.VALUES:ASSERT-NEVER
+;;;;   `assertNever' is EIKONAL.HARNESS.UTIL.VALUES:ASSERT-NEVER
 ;;;;     The exhaustiveness guard the outcome switch ends on is the port's own,
 ;;;;     imported rather than re-implemented.
 
-(in-package #:dsh.sandbox.sandbox)
+(in-package #:eikonal.harness.sandbox.sandbox)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The ladder and the target vocabulary
@@ -167,7 +167,7 @@ REQUEST is the audit-self-contained plist
   (:AGENT A :TOOL-NAME TEXT :CALL-ID ID :REASON TEXT [:SIGNAL SIGNAL])
 
 the calling agent, the tool, the call id, the reason shown to the user, and, when
-the tool execution carries one, the DSH.UTIL.TIMEOUT:ABORT-SIGNAL the ask rides.
+the tool execution carries one, the EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL the ask rides.
 
 Answers one of :ALLOWED-ONCE, :REJECTED, :CANCELLED, or :UNAVAILABLE — the closed
 outcome vocabulary, structurally identical to the approval seam's own, so an

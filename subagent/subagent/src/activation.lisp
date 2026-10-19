@@ -1,6 +1,6 @@
 ;;;; activation.lisp --- the shared driver for in-process one-shot subagents
 ;;;;
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The terminal vocabulary

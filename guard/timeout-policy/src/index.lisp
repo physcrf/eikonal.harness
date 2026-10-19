@@ -21,7 +21,7 @@
 ;;;;     `timeout-ms' is the shared definition spelling, so the field is read in
 ;;;;     milliseconds, while durations are seconds throughout this port.  The
 ;;;;     conversion happens at this one boundary, the same division
-;;;;     DSH.JOBS.JOBS-LOCAL makes when it arms a wait deadline.
+;;;;     EIKONAL.HARNESS.JOBS.JOBS-LOCAL makes when it arms a wait deadline.
 ;;;;
 ;;;;   The definition is read with a wire-object reader, not GETF
 ;;;;     A definition is a plist whose keys are the wire field-name strings, and
@@ -42,7 +42,7 @@
 ;;;;     name symbol instead, so the same facts are read from the plugin spec; see
 ;;;;     the test suite.
 
-(in-package #:dsh.guard.timeout-policy)
+(in-package #:eikonal.harness.guard.timeout-policy)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns

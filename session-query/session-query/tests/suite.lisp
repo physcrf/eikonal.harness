@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the filter layer
 
-(in-package #:dsh.session-query.session-query/tests)
+(in-package #:eikonal.harness.session-query.session-query/tests)
 
 (def-suite session-query-suite :description "The session query's filter layer.")
 
@@ -122,4 +122,4 @@
     (is (equal '(1) (mapcar (lambda (d) (getf d :seq))
                             (filter-session-event-documents documents filters))))))
 
-(dsh.util.test-support:define-test-runner run-tests session-query-suite "Harness session query filters Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests session-query-suite "Harness session query filters Common Lisp port")

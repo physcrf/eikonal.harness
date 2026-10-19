@@ -49,7 +49,7 @@
 ;;;;     a top-level list of loader patch entries" are each their own sentence in
 ;;;;     the text a caller reads.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition
@@ -271,7 +271,7 @@ directory, which is the second anchor after the running installation.")
 PACKAGE-NAME is the bundle's package name.  A bundle the profile lists must name
 its own patch layer, so a manifest without one is a misconfiguration.")
   (:report (lambda (condition stream)
-             (format stream "~a: profile bundle ~s declares no dsh.bundle in its manifest"
+             (format stream "~a: profile bundle ~s declares no eikonal.harness.bundle in its manifest"
                      (profile-bundle-patch-error-bin-name condition)
                      (profile-bundle-patch-error-package-name condition)))))
 

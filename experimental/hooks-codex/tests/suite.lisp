@@ -1,13 +1,13 @@
 ;;;; suite.lisp --- Codex hook config parsing
 
-(in-package #:dsh.experimental.hooks-codex/tests)
+(in-package #:eikonal.harness.experimental.hooks-codex/tests)
 
 (def-suite hooks-codex-suite :description "Codex's hook config.")
 
 (in-suite hooks-codex-suite)
 
 (defun json (text)
-  (dsh.util.json:json-parse text))
+  (eikonal.harness.util.json:json-parse text))
 
 (defun group (parsed event &optional (index 0))
   (nth index (codex-hooks-for-event (parsed-codex-config-config parsed) event)))
@@ -150,7 +150,7 @@
 ;;;
 
 (defun merged (&rest args)
-  (apply #'dsh.experimental.hook-protocol:make-merged-hook-outcome args))
+  (apply #'eikonal.harness.experimental.hook-protocol:make-merged-hook-outcome args))
 
 (test a-pre-tool-denial-blocks-and-everything-else-delegates
   (let ((decision (pre-tool-decision (merged :decision :deny :reason "no") '(:kind :enter))))
@@ -203,13 +203,13 @@
 ;;; Bridge configuration and a point run
 ;;;
 
-(defclass stub-executor (dsh.shell.shell:shell-executor)
+(defclass stub-executor (eikonal.harness.shell.shell:shell-executor)
   ((result :initarg :result :initform nil :accessor stub-result)))
 
-(defmethod dsh.shell.shell:shell-resolve ((executor stub-executor) request)
+(defmethod eikonal.harness.shell.shell:shell-resolve ((executor stub-executor) request)
   request)
 
-(defmethod dsh.shell.shell:shell-run ((executor stub-executor) spec)
+(defmethod eikonal.harness.shell.shell:shell-run ((executor stub-executor) spec)
   (declare (ignore spec))
   (stub-result executor))
 
@@ -218,10 +218,10 @@
   (signals error (resolve-codex-config (list :config-path "/x" :default-timeout-ms 0)))
   (signals error (resolve-codex-config (list :config-path "/x" :stderr-summary-max-chars 0)))
   (let ((config (resolve-codex-config (list :config-path "/x" :model "gpt-5"))))
-    (is (equal "/x" (dsh.experimental.hooks-codex::codex-config-config-path config)))
-    (is (equal "gpt-5" (dsh.experimental.hooks-codex::codex-config-model config)))
+    (is (equal "/x" (eikonal.harness.experimental.hooks-codex::codex-config-config-path config)))
+    (is (equal "gpt-5" (eikonal.harness.experimental.hooks-codex::codex-config-model config)))
     ;; An omitted model is the empty string, as the original's `?? ""'.
-    (is (equal "" (dsh.experimental.hooks-codex::codex-config-model
+    (is (equal "" (eikonal.harness.experimental.hooks-codex::codex-config-model
                    (resolve-codex-config (list :config-path "/x")))))))
 
 (test a-bad-codex-hook-config-warns-and-registers-nothing
@@ -259,10 +259,10 @@
         (let ((merged (run-codex-point executor parsed config "SessionStart" "" '()
                                        (list :plain-stdout-as-context t))))
           (is (equal '("plain prose")
-                     (dsh.experimental.hook-protocol:merged-additional-context merged))))
+                     (eikonal.harness.experimental.hook-protocol:merged-additional-context merged))))
         ;; A non-selected subject runs nothing.
         (let ((merged (run-codex-point executor parsed config "PreToolUse" "Bash" '() '())))
-          (is (eq :none (dsh.experimental.hook-protocol:merged-decision merged))))))))
+          (is (eq :none (eikonal.harness.experimental.hook-protocol:merged-decision merged))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Listener registration

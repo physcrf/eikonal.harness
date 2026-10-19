@@ -12,7 +12,7 @@
 ;;;;     `JSON.stringify' of a string is `json-stringify' here, and the batch payload
 ;;;;     is built as string-keyed objects so the writer emits the same member names.
 
-(in-package #:dsh.schedule.schedule)
+(in-package #:eikonal.harness.schedule.schedule)
 
 (defun schedule-view (record now)
   "RECORD with its timing state, as the model sees one active reminder."
@@ -30,9 +30,9 @@
   "The model-visible framing of one due reminder."
   (format nil "[SCHEDULE REMINDER]~%~a~%schedule_id_json: ~a~%occurrence_at: ~a~%reminder_prompt_json: ~a"
           +scheduled-message-framing+
-          (dsh.util.json:json-stringify (getf record :id))
+          (eikonal.harness.util.json:json-stringify (getf record :id))
           (getf record :scheduled-at)
-          (dsh.util.json:json-stringify (getf record :prompt))))
+          (eikonal.harness.util.json:json-stringify (getf record :prompt))))
 
 (defun render-recurring-reminder-batch-framing (reminders)
   "The model-visible framing of one recurring batch, in the supplied order.
@@ -47,4 +47,4 @@ Each reminder is `(:record RECORD :occurrence-at INSTANT)'."
                       (coerce reminders 'vector))))
     (format nil "[SCHEDULE REMINDER BATCH]~%~a~%reminders_json: ~a"
             +scheduled-message-framing+
-            (dsh.util.json:json-stringify payload))))
+            (eikonal.harness.util.json:json-stringify payload))))

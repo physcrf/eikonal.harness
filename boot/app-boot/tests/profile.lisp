@@ -1,6 +1,6 @@
 ;;;; profile.lisp --- profile directories, manifests, and layer composition
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (in-suite app-boot-suite)
 
@@ -26,7 +26,7 @@
 (test the-profile-directory-defaults-to-the-harness-home
   (let ((home (profile-home "defaults")))
     (with-dsh-home (home)
-      (is (equal (dsh.util.home-paths:join-path home "profiles" "web")
+      (is (equal (eikonal.harness.util.home-paths:join-path home "profiles" "web")
                  (resolve-profile-dir "web"))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -35,7 +35,7 @@
 
 (test init-profile-writes-a-manifest-and-an-empty-patch-layer
   (let* ((home (profile-home "init"))
-         (dir (dsh.util.home-paths:join-path home "profiles" "web")))
+         (dir (eikonal.harness.util.home-paths:join-path home "profiles" "web")))
     (init-profile dir '("@deepseek-ai/dsh-base" "@deepseek-ai/dsh-web-app"))
     (let ((manifest (read-profile-manifest "test" dir)))
       (is (equal "dsh-profile-web" (getf manifest :name)))
@@ -44,16 +44,16 @@
       (is (equal '("@deepseek-ai/dsh-base" "@deepseek-ai/dsh-web-app")
                  (manifest-bundles manifest))))
     ;; the user layer exists and holds no patches, which is a valid layer
-    (is (null (load-overlay-patches "test" (dsh.util.home-paths:join-path
+    (is (null (load-overlay-patches "test" (eikonal.harness.util.home-paths:join-path
                                             dir +profile-patch-filename+))))
     ;; no package manager is configured, so there is no pnpm workspace file
-    (is (null (probe-file (dsh.util.home-paths:join-path dir "pnpm-workspace.yaml"))))))
+    (is (null (probe-file (eikonal.harness.util.home-paths:join-path dir "pnpm-workspace.yaml"))))))
 
 (test init-profile-never-touches-a-file-that-is-already-there
   (let* ((home (profile-home "reinit"))
-         (dir (dsh.util.home-paths:join-path home "profiles" "web"))
-         (manifest-path (dsh.util.home-paths:join-path dir +profile-manifest-filename+))
-         (patch-path (dsh.util.home-paths:join-path dir +profile-patch-filename+)))
+         (dir (eikonal.harness.util.home-paths:join-path home "profiles" "web"))
+         (manifest-path (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+))
+         (patch-path (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+)))
     (init-profile dir '("first"))
     (write-form-file manifest-path '(:name "hand-written" :dsh (:profile (:bundles ("second")))))
     (write-config-file patch-path "((:id \"kept\" :config (:x 1)))")
@@ -69,7 +69,7 @@
 
 (test a-manifest-round-trips-through-the-writer
   (let* ((home (profile-home "roundtrip"))
-         (dir (dsh.util.home-paths:join-path home "profiles" "web"))
+         (dir (eikonal.harness.util.home-paths:join-path home "profiles" "web"))
          (manifest '(:name "dsh-profile-web" :private t :dependencies ()
                      :dsh (:profile (:bundles ("@scope/one" "two"))))))
     (ensure-directories-exist (uiop:ensure-directory-pathname dir))
@@ -78,8 +78,8 @@
 
 (test a-manifest-that-is-not-a-property-list-is-refused
   (let* ((home (profile-home "shape"))
-         (dir (dsh.util.home-paths:join-path home "profiles" "web"))
-         (manifest-path (dsh.util.home-paths:join-path dir +profile-manifest-filename+)))
+         (dir (eikonal.harness.util.home-paths:join-path home "profiles" "web"))
+         (manifest-path (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)))
     (ensure-directories-exist (uiop:ensure-directory-pathname dir))
     ;; a bare number, a list of names, and a list of configuration rows are all
     ;; something other than a manifest
@@ -92,8 +92,8 @@
 
 (test an-unreadable-manifest-is-reported-rather-than-skipped
   (let* ((home (profile-home "unreadable"))
-         (dir (dsh.util.home-paths:join-path home "profiles" "web"))
-         (manifest-path (dsh.util.home-paths:join-path dir +profile-manifest-filename+)))
+         (dir (eikonal.harness.util.home-paths:join-path home "profiles" "web"))
+         (manifest-path (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)))
     (ensure-directories-exist (uiop:ensure-directory-pathname dir))
     (is (search "failed to read profile manifest"
                 (handler-case (progn (read-profile-manifest "test" dir) "")
@@ -116,8 +116,8 @@
 
 (test a-retired-installation-tuple-is-normalized-to-the-shipped-template
   (let* ((home (profile-home "retired"))
-         (dir (dsh.util.home-paths:join-path home "profiles" "headless"))
-         (manifest-path (dsh.util.home-paths:join-path dir +profile-manifest-filename+)))
+         (dir (eikonal.harness.util.home-paths:join-path home "profiles" "headless"))
+         (manifest-path (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)))
     (ensure-directories-exist (uiop:ensure-directory-pathname dir))
     (write-form-file manifest-path
                      '(:name "dsh-profile-headless" :private t
@@ -136,8 +136,8 @@
 
 (test any-other-bundle-list-is-left-alone
   (let* ((home (profile-home "other"))
-         (dir (dsh.util.home-paths:join-path home "profiles" "headless"))
-         (manifest-path (dsh.util.home-paths:join-path dir +profile-manifest-filename+)))
+         (dir (eikonal.harness.util.home-paths:join-path home "profiles" "headless"))
+         (manifest-path (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)))
     (ensure-directories-exist (uiop:ensure-directory-pathname dir))
     (dolist (bundles (list '("only-one")
                            ;; the retired tuple in the wrong order is not the tuple
@@ -152,8 +152,8 @@
                                              (read-profile-manifest "test" dir)))))))
   ;; a profile with no shipped template is never touched either
   (let* ((home (profile-home "untemplated"))
-         (dir (dsh.util.home-paths:join-path home "profiles" "mine"))
-         (manifest-path (dsh.util.home-paths:join-path dir +profile-manifest-filename+)))
+         (dir (eikonal.harness.util.home-paths:join-path home "profiles" "mine"))
+         (manifest-path (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)))
     (ensure-directories-exist (uiop:ensure-directory-pathname dir))
     (write-form-file manifest-path '(:name "dsh-profile-mine"
                                      :dsh (:profile (:bundles ("a" "b")))))
@@ -168,19 +168,19 @@
 (test a-bundle-resolves-from-the-installation-first
   (multiple-value-bind (home dir anchor) (make-profile-tree "anchor")
     (declare (ignore dir))
-    (let ((install-root (dsh.util.home-paths:join-path home "install")))
+    (let ((install-root (eikonal.harness.util.home-paths:join-path home "install")))
       (make-bundle install-root "shared" :content "((:id \"install\"))")
-      (make-bundle (dsh.util.home-paths:join-path home "profiles" "anchor")
+      (make-bundle (eikonal.harness.util.home-paths:join-path home "profiles" "anchor")
                    "shared" :content "((:id \"profile\"))")
-      (is (equal (dsh.util.home-paths:join-path install-root "shared")
+      (is (equal (eikonal.harness.util.home-paths:join-path install-root "shared")
                  (resolve-bundle-dir "test" "shared" anchor
-                                     (dsh.util.home-paths:join-path home "profiles" "anchor")))))))
+                                     (eikonal.harness.util.home-paths:join-path home "profiles" "anchor")))))))
 
 (test a-bundle-the-installation-lacks-resolves-from-the-profile
   (multiple-value-bind (home dir anchor) (make-profile-tree "local")
     (declare (ignore home))
     (make-bundle dir "@scope/pkg")
-    (is (equal (dsh.util.home-paths:join-path dir "@scope/pkg")
+    (is (equal (eikonal.harness.util.home-paths:join-path dir "@scope/pkg")
                (resolve-bundle-dir "test" "@scope/pkg" anchor dir)))))
 
 (test a-bundle-nothing-carries-is-reported
@@ -196,13 +196,13 @@
 
 (test a-loaded-profile-holds-every-layer-in-bundle-order
   (multiple-value-bind (home dir anchor) (make-profile-tree "ordered")
-    (let ((install-root (dsh.util.home-paths:join-path home "install")))
+    (let ((install-root (eikonal.harness.util.home-paths:join-path home "install")))
       (make-bundle install-root "first" :content "((:insert ((:id \"a\" :name \"app-boot-ok\"))))")
       (make-bundle install-root "second" :content "((:insert ((:id \"b\" :name \"app-boot-ok\"))))")
-      (write-form-file (dsh.util.home-paths:join-path dir +profile-manifest-filename+)
+      (write-form-file (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)
                        (list :name "dsh-profile-ordered"
                              :dsh (list :profile (list :bundles '("second" "first")))))
-      (write-config-file (dsh.util.home-paths:join-path dir +profile-patch-filename+)
+      (write-config-file (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+)
                          "((:id \"user\" :config (:x 1)))")
       (let ((profile (load-profile-directory "test" dir anchor)))
         (is (equal "ordered" (profile-name profile)))
@@ -212,41 +212,41 @@
         (is (equal '((:insert ((:id "b" :name "app-boot-ok"))))
                    (profile-layer-patches (first (profile-layers profile)))))
         ;; the declared `./` is normalized away, as path.join would
-        (is (equal (dsh.util.home-paths:join-path install-root "second" "cordis.patch.lisp")
+        (is (equal (eikonal.harness.util.home-paths:join-path install-root "second" "cordis.patch.lisp")
                    (profile-layer-patch-path (first (profile-layers profile)))))
         (is (equal '((:id "user" :config (:x 1))) (profile-patches profile)))))))
 
 (test a-bundle-that-declares-no-layer-fails-the-load
   (multiple-value-bind (home dir anchor) (make-profile-tree "bundleless")
-    (make-bundle (dsh.util.home-paths:join-path home "install") "plain" :declares nil)
-    (write-form-file (dsh.util.home-paths:join-path dir +profile-manifest-filename+)
+    (make-bundle (eikonal.harness.util.home-paths:join-path home "install") "plain" :declares nil)
+    (write-form-file (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)
                      '(:name "dsh-profile-bundleless"
                        :dsh (:profile (:bundles ("plain")))))
-    (is (search "declares no dsh.bundle"
+    (is (search "declares no eikonal.harness.bundle"
                 (handler-case (progn (load-profile-directory "test" dir anchor) "")
                   (error (condition) (princ-to-string condition)))))))
 
 (test the-user-layer-can-be-skipped
   (multiple-value-bind (home dir anchor) (make-profile-tree "nolayer")
     (declare (ignore home))
-    (write-config-file (dsh.util.home-paths:join-path dir +profile-patch-filename+)
+    (write-config-file (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+)
                        "((:id \"user\" :config (:x 1)))")
     (is (equal '((:id "user" :config (:x 1)))
                (profile-patches (load-profile-directory "test" dir anchor))))
     (is (null (profile-patches (load-profile-directory "test" dir anchor
                                                        :user-layer nil))))
     ;; a profile with no user layer at all is a profile, not a failure
-    (delete-file (dsh.util.home-paths:join-path dir +profile-patch-filename+))
+    (delete-file (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+))
     (is (null (profile-patches (load-profile-directory "test" dir anchor))))))
 
 (test load-profile-initializes-a-shipped-template-on-first-use
   (let* ((home (profile-home "template"))
-         (anchor (dsh.util.home-paths:join-path home "install" +profile-manifest-filename+)))
+         (anchor (eikonal.harness.util.home-paths:join-path home "install" +profile-manifest-filename+)))
     (ensure-directories-exist (uiop:ensure-directory-pathname
-                               (dsh.util.home-paths:join-path home "install")))
+                               (eikonal.harness.util.home-paths:join-path home "install")))
     (write-form-file anchor '(:name "dsh-installation" :version "1.0.0"))
-    (make-bundle (dsh.util.home-paths:join-path home "install") "@deepseek-ai/dsh-base")
-    (make-bundle (dsh.util.home-paths:join-path home "install") "@deepseek-ai/dsh-web-app")
+    (make-bundle (eikonal.harness.util.home-paths:join-path home "install") "@deepseek-ai/dsh-base")
+    (make-bundle (eikonal.harness.util.home-paths:join-path home "install") "@deepseek-ai/dsh-web-app")
     (let ((profile (load-profile "test" "web" anchor :home home)))
       (is (equal "web" (profile-name profile)))
       (is (equal '("@deepseek-ai/dsh-base" "@deepseek-ai/dsh-web-app")
@@ -258,7 +258,7 @@
 
 (test load-profile-reports-a-name-no-template-covers
   (let* ((home (profile-home "unknown"))
-         (anchor (dsh.util.home-paths:join-path home "install" +profile-manifest-filename+)))
+         (anchor (eikonal.harness.util.home-paths:join-path home "install" +profile-manifest-filename+)))
     (is (search "does not exist"
                 (handler-case (progn (load-profile "test" "mine" anchor :home home) "")
                   (error (condition) (princ-to-string condition)))))))
@@ -303,8 +303,8 @@
 
 (test write-profile-bundles-replaces-the-list-and-keeps-the-rest
   (let* ((home (profile-home "writebundles"))
-         (dir (dsh.util.home-paths:join-path home "profiles" "web"))
-         (manifest-path (dsh.util.home-paths:join-path dir +profile-manifest-filename+)))
+         (dir (eikonal.harness.util.home-paths:join-path home "profiles" "web"))
+         (manifest-path (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)))
     (ensure-directories-exist (uiop:ensure-directory-pathname dir))
     (write-form-file manifest-path
                      '(:name "dsh-profile-web" :private t

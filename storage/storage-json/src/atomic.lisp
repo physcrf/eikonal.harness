@@ -11,11 +11,11 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   This file exists; the repo's DSH.UTIL.ATOMIC-WRITE is deliberately not used
+;;;;   This file exists; the repo's EIKONAL.HARNESS.UTIL.ATOMIC-WRITE is deliberately not used
 ;;;;     That package states "Crash durability (fsync) is out of scope": it writes
 ;;;;     a temp sibling and renames it, which is atomic but not durable.  This
 ;;;;     backend's contract is stronger — "each single call is atomic on the medium
-;;;;     and durable once it answers" (`dsh.storage.storage' backend.lisp) — so the
+;;;;     and durable once it answers" (`eikonal.harness.storage.storage' backend.lisp) — so the
 ;;;;     fsync calls are the reason this port cannot reuse that one.  `atomic.ts'
 ;;;;     is ported as this system's own file for exactly that difference.
 ;;;;   The rename's Windows retry is not ported
@@ -28,7 +28,7 @@
 ;;;;     Same as the original's `catch' around the whole sequence, which removes
 ;;;;     the temp file with `force' and rethrows.
 
-(in-package #:dsh.storage.storage-json)
+(in-package #:eikonal.harness.storage.storage-json)
 
 (defun %temp-path (target)
   "A fresh same-directory temp path for TARGET.

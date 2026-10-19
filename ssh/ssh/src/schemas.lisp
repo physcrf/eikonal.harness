@@ -12,7 +12,7 @@
 ;;;;     `SSH-VALIDATION-ERROR' carries a message naming the member, which is what the original's
 ;;;;     zod issues are summarized as.
 
-(in-package #:dsh.ssh.ssh)
+(in-package #:eikonal.harness.ssh.ssh)
 
 (defparameter +ssh-protocol-version+ 2
   "The helper protocol version a handshake must state.")
@@ -72,7 +72,7 @@ change which file a request names."
   "VALUE as an alist of name → string or NIL (a tombstone), or NIL."
   (cond
     ((null value) nil)
-    ((not (dsh.util.json:json-object-p value)) (%fail "spawn env must be an object"))
+    ((not (eikonal.harness.util.json:json-object-p value)) (%fail "spawn env must be an object"))
     (t (loop for (name unset) on value by #'cddr
              do (unless (stringp name)
                   (%fail "spawn env names must be strings"))
@@ -82,36 +82,36 @@ change which file a request names."
 
 (defun %stdio (value)
   "VALUE validated as the stdio selection."
-  (unless (dsh.util.json:json-object-p value)
+  (unless (eikonal.harness.util.json:json-object-p value)
     (%fail "spawn stdio must be an object"))
   (dolist (name '("stdin" "stdout" "stderr"))
     (unless (%has-member-p value name)
       (%fail "spawn stdio ~a is required" name)))
-  (let ((stdin (dsh.util.json:json-object-field value "stdin"))
-        (stdout (dsh.util.json:json-object-field value "stdout"))
-        (stderr (dsh.util.json:json-object-field value "stderr")))
+  (let ((stdin (eikonal.harness.util.json:json-object-field value "stdin"))
+        (stdout (eikonal.harness.util.json:json-object-field value "stdout"))
+        (stderr (eikonal.harness.util.json:json-object-field value "stderr")))
     (unless (or (equal stdin "ignore") (equal stdin "pipe")
-                (and (dsh.util.json:json-object-p stdin) (stringp (dsh.util.json:json-object-field stdin "data"))
+                (and (eikonal.harness.util.json:json-object-p stdin) (stringp (eikonal.harness.util.json:json-object-field stdin "data"))
                      (%has-member-p stdin "data")
                      (= (length stdin) 2)))
       (%fail "spawn stdio stdin must be ignore, pipe, or {data}"))
     (dolist (pair (list (cons "stdout" stdout) (cons "stderr" stderr)))
       (let ((mode (cdr pair)))
-        (unless (or (equal mode "pipe") (equal mode "inherit") (dsh.util.json:json-object-p mode))
+        (unless (or (equal mode "pipe") (equal mode "inherit") (eikonal.harness.util.json:json-object-p mode))
           (%fail "spawn stdio ~a must be pipe, inherit, or a collection" (car pair)))
-        (when (dsh.util.json:json-object-p mode)
-          (let ((max-bytes (dsh.util.json:json-object-field mode "maxBytes")))
+        (when (eikonal.harness.util.json:json-object-p mode)
+          (let ((max-bytes (eikonal.harness.util.json:json-object-field mode "maxBytes")))
             (unless (and (integerp max-bytes) (plusp max-bytes))
               (%fail "spawn stdio ~a maxBytes must be a positive integer" (car pair)))))))
     (list :stdin stdin :stdout stdout :stderr stderr)))
 
 (defun %terminal (value)
   "VALUE validated as a terminal selection."
-  (unless (dsh.util.json:json-object-p value)
+  (unless (eikonal.harness.util.json:json-object-p value)
     (%fail "spawn terminal must be an object"))
-  (let ((terminal-type (dsh.util.json:json-object-field value "terminalType"))
-        (rows (dsh.util.json:json-object-field value "rows"))
-        (cols (dsh.util.json:json-object-field value "cols")))
+  (let ((terminal-type (eikonal.harness.util.json:json-object-field value "terminalType"))
+        (rows (eikonal.harness.util.json:json-object-field value "rows"))
+        (cols (eikonal.harness.util.json:json-object-field value "cols")))
     (unless (and (stringp terminal-type) (plusp (length terminal-type)))
       (%fail "spawn terminal terminalType must be a non-empty string"))
     (dolist (pair (list (cons "rows" rows) (cons "cols" cols)))
@@ -124,11 +124,11 @@ change which file a request names."
 
 A request selects **exactly one** of ordinary stdio or a terminal: a program cannot run both ways,
 and accepting both would make the request's meaning depend on which provider reads it first."
-  (unless (dsh.util.json:json-object-p spec)
+  (unless (eikonal.harness.util.json:json-object-p spec)
     (%fail "spawn must be an object"))
-  (let* ((argv (%argv (dsh.util.json:json-object-field spec "argv")))
-         (cwd (%remote-path "spawn cwd" (dsh.util.json:json-object-field spec "cwd")))
-         (grace (dsh.util.json:json-object-field spec "graceMs"))
+  (let* ((argv (%argv (eikonal.harness.util.json:json-object-field spec "argv")))
+         (cwd (%remote-path "spawn cwd" (eikonal.harness.util.json:json-object-field spec "cwd")))
+         (grace (eikonal.harness.util.json:json-object-field spec "graceMs"))
          (stdio-p (%has-member-p spec "stdio"))
          (terminal-p (%has-member-p spec "terminal")))
     (unless (and (integerp grace) (plusp grace) (<= grace 2147483647))
@@ -137,10 +137,10 @@ and accepting both would make the request's meaning depend on which provider rea
       (%fail "select ordinary or terminal execution"))
     (append (list :argv argv :cwd cwd :grace-ms grace)
             (when (%has-member-p spec "env")
-              (list :env (%environment (dsh.util.json:json-object-field spec "env"))))
+              (list :env (%environment (eikonal.harness.util.json:json-object-field spec "env"))))
             (if stdio-p
-                (list :stdio (%stdio (dsh.util.json:json-object-field spec "stdio")))
-                (list :terminal (%terminal (dsh.util.json:json-object-field spec "terminal")))))))
+                (list :stdio (%stdio (eikonal.harness.util.json:json-object-field spec "stdio")))
+                (list :terminal (%terminal (eikonal.harness.util.json:json-object-field spec "terminal")))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Handshake and observations
@@ -148,13 +148,13 @@ and accepting both would make the request's meaning depend on which provider rea
 
 (defun validate-hello (hello)
   "HELLO validated as the helper's handshake."
-  (unless (dsh.util.json:json-object-p hello)
+  (unless (eikonal.harness.util.json:json-object-p hello)
     (%fail "hello must be an object"))
-  (let ((protocol (dsh.util.json:json-object-field hello "protocol"))
-        (hash (dsh.util.json:json-object-field hello "hash"))
-        (kind (dsh.util.json:json-object-field hello "kind"))
-        (platform (dsh.util.json:json-object-field hello "platform"))
-        (node-version (dsh.util.json:json-object-field hello "nodeVersion")))
+  (let ((protocol (eikonal.harness.util.json:json-object-field hello "protocol"))
+        (hash (eikonal.harness.util.json:json-object-field hello "hash"))
+        (kind (eikonal.harness.util.json:json-object-field hello "kind"))
+        (platform (eikonal.harness.util.json:json-object-field hello "platform"))
+        (node-version (eikonal.harness.util.json:json-object-field hello "nodeVersion")))
     (unless (eql protocol +ssh-protocol-version+)
       (%fail "hello protocol must be ~a" +ssh-protocol-version+))
     (unless (sha256-hex-p hash)
@@ -168,20 +168,20 @@ and accepting both would make the request's meaning depend on which provider rea
     (list :protocol protocol :hash hash :kind kind :platform platform
           :node-version node-version
           :executable (%remote-path "hello executable"
-                                    (dsh.util.json:json-object-field hello "executable"))
-          :root (%remote-path "hello root" (dsh.util.json:json-object-field hello "root"))
+                                    (eikonal.harness.util.json:json-object-field hello "executable"))
+          :root (%remote-path "hello root" (eikonal.harness.util.json:json-object-field hello "root"))
           :workspace (%remote-path "hello workspace"
-                                   (dsh.util.json:json-object-field hello "workspace")))))
+                                   (eikonal.harness.util.json:json-object-field hello "workspace")))))
 
 (defun validate-stream-endpoint (endpoint)
   "ENDPOINT validated as one prepared stream's socket and capability."
-  (unless (dsh.util.json:json-object-p endpoint)
+  (unless (eikonal.harness.util.json:json-object-p endpoint)
     (%fail "stream endpoint must be an object"))
-  (let ((capability (dsh.util.json:json-object-field endpoint "capability")))
+  (let ((capability (eikonal.harness.util.json:json-object-field endpoint "capability")))
     (unless (sha256-hex-p capability)
       (%fail "stream endpoint capability must be a lowercase sha256 digest"))
     (list :path (%remote-path "stream endpoint path"
-                              (dsh.util.json:json-object-field endpoint "path"))
+                              (eikonal.harness.util.json:json-object-field endpoint "path"))
           :capability capability)))
 
 (defun validate-outcome (outcome)
@@ -189,10 +189,10 @@ and accepting both would make the request's meaning depend on which provider rea
 
 An exit code and a signal are both nullable: a process killed by a signal has no code, and one that
 exited normally has no signal."
-  (unless (dsh.util.json:json-object-p outcome)
+  (unless (eikonal.harness.util.json:json-object-p outcome)
     (%fail "outcome must be an object"))
-  (let ((code (dsh.util.json:json-object-field outcome "exitCode"))
-        (signal (dsh.util.json:json-object-field outcome "signal")))
+  (let ((code (eikonal.harness.util.json:json-object-field outcome "exitCode"))
+        (signal (eikonal.harness.util.json:json-object-field outcome "signal")))
     (unless (or (null code) (integerp code))
       (%fail "outcome exitCode must be an integer or null"))
     (unless (or (null signal) (stringp signal))
@@ -201,10 +201,10 @@ exited normally has no signal."
 
 (defun validate-output-snapshot (snapshot)
   "SNAPSHOT validated as a bounded raw tail in whole-stream coordinates."
-  (unless (dsh.util.json:json-object-p snapshot)
+  (unless (eikonal.harness.util.json:json-object-p snapshot)
     (%fail "output snapshot must be an object"))
-  (let ((tail (dsh.util.json:json-object-field snapshot "tail"))
-        (total (dsh.util.json:json-object-field snapshot "totalBytes")))
+  (let ((tail (eikonal.harness.util.json:json-object-field snapshot "tail"))
+        (total (eikonal.harness.util.json:json-object-field snapshot "totalBytes")))
     (unless (stringp tail)
       (%fail "output snapshot tail must be base64 text"))
     (unless (and (integerp total) (not (minusp total)))

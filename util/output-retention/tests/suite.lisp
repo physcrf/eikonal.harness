@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.util.output-retention/tests)
+(in-package #:eikonal.harness.util.output-retention/tests)
 
 (def-suite output-retention-suite
   :description "Bounded output: item and text retention, omission metadata, wording.")

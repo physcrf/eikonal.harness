@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.api.job-controller
+(defpackage #:eikonal.harness.api.job-controller
   (:use #:cl)
   (:export
    #:+default-observe-flush-ms+

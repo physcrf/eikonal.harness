@@ -5,7 +5,7 @@
 ;;;; route made; the mount cases drive the plugin's provider lifecycle through the
 ;;;; seam's own events.
 
-(in-package #:dsh.subagent.tool-subagent/tests)
+(in-package #:eikonal.harness.subagent.tool-subagent/tests)
 
 (in-suite tool-suite)
 

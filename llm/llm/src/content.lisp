@@ -12,7 +12,7 @@
 ;;;;
 ;;;;   Sequences are general vectors
 ;;;;     `ContentBlock[]` and `Message[]` are `#(...)` here, which is how this
-;;;;     port spells a JSON array; see DSH.UTIL.VALUES.  The copy-on-write idiom
+;;;;     port spells a JSON array; see EIKONAL.HARNESS.UTIL.VALUES.  The copy-on-write idiom
 ;;;;     is preserved, so a projection that changes nothing returns the vector it
 ;;;;     was given and a caller can compare with EQ.
 ;;;;
@@ -38,7 +38,7 @@
 ;;;;     what the test for a `image/tiff` reference pins, and it is what happens
 ;;;;     here.
 
-(in-package #:dsh.llm.llm)
+(in-package #:eikonal.harness.llm.llm)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Small helpers
@@ -141,7 +141,7 @@ ASSERT-NEVER, which is the original's `assertNever` in the default branch."
         ((string= media-type "image/jpeg") ".jpg")
         ((string= media-type "image/webp") ".webp")
         ((string= media-type "image/gif") ".gif")
-        (t (dsh.util.values:assert-never media-type "image extension"))))
+        (t (eikonal.harness.util.values:assert-never media-type "image extension"))))
 
 (defun %normalized-access-text (ref access)
   "What a model-facing text says about REF's normalized copy and ACCESS."

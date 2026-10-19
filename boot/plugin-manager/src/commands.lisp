@@ -13,7 +13,7 @@
 ;;;;     `RUN-PLUGIN-COMMAND' answers `(:kind … :status :ok|:refused [:message …])', so a
 ;;;;     caller decides how to print and what status to exit with.
 
-(in-package #:dsh.boot.plugin-manager)
+(in-package #:eikonal.harness.boot.plugin-manager)
 
 (define-condition plugin-command-error (error)
   ((message-text :initarg :message-text :reader plugin-command-error-message))

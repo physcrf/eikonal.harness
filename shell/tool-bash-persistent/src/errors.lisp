@@ -23,7 +23,7 @@
 ;;;;     reason and the session status of that settlement are what a reader would
 ;;;;     have looked at next, so they are slots here rather than gone.
 
-(in-package #:dsh.shell.tool-bash-persistent)
+(in-package #:eikonal.harness.shell.tool-bash-persistent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

@@ -13,7 +13,7 @@
 ;;;; suffix and prefix trims are written as loops, since they only ever walk a
 ;;;; run of one or two characters at an end.
 
-(in-package #:dsh.util.workspace-path)
+(in-package #:eikonal.harness.util.workspace-path)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Trimming helpers

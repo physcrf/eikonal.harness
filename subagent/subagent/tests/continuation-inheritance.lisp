@@ -40,7 +40,7 @@
 ;;;;     policy; the port passes the process temporary directory, which is the
 ;;;;     same shape (an absolute, enterable directory).
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 
@@ -182,7 +182,7 @@ returned the agent would stop every listener registered after it."
           (is (= 1 (length (permission-preset-reads ctx))))
           (session-append parent-session :permission/preset (list :preset other))
           (setf (stub-permission-presets-current
-                 (context-get ctx dsh.subagent.subagent::+permission-presets-service-name+))
+                 (context-get ctx eikonal.harness.subagent.subagent::+permission-presets-service-name+))
                 (lambda (session)
                   (declare (ignore session))
                   (error "cold resume must not read parent permission")))
@@ -427,9 +427,9 @@ child's own model call opens; a scripted function entry runs there."
   ;; A context resolves a service name by identity, so a symbol this package
   ;; spelled itself never reached the ported roster's registration: the optional
   ;; lookup answered NIL forever and a child never inherited its parent's preset.
-  (is (eq dsh.subagent.subagent::+permission-presets-service-name+
-          dsh.interaction.permission-presets:+permission-presets-service-name+))
-  (is (not (null (find-method #'dsh.subagent.subagent::permission-presets-current
+  (is (eq eikonal.harness.subagent.subagent::+permission-presets-service-name+
+          eikonal.harness.interaction.permission-presets:+permission-presets-service-name+))
+  (is (not (null (find-method #'eikonal.harness.subagent.subagent::permission-presets-current
                               nil
-                              (list (find-class 'dsh.interaction.permission-presets:permission-preset-service)
+                              (list (find-class 'eikonal.harness.interaction.permission-presets:permission-preset-service)
                                     (find-class 't)))))))

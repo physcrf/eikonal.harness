@@ -14,7 +14,7 @@
 ;;;;     `launchEnvironmentOf(ctx).get("PERPLEXITY_API_KEY")?.value' is
 ;;;;     LAUNCH-ENVIRONMENT-GET plus the entry's VALUE.
 
-(in-package #:dsh.web.web-search-perplexity)
+(in-package #:eikonal.harness.web.web-search-perplexity)
 
 (defparameter +config-schema+
   (schemastery:schema-object

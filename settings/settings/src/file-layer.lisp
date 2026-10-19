@@ -14,7 +14,7 @@
 ;;;;     An empty section is the empty plist, and the writer would spell that as `false';
 ;;;;     `DOCUMENT-TO-JSON' substitutes `+EMPTY-OBJECT+' so `{}' survives the round trip.
 
-(in-package #:dsh.settings.settings)
+(in-package #:eikonal.harness.settings.settings)
 
 (defun section-from-json (value)
   "VALUE with every object key interned as a keyword, recursively.

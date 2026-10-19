@@ -5,7 +5,7 @@
 ;;;; hand-written `TerminalBackendSession'.  Both are classes here, because both
 ;;;; are interfaces a provider satisfies by implementing members.
 
-(in-package #:dsh.terminal.terminal/tests)
+(in-package #:eikonal.harness.terminal.terminal/tests)
 
 (def-suite terminal-suite
   :description "The owner-scoped PTY session registry: backend registration, publication, ownership fencing, interaction, and disposal.")
@@ -269,7 +269,7 @@ the case, because a synchronous spawn cannot leave a call outstanding."))
 (defmethod terminal-backend-spawn ((backend self-disposing-backend) spec)
   (declare (ignore spec))
   (setf (gethash (self-disposing-backend-owner backend)
-                 (dsh.terminal.terminal::%disposed-owners
+                 (eikonal.harness.terminal.terminal::%disposed-owners
                   (self-disposing-backend-service backend)))
         t)
   (let ((session (make-instance 'stub-session :motd "stub ready" :pid nil)))

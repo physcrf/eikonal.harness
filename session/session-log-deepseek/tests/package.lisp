@@ -8,8 +8,8 @@
 ;;;; and FIVEAM are imported, because each mounted fixture or each case drives
 ;;;; one of them.
 
-(defpackage #:dsh.session.session-log-deepseek/tests
-  (:use #:cl #:fiveam #:dsh.session.session-log-deepseek)
+(defpackage #:eikonal.harness.session.session-log-deepseek/tests
+  (:use #:cl #:fiveam #:eikonal.harness.session.session-log-deepseek)
   (:import-from #:cordis
                 #:make-context
                 #:context-plugin
@@ -21,7 +21,7 @@
                 #:plugin-spec-name
                 #:plugin-spec-inject
                 #:plugin-spec-callback)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:+session-format-version+
                 #:session-id
@@ -42,10 +42,10 @@
                 #:event-seq
                 #:event-data
                 #:event-time)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message
                 #:create-assistant-message)
-  (:import-from #:dsh.llm.deepseek-llm-api-extensions
+  (:import-from #:eikonal.harness.llm.deepseek-llm-api-extensions
                 #:deepseek-llm-api-extensions
                 #:api-extensions-prepare
                 #:api-extensions-fields

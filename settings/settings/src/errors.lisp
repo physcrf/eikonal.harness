@@ -39,7 +39,7 @@
 ;;;;     So no two sites merge, unlike the sibling modules where one template
 ;;;;     carried several labels.
 
-(in-package #:dsh.settings.settings)
+(in-package #:eikonal.harness.settings.settings)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

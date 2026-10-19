@@ -5,7 +5,7 @@
 ;;;; service back through `ctx.subprocess'; everything here goes through the
 ;;;; plugin, never around it.
 
-(in-package #:dsh.subprocess.subprocess-local/tests)
+(in-package #:eikonal.harness.subprocess.subprocess-local/tests)
 
 (in-suite subprocess-local-suite)
 

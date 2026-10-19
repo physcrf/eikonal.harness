@@ -38,7 +38,7 @@
 ;;;; checkpoint (see CHECKPOINT.LISP).  `compaction/summary' and
 ;;;; `compaction/prune' state the shadow price of the replacement that follows
 ;;;; them, which is the shared shadow-price protocol.  The event names themselves
-;;;; are registered in DSH.CORE.SESSION's `+KNOWN-SESSION-EVENT-TYPES+', which is
+;;;; are registered in EIKONAL.HARNESS.CORE.SESSION's `+KNOWN-SESSION-EVENT-TYPES+', which is
 ;;;; where a declaration merge lands in this port.
 ;;;;
 ;;;; Three differences from the original:
@@ -46,7 +46,7 @@
 ;;;;   The closed unions are keyword lists with predicates
 ;;;;     `CompactionTrigger' and `ManualCompactionErrorCode' are string unions
 ;;;;     upstream, so `member' can validate by EQL here — the reading
-;;;;     DSH.JOBS.JOBS's vocabulary takes for its own unions.
+;;;;     EIKONAL.HARNESS.JOBS.JOBS's vocabulary takes for its own unions.
 ;;;;   The result shape is a plist with named readers
 ;;;;     `CompactionResult' is a shape of plain data.  A plist carries the same
 ;;;;     shape, so each member has a reader here in place of the original's
@@ -58,7 +58,7 @@
 ;;;;     so a backend depends on no agent package.  They are plists a caller
 ;;;;     builds, documented above rather than spelled as classes.
 
-(in-package #:dsh.compaction.compaction)
+(in-package #:eikonal.harness.compaction.compaction)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Closed vocabularies
@@ -69,7 +69,7 @@
 
 `:pressure' is the normal threshold and `:context-overflow' a provider-confirmed
 overflow, which may force a useful balanced reduction even below the threshold.
-A parameter rather than a constant for the reason DSH.JOBS.JOBS's vocabularies
+A parameter rather than a constant for the reason EIKONAL.HARNESS.JOBS.JOBS's vocabularies
 are.")
 
 (defparameter +manual-compaction-error-codes+

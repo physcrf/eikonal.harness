@@ -18,7 +18,7 @@
 ;;;;     JSON false here, so the choice is made by a separate supplied-p flag: a
 ;;;;     `complete' call passes no blocker at all rather than an empty one.
 
-(in-package #:dsh.goal.tool-goal)
+(in-package #:eikonal.harness.goal.tool-goal)
 
 (defparameter +grounding+
   (concatenate 'string

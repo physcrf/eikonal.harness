@@ -26,7 +26,7 @@
 ;;;;     reader directly, and the same `seq === index' append contract applies,
 ;;;;     so the slice end is one past the last completed turn's sequence.
 
-(in-package #:dsh.subagent.subagent-fork-in-process)
+(in-package #:eikonal.harness.subagent.subagent-fork-in-process)
 
 (defparameter +fork-provider-name+ "fork"
   "The provider key a fork backend registers under unless configured otherwise.")

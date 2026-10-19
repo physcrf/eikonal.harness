@@ -1,9 +1,9 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:dsh.session.session-persistence/tests
-  (:use #:cl #:fiveam #:dsh.session.session-persistence)
-  (:import-from #:dsh.core.session
+(defpackage #:eikonal.harness.session.session-persistence/tests
+  (:use #:cl #:fiveam #:eikonal.harness.session.session-persistence)
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+)
   (:export #:run-tests))

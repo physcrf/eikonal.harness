@@ -38,7 +38,7 @@
 ;;;;     through MISSING-TOKEN-METER-ERROR, the reading every seam in this port
 ;;;;     takes.
 
-(in-package #:dsh.compaction.compaction-basic)
+(in-package #:eikonal.harness.compaction.compaction-basic)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -47,7 +47,7 @@
 (defconstant +token-meter-service-name+ 'token-meter
   "The name the conversation meter registers under, as a context key.
 
-See DSH.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why this port's service names are
+See EIKONAL.HARNESS.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why this port's service names are
 symbols a consumer imports rather than strings it spells.")
 
 ;;; ---------------------------------------------------------------------------

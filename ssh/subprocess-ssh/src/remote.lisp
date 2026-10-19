@@ -13,7 +13,7 @@
 ;;;;   Exit facts are a plist
 ;;;;     `(:exit-code N|NIL :signal "NAME"|NIL)' is the seam's `SubprocessOutcome'.
 
-(in-package #:dsh.ssh.subprocess-ssh)
+(in-package #:eikonal.harness.ssh.subprocess-ssh)
 
 (defun remote-environment (environment)
   "ENVIRONMENT as the alist a remote spawn request carries, or NIL when it was absent.
@@ -44,5 +44,5 @@ fields are nullable — and a caller that treats `0' as success must not see a s
   "OUTCOME validated as a remote helper's exit facts, answering it normalized."
   (unless (and (consp outcome) (stringp (first outcome)))
     (error "exit facts must be an object"))
-  (remote-outcome (dsh.util.json:json-object-field outcome "exitCode")
-                  (dsh.util.json:json-object-field outcome "signal")))
+  (remote-outcome (eikonal.harness.util.json:json-object-field outcome "exitCode")
+                  (eikonal.harness.util.json:json-object-field outcome "signal")))

@@ -5,7 +5,7 @@
 ;;;; task semantics live in `ctx.jobs' — so this stub is all an implementation owes
 ;;;; the abstract class.
 
-(in-package #:dsh.shell.shell/tests)
+(in-package #:eikonal.harness.shell.shell/tests)
 
 (in-suite shell-suite)
 

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- timestamps, durations, and one reading
 
-(in-package #:dsh.context.time-context/tests)
+(in-package #:eikonal.harness.context.time-context/tests)
 
 (def-suite time-context-suite :description "The time-context request clock.")
 
@@ -160,13 +160,13 @@
 (test the-definition-states-its-key-and-version
   (let ((definition (time-context-projection-definition)))
     (is (equal "timeContext"
-               (dsh.session.session-projection:projection-definition-key definition)))
-    (is (= 2 (dsh.session.session-projection:projection-definition-state-version definition)))
+               (eikonal.harness.session.session-projection:projection-definition-key definition)))
+    (is (= 2 (eikonal.harness.session.session-projection:projection-definition-state-version definition)))
     ;; The init answers the persisted empty shape.
-    (let ((initial (funcall (dsh.session.session-projection:projection-definition-init definition)
+    (let ((initial (funcall (eikonal.harness.session.session-projection:projection-definition-init definition)
                             nil 0)))
       (is (consp initial))
-      (is (null (dsh.util.json:json-object-field initial "last-injection-time"))))))
+      (is (null (eikonal.harness.util.json:json-object-field initial "last-injection-time"))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Installing the plugin
@@ -176,10 +176,10 @@
   (let ((ctx (cordis:make-context)))
     ;; The registry is the service the plugin consumes; mounting it is what the
     ;; composition does before this plugin loads.
-    (cordis:context-plugin ctx 'dsh.session.session-projection:session-projection-registry)
+    (cordis:context-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (install-time-context ctx (list :time-zone "+02:00"))
     ;; The projection's key is registered, which is what the pre-step listener
     ;; reads.
     (is (not (null (cordis:context-get
                     ctx
-                    dsh.session.session-projection:+session-projections-service-name+))))))
+                    eikonal.harness.session.session-projection:+session-projections-service-name+))))))

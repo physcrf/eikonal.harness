@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 ;;;;
-;;;; The system name is the upstream package path, so this is DSH.CORE.TOOLS for
+;;;; The system name is the upstream package path, so this is EIKONAL.HARNESS.CORE.TOOLS for
 ;;;; `packages/core/tools'.  Its files land batch by batch: the schema layer
 ;;;; (JSON-SCHEMA, SCHEMA, TS-TYPES, PY-TYPES) first, then the runtime (INDEX),
 ;;;; the PTC bridge and the registry it belongs to, and the fixture factory
@@ -14,9 +14,9 @@
 ;;;; framework itself, which reads better spelled out at the few sites that use
 ;;;; it than imported wholesale.
 
-(defpackage #:dsh.core.tools
+(defpackage #:eikonal.harness.core.tools
   (:use #:cl)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error
                 #:harness-error-code
                 #:harness-error-message
@@ -24,23 +24,24 @@
                 #:create-user-message
                 #:content-block-type
                 #:content-block-text)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:is-json-value
                 #:assert-never
                 #:snapshot-json-value
                 #:deep-freeze)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
+                #:json-null-p
                 #:json-object-p
                 #:json-object-field
                 #:json-stringify)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-aborted-p
                 #:abort-signal-reason
                 #:abort-signal-abort
                 #:abort-signal-listen)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:scope-of
                 #:scope-target
                 #:layer-empty-p
@@ -57,31 +58,31 @@
                 #:scoped-layers-peek
                 #:scoped-layers-chain-layers
                 #:scoped-layers-effect)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-section
                 #:system-prompt-tools
                 #:system-prompt-get-section-order)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-append
                 #:session-header
                 #:session-header-cwd)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-ctx
                 #:agent-session)
-  (:import-from #:dsh.session.working-directory
+  (:import-from #:eikonal.harness.session.working-directory
                 #:+working-directory-service-name+
                 #:working-directory-service-ensure)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:+escalation-targets+
                 #:validate-escalation-args
                 #:approve-escalation
                 #:escalation-approver
                 #:escalation-approver-request)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-resolve)
-  (:import-from #:dsh.ptc-runtime.ptc-runtime
+  (:import-from #:eikonal.harness.ptc-runtime.ptc-runtime
                 #:+ptc-runtime-service-name+
                 #:ptc-runtime-language
                 #:ptc-runtime-program-format
@@ -90,7 +91,7 @@
                 #:ptc-runtime-timeout
                 #:ptc-runtime-resolve
                 #:ptc-runtime-run)
-  (:import-from #:dsh.interaction.user-approval
+  (:import-from #:eikonal.harness.interaction.user-approval
                 #:+approval-service-name+
                 #:approval-service-request)
   (:export
@@ -148,6 +149,9 @@
    #:sandbox-permissions-unsupported-error
    #:define-tool-timeout-error
    #:define-tool-timeout-error-name
+   #:define-tool-retryable-error
+   #:define-tool-retryable-error-name
+   #:define-tool-retryable-error-value
    ;; json-schema.lisp --- the enforced raw JSON Schema subset
    #:json-schema-error
    #:json-schema-error-violations
@@ -173,6 +177,49 @@
    ;; py-types.lisp --- the Python SDK projection
    #:json-schema-to-py
    #:render-tools-sdk-py
+   ;; recovery.lisp --- the restarts a failed call and a refused approval offer
+   #:tool-call-failed
+   #:tool-call-failed-cause
+   #:tool-call-failed-exec
+   #:tool-call-failed-attempt
+   #:tool-approval-refused
+   #:tool-approval-refused-outcome
+   #:tool-approval-refused-tool-name
+   #:tool-approval-refused-call-id
+   #:tool-approval-refused-attempt
+   #:tool-retry-exhausted-error
+   #:tool-retry-exhausted-error-tool-name
+   #:tool-retry-exhausted-error-attempts
+   #:tool-recovery-aborted-error
+   #:tool-recovery-unavailable-error
+   #:tool-recovery-unavailable-error-restart
+   #:*max-tool-retry-attempts*
+   #:*max-approval-retries*
+   #:retry-tool-call
+   #:continue-tool-call
+   #:abort-tool-call
+   #:retry-approval
+   #:deny-approval
+   ;; result.lisp --- the typed consumer-side view of one result
+   #:tool-result
+   #:tool-result-p
+   #:tool-result-from-plist
+   #:tool-result-to-plist
+   #:tool-result-content
+   #:tool-result-is-error-p
+   #:tool-result-value
+   #:tool-result-error
+   #:tool-result-error-info
+   #:tool-result-meta
+   #:tool-result-meta-present-p
+   #:tool-result-additional-contexts
+   #:tool-result-additional-contexts-present-p
+   #:tool-result-concludes-turn-p
+   #:tool-stage
+   #:make-tool-stage
+   #:tool-stage-kind
+   #:tool-stage-exec
+   #:tool-stage-result
    ;; index.lisp --- the registry, its pipeline, and the PTC bridge
    #:tool-runtime
    #:+tool-runtime-service-name+
@@ -200,7 +247,9 @@
    #:tool-runtime-get
    #:tool-runtime-schemas
    #:tool-runtime-execution-mode
+   #:tool-runtime-recovery-policy
    #:tool-runtime-present-as
+   #:tool-value->json
    #:tool-aborted-result
    #:tool-aborted-before-dispatch-result
    #:render-value

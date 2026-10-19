@@ -13,7 +13,7 @@
 ;;;; eviction, the 4 MiB retention limit, coalesced-node rollovers) are in
 ;;;; SESSION.LISP, where the terminal they need lives.
 
-(in-package #:dsh.terminal.terminal-bash/tests)
+(in-package #:eikonal.harness.terminal.terminal-bash/tests)
 
 (in-suite terminal-bash-suite)
 

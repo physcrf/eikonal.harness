@@ -33,7 +33,7 @@
 ;;;;   The locator and the hint are read through accessors
 ;;;;     The original imports both types and reads `ref.locator` and
 ;;;;     `ref.retrievalHint` off the object; here they are plist keys read through
-;;;;     DSH.SPILL.SPILL's accessors, which is why the import is a real dependency
+;;;;     EIKONAL.HARNESS.SPILL.SPILL's accessors, which is why the import is a real dependency
 ;;;;     rather than a type-only one.
 ;;;;
 ;;;;   The scan is spelled with SEARCH
@@ -42,7 +42,7 @@
 ;;;;     the text up to the final close paren — is the SUBSEQ that stops one
 ;;;;     character short of the end.
 
-(in-package #:dsh.spill.spill-policy)
+(in-package #:eikonal.harness.spill.spill-policy)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The spelling

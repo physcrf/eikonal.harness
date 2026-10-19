@@ -45,7 +45,7 @@
 ;;;;     `src/invariant.ts` belongs to `dsh-invariants`, which this port records
 ;;;;     as not ported, so there is nothing for it to declare.
 
-(in-package #:dsh.fs.fs-observation-policy)
+(in-package #:eikonal.harness.fs.fs-observation-policy)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The gate
@@ -138,7 +138,7 @@ tool call unable to satisfy the prior-observation policy."
 CONFIG is unused: this plugin reads no configuration and injects no service,
 because it operates only on its own state.  The event names are written here
 rather than imported, which the port's event bus supports: a listener is keyed by
-the name's printed form, so this reaches the same list DSH.FS.FS documents."
+the name's printed form, so this reaches the same list EIKONAL.HARNESS.FS.FS documents."
   (declare (ignore config))
   (let ((gate (make-observed-state-gate)))
     (cordis:context-effect

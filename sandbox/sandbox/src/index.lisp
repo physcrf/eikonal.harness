@@ -21,7 +21,7 @@
 ;;;;     it was registered under, and its convention for a camelCase property is a
 ;;;;     kebab-case symbol, so the name is +SANDBOX-SERVICE-NAME+ and a consumer
 ;;;;     imports that constant rather than writing the spelling twice.  See
-;;;;     DSH.PTC-RUNTIME.PTC-RUNTIME for the same decision.
+;;;;     EIKONAL.HARNESS.PTC-RUNTIME.PTC-RUNTIME for the same decision.
 ;;;;
 ;;;;   The abstract method is a generic function
 ;;;;     `confine' is abstract upstream and a generic function here, whose base
@@ -32,7 +32,7 @@
 ;;;;     has no counterpart: TYPEP and the class name carry what the original's `name'
 ;;;;     field carried, and HARNESS-ERROR-CODE carries the code.
 ;;;;     MAKE-SANDBOX-UNAVAILABLE-ERROR is the constructor, as MAKE-FS-ERROR is
-;;;;     DSH.FS.FS's.
+;;;;     EIKONAL.HARNESS.FS.FS's.
 ;;;;
 ;;;;   The interfaces have no runtime counterpart
 ;;;;     `SandboxExecutionPolicy', `SandboxPolicy', `ConfinedArgv',
@@ -48,16 +48,16 @@
 ;;;;     file reads one.
 ;;;;
 ;;;;   `AbortSignal' is the timeout package's signal, named in docstrings only
-;;;;     The cancellation argument is a DSH.UTIL.TIMEOUT:ABORT-SIGNAL.  Nothing here
+;;;;     The cancellation argument is a EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL.  Nothing here
 ;;;;     reads it, so the type is named rather than imported, which keeps that
-;;;;     dependency off this package — the choice DSH.PTC-RUNTIME made as well.
+;;;;     dependency off this package — the choice EIKONAL.HARNESS.PTC-RUNTIME made as well.
 ;;;;
 ;;;;   The `declare module' augmentation is not ported
 ;;;;     `interface Context { sandbox: SandboxProvider }' is a compile-time
 ;;;;     declaration with no runtime counterpart; a consumer resolves the service by
 ;;;;     +SANDBOX-SERVICE-NAME+ instead.
 
-(in-package #:dsh.sandbox.sandbox)
+(in-package #:eikonal.harness.sandbox.sandbox)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Shared spellings
@@ -98,7 +98,7 @@ failure.  A parameter rather than a constant because SBCL compares a constant's
 new value with the old one by EQL when it reloads a fasl, and two equal strings are
 never EQL.")
 
-(define-condition sandbox-unavailable-error (dsh.llm.llm:harness-error) ()
+(define-condition sandbox-unavailable-error (eikonal.harness.llm.llm:harness-error) ()
   (:documentation
    "Signalled when SANDBOX-CONFINE cannot enforce the requested mode.
 
@@ -167,7 +167,7 @@ reachable only as `my-sandbox' and would leave a consumer that reads
 The name has to be pinned in a :BEFORE method on this base class rather than in an
 :AFTER method: CLOS runs :AFTER methods least-specific first, so SERVICE's own
 :AFTER — the one that registers — would run before any :AFTER written on a subclass.
-See DSH.PTC-RUNTIME.PTC-RUNTIME:INITIALIZE-INSTANCE for the long form.
+See EIKONAL.HARNESS.PTC-RUNTIME.PTC-RUNTIME:INITIALIZE-INSTANCE for the long form.
 
 The caller's NAME is read from the keyword arguments rather than from the slot,
 because a :BEFORE method runs before the slot initargs are stored, so the slot is
@@ -207,7 +207,7 @@ agentless calls, which fall back to per-call backend state.  Defaulting and
 resolution are an explicit step at the consumer boundary; the provider treats the
 policy as fully specified.
 
-SIGNAL is a DSH.UTIL.TIMEOUT:ABORT-SIGNAL for cancellation while the provider
+SIGNAL is a EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL for cancellation while the provider
 resolves the policy and runner.
 
 Answers the original's `ConfinedArgv' as a plist:

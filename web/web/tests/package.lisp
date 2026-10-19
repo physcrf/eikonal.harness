@@ -10,10 +10,10 @@
 ;;;; cases assert the code a refused call carries, which is the harness base's
 ;;;; reader rather than a name this module re-exports.
 
-(defpackage #:dsh.web.web/tests
-  (:use #:cl #:fiveam #:cordis #:dsh.web.web)
-  (:import-from #:dsh.llm.llm
+(defpackage #:eikonal.harness.web.web/tests
+  (:use #:cl #:fiveam #:cordis #:eikonal.harness.web.web)
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error-code)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)
   (:export #:run-tests))

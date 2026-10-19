@@ -61,7 +61,7 @@
 ;;;;     key renders as its lowercase name, which is how the diagnostic names the
 ;;;;     upstream field.
 
-(in-package #:dsh.plan.plan-mode)
+(in-package #:eikonal.harness.plan.plan-mode)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -143,7 +143,7 @@ fold never produces one.")
 (defun %plan-running (state)
   "STATE's running selection command, or NIL when none is outstanding."
   (let ((running (getf state :running)))
-    (if (eq running 'null) nil running)))
+    (if (json-null-p running) nil running)))
 
 (defun %plan-apply (state event)
   "The plan fold: the latest plan selection, committed mode, and header snapshot.
@@ -204,7 +204,7 @@ A selection is pending when its target differs from the logged mode and no later
          (wanted (if running (getf running :wanted) (getf state :wanted)))
          (active (getf state :active)))
     (list :active active
-          :pending (and (not (eq wanted 'null))
+          :pending (and (not (json-null-p wanted))
                         (not (eql wanted active))))))
 
 (defparameter +plan-projection-definition+
@@ -373,7 +373,7 @@ The narration is already one sentence, so it is its own summary; the `:form' is
 `notice' because a carrier presents it as one."
   (let ((told (%logged-active-at-last-header (cordis:service-ctx controller)
                                              session)))
-    (if (or (eq told 'null) (eql told target))
+    (if (or (json-null-p told) (eql told target))
         nil
         (let ((text (if target
                         "The user switched this session to plan mode."

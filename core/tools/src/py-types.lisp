@@ -62,7 +62,7 @@
 ;;;;     walk is iterative because a single tool schema may nest a hundred
 ;;;;     thousand deep, which is past what the call stack holds.
 
-(in-package #:dsh.core.tools)
+(in-package #:eikonal.harness.core.tools)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary

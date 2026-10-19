@@ -17,7 +17,7 @@
 ;;;; Downstream (out-of-repo) plugin events are outside the list by
 ;;;; construction, which is what the marker covers.
 
-(in-package #:dsh.core.session)
+(in-package #:eikonal.harness.core.session)
 
 (defparameter +known-session-event-types+
   (let ((table (make-hash-table :test #'eq)))

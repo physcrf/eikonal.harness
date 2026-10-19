@@ -1,12 +1,12 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.hooks-codex
+(defpackage #:eikonal.harness.experimental.hooks-codex
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-object-p
                 #:json-parse)
-  (:import-from #:dsh.experimental.hook-protocol
+  (:import-from #:eikonal.harness.experimental.hook-protocol
                 #:run-hook-point
                 #:merged-decision
                 #:merged-reason

@@ -1,22 +1,22 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.preset.agent-preset-registry/tests
+(defpackage #:eikonal.harness.preset.agent-preset-registry/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-of
                 #:scope-ctx
                 #:scope-dispose)
-  (:import-from #:dsh.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent-loop
                 #:+turn-boundary-projection-definition+)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:session-projection-registry
                 #:session-projection-registry-state-of
                 #:session-projection-registry-register
                 #:+session-projections-service-name+)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-create
                 #:session-append
                 #:session-events
@@ -28,9 +28,9 @@
                 #:entry-tree-root
                 #:entry-tree-entries
                 #:entry-group-update)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.preset.agent-preset-registry
+  (:import-from #:eikonal.harness.preset.agent-preset-registry
                 #:make-agent-preset-row
                 #:agent-preset-row-id
                 #:agent-preset-row-default-p

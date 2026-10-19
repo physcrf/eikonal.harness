@@ -1,8 +1,8 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.auto-review
+(defpackage #:eikonal.harness.experimental.auto-review
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-object-p
                 #:json-parse)

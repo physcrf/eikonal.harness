@@ -5,7 +5,7 @@
 ;;;; fresh child a parent without a completed turn gets, and the continuable
 ;;;; contribution that captures its prefix once.
 
-(in-package #:dsh.subagent.subagent-fork-in-process/tests)
+(in-package #:eikonal.harness.subagent.subagent-fork-in-process/tests)
 
 (in-suite fork-suite)
 
@@ -34,16 +34,16 @@
       (is (plusp after-one))
       ;; An in-flight turn is unbalanced and cannot be a seed: the prefix stops
       ;; at the last completed turn.
-      (dsh.core.session:session-append session :turn/start (list :turn 2))
+      (eikonal.harness.core.session:session-append session :turn/start (list :turn 2))
       (is (= after-one (length (completed-turn-prefix parent))))
       ;; A second completed turn extends it, and the prefix still ends on a
       ;; `turn/end`.
-      (dsh.core.session:session-append session :turn/end
+      (eikonal.harness.core.session:session-append session :turn/end
                                        (list :turn 2 :reason (list :kind :completed)))
       (let ((prefix (completed-turn-prefix parent)))
         (is (> (length prefix) after-one))
         (is (eq :turn/end
-                (dsh.core.session:event-type (aref prefix (1- (length prefix))))))))))
+                (eikonal.harness.core.session:event-type (aref prefix (1- (length prefix))))))))))
 
 (test a-forked-child-inherits-the-completed-turn-prefix
   (let* ((fixture (provider-fixture-for :script (list (text-response "child"))))
@@ -59,10 +59,10 @@
       ;; The child's log begins with that prefix, event for event.
       (is (>= (length events) (length prefix)))
       (is (every (lambda (index)
-                   (and (eq (dsh.core.session:event-type (aref events index))
-                            (dsh.core.session:event-type (aref prefix index)))
-                        (= (dsh.core.session:event-seq (aref events index))
-                           (dsh.core.session:event-seq (aref prefix index)))))
+                   (and (eq (eikonal.harness.core.session:event-type (aref events index))
+                            (eikonal.harness.core.session:event-type (aref prefix index)))
+                        (= (eikonal.harness.core.session:event-seq (aref events index))
+                           (eikonal.harness.core.session:event-seq (aref prefix index)))))
                  (loop for index from 0 below (length prefix) collect index))))))
 
 (test a-fork-with-no-completed-turn-starts-fresh

@@ -6,7 +6,7 @@
 ;;;; states the three answers and the cursor they are computed from, which is what
 ;;;; the replacement owes.
 
-(in-package #:dsh.terminal.terminal-bash/tests)
+(in-package #:eikonal.harness.terminal.terminal-bash/tests)
 
 (in-suite terminal-bash-suite)
 

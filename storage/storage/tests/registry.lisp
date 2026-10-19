@@ -1,6 +1,6 @@
 ;;;; registry.lisp --- the named-backend table and the unit-name vocabulary
 
-(in-package #:dsh.storage.storage/tests)
+(in-package #:eikonal.harness.storage.storage/tests)
 
 (in-suite storage-suite)
 

@@ -19,7 +19,7 @@
 ;;;;     `call' pauses the clock around the invoke; `fire' reports a rejected
 ;;;;     fire-and-forget call rather than answering it.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defstruct (api-binding
             (:constructor make-api-binding (&key mod clock invoke timers report)))

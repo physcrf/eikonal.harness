@@ -7,7 +7,7 @@
 ;;;; is where the tool reaches for them, and the live Agent registry is real: the
 ;;;; status a case asserts is the one an Agent actually carries.
 
-(in-package #:dsh.subagent.tool-subagent-control/tests)
+(in-package #:eikonal.harness.subagent.tool-subagent-control/tests)
 
 (def-suite list-agents-suite
   :description "The list_agents discovery tool: its model-facing shape, its row projection, and its renderer.")
@@ -36,9 +36,9 @@ placeholder subagent service, and both listings replaced by FIXTURE's canned row
 Each listing records the call it received, which is how a case observes the
 durable id and the signal the tool scanned under."
   `(let* ((children-original
-            (symbol-function 'dsh.subagent.subagent:subagent-runtime-list-children))
+            (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-list-children))
           (descendants-original
-            (symbol-function 'dsh.subagent.subagent:subagent-runtime-list-descendants))
+            (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-list-descendants))
           (,fixture (make-list-fixture :ctx (cordis:make-context))))
      (unwind-protect
           (progn
@@ -46,20 +46,20 @@ durable id and the signal the tool scanned under."
                                     (list :placeholder t))
             (mount-agent-loop-test-dependencies (list-fixture-ctx ,fixture))
             (setf (list-fixture-caller ,fixture) (list-agents-agent ,fixture "caller")
-                  (symbol-function 'dsh.subagent.subagent:subagent-runtime-list-children)
+                  (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-list-children)
                   (lambda (runtime parent signal)
                     (declare (ignore runtime))
                     (push (list parent signal) (list-fixture-children-calls ,fixture))
                     (list-fixture-children ,fixture))
-                  (symbol-function 'dsh.subagent.subagent:subagent-runtime-list-descendants)
+                  (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-list-descendants)
                   (lambda (runtime parent signal)
                     (declare (ignore runtime))
                     (push (list parent signal) (list-fixture-descendant-calls ,fixture))
                     (list-fixture-descendants ,fixture)))
             ,@body)
-       (setf (symbol-function 'dsh.subagent.subagent:subagent-runtime-list-children)
+       (setf (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-list-children)
              children-original
-             (symbol-function 'dsh.subagent.subagent:subagent-runtime-list-descendants)
+             (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-list-descendants)
              descendants-original))))
 
 (defun continuable-row (id label &key parent depth)

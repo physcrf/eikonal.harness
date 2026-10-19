@@ -25,7 +25,7 @@
 ;;;; `STRING-TRIM` here removes the ASCII ones.  A spec whose only space is a
 ;;;; non-breaking one is refused as a package name rather than trimmed away.
 
-(in-package #:dsh.boot.plugin-manager)
+(in-package #:eikonal.harness.boot.plugin-manager)
 
 (define-condition invalid-install-spec-error (error)
   ((spec :initarg :spec :reader invalid-install-spec-error-spec)
@@ -62,7 +62,7 @@ is a non-breaking one is refused here as a package name rather than trimmed.")
 
 (defun %absolute-p (path)
   "Return T when PATH is absolute, which is `path.isAbsolute` on POSIX."
-  (dsh.util.home-paths:absolute-path-p path))
+  (eikonal.harness.util.home-paths:absolute-path-p path))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The patterns, in the order the original tests them

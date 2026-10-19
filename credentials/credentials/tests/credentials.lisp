@@ -1,6 +1,6 @@
 ;;;; credentials.lisp --- the grammars and the seam over the memory provider
 
-(in-package #:dsh.credentials.credentials/tests)
+(in-package #:eikonal.harness.credentials.credentials/tests)
 
 (in-suite credentials-suite)
 

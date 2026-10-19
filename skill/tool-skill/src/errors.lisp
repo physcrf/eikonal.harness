@@ -21,7 +21,7 @@
 ;;;;     friends — and the ported tests assert those substrings, so each class
 ;;;;     reads its slots rather than carrying one rendered sentence.
 
-(in-package #:dsh.skill.tool-skill)
+(in-package #:eikonal.harness.skill.tool-skill)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

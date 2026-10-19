@@ -24,7 +24,7 @@
 ;;;;     condition carrying the message is what that path reads, so it takes no
 ;;;;     harness code to route on.
 
-(in-package #:dsh.goal.goal)
+(in-package #:eikonal.harness.goal.goal)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The domain refusals

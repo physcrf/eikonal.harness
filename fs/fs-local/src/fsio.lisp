@@ -77,7 +77,7 @@
 ;;;;
 ;;;;   A missing parent directory is created with UIOP
 ;;;;     `mkdir(directory, {recursive: true})` becomes
-;;;;     DSH.UTIL.ATOMIC-WRITE:ENSURE-DIRECTORIES, which creates missing
+;;;;     EIKONAL.HARNESS.UTIL.ATOMIC-WRITE:ENSURE-DIRECTORIES, which creates missing
 ;;;;     ancestors at a stated mode.  A second copy of that walk would be a second
 ;;;;     place for the missing-ancestor and existing-component cases to drift.
 ;;;;
@@ -102,7 +102,7 @@
 ;;;;     and that refusal now names the file's closest region so the next quote can
 ;;;;     be copied from it.
 
-(in-package #:dsh.fs.fs-local)
+(in-package #:eikonal.harness.fs.fs-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Constants
@@ -187,7 +187,7 @@ cannot exist, so both are \"absent\" rather than a real failure."
 
 The original also translates a mid-operation `AbortError`; nothing here can be
 aborted mid-operation, so the pre-operation check is the whole mechanism."
-  (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+  (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
     (error (make-fs-error (format nil "~a aborted" verb) +fs-aborted-code+))))
 
 ;;; ---------------------------------------------------------------------------
@@ -231,7 +231,7 @@ file."
 
 (defun %join (base &rest segments)
   "BASE with SEGMENTS appended."
-  (apply #'dsh.util.home-paths:join-path base segments))
+  (apply #'eikonal.harness.util.home-paths:join-path base segments))
 
 (defun local-display-path (cwd path)
   "The absolute display spelling of PATH resolved against CWD.
@@ -241,16 +241,16 @@ A relative CWD is anchored to the working directory first.  A PATH carrying a
 kernel — not a lexical fold — decides what the traversal reaches; everything
 else is normalized, which is what `path.resolve` does.  The result is a display
 path only: the stable identity comes from RESOLVE-LOCAL-TARGET's realpath."
-  (let* ((absolute-cwd (if (dsh.util.home-paths:absolute-path-p cwd)
+  (let* ((absolute-cwd (if (eikonal.harness.util.home-paths:absolute-path-p cwd)
                            cwd
                            (%join (namestring (uiop:getcwd)) cwd)))
-         (raw (if (dsh.util.home-paths:absolute-path-p path)
+         (raw (if (eikonal.harness.util.home-paths:absolute-path-p path)
                   path
                   (format nil "~a/~a" absolute-cwd path))))
     (if (%parent-component-p raw)
         raw
-        (dsh.util.home-paths:normalize-path
-         (if (dsh.util.home-paths:absolute-path-p path)
+        (eikonal.harness.util.home-paths:normalize-path
+         (if (eikonal.harness.util.home-paths:absolute-path-p path)
              path
              (%join cwd path))))))
 
@@ -871,7 +871,7 @@ staged is preserved and this write is refused with FS_NOT_OBSERVED."
                                  (format nil ".~a.~a.~a.tmpdir"
                                          (%basename absolute-path)
                                          (sb-posix:getpid)
-                                         (dsh.util.crypto:random-uuid)))))
+                                         (eikonal.harness.util.crypto:random-uuid)))))
          (temp-path (%join staging-dir
                            (or (and (getf internals :temp-name)
                                     (funcall (getf internals :temp-name) absolute-path))
@@ -879,7 +879,7 @@ staged is preserved and this write is refused with FS_NOT_OBSERVED."
          (remove (or (getf internals :remove-staging-dir) #'%remove-staging-dir))
          (stream nil)
          (staging-created nil))
-    (dsh.util.atomic-write:ensure-directories
+    (eikonal.harness.util.atomic-write:ensure-directories
      (uiop:ensure-directory-pathname directory) #o777)
     (%throw-if-aborted signal "write")
     (handler-case

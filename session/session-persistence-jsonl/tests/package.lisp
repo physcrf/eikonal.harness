@@ -1,23 +1,23 @@
 ;;;; package.lisp --- test package for phase A of the JSONL backend port
 
-(defpackage #:dsh.session.session-persistence-jsonl/tests
-  (:use #:cl #:fiveam #:dsh.session.session-persistence-jsonl)
-  (:import-from #:dsh.session.session-persistence-jsonl
+(defpackage #:eikonal.harness.session.session-persistence-jsonl/tests
+  (:use #:cl #:fiveam #:eikonal.harness.session.session-persistence-jsonl)
+  (:import-from #:eikonal.harness.session.session-persistence-jsonl
                 ;; A non-exported constant the ported boundary cases compare against.
                 #:+max-safe-integer+)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:session-log-offset)
-  (:import-from #:dsh.session.session-format-catalog
+  (:import-from #:eikonal.harness.session.session-format-catalog
                 #:+session-format-catalog+)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-parse
                 #:json-stringify
                 #:json-object-field)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.session.session-persistence
+  (:import-from #:eikonal.harness.session.session-persistence
                 #:session-handle-read
                 #:session-handle-append
                 #:session-handle-flush

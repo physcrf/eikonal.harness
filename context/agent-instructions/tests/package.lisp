@@ -1,8 +1,8 @@
 ;;;; package.lisp --- package definition for the test suite
 
-(defpackage #:dsh.context.agent-instructions/tests
+(defpackage #:eikonal.harness.context.agent-instructions/tests
   (:use #:cl #:fiveam #:cordis)
-  (:import-from #:dsh.context.agent-instructions
+  (:import-from #:eikonal.harness.context.agent-instructions
                 #:agent-instructions
                 #:+config-schema+
                 #:validate-config
@@ -33,7 +33,7 @@
                 #:reconcile-instruction-context
                 #:agent-instructions-message
                 #:turn-boundary-projection-missing-error)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:session-create
                 #:session-append
@@ -45,7 +45,7 @@
                 #:session-surface
                 #:surface-manager-nodes
                 #:session-events)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-session
                 #:agent-inbox
@@ -58,22 +58,22 @@
                 #:agent-events
                 #:agent-registry
                 #:agent-dispatch-waterfall)
-  (:import-from #:dsh.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent-loop
                 #:+turn-boundary-projection-definition+
                 #:+agent-loop-service-name+)
-  (:import-from #:dsh.test-support.agent-loop-testkit
+  (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:mount-agent-loop-test-dependencies
                 #:mount-agent-loop-test-harness
                 #:agent-loop-test-harness
                 #:harness-create
                 #:harness-claim)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-register)
-  (:import-from #:dsh.fs.fs-local
+  (:import-from #:eikonal.harness.fs.fs-local
                 #:local-file-system)
-  (:import-from #:dsh.fs.fs
+  (:import-from #:eikonal.harness.fs.fs
                 #:+fs-service-name+
                 #:file-system
                 #:file-system-sandbox-mode
@@ -91,26 +91,26 @@
                 #:fs-info-size
                 #:make-fs-error
                 #:+fs-not-found-code+)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:make-replace-surface-op
                 #:event-seq)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime-register
                 #:tool-runtime-execute
                 #:tool-runtime-get
                 #:define-content-tool-fixture)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:join-path)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message
                 #:message-content
                 #:message-source
                 #:message-id
                 #:message-source-kind
                 #:message-source-form)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:normalize-path)
   (:export #:run-tests))

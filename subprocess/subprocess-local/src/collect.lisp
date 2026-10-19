@@ -64,7 +64,7 @@
 ;;;;     of replacement characters.  Everything a command actually prints is valid
 ;;;;     UTF-8 and decodes identically.
 
-(in-package #:dsh.subprocess.subprocess-local)
+(in-package #:eikonal.harness.subprocess.subprocess-local)
 
 (defparameter +utf-8-lossy+
   (list :utf-8 :replacement (code-char #xFFFD))
@@ -182,7 +182,7 @@ ${label}.log'; the name is built here and joined by its caller."
           +default-spill-prefix+
           (sb-posix:getpid)
           (incf *spill-counter*)
-          (%hex-string (dsh.util.crypto:random-octets +spill-random-bytes+))
+          (%hex-string (eikonal.harness.util.crypto:random-octets +spill-random-bytes+))
           label))
 
 (defun %open-spill-file (collector)
@@ -217,7 +217,7 @@ spill-path prediction and symlink planting in a shared temporary directory."
            :reader %collector-chunks)
    ;; One lock for the whole mutable state below: the stream's reader thread pushes
    ;; while a background job's read-output reads from the caller's thread.
-   (lock :initform (sb-thread:make-mutex :name "dsh output collector")
+   (lock :initform (dsh-threads:make-mutex :name "dsh output collector")
          :reader %collector-lock)
    (chunk-start :initform 0 :accessor %collector-chunk-start)
    (bytes :initform 0 :accessor %collector-bytes)
@@ -337,7 +337,7 @@ chunk from then on is appended there; the in-memory tail then drops whole chunks
 from its head, or the head of a single over-cap chunk, until it fits the cap
 again.  The retained window is therefore byte-exact at the cap, which is what a
 diagnostic tail has to be regardless of how the stream was chunked."
-  (sb-thread:with-mutex ((%collector-lock collector))
+  (dsh-threads:with-mutex ((%collector-lock collector))
     (incf (%collector-total collector) (length chunk))
     (let ((max-bytes (output-collector-max-bytes collector)))
       (when (and (not (%collector-spill-disabled-p collector))
@@ -373,7 +373,7 @@ the whole retained tail and the gap is only recoverable from the spill file,
 whose path is reported while the file is intact.  The window starts at
 TOTAL minus the retained byte count, which is the coordinate the first dropped
 chunk moved."
-  (sb-thread:with-mutex ((%collector-lock collector))
+  (dsh-threads:with-mutex ((%collector-lock collector))
     (let* ((window-start (- (%collector-total collector) (%collector-bytes collector)))
            (retained (%retained-octets collector))
            (lossy (< from-byte window-start))

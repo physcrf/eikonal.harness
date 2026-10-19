@@ -15,7 +15,7 @@
 ;;;;     The controller reports `cotTranslation/failed' with a fixed message through a
 ;;;;     RemoteError; `TRANSLATION-FAILURE' answers that pair.
 
-(in-package #:dsh.experimental.client-ui-cot-translation)
+(in-package #:eikonal.harness.experimental.client-ui-cot-translation)
 
 (defparameter +provider-preferences+
   '("bing" "google" "deepseek-account" "deepseek-official")

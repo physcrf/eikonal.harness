@@ -44,7 +44,7 @@
 ;;;;     The original wraps the effect disposer in `() => void dispose()'; the
 ;;;;     effect's own disposer is that thunk here, so it is returned as it is.
 
-(in-package #:dsh.shell.shell-env)
+(in-package #:eikonal.harness.shell.shell-env)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns, and the reserved keys
@@ -54,7 +54,7 @@
   "The name the registry registers under, as a context key.
 
 The original names it with the string \"shellEnv\", which is the property a
-consumer reaches.  See DSH.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why this port's
+consumer reaches.  See EIKONAL.HARNESS.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why this port's
 service names are symbols a consumer imports rather than strings it spells.")
 
 (defparameter +dsh-shell-key+ (concatenate 'string +dsh-env-prefix+ "SHELL")

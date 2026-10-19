@@ -40,7 +40,7 @@
 ;;;;     the initiator through the registry it was built with, builds the headers,
 ;;;;     records the request, and answers the headers.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 

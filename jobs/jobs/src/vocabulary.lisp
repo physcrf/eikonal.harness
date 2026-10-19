@@ -28,7 +28,7 @@
 ;;;;     shapes of plain data.  A plist carries the same shape, so each has a
 ;;;;     reader here in place of the original's property read.  Keyword keys rather
 ;;;;     than the wire's camelCase strings, because nothing serializes a job record
-;;;;     as JSON in this port; see DSH.SHELL.SHELL's vocabulary for the convention.
+;;;;     as JSON in this port; see EIKONAL.HARNESS.SHELL.SHELL's vocabulary for the convention.
 ;;;;   `JobStatus' and the outcome union are keyword vocabularies
 ;;;;     Three string unions upstream become three keyword lists here, so `member'
 ;;;;     can dispatch and validate by EQL.
@@ -48,7 +48,7 @@
 ;;;;     :reported snapshot)'.  Every optional member uses NIL for `undefined', as
 ;;;;     this port spells absence everywhere.
 
-(in-package #:dsh.jobs.jobs)
+(in-package #:eikonal.harness.jobs.jobs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Closed vocabularies

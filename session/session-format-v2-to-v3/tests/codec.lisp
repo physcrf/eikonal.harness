@@ -31,7 +31,7 @@
 ;;;;     the direct stage harness; the delivery-watermark case is ported too,
 ;;;;     but the catalog-only `transformed' validation mode is not restated.
 
-(in-package #:dsh.session.session-format-v2-to-v3/tests)
+(in-package #:eikonal.harness.session.session-format-v2-to-v3/tests)
 
 (in-suite v2-to-v3-suite)
 

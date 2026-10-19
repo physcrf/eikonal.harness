@@ -40,7 +40,7 @@
 ;;;;     Every refusal the fold authors is a GOAL-FOLD-ERROR carrying the upstream
 ;;;;     sentence.
 
-(in-package #:dsh.goal.goal)
+(in-package #:eikonal.harness.goal.goal)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The durable spellings
@@ -161,7 +161,7 @@ An absent member reads `undefined', JSON null reads `null', and JSON true reads
 so the `undefined' spelling is what this renders; no durable goal member whose text
 reaches a caller is meaningfully false."
   (cond ((null value) "undefined")
-        ((eq value 'null) "null")
+        ((json-null-p value) "null")
         ((eq value t) "true")
         ((stringp value) value)
         ((keywordp value) (%key-name value))

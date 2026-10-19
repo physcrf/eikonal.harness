@@ -14,7 +14,7 @@
 ;;;;     `TEAM-MEMBER-NOT-FOUND' is a condition carrying the name, which is the code the
 ;;;;     original puts in its `TeamError'.
 
-(in-package #:dsh.experimental.agent-team)
+(in-package #:eikonal.harness.experimental.agent-team)
 
 (defparameter +member-name-pattern+ "^[a-z0-9]+(?:-[a-z0-9]+)*$"
   "A teammate's model-facing name: lower-case words joined by single hyphens.")

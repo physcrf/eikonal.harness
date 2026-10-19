@@ -6,7 +6,7 @@
 ;;;; metadata are canned through the three discovery operations, which is the
 ;;;; boundary the tool reaches for.
 
-(in-package #:dsh.subagent.tool-subagent/tests)
+(in-package #:eikonal.harness.subagent.tool-subagent/tests)
 
 (in-suite tool-suite)
 

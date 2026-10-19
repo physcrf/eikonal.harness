@@ -15,9 +15,9 @@
 ;;;;   The latest request header is appended as a real header payload
 ;;;;     The original appends `{ header: { config: { … } }, reason: 'initial' }'
 ;;;;     through the session's own `append', and the port appends the same plist —
-;;;;     the fold that resolves it is DSH.CORE.SESSION's FOLD-REQUEST-HEADER.
+;;;;     the fold that resolves it is EIKONAL.HARNESS.CORE.SESSION's FOLD-REQUEST-HEADER.
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 

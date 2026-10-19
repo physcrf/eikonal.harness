@@ -13,7 +13,7 @@
 ;;;;   The icons ride as data URIs
 ;;;;     Each entry embeds its package-owned SVG, exactly as the generated file does.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 (defparameter +on-demand-bundles+
   '("@deepseek-ai/dsh-subagent-claude-code"

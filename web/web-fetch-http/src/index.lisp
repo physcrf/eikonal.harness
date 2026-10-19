@@ -15,7 +15,7 @@
 ;;;;   The config schema gains the transport field
 ;;;;     `Config' validates the five upstream fields.  A sixth, `:fetch', is a
 ;;;;     loose field carrying the transport the port needs where the original calls
-;;;;     the platform's `fetch'; without one DSH.UTIL.HTTP:HTTP-REQUEST stands.
+;;;;     the platform's `fetch'; without one EIKONAL.HARNESS.UTIL.HTTP:HTTP-REQUEST stands.
 ;;;;   A rejected limit is a named condition
 ;;;;     `assertPositiveFinite', `assertTimeoutMs', and `assertNonNegativeInteger'
 ;;;;     throw a plain `Error' upstream.  Here they signal WEB-FETCH-CONFIG-ERROR,
@@ -29,7 +29,7 @@
 ;;;;   The default `User-Agent' is unchanged
 ;;;;     `DEFAULT_USER_AGENT' keeps the original's explicit product agent string.
 
-(in-package #:dsh.web.web-fetch-http)
+(in-package #:eikonal.harness.web.web-fetch-http)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Defaults

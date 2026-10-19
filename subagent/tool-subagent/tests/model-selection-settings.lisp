@@ -6,7 +6,7 @@
 ;;;; Session's recorded authority, a child's inheritance, and the standing
 ;;;; composition that installs one definition per composed Agent.
 
-(in-package #:dsh.subagent.tool-subagent/tests)
+(in-package #:eikonal.harness.subagent.tool-subagent/tests)
 
 (in-suite model-selection-suite)
 
@@ -136,7 +136,7 @@
                                                 :is-seeded nil
                                                 :origin :subagent
                                                 :parent-session "parent-session")))
-           (original (symbol-function 'dsh.core.session:session-store-get)))
+           (original (symbol-function 'eikonal.harness.core.session:session-store-get)))
       ;; The parent's own definition captured its routes when it was composed.
       (session-projection-registry-register
        projections ctx subagent-model-selection-projection-definition)
@@ -145,7 +145,7 @@
            (progn
              ;; The Session registry is what resolves the parent's live session;
              ;; a case states it directly rather than materializing a log.
-             (setf (symbol-function 'dsh.core.session:session-store-get)
+             (setf (symbol-function 'eikonal.harness.core.session:session-store-get)
                    (lambda (store id)
                      (declare (ignore store))
                      (and (equal id "parent-session") parent)))
@@ -153,7 +153,7 @@
              (let ((recorded (subagent-model-selection-policy projections child)))
                (is (= 1 (length recorded)))
                (is (string= "p" (allowed-model-route-provider (aref recorded 0))))))
-        (setf (symbol-function 'dsh.core.session:session-store-get) original)))))
+        (setf (symbol-function 'eikonal.harness.core.session:session-store-get) original)))))
 
 (test the-standing-composition-follows-the-agents-its-scope-composes
   (with-tool-fixture (fixture :config (enabled-config)
@@ -179,7 +179,7 @@
                                                  :session (session-create "composed")
                                                  :ctx agent-ctx))
              (detach (progn
-                       (dsh.core.scope:bind-scope-parent agent :composition)
+                       (eikonal.harness.core.scope:bind-scope-parent agent :composition)
                        (agent-registry-register agents scoped agent))))
         (is (not (null (tool-runtime-get tools "subagent" :composed-agent))))
         ;; ...and an Agent outside the composition scope does not.

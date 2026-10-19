@@ -5,7 +5,7 @@
 ;;;; line-ending handling.  Line WINDOWING is policy and lives elsewhere, so it
 ;;;; is not tested here.
 
-(in-package #:dsh.fs.fs-local/tests)
+(in-package #:eikonal.harness.fs.fs-local/tests)
 
 (in-suite fs-local-suite)
 
@@ -71,7 +71,7 @@
     (let* ((target (resolve-local-target cwd "nested/../created.txt"))
            (display (local-target-display-path target))
            (key (local-target-target-key target)))
-      (is (dsh.util.home-paths:absolute-path-p display))
+      (is (eikonal.harness.util.home-paths:absolute-path-p display))
       (is (string= (join (realpath dir) "created.txt") key))
       (is (string= key (local-target-target-key (resolve-local-target cwd display)))))))
 
@@ -107,7 +107,7 @@
     (let ((condition (is-fs-code +fs-not-found-code+
                                  (resolve-local-target dir "afile/child.txt"))))
       (is (search "a parent path segment is not a directory"
-                  (dsh.llm.llm:harness-error-message condition))))))
+                  (eikonal.harness.llm.llm:harness-error-message condition))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Metadata
@@ -270,7 +270,7 @@
            ;; A root-like environment may still list a mode-000 directory.
            (when condition
              (is (string= +fs-permission-denied-code+
-                          (dsh.llm.llm:harness-error-code condition)))))
+                          (eikonal.harness.llm.llm:harness-error-code condition)))))
       (sb-posix:chmod root #o700))))
 
 (test translates-preflight-metadata-io-failures-into-io-error
@@ -300,7 +300,7 @@
          (let ((condition (signalled (lambda () (list-directory (local-target root))))))
            (when condition
              (is (string= +fs-permission-denied-code+
-                          (dsh.llm.llm:harness-error-code condition)))))
+                          (eikonal.harness.llm.llm:harness-error-code condition)))))
       (sb-posix:chmod protected #o700))))
 
 ;;; ---------------------------------------------------------------------------
@@ -529,9 +529,9 @@
                                                    (declare (ignore temp target))
                                                    (error denied)))
                                            (list :display-path file))))))
-      (is (typep condition 'dsh.fs.fs:fs-error))
-      (is (string= +fs-io-error-code+ (dsh.llm.llm:harness-error-code condition)))
-      (is (eq denied (dsh.llm.llm:harness-error-cause condition))))
+      (is (typep condition 'eikonal.harness.fs.fs:fs-error))
+      (is (string= +fs-io-error-code+ (eikonal.harness.llm.llm:harness-error-code condition)))
+      (is (eq denied (eikonal.harness.llm.llm:harness-error-cause condition))))
     (is (not (exists-p file)))
     (is (null (temporary-entries dir)))))
 
@@ -552,8 +552,8 @@
                                                    (declare (ignore path))
                                                    (error inspection-failure)))
                                            (list :display-path file))))))
-      (is (string= +fs-io-error-code+ (dsh.llm.llm:harness-error-code condition)))
-      (is (eq inspection-failure (dsh.llm.llm:harness-error-cause condition))))
+      (is (string= +fs-io-error-code+ (eikonal.harness.llm.llm:harness-error-code condition)))
+      (is (eq inspection-failure (eikonal.harness.llm.llm:harness-error-cause condition))))
     (is (not (exists-p file)))
     (is (null (temporary-entries dir)))))
 
@@ -569,10 +569,10 @@
                                                    (declare (ignore temp target))
                                                    (error collision)))
                                            (list :display-path file))))))
-      (is (string= +fs-not-observed-code+ (dsh.llm.llm:harness-error-code condition)))
+      (is (string= +fs-not-observed-code+ (eikonal.harness.llm.llm:harness-error-code condition)))
       (is (string= (format nil "cannot overwrite existing \"~a\" without reading it first" file)
-                   (dsh.llm.llm:harness-error-message condition)))
-      (is (eq collision (dsh.llm.llm:harness-error-cause condition))))
+                   (eikonal.harness.llm.llm:harness-error-message condition)))
+      (is (eq collision (eikonal.harness.llm.llm:harness-error-cause condition))))
     (is (not (exists-p file)))
     (is (null (temporary-entries dir)))))
 
@@ -588,10 +588,10 @@
                                                    (declare (ignore paths))
                                                    (write-file file "competitor")))
                                            (list :display-path display-path))))))
-      (is (string= +fs-not-observed-code+ (dsh.llm.llm:harness-error-code condition)))
+      (is (string= +fs-not-observed-code+ (eikonal.harness.llm.llm:harness-error-code condition)))
       (is (string= (format nil "cannot overwrite existing \"~a\" without reading it first"
                            display-path)
-                   (dsh.llm.llm:harness-error-message condition))))
+                   (eikonal.harness.llm.llm:harness-error-message condition))))
     (is (string= "competitor" (read-file file)))
     (sb-posix:unlink file)
     (let ((condition (signalled
@@ -602,9 +602,9 @@
                                                    (declare (ignore paths))
                                                    (sb-posix:mkdir file #o700)))
                                            (list :display-path display-path))))))
-      (is (string= +fs-not-regular-file-code+ (dsh.llm.llm:harness-error-code condition)))
+      (is (string= +fs-not-regular-file-code+ (eikonal.harness.llm.llm:harness-error-code condition)))
       (is (string= (format nil "cannot write \"~a\": not a regular file" display-path)
-                   (dsh.llm.llm:harness-error-message condition))))
+                   (eikonal.harness.llm.llm:harness-error-message condition))))
     (is (eq :directory (path-info-type (probe file))))))
 
 (test does-not-turn-a-post-commit-staging-cleanup-failure-into-a-failed-write
@@ -783,16 +783,16 @@
                                                    (format nil "alpha~%abcdefghij~%delta")
                                                    "X" nil "f"))))
     (is (search "closest text in the file is at lines 1-3"
-                (dsh.llm.llm:harness-error-message condition)))
-    (is (search "the file has" (dsh.llm.llm:harness-error-message condition)))
-    (is (search "old_string has" (dsh.llm.llm:harness-error-message condition)))))
+                (eikonal.harness.llm.llm:harness-error-message condition)))
+    (is (search "the file has" (eikonal.harness.llm.llm:harness-error-message condition)))
+    (is (search "old_string has" (eikonal.harness.llm.llm:harness-error-message condition)))))
 
 (test apply-literal-edit-not-found-offers-no-hint-when-nothing-is-close
   (let ((condition (is-fs-code +fs-edit-not-found-code+
                                (apply-literal-edit (format nil "alpha~%bravo~%charlie")
                                                    (format nil "one~%two~%three")
                                                    "X" nil "f"))))
-    (is (not (search "closest text" (dsh.llm.llm:harness-error-message condition))))))
+    (is (not (search "closest text" (eikonal.harness.llm.llm:harness-error-message condition))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading for an edit

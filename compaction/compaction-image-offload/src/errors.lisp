@@ -5,7 +5,7 @@
 ;;;; projection.ts).  Every one of the original's throws carries no type, so the
 ;;;; only thing a caller can match is the `image/offload` prefix and the text
 ;;;; after it.  Each refusal therefore gets a class here on one base that keeps
-;;;; the code readable — the reading DSH.CORE.SESSION and DSH.STORAGE.STORAGE-DOMAIN
+;;;; the code readable — the reading EIKONAL.HARNESS.CORE.SESSION and EIKONAL.HARNESS.STORAGE.STORAGE-DOMAIN
 ;;;; record for theirs — and every report reproduces the original's wording
 ;;;; exactly, because that text is what a caller matches with `search' and what a
 ;;;; surface renders.
@@ -27,7 +27,7 @@
 ;;;;     condition has no such message of its own, so it reports the code; every
 ;;;;     subclass that is ever signalled states its own report.
 
-(in-package #:dsh.compaction.compaction-image-offload)
+(in-package #:eikonal.harness.compaction.compaction-image-offload)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.extensions.tool-cordis
+(defpackage #:eikonal.harness.extensions.tool-cordis
   (:use #:cl)
   (:export
    #:+default-config-limit+

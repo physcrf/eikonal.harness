@@ -26,7 +26,7 @@
 ;;;;     STRING< on the symbol names, the same deviation the sibling records and
 ;;;;     for the same reason — no caller depends on the difference.
 
-(in-package #:dsh.session.session-format-v1-to-v2)
+(in-package #:eikonal.harness.session.session-format-v1-to-v2)
 
 (defparameter +released-v2-replaced-event-types+
   '(:assistant/chunk

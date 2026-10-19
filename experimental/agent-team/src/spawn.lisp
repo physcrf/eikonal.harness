@@ -10,7 +10,7 @@
 ;;;;     request, and the admission are separate so a command can refuse before it opens
 ;;;;     a transaction — and so a test can see each refusal's code.
 
-(in-package #:dsh.experimental.agent-team)
+(in-package #:eikonal.harness.experimental.agent-team)
 
 (defparameter +max-member-name-length+ 64
   "The longest teammate name.")

@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of `subagent-codex/src/wire.ts'.
 ;;;;
-;;;; The shared JSON-RPC transport (`dsh.sdk.protocol') owns framing and request
+;;;; The shared JSON-RPC transport (`eikonal.harness.sdk.protocol') owns framing and request
 ;;;; correlation; this module owns only the product methods, the current
 ;;;; thread/turn association, the unattended approval answers, and the selection
 ;;;; of a terminal answer.
@@ -45,7 +45,7 @@
 ;;;;     through MAKE-CODEX-APP-SERVER-WIRE, which is that peer over the child's
 ;;;;     streams.
 
-(in-package #:dsh.subagent.subagent-codex)
+(in-package #:eikonal.harness.subagent.subagent-codex)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The product vocabulary
@@ -219,7 +219,7 @@ the subprocess seam's handle holds."
   ((peer :initarg :peer :reader codex-wire-peer)
    (permission-mode :initarg :permission-mode :reader codex-wire-permission-mode)
    (model :initarg :model :initform nil :reader codex-wire-model)
-   (lock :initform (sb-thread:make-mutex :name "codex wire") :reader %wire-lock)
+   (lock :initform (dsh-threads:make-mutex :name "codex wire") :reader %wire-lock)
    (fatal :initform nil :accessor %wire-fatal)
    (thread-id :initform nil :accessor %wire-thread-id)
    (turn-id :initform nil :accessor %wire-turn-id)
@@ -275,7 +275,7 @@ through MAKE-CODEX-APP-SERVER-WIRE."
 The first failure wins, the blocked turn is failed with it, and the transport is
 closed so a blocked request wakes as well — where a woken operation re-signals the
 recorded failure rather than the closure it woke with."
-  (sb-thread:with-recursive-lock ((%wire-lock wire))
+  (dsh-threads:with-recursive-lock ((%wire-lock wire))
     (unless (%wire-fatal wire)
       (setf (%wire-fatal wire) condition))
     (let ((completion (%wire-turn-completed wire)))
@@ -342,7 +342,7 @@ guarded race answers with."
 
 Answers the shared subagent result."
   (let ((completion (make-job-completion)))
-    (sb-thread:with-recursive-lock ((%wire-lock wire))
+    (dsh-threads:with-recursive-lock ((%wire-lock wire))
       (when (%wire-fatal wire) (error (%wire-fatal wire)))
       (setf (%wire-turn-completed wire) completion))
     (handler-case
@@ -361,7 +361,7 @@ Answers the shared subagent result."
                (id (%wire-string (json-object-field turn "id") "turn/start turn id")))
           ;; Committing the identity replays whatever arrived between the request
           ;; and its answer, which is the window the app-server answers in.
-          (sb-thread:with-recursive-lock ((%wire-lock wire))
+          (dsh-threads:with-recursive-lock ((%wire-lock wire))
             (%commit-turn-id wire id)))
       (error (condition)
         (setf (%wire-failure wire)
@@ -404,7 +404,7 @@ its answer and its failure."
   (let ((thread-id (%wire-thread-id wire))
         (turn-id (%wire-turn-id wire)))
     (when (and thread-id turn-id (not (%wire-closed-p wire)))
-      (sb-thread:make-thread
+      (dsh-threads:make-thread
        (lambda ()
          (handler-case
              (funcall (getf (codex-wire-peer wire) :request)
@@ -569,7 +569,7 @@ A request this wire does not know is fatal: the connection is failed and the
 refusal is raised, so the transport answers `-32603' and any in-flight operation
 rises with the same failure."
   (handler-case
-      (sb-thread:with-recursive-lock ((%wire-lock wire))
+      (dsh-threads:with-recursive-lock ((%wire-lock wire))
         (cond
           ((member method '("item/commandExecution/requestApproval"
                             "item/fileChange/requestApproval")
@@ -607,7 +607,7 @@ rises with the same failure."
 (defun %dispatch-notification (wire method params)
   "Handle one app-server notification, failing the wire on a protocol violation."
   (handler-case
-      (sb-thread:with-recursive-lock ((%wire-lock wire))
+      (dsh-threads:with-recursive-lock ((%wire-lock wire))
         (%handle-notification wire method params nil))
     (error (condition)
       (%fail wire condition))))

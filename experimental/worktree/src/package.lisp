@@ -1,10 +1,10 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.worktree
+(defpackage #:eikonal.harness.experimental.worktree
   (:use #:cl)
-  (:import-from #:dsh.util.crypto
+  (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
   (:export
    #:+default-worktree-directory+

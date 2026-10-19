@@ -6,7 +6,7 @@
 ;;;; working-directory resolution, the never-reject result settlement, and the
 ;;;; standard run-handle publication.  Backends compose these with their own
 ;;;; wire drivers; the process machinery itself belongs to
-;;;; `dsh.subprocess.subprocess'.
+;;;; `eikonal.harness.subprocess.subprocess'.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -20,7 +20,7 @@
 ;;;;   An enterable directory is a directory plus X_OK
 ;;;;     `statSync(path).isDirectory()' is UIOP:DIRECTORY-EXISTS-P and
 ;;;;     `accessSync(path, X_OK)' is SB-POSIX:ACCESS with SB-POSIX:X-OK, the
-;;;;     idiom DSH.SANDBOX.SANDBOX and DSH.SUBPROCESS.SUBPROCESS-LOCAL already
+;;;;     idiom EIKONAL.HARNESS.SANDBOX.SANDBOX and EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS-LOCAL already
 ;;;;     use.
 ;;;;   `resolve' is NORMALIZE-PATH
 ;;;;     `path.resolve' makes a relative path absolute against the launch
@@ -36,7 +36,7 @@
 ;;;;     afterwards, which is the idempotence the original's memoized promise
 ;;;;     buys.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 (defconstant +max-subagent-diagnostic-bytes+ 4096
   "Maximum UTF-8 size of a subagent result's `diagnostic' member.")

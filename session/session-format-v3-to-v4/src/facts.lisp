@@ -16,7 +16,7 @@
 ;;;;     `(:header :inherited-event-count :events)' is the shape the format seam
 ;;;;     already uses, so no artifact class is introduced.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 (defparameter +catalog-subject+ "subagent/catalog")
 

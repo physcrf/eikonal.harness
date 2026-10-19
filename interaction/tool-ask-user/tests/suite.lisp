@@ -7,7 +7,7 @@
 ;;;;     with an `id' and a `session' header to `Agent'.  Here `Agent' is a class
 ;;;;     whose registry entry validates that the agent id equals its session id,
 ;;;;     so the stub is a real AGENT over a detached session of the same id — the
-;;;;     construction DSH.INTERACTION.USER-QUESTIONS's own tests use.  The
+;;;;     construction EIKONAL.HARNESS.INTERACTION.USER-QUESTIONS's own tests use.  The
 ;;;;     `delegationDepth' header only distinguished durable lineage there; runtime
 ;;;;     ownership is what the registry reads, so a stub states identity and
 ;;;;     ownership by how it is entered.
@@ -18,7 +18,7 @@
 ;;;;     property access — the single-field difference being `multi-select' for
 ;;;;     the wire's `multi_select'.
 
-(in-package #:dsh.interaction.tool-ask-user/tests)
+(in-package #:eikonal.harness.interaction.tool-ask-user/tests)
 
 (def-suite tool-ask-user-suite
   :description "The model-facing ask_user_question tool: its schema, its projection of the seam's answers, and its failure pass-through.")

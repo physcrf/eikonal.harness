@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.spill.spill/tests)
+(in-package #:eikonal.harness.spill.spill/tests)
 
 (def-suite spill-suite
   :description "The spill seam: registration, duplicate rejection, disposal.")

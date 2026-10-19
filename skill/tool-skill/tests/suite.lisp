@@ -7,12 +7,12 @@
 ;;;;     stub, and it calls the plugin's two listeners by invoking the composed
 ;;;;     waterfall itself.  Here a real `agent' over a real detached session is
 ;;;;     driven through AGENT-DISPATCH-WATERFALL, which is the same composition
-;;;;     the loop performs — the pattern DSH.PLAN.PLAN-MODE's suite set.
+;;;;     the loop performs — the pattern EIKONAL.HARNESS.PLAN.PLAN-MODE's suite set.
 ;;;;   A provider is a class, and its catalog is replaced in place
 ;;;;     The original's `MemoryProvider' is a class too; the port's is the same
 ;;;;     shape, with `replace' spelled as a plain function over the slot.
 
-(in-package #:dsh.skill.tool-skill/tests)
+(in-package #:eikonal.harness.skill.tool-skill/tests)
 
 (def-suite tool-skill-suite
   :description "The model-facing skill loader, its durable session catalog, and the `/name' invocation gesture.")

@@ -33,7 +33,7 @@
 ;;;;     REMOVE-DUPLICATES with its default `:from-end NIL' keeps the FIRST occurrence
 ;;;;     of each path — the insertion order a Set keeps.
 
-(in-package #:dsh.sandbox.sandbox)
+(in-package #:eikonal.harness.sandbox.sandbox)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Canonical identity

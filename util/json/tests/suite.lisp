@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.util.json/tests)
+(in-package #:eikonal.harness.util.json/tests)
 
 (def-suite json-suite
   :description "JSON reading and writing over the harness value model.")

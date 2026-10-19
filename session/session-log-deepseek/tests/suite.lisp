@@ -35,7 +35,7 @@
 ;;;;     cannot arise from a real log, whose contiguity contract every append
 ;;;;     keeps.
 
-(in-package #:dsh.session.session-log-deepseek/tests)
+(in-package #:eikonal.harness.session.session-log-deepseek/tests)
 
 (def-suite session-log-deepseek-suite
   :description "The incremental DeepSeek session-log contribution: the wire translation, the acceptance fold, and disposal.")

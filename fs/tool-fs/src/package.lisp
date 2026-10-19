@@ -21,39 +21,41 @@
 ;;;; forwards to; the attachment seam the store, its limits, and its failure; and
 ;;;; the llm seam the exact-model resolution the image-capability gate reads.
 
-(defpackage #:dsh.fs.tool-fs
+(defpackage #:eikonal.harness.fs.tool-fs
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
+                #:json-null-p
                 #:json-object-p
                 #:json-object-field)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:llm
                 #:llm-resolve-model-info
                 #:harness-error-code
                 #:harness-error-message)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-get
-                #:tool-runtime-register)
-  (:import-from #:dsh.core.system-prompt
+                #:tool-runtime-register
+                #:tool-value->json)
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-section
                 #:system-prompt-get-section-order)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-ctx
                 #:agent-options
                 #:agent-session)
-  (:import-from #:dsh.session.working-directory
+  (:import-from #:eikonal.harness.session.working-directory
                 #:+working-directory-service-name+
                 #:working-directory-service-ensure)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-header
                 #:session-header-cwd
                 #:session-request-header)
-  (:import-from #:dsh.fs.fs
+  (:import-from #:eikonal.harness.fs.fs
                 #:+fs-service-name+
                 #:file-system
                 #:file-system-sandbox-mode
@@ -83,7 +85,7 @@
                 #:+fs-stale-version-code+
                 #:+fs-not-observed-code+
                 #:+fs-sandbox-denied-code+)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:+escalation-targets+
                 #:validate-escalation-args
                 #:approve-escalation
@@ -91,13 +93,13 @@
                 #:sandbox-denial-marker
                 #:escalation-approver
                 #:escalation-approver-request)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-resolve)
-  (:import-from #:dsh.interaction.user-approval
+  (:import-from #:eikonal.harness.interaction.user-approval
                 #:+approval-service-name+
                 #:approval-service-request)
-  (:import-from #:dsh.attachment.attachment
+  (:import-from #:eikonal.harness.attachment.attachment
                 #:+attachments-service-name+
                 #:attachment-store
                 #:attachment-store-image-limits

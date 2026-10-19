@@ -1,23 +1,23 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:dsh.core.agent/tests
-  (:use #:cl #:fiveam #:dsh.core.agent)
-  (:import-from #:dsh.core.session
+(defpackage #:eikonal.harness.core.agent/tests
+  (:use #:cl #:fiveam #:eikonal.harness.core.agent)
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:event-data
                 #:event-type
                 #:session-append
                 #:session-create
                 #:session-events)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt
                 #:system-prompt-assemble)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:make-abort-signal)
   (:export #:run-tests))

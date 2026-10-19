@@ -59,7 +59,7 @@
 ;;;;     method refusal is a third sentence, already the shape SETTINGS, SANDBOX,
 ;;;;     CORE/AGENT, and SESSION-PERSISTENCE file under their own roots.
 
-(in-package #:dsh.fs.fs)
+(in-package #:eikonal.harness.fs.fs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

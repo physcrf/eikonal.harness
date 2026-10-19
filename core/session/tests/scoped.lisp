@@ -1,6 +1,6 @@
 ;;;; scoped.lisp --- scope-filtered dispatch through the captured carrier
 
-(in-package #:dsh.core.session/tests)
+(in-package #:eikonal.harness.core.session/tests)
 
 (in-suite session-suite)
 

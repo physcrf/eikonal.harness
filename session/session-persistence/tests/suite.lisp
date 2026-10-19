@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its helpers, and its entry point
 
-(in-package #:dsh.session.session-persistence/tests)
+(in-package #:eikonal.harness.session.session-persistence/tests)
 
 (def-suite session-persistence-suite
   :description "The backend-shared storage contract and the stable error vocabulary.")

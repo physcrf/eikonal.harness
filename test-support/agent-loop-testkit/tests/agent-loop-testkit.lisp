@@ -6,7 +6,7 @@
 ;;;; in-memory Inbox stub, and a production loop driver whose Agent records real
 ;;;; durable inbox events and whose claim admits pending input.
 
-(in-package #:dsh.test-support.agent-loop-testkit/tests)
+(in-package #:eikonal.harness.test-support.agent-loop-testkit/tests)
 
 (in-suite agent-loop-testkit-suite)
 

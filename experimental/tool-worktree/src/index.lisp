@@ -20,7 +20,7 @@
 ;;;;     WORKTREE-SERVICE-CREATE, so this tool does not depend on how the service
 ;;;;     obtains its subprocess, sandbox, or filesystem seams.
 
-(in-package #:dsh.experimental.tool-worktree)
+(in-package #:eikonal.harness.experimental.tool-worktree)
 
 (defparameter +tool-worktree-name+ "tool-worktree"
   "The plugin's registered name.

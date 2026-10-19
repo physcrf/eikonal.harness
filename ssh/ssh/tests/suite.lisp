@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the helper protocol's shapes
 
-(in-package #:dsh.ssh.ssh/tests)
+(in-package #:eikonal.harness.ssh.ssh/tests)
 
 (def-suite ssh-suite :description "The SSH helper protocol's wire validation.")
 
@@ -128,4 +128,4 @@
   (is (= (+ (* 1024 2) 1024) (output-snapshot-frame-limit 1024)))
   (is (= (* 64 1024 1024) (output-snapshot-frame-limit (* 64 1024 1024)))))
 
-(dsh.util.test-support:define-test-runner run-tests ssh-suite "Harness SSH protocol Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests ssh-suite "Harness SSH protocol Common Lisp port")

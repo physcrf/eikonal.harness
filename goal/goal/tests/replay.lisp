@@ -10,7 +10,7 @@
 ;;;; record that an append produces.  A removal is not modelled — the fold ignores
 ;;;; the inbox entirely, which is the property under test.
 
-(in-package #:dsh.goal.goal/tests)
+(in-package #:eikonal.harness.goal.goal/tests)
 
 (in-suite goal-suite)
 

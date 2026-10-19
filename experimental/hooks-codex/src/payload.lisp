@@ -15,7 +15,7 @@
 ;;;;     `model' is the configured model name and `turn' the last committed turn,
 ;;;;     both passed in rather than read from a context projection.
 
-(in-package #:dsh.experimental.hooks-codex)
+(in-package #:eikonal.harness.experimental.hooks-codex)
 
 (defparameter +context-source+ "hooks-codex"
   "The `kind' stamped on every context this bridge injects.")

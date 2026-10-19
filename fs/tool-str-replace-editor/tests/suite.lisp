@@ -4,7 +4,7 @@
 ;;;; mounts the local backend (or a test backend that can stub one primitive),
 ;;;; and detached agents over real sessions.
 
-(in-package #:dsh.fs.tool-str-replace-editor/tests)
+(in-package #:eikonal.harness.fs.tool-str-replace-editor/tests)
 
 (def-suite editor-suite
   :description "The model-facing str_replace_editor tool: its schema, its four commands, and its read-before-edit and sandbox fences.")
@@ -94,7 +94,7 @@
      (policy-log :initform '() :accessor test-policy-log)
      (list-override :initform nil :accessor test-list-override)
      (sandbox-mode-value :initform nil :accessor test-sandbox-mode-value))
-  :config #'dsh.fs.fs-local:validate-config
+  :config #'eikonal.harness.fs.fs-local:validate-config
   :documentation
   "The local backend with its metadata, write, and sandbox-mode answers stubable.")
 

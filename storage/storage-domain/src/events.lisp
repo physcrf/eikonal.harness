@@ -32,7 +32,7 @@
 ;;;;     the `domain/changed' signature.  Cordis declares no such interface here;
 ;;;;     the event name and payload shape are what this file documents.
 
-(in-package #:dsh.storage.storage-domain)
+(in-package #:eikonal.harness.storage.storage-domain)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The event name

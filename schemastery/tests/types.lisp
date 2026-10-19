@@ -136,6 +136,18 @@
     (is (equal '(:a 1 :b nil) (schema-resolve (list :a 1 :b 7) schema '(:autofix t))))
     (signals validation-error (funcall schema (list :a 1 :b 7)))))
 
+;; A reader that must keep `{}` apart from NIL registers a marker on COSMOKIT's
+;; protocol.  The resolvers accept both spellings without learning the marker.
+(defstruct (empty-object-marker (:constructor make-empty-object-marker)))
+
+(defmethod cosmokit:empty-object-p ((value empty-object-marker))
+  t)
+
+(test an-explicit-empty-object-marker-resolves-as-an-empty-object
+  (let ((marker (make-empty-object-marker)))
+    (is (null (funcall (schema-object (list :a (schema-number))) marker)))
+    (is (null (funcall (schema-dict (schema-number)) marker)))))
+
 (test object-reports-the-key-it-failed-at
   (let ((condition (catch-validation-error
                     (lambda () (funcall (schema-object (list :port (schema-number)))

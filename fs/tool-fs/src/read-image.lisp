@@ -28,7 +28,7 @@
 ;;;;     The coordinate multiplier is rendered with two decimals as upstream's
 ;;;;     `toFixed(2)' does.
 
-(in-package #:dsh.fs.tool-fs)
+(in-package #:eikonal.harness.fs.tool-fs)
 
 (defparameter +image-extensions+
   (let ((table (make-hash-table :test #'equal)))
@@ -266,23 +266,63 @@ coordinates measured on the attached image back onto the original file."
       (%rethrow-image-failure condition (fs-target-display-path target)
                               extension declared media-type limits))))
 
+;;; ---------------------------------------------------------------------------
+;;; The typed value
+;;; ---------------------------------------------------------------------------
+;;; The body owns the structure; TOOL-VALUE->JSON turns it into the wire value
+;;; once, before the output schema, the renderer, and the durable log see it.
+
+(defstruct (read-image-outcome
+              (:constructor make-read-image-outcome
+                  (&key attachment-id media-type bytes width height name original-dimensions)))
+  "One committed image, as `read_image' answers it."
+  (attachment-id "" :read-only t :type string)
+  (media-type "" :read-only t :type string)
+  (bytes 0 :read-only t :type integer)
+  (width 0 :read-only t :type integer)
+  (height 0 :read-only t :type integer)
+  (name nil :read-only t)
+  ;; A `(:width W :height H)' plist when the read was downscaled, else NIL.
+  (original-dimensions nil :read-only t))
+
+(defstruct (read-image-value (:constructor make-read-image-value (path image)))
+  "One `read_image' outcome: the display path and its committed image."
+  (path "" :read-only t :type string)
+  (image nil :read-only t))
+
+(defmethod tool-value->json ((value read-image-outcome))
+  "Convert VALUE to the `image' object the output schema declares."
+  (append
+   (list "attachmentId" (read-image-outcome-attachment-id value)
+         "mediaType" (read-image-outcome-media-type value)
+         "bytes" (read-image-outcome-bytes value)
+         "width" (read-image-outcome-width value)
+         "height" (read-image-outcome-height value))
+   (let ((name (read-image-outcome-name value)))
+     (when name (list "name" name)))
+   (let ((original (read-image-outcome-original-dimensions value)))
+     (when original
+       (list "originalDimensions"
+             (list "width" (getf original :width)
+                   "height" (getf original :height)))))))
+
+(defmethod tool-value->json ((value read-image-value))
+  "Convert VALUE to the `read_image' wire value."
+  (list "path" (read-image-value-path value)
+        "image" (tool-value->json (read-image-value-image value))))
+
 (defun %image-value (target ref)
   "The structured `read_image' outcome for TARGET and its committed REF."
-  (list "path" (fs-target-display-path target)
-        "image"
-        (append
-         (list "attachmentId" (image-attachment-ref-attachment-id ref)
-               "mediaType" (image-attachment-ref-media-type ref)
-               "bytes" (image-attachment-ref-bytes ref)
-               "width" (image-attachment-ref-width ref)
-               "height" (image-attachment-ref-height ref))
-         (let ((name (image-attachment-ref-name ref)))
-           (when name (list "name" name)))
-         (let ((original (image-attachment-ref-original-dimensions ref)))
-           (when original
-             (list "originalDimensions"
-                   (list "width" (getf original :width)
-                         "height" (getf original :height))))))))
+  (make-read-image-value
+   (fs-target-display-path target)
+   (make-read-image-outcome
+    :attachment-id (image-attachment-ref-attachment-id ref)
+    :media-type (image-attachment-ref-media-type ref)
+    :bytes (image-attachment-ref-bytes ref)
+    :width (image-attachment-ref-width ref)
+    :height (image-attachment-ref-height ref)
+    :name (image-attachment-ref-name ref)
+    :original-dimensions (image-attachment-ref-original-dimensions ref))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The definition

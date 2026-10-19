@@ -14,7 +14,7 @@
 ;;;;     counts, `TAKE-EXPIRY-NOTIFICATION' answers one at a time, and the carrier to be
 ;;;;     woken is the caller's.
 
-(in-package #:dsh.api.account-controller)
+(in-package #:eikonal.harness.api.account-controller)
 
 (defparameter +account-provider+ "deepseek-account"
   "The provider route whose work a sign-out cancels.")

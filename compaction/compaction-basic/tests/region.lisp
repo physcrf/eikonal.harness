@@ -19,7 +19,7 @@
 ;;;;     JavaScript string as the thrown value; the port's failures are
 ;;;;     conditions, and the non-condition path is covered by %ERROR-TEXT.
 
-(in-package #:dsh.compaction.compaction-basic/tests)
+(in-package #:eikonal.harness.compaction.compaction-basic/tests)
 
 (in-suite basic-compaction-suite)
 
@@ -172,7 +172,7 @@
     (session-append locked :compaction/start (list :compaction-id "locked" :turn 2))
     (let ((condition (signalled-condition
                       (lambda () (run-region locked (first nodes) (second nodes))))))
-      (is (typep condition 'dsh.compaction.compaction:manual-compaction-error))
+      (is (typep condition 'eikonal.harness.compaction.compaction:manual-compaction-error))
       (is (search "already in progress" (princ-to-string condition))))))
 
 (test rejects-a-session-with-no-turn-boundary-at-all

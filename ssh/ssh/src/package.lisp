@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.ssh.ssh
+(defpackage #:eikonal.harness.ssh.ssh
   (:use #:cl)
   (:export
    #:+ssh-protocol-version+

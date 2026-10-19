@@ -1,6 +1,6 @@
 ;;;; spill.lisp --- the seam contract
 
-(in-package #:dsh.spill.spill/tests)
+(in-package #:eikonal.harness.spill.spill/tests)
 
 (in-suite spill-suite)
 

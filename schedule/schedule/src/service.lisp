@@ -4,7 +4,7 @@
 ;;;; is independent of the storage and Session machinery: the history request's
 ;;;; bound, the list ordering, and the task-binding lookup.
 
-(in-package #:dsh.schedule.schedule)
+(in-package #:eikonal.harness.schedule.schedule)
 
 (defparameter +max-history-limit+ 100
   "The largest delivery-history page a request may ask for.")

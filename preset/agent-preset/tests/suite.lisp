@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the declarative preset plugin
 
-(in-package #:dsh.preset.agent-preset/tests)
+(in-package #:eikonal.harness.preset.agent-preset/tests)
 
 (def-suite agent-preset-plugin-suite
   :description "The agent-preset plugin: schema, registration, and unload.")

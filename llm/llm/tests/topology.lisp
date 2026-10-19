@@ -4,7 +4,7 @@
 ;;;; drives the same stub adapter, and only the registry's observable behaviour
 ;;;; differs.
 
-(in-package #:dsh.llm.llm/tests)
+(in-package #:eikonal.harness.llm.llm/tests)
 
 (in-suite llm-suite)
 
@@ -275,7 +275,7 @@ also sees what a plugin loaded under CTX logs."
 (test carries-cancellation-into-discovery
   (let* ((ctx (setup))
          (seen nil)
-         (signal (dsh.util.timeout:make-abort-signal)))
+         (signal (eikonal.harness.util.timeout:make-abort-signal)))
     (llm-register-model-discovery ctx "llm-example"
                                   (lambda (request signal)
                                     (declare (ignore request))

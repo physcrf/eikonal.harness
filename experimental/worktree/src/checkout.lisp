@@ -25,7 +25,7 @@
 ;;;;     The original's catch adds "Any created checkout and branch are retained";
 ;;;;     the same message is built here, without a cause chain to render.
 
-(in-package #:dsh.experimental.worktree)
+(in-package #:eikonal.harness.experimental.worktree)
 
 (defun %trim-newline (text)
   (string-right-trim '(#\Newline #\Return) text))

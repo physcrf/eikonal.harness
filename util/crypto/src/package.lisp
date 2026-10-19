@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.crypto
+(defpackage #:eikonal.harness.util.crypto
   (:use #:cl)
   (:export
    #:bytes-to-base64

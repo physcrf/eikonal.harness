@@ -16,7 +16,7 @@
 ;;;;     `AsyncLocalStorage` tells the original whether the current call is inside a
 ;;;;     transaction.  A special variable does the same for a synchronous tree.
 
-(in-package #:dsh.boot.hmr)
+(in-package #:eikonal.harness.boot.hmr)
 
 (define-condition hmr-nested-error (error)
   ()

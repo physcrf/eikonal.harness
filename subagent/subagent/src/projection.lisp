@@ -36,7 +36,7 @@
 ;;;;     projection fold must never throw; the port keeps the same containment
 ;;;;     with `handler-case' and folds damage to no value.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Active-turn timing

@@ -17,13 +17,13 @@
 ;;;;     and it never leaves the machine: it is a table key inside this file, so
 ;;;;     what it needs is stability and enough spread to keep two endpoints
 ;;;;     apart, and a 128-bit digest does both.  SBCL ships MD5, which is what
-;;;;     DSH.SPILL.SPILL-LOCAL's session digest uses for the same reason, and
+;;;;     EIKONAL.HARNESS.SPILL.SPILL-LOCAL's session digest uses for the same reason, and
 ;;;;     the record's scope pattern is 32 hexadecimal digits rather than 64.
 ;;;;     The attachment and variant identifiers keep their `sha256:` spelling,
 ;;;;     because those are digests this package reads rather than computes.
 ;;;;
 ;;;;   The file is written on one line
-;;;;     The original pretty-prints with a two-space indent.  DSH.UTIL.JSON
+;;;;     The original pretty-prints with a two-space indent.  EIKONAL.HARNESS.UTIL.JSON
 ;;;;     writes compact JSON and has no indent option, and this file is a cache
 ;;;;     read by one program; a second writer for one caller is not worth it.
 ;;;;     The content is identical either way.
@@ -34,7 +34,7 @@
 ;;;;     cross-process lock in both, so the property that matters — two writers
 ;;;;     never interleave — is unchanged.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The file
@@ -70,8 +70,8 @@ can point one at a temporary directory."))
   "The upload index at PATH, or at `DSH_HOME/llm-deepseek/files-v3.json`."
   (make-instance 'deepseek-upload-index
                  :path (or path
-                           (dsh.util.home-paths:join-path
-                            (dsh.util.home-paths:resolve-dsh-home)
+                           (eikonal.harness.util.home-paths:join-path
+                            (eikonal.harness.util.home-paths:resolve-dsh-home)
                             +index-directory-name+ +index-file-name+))))
 
 ;;; ---------------------------------------------------------------------------
@@ -166,15 +166,15 @@ MD5 here."
 
 (defun %parse-record (value)
   "The record VALUE states, or a failure naming it invalid."
-  (unless (dsh.util.json:json-object-p value)
+  (unless (eikonal.harness.util.json:json-object-p value)
     (%invalid "contains a non-object record"))
-  (let ((scope (dsh.util.json:json-object-field value "scope"))
-        (attachment-id (dsh.util.json:json-object-field value "attachmentId"))
-        (variant-id (dsh.util.json:json-object-field value "variantId"))
-        (file-id (dsh.util.json:json-object-field value "fileId"))
-        (bytes (dsh.util.json:json-object-field value "bytes"))
-        (created-at (dsh.util.json:json-object-field value "createdAt"))
-        (expires-at (dsh.util.json:json-object-field value "expiresAt")))
+  (let ((scope (eikonal.harness.util.json:json-object-field value "scope"))
+        (attachment-id (eikonal.harness.util.json:json-object-field value "attachmentId"))
+        (variant-id (eikonal.harness.util.json:json-object-field value "variantId"))
+        (file-id (eikonal.harness.util.json:json-object-field value "fileId"))
+        (bytes (eikonal.harness.util.json:json-object-field value "bytes"))
+        (created-at (eikonal.harness.util.json:json-object-field value "createdAt"))
+        (expires-at (eikonal.harness.util.json:json-object-field value "expiresAt")))
     (unless (and (%lowercase-hex-p scope 32)
                  (%identifier-p attachment-id)
                  (%identifier-p variant-id)
@@ -197,13 +197,13 @@ MD5 here."
 
 (defun %parse-index (text)
   "The stored index TEXT holds, or a failure naming what it is missing."
-  (let ((value (handler-case (dsh.util.json:json-parse text)
-                 (dsh.util.json:json-error ()
+  (let ((value (handler-case (eikonal.harness.util.json:json-parse text)
+                 (eikonal.harness.util.json:json-error ()
                    (%invalid "is not valid JSON")))))
-    (unless (dsh.util.json:json-object-p value)
+    (unless (eikonal.harness.util.json:json-object-p value)
       (%invalid "is not an object"))
-    (let ((format (dsh.util.json:json-object-field value "formatVersion"))
-          (records (dsh.util.json:json-object-field value "records")))
+    (let ((format (eikonal.harness.util.json:json-object-field value "formatVersion"))
+          (records (eikonal.harness.util.json:json-object-field value "records")))
       (unless (and (eql format +index-format-version+) (vectorp records))
         (%invalid "has an unsupported format"))
       (let ((parsed (map 'list #'%parse-record records))
@@ -251,10 +251,10 @@ reported it, which is what the original's ENOENT check does too."
 
 (defun %save-index (index stored)
   "Replace the file INDEX names with STORED."
-  (dsh.util.atomic-write:write-file-atomic
+  (eikonal.harness.util.atomic-write:write-file-atomic
    (deepseek-upload-index-path index)
    (concatenate 'string
-                (dsh.util.json:json-stringify
+                (eikonal.harness.util.json:json-stringify
                  (list "formatVersion" +index-format-version+
                        "records" (map 'vector #'%record-json (getf stored :records))))
                 (string #\Newline))
@@ -266,7 +266,7 @@ reported it, which is what the original's ENOENT check does too."
 
 The lock is a file beside the index, so the directory has to exist before the
 lock is taken; WRITE-FILE-ATOMIC would create it, but only as part of a write."
-  (dsh.util.atomic-write:ensure-directories
+  (eikonal.harness.util.atomic-write:ensure-directories
    (make-pathname :name nil :type nil :version nil
                   :defaults (pathname (deepseek-upload-index-path index)))
    +index-directory-mode+))
@@ -308,7 +308,7 @@ Returns a plist carrying :RECORD, the winner, and :ACCEPTED, whether CANDIDATE i
 the record that entered the index.  Expired mappings, and any mapping this
 candidate replaces, are dropped in the same commit."
   (%ensure-index-directory index)
-  (dsh.util.atomic-write:with-file-lock ((deepseek-upload-index-path index))
+  (eikonal.harness.util.atomic-write:with-file-lock ((deepseek-upload-index-path index))
     (let* ((stored (%load-index index))
            (records (getf stored :records))
            (scope (upload-record-scope candidate))
@@ -330,7 +330,7 @@ candidate replaces, are dropped in the same commit."
 (defun deepseek-upload-index-remove (index scope variant-id file-id)
   "Remove one exact mapping without deleting a concurrently installed successor."
   (%ensure-index-directory index)
-  (dsh.util.atomic-write:with-file-lock ((deepseek-upload-index-path index))
+  (eikonal.harness.util.atomic-write:with-file-lock ((deepseek-upload-index-path index))
     (let* ((stored (%load-index index))
            (records (getf stored :records))
            (kept (remove-if (lambda (record)
@@ -345,7 +345,7 @@ candidate replaces, are dropped in the same commit."
 (defun deepseek-upload-index-clear (index scope)
   "Remove every local mapping for one remote namespace."
   (%ensure-index-directory index)
-  (dsh.util.atomic-write:with-file-lock ((deepseek-upload-index-path index))
+  (eikonal.harness.util.atomic-write:with-file-lock ((deepseek-upload-index-path index))
     (let* ((stored (%load-index index))
            (records (getf stored :records))
            (kept (remove-if (lambda (record)

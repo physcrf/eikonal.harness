@@ -11,9 +11,9 @@
 ;;;; the values are compared for equality and handed to configuration
 ;;;; expressions, and a directory pathname's namestring ends in a separator the
 ;;;; original's value does not have.  The lexical work is delegated to
-;;;; `dsh.util.home-paths`, which already resolves `.` and `..`.
+;;;; `eikonal.harness.util.home-paths`, which already resolves `.` and `..`.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 (defun %cwd ()
   "The working directory, as a string without a trailing separator."
@@ -25,10 +25,10 @@
 
 `path.resolve(base, path)`: an absolute PATH ignores BASE, and the result is
 normalized so two spellings of one directory compare equal."
-  (dsh.util.home-paths:normalize-path
-   (if (dsh.util.home-paths:absolute-path-p path)
+  (eikonal.harness.util.home-paths:normalize-path
+   (if (eikonal.harness.util.home-paths:absolute-path-p path)
        path
-       (dsh.util.home-paths:join-path base path))))
+       (eikonal.harness.util.home-paths:join-path base path))))
 
 (defun %basename (path)
   "PATH's last component, or PATH itself when it names a directory.

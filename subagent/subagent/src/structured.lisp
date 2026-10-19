@@ -34,7 +34,7 @@
 ;;;;     `null' is a value here, so the reader answers presence and value
 ;;;;     separately rather than leaving `NIL' ambiguous.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 (defparameter +structured-output-tool+ "structured_output"
   "The model-facing tool name a structured child must call to finish.")

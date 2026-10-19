@@ -18,7 +18,7 @@
 ;;;; codec, which this repo does not have, so they are not ported; every case
 ;;;; over a v2 or v3 source is.
 
-(in-package #:dsh.session.session-format-v2-to-v3/tests)
+(in-package #:eikonal.harness.session.session-format-v2-to-v3/tests)
 
 (in-suite v2-to-v3-suite)
 

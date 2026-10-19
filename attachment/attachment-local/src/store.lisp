@@ -34,7 +34,7 @@
 ;;;;     probe, because the reference's media type and dimensions are checked
 ;;;;     against that probe and this build has none.
 
-(in-package #:dsh.attachment.attachment-local)
+(in-package #:eikonal.harness.attachment.attachment-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Identifiers and paths

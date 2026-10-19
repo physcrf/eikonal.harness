@@ -75,7 +75,7 @@
 ;;;;     Every failure here is a `throw new Error(…)' upstream, so the classes are
 ;;;;     this port's, on the pattern the rest of the module already follows.
 
-(in-package #:dsh.subprocess.subprocess-local)
+(in-package #:eikonal.harness.subprocess.subprocess-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The terminal's own ioctls
@@ -167,9 +167,9 @@ is not free and a fixed cadence is the honest one.")
    ;; settlement, of a different process.
    (outcome :initform nil :accessor %handle-outcome)
    (settled-p :initform nil :accessor %handle-settled-p)
-   (lock :initform (sb-thread:make-mutex :name "local terminal handle")
+   (lock :initform (dsh-threads:make-mutex :name "local terminal handle")
          :reader %handle-lock)
-   (done-queue :initform (sb-thread:make-waitqueue :name "local terminal done")
+   (done-queue :initform (dsh-threads:make-waitqueue :name "local terminal done")
                :reader %handle-done-queue))
   (:documentation
    "A live terminal session and the process session it owns.
@@ -351,9 +351,9 @@ spells them."
                            :output (%parent-pipe-stream read-fd "terminal"))))
               (%add-live runtime handle)
               (setf (%terminal-reader-thread handle)
-                    (sb-thread:make-thread (lambda () (%terminal-reader-loop handle))
+                    (dsh-threads:make-thread (lambda () (%terminal-reader-loop handle))
                                            :name "terminal pty reader"))
-              (sb-thread:make-thread
+              (dsh-threads:make-thread
                (%terminal-exit-thread handle runtime shell-activity-p)
                :name "terminal exit watcher")
               handle)))
@@ -392,9 +392,9 @@ whatever it started."
 ;;; ---------------------------------------------------------------------------
 
 (defmethod subprocess-terminal-done ((handle local-terminal-handle))
-  (sb-thread:with-mutex ((%handle-lock handle))
+  (dsh-threads:with-mutex ((%handle-lock handle))
     (loop until (%handle-settled-p handle)
-          do (sb-thread:condition-wait (%handle-done-queue handle)
+          do (dsh-threads:condition-wait (%handle-done-queue handle)
                                        (%handle-lock handle)))
     (%handle-outcome handle)))
 
@@ -558,7 +558,7 @@ it holds a descriptor until the process object is collected."
          (stopped (if (null reader)
                       t
                       (not (eq :timed-out
-                               (sb-thread:join-thread reader :timeout 5
+                               (dsh-threads:join-thread reader :timeout 5
                                                       :default :timed-out))))))
     (unless stopped
       ;; The reader is not reading the master at all: it is inside the blocking write
@@ -571,7 +571,7 @@ it holds a descriptor until the process object is collected."
        (let ((output (subprocess-terminal-output handle)))
          (when output (close output))))
       (setf stopped (not (eq :timed-out
-                             (sb-thread:join-thread reader :timeout 1
+                             (dsh-threads:join-thread reader :timeout 1
                                                     :default :timed-out)))))
     (if stopped
         (%terminal-close-pty-stream (%terminal-pty-stream handle))

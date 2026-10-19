@@ -1,6 +1,6 @@
 ;;;; ladder.lisp --- the encoding ladder's judgement and the compression bound
 
-(in-package #:dsh.attachment.attachment-local/tests)
+(in-package #:eikonal.harness.attachment.attachment-local/tests)
 
 (in-suite attachment-local-suite)
 

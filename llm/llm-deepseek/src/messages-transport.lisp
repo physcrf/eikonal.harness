@@ -19,7 +19,7 @@
 ;;;;     original's `Number.isFinite` admits anything a double holds, and a delay
 ;;;;     that large is three hundred million years.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 (defun messages-provider-error-detail (raw)
   "The provider error fields of RAW that bounded Files recovery reads.
@@ -93,11 +93,11 @@ NIL.  The answer is the stable error the runtime and the retry plugin route on."
                           (member type '("authentication_error" "permission_error")
                                   :test #'equal))
                       "AUTH")
-                     ((or (dsh.llm.llm:is-quota-exceeded-error detail) (eql status 402))
-                      dsh.llm.llm:+quota-exceeded-code+)
+                     ((or (eikonal.harness.llm.llm:is-quota-exceeded-error detail) (eql status 402))
+                      eikonal.harness.llm.llm:+quota-exceeded-code+)
                      ((or (eql status 429) (equal type "rate_limit_error")) "RATE_LIMIT")
-                     ((dsh.llm.llm:is-context-window-exceeded-error detail)
-                      dsh.llm.llm:+context-window-exceeded-code+)
+                     ((eikonal.harness.llm.llm:is-context-window-exceeded-error detail)
+                      eikonal.harness.llm.llm:+context-window-exceeded-code+)
                      ((or (eql status 400) (eql status 413) (equal type "invalid_request_error"))
                       "INVALID_REQUEST")
                      ((or (and status (>= status 500))
@@ -107,7 +107,7 @@ NIL.  The answer is the stable error the runtime and the retry plugin route on."
          (id (and headers (or (http-header-value headers "request-id")
                               (http-header-value headers "x-request-id")
                               (http-header-value headers "x-deepseek-request-id")))))
-    (dsh.llm.llm:make-llm-error message code
+    (eikonal.harness.llm.llm:make-llm-error message code
                                 :status status
                                 :request-id (and id (plusp (length id)) id)
                                 :provider-retry-after-ms

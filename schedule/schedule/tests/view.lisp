@@ -1,6 +1,6 @@
 ;;;; view.lisp --- the model-facing view and the reminder framing
 
-(in-package #:dsh.schedule.schedule/tests)
+(in-package #:eikonal.harness.schedule.schedule/tests)
 
 (in-suite schedule-suite)
 

@@ -11,7 +11,7 @@
 ;;;; The storage primitives are a protocol: phase B's backend implements
 ;;;; `JSONL-STORAGE-*' for the file tree, and a test may implement them over
 ;;;; memory.  The default method of each signals
-;;;; JSONL-UNIMPLEMENTED-OPERATION-ERROR, the shape DSH.SESSION.SESSION-PERSISTENCE
+;;;; JSONL-UNIMPLEMENTED-OPERATION-ERROR, the shape EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE
 ;;;; gives its own abstract operations.
 ;;;;
 ;;;; Differences from the original:
@@ -44,7 +44,7 @@
 ;;;;     awaits.  This port emits synchronously and does not await a listener's
 ;;;;     answer, so the listener performs the drain inline and answers NIL.
 
-(in-package #:dsh.session.session-persistence-jsonl)
+(in-package #:eikonal.harness.session.session-persistence-jsonl)
 
 (defconstant +live-write-batch-max-delay-ms+ 200
   "The original's maximum intentional wait before a routed live batch writes.
@@ -147,7 +147,7 @@ barrier rather than on a timer.")
    ;; `append seq mismatch'.  Recursive, because the persist body can signal
    ;; through layers (lease, logger) that re-enter this handle on the same thread,
    ;; and a plain mutex would deadlock where a plain lock-less race did not.
-   (lock :initform (sb-thread:make-mutex :name "jsonl session handle")
+   (lock :initform (dsh-threads:make-mutex :name "jsonl session handle")
          :reader %handle-lock))
   (:documentation
    "One open channel onto a JSONL-stored session.
@@ -183,7 +183,7 @@ mutation of that state; see its slot comment."))
 
 The lock is recursive, so a critical section that re-enters the same handle on
 the same thread nests instead of deadlocking; see the LOCK slot."
-  `(sb-thread:with-recursive-lock ((%handle-lock ,handle))
+  `(dsh-threads:with-recursive-lock ((%handle-lock ,handle))
      ,@body))
 
 (defun %assert-open (handle operation)

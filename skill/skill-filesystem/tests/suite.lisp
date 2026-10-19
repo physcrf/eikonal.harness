@@ -5,7 +5,7 @@
 ;;;;   The filesystem double is a CLOS service, not a monkey-patched class
 ;;;;     The original's `TestFileSystem extends FileSystem' overrides the same
 ;;;;     methods and toggles them through fields.  Here the fields are slots and
-;;;;     the overrides are methods, which is the shape DSH.FS.TOOL-STR-REPLACE-
+;;;;     the overrides are methods, which is the shape EIKONAL.HARNESS.FS.TOOL-STR-REPLACE-
 ;;;;     EDITOR's suite established.
 ;;;;   A scratch directory replaces `mkdtemp' plus `afterEach'
 ;;;;     Every fixture writes under one run-scoped directory that RUN-TESTS
@@ -15,7 +15,7 @@
 ;;;;     The original awaits `ctx.skills.list()'; here the registry is
 ;;;;     synchronous, so a case reads the same catalog directly.
 
-(in-package #:dsh.skill.skill-filesystem/tests)
+(in-package #:eikonal.harness.skill.skill-filesystem/tests)
 
 (def-suite skill-filesystem-suite
   :description "The local filesystem skill provider: root precedence, frontmatter parsing, loading, and first-party invalidation.")

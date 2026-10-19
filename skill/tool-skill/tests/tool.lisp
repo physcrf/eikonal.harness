@@ -22,7 +22,7 @@
 ;;;;     the step and asserts the reason comes back, which is what the original
 ;;;;     proves by racing a controller against a pending promise.
 
-(in-package #:dsh.skill.tool-skill/tests)
+(in-package #:eikonal.harness.skill.tool-skill/tests)
 
 (in-suite tool-skill-suite)
 
@@ -46,7 +46,7 @@
 
 (defun loaded-definition (ctx name agent)
   "NAME's loaded definition as AGENT's lookup resolves it, or NIL."
-  (dsh.skill.skill:skill-registry-get (skills-of ctx) name
+  (eikonal.harness.skill.skill:skill-registry-get (skills-of ctx) name
                                       (list :scope agent :signal (make-abort-signal))))
 
 ;;; ---------------------------------------------------------------------------
@@ -123,14 +123,14 @@
          (agent (test-agent "layered"))
          (preset (create-scope ctx (list :preset "tool-skill"))))
     (global-provider ctx (vector (memory-skill "global-skill" "Global")))
-    (dsh.skill.skill:skill-registry-register-provider
+    (eikonal.harness.skill.skill:skill-registry-register-provider
      (skills-of ctx) (scope-ctx preset)
      (lambda (control)
        (declare (ignore control))
        (make-instance 'memory-provider
                       :name "memory"
                       :candidates (vector (memory-skill "preset-skill" "Preset")))))
-    (dsh.core.scope:bind-scope-parent agent (dsh.core.scope:scope-of (scope-ctx preset)))
+    (eikonal.harness.core.scope:bind-scope-parent agent (eikonal.harness.core.scope:scope-of (scope-ctx preset)))
     ;; The agent's own chain carries the preset layer, so it sees both.
     (is (search "global-skill body." (skill-text ctx "global-skill" :agent agent)))
     (is (search "preset-skill body." (skill-text ctx "preset-skill" :agent agent)))
@@ -221,7 +221,7 @@
     ;; A scoped registration under the same name shadows the shipped tool for
     ;; this agent's scope, so its catalog guidance must not be attached: the
     ;; identity test is exact, not a lookup of the tool's own name.
-    (dsh.core.scope:bind-scope-parent agent (dsh.core.scope:scope-of (scope-ctx shadow)))
+    (eikonal.harness.core.scope:bind-scope-parent agent (eikonal.harness.core.scope:scope-of (scope-ctx shadow)))
     (tool-runtime-register
      (registry-of ctx) (scope-ctx shadow)
      (define-tool

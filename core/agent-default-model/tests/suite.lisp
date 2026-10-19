@@ -5,7 +5,7 @@
 ;;;; tests/ for the same reason the settings seam's own suite keeps one there:
 ;;;; production providers live in their own packages.
 
-(in-package #:dsh.core.agent-default-model/tests)
+(in-package #:eikonal.harness.core.agent-default-model/tests)
 
 (def-suite default-model-suite
   :description "The default model selection: a composition entry layered under a live settings section, and the fallback when that provider detaches.")
@@ -32,7 +32,7 @@ PERSIST records the write so a case can read back what was stored.")
 
 (defmethod settings-provider-load ((provider memory-settings))
   "The configured document, detached so the caller cannot reach into the cache."
-  (dsh.settings.settings::detach (getf (cordis:service-config provider) :doc)))
+  (eikonal.harness.settings.settings::detach (getf (cordis:service-config provider) :doc)))
 
 (defmethod settings-provider-persist ((provider memory-settings) ns section)
   "Record the write; the base class has already cached the section."

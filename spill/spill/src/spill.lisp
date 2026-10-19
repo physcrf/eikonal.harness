@@ -37,7 +37,7 @@
 ;;;;     own name, so the base class pins the name in an INITIALIZE-INSTANCE
 ;;;;     :BEFORE method; see the comment on it.
 
-(in-package #:dsh.spill.spill)
+(in-package #:eikonal.harness.spill.spill)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary

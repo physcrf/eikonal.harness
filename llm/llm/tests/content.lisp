@@ -1,6 +1,6 @@
 ;;;; content.lisp --- content projection, image pricing, file handles
 
-(in-package #:dsh.llm.llm/tests)
+(in-package #:eikonal.harness.llm.llm/tests)
 
 (in-suite llm-suite)
 

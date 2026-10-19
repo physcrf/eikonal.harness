@@ -12,11 +12,11 @@
 ;;;; CORDIS stays qualified in index.lisp, as the sibling guard package keeps it,
 ;;;; so the framework's shadowed names never reach this namespace.
 
-(defpackage #:dsh.guard.repeat-tool-reminder
+(defpackage #:eikonal.harness.guard.repeat-tool-reminder
   (:use #:cl)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-stringify
                 #:+empty-object+)
   (:export

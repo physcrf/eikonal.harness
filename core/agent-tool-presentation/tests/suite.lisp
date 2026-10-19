@@ -5,7 +5,7 @@
 ;;;; stand-in never runs anything: presentation reads a runtime's language and
 ;;;; nothing else, because nothing here dispatches a program.
 
-(in-package #:dsh.core.agent-tool-presentation/tests)
+(in-package #:eikonal.harness.core.agent-tool-presentation/tests)
 
 (def-suite presentation-suite
   :description "The agent-plane presentation selector: a row declares, for its own scope, which form of its tools the model sees.")
@@ -105,7 +105,7 @@ a detached one stands in."
 A PTC runtime is mounted unless a case says otherwise, because most cases are
 about a deployment that composes one and can therefore serve a code mode."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'dsh.core.system-prompt:system-prompt '())
+    (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
     (load-plugin ctx 'tool-runtime '())
     (when runtime (load-plugin ctx 'stub-presentation-runtime))
     (tool-runtime-register (registry-of ctx) ctx (echo-tool))

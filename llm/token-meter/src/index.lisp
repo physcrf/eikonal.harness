@@ -11,7 +11,7 @@
 ;;;;   The service implements the compaction seam's generics
 ;;;;     Upstream `TokenMeter extends Service' and consumers reach
 ;;;;     `ctx.tokenMeter'.  This port's `token-meter' service class and its two
-;;;;     generics live in DSH.COMPACTION.COMPACTION-BASIC, so this class subclasses
+;;;;     generics live in EIKONAL.HARNESS.COMPACTION.COMPACTION-BASIC, so this class subclasses
 ;;;;     that seam class and registers the same service name through `:provide'.
 ;;;;     A composition mounts this provider instead of the seam plugin; mounting
 ;;;;     both would be a duplicate-service refusal.
@@ -26,7 +26,7 @@
 ;;;;     port's loader has no package resolver, and the DeepSeek inventory
 ;;;;     contribution that used it is not ported (see log.md §4.6).
 
-(in-package #:dsh.llm.token-meter)
+(in-package #:eikonal.harness.llm.token-meter)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The configuration

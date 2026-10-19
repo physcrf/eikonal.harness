@@ -16,13 +16,13 @@
 ;;;;     on the listener payload;
 ;;;;   * `removes the recovery listener when its plugin is disposed' is ported as
 ;;;;     the projection's withdrawal, which is the observable half of the same
-;;;;     fiber scope; the waterfall's own withdrawal is DSH.CORDIS's tested
+;;;;     fiber scope; the waterfall's own withdrawal is EIKONAL.HARNESS.CORDIS's tested
 ;;;;     behavior and not re-tested here;
 ;;;;   * `leaves every other failure to downstream recovery' and `delegates
 ;;;;     IMAGE_OFFLOAD_REQUIRED once nothing remains to offload' are ported in
 ;;;;     full, for both listeners.
 
-(in-package #:dsh.compaction.compaction-image-offload/tests)
+(in-package #:eikonal.harness.compaction.compaction-image-offload/tests)
 
 (in-suite image-offload-suite)
 
@@ -50,7 +50,7 @@
 
 (defun stub-agent (session)
   "The minimum agent the recovery listener reads: one owning a session."
-  (make-instance 'dsh.core.agent:agent
+  (make-instance 'eikonal.harness.core.agent:agent
                  :id "agent-1"
                  :session session
                  :inbox nil
@@ -113,9 +113,9 @@
 (test the-summary-listener-rethrows-an-already-aborted-signal
   (let* ((session (offload-session))
          (source (append-input session (vector (image-block))))
-         (signal (dsh.util.timeout:make-abort-signal))
+         (signal (eikonal.harness.util.timeout:make-abort-signal))
          (reason (make-condition 'simple-error :format-control "cancelled")))
-    (dsh.util.timeout:abort-signal-abort signal reason)
+    (eikonal.harness.util.timeout:abort-signal-abort signal reason)
     (is (eq reason
             (handler-case
                 (progn (offload-recover-summary-error

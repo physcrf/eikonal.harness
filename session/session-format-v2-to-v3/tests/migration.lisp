@@ -18,7 +18,7 @@
 ;;;;     kinds are keywords and that arm requires a string.  The file-block and
 ;;;;     failure cases are stated in `payload.lisp'.
 
-(in-package #:dsh.session.session-format-v2-to-v3/tests)
+(in-package #:eikonal.harness.session.session-format-v2-to-v3/tests)
 
 (in-suite v2-to-v3-suite)
 

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the test suite, its fixtures, and its entry point
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (def-suite app-boot-suite
   :description "Common Lisp port of the harness boot glue.")
@@ -51,7 +51,7 @@ RESOLVE-DSH-HOME resolves to the same value.  A variable cannot be removed throu
      (setf (uiop:getenv "DSH_HOME") ,home)
      (unwind-protect (progn ,@body)
        (setf (uiop:getenv "DSH_HOME")
-             (or previous (dsh.util.home-paths:default-dsh-home))))))
+             (or previous (eikonal.harness.util.home-paths:default-dsh-home))))))
 
 (defun unique-name (prefix)
   "A variable name no other test uses, so one test cannot see another's value."
@@ -86,19 +86,19 @@ spelling its text out."
 (defun make-bundle (root name &key (patch "./cordis.patch.lisp") (declares t) (content "()"))
   "Create a bundle directory NAME under ROOT, returning its path.
 
-DECLARES NIL writes a manifest with no `dsh.bundle`, which is the shape that
+DECLARES NIL writes a manifest with no `eikonal.harness.bundle`, which is the shape that
 fails a profile load.  The declared patch path is written the way a shipped
 bundle writes one, with a leading `./`."
-  (let ((dir (dsh.util.home-paths:join-path root name)))
+  (let ((dir (eikonal.harness.util.home-paths:join-path root name)))
     (ensure-directories-exist (uiop:ensure-directory-pathname dir))
-    (write-form-file (dsh.util.home-paths:join-path dir +profile-manifest-filename+)
+    (write-form-file (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)
                      (if declares
                          (list :name name :version "1.0.0"
                                :dsh (list :bundle (list :patch patch)))
                          (list :name name :version "1.0.0")))
     (when declares
-      (write-config-file (dsh.util.home-paths:normalize-path
-                          (dsh.util.home-paths:join-path dir patch))
+      (write-config-file (eikonal.harness.util.home-paths:normalize-path
+                          (eikonal.harness.util.home-paths:join-path dir patch))
                          content))
     dir))
 
@@ -109,18 +109,18 @@ Returns (VALUES HOME PROFILE-DIR ANCHOR): HOME as a string, the profile director
 and the installation manifest path a bundle may be resolved from.  BUNDLES are
 package names the manifest lists; PATCHES is the profile's own patch layer."
   (let* ((home (profile-home name))
-         (dir (dsh.util.home-paths:join-path home +profiles-dir+ name))
-         (anchor (dsh.util.home-paths:join-path home "install" +profile-manifest-filename+)))
+         (dir (eikonal.harness.util.home-paths:join-path home +profiles-dir+ name))
+         (anchor (eikonal.harness.util.home-paths:join-path home "install" +profile-manifest-filename+)))
     (ensure-directories-exist (uiop:ensure-directory-pathname dir))
     (ensure-directories-exist (uiop:ensure-directory-pathname
-                               (dsh.util.home-paths:join-path home "install")))
+                               (eikonal.harness.util.home-paths:join-path home "install")))
     (write-form-file anchor '(:name "dsh-installation" :version "1.0.0"))
-    (write-form-file (dsh.util.home-paths:join-path dir +profile-manifest-filename+)
+    (write-form-file (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)
                      (list :name (format nil "dsh-profile-~a" name)
                            :private t
                            :dependencies '()
                            :dsh (list :profile (list :bundles (copy-list bundles)))))
-    (write-config-file (dsh.util.home-paths:join-path dir +profile-patch-filename+) patches)
+    (write-config-file (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+) patches)
     (values home dir anchor)))
 
 ;;; ---------------------------------------------------------------------------
@@ -182,8 +182,8 @@ non-interactive SBCL run both report the failure through their exit status."
            (explain! results)
            (explain! layers)
            (explain! vocabulary)
-           (format t "~&~:[FAILED~;PASSED~]: dsh.boot.app-boot Common Lisp port~%" passed)
+           (format t "~&~:[FAILED~;PASSED~]: eikonal.harness.boot.app-boot Common Lisp port~%" passed)
            (unless passed
-             (error "dsh.boot.app-boot test suite failed"))
+             (error "eikonal.harness.boot.app-boot test suite failed"))
            t)
       (uiop:delete-directory-tree *directory* :validate t :if-does-not-exist :ignore))))

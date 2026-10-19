@@ -1,6 +1,6 @@
 ;;;; home-paths.lisp --- the harness home and the paths derived from it
 
-(in-package #:dsh.util.home-paths/tests)
+(in-package #:eikonal.harness.util.home-paths/tests)
 
 (in-suite home-paths-suite)
 

@@ -39,10 +39,10 @@
 ;;;;   Errors are this package's own condition
 ;;;;     `DeepSeekFilesError extends LlmError` and carries the provider's
 ;;;;     classification text beside it.  That is a condition subclass here, built
-;;;;     by a function for the reason DSH.LLM.LLM's own constructor is: SBCL
+;;;;     by a function for the reason EIKONAL.HARNESS.LLM.LLM's own constructor is: SBCL
 ;;;;     allocates a condition without running INITIALIZE-INSTANCE.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Provider limits
@@ -73,7 +73,7 @@ with EQL and two equal strings never are; see the log.")
 ;;; Failure
 ;;; ---------------------------------------------------------------------------
 
-(define-condition deepseek-files-error (dsh.llm.llm:llm-error)
+(define-condition deepseek-files-error (eikonal.harness.llm.llm:llm-error)
   ((detail :initarg :detail :reader deepseek-files-error-detail))
   (:documentation
    "A Files API operation failure with its HTTP status retained for recovery.
@@ -157,23 +157,23 @@ from the upload's creation time and the requested lifetime."
 
 (defun %invalid-response (operation)
   "The failure a malformed OPERATION response is reported as."
-  (dsh.llm.llm:make-llm-error
+  (eikonal.harness.llm.llm:make-llm-error
    (format nil "DeepSeek Files API returned an invalid ~a response." operation)
    "INVALID_RESPONSE"))
 
 (defun %wire-object-p (value)
   "Whether VALUE is a JSON object rather than an array, a scalar, or null."
-  (dsh.util.json:json-object-p value))
+  (eikonal.harness.util.json:json-object-p value))
 
 (defun %wire-field (value name)
   "The field NAME VALUE carries, or NIL when VALUE is not an object.
 
 A JSON object here is a plist keyed by strings, which GETF cannot read; see
-DSH.UTIL.JSON.  A non-object answers NIL rather than signalling, which is the
+EIKONAL.HARNESS.UTIL.JSON.  A non-object answers NIL rather than signalling, which is the
 original's optional chaining: a provider that fills a field with a scalar is
 read as stating nothing rather than as a malformed response."
   (if (%wire-object-p value)
-      (dsh.util.json:json-object-field value name)
+      (eikonal.harness.util.json:json-object-field value name)
       nil))
 
 (defun %wire-nullish (value)
@@ -183,7 +183,7 @@ A provider field the wire type spells `T | null' — a stream's `choices', a
 delta's `tool_calls', a cache counter — states null to mean absent, which is what
 the original's `??' reads.  JSON null is the symbol `NULL' here, a value a plain
 read would treat as present."
-  (if (eq value 'null) nil value))
+  (if (eikonal.harness.util.json:json-null-p value) nil value))
 
 (defun %wire-field-stated-p (value name)
   "Whether VALUE states NAME, whether or not the entry's value is NIL.
@@ -191,7 +191,7 @@ read would treat as present."
 NIL is JSON false on the wire, so a value read cannot tell a stated false from an
 absent field; this is the original's `Object.hasOwn'."
   (and (%wire-object-p value)
-       (nth-value 1 (dsh.util.json:json-object-field value name))))
+       (nth-value 1 (eikonal.harness.util.json:json-object-field value name))))
 
 (defun %wire-cursor (client value name)
   "The cursor VALUE states as NAME, with Messages' stated null read as absent.
@@ -201,7 +201,8 @@ null to absent — the original's `wire.first_id ?? undefined'.  Chat Completion
 passes the value through, so a stated null there is refused by the string test
 that follows."
   (let ((cursor (%wire-field value name)))
-    (if (and (eq (%client-protocol client) :messages) (eq cursor 'null))
+    (if (and (eq (%client-protocol client) :messages)
+             (eikonal.harness.util.json:json-null-p cursor))
         nil
         cursor)))
 
@@ -388,7 +389,7 @@ and no value this client sends contains one."
 
 (defun %multipart-boundary ()
   "A boundary no field or file content is expected to contain."
-  (format nil "----dshform~a" (cosmokit:binary-to-hex (dsh.util.crypto:random-octets 16))))
+  (format nil "----dshform~a" (cosmokit:binary-to-hex (eikonal.harness.util.crypto:random-octets 16))))
 
 (defun %multipart-part (boundary name &optional filename content-type)
   "The header block of one multipart part.
@@ -466,12 +467,12 @@ DEEPSEEK-FILES-ERROR carrying the provider's classification text, which is what
 quota recovery reads."
   (let ((request (list :url (%client-path client path)
                        :method method
-                       :headers (append (%header-plist (dsh.llm.llm:attribution-headers))
+                       :headers (append (%header-plist (eikonal.harness.llm.llm:attribution-headers))
                                         headers)
                        :body body)))
     (let ((response (handler-case (funcall (%client-fetch client) request)
                       (error (condition)
-                        (error (dsh.llm.llm:make-llm-error
+                        (error (eikonal.harness.llm.llm:make-llm-error
                                 (format nil "DeepSeek Files API request to ~a failed"
                                         (%client-base-url client))
                                 "TRANSPORT"
@@ -479,7 +480,7 @@ quota recovery reads."
       (if (http-response-ok-p response)
           response
           (let* ((status (http-response-status response))
-                 (parsed (handler-case (dsh.util.json:json-parse
+                 (parsed (handler-case (eikonal.harness.util.json:json-parse
                                         (or (http-response-body response) ""))
                            (error () nil)))
                  (message (%provider-error-message parsed))
@@ -509,7 +510,7 @@ quota recovery reads."
 
 (defun %response-json (response)
   "The JSON body RESPONSE carries, or NIL when it is not a document."
-  (handler-case (dsh.util.json:json-parse (or (http-response-body response) ""))
+  (handler-case (eikonal.harness.util.json:json-parse (or (http-response-body response) ""))
     (error () nil)))
 
 (defun %parse-file (client value operation)
@@ -538,11 +539,11 @@ wire metadata, and EXPIRES-AFTER-SECONDS the requested lifetime.  Messages omits
 expiry metadata, so its deadline is the upload's creation time plus that
 lifetime; Chat Completions reports one and it is validated instead."
   (when (> (length data) +max-file-upload-bytes+)
-    (error (dsh.llm.llm:make-llm-error "DeepSeek Files API upload exceeds 128 MiB."
+    (error (eikonal.harness.llm.llm:make-llm-error "DeepSeek Files API upload exceeds 128 MiB."
                                        "INVALID_REQUEST")))
   (unless (and (integerp expires-after-seconds)
                (<= +min-file-expiry-seconds+ expires-after-seconds +max-file-expiry-seconds+))
-    (error (dsh.llm.llm:make-llm-error
+    (error (eikonal.harness.llm.llm:make-llm-error
             "DeepSeek file expiry must be between 3600 and 2592000 seconds."
             "INVALID_REQUEST")))
   (let* ((boundary (%multipart-boundary))

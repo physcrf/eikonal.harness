@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.experimental.speech-to-text/tests
-  (:use #:cl #:fiveam #:dsh.experimental.speech-to-text)
+(defpackage #:eikonal.harness.experimental.speech-to-text/tests
+  (:use #:cl #:fiveam #:eikonal.harness.experimental.speech-to-text)
   (:export #:run-tests #:speech-suite))

@@ -11,13 +11,13 @@
 ;;;; executor drives, the llm seam's user-message builder, the agent seam's
 ;;;; follow-up call, and the utility seam's closed-union backstop.
 
-(defpackage #:dsh.goal.command-goal
+(defpackage #:eikonal.harness.goal.command-goal
   (:use #:cl)
-  (:import-from #:dsh.interaction.commands
+  (:import-from #:eikonal.harness.interaction.commands
                 #:+commands-service-name+
                 #:command-definition-id
                 #:command-runtime-register)
-  (:import-from #:dsh.goal.goal
+  (:import-from #:eikonal.harness.goal.goal
                 #:+goal-service-name+
                 #:goal-service-clear
                 #:goal-service-create
@@ -26,11 +26,11 @@
                 #:goal-service-pause
                 #:goal-service-resume
                 #:goal-error)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-followup)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:assert-never)
   (:export
    ;; the module's own names

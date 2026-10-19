@@ -8,22 +8,22 @@
 ;;;; `CORDIS' stays qualified: what the files reach for is the framework itself,
 ;;;; which reads better spelled out at the few sites that use it.
 
-(defpackage #:dsh.subagent.subagent-codex
+(defpackage #:eikonal.harness.subagent.subagent-codex
   (:use #:cl)
-  (:import-from #:dsh.jobs.jobs
+  (:import-from #:eikonal.harness.jobs.jobs
                 #:job-completion-await
                 #:job-completion-fail
                 #:job-completion-settle
                 #:make-job-completion)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-header
                 #:session-header-cwd)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:content-block-text
                 #:content-block-type)
-  (:import-from #:dsh.sdk.protocol
+  (:import-from #:eikonal.harness.sdk.protocol
                 #:json-rpc-line-transport
                 #:json-rpc-line-transport-close
                 #:json-rpc-line-transport-flush
@@ -34,7 +34,7 @@
                 #:json-rpc-line-transport-request
                 #:json-rpc-line-transport-start
                 #:make-json-rpc-line-transport)
-  (:import-from #:dsh.subagent.subagent
+  (:import-from #:eikonal.harness.subagent.subagent
                 #:+subagents-service-name+
                 #:assert-positive-finite
                 #:make-subagent-provider
@@ -45,7 +45,7 @@
                 #:subagent-run-id
                 #:subagent-runtime-register-provider
                 #:subprocess-run-handle)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+
                 #:spawn-spec-argv
                 #:spawn-spec-cwd
@@ -61,13 +61,13 @@
                 #:subprocess-handle-wait-for-exit
                 #:subprocess-resolve-executable
                 #:subprocess-spawn)
-  (:import-from #:dsh.util.crypto
+  (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field
                 #:json-object-p)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:abort-signal-aborted-p
                 #:abort-signal-listen

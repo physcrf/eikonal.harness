@@ -10,8 +10,10 @@
 ;;;; at a literal — a record's, a global's, the plugin config's — so the package
 ;;;; prefix keeps each one visibly a schema rather than a name of this package.
 
-(defpackage #:dsh.storage.storage-domain
-  (:use #:cl #:dsh.storage.storage)
+(defpackage #:eikonal.harness.storage.storage-domain
+  (:use #:cl #:eikonal.harness.storage.storage)
+  (:import-from #:eikonal.harness.util.json
+                #:json-null-p)
   (:export
    ;; the plugin a configuration row loads, and the name it serves under
    #:storage-domain-plugin

@@ -20,7 +20,7 @@
 ;;;; seam.  Only this system's TEST operation depends on the adapter; the
 ;;;; transport itself knows nothing of a model, a message, or a file.
 
-(in-package #:dsh.util.http/tests)
+(in-package #:eikonal.harness.util.http/tests)
 
 (in-suite http-suite)
 
@@ -30,8 +30,8 @@
 A text-only request uploads nothing, so nothing here is ever written; the store
 is built because MAKE-DEEPSEEK-ADAPTER builds one, and the scratch path is what
 keeps a test from reaching the harness home."
-  (dsh.llm.llm-deepseek:make-deepseek-file-store
-   :index (dsh.llm.llm-deepseek:make-deepseek-upload-index
+  (eikonal.harness.llm.llm-deepseek:make-deepseek-file-store
+   :index (eikonal.harness.llm.llm-deepseek:make-deepseek-upload-index
            :path (namestring
                   (merge-pathnames
                    (format nil "dsh-http-seam-~a/files-v3.json" (gensym))
@@ -45,7 +45,7 @@ keeps a test from reaching the harness home."
 Only BASE-URL and the transport are this test's own; the rest answer the
 constants the adapter needs to reach the point where it makes a request."
   (list :options (lambda ()
-                   (dsh.llm.llm-deepseek:resolve-adapter-options
+                   (eikonal.harness.llm.llm-deepseek:resolve-adapter-options
                     (list :protocol :chat-completions :base-url base-url) nil))
         :resolve-api-key (lambda (connection) (declare (ignore connection)) "k")
         :resolve-user-id (lambda () "user-1")
@@ -76,13 +76,13 @@ constants the adapter needs to reach the point where it makes a request."
   ;; chunk, or a request that never left.
   (with-mock-server (server (reply 200 '(("content-type" . "text/event-stream"))
                                       (chat-sse-body)))
-    (let* ((adapter (dsh.llm.llm-deepseek:make-deepseek-adapter
+    (let* ((adapter (eikonal.harness.llm.llm-deepseek:make-deepseek-adapter
                      (seam-options (mock-server-url server))))
-           (chunks (dsh.llm.llm:adapter-stream adapter (one-call))))
+           (chunks (eikonal.harness.llm.llm:adapter-stream adapter (one-call))))
       (is (null (mock-server-errors server)) "the server answered without failing")
       (is (< 1 (length chunks)) "the stream produced chunks")
       (is (equal (list :type :text-delta :index 0 :text "hi") (aref chunks 1)))
-      (is (eq :finish (dsh.llm.llm:stream-chunk-type
+      (is (eq :finish (eikonal.harness.llm.llm:stream-chunk-type
                        (aref chunks (1- (length chunks)))))))
     (let* ((received (first (mock-server-requests server)))
            (headers (getf received :headers)))

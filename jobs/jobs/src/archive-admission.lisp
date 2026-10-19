@@ -14,7 +14,7 @@
 ;;;;     filter compares each snapshot's owner session with the asked Session; an
 ;;;;     unowned job in the same listing belongs to nobody.
 
-(in-package #:dsh.jobs.jobs)
+(in-package #:eikonal.harness.jobs.jobs)
 
 (defun running-jobs (registry owner)
   "The jobs OWNER, a session id, owns that have not settled.

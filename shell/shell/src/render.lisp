@@ -22,7 +22,7 @@
 ;;;;     status that was recovered appears.  `exitCode: 0' is a present member, so
 ;;;;     a clean exit still names :EXIT-CODE 0.
 
-(in-package #:dsh.shell.shell)
+(in-package #:eikonal.harness.shell.shell)
 
 (defun %trailing-marker (text open payload-p)
   "Answer (VALUES BODY PAYLOAD) when TEXT ends with a marker.

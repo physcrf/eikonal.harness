@@ -11,7 +11,7 @@
 ;;;;     The original's `JSON.stringify' answers undefined for those values; this
 ;;;;     port uses NIL for that same absence.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defun message-of (error)
   "The message ERROR reports: a condition's report, anything else as text."

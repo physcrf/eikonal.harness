@@ -21,7 +21,7 @@
 ;;;;     error).  That mapping belongs to the wire, so it lives in SERVER.LISP
 ;;;;     and the conditions stay wire-agnostic.
 
-(in-package #:dsh.boot.minimal-driver)
+(in-package #:eikonal.harness.boot.minimal-driver)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition
@@ -50,7 +50,7 @@ prints the code, because there is no upstream wording to preserve.")
 NAME is the offending key, and the report names it so a caller knows which
 option to fix rather than only that one is wrong.")
   (:report (lambda (condition stream)
-             (format stream "dsh.boot.minimal-driver: invalid option ~(~s~)"
+             (format stream "eikonal.harness.boot.minimal-driver: invalid option ~(~s~)"
                      (driver-config-error-name condition)))))
 
 ;;; ---------------------------------------------------------------------------

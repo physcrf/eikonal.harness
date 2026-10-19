@@ -4,15 +4,15 @@
 ;;;; vocabulary, and the whole condition family are resolved by the names a
 ;;;; consumer would read.
 ;;;;
-;;;; DSH.CORE.TOOLS is almost a dependency rather than a vocabulary: the cases
+;;;; EIKONAL.HARNESS.CORE.TOOLS is almost a dependency rather than a vocabulary: the cases
 ;;;; mount the tool registry and execute through it, and its exported names are
 ;;;; imported one by one rather than adopted.  CORDIS is used, as the sibling
 ;;;; plugin suites use it, because the fixtures mount plugins and drive the
 ;;;; agent boundary through it.
 
-(defpackage #:dsh.skill.tool-skill/tests
-  (:use #:cl #:fiveam #:cordis #:dsh.skill.tool-skill)
-  (:import-from #:dsh.core.tools
+(defpackage #:eikonal.harness.skill.tool-skill/tests
+  (:use #:cl #:fiveam #:cordis #:eikonal.harness.skill.tool-skill)
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime
@@ -20,7 +20,7 @@
                 #:tool-runtime-get
                 #:tool-runtime-register
                 #:tool-runtime-schemas)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-registry
                 #:agent
@@ -28,7 +28,7 @@
                 #:agent-events
                 #:agent-inject
                 #:agent-session)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-append
                 #:session-create
                 #:session-id
@@ -42,18 +42,18 @@
                 #:event-type
                 #:event-seq
                 #:event-data)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:create-scope
                 #:scope-ctx
                 #:scope-dispose)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message
                 #:message-id
                 #:message-source
                 #:message-source-kind)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:system-prompt)
-  (:import-from #:dsh.skill.skill
+  (:import-from #:eikonal.harness.skill.skill
                 #:+skills-service-name+
                 #:skill-registry
                 #:make-skill-candidate
@@ -77,9 +77,9 @@
                 #:skill-registry-register
                 #:skill-registry-register-provider
                 #:skill-summary-name)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort
                 #:abort-signal-aborted-p)

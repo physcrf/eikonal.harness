@@ -1,6 +1,6 @@
 ;;;; code-language.lisp --- the table, the path projection, and the persisted hint
 
-(in-package #:dsh.util.code-language/tests)
+(in-package #:eikonal.harness.util.code-language/tests)
 
 (in-suite code-language-suite)
 

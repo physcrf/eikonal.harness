@@ -38,7 +38,7 @@
 ;;;;     `cordis-loader', which this checkout tests at its own level; the module
 ;;;;     here publishes one package and no default.
 
-(in-package #:dsh.feedback.command-feedback/tests)
+(in-package #:eikonal.harness.feedback.command-feedback/tests)
 
 (def-suite command-feedback-suite
   :description "Session feedback: command registration and disposal, the Host Remote's recording rules, the command-independent producer, and the human command's lifecycle and normalization.")

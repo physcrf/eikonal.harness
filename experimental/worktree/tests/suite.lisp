@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the worktree creation facts
 
-(in-package #:dsh.experimental.worktree/tests)
+(in-package #:eikonal.harness.experimental.worktree/tests)
 
 (def-suite worktree-suite :description "The worktree service's creation facts.")
 

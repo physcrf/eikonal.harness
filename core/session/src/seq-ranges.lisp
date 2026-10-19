@@ -13,7 +13,7 @@
 ;;;;   A range is a two-element vector
 ;;;;     `[start, end]' is `#(start end)'.  A vector is what this port spells a
 ;;;;     JSON array with, and a two-element list would be a plist whose keys are
-;;;;     numbers — refused by `DSH.UTIL.VALUES', which is the right refusal but
+;;;;     numbers — refused by `EIKONAL.HARNESS.UTIL.VALUES', which is the right refusal but
 ;;;;     the wrong error to reach a reader with.
 ;;;;
 ;;;;   A decoded entry is admitted one at a time
@@ -28,7 +28,7 @@
 ;;;;     float that spells an integer back to one.  Refusing it would make the
 ;;;;     port unable to read a log it can parse.
 
-(in-package #:dsh.core.session)
+(in-package #:eikonal.harness.core.session)
 
 (defun %strictly-increasing-p (values)
   "Whether VALUES is strictly increasing, which is the only order this encoding keeps.

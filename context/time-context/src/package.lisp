@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.context.time-context
+(defpackage #:eikonal.harness.context.time-context
   (:use #:cl)
   (:export
    #:parse-zone

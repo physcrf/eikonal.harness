@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of tests/json.spec.ts, four cases (one of them parameterized upstream).
 
-(in-package #:dsh.session.session-format/tests)
+(in-package #:eikonal.harness.session.session-format/tests)
 
 (in-suite session-format-suite)
 
@@ -33,7 +33,7 @@ through a copy cannot be read back by the literal the case wrote."
   ;; non-finite number, an undefined member, a sparse array, a symbol member, a
   ;; non-enumerable member, and an array property.  Only the non-finite number has
   ;; a counterpart — the other six are JavaScript shapes a plist cannot take, and
-  ;; DSH.UTIL.VALUES' file header names each one — so what is listed here is what
+  ;; EIKONAL.HARNESS.UTIL.VALUES' file header names each one — so what is listed here is what
   ;; a value with no JSON spelling looks like in this model: a ratio and a
   ;; complex, a function, a plain symbol, a vector with a declared element type, a
   ;; class instance, and a cycle.

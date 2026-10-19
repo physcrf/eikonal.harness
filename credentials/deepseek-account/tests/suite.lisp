@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the attempt state machine
 
-(in-package #:dsh.credentials.deepseek-account/tests)
+(in-package #:eikonal.harness.credentials.deepseek-account/tests)
 
 (def-suite account-attempt-suite :description "The account sign-in attempt state machine.")
 

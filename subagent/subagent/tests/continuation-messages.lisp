@@ -17,10 +17,10 @@
 ;;;;     `message.role' is `:ROLE', `message.content' is `:CONTENT', and a block is
 ;;;;     `(:TYPE :TEXT :TEXT "…")'.
 ;;;;   The settlement message is built by the shared user-message constructor
-;;;;     `createUserMessage({ source, content })' is DSH.LLM.LLM's
+;;;;     `createUserMessage({ source, content })' is EIKONAL.HARNESS.LLM.LLM's
 ;;;;     CREATE-USER-MESSAGE, so the case reads the same two members it reads there.
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 

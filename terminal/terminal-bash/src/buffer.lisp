@@ -33,7 +33,7 @@
 ;;;;     whole buffer, so the same rule is `start >= (length / 2)', which is what
 ;;;;     keeps the copy amortized over the text it discards.
 
-(in-package #:dsh.terminal.terminal-bash)
+(in-package #:eikonal.harness.terminal.terminal-bash)
 
 ;;; ---------------------------------------------------------------------------
 ;;; UTF-8 measurement
@@ -89,7 +89,7 @@ character needs gets nothing rather than half a character."
    (bytes :initform 0 :accessor %buffer-bytes)
    (newlines :initform 0 :accessor %buffer-newlines)
    (dropped :initform nil :accessor %buffer-dropped)
-   (lock :initform (sb-thread:make-mutex :name "terminal-bash bounded text buffer")
+   (lock :initform (dsh-threads:make-mutex :name "terminal-bash bounded text buffer")
          :reader %buffer-lock))
   (:documentation
    "Text retained under a byte cap and an optional line cap, oldest text first.
@@ -118,12 +118,12 @@ already held and must not be called from outside."))
 
 (defun bounded-text-buffer-truncated-p (buffer)
   "Whether BUFFER has dropped anything since it was last consumed."
-  (sb-thread:with-mutex ((%buffer-lock buffer))
+  (dsh-threads:with-mutex ((%buffer-lock buffer))
     (%buffer-dropped buffer)))
 
 (defun bounded-text-buffer-empty-p (buffer)
   "Whether BUFFER currently retains no text at all."
-  (sb-thread:with-mutex ((%buffer-lock buffer))
+  (dsh-threads:with-mutex ((%buffer-lock buffer))
     (%buffer-empty-p-locked buffer)))
 
 (defun bounded-text-buffer-append (buffer text)
@@ -131,7 +131,7 @@ already held and must not be called from outside."))
 
 An empty TEXT is a no-op, which is the original's own early return."
   (unless (zerop (length text))
-    (sb-thread:with-mutex ((%buffer-lock buffer))
+    (dsh-threads:with-mutex ((%buffer-lock buffer))
       (let ((vector (%buffer-text buffer)))
         (loop for character across text
               do (vector-push-extend character vector)
@@ -180,7 +180,7 @@ over the text it reclaims, which is the original's own rule for its front chunk.
 
 (defun bounded-text-buffer-snapshot (buffer)
   "BUFFER's retained text, oldest first, as one fresh string."
-  (sb-thread:with-mutex ((%buffer-lock buffer))
+  (dsh-threads:with-mutex ((%buffer-lock buffer))
     (%buffer-snapshot-locked buffer)))
 
 (defun bounded-text-buffer-look (buffer)
@@ -190,7 +190,7 @@ Answers `(:DELTA TEXT :TRUNCATED BOOLEAN)', the shape the operation's own output
 buffer is read in.  The original separates the two: `settle' takes a `snapshot' and
 only `readOutput' consumes, so a caller that reads the operation after `done' still
 sees the increment settlement published."
-  (sb-thread:with-mutex ((%buffer-lock buffer))
+  (dsh-threads:with-mutex ((%buffer-lock buffer))
     (list :delta (%buffer-snapshot-locked buffer)
           :truncated (%buffer-dropped buffer))))
 
@@ -199,7 +199,7 @@ sees the increment settlement published."
 
 Answers `(:DELTA TEXT :TRUNCATED BOOLEAN)', the shape the operation's own output
 buffer is read in."
-  (sb-thread:with-mutex ((%buffer-lock buffer))
+  (dsh-threads:with-mutex ((%buffer-lock buffer))
     (let ((text (%buffer-snapshot-locked buffer))
           (truncated (%buffer-dropped buffer)))
       (setf (fill-pointer (%buffer-text buffer)) 0

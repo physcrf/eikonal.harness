@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- versions, ranges, and manifest admission
 
-(in-package #:dsh.boot.plugin-compatibility/tests)
+(in-package #:eikonal.harness.boot.plugin-compatibility/tests)
 
 (def-suite plugin-compatibility-suite :description "Plugin dsh-requirement admission.")
 

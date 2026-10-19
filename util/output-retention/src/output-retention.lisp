@@ -17,7 +17,7 @@
 ;;;; accessors below for the fields a caller reads.  A push decision is two
 ;;;; values, KEPT and TRUNCATED.
 
-(in-package #:dsh.util.output-retention)
+(in-package #:eikonal.harness.util.output-retention)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Budgets

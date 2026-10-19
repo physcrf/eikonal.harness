@@ -11,8 +11,8 @@
 ;;;;   There is no file watcher
 ;;;;     The original's `SkillWatchManager' owns Chokidar handles, missing-root
 ;;;;     probes, per-project bounds, and coalesced invalidation — roughly a third
-;;;;     of the file.  This port has no file watcher (DSH.UTIL.HOME-PATHS drops
-;;;;     `canonicalizeWatchPath' for the same reason, and DSH.SETTINGS.SETTINGS-
+;;;;     of the file.  This port has no file watcher (EIKONAL.HARNESS.UTIL.HOME-PATHS drops
+;;;;     `canonicalizeWatchPath' for the same reason, and EIKONAL.HARNESS.SETTINGS.SETTINGS-
 ;;;;     FILE carries none either), so the manager, the `watch' family of
 ;;;;     configuration fields, and the `.spec' cases that drive them are not
 ;;;;     ported.  What remains is the half the catalog depends on: discovery, and
@@ -26,7 +26,7 @@
 ;;;;     `fs/observed' path answers the same question.  The per-project bound
 ;;;;     (`watchMaxProjects') only mattered for how many native watchers stayed
 ;;;;     open, so it is gone with the watchers.
-;;;;   The host fallback reads through the mechanics DSH.FS.FS-LOCAL owns
+;;;;   The host fallback reads through the mechanics EIKONAL.HARNESS.FS.FS-LOCAL owns
 ;;;;     With no filesystem service the original calls `node:fs' directly.  This
 ;;;;     port enumerates with `directory-entry-names' and reads with
 ;;;;     `read-whole-text', so a NUL-containing sample is a typed `FS_NOT_TEXT'
@@ -40,11 +40,11 @@
 ;;;;   The provider answers synchronously, and disposal is a flag
 ;;;;     The generic functions are synchronous, so `list' and `get' run to
 ;;;;     completion inside the call; the abort signal is observed on the way in
-;;;;     and on the way out, as DSH.SKILL.SKILL documents.  `dispose' answers
+;;;;     and on the way out, as EIKONAL.HARNESS.SKILL.SKILL documents.  `dispose' answers
 ;;;;     NIL rather than a promise and only latches a flag, because there is no
 ;;;;     watcher to close and no late callback to contain.
 
-(in-package #:dsh.skill.skill-filesystem)
+(in-package #:eikonal.harness.skill.skill-filesystem)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary
@@ -313,7 +313,7 @@ the delimiter's newline; the caller trims it."
   "The composed filesystem service as seen from CTX, or NIL when none is composed.
 
 Read from the root context rather than CTX: an optional service is not declared
-in this plugin's injections, and DSH.INTERACTION.COMMANDS records the same
+in this plugin's injections, and EIKONAL.HARNESS.INTERACTION.COMMANDS records the same
 pattern — a plugin-local `context-get' for an undeclared name refuses with
 \"without inject\", while the global store is what `ctx.get' reads."
   (handler-case (cordis:context-get (cordis:context-root ctx) +fs-service-name+)

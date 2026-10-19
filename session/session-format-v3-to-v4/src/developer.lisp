@@ -19,7 +19,7 @@
 ;;;;     A present `headerSeq' or `tool' member is different from an absent one,
 ;;;;     which is %MEMBER-PRESENT-P.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 (defun %developer-refuse (message)
   "Refuse with MESSAGE, the original's bare `SessionFormatError'."

@@ -3,7 +3,7 @@
 ;;;; The names of the seam this backend implements are imported rather than
 ;;;; package-prefixed, because a method's generic function and a condition's class
 ;;;; are written far more often than a reader is; everything else is reached with
-;;;; its own package prefix, the way DSH.SUBPROCESS.SUBPROCESS reaches its
+;;;; its own package prefix, the way EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS reaches its
 ;;;; dependencies.
 ;;;;
 ;;;; SBCL's POSIX layer is loaded here rather than assumed.  The port needs it for
@@ -21,9 +21,9 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.subprocess.subprocess-local
+(defpackage #:eikonal.harness.subprocess.subprocess-local
   (:use #:cl)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:subprocess-runtime
                 #:subprocess-resolve-executable
                 #:subprocess-terminal-environment

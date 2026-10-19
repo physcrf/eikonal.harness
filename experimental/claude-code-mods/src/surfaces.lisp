@@ -17,7 +17,7 @@
 ;;;;   The surface input is a string-keyed plist
 ;;;;     `component', `surface', `props', and `viewport' keep their wire names.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defstruct (session-band
             (:constructor make-session-band ()))

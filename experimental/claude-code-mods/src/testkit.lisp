@@ -19,7 +19,7 @@
 ;;;;     MOCK-STORE, MOCK-ENV, and MOCK-CLOCK, because a Lisp package has no
 ;;;;     object literal to hang them on.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defparameter +default-engine-answers+
   (list (cons "session.start" (lambda (input) (list "cwd" (json-object-field input "cwd"))))

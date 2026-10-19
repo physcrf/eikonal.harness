@@ -1,6 +1,6 @@
 ;;;; migration.lisp --- the adjacent V3-to-V4 stage
 
-(in-package #:dsh.session.session-format-v3-to-v4/tests)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4/tests)
 
 (in-suite session-format-v3-to-v4-suite)
 

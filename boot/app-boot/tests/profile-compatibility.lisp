@@ -1,6 +1,6 @@
 ;;;; profile-compatibility.lisp --- the exact-version exemption file
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (in-suite app-boot-suite)
 
@@ -60,7 +60,7 @@
       (is (null (getf compat :rewritable))))
     ;; A record with a rejected key is skipped while the valid one applies.
     (with-open-file (out file :direction :output :if-exists :supersede)
-      (write-string (dsh.util.json:json-stringify
+      (write-string (eikonal.harness.util.json:json-stringify
                      (list "@deepseek-ai/dsh-bundle-web-app@1.2.3" (vector "1.2.3")
                            "not-a-key" (vector "1.2.3"))) out))
     (let ((compat (read-profile-compatibility directory)))

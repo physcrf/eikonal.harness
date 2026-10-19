@@ -22,7 +22,7 @@
 ;;;;   * the pipe-backed case keeps the crossed-pipe shape, where the fake
 ;;;;     app-server answers in order and blocks on the client's answers.
 
-(in-package #:dsh.subagent.subagent-codex/tests)
+(in-package #:eikonal.harness.subagent.subagent-codex/tests)
 
 (def-suite codex-suite
   :description "The Codex app-server backend: its configuration, its wire, and one child's lifecycle.")
@@ -312,12 +312,12 @@ instead of hanging the whole suite."
 (test the-provider-advertises-no-capabilities-and-registers-under-its-name
   (let* ((ctx (cordis:make-context))
          (captured nil)
-         (original (symbol-function 'dsh.subagent.subagent:subagent-runtime-register-provider)))
+         (original (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-register-provider)))
     (cordis:context-provide ctx +subagents-service-name+ (list :placeholder t))
     (cordis:context-provide ctx +subprocess-service-name+ (list :placeholder t))
     (unwind-protect
          (progn
-           (setf (symbol-function 'dsh.subagent.subagent:subagent-runtime-register-provider)
+           (setf (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-register-provider)
                  (lambda (runtime provider)
                    (declare (ignore runtime))
                    (setf captured provider)
@@ -331,7 +331,7 @@ instead of hanging the whole suite."
            (is (null (getf (subagent-provider-capabilities captured) :depth-limit)))
            (is (null (subagent-provider-inherits-parent-context-p captured)))
            (is (null (subagent-provider-prepare-continuable captured))))
-      (setf (symbol-function 'dsh.subagent.subagent:subagent-runtime-register-provider)
+      (setf (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-register-provider)
             original))))
 
 ;;; ---------------------------------------------------------------------------

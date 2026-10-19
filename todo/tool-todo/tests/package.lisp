@@ -5,9 +5,9 @@
 ;;;; registry, the tool registry, the prompt registry, the live agent and its
 ;;;; inbox, the message builder, and the JSON readers.
 
-(defpackage #:dsh.todo.tool-todo/tests
+(defpackage #:eikonal.harness.todo.tool-todo/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.todo.tool-todo
+  (:import-from #:eikonal.harness.todo.tool-todo
                 #:+tool-todo-name+
                 #:+tool-todo-inject+
                 #:+todo-write-tool-name+
@@ -33,7 +33,7 @@
                 #:plugin-spec-name
                 #:plugin-spec-inject
                 #:plugin-spec-callback)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-create
                 #:session-id
                 #:session-append
@@ -45,31 +45,31 @@
                 #:event-type
                 #:event-data
                 #:event-seq)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:inbox
                 #:agent-session)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime
                 #:tool-runtime-execute
                 #:tool-runtime-get
                 #:tool-runtime-schemas)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-snapshot)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field
                 #:json-stringify)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message)
   (:export #:run-tests))

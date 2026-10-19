@@ -13,7 +13,7 @@
 ;;;;     `failure', after which every later event is ignored: a projection that cannot
 ;;;;     trust its history must not pretend to.  This port does the same.
 
-(in-package #:dsh.experimental.agent-team)
+(in-package #:eikonal.harness.experimental.agent-team)
 
 (defun empty-team-state (root-id)
   "The empty state of the Team ROOT-ID owns."

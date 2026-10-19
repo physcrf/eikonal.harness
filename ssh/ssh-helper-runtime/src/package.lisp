@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.ssh.ssh-helper-runtime
+(defpackage #:eikonal.harness.ssh.ssh-helper-runtime
   (:use #:cl)
   (:export
    #:+helper-not-packaged-message+

@@ -14,12 +14,14 @@
 ;;;; call, and the state reader, the llm seam the agent-loop request marker, and
 ;;;; the timeout seam the abort signals that replace `AbortController'.
 
-(defpackage #:dsh.session.session-title
+(defpackage #:eikonal.harness.session.session-title
   (:use #:cl)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:assert-never
                 #:deep-freeze)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.json
+                #:json-null-p)
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal
                 #:abort-signal-p
                 #:make-abort-signal
@@ -27,7 +29,7 @@
                 #:abort-signal-reason
                 #:abort-signal-abort
                 #:fuse-abort-signals)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:event-data
                 #:event-seq
@@ -40,12 +42,12 @@
                 #:session-id
                 #:session-request-header
                 #:session-store-get)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register
                 #:session-projection-registry-state-of)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:is-agent-loop-request)
   (:export
    ;; protocol constants

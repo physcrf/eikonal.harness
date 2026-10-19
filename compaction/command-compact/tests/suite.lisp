@@ -8,7 +8,7 @@
 ;;;; made to fail or to answer a custom operation, and appends the three log-only
 ;;;; events a real manual compaction leaves behind.
 
-(in-package #:dsh.compaction.command-compact/tests)
+(in-package #:eikonal.harness.compaction.command-compact/tests)
 
 (def-suite command-compact-suite
   :description "The human-facing /compact command: registration and disposal, the lifecycle pair, the accounting, and the failure mapping.")

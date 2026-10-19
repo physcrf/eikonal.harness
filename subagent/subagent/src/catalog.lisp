@@ -15,7 +15,7 @@
 ;;;;     original uses — and reads it back with MEMBER for presence, never with
 ;;;;     a truth test, because an empty-string label is a label.
 ;;;;   The state's `head' is a chunked-list plist, or NIL when empty
-;;;;     `ChunkedList | undefined' is `DSH.UTIL.CHUNKED-LIST''s node plist, or
+;;;;     `ChunkedList | undefined' is `EIKONAL.HARNESS.UTIL.CHUNKED-LIST''s node plist, or
 ;;;;     NIL for an empty chain, exactly as that module's own head is.
 ;;;;   The schemas are SCHEMASTERY schemas
 ;;;;     The original's zod `eventDataSchema' and `stateSchema' are SCHEMASTERY
@@ -27,7 +27,7 @@
 ;;;;     fold serves have already survived the fold, so the port states
 ;;;;     SCHEMA-ANY rather than re-spelling the same union.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The payload

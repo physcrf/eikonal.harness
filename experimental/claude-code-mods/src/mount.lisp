@@ -15,7 +15,7 @@
 ;;;;     FIND-ALL takes a `:TYPE'/`:TEXT'/`:LABEL' plist, and the mount exposes it
 ;;;;     unchanged.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defstruct (mounted-surface
             (:constructor %make-mounted-surface

@@ -3,7 +3,7 @@
 ;;;; Upstream speaks ACP through `@agentclientprotocol/sdk'.  That package
 ;;;; provides exactly three things this module needs: the method-name table, a
 ;;;; newline-delimited JSON stream wrapper, and a bidirectional dispatch shell.
-;;;; `dsh.sdk.protocol' is already the last two — a line-delimited JSON-RPC
+;;;; `eikonal.harness.sdk.protocol' is already the last two — a line-delimited JSON-RPC
 ;;;; endpoint whose request and notification faces are both installable — so the
 ;;;; port states the method names here and lets the transport carry the frames.
 ;;;;
@@ -25,7 +25,7 @@
 ;;;;     `methods.client.session.update' is the string `"session/update"' here,
 ;;;;     which is what the wire carries.
 
-(in-package #:dsh.subagent.subagent-acp)
+(in-package #:eikonal.harness.subagent.subagent-acp)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The vocabulary

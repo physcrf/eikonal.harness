@@ -4,7 +4,7 @@
 ;;;; one suite per plugin and this is the one place that runs both.  A `test-op'
 ;;;; enters here, which is why the entry point is not inside either case file.
 
-(in-package #:dsh.subagent.tool-subagent-control/tests)
+(in-package #:eikonal.harness.subagent.tool-subagent-control/tests)
 
 (defun run-tests ()
   "Run both suites and report; signals when anything failed."

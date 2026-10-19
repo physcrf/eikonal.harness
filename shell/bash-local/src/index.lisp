@@ -43,7 +43,7 @@
 ;;;;     +SUBPROCESS-SERVICE-NAME+ from the service's context, which the declared
 ;;;;     injection fills.
 
-(in-package #:dsh.shell.bash-local)
+(in-package #:eikonal.harness.shell.bash-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The executor
@@ -185,7 +185,7 @@ first, then merges this whole map."
 The original's `signal.throwIfAborted()'.  A signal that carried no reason still
 has to become a condition, so its rendering is signalled in that case."
   (when (and signal (abort-signal-aborted-p signal))
-    (let ((reason (dsh.util.timeout:abort-signal-reason signal)))
+    (let ((reason (eikonal.harness.util.timeout:abort-signal-reason signal)))
       (if (typep reason 'condition)
           (error reason)
           (error "~a" reason)))))

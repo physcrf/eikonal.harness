@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of tests/tool-order.spec.ts, fifteen cases (four of them parameterized).
 
-(in-package #:dsh.core.system-prompt/tests)
+(in-package #:eikonal.harness.core.system-prompt/tests)
 
 (in-suite system-prompt-suite)
 

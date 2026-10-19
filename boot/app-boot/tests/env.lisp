@@ -1,6 +1,6 @@
 ;;;; env.lisp --- parsing a `.env` file and layering two of them
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (in-suite app-boot-suite)
 
@@ -109,10 +109,10 @@
     (write-env-file home (lines "HTTP_PROXY=http://proxy.test:1"))
     (with-dsh-home ((namestring home))
       (let* ((snapshot (load-layered-env "test" (namestring project)))
-             (entry (dsh.util.launch-environment:launch-environment-get
+             (entry (eikonal.harness.util.launch-environment:launch-environment-get
                      snapshot "HTTP_PROXY")))
         ;; the value is the home file's, unless the process already carried one
-        (is (member (dsh.util.launch-environment:launch-environment-entry-source entry)
+        (is (member (eikonal.harness.util.launch-environment:launch-environment-entry-source entry)
                     '(:user-env :process)))))))
 
 (test the-snapshot-records-which-layer-supplied-each-value
@@ -123,15 +123,15 @@
     (ensure-directories-exist home)
     (with-dsh-home ((namestring home))
       (let ((snapshot (load-layered-env "test" (namestring project))))
-        (let ((entry (dsh.util.launch-environment:launch-environment-get snapshot name)))
+        (let ((entry (eikonal.harness.util.launch-environment:launch-environment-get snapshot name)))
           (is (equal "from-project"
-                     (dsh.util.launch-environment:launch-environment-entry-value entry)))
+                     (eikonal.harness.util.launch-environment:launch-environment-entry-value entry)))
           (is (eq :project-env
-                  (dsh.util.launch-environment:launch-environment-entry-source entry))))
+                  (eikonal.harness.util.launch-environment:launch-environment-entry-source entry))))
         ;; the inherited environment is a layer of the snapshot in its own right
-        (let ((path (dsh.util.launch-environment:launch-environment-get snapshot "PATH")))
+        (let ((path (eikonal.harness.util.launch-environment:launch-environment-get snapshot "PATH")))
           (is (eq :process
-                  (dsh.util.launch-environment:launch-environment-entry-source path))))))))
+                  (eikonal.harness.util.launch-environment:launch-environment-entry-source path))))))))
 
 (test the-home-layer-is-not-read-when-it-is-the-invoking-directory
   ;; the two layers would be the same file, so it is read once
@@ -140,6 +140,6 @@
     (write-env-file home (format nil "~a=once~%" name))
     (with-dsh-home ((namestring home))
       (let* ((snapshot (load-layered-env "test" (namestring home)))
-             (entry (dsh.util.launch-environment:launch-environment-get snapshot name)))
+             (entry (eikonal.harness.util.launch-environment:launch-environment-get snapshot name)))
         (is (eq :project-env
-                (dsh.util.launch-environment:launch-environment-entry-source entry)))))))
+                (eikonal.harness.util.launch-environment:launch-environment-entry-source entry)))))))

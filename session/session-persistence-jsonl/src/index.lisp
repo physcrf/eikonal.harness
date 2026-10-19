@@ -45,7 +45,7 @@
 ;;;;     A `Map' keeps insertion order; a hash table does not, so the ids are held
 ;;;;     in a second list to evict the oldest of the bounded handoff window.
 
-(in-package #:dsh.session.session-persistence-jsonl)
+(in-package #:eikonal.harness.session.session-persistence-jsonl)
 
 (defconstant +cold-log-memo-max-entries+ 2
   "Internal handoff-reuse policy: the sessions in flight between an observation

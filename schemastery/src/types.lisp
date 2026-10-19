@@ -486,7 +486,11 @@ caller's loose handling is what turns that into a default."
 
 (defun resolve-dict (data schema options strict)
   ;; NIL is the empty plist, so a missing value that fell back to this type's
-  ;; empty-object default arrives as NIL and has to be read as one.
+  ;; empty-object default arrives as NIL and has to be read as one.  A JSON
+  ;; reader may instead mint an explicit marker for `{}' to keep it apart from
+  ;; the NIL that also spells false; COSMOKIT's protocol names both.
+  (when (cosmokit:empty-object-p data)
+    (setf data nil))
   (unless (or (null data) (cosmokit:is-plain-object data))
     (validation-error (format nil "expected object but got ~a" (render data))
                       (getf options :path)))
@@ -558,7 +562,10 @@ answer a question the original never asked."
         (t :object)))
 
 (defun resolve-object (data schema options strict)
-  ;; See RESOLVE-DICT: the empty object is NIL, so NIL is a legal empty plist.
+  ;; See RESOLVE-DICT: the empty object is NIL, and an explicit marker is the
+  ;; same value.
+  (when (cosmokit:empty-object-p data)
+    (setf data nil))
   (unless (or (null data) (cosmokit:is-plain-object data))
     (validation-error (format nil "expected object but got ~a" (render data))
                       (getf options :path)))

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.jobs.jobs/tests)
+(in-package #:eikonal.harness.jobs.jobs/tests)
 
 (def-suite jobs-suite
   :description "The background-job registry seam: a concrete subclass serves the abstract API, one implementation per context, and the bare seam refuses to mount.")

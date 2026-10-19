@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.fs.fs-observation-policy/tests)
+(in-package #:eikonal.harness.fs.fs-observation-policy/tests)
 
 (def-suite policy-suite
   :description "The filesystem observation policy: the three decisions over recorded state.")
@@ -71,7 +71,7 @@
   "Assert that BODY signals an FS-ERROR carrying CODE, and answer the condition."
   `(let ((condition (signalled (lambda () ,@body))))
      (is (typep condition 'fs-error))
-     (is (string= ,code (dsh.llm.llm:harness-error-code condition)))
+     (is (string= ,code (eikonal.harness.llm.llm:harness-error-code condition)))
      condition))
 
 ;;; ---------------------------------------------------------------------------

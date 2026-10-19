@@ -7,7 +7,7 @@
 ;;;; or collected stdio, and one terminal-process primitive.  Command defaulting,
 ;;;; shell semantics, deadlines, protocol framing, terminal readiness, and
 ;;;; presentation belong to consumers; the local implementation lives in
-;;;; `dsh.subprocess.subprocess-local' as it lives in
+;;;; `eikonal.harness.subprocess.subprocess-local' as it lives in
 ;;;; `@deepseek-ai/dsh-subprocess-local' upstream.
 ;;;;
 ;;;; Four differences from the original:
@@ -18,7 +18,7 @@
 ;;;;     by the name it was registered under, and its convention for a camelCase
 ;;;;     property is a kebab-case symbol, so the name is +SUBPROCESS-SERVICE-NAME+
 ;;;;     and a consumer imports that constant rather than writing the spelling
-;;;;     twice.  See DSH.SANDBOX.SANDBOX and DSH.PTC-RUNTIME.PTC-RUNTIME for the
+;;;;     twice.  See EIKONAL.HARNESS.SANDBOX.SANDBOX and EIKONAL.HARNESS.PTC-RUNTIME.PTC-RUNTIME for the
 ;;;;     same decision.
 ;;;;
 ;;;;   The abstract methods are generic functions
@@ -47,10 +47,10 @@
 ;;;;   The environment is read from the process, not from a snapshot
 ;;;;     `process.env' is the live environment of the running process, including
 ;;;;     names the boot layer set after the process started.  SB-EXT:POSIX-ENVIRON
-;;;;     reads the same thing, and it is what DSH.UTIL.LAUNCH-ENVIRONMENT reads for
+;;;;     reads the same thing, and it is what EIKONAL.HARNESS.UTIL.LAUNCH-ENVIRONMENT reads for
 ;;;;     its process layer.
 
-(in-package #:dsh.subprocess.subprocess)
+(in-package #:eikonal.harness.subprocess.subprocess)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The credential scrub
@@ -159,7 +159,7 @@ provider reachable only as `my-subprocess' and would leave a consumer that reads
 The name has to be pinned in a :BEFORE method on this base class rather than in an
 :AFTER method: CLOS runs :AFTER methods least-specific first, so SERVICE's own
 :AFTER — the one that registers — would run before any :AFTER written on a
-subclass.  See DSH.SANDBOX.SANDBOX:INITIALIZE-INSTANCE for the long form.
+subclass.  See EIKONAL.HARNESS.SANDBOX.SANDBOX:INITIALIZE-INSTANCE for the long form.
 
 The caller's NAME is read from the keyword arguments rather than from the slot,
 because a :BEFORE method runs before the slot initargs are stored, so the slot is
@@ -176,7 +176,7 @@ scrubbed PATH together with ENV, the explicit environment entries used for the
 lookup.  A relative COMMAND containing a separator is refused rather than guessed
 at, because the resolution base would be undefined.
 
-SIGNAL is a DSH.UTIL.TIMEOUT:ABORT-SIGNAL that aborts the lookup.
+SIGNAL is a EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL that aborts the lookup.
 
 Signals SUBPROCESS-EXECUTABLE-NOT-FOUND-ERROR when no executable file is found.")
   (:method ((runtime subprocess-runtime) command &optional env signal)
@@ -191,7 +191,7 @@ Answers `(:platform :POSIX|:WINDOWS [:default-shell TEXT])', where the default
 shell is present only when the provider can resolve one.  Looking an executable up
 and allocating a terminal remain separate operations.
 
-SIGNAL, a DSH.UTIL.TIMEOUT:ABORT-SIGNAL, cancels the inspection.")
+SIGNAL, a EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL, cancels the inspection.")
   (:method ((runtime subprocess-runtime) &optional signal)
     (declare (ignore signal))
     (%unimplemented runtime 'terminal-environment)))

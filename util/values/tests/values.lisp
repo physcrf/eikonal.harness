@@ -1,6 +1,6 @@
 ;;;; values.lisp --- what counts as JSON, and what a snapshot copies
 
-(in-package #:dsh.util.values/tests)
+(in-package #:eikonal.harness.util.values/tests)
 
 (in-suite values-suite)
 
@@ -11,7 +11,7 @@
 (test accepts-the-scalars-json-carries
   (is (is-json-value nil))
   (is (is-json-value t))
-  ;; The symbol NULL is JSON null in DSH.UTIL.JSON's model, and it is the one
+  ;; The symbol NULL is JSON null in EIKONAL.HARNESS.UTIL.JSON's model, and it is the one
   ;; symbol that is neither a keyword nor refused; see the file header.
   (is (is-json-value 'null))
   (is (is-json-value 0))

@@ -29,7 +29,7 @@
 ;;;;     rosterless-deployment case the original admits.  `agentPresets' belongs
 ;;;;     to a package this port does not carry, so its generic is the only seam a
 ;;;;     later port would fill.  `permissionPresets' IS carried
-;;;;     (DSH.INTERACTION.PERMISSION-PRESETS), so its name is imported from that
+;;;;     (EIKONAL.HARNESS.INTERACTION.PERMISSION-PRESETS), so its name is imported from that
 ;;;;     package -- a context resolves a name by identity -- and the method below
 ;;;;     forwards to that package's own reader; the generic stays as the seam a
 ;;;;     test stands in for.
@@ -41,14 +41,14 @@
 ;;;;     The interface only names inputs its callers already hold, so it has no
 ;;;;     runtime counterpart here.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Optional composition services
 ;;; ---------------------------------------------------------------------------
 
 (defconstant +agent-presets-service-name+
-  dsh.preset.agent-preset-registry:+agent-presets-service-name+
+  eikonal.harness.preset.agent-preset-registry:+agent-presets-service-name+
   "The service name the agent-preset roster registers under.
 
 The symbol comes from the registry package: a symbol spelled here would intern in

@@ -16,9 +16,11 @@
 ;;;; packages keep them, so the frameworks' shadowed names never reach this
 ;;;; namespace.
 
-(defpackage #:dsh.session.session-log-deepseek
+(defpackage #:eikonal.harness.session.session-log-deepseek
   (:use #:cl)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.util.json
+                #:json-null-p)
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:session-store-get
                 #:session-id
@@ -50,7 +52,7 @@
                 #:surface-op-start-seq
                 #:surface-op-end-seq
                 #:invalid-log-position-error)
-  (:import-from #:dsh.llm.deepseek-llm-api-extensions
+  (:import-from #:eikonal.harness.llm.deepseek-llm-api-extensions
                 #:api-extension-register
                 #:api-extension-request-session-id)
   (:export

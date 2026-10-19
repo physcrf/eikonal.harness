@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the child's frames
 
-(in-package #:dsh.experimental.ptc-runtime-python/tests)
+(in-package #:eikonal.harness.experimental.ptc-runtime-python/tests)
 
 (def-suite ptc-python-suite :description "The Python PTC runtime's child-frame validation.")
 
@@ -96,4 +96,4 @@
   (is (null (validate-child-frame nil)))
   (is (null (validate-child-frame (frame "no-type" 1)))))
 
-(dsh.util.test-support:define-test-runner run-tests ptc-python-suite "Harness Python PTC protocol Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests ptc-python-suite "Harness Python PTC protocol Common Lisp port")

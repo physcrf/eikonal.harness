@@ -49,11 +49,11 @@
 ;;;;
 ;;;;   `AbortSignal' is the timeout package's signal
 ;;;;     The cancellation field of a request or spec is a
-;;;;     DSH.UTIL.TIMEOUT:ABORT-SIGNAL, read with ABORT-SIGNAL-ABORTED-P and
+;;;;     EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL, read with ABORT-SIGNAL-ABORTED-P and
 ;;;;     ABORT-SIGNAL-REASON.  The type is named in the docstrings rather than
 ;;;;     imported, because nothing in this file reads a signal.
 
-(in-package #:dsh.ptc-runtime.ptc-runtime)
+(in-package #:eikonal.harness.ptc-runtime.ptc-runtime)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The four exclusion tables
@@ -309,7 +309,7 @@ CWD is the working directory in the mounted filesystem and subprocess execution
 world.  TIMEOUT-MS is the elapsed execution budget in milliseconds: omitting it
 uses provider defaults, and NIL requests no deadline.  SANDBOX-POLICY is the
 resolved authority for this execution; a provider without confinement refuses an
-explicit policy.  SIGNAL is a DSH.UTIL.TIMEOUT:ABORT-SIGNAL that aborts the run:
+explicit policy.  SIGNAL is a EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL that aborts the run:
 the runtime stops the program hard, even mid-loop, and resolves with a failure of
 kind :ABORT.  In-flight binding calls are the CALLER's to settle — the runtime
 only stops asking.

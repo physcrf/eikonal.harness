@@ -23,7 +23,7 @@
 ;;;;     `SchemaRenderFrame' exists for stack safety, the same trade JSON-SCHEMA
 ;;;;     and SCHEMA decline; the walk here recurses.
 
-(in-package #:dsh.core.tools)
+(in-package #:eikonal.harness.core.tools)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary

@@ -25,7 +25,7 @@
 ;;;;     string-keyed lookup whose only failure mode would be an unroutable error
 ;;;;     for an invariant that cannot be violated.
 
-(in-package #:dsh.goal.tool-goal)
+(in-package #:eikonal.harness.goal.tool-goal)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The domain refusals

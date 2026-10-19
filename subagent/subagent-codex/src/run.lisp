@@ -36,7 +36,7 @@
 ;;;;     answering a wire peer — which is the same override the ACP port takes.
 ;;;;     Omitted, the run builds the production peer over the child's streams.
 
-(in-package #:dsh.subagent.subagent-codex)
+(in-package #:eikonal.harness.subagent.subagent-codex)
 
 (defparameter +default-dispose-grace-ms+ 3000
   "Default POSIX grace between subprocess termination tiers.")
@@ -197,7 +197,7 @@ Answers the published run after initialization and ephemeral thread creation."
               ;; A watcher observes the child's exit: an app-server that ends
               ;; before the terminal notification fails the wire, which is what
               ;; its stdout ending means.
-              (sb-thread:make-thread
+              (dsh-threads:make-thread
                (lambda ()
                  (handler-case
                      (let ((outcome (subprocess-handle-done child)))
@@ -233,7 +233,7 @@ Answers the published run after initialization and ephemeral thread creation."
                       (error "subagent-codex: request was aborted before run publication"))
                     (error failure))))
               ;; The turn runs on its own thread so publication answers first.
-              (sb-thread:make-thread
+              (dsh-threads:make-thread
                (lambda ()
                  (progn
                    (flet ((record-failure-diagnostic (facts)

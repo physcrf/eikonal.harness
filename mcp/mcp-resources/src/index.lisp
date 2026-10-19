@@ -28,8 +28,8 @@
 ;;;;     caller, so a registration made through `scope.ctx.mcpResources.register'
 ;;;;     belongs to that scope's fiber.  There is no proxy here, so
 ;;;;     MCP-RESOURCE-RUNTIME-REGISTER takes the registering context explicitly —
-;;;;     the convention DSH.CORE.SYSTEM-PROMPT, DSH.CORE.TOOLS, and
-;;;;     DSH.SESSION.SESSION-PROJECTION already follow.
+;;;;     the convention EIKONAL.HARNESS.CORE.SYSTEM-PROMPT, EIKONAL.HARNESS.CORE.TOOLS, and
+;;;;     EIKONAL.HARNESS.SESSION.SESSION-PROJECTION already follow.
 ;;;;
 ;;;;   A provider is a function, not an object with a `request' member
 ;;;;     The original's `{ request(request, exec) }' interface is a single method,
@@ -52,7 +52,7 @@
 ;;;;     The two plain `Error's — a server name already used in one scope, and a
 ;;;;     server the calling agent cannot see — are classes in ERRORS.LISP.
 
-(in-package #:dsh.mcp.mcp-resources)
+(in-package #:eikonal.harness.mcp.mcp-resources)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -61,7 +61,7 @@
 (defconstant +mcp-resources-service-name+ 'mcp-resources
   "The name the service registers under, as a context key.
 
-See DSH.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
 than the original's `mcpResources' string: a context resolves a service by
 whatever key it was provided under, and EQUAL keeps a symbol and a string apart,
 so the name is one exported symbol every consumer imports.")

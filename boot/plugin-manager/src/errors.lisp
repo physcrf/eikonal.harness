@@ -29,13 +29,13 @@
 ;;;;     message can be wrong instead of two.
 ;;;;
 ;;;; One class is a family of one.  The other two boot systems' bare errors are
-;;;; collected in DSH.BOOT.APP-BOOT's own family, and this site cannot join them:
+;;;; collected in EIKONAL.HARNESS.BOOT.APP-BOOT's own family, and this site cannot join them:
 ;;;; it is the manager's sentence, prefixed `plugin-manager:', and the manager is
 ;;;; its own module with its own refusals.  A shared base with a single subclass
 ;;;; is still the shape every sibling module uses, so it is kept rather than
 ;;;; flattened into a lone class on `error'.
 
-(in-package #:dsh.boot.plugin-manager)
+(in-package #:eikonal.harness.boot.plugin-manager)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

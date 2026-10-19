@@ -1,6 +1,6 @@
 ;;;; registry.lisp --- the DeepSeek top-level request-field registry
 
-(in-package #:dsh.llm.deepseek-llm-api-extensions/tests)
+(in-package #:eikonal.harness.llm.deepseek-llm-api-extensions/tests)
 
 (in-suite api-extensions-suite)
 
@@ -16,7 +16,7 @@
 
 (defun fresh-signal ()
   "A fresh request signal that has not aborted."
-  (dsh.util.timeout:make-abort-signal))
+  (eikonal.harness.util.timeout:make-abort-signal))
 
 (defun request (&key (body '()) (signal (fresh-signal)) session-id purpose)
   "One base request, carrying SESSION-ID and PURPOSE only when given.
@@ -188,7 +188,7 @@ members here is what lets a test state a request that omits them."
          (calls 0))
     (api-extension-register ctx "test_alpha"
                             (lambda (request) (declare (ignore request)) (incf calls) nil))
-    (dsh.util.timeout:abort-signal-abort aborted "cancelled before preparation")
+    (eikonal.harness.util.timeout:abort-signal-abort aborted "cancelled before preparation")
     (is (equal "cancelled before preparation"
                (error-text (lambda () (api-extensions-prepare ctx (request :signal aborted))))))
     (is (= 0 calls))
@@ -196,5 +196,5 @@ members here is what lets a test state a request that omits them."
     ;; that aborted with one is entitled to match on.
     (let* ((second (fresh-signal))
            (reason (make-condition 'simple-error :format-control "cancelled by condition")))
-      (dsh.util.timeout:abort-signal-abort second reason)
+      (eikonal.harness.util.timeout:abort-signal-abort second reason)
       (is (eq reason (signal-of (lambda () (api-extensions-prepare ctx (request :signal second)))))))))

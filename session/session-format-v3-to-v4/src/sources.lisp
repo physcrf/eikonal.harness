@@ -25,7 +25,7 @@
 ;;;;     every element is the same object, answer the original event — the
 ;;;;     original's `===' comparisons.
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Producer kinds

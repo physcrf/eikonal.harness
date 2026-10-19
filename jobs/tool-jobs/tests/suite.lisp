@@ -4,7 +4,7 @@
 ;;;; fixture carries this file: `SETUP' mounts the composition every case drives —
 ;;;; the prompt registry, the tool registry, the agent registry, the process-local
 ;;;; job registry, and then the job controls themselves.  A fake agent is a real
-;;;; DSH.CORE.AGENT:AGENT subclass whose two delivery methods record their calls,
+;;;; EIKONAL.HARNESS.CORE.AGENT:AGENT subclass whose two delivery methods record their calls,
 ;;;; so a completion notice's destination lane is observable; a controllable
 ;;;; producer is a JOB-COMPLETION the case settles on demand.
 ;;;;
@@ -15,7 +15,7 @@
 ;;;; blocks, so a case that means a wait to be IN FLIGHT while something else
 ;;;; settles runs the wait on a helper thread (RUN-ASYNC/AWAIT-ASYNC).
 
-(in-package #:dsh.jobs.tool-jobs/tests)
+(in-package #:eikonal.harness.jobs.tool-jobs/tests)
 
 (def-suite tool-jobs-suite
   :description "The model-facing background-job tools: registration, reads, listing, kill, presentation, and completion-notice delivery.")

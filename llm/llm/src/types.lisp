@@ -46,7 +46,7 @@
 ;;;;     `call-<index>` tool-call id — write the string directly here.  Keeping
 ;;;;     them would also cost the reader its name, since `MessageId(id)` and
 ;;;;     `message.id` both hyphenate to MESSAGE-ID and CL tells them apart by
-;;;;     nothing.  Contrast DSH.SPILL.SPILL's SPILL-LOCATOR, which is kept: a
+;;;;     nothing.  Contrast EIKONAL.HARNESS.SPILL.SPILL's SPILL-LOCATOR, which is kept: a
 ;;;;     backend implementor calls it, so it has a caller to serve.
 ;;;;
 ;;;;   Optional members are absent keys
@@ -64,7 +64,7 @@
 ;;;;     FINISH-REASON-FAILURE reads it rather than flattening it into the
 ;;;;     reason.
 
-(in-package #:dsh.llm.llm)
+(in-package #:eikonal.harness.llm.llm)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The JSON number bounds
@@ -80,7 +80,7 @@ A Common Lisp integer is exact whatever its size, so this bound is not about
 arithmetic here.  It is about the boundary: a durable record is JSON that a
 JavaScript consumer reads, and a timestamp or a gap above +MAX-SAFE-INTEGER+
 would arrive there rounded.  The check is kept for that reason, which is why
-DSH.UTIL.TIMEOUT's MAX_TIMER_DELAY_MS was dropped instead — that one existed
+EIKONAL.HARNESS.UTIL.TIMEOUT's MAX_TIMER_DELAY_MS was dropped instead — that one existed
 only because Node's `setTimeout` clamps, and nothing here clamps."
   (and (integerp value) (<= (abs value) +max-safe-integer+)))
 
@@ -202,7 +202,7 @@ refusing to read it."
 ;;; ---------------------------------------------------------------------------
 ;;; These shapes belong to @deepseek-ai/dsh-attachment upstream, which this port
 ;;; does not have yet.  They live here because CONTENT.LISP reads them and this
-;;; is the package that reads them; they move to dsh.attachment when it lands.
+;;; is the package that reads them; they move to eikonal.harness.attachment when it lands.
 
 (defun attachment-ref-attachment-id (ref)
   "The opaque storage identifier REF names.

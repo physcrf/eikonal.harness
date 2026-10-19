@@ -6,9 +6,9 @@
 ;;;; checkout settled on: this is a consumer of those vocabularies and not an
 ;;;; extension of them.
 
-(defpackage #:dsh.shell.bash-local
+(defpackage #:eikonal.harness.shell.bash-local
   (:use #:cl)
-  (:import-from #:dsh.shell.shell
+  (:import-from #:eikonal.harness.shell.shell
                 #:+shell-settings-namespace+
                 #:shell-executor
                 #:shell-resolve
@@ -39,7 +39,7 @@
                 #:shell-process-done
                 #:shell-process-read-output
                 #:shell-process-kill)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-runtime
                 #:subprocess-spawn
@@ -50,14 +50,14 @@
                 #:subprocess-collected-stdout
                 #:subprocess-collected-stderr
                 #:subprocess-output-reader-read-from)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:clamp-timeout
                 #:make-deadline
                 #:deadline-signal
                 #:deadline-dispose
                 #:timeout-of
                 #:abort-signal-aborted-p)
-  (:import-from #:dsh.settings.settings
+  (:import-from #:eikonal.harness.settings.settings
                 #:settings
                 #:settings-install-section)
   (:export

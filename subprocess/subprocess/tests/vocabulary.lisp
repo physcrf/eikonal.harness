@@ -7,7 +7,7 @@
 ;;;; The original's `StubSubprocessRuntime' is exercised in service.lisp, where
 ;;;; the service is; what is here is the vocabulary both sides read.
 
-(in-package #:dsh.subprocess.subprocess/tests)
+(in-package #:eikonal.harness.subprocess.subprocess/tests)
 
 (in-suite subprocess-suite)
 

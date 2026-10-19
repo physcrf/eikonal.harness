@@ -16,7 +16,7 @@
 ;;;;     vector here; the whole response body is already in hand when framing
 ;;;;     runs.  It answers the whole chunk vector.
 ;;;;
-;;;;   A tool input is rendered through DSH.UTIL.JSON
+;;;;   A tool input is rendered through EIKONAL.HARNESS.UTIL.JSON
 ;;;;     `JSON.stringify(object(native.input))` becomes that package's writer over
 ;;;;     the same value, so an empty input renders as `{}` rather than as `null`
 ;;;;     and a `false` inside the input stays `false`.
@@ -25,18 +25,18 @@
 ;;;;     The original exports it and no other module imports it, so it is
 ;;;;     %STRING-FIELD here rather than an export that nothing reads.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 (defun %string-field (value)
   "VALUE as a required string field."
   (unless (stringp value)
-    (error (dsh.llm.llm:make-llm-error
+    (error (eikonal.harness.llm.llm:make-llm-error
             "DeepSeek Messages expected a string field" "MALFORMED_RESPONSE")))
   value)
 
 (defun %messages-malformed (detail)
   "The MALFORMED_RESPONSE failure one stream detail is reported as."
-  (error (dsh.llm.llm:make-llm-error
+  (error (eikonal.harness.llm.llm:make-llm-error
           (format nil "DeepSeek Messages stream: ~a" detail)
           "MALFORMED_RESPONSE")))
 
@@ -93,11 +93,11 @@ rather than the provider's own index; the two differ when a provider skips one."
                (%messages-malformed "empty tool identity"))
              (list :index index
                    :content (list :type :tool-call :id id :name name
-                                  :arguments (dsh.util.json:json-stringify input))
+                                  :arguments (eikonal.harness.util.json:json-stringify input))
                    :replay (list :type :tool-call)
                    :closed nil
                    :json "")))
-          (t (error (dsh.llm.llm:make-llm-error
+          (t (error (eikonal.harness.llm.llm:make-llm-error
                      (format nil "DeepSeek Messages does not support response block ~a"
                              type)
                      "UNSUPPORTED_CONTENT"))))))
@@ -240,7 +240,8 @@ the same way."
                        ;; The original's `!= null' excludes null and absence alike;
                        ;; JSON null is the symbol NULL here, which a value read
                        ;; would treat as present.
-                       (when (and stop (not (eq stop 'null)))
+                       (when (and stop
+                                  (not (eikonal.harness.util.json:json-null-p stop)))
                          (setf reason (%stop-reason stop))))
                      (let ((event-usage (%wire-field event "usage")))
                        (when event-usage (%update-usage usage event-usage)))))
@@ -250,7 +251,7 @@ the same way."
                      (%messages-malformed
                       "message_stop without settled blocks and stop reason"))
                    (when (and (null order) (eq (getf reason :kind) :stop))
-                     (error (dsh.llm.llm:make-llm-error
+                     (error (eikonal.harness.llm.llm:make-llm-error
                              "DeepSeek Messages returned no content" "EMPTY_RESPONSE")))
                    ;; Truncated tool JSON is retained in the stream and pruned by
                    ;; the shared assembler.
@@ -259,10 +260,10 @@ the same way."
                        (let ((content (getf block :content)))
                          (when (eq (getf content :type) :tool-call)
                            (let ((parsed (handler-case
-                                             (dsh.util.json:json-parse
+                                             (eikonal.harness.util.json:json-parse
                                               (getf content :arguments))
                                            (error () nil))))
-                             (unless (dsh.util.json:json-object-p parsed)
+                             (unless (eikonal.harness.util.json:json-object-p parsed)
                                (%messages-malformed "tool input is invalid JSON")))))))
                    (setf (getf usage :total-tokens)
                          (+ (getf usage :input-tokens)
@@ -301,6 +302,6 @@ translator per frame instead, so the two cannot disagree."
              (when (messages-translator-finished translator)
                (return)))
     (unless (messages-translator-finished translator)
-      (error (dsh.llm.llm:make-llm-error
+      (error (eikonal.harness.llm.llm:make-llm-error
               "DeepSeek Messages stream ended before message_stop" "STREAM_CLOSED")))
     (coerce (nreverse chunks) 'vector)))

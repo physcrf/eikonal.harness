@@ -4,7 +4,7 @@
 ;;;; LLM-REGISTER-ADAPTER, which is the tree and the socket and not the model.
 ;;;; This one drives the acceptance path end to end: a fake model speaking real
 ;;;; HTTP on a loopback socket, llm-deepseek's own chat-completions client
-;;;; reaching it through the DSH.UTIL.HTTP transport, the persistent bash tool
+;;;; reaching it through the EIKONAL.HARNESS.UTIL.HTTP transport, the persistent bash tool
 ;;;; running a command in the workspace, and the model reading the result back.
 ;;;;
 ;;;; What only a real socket can prove, and what each part is for:
@@ -17,7 +17,7 @@
 ;;;;
 ;;;;   The model client speaks real HTTP
 ;;;;     llm-deepseek's chat-completions adapter builds the request, the
-;;;;     DSH.UTIL.HTTP transport puts it on a socket, and the adapter frames the
+;;;;     EIKONAL.HARNESS.UTIL.HTTP transport puts it on a socket, and the adapter frames the
 ;;;;     SSE reply it reads back.  A scripted adapter would prove none of that.
 ;;;;
 ;;;;   The persistent shell really executes in the workspace
@@ -28,7 +28,7 @@
 ;;;;
 ;;;; Two deliberate choices about the fake model:
 ;;;;
-;;;;   It is written here, over SB-BSD-SOCKETS, not taken from DSH.UTIL.HTTP/TESTS
+;;;;   It is written here, over SB-BSD-SOCKETS, not taken from EIKONAL.HARNESS.UTIL.HTTP/TESTS
 ;;;;     That system's mock server speaks generic HTTP; this one has to answer the
 ;;;;     DeepSeek chunk shape (SSE `data:' payloads ending in `[DONE]'), and a
 ;;;;     system's tests are not a dependency of another system's tests in this
@@ -40,7 +40,7 @@
 ;;;;     with a final text, and every request body is recorded so the case can
 ;;;;     assert what the model was actually sent.
 
-(in-package #:dsh.boot.minimal-driver/tests)
+(in-package #:eikonal.harness.boot.minimal-driver/tests)
 
 (in-suite minimal-driver-suite)
 
@@ -72,7 +72,7 @@
                                                         (list "name" "bash"
                                                               "arguments" arguments)))))))))
          (finish (json-stringify
-                  (list "choices" (vector (list "delta" dsh.util.json:+empty-object+
+                  (list "choices" (vector (list "delta" eikonal.harness.util.json:+empty-object+
                                                 "finish_reason" "tool_calls"))
                         "usage" (list "prompt_tokens" 10 "completion_tokens" 5)))))
     (sse call finish "[DONE]")))
@@ -83,7 +83,7 @@
         (list "choices" (vector (list "delta" (list "role" "assistant"
                                                     "content" text)))))
        (json-stringify
-        (list "choices" (vector (list "delta" dsh.util.json:+empty-object+
+        (list "choices" (vector (list "delta" eikonal.harness.util.json:+empty-object+
                                       "finish_reason" "stop"))
               "usage" (list "prompt_tokens" 20 "completion_tokens" 2)))
        "[DONE]"))
@@ -243,7 +243,7 @@ than as the empty string the header loop tests for."
       ;; driver's accept thread; see SUITE.LISP's WITH-NO-PROXY.
       (with-no-proxy
         (let* ((workspace (make-scratch-dir))
-               (marker (format nil "dsh-e2e-~a" (dsh.util.crypto:random-uuid)))
+               (marker (format nil "dsh-e2e-~a" (eikonal.harness.util.crypto:random-uuid)))
                ;; The command copies a file the case wrote, so the string the model
                ;; reads back comes from the shell reading the workspace rather than
                ;; from the command text.

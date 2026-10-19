@@ -6,14 +6,14 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   The retainer is DSH.UTIL.OUTPUT-RETENTION's
+;;;;   The retainer is EIKONAL.HARNESS.UTIL.OUTPUT-RETENTION's
 ;;;;     `TextRetainer' is this port's text retainer; its strategy is
 ;;;;     `(:kind :head|:tail :max-bytes N)' and its answer carries the text.
 ;;;;   A rendered result is a keyword plist
 ;;;;     `RenderedSpawnResult' and the rest are plists here, because the tool's
 ;;;;     shapes are the caller's business and this module only renders strings.
 
-(in-package #:dsh.experimental.tool-terminal)
+(in-package #:eikonal.harness.experimental.tool-terminal)
 
 (defparameter +truncated-marker+ (format nil "~%[output truncated]")
   "The marker a bounded acknowledgement appends or prepends.")

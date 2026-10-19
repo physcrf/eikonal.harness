@@ -10,7 +10,7 @@
 ;;;;     fills the same defaults and applies the same checks, so a Lisp-built config is judged
 ;;;;     identically.
 
-(in-package #:dsh.ptc-runtime.ptc-runtime-node)
+(in-package #:eikonal.harness.ptc-runtime.ptc-runtime-node)
 
 (defparameter +max-timer-delay-ms+ 2147483647
   "The largest delay a timer accepts; a longer deadline would overflow it.")

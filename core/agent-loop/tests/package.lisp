@@ -7,13 +7,13 @@
 ;;;; The LLM vocabulary stays imported: the driver cases drive a scripted adapter,
 ;;;; which is one class and one method rather than a whole vocabulary.
 
-(defpackage #:dsh.core.agent-loop/tests
+(defpackage #:eikonal.harness.core.agent-loop/tests
   (:use #:cl #:fiveam #:cordis
-        #:dsh.core.session
-        #:dsh.core.agent
-        #:dsh.session.session-projection
-        #:dsh.core.agent-loop)
-  (:import-from #:dsh.llm.llm
+        #:eikonal.harness.core.session
+        #:eikonal.harness.core.agent
+        #:eikonal.harness.session.session-projection
+        #:eikonal.harness.core.agent-loop)
+  (:import-from #:eikonal.harness.llm.llm
                 #:adapter-resolve-model
                 #:adapter-stream
                 #:content-block-text
@@ -34,30 +34,30 @@
                 #:message-source-sections
                 #:llm-adapter
                 #:llm-register-adapter)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+persona-prefix-section+
                 #:+system-prompt-service-name+
                 #:+tool-order-rest+
                 #:system-prompt-assemble
                 #:system-prompt-section)
-  (:import-from #:dsh.settings.settings
+  (:import-from #:eikonal.harness.settings.settings
                 #:settings
                 #:settings-describe
                 #:settings-provider-load
                 #:settings-provider-persist
                 #:settings-provider-writable-p
                 #:settings-update)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:make-abort-signal)
-  (:import-from #:dsh.session.session-persistence
+  (:import-from #:eikonal.harness.session.session-persistence
                 #:+session-persistence-service-name+
                 #:session-persistence
                 #:session-persistence-open)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+run-code-name+
                 #:+tool-runtime-service-name+
                 #:define-content-tool-fixture

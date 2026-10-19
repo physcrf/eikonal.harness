@@ -9,12 +9,12 @@
 ;;;; The seam this backend implements, the local backend it extends, and the two
 ;;;; sandbox services it reads are imported rather than `:use'd — a handful of
 ;;;; names is not a vocabulary to adopt wholesale — the reading
-;;;; DSH.FS.FS-LOCAL and DSH.CORE.TOOLS already take.  `CORDIS' stays qualified:
+;;;; EIKONAL.HARNESS.FS.FS-LOCAL and EIKONAL.HARNESS.CORE.TOOLS already take.  `CORDIS' stays qualified:
 ;;;; what the plugin reaches for is the framework itself.
 
-(defpackage #:dsh.fs.fs-sandbox
+(defpackage #:eikonal.harness.fs.fs-sandbox
   (:use #:cl)
-  (:import-from #:dsh.fs.fs
+  (:import-from #:eikonal.harness.fs.fs
                 #:fs-error
                 #:make-fs-error
                 #:+fs-sandbox-denied-code+
@@ -24,11 +24,11 @@
                 #:file-system-write-text
                 #:file-system-edit-text
                 #:file-system-sandbox-mode)
-  (:import-from #:dsh.fs.fs-local
+  (:import-from #:eikonal.harness.fs.fs-local
                 #:local-file-system)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:writable-roots)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-default-mode
                 #:sandbox-policy-resolve)

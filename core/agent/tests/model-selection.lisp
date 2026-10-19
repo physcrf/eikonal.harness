@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of tests/model-selection.spec.ts, four cases.
 
-(in-package #:dsh.core.agent/tests)
+(in-package #:eikonal.harness.core.agent/tests)
 
 (in-suite agent-suite)
 

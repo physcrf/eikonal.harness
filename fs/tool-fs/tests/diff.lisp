@@ -11,7 +11,7 @@
 ;;;;     `FileDiff' is persisted JSON, so the expected hunks spell `"path"',
 ;;;;     `"oldText"', and `"newText"' and a null replacement is the symbol `NULL'.
 
-(in-package #:dsh.fs.tool-fs/tests)
+(in-package #:eikonal.harness.fs.tool-fs/tests)
 
 (in-suite fs-suite)
 

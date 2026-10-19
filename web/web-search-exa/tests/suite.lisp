@@ -1,13 +1,13 @@
 ;;;; suite.lisp --- the Exa search provider
 
-(in-package #:dsh.web.web-search-exa/tests)
+(in-package #:eikonal.harness.web.web-search-exa/tests)
 
 (def-suite exa-suite :description "The Exa-backed search provider.")
 
 (in-suite exa-suite)
 
 (defun json-body (value)
-  (dsh.util.json:json-stringify value))
+  (eikonal.harness.util.json:json-stringify value))
 
 (defun recording-transport (response)
   "A transport answering RESPONSE and recording the request it was given."
@@ -56,18 +56,18 @@
                                                  :fetch transport))))
       (web-search-provider-search provider (make-web-search-request :query "q" :max-results 7))
       (let* ((request (first (funcall requests)))
-             (body (dsh.util.json:json-parse (getf request :body))))
+             (body (eikonal.harness.util.json:json-parse (getf request :body))))
         (is (equal "https://api.exa.ai/search" (getf request :url)))
         (is (equal :post (getf request :method)))
-        (is (equal "Bearer k" (dsh.util.json:json-object-field
+        (is (equal "Bearer k" (eikonal.harness.util.json:json-object-field
                                 (getf request :headers) "authorization")))
-        (is (equal "q" (dsh.util.json:json-object-field body "query")))
-        (is (equal "neural" (dsh.util.json:json-object-field body "type")))
+        (is (equal "q" (eikonal.harness.util.json:json-object-field body "query")))
+        (is (equal "neural" (eikonal.harness.util.json:json-object-field body "type")))
         ;; A per-request bound wins over the configured default.
-        (is (= 7 (dsh.util.json:json-object-field body "numResults")))
-        (is (= 2 (dsh.util.json:json-object-field
-                  (dsh.util.json:json-object-field
-                   (dsh.util.json:json-object-field body "contents")
+        (is (= 7 (eikonal.harness.util.json:json-object-field body "numResults")))
+        (is (= 2 (eikonal.harness.util.json:json-object-field
+                  (eikonal.harness.util.json:json-object-field
+                   (eikonal.harness.util.json:json-object-field body "contents")
                    "highlights")
                   "highlightsPerUrl")))))))
 
@@ -78,14 +78,14 @@
                      :options (make-exa-options :api-key "k" :num-results 3
                                                 :fetch transport))))
       (web-search-provider-search provider (make-web-search-request :query "q"))
-      (let ((body (dsh.util.json:json-parse (getf (first (funcall requests)) :body))))
-        (is (= 3 (dsh.util.json:json-object-field body "numResults")))))
+      (let ((body (eikonal.harness.util.json:json-parse (getf (first (funcall requests)) :body))))
+        (is (= 3 (eikonal.harness.util.json:json-object-field body "numResults")))))
     ;; With neither stated the member is absent.
     (let ((provider (make-exa-search-provider
                      :options (make-exa-options :api-key "k" :fetch transport))))
       (web-search-provider-search provider (make-web-search-request :query "q"))
-      (let ((body (dsh.util.json:json-parse (getf (first (funcall requests)) :body))))
-        (is (null (dsh.util.json:json-object-field body "numResults")))))))
+      (let ((body (eikonal.harness.util.json:json-parse (getf (first (funcall requests)) :body))))
+        (is (null (eikonal.harness.util.json:json-object-field body "numResults")))))))
 
 (test an-http-error-carries-the-json-detail-or-the-status
   (let ((provider (make-exa-search-provider

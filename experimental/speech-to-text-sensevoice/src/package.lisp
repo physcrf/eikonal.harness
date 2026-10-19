@@ -1,10 +1,10 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.speech-to-text-sensevoice
+(defpackage #:eikonal.harness.experimental.speech-to-text-sensevoice
   (:use #:cl)
-  (:import-from #:dsh.experimental.speech-to-text
+  (:import-from #:eikonal.harness.experimental.speech-to-text
                 #:validate-wave)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-object-p)
   (:import-from #:cl-ppcre

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- tool names, event patterns, matchers, value helpers
 
-(in-package #:dsh.experimental.claude-code-mods/tests)
+(in-package #:eikonal.harness.experimental.claude-code-mods/tests)
 
 (def-suite claude-code-mods-suite :description "The claude-code-mods pure modules.")
 
@@ -529,9 +529,9 @@
 
 (test the-mods-api-version-and-limits-are-the-reference-ones
   (is (equal "claude-code-mods/0.1"
-             (dsh.util.json:json-object-field +mods-api-version+ "version")))
+             (eikonal.harness.util.json:json-object-field +mods-api-version+ "version")))
   (is (equal "deepseek-harness"
-             (dsh.util.json:json-object-field +mods-api-version+ "engine")))
+             (eikonal.harness.util.json:json-object-field +mods-api-version+ "engine")))
   (is (= (* 4 1024 1024) +fs-max-bytes+))
   (is (= +fs-max-bytes+ +store-max-bytes+))
   (is (= +store-max-bytes+ +http-max-bytes+))
@@ -547,15 +547,15 @@
 (test a-tool-result-carries-text-and-its-error-flag
   (let ((blocks (vector (list "type" "text" "text" "done")
                         (list "type" "image"))))
-    (is (equal "done" (dsh.util.json:json-object-field
+    (is (equal "done" (eikonal.harness.util.json:json-object-field
                        (tool-call-result-of blocks nil) "result")))
     ;; The failure flag is present only on a failure.
-    (is (null (dsh.util.json:json-object-field (tool-call-result-of blocks nil) "isError")))
-    (is (eq t (dsh.util.json:json-object-field
+    (is (null (eikonal.harness.util.json:json-object-field (tool-call-result-of blocks nil) "isError")))
+    (is (eq t (eikonal.harness.util.json:json-object-field
                (tool-call-result-of blocks t) "isError")))))
 
 (test raw-arguments-parse-or-fall-back-to-empty
-  (is (equal "ls" (dsh.util.json:json-object-field
+  (is (equal "ls" (eikonal.harness.util.json:json-object-field
                    (arguments-of "{\"command\":\"ls\"}") "command")))
   (is (equal +empty-object+ (arguments-of "{truncated")))
   (is (equal +empty-object+ (arguments-of "")))
@@ -575,18 +575,18 @@
                          (list :role :tool :content (vector)))))
     (let ((projected (session-messages messages aliases)))
       (is (= 2 (length projected)))
-      (is (equal "user" (dsh.util.json:json-object-field (first projected) "role")))
-      (is (equal "hi" (dsh.util.json:json-object-field (first projected) "text")))
+      (is (equal "user" (eikonal.harness.util.json:json-object-field (first projected) "role")))
+      (is (equal "hi" (eikonal.harness.util.json:json-object-field (first projected) "text")))
       (let ((assistant (second projected)))
-        (is (equal "assistant" (dsh.util.json:json-object-field assistant "role")))
-        (is (equal "calling" (dsh.util.json:json-object-field assistant "text")))
-        (let ((tool-uses (dsh.util.json:json-object-field assistant "toolUses")))
+        (is (equal "assistant" (eikonal.harness.util.json:json-object-field assistant "role")))
+        (is (equal "calling" (eikonal.harness.util.json:json-object-field assistant "text")))
+        (let ((tool-uses (eikonal.harness.util.json:json-object-field assistant "toolUses")))
           (is (= 1 (length tool-uses)))
-          (is (equal "call-1" (dsh.util.json:json-object-field (aref tool-uses 0) "tool_use_id")))
+          (is (equal "call-1" (eikonal.harness.util.json:json-object-field (aref tool-uses 0) "tool_use_id")))
           ;; The harness name is projected back to Claude Code's name.
-          (is (equal "Bash" (dsh.util.json:json-object-field (aref tool-uses 0) "tool")))
-          (is (equal "ls" (dsh.util.json:json-object-field
-                           (dsh.util.json:json-object-field (aref tool-uses 0) "input") "command"))))))))
+          (is (equal "Bash" (eikonal.harness.util.json:json-object-field (aref tool-uses 0) "tool")))
+          (is (equal "ls" (eikonal.harness.util.json:json-object-field
+                           (eikonal.harness.util.json:json-object-field (aref tool-uses 0) "input") "command"))))))))
 
 (test entry-kinds-and-sizes
   (is (equal "file" (entry-kind "file")))
@@ -616,8 +616,8 @@
   (let* ((calls (call-log))
          (api (make-mods-api (api-binding-for calls))))
     (let ((plugin (mods-api-call-method api "plugin")))
-      (is (equal "m" (dsh.util.json:json-object-field plugin "name")))
-      (is (equal "/mods/m" (dsh.util.json:json-object-field plugin "root"))))))
+      (is (equal "m" (eikonal.harness.util.json:json-object-field plugin "name")))
+      (is (equal "/mods/m" (eikonal.harness.util.json:json-object-field plugin "root"))))))
 
 (test each-method-shapes-its-event
   (let* ((calls (call-log))
@@ -631,13 +631,13 @@
     (mods-api-call-method api "env/set" "NAME" "value")
     (let ((log (reverse (car calls))))
       (is (equal "ui.log" (first (first log))))
-      (is (equal "transcript" (dsh.util.json:json-object-field (second (first log)) "to")))
-      (is (= 5 (dsh.util.json:json-object-field (second (second log)) "timeoutMs")))
-      (is (equal "k" (dsh.util.json:json-object-field (second (third log)) "key")))
+      (is (equal "transcript" (eikonal.harness.util.json:json-object-field (second (first log)) "to")))
+      (is (= 5 (eikonal.harness.util.json:json-object-field (second (second log)) "timeoutMs")))
+      (is (equal "k" (eikonal.harness.util.json:json-object-field (second (third log)) "key")))
       (is (equal "clock.sleep" (first (fourth log))))
-      (is (equal "text" (dsh.util.json:json-object-field (second (fifth log)) "as")))
-      (is (eq t (dsh.util.json:json-object-field (second (sixth log)) "resolve")))
-      (is (equal "value" (dsh.util.json:json-object-field (second (seventh log)) "value"))))))
+      (is (equal "text" (eikonal.harness.util.json:json-object-field (second (fifth log)) "as")))
+      (is (eq t (eikonal.harness.util.json:json-object-field (second (sixth log)) "resolve")))
+      (is (equal "value" (eikonal.harness.util.json:json-object-field (second (seventh log)) "value"))))))
 
 (test the-clock-pauses-around-every-call-but-sleep
   (let* ((*fake-clock* (fake-now))
@@ -690,13 +690,13 @@
   (let ((element (box (list "flexDirection" "row" "children" "hi"))))
     (is (element-p element))
     (is (equal "Box" (ui-element-type element)))
-    (is (equal "row" (dsh.util.json:json-object-field (ui-element-props element) "flexDirection")))
+    (is (equal "row" (eikonal.harness.util.json:json-object-field (ui-element-props element) "flexDirection")))
     ;; A string and a number are not elements.
     (is (null (element-p "Box")))
     (is (null (element-p 3))))
   (let ((constructors (ui-elements)))
-    (is (functionp (dsh.util.json:json-object-field constructors "Box")))
-    (is (equal "Text" (ui-element-type (funcall (dsh.util.json:json-object-field constructors "Text")))))))
+    (is (functionp (eikonal.harness.util.json:json-object-field constructors "Box")))
+    (is (equal "Text" (ui-element-type (funcall (eikonal.harness.util.json:json-object-field constructors "Text")))))))
 
 (test children-flatten-and-drop-what-draws-nothing
   (is (equal '("a" "b") (children-of (vector "a" (vector "b")))))
@@ -740,17 +740,17 @@
                       (lambda (callback) (push callback held) "action-1"))))
     (is (= 1 (length serialized)))
     (let ((node (aref serialized 0)))
-      (is (equal "Box" (dsh.util.json:json-object-field node "type")))
-      (is (equal "row" (dsh.util.json:json-object-field
-                        (dsh.util.json:json-object-field node "props") "flexDirection")))
-      (let ((children (dsh.util.json:json-object-field node "children")))
+      (is (equal "Box" (eikonal.harness.util.json:json-object-field node "type")))
+      (is (equal "row" (eikonal.harness.util.json:json-object-field
+                        (eikonal.harness.util.json:json-object-field node "props") "flexDirection")))
+      (let ((children (eikonal.harness.util.json:json-object-field node "children")))
         (is (equal "hi" (aref children 0)))
         (let ((button-node (aref children 1)))
-          (is (equal "Button" (dsh.util.json:json-object-field button-node "type")))
-          (is (equal "action-1" (dsh.util.json:json-object-field button-node "actionId")))
+          (is (equal "Button" (eikonal.harness.util.json:json-object-field button-node "type")))
+          (is (equal "action-1" (eikonal.harness.util.json:json-object-field button-node "actionId")))
           ;; children and onPress never reach the serialized props.
-          (is (null (dsh.util.json:json-object-field
-                     (dsh.util.json:json-object-field button-node "props") "onPress"))))))
+          (is (null (eikonal.harness.util.json:json-object-field
+                     (eikonal.harness.util.json:json-object-field button-node "props") "onPress"))))))
     (is (= 1 (length held)))))
 
 (test searches-match-type-text-and-label
@@ -843,7 +843,7 @@
     (let ((snapshot (surface-current table "s-1")))
       ;; The serialized tree holds one action id.
       (let ((node (aref (getf snapshot :tree) 0)))
-        (is (equal "a0" (dsh.util.json:json-object-field node "actionId"))))
+        (is (equal "a0" (eikonal.harness.util.json:json-object-field node "actionId"))))
       ;; A press from the current generation runs the callback.
       (surface-press table "s-1" 1 "a0")
       (is (equal '(:ran) (getf (getf fake :state) :presses)))
@@ -1351,8 +1351,8 @@
   (let* ((ctx (mounted-service (list "hookTimeoutMs" 2500)))
          (service (cordis:context-get ctx +claude-code-mods-service-name+)))
     ;; The engine runs with the configured budget.
-    (is (= 2500 (dsh.experimental.claude-code-mods::mods-engine-budget-ms
-                 (dsh.experimental.claude-code-mods:mods-service-engine service))))))
+    (is (= 2500 (eikonal.harness.experimental.claude-code-mods::mods-engine-budget-ms
+                 (eikonal.harness.experimental.claude-code-mods:mods-service-engine service))))))
 
 (test removing-through-the-service-answers-whether-a-mod-was-loaded
   (let* ((ctx (mounted-service))
@@ -1367,9 +1367,9 @@
 
 (defun ops-agent (id &key (cwd "/work") (model "mock"))
   "One live agent whose session header carries CWD, for the session ops."
-  (make-instance 'dsh.core.agent:agent
+  (make-instance 'eikonal.harness.core.agent:agent
                  :id id
-                 :session (dsh.core.session:session-create
+                 :session (eikonal.harness.core.session:session-create
                            id :header (list :version 4 :id id
                                                      :created-at 1700000000000
                                                      :is-seeded nil
@@ -1426,14 +1426,14 @@
 (defclass fake-store-domain ()
   ((table :initform (make-instance 'fake-store-table) :accessor fake-store-domain-table)))
 
-(defmethod dsh.storage.storage-domain:domain-table ((domain fake-store-domain) name)
+(defmethod eikonal.harness.storage.storage-domain:domain-table ((domain fake-store-domain) name)
   (declare (ignore name))
   (fake-store-domain-table domain))
 
-(defmethod dsh.storage.storage-domain:kv-table-get ((table fake-store-table) key)
+(defmethod eikonal.harness.storage.storage-domain:kv-table-get ((table fake-store-table) key)
   (values (gethash key (fake-store-table-records table)) t))
 
-(defmethod dsh.storage.storage-domain:kv-table-put ((table fake-store-table) key value)
+(defmethod eikonal.harness.storage.storage-domain:kv-table-put ((table fake-store-table) key value)
   (setf (gethash key (fake-store-table-records table)) value)
   nil)
 
@@ -1473,11 +1473,11 @@
   (let* ((root (merge-pathnames (format nil "dsh-mods-fs-~a/" (random 1000000))
                                 (uiop:temporary-directory)))
          (ctx (cordis:make-context))
-         (fiber (cordis:context-plugin ctx 'dsh.fs.fs-local:local-file-system
+         (fiber (cordis:context-plugin ctx 'eikonal.harness.fs.fs-local:local-file-system
                                        (list :cwd (namestring root)))))
     (declare (ignore fiber))
     (ensure-directories-exist root)
-    (values (cordis:context-get ctx dsh.fs.fs:+fs-service-name+) root)))
+    (values (cordis:context-get ctx eikonal.harness.fs.fs:+fs-service-name+) root)))
 
 (defun fs-context (&optional (cwd nil))
   (list :binding (list :agent nil) :signal nil :cwd cwd))
@@ -1555,18 +1555,18 @@
 ;;; The `$` process op
 ;;;
 
-(defclass fake-subprocess-handle (dsh.subprocess.subprocess:subprocess-handle)
+(defclass fake-subprocess-handle (eikonal.harness.subprocess.subprocess:subprocess-handle)
   ((outcome :initarg :outcome :reader fake-outcome)
    (stdout-text :initarg :stdout-text :initform "" :reader fake-stdout-text)
    (stderr-text :initarg :stderr-text :initform "" :reader fake-stderr-text)))
 
-(defmethod dsh.subprocess.subprocess:subprocess-handle-done ((handle fake-subprocess-handle))
+(defmethod eikonal.harness.subprocess.subprocess:subprocess-handle-done ((handle fake-subprocess-handle))
   (fake-outcome handle))
 
 (defclass fake-output-reader ()
   ((text :initarg :text :initform "" :reader fake-reader-text)))
 
-(defmethod dsh.subprocess.subprocess:subprocess-output-reader-read-from
+(defmethod eikonal.harness.subprocess.subprocess:subprocess-output-reader-read-from
     ((reader fake-output-reader) from)
   (declare (ignore from))
   (list :text (fake-reader-text reader) :next-offset (length (fake-reader-text reader)) :lossy nil))
@@ -1615,12 +1615,12 @@
   "A tool registry with one `echo' tool, and the plugin context that registered it."
   (let* ((ctx (cordis:make-context)))
     ;; The tool registry injects the prompt registry, so it is mounted first.
-    (cordis:fiber-await (cordis:context-plugin ctx 'dsh.core.system-prompt:system-prompt))
-    (cordis:fiber-await (cordis:context-plugin ctx 'dsh.core.tools:tool-runtime))
-    (let ((registry (cordis:context-get ctx dsh.core.tools:+tool-runtime-service-name+)))
-      (dsh.core.tools:tool-runtime-register
+    (cordis:fiber-await (cordis:context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt))
+    (cordis:fiber-await (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime))
+    (let ((registry (cordis:context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
+      (eikonal.harness.core.tools:tool-runtime-register
        registry ctx
-       (dsh.core.tools:define-tool
+       (eikonal.harness.core.tools:define-tool
         (list :name "echo"
               :description "echo arguments"
               :parameters (list "text" (list "type" "string"))
@@ -1630,7 +1630,7 @@
                                       (vector (list :type :text :text value))))
               :execute (lambda (args exec)
                          (declare (ignore exec))
-                         (or (dsh.util.json:json-object-field args "text") "")))))
+                         (or (eikonal.harness.util.json:json-object-field args "text") "")))))
       (values registry ctx))))
 
 (test the-tool-list-reports-the-model-facing-schemas
@@ -1664,16 +1664,16 @@
 ;;; The `$` prompt and command ops
 ;;;
 
-(defclass recording-agent (dsh.core.agent:agent)
+(defclass recording-agent (eikonal.harness.core.agent:agent)
   ((followed :initform '() :accessor recording-agent-followed)))
 
-(defmethod dsh.core.agent:agent-followup ((agent recording-agent) message)
+(defmethod eikonal.harness.core.agent:agent-followup ((agent recording-agent) message)
   (push message (recording-agent-followed agent))
   nil)
 
 (defun prompt-context (&optional (mod-name "greeter"))
   (list :binding (list :agent (make-instance 'recording-agent
-                                             :id "a" :session (dsh.core.session:session-create "a")
+                                             :id "a" :session (eikonal.harness.core.session:session-create "a")
                                              :inbox nil :ctx nil))
         :mod (make-loaded-mod :name mod-name :order 0)))
 
@@ -1760,7 +1760,7 @@
          (seen '())
          (agent (make-instance 'recording-agent
                                :id "s1"
-                               :session (dsh.core.session:session-create
+                               :session (eikonal.harness.core.session:session-create
                                          "s1" :header (list :version 4 :id "s1"
                                                             :created-at 0 :is-seeded nil
                                                             :cwd "/work"))
@@ -1801,7 +1801,7 @@
 
 (defun bridge-agent (id)
   (make-instance 'recording-agent
-                 :id id :session (dsh.core.session:session-create id)
+                 :id id :session (eikonal.harness.core.session:session-create id)
                  :inbox nil :ctx nil))
 
 (test prompt-messages-keeps-only-the-humans-own

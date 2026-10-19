@@ -18,7 +18,7 @@
 ;;;;   The framed text is built by string concatenation
 ;;;;     `[…].join("\n\n")' and `[…].join("\n")' are the two joins here.
 
-(in-package #:dsh.context.agent-instructions)
+(in-package #:eikonal.harness.context.agent-instructions)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The vocabulary

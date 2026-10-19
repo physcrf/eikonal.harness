@@ -8,13 +8,13 @@
 ;;;; same reason the original exports `Config': a caller validating a row against
 ;;;; the module's own shape has a name for it, and the mount path runs it anyway.
 
-(defpackage #:dsh.core.agent-tool-presentation
+(defpackage #:eikonal.harness.core.agent-tool-presentation
   (:use #:cl)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:+tool-presentation-modes+
                 #:tool-runtime-present-as)
-  (:import-from #:dsh.ptc-runtime.ptc-runtime
+  (:import-from #:eikonal.harness.ptc-runtime.ptc-runtime
                 #:+ptc-runtime-service-name+)
   (:export
    #:tool-presentation

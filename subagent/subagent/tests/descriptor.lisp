@@ -21,7 +21,7 @@
 ;;;;     `Symbol(\"not-json\")' is an ordinary symbol: the model admits T, NIL, and the
 ;;;;     null sentinel, so any other symbol is not losslessly serializable.
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 

@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of tests/chain.spec.ts, eight cases.
 
-(in-package #:dsh.session.session-format/tests)
+(in-package #:eikonal.harness.session.session-format/tests)
 
 (in-suite session-format-suite)
 

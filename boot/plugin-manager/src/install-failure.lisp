@@ -17,7 +17,7 @@
 ;;;;     condition carries no errno field, and this port has no subprocess layer to
 ;;;;     define one, so the caller passes the name it saw as CAUSE-CODE.
 
-(in-package #:dsh.boot.plugin-manager)
+(in-package #:eikonal.harness.boot.plugin-manager)
 
 (deftype install-failure-kind ()
   "How a failed package run failed."

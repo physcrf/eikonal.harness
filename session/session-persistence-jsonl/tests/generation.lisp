@@ -60,7 +60,7 @@
 ;;;;     'publishes v3 beside an immutable suffixless v0 source' need an async
 ;;;;     validator and the released v0 fixture.
 
-(in-package #:dsh.session.session-persistence-jsonl/tests)
+(in-package #:eikonal.harness.session.session-persistence-jsonl/tests)
 
 (in-suite jsonl-suite)
 
@@ -71,20 +71,20 @@
 (defun generation-format ()
   "The catalog's adapter, built exactly as the plugin builds it."
   (make-jsonl-generation-format
-   :current-version (dsh.session.session-format:session-format-catalog-current-version
+   :current-version (eikonal.harness.session.session-format:session-format-catalog-current-version
                      +session-format-catalog+)
    :create-restore (lambda (header)
-                     (dsh.session.session-format:session-format-catalog-create-restore
+                     (eikonal.harness.session.session-format:session-format-catalog-create-restore
                       +session-format-catalog+ header
                       (list :recovery :recoverable :validation :transformed)))
    :encode-header (lambda (header inherited-event-count)
-                    (dsh.session.session-format:session-format-catalog-encode-current-header
+                    (eikonal.harness.session.session-format:session-format-catalog-encode-current-header
                      +session-format-catalog+ header inherited-event-count))
    :encode-event (lambda (event)
-                   (dsh.session.session-format:session-format-catalog-encode-current-event
+                   (eikonal.harness.session.session-format:session-format-catalog-encode-current-event
                     +session-format-catalog+ event))
    :unsupported-migration-error-p
-   (lambda (condition) (typep condition 'dsh.session.session-format:session-format-unsupported-migration-error))))
+   (lambda (condition) (typep condition 'eikonal.harness.session.session-format:session-format-unsupported-migration-error))))
 
 (defun v2-header (id)
   "One historical v2 header, the one V2-BYTES writes."
@@ -328,5 +328,5 @@ frame, a truncated one, or a frame whose payload stops short of a record boundar
                                           :message (list :content #()))))))
     (is (signalled-with "has an invalid embedded stream"
                         (lambda ()
-                          (dsh.session.session-persistence-jsonl::%assert-current-assistant-streams
+                          (eikonal.harness.session.session-persistence-jsonl::%assert-current-assistant-streams
                            events))))))

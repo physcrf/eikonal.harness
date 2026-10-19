@@ -16,16 +16,16 @@
 ;;;; seam the two retainers; the session and agent seams the caller's cwd and
 ;;;; session id; and the shared harness-error base the refusal family extends.
 
-(defpackage #:dsh.fs.tool-fs-search
+(defpackage #:eikonal.harness.fs.tool-fs-search
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-parse
                 #:json-stringify
                 #:json-object-p
                 #:json-object-field
                 #:json-error)
-  (:import-from #:dsh.util.output-retention
+  (:import-from #:eikonal.harness.util.output-retention
                 #:make-item-retainer
                 #:item-retainer-push
                 #:item-retainer-finish
@@ -38,31 +38,31 @@
                 #:text-retainer-finish
                 #:retained-text-text
                 #:retained-text-truncated)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:absolute-path-p)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error
                 #:harness-error-code
                 #:harness-error-message
                 #:harness-error-cause)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-get
                 #:tool-runtime-register)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-section
                 #:system-prompt-get-section-order)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-header
                 #:session-header-cwd
                 #:session-header-id)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-spawn
                 #:subprocess-handle-done
@@ -73,7 +73,7 @@
                 #:subprocess-output-reader-read-from
                 #:subprocess-resolve-executable
                 #:subprocess-executable-not-found-error)
-  (:import-from #:dsh.spill.spill
+  (:import-from #:eikonal.harness.spill.spill
                 #:spill-store
                 #:save-text
                 #:spill-ref-locator

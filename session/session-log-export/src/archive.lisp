@@ -12,14 +12,14 @@
 ;;;;     The archive is built by the caller; what is stated here is only how an entry is
 ;;;;     named, which is where an untrusted id or filename could otherwise escape.
 
-(in-package #:dsh.session.session-log-export)
+(in-package #:eikonal.harness.session.session-log-export)
 
 (defparameter +session-log-compression-level+ 6
   "The default deflate level of one exported archive.")
 
 (defparameter +session-log-filename+
-  (dsh.session.session-format:session-format-log-filename
-   dsh.core.session:+session-format-version+)
+  (eikonal.harness.session.session-format:session-format-log-filename
+   eikonal.harness.core.session:+session-format-version+)
   "The canonical base filename of every exported session log.")
 
 (defparameter +media-type-extensions+
@@ -54,9 +54,9 @@ top-level depth is 0 rather than absent."
 
 The trailing newline is part of the format: a log without it is a truncated log, and the
 reader refuses it rather than guessing."
-  (let ((lines (list (dsh.util.json:json-stringify (%header-line header)))))
+  (let ((lines (list (eikonal.harness.util.json:json-stringify (%header-line header)))))
     (dolist (event (coerce events 'list))
-      (setf lines (append lines (list (dsh.util.json:json-stringify event)))))
+      (setf lines (append lines (list (eikonal.harness.util.json:json-stringify event)))))
     (format nil "~{~a~%~}" lines)))
 
 (defun safe-session-id-segment (id)

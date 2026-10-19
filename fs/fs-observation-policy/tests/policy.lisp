@@ -2,7 +2,7 @@
 ;;;;
 ;;;; No filesystem provider is needed: the plugin performs no I/O.
 
-(in-package #:dsh.fs.fs-observation-policy/tests)
+(in-package #:eikonal.harness.fs.fs-observation-policy/tests)
 
 (in-suite policy-suite)
 
@@ -79,7 +79,7 @@
                                  (edit-intent ctx (target "a.txt")
                                                   (owner-exec (list :owner))))))
       (is (string= "edit requires reading \"a.txt\" first"
-                   (dsh.llm.llm:harness-error-message condition))))))
+                   (eikonal.harness.llm.llm:harness-error-message condition))))))
 
 (test an-edit-with-no-owner-cannot-prove-a-prior-observation
   (multiple-value-bind (ctx fiber) (setup)

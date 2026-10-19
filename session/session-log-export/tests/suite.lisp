@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the exported text and its paths
 
-(in-package #:dsh.session.session-log-export/tests)
+(in-package #:eikonal.harness.session.session-log-export/tests)
 
 (def-suite session-log-export-suite :description "The session log export's archive text.")
 
@@ -23,28 +23,28 @@
     ;; The header line, two event lines, and the trailing newline's empty tail.
     (is (equal 4 (length lines)))
     (is (equal "" (car (last lines))))
-    (let ((parsed (dsh.util.json:json-parse (first lines))))
-      (is (equal "session" (dsh.util.json:json-object-field parsed "type")))
-      (is (equal "s1" (dsh.util.json:json-object-field parsed "id")))
+    (let ((parsed (eikonal.harness.util.json:json-parse (first lines))))
+      (is (equal "session" (eikonal.harness.util.json:json-object-field parsed "type")))
+      (is (equal "s1" (eikonal.harness.util.json:json-object-field parsed "id")))
       ;; delegationDepth is always written.
-      (is (= 0 (dsh.util.json:json-object-field parsed "delegationDepth"))))
+      (is (= 0 (eikonal.harness.util.json:json-object-field parsed "delegationDepth"))))
     (is (equal "user/message"
-               (dsh.util.json:json-object-field (dsh.util.json:json-parse (second lines))
+               (eikonal.harness.util.json:json-object-field (eikonal.harness.util.json:json-parse (second lines))
                                                 "type")))))
 
 (test optional-header-members-appear-only-when-stated
   (let* ((text (serialize-session-log (header :cwd "/w" :parent "p" :delegation-depth 2
                                               :agent-preset "standard")
                                       #()))
-         (parsed (dsh.util.json:json-parse text)))
-    (is (equal "/w" (dsh.util.json:json-object-field parsed "cwd")))
-    (is (equal "p" (dsh.util.json:json-object-field parsed "parentSession")))
-    (is (= 2 (dsh.util.json:json-object-field parsed "delegationDepth")))
-    (is (equal "standard" (dsh.util.json:json-object-field parsed "agentPreset"))))
+         (parsed (eikonal.harness.util.json:json-parse text)))
+    (is (equal "/w" (eikonal.harness.util.json:json-object-field parsed "cwd")))
+    (is (equal "p" (eikonal.harness.util.json:json-object-field parsed "parentSession")))
+    (is (= 2 (eikonal.harness.util.json:json-object-field parsed "delegationDepth")))
+    (is (equal "standard" (eikonal.harness.util.json:json-object-field parsed "agentPreset"))))
   ;; An unstated cwd is absent, not null.
   (let* ((text (serialize-session-log (header) #()))
-         (parsed (dsh.util.json:json-parse text)))
-    (is (null (dsh.util.json:json-object-field parsed "cwd")))
+         (parsed (eikonal.harness.util.json:json-parse text)))
+    (is (null (eikonal.harness.util.json:json-object-field parsed "cwd")))
     (is (not (member "cwd" (loop for (key nil) on parsed by #'cddr collect key)
                      :test #'equal)))))
 
@@ -82,4 +82,4 @@
     (is (equal "files/ab/abcdef012345/file"
                (file-entry-path (list :attachment-id "sha256:abcdef012345" :name name))))))
 
-(dsh.util.test-support:define-test-runner run-tests session-log-export-suite "Harness session log export Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests session-log-export-suite "Harness session log export Common Lisp port")

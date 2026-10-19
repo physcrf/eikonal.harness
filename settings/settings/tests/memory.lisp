@@ -19,7 +19,7 @@
 ;;;;     fiber resolved, so the seed document, the writability, and the artificial
 ;;;;     persist latency all arrive there.
 
-(in-package #:dsh.settings.settings/tests)
+(in-package #:eikonal.harness.settings.settings/tests)
 
 (cordis:defservice memory-settings (settings)
     ((persisted :initform '() :accessor memory-settings-persisted))
@@ -43,18 +43,18 @@ records but cannot act on, there being nothing to interleave.")
 
 (defmethod settings-provider-load ((provider memory-settings))
   "The configured document, detached so the caller cannot reach into the cache."
-  (dsh.settings.settings::detach (getf (cordis:service-config provider) :doc)))
+  (eikonal.harness.settings.settings::detach (getf (cordis:service-config provider) :doc)))
 
 (defmethod settings-provider-persist ((provider memory-settings) ns section)
   "Record the write; the base class has already cached the section."
   (setf (memory-settings-persisted provider)
         (append (memory-settings-persisted provider)
-                (list (list :ns ns :section (dsh.settings.settings::detach section)))))
+                (list (list :ns ns :section (eikonal.harness.settings.settings::detach section)))))
   (values))
 
 (defun push-external (provider document)
   "Simulate an external storage change reaching the provider."
-  (settings-publish provider (dsh.settings.settings::detach document)))
+  (settings-publish provider (eikonal.harness.settings.settings::detach document)))
 
 (defun persisted-sections (provider)
   "The sections PERSIST was called with, oldest first."

@@ -20,7 +20,7 @@
 ;;;;     of integers, so detachment is observed by mutating the input instead,
 ;;;;     which is what the original's own case does.
 
-(in-package #:dsh.compaction.compaction-tool-result-pruner/tests)
+(in-package #:eikonal.harness.compaction.compaction-tool-result-pruner/tests)
 
 (in-suite pruner-suite)
 

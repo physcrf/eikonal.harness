@@ -43,7 +43,7 @@
 ;;;;     platform-specific binding.  The mode is the umask's default either way,
 ;;;;     as the original states none.
 
-(in-package #:dsh.identity.anonymous-user-id)
+(in-package #:eikonal.harness.identity.anonymous-user-id)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary
@@ -64,7 +64,7 @@ compares a redefined constant by EQL while two equal strings never are.")
 
 Eight, four, four, four, and twelve hexadecimal digits separated by hyphens,
 either case, which is the shape the original's pattern accepts.  This is looser
-than DSH.UTIL.CRYPTO's UUID type, which also pins the version and variant
+than EIKONAL.HARNESS.UTIL.CRYPTO's UUID type, which also pins the version and variant
 nibbles: an id written by another tool is adopted when it has this shape, and
 that is the point of validating on read."
   (and (stringp value)
@@ -156,7 +156,7 @@ EQL comparison on reload.")
 
 OPTIONS is a plist with two optional members.  `:DSH-HOME` is the harness home to
 use, defaulting to `$DSH_HOME` and then `~/.dsh`.  `:RANDOM-UUID` is the
-generator, defaulting to DSH.UTIL.CRYPTO:RANDOM-UUID, and exists so a test can
+generator, defaulting to EIKONAL.HARNESS.UTIL.CRYPTO:RANDOM-UUID, and exists so a test can
 place a value between the initial read and the exclusive create.
 
 The id is memoized per resolved file path for the lifetime of the process, so a

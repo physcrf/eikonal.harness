@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.shell.shell-env/tests)
+(in-package #:eikonal.harness.shell.shell-env/tests)
 
 (def-suite shell-env-suite
   :description "The shell environment registry: built-in facts, contributor ownership and validation, collection ordering, effect-scoped disposal, and the explicit disposer contract.")

@@ -44,7 +44,7 @@
 ;;;;     succeeds.  The medium's never-written sentinel here is the symbol
 ;;;;     `CL:NULL', and that is the value the schema is asked to accept.
 
-(in-package #:dsh.storage.storage-domain)
+(in-package #:eikonal.harness.storage.storage-domain)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Declaring a table

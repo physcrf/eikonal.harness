@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- matching, decoding, merging
 
-(in-package #:dsh.experimental.hook-protocol/tests)
+(in-package #:eikonal.harness.experimental.hook-protocol/tests)
 
 (def-suite hook-protocol-suite :description "The shared hook protocol.")
 
@@ -71,7 +71,7 @@
     (is (eq :deny (hook-output-decision output)))
     (is (equal "no" (hook-output-reason output)))
     (is (equal "ctx" (hook-output-additional-context output)))
-    (is (equal 1 (dsh.util.json:json-object-field (hook-output-updated-input output) "a")))
+    (is (equal 1 (eikonal.harness.util.json:json-object-field (hook-output-updated-input output) "a")))
     (is (equal "PreToolUse" (hook-output-hook-event-name output)))))
 
 (test a-mismatched-hook-event-discards-its-scoped-fields
@@ -170,16 +170,16 @@ b" (merged-reason merged))))
 ;;; Running a hook
 ;;;
 
-(defclass stub-executor (dsh.shell.shell:shell-executor)
+(defclass stub-executor (eikonal.harness.shell.shell:shell-executor)
   ((requests :initform '() :accessor stub-requests)
    (result :initarg :result :initform nil :accessor stub-result)
    (error :initarg :error :initform nil :accessor stub-error)))
 
-(defmethod dsh.shell.shell:shell-resolve ((executor stub-executor) request)
+(defmethod eikonal.harness.shell.shell:shell-resolve ((executor stub-executor) request)
   (push request (stub-requests executor))
   request)
 
-(defmethod dsh.shell.shell:shell-run ((executor stub-executor) spec)
+(defmethod eikonal.harness.shell.shell:shell-run ((executor stub-executor) spec)
   (declare (ignore spec))
   (let ((error (stub-error executor)))
     (when error (error error))
@@ -280,7 +280,7 @@ b" (merged-reason merged))))
 (defclass result-fn-executor (stub-executor)
   ((result-fn :initarg :result-fn :initform nil :accessor result-fn)))
 
-(defmethod dsh.shell.shell:shell-run ((executor result-fn-executor) spec)
+(defmethod eikonal.harness.shell.shell:shell-run ((executor result-fn-executor) spec)
   (declare (ignore spec))
   (funcall (result-fn executor)))
 

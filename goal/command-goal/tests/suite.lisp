@@ -9,7 +9,7 @@
 ;;;;  an attachment-store double stands in for the original's object literal so
 ;;;; the executor's own admission runs against real limits.
 
-(in-package #:dsh.goal.command-goal/tests)
+(in-package #:eikonal.harness.goal.command-goal/tests)
 
 (def-suite command-goal-suite
   :description "The human-facing /goal command: registration, grammar, state transitions, and attachment hand-off.")

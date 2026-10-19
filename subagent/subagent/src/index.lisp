@@ -11,7 +11,7 @@
 ;;;; This package owns the Service Definition role of the capability seam.
 ;;;; Service Providers (`ACTIVATION.LISP' in this system and the
 ;;;; `fork'/'spawn' providers) and the model-facing consumer
-;;;; (`dsh.tool-subagent') are separate systems.
+;;;; (`eikonal.harness.tool-subagent') are separate systems.
 ;;;;
 ;;;; Public operations express caller intent: START answers one published owned
 ;;;; one-shot run, START-CONTINUABLE establishes a durable continuable child, and
@@ -72,7 +72,7 @@
 ;;;;     Its declarations belong to `@deepseek-ai/dsh-invariants', which this port
 ;;;;     records as not ported, so there is nothing for it to register with.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns

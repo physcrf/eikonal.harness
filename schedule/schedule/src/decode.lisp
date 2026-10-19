@@ -12,7 +12,7 @@
 ;;;;     has not ported; a stored one is refused with a message that says so rather
 ;;;;     than decoded wrongly.
 
-(in-package #:dsh.schedule.schedule)
+(in-package #:eikonal.harness.schedule.schedule)
 
 (defparameter +schedule-change-version+ 1
   "The durable Schedule protocol version these decoders accept.")

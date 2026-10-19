@@ -13,7 +13,7 @@
 ;;;; Differences from the original: none — upstream has no counterpart module.  The `z.enum' calls
 ;;;; in the TypeScript packages are the nearest thing, and they check **values**, not handlers.
 
-(in-package #:dsh.util.closed-set)
+(in-package #:eikonal.harness.util.closed-set)
 
 (define-condition closed-set-error (error)
   ((message-text :initarg :message-text :reader closed-set-error-message)

@@ -33,11 +33,11 @@
 ;;;;     rejection is a CONTROL-REQUEST-ERROR (a malformed payload, with the
 ;;;;     validation issues) or a CONTROL-REFUSAL-ERROR (an admission failure
 ;;;;     with the code, message, and details the wire would have carried).
-;;;;   `unimplemented-operation-error' is DSH.CORE.AGENT's
+;;;;   `unimplemented-operation-error' is EIKONAL.HARNESS.CORE.AGENT's
 ;;;;     It is the one refusal shared with the live-agent seam, so it is
 ;;;;     imported and re-exported rather than redefined.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

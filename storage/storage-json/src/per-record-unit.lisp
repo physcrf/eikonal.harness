@@ -49,7 +49,7 @@
 ;;;;     behaviour rather than introducing a guard the original does not have; the
 ;;;;     loader that reads the tree back still admits only safe keys.
 
-(in-package #:dsh.storage.storage-json)
+(in-package #:eikonal.harness.storage.storage-json)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Keys and names

@@ -1,6 +1,6 @@
 ;;;; archive-admission.lisp --- the durable-lineage walk behind archive admission
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 

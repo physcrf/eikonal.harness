@@ -11,7 +11,7 @@
 ;;;;     The request itself (fetch, redirect refusal, status and timeout mapping) is the
 ;;;;     caller's; `PARSE-MODEL-LISTING' answers the entries and the skipped count.
 
-(in-package #:dsh.llm.llm-deepseek-account)
+(in-package #:eikonal.harness.llm.llm-deepseek-account)
 
 (defparameter +listed-modalities+ '(:text :image)
   "The modalities this build sends, in the listing's vocabulary.")
@@ -31,8 +31,8 @@
 The empty object is its own marker rather than NIL, because an empty member is still
 present: `{}' is a declared capability object with nothing in it."
   (cond
-    ((eq value dsh.util.json:+empty-object+) value)
-    ((and (consp value) (dsh.util.json:json-object-p value)) value)
+    ((eq value eikonal.harness.util.json:+empty-object+) value)
+    ((and (consp value) (eikonal.harness.util.json:json-object-p value)) value)
     (t nil)))
 
 (defun %known-modalities (value)
@@ -111,7 +111,7 @@ Answers `(:entries #(ENTRY …) :skipped N)'.  Signals `llm-error' with
 `INVALID_RESPONSE' for a body with no `data' array and for one with no usable entry."
   (let ((data (%js-get (%fields-of body) "data")))
     (unless (vectorp data)
-      (error 'dsh.llm.llm:llm-error
+      (error 'eikonal.harness.llm.llm:llm-error
              :code "INVALID_RESPONSE"
              :message "DeepSeek model listing has no \"data\" array"))
     (let ((rows (coerce data 'list))
@@ -133,7 +133,7 @@ Answers `(:entries #(ENTRY …) :skipped N)'.  Signals `llm-error' with
                                 :capabilities (capabilities-of entry)))
                   entries))))
       (when (null entries)
-        (error 'dsh.llm.llm:llm-error
+        (error 'eikonal.harness.llm.llm:llm-error
                :code "INVALID_RESPONSE"
                :message "DeepSeek model listing contains no model entry"))
       (list :entries (coerce (nreverse entries) 'vector)

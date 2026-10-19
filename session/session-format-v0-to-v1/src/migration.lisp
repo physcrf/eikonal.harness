@@ -26,7 +26,7 @@
 ;;;;     string, so `typeof kind === "string"' is %NAME-P.  The `agent-preset',
 ;;;;     `plugin', and `reason' comparisons stay the value the log spells: `plugin'
 ;;;;     a string, and the legacy request-header reason the keyword :FALLBACK the
-;;;;     durable reader interns, which DSH.SESSION.SESSION-PERSISTENCE's storage
+;;;;     durable reader interns, which EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE's storage
 ;;;;     contract already reads the same way.
 ;;;;   `Object.hasOwn' is a plist walk
 ;;;;     Presence is %MEMBER-PRESENT-P, so a member that is present and false is
@@ -44,7 +44,7 @@
 ;;;;     `payload-validation.lisp's.  This file therefore carries only the
 ;;;;     migration's own helpers.
 
-(in-package #:dsh.session.session-format-v0-to-v1)
+(in-package #:eikonal.harness.session.session-format-v0-to-v1)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The migration's own small helpers
@@ -512,7 +512,7 @@ string, because `Array.prototype.join' converts an absent element to one."
   "KEY's value in one JSON object RECORD, or NIL for the empty object.
 
 A JSON object is a plist here, except that `{}' is the keyword
-DSH.UTIL.JSON:+EMPTY-OBJECT+ rather than the empty plist, so the indexed read
+EIKONAL.HARNESS.UTIL.JSON:+EMPTY-OBJECT+ rather than the empty plist, so the indexed read
 must not walk it as one."
   (if (consp record) (getf record key) nil))
 

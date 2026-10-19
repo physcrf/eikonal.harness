@@ -13,7 +13,7 @@
 ;;;;     `OCTETS-TO-STRING' with a fatal external format signals on malformed bytes,
 ;;;;     which is the original's `TextDecoder({fatal: true})'.
 
-(in-package #:dsh.experimental.webhook-github)
+(in-package #:eikonal.harness.experimental.webhook-github)
 
 (define-condition webhook-http-error (error)
   ((status :initarg :status :reader webhook-http-error-status)
@@ -29,7 +29,7 @@
   "REQUEST's declared Content-Length, or NIL when it states none."
   ;; Headers are a string-keyed object, so the member is read by name; GETF's EQ
   ;; comparison would miss every key a caller built itself.
-  (let ((value (dsh.util.json:json-object-field (getf request :headers) "content-length")))
+  (let ((value (eikonal.harness.util.json:json-object-field (getf request :headers) "content-length")))
     (when value
       (unless (ppcre:scan +content-length-scanner+ value)
         (error 'webhook-http-error :status 400 :message "invalid Content-Length"))

@@ -14,7 +14,7 @@
 ;;;;     `randomBytes(32)' is the caller's source of randomness; `RANDOM-PKCE-VALUE'
 ;;;;     takes a byte generator so a deployment can supply a CSPRNG and a test a fixture.
 
-(in-package #:dsh.credentials.deepseek-account-platform)
+(in-package #:eikonal.harness.credentials.deepseek-account-platform)
 
 ;;; ---------------------------------------------------------------------------
 ;;; SHA-256

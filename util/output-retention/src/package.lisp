@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.output-retention
+(defpackage #:eikonal.harness.util.output-retention
   (:use #:cl)
   (:export
    ;; budgets

@@ -8,7 +8,7 @@
 ;;;; session, because a goal tool's authority cut is the open turn's event range,
 ;;;; and another executes one registered tool under an optional driver initiator.
 
-(in-package #:dsh.goal.tool-goal/tests)
+(in-package #:eikonal.harness.goal.tool-goal/tests)
 
 (def-suite tool-goal-suite
   :description "The model-facing goal tools: registration, execution authority, and state transitions.")

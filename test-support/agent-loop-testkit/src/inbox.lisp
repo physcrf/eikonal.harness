@@ -12,7 +12,7 @@
 ;;;;
 ;;;;   A class per stub, not an object literal
 ;;;;     `Inbox' is an interface upstream and an abstract class here
-;;;;     (DSH.CORE.AGENT:INBOX), so each stub is a subclass of it rather than an
+;;;;     (EIKONAL.HARNESS.CORE.AGENT:INBOX), so each stub is a subclass of it rather than an
 ;;;;     anonymous object: a forgotten operation fails at the call instead of
 ;;;;     being silently absent.
 ;;;;
@@ -36,7 +36,7 @@
 ;;;;     list, exactly as `Array.prototype.splice' does; the answer is the removed
 ;;;;     messages as a vector.
 
-(in-package #:dsh.test-support.agent-loop-testkit)
+(in-package #:eikonal.harness.test-support.agent-loop-testkit)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The mutable in-memory stub

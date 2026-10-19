@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of the `dynamic nested workspace context injection' describe block of
 ;;;; agent-instructions.spec.ts, driven through the production AgentLoop testkit
-;;;; (dsh.test-support.agent-loop-testkit).  A `read' fixture replaces ToolFs's
+;;;; (eikonal.harness.test-support.agent-loop-testkit).  A `read' fixture replaces ToolFs's
 ;;;; own tool — the loader only reads the final result's name and `file_path', so
 ;;;; a fixture that fails on a missing path reproduces everything the loader sees.
 ;;;;
@@ -27,7 +27,7 @@
 ;;;;     sessions; the tombstone and resume cases here cover the same reconcile
 ;;;;     contract without the second session.
 
-(in-package #:dsh.context.agent-instructions/tests)
+(in-package #:eikonal.harness.context.agent-instructions/tests)
 
 (in-suite agent-instructions-suite)
 
@@ -40,7 +40,7 @@
 
 (defvar *call-counter* 0)
 
-(defparameter +test-signal+ (dsh.util.timeout:make-abort-signal)
+(defparameter +test-signal+ (eikonal.harness.util.timeout:make-abort-signal)
   "A never-aborted signal the non-abort cases hand to a call.")
 
 (defun fresh-call-id ()
@@ -289,8 +289,8 @@ Answers (VALUES CTX FS)."
     (recording-put fs "/virtual-repo/.git" :directory)
     (recording-put fs "/virtual-repo/pkg/AGENTS.md" :file :content "nested")
     (let* ((agent (stub-agent "/virtual-repo"))
-           (controller (dsh.util.timeout:make-abort-signal)))
-      (dsh.util.timeout:abort-signal-abort controller "cancel dynamic reconciliation")
+           (controller (eikonal.harness.util.timeout:make-abort-signal)))
+      (eikonal.harness.util.timeout:abort-signal-abort controller "cancel dynamic reconciliation")
       (emit-tools-result ctx
                          (stub-exec :arguments (list "file_path" "pkg/file.txt")
                                     :agent agent :signal controller)
@@ -306,12 +306,12 @@ Answers (VALUES CTX FS)."
     (recording-put (cordis:context-get ctx +fs-service-name+) "/virtual-repo/pkg/AGENTS.md"
                    :file :content "nested package rule")
     (let* ((agent (stub-agent "/virtual-repo"))
-           (controller (dsh.util.timeout:make-abort-signal)))
+           (controller (eikonal.harness.util.timeout:make-abort-signal)))
       (emit-tools-result ctx
                          (stub-exec :arguments (list "file_path" "pkg/file.txt")
                                     :agent agent :signal controller)
                          +accepted-result+)
-      (dsh.util.timeout:abort-signal-abort controller "tool execution ended")
+      (eikonal.harness.util.timeout:abort-signal-abort controller "tool execution ended")
       (is (search "nested package rule" (text-of (agent-instructions-of agent)))))))
 
 (test seeds-closed-step-state-from-existing-session-history
@@ -334,8 +334,8 @@ Answers (VALUES CTX FS)."
   (multiple-value-bind (ctx fs)
       (boot-recording (list :max-bytes 65536))
     (let ((agent (stub-agent "/"))
-          (aborted (dsh.util.timeout:make-abort-signal)))
-      (dsh.util.timeout:abort-signal-abort aborted "cancelled")
+          (aborted (eikonal.harness.util.timeout:make-abort-signal)))
+      (eikonal.harness.util.timeout:abort-signal-abort aborted "cancelled")
       (emit-tools-result ctx
                          (stub-exec :arguments (list "file_path" "file.txt"))
                          +accepted-result+)
@@ -846,7 +846,7 @@ Answers (VALUES CTX FS)."
                       :surface-op :append)
       (let ((update (reconcile-instruction-context
                      agent
-                     (dsh.context.agent-instructions:resolve-config
+                     (eikonal.harness.context.agent-instructions:resolve-config
                       (list :dsh-home "/virtual-home" :max-bytes 65536
                             :instruction-file-candidates (vector "AGENTS.md")
                             :local-instruction-file-candidates (vector)))
@@ -866,7 +866,7 @@ Answers (VALUES CTX FS)."
     (let* ((agent (stub-agent "/virtual-repo"))
            (update (reconcile-instruction-context
                     agent
-                    (dsh.context.agent-instructions:resolve-config
+                    (eikonal.harness.context.agent-instructions:resolve-config
                      (list :dsh-home "/virtual-repo" :max-bytes 65536
                            :instruction-file-candidates (vector "AGENTS.md")
                            :local-instruction-file-candidates (vector)))

@@ -24,7 +24,7 @@
 ;;;;     catch the throw at the read site.  The prompt-level cancellation the
 ;;;;     original reaches is therefore recorded, not reproduced.
 
-(in-package #:dsh.context.agent-instructions)
+(in-package #:eikonal.harness.context.agent-instructions)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Path helpers
@@ -87,7 +87,7 @@
 
 (defun %fs-stat-file (path file-system signal)
   "Probe PATH through FILE-SYSTEM, answering a stat-file probe plist."
-  (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+  (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
     (return-from %fs-stat-file (list :kind :unavailable)))
   (handler-case
       (let* ((target (file-system-resolve file-system path :signal signal))
@@ -108,7 +108,7 @@
 (defun %missing-provider-path-error-p (condition)
   "Whether CONDITION is an FS_NOT_FOUND filesystem failure."
   (and (typep condition 'fs-error)
-       (string= (dsh.llm.llm:harness-error-code condition) +fs-not-found-code+)))
+       (string= (eikonal.harness.llm.llm:harness-error-code condition) +fs-not-found-code+)))
 
 (defun %exists-as-marker (path file-system signal)
   "Whether PATH exists as a project-root marker, following a symlink."
@@ -204,7 +204,7 @@ Answers CWD itself when no marker exists."
 
 (defun %read-bounded (file max-source-bytes file-system signal)
   "FILE's content under MAX-SOURCE-BYTES, or NIL when unavailable or too large."
-  (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+  (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
     (return-from %read-bounded nil))
   (when (and (getf file :size) (> (getf file :size) max-source-bytes))
     (return-from %read-bounded nil))

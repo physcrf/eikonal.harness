@@ -12,4 +12,4 @@
 ;;;;     machinery; the definitions here are its storage and validation layer, and
 ;;;;     this file answers them as one package surface.
 
-(in-package #:dsh.preset.agent-preset-registry)
+(in-package #:eikonal.harness.preset.agent-preset-registry)

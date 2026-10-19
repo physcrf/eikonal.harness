@@ -17,7 +17,7 @@
 ;;;;   Block types are keywords
 ;;;;     `block.type === "tool-result"' is (:TYPE :TOOL-RESULT).
 
-(in-package #:dsh.session.session-format-v3-to-v4)
+(in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
 (defun %retired-block-p (block)
   "Whether BLOCK is a retired `tool-result' wrapper."

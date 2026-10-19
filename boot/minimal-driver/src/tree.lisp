@@ -5,7 +5,7 @@
 ;;;; YAML overlay whose rows name npm packages and whose `disabled' members are
 ;;;; JavaScript expressions; a host here mounts a configuration that is Lisp data
 ;;;; and is read, never loaded, so the rows are built in code and written to a
-;;;; file for DSH.BOOT.APP-BOOT:BOOT to mount.
+;;;; file for EIKONAL.HARNESS.BOOT.APP-BOOT:BOOT to mount.
 ;;;;
 ;;;; `llm-retry' is carried.  The port of @deepseek-ai/dsh-llm-retry now includes
 ;;;; the Cordis plugin that injects `agents' and `sessionProjections' and listens
@@ -45,7 +45,7 @@
 ;;;;     Each is an optional producer or a persistence backend a one-turn driver
 ;;;;     does not use.
 
-(in-package #:dsh.boot.minimal-driver)
+(in-package #:eikonal.harness.boot.minimal-driver)
 
 (defparameter +default-provider+ "deepseek-official"
   "The provider route a deployment's agent uses when the driver config names none.
@@ -156,7 +156,7 @@ agent-loop injects all precede it."
                                  ;; data file, so a function cannot be printed,
                                  ;; while a package-qualified symbol can be read
                                  ;; back and is callable.
-                                 :fetch 'dsh.util.http:http-request)
+                                 :fetch 'eikonal.harness.util.http:http-request)
                            (when protocol (list :protocol protocol))
                            (when base-url (list :base-url base-url))
                            ;; Upstream's `defaultContextWindow: Number(env
@@ -171,11 +171,11 @@ agent-loop injects all precede it."
   "Write tree-rows for CONFIG to a fresh file and answer its namestring.
 
 The file is written with `*print-readably*' bound, so a workspace path holding
-reader syntax round-trips, and it is read back by DSH.BOOT.APP-BOOT:READ-DATA-FILE
+reader syntax round-trips, and it is read back by EIKONAL.HARNESS.BOOT.APP-BOOT:READ-DATA-FILE
 in the loader's expression package with `*read-eval*' off."
   (let ((path (merge-pathnames
                (format nil "dsh-minimal-driver-~a.lisp"
-                       (dsh.util.crypto:random-uuid))
+                       (eikonal.harness.util.crypto:random-uuid))
                (uiop:temporary-directory))))
     (with-open-file (out path :direction :output
                               :if-exists :supersede

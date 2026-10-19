@@ -1,7 +1,7 @@
 ;;;; package.lisp --- package definition
 ;;;;
 ;;;; The provider vocabulary — a target, a version, an observation, a write
-;;;; intent, a request — is re-used from DSH.FS.FS rather than restated, because
+;;;; intent, a request — is re-used from EIKONAL.HARNESS.FS.FS rather than restated, because
 ;;;; the codes and the shapes must be the same ones a backend raises; only the
 ;;;; two it raises itself and the target readers it needs are imported.
 ;;;;
@@ -10,9 +10,9 @@
 ;;;; the whole contract, and nothing outside this package has a reason to touch
 ;;;; the recorded state directly.
 
-(defpackage #:dsh.fs.fs-observation-policy
+(defpackage #:eikonal.harness.fs.fs-observation-policy
   (:use #:cl)
-  (:import-from #:dsh.fs.fs
+  (:import-from #:eikonal.harness.fs.fs
                 #:make-fs-error
                 #:+fs-not-observed-code+
                 #:+fs-not-found-code+

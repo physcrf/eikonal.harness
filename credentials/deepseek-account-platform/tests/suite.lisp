@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the platform validators
 
-(in-package #:dsh.credentials.deepseek-account-platform/tests)
+(in-package #:eikonal.harness.credentials.deepseek-account-platform/tests)
 
 (def-suite platform-suite :description "The DeepSeek account platform validators.")
 

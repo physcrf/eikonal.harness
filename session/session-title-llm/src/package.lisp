@@ -8,12 +8,12 @@
 ;;;; readers, and the harness error, the json seam the framing writer, and the
 ;;;; timeout seam the deadline that replaces `deadline()'.
 
-(defpackage #:dsh.session.session-title-llm
+(defpackage #:eikonal.harness.session.session-title-llm
   (:use #:cl)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-append
                 #:session-id)
-  (:import-from #:dsh.session.session-title
+  (:import-from #:eikonal.harness.session.session-title
                 #:+max-safe-integer+
                 #:+session-title-service-name+
                 #:normalize-session-title
@@ -23,7 +23,7 @@
                 #:session-title-request-route
                 #:session-title-request-session
                 #:session-title-request-signal)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:assembler-blocks
                 #:assembler-finish
                 #:assembler-push
@@ -36,9 +36,9 @@
                 #:llm-stream
                 #:make-block-assembler
                 #:make-llm-error)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-stringify)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-reason
                 #:deadline-dispose

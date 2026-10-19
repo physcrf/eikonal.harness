@@ -9,9 +9,9 @@
   (require :sb-posix)
   (require :sb-md5))
 
-(defpackage #:dsh.spill.spill-local
+(defpackage #:eikonal.harness.spill.spill-local
   (:use #:cl)
-  (:import-from #:dsh.spill.spill
+  (:import-from #:eikonal.harness.spill.spill
                 #:spill-store
                 #:spill-locator
                 #:save-text

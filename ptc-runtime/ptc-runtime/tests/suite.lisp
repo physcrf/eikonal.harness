@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.ptc-runtime.ptc-runtime/tests)
+(in-package #:eikonal.harness.ptc-runtime.ptc-runtime/tests)
 
 (def-suite ptc-runtime-suite
   :description "The PTC execution seam: its exclusion tables, its registration, and its contract.")

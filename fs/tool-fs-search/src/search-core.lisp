@@ -46,7 +46,7 @@
 ;;;;     The tools request no stderr spill file, so the collector answers none; the
 ;;;;     field is not even carried onto the excerpt.
 
-(in-package #:dsh.fs.tool-fs-search)
+(in-package #:eikonal.harness.fs.tool-fs-search)
 
 (defparameter +raw-output-max-bytes+ 20000000
   "Default cap on the complete raw ripgrep stdout the tools will parse.")

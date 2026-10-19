@@ -28,7 +28,7 @@
 ;;;;     `:RAW-INPUT', and model arguments are string-keyed wire objects — the JSON
 ;;;;     `{"objective": …}' a tool receives.
 
-(in-package #:dsh.goal.tool-goal/tests)
+(in-package #:eikonal.harness.goal.tool-goal/tests)
 
 (in-suite tool-goal-suite)
 

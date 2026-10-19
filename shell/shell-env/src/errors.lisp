@@ -20,7 +20,7 @@
 ;;;;     the other owner all survive, so a case that matches an upstream fragment
 ;;;;     still reads the same sentence.
 
-(in-package #:dsh.shell.shell-env)
+(in-package #:eikonal.harness.shell.shell-env)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

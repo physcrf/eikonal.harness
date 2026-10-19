@@ -1,6 +1,6 @@
 ;;;; audit.lisp --- startup policy: which inactive entries are fatal
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (in-suite app-boot-suite)
 
@@ -33,11 +33,11 @@
 
 (test failure-detail-leads-with-the-phase-the-failure-happened-in
   (is (equal "during load: boom"
-             (failure-detail (dsh.boot.app-boot::make-startup-outcome
+             (failure-detail (eikonal.harness.boot.app-boot::make-startup-outcome
                               :kind :failed :error "boom" :phase "during load"))))
   ;; a failure with no phase is just its message
   (is (equal "boom"
-             (failure-detail (dsh.boot.app-boot::make-startup-outcome
+             (failure-detail (eikonal.harness.boot.app-boot::make-startup-outcome
                               :kind :failed :error "boom")))))
 
 ;;; ---------------------------------------------------------------------------
@@ -82,15 +82,15 @@
     (declare (ignore ctx))
     (mount-entry loader '(:id "waiting" :name "app-boot-pending"))
     (let* ((entry (first (cordis-loader:entry-tree-entries loader)))
-           (failure (dsh.boot.app-boot::make-inactive-entry
+           (failure (eikonal.harness.boot.app-boot::make-inactive-entry
                      :entry entry
-                     :outcome (dsh.boot.app-boot::make-startup-outcome
+                     :outcome (eikonal.harness.boot.app-boot::make-startup-outcome
                                :kind :pending :missing '()))))
       (is (search "pending (waiting for services: unknown)"
                   (inactive-diagnostic failure)))
       ;; the grouped diagnostic prints the same text for the same reason
       (is (search "unknown"
-                  (dsh.boot.app-boot::startup-diagnostic "test" (list failure) '()))))))
+                  (eikonal.harness.boot.app-boot::startup-diagnostic "test" (list failure) '()))))))
 
 (test an-entry-whose-plugin-name-does-not-resolve-has-no-fiber
   ;; a failed import leaves the entry without a fiber, which is the only trace a

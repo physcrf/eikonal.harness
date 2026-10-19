@@ -6,13 +6,14 @@
 ;;;; caller's own symbol, so a consumer has to reach this one by importing it
 ;;;; rather than by writing a symbol of its own.
 
-(defpackage #:dsh.settings.settings
+(defpackage #:eikonal.harness.settings.settings
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
+                #:json-null-p
                 #:json-object-p
                 #:json-object-field)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json
                 #:snapshot-json-value)
   (:export

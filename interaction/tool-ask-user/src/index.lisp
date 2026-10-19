@@ -32,7 +32,7 @@
 ;;;;   The model's arguments and the returned value are wire objects
 ;;;;     The argument object the body sees and the value the body returns are both
 ;;;;     wire shapes keyed by the upstream field names, so they are read with
-;;;;     DSH.UTIL.JSON:JSON-OBJECT-FIELD rather than by property access.  The one
+;;;;     EIKONAL.HARNESS.UTIL.JSON:JSON-OBJECT-FIELD rather than by property access.  The one
 ;;;;     snake_case field, `multi_select', keeps its upstream spelling.
 ;;;;
 ;;;;   The user-questions request is a keyword-keyed plist
@@ -48,7 +48,7 @@
 ;;;;
 ;;;;   The plugin's `inject' names are the port's service symbols
 ;;;;     Upstream injects the strings `['tools', 'userQuestions']'.  See
-;;;;     DSH.CORE.AGENT's +AGENTS-SERVICE-NAME+ for why this port uses exported
+;;;;     EIKONAL.HARNESS.CORE.AGENT's +AGENTS-SERVICE-NAME+ for why this port uses exported
 ;;;;     symbols instead, so a consumer imports the name rather than each spelling
 ;;;;     the same string.
 ;;;;
@@ -58,7 +58,7 @@
 ;;;;     `isError' result, so there is no package-local condition to declare; see
 ;;;;     the .asd's long-description.
 
-(in-package #:dsh.interaction.tool-ask-user)
+(in-package #:eikonal.harness.interaction.tool-ask-user)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names and the description

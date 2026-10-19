@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the terminal renderers
 
-(in-package #:dsh.experimental.tool-terminal/tests)
+(in-package #:eikonal.harness.experimental.tool-terminal/tests)
 
 (def-suite tool-terminal-suite :description "The tool-terminal renderers.")
 
@@ -124,11 +124,11 @@
     (is (equal '("terminal_open" "terminal_send" "terminal_read"
                  "terminal_signal" "terminal_close" "terminal_list")
                (mapcar (lambda (definition)
-                         (dsh.util.json:json-object-field definition "name"))
+                         (eikonal.harness.util.json:json-object-field definition "name"))
                        definitions)))
     (dolist (definition definitions)
-      (is (stringp (dsh.util.json:json-object-field definition "description")))
-      (is (dsh.util.json:json-object-field definition "output")))))
+      (is (stringp (eikonal.harness.util.json:json-object-field definition "description")))
+      (is (eikonal.harness.util.json:json-object-field definition "output")))))
 
 (test the-background-description-follows-the-configuration
   (let* ((ctx (cordis:make-context))
@@ -136,9 +136,9 @@
          (off (funcall #'%terminal-send-tool
                        ctx (resolve-terminal-tools-config (list :enable-run-in-background nil)))))
     (is (search "Background mode returns a job id"
-                (dsh.util.json:json-object-field on "description")))
+                (eikonal.harness.util.json:json-object-field on "description")))
     (is (null (search "Background mode returns a job id"
-                      (dsh.util.json:json-object-field off "description"))))))
+                      (eikonal.harness.util.json:json-object-field off "description"))))))
 
 (defun run-tests ()
   "Run the whole suite and report."

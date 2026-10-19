@@ -33,7 +33,7 @@
 ;;;;     The original's interface has no `fetch` because it uses the platform's;
 ;;;;     everything else is the plugin's own resolution hooks.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The protocol's SSE wrapper
@@ -50,16 +50,16 @@ code a non-success HTTP status would.  This is the per-frame half of the walk, s
 a streamed response can be validated as it arrives and a whole-body one cannot
 disagree with it."
   (let* ((data (sse-frame-data frame))
-         (raw (handler-case (dsh.util.json:json-parse data)
+         (raw (handler-case (eikonal.harness.util.json:json-parse data)
                 (error ()
-                  (error (dsh.llm.llm:make-llm-error
+                  (error (eikonal.harness.llm.llm:make-llm-error
                           "DeepSeek Messages SSE contains invalid JSON"
                           "MALFORMED_RESPONSE")))))
          (event (messages-object raw))
          (type (%wire-field event "type"))
          (declared (sse-frame-event frame)))
     (unless (and (stringp type) (or (null declared) (equal declared type)))
-      (error (dsh.llm.llm:make-llm-error
+      (error (eikonal.harness.llm.llm:make-llm-error
               "DeepSeek Messages SSE event type mismatch"
               "MALFORMED_RESPONSE")))
     (when (equal type "error")
@@ -69,7 +69,7 @@ disagree with it."
 (defun %messages-sse-events (text)
   "The decoded provider events TEXT carries, in arrival order.
 
-Framing is DSH.LLM.LLM-DEEPSEEK's own PARSE-SSE-FRAMES and each frame is
+Framing is EIKONAL.HARNESS.LLM.LLM-DEEPSEEK's own PARSE-SSE-FRAMES and each frame is
 validated by %MESSAGES-SSE-EVENT; this is both run once over a whole body."
   (let ((events '()))
     (loop for frame across (parse-sse-frames text)
@@ -80,7 +80,7 @@ validated by %MESSAGES-SSE-EVENT; this is both run once over a whole body."
 ;;; The adapter
 ;;; ---------------------------------------------------------------------------
 
-(defclass deepseek-messages-adapter (dsh.llm.llm:llm-adapter)
+(defclass deepseek-messages-adapter (eikonal.harness.llm.llm:llm-adapter)
   ((dependencies :initarg :dependencies :reader %messages-dependencies))
   (:documentation
    "The DeepSeek Messages wire implementation.
@@ -111,29 +111,29 @@ registry that prepares plugin-contributed fields."
   "The current connection generation ADAPTER's plugin resolves."
   (funcall (getf (%messages-dependencies adapter) :connection)))
 
-(defmethod dsh.llm.llm:adapter-provider-info ((adapter deepseek-messages-adapter) provider)
+(defmethod eikonal.harness.llm.llm:adapter-provider-info ((adapter deepseek-messages-adapter) provider)
   (list :id provider :name "DeepSeek"))
 
-(defmethod dsh.llm.llm:adapter-provider-retry-policy ((adapter deepseek-messages-adapter) provider)
+(defmethod eikonal.harness.llm.llm:adapter-provider-retry-policy ((adapter deepseek-messages-adapter) provider)
   (declare (ignore provider))
   (connection-retry-policy (%messages-connection adapter)))
 
-(defmethod dsh.llm.llm:adapter-list-models ((adapter deepseek-messages-adapter) provider)
+(defmethod eikonal.harness.llm.llm:adapter-list-models ((adapter deepseek-messages-adapter) provider)
   (map 'vector
        (lambda (model) (catalog-model-info provider model))
        (connection-models (%messages-connection adapter))))
 
-(defmethod dsh.llm.llm:adapter-resolve-model ((adapter deepseek-messages-adapter) provider model
+(defmethod eikonal.harness.llm.llm:adapter-resolve-model ((adapter deepseek-messages-adapter) provider model
                                               &optional signal)
   (declare (ignore signal))
   (model-info (%messages-connection adapter) provider model))
 
-(defmethod dsh.llm.llm:adapter-image-request-pricing ((adapter deepseek-messages-adapter) provider model)
+(defmethod eikonal.harness.llm.llm:adapter-image-request-pricing ((adapter deepseek-messages-adapter) provider model)
   (declare (ignore provider))
   (deepseek-image-request-pricing (%messages-connection adapter) model
                                   (getf (%messages-dependencies adapter) :image-access)))
 
-(defmethod dsh.llm.llm:adapter-prepare-call ((adapter deepseek-messages-adapter) provider model
+(defmethod eikonal.harness.llm.llm:adapter-prepare-call ((adapter deepseek-messages-adapter) provider model
                                              &optional signal)
   (declare (ignore signal))
   (let ((connection (%messages-connection adapter)))
@@ -141,7 +141,7 @@ registry that prepares plugin-contributed fields."
           :stream (lambda (options &key on-chunk)
                     (%messages-generate adapter options connection :on-chunk on-chunk)))))
 
-(defmethod dsh.llm.llm:adapter-stream ((adapter deepseek-messages-adapter) options
+(defmethod eikonal.harness.llm.llm:adapter-stream ((adapter deepseek-messages-adapter) options
                                         &key on-chunk)
   (%messages-generate adapter options (%messages-connection adapter) :on-chunk on-chunk))
 
@@ -157,9 +157,9 @@ already-typed failure passes through, and anything else is a transport failure
 naming the endpoint."
   (handler-case
       (%messages-request adapter options connection :on-chunk on-chunk)
-    (dsh.llm.llm:llm-error (condition) (error condition))
+    (eikonal.harness.llm.llm:llm-error (condition) (error condition))
     (error (condition)
-      (error (dsh.llm.llm:make-llm-error
+      (error (eikonal.harness.llm.llm:make-llm-error
               (format nil "DeepSeek Messages transport failed: ~a"
                       (transport-failure-text condition))
               "TRANSPORT" :cause condition)))))
@@ -169,7 +169,7 @@ naming the endpoint."
 
 The Files beta header is sent only when the request actually references an
 uploaded file, which is what the original's `fileIds.size === 0` test does."
-  (append (%header-plist (dsh.llm.llm:attribution-headers))
+  (append (%header-plist (eikonal.harness.llm.llm:attribution-headers))
           (list "content-type" "application/json"
                 "accept" "text/event-stream"
                 "x-api-key" key
@@ -308,16 +308,16 @@ to raise."
                                                  (http-response-ok-p (list :status status
                                                                            :headers headers))))
                                          :on-chunk feed))))
-                     (dsh.util.http:http-stream-idle-timeout-error (condition)
+                     (eikonal.harness.util.http:http-stream-idle-timeout-error (condition)
                        ;; What the watchdog upstream refuses with: the provider
                        ;; said nothing for `streamIdleTimeoutMs'.  It is a timeout
                        ;; rather than a transport failure, and it names the
                        ;; protocol, which is what a caller reads.
-                       (error (dsh.llm.llm:make-llm-error
+                       (error (eikonal.harness.llm.llm:make-llm-error
                                "DeepSeek Messages stream idle timeout"
                                "TIMEOUT" :cause condition)))
                      (error (condition)
-                       (error (dsh.llm.llm:make-llm-error
+                       (error (eikonal.harness.llm.llm:make-llm-error
                                (format nil "DeepSeek Messages request to ~a failed: ~a"
                                        (connection-base-url connection)
                                        (transport-failure-text condition))
@@ -325,15 +325,15 @@ to raise."
     (unless (http-response-ok-p response)
       (let* ((status (http-response-status response))
              (text (or (http-response-body response) ""))
-             (raw (handler-case (dsh.util.json:json-parse text) (error () nil)))
+             (raw (handler-case (eikonal.harness.util.json:json-parse text) (error () nil)))
              (detail (messages-provider-error-detail raw)))
         (when (request-files-retry files detail)
           (return-from %messages-dispatch :retry))
-        (let* ((failure (dsh.llm.llm:llm-error-failure
+        (let* ((failure (eikonal.harness.llm.llm:llm-error-failure
                          (messages-provider-error raw status (getf response :headers))))
                (message (request-files-error-message
                          files status (getf failure :message) detail)))
-          (error (dsh.llm.llm:make-llm-error
+          (error (eikonal.harness.llm.llm:make-llm-error
                   message
                   (getf failure :code)
                   :cause (%response-error text)
@@ -343,7 +343,7 @@ to raise."
     (funcall (getf extensions :accept))
     (let ((text (http-response-body response)))
       (unless (and text (plusp (length text)))
-        (error (dsh.llm.llm:make-llm-error
+        (error (eikonal.harness.llm.llm:make-llm-error
                 "DeepSeek Messages returned no response body" "EMPTY_RESPONSE")))
       (if (null on-chunk)
           (messages-translate (%messages-sse-events text) (getf options :model))
@@ -355,6 +355,6 @@ to raise."
             (unless fed (sse-scanner-write scanner text deliver-frame))
             (sse-scanner-finish scanner deliver-frame)
             (unless (messages-translator-finished translator)
-              (error (dsh.llm.llm:make-llm-error
+              (error (eikonal.harness.llm.llm:make-llm-error
                       "DeepSeek Messages stream ended before message_stop" "STREAM_CLOSED")))
             #())))))

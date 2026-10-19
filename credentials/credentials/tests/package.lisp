@@ -4,6 +4,6 @@
 ;;;; the caller's own symbol, so the test has to reach the same `credentials`
 ;;;; symbol a consumer would.
 
-(defpackage #:dsh.credentials.credentials/tests
-  (:use #:cl #:fiveam #:dsh.credentials.credentials)
+(defpackage #:eikonal.harness.credentials.credentials/tests
+  (:use #:cl #:fiveam #:eikonal.harness.credentials.credentials)
   (:export #:run-tests))

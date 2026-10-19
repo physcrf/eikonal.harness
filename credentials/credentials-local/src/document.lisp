@@ -16,7 +16,7 @@
 ;;;;     Document, and patches one entry as a leaf-level diff so comments and the
 ;;;;     formatting of every untouched entry survive.  This port has no YAML
 ;;;;     library, so the document is JSON (the same boundary and the same
-;;;;     reasoning DSH.SETTINGS.SETTINGS-FILE records) and an entry is patched by
+;;;;     reasoning EIKONAL.HARNESS.SETTINGS.SETTINGS-FILE records) and an entry is patched by
 ;;;;     replacing its value in the parsed document.  Every untouched entry
 ;;;;     survives by value; comments, blank lines, quoting, and block scalars do
 ;;;;     not, because JSON has none of them.  An empty `env' mapping and an absent
@@ -35,7 +35,7 @@
 ;;;;     key is rewritten with the last value, where the original declines the
 ;;;;     recognition and lets the ordinary parse refuse the document.
 
-(in-package #:dsh.credentials.credentials-local)
+(in-package #:eikonal.harness.credentials.credentials-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The layout
@@ -63,7 +63,7 @@ A record mutation runs its caller's decision while holding the lock, and for the
 operation the record half exists to serve — an owner refreshing an expired token
 — that decision includes a network round trip.  The file-work default would fail
 every other writer of this document for its duration.  Like the retry cadence in
-DSH.UTIL.ATOMIC-WRITE this is a robustness bound of the write protocol rather
+EIKONAL.HARNESS.UTIL.ATOMIC-WRITE this is a robustness bound of the write protocol rather
 than a deployment choice, which is why it is not a configuration key.")
 
 ;;; ---------------------------------------------------------------------------
@@ -299,7 +299,7 @@ mutable tree cannot fail; the failure path here is the boot read."
 (defun %section (root name filename)
   "The `refs' or `records' section of ROOT, absent and null both meaning empty."
   (multiple-value-bind (section present) (%field root name)
-    (cond ((or (not present) (eq section 'null)) +empty-object+)
+    (cond ((or (not present) (json-null-p section)) +empty-object+)
           ((json-object-p section) section)
           (t (%document-refusal filename "\"~a\" in ~a must be a mapping" name filename)))))
 

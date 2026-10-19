@@ -14,7 +14,7 @@
 ;;;;     keeps the decode rules the domain enforced, so a caller storing tasks
 ;;;;     anywhere can still refuse a malformed one.
 
-(in-package #:dsh.schedule.schedule)
+(in-package #:eikonal.harness.schedule.schedule)
 
 (defparameter +day-ms+ 86400000
   "Milliseconds in one day, the unit a retention window is stated in.")

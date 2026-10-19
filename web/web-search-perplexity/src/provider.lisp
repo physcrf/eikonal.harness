@@ -10,7 +10,7 @@
 ;;;; Differences from the original:
 ;;;;
 ;;;;   The transport is an injected function
-;;;;     `fetch' is `DSH.UTIL.HTTP:HTTP-REQUEST' by default, as in the other web
+;;;;     `fetch' is `EIKONAL.HARNESS.UTIL.HTTP:HTTP-REQUEST' by default, as in the other web
 ;;;;     providers of this port.
 ;;;;   JSON is the port's value model
 ;;;;     Members are read through JSON-OBJECT-FIELD, so string and keyword keys both
@@ -23,7 +23,7 @@
 ;;;;     contract and the transport call is wrapped so a transport failure is a
 ;;;;     provider error with its cause attached.
 
-(in-package #:dsh.web.web-search-perplexity)
+(in-package #:eikonal.harness.web.web-search-perplexity)
 
 (defparameter +perplexity-provider-id+ "perplexity"
   "Stable id this provider registers under.")

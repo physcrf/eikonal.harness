@@ -15,7 +15,7 @@
 ;;;;     does not carry; this module owns the settings facts: the listing endpoint,
 ;;;;     the timeouts, and the validated overrides.
 
-(in-package #:dsh.llm.llm-deepseek-account)
+(in-package #:eikonal.harness.llm.llm-deepseek-account)
 
 (defparameter +plugin-name+ "llm-deepseek-account"
   "The plugin's own name, which doubles as its settings namespace.")

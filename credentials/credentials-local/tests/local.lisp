@@ -1,6 +1,6 @@
 ;;;; local.lisp --- the reference half: layering, validation, and writes
 
-(in-package #:dsh.credentials.credentials-local/tests)
+(in-package #:eikonal.harness.credentials.credentials-local/tests)
 
 (in-suite credentials-local-suite)
 

@@ -28,9 +28,9 @@
 ;;;;     The original's `signal.throwIfAborted()' throws the reason.  A reason
 ;;;;     that is a condition is re-signalled as it stands, so its identity
 ;;;;     survives; any other reason becomes an error carrying its text.  This is
-;;;;     the same reading DSH.ATTACHMENT.ATTACHMENT's own default members take.
+;;;;     the same reading EIKONAL.HARNESS.ATTACHMENT.ATTACHMENT's own default members take.
 
-(in-package #:dsh.attachment.attachment-local)
+(in-package #:eikonal.harness.attachment.attachment-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native image library

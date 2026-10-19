@@ -14,7 +14,7 @@
 ;;;;   A request is a blocking call, and a response settles a completion
 ;;;;     `request' answers a `Promise' there.  This port has no event loop, so the
 ;;;;     reader thread settles a JOB-COMPLETION and the caller blocks on it — the
-;;;;     same stand-in DSH.JOBS.JOBS documents for `Promise<JobOutcome>', which is
+;;;;     same stand-in EIKONAL.HARNESS.JOBS.JOBS documents for `Promise<JobOutcome>', which is
 ;;;;     why a protocol package depends on that vocabulary.
 ;;;;   A reader thread replaces the stream listeners
 ;;;;     `start' attaches `data'/'error'/'end' listeners.  The CL counterpart is
@@ -32,7 +32,7 @@
 ;;;;   An abort reason becomes a condition
 ;;;;     `abortError' re-throws an `Error' reason and stringifies anything else;
 ;;;;     the port signals a condition reason unchanged and wraps any other value
-;;;;     in a transport error, the reading DSH.SUBAGENT.TOOL-SUBAGENT uses for its
+;;;;     in a transport error, the reading EIKONAL.HARNESS.SUBAGENT.TOOL-SUBAGENT uses for its
 ;;;;     own cancellation checks.
 ;;;;   Octets are read one at a time
 ;;;;     Node hands over whatever a chunk holds and the decoder spans chunk
@@ -40,7 +40,7 @@
 ;;;;     impossible by construction, so no spanning decoder is needed; a line is
 ;;;;     decoded only once its newline has arrived.
 
-(in-package #:dsh.sdk.protocol)
+(in-package #:eikonal.harness.sdk.protocol)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Failures
@@ -98,7 +98,7 @@ error."
    (notification-handler :initform nil
                          :accessor json-rpc-line-transport-notification-handler)
    (pending :initform (make-hash-table :test #'equal) :reader %transport-pending)
-   (lock :initform (sb-thread:make-mutex :name "json-rpc pending")
+   (lock :initform (dsh-threads:make-mutex :name "json-rpc pending")
          :reader %transport-lock)
    (reader :initform nil :accessor %transport-reader))
   (:documentation
@@ -144,7 +144,7 @@ request turns into its own rejection and a notification lets out."
 (defun %fail-pending (transport condition)
   "Fail every pending request with CONDITION and forget them."
   (let ((waiters '()))
-    (sb-thread:with-mutex ((%transport-lock transport))
+    (dsh-threads:with-mutex ((%transport-lock transport))
       (maphash (lambda (id completion)
                  (declare (ignore id))
                  (push completion waiters))
@@ -194,7 +194,7 @@ end-of-input path rather than killing the reader thread."
 (defun %handle-incoming-response (transport id frame)
   "Settle the pending request ID answers, if one is still waiting."
   (let ((completion nil))
-    (sb-thread:with-mutex ((%transport-lock transport))
+    (dsh-threads:with-mutex ((%transport-lock transport))
       (setf completion (gethash id (%transport-pending transport)))
       (when completion (remhash id (%transport-pending transport))))
     (when completion
@@ -284,7 +284,7 @@ end-of-file fails every pending request — the original's own reading of `end'.
               (json-rpc-line-transport-closed-p transport))
     (setf (json-rpc-line-transport-started-p transport) t)
     (setf (%transport-reader transport)
-          (sb-thread:make-thread (lambda () (%reader-loop transport))
+          (dsh-threads:make-thread (lambda () (%reader-loop transport))
                                  :name "json-rpc line transport")))
   transport)
 
@@ -312,7 +312,7 @@ next stream's frames."
   (let ((reader (%transport-reader transport)))
     (if (null reader)
         t
-        (not (eq :timeout (sb-thread:join-thread reader :timeout seconds
+        (not (eq :timeout (dsh-threads:join-thread reader :timeout seconds
                                                          :default :timeout))))))
 
 (defun json-rpc-line-transport-on-request (transport handler)
@@ -340,7 +340,7 @@ condition.  Answers the peer's `result'."
   (let* ((id (format nil "req_~a" (remove #\- (random-uuid))))
          (completion (make-job-completion))
          (unsubscribe nil))
-    (sb-thread:with-mutex ((%transport-lock transport))
+    (dsh-threads:with-mutex ((%transport-lock transport))
       (setf (gethash id (%transport-pending transport)) completion))
     (when signal
       (setf unsubscribe
@@ -348,7 +348,7 @@ condition.  Answers the peer's `result'."
              signal
              (lambda (reason)
                (let ((pending nil))
-                 (sb-thread:with-mutex ((%transport-lock transport))
+                 (dsh-threads:with-mutex ((%transport-lock transport))
                    (setf pending (gethash id (%transport-pending transport)))
                    (remhash id (%transport-pending transport)))
                  (when pending
@@ -360,7 +360,7 @@ condition.  Answers the peer's `result'."
                                (list :jsonrpc "2.0" :id id :method method :params params))
              (error (condition)
                (let ((pending nil))
-                 (sb-thread:with-mutex ((%transport-lock transport))
+                 (dsh-threads:with-mutex ((%transport-lock transport))
                    (setf pending (gethash id (%transport-pending transport)))
                    (remhash id (%transport-pending transport)))
                  (when pending (job-completion-fail pending condition)))
@@ -368,7 +368,7 @@ condition.  Answers the peer's `result'."
            (multiple-value-bind (value failure) (job-completion-await completion)
              (if failure (error failure) value)))
       (when unsubscribe (funcall unsubscribe))
-      (sb-thread:with-mutex ((%transport-lock transport))
+      (dsh-threads:with-mutex ((%transport-lock transport))
         (remhash id (%transport-pending transport))))))
 
 (defun json-rpc-line-transport-notify (transport method &optional params)

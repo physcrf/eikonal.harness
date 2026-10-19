@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.session-query.session-query-sqlite
+(defpackage #:eikonal.harness.session-query.session-query-sqlite
   (:use #:cl)
   (:export
    #:+session-query-sqlite-path-key+

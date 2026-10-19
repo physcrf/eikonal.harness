@@ -15,7 +15,7 @@
 ;;;; the module mentions and it is a type-level alias for three keywords, which
 ;;;; PTC-RUNTIME-SANDBOX-MODE's docstring spells out.
 
-(defpackage #:dsh.ptc-runtime.ptc-runtime
+(defpackage #:eikonal.harness.ptc-runtime.ptc-runtime
   (:use #:cl)
   (:export
    ;; the service name

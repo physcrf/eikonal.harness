@@ -17,7 +17,7 @@
 ;;;;     The framing is the original's: `Message from the "<mod>" mod:\n<body>'
 ;;;;     unless the request says the text is the user's own.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defparameter +prompt-mod-framing+ "Message from the \"~a\" mod:~%~a"
   "How a mod's prompt is framed when it is not submitted as the user's own.")
@@ -48,7 +48,7 @@ needs none.  MOD-COMMANDS belongs to COMMAND-OPS."
                                    (if mod (loaded-mod-name mod) "unknown")
                                    (if (stringp text) text
                                        (error "$.prompt.submit text must be a string")))))
-               (message (dsh.llm.llm:create-user-message
+               (message (eikonal.harness.llm.llm:create-user-message
                          (vector (list :type :text :text framed))
                          (list :kind :user))))
           (agent-followup agent message)

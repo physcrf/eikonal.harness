@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- names, plans, and the reconnect policy
 
-(in-package #:dsh.mcp.mcp-client/tests)
+(in-package #:eikonal.harness.mcp.mcp-client/tests)
 
 (def-suite mcp-client-suite :description "The MCP client's naming and policy decisions.")
 
@@ -86,4 +86,4 @@
 
 (defun ca-first (entry) (car entry))
 
-(dsh.util.test-support:define-test-runner run-tests mcp-client-suite "Harness MCP client Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests mcp-client-suite "Harness MCP client Common Lisp port")

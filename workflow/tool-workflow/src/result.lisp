@@ -13,7 +13,7 @@
 ;;;;   An outcome is a plist
 ;;;;     `(:status :completed|:killed|:failed :detail … [:result TEXT])' is the job vocabulary.
 
-(in-package #:dsh.workflow.tool-workflow)
+(in-package #:eikonal.harness.workflow.tool-workflow)
 
 (defparameter +workflow-stop-reasons+ '(:completed :cancelled :error)
   "The stop reasons a settled run reports.")
@@ -31,7 +31,7 @@ VALUE-P says whether the script returned a value: a script that returns nothing 
 to show, and printing `null' would suggest it returned one.  A rendering longer than MAX-CHARS keeps
 a prefix and states exactly how many characters were dropped, so the model can ask for less next
 time."
-  (let* ((rendered (if value-p (dsh.util.json:json-stringify value) "null"))
+  (let* ((rendered (if value-p (eikonal.harness.util.json:json-stringify value) "null"))
          (clipped (if (> (length rendered) max-chars)
                       (format nil "~a~%… [truncated: ~a more characters]"
                               (subseq rendered 0 max-chars)

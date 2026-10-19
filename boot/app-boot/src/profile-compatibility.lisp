@@ -14,7 +14,7 @@
 ;;;;     `:warnings' with `:rewritable NIL', exactly as the original keeps a bad file from
 ;;;;     making the profile unusable.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 (defparameter +profile-compatibility-filename+ "compatibility.json"
   "The compatibility file's name inside a profile directory.")
@@ -66,10 +66,10 @@ EXEMPTIONS is an alist of `package@version' to a list of DSH versions."
     (when (null text)
       (return-from read-profile-compatibility
         (list :exemptions '() :warnings '() :rewritable t)))
-    (let ((value (handler-case (dsh.util.json:json-parse text)
+    (let ((value (handler-case (eikonal.harness.util.json:json-parse text)
                    (error () (return-from read-profile-compatibility
                                (%compatibility-unreadable filename "is not valid JSON"))))))
-      (unless (and (consp value) (dsh.util.json:json-object-p value))
+      (unless (and (consp value) (eikonal.harness.util.json:json-object-p value))
         (return-from read-profile-compatibility
           (%compatibility-unreadable filename "must map exact package@version keys to DSH version lists")))
       (let ((exemptions '())

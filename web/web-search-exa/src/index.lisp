@@ -19,7 +19,7 @@
 ;;;;     LAUNCH-ENVIRONMENT-GET + the entry's VALUE, which is the same every-layer
 ;;;;     read the deepseek provider performs.
 
-(in-package #:dsh.web.web-search-exa)
+(in-package #:eikonal.harness.web.web-search-exa)
 
 (defparameter +config-schema+
   (schemastery:schema-object

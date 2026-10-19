@@ -12,7 +12,7 @@
 ;;;; read by GETF answers the FIRST occurrence of a key, so the override has to be
 ;;;; a removal.
 
-(in-package #:dsh.core.tools)
+(in-package #:eikonal.harness.core.tools)
 
 (defparameter +content-value-spec+
   (list "type" "array" "items" (list "type" "json"))

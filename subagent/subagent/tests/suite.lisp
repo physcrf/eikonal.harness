@@ -24,7 +24,7 @@
 ;;;;     expressed by delegating from a parent whose SESSION is NIL, which is
 ;;;;     refused by the same call and carries the same consequences.
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (def-suite subagent-suite
   :description "The subagent delegation seam: the provider registry, one-shot lifecycle publication, descriptors, discovery, and the control surface.")

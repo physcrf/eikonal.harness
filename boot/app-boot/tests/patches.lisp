@@ -1,6 +1,6 @@
 ;;;; patches.lisp --- the patch layers a boot applies over its configuration
 
-(in-package #:dsh.boot.app-boot/tests)
+(in-package #:eikonal.harness.boot.app-boot/tests)
 
 (in-suite app-boot-suite)
 

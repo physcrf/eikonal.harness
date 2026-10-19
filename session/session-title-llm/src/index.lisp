@@ -13,7 +13,7 @@
 ;;;;
 ;;;;   The call is synchronous
 ;;;;     `for await (const chunk of ctx.llm.stream(options))' is a loop over the
-;;;;     vector DSH.LLM.LLM's LLM-STREAM answers; there is no async iterable here,
+;;;;     vector EIKONAL.HARNESS.LLM.LLM's LLM-STREAM answers; there is no async iterable here,
 ;;;;     so the deadline is checked before, during, and after the same stack frame.
 ;;;;   The deadline is this port's abort signal, in seconds
 ;;;;     `deadline(signal, timeoutMs, code)' is MAKE-DEADLINE with the budget
@@ -30,7 +30,7 @@
 ;;;;     objects are keyed by the wire names `seq' and `text' so the framing text
 ;;;;     is byte-for-byte the original's.
 
-(in-package #:dsh.session.session-title-llm)
+(in-package #:eikonal.harness.session.session-title-llm)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns

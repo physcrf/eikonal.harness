@@ -3,9 +3,9 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.shell.bash-local/tests
+(defpackage #:eikonal.harness.shell.bash-local/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.shell.bash-local
+  (:import-from #:eikonal.harness.shell.bash-local
                 #:local-bash-executor
                 #:bash-local-run-argv
                 #:bash-local-start-argv
@@ -27,7 +27,7 @@
                 #:invalid-config-number-error
                 #:invalid-config-number-error-name
                 #:dropped-collect-stream-error)
-  (:import-from #:dsh.shell.shell
+  (:import-from #:eikonal.harness.shell.shell
                 #:+shell-service-name+
                 #:shell-resolve
                 #:shell-run
@@ -62,7 +62,7 @@
                 #:shell-exec-spec-env
                 #:shell-exec-spec-dsh-env
                 #:shell-exec-spec-sandbox-policy)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-runtime
                 #:subprocess-spawn
@@ -71,10 +71,10 @@
                 #:subprocess-handle-terminate
                 #:subprocess-output-reader
                 #:subprocess-output-reader-read-from)
-  (:import-from #:dsh.subprocess.subprocess-local
+  (:import-from #:eikonal.harness.subprocess.subprocess-local
                 #:local-subprocess-runtime
                 #:local-subprocess-runtime-internals)
-  (:import-from #:dsh.settings.settings
+  (:import-from #:eikonal.harness.settings.settings
                 #:settings
                 #:settings-provider-writable-p
                 #:settings-provider-load
@@ -82,9 +82,9 @@
                 #:settings-update
                 #:settings-describe
                 #:settings-descriptor-ns)
-  (:import-from #:dsh.shell.shell
+  (:import-from #:eikonal.harness.shell.shell
                 #:+shell-settings-namespace+)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort)
   (:export #:run-tests))

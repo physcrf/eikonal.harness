@@ -17,7 +17,7 @@
 ;;;;     is what a backend implements here, and each generic's method on
 ;;;;     SESSION-HANDLE signals, so a backend that forgets one fails at the call
 ;;;;     rather than at compile time — as close as a dynamically typed language
-;;;;     comes, and the shape DSH.CREDENTIALS.CREDENTIALS and DSH.SPILL.SPILL
+;;;;     comes, and the shape EIKONAL.HARNESS.CREDENTIALS.CREDENTIALS and EIKONAL.HARNESS.SPILL.SPILL
 ;;;;     already take.
 ;;;;   There is no asynchrony, and `AsyncDisposable' has no counterpart
 ;;;;     Every operation that answered a promise answers its value, and `close' is
@@ -29,7 +29,7 @@
 ;;;;     `dsh-timeout'.  A backend that observes it depends on that package
 ;;;;     itself.
 
-(in-package #:dsh.session.session-persistence)
+(in-package #:eikonal.harness.session.session-persistence)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The handle
@@ -93,7 +93,7 @@ even when no events remain.")
 
 `:DETACHED' when they are exclusively the caller's, `:SHARED-FROZEN' when the
 producer shares them and they are frozen against every reader — see
-DSH.CORE.SESSION's SESSION-FROM-RESTORE for what a consumer may do with each."
+EIKONAL.HARNESS.CORE.SESSION's SESSION-FROM-RESTORE for what a consumer may do with each."
   (getf result :event-state))
 
 (defun session-handle-read-result-events (result)

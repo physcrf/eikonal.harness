@@ -18,7 +18,7 @@
 ;;;;     that `Number.isSafeInteger' admits; the literal -0 is the integer zero
 ;;;;     here and the float -0.0 is not an integer, so the check cannot arise.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 (defconstant +max-safe-integer+ 9007199254740991
   "2^53-1, the largest integer a JavaScript reader represents exactly.

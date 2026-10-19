@@ -20,7 +20,7 @@
 ;;;;     `inject = [\'agents\', \'sessions\']' name the plugin and its mandatory
 ;;;;     services.  A `defplugin' names it by the symbol it is defined with, and
 ;;;;     `:inject' lists the service names this port resolves by (see
-;;;;     DSH.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why those are symbols).
+;;;;     EIKONAL.HARNESS.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why those are symbols).
 ;;;;   `ctx.sessions.registerMessageProjection' is
 ;;;;     SESSION-STORE-REGISTER-MESSAGE-PROJECTION
 ;;;;     The same registration; the store is resolved through
@@ -31,7 +31,7 @@
 ;;;;     a destructured payload; a Common Lisp waterfall hands the whole payload
 ;;;;     plist and the continuation, so each listener reads its members with
 ;;;;     `getf'.  The decisions are the two exported functions below, which a
-;;;;     caller can also exercise directly — the reading DSH.LLM.LLM-RETRY takes
+;;;;     caller can also exercise directly — the reading EIKONAL.HARNESS.LLM.LLM-RETRY takes
 ;;;;     for its own `agent/request-error' policy.
 ;;;;   A promise-returning listener answers its value
 ;;;;     The original returns `Promise.resolve({ kind: \'retry\' })' or a boolean;
@@ -41,11 +41,11 @@
 ;;;;     listener reads the same facts from the payload's failure snapshot, which
 ;;;;     is what the loop hands it.
 ;;;;   `signal?.throwIfAborted()' is a helper
-;;;;     The optional summary signal is a DSH.UTIL.TIMEOUT:ABORT-SIGNAL, whose
+;;;;     The optional summary signal is a EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL, whose
 ;;;;     reason is rethrown when it has already aborted — the reading
-;;;;     DSH.SHELL.BASH-SANDBOX and DSH.SHELL.TOOL-BASH-PERSISTENT take.
+;;;;     EIKONAL.HARNESS.SHELL.BASH-SANDBOX and EIKONAL.HARNESS.SHELL.TOOL-BASH-PERSISTENT take.
 
-(in-package #:dsh.compaction.compaction-image-offload)
+(in-package #:eikonal.harness.compaction.compaction-image-offload)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading one failure

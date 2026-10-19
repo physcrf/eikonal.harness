@@ -40,7 +40,7 @@
 ;;;;     See escalation.lisp's header for the difference.  The outcome here is the
 ;;;;     same: an empty or blank fatal signature is not evidence.
 
-(in-package #:dsh.sandbox.sandbox)
+(in-package #:eikonal.harness.sandbox.sandbox)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Spawn attribution

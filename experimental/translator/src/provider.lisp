@@ -12,7 +12,7 @@
 ;;;;     `translateText' needs the host's HTTP client and the deadline seam; this
 ;;;;     module builds and validates the exchange up to that boundary.  See log.md.
 
-(in-package #:dsh.experimental.translator)
+(in-package #:eikonal.harness.experimental.translator)
 
 (define-condition translation-error (error)
   ((code :initarg :code :reader translation-error-code)
@@ -60,7 +60,7 @@ Answers `[\"google-form-v1\"|\"bing-edge-v1\", sha256(endpoint)]' as a JSON stri
 (defun %url-encode (text)
   "TEXT percent-encoded the way a form or query value needs."
   (with-output-to-string (out)
-    (loop for octet across (dsh.util.crypto:string-to-octets text)
+    (loop for octet across (eikonal.harness.util.crypto:string-to-octets text)
           do (let ((character (code-char octet)))
                (if (or (alphanumericp character)
                        (find character "-._~" :test #'char=))

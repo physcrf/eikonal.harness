@@ -7,7 +7,7 @@
 ;;;;     with `id' and a `session' header to `Agent'.  Here `Agent' is a class
 ;;;;     whose registry entry validates that the agent id equals its session id,
 ;;;;     so the stub is a real AGENT over a detached session of the same id — the
-;;;;     construction DSH.CORE.AGENT's own tests use.  The `delegationDepth'
+;;;;     construction EIKONAL.HARNESS.CORE.AGENT's own tests use.  The `delegationDepth'
 ;;;;     header only distinguished durable lineage there; runtime ownership is
 ;;;;     what the registry reads, so a stub states identity and ownership by how
 ;;;;     it is entered.
@@ -16,7 +16,7 @@
 ;;;;     `ctx.agents' is a service lookup; the port reads the same service with
 ;;;;     CORDIS:REFLECT-GET, which answers NIL when nothing provides it.
 
-(in-package #:dsh.interaction.user-questions/tests)
+(in-package #:eikonal.harness.interaction.user-questions/tests)
 
 (def-suite user-questions-suite
   :description "The user-questions capability seam: validation and the scoped answerer waterfall.")
@@ -47,7 +47,7 @@ comparison is EQUAL rather than EQ."
 (defun same (a b)
   "Whether A and B hold the same JSON data.
 
-DSH.UTIL.VALUES' comparison is what the original's `toEqual' is: `equal' would
+EIKONAL.HARNESS.UTIL.VALUES' comparison is what the original's `toEqual' is: `equal' would
 compare a plist's vectors by identity, and the answer and request shapes are
 full of them."
   (deep-equal-json a b))

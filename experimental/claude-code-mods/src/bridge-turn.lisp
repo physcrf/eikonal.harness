@@ -17,7 +17,7 @@
 ;;;;     STARTED-TURNS keeps one list per session, as the original's `Set<number>'
 ;;;;     does, so a multi-step turn raises `turn.start' once.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defun %with-member (plist key value)
   "PLIST with KEY bound to VALUE, an existing entry rewritten in place.

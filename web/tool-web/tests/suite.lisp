@@ -42,7 +42,7 @@
 ;;;;     document produced (a turndown throw, a `turndown' argument prefix) are
 ;;;;     replaced by the outcomes they stood for.
 
-(in-package #:dsh.web.tool-web/tests)
+(in-package #:eikonal.harness.web.tool-web/tests)
 
 (def-suite tool-web-suite
   :description "The model-facing web_search and web_fetch tools: formatting, presentation, registration, execution, and configuration.")
@@ -912,6 +912,33 @@ answer two"
     ;; the budget is the deployment's, enforced over the signal.
     (is (equal "https://a.test" (web-fetch-request-url (getf seen :request))))
     (is (eq signal (getf seen :signal)))
+    (fiber-dispose (getf mounted :fiber))))
+
+(test retries-one-declared-transport-failure-without-a-host-handler
+  ;; WEB_FETCH declares WEB_PROVIDER_ERROR retryable; the registry's default
+  ;; policy retries it once.  A deterministic refusal (blocked URL, unsupported
+  ;; type) is not declared and must not be repeated.
+  (let* ((calls 0)
+         (provider
+           (scripted-fetch
+            (lambda (request signal)
+              (declare (ignore request signal))
+              (incf calls)
+              (if (= calls 1)
+                  (error 'eikonal.harness.web.web:web-error
+                         :message "transport reset"
+                         :code "WEB_PROVIDER_ERROR")
+                  (make-web-fetch-result :url "https://a.test"
+                                         :status-code 200
+                                         :body (make-web-fetch-text "ok")
+                                         :truncated nil)))))
+         (mounted (mount-tools :web-config (list :fetch-provider "stub-fetch")
+                               :fetch-provider provider))
+         (ctx (getf mounted :ctx))
+         (out (call-tool ctx "web_fetch" (list "url" "https://a.test"))))
+    (is (= 2 calls))
+    (is (not (getf out :is-error)))
+    (is (search "ok" (getf (aref (getf out :content) 0) :text)))
     (fiber-dispose (getf mounted :fiber))))
 
 (test executes-web-search-forwarding-the-abort-signal-to-the-seam

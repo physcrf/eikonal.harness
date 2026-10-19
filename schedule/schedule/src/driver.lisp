@@ -15,7 +15,7 @@
 ;;;;   A pass reports its outcome
 ;;;;     `(:delay MS :failed IDS)' is what the next pass needs, and what a test asserts.
 
-(in-package #:dsh.schedule.schedule)
+(in-package #:eikonal.harness.schedule.schedule)
 
 (defstruct (schedule-driver
             (:constructor make-schedule-driver

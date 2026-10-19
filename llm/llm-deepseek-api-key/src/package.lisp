@@ -1,12 +1,12 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.llm.llm-deepseek-api-key
+(defpackage #:eikonal.harness.llm.llm-deepseek-api-key
   (:use #:cl)
-  (:import-from #:dsh.llm.llm-deepseek
+  (:import-from #:eikonal.harness.llm.llm-deepseek
                 #:resolve-adapter-options
                 #:+default-api-key-env+
                 #:connection-api-key-env)
-  (:import-from #:dsh.credentials.credentials
+  (:import-from #:eikonal.harness.credentials.credentials
                 #:credential-ref)
   (:export
    #:+provider+

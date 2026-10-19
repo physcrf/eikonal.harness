@@ -26,7 +26,7 @@
 ;;;;     the report is computed from it, which SESSION-PERSISTENCE's reading: one
 ;;;;     place a message can be wrong instead of two.
 
-(in-package #:dsh.util.atomic-write)
+(in-package #:eikonal.harness.util.atomic-write)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

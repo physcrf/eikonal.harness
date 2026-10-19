@@ -46,7 +46,7 @@
 ;;;;     symbol instead, so the same facts are read from the plugin spec; see the
 ;;;;     test suite.
 
-(in-package #:dsh.session.session-checkpoint-policy)
+(in-package #:eikonal.harness.session.session-checkpoint-policy)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -58,7 +58,7 @@
 (defconstant +llm-service-name+ 'llm
   "The LLM service this policy's request boundary wraps.
 
-DSH.LLM.LLM exports the service name symbol but no constant for it, so the symbol
+EIKONAL.HARNESS.LLM.LLM exports the service name symbol but no constant for it, so the symbol
 is imported and given a local name here.  It has to be that very symbol: a context
 resolves a service by the symbol it was provided under, and two packages spelling
 `llm' intern two different symbols.")

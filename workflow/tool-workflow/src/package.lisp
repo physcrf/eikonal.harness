@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.workflow.tool-workflow
+(defpackage #:eikonal.harness.workflow.tool-workflow
   (:use #:cl)
   (:export
    #:render-workflow-result

@@ -51,13 +51,13 @@
 ;;;;     already (cordis-timer's `sb-ext:make-timer' is the deliberate
 ;;;;     precedent), so the mutex is spelled `sb-thread'.
 
-(in-package #:dsh.core.agent-loop)
+(in-package #:eikonal.harness.core.agent-loop)
 
 (defparameter +dispatch-carriers+
   ;; Spelled with its home package because the variable is private to
-  ;; DSH.CORE.AGENT: an unqualified name here would intern a fresh, unbound
+  ;; EIKONAL.HARNESS.CORE.AGENT: an unqualified name here would intern a fresh, unbound
   ;; symbol in this package and the snapshot below would fail at run time.
-  (list 'dsh.core.agent::*initiator-scope*)
+  (list 'eikonal.harness.core.agent::*initiator-scope*)
   "The dynamic bindings a dispatched tool call must see, as special variables.
 
 `*INITIATOR-SCOPE*' is the only one.  A worker thread starts with its global
@@ -94,7 +94,7 @@ the first concurrent group asks for one, which is why an agent that never runs a
 parallel tool never pays for a thread."
   (limit nil :type (or null function))
   (carriers +dispatch-carriers+ :type list)
-  (lock (sb-thread:make-mutex :name "dsh agent-loop dispatch pool") :read-only t)
+  (lock (dsh-threads:make-mutex :name "dsh agent-loop dispatch pool") :read-only t)
   (kernel nil))
 
 (defun make-dispatch-pool (&key limit (carriers +dispatch-carriers+))
@@ -112,7 +112,7 @@ still bounds a group the way an unconfigured deployment does."
 The worker count is the cap in force at that moment.  The mutex covers the build
 itself, so two agents racing into their first concurrent group share one kernel
 rather than leaking a second."
-  (sb-thread:with-mutex ((%pool-lock pool))
+  (dsh-threads:with-mutex ((%pool-lock pool))
     (or (%pool-kernel pool)
         (setf (%pool-kernel pool)
               (lparallel:make-kernel (max 1 (funcall (%pool-limit pool)))
@@ -177,17 +177,17 @@ no failure here may disturb the caller: this is a diagnostic, run from the
 expiry path of a group that has already failed.  Does nothing when
 `*DUMP-THREAD-BACKTRACES-ON-TIMEOUT*' is NIL."
   (when *dump-thread-backtraces-on-timeout*
-    (let ((self (ignore-errors sb-thread:*current-thread*)))
-      (dolist (thread (ignore-errors (sb-thread:list-all-threads)))
+    (let ((self (ignore-errors (dsh-threads:current-thread))))
+      (dolist (thread (ignore-errors (dsh-threads:all-threads)))
         (unless (eq thread self)
           (let ((done (list nil)))
             (ignore-errors
-             (sb-thread:interrupt-thread
+             (dsh-threads:interrupt-thread
               thread
               (lambda ()
                 (ignore-errors
                  (format *error-output* "~&--- thread ~a ---~%"
-                         (or (ignore-errors (sb-thread:thread-name thread)) thread))
+                         (or (ignore-errors (dsh-threads:thread-name thread)) thread))
                  (sb-debug:print-backtrace :stream *error-output* :count 100)
                  (finish-output *error-output*)
                  (setf (car done) t)))))

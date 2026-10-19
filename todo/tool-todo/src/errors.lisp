@@ -18,7 +18,7 @@
 ;;;;     constraints the schema cannot express (trimming, dedupe, the parallel
 ;;;;     policy) are given the same code so every refused call is routable one way.
 
-(in-package #:dsh.todo.tool-todo)
+(in-package #:eikonal.harness.todo.tool-todo)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base refusal

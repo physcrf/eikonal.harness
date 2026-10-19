@@ -19,7 +19,7 @@
 ;;;;     A refusal that names the offending detail keeps it in a slot and computes
 ;;;;     the report from it: one place a message can be wrong.
 
-(in-package #:dsh.compaction.compaction-tool-result-pruner)
+(in-package #:eikonal.harness.compaction.compaction-tool-result-pruner)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

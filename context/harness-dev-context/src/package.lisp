@@ -1,8 +1,8 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.context.harness-dev-context
+(defpackage #:eikonal.harness.context.harness-dev-context
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
   (:export
    #:+harness-source+

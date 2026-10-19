@@ -23,7 +23,7 @@
 ;;;;     the foreground result text, the background acknowledgement — is covered
 ;;;;     by the recording and foreground cases here.
 
-(in-package #:dsh.shell.tool-bash/tests)
+(in-package #:eikonal.harness.shell.tool-bash/tests)
 
 (in-suite tool-bash-suite)
 
@@ -212,7 +212,7 @@
     (plug ctx 'tool-runtime)
     (plug ctx 'local-subprocess-runtime)
     (plug ctx 'local-bash-executor '())
-    (plug ctx 'dsh.shell.shell-env:shell-env)
+    (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
     (let ((fiber (plug ctx 'tool-bash)))
       (is (= 1 (length (tool-runtime-schemas (registry-of ctx)))))
       (let* ((prompts (cordis:context-get ctx +system-prompt-service-name+))
@@ -234,7 +234,7 @@
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'dsh.shell.shell-env:shell-env)
+    (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
     ;; inject: ['tools', 'shell', 'systemPrompt', 'shellEnv'] keeps the plugin
     ;; pending until shell exists.
     (let ((fiber (cordis:context-plugin ctx 'tool-bash)))
@@ -251,7 +251,7 @@
     (plug ctx 'tool-runtime)
     (plug ctx 'local-subprocess-runtime)
     (plug ctx 'local-bash-executor '())
-    (plug ctx 'dsh.shell.shell-env:shell-env)
+    (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
     (register-bash ctx '())
     (let* ((schema (schema-of ctx "bash"))
            (properties (json-object-field (getf schema :parameters) "properties")))
@@ -467,7 +467,7 @@ mounted either way, so the preflight-refusal case can reach `jobs.start'."
     (when controller
       (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller"))
     (plug ctx 'counting-start-executor)
-    (plug ctx 'dsh.shell.shell-env:shell-env)
+    (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
     (plug ctx 'tool-bash)
     ctx))
 

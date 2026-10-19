@@ -19,7 +19,7 @@
 ;;;;     the caller, so `scope.ctx.systemPrompt.section(…)' registers in that
 ;;;;     scope's layer and unloading the scope withdraws it.  There is no proxy
 ;;;;     here, so the context is an explicit argument — the convention
-;;;;     DSH.CORE.SESSION, DSH.SETTINGS.SETTINGS, and DSH.LLM.LLM follow.
+;;;;     EIKONAL.HARNESS.CORE.SESSION, EIKONAL.HARNESS.SETTINGS.SETTINGS, and EIKONAL.HARNESS.LLM.LLM follow.
 ;;;;     ASSEMBLE takes it for the same reason: it is the dispatch point of the
 ;;;;     `system-prompt/assemble' waterfall.
 ;;;;   A placement name is a keyword
@@ -73,7 +73,7 @@
 ;;;;     by this package: it is handed to listeners, which is all this port does
 ;;;;     with it too.
 
-(in-package #:dsh.core.system-prompt)
+(in-package #:eikonal.harness.core.system-prompt)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -82,7 +82,7 @@
 (defconstant +system-prompt-service-name+ 'system-prompt
   "The name the registry registers under, as a context key.
 
-See DSH.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
 than the original's string: a context resolves a service by whatever key it was
 provided under, and EQUAL keeps a symbol and a string apart, so the name is one
 exported symbol every consumer imports rather than one string each spells.")
@@ -713,8 +713,8 @@ ordering, then run the `system-prompt/assemble' waterfall.
 CTX is the reading context and the dispatch point of that waterfall, so a listener
 registered in a scope hears only that scope's assemblies.  The original reads
 `this.ctx', which Cordis' traceable proxy rebinds to the caller; there is no proxy
-here, so the context is an explicit argument — the convention DSH.LLM.LLM and
-DSH.CORE.SESSION already follow.
+here, so the context is an explicit argument — the convention EIKONAL.HARNESS.LLM.LLM and
+EIKONAL.HARNESS.CORE.SESSION already follow.
 
 CONTEXT is the caller's per-assembly plist: `:SCOPE' names the scope whose
 providers and listeners participate, `:SIGNAL' is carried to listeners untouched,
@@ -787,7 +787,7 @@ a suppressed runtime context stays empty however a listener edited it."
                                    :variables variables))
                    (transformed
                      (cordis:context-waterfall
-                      (dsh.core.scope:scope-target ctx registry scope)
+                      (eikonal.harness.core.scope:scope-target ctx registry scope)
                       'system-prompt/assemble assembly context
                       (lambda (current inner-context next)
                         (declare (ignore inner-context next))

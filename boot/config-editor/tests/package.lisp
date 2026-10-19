@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.boot.config-editor/tests
+(defpackage #:eikonal.harness.boot.config-editor/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.boot.config-editor
+  (:import-from #:eikonal.harness.boot.config-editor
                 #:make-config-editor
                 #:config-editor-edit
                 #:config-editor-lock-path

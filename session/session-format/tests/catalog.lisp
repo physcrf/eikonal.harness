@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of tests/catalog.spec.ts, ten cases (one of them parameterized upstream).
 
-(in-package #:dsh.session.session-format/tests)
+(in-package #:eikonal.harness.session.session-format/tests)
 
 (in-suite session-format-suite)
 

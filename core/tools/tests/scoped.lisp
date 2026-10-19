@@ -22,7 +22,7 @@
 ;;;;     What survives of the observer case is the containment half, which is
 ;;;;     asserted here through the warning sink.
 
-(in-package #:dsh.core.tools/tests)
+(in-package #:eikonal.harness.core.tools/tests)
 
 (in-suite tools-suite)
 

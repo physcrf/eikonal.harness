@@ -11,7 +11,7 @@
 ;;;;     `SHOULD-INJECT-P', `PREVIOUS-FOR-STEP', and `APPEND-INJECTION' answer what the
 ;;;;     listener computes, so a composition only wires the registry and the clock.
 
-(in-package #:dsh.context.time-context)
+(in-package #:eikonal.harness.context.time-context)
 
 (defstruct (time-context-state (:constructor make-time-context-state
                                 (&key (last-message-time nil)
@@ -119,11 +119,11 @@ what the projection recognises as an injection."
 
 (defun json->state (value)
   "VALUE, a persisted JSON object, as a TIME-CONTEXT-STATE."
-  (if (and (consp value) (dsh.util.json:json-object-p value))
+  (if (and (consp value) (eikonal.harness.util.json:json-object-p value))
       (make-time-context-state
-       :last-message-time (dsh.util.json:json-object-field value "last-message-time")
-       :last-injection-time (dsh.util.json:json-object-field value "last-injection-time")
-       :last-turn-injection-time (dsh.util.json:json-object-field value "last-turn-injection-time"))
+       :last-message-time (eikonal.harness.util.json:json-object-field value "last-message-time")
+       :last-injection-time (eikonal.harness.util.json:json-object-field value "last-injection-time")
+       :last-turn-injection-time (eikonal.harness.util.json:json-object-field value "last-turn-injection-time"))
       (make-time-context-state)))
 
 (defun time-context-projection-definition ()
@@ -131,7 +131,7 @@ what the projection recognises as an injection."
 
 The state schema is absent because the persisted shape is validated by the
 conversion itself: a JSON object becomes a state, anything else the empty one."
-  (dsh.session.session-projection:make-projection-definition
+  (eikonal.harness.session.session-projection:make-projection-definition
    :key "timeContext"
    :state-version 2
    :init (lambda (header inherited)
@@ -141,9 +141,9 @@ conversion itself: a JSON object becomes a state, anything else the empty one."
             (state->json
              (apply-time-context
               (json->state state)
-              (list :type (dsh.core.session:event-type event)
-                    :time (dsh.core.session:event-time event)
-                    :data (dsh.core.session:event-data event)))))))
+              (list :type (eikonal.harness.core.session:event-type event)
+                    :time (eikonal.harness.core.session:event-time event)
+                    :data (eikonal.harness.core.session:event-data event)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The installed plugin
@@ -171,13 +171,13 @@ conversion itself: a JSON object becomes a state, anything else the empty one."
          (signal (getf payload :signal))
          (decision (funcall next)))
     (if (or (not (eq (getf decision :kind) :enter))
-            (and signal (dsh.util.timeout:abort-signal-aborted-p signal)))
+            (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal)))
         decision
-        (let* ((session (and agent (dsh.core.agent:agent-session agent)))
+        (let* ((session (and agent (eikonal.harness.core.agent:agent-session agent)))
                (state (if session
                           (json->state
                            (nth-value 0
-                                      (dsh.session.session-projection:session-projection-registry-state-of
+                                      (eikonal.harness.session.session-projection:session-projection-registry-state-of
                                        projections session "timeContext")))
                           (make-time-context-state)))
                (now (%now-ms)))
@@ -201,8 +201,8 @@ CONFIG is `(:time-zone NAME :refresh-interval-ms N)'; an omitted zone is UTC."
         ;; under the string it names.
         (projections (cordis:context-get
                       ctx
-                      dsh.session.session-projection:+session-projections-service-name+)))
-    (dsh.session.session-projection:session-projection-registry-register
+                      eikonal.harness.session.session-projection:+session-projections-service-name+)))
+    (eikonal.harness.session.session-projection:session-projection-registry-register
      projections ctx (time-context-projection-definition))
     (cordis:context-on
      ctx 'agent/pre-step

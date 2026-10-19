@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its helpers, and its entry point
 
-(in-package #:dsh.session.session-format/tests)
+(in-package #:eikonal.harness.session.session-format/tests)
 
 (def-suite session-format-suite
   :description "Adjacent format planning, streaming migration, and physical dispatch.")
@@ -81,7 +81,7 @@ fields and a `snapshot' answer keeps the caller's order.")
   "The one event every case pushes through a restore.
 
 Its type is a keyword, because that is what an event type is in this port; see
-DSH.CORE.SESSION's TYPES.LISP.")
+EIKONAL.HARNESS.CORE.SESSION's TYPES.LISP.")
 
 (defun with-version (header version)
   "HEADER with its version replaced, as the original's `{...header, version}'."

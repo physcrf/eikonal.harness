@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.sandbox.sandbox/tests)
+(in-package #:eikonal.harness.sandbox.sandbox/tests)
 
 (def-suite sandbox-suite
   :description "The process-sandbox seam: its fail-closed error, its escalation choreography, its writable roots, and its runner diagnostics.")

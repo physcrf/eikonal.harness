@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.host.open-in-app
+(defpackage #:eikonal.harness.host.open-in-app
   (:use #:cl)
   (:export
    #:expand-candidate

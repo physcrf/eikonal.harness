@@ -20,7 +20,7 @@
 ;;;;     one context effect whose cleanup is that disposer, which is the same
 ;;;;     "unregister when this row unloads" contract.
 
-(in-package #:dsh.preset.agent-preset)
+(in-package #:eikonal.harness.preset.agent-preset)
 
 (defparameter +agent-preset-config-schema+
   (schemastery:schema-object

@@ -11,7 +11,7 @@
 ;;;;   Facts are a plist
 ;;;;     A remote sandbox's answer is JSON, so its members are validated before they reach a provider.
 
-(in-package #:dsh.ssh.fs-ssh)
+(in-package #:eikonal.harness.ssh.fs-ssh)
 
 (defparameter +fs-error-codes+
   '("FS_NOT_FOUND" "FS_NOT_DIRECTORY" "FS_NOT_TEXT" "FS_NOT_REGULAR_FILE" "FS_TOO_LARGE"
@@ -82,11 +82,11 @@ the wrapper only tried to, because the difference decides whether a denial is tr
 members are **dropped**, not defaulted, so the answer does not claim a rule the helper never stated."
   (unless (and (consp facts) (stringp (first facts)))
     (%fail "sandbox facts must be an object"))
-  (let* ((argv (dsh.util.json:json-object-field facts "argv"))
-         (enforcement (dsh.util.json:json-object-field facts "enforcement"))
+  (let* ((argv (eikonal.harness.util.json:json-object-field facts "argv"))
+         (enforcement (eikonal.harness.util.json:json-object-field facts "enforcement"))
          (signatures (%string-array "denialSignatures"
-                                    (dsh.util.json:json-object-field facts "denialSignatures")))
-         (rules (dsh.util.json:json-object-field facts "runnerFailureRules")))
+                                    (eikonal.harness.util.json:json-object-field facts "denialSignatures")))
+         (rules (eikonal.harness.util.json:json-object-field facts "runnerFailureRules")))
     (unless (member enforcement '("full" "partial") :test #'equal)
       (%fail "sandbox enforcement must be full or partial"))
     (unless (and (vectorp argv) (not (stringp argv)) (plusp (length argv)))
@@ -106,8 +106,8 @@ members are **dropped**, not defaulted, so the answer does not claim a rule the 
                 append (list
                         (append (list :fatal-signatures
                                       (%string-array "fatalSignatures"
-                                                     (dsh.util.json:json-object-field rule "fatalSignatures")))
-                                (let ((codes (dsh.util.json:json-object-field rule "allowedExitCodes")))
+                                                     (eikonal.harness.util.json:json-object-field rule "fatalSignatures")))
+                                (let ((codes (eikonal.harness.util.json:json-object-field rule "allowedExitCodes")))
                                   (when codes
                                     (unless (and (vectorp codes) (not (stringp codes)))
                                       (%fail "sandbox allowedExitCodes must be an array"))
@@ -115,7 +115,7 @@ members are **dropped**, not defaulted, so the answer does not claim a rule the 
                                       (unless (integerp code)
                                         (%fail "sandbox allowedExitCodes entries must be integers")))
                                     (list :allowed-exit-codes (coerce codes 'list))))
-                                (let ((lines (dsh.util.json:json-object-field rule "informationalLines")))
+                                (let ((lines (eikonal.harness.util.json:json-object-field rule "informationalLines")))
                                   (when lines
                                     (list :informational-lines (%string-array "informationalLines" lines))))))))))
 

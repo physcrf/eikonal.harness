@@ -1,6 +1,6 @@
 ;;;; scope.lisp --- scope identity, the parent chain, and event routing
 
-(in-package #:dsh.core.scope/tests)
+(in-package #:eikonal.harness.core.scope/tests)
 
 (in-suite scope-suite)
 

@@ -26,14 +26,14 @@
 ;;;;     Every field is `.step(1)' upstream, which admits only integers, and
 ;;;;     `Number.isInteger' is the hedge the hand-written resolution takes.  A
 ;;;;     Common Lisp number can be a ratio or a float, so integrality is tested
-;;;;     with `integerp' — the reading DSH.JOBS.TOOL-JOBS's own resolution
+;;;;     with `integerp' — the reading EIKONAL.HARNESS.JOBS.TOOL-JOBS's own resolution
 ;;;;     records.
 ;;;;   `structuredClone' and `deepFreeze' are not carried
 ;;;;     The resolved value is a freshly built plist of integers.  Nothing can be
 ;;;;     reached through it to mutate in place, which is what the original's deep
-;;;;     freeze is for; DSH.UTIL.VALUES's deep freeze exists for structures it can.
+;;;;     freeze is for; EIKONAL.HARNESS.UTIL.VALUES's deep freeze exists for structures it can.
 
-(in-package #:dsh.compaction.compaction-tool-result-pruner)
+(in-package #:eikonal.harness.compaction.compaction-tool-result-pruner)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The marker and the defaults

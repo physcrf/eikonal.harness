@@ -8,7 +8,7 @@
 ;;;; boundary cannot outlive its call, so none of those has a counterpart; see
 ;;;; log.md for the whole list.
 
-(in-package #:dsh.core.agent/tests)
+(in-package #:eikonal.harness.core.agent/tests)
 
 (in-suite agent-suite)
 

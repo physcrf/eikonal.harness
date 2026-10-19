@@ -18,7 +18,7 @@
 ;;;;             ["completion_tokens_details" ("reasoning_tokens" 4)])
 ;;;;
 ;;;; Every one of these is a wire object, so its keys are strings and it is read
-;;;; through DSH.UTIL.JSON.  A field the provider filled with a scalar rather than
+;;;; through EIKONAL.HARNESS.UTIL.JSON.  A field the provider filled with a scalar rather than
 ;;;; the shape the type claims reads as absent, which is what the original's
 ;;;; optional chaining does and what the translator's tolerance for a remote
 ;;;; encoder depends on.
@@ -27,7 +27,7 @@
 ;;;; `max_tokens` are plain request fields with no reader; the request shapes
 ;;;; themselves are documented where they are built.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 (defparameter +done+ "[DONE]"
   "The terminal payload DeepSeek and OpenAI send after the last chunk.

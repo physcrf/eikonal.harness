@@ -27,7 +27,7 @@
 ;;;;     nobody is waiting for.  With no concurrent waiters there is nothing to
 ;;;;     stop, so no operation takes a signal.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 (defconstant +max-image-bytes+ 33554432
   "Shared Files-store limit for each request image, including file-id references.
@@ -78,7 +78,7 @@ what keeps an identifier shorter than the prefix rendering as itself."
         ((equal media-type "image/jpeg") "jpeg")
         ((equal media-type "image/webp") "webp")
         ((equal media-type "image/gif") "gif")
-        (t (dsh.util.values:assert-never media-type "image media type"))))
+        (t (eikonal.harness.util.values:assert-never media-type "image media type"))))
 
 (defun %upload-filename (version)
   "The name one request image is uploaded under.
@@ -86,7 +86,7 @@ what keeps an identifier shorter than the prefix rendering as itself."
 The name identifies ownership rather than content: the digest prefix of the
 attachment and of the request variant are what make it unique, and the prefix is
 what quota recovery looks for."
-  (let ((attachment (dsh.llm.llm:attachment-ref-attachment-id (getf version :attachment)))
+  (let ((attachment (eikonal.harness.llm.llm:attachment-ref-attachment-id (getf version :attachment)))
         (variant (getf version :variant-id)))
     (format nil "~a~a-~a.~a"
             +owned-file-prefix+
@@ -151,7 +151,7 @@ milliseconds, and FETCH to NO-HTTP-TRANSPORT through the client it builds."
 Unix times are milliseconds here, which is why the provider's whole seconds are
 scaled; the index is read by JavaScript consumers, whose clock is milliseconds."
   (list :scope scope
-        :attachment-id (dsh.llm.llm:attachment-ref-attachment-id (getf version :attachment))
+        :attachment-id (eikonal.harness.llm.llm:attachment-ref-attachment-id (getf version :attachment))
         :variant-id (getf version :variant-id)
         :file-id (file-object-id remote)
         :bytes (file-object-bytes remote)
@@ -171,7 +171,7 @@ harness owns and one retry; a quota that reclaiming cannot relieve is reported a
 it arrived."
   (let ((bytes (getf version :bytes)))
     (when (> bytes +max-image-bytes+)
-      (error (dsh.llm.llm:make-llm-error
+      (error (eikonal.harness.llm.llm:make-llm-error
               "DeepSeek image exceeds the 32 MiB per-image limit."
               "INVALID_REQUEST"))))
   (let* ((index (%store-index-of store))
@@ -191,7 +191,7 @@ it arrived."
                                     (%upload-filename version)
                                     (file-policy-expires-after-seconds policy))))
                        (unless (= (file-object-bytes remote) (length (getf version :data)))
-                         (error (dsh.llm.llm:make-llm-error
+                         (error (eikonal.harness.llm.llm:make-llm-error
                                  "DeepSeek Files API upload response does not match the submitted image."
                                  "INVALID_RESPONSE")))
                        (%upload-record scope version remote))))

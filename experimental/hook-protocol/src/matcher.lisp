@@ -12,7 +12,7 @@
 ;;;;   The dialect is a keyword
 ;;;;     `:claude-code' or `:codex'.
 
-(in-package #:dsh.experimental.hook-protocol)
+(in-package #:eikonal.harness.experimental.hook-protocol)
 
 (defparameter +claude-literal-scanner+
   (ppcre:create-scanner "^[A-Za-z0-9_|]+$")

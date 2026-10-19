@@ -7,40 +7,40 @@
 ;;;; CORDIS and the JSON reader stay qualified, because they are the framework
 ;;;; and the wire rather than the module's own vocabulary.
 
-(defpackage #:dsh.boot.minimal-driver/tests
+(defpackage #:eikonal.harness.boot.minimal-driver/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.boot.minimal-driver
+  (:import-from #:eikonal.harness.boot.minimal-driver
                 #:main
                 #:parse-options
                 #:repl
                 #:start)
-  (:import-from #:dsh.boot.app-boot
+  (:import-from #:eikonal.harness.boot.app-boot
                 #:inactive-entries)
   (:import-from #:cordis-timer
                 #:timer)
-  (:import-from #:dsh.llm.deepseek-llm-api-extensions
+  (:import-from #:eikonal.harness.llm.deepseek-llm-api-extensions
                 #:deepseek-llm-api-extensions)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+)
-  (:import-from #:dsh.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent-loop
                 #:+agent-loop-service-name+)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:llm)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+)
-  (:import-from #:dsh.terminal.terminal
+  (:import-from #:eikonal.harness.terminal.terminal
                 #:+terminals-service-name+)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:adapter-stream
                 #:+empty-response-code+
                 #:content-block-text
@@ -49,7 +49,7 @@
                 #:llm-register-adapter
                 #:message-content
                 #:message-role)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-parse
                 #:json-stringify)

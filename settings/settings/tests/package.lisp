@@ -4,6 +4,6 @@
 ;;;; the caller's own symbol, so the test has to reach the same `settings` symbol
 ;;;; a consumer would.
 
-(defpackage #:dsh.settings.settings/tests
-  (:use #:cl #:fiveam #:dsh.settings.settings)
+(defpackage #:eikonal.harness.settings.settings/tests
+  (:use #:cl #:fiveam #:eikonal.harness.settings.settings)
   (:export #:run-tests))

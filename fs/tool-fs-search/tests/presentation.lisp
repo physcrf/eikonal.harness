@@ -5,7 +5,7 @@
 ;;;; grouping, the truncated/total honesty over already-retained input, the
 ;;;; serialized-meta byte cap, and the malformed-metadata fallback.
 
-(in-package #:dsh.fs.tool-fs-search/tests)
+(in-package #:eikonal.harness.fs.tool-fs-search/tests)
 
 (in-suite fs-search-suite)
 

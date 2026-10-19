@@ -17,7 +17,7 @@
 ;;;;     `TimerSet' and `$.clock.after/every' need a scheduler the port does not
 ;;;;     have yet; see log.md.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (define-condition op-denied (error)
   ((reason :initarg :reason :reader op-denied-reason))

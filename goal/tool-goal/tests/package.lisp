@@ -6,9 +6,9 @@
 ;;;; registry, the prompt registry, the goal service, the turn-boundary
 ;;;; projection, the message builder, and the JSON readers.
 
-(defpackage #:dsh.goal.tool-goal/tests
+(defpackage #:eikonal.harness.goal.tool-goal/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.goal.tool-goal
+  (:import-from #:eikonal.harness.goal.tool-goal
                 #:+tool-goal-name+
                 #:+tool-goal-inject+
                 #:+tool-goal-config-schema+
@@ -36,7 +36,7 @@
                 #:plugin-spec-name
                 #:plugin-spec-inject
                 #:plugin-spec-callback)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:session-store
                 #:session-create
@@ -48,7 +48,7 @@
                 #:event-type
                 #:event-data
                 #:event-seq)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-registry
                 #:agent
@@ -67,40 +67,40 @@
                 #:agent-registry-with-initiator
                 #:agent-events
                 #:agent-dispatch-serial)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime
                 #:tool-runtime-execute
                 #:tool-runtime-get
                 #:tool-runtime-execution-mode
                 #:tool-runtime-register)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt
                 #:system-prompt-assemble)
-  (:import-from #:dsh.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent-loop
                 #:+turn-boundary-projection-definition+)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-register)
-  (:import-from #:dsh.goal.goal
+  (:import-from #:eikonal.harness.goal.goal
                 #:+goal-service-name+
                 #:goal-service
                 #:goal-service-get
                 #:goal-service-create
                 #:goal-service-resume
                 #:goal-service-disarm)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field
                 #:json-stringify)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)
-  (:import-from #:dsh.test-support.agent-loop-testkit
+  (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:create-inbox-stub)
   (:export #:run-tests))

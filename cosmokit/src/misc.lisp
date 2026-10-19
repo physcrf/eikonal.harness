@@ -33,6 +33,18 @@ list of symbols is read as a plist; neither shape occurs in configuration."
        (let ((key (car data)))
          (or (symbolp key) (stringp key)))))
 
+(defgeneric empty-object-p (value)
+  (:documentation
+   "Whether VALUE is an explicit empty-object marker rather than a plist.
+
+This port has two spellings for `{}': NIL, the empty plist every Lisp caller builds,
+and a marker the JSON reader uses so an empty object stays distinct from the NIL
+that also spells JSON `false' and an absent value.  A consumer that must accept
+both cannot ask NIL alone; it asks this predicate and lets the marker's owner
+register a method.  The default answers NIL, so a plain plist is never mistaken
+for a marker.")
+  (:method ((value t)) nil))
+
 (defun plist-value (plist key)
   "Return the value KEY maps to in PLIST, or NIL when it has no such entry.
 

@@ -14,10 +14,10 @@
 ;;;;     A JavaScript array is a general vector here.  The name is the kebab
 ;;;;     spelling of `currentSessionMessageProjections' with the `+…+' a
 ;;;;     DEFPARAMETER constant is spelled with throughout this port, the reading
-;;;;     DSH.COMPACTION.COMPACTION-IMAGE-OFFLOAD records for its
+;;;;     EIKONAL.HARNESS.COMPACTION.COMPACTION-IMAGE-OFFLOAD records for its
 ;;;;     `+image-offload-projection+'.
 
-(in-package #:dsh.session.session-format-catalog)
+(in-package #:eikonal.harness.session.session-format-catalog)
 
 (defparameter +current-session-message-projections+
   (vector +image-offload-projection+)

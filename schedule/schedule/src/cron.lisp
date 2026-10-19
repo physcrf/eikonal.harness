@@ -12,7 +12,7 @@
 ;;;;     `LATEST-CRON-OCCURRENCE' and `NEXT-CRON-TARGET' need the calendar walk; only
 ;;;;     the dialect is here.
 
-(in-package #:dsh.schedule.schedule)
+(in-package #:eikonal.harness.schedule.schedule)
 
 (defparameter +cron-fields+
   (vector (list :name "minute" :min 0 :max 59 :canonical-max 59)

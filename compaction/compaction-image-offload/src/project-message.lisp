@@ -18,7 +18,7 @@
 ;;;;     shares it, and `(eq projected block)' is the change test the original
 ;;;;     spells `projected !== block'.
 ;;;;   `deepFreeze' is the identity
-;;;;     See DSH.UTIL.VALUES.  The call is kept where the original makes it,
+;;;;     See EIKONAL.HARNESS.UTIL.VALUES.  The call is kept where the original makes it,
 ;;;;     because it names the contract that the answer is published immutably,
 ;;;;     and the enforcement is not something Common Lisp can provide.
 ;;;;   A bare `throw' is a condition class
@@ -33,7 +33,7 @@
 ;;;;     A block is an image or a tool-result or neither, and the two branches are
 ;;;;     mutually exclusive, so a `cond' states the same three cases.
 
-(in-package #:dsh.compaction.compaction-image-offload)
+(in-package #:eikonal.harness.compaction.compaction-image-offload)
 
 ;;; ---------------------------------------------------------------------------
 ;;; A plist with one entry replaced

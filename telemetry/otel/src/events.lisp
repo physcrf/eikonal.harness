@@ -3,7 +3,7 @@
 ;;;; Port of `OTelEventRecord' in `packages/telemetry/otel/src/event-log.ts': the one
 ;;;; record shape a product event uses, and the scalar rule its attributes follow.
 
-(in-package #:dsh.telemetry.otel)
+(in-package #:eikonal.harness.telemetry.otel)
 
 (defun event-scalar-p (value)
   "Whether VALUE is one of the scalars an event attribute may carry."

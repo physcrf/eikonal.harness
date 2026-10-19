@@ -3,7 +3,7 @@
 ;;;; Port of packages/session/session-format-catalog/src/current.ts.  A
 ;;;; vocabulary-aware format restoration answers a detached current logical
 ;;;; artifact; these two functions then build an installed Session from it through
-;;;; DSH.CORE.SESSION's own constructor, which is the only layer that can decide
+;;;; EIKONAL.HARNESS.CORE.SESSION's own constructor, which is the only layer that can decide
 ;;;; whether the artifact is one this build may replay — the header, the event
 ;;;; envelopes, the messages, the surface operations, and the seed cut are all
 ;;;; checked there.  `restoreCurrentHeader' validates the header alone, without
@@ -24,14 +24,14 @@
 ;;;;     `SessionId(header.id)' brands a string; here the header's own id is read
 ;;;;     with SESSION-HEADER-ID, which is the same string the constructor takes.
 
-(in-package #:dsh.session.session-format-catalog)
+(in-package #:eikonal.harness.session.session-format-catalog)
 
 (defun validate-installed-current-session-header (header)
   "Validate one detached current logical header through the installed Session package.
 
 Signals INSTALLED-SESSION-FORMAT-VERSION-ERROR when HEADER is not the installed
 format version, before any Session is built, and otherwise signals whatever
-DSH.CORE.SESSION refuses about the header.  Answers nothing on success."
+EIKONAL.HARNESS.CORE.SESSION refuses about the header.  Answers nothing on success."
   (unless (eql (getf header :version) +session-format-version+)
     (error 'installed-session-format-version-error
            :expected +session-format-version+
@@ -49,7 +49,7 @@ DSH.CORE.SESSION refuses about the header.  Answers nothing on success."
 Signals INSTALLED-SESSION-FORMAT-VERSION-ERROR when the artifact's header is not
 the installed format version, and otherwise builds an installed Session from the
 artifact's events, header, and inherited cut under the installed message
-interpreters, signalling whatever DSH.CORE.SESSION refuses.  Answers nothing on
+interpreters, signalling whatever EIKONAL.HARNESS.CORE.SESSION refuses.  Answers nothing on
 success."
   (let ((header (getf artifact :header)))
     (unless (eql (getf header :version) +session-format-version+)

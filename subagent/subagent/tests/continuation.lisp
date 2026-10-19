@@ -66,7 +66,7 @@
 ;;;;     `{ ...parent, id: parent.id }' becomes a fresh AGENT carrying the same id,
 ;;;;     which is the exact-identity test the port's UNAUTHORIZED boundary makes.
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 
@@ -88,7 +88,7 @@ every write so a case can read back what was stored.")
 
 (defmethod settings-provider-load ((provider memory-settings))
   "The configured document, detached so the caller cannot reach into the cache."
-  (dsh.settings.settings::detach (getf (cordis:service-config provider) :doc)))
+  (eikonal.harness.settings.settings::detach (getf (cordis:service-config provider) :doc)))
 
 (defmethod settings-provider-persist ((provider memory-settings) ns section)
   "Record the write; the base class has already cached the section."
@@ -107,17 +107,17 @@ every write so a case can read back what was stored.")
 
 (defun manager-of (ctx)
   "CTX's bound continuation manager, or fail loud."
-  (or (dsh.subagent.subagent::subagent-runtime-continuations (subagents-of ctx))
+  (or (eikonal.harness.subagent.subagent::subagent-runtime-continuations (subagents-of ctx))
       (error "expected a bound continuation manager")))
 
 (defun activations-of (ctx)
   "The manager's sole process-local Activation owner."
-  (dsh.subagent.subagent::subagent-continuation-manager-activations (manager-of ctx)))
+  (eikonal.harness.subagent.subagent::subagent-continuation-manager-activations (manager-of ctx)))
 
 (defun activation-of (ctx child-id)
   "CTX's live Activation for CHILD-ID, or NIL."
   (gethash child-id
-           (dsh.subagent.subagent::continuable-activation-registry-resident
+           (eikonal.harness.subagent.subagent::continuable-activation-registry-resident
             (activations-of ctx))))
 
 (defun drop-activation (ctx child-id)
@@ -125,7 +125,7 @@ every write so a case can read back what was stored.")
 
 The original's `dropContinuationActivation', which the collision case uses."
   (remhash child-id
-           (dsh.subagent.subagent::continuable-activation-registry-resident
+           (eikonal.harness.subagent.subagent::continuable-activation-registry-resident
             (activations-of ctx)))
   child-id)
 
@@ -137,7 +137,7 @@ The original's `dropContinuationActivation', which the collision case uses."
   "Ask CHILD-ID's settlement watcher to re-check residency state now."
   (let ((activation (activation-of ctx child-id)))
     (when activation
-      (dsh.subagent.subagent::request-settlement (activations-of ctx) activation))))
+      (eikonal.harness.subagent.subagent::request-settlement (activations-of ctx) activation))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Content, prompts, and observations
@@ -257,7 +257,7 @@ Answers plists of `(:SENDER … :SUMMARY … :TEXT …)', the original's
 (defun %park-on-first-idle (agent text)
   "Park AGENT once, on its first idle transition."
   (let ((parked nil))
-    (context-on (dsh.core.agent:agent-ctx agent) 'agent/status
+    (context-on (eikonal.harness.core.agent:agent-ctx agent) 'agent/status
                 (lambda (payload)
                   (when (and (not parked) (eq :idle (getf payload :status)))
                     (setf parked t)
@@ -294,7 +294,7 @@ only the children created at those 1-based positions."
     (maphash (lambda (child-id activation)
                (declare (ignore child-id))
                (push activation found))
-             (dsh.subagent.subagent::continuable-activation-registry-resident
+             (eikonal.harness.subagent.subagent::continuable-activation-registry-resident
               (activations-of ctx)))
     (nreverse found)))
 
@@ -316,7 +316,7 @@ context it held runs to a clean turn end, which is what resolving a held model
 call did; a case that reads the child's settlement summary needs this, because a
 withdrawn message would report the child as stopped rather than finished."
   (dolist (activation (all-activations ctx))
-    (let* ((agent (dsh.subagent.subagent::activation-agent activation))
+    (let* ((agent (eikonal.harness.subagent.subagent::activation-agent activation))
            (parked (%parked-entries agent)))
       (when parked
         (if wake
@@ -324,7 +324,7 @@ withdrawn message would report the child as stopped rather than finished."
             (dolist (entry parked)
               (inbox-remove (agent-inbox agent) (message-id entry)))))))
   (dolist (activation (all-activations ctx))
-    (dsh.subagent.subagent::request-settlement (activations-of ctx) activation)))
+    (eikonal.harness.subagent.subagent::request-settlement (activations-of ctx) activation)))
 
 (defun create-root (ctx id &optional (options (list :provider "mock" :model "mock")))
   "Create one top-level Agent named ID on CTX's loop, the original's
@@ -446,7 +446,7 @@ Entries are `(AGENT CAUSE OPTIONS)'.  A replacement for `vi.spyOn(agent,
            (let ((fiber (load-plugin ctx 'subagent-runtime (list :max-depth 4))))
              (is (= 4 (subagent-runtime-resolve-max-depth (subagents-of ctx))))
              (settings-update (settings-of ctx)
-                              dsh.subagent.subagent::+subagent-settings-namespace+
+                              eikonal.harness.subagent.subagent::+subagent-settings-namespace+
                               (list :max-depth 0))
              (is (= 0 (subagent-runtime-resolve-max-depth (subagents-of ctx))))
              (is (= 2 (subagent-runtime-resolve-max-depth (subagents-of ctx) 2)))
@@ -456,25 +456,25 @@ Entries are `(AGENT CAUSE OPTIONS)'.  A replacement for `vi.spyOn(agent,
              (is (signals-p (lambda ()
                               (settings-update
                                (settings-of ctx)
-                               dsh.subagent.subagent::+subagent-settings-namespace+
+                               eikonal.harness.subagent.subagent::+subagent-settings-namespace+
                                (list :max-depth -1)))))
              (is (signals-p (lambda ()
                               (settings-update
                                (settings-of ctx)
-                               dsh.subagent.subagent::+subagent-settings-namespace+
+                               eikonal.harness.subagent.subagent::+subagent-settings-namespace+
                                (list :max-depth 3/2)))))
              (is (signals-p (lambda ()
                               (settings-update
                                (settings-of ctx)
-                               dsh.subagent.subagent::+subagent-settings-namespace+
+                               eikonal.harness.subagent.subagent::+subagent-settings-namespace+
                                (list :max-active-subagents 0)))))
              (is (= 0 (subagent-runtime-resolve-max-depth (subagents-of ctx))))
              (settings-replace (settings-of ctx)
-                               dsh.subagent.subagent::+subagent-settings-namespace+
+                               eikonal.harness.subagent.subagent::+subagent-settings-namespace+
                                +empty-object+)
              (is (= 4 (subagent-runtime-resolve-max-depth (subagents-of ctx))))
              (fiber-dispose fiber)
-             (is (null (find dsh.subagent.subagent::+subagent-settings-namespace+
+             (is (null (find eikonal.harness.subagent.subagent::+subagent-settings-namespace+
                              (settings-describe (settings-of ctx))
                              :key (lambda (section) (getf section :ns))
                              :test #'equal)))))
@@ -497,18 +497,18 @@ Entries are `(AGENT CAUSE OPTIONS)'.  A replacement for `vi.spyOn(agent,
       (is (eq :activation-limit-reached
               (refusal-code-of (lambda () (start-continuable ctx parent)))))
       (settings-update (settings-of ctx)
-                       dsh.subagent.subagent::+subagent-settings-namespace+
+                       eikonal.harness.subagent.subagent::+subagent-settings-namespace+
                        (list :max-active-subagents 2))
       (setf second (start-continuable ctx parent))
       (settings-update (settings-of ctx)
-                       dsh.subagent.subagent::+subagent-settings-namespace+
+                       eikonal.harness.subagent.subagent::+subagent-settings-namespace+
                        (list :max-active-subagents 1))
       (is (not (null (activation-of ctx (getf first :child-id)))))
       (is (not (null (activation-of ctx (getf second :child-id)))))
       (is (eq :activation-limit-reached
               (refusal-code-of (lambda () (start-continuable ctx parent)))))
       (settings-update (settings-of ctx)
-                       dsh.subagent.subagent::+subagent-settings-namespace+
+                       eikonal.harness.subagent.subagent::+subagent-settings-namespace+
                        (list :max-active-subagents 3))
       (setf third (start-continuable ctx parent))
       ;; The original releases its gates here; the port releases the parked work.
@@ -661,7 +661,7 @@ Entries are `(AGENT CAUSE OPTIONS)'.  A replacement for `vi.spyOn(agent,
       (let* ((started (start-continuable ctx parent))
              (child-id (getf started :child-id))
              (activation (activation-of ctx child-id))
-             (handle (dsh.subagent.subagent::activation-handle activation))
+             (handle (eikonal.harness.subagent.subagent::activation-handle activation))
              (original (getf handle :dispose))
              (observed nil)
              (outcome nil))
@@ -921,7 +921,7 @@ Entries are `(AGENT CAUSE OPTIONS)'.  A replacement for `vi.spyOn(agent,
                 (lambda (info)
                   (declare (ignore info))
                   (let* ((activation (activation-of ctx child-id))
-                         (handle (dsh.subagent.subagent::activation-handle activation))
+                         (handle (eikonal.harness.subagent.subagent::activation-handle activation))
                          (original (getf handle :dispose)))
                     (setf (getf handle :dispose)
                           (lambda ()
@@ -1009,9 +1009,9 @@ Entries are `(AGENT CAUSE OPTIONS)'.  A replacement for `vi.spyOn(agent,
     (park-parent ctx routeless)
     ;; The original registers one real tool so the filter names something; the
     ;; port's `restrict' refuses an unknown name, so the same tool is registered.
-    (dsh.core.tools:tool-runtime-register
-     (context-get ctx dsh.core.tools:+tool-runtime-service-name+) ctx
-     (dsh.core.tools:define-tool
+    (eikonal.harness.core.tools:tool-runtime-register
+     (context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+) ctx
+     (eikonal.harness.core.tools:define-tool
       (list :name "noop"
             :description "does nothing"
             :parameters +empty-object+
@@ -1040,7 +1040,7 @@ Entries are `(AGENT CAUSE OPTIONS)'.  A replacement for `vi.spyOn(agent,
     (let* ((started (start-continuable ctx parent))
            (child-id (getf started :child-id))
            (descriptor (fold-subagent-descriptor (stored-events ctx child-id)))
-           (options (dsh.subagent.subagent::%descriptor-agent-options descriptor)))
+           (options (eikonal.harness.subagent.subagent::%descriptor-agent-options descriptor)))
       (is (eq t (settled-p ctx child-id)))
       ;; The original disposes the whole lifecycle and reconstructs the parent
       ;; identity in a fresh context before cold-resuming the child, then reads
@@ -1392,7 +1392,7 @@ window a case uses to act while the child is `running'."
                                  signal)))))
         ;; The edge survives the released duplicate hold.
         (is (not (null (member grandchild-id
-                               (dsh.subagent.subagent::activation-owned-children
+                               (eikonal.harness.subagent.subagent::activation-owned-children
                                 (activation-of ctx child-id))
                                :test #'equal))))
         ;; The grandchild delivery still completes and settles normally.
@@ -1468,7 +1468,7 @@ window a case uses to act while the child is `running'."
                 (refusal-code-of
                  (lambda ()
                    (queue-prompt ctx parent child-id (message "cancel me") signal)))))
-        (is (equal reason (dsh.util.timeout:abort-signal-reason signal)))))))
+        (is (equal reason (eikonal.harness.util.timeout:abort-signal-reason signal)))))))
 
 (test preserves-a-subagent-error-raised-while-cold-materializing-a-child
   "A refusal the reconstruction raises keeps its exact class and code."
@@ -1787,7 +1787,7 @@ the window where the original awaited its gate."
             (lambda (signal)
               (setf observed
                     (list :busy (not (agent-when-idle child))
-                          :aborted (dsh.util.timeout:abort-signal-aborted-p signal)
+                          :aborted (eikonal.harness.util.timeout:abort-signal-aborted-p signal)
                           :same (eq child (child-agent-of ctx (agent-id child)))))))))))
     (let* ((started (start-continuable ctx parent))
            (child-id (getf started :child-id)))
@@ -1853,7 +1853,7 @@ the window where the original awaited its gate."
      (acting-entry
       (lambda ()
         (let* ((activation (activation-of ctx (agent-id (car box))))
-               (handle (dsh.subagent.subagent::activation-handle activation))
+               (handle (eikonal.harness.subagent.subagent::activation-handle activation))
                (real (getf handle :dispose)))
           ;; Fail the handle disposal the natural settlement will reach, after it
           ;; has done its real work — the original's patched `handle.dispose'.
@@ -2050,7 +2050,7 @@ case still needs it."
     (let* ((started (start-continuable ctx parent))
            (child-id (getf started :child-id))
            (activation (activation-of ctx child-id))
-           (handle (dsh.subagent.subagent::activation-handle activation))
+           (handle (eikonal.harness.subagent.subagent::activation-handle activation))
            (real (getf handle :dispose)))
       (setf (getf handle :dispose)
             (lambda ()
@@ -2117,7 +2117,7 @@ case still needs it."
                                 agents ctx
                                 (list :session-id "one-shot-intermediate"
                                       :parent-agent parent
-                                      :meta (dsh.subagent.subagent::child-session-meta
+                                      :meta (eikonal.harness.subagent.subagent::child-session-meta
                                              parent 1 nil)
                                       :agent-options (list :provider "mock" :model "mock")))))
                  (make-subagent-run
@@ -2186,7 +2186,7 @@ case still needs it."
     (let* ((started (start-continuable ctx parent))
            (child-id (getf started :child-id))
            (activation (activation-of ctx child-id))
-           (handle (dsh.subagent.subagent::activation-handle activation))
+           (handle (eikonal.harness.subagent.subagent::activation-handle activation))
            (real (getf handle :dispose)))
       (setf (getf handle :dispose)
             (lambda ()
@@ -2515,7 +2515,7 @@ consults this variable instead and stays inert outside a case that binds it.")
 
 The original's `toolCallResponse': the arguments arrive as two deltas and the
 finish reason is `:TOOL-CALLS' rather than `:STOP'."
-  (let* ((arguments (dsh.util.json:json-stringify args))
+  (let* ((arguments (eikonal.harness.util.json:json-stringify args))
          (index (if text 1 0))
          (split (min 5 (length arguments)))
          (call (list (list :type :block-start :index index :block-type :tool-call)
@@ -2555,9 +2555,9 @@ assistant message is empty and the epoch's earlier answer stays the last one."
 
 (defun register-noop-tool (ctx)
   "Register one side-effect-free tool the tool-call cases can dispatch."
-  (dsh.core.tools:tool-runtime-register
-   (context-get ctx dsh.core.tools:+tool-runtime-service-name+) ctx
-   (dsh.core.tools:define-tool
+  (eikonal.harness.core.tools:tool-runtime-register
+   (context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+) ctx
+   (eikonal.harness.core.tools:define-tool
     (list :name "noop"
           :description "does nothing"
           :parameters +empty-object+
@@ -2577,7 +2577,7 @@ assistant message is empty and the epoch's earlier answer stays the last one."
 The original's `activation.handle.dispose = async () => { await real(); throw }'.
 Answers CHILD-ID."
   (let* ((activation (activation-of ctx child-id))
-         (handle (dsh.subagent.subagent::activation-handle activation))
+         (handle (eikonal.harness.subagent.subagent::activation-handle activation))
          (real (getf handle :dispose)))
     (setf (getf handle :dispose)
           (lambda ()
@@ -2670,7 +2670,7 @@ that function is the same injection without a read-only slot write."
            (child-id (getf started :child-id)))
       (is (not (null (child-agent-of ctx child-id))))
       (with-replaced-collaborator
-          (dsh.subagent.subagent::final-assistant-output (capture-failure "capture failed"))
+          (eikonal.harness.subagent.subagent::final-assistant-output (capture-failure "capture failed"))
         (is (eq :activation-teardown-failed
                 (refusal-code-of (lambda () (drain-manager ctx))))))
       (is (= 1 (length (recorded ends))))
@@ -2689,7 +2689,7 @@ that function is the same injection without a read-only slot write."
            (child-id (getf started :child-id)))
       (is (not (null (child-agent-of ctx child-id))))
       (with-replaced-collaborator
-          (dsh.subagent.subagent::final-assistant-output (capture-failure "capture failed"))
+          (eikonal.harness.subagent.subagent::final-assistant-output (capture-failure "capture failed"))
         (release-all-parked ctx))
       (is (eq t (settled-p ctx child-id)))
       (is (= 1 (length (recorded ends))))
@@ -2710,7 +2710,7 @@ that function is the same injection without a read-only slot write."
       (inject-handle-disposal-failure ctx child-id "scoped cleanup failed")
       (let ((failure
               (with-replaced-collaborator
-                  (dsh.subagent.subagent::final-assistant-output
+                  (eikonal.harness.subagent.subagent::final-assistant-output
                    (capture-failure "capture failed"))
                 (handler-case (progn (drain-manager ctx) nil)
                   (activation-teardown-failed-error (condition) condition)))))
@@ -2842,7 +2842,7 @@ on.  The source is the case's own, because one sub-case pins a non-plugin kind."
          ;; The settlement check the deferred caller would run lands here, under
          ;; the child's own maintenance task, and must observe the busy child.
          (request-settlement-now ctx child-id)
-         (setf aborted (dsh.util.timeout:abort-signal-aborted-p signal))
+         (setf aborted (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
          (setf resident (not (null (child-agent-of ctx child-id))))))
       (is (eq nil aborted))
       (is (eq t resident))
@@ -3198,7 +3198,7 @@ on.  The source is the case's own, because one sub-case pins a non-plugin kind."
            (child (child-agent-of ctx child-id)))
       (is (not (null child)))
       (with-replaced-collaborator
-          (dsh.subagent.subagent::send-waking
+          (eikonal.harness.subagent.subagent::send-waking
            (lambda (&rest arguments)
              (declare (ignore arguments))
              (error rejection)))
@@ -3214,7 +3214,7 @@ on.  The source is the case's own, because one sub-case pins a non-plugin kind."
       (is (typep caught 'parent-unavailable-error))
       (is (eq :parent-unavailable (subagent-error-code caught)))
       (is (eq rejection
-              (dsh.subagent.subagent::parent-unavailable-error-cause caught)))
+              (eikonal.harness.subagent.subagent::parent-unavailable-error-cause caught)))
       (release-all-parked ctx)
       (is (eq t (settled-p ctx child-id))))))
 
@@ -3496,7 +3496,7 @@ The original's targeted gate release: the held model call finishes and the
 settlement watcher observes the freed child exactly when the case says so."
   (let* ((activation (activation-of ctx child-id))
          (agent (and activation
-                     (dsh.subagent.subagent::activation-agent activation))))
+                     (eikonal.harness.subagent.subagent::activation-agent activation))))
     (when agent
       (dolist (entry (%parked-entries agent))
         (inbox-remove (agent-inbox agent) (message-id entry))))
@@ -3679,7 +3679,7 @@ settlement watcher observes the freed child exactly when the case says so."
                                      (getf (message-source inserted) :kind)))
                         (setf owned-at-delivery
                               (copy-list
-                               (dsh.subagent.subagent::activation-owned-children
+                               (eikonal.harness.subagent.subagent::activation-owned-children
                                 (activation-of ctx middle-id)))))
                       nil)))
       (release-parked-child ctx inner-id)
@@ -3833,7 +3833,7 @@ The original reads `subagents[absent]' — a member lookup on the runtime object
 A service's operations here are the external symbols the module publishes, the
 runtime's being the `SUBAGENT-RUNTIME-' family, so an absent operation is an
 absent external symbol."
-  (eq :external (nth-value 1 (find-symbol name :dsh.subagent.subagent))))
+  (eq :external (nth-value 1 (find-symbol name :eikonal.harness.subagent.subagent))))
 
 (test exposes-no-host-authority-residency-query-cancellation-steering-or-report-operation
   "The published runtime carries no host-authority operation, and this seam
@@ -3850,8 +3850,8 @@ registers neither a report nor a steer_subagent tool."
                       "SUBAGENT-RUNTIME-USER-AUTHORITY"))
       (is (not (module-publishes-p absent))))
     (let ((names (map 'list (lambda (schema) (getf schema :name))
-                      (dsh.core.tools:tool-runtime-schemas
-                       (context-get ctx dsh.core.tools:+tool-runtime-service-name+)))))
+                      (eikonal.harness.core.tools:tool-runtime-schemas
+                       (context-get ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))))
       (is (not (member "report" names :test #'string=)))
       (is (not (member "steer_subagent" names :test #'string=))))))
 
@@ -3933,8 +3933,8 @@ registers neither a report nor a steer_subagent tool."
 
 The original's `inbox.close(() => Promise.resolve())': the transaction is open, so
 `activation-closing-p' is true, but nothing has been released."
-  (dsh.subagent.subagent::subagent-inbox-close
-   (dsh.subagent.subagent::activation-inbox (activation-of ctx child-id))
+  (eikonal.harness.subagent.subagent::subagent-inbox-close
+   (eikonal.harness.subagent.subagent::activation-inbox (activation-of ctx child-id))
    (lambda () (settled-completion nil)))
   child-id)
 
@@ -4062,7 +4062,7 @@ The original's `inbox.close(() => Promise.resolve())': the transaction is open, 
                (lambda ()
                  (queue-prompt ctx child "no-such-child" (message "hello"))))))
       (is (not (member "no-such-child"
-                       (dsh.subagent.subagent::activation-owned-children
+                       (eikonal.harness.subagent.subagent::activation-owned-children
                         (activation-of ctx child-id))
                        :test #'equal)))
       (release-all-parked ctx)
@@ -4398,7 +4398,7 @@ child back to its host through Agent directly."
                                 agents ctx
                                 (list :session-id "one-shot-intermediate"
                                       :parent-agent parent
-                                      :meta (dsh.subagent.subagent::child-session-meta
+                                      :meta (eikonal.harness.subagent.subagent::child-session-meta
                                              parent 1 nil)
                                       :agent-options (list :provider "mock" :model "mock")))))
                  (make-subagent-run

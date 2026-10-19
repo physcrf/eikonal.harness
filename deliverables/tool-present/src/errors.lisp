@@ -5,7 +5,7 @@
 ;;;; `Error' whose message is the only distinction — the two built-in failures
 ;;;; it raises are `present requires a positive integer maxFiles' and the
 ;;;; per-call refusals — plus one typed `FsError' for a missing file, which this
-;;;; module does not author: DSH.FS.FS already owns that class and MAKE-FS-ERROR.
+;;;; module does not author: EIKONAL.HARNESS.FS.FS already owns that class and MAKE-FS-ERROR.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -15,7 +15,7 @@
 ;;;;     text and adds a stable code, so the message the model reads is
 ;;;;     unchanged while a caller can route on the code.
 ;;;;   The missing-file failure is the filesystem seam's own class
-;;;;     `new FsError(message, 'FS_NOT_FOUND')' is DSH.FS.FS's FS-ERROR built by
+;;;;     `new FsError(message, 'FS_NOT_FOUND')' is EIKONAL.HARNESS.FS.FS's FS-ERROR built by
 ;;;;     MAKE-FS-ERROR with +FS-NOT-FOUND-CODE+, so the code and the cause chain
 ;;;;     are the same ones every other filesystem consumer reads.
 ;;;;   The invalid-argument code has no upstream counterpart
@@ -27,7 +27,7 @@
 ;;;;     condition reason is re-signalled whole; any other reason is carried by
 ;;;;     TOOL-PRESENT-ABORTED-ERROR, which is the sibling tool-skill's reading.
 
-(in-package #:dsh.deliverables.tool-present)
+(in-package #:eikonal.harness.deliverables.tool-present)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base refusal

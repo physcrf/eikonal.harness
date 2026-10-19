@@ -34,7 +34,7 @@
 ;;;;     whose `:report' throws — the same unrenderable value, reached the way
 ;;;;     this port can reach one.
 
-(in-package #:dsh.skill.skill/tests)
+(in-package #:eikonal.harness.skill.skill/tests)
 
 (in-suite skill-suite)
 
@@ -351,7 +351,7 @@ the retry bound is reached and how the uncached result is observed."))
        "collectCacheMaxEntries"
        (lambda () (make-instance 'skill-registry :ctx (make-context)
                                                  :config (list :collect-cache-max-entries 1.5)))))
-  (is (= 128 (dsh.skill.skill::%collect-cache-max-entries (nth-value 1 (mounted))))))
+  (is (= 128 (eikonal.harness.skill.skill::%collect-cache-max-entries (nth-value 1 (mounted))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Lookup options and loading
@@ -942,6 +942,6 @@ the retry bound is reached and how the uncached result is observed."))
     ;; not less than each other in either direction.
     (let ((first-summary (nth-listed registry 0))
           (second-summary (nth-listed registry 1)))
-      (is (null (dsh.skill.skill::%compare-skill-summaries first-summary first-summary)))
-      (is (dsh.skill.skill::%compare-skill-summaries first-summary second-summary))
-      (is (null (dsh.skill.skill::%compare-skill-summaries second-summary first-summary))))))
+      (is (null (eikonal.harness.skill.skill::%compare-skill-summaries first-summary first-summary)))
+      (is (eikonal.harness.skill.skill::%compare-skill-summaries first-summary second-summary))
+      (is (null (eikonal.harness.skill.skill::%compare-skill-summaries second-summary first-summary))))))

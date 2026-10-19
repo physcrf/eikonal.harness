@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- environments and exit facts
 
-(in-package #:dsh.ssh.subprocess-ssh/tests)
+(in-package #:eikonal.harness.ssh.subprocess-ssh/tests)
 
 (def-suite subprocess-ssh-suite :description "The remote subprocess provider's decisions.")
 
@@ -51,4 +51,4 @@
   (is (search "exit facts must be an object"
               (refusal-of (lambda () (remote-exit-facts "nope"))))))
 
-(dsh.util.test-support:define-test-runner run-tests subprocess-ssh-suite "Harness remote subprocess Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests subprocess-ssh-suite "Harness remote subprocess Common Lisp port")

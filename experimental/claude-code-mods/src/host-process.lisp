@@ -10,7 +10,7 @@
 ;;;;   The subprocess runtime is an argument
 ;;;;     `ctx.get('subprocess')' is resolved once by the caller; here it is
 ;;;;     HOST-PROCESS-OPS's required argument.
-;;;;   The deadline is a DEADLINE from DSH.UTIL.TIMEOUT
+;;;;   The deadline is a DEADLINE from EIKONAL.HARNESS.UTIL.TIMEOUT
 ;;;;     `AbortSignal.any([signal, AbortSignal.timeout(ms)])' becomes
 ;;;;     MAKE-DEADLINE, whose fused signal the spawn spec carries.  The timeout
 ;;;;     then reports through TIMEOUT-OF, which is how this port tells "the
@@ -20,7 +20,7 @@
 ;;;;     read once from offset zero after the process settled, which is the whole
 ;;;;     of what a foreground run wants.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defun %process-env (env)
   "ENV, a JSON object of name to string, as the seam's alist.

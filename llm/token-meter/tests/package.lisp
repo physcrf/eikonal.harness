@@ -5,9 +5,9 @@
 ;;;; projection registry and its definition accessors, and the compaction seam's
 ;;;; measurement readers.
 
-(defpackage #:dsh.llm.token-meter/tests
+(defpackage #:eikonal.harness.llm.token-meter/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.llm.token-meter
+  (:import-from #:eikonal.harness.llm.token-meter
                 #:+block-overhead+
                 #:+chars-per-token+
                 #:+role-overhead+
@@ -31,7 +31,7 @@
                 #:token-meter-runtime
                 #:token-meter-runtime-measure
                 #:token-meter-runtime-estimate-message)
-  (:import-from #:dsh.compaction.compaction-basic
+  (:import-from #:eikonal.harness.compaction.compaction-basic
                 #:+token-meter-service-name+
                 #:token-measurement-nodes
                 #:token-measurement-total-tokens)
@@ -39,18 +39,18 @@
                 #:context-get
                 #:context-plugin
                 #:make-context)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:session-append
                 #:session-store
                 #:session-store-create)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-assistant-message
                 #:create-system-message
                 #:create-user-message)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-stringify)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:projection-definition-apply
                 #:projection-definition-init
                 #:projection-definition-wire-view

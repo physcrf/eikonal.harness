@@ -36,7 +36,7 @@
 ;;;;     SANDBOX-POLICY-DEFAULT-MODE reader here; the declared injection guarantees
 ;;;;     the service is available when the executor is constructed.
 
-(in-package #:dsh.shell.bash-sandbox)
+(in-package #:eikonal.harness.shell.bash-sandbox)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The executor
@@ -75,7 +75,7 @@ dialect between overlapping calls.")
         (sandbox-policy-default-mode (sandbox-policy-of executor)))
   nil)
 
-(defmethod dsh.shell.shell:shell-sandbox-mode ((executor sandbox-bash-executor))
+(defmethod eikonal.harness.shell.shell:shell-sandbox-mode ((executor sandbox-bash-executor))
   "The configured default mode — the capability fact the tool layer reads."
   (bash-sandbox-executor-mode executor))
 

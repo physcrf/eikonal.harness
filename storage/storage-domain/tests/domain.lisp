@@ -7,7 +7,7 @@
 ;;;; `tests/invariant.spec.ts' has no counterpart, with every package's invariant
 ;;;; companion: see log.md §4.3.
 
-(in-package #:dsh.storage.storage-domain/tests)
+(in-package #:eikonal.harness.storage.storage-domain/tests)
 
 (in-suite storage-domain-suite)
 

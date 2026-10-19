@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the Ralph handoff rules
 
-(in-package #:dsh.experimental.tool-ralph/tests)
+(in-package #:eikonal.harness.experimental.tool-ralph/tests)
 
 (def-suite ralph-suite :description "The Ralph tool's handoff rules.")
 

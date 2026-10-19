@@ -1,7 +1,7 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:dsh.session.session-projection/tests
+(defpackage #:eikonal.harness.session.session-projection/tests
   (:use #:cl #:fiveam #:cordis
-        #:dsh.session.session-projection
-        #:dsh.core.session)
+        #:eikonal.harness.session.session-projection
+        #:eikonal.harness.core.session)
   (:export #:run-tests))

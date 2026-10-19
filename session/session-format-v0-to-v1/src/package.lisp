@@ -16,16 +16,17 @@
 ;;;; `migration.lisp', and it depends on the codec and the validators, so it is
 ;;;; the last component of this system.
 
-(defpackage #:dsh.session.session-format-v0-to-v1
+(defpackage #:eikonal.harness.session.session-format-v0-to-v1
   (:use #:cl)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json
                 #:is-json-value)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
+                #:json-null-p
                 #:json-stringify)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:absolute-path-p)
-  (:import-from #:dsh.session.session-format
+  (:import-from #:eikonal.harness.session.session-format
                 #:session-format-error
                 #:session-format-error-message
                 #:session-format-unsupported-migration-error

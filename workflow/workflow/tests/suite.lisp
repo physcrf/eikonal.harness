@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- events and the run lifecycle
 
-(in-package #:dsh.workflow.workflow/tests)
+(in-package #:eikonal.harness.workflow.workflow/tests)
 
 (def-suite workflow-engine-suite :description "The workflow engine's event and run lifecycle.")
 
@@ -33,7 +33,7 @@
     ;; The emitting caller continues, and the second listener still runs.
     (workflow-emit engine "workflow/phase" "explore")
     (is (equal '("explore") seen))
-    (let ((failure (first (dsh.workflow.workflow::workflow-engine-contained-failures engine))))
+    (let ((failure (first (eikonal.harness.workflow.workflow::workflow-engine-contained-failures engine))))
       (is (equal "workflow/phase" (car failure)))
       (is (string= "sink down" (princ-to-string (cdr failure)))))))
 
@@ -90,4 +90,4 @@
     ;; The run still records its outcome, so a caller can report it.
     (is (eq :cancelled (workflow-run-status run)))))
 
-(dsh.util.test-support:define-test-runner run-tests workflow-engine-suite "Harness workflow engine Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests workflow-engine-suite "Harness workflow engine Common Lisp port")

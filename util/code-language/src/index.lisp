@@ -26,7 +26,7 @@
 ;;;;     a caller that mutates it changes the table for everyone, so it is
 ;;;;     documented as read-only.
 
-(in-package #:dsh.util.code-language)
+(in-package #:eikonal.harness.util.code-language)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Extension extraction

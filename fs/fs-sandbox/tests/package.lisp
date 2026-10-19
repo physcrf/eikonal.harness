@@ -5,8 +5,8 @@
 ;;;; local backend's suite does.  The sandbox policy service and the projection
 ;;;; registry it requires are reached through the framework's own context API.
 
-(defpackage #:dsh.fs.fs-sandbox/tests
-  (:use #:cl #:fiveam #:dsh.fs.fs-sandbox #:dsh.fs.fs #:dsh.fs.fs-local)
+(defpackage #:eikonal.harness.fs.fs-sandbox/tests
+  (:use #:cl #:fiveam #:eikonal.harness.fs.fs-sandbox #:eikonal.harness.fs.fs #:eikonal.harness.fs.fs-local)
   (:import-from #:cordis
                 #:make-context
                 #:context-plugin
@@ -14,10 +14,10 @@
                 #:fiber-state
                 #:fiber-await
                 #:fiber-dispose)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:canonical-path
                 #:writable-roots)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-default-mode)
   (:export #:run-tests))

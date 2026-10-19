@@ -21,7 +21,7 @@
 ;;;;     `@Remote('catalog')' is a plain CORDIS:DEFSERVICE.  This repository does
 ;;;;     not port typert's protocol, so `catalog' is the ordinary method
 ;;;;     PERMISSION-PRESET-SERVICE-CATALOG — the same reduction
-;;;;     DSH.FEEDBACK.COMMAND-FEEDBACK and DSH.SUBAGENT.SUBAGENT already made.
+;;;;     EIKONAL.HARNESS.FEEDBACK.COMMAND-FEEDBACK and EIKONAL.HARNESS.SUBAGENT.SUBAGENT already made.
 ;;;;
 ;;;;   A preset bundle is a plist, and a table is an ordered alist
 ;;;;     `Record<string, PresetSpec>' becomes a plist keyed by the preset name
@@ -54,7 +54,7 @@
 ;;;;   Refusals are named conditions
 ;;;;     The original's eight plain `Error's are classes in ERRORS.LISP.
 
-(in-package #:dsh.interaction.permission-presets)
+(in-package #:eikonal.harness.interaction.permission-presets)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -118,7 +118,7 @@ name is one symbol: two packages spelling it intern two different symbols.")
 ;;; ---------------------------------------------------------------------------
 ;;; A bundle is a plist, not a struct: it is the shape SCHEMASTERY validates, the
 ;;; shape the table stores, and the shape the readers answer — the same
-;;; plist-vocabulary convention DSH.FS.FS's FS-TARGET-* readers follow.
+;;; plist-vocabulary convention EIKONAL.HARNESS.FS.FS's FS-TARGET-* readers follow.
 
 (defun make-preset-spec (&key sandbox approval name description)
   "Build one preset's sandbox/approval bundle with its optional client presentation."

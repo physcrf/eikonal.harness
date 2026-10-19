@@ -18,7 +18,7 @@
 ;;;;     recursive-copy primitives the port does not expose; only the pure
 ;;;;     validation and path resolution are here.  See log.md.
 
-(in-package #:dsh.skill.tool-workspace-dependencies)
+(in-package #:eikonal.harness.skill.tool-workspace-dependencies)
 
 (define-condition primary-runtime-error (error)
   ((message :initarg :message :reader primary-runtime-error-message))

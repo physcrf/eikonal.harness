@@ -35,9 +35,9 @@
 ;;;;     Cases that pin a store-side refusal (an over-limit batch, non-canonical
 ;;;;     base64) signal the ATTACHMENT-ERROR the real store would signal; what
 ;;;;     they assert is the control surface's mapping of it, not the store's
-;;;;     detection, which belongs to DSH.ATTACHMENT.ATTACHMENT's own suite.
+;;;;     detection, which belongs to EIKONAL.HARNESS.ATTACHMENT.ATTACHMENT's own suite.
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 

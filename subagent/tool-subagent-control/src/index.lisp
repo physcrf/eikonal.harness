@@ -28,7 +28,7 @@
 ;;;;     message content are the same values, and the answers are the seam's
 ;;;;     (a durable message id, and acceptance).
 
-(in-package #:dsh.subagent.tool-subagent-control)
+(in-package #:eikonal.harness.subagent.tool-subagent-control)
 
 (defparameter +send-message-tool-name+ "send_message"
   "The model-facing name of the adjacent-agent messaging tool.")

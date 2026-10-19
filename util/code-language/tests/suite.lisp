@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:dsh.util.code-language/tests)
+(in-package #:eikonal.harness.util.code-language/tests)
 
 (def-suite code-language-suite
   :description "The shared file-extension table and the read card's persisted hint.")

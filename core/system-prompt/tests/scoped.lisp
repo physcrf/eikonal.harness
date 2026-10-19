@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of tests/scoped.spec.ts, thirteen cases.
 
-(in-package #:dsh.core.system-prompt/tests)
+(in-package #:eikonal.harness.core.system-prompt/tests)
 
 (in-suite system-prompt-suite)
 

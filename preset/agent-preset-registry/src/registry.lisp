@@ -23,7 +23,7 @@
 ;;;;     port does not have yet, so READ-DOCUMENT takes a DUMPER function; the
 ;;;;     serializer is a later slice and the caller decides when it is available.
 
-(in-package #:dsh.preset.agent-preset-registry)
+(in-package #:eikonal.harness.preset.agent-preset-registry)
 
 (define-condition agent-preset-error (error)
   ((code :initarg :code :reader agent-preset-error-code)

@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.experimental.auto-review/tests
+(defpackage #:eikonal.harness.experimental.auto-review/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.experimental.auto-review
+  (:import-from #:eikonal.harness.experimental.auto-review
                 #:+review-policy+
                 #:review-user-text
                 #:parse-decision

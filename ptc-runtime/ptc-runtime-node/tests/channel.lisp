@@ -1,12 +1,12 @@
 ;;;; channel.lisp --- the control channel's frames
 
-(in-package #:dsh.ptc-runtime.ptc-runtime-node/tests)
+(in-package #:eikonal.harness.ptc-runtime.ptc-runtime-node/tests)
 
 (in-suite ptc-runtime-node-suite)
 
 (defun refusal-of-1 (thunk)
   "The report THUNK signalled, or NIL — a local name so this file reads as one refusal helper."
-  (dsh.util.test-support:refusal-of thunk))
+  (eikonal.harness.util.test-support:refusal-of thunk))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Encoding
@@ -19,8 +19,8 @@
                       (ash (aref frame 2) 8) (aref frame 3)))
          (body (subseq frame +channel-header-bytes+)))
     (is (= (length body) declared))
-    (is (equal "ping" (dsh.util.json:json-object-field
-                       (dsh.util.json:json-parse
+    (is (equal "ping" (eikonal.harness.util.json:json-object-field
+                       (eikonal.harness.util.json:json-parse
                         (sb-ext:octets-to-string body :external-format :utf-8))
                        "method")))))
 
@@ -40,7 +40,7 @@
     (is (null (frame-decoder-push decoder (subseq frame 0 split))))
     (let ((decoded (frame-decoder-push decoder (subseq frame split))))
       (is (= 1 (length decoded)))
-      (is (= 1 (dsh.util.json:json-object-field (getf (first decoded) :message) "id")))
+      (is (= 1 (eikonal.harness.util.json:json-object-field (getf (first decoded) :message) "id")))
       (is (= (- (length frame) +channel-header-bytes+) (getf (first decoded) :bytes))))))
 
 (test two-frames-in-one-chunk-decode-in-order
@@ -50,8 +50,8 @@
                              (encode-channel-message (list "id" 2) 1024)))
          (decoded (frame-decoder-push decoder chunk)))
     (is (= 2 (length decoded)))
-    (is (= 1 (dsh.util.json:json-object-field (getf (first decoded) :message) "id")))
-    (is (= 2 (dsh.util.json:json-object-field (getf (second decoded) :message) "id")))))
+    (is (= 1 (eikonal.harness.util.json:json-object-field (getf (first decoded) :message) "id")))
+    (is (= 2 (eikonal.harness.util.json:json-object-field (getf (second decoded) :message) "id")))))
 
 (test an-empty-or-oversized-frame-is-a-protocol-failure
   ;; A declared length of zero is refused.

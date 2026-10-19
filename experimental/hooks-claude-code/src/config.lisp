@@ -17,7 +17,7 @@
 ;;;;     A parsed object is a string-keyed plist, so members are read with
 ;;;;     JSON-OBJECT-FIELD, and an array is a vector.
 
-(in-package #:dsh.experimental.hooks-claude-code)
+(in-package #:eikonal.harness.experimental.hooks-claude-code)
 
 (defparameter +claude-events+
   '("SessionStart" "UserPromptSubmit" "PreToolUse" "PostToolUse" "Stop"

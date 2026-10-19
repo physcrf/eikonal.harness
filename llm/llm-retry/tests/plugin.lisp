@@ -20,7 +20,7 @@
 ;;;; themselves stay in `retry.lisp': every case below states a policy and reads
 ;;;; what the mounted plugin did with it.
 
-(in-package #:dsh.llm.llm-retry/tests)
+(in-package #:eikonal.harness.llm.llm-retry/tests)
 
 (in-suite retry-suite)
 
@@ -89,8 +89,8 @@ registered its unit with."
   "Drive one failed attempt through the `agent/request-error' waterfall.
 
 Answers the composed decision.  The innermost continuation answers
-`(:kind :delegated)' and accepts the arguments DSH.CORDIS's waterfall calls it
-with, which is the shape DSH.CORE.AGENT's own dispatcher wraps."
+`(:kind :delegated)' and accepts the arguments EIKONAL.HARNESS.CORDIS's waterfall calls it
+with, which is the shape EIKONAL.HARNESS.CORE.AGENT's own dispatcher wraps."
   (context-waterfall
    ctx 'agent/request-error
    (list :agent agent :turn 1 :step 1 :provider provider

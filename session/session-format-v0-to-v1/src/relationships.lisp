@@ -29,7 +29,7 @@
 ;;;;     The upstream's `Map' and `Set' become EQUAL hash tables, except
 ;;;;     `commandRuns' which holds only keys and maps them to T.
 ;;;;   `deepEqualJson' keeps its name
-;;;;     It is imported from DSH.UTIL.VALUES under its original name.
+;;;;     It is imported from EIKONAL.HARNESS.UTIL.VALUES under its original name.
 ;;;;   Extensions are a plist
 ;;;;     `ReleasedRelationshipExtensions' is a plist whose keys are
 ;;;;     :STEP-EVENTS (a list of event-type keywords),
@@ -54,7 +54,7 @@
 ;;;;     so every link that names a position reads through %EVENT-AT: AREF would
 ;;;;     signal a bounds error where the refusal that names the link belongs.
 
-(in-package #:dsh.session.session-format-v0-to-v1)
+(in-package #:eikonal.harness.session.session-format-v0-to-v1)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The surface event types
@@ -308,7 +308,7 @@ the absent value the refusal names, rather than the bounds error AREF would rais
 
 OWNER is a turn number or JSON null, which the symbol NULL spells: a compaction
 outside any turn records null, and then the walk must find no open turn either."
-  (when (if (eq owner 'null)
+  (when (if (json-null-p owner)
             (not (null open-turn))
             (not (eql owner open-turn)))
     (error 'session-format-error
@@ -607,7 +607,7 @@ event-type keywords that must occur inside the current open step),
              (let* ((stated (getf data :session-format-version))
                     ;; The member is null in a v0 artifact, which `?? 0' reads
                     ;; as absent; JSON null is the symbol NULL here.
-                    (accepted-version (if (eq stated 'null) 0 (or stated 0))))
+                    (accepted-version (if (json-null-p stated) 0 (or stated 0))))
                (when (eql accepted-version (getf header :version))
                  (let ((inherited (and (getf header :parent-session)
                                        (< (getf event :seq) inherited-event-count))))

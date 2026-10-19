@@ -27,7 +27,7 @@
 ;;;;     `entryId' is :ENTRY-ID, `moduleName' is :MODULE-NAME, `useHostBase' is
 ;;;;     :USE-HOST-BASE, and a fiber state is the loader's own keyword.
 
-(in-package #:dsh.preset.agent-preset-registry)
+(in-package #:eikonal.harness.preset.agent-preset-registry)
 
 (defun make-agent-preset-composition-row (&key entry-id module-name enabled condition fiber-state)
   "One plugin row a preset composition names.

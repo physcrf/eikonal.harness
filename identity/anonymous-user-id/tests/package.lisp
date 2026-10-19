@@ -7,6 +7,6 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.identity.anonymous-user-id/tests
-  (:use #:cl #:fiveam #:dsh.identity.anonymous-user-id)
+(defpackage #:eikonal.harness.identity.anonymous-user-id/tests
+  (:use #:cl #:fiveam #:eikonal.harness.identity.anonymous-user-id)
   (:export #:run-tests))

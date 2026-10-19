@@ -15,7 +15,7 @@
 ;;;;     `formatToParts' becomes integer arithmetic on the seconds since the epoch,
 ;;;;     shifted by the zone's offset.
 
-(in-package #:dsh.context.time-context)
+(in-package #:eikonal.harness.context.time-context)
 
 (defstruct (zone (:constructor %make-zone (label offset-seconds)))
   "A display zone: its label and its offset from UTC in seconds."

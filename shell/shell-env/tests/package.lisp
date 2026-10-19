@@ -3,9 +3,9 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:dsh.shell.shell-env/tests
+(defpackage #:eikonal.harness.shell.shell-env/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.shell.shell-env
+  (:import-from #:eikonal.harness.shell.shell-env
                 #:+shell-env-service-name+
                 #:shell-env
                 #:shell-env-registry
@@ -33,12 +33,12 @@
                 #:bash-env-key-conflict-error
                 #:undeclared-bash-env-key-error
                 #:non-string-bash-env-value-error)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:+dsh-home-env+
                 #:resolve-dsh-home
                 #:default-dsh-home)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-create)
   (:export #:run-tests))

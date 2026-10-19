@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the team task view
 
-(in-package #:dsh.experimental.agent-team/tests)
+(in-package #:eikonal.harness.experimental.agent-team/tests)
 
 (def-suite agent-team-suite :description "The agent team's task view.")
 

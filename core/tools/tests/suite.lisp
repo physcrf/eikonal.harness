@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.core.tools/tests)
+(in-package #:eikonal.harness.core.tools/tests)
 
 (def-suite tools-suite
   :description "The enforced JSON Schema subset, the author schema DSL that compiles to it, and the tool registry that runs one call through its pipeline.")
@@ -14,7 +14,7 @@
 (defun same (a b)
   "Whether A and B hold the same JSON data, entry order disregarded.
 
-DSH.UTIL.VALUES' comparison is what the original's `toEqual' is: key order is not
+EIKONAL.HARNESS.UTIL.VALUES' comparison is what the original's `toEqual' is: key order is not
 part of an object's identity, and a general vector compares element-wise.  These
 tests need it, because a compiled schema node is compared entry by entry and the
 order it was built in is not the point of the comparison."
@@ -162,7 +162,7 @@ the field comment in one rendering."
 
 The prompt registry is mounted first because the tool registry injects it."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'dsh.core.system-prompt:system-prompt '())
+    (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
     (load-plugin ctx 'tool-runtime config)
     ctx))
 
@@ -189,11 +189,13 @@ The prompt registry is mounted first because the tool registry injects it."
                                 (output-schema (list "type" "string"))
                                 (timeout-ms nil)
                                 (render nil)
+                                retryable
                                 execute)
   "One tool whose canonical value is a string, rendered as one text block.
 
 PARAMETERS is an author parameter schema specification, compiled here; an omitted
-one is the empty map, which is this port's spelling of `{}'."
+one is the empty map, which is this port's spelling of `{}'.  RETRYABLE, when
+stated, is the definition's recovery declaration (T or a predicate)."
   (list* "name" name
          "description" description
          "parameters" (parameter-schema-spec-to-json-schema parameters)
@@ -206,7 +208,8 @@ one is the empty map, which is this port's spelling of `{}'."
                         (lambda (args exec)
                           (declare (ignore args exec))
                           reply))
-         (when timeout-ms (list "timeout-ms" timeout-ms))))
+         (append (when timeout-ms (list "timeout-ms" timeout-ms))
+                 (when retryable (list "retryable" retryable)))))
 
 (defun content-tool (name value &key (description (format nil "tool ~a" name))
                                       (parameters +empty-object+)
@@ -410,11 +413,11 @@ The resolved spec is kept so a case can assert on what the transport asked for."
   "The substrate descriptor, which nothing in the transport reads."
   "worker-thread")
 
-(defmethod dsh.ptc-runtime.ptc-runtime:ptc-runtime-sandbox-mode ((runtime scripted-runtime))
+(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-sandbox-mode ((runtime scripted-runtime))
   "The file-policy mode RUNTIME confines with, or NIL when it confines nothing."
   (scripted-option runtime :sandbox))
 
-(defmethod dsh.ptc-runtime.ptc-runtime:ptc-runtime-timeout ((runtime scripted-runtime))
+(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-timeout ((runtime scripted-runtime))
   "The budget descriptor RUNTIME supports, or NIL when it supports none."
   (scripted-option runtime :budget))
 
@@ -426,7 +429,7 @@ The resolved spec is kept so a case can assert on what the transport asked for."
         (funcall program runtime spec)
         (or (scripted-option runtime :outcome) (list :logs (vector))))))
 
-(defmethod dsh.ptc-runtime.ptc-runtime:ptc-runtime-resolve ((runtime scripted-runtime) request)
+(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-resolve ((runtime scripted-runtime) request)
   "Answer the spec RUNTIME's `run' takes.
 
 A real backend resolves a working directory and caps the budget here.  The

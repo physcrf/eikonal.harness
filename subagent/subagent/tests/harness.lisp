@@ -13,7 +13,7 @@
 ;;;;     `mountAgentLoopTestDependencies' plus `mountAgentLoopTestHarness' mount
 ;;;;     the loop's six dependencies and the loop itself, which registers the
 ;;;;     factory the continuation manager creates children through — the port's
-;;;;     DSH.TEST-SUPPORT.AGENT-LOOP-TESTKIT.
+;;;;     EIKONAL.HARNESS.TEST-SUPPORT.AGENT-LOOP-TESTKIT.
 ;;;;   The providers are stubs registered under the original names
 ;;;;     `subagent-spawn-in-process' and `subagent-fork-in-process' are separate
 ;;;;     ports.  Their whole continuable contribution is `prepareContinuable':
@@ -39,7 +39,7 @@
 ;;;;     run creates is remembered here and removed by RUN-TESTS, and a leak is
 ;;;;     reported as a failure, the idiom the sibling persistence suite uses.
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Scratch directories
@@ -472,7 +472,7 @@ parent was read exactly once."))
 ;; this port does not carry, so the method is added to that exact symbol; the
 ;; tests package's own `permission-presets-current' is a different, unexported
 ;; symbol and adding a method there would create a second generic nothing calls.
-(defmethod dsh.subagent.subagent::permission-presets-current
+(defmethod eikonal.harness.subagent.subagent::permission-presets-current
     ((presets stub-permission-presets) session)
   (push session (stub-permission-presets-calls presets))
   (let ((current (stub-permission-presets-current presets)))
@@ -481,14 +481,14 @@ parent was read exactly once."))
 (defun permission-preset-reads (ctx)
   "The sessions CTX's permission roster was asked about, oldest first."
   (reverse (stub-permission-presets-calls
-            (context-get ctx dsh.subagent.subagent::+permission-presets-service-name+))))
+            (context-get ctx eikonal.harness.subagent.subagent::+permission-presets-service-name+))))
 
 (defun provide-permission-presets (ctx reading)
   "Provide a permission-preset roster on CTX whose read answers READING.
 
 READING is a preset keyword or a function of the session.  Answers the roster."
   (let ((roster (make-instance 'stub-permission-presets :current reading)))
-    (context-provide ctx dsh.subagent.subagent::+permission-presets-service-name+ roster)
+    (context-provide ctx eikonal.harness.subagent.subagent::+permission-presets-service-name+ roster)
     roster))
 
 ;;; ---------------------------------------------------------------------------
@@ -625,7 +625,7 @@ function of the session)."
       (when approval-p
         (load-plugin ctx 'approval-service))
       (when permission-presets
-        (context-provide ctx dsh.subagent.subagent::+permission-presets-service-name+
+        (context-provide ctx eikonal.harness.subagent.subagent::+permission-presets-service-name+
                          (make-instance 'stub-permission-presets
                                         :current permission-presets)))
       (when projection-cache

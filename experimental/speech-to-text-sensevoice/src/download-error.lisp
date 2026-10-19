@@ -15,7 +15,7 @@
 ;;;;     A failure whose `:NAME' is "TimeoutError" or whose `:TIMEOUT' is true is
 ;;;;     the timeout category, which is what the class test upstream means.
 
-(in-package #:dsh.experimental.speech-to-text-sensevoice)
+(in-package #:eikonal.harness.experimental.speech-to-text-sensevoice)
 
 (defparameter +download-codes+
   '(("dns" . "^(ENOTFOUND|EAI_AGAIN)$")

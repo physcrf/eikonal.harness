@@ -32,7 +32,7 @@
 ;;;;     itself stays NIL so that ASSEMBLED can tell "no finish chunk" from an
 ;;;;     explicit stop, which is the distinction the replay alignment depends on.
 
-(in-package #:dsh.llm.llm)
+(in-package #:eikonal.harness.llm.llm)
 
 ;;; ---------------------------------------------------------------------------
 ;;; One block under construction
@@ -159,7 +159,7 @@ which is what keeps streamed output and the final assembled block in agreement."
       ((eq type :finish)
        (setf (%assembler-finish assembler) (stream-chunk-reason chunk)
              (%assembler-replay-state assembler) (stream-chunk-replay-state chunk)))
-      (t (dsh.util.values:assert-never chunk "BlockAssembler.push"))))
+      (t (eikonal.harness.util.values:assert-never chunk "BlockAssembler.push"))))
   (values))
 
 ;;; ---------------------------------------------------------------------------

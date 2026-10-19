@@ -47,7 +47,7 @@
 ;;;;     agent's Inbox, and the driver face is therefore not a second interface
 ;;;;     this module has to declare.
 
-(in-package #:dsh.test-support.agent-loop-testkit)
+(in-package #:eikonal.harness.test-support.agent-loop-testkit)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Mounting

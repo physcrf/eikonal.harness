@@ -1,6 +1,6 @@
 ;;;; fanout.lisp --- committed-change containment and teardown
 
-(in-package #:dsh.credentials.credentials-local/tests)
+(in-package #:eikonal.harness.credentials.credentials-local/tests)
 
 (in-suite credentials-local-suite)
 

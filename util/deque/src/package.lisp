@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.deque
+(defpackage #:eikonal.harness.util.deque
   (:use #:cl)
   (:export
    #:deque

@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.context.time-context/tests
+(defpackage #:eikonal.harness.context.time-context/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.context.time-context
+  (:import-from #:eikonal.harness.context.time-context
                 #:parse-zone
                 #:zone-label
                 #:zone-offset-seconds

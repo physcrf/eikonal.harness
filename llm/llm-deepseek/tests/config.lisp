@@ -1,6 +1,6 @@
 ;;;; config.lisp --- one configuration generation and the model metadata it yields
 
-(in-package #:dsh.llm.llm-deepseek/tests)
+(in-package #:eikonal.harness.llm.llm-deepseek/tests)
 
 (in-suite deepseek-suite)
 
@@ -10,7 +10,7 @@
 
 (defun process-environment (name value)
   "A launch-environment snapshot whose process layer states NAME."
-  (dsh.util.launch-environment:create-launch-environment-snapshot
+  (eikonal.harness.util.launch-environment:create-launch-environment-snapshot
    (list (list :source :process :values (list (cons name value))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -29,7 +29,7 @@
     (is (= +default-files-api-timeout-ms+ (connection-files-api-timeout-ms connection)))
     (is (null (request-defaults-thinking (connection-defaults connection))))
     (is (null (request-defaults-reasoning-effort (connection-defaults connection))))
-    (is (eq :normal (dsh.llm.llm:retry-policy-mode (connection-retry-policy connection))))))
+    (is (eq :normal (eikonal.harness.llm.llm:retry-policy-mode (connection-retry-policy connection))))))
 
 (test chat-completions-defaults-to-the-public-root
   (let ((connection (resolve-default :protocol :chat-completions)))

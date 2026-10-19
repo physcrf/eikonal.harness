@@ -33,7 +33,7 @@
 ;;;;     The three `throw new Error(…)' sites share TOOL-PAIRING-ERROR, whose
 ;;;;     report is the exact text the original threw (see errors.lisp).
 
-(in-package #:dsh.compaction.compaction)
+(in-package #:eikonal.harness.compaction.compaction)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The incremental balance state

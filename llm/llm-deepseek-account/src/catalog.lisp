@@ -14,7 +14,7 @@
 ;;;;     An override is accepted only when the protocol resolver accepts the layered
 ;;;;     model, which is where the cross-field rules live.
 
-(in-package #:dsh.llm.llm-deepseek-account)
+(in-package #:eikonal.harness.llm.llm-deepseek-account)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Versions

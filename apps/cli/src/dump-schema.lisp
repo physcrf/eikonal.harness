@@ -14,15 +14,15 @@
 ;;;;     error would, so the document is checked first (app-boot's
 ;;;;     `CONFIG-SCHEMA-DOCUMENT-PROBLEMS').
 
-(in-package #:dsh.apps.cli)
+(in-package #:eikonal.harness.apps.cli)
 
 (defun render-config-schema-dump (document)
   "DOCUMENT as the text a `--dump-config-schema' run prints.
 
 The document is checked first: a dangling `$ref' or a missing `$defs' entry would ship a
 schema no consumer can validate against, and an error is the honest answer."
-  (dsh.boot.app-boot:assert-config-schema-document document)
-  (concatenate 'string (dsh.util.json:json-stringify document) (string #\Newline)))
+  (eikonal.harness.boot.app-boot:assert-config-schema-document document)
+  (concatenate 'string (eikonal.harness.util.json:json-stringify document) (string #\Newline)))
 
 (defun dump-config-schema-text (document)
   "DOCUMENT printed as the schema dump, or its problem signalled as an error."

@@ -4,7 +4,7 @@
 ;;;; `dsh-tool-bash' appends.  This pins the parse's own edges (marker-like output,
 ;;;; body slicing) once, at the seam that owns it.
 
-(in-package #:dsh.shell.shell/tests)
+(in-package #:eikonal.harness.shell.shell/tests)
 
 (in-suite shell-suite)
 

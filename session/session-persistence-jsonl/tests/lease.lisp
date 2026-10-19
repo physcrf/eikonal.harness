@@ -24,7 +24,7 @@
 ;;;;     native `flock' entry to mock, and the injected `EACCES' refusals describe
 ;;;;     the kernel-lock path this port does not have.
 
-(in-package #:dsh.session.session-persistence-jsonl/tests)
+(in-package #:eikonal.harness.session.session-persistence-jsonl/tests)
 
 (in-suite jsonl-suite)
 

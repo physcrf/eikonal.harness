@@ -11,7 +11,7 @@
 ;;;; Names follow the file that owns them: a target reader is FS-TARGET-*, a
 ;;;; metadata reader FS-INFO-*, and the service's methods are FILE-SYSTEM-*.
 
-(defpackage #:dsh.fs.fs
+(defpackage #:eikonal.harness.fs.fs
   (:use #:cl)
   (:export
    ;; the service name, a string rather than a symbol

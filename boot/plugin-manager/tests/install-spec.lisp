@@ -1,6 +1,6 @@
 ;;;; install-spec.lisp --- reading a spec and classifying a failed run
 
-(in-package #:dsh.boot.plugin-manager/tests)
+(in-package #:eikonal.harness.boot.plugin-manager/tests)
 
 (in-suite plugin-manager-suite)
 

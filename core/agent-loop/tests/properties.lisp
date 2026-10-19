@@ -31,7 +31,7 @@
 ;;;; The settle dimension of the original's third case is kept: settling is
 ;;;; `AGENT-WHEN-IDLE', which answers whether any work remains.
 
-(in-package #:dsh.core.agent-loop/tests)
+(in-package #:eikonal.harness.core.agent-loop/tests)
 
 (in-suite agent-loop-suite)
 

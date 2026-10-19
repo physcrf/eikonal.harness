@@ -1,16 +1,16 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.subagent.subagent-fork-in-process
+(defpackage #:eikonal.harness.subagent.subagent-fork-in-process
   (:use #:cl)
-  (:import-from #:dsh.subagent.subagent
+  (:import-from #:eikonal.harness.subagent.subagent
                 #:+subagents-service-name+
                 #:make-subagent-provider
                 #:subagent-runtime-register-provider)
-  (:import-from #:dsh.subagent.subagent
+  (:import-from #:eikonal.harness.subagent.subagent
                 #:start-in-process-run)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-events
                 #:event-type
                 #:event-seq)

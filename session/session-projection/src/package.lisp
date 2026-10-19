@@ -8,21 +8,21 @@
 ;;;; Two names are re-exported rather than defined here.  Every value map this
 ;;;; module serves is a JSON object keyed by projection key, so a caller needs
 ;;;; the value this port spells an empty object with and the reader for an object
-;;;; whose keys are strings.  DSH.SETTINGS.SETTINGS re-exports the same two for
-;;;; the same reason, and reaching through `dsh.util.json::' from a consumer
+;;;; whose keys are strings.  EIKONAL.HARNESS.SETTINGS.SETTINGS re-exports the same two for
+;;;; the same reason, and reaching through `eikonal.harness.util.json::' from a consumer
 ;;;; would be worse than one more exported name.
 
-(defpackage #:dsh.session.session-projection
+(defpackage #:eikonal.harness.session.session-projection
   (:use #:cl)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:snapshot-json-value)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field)
   ;; The session log this registry projects.  Imported rather than used, as
-  ;; DSH.CORE.SESSION's own package imports what it reads from its neighbours:
+  ;; EIKONAL.HARNESS.CORE.SESSION's own package imports what it reads from its neighbours:
   ;; seven names is not a vocabulary to adopt wholesale.
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:event-seq
                 #:session-at
                 #:session-events

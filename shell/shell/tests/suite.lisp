@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.shell.shell/tests)
+(in-package #:eikonal.harness.shell.shell/tests)
 
 (def-suite shell-suite
   :description "The bash execution seam: the exit-status marker parser and the executor service's contract.")

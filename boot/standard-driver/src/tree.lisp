@@ -6,7 +6,7 @@
 ;;;; npm packages and whose `disabled' members are JavaScript expressions; a host
 ;;;; here mounts a configuration that is Lisp data and is read, never loaded, so
 ;;;; the rows are built in code and written to a file for
-;;;; DSH.BOOT.APP-BOOT:BOOT to mount.
+;;;; EIKONAL.HARNESS.BOOT.APP-BOOT:BOOT to mount.
 ;;;;
 ;;;; The one rule this file exists to state: **the host face is the base tree as
 ;;;; the mode bundle leaves it, not the base tree.**  `bundle/web-app` carries a
@@ -44,7 +44,7 @@
 ;;;;     `tool-plugin-manager' rows are left out.  +OMITTED-*-ROWS+ names every one
 ;;;;     of them, so a reader can tell a deliberate omission from an oversight.
 
-(in-package #:dsh.boot.standard-driver)
+(in-package #:eikonal.harness.boot.standard-driver)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Row construction
@@ -164,7 +164,7 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "storage-domain" "storage-domain" (list :backend "json"))
      (row "subprocess" "local-subprocess-runtime")
      ;; Upstream's `@deepseek-ai/dsh-sandbox-local' row.  The Linux/bwrap rung is
-     ;; ported (DSH.SANDBOX.LOCAL); the row used to name the abstract
+     ;; ported (EIKONAL.HARNESS.SANDBOX.LOCAL); the row used to name the abstract
      ;; `sandbox-provider', which has no SANDBOX-CONFINE method at all, so every
      ;; `workspace-write' command died instead of being wrapped; a host that
      ;; cannot run bwrap still fails closed rather than running unconfined.  See
@@ -199,7 +199,7 @@ and route the upstream bundle computes with an expression is read from it here."
                             :name "danger-full-access"
                             :description "Full file access without approval prompts."))))
      (row "shell-env" "shell-env")
-     ;; The file-backed provider now lives in `dsh.settings.settings' under its own
+     ;; The file-backed provider now lives in `eikonal.harness.settings.settings' under its own
      ;; plugin name; the old package registered the same service under another name.
      (row "settings" "settings-file")
      (row "credentials" "credentials-local-provider")
@@ -277,7 +277,7 @@ and route the upstream bundle computes with an expression is read from it here."
                         ;; minimal driver's tree carries the symbol and this one
                         ;; did not).  A package-qualified symbol, not a function:
                         ;; the tree is read back from a data file.
-                        :fetch 'dsh.util.http:http-request)
+                        :fetch 'eikonal.harness.util.http:http-request)
                   (when base-url (list :base-url base-url))))
      (row "agent-loop" "agent-loop-service" (list :agents #())))))
 

@@ -11,7 +11,7 @@
 ;;;; session's own log on first read, so a detached session folds the same way a
 ;;;; driven one does; the original's harness uses a bare `Session.create' too.
 
-(in-package #:dsh.plan.plan-mode/tests)
+(in-package #:eikonal.harness.plan.plan-mode/tests)
 
 (def-suite plan-mode-suite
   :description "The plan-mode controller: the plan projection fold, the get/set selection logic, the boundary flush and narration, the soft layer, the stable exit tool, and HMR disposal.")

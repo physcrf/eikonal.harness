@@ -30,7 +30,7 @@
 ;;;;
 ;;;;   The class is a subclass of the agent package's own contract
 ;;;;     `ReactLoopInbox implements InboxContract' is `REACT-LOOP-INBOX' extending
-;;;;     `DSH.CORE.AGENT:INBOX'.  The base class holds the two lists as slots for a
+;;;;     `EIKONAL.HARNESS.CORE.AGENT:INBOX'.  The base class holds the two lists as slots for a
 ;;;;     static implementation; this one answers them from the live projection
 ;;;;     instead, so the two readers are specialized rather than stored.
 ;;;;
@@ -49,7 +49,7 @@
 ;;;;     into the replacement message.  The message still names the seq, and the
 ;;;;     original refusal is kept on the condition rather than only as text.
 
-(in-package #:dsh.core.agent-loop)
+(in-package #:eikonal.harness.core.agent-loop)
 
 (defparameter +inbox-projection-key+ "inbox"
   "The projection key: the object key this unit's served value carries.")

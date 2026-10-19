@@ -29,7 +29,7 @@
 ;;;; decisions, the five waterfalls, the registration refusals, the definition
 ;;;; builder, and the canonical cancellations.
 
-(in-package #:dsh.core.tools/tests)
+(in-package #:eikonal.harness.core.tools/tests)
 
 (in-suite tools-suite)
 
@@ -576,7 +576,7 @@
   "Mount the approval seam on CTX, answering every request with OUTCOME.
 
 OUTCOME is a keyword the service normalizes, or a function of the request."
-  (load-plugin ctx 'dsh.interaction.user-approval:approval-service '())
+  (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service '())
   (context-on ctx 'approval/request
               (lambda (request next)
                 (declare (ignore next))
@@ -643,6 +643,295 @@ OUTCOME is a keyword the service normalizes, or a function of the request."
       (is (getf result :is-error))
       (is (equal "Error: tool \"asked\" requires approval, but no approval channel is available"
                  (text-of result))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The recovery restarts
+;;; ---------------------------------------------------------------------------
+;;; These cases exercise the opt-in protocol in RECOVERY.LISP: the pipeline still
+;;; answers the canonical failed result on its own, and a handler that invokes a
+;;; restart gets control instead.
+
+(test retries-a-failed-body-through-the-recovery-restart
+  (let ((ctx (mounted))
+        (attempts 0))
+    (registered ctx
+                (string-tool "flaky"
+                             :execute (lambda (args exec)
+                                        (declare (ignore args))
+                                        (incf attempts)
+                                        ;; A failed attempt may already have
+                                        ;; deferred a context; the retry must not
+                                        ;; leave two copies of it.
+                                        (funcall (getf exec :defer-context)
+                                                 (note "attempt"))
+                                        (if (= attempts 1)
+                                            (error "transient failure")
+                                            "recovered"))))
+    (let ((result (handler-bind ((tool-call-failed
+                                   (lambda (condition)
+                                     (declare (ignore condition))
+                                     (retry-tool-call "transient failure"))))
+                    (call ctx "flaky"))))
+      (is (= 2 attempts))
+      (is (equal '("attempt") (note-texts result)))
+      (is (not (getf result :is-error)))
+      (is (equal "recovered" (text-of result))))))
+
+(test continues-a-failed-body-with-a-handler-supplied-value
+  (let ((ctx (mounted)))
+    (registered ctx
+                (string-tool "broken"
+                             :execute (lambda (args exec)
+                                        (declare (ignore args exec))
+                                        (error "unavailable"))))
+    (let ((result (handler-bind ((tool-call-failed
+                                   (lambda (condition)
+                                     (declare (ignore condition))
+                                     (continue-tool-call "cached value"))))
+                    (call ctx "broken"))))
+      (is (not (getf result :is-error)))
+      (is (equal "cached value" (text-of result))))))
+
+(test aborts-a-failed-body-with-a-structured-recovery-error
+  (let ((ctx (mounted)))
+    (registered ctx
+                (string-tool "broken"
+                             :execute (lambda (args exec)
+                                        (declare (ignore args exec))
+                                        (error "unavailable"))))
+    (let ((result (handler-bind ((tool-call-failed
+                                   (lambda (condition)
+                                     (declare (ignore condition))
+                                     (abort-tool-call "offline" "TOOL_OFFLINE"))))
+                    (call ctx "broken"))))
+      (is (getf result :is-error))
+      (is (equal "Error: offline" (text-of result)))
+      (is (equal "TOOL_OFFLINE" (error-code result))))))
+
+(test stops-retrying-when-the-recovery-budget-is-spent
+  (let ((ctx (mounted))
+        (attempts 0))
+    (registered ctx
+                (string-tool "always-failing"
+                             :execute (lambda (args exec)
+                                        (declare (ignore args exec))
+                                        (incf attempts)
+                                        (error "still unavailable"))))
+    (let ((result (handler-bind ((tool-call-failed
+                                   (lambda (condition)
+                                     (declare (ignore condition))
+                                     (retry-tool-call))))
+                    (call ctx "always-failing"))))
+      (is (= 2 attempts))
+      (is (getf result :is-error))
+      (is (equal "TOOL_RETRY_EXHAUSTED" (error-code result))))))
+
+(test retries-a-refused-approval-question-through-the-recovery-restart
+  (let ((ctx (mounted))
+        (asked 0))
+    (asking ctx (lambda (request)
+                  (declare (ignore request))
+                  (incf asked)
+                  (if (= asked 1) :rejected :allowed-once)))
+    (let ((result (handler-bind ((tool-approval-refused
+                                   (lambda (condition)
+                                     (declare (ignore condition))
+                                     (retry-approval))))
+                    (call ctx "asked" :agent (agent-key "a")))))
+      (is (= 2 asked))
+      (is (not (getf result :is-error)))
+      (is (equal "ran:asked" (text-of result))))))
+
+(test refuses-a-recovery-function-outside-its-restart
+  (let ((condition (signalled-condition (lambda () (retry-tool-call)))))
+    (is (typep condition 'tool-recovery-unavailable-error))
+    (is (search "code:"
+                (with-output-to-string (out) (describe condition out))))))
+
+(test retries-a-declared-retryable-body-without-a-handler
+  (let ((ctx (mounted))
+        (attempts 0))
+    (registered ctx
+                (string-tool "retryable"
+                             :retryable t
+                             :execute (lambda (args exec)
+                                        (declare (ignore args exec))
+                                        (incf attempts)
+                                        (if (= attempts 1)
+                                            (error "transient failure")
+                                            "recovered"))))
+    (let ((result (call ctx "retryable")))
+      (is (= 2 attempts))
+      (is (not (getf result :is-error)))
+      (is (equal "recovered" (text-of result))))))
+
+(test does-not-retry-a-body-without-a-declaration
+  (let ((ctx (mounted))
+        (attempts 0))
+    (registered ctx
+                (string-tool "plain"
+                             :execute (lambda (args exec)
+                                        (declare (ignore args exec))
+                                        (incf attempts)
+                                        (error "unavailable"))))
+    (let ((result (call ctx "plain")))
+      (is (= 1 attempts))
+      (is (getf result :is-error))
+      (is (equal "Error: unavailable" (text-of result))))))
+
+(test consults-the-declared-retry-predicate
+  (let ((ctx (mounted))
+        (attempts 0))
+    (registered ctx
+                (string-tool "selective"
+                             :retryable (lambda (cause)
+                                          (and (typep cause 'harness-error)
+                                               (equal (harness-error-code cause)
+                                                      "TRANSIENT")))
+                             :execute (lambda (args exec)
+                                        (declare (ignore args exec))
+                                        (incf attempts)
+                                        (if (= attempts 1)
+                                            (error (make-condition 'harness-error
+                                                                   :message "transient"
+                                                                   :code "TRANSIENT"))
+                                            "recovered"))))
+    (let ((result (call ctx "selective")))
+      (is (= 2 attempts))
+      (is (not (getf result :is-error)))
+      (is (equal "recovered" (text-of result))))))
+
+(test honors-a-disabled-recovery-policy
+  (let ((ctx (mounted))
+        (attempts 0))
+    (setf (tool-runtime-recovery-policy (registry-of ctx)) nil)
+    (registered ctx
+                (string-tool "retryable"
+                             :retryable t
+                             :execute (lambda (args exec)
+                                        (declare (ignore args exec))
+                                        (incf attempts)
+                                        (error "unavailable"))))
+    (let ((result (call ctx "retryable")))
+      (is (= 1 attempts))
+      (is (getf result :is-error)))))
+
+(test rejects-an-invalid-retryable-declaration
+  (let ((condition
+          (signalled-condition
+           (lambda ()
+             (define-tool
+               (list :name "bad"
+                     :description "bad declaration"
+                     :parameters (list "x" (list "type" "string"))
+                     :output (list :schema (list "type" "string")
+                                   :render (lambda (args value)
+                                             (declare (ignore args))
+                                             (vector (list :type :text :text value))))
+                     :execute (lambda (args exec)
+                                (declare (ignore args exec))
+                                "ok")
+                     :retryable 42))))))
+    (is (typep condition 'define-tool-retryable-error))))
+
+(test prints-session-agent-and-registry-for-the-repl
+  ;; The default printer used to show only an identity; these methods are what a
+  ;; REPL or the debugger reads instead of walking the slots by hand.
+  (let* ((ctx (mounted))
+         (agent (agent-key "inspect"))
+         (session (agent-session agent))
+         (registry (registry-of ctx)))
+    (is (search "SESSION" (write-to-string session)))
+    (is (search "AGENT" (write-to-string agent)))
+    (is (search "TOOL-RUNTIME" (write-to-string registry)))
+    (is (search "messages:"
+                (with-output-to-string (out) (describe session out))))
+    (is (search "global tools"
+                (with-output-to-string (out) (describe registry out))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Typed tool values
+;;; ---------------------------------------------------------------------------
+
+(defstruct (typed-answer (:constructor make-typed-answer (answer)))
+  "A domain value whose JSON spelling is chosen by its own codec."
+  (answer 0 :read-only t :type integer))
+
+(defmethod tool-value->json ((value typed-answer))
+  "The one codec the registry runs before validation and rendering."
+  (list "answer" (typed-answer-answer value)))
+
+(test converts-a-typed-tool-value-through-its-codec
+  ;; A body may return an object; the registry converts it exactly once, then
+  ;; validates and renders the JSON value.  The object never reaches the log.
+  (let ((ctx (mounted)))
+    (registered ctx
+                (raw-tool "typed"
+                          :output-schema (list "type" "object"
+                                               "properties"
+                                               (list "answer" (list "type" "integer"))
+                                               "required" (vector "answer"))
+                          :render (lambda (args value)
+                                    (declare (ignore args value))
+                                    (vector (list :type :text :text "ok")))
+                          :execute (lambda (args exec)
+                                     (declare (ignore args exec))
+                                     (make-typed-answer 42))))
+    (let ((result (call ctx "typed")))
+      (is (not (getf result :is-error)))
+      (is (= 42 (json-object-field (getf result :value) "answer"))))))
+
+(test reads-a-wire-result-into-the-typed-view
+  ;; The registry's public result is still a plist; a consumer converts once and
+  ;; names the field it wants.  Presence is explicit for META and contexts.
+  (let* ((content (vector (list :type :text :text "x")))
+         (typed (tool-result-from-plist
+                 (list :content content :is-error nil :value 7 :meta nil))))
+    (is (eq content (tool-result-content typed)))
+    (is (not (tool-result-is-error-p typed)))
+    (is (= 7 (tool-result-value typed)))
+    (is (tool-result-meta-present-p typed))
+    (is (null (tool-result-meta typed)))
+    (is (not (tool-result-additional-contexts-present-p typed)))
+    (is (not (tool-result-concludes-turn-p typed)))))
+
+(test prints-a-tool-result-for-the-repl
+  (let ((result (tool-result-from-plist
+                 (list :content #((:type :text :text "x"))
+                       :is-error t
+                       :error (list :message "x"
+                                    :info (list :name "X" :code "C"))))))
+    (is (search "TOOL-RESULT" (write-to-string result)))
+    (is (search "error C" (write-to-string result)))
+    (is (search "code: C"
+                (with-output-to-string (out) (describe result out))))))
+
+(test reads-a-scheduler-stage
+  ;; PREPARE and DISPATCH answer the typed stage; the terminal stages answer a
+  ;; TOOL-RESULT instead.
+  (let ((stage (make-tool-stage :dispatch :exec (list :name "x"))))
+    (is (eq :dispatch (tool-stage-kind stage)))
+    (is (equal '(:name "x") (tool-stage-exec stage)))
+    (is (null (tool-stage-result stage)))
+    (is (search "TOOL-STAGE" (write-to-string stage)))
+    (is (search "dispatch" (write-to-string stage)))
+    (is (search "kind: dispatch"
+                (with-output-to-string (out) (describe stage out))))))
+
+(test optionally-answers-a-typed-result
+  ;; The public default stays the wire plist; a caller that wants the accessors
+  ;; opts in instead of converting the plist itself.
+  (let ((ctx (mounted)))
+    (registered ctx (echo-definition))
+    (let ((result (tool-runtime-execute
+                   (registry-of ctx)
+                   (list :call-id "c1" :name "echo"
+                         :arguments (list "text" "hi")
+                         :signal (tool-signal))
+                   :result-form :typed)))
+      (is (tool-result-p result))
+      (is (equal "hi" (tool-result-value result)))
+      (is (not (tool-result-is-error-p result))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Post-execute listeners and deferred context

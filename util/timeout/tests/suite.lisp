@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its helpers, and its entry point
 
-(in-package #:dsh.util.timeout/tests)
+(in-package #:eikonal.harness.util.timeout/tests)
 
 (def-suite timeout-suite
   :description "Deadline fusion, idle watching, and timeout classification.")

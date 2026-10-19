@@ -23,7 +23,7 @@
 ;;;;     default method, so a backend that does not implement one is reported by
 ;;;;     NO-APPLICABLE-METHOD, which names the generic and the class it reached.
 ;;;;     That is this port's counterpart of a missing implementation, and it is
-;;;;     the reading DSH.SPILL.SPILL records for its one abstract member, except
+;;;;     the reading EIKONAL.HARNESS.SPILL.SPILL records for its one abstract member, except
 ;;;;     that one conditions of its own is not needed for a whole protocol.
 ;;;;   A descriptor is a plist
 ;;;;     `KvUnitDescriptor' is projected from its owner's spec, and this port
@@ -45,7 +45,7 @@
 ;;;;     not await and a backend does not schedule.  This is the standing
 ;;;;     difference of the port; see log.md §4.4.
 
-(in-package #:dsh.storage.storage)
+(in-package #:eikonal.harness.storage.storage)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The name every unit and table is declared under

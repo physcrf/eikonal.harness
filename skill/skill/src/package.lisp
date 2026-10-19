@@ -7,16 +7,16 @@
 ;;;; value here: the scope vocabulary is imported from the ported package, and
 ;;;; the invocation-source shape is a plain plist, so nothing declares it.
 ;;;;
-;;;; DSH.CORE.SCOPE is imported from rather than used: this module consumes the
+;;;; EIKONAL.HARNESS.CORE.SCOPE is imported from rather than used: this module consumes the
 ;;;; two registries that package established — the insertion-ordered named table
 ;;;; and the scoped layer store — and `use' would adopt its whole context
 ;;;; vocabulary.  CORDIS stays qualified at each site, as the sibling service
 ;;;; packages keep it, so the framework's shadowed `provide' never reaches this
 ;;;; namespace.
 
-(defpackage #:dsh.skill.skill
+(defpackage #:eikonal.harness.skill.skill
   (:use #:cl)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:make-named-entries
                 #:named-entries-insert
                 #:named-entries-get
@@ -30,9 +30,9 @@
                 #:layer-empty-p
                 #:scope-of
                 #:scope-chain-of)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-stringify)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-aborted-p
                 #:abort-signal-reason

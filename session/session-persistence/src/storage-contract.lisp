@@ -12,7 +12,7 @@
 ;;;;
 ;;;;   The event vocabulary is a predicate, and a type must be interned
 ;;;;     `KNOWN_SESSION_EVENT_TYPES.has(type)' is KNOWN-SESSION-EVENT-TYPE-P,
-;;;;     which matches a keyword by EQ.  DSH.CORE.SESSION's own envelope states
+;;;;     which matches a keyword by EQ.  EIKONAL.HARNESS.CORE.SESSION's own envelope states
 ;;;;     that interning a parsed type belongs to the persistence plugin, so a
 ;;;;     backend hands this function events whose types are already keywords; a
 ;;;;     type that is still a string is unknown here and the log is refused, which
@@ -31,14 +31,14 @@
 ;;;;     The original throws a TypeError for non-JSON metadata and a bad
 ;;;;     `createdAt'; the condition type is the same judgement, and the format
 ;;;;     control carries the original's own sentence, which a plain TYPE-ERROR
-;;;;     cannot — the same reading DSH.CREDENTIALS.CREDENTIALS records.
+;;;;     cannot — the same reading EIKONAL.HARNESS.CREDENTIALS.CREDENTIALS records.
 
-(in-package #:dsh.session.session-persistence)
+(in-package #:eikonal.harness.session.session-persistence)
 
 (defconstant +max-safe-integer+ 9007199254740991
   "2^53-1, the largest integer a JavaScript reader represents exactly.
 
-Defined here as well as in DSH.CORE.SESSION because this module checks a
+Defined here as well as in EIKONAL.HARNESS.CORE.SESSION because this module checks a
 `createdAt' against the durable boundary rather than against the session
 vocabulary, and a timestamp above this bound would arrive rounded on the other
 side.")

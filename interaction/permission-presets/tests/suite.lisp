@@ -12,12 +12,12 @@
 ;;;;     The original provides a bare object with `sandboxMode' plus three methods
 ;;;;     that throw.  The capability fact is a generic function here, so the
 ;;;;     stand-in is a `SHELL-EXECUTOR' subclass answering SHELL-SANDBOX-MODE from
-;;;;     its config — the reading DSH.CORE.TOOLS' own suite takes for its PTC
+;;;;     its config — the reading EIKONAL.HARNESS.CORE.TOOLS' own suite takes for its PTC
 ;;;;     runtime.
 ;;;;
 ;;;;   The settings provider is the in-memory fixture, not a JS class
 ;;;;     `MemorySettings' becomes a `SETTINGS' subclass implementing the three
-;;;;     provider hooks, as DSH.SETTINGS.SETTINGS' own suite does.
+;;;;     provider hooks, as EIKONAL.HARNESS.SETTINGS.SETTINGS' own suite does.
 ;;;;
 ;;;;   A promise is its value
 ;;;;     Every `await' is simply the value, so the cases are sequential calls.
@@ -30,9 +30,9 @@
 ;;;;     'warn')' become, respectively, a case that is not ported (the projection
 ;;;;     key cannot be un-registered from outside) and an exporter that captures
 ;;;;     the rendered warnings.  The `agent.inject' spy becomes the recording
-;;;;     agent DSH.INTERACTION.USER-APPROVAL's suite already uses.
+;;;;     agent EIKONAL.HARNESS.INTERACTION.USER-APPROVAL's suite already uses.
 
-(in-package #:dsh.interaction.permission-presets/tests)
+(in-package #:eikonal.harness.interaction.permission-presets/tests)
 
 (def-suite permission-presets-suite
   :description "Permission presets: the preset fold, the write path, the Auto integration, the new-session default, and the /permission command.")
@@ -110,12 +110,12 @@ A session id is a string here, so ID is passed straight to SESSION-CREATE."
 case); `:PROJECTION' NIL omits the projection registry so the service cannot
 activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'dsh.core.session:session-store)
+    (load-plugin ctx 'eikonal.harness.core.session:session-store)
     (when projection
-      (load-plugin ctx 'dsh.session.session-projection:session-projection-registry))
-    (load-plugin ctx 'dsh.interaction.commands:command-runtime)
+      (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry))
+    (load-plugin ctx 'eikonal.harness.interaction.commands:command-runtime)
     (load-plugin ctx 'scripted-shell (list :mode shell-mode))
-    (load-plugin ctx 'dsh.interaction.user-approval:approval-service
+    (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service
                  (if approval-policy (list :policy approval-policy) '()))
     (when settings (load-plugin ctx 'memory-settings '()))
     (when config
@@ -541,10 +541,10 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
 
 (test pins-sessions-that-already-exist-when-the-service-remounts
   (let ((ctx (make-context)))
-    (load-plugin ctx 'dsh.core.session:session-store)
-    (load-plugin ctx 'dsh.session.session-projection:session-projection-registry)
+    (load-plugin ctx 'eikonal.harness.core.session:session-store)
+    (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (load-plugin ctx 'scripted-shell (list :mode :workspace-write))
-    (load-plugin ctx 'dsh.interaction.user-approval:approval-service (list :policy :ask))
+    (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service (list :policy :ask))
     (let ((existing (session-store-create (store-of ctx) ctx "existing-before-permission")))
       (is (null (events-of existing)))
       (ctx-with-service ctx)
@@ -556,10 +556,10 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
 
 (test preserves-existing-knob-overrides-when-remounting-over-a-knob-bearing-session
   (let ((ctx (make-context)))
-    (load-plugin ctx 'dsh.core.session:session-store)
-    (load-plugin ctx 'dsh.session.session-projection:session-projection-registry)
+    (load-plugin ctx 'eikonal.harness.core.session:session-store)
+    (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (load-plugin ctx 'scripted-shell (list :mode :workspace-write))
-    (load-plugin ctx 'dsh.interaction.user-approval:approval-service (list :policy :ask))
+    (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service (list :policy :ask))
     (let ((existing (session-store-create (store-of ctx) ctx "existing-knobs")))
       (session-append existing :sandbox/mode (list :mode :read-only))
       (session-append existing :approval/policy (list :policy :never))

@@ -29,7 +29,7 @@
 ;;;; receiving side.  That is the original's own rule, and this port keeps it by
 ;;;; writing CL:NULL rather than omitting the key.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The closed row vocabularies

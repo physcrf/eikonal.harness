@@ -44,7 +44,7 @@
 ;;;;     `Unsupported Assistant stream record "future"` becomes the same message
 ;;;;     over `:FUTURE`, for the reason ASSEMBLER.LISP gives.
 
-(in-package #:dsh.llm.llm)
+(in-package #:eikonal.harness.llm.llm)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading a record
@@ -177,7 +177,7 @@ snapshot."
 
 (defun %snapshot-chunk (chunk)
   "A detached copy of CHUNK, which has to survive the JSON boundary."
-  (multiple-value-bind (copy lossless) (dsh.util.values:snapshot-json-value chunk)
+  (multiple-value-bind (copy lossless) (eikonal.harness.util.values:snapshot-json-value chunk)
     (unless lossless
       (error 'assistant-stream-chunk-not-lossless-error))
     copy))
@@ -311,7 +311,7 @@ the fragments and the gaps, so what comes back is the chunk as it arrived."
        (%accumulator-admit-tool-call accumulator previous time chunk))
       ((:block-start :block-end :usage :finish)
        (%accumulator-admit-raw accumulator time chunk))
-      (t (dsh.util.values:assert-never chunk "AssistantStreamAccumulator.push")))
+      (t (eikonal.harness.util.values:assert-never chunk "AssistantStreamAccumulator.push")))
     (list :time time :chunk chunk)))
 
 (defun accumulator-snapshot (accumulator)
@@ -646,7 +646,7 @@ boundary with EXPAND-ASSISTANT-STREAM first."
                 (assembler-push assembler
                                 (append chunk (list :arguments-delta
                                                     (join-fragments (record-args record)))))))
-             (t (dsh.util.values:assert-never record "assembleAssistantStream"))))
+             (t (eikonal.harness.util.values:assert-never record "assembleAssistantStream"))))
   assembler)
 
 (defun join-fragments (fragments)

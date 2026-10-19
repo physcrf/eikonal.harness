@@ -1,6 +1,6 @@
 ;;;; output-retention.lisp --- retention, omission metadata, and wording
 
-(in-package #:dsh.util.output-retention/tests)
+(in-package #:eikonal.harness.util.output-retention/tests)
 
 (in-suite output-retention-suite)
 

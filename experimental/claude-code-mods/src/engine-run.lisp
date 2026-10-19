@@ -17,7 +17,7 @@
 ;;;;     `registerMod' is synchronous here (see MODULE.LISP), so a mod that throws
 ;;;;     fails the add, exactly as the original's rejected promise does.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defstruct (mods-engine
             (:constructor make-mods-engine

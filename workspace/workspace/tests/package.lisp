@@ -1,5 +1,5 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.workspace.workspace/tests
-  (:use #:cl #:fiveam #:dsh.workspace.workspace)
+(defpackage #:eikonal.harness.workspace.workspace/tests
+  (:use #:cl #:fiveam #:eikonal.harness.workspace.workspace)
   (:export #:run-tests #:workspace-suite))

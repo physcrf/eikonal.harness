@@ -22,7 +22,7 @@
 ;;;;     `FileDiff' is persisted JSON, so its keys stay the wire spellings
 ;;;;     (`"path"', `"oldText"', `"newText"').
 
-(in-package #:dsh.fs.tool-fs)
+(in-package #:eikonal.harness.fs.tool-fs)
 
 (declaim (inline %diff-plain-array-p))
 (defun %diff-plain-array-p (value)
@@ -215,7 +215,7 @@ empty when the texts are identical."
              (old-text (json-object-field value "oldText"))
              (new-text (json-object-field value "newText")))
          (and (stringp path)
-              (or (eq old-text 'null) (stringp old-text))
+              (or (json-null-p old-text) (stringp old-text))
               (stringp new-text)))))
 
 (defun diffs-from-meta (meta)

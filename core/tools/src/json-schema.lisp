@@ -10,7 +10,7 @@
 ;;;; reported instead of stopping at the first.
 ;;;;
 ;;;; A schema node is a plist keyed by the wire field names — the same model
-;;;; DSH.UTIL.JSON reads provider payloads with, which is why the readers here
+;;;; EIKONAL.HARNESS.UTIL.JSON reads provider payloads with, which is why the readers here
 ;;;; are JSON-OBJECT-FIELD rather than GETF.  An array (ONE-OF, ENUM, REQUIRED)
 ;;;; is a general vector, false is NIL, null is the symbol `NULL', and true is T.
 ;;;; `{}' is +EMPTY-OBJECT+, and it is a legal schema node: it is the
@@ -31,7 +31,7 @@
 ;;;;   The sparse and decorated array checks
 ;;;;     A vector has no holes and cannot carry extra own properties, so
 ;;;;     `isPlainJsonArray` here is the general-vector test alone — the same
-;;;;     judgement DSH.UTIL.VALUES and DSH.CORE.SESSION make, and it has to be
+;;;;     judgement EIKONAL.HARNESS.UTIL.VALUES and EIKONAL.HARNESS.CORE.SESSION make, and it has to be
 ;;;;     the same one, or a value that one boundary admits the other refuses.
 ;;;;
 ;;;;   The `catches' flag, and which walks recurse
@@ -46,7 +46,7 @@
 ;;;;     PY-TYPES.LISP).  The path a task carries is a reversed list of segments
 ;;;;     rather than a finished string, so extending one is a cons and the walk
 ;;;;     stays linear in time as well as in text.  The schema/value walk still
-;;;;     recurses, the way DSH.UTIL.VALUES' traversal does; its deepest case is
+;;;;     recurses, the way EIKONAL.HARNESS.UTIL.VALUES' traversal does; its deepest case is
 ;;;;     the five thousand the raw-schema specs use, which the control stack
 ;;;;     holds.
 ;;;;
@@ -58,14 +58,14 @@
 ;;;;
 ;;;;   Negative zero is a JSON number here
 ;;;;     `isJsonNumber' refuses -0, because `JSON.stringify(-0)' is "0" and so
-;;;;     has no lossless spelling in JavaScript.  DSH.UTIL.VALUES states the
+;;;;     has no lossless spelling in JavaScript.  EIKONAL.HARNESS.UTIL.VALUES states the
 ;;;;     other half of that for this port: a float keeps its sign through
 ;;;;     printing here, so -0.0 round-trips and is lossless.  A predicate that
 ;;;;     refused it would refuse a value this port's own JSON layer writes and
 ;;;;     reads back, so it is admitted, in the schema constant as in the value
 ;;;;     under it.
 
-(in-package #:dsh.core.tools)
+(in-package #:eikonal.harness.core.tools)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary
@@ -112,7 +112,7 @@ VIOLATIONS holds every offending path in walk order, which is what an author
 sees instead of one message at a time; the message joins them.  Build one with
 MAKE-JSON-SCHEMA-ERROR, which is where the message is assembled — SBCL's
 MAKE-CONDITION does not run INITIALIZE-INSTANCE, so a constructor method could
-not do it here (the same finding DSH.LLM.LLM's MAKE-LLM-ERROR records)."))
+not do it here (the same finding EIKONAL.HARNESS.LLM.LLM's MAKE-LLM-ERROR records)."))
 
 (defun make-json-schema-error (violations)
   "Build one JSON-SCHEMA-ERROR from VIOLATIONS, one description per offending path.
@@ -148,7 +148,7 @@ node: the annotation-only form."
 A string is a vector too, and a bit-vector as well, and each of those has its own
 JSON spelling; a vector with a declared element type is how binary data is
 spelled.  None of them is an array, so the test is the element type, which is
-what DSH.UTIL.VALUES and DSH.CORE.SESSION test for the same question."
+what EIKONAL.HARNESS.UTIL.VALUES and EIKONAL.HARNESS.CORE.SESSION test for the same question."
   (and (vectorp value) (eq (array-element-type value) t)))
 
 (defun %json-number-p (value)
@@ -158,7 +158,7 @@ An integer or a finite float.  A ratio and a complex have no JSON spelling, and
 an infinity or a NaN is what a JSON writer would have to spell as null, so all
 four are refused.  Negative zero is admitted; see the file header.
 
-This is the judgement DSH.UTIL.VALUES and DSH.UTIL.JSON each make in their own
+This is the judgement EIKONAL.HARNESS.UTIL.VALUES and EIKONAL.HARNESS.UTIL.JSON each make in their own
 package, kept in step with them rather than shared, exactly as those two are kept
 in step with each other."
   (cond ((integerp value) t)
@@ -189,7 +189,7 @@ port's model, and a field whose declared type is `boolean' has no null."
         ((string= type "number") (%json-number-p value))
         ((string= type "integer") (%json-integer-p value))
         ((string= type "boolean") (%json-boolean-p value))
-        ((string= type "null") (eq value 'null))
+        ((string= type "null") (json-null-p value))
         (t (assert-never type "JsonSchemaType"))))
 
 (defun %stated-field (object name)
@@ -587,7 +587,7 @@ ASSERT-NEVER."
          (if (%json-boolean-p value) (%check-scalar-value schema value path)
              (list (format nil "\"~a\" must be a boolean" (%diagnostic-path path)))))
         ((string= type "null")
-         (if (eq value 'null) (%check-scalar-value schema value path)
+         (if (json-null-p value) (%check-scalar-value schema value path)
              (list (format nil "\"~a\" must be null" (%diagnostic-path path)))))
         (t (assert-never type "JsonSchemaType"))))))
 

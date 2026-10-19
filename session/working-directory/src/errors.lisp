@@ -16,7 +16,7 @@
 ;;;;     empty'; a distinct class makes that refusal recognizable without reading
 ;;;;     the report.
 
-(in-package #:dsh.session.working-directory)
+(in-package #:eikonal.harness.session.working-directory)
 
 (define-condition working-directory-error (error)
   ((code :initarg :code :reader working-directory-error-code))

@@ -13,7 +13,7 @@
 ;;;;     detail''s "a failure is `:failed', never a zero balance" rule is stated as
 ;;;;     `detail-outcome'.
 
-(in-package #:dsh.credentials.deepseek-account-platform)
+(in-package #:eikonal.harness.credentials.deepseek-account-platform)
 
 (defun %field (object name)
   (loop for (key value) on object by #'cddr
@@ -21,8 +21,8 @@
           return value))
 
 (defun %object-p (value)
-  (or (eq value dsh.util.json:+empty-object+)
-      (and (consp value) (dsh.util.json:json-object-p value))))
+  (or (eq value eikonal.harness.util.json:+empty-object+)
+      (and (consp value) (eikonal.harness.util.json:json-object-p value))))
 
 (defparameter +decimal-scanner+
   (ppcre:create-scanner "^[-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$")

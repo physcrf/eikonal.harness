@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:dsh.core.agent/tests)
+(in-package #:eikonal.harness.core.agent/tests)
 
 (def-suite agent-suite
   :description "The agent registry, its dispatch, its initiator scope, and the two folds.")
@@ -14,7 +14,7 @@
 (defun same (a b)
   "Whether A and B hold the same JSON data, entry order disregarded.
 
-DSH.UTIL.VALUES' comparison is what the original's `toEqual' is: key order is not
+EIKONAL.HARNESS.UTIL.VALUES' comparison is what the original's `toEqual' is: key order is not
 part of an object's identity, and a general vector compares element-wise."
   (deep-equal-json a b))
 

@@ -6,8 +6,8 @@
 ;;;; own symbols: the session log, the agent class the payload carries, and the
 ;;;; abort signal a request cancels with.
 
-(defpackage #:dsh.llm.llm-retry/tests
-  (:use #:cl #:fiveam #:dsh.llm.llm #:dsh.llm.llm-retry)
+(defpackage #:eikonal.harness.llm.llm-retry/tests
+  (:use #:cl #:fiveam #:eikonal.harness.llm.llm #:eikonal.harness.llm.llm-retry)
   (:import-from #:cordis
                 #:context-get
                 #:context-on
@@ -17,7 +17,7 @@
                 #:fiber-dispose
                 #:fiber-state
                 #:make-context)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:event-data
                 #:event-type
@@ -26,15 +26,15 @@
                 #:session-id
                 #:session-store
                 #:session-store-create)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-registry)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-state-of)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:make-abort-signal)
   (:export #:run-tests))

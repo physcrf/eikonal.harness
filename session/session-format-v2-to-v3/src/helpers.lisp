@@ -31,12 +31,12 @@
 ;;;;     session id, the anchor sequence, and the anchor type.  Nothing verifies
 ;;;;     that digest and it never leaves the process: it is a message identity
 ;;;;     that has to be stable and to scatter anchors, and 128 bits does both.
-;;;;     SBCL ships MD5, which is the same substitution DSH.SPILL.SPILL-LOCAL
-;;;;     and DSH.LLM.LLM-DEEPSEEK already make for their namespace digests.  A
+;;;;     SBCL ships MD5, which is the same substitution EIKONAL.HARNESS.SPILL.SPILL-LOCAL
+;;;;     and EIKONAL.HARNESS.LLM.LLM-DEEPSEEK already make for their namespace digests.  A
 ;;;;     caller compares generated identities to each other, never to a value a
 ;;;;     released harness wrote, so the spelling is invisible.
 
-(in-package #:dsh.session.session-format-v2-to-v3)
+(in-package #:eikonal.harness.session.session-format-v2-to-v3)
 
 (defconstant +max-safe-integer+ 9007199254740991
   "2^53-1, the largest integer a JavaScript reader represents exactly.")
@@ -115,7 +115,7 @@ count; the empty object is +EMPTY-OBJECT+ and carries none."
   (cond ((stringp value) value)
         ((eq value t) "true")
         ((null value) "false")
-        ((eq value 'null) "null")
+        ((json-null-p value) "null")
         ((integerp value) (format nil "~d" value))
         ((symbolp value) (string-downcase (symbol-name value)))
         (t (format nil "~a" value))))

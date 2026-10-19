@@ -11,7 +11,7 @@
 ;;;; methods, the llm seam's message builders and readers, and the value walk the
 ;;;; queued-record comparison uses.
 
-(defpackage #:dsh.goal.goal-round-driver
+(defpackage #:eikonal.harness.goal.goal-round-driver
   (:use #:cl)
   (:import-from #:cordis
                 #:context-effect
@@ -22,7 +22,7 @@
                 #:defplugin
                 #:fiber-state
                 #:logger-warn)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-cancel
                 #:agent-followup
@@ -37,28 +37,28 @@
                 #:inbox-next-step
                 #:inbox-next-turn
                 #:inbox-prepend)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:event-data
                 #:event-type
                 #:session-id
                 #:session-store-flush)
-  (:import-from #:dsh.goal.goal
+  (:import-from #:eikonal.harness.goal.goal
                 #:+goal-service-name+
                 #:goal-service-block
                 #:goal-service-disarm
                 #:goal-service-get
                 #:goal-service-pause)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message
                 #:message-content
                 #:message-id
                 #:message-source)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-stringify)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
   (:export
    ;; the module's own names

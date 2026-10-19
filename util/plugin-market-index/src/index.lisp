@@ -20,7 +20,7 @@
 ;;;;     Declarations and metadata groups are string-keyed hash tables, versions and
 ;;;;     plugins are vectors, and a member the format does not define is dropped.
 
-(in-package #:dsh.util.plugin-market-index)
+(in-package #:eikonal.harness.util.plugin-market-index)
 
 (define-condition market-index-error (error)
   ((path :initarg :path :reader market-index-error-path)

@@ -24,7 +24,7 @@
 ;;;;     INTEGERP, so a JSON number spelled `30000.0' would be refused.  No decimal
 ;;;;     spelling of a read cap appears in a deployment config.
 
-(in-package #:dsh.fs.tool-fs)
+(in-package #:eikonal.harness.fs.tool-fs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The configuration

@@ -84,7 +84,7 @@
 ;;;;     them, which stays inside the vocabulary the seam declares rather than
 ;;;;     inventing a spelling for SIGSEGV.
 
-(in-package #:dsh.subprocess.subprocess-local)
+(in-package #:eikonal.harness.subprocess.subprocess-local)
 
 (defparameter +read-poll-seconds+ 0.005
   "How long a collected reader sleeps after an empty non-blocking read.
@@ -168,7 +168,7 @@ CONTROL-CHANNEL-UNAVAILABLE-ERROR."
   "Whether VALUE is a real number greater than zero with no infinity and no NaN.
 
 The two float tests come first because SBCL traps those comparisons rather than
-answering them; DSH.UTIL.TIMEOUT:%POSITIVE-FINITE-NUMBER-P is the same predicate
+answering them; EIKONAL.HARNESS.UTIL.TIMEOUT:%POSITIVE-FINITE-NUMBER-P is the same predicate
 and is not exported."
   (and (realp value)
        (if (floatp value)
@@ -195,9 +195,9 @@ argv, then the null-byte checks its `targetEnvironment' makes."
     (error 'invalid-grace-error))
   (let* ((signal (spawn-spec-signal spec))
          (argv (spawn-spec-argv spec)))
-    (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
+    (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
       (error 'spawn-aborted-error
-             :reason (dsh.util.timeout:abort-signal-reason signal)))
+             :reason (eikonal.harness.util.timeout:abort-signal-reason signal)))
     (when (or (null argv) (zerop (length argv)) (zerop (length (aref argv 0))))
       (error 'invalid-argv-error))
     ;; The element names are the original's: `file' for the program and `args[i]'
@@ -218,8 +218,8 @@ argv, then the null-byte checks its `targetEnvironment' makes."
 The original's `signal.throwIfAborted()'.  A caller-supplied reason is forwarded as
 it stands — as a condition when it is one, and as its printed form otherwise —
 which is the one refusal this port cannot give a class of its own."
-  (when (and signal (dsh.util.timeout:abort-signal-aborted-p signal))
-    (let ((reason (dsh.util.timeout:abort-signal-reason signal)))
+  (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
+    (let ((reason (eikonal.harness.util.timeout:abort-signal-reason signal)))
       (if (typep reason 'condition)
           (error reason)
           (error "~a" reason)))))
@@ -318,7 +318,7 @@ notice a stop request without waiting for an end-of-file."))
   "Start draining FD into COLLECTOR and answer the reader."
   (let ((reader (make-instance '%collect-reader :fd fd :collector collector)))
     (setf (%reader-thread reader)
-          (sb-thread:make-thread (lambda () (%reader-loop reader))
+          (dsh-threads:make-thread (lambda () (%reader-loop reader))
                                  :name "subprocess collected reader"))
     reader))
 
@@ -333,15 +333,15 @@ escape."
     (setf (%reader-stop-p reader) t))
   (let ((thread (%reader-thread reader)))
     (when (and thread
-               (sb-thread:thread-alive-p thread)
-               (not (eq thread sb-thread:*current-thread*)))
-      (handler-case (sb-thread:join-thread thread :timeout +reader-join-seconds+)
+               (dsh-threads:thread-alive-p thread)
+               (not (eq thread (dsh-threads:current-thread))))
+      (handler-case (dsh-threads:join-thread thread :timeout +reader-join-seconds+)
         (error () nil)))
     ;; The descriptor is this reader's alone.  It is closed once nothing can read
     ;; it again, so a long-lived harness does not leak one per collected stream; a
     ;; reader that outlived its join keeps its descriptor, because closing it would
     ;; free the number for someone else while that thread still reads it.
-    (when (and thread (not (sb-thread:thread-alive-p thread)))
+    (when (and thread (not (dsh-threads:thread-alive-p thread)))
       (handler-case (sb-posix:close (%reader-fd reader))
         (sb-posix:syscall-error () nil))))
   (%seal-spill (%reader-collector reader))
@@ -362,9 +362,9 @@ escape."
    (range-observation :initform nil :accessor %handle-range-observation)
    (termination-started :initform nil :accessor %handle-termination-started)
    (abort-listener :initform nil :accessor %handle-abort-listener)
-   (lock :initform (sb-thread:make-mutex :name "local subprocess handle")
+   (lock :initform (dsh-threads:make-mutex :name "local subprocess handle")
          :reader %handle-lock)
-   (done-queue :initform (sb-thread:make-waitqueue
+   (done-queue :initform (dsh-threads:make-waitqueue
                           :name "local subprocess done")
                :reader %handle-done-queue))
   (:documentation
@@ -384,11 +384,11 @@ streams have ended, or once the grace has passed with them still open."))
 
 (defun %publish-outcome (handle outcome)
   "Record OUTCOME and wake every caller waiting on HANDLE's `done'."
-  (sb-thread:with-mutex ((%handle-lock handle))
+  (dsh-threads:with-mutex ((%handle-lock handle))
     (unless (%handle-settled-p handle)
       (setf (%handle-outcome handle) outcome
             (%handle-settled-p handle) t)
-      (sb-thread:condition-broadcast (%handle-done-queue handle)))))
+      (dsh-threads:condition-broadcast (%handle-done-queue handle)))))
 
 (defun %drain-collected-output (handle)
   "Wait for HANDLE's collected readers to end, bounded by the grace, then stop them.
@@ -407,7 +407,7 @@ cannot end while it lives, and the alternative is a `done' that never answers."
 
 (defun %start-direct-waiter (handle)
   "Start the thread that settles HANDLE when its command exits."
-  (sb-thread:make-thread
+  (dsh-threads:make-thread
    (lambda ()
      (sb-ext:process-wait (local-subprocess-handle-process handle))
      (let ((outcome (%outcome (local-subprocess-handle-process handle))))
@@ -425,7 +425,7 @@ which no descendant is left to signal and the abort listener has nothing more to
 do."
   (or (%handle-range-observation handle)
       (setf (%handle-range-observation handle)
-            (sb-thread:make-thread
+            (dsh-threads:make-thread
              (lambda ()
                (loop while (%group-alive-p (local-subprocess-handle-pid handle))
                      do (sleep +tick-seconds+))
@@ -449,7 +449,7 @@ twice."
   (setf (%handle-termination-started handle) t)
   (%observe-range-exit handle)
   (kill-group (local-subprocess-handle-pid handle) sb-posix:sigterm)
-  (sb-thread:make-thread
+  (dsh-threads:make-thread
    (lambda ()
      ;; Tick rather than sleep the whole grace: the range observer sets its flag as
      ;; soon as the group is gone, and a process that already exited on TERM must
@@ -480,9 +480,9 @@ that is on its way out cannot wait for anything."
 ;;; ---------------------------------------------------------------------------
 
 (defmethod subprocess-handle-done ((handle local-subprocess-handle))
-  (sb-thread:with-mutex ((%handle-lock handle))
+  (dsh-threads:with-mutex ((%handle-lock handle))
     (loop until (%handle-settled-p handle)
-          do (sb-thread:condition-wait (%handle-done-queue handle)
+          do (dsh-threads:condition-wait (%handle-done-queue handle)
                                        (%handle-lock handle)))
     (%handle-outcome handle)))
 
@@ -502,10 +502,10 @@ original's `waitWithAbort'."
         (unlisten nil))
     (when signal
       (setf unlisten
-            (dsh.util.timeout:abort-signal-listen
+            (eikonal.harness.util.timeout:abort-signal-listen
              signal (lambda (reason) (declare (ignore reason)) (setf aborted t)))))
     (unwind-protect
-         (loop until (or aborted (not (sb-thread:thread-alive-p thread)))
+         (loop until (or aborted (not (dsh-threads:thread-alive-p thread)))
                do (sleep +tick-seconds+))
       ;; Dropped on the way out, as the original's `removeEventListener' is: one
       ;; left behind keeps firing into a flag nobody reads any more.
@@ -674,7 +674,7 @@ VALIDATE-SUBPROCESS-SPEC is the caller's to run, as it is upstream's."
         (let ((signal (spawn-spec-signal spec)))
           (when signal
             (setf (%handle-abort-listener handle)
-                  (dsh.util.timeout:abort-signal-listen
+                  (eikonal.harness.util.timeout:abort-signal-listen
                    signal
                    (lambda (reason)
                      (declare (ignore reason))

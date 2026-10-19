@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.experimental.tool-terminal/tests
+(defpackage #:eikonal.harness.experimental.tool-terminal/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.experimental.tool-terminal
+  (:import-from #:eikonal.harness.experimental.tool-terminal
                 #:+truncated-marker+
                 #:byte-length
                 #:retain-text
@@ -16,7 +16,7 @@
                 #:resolve-terminal-tools-config
                 #:terminal-tools-config-enable-run-in-background
                 #:terminal-tools-config-max-result-bytes)
-  (:import-from #:dsh.terminal.terminal
+  (:import-from #:eikonal.harness.terminal.terminal
                 #:+terminals-service-name+
                 #:terminal-kill
                 #:terminal-list
@@ -24,7 +24,7 @@
                 #:terminal-signal
                 #:terminal-spawn
                 #:terminal-start-send)
-  (:import-from #:dsh.experimental.tool-terminal
+  (:import-from #:eikonal.harness.experimental.tool-terminal
                 #:register-terminal-tools
                 #:terminal-tool-builders
                 #:%terminal-send-tool)

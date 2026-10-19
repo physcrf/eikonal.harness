@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.speech-to-text
+(defpackage #:eikonal.harness.experimental.speech-to-text
   (:use #:cl)
   (:export
    #:+max-audio-bytes-default+

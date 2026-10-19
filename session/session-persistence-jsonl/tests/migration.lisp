@@ -30,7 +30,7 @@
 ;;;;   - the malformed-system-payload cases inject a storage failure through a
 ;;;;     module mock, which this port has no seam for.
 
-(in-package #:dsh.session.session-persistence-jsonl/tests)
+(in-package #:eikonal.harness.session.session-persistence-jsonl/tests)
 
 (in-suite jsonl-suite)
 

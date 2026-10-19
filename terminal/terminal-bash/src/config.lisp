@@ -33,7 +33,7 @@
 ;;;;     enumerated here instead, which is the same set and a spelling a reader can
 ;;;;     check against the schema.
 
-(in-package #:dsh.terminal.terminal-bash)
+(in-package #:eikonal.harness.terminal.terminal-bash)
 
 (defparameter +bash-dialect+ :bash
   "The one interactive shell dialect this port supports.

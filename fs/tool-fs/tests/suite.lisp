@@ -6,7 +6,7 @@
 ;;;; original's in-memory `FakeFs' provided — the port prefers the real backend so
 ;;;; the assertions also cover the world the tool actually wrote.
 
-(in-package #:dsh.fs.tool-fs/tests)
+(in-package #:eikonal.harness.fs.tool-fs/tests)
 
 (def-suite fs-suite
   :description "The filesystem tool suite: the read window and envelope, the contextual diff, the guarded-mutation diagnostics, the four tools, the conditional read_image composition, and the real-backend integration.")

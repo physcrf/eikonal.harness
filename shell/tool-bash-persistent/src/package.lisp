@@ -12,13 +12,13 @@
 ;;;; starts in, the timeout package the per-command deadline, and the crypto
 ;;;; package the marker nonce.
 
-(defpackage #:dsh.shell.tool-bash-persistent
+(defpackage #:eikonal.harness.shell.tool-bash-persistent
   (:use #:cl)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register)
-  (:import-from #:dsh.terminal.terminal
+  (:import-from #:eikonal.harness.terminal.terminal
                 #:+terminals-service-name+
                 #:terminal-list
                 #:terminal-spawn
@@ -42,17 +42,17 @@
                 #:terminal-read-result-truncated
                 #:terminal-session-snapshot-session-id
                 #:terminal-session-snapshot-status)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-ctx
                 #:agent-id
                 #:agent-session)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-header
                 #:session-header-cwd)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-deadline
                 #:deadline
                 #:deadline-signal
@@ -66,7 +66,7 @@
                 #:abort-signal-aborted-p
                 #:abort-signal-reason
                 #:fuse-abort-signals)
-  (:import-from #:dsh.util.crypto
+  (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid)
   (:export
    ;; the plugin

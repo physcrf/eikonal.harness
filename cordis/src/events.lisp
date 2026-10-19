@@ -65,7 +65,7 @@ how a listener tells the two apart."
    ;; legal, but two *writers* that raced each other would both link onto the same
    ;; tail node and lose one of the two listeners.
    (hooks :initform (make-hash-table :test 'eq :synchronized t) :accessor events-hooks)
-   (hooks-lock :initform (sb-thread:make-mutex :name "cordis event hooks")
+   (hooks-lock :initform (dsh-threads:make-mutex :name "cordis event hooks")
                :reader events-hooks-lock))
   (:documentation
    "Event bus installed as `ctx.events`.
@@ -134,7 +134,7 @@ the key missing would each build a list, and the one that loses the SETF would
 leave its listeners on an orphan no dispatch ever reads."
   (let ((key (event-key name)))
     (or (gethash key (events-hooks events))
-        (sb-thread:with-mutex ((events-hooks-lock events))
+        (dsh-threads:with-mutex ((events-hooks-lock events))
           (or (gethash key (events-hooks events))
               (setf (gethash key (events-hooks events)) (make-hook-list)))))))
 
@@ -145,7 +145,7 @@ The append shares the creation lock: two writers that raced an unprotected appen
 would both link onto the same tail node, and whichever wrote second would drop the
 other's listener from the chain."
   (let ((list (events-hook-list events name)))
-    (sb-thread:with-mutex ((events-hooks-lock events))
+    (dsh-threads:with-mutex ((events-hooks-lock events))
       (hook-list-add list hook :prepend prepend))))
 
 (defun events-remove-hook (events name callback)
@@ -156,7 +156,7 @@ relinked, which costs one pass over the event's listeners and happens only when
 a disposer runs.  The rebuild takes the same lock as an append, so a listener
 added concurrently is never dropped by the replacement."
   (let ((list (events-hook-list events name)))
-    (sb-thread:with-mutex ((events-hooks-lock events))
+    (dsh-threads:with-mutex ((events-hooks-lock events))
       (let* ((hooks (hook-list-hooks list))
              ;; One hook, not every hook with this callback: a callback registered
              ;; twice owns two listeners, and the original's findIndex + splice

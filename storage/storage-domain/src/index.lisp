@@ -30,7 +30,7 @@
 ;;;;     kept here as the diagnostic surface it is documented to be.
 ;;;;   The plugin function symbol is STORAGE-DOMAIN-PLUGIN while the name stays
 ;;;;     The original exports `apply' and the plugin name `'storage-domain''.
-;;;;     DSH.STORAGE.STORAGE already exports STORAGE-DOMAIN as its own accessor
+;;;;     EIKONAL.HARNESS.STORAGE.STORAGE already exports STORAGE-DOMAIN as its own accessor
 ;;;;     for the mounted domain form, and one exported symbol cannot be both that
 ;;;;     accessor and this plugin: a package that used both systems would be
 ;;;;     refused at DEFPACKAGE time, and a DEFPLUGIN over the name would redefine
@@ -38,7 +38,7 @@
 ;;;;     suffix, and the registration states the upstream plugin name explicitly,
 ;;;;     so a configuration row still spells `storage-domain'.
 
-(in-package #:dsh.storage.storage-domain)
+(in-package #:eikonal.harness.storage.storage-domain)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service name
@@ -51,7 +51,7 @@ The original provides the string `'storageDomain''.  A context resolves a servic
 by whatever key it was provided under and compares with EQUAL, so this is one
 exported constant every consumer imports rather than one string each spells.
 
-The symbol itself is the hub's, inherited through `:use': DSH.STORAGE.STORAGE
+The symbol itself is the hub's, inherited through `:use': EIKONAL.HARNESS.STORAGE.STORAGE
 exports STORAGE-DOMAIN as its reading of the hub's `storage.domain' getter, and a
 context key is just a symbol.  What this package must not do is export a *second*
 symbol of that name — see STORAGE-DOMAIN-PLUGIN's comment in `index.lisp'.")
@@ -165,7 +165,7 @@ document of its own exists to move."
            (global-value
              (when global
                (let ((stored (getf snapshot :global)))
-                 (if (eq stored 'null)
+                 (if (json-null-p stored)
                      (getf global :initial)
                      (%parse-stored-value
                       name "" ""

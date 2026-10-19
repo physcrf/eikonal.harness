@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package for the released v1-to-v2 format port
 
-(defpackage #:dsh.session.session-format-v1-to-v2/tests
-  (:use #:cl #:fiveam #:dsh.session.session-format-v1-to-v2)
-  (:import-from #:dsh.session.session-format
+(defpackage #:eikonal.harness.session.session-format-v1-to-v2/tests
+  (:use #:cl #:fiveam #:eikonal.harness.session.session-format-v1-to-v2)
+  (:import-from #:eikonal.harness.session.session-format
                 #:make-session-format-event-collector
                 #:session-format-event-collector-values
                 #:session-format-artifact-decoder-header
@@ -25,10 +25,10 @@
                 #:session-format-migration-stage-transform-event
                 #:session-format-migration-stage-transform-run
                 #:session-format-migration-stage-finish)
-  (:import-from #:dsh.session.session-format-v0-to-v1
+  (:import-from #:eikonal.harness.session.session-format-v0-to-v1
                 #:assert-released-surface-metadata
                 #:assert-released-payload-semantics)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:make-block-assembler
                 #:assembler-push
                 #:assembler-blocks
@@ -36,8 +36,8 @@
                 #:assembler-usage
                 #:assembler-replay-state
                 #:expand-assistant-stream)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+)
   (:export #:run-tests))

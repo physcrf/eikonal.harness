@@ -9,15 +9,15 @@
 ;;;; because their functions and readers are written far more often than
 ;;;; package-prefixed.
 ;;;;
-;;;; DSH.FS.FS-LOCAL supplies the two host mechanics this provider's no-filesystem
+;;;; EIKONAL.HARNESS.FS.FS-LOCAL supplies the two host mechanics this provider's no-filesystem
 ;;;; fallback needs — DIRECTORY-ENTRY-NAMES and the read path — in place of the
 ;;;; original's `node:fs' calls.  That package's header states why enumerating
 ;;;; SBCL's DIRECTORY cannot stand in for a `readdir' that must keep dangling
 ;;;; links, and the whole checkout reads through it for the same reason.
 
-(defpackage #:dsh.skill.skill-filesystem
+(defpackage #:eikonal.harness.skill.skill-filesystem
   (:use #:cl)
-  (:import-from #:dsh.skill.skill
+  (:import-from #:eikonal.harness.skill.skill
                 #:+skills-service-name+
                 #:+bundled-skill-rank+
                 #:skill-provider
@@ -34,7 +34,7 @@
                 #:make-skill-definition
                 #:make-skill-directory-base
                 #:make-skill-invocation-policy)
-  (:import-from #:dsh.fs.fs
+  (:import-from #:eikonal.harness.fs.fs
                 #:+fs-service-name+
                 #:file-system-resolve
                 #:file-system-stat
@@ -50,7 +50,7 @@
                 #:+fs-not-found-code+
                 #:+fs-not-directory-code+
                 #:+fs-not-text-code+)
-  (:import-from #:dsh.fs.fs-local
+  (:import-from #:eikonal.harness.fs.fs-local
                 #:directory-entry-names
                 #:probe
                 #:probe-no-follow
@@ -58,14 +58,14 @@
                 #:resolve-local-target
                 #:read-whole-text
                 #:local-target-target-key)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error-code)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:resolve-dsh-home
                 #:join-path
                 #:normalize-path
                 #:home-directory)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-reason
                 #:abort-signal-listen)

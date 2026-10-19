@@ -13,7 +13,7 @@
 ;;;; can appear in the window between the two, and any other rename failure still
 ;;;; propagates.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 (defun sanitize-profile (bin-name profile-dir bundles)
   "Back up the profile patch layer and retain only the caller's BUNDLES.
@@ -24,11 +24,11 @@ parsed, so a layer that cannot be read still gets out of the way.  Failures
 propagate and may leave completed changes in place for a retry.
 
 Returns the backup path, or NIL when there was no patch layer to move aside."
-  (let* ((manifest-path (dsh.util.home-paths:join-path profile-dir
+  (let* ((manifest-path (eikonal.harness.util.home-paths:join-path profile-dir
                                                        +profile-manifest-filename+))
          (manifest (unless (file-absent-p manifest-path)
                      (read-profile-manifest bin-name profile-dir)))
-         (patch-path (dsh.util.home-paths:join-path profile-dir +profile-patch-filename+))
+         (patch-path (eikonal.harness.util.home-paths:join-path profile-dir +profile-patch-filename+))
          (base (format nil "~a.bak-~d" patch-path (cosmokit:now-milliseconds)))
          (backup base)
          (ordinal 0))

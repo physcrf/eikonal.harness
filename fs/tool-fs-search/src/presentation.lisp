@@ -16,13 +16,13 @@
 ;;;;     wire spellings (`"matches"', `"paths"') and are read with JSON-OBJECT-FIELD.
 ;;;;   The view is a keyword-keyed plist
 ;;;;     `SearchResultView' is an in-memory UI value, so its keys and its enum
-;;;;     values are keywords here, the reading DSH.SHELL.TOOL-BASH settled on.
+;;;;     values are keywords here, the reading EIKONAL.HARNESS.SHELL.TOOL-BASH settled on.
 ;;;;   `RetainedPage' is a structural plist subset
 ;;;;     The original's `Pick<RetainedItems, 'items'|'truncated'|'seen'>' is a
 ;;;;     plist with those three keys, satisfied by both the retainer's outcome and
 ;;;;     glob's sampled page.
 
-(in-package #:dsh.fs.tool-fs-search)
+(in-package #:eikonal.harness.fs.tool-fs-search)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Grouping one file's matches

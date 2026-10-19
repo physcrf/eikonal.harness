@@ -13,14 +13,14 @@
 ;;;;                               :model "…")
 ;;;;                   :blocks #(REPLAY-BLOCK…))
 ;;;;
-;;;; The envelope's shape is DSH.LLM.LLM's, and it reads it with GETF, so its
+;;;; The envelope's shape is EIKONAL.HARNESS.LLM.LLM's, and it reads it with GETF, so its
 ;;;; keys are keywords here rather than the strings a wire object uses.  That has
 ;;;; a consequence worth stating: this port's JSON writes a keyword key as its
 ;;;; downcased name and reads it back as a string, so an envelope that had been
 ;;;; through a JSON round trip would not be readable by GETF.  It degrades rather
 ;;;; than crashing, because every failure inside the validator is
 ;;;; INVALID_REPLAY_STATE and READ-REPLAY turns that into provider-neutral
-;;;; content; the same is true of the envelope DSH.LLM.LLM's own assembler
+;;;; content; the same is true of the envelope EIKONAL.HARNESS.LLM.LLM's own assembler
 ;;;; carries, and neither is fixed here.
 ;;;;
 ;;;; Three further differences from the original:
@@ -41,7 +41,7 @@
 ;;;;     content or signature, which is what keeps a warning from leaking
 ;;;;     durable conversation into a log.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 (defun messages-object (value &optional (code "MALFORMED_RESPONSE"))
   "VALUE as a JSON object, or a failure naming CODE.
@@ -49,9 +49,9 @@
 An array, a scalar, and null are all refused: a provider that sends a list where
 an object belongs has stated something this reader cannot use, and the durable
 reader has to refuse the same shapes."
-  (if (dsh.util.json:json-object-p value)
+  (if (eikonal.harness.util.json:json-object-p value)
       value
-      (error (dsh.llm.llm:make-llm-error
+      (error (eikonal.harness.llm.llm:make-llm-error
               "DeepSeek Messages expected a JSON object" code))))
 
 (defun replay-block-type (block)
@@ -82,7 +82,7 @@ order.  The result is the versioned envelope the harness assembler persists."
 
 (defun %replay-failure (detail)
   "The INVALID_REPLAY_STATE failure one degraded replay is reported as."
-  (error (dsh.llm.llm:make-llm-error
+  (error (eikonal.harness.llm.llm:make-llm-error
           (format nil "DeepSeek Messages replay: ~a" detail)
           "INVALID_REPLAY_STATE")))
 
@@ -91,19 +91,19 @@ order.  The result is the versioned envelope the harness assembler persists."
 
 A message whose source is not a model turn, or which carries no replay state, is
 a foreign or a plain history message rather than a degraded one."
-  (let ((source (dsh.llm.llm:message-source message)))
-    (when (or (not (eq (dsh.llm.llm:message-source-kind source) :model))
-              (null (dsh.llm.llm:message-source-replay-state source)))
+  (let ((source (eikonal.harness.llm.llm:message-source message)))
+    (when (or (not (eq (eikonal.harness.llm.llm:message-source-kind source) :model))
+              (null (eikonal.harness.llm.llm:message-source-replay-state source)))
       (return-from %validate-replay nil))
-    (let* ((envelope (messages-object (dsh.llm.llm:message-source-replay-state source)
+    (let* ((envelope (messages-object (eikonal.harness.llm.llm:message-source-replay-state source)
                                       "INVALID_REPLAY_STATE"))
            (response (messages-object (getf envelope :response) "INVALID_REPLAY_STATE"))
-           (content (dsh.llm.llm:message-content message))
+           (content (eikonal.harness.llm.llm:message-content message))
            (blocks (getf envelope :blocks)))
       (unless (and (equal (getf response :kind) "deepseek-messages")
                    (eql (getf response :version) 1))
         (%replay-failure "unsupported kind or version"))
-      (unless (equal (getf response :model) (dsh.llm.llm:message-source-model source))
+      (unless (equal (getf response :model) (eikonal.harness.llm.llm:message-source-model source))
         (%replay-failure "model does not match assistant source model"))
       (unless (and (vectorp blocks) (= (length blocks) (length content)))
         (%replay-failure "block count mismatch"))
@@ -112,7 +112,7 @@ a foreign or a plain history message rather than a degraded one."
               for index from 0
               do (let* ((block (messages-object value "INVALID_REPLAY_STATE"))
                         (type (getf block :type))
-                        (durable (dsh.llm.llm:content-block-type (aref content index)))
+                        (durable (eikonal.harness.llm.llm:content-block-type (aref content index)))
                         (signature (getf block :signature)))
                    (unless (and (%replay-kind-p type)
                                 (equal (%replay-type-spelling type)
@@ -137,9 +137,9 @@ ON-DEGRADE receives the diagnostic text of metadata that had to be discarded and
 never any message content or signature.  The answer is index-aligned metadata, or
 NIL for foreign, cross-model, or degraded history."
   (handler-case (%validate-replay message model)
-    (dsh.llm.llm:llm-error (condition)
-      (unless (equal (dsh.llm.llm:harness-error-code condition) "INVALID_REPLAY_STATE")
+    (eikonal.harness.llm.llm:llm-error (condition)
+      (unless (equal (eikonal.harness.llm.llm:harness-error-code condition) "INVALID_REPLAY_STATE")
         (error condition))
       (when on-degrade
-        (funcall on-degrade (dsh.llm.llm:harness-error-message condition)))
+        (funcall on-degrade (eikonal.harness.llm.llm:harness-error-message condition)))
       nil)))

@@ -26,7 +26,7 @@
 ;;;;     external edit through the seam, with a write-settle window and a
 ;;;;     `ready'-time reconcile closing the gap between its own load and the
 ;;;;     watcher becoming active.  This port has no file watcher anywhere — the
-;;;;     same boundary DSH.UTIL.HOME-PATHS records — so `watch' and `debounceMs'
+;;;;     same boundary EIKONAL.HARNESS.UTIL.HOME-PATHS records — so `watch' and `debounceMs'
 ;;;;     are not configuration keys here and an external edit is folded in when
 ;;;;     the next write reconciles from disk.  The reconcile itself is kept,
 ;;;;     because it is also what keeps a write from resurrecting a document it
@@ -66,7 +66,7 @@
 ;;;;     component that is a file reports ENOTDIR rather than concluding "no
 ;;;;     credentials yet".
 
-(in-package #:dsh.credentials.credentials-local)
+(in-package #:eikonal.harness.credentials.credentials-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration

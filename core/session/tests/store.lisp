@@ -1,6 +1,6 @@
 ;;;; store.lisp --- publication, teardown, and the durability checkpoint
 
-(in-package #:dsh.core.session/tests)
+(in-package #:eikonal.harness.core.session/tests)
 
 (in-suite session-suite)
 
@@ -450,7 +450,7 @@
   ;; refuses.
   (multiple-value-bind (ctx store) (mount-store)
     (let* ((session (create-session ctx "flag-false"))
-           (serialized (dsh.util.json:json-stringify (session-header session))))
+           (serialized (eikonal.harness.util.json:json-stringify (session-header session))))
       (is (null (getf (session-header session) :is-seeded)))
       (is (search "\"is-seeded\":false" serialized))
       (is (null (search "\"is-seeded\":null" serialized))))

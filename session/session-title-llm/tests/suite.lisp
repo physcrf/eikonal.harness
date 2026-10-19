@@ -7,7 +7,7 @@
 ;;;; own signal — so the timeout cases use a cooperative adapter that waits for
 ;;;; the abort, or a delayed one that outlives the budget, in real time.
 
-(in-package #:dsh.session.session-title-llm/tests)
+(in-package #:eikonal.harness.session.session-title-llm/tests)
 
 (def-suite session-title-llm-suite
   :description "The shared model-backed title policy: route, framing, bounds, assembly, and the deadline.")

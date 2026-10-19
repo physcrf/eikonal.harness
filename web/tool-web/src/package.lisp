@@ -17,26 +17,28 @@
 ;;;; sibling service packages keep the first two, so the framework's shadowed
 ;;;; names never reach this namespace.
 
-(defpackage #:dsh.web.tool-web
+(defpackage #:eikonal.harness.web.tool-web
   (:use #:cl)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error
                 #:harness-error-code
                 #:harness-error-message)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register
-                #:tool-runtime-get)
-  (:import-from #:dsh.core.system-prompt
+                #:tool-runtime-get
+                #:tool-value->json)
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-get-section-order
                 #:system-prompt-section)
-  (:import-from #:dsh.web.web
+  (:import-from #:eikonal.harness.web.web
                 #:+web-service-name+
                 #:make-web-fetch-request
                 #:make-web-search-request
                 #:make-web-search-result
+                #:web-error
                 #:web-fetch-body-content
                 #:web-fetch-body-kind
                 #:web-fetch-result-body
@@ -52,12 +54,12 @@
                 #:web-search-source-snippet
                 #:web-search-source-title
                 #:web-search-source-url)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-object-p)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:assert-never)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-abort
                 #:fuse-abort-signals
                 #:make-abort-signal)

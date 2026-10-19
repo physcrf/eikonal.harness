@@ -1,18 +1,18 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.preset.agent-preset-registry
+(defpackage #:eikonal.harness.preset.agent-preset-registry
   (:use #:cl)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:event-data
                 #:event-type
                 #:session-header-agent-preset)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:make-projection-definition)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-p)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:bind-scope-parent
                 #:scope-of
                 #:scope-parent-of)

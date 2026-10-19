@@ -39,7 +39,7 @@
 ;;;;     the schema's default) absent.  It is still one member under one check, so
 ;;;;     the class names that member rather than any one of the four readings.
 
-(in-package #:dsh.fs.fs-local)
+(in-package #:eikonal.harness.fs.fs-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

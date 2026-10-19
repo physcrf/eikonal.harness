@@ -11,7 +11,7 @@
 ;;;;     Upstream runs `prepareProfileEntries' itself.  This port takes ADMISSION,
 ;;;;     a function of the rows answering `(values ROWS BLOCKED)', so the policy
 ;;;;     (and whatever reads a plugin manifest) belongs to the deploying
-;;;;     composition; DSH.BOOT.APP-BOOT's PREPARE-PROFILE-ENTRIES is what it
+;;;;     composition; EIKONAL.HARNESS.BOOT.APP-BOOT's PREPARE-PROFILE-ENTRIES is what it
 ;;;;     supplies.  A mount without ADMISSION mounts the rows exactly as declared.
 ;;;;   Leak detection reads the reflected store directly
 ;;;;     `leakedServices' iterates Cordis's reflected implementation table, which
@@ -24,7 +24,7 @@
 ;;;;     cause.  A Common Lisp condition has no such shape, so the detail is its
 ;;;;     report; a caller that aggregates failures formats them itself.
 
-(in-package #:dsh.preset.agent-preset-registry)
+(in-package #:eikonal.harness.preset.agent-preset-registry)
 
 (defclass preset-tree (cordis-loader:entry-tree)
   ()

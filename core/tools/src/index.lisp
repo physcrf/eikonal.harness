@@ -79,11 +79,11 @@
 ;;;;     `approveEscalation' takes an approval object, and upstream's
 ;;;;     `escalationApprover' is a structural interface, so the approval service
 ;;;;     satisfies it with no import in either direction.  Common Lisp has no
-;;;;     structural typing, and DSH.SANDBOX's abstract ESCALATION-APPROVER is
+;;;;     structural typing, and EIKONAL.HARNESS.SANDBOX's abstract ESCALATION-APPROVER is
 ;;;;     the seam it left for this ("a tool layer's approval object satisfies it
 ;;;;     by subclassing"), so this file defines that subclass and forwards each
 ;;;;     request to APPROVAL-SERVICE-REQUEST.  The cost is a runtime dependency
-;;;;     on `dsh.interaction.user-approval' where upstream needed a type import.
+;;;;     on `eikonal.harness.interaction.user-approval' where upstream needed a type import.
 ;;;;
 ;;;;   Cancellation is observed, not raced
 ;;;;     The original's pipeline awaits listeners and races them against the
@@ -104,7 +104,7 @@
 ;;;;     `internal/dispatch' diagnostic reports mode :PARALLEL for this event
 ;;;;     where the original reports `emit'.
 
-(in-package #:dsh.core.tools)
+(in-package #:eikonal.harness.core.tools)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary
@@ -115,13 +115,13 @@
 
 A parameter rather than a constant: SBCL compares a constant's new value with the
 old one by EQL when it reloads a fasl, and two strings built from the same text are
-never EQL, so a string constant cannot be reloaded.  See DSH.CORE.SYSTEM-PROMPT's
+never EQL, so a string constant cannot be reloaded.  See EIKONAL.HARNESS.CORE.SYSTEM-PROMPT's
 +PERSONA-PREFIX-SECTION+ for the same note.")
 
 (defconstant +tool-runtime-service-name+ 'tools
   "The name the registry registers under, as a context key.
 
-See DSH.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
 than the original's string: a consumer resolves the service by the name it was
 registered under.")
 
@@ -262,6 +262,18 @@ blocked-by-policy sentence."
 ;;; Materializing a canonical value
 ;;; ---------------------------------------------------------------------------
 
+(defgeneric tool-value->json (value)
+  (:documentation
+   "Convert a tool body's VALUE to the lossless JSON value the registry stores.
+
+The default is identity: a tool that returns a string, plist, or vector already
+speaks the wire model.  A tool with a domain object returns that object and
+specializes this generic; the registry converts exactly once, before schema
+validation, rendering, presentation projection, and materialization, so every
+later stage sees the JSON value and the object itself never reaches the durable
+log.  A conversion that is not lossless is refused by the snapshot, not here.")
+  (:method ((value t)) value))
+
 (defun %snapshot-tool-value (tool-name candidate)
   "Snapshot CANDIDATE as lossless JSON, or signal the canonical output failure.
 
@@ -270,7 +282,8 @@ cannot walk; here a snapshot is total and answers `(values nil nil)' for a lossy
 value, so the two failure routes collapse into one check.  The presence flag is
 what tells a refused value from a legal false, which reads as NIL too and which a
 tool body may well return."
-  (multiple-value-bind (detached present) (snapshot-json-value candidate)
+  (multiple-value-bind (detached present)
+      (snapshot-json-value (tool-value->json candidate))
     (if present
         detached
         (error (make-tool-output-error tool-name (list "value is not lossless JSON"))))))
@@ -311,22 +324,22 @@ untouched while converting everything else into the canonical failure."
 ;;; The escalation bridge
 ;;; ---------------------------------------------------------------------------
 
-(defclass %tools-escalation-approver (dsh.sandbox.sandbox:escalation-approver)
+(defclass %tools-escalation-approver (eikonal.harness.sandbox.sandbox:escalation-approver)
   ((service :initarg :service :reader %tools-escalation-approver-service))
   (:documentation
    "The ESCALATION-APPROVER an approval service satisfies structurally upstream.
 
 `escalationApprover' is a TypeScript interface with one `request' member, so the
-approval service satisfies it with no import in either direction.  DSH.SANDBOX
+approval service satisfies it with no import in either direction.  EIKONAL.HARNESS.SANDBOX
 left this abstract class in its place and documented that a tool layer's approval
 object satisfies it by subclassing, which is what this adapter does: it forwards
 each request to the approval service's own request path, so the audit pair and
 the policy gate stay in one owner."))
 
-(defmethod dsh.sandbox.sandbox:escalation-approver-request
+(defmethod eikonal.harness.sandbox.sandbox:escalation-approver-request
     ((approver %tools-escalation-approver) request)
   "Forward one escalation approval request to the wrapped approval service."
-  (dsh.interaction.user-approval:approval-service-request
+  (eikonal.harness.interaction.user-approval:approval-service-request
    (%tools-escalation-approver-service approver) request))
 
 (defun %escalation-approver (service)
@@ -395,7 +408,7 @@ negative zero."
                      (cond
                        ;; A scalar: JSON has one spelling for it, the writer's.
                        ;; NIL is false, T is true, and the symbol NULL is null.
-                       ((or (null value) (eq value t) (eq value 'null)
+                       ((or (null value) (eq value t) (json-null-p value)
                             (stringp value) (numberp value))
                         (write-string (json-stringify value) out))
                        ((is-plain-json-array value)
@@ -446,7 +459,7 @@ through the pretty printer."
 JavaScript trims a wider class, including the Unicode space characters.  A
 `run_code' description made only of those is treated the same way by both — as
 blank — which is the outcome the original reaches.  A private copy, kept in step
-with the one `dsh.sandbox.sandbox' holds, as this port keeps JS-NUMBER-P in step
+with the one `eikonal.harness.sandbox.sandbox' holds, as this port keeps JS-NUMBER-P in step
 between its own copies.")
 
 (defun %mode-name (mode)
@@ -558,7 +571,7 @@ The pass is LIVE: a guard that registers a further guard while it runs is reache
 by it, which is the original's live iterator.  A single snapshot reader is not
 enough — the table's own reader answers a detached alist — so the newest list is
 re-read before every step and the next unvisited position is taken from it, the
-same shape DSH.CORE.SYSTEM-PROMPT's variable loop uses."
+same shape EIKONAL.HARNESS.CORE.SYSTEM-PROMPT's variable loop uses."
   (let ((table (%tool-layer-guards layer))
         (index 0))
     (loop
@@ -641,7 +654,7 @@ plugin's service is visible from every context.
 
 A lookup here is scoped to the READING plugin's fiber chain, so the read is made
 from the root context — the one context from which a deployment-wide service is
-visible, and the context DSH.CORDIS.TIMER reaches for the same reason.  The root
+visible, and the context EIKONAL.HARNESS.CORDIS.TIMER reaches for the same reason.  The root
 answers NIL for a name it cannot resolve rather than signalling, which is exactly
 the original's `undefined'."
   (cordis:context-get (cordis:context-root ctx) name))
@@ -771,6 +784,11 @@ the port's own signal, and the disposer is what reaches that quiescence."
      (layers :initform nil :accessor %layers)
      (default-mode :initform :native :accessor %default-mode)
      (max-parallel-sub-calls :initform 10 :accessor %max-parallel-sub-calls)
+     ;; The automatic recovery policy: called with the original condition and
+     ;; the execution before TOOL-CALL-FAILED is signalled.  The default retries
+     ;; only a tool that declared the failure retryable; NIL disables automation
+     ;; and leaves the restarts to an explicit handler.
+     (recovery-policy :initform #'retry-declared-tool-failure :accessor %recovery-policy)
      (transport :initform nil :accessor %transport))
   :config #'validate-config
   :provide +tool-runtime-service-name+
@@ -782,6 +800,44 @@ Scoped registrations shadow globals; one visibility resolver feeds presentation,
 lookup, and dispatch.  The prompt registry is a mandatory injection because every
 deployment registers at least the native wire provider, and a non-native mode
 registers two sections besides.")
+
+(defun tool-runtime-recovery-policy (registry)
+  "REGISTRY's automatic recovery policy, or NIL when it has none.
+
+The policy is called with a body failure's original condition and the execution
+before TOOL-CALL-FAILED is signalled.  It may invoke any of the recovery restarts;
+returning NIL lets the signal reach ordinary handlers and then the canonical error
+result.  See RECOVERY.LISP."
+  (%recovery-policy registry))
+
+(defun (setf tool-runtime-recovery-policy) (policy registry)
+  "Replace REGISTRY's automatic recovery policy.
+
+NIL disables automation without disabling the restarts: a handler bound around
+TOOL-RUNTIME-EXECUTE can still invoke them.  The default policy retries only a
+tool that declared the failure retryable."
+  (setf (%recovery-policy registry) policy))
+
+(defmethod print-object ((registry tool-runtime) stream)
+  "Print REGISTRY as its presentation mode and whether automation is on."
+  (print-unreadable-object (registry stream :type t :identity t)
+    (format stream "mode=~(~a~) recovery=~(~a~)"
+            (%default-mode registry)
+            (if (%recovery-policy registry) :on :off))))
+
+(defmethod describe-object ((registry tool-runtime) stream)
+  "Describe REGISTRY's mode, recovery policy, and global tool names for the REPL."
+  (format stream "~&~a~%  mode: ~(~a~)~%  recovery: ~a~%  max parallel sub-calls: ~d~%"
+          registry
+          (%default-mode registry)
+          (if (%recovery-policy registry) "on" "off")
+          (%max-parallel-sub-calls registry))
+  (when (%layers registry)
+    (let ((names (loop for cell in (named-entries-entries
+                                    (%tool-layer-tools
+                                     (scoped-layers-global (%layers registry))))
+                       collect (car cell))))
+      (format stream "  global tools (~d): ~{~a~^, ~}~%" (length names) names))))
 
 (defmethod initialize-instance :after ((registry tool-runtime) &key &allow-other-keys)
   "Build the layer store, cache the config, and wire the prompt contributions.
@@ -976,7 +1032,7 @@ the `mode' config field instead.  Answers the exact disposer that restores the
 deployment default.
 
 CTX is the registering context — the port's answer for the original's traceable
-`this.ctx`, which Cordis rebinds to the caller; see DSH.CORE.SYSTEM-PROMPT for the
+`this.ctx`, which Cordis rebinds to the caller; see EIKONAL.HARNESS.CORE.SYSTEM-PROMPT for the
 convention.  It is what decides both which scope hears the new presentation and
 which fiber owns the registration."
   (when (null (scope-of ctx))
@@ -1103,7 +1159,7 @@ an absent definition does."
   "DEFINITION projected onto the one tool schema its consumers share.
 
 The shape is `(:NAME TEXT :DESCRIPTION TEXT :PARAMETERS SCHEMA)', which is what
-DSH.CORE.SYSTEM-PROMPT's tool providers answer and what a request header carries
+EIKONAL.HARNESS.CORE.SYSTEM-PROMPT's tool providers answer and what a request header carries
 in its `:TOOLS' — one shape, as upstream has one interface.
 
 DETACH decides whether the parameter object is snapshotted, which is what keeps
@@ -1201,7 +1257,7 @@ known name plus it."
 CTX decides the layer — the context-global one, or the one for CTX's scope — and
 owns the registration: the port's answer for the original's traceable `this.ctx`,
 which Cordis rebinds to the caller and which a Common Lisp call passes explicitly
-(see DSH.CORE.SYSTEM-PROMPT).  Passing a scoped context is what makes a tool
+(see EIKONAL.HARNESS.CORE.SYSTEM-PROMPT).  Passing a scoped context is what makes a tool
 visible to that scope alone; a scoped tool shadows a global of the same name.
 
 A duplicate within one layer and the reserved `run_code' name are refused here
@@ -1463,25 +1519,44 @@ approval channel."
                              :reason (format nil "tool ~s requires approval, but the call has no agent to route it through" name))
              :approval-cancelled nil))
       (t
-       (let ((outcome (approval-service-request
-                       approval
-                       (append (list :agent (getf exec :agent)
-                                     :tool-name name
-                                     :call-id (getf exec :call-id))
-                               (when (getf ask :reason) (list :reason (getf ask :reason)))
-                               (list :signal (getf exec :signal))))))
-         (case outcome
-           (:allowed-once (list :decision (list :kind :allow) :approval-cancelled nil))
-           (:rejected (list :decision (list :kind :deny
-                                            :reason (format nil "the user rejected tool ~s" name))
-                            :approval-cancelled nil))
-           (:cancelled (list :decision (list :kind :deny
-                                             :reason (format nil "approval for tool ~s was cancelled" name))
-                             :approval-cancelled t))
-           (:unavailable (list :decision (list :kind :deny
-                                               :reason (format nil "tool ~s requires approval, but no approval channel is available" name))
-                               :approval-cancelled nil))
-           (t (assert-never outcome "ApprovalOutcome"))))))))
+       (let ((request (append (list :agent (getf exec :agent)
+                                    :tool-name name
+                                    :call-id (getf exec :call-id))
+                              (when (getf ask :reason) (list :reason (getf ask :reason)))
+                              (list :signal (getf exec :signal))))
+             (last-outcome nil))
+         (labels ((ask (attempt)
+                    (restart-case
+                        (let ((outcome (approval-service-request approval request)))
+                          (setf last-outcome outcome)
+                          (when (member outcome '(:rejected :cancelled :unavailable))
+                            (signal 'tool-approval-refused
+                                    :outcome outcome
+                                    :tool-name name
+                                    :call-id (getf exec :call-id)
+                                    :attempt attempt))
+                          outcome)
+                      (retry-approval ()
+                        :report "Ask the approval channel again"
+                        (if (>= attempt *max-approval-retries*)
+                            (or last-outcome :unavailable)
+                            (ask (1+ attempt))))
+                      (deny-approval ()
+                        :report "Deny this tool call without asking again"
+                        :rejected))))
+           (let ((outcome (ask 0)))
+             (case outcome
+               (:allowed-once (list :decision (list :kind :allow) :approval-cancelled nil))
+               (:rejected (list :decision (list :kind :deny
+                                                :reason (format nil "the user rejected tool ~s" name))
+                                :approval-cancelled nil))
+               (:cancelled (list :decision (list :kind :deny
+                                                 :reason (format nil "approval for tool ~s was cancelled" name))
+                                 :approval-cancelled t))
+               (:unavailable (list :decision (list :kind :deny
+                                                   :reason (format nil "tool ~s requires approval, but no approval channel is available" name))
+                                   :approval-cancelled nil))
+               (t (assert-never outcome "ApprovalOutcome"))))))))))
 
 (defun create-execution (registry input)
   "Materialize INPUT into a fresh execution, or the final result that ends it early.
@@ -1493,7 +1568,7 @@ terminates here: pre-execute listeners, approval `ask', and guards must never
 observe — let alone approve — a call that can only fail.  Its pre-dispatch abort
 still wins, because a collapse must not turn an already-cancelled call into a
 different failure."
-  (let* ((token (make-symbol "dsh.tool.execution"))
+  (let* ((token (make-symbol "eikonal.harness.tool.execution"))
          (call-id (getf input :call-id))
          (name (getf input :name))
          (agent (getf input :agent))
@@ -1509,6 +1584,10 @@ different failure."
                              :call-id call-id
                              :root-call-id (or (getf input :root-call-id) call-id)
                              :name name
+                             ;; Snapshot the tool's own recovery declaration;
+                             ;; a later re-registration must not change what
+                             ;; this already-dispatched call retries.
+                             :retryable (and visible (%field visible "retryable"))
                              :signal signal)
                        (when agent (list :agent agent))
                        (when parent (list :parent parent))
@@ -1547,25 +1626,25 @@ different failure."
               (cond
                 (collapsed
                  (if (abort-signal-aborted-p signal)
-                     (list :kind :final-result :exec exec
-                           :result (tool-aborted-before-dispatch-result))
+                     (make-tool-stage :final-result :exec exec
+                                      :result (tool-aborted-before-dispatch-result))
                      ;; The name IS visible, so the denial carries the route the
                      ;; model must take instead.  Without it the model reads a
                      ;; bare `unknown tool' for a tool the prompt just declared
                      ;; and concludes the deployment is broken.
-                     (list :kind :final-result :exec exec
-                           :result (%error-result
-                                    (make-tool-not-found-error
-                                     name
-                                     (format nil "only `~a` is callable directly — call `~a` from inside a `~a` program instead"
-                                             +run-code-name+ name +run-code-name+))))))
-                (t (list :kind :ready :exec exec)))))
+                     (make-tool-stage :final-result :exec exec
+                                      :result (%error-result
+                                               (make-tool-not-found-error
+                                                name
+                                                (format nil "only `~a` is callable directly — call `~a` from inside a `~a` program instead"
+                                                        +run-code-name+ name +run-code-name+))))))
+                (t (make-tool-stage :ready :exec exec)))))
         (error (condition)
           (let ((exec (%with-field base :arguments nil)))
             (setf (gethash exec (%content-finalizers registry)) (finalizer-for)
                   (gethash exec (%content-projectors registry)) (projector-for))
-            (list :kind :final-result :exec exec
-                  :result (%error-result condition))))))))
+            (make-tool-stage :final-result :exec exec
+                             :result (%error-result condition))))))))
 
 (defun prepare-execution (registry input next)
   "Snapshot INPUT and run the ordered pre-execute and guard stages.
@@ -1574,13 +1653,13 @@ NEXT receives the scheduler step the caller should take, which is the original's
 continuation: `execute' completes the pipeline from it, while the staged
 scheduler's PREPARE answers it unchanged."
   (let ((created (create-execution registry input)))
-    (unless (eq (getf created :kind) :ready)
+    (unless (eq (tool-stage-kind created) :ready)
       (return-from prepare-execution (funcall next created)))
-    (let ((exec (getf created :exec)))
+    (let ((exec (tool-stage-exec created)))
       (when (caller-cancelled-p registry exec)
         (return-from prepare-execution
-          (funcall next (list :kind :final-result :exec exec
-                              :result (tool-aborted-before-dispatch-result)))))
+          (funcall next (make-tool-stage :final-result :exec exec
+                                         :result (tool-aborted-before-dispatch-result)))))
       (handler-case
           (let* ((carrier (scope-target (cordis:service-ctx registry) registry (getf exec :agent)))
                  (gate (cordis:context-waterfall
@@ -1597,11 +1676,11 @@ scheduler's PREPARE answers it unchanged."
               ;; abort observed after a decision that did not come from the
               ;; approval channel is the ordinary check below.
               ((and (caller-cancelled-p registry exec) (getf resolution :approval-cancelled))
-               (funcall next (list :kind :post-result :exec exec
-                                   :result (tool-aborted-before-dispatch-result))))
+               (funcall next (make-tool-stage :post-result :exec exec
+                                              :result (tool-aborted-before-dispatch-result))))
               ((eq (getf decision :kind) :cancel)
-               (funcall next (list :kind :post-result :exec exec
-                                   :result (tool-aborted-before-dispatch-result))))
+               (funcall next (make-tool-stage :post-result :exec exec
+                                              :result (tool-aborted-before-dispatch-result))))
               (t
                (let ((reason (if (eq (getf decision :kind) :allow)
                                  (guard-reason registry exec)
@@ -1612,27 +1691,32 @@ scheduler's PREPARE answers it unchanged."
                  (cond
                    (reason
                     (funcall next
-                             (list :kind :post-result :exec exec
-                                   :result (materialize-final-result
-                                            (list :content (vector (list :type :text
-                                                                         :text (format nil "Error: ~a" reason)))
-                                                  :is-error t
-                                                  :error (list* :message reason
-                                                                        (when info (list :info info))))))))
+                             (make-tool-stage :post-result :exec exec
+                                              :result (materialize-final-result
+                                                       (list :content (vector (list :type :text
+                                                                                    :text (format nil "Error: ~a" reason)))
+                                                             :is-error t
+                                                             :error (list* :message reason
+                                                                           (when info (list :info info))))))))
                    ((caller-cancelled-p registry exec)
-                    (funcall next (list :kind :post-result :exec exec
-                                        :result (tool-aborted-before-dispatch-result))))
-                   (t (funcall next (list :kind :dispatch :exec exec))))))))
+                    (funcall next (make-tool-stage :post-result :exec exec
+                                                   :result (tool-aborted-before-dispatch-result))))
+                   (t (funcall next (make-tool-stage :dispatch :exec exec))))))))
         (error (condition)
-          (funcall next (list :kind :final-result :exec exec
-                              :result (%error-result condition))))))))
+          (funcall next (make-tool-stage :final-result :exec exec
+                                         :result (%error-result condition))))))))
 
 (defun dispatch-tool-body (registry exec)
   "Dispatch the registered body with the original caller signal fused back in.
 
 Cancellation never abandons the body: a started call runs to completion inside
 this function before its outcome becomes ABORTED, and the fusion means an
-around-wrapper's replacement signal cannot detach caller cancellation."
+around-wrapper's replacement signal cannot detach caller cancellation.
+
+A body failure first signals TOOL-CALL-FAILED from inside three restarts —
+RETRY-TOOL-CALL, CONTINUE-TOOL-CALL, and ABORT-TOOL-CALL.  With no handler the
+signal returns and the canonical error result is produced exactly as before; a
+handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
   (let* ((state (%cancellation-state registry exec))
          (wrapper-signal (getf exec :signal))
          (fused (%fuse-tool-signals (getf state :caller-signal) wrapper-signal))
@@ -1641,21 +1725,80 @@ around-wrapper's replacement signal cannot detach caller cancellation."
       (funcall (getf fused :dispose))
       (return-from dispatch-tool-body (tool-aborted-before-dispatch-result)))
     (setf (getf exec :signal) signal)
-    (unwind-protect
-         (handler-case
-             (let ((tool (resolve-execution registry (getf exec :name) (getf exec :agent)
-                                            (not (null (getf exec :parent))))))
-               (unless tool
-                 (error (make-tool-not-found-error (getf exec :name))))
-               (setf (getf state :body-invoked) t)
-               (let* ((returned (funcall (%tool-execute tool) (getf exec :arguments) exec))
-                      (result (create-success-result registry exec tool returned)))
-                 (if (abort-signal-aborted-p signal)
-                     (tool-aborted-result result)
-                     result)))
-           (error (condition) (%error-result condition)))
-      (funcall (getf fused :dispose))
-      (setf (getf exec :signal) wrapper-signal))))
+    (labels ((resolve-tool ()
+               (or (resolve-execution registry (getf exec :name) (getf exec :agent)
+                                      (not (null (getf exec :parent))))
+                   (error (make-tool-not-found-error (getf exec :name)))))
+             (succeed (tool value)
+               (handler-case
+                   (let ((result (create-success-result registry exec tool value)))
+                     (if (abort-signal-aborted-p signal)
+                         (tool-aborted-result result)
+                         result))
+                 (error (condition) (%error-result condition))))
+             (attempt (number)
+               (restart-case
+                   (handler-case
+                       (let* ((tool (resolve-tool))
+                              (returned nil)
+                              (failure nil))
+                         (handler-case
+                             (progn
+                               (setf (getf state :body-invoked) t)
+                               (setf returned
+                                     (funcall (%tool-execute tool)
+                                              (getf exec :arguments) exec)))
+                           (error (cause)
+                             ;; The registry's policy gets the first chance to
+                             ;; recover; a policy failure must not replace the
+                             ;; body's own failure, so it is contained.  A
+                             ;; restart it invokes unwinds past this clause.
+                             (unless (abort-signal-aborted-p signal)
+                               (let ((policy (tool-runtime-recovery-policy registry)))
+                                 (when policy
+                                   (handler-case (funcall policy cause exec)
+                                     (error () nil)))))
+                             (signal 'tool-call-failed
+                                     :cause cause :exec exec :attempt number)
+                             (setf failure cause)))
+                         (if failure
+                             (%error-result failure)
+                             (succeed tool returned)))
+                     (error (condition) (%error-result condition)))
+                 (retry-tool-call (&optional reason)
+                   :report "Retry this tool call"
+                   (declare (ignore reason))
+                   (if (>= number *max-tool-retry-attempts*)
+                       (%error-result
+                        (make-condition 'tool-retry-exhausted-error
+                                        :tool-name (getf exec :name)
+                                        :attempts (1+ number)
+                                        :message (format nil
+                                                         "tool ~s still failed after ~d attempts"
+                                                         (getf exec :name)
+                                                         (1+ number))))
+                       (progn
+                         ;; A failed attempt may already have deferred contexts;
+                         ;; keeping them would duplicate the note once the retry
+                         ;; succeeds.
+                         (let ((deferred (%deferred-contexts-of registry exec)))
+                           (setf (fill-pointer deferred) 0))
+                         (attempt (1+ number)))))
+                 (continue-tool-call (value)
+                   :report "Use a supplied value as this tool call's result"
+                   (handler-case
+                       (succeed (resolve-tool) value)
+                     (error (condition) (%error-result condition))))
+                 (abort-tool-call (&optional (message "tool call aborted by a recovery handler")
+                                             (code "TOOL_RECOVERY_ABORTED"))
+                   :report "Abort this tool call with a recovery error"
+                   (%error-result
+                    (make-condition 'tool-recovery-aborted-error
+                                    :message message :code code))))))
+      (unwind-protect
+           (attempt 0)
+        (funcall (getf fused :dispose))
+        (setf (getf exec :signal) wrapper-signal)))))
 
 (defun dispatch-scheduled-execution (registry exec)
   "Run around-dispatch and the body, then carry deferred context onto the result.
@@ -1676,13 +1819,13 @@ is already final."
                            (mark-canonical registry exec
                                            (%with-field normalized :additional-contexts
                                                         (%merge-contexts deferred (getf normalized :additional-contexts)))))))
-          (list :kind :post-result
-                :result (if (and (caller-cancelled-p registry exec)
-                                 (not (getf carried :is-error)))
-                            (cancellation-result registry exec carried)
-                            carried))))
+          (make-tool-stage :post-result
+                           :result (if (and (caller-cancelled-p registry exec)
+                                            (not (getf carried :is-error)))
+                                       (cancellation-result registry exec carried)
+                                       carried))))
     (error (condition)
-      (list :kind :final-result :result (%error-result condition)))))
+      (make-tool-stage :final-result :result (%error-result condition)))))
 
 (defun post-execute (registry exec result)
   "Run the `tools/post-execute' waterfall and apply its decision.
@@ -1804,22 +1947,28 @@ outcome."
          (final (handler-case
                     (materialize-final-result (apply-final-content registry exec materialized))
                   (error (condition) (materialize-final-result (%error-result condition))))))
+    ;; Observers still receive the frozen wire plist; the caller gets the typed
+    ;; view, which the scheduler's consumers already speak.
     (notify-result registry exec final)
-    final))
+    (tool-result-from-plist final)))
 
 (defun complete-scheduled-execution (registry prepared)
   "Complete the pipeline from the scheduler step PREPARE answered."
-  (case (getf prepared :kind)
+  (case (tool-stage-kind prepared)
     (:dispatch
-     (let ((dispatched (dispatch-scheduled-execution registry (getf prepared :exec))))
-       (if (eq (getf dispatched :kind) :post-result)
-           (finalize-scheduled-execution registry (getf prepared :exec) (getf dispatched :result))
-           (finish-scheduled-execution registry (getf prepared :exec) (getf dispatched :result)))))
+     (let ((dispatched (dispatch-scheduled-execution registry (tool-stage-exec prepared))))
+       (if (eq (tool-stage-kind dispatched) :post-result)
+           (finalize-scheduled-execution registry (tool-stage-exec prepared)
+                                        (tool-stage-result dispatched))
+           (finish-scheduled-execution registry (tool-stage-exec prepared)
+                                       (tool-stage-result dispatched)))))
     (:post-result
-     (finalize-scheduled-execution registry (getf prepared :exec) (getf prepared :result)))
+     (finalize-scheduled-execution registry (tool-stage-exec prepared)
+                                  (tool-stage-result prepared)))
     (:final-result
-     (finish-scheduled-execution registry (getf prepared :exec) (getf prepared :result)))
-    (t (assert-never (getf prepared :kind) "scheduled tool preparation"))))
+     (finish-scheduled-execution registry (tool-stage-exec prepared)
+                                 (tool-stage-result prepared)))
+    (t (assert-never (tool-stage-kind prepared) "scheduled tool preparation"))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The staged scheduler, and the one entry point
@@ -1842,23 +1991,35 @@ function is how a Common Lisp caller reaches a staged interface.
              answer what stage follows
   :DISPATCH  run only the around-dispatch and body stage
   :FINALIZE  run post-execute and the tool-owned content transform, then
-             materialize and notify
+             materialize and notify; answers a TOOL-RESULT
   :FINISH    run the content transform, then materialize and notify, without
-             post-execute"
+             post-execute; answers a TOOL-RESULT
+
+PREPARE and DISPATCH answer their stage plists.  The two terminal stages answer
+the typed view, which is what the agent loop and the `run_code' bridge consume;
+TOOL-RUNTIME-EXECUTE converts that view back for the public plist boundary."
   (list :prepare (lambda (input) (prepare-scheduled-execution registry input))
         :dispatch (lambda (exec) (dispatch-scheduled-execution registry exec))
         :finalize (lambda (exec result) (finalize-scheduled-execution registry exec result))
         :finish (lambda (exec result) (finish-scheduled-execution registry exec result))))
 
-(defun tool-runtime-execute (registry input)
+(defun tool-runtime-execute (registry input &key (result-form :plist))
   "Execute one same-process call through every pipeline stage.
 
 INPUT is a plist of `:CALL-ID', `:NAME', `:ARGUMENTS', `:SIGNAL', and optionally
 `:ROOT-CALL-ID', `:SCHEMA', `:AGENT', and `:PARENT'.  The registry assigns the
-correlation token before policy begins.  Answers the materialized final result —
-the same frozen outcome final observers receive."
-  (prepare-execution registry input
-                     (lambda (prepared) (complete-scheduled-execution registry prepared))))
+correlation token before policy begins.
+
+RESULT-FORM is `:PLIST' (the default) for the wire result the durable log and
+`tools/result' observers expect, or `:TYPED' for the TOOL-RESULT view.  A caller
+that wants the accessors opts in; no existing caller changes."
+  (let ((result (prepare-execution
+                 registry input
+                 (lambda (prepared)
+                   (complete-scheduled-execution registry prepared)))))
+    (ecase result-form
+      (:plist (tool-result-to-plist result))
+      (:typed result))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The run_code bridge
@@ -2089,16 +2250,17 @@ execution is read by nobody once it has settled.  Only an authoritative nested
 success can conclude the enclosing run.  A successful image-bearing result is
 carried as a fresh plugin-sourced message, because an image cannot ride a
 text-only tool result."
-  (when (and (not (getf result :is-error))
-             (some (lambda (block) (eq :image (content-block-type block)))
-                   (getf result :content)))
-    (funcall (getf exec :defer-context)
-             (create-user-message (getf result :content)
-                                  (list :kind :ptc-mode))))
-  (dolist (context (coerce (%contexts (getf result :additional-contexts)) 'list))
-    (funcall (getf exec :defer-context) context))
-  (when (getf result :concludes-turn)
-    (funcall (getf exec :conclude-turn))))
+  (let ((result (tool-result-from-plist result)))
+    (when (and (not (tool-result-is-error-p result))
+               (some (lambda (block) (eq :image (content-block-type block)))
+                     (tool-result-content result)))
+      (funcall (getf exec :defer-context)
+               (create-user-message (tool-result-content result)
+                                    (list :kind :ptc-mode))))
+    (dolist (context (coerce (%contexts (tool-result-additional-contexts result)) 'list))
+      (funcall (getf exec :defer-context) context))
+    (when (tool-result-concludes-turn-p result)
+      (funcall (getf exec :conclude-turn)))))
 
 (defun %append-ptc-settle (parent agent name sub-call-id normalized result shape-dispatch-log)
   "Append the sub-dispatch's settle event, whose content the log waterfall may reshape.
@@ -2108,13 +2270,14 @@ value, and the model sees neither.  The logged arguments are the sibling parse o
 the dispatched value — byte-identical JSON, a separate cons — so a tool that
 mutates its own arguments cannot desync the record from what it actually
 received."
-  (let ((logged (funcall shape-dispatch-log
-                         (list :exec parent
-                               :agent agent
-                               :sub-call-id sub-call-id
-                               :name name
-                               :is-error (getf result :is-error)
-                               :content (getf result :content)))))
+  (let* ((result (tool-result-from-plist result))
+         (logged (funcall shape-dispatch-log
+                          (list :exec parent
+                                :agent agent
+                                :sub-call-id sub-call-id
+                                :name name
+                                :is-error (tool-result-is-error-p result)
+                                :content (tool-result-content result)))))
     (session-append
      (agent-session agent) :tool/ptc-dispatch
      (append (list :root-call-id (getf parent :root-call-id)
@@ -2122,8 +2285,8 @@ received."
                    :sub-call-id sub-call-id
                    :name name
                    :arguments (getf normalized :logged)
-                   :is-error (getf result :is-error))
-             (let ((info (getf (getf result :error) :info)))
+                   :is-error (tool-result-is-error-p result))
+             (let ((info (tool-result-error-info result)))
                (when info (list :error info)))
              (list :content logged)))))
 
@@ -2145,17 +2308,19 @@ sequential host cannot have (see the file header)."
                             :arguments (getf normalized :logged))))
     (let ((prepared (funcall (getf scheduler :prepare) input)))
       (multiple-value-bind (kind result exec)
-          (if (eq (getf prepared :kind) :dispatch)
-              (let ((dispatched (funcall (getf scheduler :dispatch) (getf prepared :exec))))
-                (values (getf dispatched :kind)
-                        (getf dispatched :result)
-                        (getf prepared :exec)))
-              (values (getf prepared :kind)
-                      (getf prepared :result)
-                      (getf prepared :exec)))
-        (let ((final (if (eq kind :post-result)
-                         (funcall (getf scheduler :finalize) exec result)
-                         (funcall (getf scheduler :finish) exec result))))
+          (if (eq (tool-stage-kind prepared) :dispatch)
+              (let ((dispatched (funcall (getf scheduler :dispatch)
+                                         (tool-stage-exec prepared))))
+                (values (tool-stage-kind dispatched)
+                        (tool-stage-result dispatched)
+                        (tool-stage-exec prepared)))
+              (values (tool-stage-kind prepared)
+                      (tool-stage-result prepared)
+                      (tool-stage-exec prepared)))
+        (let ((final (tool-result-from-plist
+                      (if (eq kind :post-result)
+                          (funcall (getf scheduler :finalize) exec result)
+                          (funcall (getf scheduler :finish) exec result)))))
           (%forward-ptc-result parent final)
           (when agent
             (%append-ptc-settle parent agent name sub-call-id normalized final shape-dispatch-log))
@@ -2188,11 +2353,11 @@ ended rather than handing the program a value from a run that no longer exists."
         (when (abort-signal-aborted-p run-signal)
           (error 'run-over-result-discarded-error
                  :reason (abort-signal-reason run-signal) :name name))
-        (if (getf result :is-error)
+        (if (tool-result-is-error-p result)
             ;; The program sees the message and the binding name only: native
             ;; content and internal error metadata stay outside its contract.
-            (error "~a" (getf (getf result :error) :message))
-            (getf result :value))))))
+            (error "~a" (getf (tool-result-error result) :message))
+            (tool-result-value result))))))
 
 (defun %run-code-cwd (agent signal)
   "The Session's current working directory for a run_code program, or NIL.

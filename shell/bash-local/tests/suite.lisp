@@ -5,7 +5,7 @@
 ;;;; case never leaves a process behind.  The spill directory is one scratch tree
 ;;;; for the whole run.
 
-(in-package #:dsh.shell.bash-local/tests)
+(in-package #:eikonal.harness.shell.bash-local/tests)
 
 (def-suite bash-local-suite
   :description "The local bash executor: foreground runs, deadlines and cause classification, resolved specs, and background process handles.")
@@ -121,7 +121,7 @@
 
 Answers (VALUES CTX BASH PROVIDER)."
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'dsh.subprocess.subprocess-local:local-subprocess-runtime)
+    (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
     (setf (local-subprocess-runtime-internals (subprocess-provider ctx))
           (list :spill-dir *spill-dir*))
     (plug ctx 'local-bash-executor (apply #'config overrides))

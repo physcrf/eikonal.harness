@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.schedule.tool-schedule/tests
+(defpackage #:eikonal.harness.schedule.tool-schedule/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.schedule.tool-schedule
+  (:import-from #:eikonal.harness.schedule.tool-schedule
                 #:schedule-tool-error
                 #:schedule-tool-error-code
                 #:schedule-tool-error-message

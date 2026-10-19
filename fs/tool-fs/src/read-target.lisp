@@ -11,11 +11,11 @@
 ;;;;     tool execution is a plist whose `:AGENT' member is either a live AGENT
 ;;;;     object or the structural plist a test passes, so SESSION-CWD narrows both
 ;;;;     and the fs/observed actor carries the session plist the policy seam reads
-;;;;     (see DSH.FS.TOOL-STR-REPLACE-EDITOR for the same narrowing).
+;;;;     (see EIKONAL.HARNESS.FS.TOOL-STR-REPLACE-EDITOR for the same narrowing).
 ;;;;   `stat(target, exec.signal)' is positional
 ;;;;     The filesystem seam keeps the original's bare optional signal.
 
-(in-package #:dsh.fs.tool-fs)
+(in-package #:eikonal.harness.fs.tool-fs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the model's arguments
@@ -31,7 +31,7 @@
 
 (defun %nullish (value)
   "VALUE with the JSON null folded into NIL, the original's `value ?? fallback'."
-  (if (eq value 'null) nil value))
+  (if (json-null-p value) nil value))
 
 (defparameter +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
   "The characters the tools trim where the original calls `trim()'.")

@@ -19,7 +19,7 @@
 ;;;;     is written once here — the first component loaded — and every base method
 ;;;;     reaches it.
 
-(in-package #:dsh.shell.shell)
+(in-package #:eikonal.harness.shell.shell)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

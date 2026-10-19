@@ -1,6 +1,6 @@
 ;;;; corpus.lisp --- the live-preferred corpus
 
-(in-package #:dsh.session-query.session-query/tests)
+(in-package #:eikonal.harness.session-query.session-query/tests)
 
 (in-suite session-query-suite)
 

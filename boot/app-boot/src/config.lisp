@@ -11,7 +11,7 @@
 ;;;; directory and its prefix, so `my-cordis.lisp` becomes
 ;;;; `my-cordis.snapshot.lisp`, exactly as `my-cordis.yml` does upstream.
 
-(in-package #:dsh.boot.app-boot)
+(in-package #:eikonal.harness.boot.app-boot)
 
 (defparameter +replay-suffix+ "cordis.lisp"
   "Basename suffix a replay run replaces.")

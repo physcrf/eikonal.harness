@@ -7,13 +7,13 @@
 ;;;; The imports are the seam this backend registers a provider on and the shared
 ;;;; in-process driver it answers every start through.
 
-(defpackage #:dsh.subagent.subagent-spawn-in-process
+(defpackage #:eikonal.harness.subagent.subagent-spawn-in-process
   (:use #:cl)
-  (:import-from #:dsh.subagent.subagent
+  (:import-from #:eikonal.harness.subagent.subagent
                 #:+subagents-service-name+
                 #:make-subagent-provider
                 #:subagent-runtime-register-provider)
-  (:import-from #:dsh.subagent.subagent
+  (:import-from #:eikonal.harness.subagent.subagent
                 #:start-in-process-run)
   (:export
    #:+spawn-provider-name+

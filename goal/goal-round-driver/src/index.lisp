@@ -27,7 +27,7 @@
 ;;;;     begin, so the collection is gone and the cancel-and-stale walk remains.
 ;;;;   `isDeepStrictEqual' is DEEP-EQUAL-JSON
 ;;;;     The queued-record comparison is over JSON data, which is what
-;;;;     DSH.UTIL.VALUES compares.
+;;;;     EIKONAL.HARNESS.UTIL.VALUES compares.
 ;;;;   `value instanceof Error ? value.message : String(value)' is PRINC-TO-STRING
 ;;;;     A condition prints as its report, which is the message a caller logs.
 ;;;;   `isGoalRoundSource' guards the round with a positivity test
@@ -35,7 +35,7 @@
 ;;;;     must be an integer before the comparison, so a source that omits it is
 ;;;;     merely not a goal-round source rather than an error.
 
-(in-package #:dsh.goal.goal-round-driver)
+(in-package #:eikonal.harness.goal.goal-round-driver)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns

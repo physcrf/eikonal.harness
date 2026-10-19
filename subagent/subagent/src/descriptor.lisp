@@ -27,7 +27,7 @@
 ;;;;   `-0' is not a separate case
 ;;;;     See depth.lisp.  No member here compares against -0, so none is ported.
 
-(in-package #:dsh.subagent.subagent)
+(in-package #:eikonal.harness.subagent.subagent)
 
 (defconstant +subagent-descriptor-version+ 3
   "The current descriptor format version, stamped into every appended event.")

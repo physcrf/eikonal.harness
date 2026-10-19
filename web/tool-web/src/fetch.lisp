@@ -14,7 +14,7 @@
 ;;;;   `assertNever' becomes ASSERT-NEVER
 ;;;;     The closed `WebFetchBody' union is a kind-tagged structure in the seam,
 ;;;;     but the tool value carries the same two wire spellings, and an
-;;;;     unreachable third kind signals DSH.UTIL.VALUES's own condition through
+;;;;     unreachable third kind signals EIKONAL.HARNESS.UTIL.VALUES's own condition through
 ;;;;     ASSERT-NEVER rather than a bare `Error'.
 ;;;;   The conversion memo is a weak identity table
 ;;;;     `renderCache' is a `WeakMap' keyed first on the frozen result value and
@@ -26,7 +26,7 @@
 ;;;;     `fetchMaxOutputChars' caps the source converted synchronously and then
 ;;;;     the complete output, exactly as upstream applies it.
 
-(in-package #:dsh.web.tool-web)
+(in-package #:eikonal.harness.web.tool-web)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration
@@ -235,6 +235,38 @@ Answers the view plist, or NIL (generic card) on failure or malformed meta."
               "body" (append (list "required" t) (%fetch-body-schema))
               "truncated" (list "type" "boolean" "required" t))))
 
+;;; ---------------------------------------------------------------------------
+;;; The typed value
+;;; ---------------------------------------------------------------------------
+;;; The body owns structs; the registry's `tool-value->json' codec turns them
+;;; into wire plists exactly once, before schema validation and rendering.  The
+;;; outer codec calls the protocol for its body member, so composition stays
+;;; explicit.
+
+(defstruct (fetch-body (:constructor make-fetch-body (kind content)))
+  "One fetched body: `\"html\"' or `\"text\"', and its content."
+  (kind "text" :read-only t :type string)
+  (content "" :read-only t :type string))
+
+(defstruct (fetch-value (:constructor make-fetch-value (&key url status-code body truncated)))
+  "One successful `web_fetch' value, as the tool body produces it."
+  (url "" :read-only t :type string)
+  (status-code nil :read-only t)
+  (body nil :read-only t :type (or null fetch-body))
+  (truncated nil :read-only t :type boolean))
+
+(defmethod tool-value->json ((value fetch-body))
+  "Convert VALUE to the `body' object the output schema declares."
+  (list "kind" (fetch-body-kind value)
+        "content" (fetch-body-content value)))
+
+(defmethod tool-value->json ((value fetch-value))
+  "Convert VALUE to the `web_fetch' wire value."
+  (list "url" (fetch-value-url value)
+        "statusCode" (fetch-value-status-code value)
+        "body" (tool-value->json (fetch-value-body value))
+        "truncated" (fetch-value-truncated value)))
+
 (defun %fetch-tool (ctx timeout-ms max-output-chars)
   "Build the registry-ready `web_fetch' definition bound to CTX."
   (let ((runtime (cordis:context-get ctx +web-service-name+)))
@@ -256,22 +288,29 @@ Answers the view plist, or NIL (generic card) on failure or malformed meta."
       :timeout-ms timeout-ms
       ;; Provider reads do not mutate parent-agent state.
       :is-concurrency-safe (lambda (args) (declare (ignore args)) t)
+      ;; A transport failure is worth one more attempt; every other refusal
+      ;; (blocked URL, unsupported type, too large) is deterministic and would
+      ;; repeat identically.  The registry retries this declared failure once.
+      :retryable (lambda (cause)
+                   (and (typep cause 'web-error)
+                        (equal (harness-error-code cause) "WEB_PROVIDER_ERROR")))
       :execute (lambda (args exec)
                  (let* ((input (parse-fetch-args args))
                         (result (web-runtime-fetch
                                  runtime
                                  (make-web-fetch-request :url (getf input :url))
                                  (getf exec :signal))))
-                   (list "url" (web-fetch-result-url result)
-                         "statusCode" (web-fetch-result-status-code result)
-                         "body" (if (eq (web-fetch-body-kind (web-fetch-result-body result)) :html)
-                                    (list "kind" "html"
-                                          "content" (web-fetch-body-content
-                                                     (web-fetch-result-body result)))
-                                    (list "kind" "text"
-                                          "content" (web-fetch-body-content
-                                                     (web-fetch-result-body result))))
-                         "truncated" (and (web-fetch-result-truncated result) t))))
+                   (make-fetch-value
+                    :url (web-fetch-result-url result)
+                    :status-code (web-fetch-result-status-code result)
+                    :body (if (eq (web-fetch-body-kind (web-fetch-result-body result)) :html)
+                              (make-fetch-body "html"
+                                               (web-fetch-body-content
+                                                (web-fetch-result-body result)))
+                              (make-fetch-body "text"
+                                               (web-fetch-body-content
+                                                (web-fetch-result-body result))))
+                    :truncated (and (web-fetch-result-truncated result) t))))
       :present-call #'present-fetch-call
       :present-result (lambda (args result) (present-fetch-result args result))))))
 

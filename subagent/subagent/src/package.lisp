@@ -7,16 +7,16 @@
 ;;;; exports, so everything the module publishes is exported from here.
 ;;;;
 ;;;; Neighbour vocabularies are imported rather than used, the way
-;;;; DSH.CORE.AGENT imports what it reads: `use' would also adopt the whole of
-;;;; CORDIS (which DSH.CORE.SCOPE re-exports) and of every neighbour.
+;;;; EIKONAL.HARNESS.CORE.AGENT imports what it reads: `use' would also adopt the whole of
+;;;; CORDIS (which EIKONAL.HARNESS.CORE.SCOPE re-exports) and of every neighbour.
 ;;;;
 ;;;; `CORDIS' stays qualified: what the files that use it reach for is the
 ;;;; framework itself, which reads better spelled out at the few sites than
 ;;;; imported wholesale.
 
-(defpackage #:dsh.subagent.subagent
+(defpackage #:eikonal.harness.subagent.subagent
   (:use #:cl)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-log-offset
                 #:session
                 #:session-id
@@ -46,7 +46,7 @@
                 #:event-time
                 #:event-data
                 #:+empty-object+)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id
@@ -80,7 +80,7 @@
                 #:unimplemented-operation-error
                 #:unimplemented-operation-error-object-class
                 #:unimplemented-operation-error-operation)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:content-block-type
                 #:content-block-text
                 #:content-has-image
@@ -99,7 +99,7 @@
                 ;; SUBAGENT-ERROR is routable wherever a HARNESS-ERROR is.
                 #:harness-error-message
                 #:harness-error-code)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime-get
                 #:tool-runtime-restrict
@@ -108,12 +108,12 @@
                 #:validate-json-schema-value
                 #:tool-args-error
                 #:assert-object-json-schema)
-  (:import-from #:dsh.core.scope
+  (:import-from #:eikonal.harness.core.scope
                 #:scope-target)
-  (:import-from #:dsh.session.session-persistence
+  (:import-from #:eikonal.harness.session.session-persistence
                 #:+session-persistence-service-name+
                 #:session-persistence-stat)
-  (:import-from #:dsh.jobs.jobs
+  (:import-from #:eikonal.harness.jobs.jobs
                 #:+job-outcome-statuses+
                 #:make-job-completion
                 #:job-completion-settle
@@ -121,7 +121,7 @@
                 #:job-completion-listen
                 #:job-completion-await
                 #:job-completion-p)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:projection-definition-key
@@ -133,42 +133,42 @@
                 #:session-projection-registry-snapshot
                 #:session-projection-registry-cached-snapshot
                 #:session-projection-registry-state-of)
-  (:import-from #:dsh.util.values
+  (:import-from #:eikonal.harness.util.values
                 #:snapshot-json-value
                 #:assert-never
                 #:is-json-value)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-p
                 #:json-object-field
                 #:json-stringify)
-  (:import-from #:dsh.util.chunked-list
+  (:import-from #:eikonal.harness.util.chunked-list
                 #:+chunk-capacity+
                 #:append-chunked-list
                 #:iterate-chunked-list
                 #:chunked-list-values
                 #:chunked-list-schema)
-  (:import-from #:dsh.util.crypto
+  (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid)
-  (:import-from #:dsh.session.working-directory
+  (:import-from #:eikonal.harness.session.working-directory
                 #:+working-directory-service-name+
                 #:working-directory-service-ensure)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.home-paths
                 #:absolute-path-p
                 #:normalize-path)
   (:import-from #:alexandria
                 #:remove-from-plist)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-listen
                 #:abort-signal
                 #:abort-signal-p
                 #:abort-signal-aborted-p
                 #:abort-signal-reason
                 #:abort-signal-abort)
-  (:import-from #:dsh.settings.settings
+  (:import-from #:eikonal.harness.settings.settings
                 #:settings
                 #:settings-install-section)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-section
                 #:system-prompt-context
@@ -193,25 +193,25 @@
    #:structured-attachment-captured
    #:structured-attachment-accepts-input
    #:attach-structured-runtime)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-override-of)
-  (:import-from #:dsh.interaction.user-approval
+  (:import-from #:eikonal.harness.interaction.user-approval
                 #:+approval-service-name+)
-  (:import-from #:dsh.interaction.permission-presets
+  (:import-from #:eikonal.harness.interaction.permission-presets
                 ;; The roster's service name, and the class this port's roster
                 ;; seam forwards to.  A symbol of this package's own spelling
                 ;; would never reach the registration.
                 #:+permission-presets-service-name+
                 #:permission-preset-service
                 #:permission-preset-service-current)
-  (:import-from #:dsh.session.session-projection-cache
+  (:import-from #:eikonal.harness.session.session-projection-cache
                 ;; Likewise for the durable projection cache.  Its READER is not
                 ;; imported: this package's own seam generic carries that name,
                 ;; so the forwarding method below spells it in full.
                 #:+session-projection-cache-service-name+
                 #:session-projection-cache)
-  (:import-from #:dsh.attachment.attachment
+  (:import-from #:eikonal.harness.attachment.attachment
                 #:+attachments-service-name+
                 #:is-attachment-error
                 #:attachment-error-code

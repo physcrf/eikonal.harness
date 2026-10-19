@@ -12,7 +12,7 @@
 ;;;; answerer to exist at all; the port keeps the one case that is reachable
 ;;;; without it.
 
-(in-package #:dsh.plan.plan-mode/tests)
+(in-package #:eikonal.harness.plan.plan-mode/tests)
 
 (in-suite plan-mode-suite)
 

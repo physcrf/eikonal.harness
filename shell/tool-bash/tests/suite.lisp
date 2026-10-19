@@ -9,7 +9,7 @@
 ;;;; process-local registry and a controller, which is the port's stand-in for the
 ;;;; unported `tool-jobs'.
 
-(in-package #:dsh.shell.tool-bash/tests)
+(in-package #:eikonal.harness.shell.tool-bash/tests)
 
 (def-suite tool-bash-suite
   :description "The model-facing bash tool: the renderers, the generic-task adaptation, the definition and its argument checks, the escalation choreography, and the request it builds.")
@@ -199,7 +199,7 @@ directory seam.  DSH-HOME, when supplied, is the shell-env registry's home."
     (when spill-dir
       (setf (local-subprocess-runtime-internals (root-get ctx +subprocess-service-name+))
             (list :spill-dir spill-dir)))
-    (plug ctx 'dsh.shell.shell-env:shell-env
+    (plug ctx 'eikonal.harness.shell.shell-env:shell-env
           (when dsh-home (list :dsh-home dsh-home)))
     (plug ctx 'local-bash-executor (or executor-config (list :timeout-ms 10000 :grace-ms 200)))
     (when register-tool

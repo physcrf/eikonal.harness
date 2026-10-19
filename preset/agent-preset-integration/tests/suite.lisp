@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the registry specialized on the subagent seam
 
-(in-package #:dsh.preset.agent-preset-integration/tests)
+(in-package #:eikonal.harness.preset.agent-preset-integration/tests)
 
 (def-suite agent-preset-integration-suite
   :description "The registry answers the subagent composition seam.")
@@ -40,7 +40,7 @@
     (let ((parent-ctx (scope-ctx parent-scope))
           (child-ctx (scope-ctx child-scope)))
       ;; Bind the parent through the registry's mount path.
-      (dsh.preset.agent-preset-registry:agent-preset-registry-mount registry parent-ctx)
+      (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-mount registry parent-ctx)
       (is (string= "standard" (agent-presets-composed-preset registry parent-ctx)))
       (is (string= "standard" (agent-presets-compose-from registry child-ctx parent-ctx)))
       (is (string= "standard" (agent-presets-composed-preset registry child-ctx)))
@@ -53,7 +53,7 @@
          (child-scope (create-scope owner (list :seam-explicit))))
     (let ((child-ctx (scope-ctx child-scope)))
       (is (string= "standard"
-                   (dsh.subagent.subagent:agent-presets-mount
+                   (eikonal.harness.subagent.subagent:agent-presets-mount
                     registry child-ctx "standard")))
       (is (string= "standard" (agent-presets-composed-preset registry child-ctx)))
       (scope-dispose child-scope))))

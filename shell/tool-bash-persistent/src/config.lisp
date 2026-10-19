@@ -24,7 +24,7 @@
 ;;;;     `resolved.timeoutMs' and `resolved.maxOutputChars' are checked by name
 ;;;;     here, so the sentence is built from one table rather than spelled twice.
 
-(in-package #:dsh.shell.tool-bash-persistent)
+(in-package #:eikonal.harness.shell.tool-bash-persistent)
 
 (defparameter +default-description+
   (concatenate 'string

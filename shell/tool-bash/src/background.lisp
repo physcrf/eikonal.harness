@@ -21,7 +21,7 @@
 ;;;;     deferred-publication window survives as the time before the call returns,
 ;;;;     which the worker thread makes observable.
 ;;;;   `controller.signal.aborted' is ABORT-SIGNAL-ABORTED-P
-;;;;     The job-owned signal is DSH.UTIL.TIMEOUT's signal, and cancellation is
+;;;;     The job-owned signal is EIKONAL.HARNESS.UTIL.TIMEOUT's signal, and cancellation is
 ;;;;     one-way, so the `if (controller.signal.aborted) return' idempotence is the
 ;;;;     signal's own.
 ;;;;   `Promise.withResolvers' continuations are a JOB-COMPLETION
@@ -30,9 +30,9 @@
 ;;;;   `String(error)' is the condition's report
 ;;;;     `error instanceof Error ? error.message : String(error)' is
 ;;;;     PRINC-TO-STRING here, which reads a condition's report; see
-;;;;     DSH.CORE.TOOLS's `%error-message' for the same convention.
+;;;;     EIKONAL.HARNESS.CORE.TOOLS's `%error-message' for the same convention.
 
-(in-package #:dsh.shell.tool-bash)
+(in-package #:eikonal.harness.shell.tool-bash)
 
 ;;; ---------------------------------------------------------------------------
 ;;; One published process, under a lock
@@ -43,17 +43,17 @@
 
 A worker writes it and the tool's reader thread reads it, so the slot is guarded
 by a mutex; absence is NIL, the port's `undefined'."
-  (lock (sb-thread:make-mutex :name "process cell"))
+  (lock (dsh-threads:make-mutex :name "process cell"))
   (process nil))
 
 (defun process-cell-read (cell)
   "CELL's published process, or NIL when preparation has not produced one."
-  (sb-thread:with-mutex ((process-cell-lock cell))
+  (dsh-threads:with-mutex ((process-cell-lock cell))
     (process-cell-process cell)))
 
 (defun process-cell-publish (cell process)
   "Publish PROCESS into CELL, so every later read answers it."
-  (sb-thread:with-mutex ((process-cell-lock cell))
+  (dsh-threads:with-mutex ((process-cell-lock cell))
     (setf (process-cell-process cell) process))
   process)
 
@@ -77,7 +77,7 @@ A condition reports itself; anything else renders through PRINC-TO-STRING."
 failed, exactly like the foreground rendering.
 
 Answers the plist `(:STATUS :COMPLETED|:KILLED :DETAIL TEXT)' that a job outcome
-carries; see DSH.JOBS.JOBS's vocabulary for why the original's discriminated object
+carries; see EIKONAL.HARNESS.JOBS.JOBS's vocabulary for why the original's discriminated object
 is a plist here."
   (if (eq (shell-process-status proc) :killed)
       (list :status :killed
@@ -131,7 +131,7 @@ and the reader is empty until a process is published."
   (let* ((cancel-signal (make-abort-signal))
          (done (make-job-completion))
          (cell (make-process-cell)))
-    (sb-thread:make-thread
+    (dsh-threads:make-thread
      (lambda () (%run-job start cancel-signal cell done))
      :name "tool-bash background job")
     (list :cancel (lambda (&optional reason)

@@ -8,7 +8,7 @@
 ;;;; Two differences from the original:
 ;;;;
 ;;;;   A reasoning effort id is a string
-;;;;     `ReasoningEffortId('off')` is a branded string, and DSH.LLM.LLM kept it
+;;;;     `ReasoningEffortId('off')` is a branded string, and EIKONAL.HARNESS.LLM.LLM kept it
 ;;;;     a string: its exact-model validator requires one and its call-config
 ;;;;     resolver compares a request's effort against these ids with EQUAL.  A
 ;;;;     keyword here would be refused there, so the four ids, the four names,
@@ -20,7 +20,7 @@
 ;;;;     declaring an unverified image capability would let the host persist
 ;;;;     input the endpoint may reject on every later turn.
 
-(in-package #:dsh.llm.llm-deepseek)
+(in-package #:eikonal.harness.llm.llm-deepseek)
 
 (defparameter +reasoning-effort-choices+
   (vector (list :id "off" :name "Off"

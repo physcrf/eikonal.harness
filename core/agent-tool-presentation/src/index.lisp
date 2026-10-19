@@ -39,7 +39,7 @@
 ;;;;     would answer a different key here; the name comes from the package that
 ;;;;     provides the service instead.
 
-(in-package #:dsh.core.agent-tool-presentation)
+(in-package #:eikonal.harness.core.agent-tool-presentation)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration

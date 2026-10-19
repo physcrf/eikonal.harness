@@ -18,7 +18,7 @@
 ;;;;   `process.cwd()' is UIOP's
 ;;;;     The fallback working directory is the process's.
 
-(in-package #:dsh.hook.hook-protocol)
+(in-package #:eikonal.harness.hook.hook-protocol)
 
 (defun make-handler-counter ()
   "A fresh bridge-scoped handler-id counter."

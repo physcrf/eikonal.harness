@@ -16,7 +16,7 @@
 ;;;;     `calls.has(callId)' check is the only thing standing between two foreground
 ;;;;     waits and one call.
 
-(in-package #:dsh.interaction.user-questions)
+(in-package #:eikonal.harness.interaction.user-questions)
 
 (defparameter +max-timer-delay-ms+ 2147483647
   "The largest wait a platform timer represents.")

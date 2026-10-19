@@ -1,11 +1,11 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.boot.config-editor
+(defpackage #:eikonal.harness.boot.config-editor
   (:use #:cl)
-  (:import-from #:dsh.boot.app-boot
+  (:import-from #:eikonal.harness.boot.app-boot
                 #:+profile-patch-filename+
                 #:read-data-text)
-  (:import-from #:dsh.util.atomic-write
+  (:import-from #:eikonal.harness.util.atomic-write
                 #:write-file-atomic)
   (:export
    #:config-editor

@@ -22,15 +22,17 @@
 ;;;; validators and by the testing helper the ported specs carry, and the
 ;;;; original's `index.ts' does not re-export them either.
 
-(defpackage #:dsh.session.session-format-v1-to-v2
+(defpackage #:eikonal.harness.session.session-format-v1-to-v2
   (:use #:cl)
-  (:import-from #:dsh.util.home-paths
+  (:import-from #:eikonal.harness.util.json
+                #:json-null-p)
+  (:import-from #:eikonal.harness.util.home-paths
                 #:absolute-path-p)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:make-assistant-stream-accumulator
                 #:accumulator-push
                 #:accumulator-snapshot)
-  (:import-from #:dsh.session.session-format
+  (:import-from #:eikonal.harness.session.session-format
                 #:session-format-error
                 #:session-format-unsupported-migration-error
                 #:session-format-count
@@ -47,7 +49,7 @@
                 #:session-format-event-run-expand
                 #:session-format-event-run-first-seq
                 #:session-format-event-run-event-count)
-  (:import-from #:dsh.session.session-format-v0-to-v1
+  (:import-from #:eikonal.harness.session.session-format-v0-to-v1
                 #:+released-v0-event-dispositions+
                 #:released-v0-event-disposition
                 #:define-released-payload-disposition

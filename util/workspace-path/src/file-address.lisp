@@ -22,7 +22,7 @@
 ;;;; unreserved set and whose refusal of a malformed escape are what the tests
 ;;;; pin; CL has neither, and the two octet conversions below are SBCL's.
 
-(in-package #:dsh.util.workspace-path)
+(in-package #:eikonal.harness.util.workspace-path)
 
 (defparameter +file-address-prefix+ "dsh-resource://file/"
   "The scheme and type every file address opens with.")

@@ -6,9 +6,9 @@
 ;;;; subprocess provider, and the projection registry are all mounted as plugins
 ;;;; here exactly as a deployment mounts them.
 
-(defpackage #:dsh.terminal.terminal-bash/tests
+(defpackage #:eikonal.harness.terminal.terminal-bash/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.terminal.terminal-bash
+  (:import-from #:eikonal.harness.terminal.terminal-bash
                 #:terminal-bash
                 #:+bash-dialect+
                 #:+default-bash-shell+
@@ -118,7 +118,7 @@
                 #:pty-cleanup-error
                 #:pty-cleanup-error-reason
                 #:pty-cleanup-error-cause)
-  (:import-from #:dsh.terminal.terminal
+  (:import-from #:eikonal.harness.terminal.terminal
                 #:+terminals-service-name+
                 #:+terminal-signals+
                 #:terminal-signal-p
@@ -175,7 +175,7 @@
                 #:terminal-backend-cleanup-error-cleanup-error
                 #:terminal-session-snapshot-session-id
                 #:terminal-session-snapshot-status)
-  (:import-from #:dsh.subprocess.subprocess
+  (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+
                 #:subprocess-runtime
                 #:subprocess-spawn-terminal
@@ -197,11 +197,11 @@
                 #:spawn-terminal-spec-terminal-type
                 #:spawn-terminal-spec-grace-ms
                 #:spawn-terminal-spec-signal)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:+sandbox-service-name+
                 #:sandbox-provider
                 #:sandbox-confine)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:+sandbox-modes+
                 #:sandbox-mode-p
@@ -209,11 +209,11 @@
                 #:sandbox-policy-resolve
                 #:sandbox-policy-default-mode
                 #:set-sandbox-mode)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-state-of)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:+sessions-service-name+
                 #:session-store
@@ -222,7 +222,7 @@
                 #:session-append
                 #:event-type
                 #:event-data)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
                 #:agent-id
@@ -231,7 +231,7 @@
                 #:agent-registry
                 #:agent-registry-register
                 #:agent-registry-get)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort
                 #:abort-signal-aborted-p

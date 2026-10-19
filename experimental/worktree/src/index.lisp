@@ -16,7 +16,7 @@
 ;;;;     settings included), so a caller with a process surface runs it and feeds the
 ;;;;     captured text back.
 
-(in-package #:dsh.experimental.worktree)
+(in-package #:eikonal.harness.experimental.worktree)
 
 (defparameter +default-worktree-directory+ ".agents/worktrees"
   "Relative checkout pool inside the source repository.")

@@ -34,7 +34,7 @@
 ;;;;     obligation.  Here each is a generic function whose method on CREDENTIALS
 ;;;;     signals, so a provider that forgets one fails at the call rather than at
 ;;;;     compile time — as close as a dynamically typed language comes, and the
-;;;;     same shape DSH.SPILL.SPILL's SAVE-TEXT takes.
+;;;;     same shape EIKONAL.HARNESS.SPILL.SPILL's SAVE-TEXT takes.
 ;;;;
 ;;;;   The INVARIANT rethrow is not ported
 ;;;;     The fan-out contains every listener failure except one coded
@@ -46,7 +46,7 @@
 ;;;;     and a broken observer cannot make a durable change look failed — is
 ;;;;     ported in full.
 
-(in-package #:dsh.credentials.credentials)
+(in-package #:eikonal.harness.credentials.credentials)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service
@@ -228,7 +228,7 @@ Every listener runs, and a throw is logged without changing the committed
 operation's outcome — a broken observer must never make a durable change look
 failed.  This reaches the raw listener list rather than going through
 CONTEXT-EMIT, because that function stops at the first throwing listener and
-starves the ones behind it; DSH.LLM.LLM's own notification does the same, and for
+starves the ones behind it; EIKONAL.HARNESS.LLM.LLM's own notification does the same, and for
 the same reason."
   (let ((ctx (cordis:service-ctx provider)))
     (dolist (listener (cordis::events-dispatch (cordis:context-events ctx)

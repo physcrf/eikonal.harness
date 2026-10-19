@@ -5,7 +5,7 @@
 ;;;; No provider ships with the seam, so the contract is exercised through the
 ;;;; smallest concrete subclass that honors it.
 
-(in-package #:dsh.ptc-runtime.ptc-runtime/tests)
+(in-package #:eikonal.harness.ptc-runtime.ptc-runtime/tests)
 
 (in-suite ptc-runtime-suite)
 

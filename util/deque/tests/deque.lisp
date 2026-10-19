@@ -1,6 +1,6 @@
 ;;;; deque.lisp --- order, growth, compaction, and release
 
-(in-package #:dsh.util.deque/tests)
+(in-package #:eikonal.harness.util.deque/tests)
 
 (in-suite deque-suite)
 

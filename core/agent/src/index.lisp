@@ -37,7 +37,7 @@
 ;;;;     Cordis' traceable proxy rebinds to the CALLER, and `create'/'resume' pass
 ;;;;     that caller context to the factory as `ownerCtx'.  There is no proxy
 ;;;;     here, so the context is an explicit argument — the convention
-;;;;     DSH.CORE.SESSION, DSH.LLM.LLM, and DSH.SETTINGS.SETTINGS already follow.
+;;;;     EIKONAL.HARNESS.CORE.SESSION, EIKONAL.HARNESS.LLM.LLM, and EIKONAL.HARNESS.SETTINGS.SETTINGS already follow.
 ;;;;   No traced-service canonicalization
 ;;;;     `getTraceable' and `Reflect.apply' exist to re-trace a factory that was
 ;;;;     itself read through a context, and `symbols.original' unwraps a service
@@ -51,12 +51,12 @@
 ;;;;     an Agent on a Remote boundary.  `dsh-typert-protocol' is recorded as not
 ;;;;     ported and has no consumer here.
 
-(in-package #:dsh.core.agent)
+(in-package #:eikonal.harness.core.agent)
 
 (defconstant +agents-service-name+ 'agents
   "The name the registry registers under, as a context key.
 
-See DSH.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
+See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
 than the original's string: a context resolves a service by whatever key it was
 provided under, and EQUAL keeps a symbol and a string apart, so the name is one
 exported symbol every consumer imports rather than one string each spells.")

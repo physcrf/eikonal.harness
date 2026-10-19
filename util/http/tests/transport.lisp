@@ -7,7 +7,7 @@
 ;;;; these tests can say that a header reached the wire, that an octet body was
 ;;;; sent as octets, or that a redirect was left unfollowed.
 
-(in-package #:dsh.util.http/tests)
+(in-package #:eikonal.harness.util.http/tests)
 
 (in-suite http-suite)
 
@@ -164,12 +164,12 @@ provider did not use."
   ;; provider's `WEB_FETCH_TOO_LARGE' arm would be unreachable for that shape.
   (let ((at-cap (make-array 8 :element-type '(unsigned-byte 8) :initial-element 97))
         (over-cap (make-array 9 :element-type '(unsigned-byte 8) :initial-element 97)))
-    (is (eq at-cap (dsh.util.http::%refuse-over-cap at-cap 8)))
+    (is (eq at-cap (eikonal.harness.util.http::%refuse-over-cap at-cap 8)))
     (signals http-response-too-large-error
-      (dsh.util.http::%refuse-over-cap over-cap 8))
+      (eikonal.harness.util.http::%refuse-over-cap over-cap 8))
     ;; the refusal names the bound and no declared length, which is what makes it
     ;; the same condition the declared arm raises
-    (handler-case (dsh.util.http::%refuse-over-cap over-cap 8)
+    (handler-case (eikonal.harness.util.http::%refuse-over-cap over-cap 8)
       (http-response-too-large-error (condition)
         (is (= 8 (http-response-too-large-error-max-bytes condition)))
         (is (null (http-response-too-large-error-declared condition)))))))
@@ -190,12 +190,12 @@ provider did not use."
   (/ (- (get-internal-real-time) start) internal-time-units-per-second))
 
 (test the-incremental-decoder-holds-a-torn-character-until-its-octets-arrive
-  (let* ((decoder (dsh.util.http::make-utf8-chunk-decoder))
+  (let* ((decoder (eikonal.harness.util.http::make-utf8-chunk-decoder))
          (octets (babel:string-to-octets "a汉b" :encoding :utf-8)))
     ;; "a" is one octet, 汉 is three, "b" is one, so the split lands inside 汉.
-    (is (string= "a" (dsh.util.http::utf8-chunk-text decoder (subseq octets 0 2))))
-    (is (string= "" (dsh.util.http::utf8-chunk-text decoder (subseq octets 2 3))))
-    (is (string= "汉b" (dsh.util.http::utf8-chunk-text decoder (subseq octets 3))))))
+    (is (string= "a" (eikonal.harness.util.http::utf8-chunk-text decoder (subseq octets 0 2))))
+    (is (string= "" (eikonal.harness.util.http::utf8-chunk-text decoder (subseq octets 2 3))))
+    (is (string= "汉b" (eikonal.harness.util.http::utf8-chunk-text decoder (subseq octets 3))))))
 
 (test a-character-split-between-two-pieces-arrives-whole
   ;; A socket boundary is arbitrary, so a codepoint can be split between two reads.
@@ -357,7 +357,7 @@ provider did not use."
                  "the wrapper implements no LISTEN, so asking it signals")
              ;; The transport's own readiness test answers from the chunk the
              ;; stream has buffered, without asking for a method it may not have.
-             (let ((ready-p (dsh.util.http::%input-ready-predicate body)))
+             (let ((ready-p (eikonal.harness.util.http::%input-ready-predicate body)))
                (is (eql (char-code #\d) (read-byte body)))
                (is (funcall ready-p)
                    "the rest of the chunk is buffered, so the next octet is ready")))

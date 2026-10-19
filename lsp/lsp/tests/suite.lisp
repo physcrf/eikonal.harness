@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- extensions, registration, and routing
 
-(in-package #:dsh.lsp.lsp/tests)
+(in-package #:eikonal.harness.lsp.lsp/tests)
 
 (def-suite lsp-suite :description "The LSP provider registry.")
 
@@ -107,4 +107,4 @@
     (is (equal "LSP_UNAVAILABLE"
                (error-code-of (lambda () (lsp-query-route registry "a.py")))))))
 
-(dsh.util.test-support:define-test-runner run-tests lsp-suite "Harness LSP registry Common Lisp port")
+(eikonal.harness.util.test-support:define-test-runner run-tests lsp-suite "Harness LSP registry Common Lisp port")

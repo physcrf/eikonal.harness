@@ -1,15 +1,15 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.web.web-search-exa/tests
+(defpackage #:eikonal.harness.web.web-search-exa/tests
   (:use #:cl #:fiveam)
-  (:import-from #:dsh.web.web-search-exa
+  (:import-from #:eikonal.harness.web.web-search-exa
                 #:web-search-exa
                 #:map-exa-result
                 #:map-exa-response
                 #:make-exa-options
                 #:make-exa-search-provider
                 #:exa-search-provider-options)
-  (:import-from #:dsh.web.web
+  (:import-from #:eikonal.harness.web.web
                 #:+web-service-name+
                 #:web-runtime
                 #:make-web-search-request

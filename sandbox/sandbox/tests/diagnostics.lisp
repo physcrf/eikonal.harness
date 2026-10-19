@@ -2,7 +2,7 @@
 ;;;;
 ;;;; Port of tests/diagnostics.spec.ts.
 
-(in-package #:dsh.sandbox.sandbox/tests)
+(in-package #:eikonal.harness.sandbox.sandbox/tests)
 
 (in-suite sandbox-suite)
 

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the OTel decisions
 
-(in-package #:dsh.telemetry.otel/tests)
+(in-package #:eikonal.harness.telemetry.otel/tests)
 
 (def-suite otel-suite :description "The OTel telemetry decisions.")
 

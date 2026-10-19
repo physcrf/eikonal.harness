@@ -1,4 +1,4 @@
 ;;;; package.lisp --- test package definition
 
-(defpackage #:dsh.util.chunked-list/tests
-  (:use #:cl #:fiveam #:dsh.util.chunked-list))
+(defpackage #:eikonal.harness.util.chunked-list/tests
+  (:use #:cl #:fiveam #:eikonal.harness.util.chunked-list))

@@ -6,7 +6,7 @@
 ;;;; it does not restate, and losing the provider falls back to the entry rather
 ;;;; than stranding the last user value.
 
-(in-package #:dsh.core.agent-default-model/tests)
+(in-package #:eikonal.harness.core.agent-default-model/tests)
 
 (in-suite default-model-suite)
 

@@ -5,7 +5,7 @@
 ;;;; the shipped image's identity (the official 726x120 PNG, unpinned by a SHA-256
 ;;;; this port has no provider for, so pinned by its dimensions and exact length).
 
-(in-package #:dsh.skill.skill-badge/tests)
+(in-package #:eikonal.harness.skill.skill-badge/tests)
 
 (def-suite skill-badge-suite
   :description "The bundled dsh-badge skill provider: registration, disposal, and the shipped assets.")
@@ -28,7 +28,7 @@
 
 (defun asset-path (name)
   "The namestring of one shipped asset."
-  (namestring (asdf:system-relative-pathname "dsh.skill.skill-badge"
+  (namestring (asdf:system-relative-pathname "eikonal.harness.skill.skill-badge"
                                              (concatenate 'string "assets/" name))))
 
 (defun read-octets (path)

@@ -5,7 +5,7 @@
 ;;;; process-group ownership, the per-stream dispositions, and the termination
 ;;;; ladder are all exercised on a real child rather than on a fake one.
 
-(in-package #:dsh.subprocess.subprocess-local/tests)
+(in-package #:eikonal.harness.subprocess.subprocess-local/tests)
 
 (in-suite subprocess-local-suite)
 

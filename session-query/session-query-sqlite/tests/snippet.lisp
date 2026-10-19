@@ -1,6 +1,6 @@
 ;;;; snippet.lisp --- excerpts and query normalization
 
-(in-package #:dsh.session-query.session-query-sqlite/tests)
+(in-package #:eikonal.harness.session-query.session-query-sqlite/tests)
 
 (in-suite sqlite-index-suite)
 

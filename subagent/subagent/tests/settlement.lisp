@@ -17,7 +17,7 @@
 ;;;;     pins is that the advertisement declares all five flags false.
 ;;;;   The relative-cwd case is not ported
 ;;;;     `path.relative(process.cwd(), tmp)' followed by a lexical resolve is
-;;;;     covered by DSH.UTIL.HOME-PATHS's own NORMALIZE-PATH cases; this file keeps
+;;;;     covered by EIKONAL.HARNESS.UTIL.HOME-PATHS's own NORMALIZE-PATH cases; this file keeps
 ;;;;     the empty-override refusal and the absolute pass-through, which are the
 ;;;;     two branches `validateConfiguredCwd' adds on top of it.
 ;;;;   A permission probe needs a real directory
@@ -25,7 +25,7 @@
 ;;;;     back; it is ported unchanged, with the mode restored in the case's own
 ;;;;     UNWIND-PROTECT.
 
-(in-package #:dsh.subagent.subagent/tests)
+(in-package #:eikonal.harness.subagent.subagent/tests)
 
 (in-suite subagent-suite)
 

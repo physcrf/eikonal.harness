@@ -1,6 +1,6 @@
 ;;;; preset-selection.lisp --- deployment preset choices
 
-(in-package #:dsh.subagent.tool-subagent/tests)
+(in-package #:eikonal.harness.subagent.tool-subagent/tests)
 
 (in-suite tool-suite)
 

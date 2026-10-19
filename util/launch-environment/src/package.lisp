@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.util.launch-environment
+(defpackage #:eikonal.harness.util.launch-environment
   (:use #:cl)
   (:export
    #:+source-order+

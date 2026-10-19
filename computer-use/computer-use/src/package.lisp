@@ -1,6 +1,6 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.computer-use.computer-use
+(defpackage #:eikonal.harness.computer-use.computer-use
   (:use #:cl)
   (:export
    #:computer-use-registry

@@ -12,30 +12,30 @@
 ;;;; registry this module registers into), `fs' (the filesystem seam it inspects
 ;;;; through), and `session-projections' (the registry it reads the open turn's
 ;;;; boundary from).  The filesystem seam's `fs' name is a string rather than a
-;;;; symbol, exactly as DSH.FS.FS registers it, so the string constant is
+;;;; symbol, exactly as EIKONAL.HARNESS.FS.FS registers it, so the string constant is
 ;;;; imported rather than a second equal string spelled here.
 ;;;;
 ;;;; The harness error base is imported for the refusals; CORDIS, SCHEMASTERY,
 ;;;; and the JSON model stay qualified in the source files, as the sibling
 ;;;; service packages keep the first two.
 
-(defpackage #:dsh.deliverables.tool-present
+(defpackage #:eikonal.harness.deliverables.tool-present
   (:use #:cl)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:harness-error
                 #:harness-error-code
                 #:harness-error-message)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:session-append
                 #:session-header
                 #:session-header-cwd)
-  (:import-from #:dsh.fs.fs
+  (:import-from #:eikonal.harness.fs.fs
                 #:+fs-service-name+
                 #:+fs-not-found-code+
                 #:make-fs-error
@@ -44,12 +44,12 @@
                 #:file-system-lstat
                 #:file-system-resolve
                 #:file-system-stat)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry-state-of)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p
                 #:abort-signal-reason)
   (:export

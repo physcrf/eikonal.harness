@@ -4,7 +4,7 @@
 ;;;; two cases, the first an `it.each' over the three historical generations; the
 ;;;; same cases are the two tests below.
 
-(in-package #:dsh.session.session-format-catalog/tests)
+(in-package #:eikonal.harness.session.session-format-catalog/tests)
 
 (in-suite catalog-suite)
 

@@ -11,17 +11,17 @@
 ;;;; agents a notice is delivered to, the llm seam's harness error and message
 ;;;; builders, the output-retention byte budgets, and the JSON object readers.
 
-(defpackage #:dsh.jobs.tool-jobs
+(defpackage #:eikonal.harness.jobs.tool-jobs
   (:use #:cl)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field)
-  (:import-from #:dsh.util.output-retention
+  (:import-from #:eikonal.harness.util.output-retention
                 #:make-text-retainer
                 #:text-retainer-push
                 #:text-retainer-finish
                 #:retained-text-text)
-  (:import-from #:dsh.llm.llm
+  (:import-from #:eikonal.harness.llm.llm
                 #:bound-context-summary
                 #:content-block-text
                 #:content-block-type
@@ -31,19 +31,19 @@
                 #:harness-error-message
                 #:message-source
                 #:message-source-kind)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent-followup
                 #:agent-inject
                 #:agent-status)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
                 #:tool-runtime-register)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-get-section-order
                 #:system-prompt-section)
-  (:import-from #:dsh.jobs.jobs
+  (:import-from #:eikonal.harness.jobs.jobs
                 #:+jobs-service-name+
                 #:job-registry-attach-controller
                 #:job-registry-get

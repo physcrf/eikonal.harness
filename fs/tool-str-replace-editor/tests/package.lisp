@@ -6,9 +6,9 @@
 ;;;; local backend, the observation policy, the sandbox and sandbox-policy seams,
 ;;;; the session store, and the agent vocabulary.
 
-(defpackage #:dsh.fs.tool-str-replace-editor/tests
+(defpackage #:eikonal.harness.fs.tool-str-replace-editor/tests
   (:use #:cl #:fiveam #:cordis)
-  (:import-from #:dsh.fs.tool-str-replace-editor
+  (:import-from #:eikonal.harness.fs.tool-str-replace-editor
                 #:tool-str-replace-editor
                 #:+tool-name+
                 #:+config-schema+
@@ -32,19 +32,19 @@
                 #:sandbox-policy-missing-composition-error
                 #:invalid-max-output-chars-error
                 #:empty-description-error)
-  (:import-from #:dsh.core.tools
+  (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime
                 #:tool-runtime-schemas
                 #:tool-runtime-get
                 #:tool-runtime-execute)
-  (:import-from #:dsh.core.agent
+  (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-session)
-  (:import-from #:dsh.core.session
+  (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:session-create)
-  (:import-from #:dsh.fs.fs
+  (:import-from #:eikonal.harness.fs.fs
                 #:+fs-service-name+
                 #:file-system
                 #:file-system-sandbox-mode
@@ -58,21 +58,21 @@
                 #:fs-dir-entry-target
                 #:make-fs-error
                 #:+fs-sandbox-denied-code+)
-  (:import-from #:dsh.fs.fs-local
+  (:import-from #:eikonal.harness.fs.fs-local
                 #:local-file-system)
-  (:import-from #:dsh.fs.fs-observation-policy
+  (:import-from #:eikonal.harness.fs.fs-observation-policy
                 #:fs-observation-policy)
-  (:import-from #:dsh.sandbox.sandbox
+  (:import-from #:eikonal.harness.sandbox.sandbox
                 #:sandbox-denial-marker)
-  (:import-from #:dsh.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy)
-  (:import-from #:dsh.core.system-prompt
+  (:import-from #:eikonal.harness.core.system-prompt
                 #:system-prompt)
-  (:import-from #:dsh.session.session-projection
+  (:import-from #:eikonal.harness.session.session-projection
                 #:session-projection-registry)
-  (:import-from #:dsh.util.timeout
+  (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
   (:export #:run-tests))

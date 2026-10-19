@@ -14,7 +14,7 @@
 ;;;;     The original spells the list inline; here it is `+RESERVED-HEADER-NAMES+' so a
 ;;;;     deployment can see what it may not set.
 
-(in-package #:dsh.credentials.deepseek-account-platform)
+(in-package #:eikonal.harness.credentials.deepseek-account-platform)
 
 (define-condition platform-auth-error (error)
   ((code :initarg :code :reader platform-auth-error-code))

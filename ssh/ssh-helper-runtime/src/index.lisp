@@ -15,7 +15,7 @@
 ;;;;     `(:entry :runner :selection S)', and names the variables the dispatcher must
 ;;;;     unset so a child process cannot inherit the choice.
 
-(in-package #:dsh.ssh.ssh-helper-runtime)
+(in-package #:eikonal.harness.ssh.ssh-helper-runtime)
 
 (defparameter +ptc-entry-variable+ "DSH_PTC_RUNTIME_NODE"
   "Set to `1' to dispatch the PTC runtime's process entry.")

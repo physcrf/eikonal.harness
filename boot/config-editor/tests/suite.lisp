@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the profile patch document
 
-(in-package #:dsh.boot.config-editor/tests)
+(in-package #:eikonal.harness.boot.config-editor/tests)
 
 (def-suite config-editor-suite :description "The profile configuration editor's document.")
 
@@ -163,11 +163,11 @@
 (test an-edit-runs-inside-the-reloaders-transaction
   (let* ((directory (uiop:pathname-directory-pathname (namestring (scratch-file))))
          (lock (namestring (merge-pathnames "package.json" directory)))
-         (hub (dsh.boot.hmr:make-hmr-hub))
+         (hub (eikonal.harness.boot.hmr:make-hmr-hub))
          (editor (make-config-editor
                   :document-path (namestring (scratch-file))
                   :lock-path lock
-                  :hmr (lambda (thunk) (dsh.boot.hmr:hmr-run-exclusive hub thunk))
+                  :hmr (lambda (thunk) (eikonal.harness.boot.hmr:hmr-run-exclusive hub thunk))
                   :entry-info (lambda (entry) entry)
                   :write (lambda (path rows) (declare (ignore path rows)) nil))))
     (config-editor-edit editor (list :id "a" :name "tool-fs" :config '())
@@ -175,28 +175,28 @@
                           (declare (ignore current inherited))
                           '()))
     ;; The hub ran exactly one transaction, and it is not left disposed.
-    (is (= 1 (dsh.boot.hmr::hmr-hub-runs hub)))
-    (is (not (dsh.boot.hmr:hmr-disposed-p hub)))
+    (is (= 1 (eikonal.harness.boot.hmr::hmr-hub-runs hub)))
+    (is (not (eikonal.harness.boot.hmr:hmr-disposed-p hub)))
     ;; A second edit is a second transaction, not a nested one.
     (config-editor-edit editor (list :id "a" :name "tool-fs" :config '())
                         (lambda (current inherited)
                           (declare (ignore current inherited))
                           '()))
-    (is (= 2 (dsh.boot.hmr::hmr-hub-runs hub)))))
+    (is (= 2 (eikonal.harness.boot.hmr::hmr-hub-runs hub)))))
 
 (test an-edit-refuses-to-start-on-a-disposed-hub
-  (let* ((hub (dsh.boot.hmr:make-hmr-hub))
+  (let* ((hub (eikonal.harness.boot.hmr:make-hmr-hub))
          (editor (make-config-editor
                   :document-path (namestring (scratch-file))
-                  :hmr (lambda (thunk) (dsh.boot.hmr:hmr-run-exclusive hub thunk))
+                  :hmr (lambda (thunk) (eikonal.harness.boot.hmr:hmr-run-exclusive hub thunk))
                   :entry-info (lambda (entry) entry)
                   :write (lambda (path rows) (declare (ignore path rows)) nil))))
-    (dsh.boot.hmr:hmr-dispose hub)
+    (eikonal.harness.boot.hmr:hmr-dispose hub)
     (let ((caught nil))
       (handler-case
           (config-editor-edit editor (list :id "a" :name "tool-fs" :config '())
                               (lambda (current inherited)
                                 (declare (ignore current inherited))
                                 '()))
-        (dsh.boot.hmr:hmr-disposed-error () (setf caught t)))
+        (eikonal.harness.boot.hmr:hmr-disposed-error () (setf caught t)))
       (is (not (null caught))))))

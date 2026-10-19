@@ -4,7 +4,7 @@
 ;;;; of four landscape and square sources becomes one case that walks the table,
 ;;;; so the same assertions run over the same inputs.
 
-(in-package #:dsh.attachment.attachment/tests)
+(in-package #:eikonal.harness.attachment.attachment/tests)
 
 (in-suite attachment-suite)
 

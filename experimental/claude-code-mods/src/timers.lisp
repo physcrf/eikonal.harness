@@ -21,7 +21,7 @@
 ;;;;     time CLOSE returns nothing is running; the reported failure is the one
 ;;;;     part of the original's bookkeeping this port still needs.
 
-(in-package #:dsh.experimental.claude-code-mods)
+(in-package #:eikonal.harness.experimental.claude-code-mods)
 
 (defstruct (mod-timer (:constructor %make-mod-timer (&key handler due interval)))
   "One scheduled callback, and the handle its owner can cancel."

@@ -1,6 +1,6 @@
 ;;;; migration.lisp --- the one-shot boot upgrade of the pre-release flat layout
 
-(in-package #:dsh.credentials.credentials-local/tests)
+(in-package #:eikonal.harness.credentials.credentials-local/tests)
 
 (in-suite credentials-local-suite)
 

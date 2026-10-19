@@ -22,9 +22,9 @@
 ;;;;     conversion rather than a rename.
 ;;;;   The entry point is APPLY-SUBAGENT-CODEX
 ;;;;     The original's `apply' export collides with CL:APPLY, the naming
-;;;;     DSH.SUBAGENT.SUBAGENT-SPAWN-IN-PROCESS already follows.
+;;;;     EIKONAL.HARNESS.SUBAGENT.SUBAGENT-SPAWN-IN-PROCESS already follows.
 
-(in-package #:dsh.subagent.subagent-codex)
+(in-package #:eikonal.harness.subagent.subagent-codex)
 
 (defparameter +default-provider-name+ "codex"
   "The provider name a deployment gets unless it states one.")

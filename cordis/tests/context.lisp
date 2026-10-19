@@ -202,3 +202,16 @@
       (is (not (eq (context-isolate-table root) (context-isolate-table child))))
       (is (not (eq (context-intercept-table root)
                    (context-intercept-table child)))))))
+
+(test context-and-fiber-describe-themselves
+  ;; The REPL view: a context names its role and tables, a fiber names its
+  ;; lifecycle, uid, plugin, and last error.
+  (with-root (root)
+    (let ((description (with-output-to-string (out) (describe root out))))
+      (is (search "role: root" description))
+      (is (search "intercepts:" description)))
+    (let ((fiber (context-fiber root)))
+      (is (search "ROOT" (write-to-string fiber)))
+      (let ((description (with-output-to-string (out) (describe fiber out))))
+        (is (search "state: active" description))
+        (is (search "plugin: root" description))))))

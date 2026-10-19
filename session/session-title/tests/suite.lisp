@@ -10,7 +10,7 @@
 ;;;; no event loop: the same end state is reached by the synchronous drain the
 ;;;; service runs at the model request, which DRIVE-MAIN-REQUEST performs.
 
-(in-package #:dsh.session.session-title/tests)
+(in-package #:eikonal.harness.session.session-title/tests)
 
 (def-suite session-title-suite
   :description "Session titles: normalization, the durable projections, the fallback, rename, and provider lifecycle.")
@@ -420,7 +420,7 @@ the adapter's own failure is contained here because it is not what the cases tes
   "The exact live session is required, as the original's store check requires."
   (multiple-value-bind (ctx session) (harness)
     (declare (ignore session))
-    (let ((detached (dsh.core.session:session-create (mint "detached"))))
+    (let ((detached (eikonal.harness.core.session:session-create (mint "detached"))))
       (is (signalled-with "is not live in this store"
                           (lambda () (session-title-rename
                                       (titles-of ctx) detached "A title")))))))
@@ -694,8 +694,8 @@ the adapter's own failure is contained here because it is not what the cases tes
   (multiple-value-bind (ctx session) (harness)
     (session-append session :turn/start (list :turn 1))
     (append-human session "Cancel this refresh")
-    (let ((signal (dsh.util.timeout:make-abort-signal)))
-      (dsh.util.timeout:abort-signal-abort
+    (let ((signal (eikonal.harness.util.timeout:make-abort-signal)))
+      (eikonal.harness.util.timeout:abort-signal-abort
        signal (make-condition 'session-title-error :message "caller cancelled"))
       (is (signalled-with "caller cancelled"
                           (lambda () (session-title-refresh

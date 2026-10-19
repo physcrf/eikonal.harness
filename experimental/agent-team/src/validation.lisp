@@ -9,7 +9,7 @@
 ;;;;     `TEAM-INVALID-ARGUMENT' and `TEAM-INVALID-WRITE-SCOPE' are the codes the original
 ;;;;     puts in its `TeamError'; the conditions carry them as their `:code'.
 
-(in-package #:dsh.experimental.agent-team)
+(in-package #:eikonal.harness.experimental.agent-team)
 
 (define-condition team-invalid-argument (error)
   ((message-text :initarg :message-text :reader team-invalid-argument-message)

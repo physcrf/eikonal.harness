@@ -22,7 +22,7 @@
 ;;;;     ported cases assert those substrings, so each family keeps the rendered
 ;;;;     sentence or rebuilds it from the same slots the original read.
 
-(in-package #:dsh.interaction.permission-presets)
+(in-package #:eikonal.harness.interaction.permission-presets)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

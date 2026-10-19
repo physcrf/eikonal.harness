@@ -1,14 +1,14 @@
 ;;;; package.lisp --- package definition
 
-(defpackage #:dsh.experimental.hook-protocol
+(defpackage #:eikonal.harness.experimental.hook-protocol
   (:use #:cl)
-  (:import-from #:dsh.shell.shell
+  (:import-from #:eikonal.harness.shell.shell
                 #:shell-resolve
                 #:shell-run
                 #:shell-run-result-exit-code
                 #:shell-run-result-stdout
                 #:shell-run-result-stderr)
-  (:import-from #:dsh.util.json
+  (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-object-p
                 #:json-parse)
