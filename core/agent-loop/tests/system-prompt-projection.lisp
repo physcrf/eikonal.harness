@@ -122,7 +122,7 @@ replaces the content, and is what the single-text-block check would read."
          (first (first (system-prompt-projection-project projection "v1" +replacing+))))
     (is (same '(:surface-op :append) (getf first :intent)))
     (is (eq :system (message-role (getf first :message))))
-    (is (same (list :kind :plugin :plugin +owned-source+) (message-source (getf first :message))))
+    (is (same (list :kind :system-prompt) (message-source (getf first :message))))
     (let ((head (commit-prompt session 1 first)))
       (append-user-message session "hello")
       (is (null (first (system-prompt-projection-project projection "v1" +replacing+))))

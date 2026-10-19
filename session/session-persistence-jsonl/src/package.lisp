@@ -60,6 +60,8 @@
                 #:+current-session-message-projections+)
   (:import-from #:dsh.session.session-format-v2-to-v3
                 #:assert-v3-row-admission)
+  (:import-from #:dsh.session.session-format-v3-to-v4
+                #:assert-v4-row-admission)
   (:import-from #:dsh.session.session-persistence
                 #:session-handle
                 #:session-handle-id

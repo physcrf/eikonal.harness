@@ -12,15 +12,14 @@
 ;;;; Three differences from the original:
 ;;;;
 ;;;;   The marker is a plist
-;;;;     `Object.freeze({ kind: 'plugin', plugin: 'compact' })' and a message
-;;;;     source is the plist `(:kind :plugin :plugin "compact")' here, which is
-;;;;     the shape DSH.LLM.LLM spells a source with.  Freezing has no counterpart:
+;;;;     `Object.freeze({ kind: "compact-checkpoint" })' and a message source is
+;;;;     the plist `(:kind :compact-checkpoint)' here, which is the
+;;;;     producer-owned shape the V4 writer requires.  Freezing has no counterpart:
 ;;;;     the session snapshots and deep-freezes the payload it logs, so a caller
 ;;;;     that mutates its own input afterwards cannot reach the log.
 ;;;;   The keys are keywords and the values are what the wire carries
-;;;;     `kind' and `plugin' are keywords; `plugin' stays the string `"compact"'
-;;;;     because it is a plugin name, not this port's interned discriminant (the
-;;;;     reading DSH.CORE.SESSION's event-type vocabulary takes).
+;;;;     `kind' is a keyword, which is how this port spells the producer
+;;;;     discriminants it reads and writes.
 ;;;;   An absent command is an absent member
 ;;;;     `sourceCommandId === undefined ? {} : { sourceCommandId }' is the same
 ;;;;     collapse here: the member is added only when one was given, so a
@@ -29,7 +28,7 @@
 (in-package #:dsh.compaction.compaction)
 
 (defparameter +compact-checkpoint-marker+
-  (list :kind :plugin :plugin "compact")
+  (list :kind :compact-checkpoint)
   "The backend-independent marker every concrete checkpoint carries.
 
 A parameter rather than a constant because SBCL compares a constant's new value
@@ -54,9 +53,7 @@ the marker, so the answer never shares structure with the parameter."
   "Whether SOURCE identifies a compaction checkpoint.
 
 SOURCE is a message source restored from a surface user message.  Answers T when
-it carries the backend-independent checkpoint marker — a plugin source naming the
-`compact' plugin — so a consumer recognizes and correlates a replacement without
-knowing which backend wrote it."
-  (and (eq (getf source :kind) :plugin)
-       (equal (getf source :plugin) (getf +compact-checkpoint-marker+ :plugin))
-       t))
+it carries the backend-independent checkpoint marker — the producer-owned
+`:compact-checkpoint' kind — so a consumer recognizes and correlates a
+replacement without knowing which backend wrote it."
+  (eq (getf source :kind) :compact-checkpoint))

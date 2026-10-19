@@ -47,11 +47,14 @@
 ;;; Optional composition services
 ;;; ---------------------------------------------------------------------------
 
-(defconstant +agent-presets-service-name+ 'agent-presets
+(defconstant +agent-presets-service-name+
+  dsh.preset.agent-preset-registry:+agent-presets-service-name+
   "The service name the agent-preset roster registers under.
 
-`dsh-agent-presets' is not part of this port, so the lookup below answers NIL
-until a deployment mounts it.")
+The symbol comes from the registry package: a symbol spelled here would intern in
+this package and never match the registration, which is how the first cut of the
+seam silently answered NIL.  The runtime therefore depends on the registry for
+this one name, not on the registry's behavior.")
 
 (defun %optional-service (ctx name)
   "The service NAME CTX can reach, or NIL when none is mounted.
@@ -74,6 +77,16 @@ Answers NIL when PRESETS composes no per-session preset.")
    "Compose CHILD-CTX by joining the preset PARENT-CTX runs under, in PRESETS.")
   (:method (presets child-ctx parent-ctx)
     (declare (ignore presets child-ctx parent-ctx))
+    nil))
+
+(defgeneric agent-presets-mount (presets child-ctx agent-preset)
+  (:documentation
+   "Compose CHILD-CTX from the explicit preset AGENT-PRESET in PRESETS.
+
+A child that names its own preset does not join its parent's revision; the roster
+mounts that preset for this child instead.")
+  (:method (presets child-ctx agent-preset)
+    (declare (ignore presets child-ctx agent-preset))
     nil))
 
 (defgeneric permission-presets-current (presets session)
@@ -192,7 +205,7 @@ parent's route-owned effort so the selected model resolves its own default."
 ;;; The child session's durable metadata
 ;;; ---------------------------------------------------------------------------
 
-(defun child-session-meta (parent child-depth is-seeded)
+(defun child-session-meta (parent child-depth is-seeded &optional agent-preset cwd)
   "Build the child session's durable creation metadata for a delegation from PARENT.
 
 The parent's workspace, its direct lineage, coarse product origin, the recursion
@@ -204,10 +217,14 @@ and its header still names the older one.  IS-SEEDED is a Common Lisp truth
 value."
   (let* ((parent-header (session-header (agent-session parent)))
          (presets (%optional-service (agent-ctx parent) +agent-presets-service-name+))
-         (agent-preset (and presets
-                            (agent-presets-composed-preset presets (agent-ctx parent)))))
+         (agent-preset (or agent-preset
+                           (and presets
+                                (agent-presets-composed-preset
+                                 presets (agent-ctx parent))))))
+    ;; CWD, when stated, is the directory the request resolved; otherwise the child
+    ;; inherits the parent's own committed directory.
     (append (when (member :cwd parent-header)
-              (list :cwd (session-header-cwd parent-header)))
+              (list :cwd (or cwd (session-header-cwd parent-header))))
             (when agent-preset (list :agent-preset agent-preset))
             (list :parent-session (session-header-id parent-header)
                   :is-seeded (and is-seeded t)
@@ -234,13 +251,28 @@ A runtime-context contribution rather than a system-prompt section, so the
 deployment's system prompt stays uniform across parents and children.")
 
 (defstruct (child-composition (:constructor make-child-composition
-                                            (&key persona tool-filter)))
+                                            (&key persona tool-filter agent-preset)))
   "The scoped composition a child agent's creation window applies.
 
-PERSONA is a per-child persona shadowing the deployment persona and TOOL-FILTER
-the per-child tool scoping, each NIL when the child has none."
+PERSONA is a per-child persona shadowing the deployment persona, TOOL-FILTER the
+per-child tool scoping, and AGENT-PRESET the preset the child was started with
+rather than inheriting, each NIL when the child has none."
   (persona nil :read-only t)
-  (tool-filter nil :read-only t))
+  (tool-filter nil :read-only t)
+  (agent-preset nil :read-only t))
+
+(defun note-explicit-preset (child composition)
+  "Record COMPOSITION's explicit preset on the child's log.
+
+The selection is the same durable marker a root session writes when a preset is
+chosen before its first turn, so a resume or fork rebuilds the composition the
+child actually ran.  A child that inherited its parent's revision writes nothing:
+the inheritance is re-derived from the parent."
+  (let ((agent-preset (child-composition-agent-preset composition)))
+    (when agent-preset
+      (session-append (agent-session child) :agent-preset/selected
+                      (list :agent-preset agent-preset)))
+    nil))
 
 (defun apply-child-composition (child-ctx parent composition)
   "Compose one child inside its creation window.
@@ -256,7 +288,10 @@ restriction intersects with everything its chain admits — but stating it here
 keeps the two steps from being read as independent."
   (let ((presets (%optional-service child-ctx +agent-presets-service-name+)))
     (when presets
-      (agent-presets-compose-from presets child-ctx (agent-ctx parent))))
+      (let ((explicit (child-composition-agent-preset composition)))
+        (if explicit
+            (agent-presets-mount presets child-ctx explicit)
+            (agent-presets-compose-from presets child-ctx (agent-ctx parent))))))
   (let ((prompts (cordis:context-get (cordis:context-root child-ctx)
                                      +system-prompt-service-name+ :strict nil)))
     (when prompts

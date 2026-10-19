@@ -67,3 +67,58 @@ change worth a logged header snapshot or the held one restated."
 A copy with the same content is not one, which is the distinction the marker
 exists to make."
   (and (gethash request +agent-loop-requests+) t))
+
+;;; ---------------------------------------------------------------------------
+;;; Per-call configuration
+;;; ---------------------------------------------------------------------------
+
+(defparameter +call-control-keys+
+  '(:reasoning-effort :temperature :max-tokens :stop)
+  "The sampling controls a caller may propose or an adapter may default.")
+
+(defun merge-call-controls (base over)
+  "BASE's controls with OVER's stated fields replacing them.
+
+Later writes replace earlier ones, which is what composing configuration functions
+means; an ABSENT member in OVER keeps BASE's."
+  (let ((merged (copy-list base)))
+    (loop for (key value) on over by #'cddr
+          do (setf (getf merged key) value))
+    merged))
+
+(defun %assert-controls (controls)
+  "Refuse a controls plist carrying a member no control names."
+  (loop for (key nil) on controls by #'cddr
+        unless (member key +call-control-keys+ :test #'eq)
+          do (error "llm: ~s is not a call control" key))
+  controls)
+
+(defun apply-call-configuration (controls model configure)
+  "CONTROLS after CONFIGURE, or CONTROLS itself without one.
+
+CONFIGURE is the `ConfigureCall' hook: a pure function of the detached proposed
+controls and the captured model's metadata, answering the concrete controls.  It
+cannot change the route — that is request-header state — so a result naming another
+provider or model is refused here."
+  (unless configure
+    (return-from apply-call-configuration controls))
+  (let ((result (funcall configure (copy-list controls) model)))
+    (when (or (member :provider result :test #'eq)
+              (member :model result :test #'eq))
+      (error "llm: a call configuration cannot change the captured route"))
+    (%assert-controls result)))
+
+(defun resolve-call-config (header controls adapter-defaults)
+  "The concrete call configuration of one request.
+
+HEADER supplies `:provider' and `:model' — the captured route — and the controls it
+states; CONTROLS are the caller's proposals, which win; ADAPTER-DEFAULTS apply only to
+a control neither of them stated.  Answers a plist in the header's own vocabulary."
+  (let* ((proposed (merge-call-controls header controls))
+         (defaults (or adapter-defaults '()))
+         (resolved (copy-list proposed)))
+    (dolist (key '(:reasoning-effort :max-tokens))
+      (when (and (null (member key proposed :test #'eq))
+                 (getf defaults key))
+        (setf (getf resolved key) (getf defaults key))))
+    resolved))

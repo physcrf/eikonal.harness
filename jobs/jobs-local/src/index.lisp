@@ -60,17 +60,26 @@ EQL.")
 ;;; One tracked record and one scope layer
 ;;; ---------------------------------------------------------------------------
 
+(defparameter +default-output-ring-bytes+ (* 256 1024)
+  "Default live ring retention per job, in UTF-8 bytes (Claude Code's own).")
+
 (defstruct (tracked-job
             (:constructor make-tracked-job
-                (&key id kind label output-limit-bytes owner cancel read-output
-                      status detail output started-at finished-at reported settled
-                      waiters wait-resolvers)))
+                (&key id kind label output-limit-bytes owner cancel read-output ring
+                      tool-call status detail output started-at finished-at reported
+                      settled waiters wait-resolvers)))
   "The registry's mutable per-job record, never handed out (see %SNAPSHOT).
 
 SETTLED is the completion the registry settles once the terminal snapshot is
 recorded and listeners notified; WAIT-RESOLVERS holds one release thunk per live
 wait, called by the first effective settlement."
-  id kind label output-limit-bytes owner cancel read-output status detail output
+  id kind label output-limit-bytes owner cancel read-output
+  ;; RING is the bounded output buffer a producer appends to through
+  ;; JOB-REGISTRY-APPEND-OUTPUT; a job with a read hook keeps its own stream and
+  ;; needs none.
+  (ring (make-output-ring))
+  tool-call
+  status detail output progress
   started-at finished-at reported settled waiters wait-resolvers)
 
 (defstruct (job-layer (:constructor make-job-layer ()))
@@ -175,6 +184,8 @@ An unowned job is open, and a no-agent caller can never match an owned one."
           (list :status (tracked-job-status job))
           (when (tracked-job-detail job)
             (list :detail (tracked-job-detail job)))
+          (when (tracked-job-progress job)
+            (list :progress (tracked-job-progress job)))
           (list :started-at (tracked-job-started-at job))
           (when (tracked-job-finished-at job)
             (list :finished-at (tracked-job-finished-at job)))
@@ -246,6 +257,17 @@ outside that chain belongs to another composition and must not deliver."
 ;;; Settlement
 ;;; ---------------------------------------------------------------------------
 
+(defun %append-job-record (registry job type data)
+  "Append one durable job record for JOB, ignoring a job that has no session.
+
+A job without an owner has no session to record it in; its lifecycle is only the
+in-memory registry's."
+  (let ((owner (tracked-job-owner job)))
+    (when owner
+      (let ((session (agent-session owner)))
+        (when session
+          (session-append session type data))))))
+
 (defun %settle (registry job outcome)
   "Record the first terminal OUTCOME, release waiters, then announce completion.
 
@@ -260,6 +282,22 @@ of this settlement must already have seen the committed record."
           (tracked-job-finished-at job) (%now-ms))
     (when (plusp (tracked-job-waiters job))
       (setf (tracked-job-reported job) t))
+    ;; Settlement clears the live progress line; the terminal reason travels in
+    ;; the outcome's detail.
+    (setf (tracked-job-progress job) nil)
+    (%append-job-record registry job :job/settled
+                        (list :job-id (tracked-job-id job)
+                              :owner (and (tracked-job-owner job)
+                                          (agent-id (tracked-job-owner job)))
+                              :kind (tracked-job-kind job)
+                              :label (tracked-job-label job)
+                              :started-at (tracked-job-started-at job)
+                              :finished-at (tracked-job-finished-at job)
+                              :status (job-outcome-status outcome)
+                              :cause (or (getf outcome :cause) :producer)
+                              :producer-reported (getf outcome :producer-reported)
+                              :detail (job-outcome-detail outcome)
+                              :tool-call (tracked-job-tool-call job)))
     (let ((snapshot (%snapshot job))
           (resolvers (reverse (tracked-job-wait-resolvers job))))
       (setf (tracked-job-wait-resolvers job) '())
@@ -372,6 +410,26 @@ instance."
                      "jobs.ownerCleanup()")))
         (setf (gethash owner (%owner-cleanups registry)) detach)))))
 
+(defun next-job-id (registry kind)
+  "Mint one job id in REGISTRY's configured scheme.
+
+`random' answers `<kind>-<16 lowercase hex>' from a fresh UUID, which is the
+original's `randomUUID().replaceAll("-", "").slice(0, 16)'.  `sequential' answers
+the per-kind counter this port used before that shape, for fixtures that name ids."
+  (if (equal (dsh.jobs.jobs-local::id-mode-of registry) "sequential")
+      (let ((count (1+ (or (gethash kind (%counters registry)) 0))))
+        (setf (gethash kind (%counters registry)) count)
+        (format nil "~a-~d" kind count))
+      (format nil "~a-~a" kind
+              (subseq (remove #\- (dsh.util.crypto:random-uuid)) 0 16))))
+
+(defmethod job-registry-update-progress ((registry local-job-registry) id line)
+  "Replace the live progress line of ID's job, or clear it with NIL.  Answers LINE."
+  (let ((job (%expect registry id)))
+    (unless (job-terminal-status-p (tracked-job-status job))
+      (setf (tracked-job-progress job) line))
+    line))
+
 (defmethod job-registry-start ((registry local-job-registry) spec)
   "Preflight access, validation, owner cleanup, and admission, then register."
   (let ((owner (job-start-owner spec)))
@@ -391,10 +449,24 @@ instance."
       (when (>= (%active-job-count registry owner)
                 (max-concurrent-jobs-per-owner registry))
         (error 'job-limit-error :limit (max-concurrent-jobs-per-owner registry)))
-      (let* ((hooks (funcall (job-start-run spec)))
-             (count (1+ (or (gethash kind (%counters registry)) 0)))
-             (id (format nil "~a-~d" kind count)))
-        (setf (gethash kind (%counters registry)) count)
+      (let* ((id (next-job-id registry kind))
+             ;; The starter receives the job's producer face, as the original's
+             ;; `run(job)' does.  A producer declared with no parameter still works:
+             ;; the call is retried without the handle when the arity says so.
+             (handle (list :id id
+                           :append (lambda (text &key channel gap-before)
+                                     (job-registry-append-output
+                                      registry id text
+                                      :channel channel :gap-before gap-before))
+                           :update-progress (lambda (line)
+                                              (job-registry-update-progress registry id line))))
+             (run (job-start-run spec))
+             ;; A producer opts in to the handle: a starter that keeps its old
+             ;; no-parameter shape is called without one.
+             (hooks (if (job-start-handle-p spec)
+                        (funcall run handle)
+                        (funcall run)))
+             (tool-call (job-start-tool-call spec)))
         (let ((job (make-tracked-job
                     :id id
                     :kind kind
@@ -403,6 +475,7 @@ instance."
                     :owner owner
                     :cancel (job-hooks-cancel hooks)
                     :read-output (job-hooks-read-output hooks)
+                    :tool-call tool-call
                     :status :running
                     :started-at (%now-ms)
                     :reported nil
@@ -411,6 +484,15 @@ instance."
                     :wait-resolvers '())))
           (setf (gethash id (%store registry)) job
                 (%order registry) (append (%order registry) (list id)))
+          ;; The durable registration record: the identity, original owner, kind,
+          ;; label, registration time, and the tool call that started it.
+          (%append-job-record registry job :job/registered
+                              (list :job-id id
+                                    :owner (and owner (agent-id owner))
+                                    :kind kind
+                                    :label label
+                                    :started-at (tracked-job-started-at job)
+                                    :tool-call tool-call))
           ;; Contain a producer contract violation (`done' rejected) so cleanup and
           ;; waiters cannot hang.
           (job-completion-listen
@@ -447,6 +529,26 @@ instance."
   (let ((job (%expect registry id)))
     (%assert-access job caller)
     (%snapshot job)))
+
+(defmethod job-registry-append-output ((registry local-job-registry) id text
+                                       &key channel gap-before)
+  "Append TEXT to ID's bounded output ring, answering whether it changed anything.
+
+The ring's cap is the job's own output limit.  A job that reads through its
+producer's cursor still keeps a ring, which is what a caller with no cursor reads."
+  (let* ((job (%expect registry id))
+         (cap (or (tracked-job-output-limit-bytes job)
+                  +default-output-ring-bytes+)))
+    (ring-append (tracked-job-ring job) text cap
+                 :channel channel :gap-before gap-before)))
+
+(defmethod job-registry-read-output ((registry local-job-registry) id &optional (from 0))
+  "Read ID's retained output from byte offset FROM, without consuming it.
+
+Answers the ring's read: the chunks, the next offset, and whether earlier bytes
+were evicted."
+  (let ((job (%expect registry id)))
+    (ring-read-from (tracked-job-ring job) from)))
 
 (defmethod job-registry-read ((registry local-job-registry) id &optional caller)
   "Read ID's next stream delta, or its idempotent final output after settlement."

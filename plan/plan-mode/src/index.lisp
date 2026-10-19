@@ -380,7 +380,7 @@ The narration is already one sentence, so it is its own summary; the `:form' is
                         "The user switched this session back to the default mode.")))
           (create-user-message
            (vector (list :type :text :text text))
-           (list :kind :plugin :plugin "plan-mode" :form :notice :summary text))))))
+           (list :kind :plan-mode :form :notice :summary text))))))
 
 (defun %on-boundary (controller session)
   "Append one pending selection before the next request assembly.

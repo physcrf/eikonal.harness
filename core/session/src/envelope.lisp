@@ -124,13 +124,16 @@ current time, and no lineage.  A session therefore always has a header."
 
 (defparameter +message-role-by-type+
   '((:system/message . :system)
+    (:developer/message . :developer)
     (:user/message . :user)
     (:assistant/message . :assistant)
-    (:tool/result . :user))
+    (:tool/result . :tool))
   "The conversation role each message-producing event type must carry.
 
-A `tool/result' is a user-role message: the tool's answer enters the transcript
-as something the model is told, not something it said.")
+A `tool/result' is the tool's own :TOOL message in the native V4 transcript: the
+answer is something the tool said, not something the model was told.  A released
+v3 log wraps it in a user message, and the v3-to-v4 migration lifts it, so only
+the native shape reaches this boundary.")
 
 (defun has-provider-model (value)
   "Whether VALUE carries a non-empty provider and model pair.
@@ -172,11 +175,8 @@ that refuses it."
           (error 'message-content-error :subject subject))
         (case type
           (:system/message
-           (let ((plugin (getf source :plugin)))
-             (unless (and (eq (getf source :kind) :plugin)
-                          (stringp plugin)
-                          (plusp (length plugin)))
-               (error 'message-plugin-source-error :subject subject))))
+           (unless (eq (getf source :kind) :system-prompt)
+             (error 'message-plugin-source-error :subject subject)))
           (:assistant/message
            (unless (and (eq (getf source :kind) :model) (has-provider-model source))
              (error 'message-model-source-error :subject subject)))
@@ -186,14 +186,20 @@ that refuses it."
                           (stringp call-id)
                           (plusp (length call-id)))
                (error 'message-tool-source-error :subject subject))
-             (let* ((content (getf message :content))
-                    (block (and (= (length content) 1) (aref content 0))))
-               (unless (and (%record-p block)
-                            (eq (getf block :type) :tool-result)
-                            (%array-p (getf block :content)))
-                 (error 'message-tool-result-block-error :subject subject))
-               (unless (equal (getf block :tool-call-id) call-id)
-                 (error 'message-tool-call-id-error :subject subject))))))))))
+             ;; A native-v4 answer keeps its result blocks directly and names the
+             ;; call on the message itself; the released-v3 shape wraps exactly
+             ;; one tool-result block that names the call.
+             (if (eq (getf message :role) :tool)
+                 (unless (equal (getf message :tool-call-id) call-id)
+                   (error 'message-tool-call-id-error :subject subject))
+                 (let* ((content (getf message :content))
+                        (block (and (= (length content) 1) (aref content 0))))
+                   (unless (and (%record-p block)
+                                (eq (getf block :type) :tool-result)
+                                (%array-p (getf block :content)))
+                     (error 'message-tool-result-block-error :subject subject))
+                   (unless (equal (getf block :tool-call-id) call-id)
+                     (error 'message-tool-call-id-error :subject subject)))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The fixed envelope

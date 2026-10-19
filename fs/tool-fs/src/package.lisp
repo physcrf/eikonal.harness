@@ -43,8 +43,12 @@
                 #:system-prompt-get-section-order)
   (:import-from #:dsh.core.agent
                 #:agent
-                #:agent-session
-                #:agent-options)
+                #:agent-ctx
+                #:agent-options
+                #:agent-session)
+  (:import-from #:dsh.session.working-directory
+                #:+working-directory-service-name+
+                #:working-directory-service-ensure)
   (:import-from #:dsh.core.session
                 #:session-header
                 #:session-header-cwd

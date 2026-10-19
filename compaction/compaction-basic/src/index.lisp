@@ -144,6 +144,17 @@ The durable routed request wins over the AgentOptions pair."
                    (stringp model) (plusp (length model)))
           (list :provider provider :model model)))))
 
+(defun %reserved-completion-tokens (session info)
+  "The output tokens one routed request reserves for SESSION's target.
+
+The session's own header config wins, because that is what the next request will
+actually ask for; otherwise the adapter's per-request default, which it
+materializes when the envelope omits one.  No declared cap means no reservation."
+  (let* ((header (session-request-header session))
+         (configured (getf (getf header :config) :max-tokens))
+         (default (getf info :default-max-tokens)))
+    (or configured default 0)))
+
 (defun %log-result (engine result trigger)
   "Record one successful compaction at info level."
   (cordis:logger-info (%engine-logger engine)
@@ -243,7 +254,9 @@ ran."
                        :target-key target-key
                        :message (format nil "compaction-basic: no context capacity for ~a; configure contextWindow on that adapter model"
                                         target-key)))
-              (let* ((spec (resolve-compact-spec policy (getf context :context-window)))
+              (let* ((spec (resolve-compact-spec
+                            policy (getf context :context-window)
+                            (%reserved-completion-tokens session info)))
                      (threshold (resolved-compact-spec-threshold-tokens spec)))
                 (when (< (token-measurement-total-tokens measurement) threshold)
                   (return-from compaction-engine-compact-if-needed nil))

@@ -109,12 +109,17 @@
 
 (defun plug (ctx plugin &optional config)
   "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber."
-  (let ((fiber (if config
-                   (cordis:context-plugin ctx plugin config)
-                   (cordis:context-plugin ctx plugin))))
-    (when (eq :failed (cordis:fiber-state fiber))
-      (cordis:fiber-await fiber))
-    fiber))
+  (let ((config (if (and (eq plugin 'local-job-registry)
+                         (not (member :id-mode config)))
+                    ;; Fixtures name job ids up front; the id scheme is configurable.
+                    (list* :id-mode "sequential" config)
+                    config)))
+    (let ((fiber (if config
+                     (cordis:context-plugin ctx plugin config)
+                     (cordis:context-plugin ctx plugin))))
+      (when (eq :failed (cordis:fiber-state fiber))
+        (cordis:fiber-await fiber))
+      fiber)))
 
 (defun registry-of (ctx)
   "The tool registry CTX provides, read by the name a consumer would use."

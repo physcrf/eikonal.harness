@@ -103,15 +103,11 @@ PROJECTION, so that is what a case about a flavor reads."
       (is (equal (list +run-code-name+)
                  (map 'list (lambda (schema) (getf schema :name)) (getf assembly :tools)))))))
 
-(test a-both-mode-presents-every-tool-plus-the-transport
-  (let ((ctx (ptc-mounted :mode :both)))
-    (registered ctx (echo-definition))
-    (let ((assembly (system-prompt-assemble
-                     (context-get ctx +system-prompt-service-name+) ctx '())))
-      (is (equal (list "echo" +run-code-name+)
-                 (sort (map 'list (lambda (schema) (getf schema :name))
-                            (getf assembly :tools))
-                       #'string<))))))
+(test a-mixed-both-mode-is-rejected
+  ;; 0.2.1 accepts `native' or `ptc' only: the mixed mode had no distinct
+  ;; behavior, so the schema refuses it instead of presenting a third shape.
+  (is (signalled-with "mode"
+                      (lambda () (ptc-mounted :mode :both)))))
 
 (test a-model-direct-call-under-ptc-may-only-name-the-transport
   (let ((ctx (ptc-mounted :mode :ptc)))
@@ -150,9 +146,9 @@ PROJECTION, so that is what a case about a flavor reads."
 (test the-collapse-section-states-the-rule-only-under-ptc
   (let ((ctx (ptc-mounted :mode :ptc)))
     (is (contains "is the only tool you can call directly" (rendered ctx))))
-  (let ((ctx (ptc-mounted :mode :both)))
-    ;; Native calls do execute under `both', so the rule would be false and the
-    ;; section renders empty.
+  (let ((ctx (ptc-mounted :mode :native)))
+    ;; Native calls execute directly, so the rule would be false and the section
+    ;; renders empty.
     (is (not (contains "is the only tool you can call directly" (rendered ctx))))))
 
 (test the-sdk-section-declares-the-loaded-runtimes-language
@@ -186,7 +182,7 @@ PROJECTION, so that is what a case about a flavor reads."
       (is (equal '("echo") (scope-names ctx)))
       ;; One composition selects one presentation.
       (is (signalled-with "conflicts with"
-                          (lambda () (tool-runtime-present-as (registry-of ctx) (scope-ctx scope) :both))))
+                          (lambda () (tool-runtime-present-as (registry-of ctx) (scope-ctx scope) :native))))
       (funcall restore)
       (is (equal '("echo") (scope-names ctx key))))
     (is (signalled-with "requires a scoped context"
@@ -347,9 +343,9 @@ PROJECTION, so that is what a case about a flavor reads."
                         :arguments (run-code-arguments "await tools.pictured({})")
                         :agent agent)))
       ;; The image cannot ride a text-only tool result, so the composite carries
-      ;; it back as a fresh plugin-sourced message for the loop.
-      (is (equal '("tools-ptc")
-                 (map 'list (lambda (message) (getf (getf message :source) :plugin))
+      ;; it back as a fresh producer-sourced message for the loop.
+      (is (equal '(:ptc-mode)
+                 (map 'list (lambda (message) (getf (getf message :source) :kind))
                       (getf result :additional-contexts)))))))
 
 (test a-failing-sub-dispatch-reaches-the-program-as-a-thrown-error
@@ -373,3 +369,74 @@ PROJECTION, so that is what a case about a flavor reads."
       ;; internal error metadata stay outside its contract.
       (is (equal "sub-tool exploded" seen))
       (is (not (getf result :is-error))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The session working directory
+;;; ---------------------------------------------------------------------------
+
+(test run-code-captures-the-session-working-directory
+  "A program starts in the Session's committed directory, not the header's origin."
+  (let* ((ctx (mounted (list :mode :ptc)))
+         (root (make-scratch-dir))
+         (child (concatenate 'string root "/child")))
+    (unwind-protect
+         (progn
+           (ensure-directories-exist (concatenate 'string child "/"))
+           (load-plugin ctx 'dsh.session.session-projection:session-projection-registry)
+           (load-plugin ctx 'dsh.fs.fs-local:local-file-system (list :cwd root))
+           (load-plugin ctx 'dsh.session.working-directory:working-directory-service)
+           (scripted-run ctx nil :sandbox nil)
+           (let* ((scope (mint-scope ctx (list :agent "run-code-wd")))
+                  (session (session-create
+                            "run-code-wd"
+                            :header (list :version dsh.core.session:+session-format-version+
+                                          :id "run-code-wd" :created-at 0
+                                          :is-seeded nil :cwd root)))
+                  (agent (make-instance 'agent :id "run-code-wd"
+                                               :session session
+                                               :inbox nil :ctx (scope-ctx scope)))
+                  (service (context-get
+                            ctx
+                            dsh.session.working-directory:+working-directory-service-name+)))
+             (let ((result (call ctx +run-code-name+
+                                 :arguments (run-code-arguments "return 1")
+                                 :agent agent)))
+               (is (not (getf result :is-error)))
+               (is (equal root (bound-spec (stand-in-of ctx) :cwd))))
+             (dsh.session.working-directory:working-directory-service-set
+              service agent child)
+             (call ctx +run-code-name+
+                   :arguments (run-code-arguments "return 1")
+                   :agent agent)
+             (is (equal child (bound-spec (stand-in-of ctx) :cwd)))))
+      (remove-scratch-dir root))))
+
+(test images-removed-by-a-nested-post-execute-decision-are-not-deferred
+  ;; The composite forwards the FINAL nested content, so a policy that blocks or
+  ;; replaces an image result leaves nothing image-bearing to defer.
+  (dolist (decision (list (lambda () (list :kind :block
+                                           :feedback (vector (list :type :text :text "blocked"))))
+                          (lambda () (list :kind :accept
+                                           :content (vector (list :type :text :text "replaced"))))))
+    (let* ((ctx (ptc-mounted :mode :ptc))
+           (agent (agent-key "a")))
+      (scripted-runtime-set-program
+       (stand-in-of ctx)
+       (lambda (runtime spec)
+         (declare (ignore runtime))
+         (handler-case (funcall (program-binding spec "pictured") +empty-object+)
+           (error () nil))
+         (list :logs (vector) :value "done")))
+      (registered ctx
+                  (content-tool "pictured" (vector (list :type :image :attachment "a1"))))
+      (context-on ctx 'tools/post-execute
+                  (lambda (exec result next)
+                    (declare (ignore result))
+                    (if (equal "pictured" (getf exec :name))
+                        (funcall decision)
+                        (funcall next))))
+      (let ((result (call ctx +run-code-name+
+                          :arguments (run-code-arguments "await tools.pictured({})")
+                          :agent agent)))
+        (is (not (getf result :is-error)))
+        (is (null (getf result :additional-contexts)))))))

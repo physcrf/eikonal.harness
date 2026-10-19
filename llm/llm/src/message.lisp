@@ -54,7 +54,10 @@
   (getf message :id))
 
 (defun message-role (message)
-  "MESSAGE's provider-neutral conversation role, :USER, :SYSTEM, or :ASSISTANT."
+  "MESSAGE's provider-neutral conversation role.
+
+One of :USER, :SYSTEM, :ASSISTANT, :DEVELOPER for a tool-update carrier, or — in a
+native V4 transcript — :TOOL for the first-class answer to one tool call."
   (getf message :role))
 
 (defun message-content (message)
@@ -159,13 +162,38 @@ passed in cannot reach the returned message."
 (defun create-message (role content source)
   "Create one identified message and detach it before publication.
 
-ROLE is :USER, :SYSTEM, or :ASSISTANT, CONTENT the model-facing blocks, and
+ROLE is :USER, :SYSTEM, :ASSISTANT, or :DEVELOPER, CONTENT the model-facing
+blocks, and
 SOURCE the producer attribution.  The identity is a fresh version 4 uuid, which
 is what the original's RANDOM-UUID minted through the same helper."
   (%detached (list :id (dsh.util.crypto:random-uuid)
                    :role role
                    :content content
                    :source source)))
+
+(defun create-tool-message (call-id content is-error)
+  "Create one identified native V4 tool-role message for CALL-ID.
+
+The released V4 transcript carries a tool result as its own :TOOL message rather
+than as a user message wrapping a `tool-result' block.  The call is stated once
+as :TOOL-CALL-ID and once as the source the message is attributed to, so the two
+cannot disagree, and IS-ERROR is stated only for a failed result — the same
+optional member the released `tool/result' message carries."
+  (let ((message (list :id (dsh.util.crypto:random-uuid)
+                       :role :tool
+                       :tool-call-id call-id
+                       :content content
+                       :source (list :kind :tool :call-id call-id))))
+    (when is-error
+      (setf message (append message (list :is-error t))))
+    (%detached message)))
+
+(defun create-developer-message (content source)
+  "Create one identified developer-role message over CONTENT and SOURCE.
+
+The developer role carries this port's tool-update records: an addition or a
+removal block whose message id is what a folded tool history references."
+  (create-message :developer content source))
 
 (defun create-user-message (content source)
   "Create one identified user-role message over CONTENT and SOURCE."
@@ -187,35 +215,71 @@ because a ReplayEnvelope is a plist."
       (setf source (append source (list :replay-state replay-state))))
     (create-message :assistant content source)))
 
-(defun create-system-message (text plugin)
+(defun create-system-message (text &optional plugin)
   "Create one identified system message holding the rendered prompt TEXT.
 
 TEXT may be empty, which records \"no system prompt\" and projects to no wire
 message, so the content is then an empty block list rather than a text block
-holding nothing.  PLUGIN is the plugin that assembled the prompt."
+holding nothing.
+
+The source kind is the native V4 producer kind `:SYSTEM-PROMPT'; PLUGIN, when
+given, is retained as an extra member so a caller that still knows which plugin
+rendered the prompt does not lose that attribution.  The released v3 format wrote
+`:KIND :PLUGIN :PLUGIN …' instead, and its migration rewrites one to the other."
   (create-message :system
                   (if (zerop (length text))
                       (vector)
                       (vector (list :type :text :text text)))
-                  (list :kind :plugin :plugin plugin)))
+                  (if plugin
+                      (list :kind :system-prompt :plugin plugin)
+                      (list :kind :system-prompt))))
 
 (defun create-tool-result-message (call-id content is-error)
-  "Create one identified tool-result message for CALL-ID.
+  "Create one identified native V4 tool answer for CALL-ID.
 
-CONTENT is the raw result blocks and IS-ERROR the outcome.  The call identity is
-recorded twice, once as the source the message is attributed to and once as the
-block that retains the correlation the model sees, and both are written from
-this one argument so they cannot disagree.
+CONTENT is the raw result blocks and IS-ERROR the outcome.  The answer is its own
+:TOOL message — the V4 transcript no longer wraps it in a user message — and the
+call identity is recorded once as :TOOL-CALL-ID and once as the source the message
+is attributed to, so the two cannot disagree.
 
-The failure marker is spelled `:IS-ERROR', the released session format's own
-field: the migration out of a released v0 log writes it, and the v2-to-v3 encoder
-requires it beside a `tool/result' that states `error'.  It is the original's
-`isError' in this port's kebab spelling, like `:TOOL-CALL-ID' beside it.  The
-Lisp-flavoured `:ERROR-P' this function used to write made the encoder refuse
-every event that carried one, which ended the turn that produced it."
-  (create-user-message
-   (vector (list :type :tool-result
-                 :tool-call-id call-id
-                 :content content
-                 :is-error is-error))
-   (list :kind :tool :call-id call-id)))
+The failure member is spelled `:IS-ERROR', the released session format's own
+field.  The Lisp-flavoured `:ERROR-P' this function used to write made the encoder
+refuse every event that carried one, which ended the turn that produced it."
+  (create-tool-message call-id content is-error))
+
+;;; ---------------------------------------------------------------------------
+;;; Request-only user input
+;;; ---------------------------------------------------------------------------
+
+(defun make-request-user-input (content)
+  "User CONTENT usable for one request only.
+
+It carries no durable identity and no source: a request waterfall may add context a
+Session never records, so the two shapes are deliberately distinct — `:ID' and
+`:SOURCE' never appear, which is what makes an accidental log-and-replay impossible."
+  (list :role :user :content content))
+
+(defun request-user-input-p (message)
+  "Whether MESSAGE is request-only user input rather than a durable message.
+
+The shape is a user-role content with neither an identity nor a source; the original
+spells those members `never`, so their absence is the test."
+  (and (consp message)
+       (eq (getf message :role) :user)
+       (not (member :id message :test #'eq))
+       (not (member :source message :test #'eq))))
+
+(defun validate-request-message (message)
+  "MESSAGE validated as one entry of a request's message list.
+
+A durable message must carry its identity; a request-only input must carry none.  A
+message that names a source without an identity, or an identity that is not a string,
+is neither, and is refused."
+  (cond
+    ((request-user-input-p message)
+     (when (member :source message :test #'eq)
+       (error "llm: a request-only user input carries no source"))
+     message)
+    ((and (consp message) (stringp (getf message :id)))
+     message)
+    (t (error "llm: a request message needs either a durable id or the request-only user shape"))))

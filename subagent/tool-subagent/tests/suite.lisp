@@ -148,7 +148,8 @@ it."
                 ;; The registry serves jobs; TOOL-JOBS is what attaches the
                 ;; per-owner controller a registration through an Agent owner
                 ;; requires.
-                `((cordis:context-plugin (tool-fixture-ctx ,fixture) 'local-job-registry)
+                `((cordis:context-plugin (tool-fixture-ctx ,fixture) 'local-job-registry
+                                         (list :id-mode "sequential"))
                   (cordis:context-plugin (tool-fixture-ctx ,fixture) 'tool-jobs)))
             ,@(when selection-document
                 `((cordis:context-plugin

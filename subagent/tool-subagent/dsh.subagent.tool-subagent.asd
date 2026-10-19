@@ -29,6 +29,7 @@ convention for the `@deepseek-ai/dsh-invariants' companions."
                "dsh.session.session-projection"
                "dsh.settings.settings"
                "dsh.subagent.subagent"
+               "dsh.preset.agent-preset-registry"
                "dsh.util.json"
                "dsh.util.timeout")
   :serial t
@@ -39,6 +40,7 @@ convention for the `@deepseek-ai/dsh-invariants' companions."
                              (:file "model-selection-state")
                              (:file "list-models")
                              (:file "model-selection-settings")
+                             (:file "preset-selection")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "dsh.subagent.tool-subagent/tests"))))
 
@@ -57,6 +59,7 @@ convention for the `@deepseek-ai/dsh-invariants' companions."
                "dsh.subagent.subagent"
                "dsh.test-support.agent-loop-testkit"
                "dsh.util.timeout"
+               "dsh.preset.agent-preset-registry"
                "fiveam")
   :serial t
   :components ((:module "tests"
@@ -66,6 +69,7 @@ convention for the `@deepseek-ai/dsh-invariants' companions."
                              (:file "model-selection")
                              (:file "list-models")
                              (:file "model-selection-settings")
+                             (:file "preset-selection")
                              (:file "tool"))))
   :perform (test-op (operation component)
              (symbol-call '#:dsh.subagent.tool-subagent/tests '#:run-tests)))

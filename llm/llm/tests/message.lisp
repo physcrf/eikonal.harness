@@ -61,23 +61,36 @@
         (prompted (create-system-message "hi" "test")))
     (is (eq :system (message-role empty)))
     (is (zerop (length (message-content empty))))
-    (is (same (list :kind :plugin :plugin "test") (message-source empty)))
+    (is (same (list :kind :system-prompt :plugin "test") (message-source empty)))
     (is (= 1 (length (message-content prompted))))
     (is (same "hi" (content-block-text (aref (message-content prompted) 0))))))
 
 (test create-tool-result-message-couples-the-call-identity
-  ;; The call id is written twice from one argument, once as the source the
-  ;; message is attributed to and once as the block that retains the correlation.
+  ;; The answer is its own :TOOL message; the call id is written twice from one
+  ;; argument, once as the source the message is attributed to and once as the
+  ;; message field the V4 transcript reads.
   (let* ((content (vector (text-block "result")))
-         (message (create-tool-result-message "call-1" content nil))
-         (block (aref (message-content message) 0)))
-    (is (eq :user (message-role message)))
+         (message (create-tool-result-message "call-1" content nil)))
+    (is (eq :tool (message-role message)))
     (is (same (list :kind :tool :call-id "call-1") (message-source message)))
     (is (same "call-1" (message-source-call-id (message-source message))))
-    (is (eq :tool-result (content-block-type block)))
-    (is (same "call-1" (content-block-tool-call-id block)))
-    (is (null (content-block-error-p block)))
-    (is (same content (content-block-content block)))))
+    (is (same "call-1" (getf message :tool-call-id)))
+    (is (same content (message-content message)))
+    (is (not (member :is-error message)))))
+
+(test create-tool-message-states-one-native-tool-role-answer
+  ;; The V4 transcript carries the answer as its own :TOOL message rather than as
+  ;; a user message wrapping a tool-result block.
+  (let* ((content (vector (text-block "ok")))
+         (message (create-tool-message "call-1" content nil))
+         (failed (create-tool-message "call-2" content t)))
+    (is (eq :tool (message-role message)))
+    (is (same "call-1" (getf message :tool-call-id)))
+    (is (same (list :kind :tool :call-id "call-1") (message-source message)))
+    (is (same content (message-content message)))
+    (is (not (member :is-error message)))
+    (is (eq t (getf failed :is-error)))
+    (is (not (equal (message-id message) (message-id failed))))))
 
 (test the-failure-marker-is-spelled-as-the-released-session-format
   ;; The block field is the session format's own, not a Lisp-flavoured spelling of
@@ -86,14 +99,12 @@
   ;; refuse the event and the turn that produced it dies.  This is the one field
   ;; where a rename inside the LLM layer reaches the durable format, so it is
   ;; pinned here rather than left to the encoder's own suite.
-  (let* ((message (create-tool-result-message
-                   "call-1" (vector (text-block "boom")) t))
-         (block (aref (message-content message) 0)))
-    (is (eq t (getf block :is-error)))
-    (is (not (member :error-p block)))
-    (is (content-block-error-p block))
-    ;; A block read back out of a log this port wrote earlier still answers: the
-    ;; accessor reads the old spelling too.
+  (let ((message (create-tool-result-message
+                  "call-1" (vector (text-block "boom")) t)))
+    ;; The native message states the failure itself; the released block spelling
+    ;; is still readable for a log this port wrote earlier.
+    (is (eq t (getf message :is-error)))
+    (is (not (member :error-p message)))
     (is (content-block-error-p (list :type :tool-result :error-p t)))))
 
 (test a-message-that-cannot-cross-the-json-boundary-is-refused

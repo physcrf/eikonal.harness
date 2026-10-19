@@ -76,7 +76,7 @@ The answer is a plist carrying `:CTX', `:CONFIG', `:TREE-PATH', `:AGENT',
 `:SESSION', `:INPUT', `:OUTPUT', and `:STOP', a function of no arguments that
 disposes the deployment.  The agent is created once, here, so every prompt in the
 session is a follow-up on one conversation."
-  (let ((config (%resolve-config options)))
+  (let ((config (resolve-config options)))
     (multiple-value-bind (ctx path) (boot-tree config)
       (multiple-value-bind (agent id) (create-agent ctx config (getf config :workspace))
         (declare (ignore id))

@@ -55,8 +55,15 @@
                 #:session-format-v2-to-v3
                 #:assert-released-v3-header
                 #:restore-released-v3-artifact)
+  (:import-from #:dsh.session.session-format-v3-to-v4
+                #:released-v4-session-format-codec
+                #:released-v4-session-format-encoder
+                #:create-session-format-v3-to-v4
+                #:restore-released-v4-artifact
+                #:assert-released-v4-header)
   (:import-from #:dsh.core.session
                 #:+session-format-version+
+                #:+known-session-event-types+
                 #:session-from-restore
                 #:session-header-id
                 #:session-log-offset

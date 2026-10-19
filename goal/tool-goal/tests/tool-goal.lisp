@@ -346,7 +346,7 @@
         (is (null (getf complete :concludes-turn)))
         (is (= 1 (length contexts)))
         (is (same (getf (aref contexts 0) :source)
-                  (list :kind :plugin :plugin "tool-goal" :form :notice
+                  (list :kind :tool-goal :form :notice
                         :summary "complete: pause cleanly")))
         (let ((block (aref (getf (aref contexts 0) :content) 0)))
           (is (eq (getf block :type) :text))

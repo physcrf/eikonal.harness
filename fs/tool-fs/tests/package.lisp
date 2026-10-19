@@ -51,6 +51,13 @@
                 #:invalid-image-read-error
                 #:sandbox-policy-missing-composition-error
                 #:sandbox-escalation-unavailable-error)
+  (:import-from #:dsh.core.scope
+                #:create-scope
+                #:scope-ctx)
+  (:import-from #:dsh.session.working-directory
+                #:+working-directory-service-name+
+                #:working-directory-service
+                #:working-directory-service-set)
   (:import-from #:dsh.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime

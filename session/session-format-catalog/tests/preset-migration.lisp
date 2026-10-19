@@ -49,7 +49,7 @@
            (restore (restore-of header)))
       (feed restore source)
       (let ((artifact (session-format-restore-finish restore)))
-        (is (eql 3 (getf (getf artifact :header) :version)))
+        (is (eql 4 (getf (getf artifact :header) :version)))
         (is (equal "code" (getf (getf artifact :header) :id)))
         (is (equal "ptc" (getf (getf artifact :header) :agent-preset)))
         (is (eq t (getf (getf artifact :header) :is-seeded)))
@@ -66,7 +66,7 @@
                    (json-stringify (list :header header :source (coerce source 'vector)))))))))
 
 (test does-not-reinterpret-a-native-v3-custom-preset-named-code
-  (let* ((header (list :type :session :version 3 :id "native" :created-at 1
+  (let* ((header (list :type :session :version 4 :id "native" :created-at 1
                        :is-seeded nil :delegation-depth 0 :agent-preset "code"))
          (row (event :agent-preset/selected 0 1 (list :agent-preset "code")))
          (restore (restore-of header)))

@@ -158,6 +158,27 @@ violated it is not a usable refusal."
     (is (eq event (adopt-session-event event)))
     (is (equalp event (snapshot-session-event event)))))
 
+(test adopts-a-native-v4-tool-result-message
+  ;; A native-v4 tool answer is its own :TOOL message, not a user message
+  ;; wrapping a tool-result block; the released wrapper is migrated, never
+  ;; admitted here.
+  (let* ((message (list :id "m1" :role :tool :tool-call-id "call-1"
+                        :content (vector (list :type :text :text "ok"))
+                        :source (list :kind :tool :call-id "call-1")))
+         (event (list :type :tool/result :seq 0 :time 1 :surface-op :append
+                      :data (list :turn 1 :step 1 :message message))))
+    (is (eq event (adopt-session-event event)))
+    ;; The message must state the call it answers.
+    (let ((bad (copy-tree event)))
+      (setf (getf (getf (getf bad :data) :message) :tool-call-id) nil)
+      (is (signalled-with "has mismatched tool call ids"
+                          (lambda () (adopt-session-event bad)))))
+    ;; Its source must name the same call.
+    (let ((bad (copy-tree event)))
+      (setf (getf (getf (getf (getf bad :data) :message) :source) :call-id) "other")
+      (is (signalled-with "has mismatched tool call ids"
+                          (lambda () (adopt-session-event bad)))))))
+
 (test rejects-a-non-object-request-config-on-seed-and-restore
   (dolist (config (list nil "invalid"))
     (let ((event (request-event (list :header (list :config config) :reason :initial))))

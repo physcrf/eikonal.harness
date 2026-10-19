@@ -780,5 +780,6 @@ owned by that exact model; later steps re-resolve marked defaults."
              (list :messages (session-derive-messages session))
              (when (getf header :tools)
                (list :tools (getf header :tools)))
+             (list :tool-history (session-tool-history session))
              (list :session-id (session-id session)
                    :signal signal)))))

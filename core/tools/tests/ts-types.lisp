@@ -218,3 +218,15 @@
   (let ((text (render-tools-sdk '())))
     (is (not (null (search "interface ToolArgsMap {}" text))))
     (is (not (null (search "interface ToolOutputMap {}" text))))))
+(test the-sdk-contract-names-a-function-body-or-a-program-by-format
+  ;; The default is the erasable function body.
+  (let ((text (render-tools-sdk (list (bash-tool)))))
+    (is (search "the body of an async TypeScript function" text))
+    (is (search "Emit results with `return`" text))
+    (is (search "return await tools.bash" text)))
+  (let ((text (render-tools-sdk (list (bash-tool)) :program-format :repl)))
+    (is (search "`code`, the program to execute" text))
+    (is (search "Only values emitted as program output enter the conversation." text))
+    (is (search "console.log(await tools.bash" text))
+    ;; A REPL has no `return` position to describe.
+    (is (null (search "Emit results with `return`" text)))))

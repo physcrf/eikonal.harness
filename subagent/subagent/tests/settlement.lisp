@@ -237,7 +237,7 @@ here, which is what the original's spec matches too.")
 
 (test the-no-capabilities-advertisement-declares-every-flag-false
   (is (equal (list :agent-options nil :output-schema nil :depth-limit nil
-                   :tool-filter nil :persona nil)
+                   :tool-filter nil :persona nil :agent-preset nil)
              no-start-capabilities)))
 
 (test accepts-positive-finite-bounds-and-rejects-zero-negatives-and-nan

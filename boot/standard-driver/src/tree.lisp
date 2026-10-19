@@ -58,12 +58,16 @@ upstream bundle's bare `- id:' line is."
   (append (list :id id :name name)
           (when config (list :config config))))
 
-(defun group (id children)
-  "One nested group entry holding CHILDREN.
+(defun group (id children &optional isolate)
+  "One nested group entry holding CHILDREN, with ISOLATE as its realm map.
 
 `group' is the name the port's loader registers its container plugin under; a
-group's `:config' is the entry list it mounts rather than a plugin's settings."
-  (list :id id :name "group" :group t :config children))
+group's `:config' is the entry list it mounts rather than a plugin's settings.
+ISOLATE is the alist of service name to T (or a label) the group's rows publish
+into, which is what keeps two mounted presets from colliding on those names."
+  (append (list :id id :name "group" :group t)
+          (when isolate (list :isolate isolate))
+          (list :config children)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The host face
@@ -122,10 +126,12 @@ standard profile's reduction.")
     "session-persistence-jsonl" "attachment-local" "session-log-deepseek"
     "session-title" "session-title-llm" "user-questions" "agent-default-model" "jobs"
     "llm-retry"
-    "session-projection-cache" "fs-observation-policy" "fs-sandbox" "skill" "commands"
+    "session-projection-cache" "fs-observation-policy" "fs-sandbox"
+    "working-directory" "tool-working-directory" "skill" "commands"
     "command-feedback" "goal" "goal-round-driver" "token-meter" "image-offload"
     "session-checkpoint-policy" "spill-local" "timeout-policy" "repeat-tool-reminder"
-    "ptc-runtime" "web" "web-search-deepseek" "web-fetch-http" "mcp-resources" "tools"
+    "ptc-runtime" "web" "web-search-deepseek" "web-fetch-http" "mcp-resources"
+    "agent-presets" "tools"
     "system-prompt" "llm-deepseek" "agent-loop")
   "The host-face row ids, in mount order.
 
@@ -193,7 +199,9 @@ and route the upstream bundle computes with an expression is read from it here."
                             :name "danger-full-access"
                             :description "Full file access without approval prompts."))))
      (row "shell-env" "shell-env")
-     (row "settings" "file-settings-provider")
+     ;; The file-backed provider now lives in `dsh.settings.settings' under its own
+     ;; plugin name; the old package registered the same service under another name.
+     (row "settings" "settings-file")
      (row "credentials" "credentials-local-provider")
      (row "session-persistence-jsonl" "jsonl-session-persistence"
           (list :root (join-path home "sessions")))
@@ -217,6 +225,11 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :write-every-events 200 :write-interval-ms 5000))
      (row "fs-observation-policy" "fs-observation-policy")
      (row "fs-sandbox" "sandboxed-file-system")
+     ;; Upstream 0.2.x mounts the session working directory and its tool in the
+     ;; shared base tree, ahead of the projections that fold it and the tools that
+     ;; read it; both inject, so the order here is the file's, not a requirement.
+     (row "working-directory" "working-directory-service")
+     (row "tool-working-directory" "tool-working-directory")
      (row "skill" "skill-registry")
      (row "commands" "command-runtime")
      (row "command-feedback" "command-feedback")
@@ -239,6 +252,10 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "web-search-deepseek" "web-search-deepseek" (list :api-key-env api-key-env))
      (row "web-fetch-http" "web-fetch-http")
      (row "mcp-resources" "mcp-resource-runtime")
+     ;; The declarative preset registry.  Its default names the composition the
+     ;; deployment ships; the preset rows themselves arrive with the split of the
+     ;; agent face, which is still mounted at the root here (log §7.36).
+     (row "agent-presets" "agent-presets-service" (list :default "standard"))
      (row "tools" "tool-runtime")
      ;; The persona text travels here rather than on the agent face's `persona'
      ;; row: `persona' registers the `deployment:persona-prefix' prompt section,
@@ -247,8 +264,10 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; that mounts one preset at the root has no such scope, so the deployment
      ;; row carries the text — which is exactly what the mode bundle does.
      (row "system-prompt" "system-prompt"
-          (list :persona-prefix "You are a coding agent powered by the {{model}} model."
-                :persona-suffix "Your working directory is {{cwd}}."))
+          ;; 0.2.x keeps the persona prefix only: the working directory reaches
+          ;; the model as required runtime context from the service above, and the
+          ;; `cwd' prompt variable no longer exists.
+          (list :persona-prefix "You are a coding agent powered by the {{model}} model."))
      (row "llm-deepseek" "llm-deepseek"
           (append (list :api-key-env api-key-env
                         ;; The transport seam.  LLM-DEEPSEEK's FETCH defaults to
@@ -263,14 +282,19 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "agent-loop" "agent-loop-service" (list :agents #())))))
 
 (defun flatten-rows (rows)
-  "ROWS with every group kept beside the rows it holds, in mount order.
+  "ROWS with every container kept beside the rows it holds, in mount order.
 
-A group is an entry in the loader's tree, so it is part of what the driver
-declares; flattening counts it and its children alike."
+A group is an entry in the loader's tree, and so is the `agent-preset' row whose
+`:plugins' config holds the agent face: both are part of what the driver declares,
+so flattening counts the container and its children alike."
   (loop for entry in rows
-        append (if (getf entry :group)
-                   (cons entry (flatten-rows (getf entry :config)))
-                   (list entry))))
+        append (let ((children
+                       (cond ((getf entry :group) (getf entry :config))
+                             ((getf (getf entry :config) :plugins)
+                              (coerce (getf (getf entry :config) :plugins) 'list)))))
+                 (if children
+                     (cons entry (flatten-rows children))
+                     (list entry)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The agent face
@@ -298,6 +322,27 @@ declares; flattening counts it and its children alike."
     "tool-ask-user" "tool-todo" "tool-web" "present")
   "The agent-face row ids, in mount order; `planning' and `compaction' are groups.")
 
+(defparameter +persona-prefix+
+  "You are a coding agent powered by the {{model}} model."
+  "The persona text the standard preset states for its own scope.")
+
+(defun preset-rows (config)
+  "The standard preset's declaration row.
+
+0.2.1 folds the agent face into one `agent-preset' row: the face's rows become the
+row's `config.plugins', and the persona text returns to the preset's own `persona'
+row, which is what shadows the deployment default inside the preset's scope."
+  (list
+   ;; The plugin registers under its own symbol name, which is what the loader's
+   ;; table lookup hyphenates.
+   (row "preset-standard" "agent-preset-plugin"
+        (list :id "standard"
+              :order 1
+              :plugins (coerce (append (list (row "persona" "persona"
+                                                  (list :prefix +persona-prefix+)))
+                                       (agent-rows config))
+                               'vector)))))
+
 (defun agent-rows (config)
   "The agent face's rows for CONFIG.
 
@@ -316,15 +361,18 @@ one; every row of the standard preset is the same for every deployment."
    (row "tool-goal" "tool-goal")
    (group "planning"
           (list (row "plan-mode" "plan-mode-controller"
-                     (list :section +plan-mode-section+))))
-   ;; The preset isolates compaction's services one realm per preset.  One preset
-   ;; is mounted here, so the group is the container and the realm is not needed;
-   ;; nothing in the host face provides these names, which the disabled block
-   ;; above is what guarantees.
+                     (list :section +plan-mode-section+)))
+          (list (cons +plan-mode-service-name+ t)))
+   ;; The preset isolates compaction's services one realm per preset.  The
+   ;; standard tree mounts one preset, but it lives under the host tree's root
+   ;; realm alongside the agent face's scope, so the realms are what keep a
+   ;; second mounted preset (or a host row) from colliding on these names.
    (group "compaction"
           (list (row "compaction-basic" "basic-compaction-engine")
                 (row "command-compact" "command-compact")
-                (row "tool-result-pruner" "tool-result-pruner")))
+                (row "tool-result-pruner" "tool-result-pruner"))
+          (list (cons +compaction-service-name+ t)
+                (cons +tool-result-pruner-service-name+ t)))
    (row "tool-ask-user" "tool-ask-user")
    (row "tool-todo" "tool-todo" (list :allow-parallel-in-progress t))
    (row "tool-web" "tool-web" (list :fetch t :search-timeout-ms 60000))

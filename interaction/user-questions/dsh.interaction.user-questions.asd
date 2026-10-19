@@ -24,6 +24,7 @@ the deviations."
                 :serial t
                 :components ((:file "package")
                              (:file "errors")
+                             (:file "timed")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "dsh.interaction.user-questions/tests"))))
 
@@ -43,6 +44,7 @@ the deviations."
                 :serial t
                 :components ((:file "package")
                              (:file "suite")
+                             (:file "timed")
                              (:file "user-questions"))))
   :perform (test-op (operation component)
              (symbol-call '#:dsh.interaction.user-questions/tests '#:run-tests)))

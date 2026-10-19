@@ -15,6 +15,16 @@
         :content (vector (list :type :text
                                :text "tool/code-dispatch-start tools-code-mode tools-ptc"))))
 
+(defun v4-ptc-message (id)
+  "One native V4 user message from the PTC producer.
+
+The released plugin wrapper is lifted to `:KIND :PTC-MODE' by the v3-to-v4
+migration, so an expected migrated event states the producer kind itself."
+  (list :id id :role :user
+        :source (list :kind :ptc-mode)
+        :content (vector (list :type :text
+                               :text "tool/code-dispatch-start tools-code-mode tools-ptc"))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The catalog's surface and chain
 ;;; ---------------------------------------------------------------------------
@@ -42,19 +52,19 @@
 (test statically-owns-the-complete-adjacent-v0-to-v3-chain
   (let ((header (list :type :session :version 0 :id "catalog" :created-at 1
                       :seed-length 0 :delegation-depth 0)))
-    (is (eql 3 (session-format-catalog-current-version (catalog))))
-    (is (same (list :status :migration-required :stored-version 0 :target-version 3
-                    :header (list :version 3 :id "catalog" :created-at 1
+    (is (eql 4 (session-format-catalog-current-version (catalog))))
+    (is (same (list :status :migration-required :stored-version 0 :target-version 4
+                    :header (list :version 4 :id "catalog" :created-at 1
                                   :is-seeded t :delegation-depth 0))
               (session-format-catalog-read-header (catalog) header)))
     (let ((restore (restore-of (with-version header 1))))
       (session-format-restore-decode-row restore (event :turn/start 0 2 (list :turn 1)))
       (let ((result (session-format-restore-finish restore)))
-        (is (eql 3 (getf (getf result :header) :version)))
+        (is (eql 4 (getf (getf result :header) :version)))
         (is (equal "catalog" (getf (getf result :header) :id)))))))
 
 (test restores-the-installed-current-vocabulary-without-freezing-ordinary-payload-additions
-  (let ((header (list :type :session :version 3 :id "current-growth" :created-at 1
+  (let ((header (list :type :session :version 4 :id "current-growth" :created-at 1
                       :is-seeded nil :delegation-depth 0)))
     (flet ((run-rows (rows)
              (let ((restore (restore-of header)))
@@ -85,7 +95,7 @@
                                              (event :feedback/record 0 1 (list :text "inherited"))))
         (let* ((artifact (session-format-restore-finish restore))
                (events (getf artifact :events)))
-          (is (eql 3 (getf (getf artifact :header) :version)))
+          (is (eql 4 (getf (getf artifact :header) :version)))
           (is (eql seed-length (getf artifact :inherited-event-count)))
           (is (same (event :session/end-seed seed-length 1 (list :inherited t))
                     (aref events (1- (length events)))))
@@ -105,7 +115,7 @@
       (feed restore rows)
       (let* ((artifact (session-format-restore-finish restore))
              (events (getf artifact :events)))
-        (is (same (list :version 3 :id "v2-identity" :created-at 1
+        (is (same (list :version 4 :id "v2-identity" :created-at 1
                         :is-seeded is-seeded :delegation-depth 0)
                   (getf artifact :header)))
         (is (eql (if is-seeded 4 0) (getf artifact :inherited-event-count)))
@@ -122,7 +132,7 @@
           (is (eql 1 (getf data :turn)))
           (is (eql 1 (getf data :step)))
           (is (eq :system (getf message :role)))
-          (is (same (list :kind :plugin :plugin "@deepseek-ai/dsh-system-prompt")
+          (is (same (list :kind :system-prompt)
                     (getf message :source)))
           (is (same (vector) (getf message :content)))
           (is (and (stringp id)
@@ -149,6 +159,9 @@
                          (lambda () (session-format-restore-decode-row restore row))))))
     (is (equal before (json-stringify (list :header header :row row))))))
 
+; NOTE: this case compares with EQUALP rather than the suite's deep-equal-json:
+;; the events are built by one helper in one order, so structural equality is
+;; exact here, and deep-equal-json still refuses a two-element array elsewhere.
 (test migrates-frozen-ptc-records-and-reopens-the-current-representation
   (dolist (version '(0 1 2))
     (let* ((source-header
@@ -186,7 +199,7 @@
       (feed restore rows)
       (let* ((artifact (session-format-restore-finish restore))
              (events (getf artifact :events)))
-        (is (same (list :version 3 :id "tools-code-mode:session" :created-at 1
+        (is (same (list :version 4 :id "tools-code-mode:session" :created-at 1
                         :is-seeded nil :delegation-depth 0)
                   (getf artifact :header)))
         (is (eql 0 (getf artifact :inherited-event-count)))
@@ -194,15 +207,15 @@
         (is (same (nth 1 rows) (aref events 1)))
         (is (eq :system/message (getf (aref events 2) :type)))
         (is (eql 2 (getf (aref events 2) :seq)))
-        (is (same (with-seq-and-data (nth 2 rows) 3 (ptc-message old-id "tools-ptc"))
+        (is (same (with-seq-and-data (nth 2 rows) 3 (v4-ptc-message old-id))
                   (aref events 3)))
-        (is (same (with-seq-and-data (nth 3 rows) 4 (ptc-message new-id "tools-ptc"))
+        (is (same (with-seq-and-data (nth 3 rows) 4 (v4-ptc-message new-id))
                   (aref events 4)))
         (is (same (with-seq-and-data
                       (nth 4 rows) 5
                       (list :target :next-turn :start 0
-                            :inserted (vector (ptc-message old-id "tools-ptc")
-                                              (ptc-message new-id "tools-ptc"))))
+                            :inserted (vector (v4-ptc-message old-id)
+                                              (v4-ptc-message new-id))))
                   (aref events 5)))
         (is (same (with-type (with-seq (nth 5 rows) 6) :tool/ptc-dispatch-start)
                   (aref events 6)))
@@ -214,7 +227,7 @@
                           (getf replacement :surface-op) (list :op :replace
                                                                :start-seq 3 :end-seq 4)
                           (getf replacement :data)
-                          (ptc-message "tools-code-mode:replacement" "tools-ptc"))
+                          (v4-ptc-message "tools-code-mode:replacement"))
                     replacement)
                   (aref events 8)))
         (is (same (with-seq (nth 8 rows) 9) (aref events 9)))
@@ -237,14 +250,17 @@
                                                           :rows current-rows)))))))))
 
 (test rejects-native-v3-obsolete-required-tags-and-retains-ignorable-tags
-  (let ((header (list :type :session :version 3 :id "native-ptc" :created-at 1
+  (let ((header (list :type :session :version 4 :id "native-ptc" :created-at 1
                       :is-seeded nil :delegation-depth 0)))
     (dolist (validation '(:current :transformed))
       (dolist (type '(:tool/code-dispatch-start :tool/code-dispatch))
-        (is (raised-with "unknown event type"
-                         (lambda () (session-format-restore-decode-row
-                                     (restore-of header validation)
-                                     (event type 0 1 'null)))))
+        ;; The native reader defers the vocabulary test to the finished artifact,
+        ;; so the refusal lands at finish rather than at the first row.
+        (is (raised-with "retired event type"
+                         (lambda ()
+                           (session-format-restore-decode-row
+                            (restore-of header validation)
+                            (event type 0 1 'null)))))
         (let* ((ignorable (event type 0 1
                                  (list :text "tools-code-mode"
                                        :source (list :kind :plugin :plugin "tools-code-mode"))
@@ -289,13 +305,13 @@
     (dolist (validation '(:current :transformed))
       (let ((restore (restore-of header validation)))
         (session-format-restore-decode-row restore (event :feedback/record 0 1 (list :text "unaccepted")))
-        (is (raised-with "delivery marker claims target format v3"
+        (is (raised-with "delivery marker claims target format v4"
                          (lambda ()
                            (session-format-restore-decode-row
                             restore
                             (event :session-log-deepseek/delivery-accepted 1 2
                                    (list :session-id "future-delivery" :through-seq 0
-                                         :session-format-version 3)))
+                                         :session-format-version 4)))
                            (session-format-restore-finish restore))))))))
 
 (test validates-complete-relationships-after-streaming-migration

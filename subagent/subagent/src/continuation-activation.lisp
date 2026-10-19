@@ -65,6 +65,14 @@
 ;;; Shared capacity
 ;;; ---------------------------------------------------------------------------
 
+(defun make-activation-pool ()
+  "A fresh pool with every capacity slot free."
+  (%make-activation-pool))
+
+(defun activation-pool-count (pool)
+  "The slots currently reserved in POOL."
+  (length (activation-pool-slots pool)))
+
 (defstruct (activation-pool (:constructor %make-activation-pool ()))
   "Process-local slots shared through uninterrupted continuable parent links.
 
@@ -78,7 +86,7 @@ and cannot release a slot a different reservation owns."
 Signals ACTIVATION-LIMIT-REACHED-ERROR when every slot is taken.  The releaser
 tolerates an unpublished rollback: releasing twice, or a slot never published, is
 a no-op."
-  (when (>= (length (activation-pool-slots pool)) capacity)
+  (when (>= (activation-pool-count pool) capacity)
     (error 'activation-limit-reached-error
            :message (format nil
                             "subagent limit reached (active child limit: ~d); wait for an existing child to finish or complete this work with the current agents"
@@ -597,7 +605,11 @@ Answers the published process-local Activation."
                                 (getf create :descriptor))
                 (append-delegated-policy-overrides (agent-session child)
                                                    (getf create :delegated-policies)))
-              (apply-child-composition child-ctx parent (getf inputs :composition))))
+              (let ((composition (getf inputs :composition)))
+                (apply-child-composition child-ctx parent composition)
+                ;; Only fresh creation records the explicit preset; a cold resume
+                ;; replays the persisted selection.
+                (when create (note-explicit-preset child composition)))))
            (observer (funcall (continuable-activation-registry-observe-activation registry)
                               provider child-id parent))
            (handle

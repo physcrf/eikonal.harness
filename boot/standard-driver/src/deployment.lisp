@@ -93,11 +93,13 @@ plist, when stated, replaces members of the result in place."
 ;;; ---------------------------------------------------------------------------
 
 (defun tree-rows (config)
-  "The whole standard tree for CONFIG: the host face, then the agent face.
+  "The whole standard tree for CONFIG: the host face, then the preset row.
 
-The agent face follows the host face because its rows inject the registries and
-the tool runtime the host mounts."
-  (append (host-rows config) (agent-rows config)))
+The preset row follows the host face because its rows inject the registries and
+the tool runtime the host mounts.  It owns the agent face as its child plugins, so
+the face is mounted in the preset's scope rather than at the root; the main Agent
+joins that scope through `agent-loop-create :setup' (see log §7.307)."
+  (append (host-rows config) (preset-rows config)))
 
 (defun tree-row-count (config)
   "How many entries TREE-ROWS declares for CONFIG, group children included.

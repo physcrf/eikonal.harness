@@ -43,12 +43,12 @@
   (:import-from #:dsh.llm.llm
                 #:adapter-stream
                 #:+empty-response-code+
-                #:content-block-content
                 #:content-block-text
                 #:content-block-type
                 #:llm-adapter
                 #:llm-register-adapter
-                #:message-content)
+                #:message-content
+                #:message-role)
   (:import-from #:dsh.util.json
                 #:json-object-field
                 #:json-parse

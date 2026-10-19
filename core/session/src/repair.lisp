@@ -20,7 +20,8 @@
 ;;;;     `createToolResultMessage' mints a fresh uuid, and these closers are
 ;;;;     deterministic by contract, so the original builds the record directly
 ;;;;     with an id derived from the call and the sequence number.  The port
-;;;;     builds the same plist.
+;;;;     builds the same plist, in the V4 tool-message shape the current format
+;;;;     writes.
 ;;;;   `deepFreeze' is the identity
 ;;;;     See DSH.UTIL.VALUES; the call is kept so the contract stays visible.
 
@@ -88,22 +89,21 @@ answer, so it is ignored rather than registered."
 (defun %interrupted-tool-result (call-id seq started)
   "The synthetic error result for CALL-ID, at SEQ, with STARTED telling the two apart.
 
-The message is a user-role tool result whose call identity is written twice, once
-as the source it is attributed to and once as the block the model correlates.
-Its id is derived rather than minted, so two repairs of one log agree."
+The message is a native V4 `:TOOL'-role result: the call identity is written twice,
+once as the source it is attributed to and once as `:TOOL-CALL-ID', and the failure
+is stated on the message.  Its id is derived rather than minted, so two repairs of
+one log agree."
   (deep-freeze
    (list :id (format nil "interrupted-tool-result-~a-~a" call-id seq)
-         :role :user
+         :role :tool
+         :tool-call-id call-id
          :source (list :kind :tool :call-id call-id)
+         :is-error t
          :content (vector
-                   (list :type :tool-result
-                         :tool-call-id call-id
-                         :is-error t
-                         :content (vector
-                                   (list :type :text
-                                         :text (if started
-                                                   +tool-outcome-unknown-text+
-                                                   +tool-not-started-text+))))))))
+                   (list :type :text
+                         :text (if started
+                                   +tool-outcome-unknown-text+
+                                   +tool-not-started-text+))))))
 
 (defun interrupted-turn-closers (events)
   "Return the synthetic events that close an open tail turn, in order.

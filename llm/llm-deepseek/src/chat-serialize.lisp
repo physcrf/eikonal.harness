@@ -107,7 +107,8 @@ of the three enabled levels, :REASONING-EFFORT."
 (defun %assert-supported-image-roles (messages)
   "Reject roles whose DeepSeek history format cannot carry image input."
   (loop for message across messages
-        do (when (and (not (eq (dsh.llm.llm:message-role message) :user))
+        do (when (and (not (member (dsh.llm.llm:message-role message)
+                                   '(:user :tool) :test #'eq))
                       (dsh.llm.llm:content-has-image (dsh.llm.llm:message-content message)))
              (error (dsh.llm.llm:make-llm-error
                      (format nil "The DeepSeek chat-completions adapter cannot represent image content in a ~(~a~) message."

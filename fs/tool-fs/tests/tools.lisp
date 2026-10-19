@@ -57,6 +57,23 @@
          (ctx (getf bench :ctx)))
     (is (equal '("edit" "read" "write") (sort (copy-list (schema-names ctx)) #'string<)))))
 
+(test omits-a-tool-whose-switch-is-off-and-its-guidance
+  "A stated NIL switch removes the tool, its guidance, and its schema together."
+  (let* ((bench (boot :config (list :read nil :edit nil)))
+         (ctx (getf bench :ctx))
+         (prompts (cordis:context-get ctx +system-prompt-service-name+))
+         (prompt (render-prompt (system-prompt-assemble prompts ctx))))
+    (is (equal '("write") (sort (copy-list (schema-names ctx)) #'string<)))
+    (is (not (search "Use the read tool" prompt)))
+    (is (not (search "Use the edit tool" prompt)))
+    (is (search "Use the write tool" prompt))))
+
+(test can-disable-every-tool
+  "All four switches may be off; the plugin then registers nothing."
+  (let* ((bench (boot :config (list :read nil :read-image nil :write nil :edit nil)))
+         (ctx (getf bench :ctx)))
+    (is (zerop (length (tool-runtime-schemas (registry-of ctx)))))))
+
 (test declares-read-parallel-safe-while-write-and-edit-remain-exclusive
   (let* ((bench (boot))
          (ctx (getf bench :ctx))
@@ -621,6 +638,8 @@
       (plug ctx 'system-prompt)
       (plug ctx 'tool-runtime)
       (plug ctx 'local-file-system (list :cwd (make-scratch-dir)))
+      (plug ctx 'session-projection-registry)
+      (plug ctx 'working-directory-service)
       (is (signalled-with "must be a positive integer"
                           (lambda () (plug ctx 'tool-fs config)))))))
 
@@ -647,6 +666,9 @@
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (plug ctx 'recording-file-system (list :cwd (make-scratch-dir)))
+    ;; The row requires the working-directory service, so it is mounted here too.
+    (plug ctx 'session-projection-registry)
+    (plug ctx 'working-directory-service)
     (setf (%sandbox-mode-value (backend-of ctx)) :read-only)
     (is (signalled-with "the mounted filesystem confines but ctx.sandboxPolicy is missing"
                         (lambda () (plug ctx 'tool-fs))))))

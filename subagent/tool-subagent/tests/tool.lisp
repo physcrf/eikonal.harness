@@ -55,43 +55,35 @@
   (is (not (null (unresolved (list :provider "spawn"
                                    :agent-options (list :reasoning-effort "")))))))
 
+(defun request-of (fixture)
+  "The child request FIXTURE's last delegation carried, or NIL.
+
+A recorded call is `(NAME REQUEST)', and a request that is not a proper plist is
+not a request this helper can read."
+  (let ((row (second (first (tool-fixture-start-calls fixture)))))
+    (and (listp row) (evenp (length row)) row)))
+
 (defun filter-of (fixture)
   "The tool restriction FIXTURE's last delegation request carried, or NIL."
-  (getf (second (first (tool-fixture-start-calls fixture))) :tool-filter))
+  (getf (request-of fixture) :tool-filter))
 
-(test a-configured-tool-filter-keeps-omission-and-emptiness-apart
-  (flet ((delegate (config)
-           (with-tool-fixture (fixture :config config)
-             (execute-tool fixture (list "description" "look" "prompt" "go"))
-             (filter-of fixture))))
-    ;; Omitted: this definition has no filter, so the child keeps every tool.
-    (is (not (member :tool-filter (list :provider "spawn"))))
-    (is (null (delegate (list :provider "spawn"))))
-    ;; EQUALP, because two distinct vectors are not EQUAL however equal their
-    ;; contents are.
-    (is (equalp '(:allow #("read"))
-                (delegate (list :provider "spawn"
-                                :tool-filter (list :allow (vector "read"))))))
-    (is (equalp '(:deny #("bash"))
-                (delegate (list :provider "spawn"
-                                :tool-filter (list :deny (vector "bash"))))))
-    ;; A stated, empty allow-list permits nothing; it is a filter, not an omission.
-    (is (equalp '(:allow #())
-                (delegate (list :provider "spawn"
-                                :tool-filter (list :allow (vector)))))))
-  ;; A filter that names neither member is a misconfiguration, as is a member that
-  ;; is not an array of names; both are refused when the definition mounts.
-  (with-tool-fixture (fixture :config (list :provider "spawn" :tool-filter nil))
-    (signals error (apply-tool-subagent (tool-fixture-ctx fixture)
-                                        (tool-fixture-config fixture))))
-  (with-tool-fixture (fixture :config (list :provider "spawn"
-                                            :tool-filter (list :allow "read")))
-    (signals error (apply-tool-subagent (tool-fixture-ctx fixture)
-                                        (tool-fixture-config fixture))))
-  (with-tool-fixture (fixture :config (list :provider "spawn"
-                                            :tool-filter (list :deny (vector 1))))
-    (signals error (apply-tool-subagent (tool-fixture-ctx fixture)
-                                        (tool-fixture-config fixture)))))
+(test persona-and-tool-filter-are-refused-now-that-presets-select-composition
+  ;; Both moved into an Agent Preset; the configuration refuses them by name.
+  (signals error (validate-config (list :provider "spawn" :persona "x")))
+  (signals error (validate-config (list :provider "spawn"
+                                        :tool-filter (list :allow (vector "read")))))
+  ;; A preset id is accepted and reaches the child request.
+  (with-tool-fixture (fixture :config (list :provider "spawn" :agent-preset "p1"))
+    (execute-tool fixture (list "description" "look" "prompt" "go"))
+    (is (equal "p1" (getf (request-of fixture) :agent-preset))))
+  ;; Without one, the request states no preset and the child inherits the parent's.
+  (with-tool-fixture (fixture :config (list :provider "spawn"))
+    (execute-tool fixture (list "description" "look" "prompt" "go"))
+    (is (null (getf (request-of fixture) :agent-preset)))))
+  ;; A preset list is accepted when its ids are non-empty strings; validation
+  ;; answers the resolved configuration rather than a violation list.
+  (validate-config (list :provider "spawn"
+                         :allowed-agent-presets (vector "p1" "p2")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The model-facing definition
@@ -411,3 +403,62 @@
     ;; rather than silently served a fixed-route definition.
     (signals error (apply-tool-subagent (tool-fixture-ctx fixture)
                                         (tool-fixture-config fixture)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The child request
+;;;
+
+(test a-request-carries-the-prompt-and-only-the-preset-that-was-chosen
+  (let ((arguments (list "description" "look" "prompt" "go")))
+    ;; No selection at all: the request states no preset.
+    (let ((request (delegation-request (list :provider "spawn") arguments nil nil :parent nil)))
+      (is (equal "look" (json-object-field request :label)))
+      (is (null (getf request :agent-preset))))
+    ;; A configured default applies to an omission.
+    (let* ((selection (make-subagent-preset-selection :agent-preset "p1"))
+           (request (delegation-request (list :provider "spawn") arguments nil nil :parent nil
+                                        :selection selection)))
+      (is (equal "p1" (getf request :agent-preset))))
+    ;; A model choice inside the allowlist wins over the default.
+    (let* ((selection (make-subagent-preset-selection :agent-preset "p1"
+                                                      :allowed-agent-presets '("p1" "p2")))
+           (request (delegation-request (list :provider "spawn")
+                                        (append arguments (list "agent_preset" "p2"))
+                                        nil nil :parent nil :selection selection)))
+      (is (equal "p2" (getf request :agent-preset))))
+    ;; A choice outside it is refused before a child exists.
+    (let ((selection (make-subagent-preset-selection :allowed-agent-presets '("p1"))))
+      (signals error
+        (delegation-request (list :provider "spawn")
+                            (append arguments (list "agent_preset" "other"))
+                            nil nil :parent nil :selection selection)))
+    ;; Selection without an allowlist refuses any model choice.
+    (let ((selection (make-subagent-preset-selection :agent-preset "p1")))
+      (signals error
+        (delegation-request (list :provider "spawn")
+                            (append arguments (list "agent_preset" "p2"))
+                            nil nil :parent nil :selection selection)))))
+
+(test an-advertised-preset-roster-becomes-a-model-parameter
+  (let* ((config (list :provider "spawn"
+                       :allowed-agent-presets (vector "p1" "p2")))
+         (definition (subagent-tool-definition
+                      (cordis:make-context) config
+                      (test-provider :name "spawn")
+                      :policy t)))
+    (let* ((parameters (json-object-field definition "parameters"))
+           (properties (json-object-field parameters "properties"))
+           (parameter (json-object-field properties "agent_preset")))
+      (is (not (null parameter)))
+      (is (equal "string" (json-object-field parameter "type")))
+      ;; The advertised ids are the configured allowlist, as an enum.
+      (is (equalp #("p1" "p2") (json-object-field parameter "enum")))
+      (is (search "Agent preset for this child" (json-object-field parameter "description")))))
+  ;; Without an allowlist the parameter is absent, so the model cannot choose one.
+  (let* ((definition (subagent-tool-definition
+                      (cordis:make-context) (list :provider "spawn")
+                      (test-provider :name "spawn")
+                      :policy t))
+         (properties (json-object-field
+                      (json-object-field definition "parameters") "properties")))
+    (is (null (json-object-field properties "agent_preset")))))

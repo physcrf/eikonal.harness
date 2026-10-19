@@ -33,19 +33,29 @@
   "type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }"
   "The JsonValue declaration the SDK block opens with, pinned as model-facing text.")
 
-(defparameter +ts-sdk-instructions+
-  (format nil "## Writing code for run_code~%~%~
-`run_code` takes two required arguments: `code` — the body of an async TypeScript function (erasable syntax only — no `enum` or namespaces; type annotations are advisory, the code runs type-stripped) — and `description`, a short summary of what the program does. The declarations below are SDK bindings for this program. A declaration does not make its name a directly callable tool; only names supplied as separate tool schemas may be called directly.")
-  "The fixed usage contract rendered above the declarations, pinned byte for byte.")
+(defun ts-sdk-instructions (program-format)
+  "The usage contract rendered above the declarations for PROGRAM-FORMAT.
 
-(defparameter +ts-sdk-program-instructions+
+`:FUNCTION-BODY' describes the erasable TypeScript function body.  `:REPL'
+describes a program to execute instead, because a REPL has no `return' position
+and announcing one would make the model emit text the runtime discards."
+  (format nil "## Writing code for run_code~%~%~
+`run_code` takes two required arguments: `code`, ~a, and `description`, a short summary of what the program does. The declarations below are SDK bindings for this program. A declaration does not make its name a directly callable tool; only names supplied as separate tool schemas may be called directly."
+          (if (eq program-format :repl)
+              "the program to execute"
+              "the body of an async TypeScript function (erasable syntax only — no `enum` or namespaces; type annotations are advisory, the code runs type-stripped)")))
+
+(defun ts-sdk-program-instructions (program-format)
+  "The program-side contract for PROGRAM-FORMAT, pinned byte for byte."
   (format nil "Inside the program:~%~%~
 - Call tools as `await tools.name(args)` — quoted access for exotic names: `tools[\"my-tool\"](args)`. Every call resolves to the tool's typed canonical JSON value. Tool arguments must be lossless JSON.~%~
 - A FAILED tool call rejects with `ToolCallError`, whose `toolName` identifies the failed tool and whose `message` is human-readable — `try/catch` it to handle and continue.~%~
 - Independent read-only calls MAY overlap under `Promise.all` (safe calls run concurrently; mutating calls run alone, in submission order). Sequence dependent work with `await`.~%~
-- Emit results with `return` and/or `console.log(...)`. Only what you print or return is program output. A successful tool result containing an image is attached after the run so you can inspect it on the next step; every other intermediate result stays out of the conversation, so extract just what you need.~%~%~
-Program-only SDK bindings:")
-  "The fixed program-side contract, pinned byte for byte.")
+- ~a A successful tool result containing an image is attached after the run so you can inspect it on the next step; every other intermediate result stays out of the conversation, so extract just what you need.~%~%~
+Program-only SDK bindings:"
+          (if (eq program-format :repl)
+              "Only values emitted as program output enter the conversation."
+              "Emit results with `return` and/or `console.log(...)`. Only what you print or return is program output.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Text helpers
@@ -219,7 +229,7 @@ declaration.  INDENT is the level nested object members start at."
            (and (vectorp (%field schema "enum"))
                 (position value (%field schema "enum") :test #'equal)))))
 
-(defun %render-bash-example (schemas)
+(defun %render-bash-example (schemas program-format)
   "The `bash' example, rendered only when its literals satisfy the current schema.
 
 The example is text the model may copy, so it is emitted only when the call it
@@ -242,8 +252,12 @@ rather than a wrong one."
                            (%accepts-example-string-p (%field properties "description")
                                                       "Show current directory")))
               (format nil " When no separate `bash` schema is supplied, invoke a declared `bash` binding inside `run_code`:~%~%~
-`run_code({ code: \"return await tools.bash({ command: 'pwd'~a })\", description: \"Show current directory\" })`"
-                      (if needs-description ", description: 'Show current directory'" "")))))))))
+`run_code({ code: \"~a\", description: \"Show current directory\" })`"
+                      (if (eq program-format :repl)
+                          (format nil "console.log(await tools.bash({ command: 'pwd'~a }))"
+                                  (if needs-description ", description: 'Show current directory'" ""))
+                          (format nil "return await tools.bash({ command: 'pwd'~a })"
+                                  (if needs-description ", description: 'Show current directory'" "")))))))))))
 
 (defun %tool-name-of (schema)
   "SCHEMA's name, or the empty string when it states none.
@@ -252,7 +266,7 @@ The original compares `undefined < undefined', which is false and so keeps the
 input order; an empty name sorts the same way here."
   (or (%field schema "name") ""))
 
-(defun render-tools-sdk (schemas)
+(defun render-tools-sdk (schemas &key (program-format :function-body))
   "Render the full `tools:sdk' prompt section for the given tool SCHEMAS.
 
 The section is the fixed usage contract plus one `declare const tools' interface
@@ -293,8 +307,8 @@ input never carries a duplicate."
 }"
                       (format nil "declare const tools: {~%  [K in ToolName]: (args: ToolArgsMap[K]) => Promise<ToolOutputMap[K]>;~%}"))))
         (format nil "~a~a~%~%~a~%~%```ts~%~a~%~%~a~%```"
-                +ts-sdk-instructions+
-                (%render-bash-example sorted)
-                +ts-sdk-program-instructions+
+                (ts-sdk-instructions program-format)
+                (%render-bash-example sorted program-format)
+                (ts-sdk-program-instructions program-format)
                 +ts-sdk-json-value+
                 declaration)))))

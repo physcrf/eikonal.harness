@@ -30,33 +30,43 @@
 
 (in-package #:dsh.session.session-format-catalog)
 
+(defun %known-vocabulary ()
+  "The installed event vocabulary as the set RESTORE-RELEASED-V4-ARTIFACT reads.
+
+Upstream's reader takes a disposable `ReadonlySet' built from the installed
+vocabulary; this port's seam already holds the vocabulary as a hash table, so the
+catalog passes its own instead of rebuilding the same set per restore."
+  +known-session-event-types+)
+
 (defparameter +session-format-catalog+
   (create-session-format-catalog
-   :current-version 3
+   :current-version 4
    :codecs (list released-v0-session-format-codec
                  released-v1-session-format-codec
                  released-v2-session-format-codec
-                 released-v3-session-format-codec)
-   :current-encoder released-v3-session-format-encoder
+                 released-v3-session-format-codec
+                 released-v4-session-format-codec)
+   :current-encoder released-v4-session-format-encoder
    :migrations (list session-format-v0-to-v1
                      session-format-v1-to-v2
-                     session-format-v2-to-v3)
+                     session-format-v2-to-v3
+                     (create-session-format-v3-to-v4 #()))
    :restore-current-header
    (lambda (header)
-     (assert-released-v3-header header)
+     (assert-released-v4-header header)
      (validate-installed-current-session-header header)
      header)
    :restore-current
    (lambda (artifact)
-     (let ((restored (restore-released-v3-artifact artifact #'known-session-event-type-p)))
+     (let ((restored (restore-released-v4-artifact artifact (%known-vocabulary))))
        (validate-installed-current-session-artifact restored)
        restored))
    :restore-transformed-current
    (lambda (artifact)
-     (restore-released-v3-artifact artifact #'known-session-event-type-p)))
+     (restore-released-v4-artifact artifact (%known-vocabulary))))
   "The build-static first-party Session format migration catalog.
 
-Physical codec dispatch and the complete adjacent v0-to-v3 chain, independent of
+Physical codec dispatch and the complete adjacent v0-to-v4 chain, independent of
 mounted plugins.  A persistence backend restores a current Session directly or
 composes the unique sequence of adjacent migrations while consuming physical rows
 once, and the two current-restore callbacks validate the result through the

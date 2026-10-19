@@ -156,6 +156,21 @@ apart asks `(member :reported snapshot)'; no producer in this port omits it."
   "The live agent START is owned by, or NIL for an unowned job."
   (getf start :owner))
 
+(defun job-start-tool-call (start)
+  "START's creating tool invocation, or NIL.
+
+The shape is `(:tool-call-id CALL-ID :root-call-id ROOT-CALL-ID)'; it is carried
+into the durable lifecycle records so a reader can connect a job to the tool call
+that started it."
+  (getf start :tool-call))
+
+(defun job-start-handle-p (start)
+  "Whether START's starter takes the job handle instead of no parameter.
+
+The original always passes the handle; this port keeps the no-parameter shape for
+producers declared before the handle existed, and a spec opts in with `:handle t'."
+  (and (getf start :handle) t))
+
 (defun job-start-run (start)
   "START's synchronous starter: called once, answering its hooks."
   (getf start :run))
@@ -185,6 +200,10 @@ apart asks `(member :reported snapshot)'; no producer in this port omits it."
 See COMPLETION.LISP for why the original's `Promise<JobOutcome>' is an object
 here."
   (getf hooks :done))
+
+(defun job-hooks-update-progress (hooks)
+  "HOOKS' live progress-line writer, or NIL for a job that shows no progress."
+  (getf hooks :update-progress))
 
 (defun job-hooks-read-output (hooks)
   "HOOKS' incremental output reader, or NIL for a final-output-only job."

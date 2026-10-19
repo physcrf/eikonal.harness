@@ -25,6 +25,7 @@
    #:entry #:entry-p #:make-entry
    #:entry-options #:entry-ctx #:entry-context #:entry-fiber #:entry-parent
    #:entry-subgroup #:entry-subtree #:entry-init-task #:entry-id
+   #:entry-owner-entry
    #:entry-disabled #:entry-disabled-of #:entry-evaluate #:entry-refresh
    #:entry-update #:entry-init #:entry-outer-stack
    ;; entry groups

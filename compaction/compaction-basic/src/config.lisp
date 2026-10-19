@@ -50,9 +50,17 @@
 (defparameter +default-retain-ratio+ 0.16
   "Default verbatim-tail fraction for every routed model.")
 
+(defparameter +default-headroom-tokens+ 65536
+  "Default headroom reserved above the pressure threshold.
+
+It is also the default request `maxTokens' when nothing states one, which is why
+the old `maxTokens' default (8192) is gone: upstream 0.2.1 made the two the same
+number and treats the retention budget as the message budget's fraction.")
+
 (defparameter +policy-config-keys+
-  '(:threshold-ratio :retain-ratio :retain-tokens :summarization-provider
-    :summarization-model :max-tokens :compaction-retries :max-overflow-retries)
+  '(:threshold-ratio :headroom-tokens :retain-ratio :retain-tokens
+    :summarization-provider :summarization-model :max-tokens
+    :compaction-retries :max-overflow-retries)
   "Fields shared by top-level defaults and exact-target overrides.")
 
 (defparameter +basic-compact-config-keys+
@@ -171,6 +179,9 @@ with.  A string and a bit-vector are each their own JSON spelling, so neither is
                                     (getf config :retain-tokens)))
     (when (and retain-ratio-present retain-tokens-present)
       (error 'config-retention-exclusive-error :name name))
+    (when (%key-present-p config :headroom-tokens)
+      (%assert-positive-integer (format nil "~a.headroomTokens" name)
+                                (getf config :headroom-tokens)))
     (when (%key-present-p config :max-tokens)
       (%assert-positive-integer (format nil "~a.maxTokens" name) (getf config :max-tokens)))
     (when (%key-present-p config :compaction-retries)
@@ -273,21 +284,40 @@ condition from errors.lisp.  See VALIDATE-CONFIG for the plugin's config slot."
     (let* ((threshold-ratio (if (%key-present-p config :threshold-ratio)
                                 (getf config :threshold-ratio)
                                 +default-threshold-ratio+))
-           (retention (resolve-retention config (list :retain-ratio +default-retain-ratio+))))
+           (retention (resolve-retention config (list :retain-ratio +default-retain-ratio+)))
+           (headroom-tokens (if (%key-present-p config :headroom-tokens)
+                                (getf config :headroom-tokens)
+                                +default-headroom-tokens+))
+           (max-tokens (if (%key-present-p config :max-tokens)
+                           (getf config :max-tokens)
+                           ;; The old name stays an alias: `maxTokens` defaults to
+                           ;; the headroom when it states nothing itself.
+                           headroom-tokens)))
+      (%assert-positive-integer "BasicCompactionConfig.maxTokens (explicit or from headroomTokens)"
+                                max-tokens)
       (validate-ratio-retention threshold-ratio retention "BasicCompactionConfig")
       (let ((model-policies (resolve-model-policies
                              (getf config :model-policies)
                              (%key-present-p config :model-policies))))
         (loop for policy in model-policies
               for index from 0
-              do (validate-ratio-retention
+              do (when (and (not (%key-present-p policy :max-tokens))
+                            (not (%key-present-p config :max-tokens))
+                            (%key-present-p policy :headroom-tokens))
+                   (setf (getf policy :max-tokens) (getf policy :headroom-tokens)))
+                 (%assert-positive-integer
+                  (format nil "BasicCompactionConfig: modelPolicies[~d].maxTokens (explicit or from headroomTokens)"
+                          index)
+                  (or (getf policy :max-tokens) max-tokens))
+                 (validate-ratio-retention
                   (if (%key-present-p policy :threshold-ratio)
                       (getf policy :threshold-ratio)
                       threshold-ratio)
                   (resolve-retention policy retention)
                   (format nil "BasicCompactionConfig: modelPolicies[~d]" index)))
         (deep-freeze
-         (append (list :threshold-ratio threshold-ratio)
+         (append (list :threshold-ratio threshold-ratio
+                       :headroom-tokens headroom-tokens)
                  retention
                  (list :summarization-provider
                        (if (%key-present-p config :summarization-provider)
@@ -297,10 +327,7 @@ condition from errors.lisp.  See VALIDATE-CONFIG for the plugin's config slot."
                        (if (%key-present-p config :summarization-model)
                            (getf config :summarization-model)
                            "")
-                       :max-tokens
-                       (if (%key-present-p config :max-tokens)
-                           (getf config :max-tokens)
-                           8192)
+                       :max-tokens max-tokens
                        :compaction-retries
                        (if (%key-present-p config :compaction-retries)
                            (getf config :compaction-retries)
@@ -364,7 +391,8 @@ route to match.  Answers a detached policy before model-capacity scaling."
     (deep-freeze
      (append (list :target (list :provider (getf target :provider)
                                  :model (getf target :model))
-                   :threshold-ratio (%override-value override config :threshold-ratio))
+                   :threshold-ratio (%override-value override config :threshold-ratio)
+                   :headroom-tokens (%override-value override config :headroom-tokens))
              (resolve-retention override inherited-retention)
              (list :summarization-provider (%override-value override config :summarization-provider)
                    :summarization-model (%override-value override config :summarization-model)
@@ -376,13 +404,16 @@ route to match.  Answers a detached policy before model-capacity scaling."
 ;;; resolveCompactSpec
 ;;; ---------------------------------------------------------------------------
 
-(defun resolve-compact-spec (policy context-window)
+(defun resolve-compact-spec (policy context-window &optional (reserved-completion-tokens 0))
   "Scale one routed POLICY into concrete token budgets for its model capacity.
 
-POLICY is a resolved target policy and CONTEXT-WINDOW the positive
-adapter-owned capacity for that target.  Answers detached pressure and retention
-budgets, or a TARGET-PRESSURE-CONFIG-ERROR when the capacity or the merged
-retention is unusable."
+POLICY is a resolved target policy, CONTEXT-WINDOW the positive adapter-owned
+capacity for that target, and RESERVED-COMPLETION-TOKENS the output tokens one
+routed request reserves (non-negative).  Pressure is capped by both the window
+fraction and the capacity remaining after the reservation plus compaction
+headroom; retention scales the message budget before headroom is deducted.
+Answers detached pressure and retention budgets, or a TARGET-PRESSURE-CONFIG-ERROR
+when any budget or the merged retention is unusable."
   (let* ((target (getf policy :target))
          (provider (getf target :provider))
          (model (getf target :model))
@@ -392,23 +423,45 @@ retention is unusable."
              :target-key target-key
              :message (format nil "BasicCompactionConfig: contextWindow (~a) must be a positive integer"
                               context-window)))
-    (let* ((threshold-tokens (floor (* context-window (getf policy :threshold-ratio))))
-           (retain-tokens (if (%key-present-p policy :retain-tokens)
-                              (getf policy :retain-tokens)
-                              (floor (* context-window (getf policy :retain-ratio))))))
-      (when (>= retain-tokens threshold-tokens)
+    (unless (and (integerp reserved-completion-tokens)
+                 (not (minusp reserved-completion-tokens)))
+      (error 'target-pressure-config-error
+             :target-key target-key
+             :message (format nil "BasicCompactionConfig: reservedCompletionTokens (~a) must be a non-negative integer"
+                              reserved-completion-tokens)))
+    (let* ((message-budget (- context-window reserved-completion-tokens))
+           (headroom (getf policy :headroom-tokens))
+           (pressure-budget (- message-budget headroom)))
+      (when (<= message-budget 0)
         (error 'target-pressure-config-error
                :target-key target-key
-               :message (format nil "BasicCompactionConfig: ~a/~a retainTokens (~a) must be less than threshold tokens ~a"
-                                provider model retain-tokens threshold-tokens)))
-      (deep-freeze
-       (list :target (copy-list target)
-             :context-window context-window
-             :threshold-ratio (getf policy :threshold-ratio)
-             :threshold-tokens threshold-tokens
-             :retain-tokens retain-tokens
-             :summarization-provider (getf policy :summarization-provider)
-             :summarization-model (getf policy :summarization-model)
-             :max-tokens (getf policy :max-tokens)
-             :compaction-retries (getf policy :compaction-retries)
-             :max-overflow-retries (getf policy :max-overflow-retries))))))
+               :message (format nil
+                                "compaction-basic: ~a reserves ~a completion tokens of its ~a-token context window, leaving no message budget; configure the adapter model's contextWindow above the effective request maxTokens"
+                                target-key reserved-completion-tokens context-window)))
+      (when (<= pressure-budget 0)
+        (error 'target-pressure-config-error
+               :target-key target-key
+               :message (format nil
+                                "compaction-basic: ~a reserves ~a completion tokens and ~a headroom tokens of its ~a-token context window, leaving no pressure budget; reduce the effective request maxTokens or compaction headroomTokens, or configure a larger adapter model contextWindow"
+                                target-key reserved-completion-tokens headroom context-window)))
+      (let* ((threshold-tokens (floor (min (* context-window (getf policy :threshold-ratio))
+                                           pressure-budget)))
+             (retain-tokens (if (%key-present-p policy :retain-tokens)
+                                (getf policy :retain-tokens)
+                                (floor (* message-budget (getf policy :retain-ratio))))))
+        (when (>= retain-tokens threshold-tokens)
+          (error 'target-pressure-config-error
+                 :target-key target-key
+                 :message (format nil "BasicCompactionConfig: ~a/~a retainTokens (~a) must be less than threshold tokens ~a"
+                                  provider model retain-tokens threshold-tokens)))
+        (deep-freeze
+         (list :target (copy-list target)
+               :context-window context-window
+               :threshold-ratio (getf policy :threshold-ratio)
+               :threshold-tokens threshold-tokens
+               :retain-tokens retain-tokens
+               :summarization-provider (getf policy :summarization-provider)
+               :summarization-model (getf policy :summarization-model)
+               :max-tokens (getf policy :max-tokens)
+               :compaction-retries (getf policy :compaction-retries)
+               :max-overflow-retries (getf policy :max-overflow-retries)))))))

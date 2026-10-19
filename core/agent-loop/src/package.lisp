@@ -50,6 +50,7 @@
                 #:session-append
                 #:session-at
                 #:session-derive-messages
+                #:session-tool-history
                 #:session-events
                 #:session-header
                 #:session-header-cwd

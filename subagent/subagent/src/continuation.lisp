@@ -156,6 +156,8 @@ the optional persona and tool filter."
              (list :agent-reasoning-effort (getf agent-options :reasoning-effort)))
            (when (member :persona request)
              (list :persona (getf request :persona)))
+           (when (member :agent-preset request)
+             (list :agent-preset (getf request :agent-preset)))
            (when (member :tool-filter request)
              (list :tool-filter (getf request :tool-filter))))))
 
@@ -227,7 +229,10 @@ without returning either id.  Answers `(:CHILD-ID … :MESSAGE-ID …)'."
                                          :create (append
                                                   (list :meta (child-session-meta
                                                                parent child-depth
-                                                               (and seed t))
+                                                               (and seed t)
+                                                               (getf request :agent-preset)
+                                                               (child-directory
+                                                                parent (getf request :cwd)))
                                                         :inherited-event-count inherited-event-count
                                                         :delegated-policies delegated-policies
                                                         :descriptor descriptor)
@@ -235,7 +240,8 @@ without returning either id.  Answers `(:CHILD-ID … :MESSAGE-ID …)'."
                                          :agent-options agent-options
                                          :composition (make-child-composition
                                                        :persona (getf request :persona)
-                                                       :tool-filter (getf request :tool-filter))
+                                                       :tool-filter (getf request :tool-filter)
+                                                       :agent-preset (getf request :agent-preset))
                                          :signal signal)))
                                  (child (activation-agent activation))
                                  (child-header (session-header (agent-session child)))
@@ -446,7 +452,11 @@ dispatched."
                                 :agent-options (%descriptor-agent-options descriptor)
                                 :composition (make-child-composition
                                               :persona (subagent-descriptor-persona descriptor)
-                                              :tool-filter (subagent-descriptor-tool-filter descriptor))
+                                              :tool-filter (subagent-descriptor-tool-filter descriptor)
+                                              ;; Cold resume reapplies the preset the child was
+                                              ;; started with; a descriptor that never recorded
+                                              ;; one inherits from the parent as before.
+                                              :agent-preset (subagent-descriptor-agent-preset descriptor))
                                 :signal signal))
                        (error (condition)
                          (%throw-if-aborted signal)

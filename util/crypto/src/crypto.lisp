@@ -134,3 +134,54 @@ which any such string satisfies.  This one checks the version and variant bits
 too, so it is narrower than what it replaces.  Being a SATISFIES type it walks
 the string per TYPEP, which is nothing at this length."
   '(satisfies %uuid-p))
+
+;;; ---------------------------------------------------------------------------
+;;; Base64 decoding
+;;; ---------------------------------------------------------------------------
+
+(defun %base64-sextet (character)
+  "CHARACTER's six-bit value, or NIL when it is not a base64 alphabet member."
+  (cond
+    ((char<= #\A character #\Z) (- (char-code character) (char-code #\A)))
+    ((char<= #\a character #\z) (+ 26 (- (char-code character) (char-code #\a))))
+    ((char<= #\0 character #\9) (+ 52 (- (char-code character) (char-code #\0))))
+    ((char= character #\+) 62)
+    ((char= character #\/) 63)
+    (t nil)))
+
+(defun base64-to-bytes (text)
+  "TEXT decoded from canonical base64, or a refusal naming the violation.
+
+The alphabet is standard base64 with `=' padding only in the final group, which is
+what BYTES-TO-BASE64 produces and what a canonical request must carry."
+  (unless (stringp text)
+    (error "base64 input must be a string"))
+  (let ((length (length text)))
+    (unless (zerop (mod length 4))
+      (error "base64 input length must be a multiple of four"))
+    (let ((padding (cond ((and (>= length 2)
+                              (char= (char text (- length 1)) #\=)
+                              (char= (char text (- length 2)) #\=))
+                          2)
+                         ((and (plusp length) (char= (char text (- length 1)) #\=)) 1)
+                         (t 0)))
+          (octets (make-array 0 :element-type '(unsigned-byte 8) :adjustable t :fill-pointer 0)))
+      (loop for index from 0 below length by 4
+            do (let* ((final (>= (+ index 4) length))
+                      (sextets (loop for offset from 0 below 4
+                                     for character = (char text (+ index offset))
+                                     collect (cond
+                                               ((char= character #\=)
+                                                (unless (and final (>= offset (- 4 padding)))
+                                                  (error "base64 padding must end the input"))
+                                                0)
+                                               (t (or (%base64-sextet character)
+                                                      (error "base64 input contains an invalid character")))))))
+                 (let ((value (logior (ash (first sextets) 18)
+                                      (ash (second sextets) 12)
+                                      (ash (third sextets) 6)
+                                      (fourth sextets)))
+                       (bytes (if final (- 3 padding) 3)))
+                   (dotimes (offset bytes)
+                     (vector-push-extend (ldb (byte 8 (- 16 (* 8 offset))) value) octets)))))
+      (coerce octets '(simple-array (unsigned-byte 8) (*))))))

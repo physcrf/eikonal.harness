@@ -39,8 +39,11 @@
 
 (in-package #:dsh.core.agent-loop)
 
-(defparameter +source+ "@deepseek-ai/dsh-system-prompt"
-  "The plugin both projected messages are attributed to.")
+(defparameter +source+ "runtime-context"
+  "The producer kind the dynamic runtime-context snapshot is attributed to.")
+
+(defparameter +system-prompt-source+ :system-prompt
+  "The native V4 producer kind a rendered system prompt is attributed to.")
 
 (defparameter +cleared+ "Current runtime context: none. Earlier runtime-context snapshots no longer apply."
   "The snapshot text that replaces one whose contributions are all gone.")
@@ -50,10 +53,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun %owned-p (message)
-  "Whether MESSAGE is one this module forms for the system prompt plugin."
-  (let ((source (message-source message)))
-    (and (eq (message-source-kind source) :plugin)
-         (equal (message-source-plugin source) +source+))))
+  "Whether MESSAGE is one this module forms as a runtime-context snapshot."
+  (eq (message-source-kind (message-source message)) :runtime-context))
 
 (defun %message-text (message)
   "MESSAGE's single text block, or NIL when its content is not exactly one.
@@ -109,7 +110,7 @@ otherwise."
 
 (defun %system-replace (seq text)
   "One replacement commit for the system node at SEQ."
-  (list :message (create-system-message text +source+)
+  (list :message (create-system-message text)
         :intent (list :surface-op (make-replace-surface-op seq seq)
                       :source-event-seqs (vector seq))))
 
@@ -123,7 +124,7 @@ no update is needed."
   (let* ((nodes (%system-nodes projection))
          (head (first nodes)))
     (if (null head)
-        (list (list :message (create-system-message rendered +source+)
+        (list (list :message (create-system-message rendered)
                     :intent (list :surface-op :append)))
         (let ((latest (or (find-if (lambda (node) (not (%dormant-p (getf node :text))))
                                    nodes :from-end t)
@@ -140,7 +141,7 @@ no update is needed."
                 (nreverse updates))
               (if (equal (getf latest :text) rendered)
                   '()
-                  (list (list :message (create-system-message rendered +source+)
+                  (list (list :message (create-system-message rendered)
                               :intent (list :surface-op :append)))))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -217,5 +218,5 @@ needed."
        (vector (list :type :text :text snapshot))
        ;; The cleared marker has no contributions left to attribute.
        (if (zerop (length sections))
-           (list :kind :plugin :plugin +source+)
-           (list :kind :plugin :plugin +source+ :form :snapshot :sections sections))))))
+           (list :kind :runtime-context)
+           (list :kind :runtime-context :form :snapshot :sections sections))))))

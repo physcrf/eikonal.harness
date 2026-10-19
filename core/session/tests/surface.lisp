@@ -45,10 +45,13 @@
 Everything outside the result block is carried over, which is what the rewrite
 rule permits."
   (let* ((data (copy-list (event-data event)))
-         (message (copy-list (getf data :message)))
-         (block (copy-list (aref (getf message :content) 0))))
-    (setf (getf block :content) (vector (text-block text)))
-    (setf (getf message :content) (vector block))
+         (message (copy-list (getf data :message))))
+    (if (eq (getf message :role) :tool)
+        ;; A native-v4 answer keeps its result blocks directly.
+        (setf (getf message :content) (vector (text-block text)))
+        (let ((block (copy-list (aref (getf message :content) 0))))
+          (setf (getf block :content) (vector (text-block text)))
+          (setf (getf message :content) (vector block))))
     (setf (getf data :message) message)
     (list :type :tool/result :seq seq :time seq :data data
           :surface-op (make-replace-surface-op 0 0)
@@ -152,16 +155,23 @@ rule permits."
 (test rejects-a-rewrite-that-moves-the-call-identity
   (let* ((original (result-event 0 "call" "before"))
          (replacement (rewrite-of original 1 "after"))
-         (block (aref (getf (getf (event-data replacement) :message) :content) 0)))
-    (setf (getf block :tool-call-id) "changed")
+         (message (getf (event-data replacement) :message)))
+    (if (eq (getf message :role) :tool)
+        (setf (getf message :tool-call-id) "changed")
+        (setf (getf (aref (getf message :content) 0) :tool-call-id) "changed"))
     (is (signalled-with "may change only content"
                         (lambda () (fold-surface (vector original replacement)))))))
 
 (test rejects-a-rewrite-that-moves-the-failure-flag
   (let* ((original (result-event 0 "call" "before"))
          (replacement (rewrite-of original 1 "after"))
-         (block (aref (getf (getf (event-data replacement) :message) :content) 0)))
-    (setf (getf block :is-error) t)
+         (message (getf (event-data replacement) :message)))
+    (if (eq (getf message :role) :tool)
+        ;; The member is absent, so the flagged message is a new list.
+        (let ((data (copy-list (event-data replacement))))
+          (setf (getf data :message) (append message (list :is-error t)))
+          (setf (getf replacement :data) data))
+        (setf (getf (aref (getf message :content) 0) :is-error) t))
     (is (signalled-with "may change only content"
                         (lambda () (fold-surface (vector original replacement)))))))
 

@@ -159,7 +159,7 @@ validation refuses."
   (is (signalled-with "not a plain JSON record" (lambda () (session-create "h" :header 1))))
   (is (signalled-with "not a plain JSON record" (lambda () (session-create "h" :header (vector)))))
   (is (signalled-with "header version"
-                      (lambda () (session-create "h" :header (header-for "h" :version 4)))))
+                      (lambda () (session-create "h" :header (header-for "h" :version 5)))))
   (is (signalled-with "createdAt must be a non-negative safe integer"
                       (lambda () (session-create "h" :header (header-for "h" :created-at "123")))))
   (is (signalled-with "createdAt must be a non-negative safe integer"

@@ -305,6 +305,41 @@ text, and one asserting on an unexpected shape reads the structure instead."
   (and (search needle haystack) t))
 
 ;;; ---------------------------------------------------------------------------
+;;; Scratch directories
+;;; ---------------------------------------------------------------------------
+
+(defvar *scratch-dirs* '()
+  "Scratch directories this run created.  Each case removes its own; RUN-TESTS
+sweeps anything a failed case left behind.")
+
+(defvar *scratch-counter* 0)
+
+(defun make-scratch-dir (&optional (prefix "dsh-tools-test-"))
+  "Create an owner-only scratch directory under the temporary directory."
+  (loop with base = (string-right-trim "/" (namestring (uiop:temporary-directory)))
+        for path = (format nil "~a/~a~6,'0x" base prefix
+                           (logand (+ (incf *scratch-counter*) (random #x1000000)) #xffffff))
+        when (handler-case (progn (sb-posix:mkdir path #o700) t)
+               (sb-posix:syscall-error () nil))
+          do (push path *scratch-dirs*)
+             (return path)))
+
+(defun remove-scratch-dir (path)
+  "Remove PATH and everything below it, ignoring an absent path."
+  (when (probe-file path)
+    (ignore-errors
+      (uiop:delete-directory-tree
+       (uiop:ensure-directory-pathname (uiop:parse-native-namestring path))
+       :validate t :if-does-not-exist :ignore)))
+  (setf *scratch-dirs* (remove path *scratch-dirs* :test #'equal))
+  (values))
+
+(defun sweep-scratch-dirs ()
+  "Remove every scratch directory this run created."
+  (dolist (path *scratch-dirs*) (remove-scratch-dir path))
+  (setf *scratch-dirs* '()))
+
+;;; ---------------------------------------------------------------------------
 ;;; Scopes and agents
 ;;; ---------------------------------------------------------------------------
 

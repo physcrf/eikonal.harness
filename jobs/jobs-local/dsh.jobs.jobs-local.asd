@@ -27,6 +27,7 @@ belongs to, and `dsh.util.timeout' the bounded wait and its cancellation."
                 :components ((:file "package")
                              (:file "errors")
                              (:file "config")
+                             (:file "ring")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "dsh.jobs.jobs-local/tests"))))
 

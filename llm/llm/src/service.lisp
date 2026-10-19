@@ -762,6 +762,7 @@ negative capability downstream preflights act on."
          (context (getf resolved :context))
          (default-max-tokens (getf resolved :default-max-tokens))
          (system-prompt-update (getf resolved :system-prompt-update))
+         (tool-update (getf resolved :tool-update))
          (reasoning (getf resolved :reasoning)))
     (unless (and (stringp resolved-provider) (equal resolved-provider provider)
                  (stringp resolved-id) (equal resolved-id model)
@@ -782,6 +783,11 @@ negative capability downstream preflights act on."
               (format nil "adapter returned invalid system prompt update mode for provider ~s model ~s"
                       provider model)
               "INVALID_MODEL_INFO")))
+    (when (and tool-update (not (member tool-update '(:in-history :addition-only) :test #'eq)))
+      (error (make-llm-error
+              (format nil "adapter returned invalid tool update mode for provider ~s model ~s"
+                      provider model)
+              "INVALID_MODEL_INFO")))
     (when (and default-max-tokens
                (not (and (%safe-integer-p default-max-tokens) (plusp default-max-tokens))))
       (error (make-llm-error
@@ -800,6 +806,8 @@ negative capability downstream preflights act on."
         (setf info (append info (list :default-max-tokens default-max-tokens))))
       (when system-prompt-update
         (setf info (append info (list :system-prompt-update system-prompt-update))))
+      (when tool-update
+        (setf info (append info (list :tool-update tool-update))))
       (if (null reasoning)
           info
           (let ((efforts (getf reasoning :efforts)))
@@ -1157,9 +1165,20 @@ request."
                        (some (lambda (message) (content-has-image (message-content message)))
                              projected))
               (setf projected (project-images-for-text-model projected))))
-          (let ((projected-options (if (eq projected messages)
-                                       resolved-options
-                                       (%plist-put resolved-options :messages projected))))
+          ;; Developer updates are projected last: the route's mode and the folded
+          ;; history decide which declarations and messages the adapter sees.
+          (let* ((tool-projection (project-tool-updates
+                                   projected (getf resolved-options :tools)
+                                   (getf model-info :tool-update)
+                                   (getf resolved-options :tool-history)))
+                 (final-messages (getf tool-projection :messages))
+                 (final-tools (getf tool-projection :tools))
+                 (base (if (eq final-messages messages)
+                           resolved-options
+                           (%plist-put resolved-options :messages final-messages)))
+                 (projected-options (if (eq final-tools (getf resolved-options :tools))
+                                        base
+                                        (%plist-put base :tools final-tools))))
             ;; The keyword travels only when there is a callback: a dispatch the
             ;; host built for the whole-vector contract is a function of one
             ;; argument, and the port must not require every one of them to know

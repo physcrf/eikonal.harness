@@ -18,6 +18,15 @@
 ;;;; records (plists for objects, general vectors for arrays, NIL for false, the
 ;;;; symbol `NULL' for null, keywords for closed vocabularies, no event loop):
 ;;;;
+;;;;   `run_code''s directory falls back to the Session header
+;;;;     The original resolves every Agent-owned program's directory through
+;;;;     `ctx.get('workingDirectory')' and refuses the call when the service is
+;;;;     absent.  This port asks the calling Agent's own context for the service and
+;;;;     uses its committed directory when the composition mounts it, otherwise the
+;;;;     Session header's original directory — the pre-0.2.1 behavior, kept so a
+;;;;     deployment that has not mounted the service keeps working.  The fallback
+;;;;     disappears when every composition mounts it.
+;;;;
 ;;;;   A tool definition is a plist keyed by the wire field names
 ;;;;     `ToolDefinition extends ToolSchema' and the SDK projections read the same
 ;;;;     object, so the definition keeps `"name"'/`"description"'/`"parameters"'
@@ -131,8 +140,14 @@ registered under.")
 (defparameter +code-run-failed-code+ "CODE_RUN_FAILED"
   "Canonical code for a PTC program that did not complete successfully.")
 
-(defparameter +tool-presentation-modes+ '(:native :ptc :both)
-  "Every presentation mode, for option advertisement and runtime validation.")
+(defparameter +tool-presentation-modes+ '(:native :ptc)
+  "Every presentation mode, for option advertisement and runtime validation.
+
+Upstream 0.2.1 removed the mixed `both' mode: a composition presents every tool
+natively or collapses the visible set to the `run_code' transport, and the
+intermediate state had no distinct behavior to keep — under `both' the collapse
+section rendered empty and direct calls executed, which is `native' with an extra
+schema entry for the transport.")
 
 (defparameter +ptc-sdk-languages+ '("typescript" "python")
   "The languages PTC mode ships a presentation for.
@@ -594,6 +609,10 @@ shadows a farther scope's value."
   "TOOL's body, called with the parsed arguments and the run context."
   (%field tool "execute"))
 
+(defun %tool-project-content (tool)
+  "TOOL's execution-prepared content transform, or NIL when it declares none."
+  (%field tool "project-content"))
+
 (defun %tool-finalize-content (tool)
   "TOOL's last-mile content transform, or NIL when it declares none."
   (%field tool "finalize-content"))
@@ -747,6 +766,7 @@ the port's own signal, and the disposer is what reaches that quiescence."
      (concluding-executions :initform nil :accessor %concluding-executions)
      (cancellation-states :initform nil :accessor %cancellation-states)
      (content-finalizers :initform nil :accessor %content-finalizers)
+     (content-projectors :initform nil :accessor %content-projectors)
      (canonical-results :initform nil :accessor %canonical-results)
      (layers :initform nil :accessor %layers)
      (default-mode :initform :native :accessor %default-mode)
@@ -784,6 +804,8 @@ once."
           (%cancellation-states registry)
           (make-hash-table :test 'eq :weakness :key :synchronized t)
           (%content-finalizers registry)
+          (make-hash-table :test 'eq :weakness :key :synchronized t)
+          (%content-projectors registry)
           (make-hash-table :test 'eq :weakness :key :synchronized t)
           (%canonical-results registry)
           (make-hash-table :test 'eq :weakness :key :synchronized t)
@@ -877,7 +899,8 @@ global registration, and an empty section is dropped from the rendered prompt."
                           (unless render
                             (error 'sdk-renderer-missing-error
                                    :language (ptc-runtime-language runtime)))
-                          (funcall render (sdk-schemas registry scope)))))))))
+                          (funcall render (sdk-schemas registry scope)
+                                   :program-format (ptc-runtime-program-format runtime)))))))))
 
 (defun mode-for (registry &optional scope)
   "The presentation one scope's agent sees: its own declaration, else the default.
@@ -1092,9 +1115,13 @@ one assembly's mutations from reaching the next one's."
       (unless present
         (error 'not-lossless-before-projection-error
                :name name :subject "parameters" :projection "schema"))
-      (list :name name
-            :description (%tool-description definition)
-            :parameters detached))))
+      (append (list :name name
+                    :description (%tool-description definition)
+                    :parameters detached)
+              ;; A definition that asks for deferred loading states it, and one
+              ;; that does not stays the three-member shape every consumer reads.
+              (when (%field definition "defer-loading")
+                (list :defer-loading t))))))
 
 (defun tool-runtime-schemas (registry &optional scope)
   "One deep-cloned model-facing schema per visible tool, in view order."
@@ -1495,16 +1522,20 @@ different failure."
          ;; the value is snapshotted.  The collapse only decides whether the
          ;; CAPTURED callback is retained — the pre-dispatch abort keeps it, while
          ;; a live collapsed call (denied, or invalid-args) drops it.
-         (captured (and visible (%tool-finalize-content visible))))
+         (captured (and visible (%tool-finalize-content visible)))
+         (captured-projector (and visible (%tool-project-content visible))))
     (flet ((finalizer-for ()
-             (if (and collapsed (not (abort-signal-aborted-p signal))) nil captured)))
+             (if (and collapsed (not (abort-signal-aborted-p signal))) nil captured))
+           (projector-for ()
+             (if (and collapsed (not (abort-signal-aborted-p signal))) nil captured-projector)))
       (handler-case
           (multiple-value-bind (detached present) (snapshot-json-value (getf input :arguments))
             (unless present
               (error 'execution-arguments-not-lossless-error))
             (let ((exec (%with-field base :arguments (deep-freeze detached))))
               (setf (gethash exec (%deferred-contexts registry)) deferred)
-              (setf (gethash exec (%content-finalizers registry)) (finalizer-for))
+              (setf (gethash exec (%content-finalizers registry)) (finalizer-for)
+                    (gethash exec (%content-projectors registry)) (projector-for))
               (let ((state (list :caller-signal signal :body-invoked nil)))
                 (setf (gethash exec (%cancellation-states registry)) state))
               (setf (getf exec :defer-context)
@@ -1531,7 +1562,8 @@ different failure."
                 (t (list :kind :ready :exec exec)))))
         (error (condition)
           (let ((exec (%with-field base :arguments nil)))
-            (setf (gethash exec (%content-finalizers registry)) (finalizer-for))
+            (setf (gethash exec (%content-finalizers registry)) (finalizer-for)
+                  (gethash exec (%content-projectors registry)) (projector-for))
             (list :kind :final-result :exec exec
                   :result (%error-result condition))))))))
 
@@ -1705,6 +1737,19 @@ the blocking decision supplied."
                                      (%with-field next :additional-contexts additional)
                                      next))))))))))
 
+(defun apply-projected-content (registry exec result)
+  "Apply the snapshotted execution-prepared content transform before post-execute.
+
+A NIL answer preserves the content, and a throwing projector is contained: the
+contract requires it to be total, so a failure must not fail the call."
+  (let ((projector (gethash exec (%content-projectors registry))))
+    (if (null projector)
+        result
+        (handler-case
+            (let ((content (funcall projector exec result)))
+              (if (null content) result (%with-field result :content content)))
+          (error () result)))))
+
 (defun apply-final-content (registry exec result)
   "Apply the snapshotted tool-owned content transform without exposing other fields.
 
@@ -1738,7 +1783,8 @@ the file header for the `internal/dispatch' mode this costs."
 (defun finalize-scheduled-execution (registry exec result)
   "Run ordered post-execute, then finalize, materialize, and notify."
   (handler-case
-      (let ((post-result (post-execute registry exec result)))
+      (let* ((projected (apply-projected-content registry exec result))
+             (post-result (post-execute registry exec projected)))
         (finish-scheduled-execution
          registry exec
          (if (and (caller-cancelled-p registry exec) (not (getf post-result :is-error)))
@@ -1921,8 +1967,23 @@ fallback outside its own language.")
         :code-description "The program: the body of an async Python function.")
   "The Python flavor, matching the Python SDK projection's own usage instructions.")
 
+(defparameter +typescript-repl-flavor+
+  (list :description
+        (concatenate 'string
+                     "Execute a TypeScript program against the available tools. Takes two required "
+                     "arguments: `code`, the program to execute, and `description`, a short summary of "
+                     "what the program does. Call tools as `await tools.name(args)` per the declarations "
+                     "in the system prompt. Curate the program output. Image-bearing subtool results are "
+                     "attached after the run.")
+        :code-description "The TypeScript program to execute, following this tool's execution instructions.")
+  "The TypeScript flavor of a REPL runtime, whose programs print their output.
+
+A REPL keeps state between evaluations, so its `code` is the program itself rather
+than the body of a function: there is no `return` position to describe.")
+
 (defparameter +run-code-flavors+
   (list (cons "typescript" +typescript-flavor+)
+        (cons "typescript-repl" +typescript-repl-flavor+)
         (cons "python" +python-flavor+))
   "Language → `run_code' schema flavor, mirroring +SDK-RENDERERS+.
 
@@ -1942,11 +2003,18 @@ the registry's assembly-time check rejects it."
   (let ((runtime (funcall peek-runtime)))
     (if (null runtime)
         +typescript-flavor+
-        (or (cdr (assoc (ptc-runtime-language runtime) +run-code-flavors+ :test #'equal))
+        (let ((language (ptc-runtime-language runtime))
+              (format (ptc-runtime-program-format runtime)))
+          (or (cdr (assoc (if (and (equal language "typescript") (eq format :function-body))
+                              "typescript"
+                              (if (and (equal language "typescript") (eq format :repl))
+                                  "typescript-repl"
+                                  language))
+                          +run-code-flavors+ :test #'equal))
             (error 'unsupported-runtime-language-error
                    :table "run_code schema flavor"
                    :language (ptc-runtime-language runtime)
-                   :known (format nil "~{~s~^, ~}" (mapcar #'car +run-code-flavors+)))))))
+                   :known (format nil "~{~s~^, ~}" (mapcar #'car +run-code-flavors+))))))))
 
 (defparameter +run-code-output-spec+
   (list "type" "object" "additionalProperties" nil
@@ -2026,7 +2094,7 @@ text-only tool result."
                    (getf result :content)))
     (funcall (getf exec :defer-context)
              (create-user-message (getf result :content)
-                                  (list :kind :plugin :plugin "tools-ptc"))))
+                                  (list :kind :ptc-mode))))
   (dolist (context (coerce (%contexts (getf result :additional-contexts)) 'list))
     (funcall (getf exec :defer-context) context))
   (when (getf result :concludes-turn)
@@ -2126,6 +2194,25 @@ ended rather than handing the program a value from a run that no longer exists."
             (error "~a" (getf (getf result :error) :message))
             (getf result :value))))))
 
+(defun %run-code-cwd (agent signal)
+  "The Session's current working directory for a run_code program, or NIL.
+
+The original resolves this through `workingDirectory.ensure' and refuses an
+Agent-owned program when the service is absent.  This port uses the committed
+directory when the composition mounts the service and otherwise falls back to the
+Session header's original directory, so a deployment that has not mounted it keeps
+the pre-0.2.1 behavior; the fallback is stated in the file header and disappears
+when every composition mounts the service.  The value is captured when the program
+starts, so a nested directory change affects later calls, not the running program."
+  (when agent
+    (let* ((ctx (agent-ctx agent))
+           (service (and ctx
+                         (cordis:context-get (cordis:context-root ctx)
+                                             +working-directory-service-name+))))
+      (if service
+          (working-directory-service-ensure service agent :signal signal)
+          (session-header-cwd (session-header (agent-session agent)))))))
+
 (defun %run-code-program (registry options args exec run-signal)
   "Run one `run_code' program under RUN-SIGNAL and answer its canonical output.
 
@@ -2184,9 +2271,7 @@ the budget must be one the runtime supports."
                                                            :error-class (list :name "ToolCallError"
                                                                               :member-name-property "toolName")))
                                    :signal run-signal)
-                             (let ((cwd (and agent
-                                             (session-header-cwd
-                                              (session-header (agent-session agent))))))
+                             (let ((cwd (%run-code-cwd agent run-signal)))
                                (when cwd (list :cwd cwd)))
                              (when policy (list :sandbox-policy policy))
                              (when (%stated-p args "timeoutMs")

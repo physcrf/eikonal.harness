@@ -250,7 +250,8 @@ differently, or make a failure look like a success."
                 (block (and (%array-p content)
                             (plusp (length content))
                             (aref content 0))))
-           (unless (and (%record-p block) (eq (getf block :is-error) t))
+           ;; The native answer states the failure on the message itself.
+           (unless (and (%record-p message) (eq (getf message :is-error) t))
              (error 'tool-result-error-block-error :subject subject))))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -458,20 +459,28 @@ be the same call and disagree about which one it was."
              (replacement-data (event-data event))
              (original-message (getf original-data :message))
              (replacement-message (getf replacement-data :message))
-             (original-result (%first-content-block original-message))
-             (replacement-result (%first-content-block replacement-message))
-             (original-rest (%plist-with original-data
-                                         :message
-                                         (%plist-with original-message
-                                                      :content
-                                                      (vector (%plist-with original-result
-                                                                           :content nil)))))
-             (replacement-rest (%plist-with replacement-data
-                                            :message
-                                            (%plist-with replacement-message
-                                                         :content
-                                                         (vector (%plist-with replacement-result
-                                                                              :content nil))))))
+             (native (and (%record-p original-message)
+                          (eq (getf original-message :role) :tool)))
+             (original-rest
+               (%plist-with
+                original-data
+                :message
+                (if native
+                    (%plist-with original-message :content nil)
+                    (let ((result (%first-content-block original-message)))
+                      (%plist-with original-message
+                                   :content
+                                   (vector (%plist-with result :content nil)))))))
+             (replacement-rest
+               (%plist-with
+                replacement-data
+                :message
+                (if native
+                    (%plist-with replacement-message :content nil)
+                    (let ((result (%first-content-block replacement-message)))
+                      (%plist-with replacement-message
+                                   :content
+                                   (vector (%plist-with result :content nil))))))))
         (unless (deep-equal-json original-rest replacement-rest)
           (error 'tool-rewrite-content-error))))))
 

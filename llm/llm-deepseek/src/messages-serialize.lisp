@@ -130,22 +130,35 @@ reference, so the model reads a description of what follows."
 
 (defun %message-blocks (message images access file-ids model on-replay-degrade)
   "The wire blocks one non-system MESSAGE contributes."
-  (if (eq (dsh.llm.llm:message-role message) :assistant)
-      (%assistant-blocks message model on-replay-degrade)
-      (loop for block across (dsh.llm.llm:message-content message)
-            ;; A tool result contributes one block, which is why it is wrapped:
-            ;; an APPEND of a bare plist would splice its entries into the block
-            ;; list and lose the block boundary.
-            append (if (eq (dsh.llm.llm:content-block-type block) :tool-result)
-                       (list (list* "type" "tool_result"
-                                    "tool_use_id"
-                                    (dsh.llm.llm:content-block-tool-call-id block)
-                                    "content" (%input-parts
-                                               (dsh.llm.llm:content-block-content block)
-                                               images access file-ids)
-                                    (when (dsh.llm.llm:content-block-error-p block)
-                                      (list "is_error" t))))
-                       (coerce (%input-parts (vector block) images access file-ids) 'list)))))
+  (cond
+    ((eq (dsh.llm.llm:message-role message) :assistant)
+     (%assistant-blocks message model on-replay-degrade))
+    ((and (eq (dsh.llm.llm:message-role message) :tool)
+          (getf message :tool-call-id))
+     ;; A native V4 tool message states the call on the message itself and
+     ;; carries the result blocks directly; the wrapper form below is the
+     ;; released V3 shape.
+     (list (list* "type" "tool_result"
+                  "tool_use_id" (getf message :tool-call-id)
+                  "content" (%input-parts (dsh.llm.llm:message-content message)
+                                          images access file-ids)
+                  (when (getf message :is-error)
+                    (list "is_error" t)))))
+    (t
+     (loop for block across (dsh.llm.llm:message-content message)
+           ;; A tool result contributes one block, which is why it is wrapped:
+           ;; an APPEND of a bare plist would splice its entries into the block
+           ;; list and lose the block boundary.
+           append (if (eq (dsh.llm.llm:content-block-type block) :tool-result)
+                      (list (list* "type" "tool_result"
+                                   "tool_use_id"
+                                   (dsh.llm.llm:content-block-tool-call-id block)
+                                   "content" (%input-parts
+                                              (dsh.llm.llm:content-block-content block)
+                                              images access file-ids)
+                                   (when (dsh.llm.llm:content-block-error-p block)
+                                     (list "is_error" t))))
+                      (coerce (%input-parts (vector block) images access file-ids) 'list))))))
 
 (defun %join-system (parts)
   "PARTS joined with a blank line between them, empty ones dropped."
@@ -257,8 +270,13 @@ instead of inline bytes, and every retained image must have one."
                      (let ((content (%message-blocks message images access file-ids
                                                      (getf options :model)
                                                      on-replay-degrade))
-                           (role (string-downcase
-                                  (symbol-name (dsh.llm.llm:message-role message)))))
+                           ;; A native V4 tool message is a user turn on this
+                           ;; wire: its blocks are tool_result blocks, which the
+                           ;; protocol carries in a user message.
+                           (role (if (eq (dsh.llm.llm:message-role message) :tool)
+                                     "user"
+                                     (string-downcase
+                                      (symbol-name (dsh.llm.llm:message-role message))))))
                        (if (and last-message (equal (%wire-field last-message "role") role))
                            (setf last-message
                                  (%set-wire-field last-message "content"

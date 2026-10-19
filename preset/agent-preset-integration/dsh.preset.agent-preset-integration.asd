@@ -1,0 +1,34 @@
+(defsystem "dsh.preset.agent-preset-integration"
+  :description "Common Lisp port of the agent-preset registry's subagent composition seam"
+  :long-description
+  "The subagent runtime reads a session's agent preset through two generic
+functions (DSH.SUBAGENT.SUBAGENT:AGENT-PRESETS-COMPOSED-PRESET and
+...COMPOSE-FROM), so a deployment may supply a roster without the runtime
+depending on it.  This system specializes both on the ported registry.
+
+Components load in the order PACKAGE, INDEX."
+  :version "0.1.0"
+  :license "MIT"
+  :depends-on ("dsh.preset.agent-preset-registry"
+               "dsh.subagent.subagent")
+  :serial t
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "index"))))
+  :in-order-to ((test-op (test-op "dsh.preset.agent-preset-integration/tests"))))
+
+(defsystem "dsh.preset.agent-preset-integration/tests"
+  :description "FiveAM test suite for the agent-preset composition seam"
+  :depends-on ("dsh.preset.agent-preset-integration"
+               "dsh.preset.agent-preset-registry"
+               "dsh.core.scope"
+               "cordis"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "package")
+                             (:file "suite"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:dsh.preset.agent-preset-integration/tests '#:run-tests)))

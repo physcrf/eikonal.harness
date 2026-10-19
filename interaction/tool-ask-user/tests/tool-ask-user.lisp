@@ -236,3 +236,65 @@
       (is (not (null (tool-runtime-get (registry-of ctx) "ask_user_question"))))
       (cordis:fiber-dispose fiber)
       (is (null (tool-runtime-get (registry-of ctx) "ask_user_question"))))))
+;;; ---------------------------------------------------------------------------
+;;; The timed definition
+;;; ---------------------------------------------------------------------------
+
+(test the-timed-timeout-is-minus-one-or-one-to-two-million-seconds
+  (is (eql -1 (validate-timed-timeout -1)))
+  (is (eql 120 (validate-timed-timeout 120)))
+  (is (eql 2147483 (validate-timed-timeout 2147483)))
+  (dolist (bad (list 0 -2 2147484 1.5 "10" nil))
+    (signals error (validate-timed-timeout bad))))
+
+(test the-timed-id-check-refuses-a-repeated-question
+  (is (null (validate-question-ids
+             (list (list :id "a") (list :id "b")))))
+  (signals error
+    (validate-question-ids (list (list :id "a") (list :id "a")))))
+
+(test the-timed-parameters-carry-the-timeout-marker
+  (let ((parameters (timed-parameters-spec)))
+    ;; A three-element `is' is read as (is test expected actual), so read the
+    ;; marker into a binding first.
+    (let ((marker (getf parameters +timed-wait-parameter+)))
+      (is (not (null marker)))
+      (is (equal "integer" (json-object-field marker "type"))))
+    (is (equal "array" (json-object-field (json-object-field parameters "questions") "type")))
+    ;; The nested objects state their openness explicitly, as every compiled
+    ;; schema in this port must.
+    (let ((items (json-object-field (json-object-field parameters "questions") "items")))
+      (is (eq t (json-object-field items "additionalProperties"))))))
+
+(test the-timed-output-offers-exactly-pending-or-answers
+  (let* ((schema (timed-output-schema-spec))
+         (branches (json-object-field schema "oneOf")))
+    (is (= 2 (length branches)))
+    ;; The author DSL marks each required member inside its own property map.
+    (let ((properties (json-object-field (aref branches 0) "properties")))
+      (dolist (name '("pending" "callId" "message"))
+        (is (eq t (json-object-field (json-object-field properties name) "required")))))
+    (let ((properties (json-object-field (aref branches 1) "properties")))
+      (is (eq t (json-object-field (json-object-field properties "answers") "required"))))
+    ;; Both branches are closed objects: `additionalProperties' is stated false.
+    (is (not (json-object-field (aref branches 0) "additionalProperties")))))
+
+(test the-pending-notice-says-what-it-is-and-is-not
+  (is (search "pending, not a skipped answer" +pending-notice+))
+  (is (search "Do not treat this as permission." +pending-notice+))
+  (is (search "answer_to_pending_question" +pending-notice+)))
+
+(test only-a-parameter-carrying-the-timeout-marks-a-timed-schema
+  (is (not (null (is-timed-ask-user-question-schema
+                  (list :name "ask_user_question"
+                        :parameters (list "properties"
+                                          (list +timed-wait-parameter+ (list "type" "integer"))))))))
+  ;; The legacy schema has no `timeout' member.
+  (is (null (is-timed-ask-user-question-schema
+             (list :name "ask_user_question"
+                   :parameters (list "properties" (list "questions" (list "type" "array")))))))
+  ;; Another tool named with a timeout is not this one.
+  (is (null (is-timed-ask-user-question-schema
+             (list :name "other"
+                   :parameters (list "properties"
+                                     (list +timed-wait-parameter+ (list "type" "integer"))))))))

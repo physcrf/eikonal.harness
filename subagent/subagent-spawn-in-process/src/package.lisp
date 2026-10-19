@@ -13,7 +13,7 @@
                 #:+subagents-service-name+
                 #:make-subagent-provider
                 #:subagent-runtime-register-provider)
-  (:import-from #:dsh.subagent.subagent-in-process-driver
+  (:import-from #:dsh.subagent.subagent
                 #:start-in-process-run)
   (:export
    #:+spawn-provider-name+

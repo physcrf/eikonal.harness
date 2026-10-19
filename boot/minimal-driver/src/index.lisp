@@ -90,7 +90,7 @@ The answer is a plist carrying `:CTX' (the root context), `:PORT' (the port the
 listener is bound to), `:SERVER' (the server), and `:STOP', a function of no
 arguments that closes the server and disposes the context.  A tree that fails to
 boot signals before a listener exists."
-  (let* ((config (%resolve-config options)))
+  (let* ((config (resolve-config options)))
     (multiple-value-bind (ctx path) (boot-tree config)
       ;; A listener that cannot bind (the port is taken, say) must not strand the
       ;; tree and its file: the boot is undone before the refusal travels.

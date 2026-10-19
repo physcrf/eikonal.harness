@@ -567,7 +567,7 @@ An absent ORIGIN is omitted rather than stated as NIL: the durable header's
                                       :data (create-user-message
                                              (vector (list :type :text
                                                            :text "summary of everything"))
-                                             (list :kind :plugin :plugin "compact"))
+                                             (list :kind :compact-checkpoint))
                                       :surface-op :append))))
     (is (eq t (rows-match-p (list-children-of ctx parent-id)
                             (list (expected-child plain "twin child")

@@ -508,6 +508,19 @@ paired with no confinement has nothing to escalate from.")
 ;;; The author-facing definition builder
 ;;; ---------------------------------------------------------------------------
 
+(define-condition define-tool-defer-loading-error (tools-error)
+  ((name :initarg :name :reader define-tool-defer-loading-error-name)
+   (value :initarg :value :reader define-tool-defer-loading-error-value))
+  (:default-initargs :code :define-tool-defer-loading)
+  (:documentation
+   "`defineTool' was given a `deferLoading' value other than `true'.
+
+The contract is `deferLoading?: true' — stating `false' is the same as omitting
+it, and any other value would be a request this port cannot honour.")
+  (:report (lambda (condition stream)
+             (format stream "defineTool(~a): deferLoading must be true when stated"
+                     (define-tool-defer-loading-error-name condition)))))
+
 (define-condition define-tool-timeout-error (tools-error)
   ((name :initarg :name :reader define-tool-timeout-error-name))
   (:default-initargs :code :define-tool-timeout)

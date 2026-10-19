@@ -32,7 +32,11 @@ driver: it owns the composition, the socket, and the turn."
                "dsh.core.agent-loop"
                "dsh.core.session"
                "dsh.core.system-prompt"
+               "dsh.util.closed-set"
                "dsh.core.tools"
+               ;; The main Agent joins the deployment's live preset composition
+               ;; before publication, so the driver reads the registry service.
+               "dsh.preset.agent-preset-registry"
                "dsh.llm.deepseek-llm-api-extensions"
                "dsh.llm.llm"
                "dsh.llm.llm-retry"
@@ -62,6 +66,7 @@ driver: it owns the composition, the socket, and the turn."
 (defsystem "dsh.boot.minimal-driver/tests"
   :description "FiveAM test suite for the minimal SDK driver port"
   :depends-on ("dsh.boot.minimal-driver"
+               "dsh.util.test-support"
                "cordis"
                "cordis-timer"
                "dexador"
@@ -69,7 +74,11 @@ driver: it owns the composition, the socket, and the turn."
                "dsh.core.agent-loop"
                "dsh.core.session"
                "dsh.core.system-prompt"
+               "dsh.util.closed-set"
                "dsh.core.tools"
+               ;; The main Agent joins the deployment's live preset composition
+               ;; before publication, so the driver reads the registry service.
+               "dsh.preset.agent-preset-registry"
                "dsh.llm.deepseek-llm-api-extensions"
                "dsh.llm.llm"
                "dsh.sandbox.sandbox-policy"
@@ -88,6 +97,7 @@ driver: it owns the composition, the socket, and the turn."
                              (:file "tree")
                              (:file "server")
                              (:file "terminal")
-                             (:file "e2e"))))
+                             (:file "e2e")
+                             (:file "contract"))))
   :perform (test-op (operation component)
              (symbol-call '#:dsh.boot.minimal-driver/tests '#:run-tests)))

@@ -33,10 +33,12 @@
                     :surface-op :append)
     (session-append session :turn/end (list :turn 1 :reason (list :kind :completed)))
     (let ((messages (session-derive-messages session)))
-      (is (equal '(:user :assistant :user) (map 'list #'message-role messages)))
+      ;; A native-v4 tool answer is its own :TOOL message.
+      (is (equal '(:user :assistant :tool) (map 'list #'message-role messages)))
       (is (eql 2 (length (message-content (aref messages 1)))))
-      (is (eq :tool-result (getf (aref (message-content (aref messages 2)) 0) :type)))
-      (is (equal "c1" (getf (aref (message-content (aref messages 2)) 0) :tool-call-id))))))
+      (is (eq :text (getf (aref (message-content (aref messages 2)) 0) :type)))
+      (is (equal "c1" (getf (aref messages 2) :tool-call-id)))
+      (is (equal "c1" (message-source-call-id (message-source (aref messages 2))))))))
 
 (test round-trips-a-max-tokens-turn-end-reason
   (let ((session (session-create "max-tokens")))
@@ -239,13 +241,15 @@
                                                 :message (create-message
                                                           :system (vector (text-block "p"))
                                                           (list :kind :plugin :plugin "")))))
-                        (list "must contain one tool-result block"
+                        ;; A released-v3 wrapper is no longer admitted: the
+                        ;; native role is the only shape at this boundary.
+                        (list "must have role \"tool\""
                               (list :type :tool/result :seq 0 :time 1 :surface-op :append
                                     :data (list :turn 1 :step 1
-                                                :message (let ((copy (copy-list tool)))
-                                                           (setf (getf copy :content)
-                                                                 (vector (text-block "not a result")))
-                                                           copy))))
+                                                :message
+                                                (list :id "m1" :role :user
+                                                      :content (vector (text-block "not a result"))
+                                                      :source (list :kind :tool :call-id "call")))))
                         (list "has mismatched tool call ids"
                               (list :type :tool/result :seq 0 :time 1 :surface-op :append
                                     :data (list :turn 1 :step 1

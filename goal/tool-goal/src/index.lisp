@@ -384,7 +384,7 @@ An autonomous terminal update defers the wrap-up instruction."
                   (if (equal action "complete")
                       (render-wrapup-context (getf goal :objective))
                       (render-wrapup-context (getf goal :objective) reason))
-                  (list :kind :plugin :plugin +tool-goal-name+ :form :notice
+                  (list :kind :tool-goal :form :notice
                         :summary (bound-context-summary
                                   (format nil "~a: ~a" action (getf goal :objective)))))))
       (goal-value goal))))

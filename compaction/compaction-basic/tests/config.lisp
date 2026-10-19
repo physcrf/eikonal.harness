@@ -28,7 +28,8 @@
     (is (null (resolved-config-retain-tokens resolved)))
     (is (equal "" (resolved-config-summarization-provider resolved)))
     (is (equal "" (resolved-config-summarization-model resolved)))
-    (is (= 8192 (resolved-config-max-tokens resolved)))
+    (is (= 65536 (resolved-config-max-tokens resolved)))
+    (is (= 65536 (resolved-config-headroom-tokens resolved)))
     (is (= 1 (resolved-config-compaction-retries resolved)))
     (is (= 1 (resolved-config-max-overflow-retries resolved)))
     (is (null (resolved-config-model-policies resolved)))
@@ -64,6 +65,7 @@ the raw form spells them as a vector."
 (test merges-exact-provider-model-policy-overrides-and-scales-ratios-per-model
   (let* ((config (resolve-config
                   (list :threshold-ratio 0.8 :retain-ratio 0.1
+                        :headroom-tokens 10
                         :model-policies
                         (vector (list :provider "small-provider" :model "shared-id"
                                       :threshold-ratio 0.5 :retain-tokens 120)))))
@@ -75,6 +77,7 @@ the raw form spells them as a vector."
     (is (= 200 (resolved-compact-spec-retain-tokens (resolve-compact-spec other 2000)))))
   (let* ((config (resolve-config
                   (list :retain-tokens 200
+                        :headroom-tokens 10
                         :model-policies
                         (vector (list :provider "ratio-provider" :model "ratio-model"
                                       :threshold-ratio 0.6 :retain-ratio 0.2
@@ -176,9 +179,13 @@ the raw form spells them as a vector."
         (is (typep condition 'compaction-basic-error))
         (is (search (cdr entry) (and condition (princ-to-string condition)))))))
 
-  (let ((invalid (resolve-target-policy (resolve-config (list :threshold-ratio 0.5 :retain-tokens 500))
+  (let ((invalid (resolve-target-policy (resolve-config (list :threshold-ratio 0.5 :retain-tokens 500
+                                                                 :headroom-tokens 10))
                                         (list :provider +model+ :model +model+))))
-    (is (signalled-with "less than threshold" (lambda () (resolve-compact-spec invalid 1000))))
+    ;; A large window and a small headroom reach the retention check rather than
+    ;; the budget checks the 0.2.1 formula performs first.
+    (is (signalled-with "less than threshold"
+                        (lambda () (resolve-compact-spec invalid 1000 0))))
     (is (signalled-with "positive integer" (lambda () (resolve-compact-spec invalid 1.5))))
     (is (signalled-with "positive integer" (lambda () (resolve-compact-spec invalid 0))))))
 
@@ -191,3 +198,31 @@ the raw form spells them as a vector."
     (is (null value))
     (is (= 1 (length issues)))
     (is (search "unknown key" (car (first issues))))))
+(test the-pressure-threshold-is-capped-by-the-budget-left-after-reservations
+  ;; 0.2.1: pressure is min(window × ratio, window − reserved − headroom), and the
+  ;; retention budget scales the message budget before headroom is deducted.
+  (let* ((config (resolve-config (list :threshold-ratio 0.8 :headroom-tokens 100
+                                       :retain-ratio 0.2)))
+         (policy (resolve-target-policy config (list :provider "p" :model "m"))))
+    ;; Window fraction wins: 10000 × 0.8 = 8000 < 10000 − 500 − 100.
+    (let ((spec (resolve-compact-spec policy 10000 500)))
+      (is (= 8000 (resolved-compact-spec-threshold-tokens spec)))
+      (is (= 1900 (resolved-compact-spec-retain-tokens spec))))
+    ;; Remaining budget wins: 10000 × 0.99 = 9900 > 10000 − 2000 − 100.
+    (let* ((config (resolve-config (list :threshold-ratio 0.99 :headroom-tokens 100
+                                         :retain-ratio 0.2)))
+           (policy (resolve-target-policy config (list :provider "p" :model "m")))
+           (spec (resolve-compact-spec policy 10000 2000)))
+      (is (= 7900 (resolved-compact-spec-threshold-tokens spec))))))
+
+(test the-pressure-budgets-refuse-an-unusable-window
+  (let* ((config (resolve-config (list :headroom-tokens 1000)))
+         (policy (resolve-target-policy config (list :provider "p" :model "m"))))
+    ;; The reservation consumes the whole window.
+    (is (signalled-with "leaving no message budget"
+                        (lambda () (resolve-compact-spec policy 1000 1000))))
+    (is (signalled-with "non-negative integer"
+                        (lambda () (resolve-compact-spec policy 10000 -1))))
+    ;; The headroom consumes what the reservation left.
+    (is (signalled-with "leaving no pressure budget"
+                        (lambda () (resolve-compact-spec policy 1000 100))))))

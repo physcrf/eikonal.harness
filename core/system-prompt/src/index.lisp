@@ -146,7 +146,8 @@ The spacing is the contract: every placement is an integer, unique, and at least
 ten away from its neighbour, so a section can be slotted between two of them.")
 
 (defparameter +context-orders+
-  '(:sandbox-policy 110
+  '(:working-directory 100
+    :sandbox-policy 110
     :approval-policy 115
     :subagent-delegation 120)
   "The centrally allocated runtime-context placements.")

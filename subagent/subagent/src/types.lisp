@@ -125,11 +125,12 @@ function."
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +subagent-capability-keys+
-  '(:agent-options :output-schema :depth-limit :tool-filter :persona)
+  '(:agent-options :output-schema :depth-limit :tool-filter :persona :agent-preset)
   "The capability flags a provider declares, one per SubagentStartRequest option.")
 
-(defun make-subagent-capabilities (&key agent-options output-schema depth-limit tool-filter persona)
-  "Build a SubagentCapabilities plist from its five flags.
+(defun make-subagent-capabilities (&key agent-options output-schema depth-limit tool-filter persona
+                                        agent-preset)
+  "Build a SubagentCapabilities plist from its six flags.
 
 Each flag corresponds one-to-one to a SubagentStartRequest option: :DEPTH-LIMIT
 to `maxDepth', the rest by name.  A NIL flag is stated as NIL — the record's
@@ -139,7 +140,8 @@ original's `false'."
         :output-schema (and output-schema t)
         :depth-limit (and depth-limit t)
         :tool-filter (and tool-filter t)
-        :persona (and persona t)))
+        :persona (and persona t)
+        :agent-preset (and agent-preset t)))
 
 (defun subagent-capabilities-p (capabilities)
   "Whether CAPABILITIES is a capability plist."
@@ -167,6 +169,10 @@ original's `false'."
 (defun subagent-capabilities-persona-p (capabilities)
   "Whether CAPABILITIES admits a per-child persona."
   (and (getf capabilities :persona) t))
+
+(defun subagent-capabilities-agent-preset-p (capabilities)
+  "Whether CAPABILITIES admits a requested agent preset."
+  (and (getf capabilities :agent-preset) t))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One registered provider

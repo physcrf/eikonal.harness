@@ -139,6 +139,16 @@ nothing registered.  Answers the registry-issued `<kind>-N' id (a string).")
     (declare (ignore spec))
     (%unimplemented registry 'start)))
 
+(defgeneric job-registry-update-progress (registry id line)
+  (:documentation
+   "Replace the live progress line of ID's job, or clear it with NIL.
+
+A settled job ignores the call: its terminal reason travels in the outcome detail,
+and its progress line was cleared at settlement.")
+  (:method ((registry job-registry) id line)
+    (declare (ignore id line))
+    (%unimplemented registry 'update-progress)))
+
 (defgeneric job-registry-list (registry &optional caller)
   (:documentation
    "List caller-owned and unowned jobs in registration order, without exposing
@@ -169,6 +179,27 @@ CALLER is the reading agent, checked against the owner.  Answers `(:TEXT … :SN
   (:method ((registry job-registry) id &optional caller)
     (declare (ignore id caller))
     (%unimplemented registry 'read)))
+
+(defgeneric job-registry-append-output (registry id text &key channel gap-before)
+  (:documentation
+   "Append TEXT to ID's bounded output ring, answering whether it changed anything.
+
+The ring is the registry-owned buffer a reader with no producer cursor reads; its
+cap is the job's output limit.  CHANNEL names the stream (stdout, stderr, …) and
+GAP-BEFORE marks a chunk that follows already-evicted bytes.")
+  (:method ((registry job-registry) id text &key channel gap-before)
+    (declare (ignore id text channel gap-before))
+    (%unimplemented registry 'append-output)))
+
+(defgeneric job-registry-read-output (registry id &optional from)
+  (:documentation
+   "Read ID's retained output from byte offset FROM, without consuming it.
+
+Answers the ring's read: `(:CHUNKS … :NEXT … :LOSSY …)'.  A reader may read the
+same bytes again, which is what lets a UI and a model follow one job.")
+  (:method ((registry job-registry) id &optional from)
+    (declare (ignore id from))
+    (%unimplemented registry 'read-output)))
 
 (defgeneric job-registry-kill (registry id &optional caller reason)
   (:documentation

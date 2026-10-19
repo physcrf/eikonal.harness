@@ -653,9 +653,11 @@ the terminal chunk must still leave a log a fresh instance can fold."
     (is (same (list :kind :aborted :reason (list :kind :user))
               (first (turn-end-reasons (agent-session agent)))))
     (is (same (list :kind :completed) (second (turn-end-reasons (agent-session agent)))))
-    (is (some (lambda (block) (and (eq (getf block :type) :tool-result)
-                                   (getf block :is-error)))
-              (content-blocks (second-request adapter))))))
+    ;; A native-v4 answer is a :TOOL message whose own :IS-ERROR records the
+    ;; failure, so the replay carries it on the message rather than on a block.
+    (is (some (lambda (message) (and (eq (getf message :role) :tool)
+                                     (getf message :is-error)))
+              (getf (second-request adapter) :messages)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Disposal from a landing boundary

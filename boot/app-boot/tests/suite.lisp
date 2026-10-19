@@ -159,6 +159,12 @@ failure on the fiber rather than letting it out."
   (let ((id (cordis-loader:entry-tree-create loader options)))
     (cordis-loader:entry-fiber (cordis-loader:entry-tree-resolve loader id))))
 
+(defun run-dump-layers-suite ()
+  (let* ((results (fiveam:run 'dump-layers-suite))
+         (passed (fiveam:results-status results)))
+    (fiveam:explain! results)
+    passed))
+
 (defun run-tests ()
   "Run the whole suite and report.
 
@@ -169,8 +175,13 @@ non-interactive SBCL run both report the failure through their exit status."
     (ensure-directories-exist *directory*)
     (unwind-protect
          (let* ((results (run 'app-boot-suite))
-                (passed (results-status results)))
+                (layers (run 'dump-layers-suite))
+                (vocabulary (run 'schema-vocabulary-suite))
+                (passed (and (results-status results) (results-status layers)
+                             (results-status vocabulary))))
            (explain! results)
+           (explain! layers)
+           (explain! vocabulary)
            (format t "~&~:[FAILED~;PASSED~]: dsh.boot.app-boot Common Lisp port~%" passed)
            (unless passed
              (error "dsh.boot.app-boot test suite failed"))

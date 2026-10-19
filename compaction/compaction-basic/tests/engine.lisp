@@ -58,7 +58,13 @@ so the retention loop exhausts its attempts and reports the bound."))
         :provider "p" :model "m"))
 
 (defun make-engine (ctx &rest config)
-  "Construct one backend over CTX with a stub meter and CONFIG."
+  "Construct one backend over CTX with a stub meter and CONFIG.
+
+The fixture states a small headroom: these cases use 1000-token windows, which
+the 0.2.1 default headroom (65536) would refuse outright.  A case that asserts
+the headroom itself passes its own value."
+  (unless (getf config :headroom-tokens)
+    (setf config (append config (list :headroom-tokens 10))))
   (make-instance 'basic-compaction-engine
                  :ctx ctx
                  :config config
@@ -143,7 +149,8 @@ so the retention loop exhausts its attempts and reports the bound."))
          (engine (make-instance 'huge-summary-engine
                                 :ctx ctx
                                 :config (list :auto nil :compaction-retries 0
-                                              :threshold-ratio 0.3 :retain-tokens 180)
+                                              :threshold-ratio 0.3 :retain-tokens 180
+                                              :headroom-tokens 10)
                                 :meter (stub-meter))))
     (is (signalled-with "still above threshold after 1 compaction attempts"
                         (lambda ()

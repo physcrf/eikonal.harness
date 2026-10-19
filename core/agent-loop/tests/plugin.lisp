@@ -218,9 +218,11 @@ and a case that does not, does not."
                                            (list :max-parallel-tool-calls 3))
     (is (eql 3 (getf (agent-loop-config (loop-service ctx)) :max-parallel-tool-calls)))))
 
-(test resolves-the-provider-model-and-cwd-prompt-variables
-  ;; The plugin registers the three variables a deployment's prompt sections
-  ;; interpolate; each is read off the assembling agent and its session.
+(test resolves-the-provider-and-model-prompt-variables
+  ;; The plugin registers the two route variables a deployment's prompt sections
+  ;; interpolate; each is read off the assembling agent.  The working directory is
+  ;; no longer a prompt variable upstream: it is required runtime context owned by
+  ;; the working-directory service, and this port follows that split.
   (let* ((adapter (make-instance 'mock-adapter :script (list (text-response "ok"))))
          (ctx (plugin-ctx))
          (agent (plugin-agent ctx "variables" adapter '() (list :cwd "/work/space"))))

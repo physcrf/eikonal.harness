@@ -3,14 +3,14 @@
   :long-description
   "Port of @deepseek-ai/dsh-session-format-catalog from TypeScript to Common Lisp.
 
-The build-static first-party migration catalog: it composes the four released
-physical codecs and the three adjacent migrations into one catalog value and
+The build-static first-party migration catalog: it composes the five released
+physical codecs and the four adjacent migrations into one catalog value and
 supplies the two current-restore callbacks and the current-header restorer a
 JSONL persistence backend holds.  A restore classifies a stored header without
 reading a row, then consumes a body once through one decoder and the unique
 chain of adjacent stages.
 
-The catalog composes three adjacent migrations, and upstream imports the v0-to-v1
+The catalog composes four adjacent migrations, and upstream imports the v0-to-v1
 edge from @deepseek-ai/dsh-session-format-v0-to-v1; this package takes it from
 that sibling port, exactly as it takes the two codecs and the v3 validators.
 
@@ -24,6 +24,7 @@ current-artifact validators pass through."
                "dsh.session.session-format-v0-to-v1"
                "dsh.session.session-format-v1-to-v2"
                "dsh.session.session-format-v2-to-v3"
+               "dsh.session.session-format-v3-to-v4"
                "dsh.core.session"
                "dsh.compaction.compaction-image-offload")
   :serial t

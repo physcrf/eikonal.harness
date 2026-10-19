@@ -1028,3 +1028,30 @@ contract ADAPTER-STREAM states."))
     (is (same +script+ (llm-stream ctx (list :provider "route" :model "model")
                                    :on-chunk (lambda (chunk) (push chunk delivered)))))
     (is (null delivered))))
+
+(test captures-a-declared-tool-update-mode-and-rejects-any-other
+  (let* ((ctx (setup))
+         (modes (let ((table (make-hash-table :test 'equal)))
+                  (setf (gethash "history" table) :in-history)
+                  (setf (gethash "additions" table) :addition-only)
+                  (setf (gethash "bogus" table) "in-history")
+                  table))
+         (adapter (make-instance 'stub-adapter
+                                 :resolve (lambda (provider model signal)
+                                            (declare (ignore signal))
+                                            (let ((resolved (list :provider provider :id model :name model)))
+                                              (let ((mode (gethash model modes)))
+                                                (when mode
+                                                  (setf resolved (append resolved
+                                                                         (list :tool-update mode)))))
+                                              resolved)))))
+    (llm-register-adapter ctx (list "route") adapter)
+    (is (same (list :provider "route" :id "history" :name "history" :tool-update :in-history)
+              (llm-resolve-model-info ctx "route" "history")))
+    (is (same (list :provider "route" :id "additions" :name "additions"
+                    :tool-update :addition-only)
+              (llm-resolve-model-info ctx "route" "additions")))
+    (is (same (list :provider "route" :id "plain" :name "plain")
+              (llm-resolve-model-info ctx "route" "plain")))
+    (is (same "INVALID_MODEL_INFO"
+              (signal-code (lambda () (llm-resolve-model-info ctx "route" "bogus")))))))

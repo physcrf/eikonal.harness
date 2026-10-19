@@ -43,8 +43,8 @@ resolve a bare name against.  A profile manifest is Lisp data rather than
 data, never JSON, and never `load`."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "cordis-loader" "cordis-include" "cosmokit"
-               "dsh.util.home-paths" "dsh.util.launch-environment")
+  :depends-on ("cordis" "cordis-loader" "cordis-include" "cosmokit" "schemastery"
+               "dsh.util.home-paths" "dsh.util.launch-environment" "dsh.util.json")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -55,6 +55,10 @@ data, never JSON, and never `load`."
                              (:file "config")
                              (:file "audit")
                              (:file "patches")
+                             (:file "compatibility-preflight")
+                             (:file "profile-compatibility")
+                             (:file "config-schema")
+                             (:file "official-bundles")
                              (:file "dump")
                              (:file "profile")
                              (:file "profile-plugins")
@@ -65,7 +69,7 @@ data, never JSON, and never `load`."
 
 (defsystem "dsh.boot.app-boot/tests"
   :description "FiveAM test suite for the app-boot Common Lisp port"
-  :depends-on ("dsh.boot.app-boot" "fiveam")
+  :depends-on ("schemastery" "dsh.boot.app-boot" "fiveam" "dsh.util.json")
   :serial t
   :components ((:module "tests"
                 :serial t
@@ -73,12 +77,18 @@ data, never JSON, and never `load`."
                              (:file "suite")
                              (:file "env")
                              (:file "config")
+                             (:file "config-schema")
                              (:file "patches")
+                             (:file "compatibility-preflight")
+                             (:file "profile-compatibility")
+                             (:file "official-bundles")
                              (:file "dump")
                              (:file "profile")
                              (:file "profile-context")
                              (:file "profile-sanitize")
                              (:file "audit")
+                             (:file "dump-layers")
+                             (:file "schema-vocabulary")
                              (:file "boot"))))
   :perform (test-op (operation component)
              (symbol-call '#:dsh.boot.app-boot/tests '#:run-tests)))

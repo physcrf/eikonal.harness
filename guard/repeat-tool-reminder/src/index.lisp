@@ -262,7 +262,7 @@ canonical string."
   "One plugin-sourced notice-format user message carrying TEXT."
   (create-user-message
    (vector (list :type :text :text text))
-   (list :kind :plugin :plugin +plugin-source-name+ :form :notice
+   (list :kind :repeat-tool-reminder :form :notice
          :summary (format nil "~a × ~d" tool-name count))))
 
 ;;; ---------------------------------------------------------------------------

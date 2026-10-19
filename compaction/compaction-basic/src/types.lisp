@@ -67,8 +67,15 @@
   (getf config :summarization-model))
 
 (defun resolved-config-max-tokens (config)
-  "CONFIG's provider generation cap for summarization."
+  "CONFIG's effective request maxTokens.
+
+It is the output reservation one routed request declares, and the 0.2.1 headroom
+alias when nothing states it."
   (getf config :max-tokens))
+
+(defun resolved-config-headroom-tokens (config)
+  "CONFIG's compaction headroom above the pressure threshold."
+  (getf config :headroom-tokens))
 
 (defun resolved-config-compaction-retries (config)
   "CONFIG's extra attempts after the first compaction."

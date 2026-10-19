@@ -38,6 +38,10 @@
    #:freeze-message
    #:create-message
    #:create-user-message
+   #:make-request-user-input
+   #:request-user-input-p
+   #:validate-request-message
+   #:create-tool-message
    #:create-assistant-message
    #:create-system-message
    #:create-tool-result-message
@@ -69,6 +73,8 @@
    #:content-has-file
    #:file-handle-text
    #:project-files-to-text
+   #:project-tool-updates
+   #:create-developer-message
    #:project-offloaded-images
    #:required-image-offload
    #:project-images-for-text-model
@@ -235,6 +241,10 @@
    #:normalize-llm-failure
    ;; call configuration
    #:call-config-equals
+   #:+call-control-keys+
+   #:merge-call-controls
+   #:apply-call-configuration
+   #:resolve-call-config
    #:mark-agent-loop-request
    #:is-agent-loop-request
    ;; api keys

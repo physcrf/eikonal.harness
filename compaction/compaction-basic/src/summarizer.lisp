@@ -182,7 +182,7 @@ blocks together with the exact call envelope and output."
                       (coerce (getf input :messages) 'vector)
                       (vector (create-user-message
                                (vector (list :type :text :text +compaction-instruction+))
-                               (list :kind :plugin :plugin "dsh-compaction-basic")))))
+                               (list :kind :compact-basic)))))
            (tools (getf input :tools))
            (options (append (list :provider (getf target :provider)
                                   :model (getf target :model)

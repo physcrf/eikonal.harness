@@ -34,6 +34,7 @@
    ;; the seam
    #:ptc-runtime
    #:ptc-runtime-language
+   #:ptc-runtime-program-format
    #:ptc-runtime-isolation
    #:ptc-runtime-execution-instructions
    #:ptc-runtime-sandbox-mode

@@ -258,7 +258,7 @@ previously visible policy to change."
                       :text (format nil
                                     "The approval policy changed from \"~a\" to \"~a\" (changed by the user)."
                                     (%policy-name previous) (%policy-name policy))))
-        (list :kind :plugin :plugin "user-approval"))))))
+        (list :kind :user-approval))))))
 
 (defun %ask-answerers (service request)
   "Dispatch the composed answerers for REQUEST, contained and normalized.

@@ -15,8 +15,7 @@ drives continuable creation synchronously."
   :license "MIT"
   :depends-on ("cordis"
                "schemastery"
-               "dsh.subagent.subagent"
-               "dsh.subagent.subagent-in-process-driver")
+               "dsh.subagent.subagent")
   :serial t
   :components ((:module "src"
                 :serial t

@@ -31,6 +31,26 @@
    ;; the service
    #:user-question-service
    #:user-question-service-ask
+   #:user-question-service-ask-timed
+   #:user-question-service-waits
+   #:timed-wait-registered-p
+   #:+max-timed-wait-ms+
+   ;; timed.lisp --- the foreground timed wait
+   #:timed-question-wait
+   #:timed-question-wait-call-id
+   #:timed-question-wait-deadline
+   #:timed-question-wait-closed-p
+   #:+max-timer-delay-ms+
+   #:validate-timed-wait
+   #:make-timed-question-wait
+   #:timed-wait-remaining
+   #:timed-wait-expired-p
+   #:attach-wait-frame
+   #:close-timed-wait
+   #:timed-out-question
+   #:duplicate-wait-question
+   #:register-timed-wait
+   #:release-timed-wait
 
    ;; failures
    #:user-question-error

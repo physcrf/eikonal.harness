@@ -158,3 +158,47 @@ previous one, so only the new tail belongs to the layer that was added."
                          previous-warnings warnings
                          composed next)))
         (grouped-dump composed origins)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The layers a dump reads
+;;; ---------------------------------------------------------------------------
+
+(defun collect-config-dump-layers (loaded default-only patches
+                                   &key (file-exists #'uiop:file-exists-p)
+                                     (home-patch-path (lambda () nil))
+                                     (optional-patches (lambda (path)
+                                                         (declare (ignore path))
+                                                         nil))
+                                     (overlay-patches (lambda (path)
+                                                        (declare (ignore path))
+                                                        nil))
+                                     (resolve #'uiop:parse-native-namestring))
+  "The labeled layers a configuration dump reads, in application order.
+
+LOADED is `(:layers ((:package-name … :patches …) …) :patch-path … :patches …)' and
+PATCHES are the `--patch' paths in argv order.  The order is bundle layers, then the
+profile's own patch file, then the home layer, then each argv overlay — the order the
+boot itself applies them, which is what makes the dump a truthful preview.  With
+DEFAULT-ONLY the later three are omitted **without being read**, because the dump is
+the recovery diagnostic for a patch file that may not parse."
+  (let ((layers (loop for layer in (getf loaded :layers)
+                      collect (list :label (getf layer :package-name)
+                                    :patches (getf layer :patches)))))
+    (unless default-only
+      (let ((patch-path (getf loaded :patch-path)))
+        (when (and patch-path (funcall file-exists patch-path))
+          (setf layers (append layers
+                               (list (list :label patch-path
+                                           :patches (getf loaded :patches)))))))
+      (let ((home (funcall home-patch-path)))
+        (when home
+          (let ((loaded-home (funcall optional-patches home)))
+            (when loaded-home
+              (setf layers (append layers
+                                   (list (list :label home :patches loaded-home))))))))
+      (dolist (file patches)
+        (let ((absolute (funcall resolve file)))
+          (setf layers (append layers
+                               (list (list :label absolute
+                                           :patches (funcall overlay-patches absolute))))))))
+    layers))

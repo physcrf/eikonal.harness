@@ -68,6 +68,7 @@
    #:config-dump-layer #:make-config-dump-layer
    #:config-dump-layer-label #:config-dump-layer-patches
    #:render-config-dump
+   #:collect-config-dump-layers
    ;; profiles
    #:+profiles-dir+ #:+profile-patch-filename+ #:+profile-manifest-filename+
    #:+default-profile-bundles+ #:+optional-bundles+ #:+profile-templates+
@@ -89,6 +90,26 @@
    #:profile-context-install-anchor #:profile-context-cwd #:profile-context-home
    #:profile-context-started-bundles #:profile-context-overlays
    #:profile-context-telemetry-disabled-env
+   #:+config-schema-uri+
+   #:+loader-expression-schema+
+   #:project-config-schema
+   #:config-schema-document
+   #:config-schema-document-problems
+   #:+config-schema-keywords+
+   #:config-schema-document-vocabulary-problems
+   #:assert-config-schema-document
+   #:prepare-profile-entries
+   #:+on-demand-bundles+
+   #:+official-on-demand-catalog+
+   ;; profile-compatibility.lisp --- the exact-version exemption file
+   #:+profile-compatibility-filename+
+   #:exact-plugin-version-p
+   #:validate-plugin-version-exemption
+   #:read-profile-compatibility
+   #:set-profile-version-exemption
+   #:official-bundle-catalog
+   #:official-bundle-entry
+   #:official-bundle-p
    #:+telemetry-row-id+ #:resolve-telemetry-patch #:read-profile-patches
    ;; booting
    #:mount-root-include #:boot

@@ -217,18 +217,17 @@ exhausted script refuses the call."))
   (reverse (mock-adapter-requests adapter)))
 
 (defun tool-result-text (request)
-  "The concatenated text of every tool-result block REQUEST carries.
+  "The concatenated text of every tool result REQUEST carries.
 
-A tool result travels as a user-role message holding a `:tool-result' content
-block, so it is found by block type rather than by role; the result's own blocks
-are nested in that block's content."
+A V4 tool result is its own `:TOOL'-role message whose content is the tool's own
+blocks, so it is found by role rather than by a `tool-result' content block; the
+V3 wrapper no longer appears in a derived history."
   (with-output-to-string (out)
     (loop for message across (getf request :messages)
-          do (loop for block across (message-content message)
-                   when (eq (content-block-type block) :tool-result)
-                     do (loop for inner across (coerce (content-block-content block) 'vector)
-                              when (eq (content-block-type inner) :text)
-                                do (write-string (content-block-text inner) out))))))
+          when (eq (message-role message) :tool)
+            do (loop for block across (message-content message)
+                     when (eq (content-block-type block) :text)
+                       do (write-string (content-block-text block) out)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

@@ -187,10 +187,10 @@ which is what the loop does with them."
                         :reason :initial)))
 
 (defun notice-texts (session)
-  "The text of every plugin-sourced user message in SESSION's log, in order."
+  "The text of every plan-mode notice in SESSION's log, in order."
   (loop for event across (session-events session)
         when (and (eq (event-type event) :user/message)
-                  (eq (getf (getf (event-data event) :source) :kind) :plugin))
+                  (eq (getf (getf (event-data event) :source) :kind) :plan-mode))
           collect (format nil "~{~a~}"
                           (map 'list (lambda (block) (or (getf block :text) ""))
                                (getf (event-data event) :content)))))

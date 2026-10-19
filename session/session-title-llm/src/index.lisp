@@ -229,7 +229,7 @@ normalized non-empty title, the exact source seqs, and the model route used."
              (session (session-title-request-session request))
              (messages (vector (create-user-message
                                 (vector (list :type :text :text framed))
-                                (list :kind :plugin :plugin "dsh-session-title-llm"))))
+                                (list :kind :dsh-session-title-llm))))
              (system (%system-prompt config))
              (deadline (make-deadline caller-signal
                                       (/ (getf config :timeout-ms) 1000)

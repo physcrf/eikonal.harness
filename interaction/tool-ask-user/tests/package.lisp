@@ -15,7 +15,15 @@
                 #:tool-ask-user
                 #:+tool-name+
                 #:ask-user-tool-definition
-                #:register-tool-ask-user)
+                #:register-tool-ask-user
+                #:+timed-wait-parameter+
+                #:+timed-ask-user-description+
+                #:+pending-notice+
+                #:validate-timed-timeout
+                #:validate-question-ids
+                #:timed-parameters-spec
+                #:timed-output-schema-spec
+                #:is-timed-ask-user-question-schema)
   (:import-from #:dsh.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime

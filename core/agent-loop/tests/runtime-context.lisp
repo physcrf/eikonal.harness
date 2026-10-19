@@ -13,10 +13,10 @@
   (let* ((ctx (full-ctx))
          (session (create-session ctx "runtime-context-replay"))
          (retained (session-append session :user/message
-                                   (user-text "retained" :plugin +owned-source+)
+                                   (user-text "retained" :kind :runtime-context)
                                    :surface-op :append))
          (shadowed (session-append session :user/message
-                                   (user-text "shadowed" :plugin +owned-source+)
+                                   (user-text "shadowed" :kind :runtime-context)
                                    :surface-op :append)))
     ;; A compaction summary replaces the shadowed owned snapshot: it is no longer
     ;; a surface node, so the restore must skip it and take the surviving one.
@@ -34,13 +34,13 @@
       (let ((message (runtime-context-projection-project
                       projection "next"
                       (vector (list :name "sandbox:policy" :text "policy")))))
-        (is (same (list :kind :plugin :plugin +owned-source+
+        (is (same (list :kind :runtime-context
                         :form :snapshot
                         :sections (vector (list :name "sandbox:policy" :text "policy")))
                   (message-source message))))
       ;; A later owned message on ANOTHER session must not move this projection.
       (let ((other (create-session ctx "runtime-context-other")))
         (session-append other :user/message
-                        (user-text "other" :plugin +owned-source+)
+                        (user-text "other" :kind :runtime-context)
                         :surface-op :append)
         (is (null (runtime-context-projection-project projection "retained" (vector))))))))

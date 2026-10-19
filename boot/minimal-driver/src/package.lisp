@@ -19,8 +19,6 @@
   (:use #:cl)
   (:import-from #:dsh.llm.llm
                 #:content-block-arguments
-                #:content-block-content
-                #:content-block-error-p
                 #:content-block-name
                 #:content-block-text
                 #:content-block-type
@@ -30,6 +28,7 @@
   (:import-from #:dsh.core.session
                 #:session-derive-messages)
   (:import-from #:dsh.core.agent
+                #:agent-ctx
                 #:agent-followup
                 #:agent-session)
   (:import-from #:dsh.core.agent-loop
@@ -40,6 +39,25 @@
    #:start #:stop #:main #:parse-options
    ;; terminal.lisp --- the interactive entry
    #:repl
+   ;; deployment.lisp --- the embedding surface, for a co-resident host
+   ;;
+   ;; These are exported for the in-process case: a UI living in the same image
+   ;; (an editor, a notebook) owns the tree and drives turns directly instead of
+   ;; speaking the socket protocol, whose shape exists for a host in another
+   ;; process.  A host needs the whole lifecycle — resolve the configuration,
+   ;; boot and dispose the tree, create or resume an agent, run a turn, read the
+   ;; transcript — so all of it is public.  The internal callers (the terminal
+   ;; and the server) use the same functions.
+   #:normalize-agent-preset
+   #:+agent-preset-keys+
+   #:agent-preset-key-p
+   #:resolve-config
+   #:boot-tree
+   #:dispose-tree
+   #:create-agent
+   #:resume-agent
+   #:run-turn
+   #:turn-transcript
    ;; server.lisp --- the socket a host drives
    #:jsonrpc-server
    #:jsonrpc-server-p

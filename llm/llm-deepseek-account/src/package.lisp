@@ -1,0 +1,28 @@
+;;;; package.lisp --- package definition
+
+(defpackage #:dsh.llm.llm-deepseek-account
+  (:use #:cl)
+  (:import-from #:dsh.llm.llm-deepseek
+                #:resolve-adapter-options)
+  (:export
+   #:+plugin-name+
+   #:+provider+
+   #:+default-models-timeout-ms+
+   #:+default-models-max-age-ms+
+   #:+max-timer-delay-ms+
+   #:plain-account-options
+   #:listing-endpoint
+   #:resolve-override
+   #:resolve-account-options
+   #:version-at-least-p
+   #:layered #:listed #:gate-of
+   #:resolve-account-catalog
+   #:+listed-modalities+ #:+listing-timeout-code+
+   #:requirement-of #:capabilities-of #:parse-model-listing
+   #:+provider-route+ #:+token-header+
+   #:+account-quota-exceeded-code+ #:+account-token-invalid-code+
+   #:refuse-model #:sign-in-required-error #:authentication #:map-request-error
+   #:account-model-catalog #:make-account-model-catalog
+   #:catalog-current #:catalog-view #:catalog-begin-load
+   #:catalog-record-load #:catalog-record-failure #:catalog-dispose
+   #:catalog-rescope))

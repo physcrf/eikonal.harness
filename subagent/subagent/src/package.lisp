@@ -17,6 +17,7 @@
 (defpackage #:dsh.subagent.subagent
   (:use #:cl)
   (:import-from #:dsh.core.session
+                #:session-log-offset
                 #:session
                 #:session-id
                 #:session-header
@@ -102,6 +103,10 @@
                 #:+tool-runtime-service-name+
                 #:tool-runtime-get
                 #:tool-runtime-restrict
+                #:tool-runtime-register
+                #:tool-runtime-guard
+                #:validate-json-schema-value
+                #:tool-args-error
                 #:assert-object-json-schema)
   (:import-from #:dsh.core.scope
                 #:scope-target)
@@ -145,12 +150,16 @@
                 #:chunked-list-schema)
   (:import-from #:dsh.util.crypto
                 #:random-uuid)
+  (:import-from #:dsh.session.working-directory
+                #:+working-directory-service-name+
+                #:working-directory-service-ensure)
   (:import-from #:dsh.util.home-paths
                 #:absolute-path-p
                 #:normalize-path)
   (:import-from #:alexandria
                 #:remove-from-plist)
   (:import-from #:dsh.util.timeout
+                #:abort-signal-listen
                 #:abort-signal
                 #:abort-signal-p
                 #:abort-signal-aborted-p
@@ -165,6 +174,25 @@
                 #:system-prompt-context
                 #:system-prompt-get-section-order
                 #:system-prompt-get-context-order)
+  (:export
+   ;; the shared capacity slots (continuation-activation.lisp) and the one-shot
+   ;; driver this system now owns (activation.lisp)
+   #:activation-pool-count
+   #:activation-pool-reserve
+   #:make-activation-pool
+   #:resolve-subagent-directory
+   #:parent-working-directory
+   #:child-directory
+   #:start-in-process-run
+   #:to-stop-reason
+   #:read-result
+   ;; the child-scoped structured-output contract
+   #:+structured-output-tool+
+   #:+structured-output-instruction+
+   #:structured-attachment
+   #:structured-attachment-captured
+   #:structured-attachment-accepts-input
+   #:attach-structured-runtime)
   (:import-from #:dsh.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-override-of)
@@ -227,6 +255,7 @@
    #:make-subagent-capabilities
    #:subagent-capabilities-p
    #:subagent-capabilities-agent-options-p
+   #:subagent-capabilities-agent-preset-p
    #:subagent-capabilities-output-schema-p
    #:subagent-capabilities-depth-limit-p
    #:subagent-capabilities-tool-filter-p
@@ -283,6 +312,8 @@
    #:+subagent-descriptor-version+
    #:snapshot-subagent-descriptor
    #:fold-subagent-descriptor
+   #:running-subagent-descendants
+   #:subagent-activity-items
    #:parse-subagent-descriptor
    #:parse-tool-filter
    #:subagent-descriptor-mode
@@ -293,6 +324,7 @@
    #:subagent-descriptor-agent-model
    #:subagent-descriptor-agent-reasoning-effort
    #:subagent-descriptor-persona
+   #:subagent-descriptor-agent-preset
    #:subagent-descriptor-tool-filter
 
    ;; projection-types.ts: the closed row vocabularies
@@ -351,11 +383,16 @@
    #:child-composition-p
    #:child-composition-persona
    #:child-composition-tool-filter
+   #:child-composition-agent-preset
    #:resolve-child-depth
    #:parent-agent-options-for-delegation
    #:resolve-child-agent-options
+   #:agent-presets-composed-preset
+   #:agent-presets-compose-from
+   #:agent-presets-mount
    #:child-session-meta
    #:apply-child-composition
+   #:note-explicit-preset
    #:make-delegated-policy-overrides
    #:delegated-policy-overrides-p
    #:delegated-policy-overrides-permission-preset

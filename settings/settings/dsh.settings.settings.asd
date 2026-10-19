@@ -23,7 +23,8 @@ serialization with it.  And `deepFreeze` has no counterpart, which
 DSH.UTIL.VALUES already records.  See src/index.lisp for the rest."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "schemastery" "dsh.util.values" "dsh.util.json" "cl-ppcre")
+  :depends-on ("cordis" "schemastery" "dsh.util.values" "dsh.util.json" "cl-ppcre"
+               "dsh.util.atomic-write" "dsh.util.home-paths")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -32,7 +33,11 @@ DSH.UTIL.VALUES already records.  See src/index.lisp for the rest."
                              (:file "types")
                              (:file "object")
                              (:file "redact")
-                             (:file "index"))))
+                             (:file "schema")
+                             (:file "legacy")
+                             (:file "file-layer")
+                             (:file "index")
+                             (:file "provider"))))
   :in-order-to ((test-op (test-op "dsh.settings.settings/tests"))))
 
 (defsystem "dsh.settings.settings/tests"
@@ -45,6 +50,8 @@ DSH.UTIL.VALUES already records.  See src/index.lisp for the rest."
                              (:file "suite")
                              (:file "memory")
                              (:file "settings")
-                             (:file "mutate"))))
+                             (:file "mutate")
+                             (:file "schema")
+                             (:file "provider-file"))))
   :perform (test-op (operation component)
              (symbol-call '#:dsh.settings.settings/tests '#:run-tests)))

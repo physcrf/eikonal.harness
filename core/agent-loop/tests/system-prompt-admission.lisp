@@ -401,14 +401,13 @@ for are both visible on the request's own derived messages."
     (let ((notices (remove-if-not
                     (lambda (event)
                       (let ((source (getf (event-data event) :source)))
-                        (and (eq (message-source-kind source) :plugin)
-                             (equal (message-source-plugin source) "model-selection"))))
+                        (eq (message-source-kind source) :model-selection)))
                     (loop for event across (session-events session)
                           when (eq :user/message (event-type event)) collect event))))
       (is (= 1 (length notices)))
       (let ((data (event-data (first notices))))
         (is (same notice (getf data :content)))
-        (is (same (list :kind :plugin :plugin "model-selection" :form :notice
+        (is (same (list :kind :model-selection :form :notice
                         :summary "plain/model → capable/model")
                   (getf data :source)))))))
 

@@ -1,0 +1,13 @@
+;;;; package.lisp --- package definition
+
+(defpackage #:dsh.experimental.speech-to-text
+  (:use #:cl)
+  (:export
+   #:+max-audio-bytes-default+
+   #:+max-duration-seconds-default+
+   #:max-encoded-length
+   #:base64-decode
+   #:base64-encode
+   #:canonical-base64-p
+   #:validate-wave
+   #:checked-audio))

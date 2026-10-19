@@ -84,8 +84,8 @@ value and the case's own override would never be seen."
 ;;; Mounting
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +owned-source+ "@deepseek-ai/dsh-system-prompt"
-  "The plugin both projected messages are attributed to.
+(defparameter +owned-source+ "runtime-context"
+  "The producer kind the dynamic runtime-context snapshot is attributed to.
 
 Spelled literally here rather than read from the module, as the upstream suites
 spell their own fixtures: it is a persisted wire value, and a case that read it
@@ -127,12 +127,15 @@ from the module could not catch a change to it.")
 ;;; Messages and agents
 ;;; ---------------------------------------------------------------------------
 
-(defun user-text (text &key plugin)
-  "One user message holding TEXT, attributed to PLUGIN or to the user."
+(defun user-text (text &key plugin kind)
+  "One user message holding TEXT, attributed to PLUGIN, KIND, or the user.
+
+KIND is a producer kind a projection owns (the runtime-context snapshot); PLUGIN
+is the released wrapper spelling the migrations lift."
   (create-user-message (vector (list :type :text :text text))
-                       (if plugin
-                           (list :kind :plugin :plugin plugin)
-                           (list :kind :user))))
+                       (cond (kind (list :kind kind))
+                             (plugin (list :kind :plugin :plugin plugin))
+                             (t (list :kind :user)))))
 
 (defclass stub-agent (agent)
   ((inbox :initform nil)
@@ -371,12 +374,21 @@ answering the result contexts the group accepted, oldest first."
                                        :call-id)))
           return event))
 
-(defun result-content (session call-id)
-  "CALL-ID's result message content, as a list."
+(defun result-message (session call-id)
+  "The message CALL-ID's result event carries, or NIL."
   (let ((event (session-result session call-id)))
-    (and event
-         (coerce (getf (aref (message-content (getf (event-data event) :message)) 0) :content)
-                 'list))))
+    (and event (getf (event-data event) :message))))
+
+(defun result-content (session call-id)
+  "CALL-ID's result blocks, as a list.
+
+A native-v4 answer keeps them on the message; the released-v3 wrapper kept them
+inside one `tool-result` block."
+  (let ((message (result-message session call-id)))
+    (and message
+         (if (eq (getf message :role) :tool)
+             (coerce (message-content message) 'list)
+             (coerce (getf (aref (message-content message) 0) :content) 'list)))))
 
 (defun result-text (session call-id)
   "The first text CALL-ID's result carries, or NIL."
@@ -385,8 +397,11 @@ answering the result contexts the group accepted, oldest first."
 
 (defun result-error-p (session call-id)
   "Whether CALL-ID's result records a failure."
-  (let ((event (session-result session call-id)))
-    (and event (getf (aref (message-content (getf (event-data event) :message)) 0) :is-error))))
+  (let ((message (result-message session call-id)))
+    (and message
+         (if (eq (getf message :role) :tool)
+             (eq (getf message :is-error) t)
+             (getf (aref (message-content message) 0) :is-error)))))
 
 (defun result-error (session call-id)
   "CALL-ID's structured failure identity, or NIL for a success."

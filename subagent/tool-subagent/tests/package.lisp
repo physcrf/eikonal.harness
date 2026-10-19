@@ -74,8 +74,13 @@
                 #:projection-definition-init
                 #:session-projection-registry-register
                 #:session-projection-registry-state-of)
+  (:import-from #:dsh.preset.agent-preset-registry
+                #:make-agent-preset-policy
+                #:make-agent-preset-registry
+                #:agent-preset-registry-register)
   (:import-from #:dsh.subagent.subagent
                 #:+subagents-service-name+
+                #:make-subagent-capabilities
                 #:make-subagent-provider
                 #:make-subagent-result
                 #:make-subagent-run
@@ -87,6 +92,15 @@
                 #:subagent-runtime-start
                 #:subagent-runtime-start-continuable)
   (:import-from #:dsh.subagent.tool-subagent
+                #:delegation-request
+                #:make-subagent-preset-selection
+                #:subagent-preset-selection-configured-p
+                #:subagent-preset-selection-choices
+                #:subagent-preset-selection-description
+                #:subagent-preset-selection-descriptions
+                #:subagent-preset-selection-validate
+                #:subagent-preset-selection-assert-provider
+                #:subagent-preset-selection-resolve
                 #:+config-schema+
                 #:+default-tool-name+
                 #:+model-selection-policy-key+

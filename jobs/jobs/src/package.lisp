@@ -14,13 +14,29 @@
 (defpackage #:dsh.jobs.jobs
   (:use #:cl)
   (:export
+   ;; events.lisp --- the registry's event stream
+   #:job-event-stream
+   #:make-job-event-stream
+   #:job-event-stream-listeners
+   #:job-event-stream-disposed-p
+   #:event-matches-p
+   #:job-events-subscribe
+   #:job-events-publish
+   #:job-events-dispose
    ;; the service and its members
    #:+jobs-service-name+
    #:job-registry
    #:job-registry-start
+   #:job-registry-update-progress
    #:job-registry-list
    #:job-registry-get
+   #:running-jobs
+   #:job-activity-items
    #:job-registry-read
+   #:job-registry-append-output
+   #:running-jobs
+   #:job-activity-items
+   #:job-registry-read-output
    #:job-registry-kill
    #:job-registry-wait
    #:job-registry-on-job-done
@@ -54,6 +70,8 @@
    #:job-start-output-limit-bytes
    #:job-start-owner
    #:job-start-run
+   #:job-start-handle-p
+   #:job-start-tool-call
 
    ;; one producer's terminal outcome and control hooks
    #:job-outcome-status
@@ -61,6 +79,7 @@
    #:job-outcome-output
    #:job-hooks-cancel
    #:job-hooks-done
+   #:job-hooks-update-progress
    #:job-hooks-read-output
 
    ;; one read

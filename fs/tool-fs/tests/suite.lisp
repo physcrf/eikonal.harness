@@ -228,7 +228,7 @@ observable, plus the two stubs a case needs (a reported type, a failing write)."
 
 (defun boot (&key config fs-policy (sandbox-mode nil) (workspace-root nil)
                   (stat-override nil) (write-failure nil) (reject-with nil)
-                  (deny-writes nil)
+                  (deny-writes nil) (working-directory t)
                   (backend-sandbox-mode nil) (approval nil) (recording t))
   "Mount the services the suite runs inside, and answer the deployment record.
 
@@ -247,8 +247,11 @@ Answers a plist of `:CTX', `:FIBER', and `:ROOT'."
               (%reject-with fs) reject-with
               (%deny-writes fs) deny-writes
               (%sandbox-mode-value fs) backend-sandbox-mode)))
+    (when (or working-directory sandbox-mode)
+      (plug ctx 'session-projection-registry))
+    (when working-directory
+      (plug ctx 'working-directory-service))
     (when sandbox-mode
-      (plug ctx 'session-projection-registry)
       (plug ctx 'sandbox-policy (list :mode sandbox-mode
                                       :workspace-root (or workspace-root root))))
     (when approval

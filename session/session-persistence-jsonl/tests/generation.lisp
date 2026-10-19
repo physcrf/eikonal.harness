@@ -277,7 +277,9 @@ frame, a truncated one, or a frame whose payload stops short of a record boundar
       (is (signalled-with "resolved JSONL source path must end with"
                           (lambda () (prepare-jsonl-migration bad)))))
     ;; Source and target must share one directory.
-    (let ((bad (put-key options :current-path (make-path (make-path root "elsewhere") "session.v3.jsonl"))))
+    (let ((bad (put-key options :current-path
+                        (make-path (make-path root "elsewhere")
+                                   (generation-log-filename +session-format-version+ :none)))))
       (write-octets (getf options :source-path) (v2-bytes "gen-paths"))
       (is (signalled-with "must share one Session directory"
                           (lambda () (prepare-jsonl-migration bad)))))))

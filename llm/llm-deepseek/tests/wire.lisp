@@ -48,6 +48,21 @@
       (is (string= "hi" (field (aref messages 1) "content")))
       (is (string= "hello" (field (aref messages 2) "content"))))))
 
+(test chat-native-tool-messages-are-standalone-tool-turns
+  (let* ((request (serialize-request
+                   (chat-options
+                    :messages
+                    (vector (list :id "m1" :role :tool
+                                  :content #((:type :tool-result
+                                              :tool-call-id "c1"
+                                              :content #((:type :text :text "out")))))))
+                   '()))
+         (messages (field request "messages")))
+    (is (= 1 (length messages)))
+    (is (string= "tool" (field (aref messages 0) "role")))
+    (is (string= "c1" (field (aref messages 0) "tool_call_id")))
+    (is (string= "out" (field (aref messages 0) "content")))))
+
 (test chat-tool-results-become-their-own-messages
   (let* ((request (serialize-request
                    (chat-options :messages (vector (message :user #((:type :text :text "hi")
@@ -429,6 +444,64 @@
       (is (= 2 (length messages)))
       (is (string= "user" (field (aref messages 0) "role")))
       (is (string= "text" (field (aref (field (aref messages 0) "content") 0) "type"))))))
+
+(test messages-native-tool-messages-are-user-turns
+  ;; A native V4 tool message carries tool_result blocks, which this protocol
+  ;; sends inside a user turn.
+  (let* ((connection (resolve-default))
+         (call #((:type :tool-call :id "c1" :name "read" :arguments "{}")))
+         (tool (list :id "m2" :role :tool
+                     :content #((:type :tool-result :tool-call-id "c1"
+                                  :content #((:type :text :text "out"))))))
+         (history (vector (message :assistant call) tool))
+         (request (messages-serialize (messages-options :messages history)
+                                      connection history
+                                      (make-hash-table :test 'equal)
+                                      (lambda (ref) (declare (ignore ref)) nil))))
+    (let ((messages (field request "messages")))
+      (is (= 2 (length messages)))
+      (is (string= "user" (field (aref messages 1) "role")))
+      (is (string= "tool_result"
+                   (field (aref (field (aref messages 1) "content") 0) "type"))))))
+
+(test messages-native-v4-tool-role-messages-are-tool-results
+  ;; A native V4 tool message states the call on the message itself and carries
+  ;; the result blocks directly, not a released-v3 `tool-result' wrapper.  Two
+  ;; consecutive tool messages merge into one user turn carrying both results.
+  (let* ((connection (resolve-default))
+         (call #((:type :tool-call :id "c1" :name "read" :arguments "{}")
+                  (:type :tool-call :id "c2" :name "read" :arguments "{\"p\":1}")))
+         (tool1 (list :id "m2" :role :tool :tool-call-id "c1"
+                      :content #((:type :text :text "one"))
+                      :source (list :kind :tool :call-id "c1")))
+         (tool2 (list :id "m3" :role :tool :tool-call-id "c2"
+                      :content #((:type :text :text "two"))
+                      :source (list :kind :tool :call-id "c2")))
+         (notice (list :id "m4" :role :user
+                       :content #((:type :text :text "The working directory changed."))
+                       :source (list :kind :working-directory)))
+         (history (vector (message :assistant call) tool1 tool2 notice))
+         (request (messages-serialize (messages-options :messages history)
+                                      connection history
+                                      (make-hash-table :test 'equal)
+                                      (lambda (ref) (declare (ignore ref)) nil))))
+    (let* ((messages (field request "messages"))
+           (blocks (field (aref messages 1) "content")))
+      (is (= 2 (length messages)))
+      (is (string= "user" (field (aref messages 1) "role")))
+      (is (string= "tool_result" (field (aref blocks 0) "type")))
+      (is (string= "c1" (field (aref blocks 0) "tool_use_id")))
+      (is (string= "one"
+                   (field (aref (field (aref blocks 0) "content") 0) "text")))
+      (is (string= "tool_result" (field (aref blocks 1) "type")))
+      (is (string= "c2" (field (aref blocks 1) "tool_use_id")))
+      (is (string= "two"
+                   (field (aref (field (aref blocks 1) "content") 0) "text")))
+      ;; The user notice after the results rides the same user turn, behind them.
+      (is (= 3 (length blocks)))
+      (is (string= "text" (field (aref blocks 2) "type")))
+      (is (string= "The working directory changed."
+                   (field (aref blocks 2) "text"))))))
 
 (test messages-in-history-system-updates
   ;; A route that reads system prompts in history keeps a later update as a

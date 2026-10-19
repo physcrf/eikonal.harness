@@ -156,15 +156,26 @@ only look like it had an effect.")
 ;;; The host projection of turn and step boundaries
 ;;; ---------------------------------------------------------------------------
 
+(defun %nullable-natural-schema ()
+  "Schema accepting a non-negative integer or NIL.
+
+The original states `.nullable()' on the two sequence-number fields; schemastery
+has no nullable builder, so the union spells the same two members.  This matters:
+an unopened boundary holds NIL, and a schema that refused it would reject the
+projection's own initial state on the first snapshot."
+  (schemastery:schema-union
+   (list (schemastery:schema-natural)
+         (schemastery:schema-const nil))))
+
 (defparameter +turn-boundary-state-schema+
   (schemastery:schema-object
-   (list :open-turn-start-seq (schemastery:schema-natural)
-         :last-step-start-seq (schemastery:schema-natural)
+   (list :open-turn-start-seq (%nullable-natural-schema)
+         :last-step-start-seq (%nullable-natural-schema)
          :last-step-boundary (schemastery:schema-any)
          :last-turn (schemastery:schema-natural)))
   "The host projection's state: the open turn, the last step, and the last turn.
 
-An unopened boundary is NIL, which `schema-natural' admits; a negative or
+An unopened boundary is NIL, which the two nullable fields admit; a negative or
 fractional sequence number is refused.")
 
 (defun %turn-boundary-apply (state event)
@@ -495,8 +506,6 @@ resolved."
                             (lambda (context) (%agent-option context #'agent-options-provider)))
     (system-prompt-variable prompt ctx "model"
                             (lambda (context) (%agent-option context #'agent-options-model)))
-    (system-prompt-variable prompt ctx "cwd"
-                            (lambda (context) (%agent-session-cwd context)))
     (%start-configured-agents service)
     (values)))
 
@@ -509,11 +518,6 @@ the assembly, which is what an optional prompt variable expects."
     (when agent
       (funcall reader (agent-options agent)))))
 
-(defun %agent-session-cwd (context)
-  "The workspace the assembled agent's session was created in, or nothing."
-  (let ((agent (getf context :agent)))
-    (when agent
-      (session-header-cwd (session-header (agent-session agent))))))
 
 (defun %start-configured-agents (service)
   "Start, or defer the resume of, every agent the configuration names.
@@ -828,12 +832,17 @@ failing close must not replace it."
       (error () nil)))
   (values))
 
-(defun agent-loop-create (service id &optional options meta)
+(defun agent-loop-create (service id &optional options meta &key setup)
   "Create an agent and session under one caller-supplied identity.
 
 Owned by the service's own context, which is the path a configured agent takes.
 When a persistence backend is mounted, the session's durable identity and any seed
-are stored before publication."
+are stored before publication.
+
+SETUP, when stated, is called with the new Agent after its scope exists and before
+it is published.  A deployment uses it to join a composition the Agent's own
+context must carry into its first turn (the main Agent's preset binding); a
+failure rolls the Agent back rather than leaving an unpublished one behind."
   (let* ((sessions (cordis:context-get (%runtime-ctx service) +sessions-service-name+))
          (preparation (make-session-preparation
                        (session-store-prepare sessions id (list :meta meta)))))
@@ -850,6 +859,8 @@ are stored before publication."
              (getf (%initialize-agent
                     prepared
                     (lambda ()
+                      (when setup
+                        (funcall setup (prepared-agent-agent prepared)))
                       (%append-unstored-suffix stored session)
                       (funcall (prepared-agent-publish prepared) :startup)))
                    :agent)))

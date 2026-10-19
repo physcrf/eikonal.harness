@@ -214,7 +214,8 @@ the service's context.  The innermost continuation is the no-answerer refusal."
 ;;; ---------------------------------------------------------------------------
 
 (cordis:defservice user-question-service (cordis:service)
-    ()
+    ((waits :initform (make-hash-table :test #'eq)
+            :accessor user-question-service-waits))
   :provide +user-questions-service-name+
   :documentation
   "The user-questions service, registered as the `user-questions' service.

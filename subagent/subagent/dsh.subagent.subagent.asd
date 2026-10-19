@@ -8,7 +8,7 @@ child descriptor carried in the child's own log, the parent-owned discovery
 catalog, the subagent identity and timing projections, the one-shot run
 settlement used by the background-Task path, and the continuation manager that
 owns every continuable child's lifecycle.  Backends live beside it —
-`dsh.subagent.subagent-in-process-driver' and the `fork'/'spawn' providers.
+the in-process driver (`ACTIVATION.LISP`) and the `fork'/'spawn' providers.
 
 Components load in the order PACKAGE, ERRORS, TYPES, DEPTH, ASSISTANT-OUTPUT,
 INBOX, INTERNAL, RUN-SETTLEMENT, DESCRIPTOR, PROJECTION-TYPES, PROJECTION,
@@ -32,6 +32,7 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                "dsh.core.session"
                "dsh.core.agent"
                "dsh.core.scope"
+               "dsh.preset.agent-preset-registry"
                "dsh.llm.llm"
                "dsh.core.tools"
                "dsh.attachment.attachment"
@@ -56,6 +57,7 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                "dsh.util.chunked-list"
                "dsh.util.crypto"
                "dsh.util.home-paths"
+               "dsh.session.working-directory"
                "dsh.util.timeout")
   :serial t
   :components ((:module "src"
@@ -65,6 +67,7 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                              (:file "types")
                              (:file "depth")
                              (:file "assistant-output")
+                             (:file "structured")
                              (:file "inbox")
                              (:file "internal")
                              (:file "run-settlement")
@@ -75,13 +78,16 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                              (:file "control-types")
                              (:file "control")
                              (:file "lifecycle")
+                             (:file "archive-admission")
                              (:file "child-agent")
                              (:file "continuation-messages")
                              (:file "out-of-process")
                              (:file "list-children")
                              (:file "continuation-activation")
                              (:file "continuation")
-                             (:file "index"))))
+                             (:file "index")
+                             (:file "directory")
+                             (:file "activation"))))
   :in-order-to ((test-op (test-op "dsh.subagent.subagent/tests"))))
 
 (defsystem "dsh.subagent.subagent/tests"
@@ -91,6 +97,7 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                "dsh.core.agent"
                "dsh.core.agent-loop"
                "dsh.core.scope"
+               "dsh.preset.agent-preset-registry"
                "dsh.core.system-prompt"
                "dsh.core.tools"
                "dsh.llm.llm"
@@ -114,6 +121,7 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                              (:file "harness")
                              (:file "service")
                              (:file "descriptor")
+                             (:file "archive-admission")
                              (:file "assistant-output")
                              (:file "child-agent")
                              (:file "catalog")
@@ -123,6 +131,8 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                              (:file "list-children")
                              (:file "continuation")
                              (:file "projection")
-                             (:file "settlement"))))
+                             (:file "settlement")
+                             (:file "pool")
+                             (:file "directory"))))
   :perform (test-op (operation component)
              (symbol-call '#:dsh.subagent.subagent/tests '#:run-tests)))

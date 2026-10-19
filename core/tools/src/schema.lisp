@@ -284,8 +284,14 @@ OPTIONS is a plist of:
                arguments and canonical value to model-facing content, and
                PRESENTATION-META is the pure replayable projection computed only
                for top-level calls
+  [:defer-loading T]           requests deferred loading of the definition's
+                               schema; see DSH.LLM.LLM's deferLoading contract
   [:timeout-ms N]              a positive cooperative timeout budget
   :execute     the body, called with arguments and the run context
+  [:project-content FN]        the execution-prepared content transform, called once
+                               for a normalized outcome entering post-execute, before
+                               `tools/post-execute' policies; a policy replacement
+                               remains authoritative
   [:finalize-content FN]       the last-mile content transform, called for every
                                normalized outcome — including the invalid-input
                                failure — with the execution and the result
@@ -310,10 +316,14 @@ value and is never handed to a JSON writer as one."
     (when (and timeout-ms
                (or (not (%json-number-p timeout-ms)) (not (plusp timeout-ms))))
       (error 'define-tool-timeout-error :name name))
+    (let ((defer-loading (getf options :defer-loading)))
+      (when (and (member :defer-loading options) (not (eq defer-loading t)))
+        (error 'define-tool-defer-loading-error :name name :value defer-loading)))
     (let* ((parameters (parameter-schema-spec-to-json-schema (getf options :parameters)))
            (output-schema (value-schema-spec-to-json-schema (getf output :schema)))
            (validate (lambda (args) (validate-json-schema-value parameters args "")))
            (execute (getf options :execute))
+           (project-content (getf options :project-content))
            (finalize-content (getf options :finalize-content))
            (present-call (getf options :present-call))
            (present-result (getf options :present-result))
@@ -333,6 +343,9 @@ value and is never handed to a JSON writer as one."
                              (error (make-tool-args-error violations))))
                          (funcall execute args exec)))
        (when timeout-ms (list "timeout-ms" timeout-ms))
+       (when (member :defer-loading options)
+         (list "defer-loading" (getf options :defer-loading)))
+       (when project-content (list "project-content" project-content))
        (when finalize-content (list "finalize-content" finalize-content))
        (when present-call
          (list "present-call"

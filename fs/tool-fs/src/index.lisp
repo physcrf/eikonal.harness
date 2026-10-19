@@ -41,7 +41,13 @@
                                                      +read-max-bytes+)
          :read-stream-min-size
          (schemastery:schema-default (schemastery:schema-number)
-                                     +stream-min-size+)))
+                                     +stream-min-size+)
+         ;; The four switches: a stated NIL removes the tool, its guidance, and its
+         ;; schema together.
+         :read (schemastery:schema-default (schemastery:schema-boolean) t)
+         :read-image (schemastery:schema-default (schemastery:schema-boolean) t)
+         :write (schemastery:schema-default (schemastery:schema-boolean) t)
+         :edit (schemastery:schema-default (schemastery:schema-boolean) t)))
   "The plugin's configuration shape.
 
 Every cap declares the default the original declares, so an omitted key resolves
@@ -72,22 +78,24 @@ because windowing arithmetic on a zero or fractional cap misbehaves silently."
     (%assert-positive-integer "readMaxLineLength" max-line-length)
     (%assert-positive-integer "readMaxBytes" max-bytes)
     (%assert-positive-integer "readStreamMinSize" stream-min-size)
-    (register-read-tool ctx (list :limit limit
+    (when (getf config :read)
+      (register-read-tool ctx (list :limit limit
                                   :max-line-length max-line-length
-                                  :max-bytes max-bytes
-                                  :stream-min-size stream-min-size))
+                                    :max-bytes max-bytes
+                                    :stream-min-size stream-min-size)))
     ;; read_image is composition-conditional: without a mounted attachment store
     ;; the deployment cannot durably commit image bytes, so the tool never
     ;; registers.
-    (cordis:context-inject
-     ctx (list +attachments-service-name+)
-     (lambda (image-ctx image-config)
-       (declare (ignore image-config))
-       (register-read-image-tool image-ctx)))
+    (when (getf config :read-image)
+      (cordis:context-inject
+       ctx (list +attachments-service-name+)
+       (lambda (image-ctx image-config)
+         (declare (ignore image-config))
+         (register-read-image-tool image-ctx))))
     ;; One escalation API shared by both mutating tools.
     (let ((sandbox (make-fs-sandbox-controller ctx)))
-      (register-write-tool ctx sandbox)
-      (register-edit-tool ctx sandbox))
+      (when (getf config :write) (register-write-tool ctx sandbox))
+      (when (getf config :edit) (register-edit-tool ctx sandbox)))
     nil))
 
 ;;; ---------------------------------------------------------------------------
@@ -95,9 +103,12 @@ because windowing arithmetic on a zero or fractional cap misbehaves silently."
 ;;; ---------------------------------------------------------------------------
 
 (cordis:defplugin tool-fs
+    ;; Since 0.2.1 every filesystem call resolves its directory through the
+    ;; working-directory service, so the row requires it.
     (:inject (list +tool-runtime-service-name+
                    +fs-service-name+
-                   +system-prompt-service-name+)
+                   +system-prompt-service-name+
+                   +working-directory-service-name+)
      :config #'check-config)
     (ctx config)
   "Load the filesystem tool suite plugin: register `read', `write', and `edit',

@@ -32,9 +32,20 @@
 A Common Lisp integer is arbitrary precision, so the bound is what the original's
 check is actually about.")
 
+(defparameter +id-modes+ '("random" "sequential")
+  "The id schemes the registry can mint: 16 random hex characters, or a per-kind counter.
+
+`random' is the original's `<kind>-<16 hex>' shape; `sequential' is this port's
+older `<kind>-N', kept for fixtures that name ids up front and for diagnostics.")
+
 (defparameter +config-schema+
   (schemastery:schema-object
-   (list :max-concurrent-jobs-per-owner
+   (list :id-mode
+         (schemastery:schema-default
+          (schemastery:schema-union
+           (mapcar #'schemastery:schema-const +id-modes+))
+          "random")
+         :max-concurrent-jobs-per-owner
          (schemastery:schema-default
           (schemastery:schema-max
            (schemastery:schema-min
@@ -62,6 +73,10 @@ described in the file header."
               (values nil
                       (list (list "maxConcurrentJobsPerOwner must be a positive safe integer"
                                   (list :max-concurrent-jobs-per-owner)))))))))
+
+(defun id-mode-of (registry)
+  "The schema-resolved id scheme REGISTRY was configured with."
+  (or (getf (cordis:service-config registry) :id-mode) "random"))
 
 (defun max-concurrent-jobs-per-owner (registry)
   "The schema-resolved per-owner active-job limit REGISTRY was configured with."

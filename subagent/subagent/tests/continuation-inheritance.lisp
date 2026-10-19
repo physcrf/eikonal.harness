@@ -119,13 +119,12 @@ The answer is normalized to the original's string spelling; see the file header.
         append (block-texts (message-content (event-data event)))))
 
 (defun runtime-context-text (events)
-  "The joined text of the system-prompt plugin's messages in EVENTS."
+  "The joined text of the runtime-context producer's messages in EVENTS."
   (format nil "~{~a~^~%~}"
           (loop for event in events
                 when (and (eq :user/message (event-type event))
-                          (eq :plugin (getf (message-source (event-data event)) :kind))
-                          (equal "@deepseek-ai/dsh-system-prompt"
-                                 (getf (message-source (event-data event)) :plugin)))
+                          (eq :runtime-context
+                              (getf (message-source (event-data event)) :kind)))
                   append (message-texts (list event)))))
 
 (defun parent-sandbox-override (ctx session)

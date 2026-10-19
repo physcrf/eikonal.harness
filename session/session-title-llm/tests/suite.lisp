@@ -208,6 +208,10 @@ makes the caller's post-stream check the one that refuses the call."))
                    (getf data :route)))
         (is (string= (getf options :system) (getf data :system)))
         (is (equalp (getf options :messages) (getf data :messages)))
+        ;; The durable V4 row must carry a producer-owned kind; the released V3
+        ;; `plugin' wrapper is refused by the format's row admission.
+        (is (eq :dsh-session-title-llm
+                (getf (getf (aref (getf data :messages) 0) :source) :kind)))
         (is (= 32 (getf data :max-tokens)))))))
 
 (test paired-explicit-overrides-bound-the-framed-input-before-dispatch

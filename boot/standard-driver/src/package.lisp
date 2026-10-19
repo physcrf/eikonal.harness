@@ -9,10 +9,21 @@
   (:import-from #:dsh.util.home-paths
                 #:resolve-dsh-home
                 #:join-path)
+  ;; The isolate map names services by their registered symbols, not by the
+  ;; strings the YAML writes: `(context-isolate-label ctx name)' matches by
+  ;; EQ on the symbol the provider used.  Importing the constants is what makes
+  ;; the group's realm statement name the same symbol the plugin provides.
+  (:import-from #:dsh.plan.plan-mode
+                #:+plan-mode-service-name+)
+  (:import-from #:dsh.compaction.compaction
+                #:+compaction-service-name+)
+  (:import-from #:dsh.compaction.compaction-tool-result-pruner
+                #:+tool-result-pruner-service-name+)
   (:export
    ;; the tree
    #:host-rows
    #:agent-rows
+   #:preset-rows
    #:tree-rows
    #:flatten-rows
    #:tree-row-count

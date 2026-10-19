@@ -32,6 +32,7 @@ loop, no in-flight tracking, and no `AbortSignal'."
                "dsh.session.session-format"
                "dsh.session.session-format-catalog"
                "dsh.session.session-format-v2-to-v3"
+               "dsh.session.session-format-v3-to-v4"
                "dsh.session.session-persistence")
   :serial t
   :components ((:module "src"

@@ -96,12 +96,15 @@
 
 (defun plug (ctx plugin &optional config)
   "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
-    (when (eq :failed (fiber-state fiber))
-      (fiber-await fiber))
-    fiber))
+  (let ((config (or config
+                    (when (eq plugin 'local-job-registry)
+                      (list :id-mode "sequential")))))
+    (let ((fiber (if config
+                     (context-plugin ctx plugin config)
+                     (context-plugin ctx plugin))))
+      (when (eq :failed (fiber-state fiber))
+        (cordis:fiber-await fiber))
+      fiber)))
 
 (defun setup (&optional config)
   "Mount the composition every case drives, and answer its handles as a plist.

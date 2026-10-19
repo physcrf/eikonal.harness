@@ -211,3 +211,19 @@
                   "toolFilter.deny must be an array of strings")))
     (destructuring-bind (label payload detail) case
       (is (refuses-descriptor-p label payload detail)))))
+
+(test an-explicit-preset-survives-the-descriptor-round-trip
+  (let* ((snapshot (snapshot-subagent-descriptor
+                    (list :mode :continuable
+                          :provider "spawn"
+                          :label "focused child"
+                          :agent-preset "focused")))
+         (folded (fold-subagent-descriptor (vector (descriptor-event snapshot)))))
+    (is (string= "focused" (subagent-descriptor-agent-preset snapshot)))
+    (is (string= "focused" (subagent-descriptor-agent-preset folded)))
+    ;; A descriptor that never recorded one keeps the member absent, so the child
+    ;; inherits from its parent instead.
+    (let ((inherited (snapshot-subagent-descriptor
+                      (list :mode :continuable :provider "spawn" :label "plain"))))
+      (is (not (member :agent-preset inherited)))
+      (is (null (subagent-descriptor-agent-preset inherited))))))

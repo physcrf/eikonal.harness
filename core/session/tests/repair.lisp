@@ -42,11 +42,11 @@
 (defun text-of-first-closer (closers)
   "The text the first synthetic tool result carries.
 
-The text lives one level below the result block: the block carries the tool
-correlation, and its own content holds the text the model reads."
+The V4 result is its own `:tool' message, so the text is the message's first text
+block; there is no wrapping `tool-result' block to descend into."
   (let* ((message (getf (getf (first closers) :data) :message))
          (block (aref (getf message :content) 0)))
-    (getf (aref (getf block :content) 0) :text)))
+    (getf block :text)))
 
 (test answers-nothing-for-a-balanced-log
   (is (null (interrupted-turn-closers
@@ -82,7 +82,10 @@ correlation, and its own content holds the text the model reads."
     (is (eql 1 (getf (event-data result) :step)))
     (is (equal (list :kind :tool :call-id "call-1")
                (getf (getf (event-data result) :message) :source)))
-    (is (eq t (getf (aref (getf (getf (event-data result) :message) :content) 0) :is-error)))
+    (is (eq t (getf (getf (event-data result) :message) :is-error)))
+    (is (eq :tool (getf (getf (event-data result) :message) :role)))
+    (is (equal "call-1"
+               (getf (getf (event-data result) :message) :tool-call-id)))
     (is (equal +tool-not-started+ (getf (getf (event-data result) :error) :code)))
     (is (equal "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed."
                (text-of-first-closer closers)))))

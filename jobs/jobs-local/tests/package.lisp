@@ -7,12 +7,25 @@
 (defpackage #:dsh.jobs.jobs-local/tests
   (:use #:cl #:fiveam)
   (:import-from #:dsh.jobs.jobs-local
+                #:output-ring
+                #:make-output-ring
+                #:ring-append
+                #:ring-read-from
+                #:ring-trim
+                #:utf8-tail
+                #:output-ring-total
+                #:output-ring-earliest
+                #:output-ring-retained-bytes
+                #:job-registry-append-output
+                #:job-registry-read-output
                 #:local-job-registry
                 #:+task-wait-timeout+
                 #:+default-max-concurrent-jobs-per-owner+
                 #:+max-safe-integer+
                 #:validate-config
                 #:max-concurrent-jobs-per-owner
+                #:job-registry-append-output
+                #:job-registry-read-output
                 #:local-job-registry-wait-resolver-count
                 #:jobs-local-error
                 #:unknown-job-error
@@ -33,6 +46,7 @@
                 #:job-registry-start
                 #:job-registry-list
                 #:job-registry-get
+                #:job-registry-update-progress
                 #:job-registry-read
                 #:job-registry-kill
                 #:job-registry-wait

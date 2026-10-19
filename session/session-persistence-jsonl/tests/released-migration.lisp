@@ -45,7 +45,9 @@
 
 (defun v3-header (id &key seeded (created-at 1000) parent)
   "One current v3 physical header."
-  (append (list :type :session :version +session-format-version+ :id id :created-at created-at)
+  ;; The released v3 generation keeps version 3: it is the edge's source, not the
+  ;; current writer's output.
+  (append (list :type :session :version 3 :id id :created-at created-at)
           (when parent (list :parent-session parent))
           (list :is-seeded seeded :delegation-depth 0)))
 
@@ -71,7 +73,7 @@ cursors."
 
 (defun store-v3 (root id rows &key seeded)
   "Write ID's v3 generation under ROOT and answer its path."
-  (let ((path (generation-log-path root nil id +session-format-version+ :none)))
+  (let ((path (generation-log-path root nil id 3 :none)))
     (write-octets path (json-seq (cons (v3-header id :seeded seeded) (normalise-rows rows))))
     path))
 
@@ -314,7 +316,7 @@ An `assistant/message' carries the assembled message and a surface operation; an
                         (list :turn 1 :step 1
                               :message (list :id "native-system" :role :system
                                              :source (list :kind :plugin
-                                                           :plugin "dsh-system-prompt")
+                                                           :plugin "@deepseek-ai/dsh-system-prompt")
                                              :content (vector (text-block "Inspect the durable audit.")))))
                 (list :surface-op :append))
         (append (v2-row :user/message 3 1004 (v2-user-message "question")) (list :surface-op :append))
@@ -566,7 +568,9 @@ An `assistant/message' carries the assembled message and a surface operation; an
                     "tools-code-mode:result" "tools-code-mode:root-call:image-context")
                   (map 'vector (lambda (message) (getf message :id)) messages)))
         ;; The image message's plugin is rewritten by the migration.
-        (is (string= "tools-ptc" (getf (getf (aref messages 3) :source) :plugin)))
+        ;; The V4 migration lifts the released plugin wrapper into its producer
+      ;; kind, so the plugin member is gone and the kind carries the identity.
+      (is (eq :ptc-mode (getf (getf (aref messages 3) :source) :kind)))
         (is (eq :tool (getf (getf (aref messages 2) :source) :kind)))))
     (fixture-dispose f)))
 

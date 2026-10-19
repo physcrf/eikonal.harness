@@ -517,8 +517,7 @@ observable at all."
       (is (eq :text (getf (aref blocks 0) :type)))
       (is (equal "The approval policy changed from \"ask\" to \"never\" (changed by the user)."
                  (getf (aref blocks 0) :text)))
-      (is (eq :plugin (getf (message-source message) :kind)))
-      (is (equal "user-approval" (getf (message-source message) :plugin))))))
+      (is (eq :user-approval (getf (message-source message) :kind))))))
 
 (test contributes-the-complete-current-policy-as-cache-safe-context
   (let ((ctx (make-context)))

@@ -9,7 +9,7 @@
 ;;;; select one by name.
 ;;;
 ;;;; This package owns the Service Definition role of the capability seam.
-;;;; Service Providers (`dsh.subagent.subagent-in-process-driver' and the
+;;;; Service Providers (`ACTIVATION.LISP' in this system and the
 ;;;; `fork'/'spawn' providers) and the model-facing consumer
 ;;;; (`dsh.tool-subagent') are separate systems.
 ;;;;
@@ -343,7 +343,10 @@ reaches a provider without it is a caller error rather than a provider failure."
               "toolFilter")
       (demand (member :persona request)
               #'subagent-capabilities-persona-p
-              "persona"))))
+              "persona")
+      (demand (member :agent-preset request)
+              #'subagent-capabilities-agent-preset-p
+              "agentPreset"))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One-shot delegation

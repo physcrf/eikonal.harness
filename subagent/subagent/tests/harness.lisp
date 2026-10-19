@@ -756,10 +756,10 @@ matches, so an event carrying extra members still matches a partial expectation.
           collect (content-block-text block)))
 
 (defun texts-of (events)
-  "The text of every `user/message' event in EVENTS whose source is not a plugin."
+  "The text of every caller-authored `user/message' event in EVENTS."
   (loop for event in events
         when (and (eq :user/message (event-type event))
-                  (not (eq :plugin (getf (message-source (event-data event)) :kind))))
+                  (eq :user (getf (message-source (event-data event)) :kind)))
           append (block-texts (message-content (event-data event)))))
 
 (defun has-user-text-p (events text)

@@ -13,6 +13,7 @@
                 #:resolved-config-summarization-provider
                 #:resolved-config-summarization-model
                 #:resolved-config-max-tokens
+                #:resolved-config-headroom-tokens
                 #:resolved-config-compaction-retries
                 #:resolved-config-max-overflow-retries
                 #:resolved-config-model-policies

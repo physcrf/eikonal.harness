@@ -30,7 +30,7 @@
 (defun agent-instructions-message (text)
   "Build the user-role message for a rendered baseline TEXT."
   (create-user-message (vector (list :type :text :text text))
-                       (list :kind :plugin :plugin +plugin-name+)))
+                       (list :kind :agent-instructions)))
 
 (defun %agent-instructions-hook (text changes)
   "Build the user-role reconciliation message for TEXT and its retained CHANGES."

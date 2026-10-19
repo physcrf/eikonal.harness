@@ -643,7 +643,7 @@ RENDER-TOOLS-SDK-PY supplies, and there is none in a context-free call."
   "The `async def' line for one tool, with its stub body."
   (format nil "~aasync def ~a(self, args: ~a) -> ~a" (%py-pad 1) name arguments output))
 
-(defun render-tools-sdk-py (schemas)
+(defun render-tools-sdk-py (schemas &key (program-format :function-body))
   "Render the full `tools:sdk' section under a Python PTC runtime.
 
 One named `TypedDict' per tool argument or output object, and per nested object,

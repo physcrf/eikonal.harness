@@ -1,0 +1,87 @@
+(defsystem "dsh.session.session-format-v3-to-v4"
+  :description "Common Lisp port of the harness Session V3-to-V4 format edge"
+  :long-description
+  "Port of @deepseek-ai/dsh-session-format-v3-to-v4 from TypeScript to Common Lisp.
+
+This system is landing the package's row-level layer first.  MAP-EVENT-MESSAGES
+walks only the message positions a first-party event declares and answers the same
+event when nothing changed; REWRITE-V3-MESSAGE-SOURCE lifts a released V3 `plugin'
+wrapper into the producer-owned kind V4 records; LIFT-TOOL-RESULT promotes a V3
+wrapper `tool/result' into the first-class `tool' message V4 records;
+MIGRATE-V3-EVENT-CONTENT namespaces the content tags V4 does not define and refuses
+a V3 request tool carrying `deferLoading'; and the five admission checks refuse a
+retained wrapper (in a native message or a parsed row), a malformed system message,
+retired syntax, and a malformed developer message or deferred tool schema.
+REMAP-V3-REFERENCES renumbers a first-party event's local references after an
+interrupted-turn insertion, NAMESPACE-V3-OPAQUE-EVENT keeps an unknown ignorable
+event outside the fixed V3 vocabulary opaque, and ASSERT-V4-FORK-RESULT validates
+the deterministic not-started results a fork appends.  CATALOG-FACT and its
+child-evidence readers validate the facts a parent's catalog is completed from, and
+ASSERT-V4-LIFECYCLE-RELATIONSHIPS walks an artifact's turn, step, surface, tool,
+compaction, retry, command, title, and developer-header relationships in order.
+
+The adjacent migration is included: the header-only declaration refuses a stage
+(restoration requires explicit child evidence), and CREATE-SESSION-FORMAT-V3-TO-V4
+binds that evidence and converts a released V3 stream, appending the catalog facts
+its historical children contribute.  The V4 reader and current encoder keep the
+released second generation's physical framing and add the native row admission.
+
+The assembly — the adjacent migration, the released V3 reader, the V4 codec, and
+catalog completion with child facts — lands in this same system in a later batch,
+which is why the export list grows with it rather than promising a surface that
+does not exist yet."
+  :version "0.1.0"
+  :license "MIT"
+  :depends-on ("dsh.util.json"
+               "dsh.util.values"
+               "dsh.util.home-paths"
+               "dsh.session.session-format"
+               "dsh.session.session-format-v2-to-v3"
+               "dsh.session.session-format-v1-to-v2")
+  :serial t
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "helpers")
+                             (:file "sources")
+                             (:file "message-sources")
+                             (:file "content")
+                             (:file "developer")
+                             (:file "references")
+                             (:file "fork-result")
+                             (:file "extension-identities")
+                             (:file "facts")
+                             (:file "relationships")
+                             (:file "tool-role")
+                             (:file "validation")
+                             (:file "migration")
+                             (:file "codec")
+                             (:file "system-message")
+                             (:file "retired-syntax"))))
+  :in-order-to ((test-op (test-op "dsh.session.session-format-v3-to-v4/tests"))))
+
+(defsystem "dsh.session.session-format-v3-to-v4/tests"
+  :description "FiveAM test suite for the Session V3-to-V4 format edge"
+  :depends-on ("dsh.session.session-format-v3-to-v4" "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "package")
+                             (:file "suite")
+                             (:file "sources")
+                             (:file "message-sources")
+                             (:file "content")
+                             (:file "developer")
+                             (:file "references")
+                             (:file "fork-result")
+                             (:file "extension-identities")
+                             (:file "facts")
+                             (:file "relationships")
+                             (:file "tool-role")
+                             (:file "validation")
+                             (:file "migration")
+                             (:file "codec")
+                             (:file "system-message")
+                             (:file "retired-syntax"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:dsh.session.session-format-v3-to-v4/tests '#:run-tests)))

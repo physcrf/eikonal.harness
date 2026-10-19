@@ -594,7 +594,7 @@ or wake budget registers nothing at all."
            (let ((message
                    (create-user-message
                     (vector (list :type :text :text (fit-completion-notice snapshot)))
-                    (list :kind :plugin :plugin +tool-jobs-name+ :form :notice
+                    (list :kind :tool-jobs :form :notice
                           :summary (%completion-summary snapshot)))))
              (let ((spent (or (gethash owner spent-wakes) 0)))
                (if (and (eq delivery :wakeup)

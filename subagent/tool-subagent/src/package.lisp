@@ -22,6 +22,8 @@
 
 (defpackage #:dsh.subagent.tool-subagent
   (:use #:cl)
+  (:import-from #:dsh.preset.agent-preset-registry
+                #:agent-preset-registry-document)
   (:import-from #:dsh.core.agent
                 #:+agents-service-name+
                 #:agent-ctx
@@ -84,6 +86,7 @@
                 #:parent-agent-options-for-delegation
                 #:settle-run
                 #:subagent-capabilities-agent-options-p
+                #:subagent-capabilities-agent-preset-p
                 #:subagent-capabilities-depth-limit-p
                 #:subagent-provider-agent-route-defaults
                 #:subagent-provider-capabilities

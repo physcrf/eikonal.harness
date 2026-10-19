@@ -92,8 +92,11 @@
                                (schemastery:schema-number) 1)
                               1)
                              +max-safe-integer+)))
-         :persona (schemastery:schema-string)
-         :tool-filter (schemastery:schema-any)
+         ;; Agent composition is selected as a preset now: persona and tool-filter
+         ;; moved into preset rows, which `agentPreset' names.
+         :agent-preset (schemastery:schema-min (schemastery:schema-string) 1)
+         :allowed-agent-presets (schemastery:schema-array
+                                 (schemastery:schema-min (schemastery:schema-string) 1))
          :max-depth (schemastery:schema-union
                      (list (schemastery:schema-natural)
                            (schemastery:schema-const "provider-managed")))))
@@ -105,7 +108,14 @@ non-negative integer or the `provider-managed' marker that leaves the recursion
 budget to an out-of-process provider.")
 
 (defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
+  "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot.
+
+A `persona' or `toolFilter' member is refused with the wording the original uses:
+both moved into an Agent Preset, which `agentPreset' selects."
+  (dolist (field '(:persona :tool-filter))
+    (when (member field config)
+      (error "tool-subagent: ~(~a~) is no longer supported; configure persona and tool plugins in an Agent Preset and select it with agentPreset (spawn only)"
+             field)))
   (schemastery:schema-validate +config-schema+ config))
 
 (defun tool-name (config)
@@ -438,7 +448,7 @@ route can prevent provider-side reuse of the inherited prefix."
          " This call waits for the subagent and returns its result.")
      selection)))
 
-(defun %tool-parameters (wording config route-defaults policy)
+(defun %tool-parameters (wording config route-defaults policy &key preset-selection)
   "The delegation tool's argument declaration for one mounted definition."
   (let* ((background-enabled (background-enabled-p config))
          (continuation-mode (continuable-mode-p config))
@@ -490,6 +500,20 @@ route can prevent provider-side reuse of the inherited prefix."
                                      "Adapter-owned reasoning effort for the effective child route. Omit to "
                                      "inherit a compatible configured/parent effort or use a newly selected "
                                      "model's default.")))))))
+    ;; The model may name one advertised preset; omission applies the deployment
+    ;; default or inherits the parent's current preset.  PRESET-SELECTION is the
+    ;; delegation preset roster, distinct from this function's MODEL selection.
+    (when (and preset-selection
+               (subagent-preset-selection-choices preset-selection))
+      (setf parameters
+            (append parameters
+                    (list "agent_preset"
+                          (list "type" "string"
+                                "enum" (coerce (copy-list
+                                                (subagent-preset-selection-choices preset-selection))
+                                               'vector)
+                                "description"
+                                (subagent-preset-selection-description preset-selection))))))
     (when background-enabled
       (setf parameters
             (append parameters
@@ -507,6 +531,28 @@ route can prevent provider-side reuse of the inherited prefix."
                                      "Whether to run as a background job and return its id. Defaults to false; "
                                      "collect with job_output or stop with job_kill.")))))))
     parameters))
+
+(defun delegation-request (config arguments requested max-depth &key parent selection)
+  "The child request one delegation carries.
+
+ARGUMENTS is the model's input — only `agent_preset' is read here; REQUESTED is the
+resolved child route options; MAX-DEPTH is the resolved recursion budget; SELECTION,
+when given, validates the model's preset choice against the allowlist and applies
+the deployment default to an omission."
+  (let ((chosen (when (and selection (subagent-preset-selection-configured-p selection))
+                  (subagent-preset-selection-resolve
+                   selection
+                   (list :agent-preset (json-object-field arguments "agent_preset"))))))
+    (append (list :label (json-object-field arguments "description")
+                  :prompt (vector (list :type :text
+                                        :text (json-object-field arguments "prompt")))
+                  :parent parent)
+            (when requested (list :agent-options requested))
+            ;; Without a selection the deployment's configured default still rides.
+            (when (and (null selection) (getf config :agent-preset))
+              (list :agent-preset (getf config :agent-preset)))
+            (when chosen (list :agent-preset chosen))
+            (when max-depth (list :max-depth max-depth)))))
 
 (defun %execute-delegation (runtime-ctx config provider policy route-defaults
                             background-enabled continuation-mode filter parent arguments exec)
@@ -541,14 +587,8 @@ the operation that creates the child."
     (let* ((max-depth (subagent-runtime-resolve-max-depth subagents
                                                           (configured-max-depth config)))
            (label (json-object-field arguments "description"))
-           (request (append (list :label label
-                                  :prompt (vector (list :type :text
-                                                        :text (json-object-field arguments "prompt")))
-                                  :parent parent)
-                            (when requested (list :agent-options requested))
-                            (when (member :persona config) (list :persona (getf config :persona)))
-                            (when filter (list :tool-filter filter))
-                            (when max-depth (list :max-depth max-depth))))
+           (request (delegation-request config arguments requested max-depth
+                                        :parent parent))
            (run (resolve-delegation-run arguments background-enabled continuation-mode)))
       (cond
         ((not (getf run :run-in-background))
@@ -598,11 +638,17 @@ setting is off."
          (route-defaults (subagent-provider-agent-route-defaults provider))
          (background-enabled (background-enabled-p config))
          (continuation-mode (continuable-mode-p config))
-         (filter (resolve-tool-filter config)))
+         (filter (resolve-tool-filter config))
+         (preset-selection (make-subagent-preset-selection
+                            :agent-preset (getf config :agent-preset)
+                            :allowed-agent-presets
+                            (let ((presets (getf config :allowed-agent-presets)))
+                              (when (vectorp presets) (coerce presets 'list))))))
     (define-tool
       (list :name (tool-name config)
             :description (%tool-description wording config provider route-defaults policy)
-            :parameters (%tool-parameters wording config route-defaults policy)
+            :parameters (%tool-parameters wording config route-defaults policy
+                                          :preset-selection preset-selection)
             :output (list :schema (%output-schema)
                           :render #'%output-render)
             ;; Children never mutate the parent session; the one parent-owned

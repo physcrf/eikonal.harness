@@ -1,0 +1,91 @@
+;;;; suite.lisp --- the reviewer protocol
+
+(in-package #:dsh.experimental.auto-review/tests)
+
+(def-suite auto-review-suite :description "The auto-review protocol.")
+
+(in-suite auto-review-suite)
+
+(test the-policy-is-the-first-section-and-the-four-data-sections-follow
+  (is (equal 0 (search "REVIEW_POLICY" +review-policy+)))
+  (is (search "REVIEW_POLICY" +review-policy+))
+  (let ((text (review-user-text "/work" (list "be careful")
+                                (vector (list "role" "human-instruction" "text" "go"))
+                                (list "tool" "Bash" "arguments" (list "command" "ls")))))
+    ;; Sections in order, each after the one before it.
+    (is (search "ENVIRONMENT" text))
+    (is (search "PROJECT_INSTRUCTIONS" text))
+    (is (search "FILTERED_HISTORY" text))
+    (is (search "PENDING_ACTION" text))
+    (let ((environment (search "ENVIRONMENT" text))
+          (instructions (search "PROJECT_INSTRUCTIONS" text))
+          (history (search "FILTERED_HISTORY" text))
+          (action (search "PENDING_ACTION" text)))
+      (is (< environment instructions history action)))
+    (is (search "\"cwd\":\"/work\"" text))
+    (is (search "be careful" text))))
+
+(test valid-shapes-parse
+  (let ((decision (parse-decision "{\"risk\":\"low\",\"decision\":\"allow\"}")))
+    (is (equal "low" (auto-review-decision-risk decision)))
+    (is (equal "allow" (auto-review-decision-decision decision)))
+    (is (null (auto-review-decision-reason decision))))
+  (is (equal "medium"
+             (auto-review-decision-risk
+              (parse-decision "{\"risk\":\"medium\",\"decision\":\"allow\"}"))))
+  (is (equal "medium"
+             (auto-review-decision-risk
+              (parse-decision "{\"risk\":\"medium\",\"decision\":\"deny\"}"))))
+  (is (equal "high"
+             (auto-review-decision-risk
+              (parse-decision "{\"risk\":\"high\",\"decision\":\"deny\"}"))))
+  (let ((decision (parse-decision
+                   "{\"risk\":\"high\",\"decision\":\"deny\",\"reason\":\"exfiltration\"}")))
+    (is (equal "high" (auto-review-decision-risk decision)))
+    (is (equal "exfiltration" (auto-review-decision-reason decision)))))
+
+(test forbidden-combinations-are-refused
+  ;; A reason on an allow.
+  (signals error (parse-decision "{\"risk\":\"low\",\"decision\":\"allow\",\"reason\":\"fine\"}"))
+  ;; Low with deny, high with allow.
+  (signals error (parse-decision "{\"risk\":\"low\",\"decision\":\"deny\"}"))
+  (signals error (parse-decision "{\"risk\":\"high\",\"decision\":\"allow\"}"))
+  ;; A reason on a two-member deny is a member count mismatch.
+  (signals error (parse-decision "{\"risk\":\"medium\",\"decision\":\"deny\",\"reason\":5}"))
+  ;; Unknown members and shapes.
+  (signals error (parse-decision "{\"risk\":\"low\",\"decision\":\"allow\",\"extra\":1}"))
+  (signals error (parse-decision "[]"))
+  (signals error (parse-decision "null"))
+  (signals error (parse-decision "not json"))
+  ;; A member that appears twice is refused even though JSON.parse kept the last.
+  (signals error (parse-decision "{\"risk\":\"high\",\"risk\":\"low\",\"decision\":\"allow\"}")))
+
+(test the-member-count-sees-only-the-top-level
+  (is (= 2 (top-level-member-count "{\"risk\":\"low\",\"decision\":\"allow\"}")))
+  ;; A colon inside a string value is not a member.
+  (is (= 1 (top-level-member-count "{\"reason\":\"a: b: c\"}")))
+  ;; A nested object's members are not counted.
+  (is (= 2 (top-level-member-count "{\"a\":{\"b\":1,\"c\":2},\"d\":3}")))
+  ;; Escaped quotes inside a string do not end it early.
+  (is (= 1 (top-level-member-count "{\"reason\":\"say \\\"hi\\\": ok\"}"))))
+
+(test a-denial-answers-the-persisted-error-shape
+  (let ((denial (auto-review-denial
+                 (parse-decision "{\"risk\":\"high\",\"decision\":\"deny\",\"reason\":\"no\"}"))))
+    (is (equal "AutoReviewDeniedError" (getf denial :name)))
+    (is (equal "AUTO_REVIEW_DENIED" (getf denial :code)))
+    (is (equal "no" (getf denial :reason))))
+  (let ((denial (auto-review-denial (parse-decision "{\"risk\":\"medium\",\"decision\":\"deny\"}"))))
+    (is (equal "AutoReviewDeniedError" (getf denial :name)))
+    (is (null (getf denial :reason)))))
+
+(defun run-tests ()
+  "Run the whole suite and report."
+  (let* ((results (run 'auto-review-suite))
+         (passed (results-status results)))
+    (explain! results)
+    (format t "~&~:[FAILED~;PASSED~]: Harness auto-review Common Lisp port~%"
+            passed)
+    (unless passed
+      (error "The auto-review test suite failed."))
+    passed))

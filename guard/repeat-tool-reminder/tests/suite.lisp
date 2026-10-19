@@ -191,19 +191,23 @@ original's `source.kind !== 'user''."
 
 (defun guard-source (tool count)
   "The notice source the guard stamps on a reminder naming TOOL at COUNT."
-  (list :kind :plugin :plugin "repeat-tool-reminder" :form :notice
+  (list :kind :repeat-tool-reminder :form :notice
         :summary (format nil "~a × ~d" tool count)))
 
-(defun tool-result-blocks (agent)
-  "Every `tool/result' block in AGENT's log, oldest first."
+(defun tool-result-messages (agent)
+  "Every `tool/result' message in AGENT's log, oldest first.
+
+A tool result is a native V4 `:TOOL'-role message: the outcome is the message's
+own `:IS-ERROR', and its content blocks are the result itself rather than a
+`tool-result' wrapper (see log §7.15)."
   (loop for event across (session-events (agent-session agent))
         when (eq (event-type event) :tool/result)
-          collect (aref (message-content (getf (event-data event) :message)) 0)))
+          collect (getf (event-data event) :message)))
 
-(defun content-text (content)
-  "The first text block's text inside a tool result's CONTENT, or NIL."
-  (let ((blocks (coerce content 'list)))
-    (and blocks (getf (first blocks) :text))))
+(defun tool-result-blocks (agent)
+  "Every content block of each `tool/result' message in AGENT's log, oldest first."
+  (loop for message in (tool-result-messages agent)
+        append (coerce (message-content message) 'list)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Threshold escalation
@@ -446,9 +450,10 @@ original's `source.kind !== 'user''."
         (is (search "repeating the exact same tool call" (getf (second found) :text)))
         (is (equal (guard-source "probe" 2) (getf (second found) :source)))
         (is (equal "downstream-ctx" (getf (third found) :text))))
-      (let ((blocks (tool-result-blocks agent)))
-        (is (every (lambda (block) (getf block :is-error)) blocks))
-        (is (equal "nope" (content-text (getf (second blocks) :content))))))))
+      (let ((messages (tool-result-messages agent))
+            (blocks (tool-result-blocks agent)))
+        (is (every (lambda (message) (getf message :is-error)) messages))
+        (is (equal "nope" (getf (second blocks) :text))))))
 
 (test preserves-a-downstream-canonical-value-replacement-while-folding
   (let* ((world (harness '(:thresholds #(2))))
@@ -463,7 +468,7 @@ original's `source.kind !== 'user''."
       (say agent "go")
       (is (= 1 (length (reminders agent))))
       (let ((blocks (tool-result-blocks agent)))
-        (is (equal "replaced" (content-text (getf (second blocks) :content))))))))
+        (is (equal "replaced" (getf (second blocks) :text))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration fails loud

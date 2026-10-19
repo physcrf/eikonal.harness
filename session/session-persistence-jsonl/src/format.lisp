@@ -510,6 +510,9 @@ The record must be exactly one newline-terminated JSON object."
 
 (defclass session-log-scanner ()
   ((meta :initarg :meta :reader session-log-scanner-meta)
+   ;; The stored generation's version selects the row admission: a v4 record is
+   ;; admitted by the native V4 rules, an older one by the frozen v3 rules.
+   (version :initarg :version :initform 3 :reader %scanner-version)
    (restore :initarg :restore :reader %scanner-restore)
    (recovery :initarg :recovery :reader %scanner-recovery)
    (event-count :initform 0 :accessor %scanner-event-count)
@@ -542,6 +545,7 @@ octet vector."
   (multiple-value-bind (meta restore) (%parse-header-record header-record)
     (make-instance 'session-log-scanner
                    :meta meta
+                   :version (getf meta :version)
                    :restore restore
                    :recovery recovery
                    :input-bytes (length header-record)
@@ -593,7 +597,9 @@ offset safe to append at."
       (return-from %consume-event-line nil))
     ;; Owned structural refusal must precede the recoverable-tail suppression.
     (handler-case
-        (assert-v3-row-admission decoded)
+        (if (>= (%scanner-version scanner) 4)
+            (assert-v4-row-admission decoded)
+            (assert-v3-row-admission decoded))
       (session-format-unsupported-migration-error (condition)
         (error 'session-format-unsupported-error
                :message (session-format-error-message condition))))

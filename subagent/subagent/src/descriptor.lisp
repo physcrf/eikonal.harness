@@ -40,7 +40,8 @@
 
 (defparameter +continuable-descriptor-keys+
   (append +descriptor-base-keys+
-          '(:agent-provider :agent-model :agent-reasoning-effort :persona :tool-filter))
+          '(:agent-provider :agent-model :agent-reasoning-effort :persona :tool-filter
+            :agent-preset))
   "The members a continuable descriptor payload admits.")
 
 (defparameter +tool-filter-keys+ '(:allow :deny)
@@ -165,6 +166,7 @@ match its complete declared schema."
                   (agent-model (%optional-string value :agent-model))
                   (agent-reasoning-effort (%optional-string value :agent-reasoning-effort))
                   (persona (%optional-string value :persona))
+                  (agent-preset (%optional-string value :agent-preset))
                   (tool-filter (when (member :tool-filter value)
                                  (parse-tool-filter (getf value :tool-filter)))))
               (append (list :version +subagent-descriptor-version+
@@ -176,6 +178,7 @@ match its complete declared schema."
                       (when (member :agent-reasoning-effort value)
                         (list :agent-reasoning-effort agent-reasoning-effort))
                       (when (member :persona value) (list :persona persona))
+                      (when (member :agent-preset value) (list :agent-preset agent-preset))
                       (when (member :tool-filter value) (list :tool-filter tool-filter))))))))))
 
 (defun snapshot-subagent-descriptor (input)
@@ -204,6 +207,8 @@ DESCRIPTOR-ERROR before any Task or provider work begins."
                        (when (member :agent-reasoning-effort input)
                          (list :agent-reasoning-effort (getf input :agent-reasoning-effort)))
                        (when (member :persona input) (list :persona (getf input :persona)))
+                       (when (member :agent-preset input)
+                         (list :agent-preset (getf input :agent-preset)))
                        (when (member :tool-filter input) (list :tool-filter (getf input :tool-filter)))))))
     (multiple-value-bind (snapshot lossless) (snapshot-json-value candidate)
       (unless lossless
@@ -258,6 +263,10 @@ current-version payload that does not match its schema."
 (defun subagent-descriptor-persona (descriptor)
   "DESCRIPTOR's per-child persona, or NIL."
   (getf descriptor :persona))
+
+(defun subagent-descriptor-agent-preset (descriptor)
+  "DESCRIPTOR's explicit agent preset, or NIL when the child inherited one."
+  (getf descriptor :agent-preset))
 
 (defun subagent-descriptor-tool-filter (descriptor)
   "DESCRIPTOR's child tool scoping, or NIL."

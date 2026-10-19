@@ -30,6 +30,7 @@
                     :assistant/message
                     :command/done
                     :command/run
+                    :developer/message
                     :compaction/end
                     :compaction/prune
                     :compaction/start
@@ -42,6 +43,8 @@
                     :hook/invoked
                     :hook/result
                     :image/offload
+                    :job/registered
+                    :job/settled
                     :llm/retry
                     :llm/retry-started
                     :model/selection
@@ -78,6 +81,7 @@
                     :turn/start
                     :user/message
                     :web/deepseek-search-llm-request
+                    :working-directory/change
                     :workspace/changes))
       (setf (gethash type table) t))
     table)

@@ -40,7 +40,9 @@
                 (json-seq (list (to-header-line (meta-header "ptc"))
                                 (list :type :tool/code-dispatch-start :seq 0 :time 1
                                       :data (list :turn 1)))))
-    (is (signalled-with "unknown event type" (lambda () (read-events-of backend "ptc"))))
+    ;; A retired required tag is refused by the native V4 admission before the
+    ;; vocabulary test can call it unknown.
+    (is (signalled-with "retired event type" (lambda () (read-events-of backend "ptc"))))
     (fixture-dispose f)))
 
 (test retains-an-ignorable-unknown-event-through-scanning-and-an-append

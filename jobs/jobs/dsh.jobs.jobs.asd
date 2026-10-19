@@ -26,7 +26,9 @@ counterpart."
                 :components ((:file "package")
                              (:file "errors")
                              (:file "vocabulary")
+                             (:file "archive-admission")
                              (:file "completion")
+                             (:file "events")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "dsh.jobs.jobs/tests"))))
 
@@ -40,6 +42,7 @@ counterpart."
                 :serial t
                 :components ((:file "package")
                              (:file "suite")
-                             (:file "service"))))
+                             (:file "service")
+                             (:file "events"))))
   :perform (test-op (operation component)
              (symbol-call '#:dsh.jobs.jobs/tests '#:run-tests)))

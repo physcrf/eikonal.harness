@@ -153,7 +153,8 @@
                       (list "outputSchema" (list :output-schema (list "type" "object")))
                       (list "depthLimit" (list :max-depth 1))
                       (list "toolFilter" (list :tool-filter (list :deny (list "bash"))))
-                      (list "persona" (list :persona "reviewer"))))
+                      (list "persona" (list :persona "reviewer"))
+                      (list "agentPreset" (list :agent-preset "focused"))))
     (destructuring-bind (capability override) case
       (declare (ignore capability))
       (multiple-value-bind (ctx runtime) (service)

@@ -156,7 +156,8 @@ The original's `dropContinuationActivation', which the collision case uses."
   "Caller-supplied user message texts in EVENTS, in order, guidance excluded."
   (loop for event in events
         when (and (eq :user/message (event-type event))
-                  (not (eq :plugin (getf (message-source (event-data event)) :kind))))
+                  (not (eq :runtime-context
+                           (getf (message-source (event-data event)) :kind))))
           append (loop for block across (message-content (event-data event))
                        when (and (eq :text (content-block-type block))
                                  (not (guidance-text-p (content-block-text block))))
@@ -243,9 +244,9 @@ Answers plists of `(:SENDER … :SUMMARY … :TEXT …)', the original's
                     (funcall next)))))
 
 (defun parked-message (text)
-  "One plugin-sourced user message, the injected context a case parks."
+  "One runtime-context user message, the injected context a case parks."
   (create-user-message (message text)
-                       (list :kind :plugin :plugin "dsh.subagent.subagent/tests")))
+                       (list :kind :runtime-context)))
 
 (defun park-agent (agent &optional (text "parked context"))
   "Inject one unclaimed message so AGENT stays resident while idle.  Answers it."
@@ -298,9 +299,9 @@ only the children created at those 1-based positions."
     (nreverse found)))
 
 (defun %parked-entries (agent)
-  "AGENT's unclaimed plugin-sourced park messages, in inbox order."
+  "AGENT's unclaimed runtime-context park messages, in inbox order."
   (remove-if-not (lambda (entry)
-                   (eq :plugin (getf (message-source entry) :kind)))
+                   (eq :runtime-context (getf (message-source entry) :kind)))
                  (coerce (inbox-next-step (agent-inbox agent)) 'list)))
 
 (defun release-all-parked (ctx &key wake)
@@ -2871,7 +2872,7 @@ on.  The source is the case's own, because one sub-case pins a non-plugin kind."
 
 (test keeps-an-idle-child-resident-while-its-inbox-holds-injected-context
   "Injected next-step context keeps an idle child resident, whatever its source."
-  (dolist (source (list (list :kind :plugin :plugin "tool-jobs")
+  (dolist (source (list (list :kind :tool-jobs)
                         (list :kind :team-message :team-id "t-1")))
     (let* ((stack (continuable-stack :script (list (text-response "working"))))
            (ctx (stack-ctx stack))
@@ -2905,7 +2906,7 @@ on.  The source is the case's own, because one sub-case pins a non-plugin kind."
         (let ((child (car box)))
           (setf steered
                 (create-user-message (message "Cordis Host handler failed")
-                                     (list :kind :plugin :plugin "cordis-host-runner")))
+                                     (list :kind :cordis-host-runner)))
           (agent-steer child steered)
           (subagent-runtime-interrupt
            (subagents-of ctx) (agent-id child)

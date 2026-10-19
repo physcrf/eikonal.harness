@@ -143,10 +143,10 @@ already was."
 (defun tool-result-pruner-prune-content (pruner blocks)
   "Replace an over-budget text middle, retaining rich-block order.
 
-BLOCKS is a tool-result content-block vector.  Answers the pruned vector, or NIL
-when the text is already within budget.  Text is sliced by Unicode code point, so a
-retained boundary cannot split one; a Common Lisp string is already a sequence of
-code points, which is what that costs here.
+BLOCKS is the content of one `:tool' result message (a block vector).  Answers the
+pruned vector, or NIL when the text is already within budget.  Text is sliced by
+Unicode code point, so a retained boundary cannot split one; a Common Lisp string
+is already a sequence of code points, which is what that costs here.
 
 Signals SPAN-NOT-LOCATED-ERROR when no text block intersected the removed span, and
 NOT-SMALLER-ERROR when the replacement is not smaller and within threshold — both
@@ -219,16 +219,19 @@ contract."
       (dolist (candidate candidates)
         (let* ((seq (car candidate))
                (event (cdr candidate))
+               ;; A V4 tool result is its own `:tool' message: the result's blocks
+               ;; are the message's content, not a `tool-result' wrapper's
+               ;; `:content'.  The V3 wrapper never reaches this reader.
                (original (session-derive-event-message session event))
-               (result (aref (getf original :content) 0))
-               (content (tool-result-pruner-prune-content pruner (getf result :content))))
+               (content (tool-result-pruner-prune-content
+                         pruner (getf original :content))))
           ;; A result within budget contributes nothing and the pass moves on.
           (when content
-            (let* ((chars-before (tool-result-pruner-measure-content pruner (getf result :content)))
+            (let* ((chars-before (tool-result-pruner-measure-content
+                                  pruner (getf original :content)))
                    (chars-after (tool-result-pruner-measure-content pruner content))
                    (message (freeze-message
-                             (%with-field original :content
-                                          (vector (%with-field result :content content)))))
+                             (%with-field original :content content)))
                    (data (event-data event)))
               ;; Shadow-price protocol: the metering event and its replacement are
               ;; appended synchronously adjacent, so a pure consumer subtracts the

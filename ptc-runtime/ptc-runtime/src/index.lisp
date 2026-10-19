@@ -205,6 +205,19 @@ still unbound there.  An explicit :NAME is left alone."
 ;;; What a deployment can tell apart
 ;;; ---------------------------------------------------------------------------
 
+(defgeneric ptc-runtime-program-format (runtime)
+  (:documentation
+   "Whether RUNTIME evaluates a program as a function body or in a REPL.
+
+`:FUNCTION-BODY' means the program may `return` a result and is type-stripped;
+`:REPL' means it is evaluated as a program and prints its output.  The value
+selects the model-facing syntax contract and the `run_code` schema flavor, so a
+runtime whose evaluation differs MUST override this reader rather than let the
+model be told about a `return` position it does not have.")
+  (:method ((runtime t))
+    (declare (ignore runtime))
+    :function-body))
+
 (defgeneric ptc-runtime-language (runtime)
   (:documentation
    "The source language PTC-RUNTIME-RUN expects a program to be written in.

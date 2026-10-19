@@ -23,6 +23,14 @@
                 #:json-object-field
                 #:json-stringify)
   (:export
+   #:+timed-wait-parameter+
+   #:+timed-ask-user-description+
+   #:+pending-notice+
+   #:validate-timed-timeout
+   #:validate-question-ids
+   #:timed-parameters-spec
+   #:timed-output-schema-spec
+   #:is-timed-ask-user-question-schema
    ;; the tool
    #:+tool-name+
    #:ask-user-tool-definition

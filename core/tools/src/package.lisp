@@ -67,7 +67,11 @@
                 #:session-header
                 #:session-header-cwd)
   (:import-from #:dsh.core.agent
+                #:agent-ctx
                 #:agent-session)
+  (:import-from #:dsh.session.working-directory
+                #:+working-directory-service-name+
+                #:working-directory-service-ensure)
   (:import-from #:dsh.sandbox.sandbox
                 #:+escalation-targets+
                 #:validate-escalation-args
@@ -80,6 +84,7 @@
   (:import-from #:dsh.ptc-runtime.ptc-runtime
                 #:+ptc-runtime-service-name+
                 #:ptc-runtime-language
+                #:ptc-runtime-program-format
                 #:ptc-runtime-execution-instructions
                 #:ptc-runtime-sandbox-mode
                 #:ptc-runtime-timeout

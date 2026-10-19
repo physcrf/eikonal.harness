@@ -91,7 +91,7 @@
 ;;; The format version and the log positions
 ;;; ---------------------------------------------------------------------------
 
-(defconstant +session-format-version+ 3
+(defconstant +session-format-version+ 4
   "The logical session format version stamped into every new header.
 
 A single monotonic integer with no major/minor split.  A bump is decided by what

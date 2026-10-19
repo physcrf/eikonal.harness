@@ -14,6 +14,16 @@
 (defparameter +upstream-agent-rows+ 32
   "`- id:' rows in `presets/standard/agent.cordis.yml'.")
 
+(defparameter +post-baseline-host-rows+ 3
+  "Host rows this driver mounts that the 0.1.6 base tree did not state.
+
+Two are 0.2.x's session working directory and its model-facing tool, which
+upstream mounts in the shared base tree.  The third is the `agentPresets' registry
+row this port mounts so the declarative preset service exists before the agent
+face is split into preset rows (log §7.36).  They are counted separately so the
+pinned 0.1.6 totals above stay honest until the preset rewrite re-derives the
+whole face from 0.2.1.")
+
 (defun row-ids (rows)
   "Every id ROWS states, groups included, in mount order."
   (mapcar (lambda (entry) (getf entry :id)) (flatten-rows rows)))
@@ -21,8 +31,9 @@
 (test every-host-row-is-carried-or-deliberately-omitted
   (let ((mounted (host-rows (test-config)))
         (omitted (mapcar #'car +omitted-host-rows+)))
-    (is (= 50 (length mounted)))
-    (is (= +upstream-host-rows+ (+ (length mounted) (length omitted))))
+    (is (= 53 (length mounted)))
+    (is (= (+ +upstream-host-rows+ +post-baseline-host-rows+)
+           (+ (length mounted) (length omitted))))
     ;; The declared id list is the mounted one, in mount order.
     (is (equal +host-face-ids+ (mapcar (lambda (entry) (getf entry :id)) mounted)))
     ;; Nothing is both mounted and omitted.
@@ -78,10 +89,20 @@
                (format nil "inactive rows:~%~{~a~%~}"
                        (mapcar #'dsh.boot.standard-driver::%inactive-text inactive)))
            ;; The tree mounted the host registries and the agent-face tools.
-           (let ((ctx (getf driver :ctx)))
+           (let* ((ctx (getf driver :ctx))
+                  (presets (cordis:context-get
+                            ctx dsh.preset.agent-preset-registry:+agent-presets-service-name+)))
              (is (not (null (cordis:context-get ctx dsh.core.tools:+tool-runtime-service-name+))))
              (is (not (null (cordis:context-get ctx dsh.core.session:+sessions-service-name+))))
-             (is (not (null (cordis:context-get ctx dsh.core.agent:+agents-service-name+))))))
+             (is (not (null (cordis:context-get ctx dsh.core.agent:+agents-service-name+))))
+             ;; The declarative preset registry is mounted and reaches the
+             ;; projection its selections are recorded through.
+             (is (typep presets 'dsh.preset.agent-preset-registry:agent-preset-registry))
+             (is (string= "standard"
+                          (dsh.preset.agent-preset-registry:agent-preset-default-id
+                           (dsh.preset.agent-preset-registry:agent-preset-registry-policy presets))))
+             (is (not (null (cordis:context-get
+                             ctx dsh.session.session-projection:+session-projections-service-name+))))))
       (funcall (getf driver :stop)))))
 
 (test a-read-only-deployment-activates-every-row-too
@@ -112,8 +133,14 @@ pins the created set to the declared one — plus the loader's own include entry
                 (ids (mapcar (lambda (entry)
                                (getf (cordis-loader:entry-options entry) :id))
                              (cordis-loader:entry-tree-entries loader))))
-           (is (equal (row-ids (tree-rows config))
-                      (remove "include" ids :test #'equal))))
+           ;; Compare as sets: a preset's rows are mounted inside the preset's
+           ;; scope at the registry's position in the tree, while the row that
+           ;; declares the preset is recorded at its own (later) position.  The
+           ;; creation order therefore interleaves the two faces differently from
+           ;; the declaration; what this test pins is that nothing is missing or
+           ;; extra.  The host face's own order is pinned above.
+           (is (equal (sort (row-ids (tree-rows config)) #'string<)
+                      (sort (remove "include" ids :test #'equal) #'string<))))
       (funcall (getf driver :stop)))))
 
 (test the-tree-file-is-written-and-removed

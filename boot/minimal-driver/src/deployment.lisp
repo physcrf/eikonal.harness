@@ -60,7 +60,7 @@ whole string has to be the number, which is what makes `1000000x' a refusal."
         (error 'driver-config-error :name :context-window))
       value)))
 
-(defun %resolve-config (options)
+(defun resolve-config (options)
   "The resolved driver configuration for the START options plist OPTIONS.
 
 The workspace defaults to the working directory, the port to 0 (an ephemeral
@@ -137,20 +137,117 @@ teardown that is called twice, or on a half-built deployment, still answers T."
 ;;; One turn
 ;;; ---------------------------------------------------------------------------
 
-(defun create-agent (ctx config cwd &optional id)
-  "Create one agent under CTX for CONFIG and answer (VALUES AGENT ID).
+(dsh.util.closed-set:define-closed-set +agent-preset-keys+ agent-preset-key-p
+  (:id :provider :model :reasoning-effort :max-tokens))
 
-CONFIG supplies the provider route and the model; CWD, when stated, becomes the
-session's working directory.  ID defaults to a fresh `session-<uuid>', and it is
-answered because it is the name a caller resumes the session by."
+(defun normalize-agent-preset (preset config)
+  "PRESET validated and merged over CONFIG, answering `(:options … :meta … :id …)'.
+
+A preset is a keyword plist — the same shape the rest of this port uses for structured values —
+and every key it may state is closed: `:id` names the preset (recorded on the session as
+`:agent-preset', which is what a reader asks to learn how an agent was created), `:provider' and
+`:model' override the deployment's route, and `:reasoning-effort' / `:max-tokens' travel to the
+agent loop, which already validates the token cap.
+
+An unknown key is refused rather than ignored: a caller that writes `:temprature' must find out
+here, not by observing that the model ignored its choice.  A NIL preset answers exactly what the
+driver passed before presets existed, so an unpresetted caller is unchanged."
+  (let ((id (getf preset :id)))
+    (dolist (key (loop for (key nil) on preset by #'cddr collect key))
+      (unless (agent-preset-key-p key)
+        (error "agent preset key ~s is not one of ~s" key +agent-preset-keys+)))
+    (when preset
+      (unless (and (stringp id) (plusp (length id)))
+        (error "an agent preset must state a non-empty :id string")))
+    (append
+     (list :id id
+           :meta (when preset (list :agent-preset id))
+           :options (append (list :provider (if (member :provider preset)
+                                               (getf preset :provider)
+                                               (getf config :provider))
+                                  :model (if (member :model preset)
+                                             (getf preset :model)
+                                             (getf config :model)))
+                            (loop for key in '(:reasoning-effort :max-tokens)
+                                  when (member key preset)
+                                    append (list key (getf preset key))))))))
+
+(defun create-agent (ctx config cwd &optional id &key preset)
+  "Create one agent under CTX for CONFIG and answer (VALUES AGENT ID DISPOSE).
+
+CONFIG supplies the deployment's provider route and model; CWD, when stated, becomes the
+session's working directory.  ID defaults to a fresh `session-<uuid>', and it is answered because
+it is the name a caller resumes the session by.  DISPOSE tears the agent down — cancels it,
+closes its durable session handle, and unregisters it — so a host that keeps the agent's
+identity for later resume (an editor's chat record) can release it without disposing the tree.
+
+PRESET, when stated, is the main agent's preset plist (see NORMALIZE-AGENT-PRESET): its route
+overrides CONFIG and its `:id' is recorded on the session, so a caller can ask which preset an
+agent was created with instead of inferring it from the model that answered.
+
+When the deployment mounts the `agentPresets' registry, the new Agent joins the preset's live
+composition before publication — the row set is what provides its tools and persona, so joining
+after the first turn began would hand that turn the host tree's base tools instead.  A deployment
+without the registry (the minimal tree) keeps the preset's route-and-identity meaning."
   (let* ((service (cordis:context-get ctx +agent-loop-service-name+))
          (id (or id (format nil "session-~a" (dsh.util.crypto:random-uuid))))
-         (meta (when cwd (list :cwd cwd))))
-    (values (agent-loop-create service id
-                               (list :provider (getf config :provider)
-                                     :model (getf config :model))
-                               meta)
-            id)))
+         (normalized (normalize-agent-preset preset config))
+         (meta (append (getf normalized :meta)
+                       (when cwd (list :cwd cwd))))
+         (presets (cordis:context-get
+                   ctx dsh.preset.agent-preset-registry:+agent-presets-service-name+
+                   :strict nil))
+         (handle
+           (dsh.core.agent:agent-factory-create-agent
+            service ctx
+            (list :session-id id
+                  :agent-options (getf normalized :options)
+                  :meta meta
+                  :setup (when presets
+                           (lambda (agent-ctx agent)
+                             (declare (ignore agent))
+                             (dsh.preset.agent-preset-registry:agent-preset-registry-mount
+                              presets agent-ctx (getf preset :id))
+                             ;; The publish path calls a non-NIL setup return value as the
+                             ;; commit thunk; MOUNT answers the preset id string.
+                             nil))))))
+    (values (getf handle :agent) id (getf handle :dispose))))
+
+(defun resume-agent (ctx config id &key preset)
+  "Resume one persisted agent under CTX for CONFIG and answer (VALUES AGENT ID).
+
+ID names the session log to open for write; it is the identity CREATE-AGENT
+answers.  The persisted log is the source of the conversation, so a host that
+keeps the id (an editor's chat record, a notebook cell) can reopen the same
+conversation after disposing the tree and rebooting the image.
+
+Resuming takes write ownership of the session first, which excludes a concurrent
+resume of the same id in this process.  A missing log, an incompatible format, or
+a session already owned signals; the caller decides whether to start a new
+conversation.  The minimal tree mounts no persistence backend, so resume there
+signals `unconfigured-persistence-error' rather than inventing a history.
+
+PRESET, when stated, rejoins the live preset composition exactly as CREATE-AGENT
+does; the persisted session's own event history is restored independently."
+  (let* ((service (cordis:context-get ctx +agent-loop-service-name+))
+         (normalized (normalize-agent-preset preset config))
+         (presets (cordis:context-get
+                   ctx dsh.preset.agent-preset-registry:+agent-presets-service-name+
+                   :strict nil))
+         (handle
+           (dsh.core.agent:agent-factory-resume
+            service ctx
+            (list :resume-session-id id
+                  :agent-options (getf normalized :options)
+                  :setup (when presets
+                           (lambda (agent-ctx agent)
+                             (declare (ignore agent))
+                             (dsh.preset.agent-preset-registry:agent-preset-registry-mount
+                              presets agent-ctx (getf preset :id))
+                             ;; %SETUP-AND-PUBLISH calls a non-NIL setup return value as the
+                             ;; commit thunk; MOUNT answers the preset id string, so swallow it.
+                             nil))))))
+    (values (getf handle :agent) id (getf handle :dispose))))
 
 (defun run-turn (agent prompt)
   "Send PROMPT to AGENT as one user message, drive the turn, and answer its session.
@@ -187,16 +284,6 @@ hold only a tool call, so its text is not the turn's answer."
                (return))
     (if found (%message-text found) "")))
 
-(defun %tool-result-text (block)
-  "The concatenated text of the blocks nested in the tool-result BLOCK.
-
-A result travels as a `:tool-result' block whose `:CONTENT' holds the tool's own
-blocks, so the text a surface renders is one level down."
-  (with-output-to-string (out)
-    (loop for inner across (coerce (content-block-content block) 'vector)
-          when (eq (content-block-type inner) :text)
-            do (write-string (content-block-text inner) out))))
-
 (defun turn-transcript (session since)
   "The rows SESSION's history gained from message index SINCE, oldest first.
 
@@ -204,6 +291,12 @@ A row is a plist whose `:KIND' is `:reasoning', `:text', `:tool-call' (`:NAME' a
 `:ARGUMENTS'), or `:tool-result' (`:TEXT' and `:IS-ERROR'), so a surface renders
 one turn's work without knowing which tools the tree mounted.  A user message's
 own text is left out: the caller typed it and already has it.
+
+A tool result is a native V4 `:TOOL'-role message, so its row is made from the
+message itself: `:TEXT' is the message's own text blocks (there is no wrapping
+`tool-result' block to descend into) and `:IS-ERROR' is the message's failure
+member.  The V3 shape — a user message holding a `tool-result' block — never
+reaches this reader, because the derived history states the current format.
 
 A `:text' row also carries `:FINAL': true when its assistant message has no
 tool-call block, meaning it is the step's own answer rather than narration
@@ -216,22 +309,22 @@ chat panel) reads it to fold everything between them."
             for message = (aref messages index)
             for has-tool-calls = (loop for block across (message-content message)
                                        thereis (eq (content-block-type block) :tool-call))
-            do (loop for block across (message-content message)
-                     do (case (content-block-type block)
-                          (:reasoning
-                           (row :kind :reasoning
-                                :text (content-block-text block)))
-                          (:text
-                           (when (eq (message-role message) :assistant)
-                             (row :kind :text
-                                  :final (not has-tool-calls)
-                                  :text (content-block-text block))))
-                          (:tool-call
-                           (row :kind :tool-call
-                                :name (content-block-name block)
-                                :arguments (content-block-arguments block)))
-                          (:tool-result
-                           (row :kind :tool-result
-                                :text (%tool-result-text block)
-                                :is-error (not (null (content-block-error-p block)))))))))
+            do (if (eq (message-role message) :tool)
+                   (row :kind :tool-result
+                        :text (%message-text message)
+                        :is-error (not (null (getf message :is-error))))
+                   (loop for block across (message-content message)
+                         do (case (content-block-type block)
+                              (:reasoning
+                               (row :kind :reasoning
+                                    :text (content-block-text block)))
+                              (:text
+                               (when (eq (message-role message) :assistant)
+                                 (row :kind :text
+                                      :final (not has-tool-calls)
+                                      :text (content-block-text block))))
+                              (:tool-call
+                               (row :kind :tool-call
+                                    :name (content-block-name block)
+                                    :arguments (content-block-arguments block))))))))
     (nreverse rows)))

@@ -89,6 +89,9 @@ entry."
    (header-fold-seq :initform 0 :accessor %session-header-fold-seq)
    (context-fold :initform nil :accessor %session-context-fold)
    (context-fold-seq :initform 0 :accessor %session-context-fold-seq)
+   (tool-history-projection :initform (make-tool-history-projection)
+                            :accessor %session-tool-history-projection)
+   (tool-history-seq :initform 0 :accessor %session-tool-history-seq)
    (derived :initform (make-array 8 :adjustable t :fill-pointer 0)
             :accessor %session-derived)
    (derived-nodes :initform 0 :accessor %session-derived-nodes)
@@ -302,7 +305,14 @@ events that exist — empty, when none do — rather than signalling.  That is w
 the length of is the normal case, not a caller error.
 
 @deprecated As SESSION-AT: upstream prohibits new calls.  A caller that needs
-complete canonical history still starts at sequence 0."
+complete canonical history still starts at sequence 0.
+
+**Threading.**  This is the reader a co-resident host may call from another
+thread: the answer is a copy (a fresh vector, or a cached one that later appends
+never touch), so holding it stays valid while the turn thread appends.  The
+live log and the counters behind SESSION-NEXT-SEQ are same-thread only — an
+append writes the element and then moves the fill pointer, so a reader that
+never looks past a snapshot cannot observe a half-written event."
   (let* ((log (%session-log session))
          (limit (length log))
          (start (min (max from 0) limit))
@@ -444,6 +454,20 @@ folded once, when first seen, so a per-step read costs O(new events)."
                                               (%session-header-fold session)))
             (%session-header-fold-seq session) (length log)))
     (%session-header-fold session)))
+
+(defun session-tool-history (session)
+  "The tool history folded from SESSION's committed headers and developer messages.
+
+The live, incrementally maintained form of TOOL-HISTORY-SNAPSHOT: each event is
+folded once, when first seen, so a per-step read costs O(new events)."
+  (let ((log (%session-log session))
+        (from (%session-tool-history-seq session)))
+    (when (< from (length log))
+      (let ((projection (%session-tool-history-projection session)))
+        (loop for index from from below (length log)
+              do (tool-history-apply projection (aref log index)))
+        (setf (%session-tool-history-seq session) (length log))))
+    (tool-history-snapshot (%session-tool-history-projection session))))
 
 (defun session-request-context (session)
   "The latest resolved route metadata, or NIL before the first record.

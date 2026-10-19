@@ -587,7 +587,7 @@
                         (list :message (dsh.llm.llm:create-user-message
                                         (vector (list :type :text
                                                       :text "background job bash-1 finished"))
-                                        (list :kind :plugin :plugin "tool-jobs"
+                                        (list :kind :tool-jobs
                                               :form :notice :summary "bash"))
                               :turn 1))
       (settle-tasks ctx owner 1)
@@ -618,8 +618,7 @@
                                           "[status: completed, exit code: 0]. "
                                           "Read its output with job_output.")))
                      (getf message :content)))
-          (is (eq :plugin (getf source :kind)))
-          (is (string= "tool-jobs" (getf source :plugin)))
+          (is (eq :tool-jobs (getf source :kind)))
           (is (eq :notice (getf source :form)))
           (is (string= "bash pnpm test [status: completed, exit code: 0]"
                        (getf source :summary))))))))

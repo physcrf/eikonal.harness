@@ -18,6 +18,8 @@
                 #:snapshot-json-value)
   (:import-from #:dsh.util.json
                 #:+empty-object+)
+  (:import-from #:dsh.util.values
+                #:deep-equal-json)
   (:import-from #:dsh.util.home-paths
                 #:absolute-path-p)
   (:import-from #:dsh.llm.llm
@@ -142,6 +144,11 @@
    #:session-derive-messages
    #:session-derive-event-message
    #:session-request-header
+   #:session-tool-history
+   #:tool-history-projection
+   #:make-tool-history-projection
+   #:tool-history-apply
+   #:tool-history-snapshot
    #:session-request-context
    #:session-is-own-seq
    #:session-at

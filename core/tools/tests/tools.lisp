@@ -51,7 +51,7 @@
                      (declare (ignore exec))
                      (or (field args "text") "")))))
 
-(defun echo-with (&key meta render output-schema execute finalize-content)
+(defun echo-with (&key meta render output-schema execute finalize-content project-content)
   "The echo fixture with the named members replaced."
   (let ((definition (echo-definition)))
     (when meta
@@ -66,6 +66,8 @@
       (setf definition (put definition "execute" execute)))
     (when finalize-content
       (setf definition (put definition "finalize-content" finalize-content)))
+    (when project-content
+      (setf definition (put definition "project-content" project-content)))
     definition))
 
 (defun registered (ctx &rest definitions)
@@ -1259,3 +1261,85 @@ OUTCOME is a keyword the service normalizes, or a function of the request."
       (is (getf result :is-error))
       (is (equal "Error: the work failed for its own reason" (text-of result)))
       (is (null (error-code result))))))
+;;; ---------------------------------------------------------------------------
+;;; project-content
+;;; ---------------------------------------------------------------------------
+
+(defun projected-text (result)
+  "The text of RESULT's first content block."
+  (getf (aref (getf result :content) 0) :text))
+
+(test project-content-replaces-the-body-content-before-post-execute
+  (let* ((ctx (mounted))
+         (seen '()))
+    (registered ctx
+                (echo-with :project-content
+                           (lambda (exec result)
+                             (declare (ignore exec))
+                             (push (getf result :content) seen)
+                             (vector (list :type :text :text "projected")))))
+    (let ((result (call ctx "echo" :arguments (list "text" "body"))))
+      (is (equal "projected" (projected-text result)))
+      ;; The projector saw the body's own content.
+      (is (equal "body" (getf (aref (first seen) 0) :text))))))
+
+(test a-post-execute-policy-replacement-remains-authoritative
+  (let ((ctx (mounted)))
+    (registered ctx
+                (echo-with :project-content
+                           (lambda (exec result)
+                             (declare (ignore exec result))
+                             (vector (list :type :text :text "projected")))))
+    (context-on ctx 'tools/post-execute
+                (lambda (exec result next)
+                  (declare (ignore exec result next))
+                  (list :kind :accept
+                        :content (vector (list :type :text :text "policy")))))
+    (is (equal "policy" (projected-text (call ctx "echo" :arguments (list "text" "body")))))))
+
+(test a-throwing-project-content-is-contained
+  (let ((ctx (mounted)))
+    (registered ctx
+                (echo-with :project-content
+                           (lambda (exec result)
+                             (declare (ignore exec result))
+                             (error "projector failed"))))
+    (is (equal "body" (projected-text (call ctx "echo" :arguments (list "text" "body")))))))
+
+;;; ---------------------------------------------------------------------------
+;;; defer-loading
+;;; ---------------------------------------------------------------------------
+
+(test a-defer-loading-definition-states-the-flag-in-its-schema
+  (let ((ctx (mounted)))
+    (registered ctx
+                (define-tool
+                  (list :name "lazy"
+                        :description "deferred definition"
+                        :parameters +empty-object+
+                        :defer-loading t
+                        :output (list :schema (list "type" "string")
+                                      :render (lambda (args value)
+                                                (declare (ignore args))
+                                                (vector (list :type :text :text value))))
+                        :execute (lambda (args exec)
+                                   (declare (ignore args exec))
+                                   "lazy"))))
+    (let ((schema (schema-named ctx "lazy")))
+      (is (eq t (getf schema :defer-loading)))
+      (is (equal '(:name :description :parameters :defer-loading)
+                 (plist-keys schema)))))
+  ;; A definition that does not ask for it has the three-member shape.
+  (let ((ctx (mounted)))
+    (registered ctx (echo-definition))
+    (is (null (getf (schema-named ctx "echo") :defer-loading)))))
+
+(test only-true-is-a-valid-defer-loading-value
+  (signals error
+    (define-tool (list :name "bad" :description "bad" :parameters +empty-object+
+                       :defer-loading :false
+                       :output (list :schema (list "type" "string")
+                                     :render (lambda (args value)
+                                               (declare (ignore args value))
+                                               (vector)))
+                       :execute (lambda (args exec) (declare (ignore args exec)) "x")))))

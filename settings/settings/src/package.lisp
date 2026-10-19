@@ -75,6 +75,13 @@
    #:settings-path-op-path
    #:settings-path-op-value
    ;; structural secret redaction
+   #:plain-config
+   #:plain-schema
+   #:volatile-form
+   #:project-form
+   #:is-volatile-path
+   #:settings-volatile-p
+   #:settings-volatile-value
    #:redact-secrets
    #:redacted-value-value
    #:redacted-value-secrets
@@ -84,6 +91,19 @@
    #:settings
    #:settings-register
    #:settings-install-section
+   #:section-from-json
+   #:document-from-json
+   #:document-to-json
+   #:file-layer-reconcile-action
+   #:file-layer-rendered-document
+   #:create-exclusive-file
+   #:+legacy-section-entries+
+   #:legacy-section-entry
+   #:legacy-import-plan
+   #:legacy-import-kept-p
+   #:legacy-imported-path
+   #:+legacy-document-names+
+   #:legacy-import-outcome
    #:settings-describe
    #:settings-get
    #:settings-update
@@ -100,4 +120,13 @@
    #:settings-scope-get
    #:settings-scope-watch
    #:settings-scope-update
-   #:settings-scope-replace))
+   #:settings-scope-replace   #:settings-file
+   #:settings-file-filename
+   #:settings-file-text
+   #:+file-provider-config-schema+
+   #:resolve-file-document
+   #:read-file-document
+   #:parse-file-document
+   #:legacy-documents-present
+   #:import-legacy-document
+))

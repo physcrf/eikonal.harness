@@ -285,3 +285,75 @@
                   (getf result :answers)))
         (is (same intent
                   (getf (aref (getf (first (funcall seen)) :questions) 1) :intent)))))))
+;;; ---------------------------------------------------------------------------
+;;; The foreground wait
+;;; ---------------------------------------------------------------------------
+
+(test a-timed-wait-answers-the-batch-that-arrives
+  (let* ((ctx (mounted-with-registry))
+         (agent (stub-agent "a")))
+    (agent-registry-enter (registry-of ctx) agent nil)
+    (let ((service (service-of ctx)))
+      (register-answerer ctx (nth-value 0 (make-provider "yes")))
+      (let ((result (user-question-service-ask-timed
+                     service (questions-request :agent agent) "c1" 1000)))
+        (is (equal '("yes")
+                   (coerce (getf (aref (getf result :answers) 0) :selected) 'list)))
+        ;; The wait is gone once the call settles.
+        (is (null (timed-wait-registered-p service agent "c1")))))))
+
+(test a-timed-wait-without-an-answerer-answers-pending
+  (let* ((ctx (mounted-with-registry))
+         (agent (stub-agent "a")))
+    (agent-registry-enter (registry-of ctx) agent nil)
+    (let ((result (user-question-service-ask-timed (service-of ctx)
+                                                   (questions-request :agent agent) "c2" 1000)))
+      (is (equal '(:pending t :call-id "c2") result)))))
+
+(test a-foreground-timeout-refusal-answers-pending
+  (let* ((ctx (mounted-with-registry))
+         (agent (stub-agent "a")))
+    (agent-registry-enter (registry-of ctx) agent nil)
+    (context-on ctx 'user-questions/request
+                (lambda (request next)
+                  (declare (ignore request next))
+                  (error (make-condition 'user-question-error
+                                         :code "ASK_TIMED_OUT"
+                                         :message "the countdown ended"))))
+    (is (equal '(:pending t :call-id "c3")
+               (user-question-service-ask-timed (service-of ctx)
+                                                (questions-request :agent agent) "c3" 1000)))))
+
+(test an-invalid-or-duplicate-timed-wait-is-refused
+  (let* ((ctx (mounted-with-registry))
+         (agent (stub-agent "a"))
+         (service (service-of ctx)))
+    (agent-registry-enter (registry-of ctx) agent nil)
+    (dolist (bad (list 0 -1 1.5 2147483648))
+      (is (equal "BAD_TIMEOUT"
+                 (ask-code (lambda ()
+                             (user-question-service-ask-timed
+                              service (questions-request :agent agent) "c4" bad))))))
+    ;; A registered wait refuses the second call for the same id.
+    (setf (gethash "c4" (dsh.interaction.user-questions::%waits-of service agent))
+          (dsh.interaction.user-questions::%make-timed-question-wait
+           :call-id "c4" :timeout-ms 1000))
+    (is (equal "DUPLICATE_WAIT"
+               (ask-code (lambda ()
+                           (user-question-service-ask-timed
+                            service (questions-request :agent agent) "c4" 1000)))))))
+
+(test an-other-refusal-passes-through-a-timed-wait
+  (let* ((ctx (mounted-with-registry))
+         (agent (stub-agent "a")))
+    (agent-registry-enter (registry-of ctx) agent nil)
+    (context-on ctx 'user-questions/request
+                (lambda (request next)
+                  (declare (ignore request next))
+                  (error (make-condition 'user-question-error
+                                         :code "BAD_INTENT"
+                                         :message "bad intent"))))
+    (is (equal "BAD_INTENT"
+               (ask-code (lambda ()
+                           (user-question-service-ask-timed
+                            (service-of ctx) (questions-request :agent agent) "c5" 1000)))))))

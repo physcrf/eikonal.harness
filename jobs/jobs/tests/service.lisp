@@ -117,3 +117,29 @@ contract only (ids, snapshots, authorization-shaped signatures)."))
                         (lambda () (cordis:fiber-await fiber))))
     ;; A refused load registers nothing.
     (is (null (cordis:context-get ctx +jobs-service-name+)))))
+; ---------------------------------------------------------------------------
+;;; The archive admission
+;;;
+
+(defclass snapshot-list-registry (stub-job-registry)
+  ((snapshots :initarg :snapshots :initform '() :reader snapshot-list-registry-snapshots))
+  (:documentation "A registry whose listing answers the snapshots it was given."))
+
+(defmethod job-registry-list ((registry snapshot-list-registry) &optional caller)
+  (declare (ignore caller))
+  (snapshot-list-registry-snapshots registry))
+
+(test only-unsettled-jobs-the-session-owns-are-reported
+  (let* ((snapshots (list (list :id "bash-1" :owner-session "s1" :status :running :label "sleep 60")
+                          (list :id "bash-2" :owner-session "s1" :status :stopping :label nil)
+                          (list :id "bash-3" :owner-session "s1" :status :completed :label "done")
+                          (list :id "bash-4" :owner-session "s2" :status :running :label "other")
+                          (list :id "bash-5" :owner-session nil :status :running :label "unowned")))
+         (registry (make-instance 'snapshot-list-registry
+                                  :ctx (cordis:make-context)
+                                  :snapshots snapshots)))
+    (is (equal '("bash-1" "bash-2")
+               (mapcar #'job-snapshot-id (running-jobs registry "s1"))))
+    ;; The activity items name the job and, when it has one, its label.
+    (is (equal '((:id "bash-1" :label "sleep 60") (:id "bash-2"))
+               (job-activity-items registry "s1")))))

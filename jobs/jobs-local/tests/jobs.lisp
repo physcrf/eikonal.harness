@@ -1129,3 +1129,50 @@
       (cordis:fiber-dispose fiber)
       ;; stopping (teardown cancel), settlement, then the final empty set.
       (is (equal (list nil nil nil) seen)))))
+;;; ---------------------------------------------------------------------------
+;;; The live progress line
+;;;
+
+(test a-progress-line-is-visible-while-running-and-cleared-at-settlement
+  (let* ((ctx (harness))
+         (jobs (registry-of ctx)))
+    (multiple-value-bind (owner owner-fiber) (stub-agent ctx "owner")
+      (register-agent ctx owner)
+      (let* ((p (producer :owner owner))
+             (id (job-registry-start jobs (getf p :spec))))
+        (is (null (getf (job-registry-get jobs id owner) :progress)))
+        (job-registry-update-progress jobs id "3/10 files")
+        (is (equal "3/10 files" (getf (job-registry-get jobs id owner) :progress)))
+        (producer-settle p (list :status :completed :detail "done"))
+        (is (null (getf (job-registry-get jobs id owner) :progress)))
+        (is (equal "done" (getf (job-registry-get jobs id owner) :detail)))
+        (job-registry-update-progress jobs id "4/10 files")
+        (is (null (getf (job-registry-get jobs id owner) :progress)))
+        (dispose-agent-scope owner-fiber)))))
+
+;;; ---------------------------------------------------------------------------
+;;; The producer face a starter receives
+;;;
+
+(test a-starter-that-opts-in-receives-its-id-and-writers
+  (let* ((ctx (harness))
+         (jobs (registry-of ctx)))
+    (multiple-value-bind (owner owner-fiber) (stub-agent ctx "owner")
+      (register-agent ctx owner)
+      (let* ((seen nil)
+             (completion (make-job-completion))
+             (spec (list :kind "bash" :label "sleep 1" :owner owner
+                         :output-limit-bytes 4096
+                         :handle t
+                         :run (lambda (handle)
+                                (setf seen handle)
+                                (list :cancel (lambda (&optional reason)
+                                                (declare (ignore reason)))
+                                      :done completion)))))
+        (let ((id (job-registry-start jobs spec)))
+          (is (equal id (getf seen :id)))
+          (funcall (getf seen :update-progress) "halfway")
+          (is (equal "halfway" (getf (job-registry-get jobs id owner) :progress)))
+          ;; Settle before teardown, which would otherwise wait on the producer.
+          (job-completion-settle completion (list :status :completed))
+          (dispose-agent-scope owner-fiber))))))
