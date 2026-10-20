@@ -183,7 +183,7 @@ turn boundary, which is the zero a fresh session starts from."
                                :request-surface-generation
                                (surface-manager-content-generation (session-surface session)))))
     (let* ((dispatch (agent-events loop-ctx agent))
-           (scope (create-scope loop-ctx agent))
+           (scope (create-scope loop-ctx agent :auto-isolate t))
            (ctx (scope-ctx scope)))
       (setf (%agent-dispatch agent) dispatch
             (%agent-scope agent) scope
@@ -343,7 +343,7 @@ inbox insertion."
                     (cordis:context-get (%agent-loop-ctx agent)
                                         eikonal.harness.core.system-prompt:+system-prompt-service-name+)
                     (%agent-loop-ctx agent)
-                    (assemble-context-for agent signal))))
+                    (assemble-context-for agent signal turn step))))
     (%throw-if-aborted signal)
     (let* ((sections (render-context-sections assembly))
            (context (runtime-context-projection-project
@@ -391,6 +391,11 @@ inbox insertion."
     (let ((turn (1+ (getf phase :turn))))
       (handler-case (session-append session :turn/start (list :turn turn))
         (error (condition) (%throw-error agent condition)))
+      ;; The durable `turn/start' row is for replay; this notification is for
+      ;; plugins that only want a live turn boundary.  A listener failure is
+      ;; contained (no error bucket), so it cannot change the turn.
+      (agent-dispatch-emit (%agent-dispatch agent) :agent/turn-start
+                           (list :agent agent :turn turn :signal signal))
       (setf (getf phase :turn) turn)
       (let ((turn-ends nil)
             (target :next-turn))
@@ -467,7 +472,11 @@ inbox insertion."
                       (%throw-error agent condition)))))
             (handler-case (session-append session :turn/end
                                           (list :turn turn :reason turn-ends))
-              (error (condition) (%throw-error agent condition))))
+              (error (condition) (%throw-error agent condition)))
+            ;; The matching live boundary.  REASON is the same plist the durable
+            ;; row carries (`:kind :completed/:aborted/:error/:max-tokens').
+            (agent-dispatch-emit (%agent-dispatch agent) :agent/turn-end
+                                 (list :agent agent :turn turn :reason turn-ends)))
           (unless (inbox-has-pending-p (agent-inbox agent))
             (return-from %turn nil)))
         (setf (getf phase :signal) (make-abort-signal)

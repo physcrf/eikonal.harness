@@ -1,21 +1,27 @@
-;;;; contract.lisp --- the in-process turn API a co-resident host uses
+;;;; suite.lisp --- the shared turn API's contract
+;;;;
+;;;; These checks pin the embedding surface a co-resident host depends on: the
+;;;; exported names really are functions, and preset validation states what it
+;;;; accepts and refuses.  The turn itself (tree + agent + model) is exercised by
+;;;; BOOT/MINIMAL-DRIVER/TESTS, which drives this same API through a scripted
+;;;; adapter; here the checks need no tree.
 
-(in-package #:eikonal.harness.boot.minimal-driver/tests)
+(in-package #:eikonal.harness.boot.turn/tests)
 
-(in-suite minimal-driver-suite)
+(def-suite turn-suite
+  :description "The shared turn API: its exports and preset validation.")
 
-;;; The editor next door drives a turn by calling these two functions in the same
-;;; image.  They were reachable only through `::', which made every rename a
-;;; silent breaking change for that host.  These checks pin the export.
+(in-suite turn-suite)
 
-(test the-in-process-turn-api-is-exported
-  (dolist (name '("RUN-TURN" "TURN-TRANSCRIPT"))
+(test the-embedding-api-is-exported
+  (dolist (name '("NORMALIZE-AGENT-PRESET" "CREATE-AGENT" "RESUME-AGENT"
+                  "RUN-TURN" "TURN-TRANSCRIPT" "SESSION-ANSWER"))
     (multiple-value-bind (symbol status)
-        (find-symbol name '#:eikonal.harness.boot.minimal-driver)
+        (find-symbol name '#:eikonal.harness.boot.turn)
       (is (not (null symbol)))
-      (is (eq status :external)))
-    ;; An exported name is only a contract if it also names a function.
-    (is (fboundp (find-symbol name '#:eikonal.harness.boot.minimal-driver)))))
+      (is (eq status :external))
+      ;; An exported name is only a contract if it also names a function.
+      (is (fboundp symbol)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The main agent's preset
@@ -25,14 +31,14 @@
 
 (test an-absent-preset-leaves-the-deployment-route-alone
   ;; NIL must reproduce exactly what the driver passed before presets existed.
-  (let ((normalized (eikonal.harness.boot.minimal-driver:normalize-agent-preset nil +config+)))
+  (let ((normalized (normalize-agent-preset nil +config+)))
     (is (null (getf normalized :id)))
     (is (null (getf normalized :meta)))
     (is (equal (list :provider "deepseek" :model "deepseek-chat")
                (getf normalized :options)))))
 
 (test a-preset-overrides-the-route-and-records-its-id
-  (let ((normalized (eikonal.harness.boot.minimal-driver:normalize-agent-preset
+  (let ((normalized (normalize-agent-preset
                      (list :id "standard" :model "deepseek-reasoner" :max-tokens 4096)
                      +config+)))
     (is (equal "standard" (getf normalized :id)))
@@ -46,19 +52,31 @@
 (test a-preset-must-state-an-id
   (is (search "must state a non-empty :id string"
               (eikonal.harness.util.test-support:refusal-of
-               (lambda () (eikonal.harness.boot.minimal-driver:normalize-agent-preset
-                           (list :model "m") +config+)))))
+               (lambda () (normalize-agent-preset (list :model "m") +config+)))))
   (is (search "must state a non-empty :id string"
               (eikonal.harness.util.test-support:refusal-of
-               (lambda () (eikonal.harness.boot.minimal-driver:normalize-agent-preset
-                           (list :id 42) +config+))))))
+               (lambda () (normalize-agent-preset (list :id 42) +config+))))))
 
 (test an-unknown-preset-key-is-refused-by-name
   ;; A typo must fail here, not by silently leaving the model on the wrong route.
   (let ((message (eikonal.harness.util.test-support:refusal-of
-                  (lambda () (eikonal.harness.boot.minimal-driver:normalize-agent-preset
+                  (lambda () (normalize-agent-preset
                               (list :id "standard" :temprature 0.2) +config+)))))
     ;; The report prints symbols the way the reader does, so the comparison is case-insensitive.
     (let ((folded (string-upcase message)))
       (is (search ":TEMPRATURE IS NOT ONE OF" folded))
       (is (search ":REASONING-EFFORT" folded)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Entry point
+;;; ---------------------------------------------------------------------------
+
+(defun run-tests ()
+  "Run the suite and signal a failure when anything failed."
+  (let ((results (run 'turn-suite)))
+    (explain! results)
+    (let ((passed (results-status results)))
+      (format t "~&~:[FAILED~;PASSED~]: Harness turn API~%" passed)
+      (unless passed
+        (error "The harness turn API test suite failed."))
+      passed)))

@@ -1,0 +1,51 @@
+(defsystem "eikonal.harness.boot.minimal"
+  :description "The minimal profile: the tree it mounts, its configuration, and its lifetime"
+  :long-description
+  "The portable subset of `packages/bundle/sdk-minimal` as this port mounts it,
+with none of the process host.
+
+TREE.LISP builds the rows as Lisp data and writes them to a file for
+EIKONAL.HARNESS.BOOT.APP-BOOT.  CONFIG.LISP resolves the start options and the
+environment into the values those rows need (RESOLVE-CONFIG), mounts the file
+(BOOT-TREE), and tears both down (DISPOSE-TREE).  ERRORS.LISP carries the one
+refusal they all share.
+
+This system opens no socket, reads no terminal, and does not load the SBCL POSIX
+layer.  BOOT/MINIMAL-DRIVER is the host that serves the profile from a process;
+an editor in the same image depends on this system and on BOOT/TURN only."
+  :version "0.1.0"
+  :license "MIT"
+  :depends-on ("cordis"
+               "cordis-timer"
+               "eikonal.harness.boot.app-boot"
+               "eikonal.harness.core.agent"
+               "eikonal.harness.core.agent-loop"
+               "eikonal.harness.core.session"
+               "eikonal.harness.core.system-prompt"
+               "eikonal.harness.core.tools"
+               ;; The main Agent joins the deployment's live preset composition
+               ;; before publication, so BOOT-TREE's caller needs the registry.
+               "eikonal.harness.preset.agent-preset-registry"
+               "eikonal.harness.llm.deepseek-llm-api-extensions"
+               "eikonal.harness.llm.llm"
+               "eikonal.harness.llm.llm-retry"
+               "eikonal.harness.llm.llm-deepseek"
+               "eikonal.harness.sandbox.sandbox-policy"
+               "eikonal.harness.session.session-projection"
+               "eikonal.harness.shell.tool-bash-persistent"
+               "eikonal.harness.subprocess.subprocess-local"
+               "eikonal.harness.terminal.terminal"
+               "eikonal.harness.terminal.terminal-bash"
+               "eikonal.harness.util.crypto"
+               ;; TREE.LISP names the HTTP transport as a symbol the llm row reads
+               ;; back from the data file, so the package has to exist at read time.
+               "eikonal.harness.util.http"
+               "eikonal.harness.util.json"
+               "uiop")
+  :serial t
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "errors")
+                             (:file "tree")
+                             (:file "config")))))

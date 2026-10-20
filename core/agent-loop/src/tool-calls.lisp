@@ -276,7 +276,8 @@ started calls keep their `tool/call' rows and no results, which is exactly what 
 failure leaves, and the session stays replayable.  Answers T for a settled
 dispatch, NIL for the timeout."
                (multiple-value-bind (report presentp)
-                   (dispatch-pool-try-receive channel)
+                   (dispatch-pool-try-receive
+                    channel (dispatch-pool-timeout-seconds pool))
                  (if (not presentp)
                      (progn
                        (dump-all-thread-backtraces)
@@ -284,7 +285,7 @@ dispatch, NIL for the timeout."
                          (setf failure
                                (make-condition
                                 'dispatch-timeout-error
-                                :seconds *dispatch-timeout-seconds*
+                                :seconds (dispatch-pool-timeout-seconds pool)
                                 :call-ids
                                 (loop for index from 0 below count
                                       when (aref stages index)

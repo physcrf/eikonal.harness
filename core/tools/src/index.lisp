@@ -491,7 +491,11 @@ The tool schema advertises the wire spelling — the model sends \"workspace-wri
          :max-parallel-sub-calls
          (schemastery:schema-default
           (schemastery:schema-min (schemastery:schema-natural) 1)
-          10)))
+          10)
+         :max-tool-retry-attempts
+         (schemastery:schema-default
+          (schemastery:schema-min (schemastery:schema-natural) 0)
+          1)))
   "The plugin's configuration shape: the presentation mode and the overlap cap.
 
 `MODE' states no schema default beyond the schema's own `:NATIVE', so a deployment
@@ -784,6 +788,10 @@ the port's own signal, and the disposer is what reaches that quiescence."
      (layers :initform nil :accessor %layers)
      (default-mode :initform :native :accessor %default-mode)
      (max-parallel-sub-calls :initform 10 :accessor %max-parallel-sub-calls)
+     ;; Per-deployment retry budget; see RECOVERY.LISP.  A global special keeps
+     ;; the restart's default reachable from a caller outside the registry, but
+     ;; the registry's value is what the retry restart consults.
+     (max-retry-attempts :initform 1 :accessor %max-retry-attempts)
      ;; The automatic recovery policy: called with the original condition and
      ;; the execution before TOOL-CALL-FAILED is signalled.  The default retries
      ;; only a tool that declared the failure retryable; NIL disables automation
@@ -800,6 +808,10 @@ Scoped registrations shadow globals; one visibility resolver feeds presentation,
 lookup, and dispatch.  The prompt registry is a mandatory injection because every
 deployment registers at least the native wire provider, and a non-native mode
 registers two sections besides.")
+
+(defun tool-runtime-max-retry-attempts (registry)
+  "REGISTRY's retry budget: how many times RETRY-TOOL-CALL may rerun a body."
+  (%max-retry-attempts registry))
 
 (defun tool-runtime-recovery-policy (registry)
   "REGISTRY's automatic recovery policy, or NIL when it has none.
@@ -868,6 +880,8 @@ once."
           (%default-mode registry) (or (getf config :mode) :native)
           (%max-parallel-sub-calls registry)
           (%resolve-max-parallel-sub-calls (getf config :max-parallel-sub-calls))
+          (%max-retry-attempts registry)
+          (or (getf config :max-tool-retry-attempts) 1)
           (%layers registry)
           (make-scoped-layers #'make-tool-layer
                               ;; The change notification is deliberately
@@ -1768,7 +1782,7 @@ handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
                  (retry-tool-call (&optional reason)
                    :report "Retry this tool call"
                    (declare (ignore reason))
-                   (if (>= number *max-tool-retry-attempts*)
+                   (if (>= number (%max-retry-attempts registry))
                        (%error-result
                         (make-condition 'tool-retry-exhausted-error
                                         :tool-name (getf exec :name)

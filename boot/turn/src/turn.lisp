@@ -1,140 +1,29 @@
-;;;; deployment.lisp --- the deployment a transport drives, and one turn on it
+;;;; turn.lisp --- one agent, one turn, and the transcript it appended
 ;;;;
-;;;; A driver owns a deployment; a transport only drives it.  That is why the
-;;;; mount lives here rather than in the socket: SERVER.LISP and TERMINAL.LISP
-;;;; both boot through BOOT-TREE, and only the first of them opens a port.
-;;;;
-;;;; RUN-TURN drives one turn on one agent, and TURN-TRANSCRIPT reads back what
-;;;; that turn appended.  The transcript comes from the session's derived history
-;;;; once the turn settles rather than from a listener on the provider's stream:
-;;;; this port has no event loop to deliver a listener on, and the price is that
-;;;; a surface shows a turn whole instead of token by token.
+;;;; The embedding surface both profile drivers share.  A host that lives in the
+;;;; same image (an editor's chat panel, a notebook cell) owns a tree booted from
+;;;; BOOT/MINIMAL or BOOT/STANDARD-DRIVER and drives turns through this system;
+;;;; the socket in BOOT/MINIMAL-DRIVER uses the same functions, so a surface and
+;;;; the wire cannot disagree about what "one turn" means.
 ;;;;
 ;;;; Differently from the original:
-;;;;
-;;;;   The configuration is one plist, and its defaults are stated here
-;;;;     Upstream applies user patches over a bundle and lets expressions read the
-;;;;     environment.  `%RESOLVE-CONFIG' is the one place this port turns START
-;;;;     options and the environment into the values the rows and the agent need,
-;;;;     so the socket and the terminal cannot disagree about them.
 ;;;;
 ;;;;   The transcript is read from the session, not from the run's stream
 ;;;;     `packages/bundle/headless' subscribes to the provider's live stream and
 ;;;;     writes reasoning deltas as they arrive.  The readers here take the
-;;;;     settled history instead, which is the same history the JSON-RPC answer is
-;;;;     derived from, so a surface has one source of truth rather than two.
+;;;;     settled history instead, which is the same history the JSON-RPC answer
+;;;;     is derived from, so a surface has one source of truth rather than two.
+;;;;
+;;;;   An agent is created and disposed explicitly
+;;;;     Upstream's bundle owns the agent for the life of the process.  Here
+;;;;     CREATE-AGENT answers the dispose function with the agent, so a host that
+;;;;     keeps the agent's identity for a later resume can release it without
+;;;;     disposing the tree.
 
-(in-package #:eikonal.harness.boot.minimal-driver)
-
-(defparameter +bin-name+ "eikonal.harness.boot.minimal-driver"
-  "The diagnostic prefix every boot failure from this driver carries.")
-
-;;; ---------------------------------------------------------------------------
-;;; The driver configuration
-;;; ---------------------------------------------------------------------------
-
-(defun %cwd-string ()
-  "The working directory as a string without a trailing separator."
-  (let ((name (namestring (uiop:getcwd))))
-    (if (> (length name) 1) (string-right-trim "/" name) name)))
-
-(defun %config-merge (base overrides)
-  "BASE with each key of OVERRIDES replaced in place.
-
-GETF reads a key's first occurrence, so a key stated twice would keep the base
-value; replacing in place is what makes an override visible."
-  (let ((result (copy-list base)))
-    (loop for (key value) on overrides by #'cddr
-          do (setf (getf result key) value))
-    result))
-
-(defun %parse-context-window (text)
-  "TEXT as a positive integer, or NIL when it states nothing.
-
-The original reads `Number(process.env.DSH_CONTEXT_WINDOW ?? 1000000)', so a value
-that is not a number is a misconfiguration rather than a variable to ignore; the
-whole string has to be the number, which is what makes `1000000x' a refusal."
-  (when (and text (plusp (length text)))
-    (multiple-value-bind (value end) (parse-integer text :junk-allowed t)
-      (unless (and value (= end (length text)) (plusp value))
-        (error 'driver-config-error :name :context-window))
-      value)))
-
-(defun resolve-config (options)
-  "The resolved driver configuration for the START options plist OPTIONS.
-
-The workspace defaults to the working directory, the port to 0 (an ephemeral
-port), the provider and model to this port's llm-deepseek defaults, the
-credential reference to `DEEPSEEK_API_KEY', and the endpoint to whatever
-`DEEPSEEK_BASE_URL' states (omitted when it states nothing, so llm-deepseek's own
-default applies).  `:CONFIG-OVERRIDES' is merged over all of it, then validated.
-An override may also state `:PROTOCOL' (`:messages' or `:chat-completions') and,
-to point llm-deepseek at a local endpoint, a `:BASE-URL'."
-  (let* ((config (list :workspace (or (getf options :workspace) (%cwd-string))
-                       :port (or (getf options :port) 0)
-                       :provider +default-provider+
-                       :model +default-model+
-                       :api-key-env +default-api-key-env+
-                       :base-url (uiop:getenv +base-url-env+)
-                       :system-prompt (uiop:getenv +system-prompt-env+)
-                       :context-window (%parse-context-window
-                                        (uiop:getenv +context-window-env+))))
-         (config (%config-merge config (getf options :config-overrides))))
-    (unless (and (stringp (getf config :workspace))
-                 (plusp (length (getf config :workspace))))
-      (error 'driver-config-error :name :workspace))
-    (unless (and (integerp (getf config :port)) (<= 0 (getf config :port) 65535))
-      (error 'driver-config-error :name :port))
-    (dolist (name '(:provider :model :api-key-env))
-      (unless (and (stringp (getf config name)) (plusp (length (getf config name))))
-        (error 'driver-config-error :name name)))
-    (when (getf config :base-url)
-      (unless (stringp (getf config :base-url))
-        (error 'driver-config-error :name :base-url)))
-    ;; The persona may be absent (the row supplies the original's sentence), but a
-    ;; stated one must be text: an empty string is a stated, empty persona.
-    (when (getf config :system-prompt)
-      (unless (stringp (getf config :system-prompt))
-        (error 'driver-config-error :name :system-prompt)))
-    (when (getf config :context-window)
-      (unless (and (integerp (getf config :context-window))
-                   (plusp (getf config :context-window)))
-        (error 'driver-config-error :name :context-window)))
-    (when (getf config :protocol)
-      (unless (member (getf config :protocol) '(:messages :chat-completions))
-        (error 'driver-config-error :name :protocol)))
-    config))
+(in-package #:eikonal.harness.boot.turn)
 
 ;;; ---------------------------------------------------------------------------
-;;; Booting and disposing the tree
-;;; ---------------------------------------------------------------------------
-
-(defun boot-tree (config)
-  "Mount the minimal tree for CONFIG and answer (VALUES CTX TREE-PATH).
-
-A tree that fails to mount removes the file it was written to before signalling,
-so a failed boot leaves no generated file behind."
-  (let ((path (write-tree-file config)))
-    (values (handler-case (eikonal.harness.boot.app-boot:boot +bin-name+ path)
-              (error (condition)
-                (ignore-errors (delete-file path))
-                (error condition)))
-            path)))
-
-(defun dispose-tree (ctx path)
-  "Dispose CTX, remove the tree file PATH, and answer T.
-
-Disposal is idempotent and a failure in either step cannot strand the other, so a
-teardown that is called twice, or on a half-built deployment, still answers T."
-  (when ctx
-    (handler-case (cordis:fiber-dispose (cordis:context-fiber ctx))
-      (error () nil)))
-  (when (and path (uiop:file-exists-p path))
-    (ignore-errors (delete-file path)))
-  t)
-
-;;; ---------------------------------------------------------------------------
-;;; One turn
+;;; The main agent's preset
 ;;; ---------------------------------------------------------------------------
 
 (eikonal.harness.util.closed-set:define-closed-set +agent-preset-keys+ agent-preset-key-p
@@ -171,6 +60,10 @@ driver passed before presets existed, so an unpresetted caller is unchanged."
                             (loop for key in '(:reasoning-effort :max-tokens)
                                   when (member key preset)
                                     append (list key (getf preset key))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; One agent
+;;; ---------------------------------------------------------------------------
 
 (defun create-agent (ctx config cwd &optional id &key preset)
   "Create one agent under CTX for CONFIG and answer (VALUES AGENT ID DISPOSE).
@@ -214,7 +107,7 @@ without the registry (the minimal tree) keeps the preset's route-and-identity me
     (values (getf handle :agent) id (getf handle :dispose))))
 
 (defun resume-agent (ctx config id &key preset)
-  "Resume one persisted agent under CTX for CONFIG and answer (VALUES AGENT ID).
+  "Resume one persisted agent under CTX for CONFIG and answer (VALUES AGENT ID DISPOSE).
 
 ID names the session log to open for write; it is the identity CREATE-AGENT
 answers.  The persisted log is the source of the conversation, so a host that
@@ -249,15 +142,31 @@ does; the persisted session's own event history is restored independently."
                              nil))))))
     (values (getf handle :agent) id (getf handle :dispose))))
 
+;;; ---------------------------------------------------------------------------
+;;; One turn
+;;; ---------------------------------------------------------------------------
+
 (defun run-turn (agent prompt)
   "Send PROMPT to AGENT as one user message, drive the turn, and answer its session.
 
 A driver's wake-up is synchronous in this port, so the turn has run to its end by
-the time this returns."
+the time this returns.
+
+The second value is the last `turn/end' reason, or NIL when the turn never closed
+one.  A synchronous driver contains failures at its boundary, so the session
+alone cannot tell a caller whether the turn completed, errored, or was aborted;
+a host that wants to distinguish them reads this value instead of guessing from
+the transcript."
   (agent-followup agent
                   (create-user-message (vector (list :type :text :text prompt))
                                        (list :kind :user)))
-  (agent-session agent))
+  (let* ((session (agent-session agent))
+         (events (eikonal.harness.core.session:session-events session)))
+    (values session
+            (loop for index from (1- (length events)) downto 0
+                  for event = (aref events index)
+                  when (eq (eikonal.harness.core.session:event-type event) :turn/end)
+                    return (eikonal.harness.core.session:event-data event)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading a turn back
@@ -284,8 +193,15 @@ hold only a tool call, so its text is not the turn's answer."
                (return))
     (if found (%message-text found) "")))
 
-(defun turn-transcript (session since)
+(defun turn-transcript (session since &key since-seq)
   "The rows SESSION's history gained from message index SINCE, oldest first.
+
+SINCE-SEQ, when true, reads SINCE as a durable event seq instead of a message
+index.  That is the stable cursor: a surface replacement (compaction) rebuilds
+the derived history and shifts every message index after the replaced span,
+while a newly appended message keeps the seq it was logged with.  A host that
+holds the event count from before the turn must use this form, or a compaction
+in the middle of the turn makes it project the wrong rows.
 
 A row is a plist whose `:KIND' is `:reasoning', `:text', `:tool-call' (`:NAME' and
 `:ARGUMENTS'), or `:tool-result' (`:TEXT' and `:IS-ERROR'), so a surface renders
@@ -302,29 +218,34 @@ A `:text' row also carries `:FINAL': true when its assistant message has no
 tool-call block, meaning it is the step's own answer rather than narration
 between tool calls.  A surface that only blows up the final answers (eikonal's
 chat panel) reads it to fold everything between them."
-  (let ((messages (session-derive-messages session))
-        (rows '()))
+  (let* ((entries (eikonal.harness.core.session:session-derive-message-entries session))
+         (messages (if since-seq
+                       (loop for (seq . message) in entries
+                             when (>= seq since)
+                               collect message)
+                       (mapcar #'cdr (nthcdr (min since (length entries)) entries))))
+         (rows '()))
     (flet ((row (&rest fields) (push fields rows)))
-      (loop for index from since below (length messages)
-            for message = (aref messages index)
-            for has-tool-calls = (loop for block across (message-content message)
-                                       thereis (eq (content-block-type block) :tool-call))
-            do (if (eq (message-role message) :tool)
-                   (row :kind :tool-result
-                        :text (%message-text message)
-                        :is-error (not (null (getf message :is-error))))
-                   (loop for block across (message-content message)
-                         do (case (content-block-type block)
-                              (:reasoning
-                               (row :kind :reasoning
-                                    :text (content-block-text block)))
-                              (:text
-                               (when (eq (message-role message) :assistant)
-                                 (row :kind :text
-                                      :final (not has-tool-calls)
-                                      :text (content-block-text block))))
-                              (:tool-call
-                               (row :kind :tool-call
-                                    :name (content-block-name block)
-                                    :arguments (content-block-arguments block))))))))
+      (dolist (message messages)
+        (let ((has-tool-calls
+                (loop for block across (message-content message)
+                      thereis (eq (content-block-type block) :tool-call))))
+          (if (eq (message-role message) :tool)
+              (row :kind :tool-result
+                   :text (%message-text message)
+                   :is-error (not (null (getf message :is-error))))
+              (loop for block across (message-content message)
+                    do (case (content-block-type block)
+                         (:reasoning
+                          (row :kind :reasoning
+                               :text (content-block-text block)))
+                         (:text
+                          (when (eq (message-role message) :assistant)
+                            (row :kind :text
+                                 :final (not has-tool-calls)
+                                 :text (content-block-text block))))
+                         (:tool-call
+                          (row :kind :tool-call
+                               :name (content-block-name block)
+                               :arguments (content-block-arguments block)))))))))
     (nreverse rows)))

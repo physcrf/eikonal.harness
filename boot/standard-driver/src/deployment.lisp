@@ -109,8 +109,12 @@ the whole declaration; MAIN reports it, and the suite pins the loader's created
 set to it."
   (length (flatten-rows (tree-rows config))))
 
-(defun write-tree-file (config)
+(defun write-tree-file (config &key extra-rows)
   "Write TREE-ROWS for CONFIG to a fresh file and answer its namestring.
+
+EXTRA-ROWS is appended after the profile's own rows; see the minimal profile's
+WRITE-TREE-FILE for why this is the composition seam rather than editing the
+profile.
 
 The file is written with `*print-readably*' bound, so a workspace path holding
 reader syntax round-trips, and it is read back by EIKONAL.HARNESS.BOOT.APP-BOOT:BOOT in the
@@ -124,17 +128,22 @@ loader's expression package with `*read-eval*' off."
                               :if-does-not-exist :create
                               :external-format :utf-8)
       (let ((*print-readably* t))
-        (prin1 (tree-rows config) out)
+        (prin1 (append (tree-rows config) (copy-list extra-rows)) out)
         (terpri out)))
     (namestring path)))
 
-(defun boot-tree (config)
+(defun boot-tree (config &key extra-rows patches)
   "Mount the standard tree for CONFIG and answer (VALUES CTX TREE-PATH).
+
+EXTRA-ROWS is appended to the profile's rows, PATCHES is passed to APP-BOOT:BOOT.
+A co-resident host adds a plugin that way instead of editing TREE-ROWS; the
+profile stays the default composition.
 
 A tree that fails to mount removes the file it was written to before signalling,
 so a failed boot leaves no generated file behind."
-  (let ((path (write-tree-file config)))
-    (values (handler-case (eikonal.harness.boot.app-boot:boot +bin-name+ path)
+  (let ((path (write-tree-file config :extra-rows extra-rows)))
+    (values (handler-case
+                (eikonal.harness.boot.app-boot:boot +bin-name+ path :patches patches)
               (error (condition)
                 (ignore-errors (delete-file path))
                 (error condition)))

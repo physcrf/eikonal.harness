@@ -93,18 +93,29 @@ CARRIERS are the special variables each submission snapshots.  KERNEL is NIL unt
 the first concurrent group asks for one, which is why an agent that never runs a
 parallel tool never pays for a thread."
   (limit nil :type (or null function))
+  ;; A thunk, for the same reason LIMIT is one: a settings change must cap the
+  ;; next group without rebuilding the pool.
+  (timeout nil :type (or null function))
   (carriers +dispatch-carriers+ :type list)
   (lock (dsh-threads:make-mutex :name "dsh agent-loop dispatch pool") :read-only t)
   (kernel nil))
 
-(defun make-dispatch-pool (&key limit (carriers +dispatch-carriers+))
-  "A worker pool whose concurrency cap is read by calling LIMIT.
+(defun make-dispatch-pool (&key limit timeout (carriers +dispatch-carriers+))
+  "A worker pool whose concurrency cap and dispatch timeout are thunks.
 
 LIMIT defaults to the deployment default, so a pool built outside the service
-still bounds a group the way an unconfigured deployment does."
+still bounds a group the way an unconfigured deployment does.  TIMEOUT defaults
+to `*DISPATCH-TIMEOUT-SECONDS*'."
   (%make-dispatch-pool
    :limit (or limit (lambda () +default-max-parallel-tool-calls+))
+   :timeout (or timeout (lambda () *dispatch-timeout-seconds*))
    :carriers carriers))
+
+(defun dispatch-pool-timeout-seconds (pool)
+  "POOL's current dispatch timeout in seconds; the global default when POOL is NIL."
+  (if pool
+      (funcall (%pool-timeout pool))
+      *dispatch-timeout-seconds*))
 
 (defun %pool-kernel-of (pool)
   "POOL's kernel, built the first time a group asks for one.

@@ -113,7 +113,7 @@ plugin runtime record, exactly as the original's module-level `scope()' does."
   (declare (ignore ctx config))
   nil)
 
-(defun create-scope (ctx key &key parent)
+(defun create-scope (ctx key &key parent auto-isolate)
   "Mint a scope under CTX, answering its SCOPE record.
 
 KEY is the opaque identity used for listener routing; PARENT, when supplied,
@@ -123,6 +123,7 @@ context's dependency API and owns every registration made through it."
   (let* ((fiber (context-plugin ctx #'%scope-plugin))
          (scoped (context-extend (fiber-ctx fiber))))
     (setf (gethash scoped *scope-tags*) key)
+    (setf (context-auto-isolate-p scoped) auto-isolate)
     (%make-scope scoped fiber)))
 
 (defun scope-raw-dispose (scope)

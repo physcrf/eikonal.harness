@@ -8,8 +8,10 @@ process outcome, MERGE.LISP folds every matched hook into one most-restrictive
 outcome, and EVENTS.LISP writes the durable invocation/result records.
 
 RUNNER.LISP executes a configured command through the shell executor and decodes
-its outcome; POINT.LISP runs every hook of one point and folds the results.  Not ported yet: detached-run quiescence, which needs the port's
-fiber layer.  See log.md.
+its outcome; POINT.LISP selects the groups for one point, runs every hook, and
+folds the results.  Detached-run quiescence is not ported: it needs the port's
+fiber layer, and the stale `run-point`/`detached` generation that sketched it
+never compiled and was removed on 2026-10-20 (see log.md §零).
 
 Components load in the order PACKAGE, TYPES, MATCHER, CODEC, MERGE, EVENTS,
 RUNNER, POINT."

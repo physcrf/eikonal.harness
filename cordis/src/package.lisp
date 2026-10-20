@@ -28,6 +28,7 @@
    #:context-events #:context-registry #:context-logger-service
    #:context-shadow #:context-filter #:context-receiver
    #:context-isolate-table #:context-intercept-table
+   #:context-auto-isolate-p
    #:context-extend #:context-isolate #:context-intercept #:context-reparent
    #:context-isolate-label #:*built-in-properties*
    #:context-get #:context-set #:context-provide

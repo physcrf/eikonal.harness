@@ -194,6 +194,7 @@
    #:tool-recovery-unavailable-error
    #:tool-recovery-unavailable-error-restart
    #:*max-tool-retry-attempts*
+   #:tool-runtime-max-retry-attempts
    #:*max-approval-retries*
    #:retry-tool-call
    #:continue-tool-call

@@ -234,3 +234,13 @@
         (fiber-dispose fiber)
         ;; PUSH reverses, so reading the run order back needs a REVERSE
         (is (equal '(:second :first) (reverse order)))))))
+(test disposing-the-root-is-terminal
+  ;; The root used to "dispose" by restarting its services, leaving it active and
+  ;; able to accept fresh effects forever.  A co-resident host that boots and
+  ;; tears down trees (an editor's chat backend) needs a terminal state.
+  (let ((root (make-context)))
+    (fiber-dispose (context-fiber root))
+    (is (null (fiber-uid (context-fiber root))))
+    (is (eq :disposed (fiber-state (context-fiber root))))
+    (signals inactive-effect-error
+      (context-effect root (lambda () nil)))))

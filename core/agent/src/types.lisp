@@ -63,6 +63,8 @@
 ;;;;   agent/inbox/inserted      emit       (:agent :message)
 ;;;;   agent/inbox/claimed       emit       (:agent :message :turn)
 ;;;;   agent/inbox/discarded     emit       (:agent :message)
+;;;;   agent/turn-start          serial     (:agent :turn :signal) — live boundary
+;;;;   agent/turn-end            serial     (:agent :turn :reason) — live boundary
 ;;;;   agent/pre-step            waterfall  (:agent :messages :turn :step :signal)
 ;;;;                                        → a pre-step decision
 ;;;;   agent/request             waterfall  (:agent :turn :step :signal)

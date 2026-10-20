@@ -143,6 +143,7 @@
    #:session-inherited-event-count
    #:session-append
    #:session-derive-messages
+   #:session-derive-message-entries
    #:session-derive-event-message
    #:session-request-header
    #:session-tool-history

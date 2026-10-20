@@ -33,7 +33,10 @@
    (isolate-table :initarg :isolate :initform (make-hash-table :test 'equal)
                   :accessor context-isolate-table)
    (intercept-table :initarg :intercept :initform (make-hash-table :test 'equal)
-                    :accessor context-intercept-table))
+                    :accessor context-intercept-table)
+   ;; When true, a service provided in this context gets a scope-local isolate
+   ;; label instead of the root label.  CREATE-SCOPE sets it for agent scopes.
+   (auto-isolate-p :initform nil :accessor context-auto-isolate-p))
   (:documentation
    "Dependency container for Cordis plugins.
 

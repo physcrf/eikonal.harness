@@ -95,6 +95,21 @@ The root fiber owns the built-in services' own effects and is always active."
 (defmethod initialize-instance :after ((fiber plugin-fiber) &key)
   (setup-plugin-fiber fiber))
 
+(defun fiber-dispose-root (fiber)
+  "Make FIBER terminal: unload every child/effect, then clear its identity.
+
+The root is not reloadable, so this is a real terminal transition rather than
+FIBER-RESTART: after it, CONTEXT-EFFECT / CONTEXT-ON on the same context signal
+INACTIVE-EFFECT, and a second dispose is a no-op.  The context object itself is
+left allocated (callers may still hold it), but it owns nothing.
+"
+  (when (fiber-uid fiber)
+    (fiber-unload fiber)
+    (setf (fiber-uid fiber) nil
+          (fiber-state fiber) :disposed
+          (fiber-epoch fiber) :inactive))
+  nil)
+
 (defun setup-root-fiber (fiber)
   "Initialize FIBER as the root fiber of the context it was created for."
   (let ((ctx (fiber-parent fiber)))
@@ -103,7 +118,7 @@ The root fiber owns the built-in services' own effects and is always active."
     (setf (fiber-state fiber) :active)
     (setf (fiber-store fiber) (make-hash-table :test 'equal))
     (setf (fiber-epoch fiber) "")
-    (setf (fiber-dispose-fn fiber) (lambda () (fiber-restart fiber)))
+    (setf (fiber-dispose-fn fiber) (lambda () (fiber-dispose-root fiber)))
     fiber))
 
 (defun setup-plugin-fiber (fiber)

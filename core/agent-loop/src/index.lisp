@@ -130,7 +130,11 @@ patchable part of the route or of the session it names.")
           +default-max-parallel-tool-calls+)
          :agents
          (schemastery:schema-default (schemastery:schema-array +configured-agent-schema+)
-                                     #())))
+                                     #())
+         :dispatch-timeout-seconds
+         (schemastery:schema-default
+          (schemastery:schema-min (schemastery:schema-number) 1)
+          *dispatch-timeout-seconds*)))
   "The plugin configuration: the parallelism cap and the agents to start.
 
 The cap carries its default rather than an absent value because a scheduler reads
@@ -145,7 +149,11 @@ it on every decision; the agents array defaults to empty.")
    (list :max-parallel-tool-calls
          (schemastery:schema-default
           (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
-          +default-max-parallel-tool-calls+)))
+          +default-max-parallel-tool-calls+)
+         :dispatch-timeout-seconds
+         (schemastery:schema-default
+          (schemastery:schema-min (schemastery:schema-number) 1)
+          *dispatch-timeout-seconds*)))
   "The agent-loop fields a user owns.
 
 Deliberately a strict subset of the plugin configuration: `agents' is a boot-time
@@ -448,13 +456,17 @@ resolved."
          (declared (cordis:service-config service))
          (entry (list :max-parallel-tool-calls
                       (%resolve-max-parallel-tool-calls
-                       (getf declared :max-parallel-tool-calls))))
+                       (getf declared :max-parallel-tool-calls))
+                      :dispatch-timeout-seconds
+                      (or (getf declared :dispatch-timeout-seconds)
+                          *dispatch-timeout-seconds*)))
          (agents (cordis:context-get ctx +agents-service-name+))
          (projections (cordis:context-get ctx +session-projections-service-name+))
          (prompt (cordis:context-get ctx +system-prompt-service-name+)))
     (setf (%cap-source service) (lambda () entry)
           (%resolved-config service)
           (list :max-parallel-tool-calls (getf entry :max-parallel-tool-calls)
+                :dispatch-timeout-seconds (getf entry :dispatch-timeout-seconds)
                 :agents (%apply-launcher-identities
                          (getf declared :agents)
                          (%configured-agent-identities ctx)))
@@ -462,7 +474,10 @@ resolved."
           ;; it is built on the first concurrent group, so an agent loop that never
           ;; runs a parallel-safe tool never starts a worker, and the pool outlives
           ;; every agent the factory builds from it.
-          (%dispatch-pool service) (make-dispatch-pool :limit (lambda () (%live-cap service)))
+          (%dispatch-pool service)
+          (make-dispatch-pool
+           :limit (lambda () (%live-cap service))
+           :timeout (lambda () (getf entry :dispatch-timeout-seconds)))
           (%runtime-ctx service) ctx
           (%ownership service) (%make-factory-ownership (cordis:context-fiber ctx)))
     (cordis:context-inject

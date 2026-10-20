@@ -250,6 +250,7 @@
 
    ;; dispatch-pool.lisp --- the workers a parallel tool group runs on
    #:make-dispatch-pool
+   #:dispatch-pool-timeout-seconds
    #:dispatch-pool-dispose
    #:*dispatch-timeout-seconds*
    #:*dump-thread-backtraces-on-timeout*

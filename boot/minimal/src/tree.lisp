@@ -45,7 +45,7 @@
 ;;;;     Each is an optional producer or a persistence backend a one-turn driver
 ;;;;     does not use.
 
-(in-package #:eikonal.harness.boot.minimal-driver)
+(in-package #:eikonal.harness.boot.minimal)
 
 (defparameter +default-provider+ "deepseek-official"
   "The provider route a deployment's agent uses when the driver config names none.
@@ -167,8 +167,12 @@ agent-loop injects all precede it."
      (list :id "agent-loop" :name "agent-loop-service"
            :config (list :agents #())))))
 
-(defun write-tree-file (config)
+(defun write-tree-file (config &key extra-rows)
   "Write tree-rows for CONFIG to a fresh file and answer its namestring.
+
+EXTRA-ROWS is appended after the profile's own rows, in the order given.  It is
+how a co-resident host adds one plugin (an editor's buffer tools, say) without
+editing this file: the row is data, the profile is the default composition.
 
 The file is written with `*print-readably*' bound, so a workspace path holding
 reader syntax round-trips, and it is read back by EIKONAL.HARNESS.BOOT.APP-BOOT:READ-DATA-FILE
@@ -182,6 +186,6 @@ in the loader's expression package with `*read-eval*' off."
                               :if-does-not-exist :create
                               :external-format :utf-8)
       (let ((*print-readably* t))
-        (prin1 (tree-rows config) out)
+        (prin1 (append (tree-rows config) (copy-list extra-rows)) out)
         (terpri out)))
     (namestring path)))

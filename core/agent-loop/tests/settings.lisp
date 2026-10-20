@@ -91,8 +91,9 @@ an injection resolves the moment its provider exists."
 (test never-offers-the-composed-agents-array-to-the-settings-document
   (multiple-value-bind (ctx) (boot)
     ;; The schema is a strict subset of the plugin configuration: the agents array
-    ;; is boot-time only, so the resolved value holds the cap and nothing else.
-    (is (same '(:max-parallel-tool-calls)
+    ;; is boot-time only, so the resolved value holds the settings fields and
+    ;; nothing else (the cap and the dispatch timeout).
+    (is (same '(:max-parallel-tool-calls :dispatch-timeout-seconds)
               (%value-keys (%describe-row ctx +agent-loop-settings-namespace+))))
     (fiber-dispose (context-fiber ctx))))
 

@@ -94,6 +94,10 @@ entry."
    (tool-history-seq :initform 0 :accessor %session-tool-history-seq)
    (derived :initform (make-array 8 :adjustable t :fill-pointer 0)
             :accessor %session-derived)
+   ;; The seq of each derived message, maintained in the same pass as DERIVED so
+   ;; SESSION-DERIVE-MESSAGE-ENTRIES does not re-project the whole history.
+   (derived-seqs :initform (make-array 8 :adjustable t :fill-pointer 0)
+                 :accessor %session-derived-seqs)
    (derived-nodes :initform 0 :accessor %session-derived-nodes)
    (derived-generation :initform 0 :accessor %session-derived-generation))
   (:documentation
@@ -501,6 +505,7 @@ in it are shared and frozen, so a consumer cannot reach the log through them."
          (generation (surface-manager-content-generation manager)))
     (when (/= generation (%session-derived-generation session))
       (setf (%session-derived session) (make-array 8 :adjustable t :fill-pointer 0)
+            (%session-derived-seqs session) (make-array 8 :adjustable t :fill-pointer 0)
             (%session-derived-nodes session) 0
             (%session-derived-generation session) generation))
     (loop for index from (%session-derived-nodes session) below (length nodes)
@@ -512,7 +517,9 @@ in it are shared and frozen, so a consumer cannot reach the log through them."
                              manager (aref (%session-log session) seq))))
                (when message
                  (setf (%session-derived session)
-                       (%vector-push-extending (%session-derived session) message)))))
+                       (%vector-push-extending (%session-derived session) message)
+                       (%session-derived-seqs session)
+                       (%vector-push-extending (%session-derived-seqs session) seq)))))
     (setf (%session-derived-nodes session) (length nodes))
     (copy-seq (%session-derived session))))
 
@@ -522,6 +529,23 @@ in it are shared and frozen, so a consumer cannot reach the log through them."
 The original durable event is unchanged.  Answers NIL when EVENT produces no
 message."
   (surface-manager-derive-event-message (%session-surface-manager session) event))
+
+(defun session-derive-message-entries (session)
+  "The derived messages paired with the durable event seq each came from.
+
+Answers an alist `(SEQ . MESSAGE)', oldest first.  A message index is not a
+stable identity: a surface replacement (compaction) rebuilds the derivation and
+shifts every index after the replaced span, while the seq of a newly appended
+message never moves.  A consumer that needs to say \"what did this turn add?\"
+should hold SEQ, not an index into SESSION-DERIVE-MESSAGES.
+"
+  (session-derive-messages session)
+  (let ((messages (%session-derived session))
+        (seqs (%session-derived-seqs session))
+        (entries '()))
+    (loop for index from (1- (length messages)) downto 0
+          do (push (cons (aref seqs index) (aref messages index)) entries))
+    entries))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Inspection

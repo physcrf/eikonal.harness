@@ -96,9 +96,29 @@ dependents may load against the service; it stands in for the original's
        ;; The global label for a service name lives on the root context, so an
        ;; unisolated name resolves the same way from every scope.
        (let ((root (context-root ctx)))
+         ;; An agent scope asks for its provided services to be private to that
+         ;; agent by default.  Claim a label on THIS context before the root label
+         ;; is consulted, so two agents' providers cannot collide.
+         (when (and (context-auto-isolate-p ctx) (not (eq ctx root)))
+           (unless (gethash name (context-isolate-table ctx))
+             (setf (gethash name (context-isolate-table ctx))
+                   (gensym (string name)))))
          (unless (gethash name (context-isolate-table root))
            (setf (gethash name (context-isolate-table root))
-                 (gensym (string name)))))
+                 (gensym (string name))))
+         ;; A provider outside the root realm that ends up on the root label is
+         ;; visible to every scope.  That is sometimes intentional, but for an
+         ;; agent-scoped plugin it is the "second agent's provider is silently
+         ;; FAILED" trap: say so instead of letting the duplicate-service error
+         ;; be the only clue.  The preset mount's leaked-services check is the
+         ;; hard refusal; this is the diagnostic for plugins mounted elsewhere.
+         (when (and (not (eq ctx root))
+                    (eq (context-isolate-label ctx name)
+                        (gethash name (context-isolate-table root))))
+           (ignore-errors
+            (logger-warn (context-logger-service ctx)
+                         "service ~a is provided from a non-root scope without an isolate realm; it is visible to every scope"
+                         name))))
        (let* ((key (context-isolate-label ctx name))
               (existing (gethash key (reflect-store reflect))))
          (when existing

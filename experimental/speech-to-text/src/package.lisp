@@ -10,4 +10,8 @@
    #:base64-encode
    #:canonical-base64-p
    #:validate-wave
-   #:checked-audio))
+   #:checked-audio
+   ;; registry.lisp --- the provider selection the host controller reads
+   #:speech-selected-provider
+   #:speech-resolve
+   #:speech-snapshot))
