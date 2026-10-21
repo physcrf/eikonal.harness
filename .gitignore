@@ -3,3 +3,7 @@
 *.fasl
 
 /.fasl/
+
+# Python 缓存（tools/generate-umbrellas.py 等）
+__pycache__/
+*.pyc
