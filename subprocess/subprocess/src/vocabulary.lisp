@@ -86,7 +86,7 @@ A parameter rather than a constant because SBCL compares a constant's new value
 with the old one by EQL when it reloads a fasl, and two equal strings are never
 EQL.")
 
-(defun dsh-environment-name-p (name)
+(defun eikonal.harness.environment-name-p (name)
   "Whether NAME is a harness-managed fact in the +DSH-ENV-PREFIX+ namespace.
 
 The comparison ignores case: Windows environment names do, so a parent `dsh_*'

@@ -20,9 +20,9 @@
 (defpackage #:eikonal.harness.web.tool-web
   (:use #:cl)
   (:import-from #:eikonal.harness.llm.llm
-                #:harness-error
-                #:harness-error-code
-                #:harness-error-message)
+                #:harness.error
+                #:harness.error.code
+                #:harness.error.message)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool

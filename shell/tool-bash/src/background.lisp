@@ -43,17 +43,17 @@
 
 A worker writes it and the tool's reader thread reads it, so the slot is guarded
 by a mutex; absence is NIL, the port's `undefined'."
-  (lock (dsh-threads:make-mutex :name "process cell"))
+  (lock (eikonal.harness.threads:make-mutex :name "process cell"))
   (process nil))
 
 (defun process-cell-read (cell)
   "CELL's published process, or NIL when preparation has not produced one."
-  (dsh-threads:with-mutex ((process-cell-lock cell))
+  (eikonal.harness.threads:with-mutex ((process-cell-lock cell))
     (process-cell-process cell)))
 
 (defun process-cell-publish (cell process)
   "Publish PROCESS into CELL, so every later read answers it."
-  (dsh-threads:with-mutex ((process-cell-lock cell))
+  (eikonal.harness.threads:with-mutex ((process-cell-lock cell))
     (setf (process-cell-process cell) process))
   process)
 
@@ -131,7 +131,7 @@ and the reader is empty until a process is published."
   (let* ((cancel-signal (make-abort-signal))
          (done (make-job-completion))
          (cell (make-process-cell)))
-    (dsh-threads:make-thread
+    (eikonal.harness.threads:make-thread
      (lambda () (%run-job start cancel-signal cell done))
      :name "tool-bash background job")
     (list :cancel (lambda (&optional reason)

@@ -77,7 +77,7 @@ the failure retryable:
         ;; T, NIL, or a predicate over the original condition.
         :retryable (lambda (cause)
                      (and (typep cause 'web-error)
-                          (equal (harness-error-code cause) "WEB_PROVIDER_ERROR")))))
+                          (equal (harness.error.code cause) "WEB_PROVIDER_ERROR")))))
 ```
 
 `web_fetch` is the first user: one transport failure is retried once; a blocked

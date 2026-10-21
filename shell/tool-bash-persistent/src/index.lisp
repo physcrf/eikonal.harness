@@ -359,7 +359,7 @@ checks does not read it twice."
            :accessor %queues)
    (lifecycle :initform (make-abort-signal)
               :reader persistent-shells-lifecycle)
-   (lock :initform (dsh-threads:make-mutex :name "tool-bash-persistent shells")
+   (lock :initform (eikonal.harness.threads:make-mutex :name "tool-bash-persistent shells")
          :reader %shells-lock))
   (:documentation
    "One plugin load's owner-scoped shells and the per-owner serialization over them.
@@ -375,7 +375,7 @@ reaches a shell that is still being created."))
 
 (defmacro %with-shells-lock ((shells) &body body)
   "Run BODY holding SHELLS's lock.  Callers must not nest this."
-  `(dsh-threads:with-mutex ((%shells-lock ,shells)) ,@body))
+  `(eikonal.harness.threads:with-mutex ((%shells-lock ,shells)) ,@body))
 
 (defun make-persistent-shells (ctx config)
   "Build the table and install its teardown on CTX's fiber."
@@ -505,9 +505,9 @@ Upstream chains promises per owner; the mutex states the same exclusivity."
   (let ((mutex (%with-shells-lock (shells)
                   (or (gethash owner (%queues shells))
                       (setf (gethash owner (%queues shells))
-                            (dsh-threads:make-mutex
+                            (eikonal.harness.threads:make-mutex
                              :name "tool-bash-persistent owner"))))))
-    (dsh-threads:with-mutex (mutex) (funcall thunk))))
+    (eikonal.harness.threads:with-mutex (mutex) (funcall thunk))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One command

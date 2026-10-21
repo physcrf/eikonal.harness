@@ -100,7 +100,7 @@ also sees what a plugin loaded under CTX logs."
          (later 0))
     (cordis:context-on ctx 'llm/adapters-updated
                        (lambda ()
-                         (error (make-condition 'harness-error
+                         (error (make-condition 'harness.error
                                                 :message "registry incoherent"
                                                 :code "INVARIANT"))))
     (cordis:context-on ctx 'llm/adapters-updated (lambda () (incf later)))

@@ -21,8 +21,8 @@
                 #:agent-registry
                 #:agent-registry-enter)
   (:import-from #:eikonal.harness.llm.llm
-                #:harness-error-message
-                #:harness-error-cause)
+                #:harness.error.message
+                #:harness.error.cause)
   (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
   (:import-from #:eikonal.harness.util.timeout

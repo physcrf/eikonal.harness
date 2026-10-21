@@ -50,7 +50,7 @@
     (llm-register-adapter ctx (list "route") adapter)
     (make-provider-fixture
      :ctx ctx :harness harness :adapter adapter
-     :parent (harness-create harness "spawn-parent-session"
+     :parent (harness.create harness "spawn-parent-session"
                              (list :provider "route" :model "model")))))
 
 (defun seed-turn (parent &key (turn 1) (kind :completed))

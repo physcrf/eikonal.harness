@@ -510,10 +510,10 @@
 
 (test tool-not-found-error-carries-a-stable-message-and-code
   (let ((condition (make-tool-not-found-error "ghost")))
-    (is (string= "unknown tool \"ghost\"" (harness-error-message condition)))
-    (is (string= "UNKNOWN_TOOL" (harness-error-code condition)))
+    (is (string= "unknown tool \"ghost\"" (harness.error.message condition)))
+    (is (string= "UNKNOWN_TOOL" (harness.error.code condition)))
     (is (string= "unknown tool \"ghost\": reach it inside a program"
-                 (harness-error-message (make-tool-not-found-error "ghost" "reach it inside a program"))))))
+                 (harness.error.message (make-tool-not-found-error "ghost" "reach it inside a program"))))))
 
 (test lets-a-pre-execute-listener-deny-a-call
   (let ((ctx (mounted))
@@ -785,14 +785,14 @@ OUTCOME is a keyword the service normalizes, or a function of the request."
     (registered ctx
                 (string-tool "selective"
                              :retryable (lambda (cause)
-                                          (and (typep cause 'harness-error)
-                                               (equal (harness-error-code cause)
+                                          (and (typep cause 'harness.error)
+                                               (equal (harness.error.code cause)
                                                       "TRANSIENT")))
                              :execute (lambda (args exec)
                                         (declare (ignore args exec))
                                         (incf attempts)
                                         (if (= attempts 1)
-                                            (error (make-condition 'harness-error
+                                            (error (make-condition 'harness.error
                                                                    :message "transient"
                                                                    :code "TRANSIENT"))
                                             "recovered"))))
@@ -1386,7 +1386,7 @@ OUTCOME is a keyword the service normalizes, or a function of the request."
 
 (test tool-args-error-carries-a-stable-code-and-the-violation-list
   (let ((condition (make-tool-args-error '("one" "two"))))
-    (is (string= "INVALID_ARGS" (harness-error-code condition)))
+    (is (string= "INVALID_ARGS" (harness.error.code condition)))
     (is (equal '("one" "two") (tool-args-error-violations condition)))))
 
 (test raw-registered-tools-are-not-validated-by-define-tool

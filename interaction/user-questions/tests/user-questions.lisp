@@ -108,7 +108,7 @@
     (let ((failure (signalled-condition (lambda () (ask ctx (questions-request :signal signal))))))
       (is (typep failure 'user-question-error))
       (is (equal "ASK_ABORTED" (user-question-error-code failure)))
-      (is (eq rejection (harness-error-cause failure))))))
+      (is (eq rejection (harness.error.cause failure))))))
 
 (test preserves-a-domain-rejection-when-its-provider-also-aborts-the-signal
   (let* ((ctx (mounted))
@@ -186,7 +186,7 @@
                     'string
                     "human interaction is unavailable while the calling agent is owned by another live agent; "
                     "include the unresolved question or decision in the child agent's final result")
-                   (harness-error-message failure)))
+                   (harness.error.message failure)))
         (is (not asked))))))
 
 (test reaches-the-provider-for-a-lineage-bearing-session-resumed-as-a-runtime-root

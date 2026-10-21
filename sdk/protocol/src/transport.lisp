@@ -98,7 +98,7 @@ error."
    (notification-handler :initform nil
                          :accessor json-rpc-line-transport-notification-handler)
    (pending :initform (make-hash-table :test #'equal) :reader %transport-pending)
-   (lock :initform (dsh-threads:make-mutex :name "json-rpc pending")
+   (lock :initform (eikonal.harness.threads:make-mutex :name "json-rpc pending")
          :reader %transport-lock)
    (reader :initform nil :accessor %transport-reader))
   (:documentation
@@ -144,7 +144,7 @@ request turns into its own rejection and a notification lets out."
 (defun %fail-pending (transport condition)
   "Fail every pending request with CONDITION and forget them."
   (let ((waiters '()))
-    (dsh-threads:with-mutex ((%transport-lock transport))
+    (eikonal.harness.threads:with-mutex ((%transport-lock transport))
       (maphash (lambda (id completion)
                  (declare (ignore id))
                  (push completion waiters))
@@ -194,7 +194,7 @@ end-of-input path rather than killing the reader thread."
 (defun %handle-incoming-response (transport id frame)
   "Settle the pending request ID answers, if one is still waiting."
   (let ((completion nil))
-    (dsh-threads:with-mutex ((%transport-lock transport))
+    (eikonal.harness.threads:with-mutex ((%transport-lock transport))
       (setf completion (gethash id (%transport-pending transport)))
       (when completion (remhash id (%transport-pending transport))))
     (when completion
@@ -284,7 +284,7 @@ end-of-file fails every pending request — the original's own reading of `end'.
               (json-rpc-line-transport-closed-p transport))
     (setf (json-rpc-line-transport-started-p transport) t)
     (setf (%transport-reader transport)
-          (dsh-threads:make-thread (lambda () (%reader-loop transport))
+          (eikonal.harness.threads:make-thread (lambda () (%reader-loop transport))
                                  :name "json-rpc line transport")))
   transport)
 
@@ -312,7 +312,7 @@ next stream's frames."
   (let ((reader (%transport-reader transport)))
     (if (null reader)
         t
-        (not (eq :timeout (dsh-threads:join-thread reader :timeout seconds
+        (not (eq :timeout (eikonal.harness.threads:join-thread reader :timeout seconds
                                                          :default :timeout))))))
 
 (defun json-rpc-line-transport-on-request (transport handler)
@@ -340,7 +340,7 @@ condition.  Answers the peer's `result'."
   (let* ((id (format nil "req_~a" (remove #\- (random-uuid))))
          (completion (make-job-completion))
          (unsubscribe nil))
-    (dsh-threads:with-mutex ((%transport-lock transport))
+    (eikonal.harness.threads:with-mutex ((%transport-lock transport))
       (setf (gethash id (%transport-pending transport)) completion))
     (when signal
       (setf unsubscribe
@@ -348,7 +348,7 @@ condition.  Answers the peer's `result'."
              signal
              (lambda (reason)
                (let ((pending nil))
-                 (dsh-threads:with-mutex ((%transport-lock transport))
+                 (eikonal.harness.threads:with-mutex ((%transport-lock transport))
                    (setf pending (gethash id (%transport-pending transport)))
                    (remhash id (%transport-pending transport)))
                  (when pending
@@ -360,7 +360,7 @@ condition.  Answers the peer's `result'."
                                (list :jsonrpc "2.0" :id id :method method :params params))
              (error (condition)
                (let ((pending nil))
-                 (dsh-threads:with-mutex ((%transport-lock transport))
+                 (eikonal.harness.threads:with-mutex ((%transport-lock transport))
                    (setf pending (gethash id (%transport-pending transport)))
                    (remhash id (%transport-pending transport)))
                  (when pending (job-completion-fail pending condition)))
@@ -368,7 +368,7 @@ condition.  Answers the peer's `result'."
            (multiple-value-bind (value failure) (job-completion-await completion)
              (if failure (error failure) value)))
       (when unsubscribe (funcall unsubscribe))
-      (dsh-threads:with-mutex ((%transport-lock transport))
+      (eikonal.harness.threads:with-mutex ((%transport-lock transport))
         (remhash id (%transport-pending transport))))))
 
 (defun json-rpc-line-transport-notify (transport method &optional params)

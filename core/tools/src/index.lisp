@@ -163,7 +163,7 @@ other is caught by a test instead of waiting for a runtime that reports it.")
 ;;; Failures
 ;;; ---------------------------------------------------------------------------
 
-(define-condition tool-not-found-error (harness-error)
+(define-condition tool-not-found-error (harness.error)
   ()
   (:documentation
    "A call naming a tool the caller cannot reach.
@@ -184,7 +184,7 @@ reaches the tool instead, which is what turns a dead end into a correction."
                                (format nil "unknown tool ~s: ~a" tool-name reachable-from)
                                (format nil "unknown tool ~s" tool-name))))
 
-(define-condition tool-output-error (harness-error)
+(define-condition tool-output-error (harness.error)
   ((violations :initarg :violations :reader tool-output-error-violations))
   (:documentation
    "A tool body or post-policy value that violates the tool's declared output.
@@ -200,7 +200,7 @@ report them without parsing the message."))
                   :message (format nil "tool ~s returned invalid output: ~{~a~^; ~}"
                                    tool-name violations)))
 
-(define-condition code-run-failed-error (harness-error)
+(define-condition code-run-failed-error (harness.error)
   ()
   (:documentation
    "A `run_code' program that failed — an exception, a budget expiry, an abort, or
@@ -222,27 +222,27 @@ the failure kind plus the captured output, so the model can self-correct."))
 (defun %error-message (value)
   "Best-effort human-readable message from an arbitrary thrown VALUE.
 
-A HARNESS-ERROR reports its message; any other condition reports itself; and
+A HARNESS.ERROR reports its message; any other condition reports itself; and
 anything else — a string, a keyword, a plist with a `:MESSAGE' — renders through
 PRINC-TO-STRING.  Total by construction, where the original arms a `catch' around
 `instanceof', a property read and a string coercion because a hostile thrown
 object can trap each."
-  (cond ((typep value 'harness-error) (harness-error-message value))
+  (cond ((typep value 'harness.error) (harness.error.message value))
         ((typep value 'condition) (princ-to-string value))
         ((and (consp value) (stringp (getf value :message))) (getf value :message))
         (t (princ-to-string value))))
 
 (defun %error-info (value)
-  "The structured `(:NAME TEXT :CODE TEXT)' for a HARNESS-ERROR, else NIL.
+  "The structured `(:NAME TEXT :CODE TEXT)' for a HARNESS.ERROR, else NIL.
 
 The name is the condition class, which is this port's spelling of the original's
 `Error.name' — see LLM's error unit for the convention.  It is a lowercase string
 because the info rides the durable result: a class name is a symbol, a symbol has
 no JSON spelling, and a durable projection that carried one could not be
 materialized at all."
-  (when (typep value 'harness-error)
+  (when (typep value 'harness.error)
     (list :name (string-downcase (class-name (class-of value)))
-          :code (harness-error-code value))))
+          :code (harness.error.code value))))
 
 (defun %failure-message-from-content (content)
   "Derive one failure message from policy feedback CONTENT.

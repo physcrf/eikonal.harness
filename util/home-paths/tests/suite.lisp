@@ -12,17 +12,17 @@
 
 VALUE NIL means the variable is unset, which is the state a fresh process
 starts in and the one the default branch is about."
-  `(let ((previous (uiop:getenv +dsh-home-env+))
-         (had-previous (not (null (uiop:getenv +dsh-home-env+)))))
+  `(let ((previous (uiop:getenv +eikonal.harness.home-env+))
+         (had-previous (not (null (uiop:getenv +eikonal.harness.home-env+)))))
      (unwind-protect
           (progn
             (if ,value
-                (setf (uiop:getenv +dsh-home-env+) ,value)
-                (sb-posix:unsetenv +dsh-home-env+))
+                (setf (uiop:getenv +eikonal.harness.home-env+) ,value)
+                (sb-posix:unsetenv +eikonal.harness.home-env+))
             ,@body)
        (if had-previous
-           (setf (uiop:getenv +dsh-home-env+) previous)
-           (sb-posix:unsetenv +dsh-home-env+)))))
+           (setf (uiop:getenv +eikonal.harness.home-env+) previous)
+           (sb-posix:unsetenv +eikonal.harness.home-env+)))))
 
 (defun run-tests ()
   "Run the whole suite and report.

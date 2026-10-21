@@ -318,7 +318,7 @@ notice a stop request without waiting for an end-of-file."))
   "Start draining FD into COLLECTOR and answer the reader."
   (let ((reader (make-instance '%collect-reader :fd fd :collector collector)))
     (setf (%reader-thread reader)
-          (dsh-threads:make-thread (lambda () (%reader-loop reader))
+          (eikonal.harness.threads:make-thread (lambda () (%reader-loop reader))
                                  :name "subprocess collected reader"))
     reader))
 
@@ -333,15 +333,15 @@ escape."
     (setf (%reader-stop-p reader) t))
   (let ((thread (%reader-thread reader)))
     (when (and thread
-               (dsh-threads:thread-alive-p thread)
-               (not (eq thread (dsh-threads:current-thread))))
-      (handler-case (dsh-threads:join-thread thread :timeout +reader-join-seconds+)
+               (eikonal.harness.threads:thread-alive-p thread)
+               (not (eq thread (eikonal.harness.threads:current-thread))))
+      (handler-case (eikonal.harness.threads:join-thread thread :timeout +reader-join-seconds+)
         (error () nil)))
     ;; The descriptor is this reader's alone.  It is closed once nothing can read
     ;; it again, so a long-lived harness does not leak one per collected stream; a
     ;; reader that outlived its join keeps its descriptor, because closing it would
     ;; free the number for someone else while that thread still reads it.
-    (when (and thread (not (dsh-threads:thread-alive-p thread)))
+    (when (and thread (not (eikonal.harness.threads:thread-alive-p thread)))
       (handler-case (sb-posix:close (%reader-fd reader))
         (sb-posix:syscall-error () nil))))
   (%seal-spill (%reader-collector reader))
@@ -362,9 +362,9 @@ escape."
    (range-observation :initform nil :accessor %handle-range-observation)
    (termination-started :initform nil :accessor %handle-termination-started)
    (abort-listener :initform nil :accessor %handle-abort-listener)
-   (lock :initform (dsh-threads:make-mutex :name "local subprocess handle")
+   (lock :initform (eikonal.harness.threads:make-mutex :name "local subprocess handle")
          :reader %handle-lock)
-   (done-queue :initform (dsh-threads:make-waitqueue
+   (done-queue :initform (eikonal.harness.threads:make-waitqueue
                           :name "local subprocess done")
                :reader %handle-done-queue))
   (:documentation
@@ -384,11 +384,11 @@ streams have ended, or once the grace has passed with them still open."))
 
 (defun %publish-outcome (handle outcome)
   "Record OUTCOME and wake every caller waiting on HANDLE's `done'."
-  (dsh-threads:with-mutex ((%handle-lock handle))
+  (eikonal.harness.threads:with-mutex ((%handle-lock handle))
     (unless (%handle-settled-p handle)
       (setf (%handle-outcome handle) outcome
             (%handle-settled-p handle) t)
-      (dsh-threads:condition-broadcast (%handle-done-queue handle)))))
+      (eikonal.harness.threads:condition-broadcast (%handle-done-queue handle)))))
 
 (defun %drain-collected-output (handle)
   "Wait for HANDLE's collected readers to end, bounded by the grace, then stop them.
@@ -407,7 +407,7 @@ cannot end while it lives, and the alternative is a `done' that never answers."
 
 (defun %start-direct-waiter (handle)
   "Start the thread that settles HANDLE when its command exits."
-  (dsh-threads:make-thread
+  (eikonal.harness.threads:make-thread
    (lambda ()
      (sb-ext:process-wait (local-subprocess-handle-process handle))
      (let ((outcome (%outcome (local-subprocess-handle-process handle))))
@@ -425,7 +425,7 @@ which no descendant is left to signal and the abort listener has nothing more to
 do."
   (or (%handle-range-observation handle)
       (setf (%handle-range-observation handle)
-            (dsh-threads:make-thread
+            (eikonal.harness.threads:make-thread
              (lambda ()
                (loop while (%group-alive-p (local-subprocess-handle-pid handle))
                      do (sleep +tick-seconds+))
@@ -449,7 +449,7 @@ twice."
   (setf (%handle-termination-started handle) t)
   (%observe-range-exit handle)
   (kill-group (local-subprocess-handle-pid handle) sb-posix:sigterm)
-  (dsh-threads:make-thread
+  (eikonal.harness.threads:make-thread
    (lambda ()
      ;; Tick rather than sleep the whole grace: the range observer sets its flag as
      ;; soon as the group is gone, and a process that already exited on TERM must
@@ -480,9 +480,9 @@ that is on its way out cannot wait for anything."
 ;;; ---------------------------------------------------------------------------
 
 (defmethod subprocess-handle-done ((handle local-subprocess-handle))
-  (dsh-threads:with-mutex ((%handle-lock handle))
+  (eikonal.harness.threads:with-mutex ((%handle-lock handle))
     (loop until (%handle-settled-p handle)
-          do (dsh-threads:condition-wait (%handle-done-queue handle)
+          do (eikonal.harness.threads:condition-wait (%handle-done-queue handle)
                                        (%handle-lock handle)))
     (%handle-outcome handle)))
 
@@ -505,7 +505,7 @@ original's `waitWithAbort'."
             (eikonal.harness.util.timeout:abort-signal-listen
              signal (lambda (reason) (declare (ignore reason)) (setf aborted t)))))
     (unwind-protect
-         (loop until (or aborted (not (dsh-threads:thread-alive-p thread)))
+         (loop until (or aborted (not (eikonal.harness.threads:thread-alive-p thread)))
                do (sleep +tick-seconds+))
       ;; Dropped on the way out, as the original's `removeEventListener' is: one
       ;; left behind keeps firing into a flag nobody reads any more.

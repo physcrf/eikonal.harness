@@ -87,7 +87,7 @@
 
 (defun create-agent (fixture &key cwd)
   "A production Agent over a fresh Session at CWD."
-  (harness-create (getf fixture :harness)
+  (harness.create (getf fixture :harness)
                   (format nil "wd-tool-~d" (incf *agent-counter*))
                   '()
                   (list :cwd cwd)))

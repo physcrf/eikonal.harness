@@ -11,7 +11,7 @@
   (declare (ignore value stream))
   (error "coercion failed"))
 
-(define-condition carrying-error (harness-error)
+(define-condition carrying-error (harness.error)
   ((failure :initarg :failure :initform nil :reader carrying-error-failure))
   (:documentation
    "A condition carrying serializable facts, the shape LLM-ERROR has upstream.
@@ -53,7 +53,7 @@ exercise the seam NORMALIZE-LLM-FAILURE reads the facts through."))
 
 (test a-condition-reports-its-message-and-its-harness-code
   (is (same (list :message "provider failed" :code "RATE_LIMIT")
-             (normalize-llm-failure (make-condition 'harness-error
+             (normalize-llm-failure (make-condition 'harness.error
                                                     :message "provider failed"
                                                     :code "RATE_LIMIT"))))
   ;; Third-party conditions are not this taxonomy, so the code is UNKNOWN even

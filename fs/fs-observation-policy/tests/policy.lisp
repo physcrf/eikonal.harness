@@ -79,7 +79,7 @@
                                  (edit-intent ctx (target "a.txt")
                                                   (owner-exec (list :owner))))))
       (is (string= "edit requires reading \"a.txt\" first"
-                   (eikonal.harness.llm.llm:harness-error-message condition))))))
+                   (eikonal.harness.llm.llm:harness.error.message condition))))))
 
 (test an-edit-with-no-owner-cannot-prove-a-prior-observation
   (multiple-value-bind (ctx fiber) (setup)

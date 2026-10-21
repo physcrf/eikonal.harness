@@ -60,5 +60,5 @@
    #:mount-agent-loop-test-dependencies
    #:mount-agent-loop-test-harness
    #:agent-loop-test-harness
-   #:harness-create
-   #:harness-claim))
+   #:harness.create
+   #:harness.claim))

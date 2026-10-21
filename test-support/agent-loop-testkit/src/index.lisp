@@ -34,7 +34,7 @@
 ;;;;     The original answers an object literal whose two methods are `create' and
 ;;;;     `claim'.  A Common Lisp struct cannot carry methods, so the value is an
 ;;;;     AGENT-LOOP-TEST-HARNESS holding the loop service, and its two operations
-;;;;     are HARNESS-CREATE and HARNESS-CLAIM.
+;;;;     are HARNESS.CREATE and HARNESS.CLAIM.
 ;;;;
 ;;;;   `ctx.agentLoop.create' is AGENT-LOOP-CREATE on the loop service
 ;;;;     The service is read from the context by the name it registered under and
@@ -96,7 +96,7 @@ remain context-owned and unwind with CTX."
             (:constructor %make-agent-loop-test-harness (service)))
   "The production AgentLoop's narrow test-driver face.
 
-SERVICE is the loop service the harness mounted; it is what HARNESS-CREATE asks
+SERVICE is the loop service the harness mounted; it is what HARNESS.CREATE asks
 for an Agent, and it keeps the loop the context owns reachable for as long as the
 harness is held.  The original answers a `{ create, claim }' object literal; a
 Common Lisp struct cannot carry methods, so the two operations are functions
@@ -111,7 +111,7 @@ before calling this.  CTX owns the loop and every Agent the harness creates."
   (%mount ctx 'agent-loop-service (list :agents #()))
   (%make-agent-loop-test-harness (context-get ctx +agent-loop-service-name+)))
 
-(defun harness-create (harness id &optional options meta)
+(defun harness.create (harness id &optional options meta)
   "Create a production Agent and fresh Session under the shared ID.
 
 OPTIONS is the concrete loop options (a plist) and META the optional fresh-session
@@ -119,10 +119,10 @@ workspace metadata.  Answers the published production Agent after creation
 completes; the harness's context owns it."
   (agent-loop-create (agent-loop-test-harness-service harness) id options meta))
 
-(defun harness-claim (harness agent target turn)
+(defun harness.claim (harness agent target turn)
   "Admit pending messages through the production loop driver's claim operation.
 
-AGENT is an Agent returned by HARNESS-CREATE, TARGET the boundary whose pending
+AGENT is an Agent returned by HARNESS.CREATE, TARGET the boundary whose pending
 input is admitted, and TURN the turn that owns the admitted messages.  Answers the
 next-step messages followed by one next-turn message when TARGET requests it.
 

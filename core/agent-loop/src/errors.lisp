@@ -15,7 +15,7 @@
 ;;;;     `throw new Error("…")' carries no type, so the classes are new
 ;;;;     information rather than a ported shape.  AGENT-LOOP-ERROR-CODE is the
 ;;;;     programmatic tag, on the pattern CORDIS-ERROR-CODE and
-;;;;     HARNESS-ERROR-CODE already set; no caller parses a report.
+;;;;     HARNESS.ERROR.CODE already set; no caller parses a report.
 ;;;;
 ;;;;   A report is derived from the condition's own slots
 ;;;;     Six of the refusals name a value the caller needs — an agent id, a

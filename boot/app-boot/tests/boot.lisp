@@ -24,7 +24,7 @@
                        #'string<)))
       ;; the harness home is resolvable from the root context, which is what a
       ;; configuration expression reaches it through
-      (let ((provided (cordis:context-get ctx 'cordis-loader/config::dsh-home-path)))
+      (let ((provided (cordis:context-get ctx 'cordis-loader/config::eikonal.harness.home-path)))
         (is (not (null provided)))
         (is (stringp (if (functionp provided) (funcall provided) provided)))))))
 

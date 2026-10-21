@@ -96,8 +96,8 @@
             (progn (web-search-provider-search provider (make-web-search-request :query "q"))
                    (is nil "expected a refusal"))
           (web-error (condition)
-            (is (equal "WEB_PROVIDER_ERROR" (harness-error-code condition)))
-            (is (equal expected (harness-error-message condition)))))))))
+            (is (equal "WEB_PROVIDER_ERROR" (harness.error.code condition)))
+            (is (equal expected (harness.error.message condition)))))))))
 
 (test availability-needs-a-key-and-a-positive-token-bound
   (flet ((available-p (&rest options)

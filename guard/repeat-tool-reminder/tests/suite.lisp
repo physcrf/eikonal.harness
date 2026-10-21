@@ -98,7 +98,7 @@ creation resolves the route."
   (let ((adapter (make-instance 'scripted-adapter :script script))
         (ctx (getf world :ctx)))
     (llm-register-adapter ctx (list provider) adapter)
-    (list :agent (harness-create (getf world :harness) (or session (mint "session"))
+    (list :agent (harness.create (getf world :harness) (or session (mint "session"))
                                  (list :provider provider :model model))
           :adapter adapter)))
 

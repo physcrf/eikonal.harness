@@ -4,7 +4,7 @@
 ;;;; Upstream's domain errors are `GoalError extends HarnessError', one class with a
 ;;;; code; the fold and the projection reach for bare `Error'.  Nine families are
 ;;;; modelled here on the same harness base, so a caller routes on
-;;;; GOAL-ERROR-CODE exactly as it routes on HARNESS-ERROR-CODE.
+;;;; GOAL-ERROR-CODE exactly as it routes on HARNESS.ERROR.CODE.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -30,28 +30,28 @@
 ;;; The domain refusals
 ;;; ---------------------------------------------------------------------------
 
-(define-condition goal-error (harness-error)
+(define-condition goal-error (harness.error)
   ()
   (:default-initargs :message nil)
   (:documentation
    "Base for every goal refusal that reaches a caller.
 
-CODE, inherited from HARNESS-ERROR, is the stable machine-readable tag
+CODE, inherited from HARNESS.ERROR, is the stable machine-readable tag
 (`GOAL_NOT_FOUND', `GOAL_STALE_REVISION', …).  MESSAGE defaults to NIL so a class
 that names the refusal through its code alone reports the code; a class whose
 message is built at the throw site always supplies one.")
   (:report (lambda (condition stream)
-             (let ((message (harness-error-message condition)))
+             (let ((message (harness.error.message condition)))
                (if message
                    (write-string message stream)
-                   (write-string (harness-error-code condition) stream))))))
+                   (write-string (harness.error.code condition) stream))))))
 
 (defun goal-error-code (condition)
   "CONDITION's stable machine-readable code.
 
-The slot and its reader are HARNESS-ERROR's; this is the exported spelling the
+The slot and its reader are HARNESS.ERROR's; this is the exported spelling the
 rest of the goal module and its consumers use."
-  (harness-error-code condition))
+  (harness.error.code condition))
 
 (define-condition goal-agent-not-live-error (goal-error)
   ()

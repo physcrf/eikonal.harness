@@ -203,7 +203,7 @@ helper blocks on the child's `done' and this waits for it under the configured
 grace, shortened by SIGNAL."
   (or recorded
       (progn
-        (dsh-threads:make-thread
+        (eikonal.harness.threads:make-thread
          (lambda ()
            (handler-case
                (job-completion-settle completion (subprocess-handle-done child))
@@ -276,7 +276,7 @@ override.  Answers the published run after initialization and session creation."
                    (abort-signal-abort run-abort "subagent cancelled")
                    ;; Best-effort ACP cancel; process teardown stays authoritative.
                    (when session-id
-                     (dsh-threads:make-thread
+                     (eikonal.harness.threads:make-thread
                       (lambda ()
                         (handler-case
                             (acp-notify connection +acp-method-session-cancel+
@@ -300,7 +300,7 @@ override.  Answers the published run after initialization and session creation."
                                                      (setf latest-permission decision)))))
           ;; A child that stops speaking ends its streams, which fails the pending
           ;; request that is racing this watcher's record.
-          (dsh-threads:make-thread
+          (eikonal.harness.threads:make-thread
            (lambda ()
              (handler-case
                  (let ((outcome (subprocess-handle-done child)))
@@ -355,7 +355,7 @@ override.  Answers the published run after initialization and session creation."
                       (process-failure (error process-failure))
                       (t (error failure))))))
               ;; The prompt runs on its own thread so publication answers first.
-              (dsh-threads:make-thread
+              (eikonal.harness.threads:make-thread
                (lambda ()
                  (handler-case
                      (let* ((prompt-result

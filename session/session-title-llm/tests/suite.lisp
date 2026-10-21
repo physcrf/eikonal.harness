@@ -333,8 +333,8 @@ makes the caller's post-stream check the one that refuses the call."))
                                                       :model "current-model"))))
           (let ((condition (signalled-condition (lambda () (generate ctx request)))))
             (is (typep condition 'llm-error))
-            (is (string= message (harness-error-message condition)))
-            (is (string= code (harness-error-code condition)))
+            (is (string= message (harness.error.message condition)))
+            (is (string= code (harness.error.code condition)))
             (is (not (null (request-event (getf request :session)))))))))))
 
 (test rejects-max-tokens-tool-calls-and-an-unknown-finish

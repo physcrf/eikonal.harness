@@ -64,7 +64,7 @@ service names are symbols a consumer imports rather than strings it spells.")
   "The managed key naming the calling session's id.")
 
 (defparameter +reserved-bash-env-keys+
-  (list +dsh-home-env+ +dsh-shell-key+ +dsh-session-id-key+)
+  (list +eikonal.harness.home-env+ +dsh-shell-key+ +dsh-session-id-key+)
   "The keys the registry itself owns, which no contributor may claim.
 
 A parameter rather than a constant because SBCL compares a constant's new value
@@ -238,7 +238,7 @@ because a contributor cannot own a reserved key.
 
 Signals UNDECLARED-BASH-ENV-KEY-ERROR when a contributor returns a key it never
 declared and NON-STRING-BASH-ENV-VALUE-ERROR when a value is not a string."
-  (let ((values (list (cons +dsh-home-env+ (shell-env-registry-dsh-home registry))
+  (let ((values (list (cons +eikonal.harness.home-env+ (shell-env-registry-dsh-home registry))
                       (cons +dsh-shell-key+ "1"))))
     (when (member :agent execution)
       (let ((agent (getf execution :agent)))

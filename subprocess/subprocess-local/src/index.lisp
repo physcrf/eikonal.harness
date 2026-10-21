@@ -126,7 +126,7 @@ bit is not one either."
 (cordis:defservice local-subprocess-runtime (subprocess-runtime)
     ((internals :initform nil :accessor local-subprocess-runtime-internals)
      (live :initform nil :accessor %runtime-live)
-     (lock :initform (dsh-threads:make-mutex :name "local subprocess live set")
+     (lock :initform (eikonal.harness.threads:make-mutex :name "local subprocess live set")
            :reader %runtime-lock))
   :documentation
   "The local subprocess backend, registered as the `subprocess' service.
@@ -161,17 +161,17 @@ original's own disposer has."
      "local subprocess teardown")))
 
 (defun %add-live (runtime handle)
-  (dsh-threads:with-mutex ((%runtime-lock runtime))
+  (eikonal.harness.threads:with-mutex ((%runtime-lock runtime))
     (push handle (%runtime-live runtime)))
   handle)
 
 (defun %forget-live (runtime handle)
-  (dsh-threads:with-mutex ((%runtime-lock runtime))
+  (eikonal.harness.threads:with-mutex ((%runtime-lock runtime))
     (setf (%runtime-live runtime) (remove handle (%runtime-live runtime))))
   nil)
 
 (defun %live-handles (runtime)
-  (dsh-threads:with-mutex ((%runtime-lock runtime))
+  (eikonal.harness.threads:with-mutex ((%runtime-lock runtime))
     (copy-list (%runtime-live runtime))))
 
 (defun %terminate-all-for-host-exit (runtime)
@@ -298,7 +298,7 @@ empty, and the thread that releases it runs alongside, so `done' and
          (handle (spawn-subprocess spec program
                                    (local-subprocess-runtime-internals runtime))))
     (%add-live runtime handle)
-    (dsh-threads:make-thread
+    (eikonal.harness.threads:make-thread
      (lambda ()
        ;; Ownership ends when the whole managed range is gone, not at the
        ;; command's own settlement: a TERM-trapping helper that outlives the leader

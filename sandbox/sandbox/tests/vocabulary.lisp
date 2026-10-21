@@ -14,18 +14,18 @@
 (test it-carries-the-structured-code-identity-consumers-key-on
   (let ((error (make-sandbox-unavailable-error :read-only)))
     (is (typep error 'sandbox-unavailable-error))
-    (is (typep error 'harness-error))
+    (is (typep error 'harness.error))
     (is (typep error 'error))
     ;; The original's `name' field has no counterpart: a condition's type IS its
     ;; identity here, so TYPEP is the check and the class is this package's own.
     (is (eq 'sandbox-unavailable-error (class-name (class-of error))))
-    (is (string= +sandbox-unavailable-code+ (harness-error-code error)))))
+    (is (string= +sandbox-unavailable-code+ (harness.error.code error)))))
 
 (test it-names-the-refused-mode-and-the-operator-escape-hatches-in-its-message
   (let ((error (make-sandbox-unavailable-error :workspace-write)))
-    (is (search "\"workspace-write\"" (harness-error-message error)))
-    (is (search "danger-full-access" (harness-error-message error)))
-    (is (not (search "Runner failure" (harness-error-message error))))))
+    (is (search "\"workspace-write\"" (harness.error.message error)))
+    (is (search "danger-full-access" (harness.error.message error)))
+    (is (not (search "Runner failure" (harness.error.message error))))))
 
 (test it-carries-the-runner-detail-when-the-failure-is-discovered-at-execution-time
   ;; The late twin of the confine-time throw: an unprobed sole candidate that fails
@@ -34,6 +34,6 @@
   (let ((error (make-sandbox-unavailable-error
                 :read-only
                 "landlock-run: landlock is not enforced by this kernel")))
-    (is (string= +sandbox-unavailable-code+ (harness-error-code error)))
+    (is (string= +sandbox-unavailable-code+ (harness.error.code error)))
     (is (search "Runner failure: landlock-run: landlock is not enforced by this kernel"
-                (harness-error-message error)))))
+                (harness.error.message error)))))

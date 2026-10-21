@@ -69,7 +69,7 @@ the parsing without starting a process."
           (force-output)
           (unwind-protect
                (progn
-                 (dsh-threads:join-thread (server-thread server) :default nil)
+                 (eikonal.harness.threads:join-thread (server-thread server) :default nil)
                  ;; A listener that died of its own error is not a normal stop,
                  ;; and a host reading only "stopped" could not tell.
                  (let ((failure (server-failure server)))

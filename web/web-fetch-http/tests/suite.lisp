@@ -58,18 +58,18 @@
     (error (condition) condition)))
 
 (defun signals-code (expected thunk)
-  "Whether THUNK signalled a HARNESS-ERROR carrying the code EXPECTED."
+  "Whether THUNK signalled a HARNESS.ERROR carrying the code EXPECTED."
   (let ((condition (signalled-error thunk)))
     (and condition
          (typep condition 'web-error)
-         (equal (harness-error-code condition) expected))))
+         (equal (harness.error.code condition) expected))))
 
 (defun signals-message (expected thunk)
   "Whether THUNK signalled a harness error whose message contains EXPECTED."
   (let ((condition (signalled-error thunk)))
     (and condition
          (typep condition 'web-error)
-         (let ((message (harness-error-message condition)))
+         (let ((message (harness.error.message condition)))
            (and message (search expected message))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -509,9 +509,9 @@ reaches the network; a case that needs the real resolution passes
                               (declare (ignore request))
                               (error "connection refused")))))
     (let ((condition (signalled-error (lambda () (run-fetch p "http://example.test/")))))
-      (is (equal "WEB_PROVIDER_ERROR" (harness-error-code condition)))
+      (is (equal "WEB_PROVIDER_ERROR" (harness.error.code condition)))
       (is (search "web fetch failed: connection refused"
-                  (harness-error-message condition))))))
+                  (harness.error.message condition))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Plugin registration

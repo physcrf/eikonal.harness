@@ -110,7 +110,7 @@
     (mkdirs (concatenate 'string root "/.git"))
     (write-file (concatenate 'string root "/pkg/AGENTS.md") "old claimed rule")
     (synced ctx agent)
-    (let ((claimed (harness-claim *harness* agent :next-step 1)))
+    (let ((claimed (harness.claim *harness* agent :next-step 1)))
       (write-file (concatenate 'string root "/pkg/AGENTS.md")
                   "new claimed rule with more detail")
       (let ((decision (agent-dispatch-waterfall

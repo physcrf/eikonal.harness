@@ -9,10 +9,10 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   A plain `Error' becomes a harness-error subclass
+;;;;   A plain `Error' becomes a harness.error subclass
 ;;;;     `assertPositiveInteger' and the two argument validators throw a bare
 ;;;;     `Error' upstream, which the tool pipeline converts to the canonical
-;;;;     `Error: <message>' result text.  A HARNESS-ERROR here reports the same
+;;;;     `Error: <message>' result text.  A HARNESS.ERROR here reports the same
 ;;;;     text and adds a stable code, so the message the model reads is
 ;;;;     unchanged.
 ;;;;   The argument code has no upstream counterpart
@@ -26,24 +26,24 @@
 ;;; The base refusal
 ;;; ---------------------------------------------------------------------------
 
-(define-condition tool-web-error (harness-error)
+(define-condition tool-web-error (harness.error)
   ()
   (:default-initargs :message nil)
   (:documentation
    "Base for every refusal the model-facing web tools reach a caller with.
 
-CODE, inherited from HARNESS-ERROR, is the stable machine-readable tag;
+CODE, inherited from HARNESS.ERROR, is the stable machine-readable tag;
 MESSAGE defaults to NIL so a class that names the refusal through its code alone
 still reports the code.  The throw sites always supply a message.")
   (:report (lambda (condition stream)
-             (let ((message (harness-error-message condition)))
+             (let ((message (harness.error.message condition)))
                (if message
                    (write-string message stream)
-                   (write-string (harness-error-code condition) stream))))))
+                   (write-string (harness.error.code condition) stream))))))
 
 (defun tool-web-error-code (condition)
   "CONDITION's stable machine-readable code, through the harness base's reader."
-  (harness-error-code condition))
+  (harness.error.code condition))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The two refusals

@@ -164,7 +164,7 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "storage-domain" "storage-domain" (list :backend "json"))
      (row "subprocess" "local-subprocess-runtime")
      ;; Upstream's `@deepseek-ai/dsh-sandbox-local' row.  The Linux/bwrap rung is
-     ;; ported (EIKONAL.HARNESS.SANDBOX.LOCAL); the row used to name the abstract
+     ;; ported (EIKONAL.HARNESS.SANDBOX.SANDBOX-LOCAL); the row used to name the abstract
      ;; `sandbox-provider', which has no SANDBOX-CONFINE method at all, so every
      ;; `workspace-write' command died instead of being wrapped; a host that
      ;; cannot run bwrap still fails closed rather than running unconfined.  See

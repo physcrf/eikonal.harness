@@ -18,7 +18,7 @@
                 #:working-directory-service
                 #:working-directory-service-get)
   (:import-from #:eikonal.harness.test-support.agent-loop-testkit
-                #:harness-create
+                #:harness.create
                 #:mount-agent-loop-test-dependencies
                 #:mount-agent-loop-test-harness)
   (:import-from #:eikonal.harness.util.json

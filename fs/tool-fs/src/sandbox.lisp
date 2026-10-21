@@ -151,7 +151,7 @@ An FS_SANDBOX_DENIED becomes a fresh FS-ERROR whose text is the shared
 structured code; any other error is returned unchanged."
   (declare (ignore controller))
   (if (and (typep error 'fs-error)
-           (string= (harness-error-code error) +fs-sandbox-denied-code+))
+           (string= (harness.error.code error) +fs-sandbox-denied-code+))
       (make-fs-error
        (format nil "~a~%~a"
                (sandbox-denial-marker (getf policy :mode))

@@ -16,7 +16,7 @@
 ;;;;     parses a report.  The base inherits the bare `error' for the reason the
 ;;;;     sibling modules' files give — the original's `errorInfo' tests
 ;;;;     `instanceof HarnessError', which a bare `Error' answers undefined and a
-;;;;     `harness-error' subclass would answer with an `:info' upstream never wrote
+;;;;     `harness.error' subclass would answer with an `:info' upstream never wrote
 ;;;;     — and is named for the module.
 ;;;;   A report is derived from the condition's own slots
 ;;;;     Every refusal names a value the caller needs — the key it was about, the

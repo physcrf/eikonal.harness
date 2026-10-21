@@ -108,7 +108,7 @@
 (defun %missing-provider-path-error-p (condition)
   "Whether CONDITION is an FS_NOT_FOUND filesystem failure."
   (and (typep condition 'fs-error)
-       (string= (eikonal.harness.llm.llm:harness-error-code condition) +fs-not-found-code+)))
+       (string= (eikonal.harness.llm.llm:harness.error.code condition) +fs-not-found-code+)))
 
 (defun %exists-as-marker (path file-system signal)
   "Whether PATH exists as a project-root marker, following a symlink."
@@ -140,7 +140,7 @@ Answers CWD itself when no marker exists."
 
 (defun %user-global-display-path (dsh-home)
   "The display path of the user-global instruction under DSH-HOME."
-  (format nil "~a/~a" (dsh-home-display dsh-home) +user-global-file+))
+  (format nil "~a/~a" (eikonal.harness.home-display dsh-home) +user-global-file+))
 
 (defun %all-existing-instruction-files (dir root candidates file-system signal)
   "Every present candidate of CANDIDATES in DIR, as discovered-file plists."

@@ -5,7 +5,7 @@
 (in-suite llm-suite)
 
 (defun harness (message code &optional cause)
-  (make-condition 'harness-error :message message :code code :cause cause))
+  (make-condition 'harness.error :message message :code code :cause cause))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The condition
@@ -13,9 +13,9 @@
 
 (test a-harness-error-carries-a-code-beside-its-message
   (let ((condition (harness "provider failed" "RATE_LIMIT")))
-    (is (same "provider failed" (harness-error-message condition)))
-    (is (same "RATE_LIMIT" (harness-error-code condition)))
-    (is (null (harness-error-cause condition)))
+    (is (same "provider failed" (harness.error.message condition)))
+    (is (same "RATE_LIMIT" (harness.error.code condition)))
+    (is (null (harness.error.cause condition)))
     (is (same "provider failed" (princ-to-string condition)))))
 
 (test narrows-only-a-harness-error
@@ -73,7 +73,7 @@
     (is (same "inner failed" (error-chain inner)))))
 
 (test skips-a-cause-that-repeats-the-message
-  ;; A wrapper built as `(error 'harness-error :message (princ-to-string value)
+  ;; A wrapper built as `(error 'harness.error :message (princ-to-string value)
   ;; :cause value)` would otherwise render the same text twice.
   (let ((wrapper (harness "boom" "UNKNOWN" (harness "boom" "UNKNOWN"))))
     (is (same "boom" (error-chain wrapper)))))

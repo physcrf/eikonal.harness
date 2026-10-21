@@ -16,7 +16,7 @@
   (:import-from #:eikonal.harness.shell.shell
                 #:+dsh-env-prefix+)
   (:import-from #:eikonal.harness.util.home-paths
-                #:+dsh-home-env+
+                #:+eikonal.harness.home-env+
                 #:resolve-dsh-home)
   (:import-from #:eikonal.harness.core.agent
                 #:agent

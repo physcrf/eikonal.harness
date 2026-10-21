@@ -147,7 +147,7 @@ travels as the history's leading message."
 ;;; Mounting the loop
 ;;; ---------------------------------------------------------------------------
 
-(defun harness-routes (&rest routes)
+(defun harness.routes (&rest routes)
   "A context with the seven deployments and ROUTES registered on it.
 
 ROUTES are `(provider adapter)' pairs, as the original's `harnessRoutes' takes."
@@ -161,7 +161,7 @@ ROUTES are `(provider adapter)' pairs, as the original's `harnessRoutes' takes."
 
 Named apart from the properties suite's own HARNESS, which mounts a different
 thing."
-  (harness-routes (list "mock" adapter)))
+  (harness.routes (list "mock" adapter)))
 
 (defun create-agent (ctx id &optional options)
   "One agent created through the plugin's factory, on the mock route by default."
@@ -426,7 +426,7 @@ which is what the case that clears a previous capacity turns on."))
   (let* ((deepseek (route-adapter (list (text-response "deepseek"))
                                   :default-max-tokens 256000))
          (other (route-adapter (list (text-response "other")) :default-max-tokens 8192))
-         (ctx (harness-routes (list "deepseek" deepseek) (list "other" other)))
+         (ctx (harness.routes (list "deepseek" deepseek) (list "other" other)))
          (agent (create-agent ctx "adapter-max-tokens-switch"
                               (list :provider "deepseek" :model "deepseek-model"))))
     (context-on ctx :agent/request
@@ -447,7 +447,7 @@ which is what the case that clears a previous capacity turns on."))
   (let* ((deepseek (route-adapter (list (text-response "deepseek"))
                                   :default-max-tokens 256000))
          (other (route-adapter (list (text-response "other")) :default-max-tokens 8192))
-         (ctx (harness-routes (list "deepseek" deepseek) (list "other" other)))
+         (ctx (harness.routes (list "deepseek" deepseek) (list "other" other)))
          (agent (create-agent ctx "explicit-max-tokens-switch"
                               (list :provider "deepseek" :model "deepseek-model"
                                     :max-tokens 4096))))
@@ -470,7 +470,7 @@ which is what the case that clears a previous capacity turns on."))
   ;; registration taken when the request was prepared: a registration replaced
   ;; while resolution was in flight cannot contribute to either the header or the
   ;; call.
-  (let* ((ctx (harness-routes))
+  (let* ((ctx (harness.routes))
          (second (route-adapter (list (text-response "second"))
                                 :reasoning (efforts "max" '("max" "Max"))))
          (dispose nil)
@@ -509,7 +509,7 @@ which is what the case that clears a previous capacity turns on."))
       (is (zerop (length (mock-adapter-requests adapter)))))))
 
 (test lets-a-short-circuiting-llm-stream-listener-own-an-unregistered-route
-  (let* ((ctx (harness-routes))
+  (let* ((ctx (harness.routes))
          (observed nil))
     (context-on ctx 'llm/stream
                 (lambda (options next)

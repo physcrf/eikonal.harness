@@ -46,8 +46,8 @@
 STATE is :PENDING, :FULFILLED, or :REJECTED.  VALUE and ERROR hold the settlement;
 LISTENERS holds one token per subscriber, whose continuation is called at
 settlement.  LOCK guards all four and QUEUE wakes the awaiters."
-  (lock (dsh-threads:make-mutex :name "job completion"))
-  (queue (dsh-threads:make-waitqueue :name "job completion"))
+  (lock (eikonal.harness.threads:make-mutex :name "job completion"))
+  (queue (eikonal.harness.threads:make-waitqueue :name "job completion"))
   (state :pending)
   (value nil)
   (error nil)
@@ -68,14 +68,14 @@ The listeners are snapshotted under the lock and called after it is released, so
 listener may settle another completion — and so a listener that awaits the
 completion it was woken by does not deadlock."
   (let ((listeners nil))
-    (dsh-threads:with-mutex ((job-completion-lock completion))
+    (eikonal.harness.threads:with-mutex ((job-completion-lock completion))
       (when (eq (job-completion-state completion) :pending)
         (setf (job-completion-state completion) state
               (job-completion-value completion) value
               (job-completion-error completion) error)
         (setf listeners (job-completion-listeners completion)
               (job-completion-listeners completion) '())
-        (dsh-threads:condition-broadcast (job-completion-queue completion))))
+        (eikonal.harness.threads:condition-broadcast (job-completion-queue completion))))
     ;; In registration order, which is the order `then' would run them.
     (dolist (token (reverse listeners))
       (funcall (cdr token) value error)))
@@ -96,7 +96,7 @@ LISTENER receives `(values VALUE ERROR)'.  A completion that has already settled
 calls it at once, which is what makes a late subscription see a settled producer."
   (let ((token (cons nil listener))
         (settled nil))
-    (dsh-threads:with-mutex ((job-completion-lock completion))
+    (eikonal.harness.threads:with-mutex ((job-completion-lock completion))
       (if (eq (job-completion-state completion) :pending)
           (push token (job-completion-listeners completion))
           (setf settled t)))
@@ -104,7 +104,7 @@ calls it at once, which is what makes a late subscription see a settled producer
       (funcall listener (job-completion-value completion)
                (job-completion-error completion)))
     (lambda ()
-      (dsh-threads:with-mutex ((job-completion-lock completion))
+      (eikonal.harness.threads:with-mutex ((job-completion-lock completion))
         (setf (job-completion-listeners completion)
               (remove token (job-completion-listeners completion) :test #'eq)))
       nil)))
@@ -115,19 +115,19 @@ calls it at once, which is what makes a late subscription see a settled producer
 Answers three values: the fulfilled VALUE, the rejection ERROR, and whether it
 settled before the bound.  A timeout answers `(values nil nil nil)'.  TIMEOUT-SECONDS
 of NIL waits without a bound."
-  (dsh-threads:with-mutex ((job-completion-lock completion))
+  (eikonal.harness.threads:with-mutex ((job-completion-lock completion))
     (loop
       (unless (eq (job-completion-state completion) :pending)
         (return (values (job-completion-value completion)
                         (job-completion-error completion)
                         t)))
       (if timeout-seconds
-          (unless (dsh-threads:condition-wait (job-completion-queue completion)
+          (unless (eikonal.harness.threads:condition-wait (job-completion-queue completion)
                                             (job-completion-lock completion)
                                             :timeout timeout-seconds)
             ;; Woken by no settlement: the bound elapsed, or this is a spurious
             ;; wakeup.  Either way, check the state once more before giving up.
             (when (eq (job-completion-state completion) :pending)
               (return (values nil nil nil))))
-          (dsh-threads:condition-wait (job-completion-queue completion)
+          (eikonal.harness.threads:condition-wait (job-completion-queue completion)
                                     (job-completion-lock completion))))))

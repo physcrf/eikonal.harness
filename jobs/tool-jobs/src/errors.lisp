@@ -25,27 +25,27 @@
 ;;; The base condition
 ;;; ---------------------------------------------------------------------------
 
-(define-condition tool-jobs-error (harness-error)
+(define-condition tool-jobs-error (harness.error)
   ()
   (:default-initargs :code "TOOL_JOBS_ERROR" :message nil)
   (:documentation
    "Base for every refusal the model-facing job tools reach a caller with.
 
-CODE, inherited from HARNESS-ERROR, is the stable machine-readable tag.  MESSAGE
+CODE, inherited from HARNESS.ERROR, is the stable machine-readable tag.  MESSAGE
 defaults to NIL so a class that names the refusal through its code alone reports
 the code; the throw site always supplies one.")
   (:report (lambda (condition stream)
-             (let ((message (harness-error-message condition)))
+             (let ((message (harness.error.message condition)))
                (if message
                    (write-string message stream)
-                   (write-string (harness-error-code condition) stream))))))
+                   (write-string (harness.error.code condition) stream))))))
 
 (defun tool-jobs-error-code (condition)
   "CONDITION's stable machine-readable code.
 
-The slot and its reader are HARNESS-ERROR's; this is the exported spelling this
+The slot and its reader are HARNESS.ERROR's; this is the exported spelling this
 module and its consumers use."
-  (harness-error-code condition))
+  (harness.error.code condition))
 
 ;;; ---------------------------------------------------------------------------
 ;;; An id that cannot name a job

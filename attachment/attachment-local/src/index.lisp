@@ -151,7 +151,7 @@ overwritten afterwards, because SHARED-INITIALIZE leaves a bound slot alone."
                              +max-image-compression-concurrency+)))
     (setf (local-attachment-root store) (join-path home "attachments" "v1")
           (local-attachment-cache-root store)
-          (dsh-cache-path (list :dsh-home (getf config :dsh-home)) "attachments")
+          (eikonal.harness.cache-path (list :dsh-home (getf config :dsh-home)) "attachments")
           (local-attachment-image-limits store)
           (list :max-image-bytes (or (getf config :max-image-bytes) +default-max-image-bytes+)
                 :max-images-per-message (or (getf config :max-images-per-message)

@@ -67,7 +67,7 @@
   (:import-from #:eikonal.harness.util.home-paths
                 #:resolve-dsh-home
                 #:join-path
-                #:dsh-cache-path)
+                #:eikonal.harness.cache-path)
   (:import-from #:eikonal.harness.util.json
                 #:json-stringify)
   (:import-from #:eikonal.harness.util.timeout

@@ -10,7 +10,7 @@
 ;;;; when it refuses a malformed stream, and what every test in this module
 ;;;; matches with `search'.
 ;;;;
-;;;; Three families this file does not touch.  HARNESS-ERROR and LLM-ERROR predate
+;;;; Three families this file does not touch.  HARNESS.ERROR and LLM-ERROR predate
 ;;;; it: an adapter failure is a typed, code-carrying failure a caller routes on,
 ;;;; and the thirty-one LLM-ERROR sites in SERVICE.LISP build one through
 ;;;; MAKE-LLM-ERROR.  The five argument checks inside MAKE-LLM-ERROR and
@@ -25,10 +25,10 @@
 ;;;;     information rather than a ported shape.  LLM-VOCABULARY-ERROR-CODE is the
 ;;;;     programmatic tag, on the pattern SESSION-ERROR-CODE and
 ;;;;     LLM-DEEPSEEK-ERROR-CODE already set; no caller parses a report.  The base
-;;;;     inherits the bare `error' rather than HARNESS-ERROR, for the reason
+;;;;     inherits the bare `error' rather than HARNESS.ERROR, for the reason
 ;;;;     CORE/TOOLS' file header gives: the original's `errorInfo' tests
 ;;;;     `instanceof HarnessError' and answers undefined for a plain Error, so a
-;;;;     refusal filed under HARNESS-ERROR would acquire an `:info' member
+;;;;     refusal filed under HARNESS.ERROR would acquire an `:info' member
 ;;;;     upstream never wrote, and EIKONAL.HARNESS.LLM.LLM's own error chain reads that root's
 ;;;;     `message' slot instead of the report.
 ;;;;   The base is named for the module, not for LLM-ERROR
@@ -75,7 +75,7 @@
   ((code :initarg :code :reader llm-vocabulary-error-code))
   (:documentation
    "Base for every refusal this module authors itself, other than the typed
-failures HARNESS-ERROR and LLM-ERROR already carry.
+failures HARNESS.ERROR and LLM-ERROR already carry.
 
 CODE is the stable machine-readable tag — `:assistant-stream-time-not-safe-integer',
 `:retry-policy-mode' — and is what a caller routes on.  Every subclass reports the

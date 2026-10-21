@@ -15,7 +15,7 @@
   (:use #:cl)
   (:import-from #:eikonal.harness.util.home-paths
                 #:resolve-dsh-home
-                #:dsh-home-display
+                #:eikonal.harness.home-display
                 #:join-path
                 #:absolute-path-p
                 #:normalize-path)

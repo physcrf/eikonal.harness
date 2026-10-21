@@ -74,7 +74,7 @@
   (let ((ctx (make-context)))
     (mount-agent-loop-test-dependencies ctx)
     (let* ((harness (mount-agent-loop-test-harness ctx))
-           (agent (harness-create harness "agent-loop-testkit-inbox"))
+           (agent (harness.create harness "agent-loop-testkit-inbox"))
            (turn (message "turn"))
            (step (message "step"))
            (inserted '())
@@ -117,7 +117,7 @@
                 (context-get ctx +session-projections-service-name+)
                 invalid "inbox")))))
 
-      (is (same (vector step turn) (harness-claim harness agent :next-turn 3)))
+      (is (same (vector step turn) (harness.claim harness agent :next-turn 3)))
       (is (same (list (list (message-id step) 3) (list (message-id turn) 3))
                 (reverse claimed)))
       (is (same (list :agent/inbox/spliced :agent/inbox/spliced

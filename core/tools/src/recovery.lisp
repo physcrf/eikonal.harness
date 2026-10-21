@@ -95,7 +95,7 @@ signal: there is nothing to recover from.")
                      (tool-approval-refused-outcome condition)
                      (tool-approval-refused-attempt condition)))))
 
-(define-condition tool-retry-exhausted-error (harness-error)
+(define-condition tool-retry-exhausted-error (harness.error)
   ((tool-name :initarg :tool-name :reader tool-retry-exhausted-error-tool-name)
    (attempts :initarg :attempts :reader tool-retry-exhausted-error-attempts))
   (:default-initargs :code "TOOL_RETRY_EXHAUSTED")
@@ -109,7 +109,7 @@ so a model sees a stable code rather than a retry loop.")
                      (tool-retry-exhausted-error-tool-name condition)
                      (tool-retry-exhausted-error-attempts condition)))))
 
-(define-condition tool-recovery-aborted-error (harness-error)
+(define-condition tool-recovery-aborted-error (harness.error)
   ()
   (:default-initargs :code "TOOL_RECOVERY_ABORTED")
   (:documentation
@@ -118,9 +118,9 @@ so a model sees a stable code rather than a retry loop.")
 MESSAGE is the sentence the handler supplied and CODE is its machine-readable
 tag; both ride the canonical result so the model can route on them.")
   (:report (lambda (condition stream)
-             (write-string (harness-error-message condition) stream))))
+             (write-string (harness.error.message condition) stream))))
 
-(define-condition tool-recovery-unavailable-error (harness-error)
+(define-condition tool-recovery-unavailable-error (harness.error)
   ((restart :initarg :restart :reader tool-recovery-unavailable-error-restart))
   (:default-initargs :code "TOOL_RECOVERY_UNAVAILABLE")
   (:documentation

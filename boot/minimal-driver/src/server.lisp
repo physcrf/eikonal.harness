@@ -84,7 +84,7 @@ back through SERVER-PORT."
                    :socket socket
                    :port (nth-value 1 (sb-bsd-sockets:socket-name socket)))))
       (setf (server-thread server)
-            (dsh-threads:make-thread (lambda () (%accept-loop server))
+            (eikonal.harness.threads:make-thread (lambda () (%accept-loop server))
                                    :name "dsh minimal driver server"))
       server)))
 
@@ -101,7 +101,7 @@ SERVER-STOP knows the accept thread has left it."
     (error () nil))
   (let ((thread (server-thread server)))
     (when thread
-      (dsh-threads:join-thread thread :timeout 5 :default nil)))
+      (eikonal.harness.threads:join-thread thread :timeout 5 :default nil)))
   nil)
 
 ;;; ---------------------------------------------------------------------------

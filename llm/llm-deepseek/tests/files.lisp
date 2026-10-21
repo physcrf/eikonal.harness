@@ -190,7 +190,7 @@ an upload, a page, and a delete acknowledgement."
                          (fail "expected a failure"))
       (deepseek-files-error (condition)
         (is (= 429 (getf (eikonal.harness.llm.llm:llm-error-failure condition) :status)))
-        (is (string= "RATE_LIMIT" (eikonal.harness.llm.llm:harness-error-code condition)))
+        (is (string= "RATE_LIMIT" (eikonal.harness.llm.llm:harness.error.code condition)))
         (is (search "rate_limit_error" (deepseek-files-error-detail condition)))
         (is (not (is-files-quota-error condition)))))))
 

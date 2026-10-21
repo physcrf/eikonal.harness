@@ -94,11 +94,11 @@
                 #:message-content
                 #:message-source
                 #:message-source-kind
-                #:harness-error
+                #:harness.error
                 ;; The two readers the family's own names forward to, so a
-                ;; SUBAGENT-ERROR is routable wherever a HARNESS-ERROR is.
-                #:harness-error-message
-                #:harness-error-code)
+                ;; SUBAGENT-ERROR is routable wherever a HARNESS.ERROR is.
+                #:harness.error.message
+                #:harness.error.code)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime-get

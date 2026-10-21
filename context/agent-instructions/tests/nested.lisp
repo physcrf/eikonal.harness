@@ -151,7 +151,7 @@ Answers (VALUES CTX FS)."
 
 (defun stub-agent (cwd &key seed)
   "A production Agent over a fresh Session at CWD, optionally reseeded."
-  (let ((agent (harness-create *harness* (format nil "agent-instructions-~d"
+  (let ((agent (harness.create *harness* (format nil "agent-instructions-~d"
                                                  (incf *agent-counter*))
                                '() (list :cwd cwd))))
     (dolist (event seed)
@@ -185,7 +185,7 @@ Answers (VALUES CTX FS)."
   "Claim the pending context, append it durably, and answer its last sequence."
   (sync-agent-instructions ctx agent)
   (let ((last nil))
-    (dolist (message (coerce (harness-claim *harness* agent :next-step 1) 'list))
+    (dolist (message (coerce (harness.claim *harness* agent :next-step 1) 'list))
       (when (eq (message-source-kind (message-source message)) :agent-instructions)
         (let ((event (session-append (agent-session agent) :user/message message
                                      :surface-op :append)))
@@ -196,7 +196,7 @@ Answers (VALUES CTX FS)."
 (defun compose-baseline-prefix (ctx agent)
   "Queue the baseline, claim it, and enter it through a second pre-step."
   (sync-agent-instructions ctx agent)
-  (let* ((claimed (harness-claim *harness* agent :next-step 1))
+  (let* ((claimed (harness.claim *harness* agent :next-step 1))
          (decision (agent-dispatch-waterfall
                     (agent-events ctx agent) 'agent/pre-step
                     (list :messages claimed :turn 1 :step 2 :signal +test-signal+)

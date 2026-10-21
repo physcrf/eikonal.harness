@@ -130,7 +130,7 @@
                                           (list "error" (list "message" "slow down"))))))))
     (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options)) (fail "expected a failure"))
       (eikonal.harness.llm.llm:llm-error (condition)
-        (is (string= "RATE_LIMIT" (eikonal.harness.llm.llm:harness-error-code condition)))
+        (is (string= "RATE_LIMIT" (eikonal.harness.llm.llm:harness.error.code condition)))
         (is (= 3000 (getf (eikonal.harness.llm.llm:llm-error-failure condition) :provider-retry-after-ms)))
         (is (= 429 (getf (eikonal.harness.llm.llm:llm-error-failure condition) :status)))))))
 
@@ -332,7 +332,7 @@
     (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options))
                          (fail "expected the idle bound to refuse the call"))
       (eikonal.harness.llm.llm:llm-error (condition)
-        (is (string= "TIMEOUT" (eikonal.harness.llm.llm:harness-error-code condition)))
+        (is (string= "TIMEOUT" (eikonal.harness.llm.llm:harness.error.code condition)))
         (is (string= "DeepSeek stream idle timeout after 300000ms"
                      (getf (eikonal.harness.llm.llm:llm-error-failure condition) :message))
             "the provider's own wording, which names the bound it waited out")))))
@@ -342,7 +342,7 @@
     (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options))
                          (fail "expected the idle bound to refuse the call"))
       (eikonal.harness.llm.llm:llm-error (condition)
-        (is (string= "TIMEOUT" (eikonal.harness.llm.llm:harness-error-code condition)))
+        (is (string= "TIMEOUT" (eikonal.harness.llm.llm:harness.error.code condition)))
         (is (string= "DeepSeek Messages stream idle timeout"
                      (getf (eikonal.harness.llm.llm:llm-error-failure condition) :message)))))))
 
@@ -445,7 +445,7 @@ body, which is what the transport's own contract says it does."
                           :on-chunk (lambda (chunk) (push chunk delivered)))
                          (fail "expected the provider error"))
       (eikonal.harness.llm.llm:llm-error (condition)
-        (is (string= "RATE_LIMIT" (eikonal.harness.llm.llm:harness-error-code condition)))
+        (is (string= "RATE_LIMIT" (eikonal.harness.llm.llm:harness.error.code condition)))
         (is (= 3000 (getf (eikonal.harness.llm.llm:llm-error-failure condition)
                           :provider-retry-after-ms)))
         (is (null delivered) "a rejection's body was not streamed as events")))))
@@ -505,7 +505,7 @@ body, which is what the transport's own contract says it does."
     (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options))
                          (fail "expected a transport failure"))
       (eikonal.harness.llm.llm:llm-error (condition)
-        (is (string= "TRANSPORT" (eikonal.harness.llm.llm:harness-error-code condition)))
+        (is (string= "TRANSPORT" (eikonal.harness.llm.llm:harness.error.code condition)))
         (is (search "connection reset by peer"
                     (getf (eikonal.harness.llm.llm:llm-error-failure condition) :message))
             "the message names what the transport met")))))
@@ -517,7 +517,7 @@ body, which is what the transport's own contract says it does."
     (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options))
                          (fail "expected a transport failure"))
       (eikonal.harness.llm.llm:llm-error (condition)
-        (is (string= "TRANSPORT" (eikonal.harness.llm.llm:harness-error-code condition)))
+        (is (string= "TRANSPORT" (eikonal.harness.llm.llm:harness.error.code condition)))
         (is (search "Connection refused"
                     (getf (eikonal.harness.llm.llm:llm-error-failure condition) :message)))))))
 

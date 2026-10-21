@@ -13,7 +13,7 @@
 ;;;;     `reject(message, code)' and the four inline `new HarnessError(...)' calls
 ;;;;     name seven codes.  Each becomes a `GOAL-TOOL-ERROR' subclass carrying its
 ;;;;     code as a default initarg, so a caller routes on the class or on
-;;;;     GOAL-TOOL-ERROR-CODE exactly as it routes on HARNESS-ERROR-CODE.
+;;;;     GOAL-TOOL-ERROR-CODE exactly as it routes on HARNESS.ERROR.CODE.
 ;;;;   The config refusal has no upstream code, and gets one
 ;;;;     `resolveConfig' throws a bare `TypeError', which carries no code at all.
 ;;;;     Giving it GOAL_TOOL_CONFIG_ERROR keeps every refusal in this module
@@ -31,28 +31,28 @@
 ;;; The domain refusals
 ;;; ---------------------------------------------------------------------------
 
-(define-condition goal-tool-error (harness-error)
+(define-condition goal-tool-error (harness.error)
   ()
   (:default-initargs :message nil)
   (:documentation
    "Base for every refusal the model-facing goal tools reach a caller with.
 
-CODE, inherited from HARNESS-ERROR, is the stable machine-readable tag
+CODE, inherited from HARNESS.ERROR, is the stable machine-readable tag
 (`GOAL_TOOL_AGENT_REQUIRED', `GOAL_TOOL_INVALID_UPDATE', …).  MESSAGE defaults to
 NIL so a class that names the refusal through its code alone reports the code; the
 throw sites always supply one.")
   (:report (lambda (condition stream)
-             (let ((message (harness-error-message condition)))
+             (let ((message (harness.error.message condition)))
                (if message
                    (write-string message stream)
-                   (write-string (harness-error-code condition) stream))))))
+                   (write-string (harness.error.code condition) stream))))))
 
 (defun goal-tool-error-code (condition)
   "CONDITION's stable machine-readable code.
 
-The slot and its reader are HARNESS-ERROR's; this is the exported spelling this
+The slot and its reader are HARNESS.ERROR's; this is the exported spelling this
 module and its consumers use."
-  (harness-error-code condition))
+  (harness.error.code condition))
 
 (defun %refuse (message &optional (class 'goal-tool-authority-required-error))
   "Signal one tool-policy refusal CLASS carrying MESSAGE.

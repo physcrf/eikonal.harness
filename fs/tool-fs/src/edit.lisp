@@ -232,7 +232,7 @@ check, and still needs its own read."
                                            ;; re-read plus one retry when OLD-STRING is
                                            ;; really in the current text; otherwise the
                                            ;; refusal stands.
-                                           (if (and (member (harness-error-code mapped)
+                                           (if (and (member (harness.error.code mapped)
                                                             (list +fs-not-observed-code+
                                                                   +fs-stale-version-code+)
                                                             :test #'string=)

@@ -366,7 +366,7 @@ A WEB-ERROR the mapper raised keeps its own wording; anything else is reported a
 an unprocessable body."
   (handler-case (map-anthropic-response (json-parse text))
     (web-error (condition)
-      (%endpoint-error endpoint (harness-error-message condition) condition))
+      (%endpoint-error endpoint (harness.error.message condition) condition))
     (json-error (condition)
       (%endpoint-error
        endpoint

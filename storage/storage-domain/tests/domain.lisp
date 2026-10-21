@@ -68,14 +68,14 @@ also what a consumer would find."
       (cordis:context-on ctx 'domain/changed (lambda (change) (record-change recorder change)))
       (make-domain-harness ctx backend facility recorder))))
 
-(defun harness-media (harness)
+(defun harness.media (harness)
   "The shared media pool HARNESS's backend serves."
   (memory-backend-pool (domain-harness-backend harness)))
 
 (defun demo-records (harness table)
   "TABLE's records on the `demo' medium of HARNESS, as the double stores them."
   (gethash table
-           (memory-medium-tables (gethash "demo" (memory-pool-media (harness-media harness))))))
+           (memory-medium-tables (gethash "demo" (memory-pool-media (harness.media harness))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Declaring a domain

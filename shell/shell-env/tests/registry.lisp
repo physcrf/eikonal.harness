@@ -28,10 +28,10 @@
 (test collects-unconditional-shell-facts-and-the-current-agent-session-id
   (let ((registry (registry (list :dsh-home "./test-dsh-home"))))
     (let ((home (resolve-dsh-home "./test-dsh-home")))
-      (is (equal (list (cons +dsh-home-env+ home)
+      (is (equal (list (cons +eikonal.harness.home-env+ home)
                        (cons +dsh-shell-key+ "1"))
                  (shell-env-registry-collect registry (execution))))
-      (is (equal (list (cons +dsh-home-env+ home)
+      (is (equal (list (cons +eikonal.harness.home-env+ home)
                        (cons +dsh-session-id-key+ "session-a")
                        (cons +dsh-shell-key+ "1"))
                  (shell-env-registry-collect registry (execution "session-a")))))))
@@ -40,11 +40,11 @@
   (with-ambient-dsh-home ("./ambient-dsh-home")
     (is (string= (resolve-dsh-home "./ambient-dsh-home")
                  (bash-env-value (shell-env-registry-collect (registry) (execution))
-                                 +dsh-home-env+))))
+                                 +eikonal.harness.home-env+))))
   (with-ambient-dsh-home (nil)
     (is (string= (default-dsh-home)
                  (bash-env-value (shell-env-registry-collect (registry) (execution))
-                                 +dsh-home-env+)))))
+                                 +eikonal.harness.home-env+)))))
 
 (test collects-declared-contributor-variables-and-omits-unavailable-values
   (let ((registry (registry (list :dsh-home "./test-dsh-home"))))

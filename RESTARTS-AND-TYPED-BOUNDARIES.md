@@ -59,7 +59,7 @@ request retry after the failed attempt is settled.
 
 - dsh: `print-object`/`describe-object` for `session`, `agent`,
   `tool-runtime`, `tool-result`, `tool-stage`, `context`, `fiber`, and
-  `harness-error` (the last one only `describe-object`, so `~a` keeps its
+  `harness.error` (the last one only `describe-object`, so `~a` keeps its
   `:report`).
 - eikonal: `describe-object` for `chat-session` and `chat-message`, plus
   `print-object` for `chat-message`; the existing `chat-session` printer is

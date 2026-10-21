@@ -35,8 +35,8 @@
                 #:adapter-stream
                 #:content-block-type
                 #:create-user-message
-                #:harness-error-code
-                #:harness-error-message
+                #:harness.error.code
+                #:harness.error.message
                 #:llm-adapter
                 #:llm-error
                 #:llm-register-adapter

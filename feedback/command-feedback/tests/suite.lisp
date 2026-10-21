@@ -357,10 +357,10 @@ the failure through their exit status."
                 (format nil "~acommand-feedback-tests-~a/"
                         (uiop:temporary-directory)
                         (random (expt 2 32)))))
-         (previous (sb-posix:getenv +dsh-home-env+)))
+         (previous (sb-posix:getenv +eikonal.harness.home-env+)))
     (unwind-protect
          (progn
-           (sb-posix:setenv +dsh-home-env+ (namestring home) 1)
+           (sb-posix:setenv +eikonal.harness.home-env+ (namestring home) 1)
            (let* ((results (run 'command-feedback-suite))
                   (passed (results-status results)))
              (explain! results)
@@ -370,7 +370,7 @@ the failure through their exit status."
                (error "The harness session-feedback test suite failed."))
              passed))
       (if previous
-          (sb-posix:setenv +dsh-home-env+ previous 1)
-          (sb-posix:unsetenv +dsh-home-env+))
+          (sb-posix:setenv +eikonal.harness.home-env+ previous 1)
+          (sb-posix:unsetenv +eikonal.harness.home-env+))
       (when (uiop:directory-exists-p home)
         (uiop:delete-directory-tree home :validate t)))))

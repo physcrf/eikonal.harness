@@ -65,8 +65,8 @@
                 #:mount-agent-loop-test-dependencies
                 #:mount-agent-loop-test-harness
                 #:agent-loop-test-harness
-                #:harness-create
-                #:harness-claim)
+                #:harness.create
+                #:harness.claim)
   (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry

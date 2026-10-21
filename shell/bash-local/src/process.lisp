@@ -132,7 +132,7 @@ collect readers this executor requested."
                                     :exit-code nil
                                     :signal nil)))
         (setf (bash-shell-process-thread process)
-              (dsh-threads:make-thread (lambda () (%settle-bash-process process))
+              (eikonal.harness.threads:make-thread (lambda () (%settle-bash-process process))
                                      :name "bash-local settlement"))
         process))))
 
@@ -143,7 +143,7 @@ collect readers this executor requested."
 (defmethod shell-process-done ((process bash-shell-process))
   "Block until PROCESS's underlying process has settled, and answer nothing."
   (let ((thread (bash-shell-process-thread process)))
-    (when thread (dsh-threads:join-thread thread)))
+    (when thread (eikonal.harness.threads:join-thread thread)))
   nil)
 
 (defmethod shell-process-kill ((process bash-shell-process))

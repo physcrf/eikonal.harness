@@ -14,7 +14,7 @@
 ;;;; handle, the collected readers, the executable lookup and its not-found
 ;;;; failure; the spill seam the save and the saved artifact; the output-retention
 ;;;; seam the two retainers; the session and agent seams the caller's cwd and
-;;;; session id; and the shared harness-error base the refusal family extends.
+;;;; session id; and the shared harness.error base the refusal family extends.
 
 (defpackage #:eikonal.harness.fs.tool-fs-search
   (:use #:cl)
@@ -43,10 +43,10 @@
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
   (:import-from #:eikonal.harness.llm.llm
-                #:harness-error
-                #:harness-error-code
-                #:harness-error-message
-                #:harness-error-cause)
+                #:harness.error
+                #:harness.error.code
+                #:harness.error.message
+                #:harness.error.cause)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool

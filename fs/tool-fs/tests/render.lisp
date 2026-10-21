@@ -15,7 +15,7 @@
 ;;;;     `ReadWindow' is `(:offset :limit :max-line-length :max-bytes)'.
 ;;;;   `rejects.toMatchObject({ code: "FS_NOT_FOUND" })' reads the code reader
 ;;;;     The condition is the filesystem seam's FS-ERROR, whose code
-;;;;     HARNESS-ERROR-CODE answers.
+;;;;     HARNESS.ERROR.CODE answers.
 ;;;;   `NaN' and `Infinity' are MOST-POSITIVE-DOUBLE-FLOAT
 ;;;;     The narrowing cases pass three non-integers; `NaN' and `Infinity' have no
 ;;;;     representation in this port's JSON number model, so one non-finite float
@@ -96,7 +96,7 @@
                                              (list* :offset 9 :limit 1 *default-caps*)
                                              "f")))))
     (is (not (null condition)))
-    (is (string= "FS_NOT_FOUND" (harness-error-code condition)))))
+    (is (string= "FS_NOT_FOUND" (harness.error.code condition)))))
 
 (test flushes-a-final-line-with-no-trailing-newline
   (let ((result (build-window (whole (format nil "one~%two")) (read-all) "f")))

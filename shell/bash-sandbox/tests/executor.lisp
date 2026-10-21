@@ -79,7 +79,7 @@
       (let ((spec (shell-resolve bash (list :command "echo hi"))))
         (let ((condition (signalled-condition (lambda () (shell-run bash spec)))))
           (is (typep condition 'eikonal.harness.sandbox.sandbox:sandbox-unavailable-error))
-          (is (equal +sandbox-unavailable-code+ (harness-error-code condition))))
+          (is (equal +sandbox-unavailable-code+ (harness.error.code condition))))
         (is (typep (signalled-condition (lambda () (shell-start bash spec)))
                    'eikonal.harness.sandbox.sandbox:sandbox-unavailable-error))))))
 
@@ -268,7 +268,7 @@
                (shell-run bash (shell-resolve
                                 bash (list :command "echo \"fake-runner: ruleset rejected\" >&2; exit 125")))))))
       (is (typep condition 'eikonal.harness.sandbox.sandbox:sandbox-unavailable-error))
-      (is (equal +sandbox-unavailable-code+ (harness-error-code condition)))
+      (is (equal +sandbox-unavailable-code+ (harness.error.code condition)))
       (is (search "fake-runner: ruleset rejected" (princ-to-string condition))))))
 
 (test a-foreground-runner-failure-outranks-denial

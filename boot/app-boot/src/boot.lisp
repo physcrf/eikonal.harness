@@ -103,8 +103,8 @@ the partial context."
     (unwind-protect
          (handler-case
              (progn
-               (cordis:context-provide ctx 'cordis-loader/config::dsh-home-path
-                                       #'eikonal.harness.util.home-paths:dsh-home-path)
+               (cordis:context-provide ctx 'cordis-loader/config::eikonal.harness.home-path
+                                       #'eikonal.harness.util.home-paths:eikonal.harness.home-path)
                ;; Fiber.update discards the restart's failure; observe it here,
                ;; where the waterfall returns, so it reaches the logger rather
                ;; than the activation audit alone.

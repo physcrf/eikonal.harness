@@ -97,7 +97,7 @@ parallel tool never pays for a thread."
   ;; next group without rebuilding the pool.
   (timeout nil :type (or null function))
   (carriers +dispatch-carriers+ :type list)
-  (lock (dsh-threads:make-mutex :name "dsh agent-loop dispatch pool") :read-only t)
+  (lock (eikonal.harness.threads:make-mutex :name "dsh agent-loop dispatch pool") :read-only t)
   (kernel nil))
 
 (defun make-dispatch-pool (&key limit timeout (carriers +dispatch-carriers+))
@@ -123,7 +123,7 @@ to `*DISPATCH-TIMEOUT-SECONDS*'."
 The worker count is the cap in force at that moment.  The mutex covers the build
 itself, so two agents racing into their first concurrent group share one kernel
 rather than leaking a second."
-  (dsh-threads:with-mutex ((%pool-lock pool))
+  (eikonal.harness.threads:with-mutex ((%pool-lock pool))
     (or (%pool-kernel pool)
         (setf (%pool-kernel pool)
               (lparallel:make-kernel (max 1 (funcall (%pool-limit pool)))
@@ -188,17 +188,17 @@ no failure here may disturb the caller: this is a diagnostic, run from the
 expiry path of a group that has already failed.  Does nothing when
 `*DUMP-THREAD-BACKTRACES-ON-TIMEOUT*' is NIL."
   (when *dump-thread-backtraces-on-timeout*
-    (let ((self (ignore-errors (dsh-threads:current-thread))))
-      (dolist (thread (ignore-errors (dsh-threads:all-threads)))
+    (let ((self (ignore-errors (eikonal.harness.threads:current-thread))))
+      (dolist (thread (ignore-errors (eikonal.harness.threads:all-threads)))
         (unless (eq thread self)
           (let ((done (list nil)))
             (ignore-errors
-             (dsh-threads:interrupt-thread
+             (eikonal.harness.threads:interrupt-thread
               thread
               (lambda ()
                 (ignore-errors
                  (format *error-output* "~&--- thread ~a ---~%"
-                         (or (ignore-errors (dsh-threads:thread-name thread)) thread))
+                         (or (ignore-errors (eikonal.harness.threads:thread-name thread)) thread))
                  (sb-debug:print-backtrace :stream *error-output* :count 100)
                  (finish-output *error-output*)
                  (setf (car done) t)))))

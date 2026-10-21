@@ -340,7 +340,7 @@ that started settles through SETTLE-RUN, whose own failure folding already keeps
 cleanup failure from reading as a clean kill."
   (let ((cancel-signal (make-abort-signal))
         (done (make-job-completion)))
-    (dsh-threads:make-thread
+    (eikonal.harness.threads:make-thread
      (lambda ()
        (handler-case
            (job-completion-settle

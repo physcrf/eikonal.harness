@@ -162,9 +162,9 @@ The remaining arguments are pnpm's, verbatim: the forwarder does not interpret t
 
 ;;; Accessors, so a caller reads an invocation without depending on its shape.
 
-(defun dsh-invocation-mode (invocation) (getf invocation :mode))
-(defun dsh-invocation-profile (invocation) (getf invocation :profile))
-(defun dsh-invocation-patches (invocation) (getf invocation :patches))
-(defun dsh-invocation-args (invocation) (getf invocation :args))
-(defun dsh-invocation-from-default-profile (invocation) (getf invocation :from-default-profile))
-(defun dsh-invocation-default-only (invocation) (getf invocation :default-only))
+(defun eikonal.harness.invocation-mode (invocation) (getf invocation :mode))
+(defun eikonal.harness.invocation-profile (invocation) (getf invocation :profile))
+(defun eikonal.harness.invocation-patches (invocation) (getf invocation :patches))
+(defun eikonal.harness.invocation-args (invocation) (getf invocation :args))
+(defun eikonal.harness.invocation-from-default-profile (invocation) (getf invocation :from-default-profile))
+(defun eikonal.harness.invocation-default-only (invocation) (getf invocation :default-only))

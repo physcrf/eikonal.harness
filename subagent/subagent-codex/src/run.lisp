@@ -197,7 +197,7 @@ Answers the published run after initialization and ephemeral thread creation."
               ;; A watcher observes the child's exit: an app-server that ends
               ;; before the terminal notification fails the wire, which is what
               ;; its stdout ending means.
-              (dsh-threads:make-thread
+              (eikonal.harness.threads:make-thread
                (lambda ()
                  (handler-case
                      (let ((outcome (subprocess-handle-done child)))
@@ -233,7 +233,7 @@ Answers the published run after initialization and ephemeral thread creation."
                       (error "subagent-codex: request was aborted before run publication"))
                     (error failure))))
               ;; The turn runs on its own thread so publication answers first.
-              (dsh-threads:make-thread
+              (eikonal.harness.threads:make-thread
                (lambda ()
                  (progn
                    (flet ((record-failure-diagnostic (facts)

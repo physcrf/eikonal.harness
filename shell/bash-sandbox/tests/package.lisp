@@ -57,7 +57,7 @@
   (:import-from #:eikonal.harness.session.session-projection
                 #:session-projection-registry)
   (:import-from #:eikonal.harness.llm.llm
-                #:harness-error-code)
+                #:harness.error.code)
   (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort)

@@ -731,7 +731,7 @@ owned by that exact model; later steps re-resolve marked defaults."
           (llm-error (condition)
             ;; Middleware may serve an unregistered route; terminal dispatch still
             ;; requires an adapter.
-            (if (equal (harness-error-code condition) "NO_ADAPTER")
+            (if (equal (harness.error.code condition) "NO_ADAPTER")
                 (values proposed-config nil)
                 (error condition))))
       (%throw-if-aborted signal)

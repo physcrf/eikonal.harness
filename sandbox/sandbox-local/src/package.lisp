@@ -12,7 +12,7 @@
 ;;;; for the runner dispatch's exhaustiveness guard, the counterpart of upstream's
 ;;;; `assertNever'.
 
-(defpackage #:eikonal.harness.sandbox.local
+(defpackage #:eikonal.harness.sandbox.sandbox-local
   (:use #:cl)
   (:import-from #:eikonal.harness.sandbox.sandbox
                 #:sandbox-provider

@@ -1,7 +1,7 @@
 ;;;; package.lisp --- package definition for the harness thread vocabulary
 
 (defpackage #:eikonal.harness.util.threads
-  (:nicknames #:dsh-threads)
+  (:nicknames #:eikonal.harness.threads)
   (:use #:cl)
   (:export
    ;; threads

@@ -12,27 +12,27 @@
 
 (test a-bare-name-abbreviates-the-profile-flag
   (let ((invocation (parse-dsh-args (list "web") "1.0.0")))
-    (is (eq :profile (dsh-invocation-mode invocation)))
-    (is (equal "web" (dsh-invocation-profile invocation))))
+    (is (eq :profile (eikonal.harness.invocation-mode invocation)))
+    (is (equal "web" (eikonal.harness.invocation-profile invocation))))
   ;; Tokens after the name go to the app, including its own -h.
   (let ((invocation (parse-dsh-args (list "tui" "--resume" "abc") "1.0.0")))
-    (is (equal '("--resume" "abc") (dsh-invocation-args invocation))))
+    (is (equal '("--resume" "abc") (eikonal.harness.invocation-args invocation))))
   (let ((invocation (parse-dsh-args (list "web" "-h") "1.0.0")))
-    (is (equal '("-h") (dsh-invocation-args invocation)))))
+    (is (equal '("-h") (eikonal.harness.invocation-args invocation)))))
 
 (test launcher-flags-come-before-the-app-arguments
   (let ((invocation (parse-dsh-args (list "--profile" "tui" "--patch" "a.yml"
                                           "--patch" "b.yml" "--resume" "x")
                                     "1.0.0")))
-    (is (equal "tui" (dsh-invocation-profile invocation)))
-    (is (equal '("a.yml" "b.yml") (dsh-invocation-patches invocation)))
-    (is (equal '("--resume" "x") (dsh-invocation-args invocation)))))
+    (is (equal "tui" (eikonal.harness.invocation-profile invocation)))
+    (is (equal '("a.yml" "b.yml") (eikonal.harness.invocation-patches invocation)))
+    (is (equal '("--resume" "x") (eikonal.harness.invocation-args invocation)))))
 
 (test help-and-version-are-modes
-  (is (eq :help (dsh-invocation-mode (parse-dsh-args (list "--help") "1.0.0"))))
-  (is (eq :help (dsh-invocation-mode (parse-dsh-args (list "-h") "1.0.0"))))
+  (is (eq :help (eikonal.harness.invocation-mode (parse-dsh-args (list "--help") "1.0.0"))))
+  (is (eq :help (eikonal.harness.invocation-mode (parse-dsh-args (list "-h") "1.0.0"))))
   (let ((invocation (parse-dsh-args (list "--version") "2.3.4")))
-    (is (eq :version (dsh-invocation-mode invocation)))
+    (is (eq :version (eikonal.harness.invocation-mode invocation)))
     (is (equal "2.3.4" (getf invocation :version)))))
 
 (test a-profile-is-required-and-selected-once
@@ -45,12 +45,12 @@
   (is (equal "error: profile \"desktop\" is managed exclusively by the Electron application"
              (usage-message (list "Desktop"))))
   ;; The carrier that manages it may pass.
-  (is (eq :profile (dsh-invocation-mode
+  (is (eq :profile (eikonal.harness.invocation-mode
                     (parse-dsh-args (list "desktop") "1.0.0" :manage-desktop-profile t))))
   ;; The plugin forwarder refuses it too, except for that carrier.
   (is (equal "error: profile \"desktop\" is managed exclusively by the Electron application"
              (usage-message (list "plugin" "--profile" "desktop" "add" "x"))))
-  (is (eq :plugin (dsh-invocation-mode
+  (is (eq :plugin (eikonal.harness.invocation-mode
                    (parse-dsh-args (list "plugin" "--profile" "desktop" "add" "x")
                                    "1.0.0" :manage-desktop-profile t)))))
 
@@ -70,21 +70,21 @@
   (is (equal "error: --dump-default-config prints the bundle layers and takes no --patch"
              (usage-message (list "--profile" "a" "--dump-default-config" "--patch" "p.yml"))))
   (let ((invocation (parse-dsh-args (list "--profile" "a" "--dump-config-schema") "1.0.0")))
-    (is (eq :dump-config-schema (dsh-invocation-mode invocation))))
+    (is (eq :dump-config-schema (eikonal.harness.invocation-mode invocation))))
   (let ((invocation (parse-dsh-args (list "--profile" "a" "--dump-default-config") "1.0.0")))
-    (is (eq :dump-config (dsh-invocation-mode invocation)))
-    (is (dsh-invocation-default-only invocation))))
+    (is (eq :dump-config (eikonal.harness.invocation-mode invocation)))
+    (is (eikonal.harness.invocation-default-only invocation))))
 
 (test the-plugin-forwarder-forwards-verbatim
   (let ((invocation (parse-dsh-args (list "plugin" "--profile" "tui" "add" "some-pkg")
                                     "1.0.0")))
-    (is (eq :plugin (dsh-invocation-mode invocation)))
-    (is (equal "tui" (dsh-invocation-profile invocation)))
-    (is (equal '("add" "some-pkg") (dsh-invocation-args invocation))))
+    (is (eq :plugin (eikonal.harness.invocation-mode invocation)))
+    (is (equal "tui" (eikonal.harness.invocation-profile invocation)))
+    (is (equal '("add" "some-pkg") (eikonal.harness.invocation-args invocation))))
   ;; Its own flags are pnpm's once forwarding starts.
   (let ((invocation (parse-dsh-args (list "plugin" "--profile" "tui" "why" "--json" "pkg")
                                     "1.0.0")))
-    (is (equal '("why" "--json" "pkg") (dsh-invocation-args invocation))))
+    (is (equal '("why" "--json" "pkg") (eikonal.harness.invocation-args invocation))))
   ;; A profile is required, and so is something to forward.
   (is (equal "error: --profile <name> is required for plugin"
              (usage-message (list "plugin" "add" "x"))))

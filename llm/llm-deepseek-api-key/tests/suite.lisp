@@ -13,7 +13,7 @@
 (defun code-of (thunk)
   "The LLM error code THUNK raises, or NIL."
   (handler-case (progn (funcall thunk) nil)
-    (llm-error (condition) (harness-error-code condition))))
+    (llm-error (condition) (harness.error.code condition))))
 
 (test the-configuration-defaults-to-the-documented-variable
   (is (equal "DEEPSEEK_API_KEY"
@@ -52,8 +52,8 @@
 (test a-missing-key-names-the-reference
   (let* ((caught (handler-case (progn (resolve-api-key (connection :api-key-env "TEAM_KEY")) nil)
                    (llm-error (condition) condition)))
-         (message (harness-error-message caught)))
-    (is (equal "MISSING_CREDENTIAL" (harness-error-code caught)))
+         (message (harness.error.message caught)))
+    (is (equal "MISSING_CREDENTIAL" (harness.error.code caught)))
     (is (search "deepseek-official" message))
     (is (search "TEAM_KEY" message))))
 

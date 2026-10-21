@@ -33,7 +33,7 @@ compares a redefined constant by EQL and two equal strings never are.")
 (defparameter +default-dsh-home-display+ "~/.dsh"
   "Stable user-facing display form for the default harness home.")
 
-(defparameter +dsh-home-env+ "DSH_HOME"
+(defparameter +eikonal.harness.home-env+ "DSH_HOME"
   "Environment variable that overrides the default harness home.")
 
 ;;; ---------------------------------------------------------------------------
@@ -116,32 +116,32 @@ compare equal."
 Precedence, highest first: an explicit CONFIGURED path, `$DSH_HOME`, then
 `~/.dsh`.  A blank `$DSH_HOME` counts as unset, so an empty override never
 resolves the home to the working directory."
-  (let* ((from-env (uiop:getenv +dsh-home-env+))
+  (let* ((from-env (uiop:getenv +eikonal.harness.home-env+))
          (selected (or configured
                        (if (blank-p from-env) (default-dsh-home) from-env))))
     (normalize-path (expand-home-path selected))))
 
-(defun dsh-home-path (&rest segments)
+(defun eikonal.harness.home-path (&rest segments)
   "Join SEGMENTS onto the resolved harness home; no segments returns the home."
   (apply #'join-path (resolve-dsh-home) segments))
 
-(defun dsh-cache-path (&optional options-or-segment &rest segments)
+(defun eikonal.harness.cache-path (&optional options-or-segment &rest segments)
   "Join SEGMENTS onto the resolved home's `cache` directory without creating it.
 
 OPTIONS-OR-SEGMENT is either the first path segment, as a string, or a plist
 whose `:dsh-home` overrides the home; omitting it uses the default resolution.
 The two forms are the original's `string | { dshHome?: string }`."
   (if (stringp options-or-segment)
-      (apply #'dsh-home-path "cache" options-or-segment segments)
+      (apply #'eikonal.harness.home-path "cache" options-or-segment segments)
       (apply #'join-path
              (resolve-dsh-home (getf options-or-segment :dsh-home))
              "cache" segments)))
 
-(defun dsh-home-display (resolved-home)
+(defun eikonal.harness.home-display (resolved-home)
   "Describe RESOLVED-HOME symbolically for a user-facing message.
 
 Never an absolute machine path: the default home is labelled `~/.dsh` and any
 other is labelled `$DSH_HOME`, whether or not the variable is what selected it."
   (if (string= resolved-home (normalize-path (default-dsh-home)))
       +default-dsh-home-display+
-      (format nil "$~a" +dsh-home-env+)))
+      (format nil "$~a" +eikonal.harness.home-env+)))

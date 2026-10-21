@@ -152,9 +152,9 @@
                 #:adapter-list-models
                 #:adapter-resolve-model
                 #:llm-register-adapter
-                #:harness-error-code
-                #:harness-error-message
-                #:harness-error-cause)
+                #:harness.error.code
+                #:harness.error.message
+                #:harness.error.cause)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field

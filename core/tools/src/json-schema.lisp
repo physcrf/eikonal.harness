@@ -103,7 +103,7 @@ An entry maps a keyword to the type list it is allowed on.")
 ;;; Failure
 ;;; ---------------------------------------------------------------------------
 
-(define-condition json-schema-error (harness-error)
+(define-condition json-schema-error (harness.error)
   ((violations :initarg :violations :reader json-schema-error-violations))
   (:documentation
    "A raw schema outside the enforced subset, or an author-schema violation.

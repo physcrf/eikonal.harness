@@ -8,7 +8,7 @@
 ;;;;
 ;;;; EIKONAL.HARNESS.UTIL.VALUES:ASSERT-NEVER is imported rather than reached through a package
 ;;;; prefix: it is the exhaustiveness guard APPROVE-ESCALATION ends on.  The base of
-;;;; the fail-closed condition, EIKONAL.HARNESS.LLM.LLM:HARNESS-ERROR, is written with its
+;;;; the fail-closed condition, EIKONAL.HARNESS.LLM.LLM:HARNESS.ERROR, is written with its
 ;;;; prefix, the way EIKONAL.HARNESS.FS.FS writes it.
 ;;;;
 ;;;; `dsh-session' is a devDependency upstream for its `SessionId' type alone, and a

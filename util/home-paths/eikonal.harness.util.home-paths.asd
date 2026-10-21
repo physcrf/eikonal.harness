@@ -5,8 +5,8 @@
 
 The harness keeps every piece of user data under one root.  RESOLVE-DSH-HOME
 picks it, in the original's precedence: an explicit configured path, then
-$DSH_HOME when it is not blank, then ~/.eikonal.harness.  DSH-HOME-PATH and DSH-CACHE-PATH
-join segments onto it, and DSH-HOME-DISPLAY names it symbolically for a
+$DSH_HOME when it is not blank, then ~/.eikonal.harness.  EIKONAL.HARNESS.HOME-PATH and EIKONAL.HARNESS.CACHE-PATH
+join segments onto it, and EIKONAL.HARNESS.HOME-DISPLAY names it symbolically for a
 user-facing message.
 
 CANONICALIZE-WATCH-PATH is not ported: it exists to hand a native filesystem

@@ -54,7 +54,7 @@
 ;;; Failures
 ;;; ---------------------------------------------------------------------------
 
-(define-condition tool-args-error (harness-error)
+(define-condition tool-args-error (harness.error)
   ((violations :initarg :violations :reader tool-args-error-violations))
   (:documentation
    "Invalid model-generated arguments for a typed tool.

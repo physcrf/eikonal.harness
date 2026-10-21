@@ -639,7 +639,7 @@ function of the session)."
         (%make-continuable-stack
          :ctx ctx :harness harness :root root :adapter adapter
          :persistence persistence-fiber :runtime runtime-fiber
-         :parent (harness-create harness parent-id
+         :parent (harness.create harness parent-id
                                  (list :provider "mock" :model "mock")))))))
 
 (defun stack-ctx (stack) (continuable-stack-ctx stack))

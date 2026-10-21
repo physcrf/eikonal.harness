@@ -14,8 +14,8 @@
                 #:web-runtime
                 #:make-web-search-request
                 #:web-error
-                #:harness-error-message
-                #:harness-error-code
+                #:harness.error.message
+                #:harness.error.code
                 #:web-search-provider-available-p
                 #:web-search-provider-search
                 #:web-search-result-sources

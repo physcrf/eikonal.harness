@@ -1,6 +1,6 @@
 ;;;; profiles.lisp --- the bubblewrap profile cases
 
-(in-package #:eikonal.harness.sandbox.local/tests)
+(in-package #:eikonal.harness.sandbox.sandbox-local/tests)
 
 (in-suite sandbox-local-suite)
 

@@ -214,14 +214,14 @@ AFTER, and falls back to a whole-file diff when it is NIL."
 ;;; The typed error
 ;;; ---------------------------------------------------------------------------
 
-(define-condition fs-error (eikonal.harness.llm.llm:harness-error) ()
+(define-condition fs-error (eikonal.harness.llm.llm:harness.error) ()
   (:documentation
    "Typed filesystem failure, carrying a stable machine-routable code.
 
 The code is one of the thirteen this package exports, and it is what a retry,
 permission, or UI layer branches on; never parse the message.  The condition
-extends HARNESS-ERROR, so HARNESS-ERROR-CODE, HARNESS-ERROR-MESSAGE, and
-HARNESS-ERROR-CAUSE read it, and EIKONAL.HARNESS.LLM.LLM:ERROR-CHAIN renders its cause chain.
+extends HARNESS.ERROR, so HARNESS.ERROR.CODE, HARNESS.ERROR.MESSAGE, and
+HARNESS.ERROR.CAUSE read it, and EIKONAL.HARNESS.LLM.LLM:ERROR-CHAIN renders its cause chain.
 
 Build one with MAKE-FS-ERROR, which enforces the closed code set."))
 

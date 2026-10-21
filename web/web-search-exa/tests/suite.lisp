@@ -98,8 +98,8 @@
         (progn (web-search-provider-search provider (make-web-search-request :query "q"))
                (is nil "expected a refusal"))
       (web-error (condition)
-        (is (equal "WEB_PROVIDER_ERROR" (harness-error-code condition)))
-        (is (equal "rate limited" (harness-error-message condition))))))
+        (is (equal "WEB_PROVIDER_ERROR" (harness.error.code condition)))
+        (is (equal "rate limited" (harness.error.message condition))))))
   (let ((provider (make-exa-search-provider
                    :options (make-exa-options
                              :api-key "k"
@@ -110,7 +110,7 @@
         (progn (web-search-provider-search provider (make-web-search-request :query "q"))
                (is nil "expected a refusal"))
       (web-error (condition)
-        (is (search "HTTP 502" (harness-error-message condition)))))))
+        (is (search "HTTP 502" (harness.error.message condition)))))))
 
 (test availability-needs-a-key-a-base-url-and-positive-limits
   (flet ((available-p (&rest options)

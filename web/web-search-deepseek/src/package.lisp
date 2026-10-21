@@ -28,7 +28,7 @@
                 #:+web-service-name+
                 #:web-runtime-register-search-provider)
   (:import-from #:eikonal.harness.llm.llm
-                #:harness-error-message)
+                #:harness.error.message)
   (:import-from #:eikonal.harness.util.json
                 #:json-parse
                 #:json-stringify

@@ -30,7 +30,7 @@
 ;;;;   `HarnessError' is this port's condition
 ;;;;     A condition's type IS its identity, so `this.name = "SandboxUnavailableError"'
 ;;;;     has no counterpart: TYPEP and the class name carry what the original's `name'
-;;;;     field carried, and HARNESS-ERROR-CODE carries the code.
+;;;;     field carried, and HARNESS.ERROR.CODE carries the code.
 ;;;;     MAKE-SANDBOX-UNAVAILABLE-ERROR is the constructor, as MAKE-FS-ERROR is
 ;;;;     EIKONAL.HARNESS.FS.FS's.
 ;;;;
@@ -92,13 +92,13 @@ it."
 (defparameter +sandbox-unavailable-code+ "SANDBOX_UNAVAILABLE"
   "Error code for a requested confined mode when no backend is usable.
 
-The provider fails closed, and the code travels on a HARNESS-ERROR through the
+The provider fails closed, and the code travels on a HARNESS.ERROR through the
 tool-result channel so callers can distinguish missing confinement from command
 failure.  A parameter rather than a constant because SBCL compares a constant's
 new value with the old one by EQL when it reloads a fasl, and two equal strings are
 never EQL.")
 
-(define-condition sandbox-unavailable-error (eikonal.harness.llm.llm:harness-error) ()
+(define-condition sandbox-unavailable-error (eikonal.harness.llm.llm:harness.error) ()
   (:documentation
    "Signalled when SANDBOX-CONFINE cannot enforce the requested mode.
 

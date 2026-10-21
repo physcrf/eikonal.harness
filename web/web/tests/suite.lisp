@@ -40,7 +40,7 @@
 
 A different condition, or one with another code, answers NIL so the case fails."
   (handler-case (progn (funcall thunk) nil)
-    (web-error (condition) (equal (harness-error-code condition) expected))
+    (web-error (condition) (equal (harness.error.code condition) expected))
     (error () nil)))
 
 ;;; ---------------------------------------------------------------------------
@@ -389,7 +389,7 @@ A different condition, or one with another code, answers NIL so the case fails."
 (test web-error-is-a-harness-error-carrying-its-code
   (let ((condition (make-condition 'web-error :message "boom" :code "WEB_INVALID_URL")))
     (is (typep condition 'web-error))
-    (is (equal "WEB_INVALID_URL" (harness-error-code condition)))))
+    (is (equal "WEB_INVALID_URL" (harness.error.code condition)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

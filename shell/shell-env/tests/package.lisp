@@ -34,7 +34,7 @@
                 #:undeclared-bash-env-key-error
                 #:non-string-bash-env-value-error)
   (:import-from #:eikonal.harness.util.home-paths
-                #:+dsh-home-env+
+                #:+eikonal.harness.home-env+
                 #:resolve-dsh-home
                 #:default-dsh-home)
   (:import-from #:eikonal.harness.core.agent

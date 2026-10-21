@@ -293,7 +293,7 @@ Answers the view plist, or NIL (generic card) on failure or malformed meta."
       ;; repeat identically.  The registry retries this declared failure once.
       :retryable (lambda (cause)
                    (and (typep cause 'web-error)
-                        (equal (harness-error-code cause) "WEB_PROVIDER_ERROR")))
+                        (equal (harness.error.code cause) "WEB_PROVIDER_ERROR")))
       :execute (lambda (args exec)
                  (let* ((input (parse-fetch-args args))
                         (result (web-runtime-fetch

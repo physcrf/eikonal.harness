@@ -184,7 +184,7 @@ Only an FS_SANDBOX_DENIED typed failure is rewritten — into the shared denial
 marker for POLICY's mode, keeping the original as its cause; every other failure
 is re-signalled unchanged, which is what the original's `mapError' returns."
   (if (and (typep error 'fs-error)
-           (string= (harness-error-code error) +fs-sandbox-denied-code+))
+           (string= (harness.error.code error) +fs-sandbox-denied-code+))
       (error (make-fs-error (sandbox-denial-marker (getf policy :mode))
                             +fs-sandbox-denied-code+
                             :cause error))

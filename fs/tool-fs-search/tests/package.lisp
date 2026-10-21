@@ -4,7 +4,7 @@
 ;;;; for a service it consumes, through that service's own package: the tool
 ;;;; registry, the prompt registry, the agent registry and session store, the
 ;;;; subprocess seam and its local provider, the spill seam, and the shared
-;;;; harness-error vocabulary.
+;;;; harness.error vocabulary.
 
 (defpackage #:eikonal.harness.fs.tool-fs-search/tests
   (:use #:cl #:fiveam)

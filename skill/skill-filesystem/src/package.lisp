@@ -59,7 +59,7 @@
                 #:read-whole-text
                 #:local-target-target-key)
   (:import-from #:eikonal.harness.llm.llm
-                #:harness-error-code)
+                #:harness.error.code)
   (:import-from #:eikonal.harness.util.home-paths
                 #:resolve-dsh-home
                 #:join-path

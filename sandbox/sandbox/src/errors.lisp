@@ -12,7 +12,7 @@
 ;;;;
 ;;;; This file does not touch the class that predates it —
 ;;;; SANDBOX-UNAVAILABLE-ERROR.  It is already a typed refusal that travels with
-;;;; its SANDBOX_UNAVAILABLE code on a HARNESS-ERROR through the tool-result
+;;;; its SANDBOX_UNAVAILABLE code on a HARNESS.ERROR through the tool-result
 ;;;; channel, so it answers "what kind of refusal is this" on its own; what is
 ;;;; here is the refusals that had no type at all.  A host without usable
 ;;;; confinement is not one of them.
@@ -25,7 +25,7 @@
 ;;;;     programmatic tag, on the pattern SETTINGS-ERROR-CODE already set; no
 ;;;;     caller parses a report.  The base inherits the bare `error' rather than
 ;;;;     SANDBOX-UNAVAILABLE-ERROR, because a refusal is not a missing backend
-;;;;     and that pre-existing class is a HARNESS-ERROR; it is named for the
+;;;;     and that pre-existing class is a HARNESS.ERROR; it is named for the
 ;;;;     module, as every sibling module's base is.
 ;;;;
 ;;;;   A report is derived from the condition's own slots

@@ -129,7 +129,7 @@ cases create their Agents from."
 
 (defun create-agent (fixture &key cwd)
   "A production Agent over a fresh Session at CWD, which may be absent."
-  (harness-create (getf fixture :harness)
+  (harness.create (getf fixture :harness)
                   (format nil "working-directory-~d" (incf *agent-counter*))
                   '()
                   (when cwd (list :cwd cwd))))
@@ -144,7 +144,7 @@ cases create their Agents from."
 
 (defun claim (fixture agent)
   "Admit AGENT's pending next-step messages, answering them as a list."
-  (coerce (harness-claim (getf fixture :harness) agent :next-step 1) 'list))
+  (coerce (harness.claim (getf fixture :harness) agent :next-step 1) 'list))
 
 (defun message-text (message)
   "MESSAGE's text blocks joined."

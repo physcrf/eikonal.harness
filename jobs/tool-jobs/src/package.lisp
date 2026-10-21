@@ -26,9 +26,9 @@
                 #:content-block-text
                 #:content-block-type
                 #:create-user-message
-                #:harness-error
-                #:harness-error-code
-                #:harness-error-message
+                #:harness.error
+                #:harness.error.code
+                #:harness.error.message
                 #:message-source
                 #:message-source-kind)
   (:import-from #:eikonal.harness.core.agent

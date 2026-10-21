@@ -143,8 +143,8 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.ptc-runtime.ptc-runtime"
                "eikonal.harness.ptc-runtime.ptc-runtime-node"
                ;; sandbox
-               "eikonal.harness.sandbox.local"
                "eikonal.harness.sandbox.sandbox"
+               "eikonal.harness.sandbox.sandbox-local"
                "eikonal.harness.sandbox.sandbox-policy"
                ;; schedule
                "eikonal.harness.schedule.schedule"

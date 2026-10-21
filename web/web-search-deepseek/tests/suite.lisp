@@ -57,18 +57,18 @@
     (error (condition) condition)))
 
 (defun signals-code (expected thunk)
-  "Whether THUNK signalled a HARNESS-ERROR carrying the code EXPECTED."
+  "Whether THUNK signalled a HARNESS.ERROR carrying the code EXPECTED."
   (let ((condition (signalled-error thunk)))
     (and condition
          (typep condition 'eikonal.harness.web.web:web-error)
-         (equal (harness-error-code condition) expected))))
+         (equal (harness.error.code condition) expected))))
 
 (defun signals-message (expected thunk)
   "Whether THUNK signalled a harness error whose message contains EXPECTED."
   (let ((condition (signalled-error thunk)))
     (and condition
          (typep condition 'eikonal.harness.web.web:web-error)
-         (let ((message (harness-error-message condition)))
+         (let ((message (harness.error.message condition)))
            (and message (search expected message))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -454,13 +454,13 @@
                               (json-stringify (list "error" (list "message" "rate limited")))
                               429)))))
     (let ((condition (signalled-error (lambda () (run-search :provider p)))))
-      (is (equal "WEB_PROVIDER_ERROR" (harness-error-code condition)))
+      (is (equal "WEB_PROVIDER_ERROR" (harness.error.code condition)))
       (is (search "DeepSeek API error (HTTP 429): rate limited"
-                  (harness-error-message condition)))
+                  (harness.error.message condition)))
       (is (search "The web search request used endpoint \"https://api.deepseek.test/anthropic/v1/messages\"."
-                  (harness-error-message condition)))
+                  (harness.error.message condition)))
       (is (search "Search endpoint configuration is separate from chat."
-                  (harness-error-message condition))))))
+                  (harness.error.message condition))))))
 
 (test handles-a-string-form-error-body
   (let ((p (provider :fetch (recording-transport
@@ -502,9 +502,9 @@
   (let ((p (provider :fetch (failing-transport
                              (make-condition 'simple-error :format-control "connection refused")))))
     (let ((condition (signalled-error (lambda () (run-search :provider p)))))
-      (is (equal "WEB_PROVIDER_ERROR" (harness-error-code condition)))
+      (is (equal "WEB_PROVIDER_ERROR" (harness.error.code condition)))
       (is (search "The web search request used endpoint \"https://api.deepseek.test/anthropic/v1/messages\"."
-                  (harness-error-message condition))))))
+                  (harness.error.message condition))))))
 
 (test strict-mode-flows-through-a-prose-only-response
   (let ((p (provider :fetch (recording-transport
@@ -513,9 +513,9 @@
                                (list "content" (vector (list "type" "text"
                                                              "text" "no search happened")))))))))
     (let ((condition (signalled-error (lambda () (run-search :provider p)))))
-      (is (equal "WEB_PROVIDER_ERROR" (harness-error-code condition)))
+      (is (equal "WEB_PROVIDER_ERROR" (harness.error.code condition)))
       (is (search "Search endpoint configuration is separate from chat."
-                  (harness-error-message condition))))))
+                  (harness.error.message condition))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The redirect policy
@@ -610,9 +610,9 @@
                 (web (mount-web ctx)))
            (web-search-deepseek ctx (list))
            (let ((condition (signalled-error (lambda () (web-search web)))))
-             (is (equal "WEB_PROVIDER_CREDENTIAL_MISSING" (harness-error-code condition)))
+             (is (equal "WEB_PROVIDER_CREDENTIAL_MISSING" (harness.error.code condition)))
              (is (search "store it through the credentials service"
-                         (harness-error-message condition)))))
+                         (harness.error.message condition)))))
       (when previous
         (sb-posix:setenv "DEEPSEEK_API_KEY" previous 1)))))
 

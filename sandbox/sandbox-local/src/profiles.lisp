@@ -15,7 +15,7 @@
 ;;;;     fragments in.  The seam's ARGV is a vector of strings, which is the one
 ;;;;     place the shape is contractual, and INDEX coerces there once.
 
-(in-package #:eikonal.harness.sandbox.local)
+(in-package #:eikonal.harness.sandbox.sandbox-local)
 
 (defun bwrap-profile-args (policy)
   "The bubblewrap profile arguments for POLICY, before the trailing separator.

@@ -22,8 +22,8 @@
                 #:+session-projections-service-name+
                 #:session-projection-registry-snapshot)
   (:import-from #:eikonal.harness.test-support.agent-loop-testkit
-                #:harness-claim
-                #:harness-create
+                #:harness.claim
+                #:harness.create
                 #:mount-agent-loop-test-dependencies
                 #:mount-agent-loop-test-harness)
   (:import-from #:eikonal.harness.util.json

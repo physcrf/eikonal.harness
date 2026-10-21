@@ -99,7 +99,7 @@ and the driver's own fiber."
          (adapter (make-instance 'scripted-adapter :script script))
          (agent (progn
                   (llm-register-adapter ctx (list "mock") adapter)
-                  (harness-create loop-harness (mint "goal-session")
+                  (harness.create loop-harness (mint "goal-session")
                                   (list :provider "mock" :model "mock")))))
     (list :ctx ctx :adapter adapter :agent agent :driver driver)))
 

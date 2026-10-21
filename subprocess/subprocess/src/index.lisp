@@ -91,7 +91,7 @@ locale, and proxy variables survive, so a child CLI runs normally; harness ident
 never leaks implicitly, and a deliberately forwarded credential or current `DSH_*'
 fact goes through the spec's explicit environment, which merges after this scrub.
 Both scrubs match case-insensitively; see SENSITIVE-ENV-NAME-P and
-DSH-ENVIRONMENT-NAME-P.
+EIKONAL.HARNESS.ENVIRONMENT-NAME-P.
 
 The answer is a fresh alist, so a caller may merge onto it without disturbing the
 process environment.  The original ends by applying a Node-shaped proxy overlay
@@ -99,7 +99,7 @@ here; see the file header for why this port does not.
   "
   (loop for (name . value) in (%process-environment)
         unless (or (sensitive-env-name-p name)
-                   (dsh-environment-name-p name))
+                   (eikonal.harness.environment-name-p name))
           collect (cons name value)))
 
 ;;; ---------------------------------------------------------------------------

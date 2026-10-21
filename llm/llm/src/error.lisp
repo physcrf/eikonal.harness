@@ -39,10 +39,10 @@
 ;;; The base condition
 ;;; ---------------------------------------------------------------------------
 
-(define-condition harness-error (error)
-  ((code :initarg :code :reader harness-error-code)
-   (cause :initarg :cause :initform nil :reader harness-error-cause)
-   (message :initarg :message :reader harness-error-message))
+(define-condition harness.error (error)
+  ((code :initarg :code :reader harness.error.code)
+   (cause :initarg :cause :initform nil :reader harness.error.cause)
+   (message :initarg :message :reader harness.error.message))
   (:documentation
    "Base condition for harness failures, carrying a stable machine-routable code.
 
@@ -50,23 +50,23 @@ CODE is programmatic — NO_ADAPTER, INVALID_ARGS, INVARIANT — and distinct fr
 the human-readable MESSAGE.  Route on CODE, never by parsing MESSAGE.  CAUSE
 holds the condition or value this one was raised over, or NIL.")
   (:report (lambda (condition stream)
-             (write-string (harness-error-message condition) stream))))
+             (write-string (harness.error.message condition) stream))))
 
 (defun is-harness-error (value)
-  "Whether VALUE is a HARNESS-ERROR.
+  "Whether VALUE is a HARNESS.ERROR.
 
 The original narrows an arbitrary caught value for `instanceof` at a runtime
 boundary; here the same test is TYPEP, and it is equally exact — a foreign
 condition that happens to carry a code slot is not one."
-  (typep value 'harness-error))
+  (typep value 'harness.error))
 
-(defmethod describe-object ((condition harness-error) stream)
+(defmethod describe-object ((condition harness.error) stream)
   "Describe CONDITION's routable code, message, and cause for the REPL.
 
 The condition's report already carries the sentence, which is what `~a` prints;
 this adds the two facts a debugger session reaches for first."
-  (format stream "~&~a~%  code: ~a~%" condition (harness-error-code condition))
-  (let ((cause (harness-error-cause condition)))
+  (format stream "~&~a~%  code: ~a~%" condition (harness.error.code condition))
+  (let ((cause (harness.error.cause condition)))
     (when cause
       (format stream "  cause: ~a~%" cause))))
 
@@ -160,8 +160,8 @@ transient rate limit is a different failure with a different remedy."
 The original substitutes `name` for an empty `message`; a CONDITION always prints
 something, so the substitution is made explicit here for the same reason, that a
 chain of blank frames helps nobody."
-  (let ((message (if (typep condition 'harness-error)
-                     (harness-error-message condition)
+  (let ((message (if (typep condition 'harness.error)
+                     (harness.error.message condition)
                      (princ-to-string condition))))
     (if (plusp (length message))
         message
@@ -181,9 +181,9 @@ anything else renders through PRINC-TO-STRING."
   "Render VALUE and its full cause chain, outermost message first.
 
 Diagnostic-surface rendering only, for messages, notices, and logs.  Never parse
-the result; route on HARNESS-ERROR-CODE.  Each cause is appended after `: `,
+the result; route on HARNESS.ERROR.CODE.  Each cause is appended after `: `,
 skipped when it repeats the message verbatim, which is what a wrapper built as
-`(error 'harness-error :message (princ-to-string value) :cause value)` would
+`(error 'harness.error :message (princ-to-string value) :cause value)` would
 otherwise produce twice.
 
 A chain that returns to a node already on the active path renders
@@ -199,8 +199,8 @@ The guard sits at every level, so a node whose own printing throws collapses to
                  "<circular cause>"
                  (handler-case
                      (let* ((message (%render-node current))
-                            (next (and (typep current 'harness-error)
-                                       (harness-error-cause current)))
+                            (next (and (typep current 'harness.error)
+                                       (harness.error.cause current)))
                             (cause-text (and next (render next (cons current path))))
                             (cause (if (or (null cause-text)
                                            (string= cause-text message))

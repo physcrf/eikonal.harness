@@ -110,7 +110,7 @@ the service looks them up by."
 A refusal is pinned by its machine code rather than by its message, which is what
 a caller routes on."
   (handler-case (progn (funcall thunk) nil)
-    (llm-error (condition) (harness-error-code condition))))
+    (llm-error (condition) (harness.error.code condition))))
 
 (defun request (config &key provider model (messages #()))
   "CONFIG with MESSAGES appended, and PROVIDER or MODEL overridden when given.
@@ -155,9 +155,9 @@ prepared call captured."
          (condition (make-llm-error "boom" "AUTH" :cause cause)))
     (is (typep condition 'error))
     (is (is-harness-error condition))
-    (is (same "boom" (harness-error-message condition)))
-    (is (same "AUTH" (harness-error-code condition)))
-    (is (eq cause (harness-error-cause condition)))
+    (is (same "boom" (harness.error.message condition)))
+    (is (same "AUTH" (harness.error.code condition)))
+    (is (eq cause (harness.error.cause condition)))
     (is (same "llm-error" (string-downcase (class-name (class-of condition)))))))
 
 (test an-llm-error-refuses-non-serializable-facts-at-construction
@@ -204,9 +204,9 @@ prepared call captured."
 (test assert-usable-api-key-refuses-an-unusable-credential
   (let ((condition (handler-case (assert-usable-api-key "sk-😀" "llm-pi-ai" "ACME_API_KEY")
                      (llm-error (condition) condition))))
-    (is (same +invalid-credential-code+ (harness-error-code condition)))
-    (is (search "llm-pi-ai" (harness-error-message condition)))
-    (is (search "ACME_API_KEY" (harness-error-message condition)))))
+    (is (same +invalid-credential-code+ (harness.error.code condition)))
+    (is (search "llm-pi-ai" (harness.error.message condition)))
+    (is (search "ACME_API_KEY" (harness.error.message condition)))))
 
 (test assert-usable-api-key-never-echoes-the-key-it-refuses
   (is (not (search "supersecret"
@@ -288,8 +288,8 @@ prepared call captured."
     (let ((condition (handler-case (llm-register-adapter ctx (list "m1") (make-instance 'stub-adapter))
                        (llm-error (condition) condition))))
       (is (typep condition 'llm-error))
-      (is (search "already registered" (harness-error-message condition)))
-      (is (same "DUPLICATE_ADAPTER" (harness-error-code condition))))))
+      (is (search "already registered" (harness.error.message condition)))
+      (is (same "DUPLICATE_ADAPTER" (harness.error.code condition))))))
 
 (test rejects-empty-and-internally-duplicated-provider-registrations-atomically
   (let* ((ctx (setup))

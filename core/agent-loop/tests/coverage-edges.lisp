@@ -35,7 +35,7 @@
 ;;;;
 ;;;;   The tool layer's failure identity names the condition class
 ;;;;     The tools layer spells the original's `Error.name' as the condition class's
-;;;;     downcased name, so a thrown `HARNESS-ERROR' arrives as `"harness-error"'
+;;;;     downcased name, so a thrown `HARNESS.ERROR' arrives as `"harness.error"'
 ;;;;     where the original's is `'HarnessError''.
 ;;;;
 ;;;;   A closed step is closed once
@@ -314,7 +314,7 @@ case here drives exactly one."
              :parameters +empty-object+
              :execute (lambda (args exec)
                         (declare (ignore args exec))
-                        (error (make-condition 'eikonal.harness.llm.llm:harness-error
+                        (error (make-condition 'eikonal.harness.llm.llm:harness.error
                                                :message "exploded" :code "BOOM"))))))
     (let* ((agent (plugin-agent ctx "a1" adapter))
            (session (agent-session agent)))
@@ -322,7 +322,7 @@ case here drives exactly one."
       (is (result-error-p session "c1"))
       ;; The durable identity is the failure's name and code, and the name is this
       ;; port's condition class rather than the original's constructor name.
-      (is (same (list :name "harness-error" :code "BOOM")
+      (is (same (list :name "harness.error" :code "BOOM")
                 (result-error session "c1"))))))
 
 ;;; ---------------------------------------------------------------------------

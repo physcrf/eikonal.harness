@@ -20,8 +20,8 @@
   (:import-from #:eikonal.harness.core.scope
                 #:scope-target)
   (:import-from #:eikonal.harness.llm.llm
-                #:harness-error
-                #:harness-error-code)
+                #:harness.error
+                #:harness.error.code)
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
   (:export

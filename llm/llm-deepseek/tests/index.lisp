@@ -393,7 +393,7 @@ generation is rejected, so neither fact reaches the next resolution."
   "A variable that is set but blank is not a credential."
   (multiple-value-bind (ctx) (boot :environment '(("DEEPSEEK_API_KEY" . "")))
     (is (equal "MISSING_CREDENTIAL"
-               (eikonal.harness.llm.llm:harness-error-code (condition-of (lambda ()
+               (eikonal.harness.llm.llm:harness.error.code (condition-of (lambda ()
                                                                (resolved-api-key ctx))))))))
 
 (test a-missing-key-names-the-setting-to-change
@@ -401,8 +401,8 @@ generation is rejected, so neither fact reaches the next resolution."
   (multiple-value-bind (ctx) (boot :environment '(("OTHER" . "x")))
     (let ((condition (condition-of (lambda () (resolved-api-key ctx)))))
       (is (typep condition 'eikonal.harness.llm.llm:llm-error))
-      (is (equal "MISSING_CREDENTIAL" (eikonal.harness.llm.llm:harness-error-code condition)))
-      (let ((text (eikonal.harness.llm.llm:harness-error-message condition)))
+      (is (equal "MISSING_CREDENTIAL" (eikonal.harness.llm.llm:harness.error.code condition)))
+      (let ((text (eikonal.harness.llm.llm:harness.error.message condition)))
         (is (search "DEEPSEEK_API_KEY" text))
         (is (search "deepseek-official" text))))))
 
@@ -412,7 +412,7 @@ generation is rejected, so neither fact reaches the next resolution."
     (multiple-value-bind (ctx) (boot :credentials (list "DEEPSEEK_API_KEY" secret))
       (let ((condition (condition-of (lambda () (resolved-api-key ctx)))))
         (is (equal eikonal.harness.llm.llm:+invalid-credential-code+
-                   (eikonal.harness.llm.llm:harness-error-code condition)))
+                   (eikonal.harness.llm.llm:harness.error.code condition)))
         (let ((text (princ-to-string condition)))
           (is (not (search "supersecret" text)))
           (is (not (search secret text))))))))

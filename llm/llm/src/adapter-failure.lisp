@@ -54,10 +54,10 @@ the service — can answer, and every other condition answers NIL by default.")
    "The stable code CONDITION owns as a harness failure, or NIL.
 
 Third-party codes are not this taxonomy, so a condition that is not a
-HARNESS-ERROR answers NIL and the caller falls back to UNKNOWN.  The original
+HARNESS.ERROR answers NIL and the caller falls back to UNKNOWN.  The original
 says the same thing by testing `instanceof HarnessError`.")
   (:method ((condition condition)) (declare (ignore condition)) nil)
-  (:method ((condition harness-error)) (harness-error-code condition)))
+  (:method ((condition harness.error)) (harness.error.code condition)))
 
 (defun %thrown-message (value)
   "Render a non-condition throw without letting hostile printing escape.
@@ -115,14 +115,14 @@ not."
 
 VALUE is the arbitrary value caught during adapter dispatch or iteration.  A
 condition is described as it stands; anything else is first wrapped in a
-HARNESS-ERROR with the UNKNOWN code, so the caller always receives the same
+HARNESS.ERROR with the UNKNOWN code, so the caller always receives the same
 shape.  A condition that carries its own validated facts and whose code agrees
 with its own answers those facts, which is how an LLM-ERROR keeps the provider's
 status and retry hint; otherwise the message and the harness code are read
 directly."
   (let* ((condition (if (typep value 'condition)
                         value
-                        (make-condition 'harness-error
+                        (make-condition 'harness.error
                                         :message (%thrown-message value)
                                         :code "UNKNOWN"
                                         :cause value)))

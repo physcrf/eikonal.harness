@@ -15,13 +15,13 @@
 ;;;;     load-time config checks are their own classes, since a caller must be able
 ;;;;     to tell a search failure from a rejected argument.  A bare `(error "…")'
 ;;;;     is not written anywhere in this package.
-;;;;   The code slot and reader come from the shared harness-error base
+;;;;   The code slot and reader come from the shared harness.error base
 ;;;;     `SearchError extends HarnessError' and overrides `readonly code'.  Here
-;;;;     SEARCH-ERROR subclasses EIKONAL.HARNESS.LLM.LLM:HARNESS-ERROR, which already owns a
+;;;;     SEARCH-ERROR subclasses EIKONAL.HARNESS.LLM.LLM:HARNESS.ERROR, which already owns a
 ;;;;     stable CODE slot and its reader, so SEARCH-ERROR-CODE forwards to it — the
 ;;;;     port's shape for "extends HarnessError and re-declares code".  The tool
 ;;;;     result's `{ name, code }' info is produced by the registry from a
-;;;;     HARNESS-ERROR, so the subclassing is what makes those codes visible at all.
+;;;;     HARNESS.ERROR, so the subclassing is what makes those codes visible at all.
 ;;;;   The class name is the port's hyphenated spelling
 ;;;;     The result's `info.name' is the condition's class name lowercased, so
 ;;;;     upstream's `"SearchError"' reads `"search-error"' here.  The code set is
@@ -49,7 +49,7 @@
 (defparameter +search-aborted+ "SEARCH_ABORTED"
   "The cooperative tool timeout or caller cancellation cut the search short.")
 
-(define-condition search-error (harness-error)
+(define-condition search-error (harness.error)
   ()
   (:documentation
    "A typed search failure carrying one of the four stable SEARCH_* codes.
@@ -59,7 +59,7 @@ package's own reader over that slot, so a caller keeps one name for the family."
 
 (defun search-error-code (condition)
   "CONDITION's stable machine-readable search code."
-  (harness-error-code condition))
+  (harness.error.code condition))
 
 (define-condition rg-not-found-error (search-error)
   ()

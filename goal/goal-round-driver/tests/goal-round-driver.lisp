@@ -118,7 +118,7 @@
                                    :script (list (text-response "after resume"))))
            (agent (progn
                     (llm-register-adapter ctx (list "mock") adapter)
-                    (harness-create loop-harness "goal-session-hot-load"
+                    (harness.create loop-harness "goal-session-hot-load"
                                     (list :provider "mock" :model "mock"))))
            (created (goal-service-create (goals-of ctx) agent
                                          (list :objective "wait for a human"

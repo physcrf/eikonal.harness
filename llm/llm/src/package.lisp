@@ -154,10 +154,10 @@
    #:retry-policy-max-delay-ms
    #:retry-policy-jitter-ratio
    ;; errors
-   #:harness-error
-   #:harness-error-code
-   #:harness-error-message
-   #:harness-error-cause
+   #:harness.error
+   #:harness.error.code
+   #:harness.error.message
+   #:harness.error.cause
    #:+context-window-exceeded-code+
    #:+quota-exceeded-code+
    #:+empty-response-code+

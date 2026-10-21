@@ -65,28 +65,28 @@
 (test dsh-home-path-joins-segments-onto-the-home
   "Segments are appended, and an empty one contributes nothing."
   (with-dsh-home ("/tmp/dsh-home-paths-join")
-    (is (string= "/tmp/dsh-home-paths-join" (dsh-home-path)))
-    (is (string= "/tmp/dsh-home-paths-join/sessions" (dsh-home-path "sessions")))
-    (is (string= "/tmp/dsh-home-paths-join/a/b" (dsh-home-path "a" "b")))
-    (is (string= "/tmp/dsh-home-paths-join/a/b" (dsh-home-path "a/" "/b")))
-    (is (string= "/tmp/dsh-home-paths-join/a" (dsh-home-path "a" "")))))
+    (is (string= "/tmp/dsh-home-paths-join" (eikonal.harness.home-path)))
+    (is (string= "/tmp/dsh-home-paths-join/sessions" (eikonal.harness.home-path "sessions")))
+    (is (string= "/tmp/dsh-home-paths-join/a/b" (eikonal.harness.home-path "a" "b")))
+    (is (string= "/tmp/dsh-home-paths-join/a/b" (eikonal.harness.home-path "a/" "/b")))
+    (is (string= "/tmp/dsh-home-paths-join/a" (eikonal.harness.home-path "a" "")))))
 
 (test dsh-cache-path-accepts-a-segment-or-an-override
   "The string form appends after `cache`; the plist form replaces the home."
   (with-dsh-home ("/tmp/dsh-home-paths-cache")
-    (is (string= "/tmp/dsh-home-paths-cache/cache" (dsh-cache-path)))
-    (is (string= "/tmp/dsh-home-paths-cache/cache/x" (dsh-cache-path "x")))
-    (is (string= "/tmp/dsh-home-paths-cache/cache/x/y" (dsh-cache-path "x" "y")))
+    (is (string= "/tmp/dsh-home-paths-cache/cache" (eikonal.harness.cache-path)))
+    (is (string= "/tmp/dsh-home-paths-cache/cache/x" (eikonal.harness.cache-path "x")))
+    (is (string= "/tmp/dsh-home-paths-cache/cache/x/y" (eikonal.harness.cache-path "x" "y")))
     (is (string= "/tmp/dsh-home-paths-other/cache/x"
-                 (dsh-cache-path (list :dsh-home "/tmp/dsh-home-paths-other") "x")))))
+                 (eikonal.harness.cache-path (list :dsh-home "/tmp/dsh-home-paths-other") "x")))))
 
 (test dsh-home-display-names-the-home-symbolically
   "The default home prints as `~/.dsh` and every other home as `$DSH_HOME`."
   (with-dsh-home (nil)
-    (is (string= +default-dsh-home-display+ (dsh-home-display (resolve-dsh-home)))))
+    (is (string= +default-dsh-home-display+ (eikonal.harness.home-display (resolve-dsh-home)))))
   (with-dsh-home ("/tmp/dsh-home-paths-display")
-    (is (string= (format nil "$~a" +dsh-home-env+)
-                 (dsh-home-display (resolve-dsh-home)))))
+    (is (string= (format nil "$~a" +eikonal.harness.home-env+)
+                 (eikonal.harness.home-display (resolve-dsh-home)))))
   ;; The default spelling is recognised even while $DSH_HOME points at it.
   (with-dsh-home ((default-dsh-home))
-    (is (string= +default-dsh-home-display+ (dsh-home-display (resolve-dsh-home))))))
+    (is (string= +default-dsh-home-display+ (eikonal.harness.home-display (resolve-dsh-home))))))

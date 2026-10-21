@@ -27,7 +27,7 @@
 ;;;;     interpolates a value the caller needs, so no class carries a slot: the
 ;;;;     report is the whole of what a caller can match, exactly as upstream.
 
-(in-package #:eikonal.harness.sandbox.local)
+(in-package #:eikonal.harness.sandbox.sandbox-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

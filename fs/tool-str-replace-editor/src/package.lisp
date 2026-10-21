@@ -43,7 +43,7 @@
                 #:+fs-ambiguous-edit-code+
                 #:+fs-sandbox-denied-code+)
   (:import-from #:eikonal.harness.llm.llm
-                #:harness-error-code)
+                #:harness.error.code)
   (:import-from #:eikonal.harness.sandbox.sandbox
                 #:sandbox-denial-marker)
   (:import-from #:eikonal.harness.sandbox.sandbox-policy

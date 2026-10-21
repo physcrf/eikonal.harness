@@ -1,4 +1,4 @@
-(defsystem "eikonal.harness.sandbox.local"
+(defsystem "eikonal.harness.sandbox.sandbox-local"
   :description "Common Lisp port of the harness local per-platform process-sandbox backend"
   :long-description
   "Port of @deepseek-ai/dsh-sandbox-local from TypeScript to Common Lisp.
@@ -39,11 +39,11 @@ upstream's `profiles.ts', the per-runner profile arguments; INDEX mirrors
                              (:file "errors")
                              (:file "profiles")
                              (:file "index"))))
-  :in-order-to ((test-op (test-op "eikonal.harness.sandbox.local/tests"))))
+  :in-order-to ((test-op (test-op "eikonal.harness.sandbox.sandbox-local/tests"))))
 
-(defsystem "eikonal.harness.sandbox.local/tests"
+(defsystem "eikonal.harness.sandbox.sandbox-local/tests"
   :description "FiveAM test suite for the local process-sandbox backend port"
-  :depends-on ("eikonal.harness.sandbox.local"
+  :depends-on ("eikonal.harness.sandbox.sandbox-local"
                "cordis"
                "fiveam")
   :serial t
@@ -54,4 +54,4 @@ upstream's `profiles.ts', the per-runner profile arguments; INDEX mirrors
                              (:file "profiles")
                              (:file "local"))))
   :perform (test-op (operation component)
-             (symbol-call '#:eikonal.harness.sandbox.local/tests '#:run-tests)))
+             (symbol-call '#:eikonal.harness.sandbox.sandbox-local/tests '#:run-tests)))

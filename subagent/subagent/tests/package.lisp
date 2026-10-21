@@ -101,7 +101,7 @@
                 #:attachment-error
                 #:attachment-store-admit-prompt-content)
   (:import-from #:eikonal.harness.test-support.agent-loop-testkit
-                #:harness-create
+                #:harness.create
                 #:mount-agent-loop-test-dependencies
                 #:mount-agent-loop-test-harness)
   (:import-from #:eikonal.harness.session.session-persistence

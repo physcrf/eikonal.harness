@@ -299,8 +299,8 @@ calls THUNK on this thread."
              (not-verify-ssl dexador:*not-verify-ssl*)
              (verbose dexador:*verbose*)
              (outcome
-              (dsh-threads:join-thread
-               (dsh-threads:make-thread
+              (eikonal.harness.threads:join-thread
+               (eikonal.harness.threads:make-thread
                 (lambda ()
                   (let ((dexador:*default-proxy* proxy)
                         (dexador:*default-read-timeout* read-timeout)
@@ -352,22 +352,22 @@ is a ceiling on one message between the reader and the caller, not a wait.")
 
 The queue and its semaphore move together: a message is enqueued under the lock
 before the semaphore is signalled, so a waiter that is woken always finds it."
-  (lock (dsh-threads:make-mutex :name "dsh http stream mailbox"))
+  (lock (eikonal.harness.threads:make-mutex :name "dsh http stream mailbox"))
   (queue '())
-  (semaphore (dsh-threads:make-semaphore :name "dsh http stream" :count 0)))
+  (semaphore (eikonal.harness.threads:make-semaphore :name "dsh http stream" :count 0)))
 
 (defun %mailbox-post (mailbox message)
   "Append MESSAGE to MAILBOX and wake one waiter."
-  (dsh-threads:with-mutex ((stream-mailbox-lock mailbox))
+  (eikonal.harness.threads:with-mutex ((stream-mailbox-lock mailbox))
     (setf (stream-mailbox-queue mailbox)
           (nconc (stream-mailbox-queue mailbox) (list message))))
-  (dsh-threads:signal-semaphore (stream-mailbox-semaphore mailbox))
+  (eikonal.harness.threads:signal-semaphore (stream-mailbox-semaphore mailbox))
   (values))
 
 (defun %mailbox-take (mailbox seconds)
   "The oldest message in MAILBOX, or :TIMED-OUT after SECONDS (NIL waits forever)."
-  (if (dsh-threads:wait-on-semaphore (stream-mailbox-semaphore mailbox) :timeout seconds)
-      (dsh-threads:with-mutex ((stream-mailbox-lock mailbox))
+  (if (eikonal.harness.threads:wait-on-semaphore (stream-mailbox-semaphore mailbox) :timeout seconds)
+      (eikonal.harness.threads:with-mutex ((stream-mailbox-lock mailbox))
         (pop (stream-mailbox-queue mailbox)))
       :timed-out))
 
@@ -573,7 +573,7 @@ a streaming read; a NIL there waits without a bound."
                ;; held by a library that will not release the read yet.
                (let ((stream (first cell)))
                  (when stream (ignore-errors (close stream))))
-               (dsh-threads:join-thread reader :timeout 0.05 :default nil)
+               (eikonal.harness.threads:join-thread reader :timeout 0.05 :default nil)
                (if idle-seconds
                    (error 'http-stream-idle-timeout-error :seconds idle-seconds)
                    (error 'http-request-timeout-error
@@ -598,7 +598,7 @@ a streaming read; a NIL there waits without a bound."
       ;; The reader has posted its last message, so this is a handoff rather than
       ;; a wait; the bound is there because a close it is still inside may not
       ;; have returned yet.
-      (dsh-threads:join-thread reader :timeout 1 :default nil)
+      (eikonal.harness.threads:join-thread reader :timeout 1 :default nil)
       (list :status status :headers headers
             :body (apply #'concatenate 'string (nreverse pieces))))))
 
@@ -620,7 +620,7 @@ same capture `%CALL-WITH-DEADLINE' makes, and for the same reason."
          (url (getf request :url))
          (method (or (getf request :method) :get))
          (content (%request-content (getf request :body)))
-         (reader (dsh-threads:make-thread
+         (reader (eikonal.harness.threads:make-thread
                   (lambda ()
                     (let ((dexador:*default-proxy* proxy)
                           (dexador:*default-read-timeout* read-timeout)

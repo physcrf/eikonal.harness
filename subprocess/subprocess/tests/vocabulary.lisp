@@ -183,9 +183,9 @@
 ;;; ---------------------------------------------------------------------------
 
 (test the-managed-namespace-is-recognized-without-regard-to-case
-  (is (dsh-environment-name-p "DSH_SESSION_ID"))
-  (is (dsh-environment-name-p "dsh_session_id"))
+  (is (eikonal.harness.environment-name-p "DSH_SESSION_ID"))
+  (is (eikonal.harness.environment-name-p "dsh_session_id"))
   ;; The prefix alone is a name in the namespace, and a shorter name is not.
-  (is (dsh-environment-name-p +dsh-env-prefix+))
-  (is (not (dsh-environment-name-p "DS")))
-  (is (not (dsh-environment-name-p "PATH"))))
+  (is (eikonal.harness.environment-name-p +dsh-env-prefix+))
+  (is (not (eikonal.harness.environment-name-p "DS")))
+  (is (not (eikonal.harness.environment-name-p "PATH"))))

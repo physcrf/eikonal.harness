@@ -22,7 +22,7 @@ reason and read remedy.  Both preserve the original's code, and anything else is
 returned untouched."
   (if (not (typep error 'fs-error))
       error
-      (let ((code (harness-error-code error)))
+      (let ((code (harness.error.code error)))
         (cond
           ((string= code +fs-not-observed-code+)
            (make-fs-error
@@ -32,6 +32,6 @@ returned untouched."
           ((string= code +fs-stale-version-code+)
            (make-fs-error
             (format nil "~a — re-read the file, then retry"
-                    (harness-error-message error))
+                    (harness.error.message error))
             code :cause error))
           (t error)))))

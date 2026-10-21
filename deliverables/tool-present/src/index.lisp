@@ -51,7 +51,7 @@
 ;;;;     and the unopened/closed marker — `openTurnStartSeq === null' — is NIL.
 ;;;;
 ;;;;   A plain `Error' is a named condition, and `FsError' is the seam's own
-;;;;     See ERRORS.LISP: the per-call refusals become a harness-error subclass,
+;;;;     See ERRORS.LISP: the per-call refusals become a harness.error subclass,
 ;;;;     while the missing-file failure is EIKONAL.HARNESS.FS.FS's FS-ERROR built by
 ;;;;     MAKE-FS-ERROR with +FS-NOT-FOUND-CODE+, which is the class and code the
 ;;;;     original's `FsError' names.

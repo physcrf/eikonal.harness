@@ -315,7 +315,7 @@
   (flet ((code-of (body)
            (handler-case (progn (parse-model-listing body) nil)
              (eikonal.harness.llm.llm:llm-error (condition)
-               (eikonal.harness.llm.llm:harness-error-code condition)))))
+               (eikonal.harness.llm.llm:harness.error.code condition)))))
     (is (equal "INVALID_RESPONSE" (code-of (list "models" (vector)))))
     (is (equal "INVALID_RESPONSE" (code-of (listing-body))))
     (is (equal "INVALID_RESPONSE" (code-of (listing-body (list "no_id" "x")))))))
@@ -328,8 +328,8 @@
   "The LLM error THUNK raises, as a plist of :code and :message."
   (handler-case (progn (funcall thunk) nil)
     (eikonal.harness.llm.llm:llm-error (condition)
-      (list :code (eikonal.harness.llm.llm:harness-error-code condition)
-            :message (eikonal.harness.llm.llm:harness-error-message condition)))))
+      (list :code (eikonal.harness.llm.llm:harness.error.code condition)
+            :message (eikonal.harness.llm.llm:harness.error.message condition)))))
 
 (test a-refused-model-names-the-version-or-its-absence
   ;; An upgrade requirement names the version to install.

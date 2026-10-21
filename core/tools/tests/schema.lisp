@@ -157,7 +157,7 @@
 (test the-tool-args-failure-carries-its-violations-and-code
   (let ((condition (make-tool-args-error '("one" "two"))))
     (is (typep condition 'tool-args-error))
-    (is (typep condition 'harness-error))
+    (is (typep condition 'harness.error))
     (is (equal '("one" "two") (tool-args-error-violations condition)))
-    (is (string= "INVALID_ARGS" (harness-error-code condition)))
-    (is (string= "invalid arguments: one; two" (harness-error-message condition)))))
+    (is (string= "INVALID_ARGS" (harness.error.code condition)))
+    (is (string= "invalid arguments: one; two" (harness.error.message condition)))))

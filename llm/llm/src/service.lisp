@@ -70,7 +70,7 @@
 ;;;;     was to change Cordis' emit, which is a documented framework behaviour.
 ;;;;     The INVARIANT rethrow is narrower than the original's: that one reads a
 ;;;;     duck-typed `code` off any thrown value, and a value here that is not a
-;;;;     HARNESS-ERROR has no code to read.
+;;;;     HARNESS.ERROR has no code to read.
 ;;;;
 ;;;;   The attachment and filesystem seams are strings
 ;;;;
@@ -129,7 +129,7 @@
 ;;; The typed error
 ;;; ---------------------------------------------------------------------------
 
-(define-condition llm-error (harness-error)
+(define-condition llm-error (harness.error)
   ((status :initarg :status :initform nil :accessor llm-error-status)
    (provider-retry-after-ms :initarg :provider-retry-after-ms :initform nil
                             :accessor llm-error-provider-retry-after-ms)
@@ -139,7 +139,7 @@
    "Typed error for LLM failures, carrying a stable provider-neutral code.
 
 The code — NO_ADAPTER, DUPLICATE_ADAPTER, RATE_LIMIT, AUTH — is shared taxonomy
-with HARNESS-ERROR, which this extends, and is what a caller routes on.  The
+with HARNESS.ERROR, which this extends, and is what a caller routes on.  The
 provider facts beside it are what LLM-ERROR-FAILURE reads, so a provider's status
 and retry hint survive into the terminal finish chunk through the
 %CARRIED-FAILURE seam."))
@@ -179,8 +179,8 @@ snapshot never claims a fact it was not given."
 
 Only the members the condition was given appear, so a caller reading the snapshot
 cannot mistake an absent status for a stated one."
-  (let ((failure (list :message (harness-error-message condition)
-                       :code (harness-error-code condition))))
+  (let ((failure (list :message (harness.error.message condition)
+                       :code (harness.error.code condition))))
     (when (llm-error-status condition)
       (setf failure (append failure (list :status (llm-error-status condition)))))
     (when (llm-error-provider-retry-after-ms condition)
@@ -432,8 +432,8 @@ rest have run.  See the file header for why this reaches past CONTEXT-EMIT."
                                                :emit 'llm/adapters-updated '() ctx))
       (handler-case (funcall listener)
         (error (condition)
-          (if (and (typep condition 'harness-error)
-                   (equal "INVARIANT" (harness-error-code condition)))
+          (if (and (typep condition 'harness.error)
+                   (equal "INVARIANT" (harness.error.code condition)))
               (unless invariant (setf invariant condition))
               (%warn-adapters-listener-failure ctx condition)))))
     (when invariant (error invariant))))

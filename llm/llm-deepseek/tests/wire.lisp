@@ -281,7 +281,7 @@
                               nil)
                      (eikonal.harness.llm.llm:llm-error (condition) condition))))
     (is (string= eikonal.harness.llm.llm:+image-offload-required-code+
-                 (eikonal.harness.llm.llm:harness-error-code condition)))
+                 (eikonal.harness.llm.llm:harness.error.code condition)))
     (is (plusp (getf (eikonal.harness.llm.llm:llm-error-failure condition) :offload-images)))))
 
 (test chat-refuses-an-unprepared-image

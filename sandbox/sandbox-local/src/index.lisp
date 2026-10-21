@@ -49,7 +49,7 @@
 ;;;;     runner, which this port does not carry.  The bubblewrap rung owns no
 ;;;;     server-lifetime state, so the provider registers no disposer.
 
-(in-package #:eikonal.harness.sandbox.local)
+(in-package #:eikonal.harness.sandbox.sandbox-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Shared spellings

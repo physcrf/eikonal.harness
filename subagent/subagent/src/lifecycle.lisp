@@ -139,14 +139,14 @@ whose continuation runs at once would report the end of a run before its start."
          ;; and one that does not parks the result for this thread to publish after
          ;; START, so a run whose settlement outran its start still reports both, in
          ;; that order.
-         (handshake (dsh-threads:make-mutex :name "subagent run settlement"))
+         (handshake (eikonal.harness.threads:make-mutex :name "subagent run settlement"))
          (early nil)
          (started nil))
     (job-completion-listen
      (subagent-run-result run)
      (lambda (result error)
        (let ((publish nil))
-         (dsh-threads:with-mutex (handshake)
+         (eikonal.harness.threads:with-mutex (handshake)
            (if started
                (setf publish t)
                (setf early (list result error))))
@@ -154,7 +154,7 @@ whose continuation runs at once would report the end of a run before its start."
            (%emit-run-end emit provider parent run-id id local result error)))))
     (lifecycle-emitter-emit emit 'subagent/start identity parent)
     (let ((parked nil))
-      (dsh-threads:with-mutex (handshake)
+      (eikonal.harness.threads:with-mutex (handshake)
         (setf started t
               parked early))
       (when parked

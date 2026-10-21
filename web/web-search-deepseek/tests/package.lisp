@@ -5,7 +5,7 @@
 ;;;; a consumer would read.  EIKONAL.HARNESS.WEB.WEB is used too, because the fixtures mount
 ;;;; the web seam and read its request/result vocabulary.
 ;;;;
-;;;; HARNESS-ERROR-CODE and HARNESS-ERROR-MESSAGE are imported because the ported
+;;;; HARNESS.ERROR.CODE and HARNESS.ERROR.MESSAGE are imported because the ported
 ;;;; cases assert the code and message a refused call carries, which are the
 ;;;; harness base's readers rather than names this module re-exports.
 ;;;; MAKE-ABORT-SIGNAL and ABORT-SIGNAL-ABORT are imported because the
@@ -14,8 +14,8 @@
 (defpackage #:eikonal.harness.web.web-search-deepseek/tests
   (:use #:cl #:fiveam #:cordis #:eikonal.harness.web.web #:eikonal.harness.web.web-search-deepseek)
   (:import-from #:eikonal.harness.llm.llm
-                #:harness-error-code
-                #:harness-error-message)
+                #:harness.error.code
+                #:harness.error.message)
   (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal
                 #:abort-signal-abort)

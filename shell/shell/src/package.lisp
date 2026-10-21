@@ -8,7 +8,7 @@
 ;;;;
 ;;;; The subprocess seam's managed-environment prefix is imported and re-exported
 ;;;; rather than reached through a package prefix, because this seam re-exports
-;;;; it so a bash consumer keeps one import root.  EIKONAL.HARNESS.LLM.LLM owns HARNESS-ERROR,
+;;;; it so a bash consumer keeps one import root.  EIKONAL.HARNESS.LLM.LLM owns HARNESS.ERROR,
 ;;;; which the port's fail-closed errors extend, so it is written with its prefix
 ;;;; where a condition needs it.
 

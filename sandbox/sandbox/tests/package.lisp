@@ -10,7 +10,7 @@
 (defpackage #:eikonal.harness.sandbox.sandbox/tests
   (:use #:cl #:fiveam #:eikonal.harness.sandbox.sandbox)
   (:import-from #:eikonal.harness.llm.llm
-                #:harness-error
-                #:harness-error-code
-                #:harness-error-message)
+                #:harness.error
+                #:harness.error.code
+                #:harness.error.message)
   (:export #:run-tests))

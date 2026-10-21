@@ -17,10 +17,10 @@
 (defpackage #:eikonal.harness.core.tools
   (:use #:cl)
   (:import-from #:eikonal.harness.llm.llm
-                #:harness-error
-                #:harness-error-code
-                #:harness-error-message
-                #:harness-error-cause
+                #:harness.error
+                #:harness.error.code
+                #:harness.error.message
+                #:harness.error.cause
                 #:create-user-message
                 #:content-block-type
                 #:content-block-text)

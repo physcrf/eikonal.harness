@@ -23,7 +23,7 @@
                 #:create-tool-result-message
                 #:create-user-message
                 #:error-chain
-                #:harness-error-code
+                #:harness.error.code
                 #:llm-error
                 #:llm-error-failure
                 #:llm-prepare-call

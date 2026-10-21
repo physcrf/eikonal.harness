@@ -71,7 +71,7 @@
   "Assert that BODY signals an FS-ERROR carrying CODE, and answer the condition."
   `(let ((condition (signalled (lambda () ,@body))))
      (is (typep condition 'fs-error))
-     (is (string= ,code (eikonal.harness.llm.llm:harness-error-code condition)))
+     (is (string= ,code (eikonal.harness.llm.llm:harness.error.code condition)))
      condition))
 
 ;;; ---------------------------------------------------------------------------

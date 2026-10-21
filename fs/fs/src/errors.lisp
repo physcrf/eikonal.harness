@@ -31,7 +31,7 @@
 ;;;;     FS-VOCABULARY-ERROR-CODE is the programmatic tag, on the pattern
 ;;;;     LLM-VOCABULARY-ERROR-CODE and SESSION-ERROR-CODE already set; no caller
 ;;;;     parses a report.  The base inherits the bare `error' rather than
-;;;;     HARNESS-ERROR for the reason CORE/TOOLS' file header gives, and for one
+;;;;     HARNESS.ERROR for the reason CORE/TOOLS' file header gives, and for one
 ;;;;     more here: FS-ERROR already extends that root, so a refusal filed beside
 ;;;;     it would be an FS-ERROR — while MAKE-FS-ERROR's own docstring states that a
 ;;;;     malformed argument is not one.

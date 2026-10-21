@@ -36,8 +36,8 @@
   (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:agent-loop-test-harness
                 #:create-inbox-stub
-                #:harness-claim
-                #:harness-create
+                #:harness.claim
+                #:harness.create
                 #:mount-agent-loop-test-dependencies
                 #:mount-agent-loop-test-harness
                 #:unsupported-inbox)

@@ -152,7 +152,7 @@ web-provider shape the original's second replacement case models."
           :execute (lambda (args exec)
                      (declare (ignore args))
                      (wait-for-abort (getf exec :signal))
-                     (error (make-condition 'harness-error
+                     (error (make-condition 'harness.error
                                             :message "web fetch aborted"
                                             :code "WEB_ABORTED"))))))
 

@@ -25,7 +25,7 @@
   (:export
    ;; the environment vocabulary
    #:+dsh-env-prefix+
-   #:dsh-environment-name-p
+   #:eikonal.harness.environment-name-p
    #:sensitive-env-name-p
    #:scrubbed-parent-env
 

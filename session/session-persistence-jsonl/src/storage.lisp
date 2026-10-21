@@ -147,7 +147,7 @@ barrier rather than on a timer.")
    ;; `append seq mismatch'.  Recursive, because the persist body can signal
    ;; through layers (lease, logger) that re-enter this handle on the same thread,
    ;; and a plain mutex would deadlock where a plain lock-less race did not.
-   (lock :initform (dsh-threads:make-mutex :name "jsonl session handle")
+   (lock :initform (eikonal.harness.threads:make-mutex :name "jsonl session handle")
          :reader %handle-lock))
   (:documentation
    "One open channel onto a JSONL-stored session.
@@ -183,7 +183,7 @@ mutation of that state; see its slot comment."))
 
 The lock is recursive, so a critical section that re-enters the same handle on
 the same thread nests instead of deadlocking; see the LOCK slot."
-  `(dsh-threads:with-recursive-lock ((%handle-lock ,handle))
+  `(eikonal.harness.threads:with-recursive-lock ((%handle-lock ,handle))
      ,@body))
 
 (defun %assert-open (handle operation)

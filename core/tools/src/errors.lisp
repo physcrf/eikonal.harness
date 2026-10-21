@@ -14,7 +14,7 @@
 ;;;; JSON-SCHEMA-ERROR, TOOL-ARGS-ERROR, TOOL-NOT-FOUND-ERROR, TOOL-OUTPUT-ERROR,
 ;;;; and CODE-RUN-FAILED-ERROR.  Those are the original's own typed failures: it
 ;;;; raises them through a named `Error' subclass with a `code', so they already
-;;;; answer "what kind of failure is this" and they carry a HARNESS-ERROR root
+;;;; answer "what kind of failure is this" and they carry a HARNESS.ERROR root
 ;;;; that %ERROR-INFO reads onto the durable result.  What is here is the class
 ;;;; of refusal that had no type at all, and it deliberately keeps a different
 ;;;; root — see the note on the base condition below.
@@ -26,9 +26,9 @@
 ;;;;     information rather than a ported shape.  TOOLS-ERROR-CODE is the
 ;;;;     programmatic tag, on the pattern SESSION-ERROR-CODE and
 ;;;;     LLM-DEEPSEEK-ERROR-CODE already set; no caller parses a report.
-;;;;     The base inherits the bare `error' rather than HARNESS-ERROR, because
+;;;;     The base inherits the bare `error' rather than HARNESS.ERROR, because
 ;;;;     the original's `errorInfo' tests `instanceof HarnessError' and answers
-;;;;     undefined for a plain Error: a refusal filed under HARNESS-ERROR would
+;;;;     undefined for a plain Error: a refusal filed under HARNESS.ERROR would
 ;;;;     acquire an `:info' member upstream never wrote, and EIKONAL.HARNESS.LLM.LLM's
 ;;;;     error chain reads that root's `message' slot instead of the report.
 ;;;;   A report is derived from the condition's own slots

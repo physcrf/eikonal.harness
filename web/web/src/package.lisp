@@ -17,10 +17,10 @@
 (defpackage #:eikonal.harness.web.web
   (:use #:cl)
   (:import-from #:eikonal.harness.llm.llm
-                #:harness-error
-                #:harness-error-code
-                #:harness-error-message
-                #:harness-error-cause)
+                #:harness.error
+                #:harness.error.code
+                #:harness.error.message
+                #:harness.error.cause)
   (:import-from #:eikonal.harness.util.launch-environment
                 #:launch-environment-of
                 #:launch-environment-get

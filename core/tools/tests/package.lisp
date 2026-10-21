@@ -18,9 +18,9 @@
                 #:abort-signal-abort
                 #:abort-signal-aborted-p)
   (:import-from #:eikonal.harness.llm.llm
-                #:harness-error
-                #:harness-error-code
-                #:harness-error-message
+                #:harness.error
+                #:harness.error.code
+                #:harness.error.message
                 #:create-user-message)
   (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+

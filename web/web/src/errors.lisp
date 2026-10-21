@@ -13,7 +13,7 @@
 ;;;;     `WEB_PROVIDER_UNAVAILABLE', and friends.  Harness errors keep their
 ;;;;     programmatic tag in a string slot here too, so the ported class does not
 ;;;;     have to translate them into keywords; a caller routes on
-;;;;     HARNESS-ERROR-CODE against the same text.
+;;;;     HARNESS.ERROR.CODE against the same text.
 ;;;;
 ;;;;   Consumers must tolerate provider-specific codes
 ;;;;     Nothing here enumerates the codes.  The seam's own five are spelled at
@@ -22,7 +22,7 @@
 
 (in-package #:eikonal.harness.web.web)
 
-(define-condition web-error (harness-error) ()
+(define-condition web-error (harness.error) ()
   (:documentation
    "Typed web failure, carrying a machine-routable CODE and a chained CAUSE.
 

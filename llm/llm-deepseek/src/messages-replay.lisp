@@ -138,8 +138,8 @@ never any message content or signature.  The answer is index-aligned metadata, o
 NIL for foreign, cross-model, or degraded history."
   (handler-case (%validate-replay message model)
     (eikonal.harness.llm.llm:llm-error (condition)
-      (unless (equal (eikonal.harness.llm.llm:harness-error-code condition) "INVALID_REPLAY_STATE")
+      (unless (equal (eikonal.harness.llm.llm:harness.error.code condition) "INVALID_REPLAY_STATE")
         (error condition))
       (when on-degrade
-        (funcall on-degrade (eikonal.harness.llm.llm:harness-error-message condition)))
+        (funcall on-degrade (eikonal.harness.llm.llm:harness.error.message condition)))
       nil)))

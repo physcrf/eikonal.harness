@@ -81,7 +81,7 @@
                        (lambda () (goal-service-create (goals-of ctx) agent
                                                        (list :objective "x" :max-goal-rounds 1.5))))))
       (is (typep fractional 'goal-error))
-      (is (typep fractional 'eikonal.harness.llm.llm:harness-error)))
+      (is (typep fractional 'eikonal.harness.llm.llm:harness.error)))
     (is (typep (signalled-condition
                 (lambda () (goal-service-create (goals-of ctx) agent
                                                 (list :objective "x"

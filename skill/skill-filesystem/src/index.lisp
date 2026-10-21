@@ -329,7 +329,7 @@ which is the original's `isAbsentSkillPathError'."
            (let ((errno (sb-posix:syscall-errno condition)))
              (or (eql errno sb-posix:enoent) (eql errno sb-posix:enotdir))))
       (and (typep condition 'fs-error)
-           (member (harness-error-code condition)
+           (member (harness.error.code condition)
                    (list +fs-not-found-code+ +fs-not-directory-code+)
                    :test #'string=))))
 
@@ -369,7 +369,7 @@ which is the original's `isAbsentSkillPathError'."
           (cond
             ((%absent-skill-path-error-p condition) nil)
             ((not (and (typep condition 'fs-error)
-                       (string= (harness-error-code condition) +fs-not-text-code+)))
+                       (string= (harness.error.code condition) +fs-not-text-code+)))
              (error condition))
             (t
              ;; A binary sample is not fatal to discovery: the one file is

@@ -28,5 +28,5 @@
   (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:mount-agent-loop-test-dependencies
                 #:mount-agent-loop-test-harness
-                #:harness-create)
+                #:harness.create)
   (:export #:run-tests))

@@ -1,8 +1,8 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:eikonal.harness.sandbox.local/tests
+(defpackage #:eikonal.harness.sandbox.sandbox-local/tests
   (:use #:cl #:fiveam)
-  (:import-from #:eikonal.harness.sandbox.local
+  (:import-from #:eikonal.harness.sandbox.sandbox-local
                 #:local-sandbox-provider
                 #:local-sandbox-provider-runner-command
                 #:local-sandbox-provider-configured-runner-failure-signatures

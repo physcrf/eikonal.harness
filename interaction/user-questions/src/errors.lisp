@@ -18,7 +18,7 @@
 ;;;;
 ;;;;   The code slot is inherited, and the reader is a function over it
 ;;;;     Upstream `UserQuestionError extends HarnessError', which already stores
-;;;;     `code' and `message'.  EIKONAL.HARNESS.LLM.LLM's `HARNESS-ERROR' is the same base
+;;;;     `code' and `message'.  EIKONAL.HARNESS.LLM.LLM's `HARNESS.ERROR' is the same base
 ;;;;     here, so this class declares no slot of its own and
 ;;;;     USER-QUESTION-ERROR-CODE is the package's own reader over the inherited
 ;;;;     one — the spelling EIKONAL.HARNESS.FS.TOOL-FS-SEARCH's SEARCH-ERROR-CODE already
@@ -37,7 +37,7 @@
 ;;; The failure family
 ;;; ---------------------------------------------------------------------------
 
-(define-condition user-question-error (harness-error)
+(define-condition user-question-error (harness.error)
   ()
   (:documentation
    "Every refusal the user-questions capability seam authors itself.
@@ -51,6 +51,6 @@ reading a string."))
 (defun user-question-error-code (condition)
   "CONDITION's stable machine-readable user-questions code.
 
-The package's own reader over the inherited HARNESS-ERROR-CODE slot, so a caller
+The package's own reader over the inherited HARNESS.ERROR.CODE slot, so a caller
 keeps one name for the family."
-  (harness-error-code condition))
+  (harness.error.code condition))
