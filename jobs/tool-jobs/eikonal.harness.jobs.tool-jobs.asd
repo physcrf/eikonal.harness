@@ -19,6 +19,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.util.output-retention"
                "eikonal.harness.llm.llm"
                "eikonal.harness.core.agent"
+               "eikonal.harness.core.session"
                "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.jobs.jobs")

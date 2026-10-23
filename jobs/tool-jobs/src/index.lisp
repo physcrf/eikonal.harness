@@ -536,6 +536,36 @@ RAW-INPUT-P keeps a stated empty raw input from collapsing into an absent one."
   "Cross-call guidance that belongs in the prompt rather than one call's schema prose.")
 
 ;;; ---------------------------------------------------------------------------
+;;; Delivery-lane decision
+;;; ---------------------------------------------------------------------------
+
+(defun %owner-turn-open-p (owner)
+  "Whether OWNER's session still holds a turn that never reached `turn/end'.
+
+AGENT-STATUS alone is not enough to pick the lane.  On 2026-10-23 an eikonal
+session showed a completion notice taking the wake lane while the owner's turn
+was still mid-step: the notice opened a second turn on the same session, the
+first one never wrote `turn/end', and the editor's chat panel reported a turn
+that \"did not finish\".  The durable boundary is the fact that survives that
+window — a `turn/start' with no later `turn/end' means a turn is open, whatever
+the phase says — so the notice has to be injected into that turn's next step
+instead of opening another one.
+
+Only consulted after AGENT-STATUS answered `:idle', so the scan runs at most once
+per settlement on an idle owner.  A session that cannot be read answers `nil':
+the caller then keeps the status-based lane, which is the pre-existing behavior."
+  (ignore-errors
+    (let* ((session (agent-session owner))
+           (events (session-events session))
+           (last-start -1)
+           (last-end -1))
+      (loop for index from 0 below (length events)
+            for type = (event-type (aref events index))
+            do (cond ((eq type :turn/start) (setf last-start index))
+                     ((eq type :turn/end) (setf last-end index))))
+      (> last-start last-end))))
+
+;;; ---------------------------------------------------------------------------
 ;;; Registration
 ;;; ---------------------------------------------------------------------------
 
@@ -586,7 +616,9 @@ or wake budget registers nothing at all."
       ;; Use the exact lifecycle owner; reusable ids could resolve to a
       ;; replacement.  A busy owner is injected, an idle owner woken, and the
       ;; registry routes each settlement to the listeners its owner's scope chain
-      ;; reaches.
+      ;; reaches.  \"Busy\" includes an owner whose phase reads idle while its
+      ;; session still holds an open turn: opening a turn there is what strands
+      ;; the earlier one (see %OWNER-TURN-OPEN-P).
       (job-registry-on-job-done
        jobs ctx
        (lambda (snapshot owner)
@@ -599,6 +631,7 @@ or wake budget registers nothing at all."
              (let ((spent (or (gethash owner spent-wakes) 0)))
                (if (and (eq delivery :wakeup)
                         (eq :idle (agent-status owner))
+                        (not (%owner-turn-open-p owner))
                         (< spent wake-budget))
                    (progn
                      (setf (gethash owner spent-wakes) (1+ spent))

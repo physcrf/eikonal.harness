@@ -278,6 +278,50 @@ provider did not use."
       (is (< (elapsed-since start) 0.3)
           "the refusal came on the idle bound, not after the server spoke again"))))
 
+(test a-stream-without-a-response-head-is-refused-on-the-start-bound
+  ;; The production stall this bounds: the request body write is parked in `poll'
+  ;; and no status line ever arrives.  Waiting the provider's idle bound here would
+  ;; report a stream that never started and leave the caller stuck for five
+  ;; minutes; the start bound refuses the request in a fraction of that and names
+  ;; the phase that failed.
+  (with-mock-server (server (lambda (method target headers body)
+                              (declare (ignore method target headers body))
+                              (sleep 1.5)
+                              (values 200 '(("content-type" . "text/event-stream"))
+                                      "late")))
+    (let* ((start (get-internal-real-time))
+           (condition (handler-case
+                          (progn (http-request
+                                  (list :url (mock-server-url server)
+                                        :method :get
+                                        :idle-timeout-seconds 3
+                                        :response-start-timeout-seconds 0.25
+                                        :on-chunk (lambda (piece)
+                                                    (declare (ignore piece)))))
+                                 nil)
+                        (http-stream-start-timeout-error (condition) condition))))
+      (is (typep condition 'http-stream-start-timeout-error))
+      (is (string= "HTTP_STREAM_START_TIMEOUT" (http-error-code condition)))
+      (is (= 0.25 (http-request-timeout-error-seconds condition)))
+      (is (< (elapsed-since start) 1.0)
+          "the start bound ended the wait, not the provider idle bound"))))
+
+(test the-start-bound-does-not-cut-a-stream-that-has-started
+  ;; The start bound is for the head only.  Once the status and headers are in, a
+  ;; slow body is the idle bound's business; a whole-answer start bound would cut
+  ;; exactly the long generation it must not touch.
+  (with-mock-server (server (reply 200 '(("content-type" . "text/event-stream"))
+                                      (list "a" '(:sleep 1) "b")))
+    (let ((response (http-request
+                     (list :url (mock-server-url server)
+                           :method :get
+                           :idle-timeout-seconds 3
+                           :response-start-timeout-seconds 0.4
+                           :on-chunk (lambda (piece)
+                                       (declare (ignore piece)))))))
+      (is (eql 200 (getf response :status)))
+      (is (string= "ab" (getf response :body))))))
+
 (test a-streamed-rejection-is-a-response-with-its-body
   ;; The library signals for a 4xx; streaming does not change that a rejection is an
   ;; answer.  Its status, its headers and its body still reach the caller, which is

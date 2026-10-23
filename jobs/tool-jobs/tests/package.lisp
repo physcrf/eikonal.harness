@@ -43,6 +43,7 @@
                 #:+log-warn+
                 #:message-args)
   (:import-from #:eikonal.harness.core.session
+                #:session-append
                 #:session-create
                 #:session-id)
   (:import-from #:eikonal.harness.core.agent

@@ -34,7 +34,11 @@
   (:import-from #:eikonal.harness.core.agent
                 #:agent-followup
                 #:agent-inject
+                #:agent-session
                 #:agent-status)
+  (:import-from #:eikonal.harness.core.session
+                #:event-type
+                #:session-events)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool

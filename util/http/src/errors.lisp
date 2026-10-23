@@ -60,6 +60,23 @@ the transport waited.")
                      "The HTTP request did not finish within ~a second~:p; the transport gave up on it (a connect or a read has its own bound, but a stalled request-body write has none in the library)."
                      (http-request-timeout-error-seconds condition)))))
 
+(define-condition http-stream-start-timeout-error (http-request-timeout-error)
+  ()
+  (:default-initargs :code "HTTP_STREAM_START_TIMEOUT")
+  (:documentation
+   "A streaming request did not receive its response head within the start bound.
+
+The provider's idle bound measures silence between pieces of a response that has
+started; this one measures the earlier phase — writing the request body and
+waiting for the status and headers.  The library bounds a connect and each read
+but not the request-body write, so a socket whose peer stops reading parks that
+write in `poll'; without this condition the caller would wait out the whole idle
+bound and report a stream that never existed.")
+  (:report (lambda (condition stream)
+             (format stream
+                     "The streaming request did not receive its response head within ~a second~:p; the transport gave up before the response started."
+                     (http-request-timeout-error-seconds condition)))))
+
 (define-condition http-stream-idle-timeout-error (http-error)
   ((seconds :initarg :seconds
             :initform nil

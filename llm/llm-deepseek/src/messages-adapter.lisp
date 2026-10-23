@@ -316,6 +316,17 @@ to raise."
                        (error (eikonal.harness.llm.llm:make-llm-error
                                "DeepSeek Messages stream idle timeout"
                                "TIMEOUT" :cause condition)))
+                     (eikonal.harness.util.http:http-stream-start-timeout-error (condition)
+                       ;; The request body write / response head never completed.
+                       ;; This is the transport's start bound, not the provider's
+                       ;; idle bound; report it as the same retryable timeout so a
+                       ;; caller does not wait five minutes for a request that never
+                       ;; reached the model.
+                       (error (eikonal.harness.llm.llm:make-llm-error
+                               (format nil "DeepSeek Messages request did not start within ~a seconds"
+                                       (eikonal.harness.util.http:http-request-timeout-error-seconds
+                                        condition))
+                               "TIMEOUT" :cause condition)))
                      (error (condition)
                        (error (eikonal.harness.llm.llm:make-llm-error
                                (format nil "DeepSeek Messages request to ~a failed: ~a"

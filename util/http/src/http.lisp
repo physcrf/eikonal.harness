@@ -53,7 +53,7 @@
 ;;;;   response cut mid-character at the end is the host's to resolve, and the
 ;;;;   reply to a stream that died is its events and not a decoding failure.
 ;;;;
-;;;; Two bounds, and the caller picks which one applies
+;;;; Three bounds, and the caller picks which one applies
 ;;;;   A caller that asks for the whole body is bounded as ONE EXCHANGE by
 ;;;;   `*REQUEST-DEADLINE-SECONDS*'.  There is still no cancellation: nothing here
 ;;;;   can interrupt a blocking write, so the bound is on how long the
@@ -63,13 +63,17 @@
 ;;;;   request-body write, and that is the stall observed in production (a turn
 ;;;;   that never produced anything while the body write sat in `poll').
 ;;;;
-;;;;   A caller that streams (`:ON-CHUNK' and/or `:IDLE-TIMEOUT-SECONDS') is
-;;;;   bounded PER MESSAGE instead: the body is answered as it arrives, and the
-;;;;   bound is the silence between pieces.  That is the provider's own
-;;;;   `streamIdleTimeoutMs' (300 s by default), which the adapter reads from its
-;;;;   connection and passes down; the whole-exchange bound would interrupt a long
-;;;;   answer that is arriving steadily, which is the one shape a long generation
-;;;;   has — and it used to kill one at exactly the bound and then retry it.
+;;;;   A caller that streams (`:ON-CHUNK' and/or `:IDLE-TIMEOUT-SECONDS') first
+;;;;   gets the same phase bounded by `*STREAM-RESPONSE-START-TIMEOUT-SECONDS*' —
+;;;;   the request-body write and the wait for the response head.  Once the head
+;;;;   arrives it is bounded PER MESSAGE instead: the body is answered as it
+;;;;   arrives, and the bound is the silence between pieces.  That is the
+;;;;   provider's own `streamIdleTimeoutMs' (300 s by default), which the adapter
+;;;;   reads from its connection and passes down; the whole-exchange bound would
+;;;;   interrupt a long answer that is arriving steadily, which is the one shape a
+;;;;   long generation has — and it used to kill one at exactly the bound and then
+;;;;   retry it.  The start bound is deliberately shorter than the provider's:
+;;;;   a request that never reached a status is not a generation.
 ;;;;
 ;;;; No request reuses a pooled connection
 ;;;;   The library keeps connections alive and reuses them with no liveness check, and
@@ -108,7 +112,24 @@ indefinitely asks for.
 A request that states `:ON-CHUNK' or `:IDLE-TIMEOUT-SECONDS' is not bounded by
 this one: it is read as it arrives, and `:IDLE-TIMEOUT-SECONDS' is the silence
 allowed between pieces.  A whole-exchange bound cannot express that, and applying
-it to a stream is what interrupted long generations at exactly this many seconds.")
+it to a stream is what interrupted long generations at exactly this many seconds.
+The phase before that stream's response head — the request-body write and the
+wait for the status line — is bounded separately by
+`*STREAM-RESPONSE-START-TIMEOUT-SECONDS*'.")
+
+(defparameter *stream-response-start-timeout-seconds* 30
+  "How long a streaming request may wait for its response head before giving up.
+
+This bounds the phase the provider's idle bound does not cover: writing the
+request body and waiting for the status line and headers.  The library bounds a
+connect and each read but not that write, so a peer that stops reading parks it
+in `poll' with no bound of its own.  Once the head arrives the per-message idle
+bound applies and this one is cleared, so a long answer that keeps sending is
+never interrupted for taking long.  NIL disables the bound.
+
+The default is deliberately shorter than `streamIdleTimeoutMs': a request that
+has not even received a status is not a long generation, and waiting the whole
+provider idle bound for it is what made a turn look stuck for five minutes.")
 
 (defun %prohibited-header-character (text)
   "The first character of TEXT that a header may not carry, or NIL."
@@ -322,6 +343,27 @@ calls THUNK on this thread."
            (error (cadr outcome)))
           (t (cadr outcome))))))
 
+(defun %call-with-start-deadline (seconds thunk)
+  "Call THUNK, signalling SB-SYS:DEADLINE-TIMEOUT after SECONDS.
+
+This is the bound for the part of a streaming request before its response head:
+the request-body write and the wait for the status line and headers.  It ends as
+soon as THUNK returns, so the body read that follows is governed by the
+per-message idle bound instead.  NIL or a non-positive SECONDS calls THUNK
+without a bound.
+
+SBCL's deadline timer interrupts the calling thread, which is what reaches a
+library write parked in `poll'; a port without that timer keeps the old
+unbounded behavior rather than pretending to bound it."
+  #+sbcl
+  (if (and seconds (plusp seconds))
+      (sb-sys:with-deadline (:seconds seconds) (funcall thunk))
+      (funcall thunk))
+  #-sbcl
+  (progn
+    (declare (ignore seconds))
+    (funcall thunk)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The streaming read
 ;;; ---------------------------------------------------------------------------
@@ -464,7 +506,7 @@ stream it was built for:
            (lambda () (listen stream))
            (constantly nil)))))
 
-(defun %stream-read (mailbox cell url method headers content idle-seconds)
+(defun %stream-read (mailbox cell url method headers content idle-seconds start-seconds)
   "Read one response into MAILBOX as :STATUS, :CHUNK, :IDLE, :END and :FAILED messages.
 
 A 4xx or 5xx is a response here like any other — the status and headers are what
@@ -472,12 +514,14 @@ the caller classifies, and its body is read the same way — which is the seam's
 contract.  Anything else the reader meets travels as a `:FAILED' message, so the
 condition is signalled on the caller's thread rather than the reader's.
 
-The socket's own receive bound is IDLE-SECONDS, so a read that goes silent wakes
-here rather than in the library's default ten seconds — that default is shorter
-than a model's thinking pause, and the provider's own bound is the one that
-applies.  A wake-up for that reason is a `:IDLE' message, which is what lets the
-caller classify silence as the provider's idle timeout instead of a transport
-failure."
+START-SECONDS bounds the phase before the response head — writing the request
+body and waiting for the status line and headers — because the library bounds a
+connect and each read but not that write.  The body read is outside that bound
+and uses IDLE-SECONDS, so a read that goes silent wakes here rather than in the
+library's default ten seconds — that default is shorter than a model's thinking
+pause, and the provider's own bound is the one that applies.  A wake-up for that
+reason is a `:IDLE' message, which is what lets the caller classify silence as
+the provider's idle timeout instead of a transport failure."
   (labels ((read-body (stream)
            ;; A read error has to reach the caller as this request's failure.  Left to
            ;; escape, it kills the reader thread with nothing posted, and the caller
@@ -514,17 +558,28 @@ failure."
     (%discard-pooled-connections)
     (handler-case
         (multiple-value-bind (stream status response-headers)
-            (dex:request url
-                         :method method
-                         :headers headers
-                         :content content
-                         :max-redirects 0
-                         :force-binary t
-                         :want-stream t
-                         :read-timeout idle-seconds)
+            (%call-with-start-deadline
+             start-seconds
+             (lambda ()
+               (dex:request url
+                            :method method
+                            :headers headers
+                            :content content
+                            :max-redirects 0
+                            :force-binary t
+                            :want-stream t
+                            :read-timeout idle-seconds)))
           (setf (first cell) stream)
           (%mailbox-post mailbox (list :status status (%response-headers response-headers)))
           (read-body stream))
+      (sb-sys:deadline-timeout ()
+        ;; The request had not reached a response head.  This is the phase the
+        ;; provider's idle bound does not cover, so it gets its own condition
+        ;; instead of being reported as a stream that went silent.
+        (%mailbox-post mailbox
+                       (list :failed
+                             (make-condition 'http-stream-start-timeout-error
+                                             :seconds start-seconds))))
       (dex:http-request-failed (condition)
         ;; The library raises this for every status from 400 up, and for a status
         ;; of 0.  Its body is a stream here, so it is read like a success body.
@@ -609,7 +664,11 @@ The library's own defaults are captured here, on the caller's thread, and reboun
 on the reader's: a thread does not inherit dynamic bindings, and a caller's
 `(let ((dexador:*default-proxy* nil)) …)' — which the loopback mock server and any
 proxy-aware deployment rely on — must reach the request it wraps.  This is the
-same capture `%CALL-WITH-DEADLINE' makes, and for the same reason."
+same capture `%CALL-WITH-DEADLINE' makes, and for the same reason.
+
+START-SECONDS is the request's `:RESPONSE-START-TIMEOUT-SECONDS' when it states
+one, otherwise `*STREAM-RESPONSE-START-TIMEOUT-SECONDS*'.  It bounds only the
+phase before the response head; the body read is governed by IDLE-SECONDS."
   (let* ((mailbox (%make-stream-mailbox))
          (cell (list nil))
          (proxy dexador:*default-proxy*)
@@ -620,6 +679,8 @@ same capture `%CALL-WITH-DEADLINE' makes, and for the same reason."
          (url (getf request :url))
          (method (or (getf request :method) :get))
          (content (%request-content (getf request :body)))
+         (start-seconds (or (getf request :response-start-timeout-seconds)
+                            *stream-response-start-timeout-seconds*))
          (reader (eikonal.harness.threads:make-thread
                   (lambda ()
                     (let ((dexador:*default-proxy* proxy)
@@ -628,7 +689,8 @@ same capture `%CALL-WITH-DEADLINE' makes, and for the same reason."
                           (dexador:*not-verify-ssl* not-verify-ssl)
                           (dexador:*verbose* verbose))
                       (%stream-read mailbox cell url method headers content
-                                    (or idle-seconds *request-deadline-seconds*))))
+                                    (or idle-seconds *request-deadline-seconds*)
+                                    start-seconds)))
                   :name "dsh http stream")))
     (%stream-collect mailbox cell reader on-chunk idle-seconds
                      :on-response on-response)))

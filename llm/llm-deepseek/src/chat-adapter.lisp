@@ -452,6 +452,15 @@ to raise."
                                (format nil "DeepSeek stream idle timeout after ~ams"
                                        (connection-stream-idle-timeout-ms connection))
                                "TIMEOUT" :cause condition)))
+                     (eikonal.harness.util.http:http-stream-start-timeout-error (condition)
+                       ;; The request body write / response head never completed;
+                       ;; report it as the same retryable timeout instead of a
+                       ;; transport failure that waited out the whole idle bound.
+                       (error (eikonal.harness.llm.llm:make-llm-error
+                               (format nil "DeepSeek request did not start within ~a seconds"
+                                       (eikonal.harness.util.http:http-request-timeout-error-seconds
+                                        condition))
+                               "TIMEOUT" :cause condition)))
                      (error (condition)
                        (error (eikonal.harness.llm.llm:make-llm-error
                                (format nil "DeepSeek API request to ~a failed: ~a"

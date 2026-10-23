@@ -6,6 +6,7 @@
    ;; the transport
    #:http-request
    #:*request-deadline-seconds*
+   #:*stream-response-start-timeout-seconds*
    ;; conditions
    #:http-error
    #:http-error-code
@@ -13,6 +14,7 @@
    #:http-invalid-header-error-name
    #:http-request-timeout-error
    #:http-request-timeout-error-seconds
+   #:http-stream-start-timeout-error
    #:http-stream-idle-timeout-error
    #:http-stream-idle-timeout-error-seconds
    #:http-response-too-large-error

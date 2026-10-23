@@ -594,6 +594,47 @@
       (is (= 1 (length (fake-followups owner)))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; delivery lane and the durable turn boundary
+;;; ---------------------------------------------------------------------------
+;;;
+;;; AGENT-STATUS is a live read of the phase, and a completion can land in a window
+;;; where it says `idle' although the session's last `turn/start' is still open.
+;;; Opening a turn then strands the one that is already there (the 2026-10-23
+;;; eikonal session).  These two cases pin that the durable boundary wins.
+
+(test injects-rather-than-opens-a-turn-while-the-session-turn-is-open
+  (let* ((handles (setup))
+         (ctx (getf handles :ctx)))
+    (multiple-value-bind (owner owner-fiber) (spawn-fake ctx "sess-open" :status :idle)
+      (declare (ignore owner-fiber))
+      (register-owner ctx owner)
+      (session-append (agent-session owner) :turn/start (list :turn 7))
+      (let ((p (producer :owner owner)))
+        (job-registry-start (jobs-of ctx) (getf p :spec))
+        (settle-producer p (list :status :completed))
+        ;; Idle phase but an unclosed turn: the notice belongs to that turn's next
+        ;; step, so no second turn boundary may be opened.
+        (is (eq :idle (agent-status owner)))
+        (is (= 1 (length (fake-injects owner))))
+        (is (= 0 (length (fake-followups owner))))))))
+
+(test opens-a-turn-once-the-session-turn-has-closed
+  (let* ((handles (setup))
+         (ctx (getf handles :ctx)))
+    (multiple-value-bind (owner owner-fiber) (spawn-fake ctx "sess-closed" :status :idle)
+      (declare (ignore owner-fiber))
+      (register-owner ctx owner)
+      (session-append (agent-session owner) :turn/start (list :turn 7))
+      (session-append (agent-session owner) :turn/end
+                      (list :turn 7 :reason (list :kind :completed)))
+      (let ((p (producer :owner owner)))
+        (job-registry-start (jobs-of ctx) (getf p :spec))
+        (settle-producer p (list :status :completed))
+        ;; The boundary is closed, so the idle lane still opens a turn.
+        (is (= 0 (length (fake-injects owner))))
+        (is (= 1 (length (fake-followups owner))))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; completion notices
 ;;; ---------------------------------------------------------------------------
 

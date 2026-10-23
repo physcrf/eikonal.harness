@@ -346,6 +346,35 @@
         (is (string= "DeepSeek Messages stream idle timeout"
                      (getf (eikonal.harness.llm.llm:llm-error-failure condition) :message)))))))
 
+;;; The phase before the response head has its own bound at the transport
+;;; (`*STREAM-RESPONSE-START-TIMEOUT-SECONDS*').  Both adapters map that transport
+;;; condition to the same retryable TIMEOUT a caller already knows, rather than
+;;; letting it fall through as TRANSPORT after the whole idle bound.
+
+(defun start-timeout-transport ()
+  "A transport whose request never reached a response head."
+  (lambda (request)
+    (push request *requests*)
+    (error 'eikonal.harness.util.http:http-stream-start-timeout-error :seconds 0.5)))
+
+(test a-chat-request-that-never-starts-fails-as-a-timeout
+  (let ((adapter (make-chat-completions-adapter (chat-options-for (start-timeout-transport)))))
+    (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options))
+                         (fail "expected the start bound to refuse the call"))
+      (eikonal.harness.llm.llm:llm-error (condition)
+        (is (string= "TIMEOUT" (eikonal.harness.llm.llm:harness.error.code condition)))
+        (is (string= "DeepSeek request did not start within 0.5 seconds"
+                     (getf (eikonal.harness.llm.llm:llm-error-failure condition) :message)))))))
+
+(test a-messages-request-that-never-starts-fails-as-a-timeout
+  (let ((adapter (messages-adapter-for (start-timeout-transport))))
+    (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options))
+                         (fail "expected the start bound to refuse the call"))
+      (eikonal.harness.llm.llm:llm-error (condition)
+        (is (string= "TIMEOUT" (eikonal.harness.llm.llm:harness.error.code condition)))
+        (is (string= "DeepSeek Messages request did not start within 0.5 seconds"
+                     (getf (eikonal.harness.llm.llm:llm-error-failure condition) :message)))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Streaming the chunks out
 ;;; ---------------------------------------------------------------------------
