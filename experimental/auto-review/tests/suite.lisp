@@ -79,13 +79,5 @@
     (is (equal "AutoReviewDeniedError" (getf denial :name)))
     (is (null (getf denial :reason)))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'auto-review-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness auto-review Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The auto-review test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests auto-review-suite "Harness auto-review Common Lisp port")

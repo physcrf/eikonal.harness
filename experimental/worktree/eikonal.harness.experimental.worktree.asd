@@ -23,7 +23,8 @@ Components load in the order PACKAGE, INDEX."
 
 (defsystem "eikonal.harness.experimental.worktree/tests"
   :description "FiveAM test suite for the worktree facts port"
-  :depends-on ("eikonal.harness.experimental.worktree" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.experimental.worktree" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

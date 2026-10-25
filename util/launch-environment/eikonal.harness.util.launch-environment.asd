@@ -26,7 +26,8 @@ such declaration, so the name is carried by +DSH-LAUNCH-ENVIRONMENT-KEY+."
 
 (defsystem "eikonal.harness.util.launch-environment/tests"
   :description "FiveAM test suite for the launch-environment Common Lisp port"
-  :depends-on ("eikonal.harness.util.launch-environment" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.launch-environment" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

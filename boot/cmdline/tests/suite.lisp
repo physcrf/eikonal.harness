@@ -16,15 +16,5 @@ the arguments rather than about the exit request."
     (provide-cmdline ctx :args args :exit exit :ready ready)
     ctx))
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system` and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'cmdline-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: eikonal.harness.boot.cmdline Common Lisp port~%" passed)
-    (unless passed
-      (error "eikonal.harness.boot.cmdline test suite failed"))
-    t))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests cmdline-suite "eikonal.harness.boot.cmdline Common Lisp port")

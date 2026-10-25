@@ -29,7 +29,8 @@ header for each."
 
 (defsystem "eikonal.harness.spill.spill/tests"
   :description "FiveAM test suite for the harness spill Common Lisp port"
-  :depends-on ("eikonal.harness.spill.spill" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.spill.spill" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

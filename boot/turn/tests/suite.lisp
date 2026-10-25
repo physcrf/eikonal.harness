@@ -71,12 +71,5 @@
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the suite and signal a failure when anything failed."
-  (let ((results (run 'turn-suite)))
-    (explain! results)
-    (let ((passed (results-status results)))
-      (format t "~&~:[FAILED~;PASSED~]: Harness turn API~%" passed)
-      (unless passed
-        (error "The harness turn API test suite failed."))
-      passed)))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests turn-suite "Harness turn API")

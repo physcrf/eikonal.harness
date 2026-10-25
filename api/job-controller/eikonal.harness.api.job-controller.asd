@@ -24,7 +24,8 @@ Components load in the order PACKAGE, ROWS, OBSERVE."
 
 (defsystem "eikonal.harness.api.job-controller/tests"
   :description "FiveAM test suite for the job controller roster port"
-  :depends-on ("eikonal.harness.api.job-controller" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.api.job-controller" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

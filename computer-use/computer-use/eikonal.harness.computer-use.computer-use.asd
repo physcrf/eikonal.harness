@@ -19,7 +19,8 @@ Components load in the order PACKAGE, INDEX."
 
 (defsystem "eikonal.harness.computer-use.computer-use/tests"
   :description "FiveAM test suite for the computer-use registry port"
-  :depends-on ("eikonal.harness.computer-use.computer-use" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.computer-use.computer-use" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

@@ -23,7 +23,8 @@ Components load in the order PACKAGE, INDEX."
 
 (defsystem "eikonal.harness.llm.llm-deepseek-api-key/tests"
   :description "FiveAM test suite for the DeepSeek API-key route port"
-  :depends-on ("eikonal.harness.llm.llm-deepseek-api-key" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.llm.llm-deepseek-api-key" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

@@ -34,7 +34,8 @@ neither."
 
 (defsystem "eikonal.harness.session.session-format/tests"
   :description "FiveAM test suite for the session-format migration port"
-  :depends-on ("eikonal.harness.session.session-format"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.session.session-format"
                "fiveam")
   :serial t
   :components ((:module "tests"

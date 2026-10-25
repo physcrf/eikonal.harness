@@ -28,7 +28,8 @@ limit."
 
 (defsystem "eikonal.harness.util.crypto/tests"
   :description "FiveAM test suite for the harness crypto Common Lisp port"
-  :depends-on ("eikonal.harness.util.crypto" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.crypto" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

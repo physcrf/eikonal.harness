@@ -36,7 +36,8 @@ same assembled command plane is exercised here by mounting the plugin in-context
 
 (defsystem "eikonal.harness.compaction.command-compact/tests"
   :description "FiveAM test suite for the /compact command port"
-  :depends-on ("eikonal.harness.compaction.command-compact"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.compaction.command-compact"
                "cordis"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"

@@ -24,7 +24,8 @@ it exists for have no counterpart.  See src/index.lisp for the full reading."
 
 (defsystem "eikonal.harness.util.lazy-require/tests"
   :description "FiveAM test suite for the harness lazy loader Common Lisp port"
-  :depends-on ("eikonal.harness.util.lazy-require" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.lazy-require" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

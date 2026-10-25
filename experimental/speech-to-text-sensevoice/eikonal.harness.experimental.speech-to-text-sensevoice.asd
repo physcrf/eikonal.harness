@@ -25,7 +25,8 @@ Components load in the order PACKAGE, INPUT, DOWNLOAD-ERROR."
 
 (defsystem "eikonal.harness.experimental.speech-to-text-sensevoice/tests"
   :description "FiveAM test suite for the SenseVoice input and download port"
-  :depends-on ("eikonal.harness.experimental.speech-to-text-sensevoice" "eikonal.harness.experimental.speech-to-text"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.experimental.speech-to-text-sensevoice" "eikonal.harness.experimental.speech-to-text"
                "eikonal.harness.util.json" "fiveam")
   :serial t
   :components ((:module "tests"

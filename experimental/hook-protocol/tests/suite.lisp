@@ -155,16 +155,8 @@ b" (merged-reason merged))))
   (let ((summary (summarize-stderr "abcdefghij" 4)))
     (is (equal "abcd" summary))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'hook-protocol-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness hook protocol Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The hook protocol test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests hook-protocol-suite "Harness hook protocol Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Running a hook

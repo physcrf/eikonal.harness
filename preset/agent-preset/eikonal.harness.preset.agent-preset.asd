@@ -26,7 +26,8 @@ Components load in the order PACKAGE, INDEX."
 
 (defsystem "eikonal.harness.preset.agent-preset/tests"
   :description "FiveAM test suite for the agent-preset plugin port"
-  :depends-on ("eikonal.harness.preset.agent-preset"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.preset.agent-preset"
                "eikonal.harness.preset.agent-preset-registry"
                "cordis"
                "fiveam")

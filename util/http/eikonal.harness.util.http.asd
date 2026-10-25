@@ -31,7 +31,8 @@ for."
 
 (defsystem "eikonal.harness.util.http/tests"
   :description "FiveAM test suite for the harness host HTTP transport"
-  :depends-on ("eikonal.harness.util.http" "eikonal.harness.llm.llm-deepseek" "fiveam" "usocket"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.http" "eikonal.harness.llm.llm-deepseek" "fiveam" "usocket"
                "bordeaux-threads" "babel" "chipz" "dexador")
   :serial t
   :components ((:module "tests"

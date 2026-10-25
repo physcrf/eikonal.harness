@@ -70,13 +70,5 @@
 (test an-unknown-entry-is-named
   (is (equal "unknown entry id \"nope\"" (unknown-entry-message "nope"))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'tool-cordis-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness tool-cordis inspection Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The tool-cordis inspection test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests tool-cordis-suite "Harness tool-cordis inspection Common Lisp port")

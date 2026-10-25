@@ -16,15 +16,5 @@
   (make-array (length values) :element-type '(unsigned-byte 8)
                               :initial-contents values))
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system` and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'output-retention-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness output retention Common Lisp port~%" passed)
-    (unless passed
-      (error "The harness output retention test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests output-retention-suite "Harness output retention Common Lisp port")

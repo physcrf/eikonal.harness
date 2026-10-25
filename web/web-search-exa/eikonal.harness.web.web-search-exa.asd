@@ -29,7 +29,8 @@ Components load in the order PACKAGE, PROVIDER, INDEX."
 
 (defsystem "eikonal.harness.web.web-search-exa/tests"
   :description "FiveAM test suite for the Exa search provider port"
-  :depends-on ("eikonal.harness.web.web-search-exa"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.web.web-search-exa"
                "eikonal.harness.web.web"
                "cordis"
                "fiveam")

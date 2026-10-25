@@ -20,7 +20,8 @@ Components load in the order PACKAGE, TRANSPORT, EVENTS."
 
 (defsystem "eikonal.harness.telemetry.otel/tests"
   :description "FiveAM test suite for the OTel decision port"
-  :depends-on ("eikonal.harness.telemetry.otel" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.telemetry.otel" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

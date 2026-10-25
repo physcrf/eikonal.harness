@@ -193,16 +193,5 @@ Answers the plugin's fiber, which a case disposes to unload the contribution."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'jobs-local-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness process-local job registry Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness process-local job registry test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests jobs-local-suite "Harness process-local job registry Common Lisp port")

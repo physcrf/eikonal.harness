@@ -103,13 +103,5 @@ the default."
     (signals error (webhook-dispatch runtime (delivery)))
     (signals error (webhook-register runtime (make-webhook-rule :id "x" :kind "github" :run #'identity)))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'webhook-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness webhook Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The webhook test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests webhook-suite "Harness webhook Common Lisp port")

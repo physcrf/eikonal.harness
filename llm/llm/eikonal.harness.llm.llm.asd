@@ -48,7 +48,8 @@ file headers for the shapes and for every deliberate difference."
 
 (defsystem "eikonal.harness.llm.llm/tests"
   :description "FiveAM test suite for the harness LLM Common Lisp port"
-  :depends-on ("eikonal.harness.llm.llm" "cordis" "eikonal.harness.util.timeout" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.llm.llm" "cordis" "eikonal.harness.util.timeout" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

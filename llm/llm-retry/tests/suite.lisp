@@ -12,15 +12,5 @@
   (handler-case (progn (funcall thunk) nil)
     (error (condition) (princ-to-string condition))))
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system` and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'retry-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Provider-routed retry policy Common Lisp port~%" passed)
-    (unless passed
-      (error "The provider-routed retry policy test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests retry-suite "Provider-routed retry policy Common Lisp port")

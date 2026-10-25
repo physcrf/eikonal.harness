@@ -25,7 +25,8 @@ Components load in the order PACKAGE, RUNTIME."
 
 (defsystem "eikonal.harness.skill.tool-workspace-dependencies/tests"
   :description "FiveAM test suite for the runtime manifest and paths"
-  :depends-on ("eikonal.harness.skill.tool-workspace-dependencies" "eikonal.harness.util.json" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.skill.tool-workspace-dependencies" "eikonal.harness.util.json" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

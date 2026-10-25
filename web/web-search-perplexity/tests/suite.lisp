@@ -126,13 +126,5 @@
         (is (equal "https://api.perplexity.ai/chat/completions"
                    (getf (first (funcall requests)) :url)))))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'perplexity-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness Perplexity search provider Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The Perplexity search provider test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests perplexity-suite "Harness Perplexity search provider Common Lisp port")

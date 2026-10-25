@@ -353,13 +353,5 @@ Answers `(values PEER STATE)'."
     (is (= 0 (peer-state-terminations state)))
     (is (= 1 (peer-state-waits state)))))
 
-(defun run-tests ()
-  "Run the suite and report; signals when anything failed."
-  (let* ((results (run 'acp-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness ACP subagent backend Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness ACP subagent backend test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests acp-suite "Harness ACP subagent backend Common Lisp port")

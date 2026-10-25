@@ -20,7 +20,8 @@ Components load in the order PACKAGE, HANDOFF."
 
 (defsystem "eikonal.harness.experimental.tool-ralph/tests"
   :description "FiveAM test suite for the Ralph tool port"
-  :depends-on ("eikonal.harness.experimental.tool-ralph" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.experimental.tool-ralph" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

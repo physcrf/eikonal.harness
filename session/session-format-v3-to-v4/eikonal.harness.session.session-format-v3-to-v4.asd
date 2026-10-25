@@ -62,7 +62,8 @@ does not exist yet."
 
 (defsystem "eikonal.harness.session.session-format-v3-to-v4/tests"
   :description "FiveAM test suite for the Session V3-to-V4 format edge"
-  :depends-on ("eikonal.harness.session.session-format-v3-to-v4" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.session.session-format-v3-to-v4" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

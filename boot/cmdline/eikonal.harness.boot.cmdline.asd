@@ -32,7 +32,8 @@ gets from the language."
 
 (defsystem "eikonal.harness.boot.cmdline/tests"
   :description "FiveAM test suite for the cmdline Common Lisp port"
-  :depends-on ("eikonal.harness.boot.cmdline" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.boot.cmdline" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

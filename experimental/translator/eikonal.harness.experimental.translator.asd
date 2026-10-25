@@ -24,7 +24,8 @@ Components load in the order PACKAGE, PROVIDER."
 
 (defsystem "eikonal.harness.experimental.translator/tests"
   :description "FiveAM test suite for the translator protocols"
-  :depends-on ("eikonal.harness.experimental.translator" "eikonal.harness.util.json" "eikonal.harness.util.crypto" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.experimental.translator" "eikonal.harness.util.json" "eikonal.harness.util.crypto" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

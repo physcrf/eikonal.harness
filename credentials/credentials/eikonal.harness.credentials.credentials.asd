@@ -38,7 +38,8 @@ for the check to narrow to.  See src/index.lisp for the rest."
 
 (defsystem "eikonal.harness.credentials.credentials/tests"
   :description "FiveAM test suite for the harness credential seam Common Lisp port"
-  :depends-on ("eikonal.harness.credentials.credentials" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.credentials.credentials" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

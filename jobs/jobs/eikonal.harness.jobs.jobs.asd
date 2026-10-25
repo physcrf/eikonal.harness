@@ -35,7 +35,8 @@ counterpart."
 
 (defsystem "eikonal.harness.jobs.jobs/tests"
   :description "FiveAM test suite for the job-registry seam port"
-  :depends-on ("eikonal.harness.jobs.jobs"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.jobs.jobs"
                "cordis"
                "fiveam")
   :serial t

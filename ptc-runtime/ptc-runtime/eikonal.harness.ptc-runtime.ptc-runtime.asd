@@ -31,7 +31,8 @@ the smallest subclass that honors it.  See src/index.lisp for the deviations."
 
 (defsystem "eikonal.harness.ptc-runtime.ptc-runtime/tests"
   :description "FiveAM test suite for the PTC execution seam port"
-  :depends-on ("eikonal.harness.ptc-runtime.ptc-runtime"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.ptc-runtime.ptc-runtime"
                "eikonal.harness.util.timeout"
                "uiop"
                "fiveam")

@@ -20,7 +20,8 @@ Components load in the order PACKAGE, CONFIG."
 
 (defsystem "eikonal.harness.extensions.tool-cordis/tests"
   :description "FiveAM test suite for the tool-cordis inspection query"
-  :depends-on ("eikonal.harness.extensions.tool-cordis" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.extensions.tool-cordis" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

@@ -25,7 +25,8 @@ The components load in the order PACKAGE, INDEX."
 
 (defsystem "eikonal.harness.skill.skill-badge/tests"
   :description "FiveAM test suite for the bundled badge skill provider port"
-  :depends-on ("eikonal.harness.skill.skill-badge"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.skill.skill-badge"
                "cordis"
                "eikonal.harness.skill.skill"
                "fiveam")

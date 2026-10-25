@@ -29,13 +29,5 @@
   (is (equal '("DSH_PTC_RUNTIME_NODE" "DSH_SUBPROCESS_RUNNER")
              (helper-runtime-consumed-variables))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'helper-runtime-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness SSH helper runtime Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The SSH helper runtime test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests helper-runtime-suite "Harness SSH helper runtime Common Lisp port")

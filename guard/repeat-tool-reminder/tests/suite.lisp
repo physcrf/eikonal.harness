@@ -517,16 +517,5 @@ is this port's shape of the original's rejected `ctx.plugin(…)'."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'repeat-tool-reminder-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness repeat-tool-reminder Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness repeat-tool-reminder test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests repeat-tool-reminder-suite "Harness repeat-tool-reminder Common Lisp port")

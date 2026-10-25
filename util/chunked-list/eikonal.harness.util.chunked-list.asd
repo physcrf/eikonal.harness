@@ -26,7 +26,8 @@ than in the schema."
 
 (defsystem "eikonal.harness.util.chunked-list/tests"
   :description "FiveAM test suite for the harness chunked list Common Lisp port"
-  :depends-on ("eikonal.harness.util.chunked-list" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.chunked-list" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

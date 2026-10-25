@@ -34,7 +34,8 @@ which keeps that dependency off this package."
 
 (defsystem "eikonal.harness.shell.shell/tests"
   :description "FiveAM test suite for the bash execution seam port"
-  :depends-on ("eikonal.harness.shell.shell"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.shell.shell"
                "eikonal.harness.subprocess.subprocess"
                "cordis"
                "fiveam")

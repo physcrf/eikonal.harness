@@ -124,13 +124,5 @@
     (is (equal "Unable to prepare model.bin from https://example.com/model.bin: http (HTTP 503)"
                (princ-to-string condition)))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'sensevoice-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness SenseVoice Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The SenseVoice test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests sensevoice-suite "Harness SenseVoice Common Lisp port")

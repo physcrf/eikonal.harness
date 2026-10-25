@@ -90,13 +90,5 @@
     (is (= +default-max-audio-bytes+ (getf catalog :max-audio-bytes)))
     (is (= +default-max-duration-seconds+ (getf catalog :max-duration-seconds)))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'api-speech-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness speech API Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The speech API test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests api-speech-suite "Harness speech API Common Lisp port")

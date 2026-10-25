@@ -589,17 +589,5 @@ reaches the network; a case that needs the real resolution passes
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let ((*warnings* '()))
-    (let* ((results (run 'web-fetch-http-suite))
-           (passed (results-status results)))
-      (explain! results)
-      (format t "~&~:[FAILED~;PASSED~]: Harness public HTTP(S) fetch provider Common Lisp port~%"
-              passed)
-      (unless passed
-        (error "The harness public HTTP(S) fetch provider test suite failed."))
-      passed)))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests web-fetch-http-suite "Harness public HTTP(S) fetch provider Common Lisp port")

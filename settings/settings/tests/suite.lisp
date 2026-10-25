@@ -71,20 +71,8 @@ A load that failed signals here rather than answering NIL."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system` and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let ((*warnings* '()))
-    (let* ((results (run 'settings-suite))
-           (passed (results-status results)))
-      (explain! results)
-      (format t "~&~:[FAILED~;PASSED~]: Harness settings seam Common Lisp port~%"
-              passed)
-      (unless passed
-        (error "The harness settings seam test suite failed."))
-      passed)))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests settings-suite "Harness settings seam Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The legacy import plan

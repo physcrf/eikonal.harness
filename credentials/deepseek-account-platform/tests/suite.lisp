@@ -74,16 +74,8 @@
   (is (search "invalid header"
               (refusal-of (lambda () (platform-headers (list (cons "bad name" "1"))))))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'platform-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness DeepSeek account platform Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The account platform test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests platform-suite "Harness DeepSeek account platform Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; PKCE

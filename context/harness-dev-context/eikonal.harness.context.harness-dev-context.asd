@@ -24,7 +24,8 @@ Components load in the order PACKAGE, DEV-CONTEXT."
 
 (defsystem "eikonal.harness.context.harness-dev-context/tests"
   :description "FiveAM test suite for the harness development context"
-  :depends-on ("eikonal.harness.context.harness-dev-context" "eikonal.harness.util.json" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.context.harness-dev-context" "eikonal.harness.util.json" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

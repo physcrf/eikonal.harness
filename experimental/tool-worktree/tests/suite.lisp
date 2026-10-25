@@ -82,13 +82,5 @@
     (is (equal "create_worktree" (getf entry :name)))
     (is (equal "create_worktree" (json-object-field (getf entry :definition) "name")))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'tool-worktree-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness tool-worktree Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The tool-worktree test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests tool-worktree-suite "Harness tool-worktree Common Lisp port")

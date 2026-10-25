@@ -43,7 +43,8 @@ upstream's `profiles.ts', the per-runner profile arguments; INDEX mirrors
 
 (defsystem "eikonal.harness.sandbox.sandbox-local/tests"
   :description "FiveAM test suite for the local process-sandbox backend port"
-  :depends-on ("eikonal.harness.sandbox.sandbox-local"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.sandbox.sandbox-local"
                "cordis"
                "fiveam")
   :serial t

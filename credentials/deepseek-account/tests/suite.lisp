@@ -62,13 +62,5 @@
                           (list :attempt (attempt "a" phase) :requested-id "a"))
                          :action)))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'account-attempt-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness DeepSeek account attempt Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The account attempt test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests account-attempt-suite "Harness DeepSeek account attempt Common Lisp port")

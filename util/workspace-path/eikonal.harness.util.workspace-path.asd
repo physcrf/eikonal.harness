@@ -31,7 +31,8 @@ letters, and refuses a malformed escape the way `decodeURIComponent` does."
 
 (defsystem "eikonal.harness.util.workspace-path/tests"
   :description "FiveAM test suite for the harness workspace path Common Lisp port"
-  :depends-on ("eikonal.harness.util.workspace-path" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.workspace-path" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

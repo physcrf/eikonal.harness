@@ -27,7 +27,8 @@ Components load in the order PACKAGE, TIMESTAMP, RENDER, FOLD."
 
 (defsystem "eikonal.harness.context.time-context/tests"
   :description "FiveAM test suite for the time-context port"
-  :depends-on ("eikonal.harness.context.time-context" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.context.time-context" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

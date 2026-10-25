@@ -29,16 +29,5 @@
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'jobs-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness background-job registry seam Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness background-job registry seam test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests jobs-suite "Harness background-job registry seam Common Lisp port")

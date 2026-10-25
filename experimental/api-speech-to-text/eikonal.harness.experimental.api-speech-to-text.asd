@@ -23,7 +23,8 @@ Components load in the order PACKAGE, CONTROLLER."
 
 (defsystem "eikonal.harness.experimental.api-speech-to-text/tests"
   :description "FiveAM test suite for the speech request checks"
-  :depends-on ("eikonal.harness.experimental.api-speech-to-text" "eikonal.harness.util.crypto"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.experimental.api-speech-to-text" "eikonal.harness.util.crypto"
                "eikonal.harness.experimental.speech-to-text" "fiveam")
   :serial t
   :components ((:module "tests"

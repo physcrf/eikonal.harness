@@ -28,7 +28,8 @@ waterfall's continuation, which is how first-wins is spelled without promises."
 
 (defsystem "eikonal.harness.fs.fs-observation-policy/tests"
   :description "FiveAM test suite for the filesystem observation policy port"
-  :depends-on ("eikonal.harness.fs.fs-observation-policy" "eikonal.harness.fs.fs" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.fs.fs-observation-policy" "eikonal.harness.fs.fs" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

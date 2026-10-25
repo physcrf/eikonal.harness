@@ -45,15 +45,5 @@ why a test that overrides one resolution hook needs this."
   (handler-case (progn (funcall thunk) nil)
     (eikonal.harness.llm.llm:harness.error (condition) (eikonal.harness.llm.llm:harness.error.code condition))))
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system` and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'deepseek-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: DeepSeek LLM adapter Common Lisp port~%" passed)
-    (unless passed
-      (error "The DeepSeek LLM adapter test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests deepseek-suite "DeepSeek LLM adapter Common Lisp port")

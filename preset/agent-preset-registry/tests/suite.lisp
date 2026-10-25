@@ -100,19 +100,8 @@
     (let ((state "custom"))
       (is (eq state (funcall apply-fn state (event :turn/start (list :turn 1))))))))
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'agent-preset-registry-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness agent-preset registry Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The agent-preset registry definitions test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests agent-preset-registry-suite "Harness agent-preset registry Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Display resolution

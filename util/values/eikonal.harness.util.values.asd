@@ -28,7 +28,8 @@ src/values.lisp for why."
 
 (defsystem "eikonal.harness.util.values/tests"
   :description "FiveAM test suite for the harness values Common Lisp port"
-  :depends-on ("eikonal.harness.util.values" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.values" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

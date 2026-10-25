@@ -41,15 +41,5 @@ fails instead of passing on the wrong refusal."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system` and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'storage-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness storage Common Lisp port~%" passed)
-    (unless passed
-      (error "The harness storage test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests storage-suite "Harness storage Common Lisp port")

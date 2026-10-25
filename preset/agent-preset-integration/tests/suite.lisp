@@ -58,13 +58,5 @@
       (is (string= "standard" (agent-presets-composed-preset registry child-ctx)))
       (scope-dispose child-scope))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'agent-preset-integration-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness agent-preset integration Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The agent-preset integration test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests agent-preset-integration-suite "Harness agent-preset integration Common Lisp port")

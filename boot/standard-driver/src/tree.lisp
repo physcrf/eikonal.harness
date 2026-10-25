@@ -69,6 +69,18 @@ into, which is what keeps two mounted presets from colliding on those names."
           (when isolate (list :isolate isolate))
           (list :config children)))
 
+(defparameter +default-persona-prefix+
+  "You are a coding agent powered by the {{model}} model."
+  "The persona text a tree states when its configuration names none.")
+
+(defun persona-prefix (config)
+  "The persona text for CONFIG: its `:PERSONA-PREFIX', else the default.
+
+A deployment replaces the text per tree rather than editing the profile: the
+host `system-prompt' row and the preset's `persona' row both read it, so they
+cannot drift apart."
+  (or (getf config :persona-prefix) +default-persona-prefix+))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The host face
 ;;; ---------------------------------------------------------------------------
@@ -267,7 +279,7 @@ and route the upstream bundle computes with an expression is read from it here."
           ;; 0.2.x keeps the persona prefix only: the working directory reaches
           ;; the model as required runtime context from the service above, and the
           ;; `cwd' prompt variable no longer exists.
-          (list :persona-prefix "You are a coding agent powered by the {{model}} model."))
+          (list :persona-prefix (persona-prefix config)))
      (row "llm-deepseek" "llm-deepseek"
           (append (list :api-key-env api-key-env
                         ;; The transport seam.  LLM-DEEPSEEK's FETCH defaults to
@@ -322,9 +334,11 @@ so flattening counts the container and its children alike."
     "tool-ask-user" "tool-todo" "tool-web" "present")
   "The agent-face row ids, in mount order; `planning' and `compaction' are groups.")
 
-(defparameter +persona-prefix+
-  "You are a coding agent powered by the {{model}} model."
-  "The persona text the standard preset states for its own scope.")
+(defparameter +persona-prefix+ +default-persona-prefix+
+  "The default persona text the standard preset states for its own scope.
+
+Kept as the public spelling; a tree can replace it through CONFIG's
+`:PERSONA-PREFIX' (see PERSONA-PREFIX).")
 
 (defun preset-rows (config)
   "The standard preset's declaration row.
@@ -339,7 +353,7 @@ row, which is what shadows the deployment default inside the preset's scope."
         (list :id "standard"
               :order 1
               :plugins (coerce (append (list (row "persona" "persona"
-                                                  (list :prefix +persona-prefix+)))
+                                                  (list :prefix (persona-prefix config))))
                                        (agent-rows config))
                                'vector)))))
 

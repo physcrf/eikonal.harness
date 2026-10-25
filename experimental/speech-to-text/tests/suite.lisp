@@ -105,13 +105,5 @@
       (error () (setf caught t)))
     (is (not (null caught)))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'speech-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness speech audio Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The speech audio test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests speech-suite "Harness speech audio Common Lisp port")

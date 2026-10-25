@@ -37,7 +37,8 @@ rest of the scrub is unchanged."
 
 (defsystem "eikonal.harness.subprocess.subprocess/tests"
   :description "FiveAM test suite for the subprocess seam port"
-  :depends-on ("eikonal.harness.subprocess.subprocess"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.subprocess.subprocess"
                "sb-posix"
                "fiveam")
   :serial t

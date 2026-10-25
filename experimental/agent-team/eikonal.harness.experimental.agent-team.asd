@@ -26,7 +26,8 @@ VALIDATION, SPAWN."
 
 (defsystem "eikonal.harness.experimental.agent-team/tests"
   :description "FiveAM test suite for the agent team task view"
-  :depends-on ("eikonal.harness.experimental.agent-team" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.experimental.agent-team" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

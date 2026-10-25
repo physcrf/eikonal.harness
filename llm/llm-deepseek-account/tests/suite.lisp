@@ -72,16 +72,8 @@
     ;; The protocol block is the Messages generation.
     (is (equal "https://api.deepseek.com" (getf (getf resolved :protocol) :base-url)))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'account-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness DeepSeek account Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The DeepSeek account test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests account-suite "Harness DeepSeek account Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The catalog

@@ -52,13 +52,5 @@ empty vector a value carries; EQUALP would, but it is case-insensitive on string
     (setf (getf copy :id) "u2")
     copy))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'session-format-v3-to-v4-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness session-format v3-to-v4 Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The session-format v3-to-v4 test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests session-format-v3-to-v4-suite "Harness session-format v3-to-v4 Common Lisp port")

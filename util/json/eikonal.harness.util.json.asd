@@ -35,7 +35,8 @@ differ, and for why the reader drives jzon's streaming parser rather than
 
 (defsystem "eikonal.harness.util.json/tests"
   :description "FiveAM test suite for the harness JSON Common Lisp port"
-  :depends-on ("eikonal.harness.util.json" "eikonal.harness.util.values" "fiveam" "cl-quickcheck")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.json" "eikonal.harness.util.values" "fiveam" "cl-quickcheck")
   :serial t
   :components ((:module "tests"
                 :serial t

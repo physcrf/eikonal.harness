@@ -78,13 +78,5 @@
     (is (= 3 (getf outcome :rounds-started)))
     (is (equal "one step" (getf (getf outcome :last-report) :summary)))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'ralph-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness Ralph tool Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The Ralph tool test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests ralph-suite "Harness Ralph tool Common Lisp port")

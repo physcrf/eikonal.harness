@@ -228,16 +228,5 @@ selection, retention, and shrink decision the ported cases make."))
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'basic-compaction-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness basic compaction backend Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness basic compaction backend test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests basic-compaction-suite "Harness basic compaction backend Common Lisp port")

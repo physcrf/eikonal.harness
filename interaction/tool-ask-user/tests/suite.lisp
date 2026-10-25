@@ -145,16 +145,5 @@ the answerer, delegating to nothing."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'tool-ask-user-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness model-facing ask_user_question tool Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness model-facing ask_user_question tool test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests tool-ask-user-suite "Harness model-facing ask_user_question tool Common Lisp port")

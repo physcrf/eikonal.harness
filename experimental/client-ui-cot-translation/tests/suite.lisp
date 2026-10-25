@@ -59,13 +59,5 @@
   (is (equal '(:code "cotTranslation/failed" :message "Translation failed")
              (translation-failure))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'cot-translation-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness COT translation Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The COT translation test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests cot-translation-suite "Harness COT translation Common Lisp port")

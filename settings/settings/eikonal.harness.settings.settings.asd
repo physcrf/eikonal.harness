@@ -42,7 +42,8 @@ EIKONAL.HARNESS.UTIL.VALUES already records.  See src/index.lisp for the rest."
 
 (defsystem "eikonal.harness.settings.settings/tests"
   :description "FiveAM test suite for the harness settings seam Common Lisp port"
-  :depends-on ("eikonal.harness.settings.settings" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.settings.settings" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

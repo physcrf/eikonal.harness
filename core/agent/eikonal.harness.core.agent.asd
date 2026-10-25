@@ -38,7 +38,8 @@ the test system rather than of this one: the agent only names that package's
 
 (defsystem "eikonal.harness.core.agent/tests"
   :description "FiveAM test suite for the agent registry port"
-  :depends-on ("eikonal.harness.core.agent"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.core.agent"
                "eikonal.harness.core.session"
                "eikonal.harness.core.scope"
                "eikonal.harness.core.system-prompt"

@@ -20,7 +20,8 @@ Components load in the order PACKAGE, INDEX."
 
 (defsystem "eikonal.harness.api.account-controller/tests"
   :description "FiveAM test suite for the account controller port"
-  :depends-on ("eikonal.harness.api.account-controller" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.api.account-controller" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

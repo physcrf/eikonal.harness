@@ -71,13 +71,5 @@
     (is (equal "llm-deepseek-api-key" (getf registration :settings-ns)))
     (is (vectorp (getf registration :settings-path)))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'api-key-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness DeepSeek API-key Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The DeepSeek API-key test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests api-key-suite "Harness DeepSeek API-key Common Lisp port")

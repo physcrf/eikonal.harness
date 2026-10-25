@@ -91,16 +91,8 @@
   (is (equal "error: plugin needs pnpm arguments to forward (e.g. add <package>)"
              (usage-message (list "plugin" "--profile" "tui")))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'cli-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness dsh launcher Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The dsh launcher test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests cli-suite "Harness dsh launcher Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The schema dump

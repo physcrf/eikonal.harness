@@ -24,7 +24,8 @@ this port keeps; the table is identical so a future surface can use it unchanged
 
 (defsystem "eikonal.harness.util.code-language/tests"
   :description "FiveAM test suite for the harness code-language Common Lisp port"
-  :depends-on ("eikonal.harness.util.code-language" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.code-language" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

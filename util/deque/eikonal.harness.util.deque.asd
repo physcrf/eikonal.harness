@@ -25,7 +25,8 @@ retention read it through the package's own accessor."
 
 (defsystem "eikonal.harness.util.deque/tests"
   :description "FiveAM test suite for the harness deque Common Lisp port"
-  :depends-on ("eikonal.harness.util.deque" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.deque" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

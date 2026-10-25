@@ -415,12 +415,5 @@ depends on the id a request mints."
       (is (not (json-rpc-line-transport-started-p transport)))
       (ignore-errors (close (json-rpc-line-transport-output transport))))))
 
-(defun run-tests ()
-  "Run the suite and report; signals when anything failed."
-  (let* ((results (run 'transport-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness SDK wire protocol Common Lisp port~%" passed)
-    (unless passed
-      (error "The harness SDK wire protocol test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests transport-suite "Harness SDK wire protocol Common Lisp port")

@@ -39,7 +39,8 @@ omission through this port's DESCRIBE-OMITTED."
 
 (defsystem "eikonal.harness.spill.spill-policy/tests"
   :description "FiveAM test suite for the harness spill notice Common Lisp port"
-  :depends-on ("eikonal.harness.spill.spill-policy" "eikonal.harness.core.session" "eikonal.harness.core.agent" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.spill.spill-policy" "eikonal.harness.core.session" "eikonal.harness.core.agent" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

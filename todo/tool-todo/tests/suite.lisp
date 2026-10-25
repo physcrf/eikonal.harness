@@ -468,15 +468,5 @@ not the wire definition `tool-runtime-get' answers."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'tool-todo-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness todo tool suite Common Lisp port~%" passed)
-    (unless passed
-      (error "The harness todo tool test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests tool-todo-suite "Harness todo tool suite Common Lisp port")

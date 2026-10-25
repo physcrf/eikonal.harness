@@ -24,7 +24,7 @@ Components load in the order PACKAGE, RUNTIME."
 
 (defsystem "eikonal.harness.experimental.webhook/tests"
   :description "FiveAM test suite for the webhook runtime port"
-  :depends-on ("eikonal.harness.experimental.webhook" "fiveam")
+  :depends-on ("eikonal.harness.experimental.webhook" "fiveam" "eikonal.harness.util.test-support")
   :serial t
   :components ((:module "tests"
                 :serial t

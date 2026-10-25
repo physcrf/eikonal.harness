@@ -84,13 +84,5 @@
   (is (valid-event-attributes-p '(("k" . "v") ("n" . 1) ("b" . t))))
   (is (valid-event-attributes-p '(("obj" . (("a" . "b") ("c" . 2)))))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'otel-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness OTel telemetry Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The OTel telemetry test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests otel-suite "Harness OTel telemetry Common Lisp port")

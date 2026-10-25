@@ -30,7 +30,8 @@ difference."
 
 (defsystem "eikonal.harness.llm.deepseek-llm-api-extensions/tests"
   :description "FiveAM test suite for the DeepSeek LLM API extension registry port"
-  :depends-on ("eikonal.harness.llm.deepseek-llm-api-extensions" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.llm.deepseek-llm-api-extensions" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

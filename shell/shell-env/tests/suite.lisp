@@ -89,16 +89,5 @@ A NIL VALUE unsets the variable, which is how the default-home branch is observe
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'shell-env-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness shell environment registry Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness shell environment registry test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests shell-env-suite "Harness shell environment registry Common Lisp port")

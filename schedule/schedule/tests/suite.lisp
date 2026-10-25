@@ -80,16 +80,8 @@
     (is (equal "2024-01-02T03:04:05.123Z" text))
     (is (= 1704164645123 (parse-offset-instant text)))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'schedule-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness schedule Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The Schedule test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests schedule-suite "Harness schedule Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The fixed-rate rule

@@ -60,16 +60,8 @@
       (is (null (patch-row-config (first next))))
       (is (eq t (getf (first next) :disabled))))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'config-editor-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness config editor Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The config editor test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests config-editor-suite "Harness config editor Common Lisp port")
 
 (test an-edit-whose-value-restates-the-layer-clears-the-member
   (let ((rows (list (list :id "llm" :config (list :model "a")))))

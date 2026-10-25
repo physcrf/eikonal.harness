@@ -69,17 +69,5 @@ what this port can match — the same reason the original matches by message."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'sandbox-suite))
-         (passed (results-status results)))
-    (remove-scratch-roots)
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness process-sandbox seam Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness process-sandbox seam test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests sandbox-suite "Harness process-sandbox seam Common Lisp port")

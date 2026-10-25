@@ -32,7 +32,8 @@ one rather than sitting unexercised here.  See log.md."
 
 (defsystem "eikonal.harness.storage.storage/tests"
   :description "FiveAM test suite for the harness storage hub Common Lisp port"
-  :depends-on ("eikonal.harness.storage.storage" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.storage.storage" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

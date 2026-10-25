@@ -34,13 +34,5 @@
       (cordis:fiber-dispose fiber)
       (is (null (agent-preset-registry-rows registry))))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'agent-preset-plugin-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness agent-preset plugin Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The agent-preset plugin test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests agent-preset-plugin-suite "Harness agent-preset plugin Common Lisp port")

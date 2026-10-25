@@ -20,7 +20,8 @@ Components load in the order PACKAGE, INDEX."
 
 (defsystem "eikonal.harness.boot.hmr/tests"
   :description "FiveAM test suite for the HMR exclusive transaction"
-  :depends-on ("eikonal.harness.boot.hmr" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.boot.hmr" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

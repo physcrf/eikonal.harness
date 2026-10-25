@@ -30,16 +30,5 @@ wording a surface would render without pinning it to a condition class."
     (error (condition)
       (and (search fragment (princ-to-string condition)) t))))
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'subprocess-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness subprocess seam Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness subprocess seam test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests subprocess-suite "Harness subprocess seam Common Lisp port")

@@ -30,7 +30,8 @@ the same call.  See src/atomic-write.lisp."
 
 (defsystem "eikonal.harness.util.atomic-write/tests"
   :description "FiveAM test suite for the harness atomic-write Common Lisp port"
-  :depends-on ("eikonal.harness.util.atomic-write" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.atomic-write" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

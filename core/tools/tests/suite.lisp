@@ -486,15 +486,5 @@ otherwise have to filter these out by hand.")
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'tools-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness tools Common Lisp port~%" passed)
-    (unless passed
-      (error "The harness tools test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests tools-suite "Harness tools Common Lisp port")

@@ -33,7 +33,8 @@ provenance, and the request-header `messagePrefix' on the way through."
 
 (defsystem "eikonal.harness.session.session-format-v0-to-v1/tests"
   :description "FiveAM test suite for the released v0 and v1 format codecs"
-  :depends-on ("eikonal.harness.session.session-format-v0-to-v1"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.session.session-format-v0-to-v1"
                "fiveam")
   :serial t
   :components ((:module "tests"

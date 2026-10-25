@@ -90,13 +90,5 @@
   ;; No drivers means the count is zero and no pairs ride.
   (is (equal '("GIT_CONFIG_COUNT" "0") (filter-driver-overrides '()))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'worktree-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness worktree Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The worktree test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests worktree-suite "Harness worktree Common Lisp port")

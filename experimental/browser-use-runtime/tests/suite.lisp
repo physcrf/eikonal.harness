@@ -56,13 +56,5 @@
   (is (browser-tools-available-p :ready))
   (is (not (browser-tools-available-p :blocked))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'browser-config-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness browser provider Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The browser provider test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests browser-config-suite "Harness browser provider Common Lisp port")

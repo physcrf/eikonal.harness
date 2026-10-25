@@ -7,15 +7,5 @@
 
 (in-suite values-suite)
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system` and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'values-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness values Common Lisp port~%" passed)
-    (unless passed
-      (error "The harness values test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests values-suite "Harness values Common Lisp port")

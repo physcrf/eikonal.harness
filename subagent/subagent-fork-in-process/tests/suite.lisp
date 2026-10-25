@@ -80,13 +80,5 @@ that is about the seed writes the log it wants instead of driving a model."
       (job-completion-await (eikonal.harness.subagent.subagent:subagent-run-result run))
     (or value error)))
 
-(defun run-tests ()
-  "Run the suite and report; signals when anything failed."
-  (let* ((results (run 'fork-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness in-process fork subagent backend Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness in-process fork subagent backend test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests fork-suite "Harness in-process fork subagent backend Common Lisp port")

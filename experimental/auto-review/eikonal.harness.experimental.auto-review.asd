@@ -24,7 +24,8 @@ Components load in the order PACKAGE, POLICY, DECISION."
 
 (defsystem "eikonal.harness.experimental.auto-review/tests"
   :description "FiveAM test suite for the auto-review port"
-  :depends-on ("eikonal.harness.experimental.auto-review" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.experimental.auto-review" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

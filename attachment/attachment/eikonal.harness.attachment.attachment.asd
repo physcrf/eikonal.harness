@@ -40,7 +40,8 @@ because the seam reads the caller's cancellation, as the original's
 
 (defsystem "eikonal.harness.attachment.attachment/tests"
   :description "FiveAM test suite for the attachment storage seam port"
-  :depends-on ("eikonal.harness.attachment.attachment"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.attachment.attachment"
                "eikonal.harness.util.timeout"
                "cordis"
                "fiveam")

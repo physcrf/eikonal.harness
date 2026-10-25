@@ -25,7 +25,8 @@ Components load in the order PACKAGE, BODY, HANDLER."
 
 (defsystem "eikonal.harness.experimental.webhook-github/tests"
   :description "FiveAM test suite for the GitHub webhook adapter port"
-  :depends-on ("eikonal.harness.experimental.webhook-github" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.experimental.webhook-github" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

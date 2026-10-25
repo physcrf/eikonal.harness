@@ -26,7 +26,8 @@ here, and its `undefined` is NIL."
 
 (defsystem "eikonal.harness.util.output-retention/tests"
   :description "FiveAM test suite for the harness output retention Common Lisp port"
-  :depends-on ("eikonal.harness.util.output-retention" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.output-retention" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

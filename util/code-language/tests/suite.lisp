@@ -7,15 +7,5 @@
 
 (in-suite code-language-suite)
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system` and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'code-language-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness code-language Common Lisp port~%" passed)
-    (unless passed
-      (error "The harness code-language test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests code-language-suite "Harness code-language Common Lisp port")

@@ -52,13 +52,5 @@
                              (hmr-nested-error () (setf caught t)))))
       (is (not (null caught))))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'hmr-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness HMR transaction Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The HMR transaction test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests hmr-suite "Harness HMR transaction Common Lisp port")

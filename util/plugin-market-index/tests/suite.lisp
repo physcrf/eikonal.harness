@@ -232,13 +232,5 @@
                          (index :plugins (vector (plugin-plist :icon "http://example.com/i.png")))
                          +index-url+))))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'market-index-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness plugin market index Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The plugin market index test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests market-index-suite "Harness plugin market index Common Lisp port")

@@ -23,7 +23,8 @@ Components load in the order PACKAGE, ARGS, DUMP-SCHEMA."
 
 (defsystem "eikonal.harness.apps.cli/tests"
   :description "FiveAM test suite for the launcher argument parser"
-  :depends-on ("eikonal.harness.apps.cli" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.apps.cli" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

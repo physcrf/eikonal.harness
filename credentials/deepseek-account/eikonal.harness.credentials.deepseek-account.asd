@@ -22,7 +22,8 @@ Components load in the order PACKAGE, ATTEMPT."
 
 (defsystem "eikonal.harness.credentials.deepseek-account/tests"
   :description "FiveAM test suite for the account attempt state machine"
-  :depends-on ("eikonal.harness.credentials.deepseek-account" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.credentials.deepseek-account" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

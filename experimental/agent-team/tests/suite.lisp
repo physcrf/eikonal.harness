@@ -77,16 +77,8 @@
          (view (project-task-view (state :tasks (list running mine)) mine)))
     (is (null (getf view :write-scope-warnings)))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'agent-team-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness agent team Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The agent team test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests agent-team-suite "Harness agent team Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Member resolution

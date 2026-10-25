@@ -107,16 +107,5 @@ passes a stale tail fails loudly rather than querying something else."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'compaction-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness compaction capability seam Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness compaction capability seam test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests compaction-suite "Harness compaction capability seam Common Lisp port")

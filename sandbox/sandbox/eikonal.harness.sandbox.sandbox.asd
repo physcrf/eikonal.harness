@@ -37,7 +37,8 @@ for the deviations."
 
 (defsystem "eikonal.harness.sandbox.sandbox/tests"
   :description "FiveAM test suite for the process-sandbox seam port"
-  :depends-on ("eikonal.harness.sandbox.sandbox"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.sandbox.sandbox"
                "eikonal.harness.llm.llm"
                "uiop"
                "fiveam")

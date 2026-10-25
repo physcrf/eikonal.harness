@@ -59,16 +59,8 @@
                                  "session-1")))
     (is (= 1 (length frames)))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'job-controller-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness job controller Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The job controller test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests job-controller-suite "Harness job controller Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The observation frames

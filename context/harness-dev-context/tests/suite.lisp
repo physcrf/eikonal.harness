@@ -73,13 +73,5 @@
               (getf +legacy-source+ :suffix)))
   (is (search "Web GUI at" (getf +legacy-web-surface+ :prefix))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'dev-context-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness dev-context Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness dev-context test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests dev-context-suite "Harness dev-context Common Lisp port")

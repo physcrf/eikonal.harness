@@ -239,15 +239,5 @@
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'v2-to-v3-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: released v2-to-v3 Session format port~%" passed)
-    (unless passed
-      (error "The released v2-to-v3 Session format test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests v2-to-v3-suite "released v2-to-v3 Session format port")

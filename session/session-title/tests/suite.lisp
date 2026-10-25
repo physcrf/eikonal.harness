@@ -706,18 +706,8 @@ the adapter's own failure is contained here because it is not what the cases tes
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'session-title-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness session-title Common Lisp port~%" passed)
-    (unless passed
-      (error "The harness session-title test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests session-title-suite "Harness session-title Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Unpaired surrogates

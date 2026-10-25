@@ -26,7 +26,8 @@ can replace one file's implementation, not so every subsystem invents its own."
 
 (defsystem "eikonal.harness.util.threads/tests"
   :description "FiveAM test suite for the harness thread vocabulary"
-  :depends-on ("eikonal.harness.util.threads" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.threads" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

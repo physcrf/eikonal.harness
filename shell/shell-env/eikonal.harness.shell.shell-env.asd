@@ -35,7 +35,8 @@ supplies the harness-home resolution the built-in `DSH_HOME' fact is built from,
 
 (defsystem "eikonal.harness.shell.shell-env/tests"
   :description "FiveAM test suite for the shell environment registry port"
-  :depends-on ("eikonal.harness.shell.shell-env"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.shell.shell-env"
                "eikonal.harness.shell.shell"
                "eikonal.harness.util.home-paths"
                "eikonal.harness.core.agent"

@@ -50,7 +50,8 @@ enforce it.  The generator effect that `create()` uses to roll a throwing
 
 (defsystem "eikonal.harness.core.session/tests"
   :description "FiveAM test suite for the event-sourced session port"
-  :depends-on ("eikonal.harness.core.session" "cordis" "eikonal.harness.core.scope" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.core.session" "cordis" "eikonal.harness.core.scope" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

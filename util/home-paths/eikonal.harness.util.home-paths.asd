@@ -24,7 +24,8 @@ See src/home-paths.lisp for the other differences."
 
 (defsystem "eikonal.harness.util.home-paths/tests"
   :description "FiveAM test suite for the harness home-path Common Lisp port"
-  :depends-on ("eikonal.harness.util.home-paths" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.home-paths" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

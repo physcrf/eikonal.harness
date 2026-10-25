@@ -99,16 +99,8 @@
   (is (null (list-parameters)))
   (is (getf (delete-parameters) :id)))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'tool-schedule-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness schedule tool Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The Schedule tool test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests tool-schedule-suite "Harness schedule tool Common Lisp port")
 
 
 ;;; ---------------------------------------------------------------------------

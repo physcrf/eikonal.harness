@@ -29,7 +29,8 @@ Components load in the order PACKAGE, INDEX, CATALOG, LISTING, ADMIT, CACHE."
 
 (defsystem "eikonal.harness.llm.llm-deepseek-account/tests"
   :description "FiveAM test suite for the DeepSeek account route port"
-  :depends-on ("eikonal.harness.llm.llm-deepseek-account" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.llm.llm-deepseek-account" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

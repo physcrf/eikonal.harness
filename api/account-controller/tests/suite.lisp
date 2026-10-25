@@ -54,13 +54,5 @@
     (is (= 1 (expiry-watcher-pending watcher)))
     (is (null (take-expiry-notification watcher)))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'account-controller-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness account controller Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The account controller test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests account-controller-suite "Harness account controller Common Lisp port")

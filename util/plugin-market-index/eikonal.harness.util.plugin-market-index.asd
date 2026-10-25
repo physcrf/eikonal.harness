@@ -25,7 +25,8 @@ Components load in the order PACKAGE, INDEX."
 
 (defsystem "eikonal.harness.util.plugin-market-index/tests"
   :description "FiveAM test suite for the plugin market index validator"
-  :depends-on ("eikonal.harness.util.plugin-market-index" "eikonal.harness.util.json" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.plugin-market-index" "eikonal.harness.util.json" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

@@ -23,7 +23,8 @@ Components load in the order PACKAGE, INDEX."
 
 (defsystem "eikonal.harness.ssh.ssh-helper-runtime/tests"
   :description "FiveAM test suite for the SSH helper runtime port"
-  :depends-on ("eikonal.harness.ssh.ssh-helper-runtime" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.ssh.ssh-helper-runtime" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

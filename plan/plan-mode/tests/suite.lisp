@@ -281,15 +281,5 @@ things to the schema compiler."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'plan-mode-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness plan mode Common Lisp port~%" passed)
-    (unless passed
-      (error "The harness plan mode test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests plan-mode-suite "Harness plan mode Common Lisp port")

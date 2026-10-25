@@ -78,16 +78,8 @@
     (invalid-matcher-error (condition)
       (is (equal "PreToolUse" (invalid-matcher-error-event condition))))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'hooks-codex-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness Codex hook bridge Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The Codex hook bridge test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests hooks-codex-suite "Harness Codex hook bridge Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Payloads

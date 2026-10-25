@@ -33,7 +33,8 @@ RUNNER, POINT."
 
 (defsystem "eikonal.harness.experimental.hook-protocol/tests"
   :description "FiveAM test suite for the hook protocol port"
-  :depends-on ("eikonal.harness.experimental.hook-protocol" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.experimental.hook-protocol" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

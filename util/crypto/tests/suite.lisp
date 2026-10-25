@@ -7,18 +7,8 @@
 
 (in-suite crypto-suite)
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system` and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'crypto-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness crypto Common Lisp port~%" passed)
-    (unless passed
-      (error "The harness crypto test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests crypto-suite "Harness crypto Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; SHA-256 and HMAC-SHA-256

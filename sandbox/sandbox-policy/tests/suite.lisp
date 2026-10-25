@@ -172,17 +172,5 @@ the stub is a subclass that supplies the two members the port reads."))
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'sandbox-policy-suite))
-         (passed (results-status results)))
-    (remove-scratch-roots)
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness sandbox policy Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness sandbox policy test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests sandbox-policy-suite "Harness sandbox policy Common Lisp port")

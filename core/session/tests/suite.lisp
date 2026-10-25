@@ -190,17 +190,5 @@ The sink is reset here, so each test reads only the warnings it caused."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system` and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let ((*warnings* '()))
-    (let* ((results (run 'session-suite))
-           (passed (results-status results)))
-      (explain! results)
-      (format t "~&~:[FAILED~;PASSED~]: Harness session log Common Lisp port~%"
-              passed)
-      (unless passed
-        (error "The harness session log test suite failed."))
-      passed)))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests session-suite "Harness session log Common Lisp port")

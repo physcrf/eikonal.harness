@@ -29,7 +29,8 @@ Components load in the order PACKAGE, CONFIG, PAYLOAD, DECISION, BRIDGE."
 
 (defsystem "eikonal.harness.experimental.hooks-codex/tests"
   :description "FiveAM test suite for the Codex hook config port"
-  :depends-on ("eikonal.harness.experimental.hooks-codex" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.experimental.hooks-codex" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

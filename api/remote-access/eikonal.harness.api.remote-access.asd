@@ -21,7 +21,8 @@ Components load in the order PACKAGE, INDEX."
 
 (defsystem "eikonal.harness.api.remote-access/tests"
   :description "FiveAM test suite for the remote access port"
-  :depends-on ("eikonal.harness.api.remote-access" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.api.remote-access" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

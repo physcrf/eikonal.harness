@@ -65,16 +65,8 @@
   (signals error (validate-refresh-interval -1))
   (signals error (validate-refresh-interval 1.5)))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'time-context-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness time-context Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The time-context test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests time-context-suite "Harness time-context Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The projector state and one step's eligibility

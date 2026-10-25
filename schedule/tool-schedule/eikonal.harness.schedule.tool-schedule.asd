@@ -26,7 +26,8 @@ Components load in the order PACKAGE, VALIDATE, SCHEMA, WIRE, TOOLS."
 
 (defsystem "eikonal.harness.schedule.tool-schedule/tests"
   :description "FiveAM test suite for the Schedule tools' decision layer"
-  :depends-on ("eikonal.harness.schedule.tool-schedule" "fiveam" "eikonal.harness.util.json")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.schedule.tool-schedule" "fiveam" "eikonal.harness.util.json")
   :serial t
   :components ((:module "tests"
                 :serial t

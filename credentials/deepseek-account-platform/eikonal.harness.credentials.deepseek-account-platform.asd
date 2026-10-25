@@ -26,7 +26,8 @@ Components load in the order PACKAGE, PROTOCOL, PKCE, DETAILS."
 
 (defsystem "eikonal.harness.credentials.deepseek-account-platform/tests"
   :description "FiveAM test suite for the account platform validators"
-  :depends-on ("eikonal.harness.credentials.deepseek-account-platform" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.credentials.deepseek-account-platform" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

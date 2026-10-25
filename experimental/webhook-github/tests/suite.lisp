@@ -90,13 +90,5 @@
   (signals error (assert-github-config "repo" "/webhook?x=1"))
   (signals error (assert-github-config "repo" "/webhook#frag")))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'webhook-github-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness webhook-github Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The webhook-github test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests webhook-github-suite "Harness webhook-github Common Lisp port")

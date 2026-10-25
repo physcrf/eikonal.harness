@@ -37,7 +37,8 @@ because this batch has no sandboxing backend.  See src/service.lisp for the rest
 
 (defsystem "eikonal.harness.fs.fs/tests"
   :description "FiveAM test suite for the harness filesystem seam Common Lisp port"
-  :depends-on ("eikonal.harness.fs.fs" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.fs.fs" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

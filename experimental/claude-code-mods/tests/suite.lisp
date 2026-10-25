@@ -94,16 +94,8 @@
   (is (equal "{\"a\":1}" (maybe-stringify (list "a" 1))))
   (is (null (maybe-stringify #'car))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'claude-code-mods-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness claude-code-mods Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The claude-code-mods test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests claude-code-mods-suite "Harness claude-code-mods Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The hook registry

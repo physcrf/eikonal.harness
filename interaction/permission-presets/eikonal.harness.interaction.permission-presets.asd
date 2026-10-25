@@ -42,7 +42,8 @@ lives in the docstrings of the functions that carry it; `invariant.ts' installs 
 
 (defsystem "eikonal.harness.interaction.permission-presets/tests"
   :description "FiveAM test suite for the permission-presets port"
-  :depends-on ("eikonal.harness.interaction.permission-presets"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.interaction.permission-presets"
                "cordis"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"

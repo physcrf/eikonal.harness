@@ -20,7 +20,8 @@ Components load in the order PACKAGE, CONFIG."
 
 (defsystem "eikonal.harness.experimental.browser-use-runtime/tests"
   :description "FiveAM test suite for the browser provider configuration port"
-  :depends-on ("eikonal.harness.experimental.browser-use-runtime" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.experimental.browser-use-runtime" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

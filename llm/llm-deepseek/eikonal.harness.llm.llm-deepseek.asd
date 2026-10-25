@@ -71,7 +71,8 @@ EIKONAL.HARNESS.IDENTITY.ANONYMOUS-USER-ID."
 
 (defsystem "eikonal.harness.llm.llm-deepseek/tests"
   :description "FiveAM test suite for the DeepSeek LLM adapter Common Lisp port"
-  :depends-on ("eikonal.harness.llm.llm-deepseek" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.llm.llm-deepseek" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

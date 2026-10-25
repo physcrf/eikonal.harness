@@ -29,7 +29,8 @@ Lisp listener has no receiver to filter against — see SCOPE-TARGET."
 
 (defsystem "eikonal.harness.core.scope/tests"
   :description "FiveAM test suite for the scoped-context primitive port"
-  :depends-on ("eikonal.harness.core.scope" "cordis" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.core.scope" "cordis" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

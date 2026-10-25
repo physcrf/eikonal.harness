@@ -63,7 +63,8 @@ an unset or blank variable takes upstream's `workspace-write' default."
 The workspace defaults to the working directory, the home to `$DSH_HOME' (then
 `~/.dsh'), the permission mode to `DSH_PERMISSION_MODE' (then `workspace-write'),
 and the model route to this port's llm-deepseek defaults.  A `:CONFIG-OVERRIDES'
-plist, when stated, replaces members of the result in place."
+plist, when stated, replaces members of the result in place; `:PERSONA-PREFIX'
+there replaces the standard preset's persona text."
   (let* ((config (list :workspace (or (getf options :workspace) (%cwd-string))
                        :home (or (getf options :home) (resolve-dsh-home))
                        :permission-mode (%permission-mode options)
@@ -86,6 +87,9 @@ plist, when stated, replaces members of the result in place."
     (when (getf config :base-url)
       (unless (stringp (getf config :base-url))
         (error "standard-driver: :base-url must be a string when it is stated")))
+    (when (getf config :persona-prefix)
+      (unless (stringp (getf config :persona-prefix))
+        (error "standard-driver: :persona-prefix must be a string when it is stated")))
     config))
 
 ;;; ---------------------------------------------------------------------------

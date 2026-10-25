@@ -261,16 +261,5 @@ Errors with no class to match; the same report is what this port can match."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'system-prompt-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness system prompt Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness system prompt test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests system-prompt-suite "Harness system prompt Common Lisp port")

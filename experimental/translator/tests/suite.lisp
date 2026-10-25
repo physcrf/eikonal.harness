@@ -109,13 +109,5 @@
                                                         :source-language "en" :target-language "auto"
                                                         :recipe "r1")))))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'translator-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness translator Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The translator test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests translator-suite "Harness translator Common Lisp port")

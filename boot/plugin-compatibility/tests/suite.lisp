@@ -134,13 +134,5 @@
                   (manifest "engines" (manifest "dsh" "^9.0.0"))
                   :runtime-version "1.0.0")))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'plugin-compatibility-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness plugin compatibility Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The plugin compatibility test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests plugin-compatibility-suite "Harness plugin compatibility Common Lisp port")

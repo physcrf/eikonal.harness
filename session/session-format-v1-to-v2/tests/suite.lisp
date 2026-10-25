@@ -379,15 +379,5 @@ target is validated with the same helper the catalog used."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'v1-to-v2-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: released v1-to-v2 Session format port~%" passed)
-    (unless passed
-      (error "The released v1-to-v2 Session format test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests v1-to-v2-suite "released v1-to-v2 Session format port")

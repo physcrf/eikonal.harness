@@ -24,15 +24,5 @@ starts in and the one the default branch is about."
            (setf (uiop:getenv +eikonal.harness.home-env+) previous)
            (sb-posix:unsetenv +eikonal.harness.home-env+)))))
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system` and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'home-paths-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness home-paths Common Lisp port~%" passed)
-    (unless passed
-      (error "The harness home-paths test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests home-paths-suite "Harness home-paths Common Lisp port")

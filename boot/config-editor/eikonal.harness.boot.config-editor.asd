@@ -25,7 +25,8 @@ Components load in the order PACKAGE, DOCUMENT."
 
 (defsystem "eikonal.harness.boot.config-editor/tests"
   :description "FiveAM test suite for the configuration editor's document"
-  :depends-on ("eikonal.harness.boot.config-editor" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.boot.config-editor" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

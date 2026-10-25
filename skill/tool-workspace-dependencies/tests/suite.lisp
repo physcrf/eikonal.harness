@@ -158,13 +158,5 @@
     (is (equal "/r/dependencies/node/bin/node" (getf paths :node)))
     (is (equal "/r/dependencies/pnpm/bin/pnpm.mjs" (getf paths :pnpm)))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'runtime-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness workspace-dependencies runtime Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The workspace-dependencies runtime test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests runtime-suite "Harness workspace-dependencies runtime Common Lisp port")

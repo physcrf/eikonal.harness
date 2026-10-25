@@ -26,7 +26,8 @@ Components load in the order PACKAGE, RANGE, COMPATIBILITY."
 
 (defsystem "eikonal.harness.boot.plugin-compatibility/tests"
   :description "FiveAM test suite for the plugin compatibility port"
-  :depends-on ("eikonal.harness.boot.plugin-compatibility" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.boot.plugin-compatibility" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

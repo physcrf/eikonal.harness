@@ -33,7 +33,8 @@ Components load in the order PACKAGE, RENDER, TOOLS."
 
 (defsystem "eikonal.harness.experimental.tool-terminal/tests"
   :description "FiveAM test suite for the terminal renderers"
-  :depends-on ("eikonal.harness.experimental.tool-terminal" "eikonal.harness.terminal.terminal"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.experimental.tool-terminal" "eikonal.harness.terminal.terminal"
                "cordis" "eikonal.harness.util.json" "fiveam")
   :serial t
   :components ((:module "tests"

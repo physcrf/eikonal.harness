@@ -553,23 +553,5 @@ ancestor shares the root's device and inode."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status.  Every scratch root
-the run created is removed first, and a scratch root that could not be removed
-fails the run too."
-  (let* ((*scratch-counter* 0)
-         (*scratch-roots* '())
-         (results (run 'fs-sandbox-suite))
-         (passed (results-status results))
-         (leftovers (remove-scratch-roots)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness filesystem sandbox backend Common Lisp port~%"
-            passed)
-    (when (plusp leftovers)
-      (format t "~&~d scratch root(s) could not be removed~%" leftovers))
-    (unless (and passed (zerop leftovers))
-      (error "The harness filesystem sandbox backend test suite failed."))
-    (and passed (zerop leftovers))))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests fs-sandbox-suite "Harness filesystem sandbox backend Common Lisp port")

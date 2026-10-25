@@ -372,16 +372,8 @@ maintainer needs."
       (error "start-codex-run failed: ~a (cause: ~a)"
              condition (codex-run-failure-cause condition)))))
 
-(defun run-tests ()
-  "Run the suite and report; signals when anything failed."
-  (let* ((results (run 'codex-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness Codex subagent backend Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness Codex subagent backend test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests codex-suite "Harness Codex subagent backend Common Lisp port")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The scripted protocol peer

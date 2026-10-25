@@ -77,15 +77,5 @@
   (is (typep (current-thread) 'bt:thread))
   (is (member (current-thread) (all-threads))))
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system` and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'threads-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness threads Common Lisp port~%" passed)
-    (unless passed
-      (error "The harness threads test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests threads-suite "Harness threads Common Lisp port")

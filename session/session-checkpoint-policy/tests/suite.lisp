@@ -338,16 +338,5 @@ which is what lets a case keep its `order' in a lexical variable."))
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'session-checkpoint-policy-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness session checkpoint policy suite Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness session checkpoint policy test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests session-checkpoint-policy-suite "Harness session checkpoint policy suite Common Lisp port")

@@ -309,16 +309,5 @@ web-provider shape the original's second replacement case models."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'timeout-policy-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness tool-call timeout policy suite Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness tool-call timeout policy test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests timeout-policy-suite "Harness tool-call timeout policy suite Common Lisp port")

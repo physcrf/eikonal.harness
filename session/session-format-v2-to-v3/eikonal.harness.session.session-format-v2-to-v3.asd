@@ -35,7 +35,8 @@ JavaScript object that both reads and encodes into a codec and an encoder, so
 
 (defsystem "eikonal.harness.session.session-format-v2-to-v3/tests"
   :description "FiveAM test suite for the released v2-to-v3 format migration"
-  :depends-on ("eikonal.harness.session.session-format-v2-to-v3"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.session.session-format-v2-to-v3"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
                "fiveam")

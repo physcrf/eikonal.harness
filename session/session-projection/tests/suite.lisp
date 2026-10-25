@@ -248,16 +248,5 @@ this session has not served before, a repeat is one it has."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a non-interactive
-SBCL run both report the failure through their exit status."
-  (let* ((results (run 'session-projection-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness session projection Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The harness session projection test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests session-projection-suite "Harness session projection Common Lisp port")

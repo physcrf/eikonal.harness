@@ -27,7 +27,8 @@ as they are throughout this port."
 
 (defsystem "eikonal.harness.util.timeout/tests"
   :description "FiveAM test suite for the harness timeout Common Lisp port"
-  :depends-on ("eikonal.harness.util.timeout" "fiveam")
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.util.timeout" "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t

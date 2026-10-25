@@ -33,7 +33,8 @@ belongs to, and `eikonal.harness.util.timeout' the bounded wait and its cancella
 
 (defsystem "eikonal.harness.jobs.jobs-local/tests"
   :description "FiveAM test suite for the process-local job-registry port"
-  :depends-on ("eikonal.harness.jobs.jobs-local"
+  :depends-on ("eikonal.harness.util.test-support"
+               "eikonal.harness.jobs.jobs-local"
                "eikonal.harness.jobs.jobs"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"

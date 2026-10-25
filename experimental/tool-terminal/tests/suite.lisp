@@ -140,13 +140,5 @@
     (is (null (search "Background mode returns a job id"
                       (eikonal.harness.util.json:json-object-field off "description"))))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'tool-terminal-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness tool-terminal Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The tool-terminal test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests tool-terminal-suite "Harness tool-terminal Common Lisp port")

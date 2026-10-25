@@ -146,13 +146,5 @@
                    (web-search-source-url (aref (web-search-result-sources result) 0))))
         (is (equal "https://api.exa.ai/search" (getf (first (funcall requests)) :url)))))))
 
-(defun run-tests ()
-  "Run the whole suite and report."
-  (let* ((results (run 'exa-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness Exa search provider Common Lisp port~%"
-            passed)
-    (unless passed
-      (error "The Exa search provider test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests exa-suite "Harness Exa search provider Common Lisp port")

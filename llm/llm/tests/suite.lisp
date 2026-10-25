@@ -31,15 +31,5 @@ which keeps strings case-sensitive and keywords comparable."
   (handler-case (progn (funcall thunk) nil)
     (error (condition) (princ-to-string condition))))
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system` and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'llm-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: Harness LLM vocabulary Common Lisp port~%" passed)
-    (unless passed
-      (error "The harness LLM vocabulary test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests llm-suite "Harness LLM vocabulary Common Lisp port")

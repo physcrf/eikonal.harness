@@ -1177,15 +1177,5 @@ assistant/chunk events it stands for."
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
-(defun run-tests ()
-  "Run the whole suite and report.
-
-Signals an error when anything failed, so `asdf:test-system' and a
-non-interactive SBCL run both report the failure through their exit status."
-  (let* ((results (run 'v0-to-v1-suite))
-         (passed (results-status results)))
-    (explain! results)
-    (format t "~&~:[FAILED~;PASSED~]: released v0/v1 Session format port~%" passed)
-    (unless passed
-      (error "The released v0/v1 Session format test suite failed."))
-    passed))
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests v0-to-v1-suite "released v0/v1 Session format port")
