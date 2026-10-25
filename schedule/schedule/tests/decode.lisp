@@ -72,6 +72,13 @@
                                            (json-record "id" "s" "kind" "at" "title" "t"
                                                         "prompt" "p"
                                                         "scheduledAt" "2024-01-02T03:05:05+08:00"))))))
+  ;; A canonical shape whose calendar fields name no real instant carries the
+  ;; other diagnostic: the log says which half refused it.
+  (is (search "not a real UTC calendar instant"
+              (refusal-of :log (lambda () (decode-schedule-record
+                                           (json-record "id" "s" "kind" "at" "title" "t"
+                                                        "prompt" "p"
+                                                        "scheduledAt" "2024-02-30T03:05:05.000Z"))))))
   ;; An every record below the interval floor.
   (is (search "at least 60"
               (refusal-of :log (lambda () (decode-schedule-record

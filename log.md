@@ -13,7 +13,7 @@
 四件事，都不改业务代码，只改边界与构建面：
 
 1. **伞表改成生成物。** `eikonal.harness` 与新增的 `eikonal.harness.host` 由
-   `tools/generate-umbrellas.py` 从目录树生成：前者 181 个无宿主系统，后者 22 个只服务
+   `tools/generate-umbrellas.py` 从目录树生成：前者 186 个无宿主系统，后者 22 个只服务
    进程外客户端（web 客户端的 HTTP 控制器、投影、检索、桌面集成、插件管理面、进程入口）。
    生成的伞不拉 `/tests`；`--check` 在伞表过期时失败。旧的手写伞表曾拉进 7 个
    `/tests`、漏掉 23 个源系统，头注还写着 122 个。
@@ -36,7 +36,7 @@
    在 CHAT-BACKEND 与 STORE 的文档里写明是**显示缓存**，模型上下文的真源是后端自己的日志
    （harness standard 档的 JSONL），两者不是重复真源。
 
-当前数字：203 个有源码系统 = 181 核心 + 22 宿主；202 个 `/tests`；205 个 `.asd`。
+当前数字：208 个有源码系统 = 186 核心 + 22 宿主；207 个 `/tests`；210 个 `.asd`。
 下面第一～七节按当前口径维护；逐批细节见 §七 的历史索引。
 
 ## 一、项目定位与上游锚点
@@ -47,12 +47,14 @@
 - 上游副本钉在 **`dsh-v0.2.1-rc.2`（commit `687f282e`）**，`deepseek-harness/`（实际在仓库外的 `../_reference/deepseek-harness/`，
   这里留符号链接）与 `.trae/` 一同排除在版本控制之外；0.1.6-alpha.2（`ddefc45f`）是上一轮的基线。下文每一处「上游 N 行」
   都是钉住的那个版本下 `wc -l` 出来的，换版本就要重核。
-- 本仓库是 **203 个有源码的 ASDF 系统**（2026-10-20 重数；另有 202 个 `.../tests`
+  **2026-10-25 起副本已快进到 `22ddee3792`（`0.2.1-rc.3` + 8 小时 master）**，但代码口径仍是 rc.2：
+  两者的差额与逐文件落地清单见 §八，批一做完并复跑验证后才把本行的锚点改记为 rc.3。
+- 本仓库是 **208 个有源码的 ASDF 系统**（2026-10-25 因执行器插件重数；另有 207 个 `.../tests`
   系统，目录里共 205 个 `.asd`），`vendor/` 的七个系统各一个平级目录，`packages/` 的按上游
   路径镜像（如 `util/atomic-write/`、`boot/app-boot/`、`llm/llm-deepseek/`、
   `storage/storage/`），各有自己的 `.asd` 与 FiveAM 套件。总入口是两个**生成**的伞文件：
-  `eikonal.harness`（无宿主核心，181 个系统）与 `eikonal.harness.host`（只服务进程外
-  客户端的 22 个系统）；`(ql:quickload "eikonal.harness")` 一次编出核心那 181 个，它自己
+  `eikonal.harness`（无宿主核心，186 个系统）与 `eikonal.harness.host`（只服务进程外
+  客户端的 22 个系统）；`(ql:quickload "eikonal.harness")` 一次编出核心那 182 个，它自己
   没有组件，也不拉任何套件。
 - 第三方库按 quicklisp 分发版：`lparallel` 2.8.4、`com.inuoe.jzon` 1.1.4。只有 `util/json` 直接
   依赖 jzon，其余系统经由它间接使用。`dexador` 由 `util/http` 直接依赖（HTTP 传输），
@@ -61,14 +63,14 @@
   的套件依赖（随机性质测试），不进程运行时依赖图。
 
 
-## 二、当前结构（203 个系统）
+## 二、当前结构（208 个系统）
 
 系统名与包名同形；每个系统目录一份 `.asd`，源系统在前、`.../tests` 在后。两个伞**由目录树生成**
 （`tools/generate-umbrellas.py`；新增/删除系统后重跑，`--check` 在过期时失败）：
 
 | 伞 | 系统数 | 内容 |
 |---|---|---|
-| `eikonal.harness` | 181 | 无宿主核心：vendor、util、llm、boot（app-boot／turn／minimal／standard-driver）、core、session、fs、tools、skill、web、subagent、ssh、lsp、mcp、workflow…… |
+| `eikonal.harness` | 186 | 无宿主核心：vendor、util、llm、boot（app-boot／turn／minimal／standard-driver）、core、session、fs、tools、skill、web、subagent、ssh、lsp、mcp、workflow…… |
 | `eikonal.harness.host` | 22 | 只服务进程外客户端：HTTP 控制器、web 客户端投影与检索、桌面集成、插件管理面、CLI 与 minimal-driver |
 
 按目录（括号内为其中属于 host 伞的数量）：
@@ -270,7 +272,7 @@ string    字符串                        number  整数或有限浮点
 
 目标：一个驱动把 host 面与 agent 面两棵树整棵挂起来，且 `inactive-entries` 为空。
 
-- **成分**：host 面 53 行（52 行 + 本端口新增的 `agentPresets` 注册表行）、agent 面
+- **成分**：host 面 54 行（53 行 + 本端口新增的 `agentPresets` 注册表行、上游 0.2.1 的 `tool-executor-native` 行）、agent 面
   15 个顶层条目／19 行；行是 Lisp 数据，经 `boot.app-boot` 挂载。
 - **2026-10-02 削减**：不做 webui（只取 `bundle/base` 的 host 面，不列 `bundle/web-app`
   那棵补丁）；不做 delegation／workflow（`agent.cordis.yml` 的 `delegation` 组与
@@ -321,3 +323,656 @@ git log -S "§4.48" -- log.md         # 按旧编号找
 | 2026-10-17～19 | 上游 0.2.1 跟进（working directory、presence/typed boundaries、restarts、线程词汇） |
 | 2026-10-18～19 | session-query、mcp-client、lsp、ssh、acp、workflow、storage-sqlite；性能六批 |
 | 2026-10-20 | 结构精简：生成伞、host 层拆出、boot/turn 抽取、钩子双代清理（§零） |
+| 2026-10-25 | 参考树推进到 `22ddee3792`（rc.3）；批一清单落地（§八） |
+
+## 八、批一执行清单：对齐 0.2.1-rc.3（2026-10-25 起）
+
+> 参考树 `../_reference/deepseek-harness/` 于 2026-10-25 14:05 从 `687f282e`（`dsh-v0.2.1-rc.2`，
+> 本仓锚点）快进到 `22ddee3792`（`0.2.1-rc.3` + 8 小时 master，179 个 first-parent merge）。
+> 增量里非 GUI 面是 1884 个文件、+63942 / −13986 行（不含 `packages/client` 与 `locale`）。
+> 本节只拆**骨架四件**（A1～A4）与它直接牵动的测试；其余增量见 §8.6 的索引，逐条另开批次。
+> 锚点在批一落地并复跑验证后再从 rc.2 改记为 rc.3，§一 的数字与「上游 N 行」届时重核。
+
+### 8.0 依据与出口判据
+
+| 主题 | 上游依据 | 升级指南 |
+|---|---|---|
+| 执行器插件 | 新包 `packages/core/tool-executor-{native,ptc}`；`packages/core/tools/src/{executor,pipeline,batch}.ts`；`packages/bundle/base/cordis.patch.yml:497-502` | `v0.2.1-rc.2/tool-executor-plugins` |
+| 条件工具 | `tools/src/contracts.ts:105-137`（`ToolActivationContext`／`ToolRegistrationOptions`／`ResolvedToolSet`）；`tools/src/index.ts:240-317`（`executable`／`resolve`／`definitions`／`schemas`） | `v0.2.1-rc.2/conditional-tools` |
+| 投影句柄 | `session/session-projection/src/index.ts:51-70, 283-400`；`core/agent/src/projection.ts` | `v0.2.1-rc.2/session-projection-handles` |
+| 依赖重排 | `core/agent/src/index.ts:253, 298-307`（`inject`、注册、`turnBoundaryOf`）；approval／token-meter 的 `inject` | `v0.2.1-rc.2/approval-projection-dependency`、`v0.2.1-rc.1/agent-instructions-chain-budgets` |
+
+出口判据（四项全绿才算批一完成）：
+
+1. `python3 tools/generate-umbrellas.py --check` 通过（2026-10-25 已是 204 = 182 + 22：新增 `tool-executor-native`；PTC 执行器系统落地后还要 +1，
+   §零、§一 与 §4.6 的计数同批订正）。
+2. `(asdf:load-system "eikonal.harness")`、`(asdf:load-system "eikonal.harness.host")` 通过。
+3. 下列 `asdf:test-system` 全绿：`core.tools`、`core.agent-loop`、`core.agent`、`core.system-prompt`、
+   `session.session-projection`、`interaction.user-approval`、`llm.token-meter`、`plan.plan-mode`，
+   以及新增的 `core.tool-executor-native`、`core.tool-executor-ptc`。
+   （计划里的 `test-support.tool-testkit` 没有落：工具夹具仍在 `core/tools/src/testing.lisp`，
+   独立系统要等有人真要从别的包引它时再拆。）
+4. standard 与 minimal 两档 `inactive-entries` 仍为空（§4.6），`eikonal/dev/check-all.sh` 无回归。
+
+### 8.1 A1 工具执行插件化
+
+**现状（行号已核）**
+
+| 位置 | 事实 |
+|---|---|
+| `core/tools/src/index.lisp:484-518` | 配置 `:mode`（`:native`／`:ptc`）与 `:max-parallel-sub-calls`，两者都是本包自己的概念 |
+| `core/tools/src/index.lisp:1041-1081` | `tool-runtime-present-as`：按 scope 声明呈现档，注册 `tools:sdk`／`tools:ptc-only` 两个 section |
+| `core/tools/src/index.lisp:1143-1262` | collapse 判定、`run_code` 保留、折叠后的 wire schema、`sdk-schemas` |
+| `core/tools/src/index.lisp:1575-2036` | 执行流水线全体（`create-`／`prepare-`／`dispatch-`／`post-execute`／`finalize-`／`complete-`），`tool-runtime-scheduler` 1997-2018、`tool-runtime-execute` 2020-2036 |
+| `core/tools/src/index.lisp:892-893` | 向 `system-prompt` 注册 schema 提供者（`wire-schemas`） |
+| `core/agent-loop/src/tool-calls.lisp:342-389` | 批次调度实际在这里：`execute-tool-calls` 按 `tool-runtime-execution-mode` 分组 |
+| `core/agent-loop/src/dispatch-pool.lisp` | 并行组的 lparallel 池（`:parallel` 取剩余全部，`:exclusive` 自成一屏障） |
+
+**目标接口（Lisp 侧命名）**
+
+- `tool-executor` 协议：泛型 `tool-executor-describe (executor definitions)` → `(:schemas … :known-names …)`，
+  `tool-executor-execute (executor batch-input)` → `tool-batch-result`；可选槽 `sections`（随执行器注册/释放的
+  prompt section 列表）。
+- 数据：`make-tool-batch-input (&key calls signal max-parallel-tool-calls agent tool-set log)`、
+  `tool-batch-result`（`results`／`additional-contexts`／`concluded`）、`tool-call-result`（`call-id`／`result`）。
+  `agent` 可缺省（服务直调）；`log` 缺省即不写根 call/result 事件。
+- 服务：`tool-runtime-set-executor (registry ctx executor)`，每个 scope 一个，重复注册报错；卸载后该 scope 重新
+  变成「无执行器」。`tool-runtime-executor (registry scope)` 读当前选择。
+- 条件：`tool-executor-unavailable-error`（code `TOOL_EXECUTOR_UNAVAILABLE`）、
+  `tool-batch-execution-error`（带 `partial`，排干后抛）。
+- 调度：`execute-tool-batch` 进 `core/tools`，保留现有语义（head-of-line 提交、跳过调用补合成结果、
+  失败即排干、`uncommitted-tool-calls-error`）。
+
+**`core/tools` 文件重排**
+
+| 新文件 | 来源 | 内容 |
+|---|---|---|
+| `src/executor.lisp` | 新写 | 协议、批次输入/结果结构、两个新条件、`execute-tool-batch` 的入口声明 |
+| `src/pipeline.lisp` | 从 `index.lisp:1575-2036` 切出 | 三段式流水线（`prepare`／`dispatch`／`complete`）与 `tool-runtime-scheduler` |
+| `src/batch.lisp` | `core/agent-loop/src/tool-calls.lisp:106-389` + `dispatch-pool.lisp` | 计划、分组、池、提交顺序、取消与补结果 |
+| `src/index.lisp` | 余下 | 注册、scope 视图、restrict/guard、执行器选择、provider 注册 |
+| `src/{ts,py}-types.lisp` | **移出**，见 PTC 系统 | 两个 SDK 渲染器只服务 PTC |
+
+配套改动：`.asd` 组件表加 `executor`／`pipeline`／`batch`，`:depends-on` 去 `ptc-runtime`、加 `lparallel`
+（`batch` 曾随 `agent-loop` 走 `util.threads`，迁移后由 `tools` 直接依赖其一，二者择一但要在 `.asd`
+`long-description` 里写明选择）；`package.lisp` 去掉 `ptc-runtime` 的 7 个 import，`ts-types`／`py-types`
+相关导出（`render-tools-sdk`、`render-tools-sdk-py`、`+ptc-sdk-languages+`）整体移交。
+
+**新系统 1 `eikonal.harness.core.tool-executor-native`**
+
+| 文件 | 内容 |
+|---|---|
+| `eikonal.harness.core.tool-executor-native.asd` | 依赖 `cordis`、`schemastery`、`eikonal.harness.core.tools`、`eikonal.harness.llm.llm`；`/tests` 子系统 |
+| `src/package.lisp` | 导出 `native-tool-executor`、`make-native-tool-executor`、`native-tool-executor-describe`、`native-tool-executor-execute` |
+| `src/index.lisp` | 类 + `describe`（`project-tool-schema`，不投影执行回调）+ `execute`（`execute-tool-batch`）+ cordis 插件入口（`apply` 里调 `tool-runtime-set-executor`） |
+| `tests/` | 选择、重复注册报错、卸载后不可用 |
+
+上游 `src/index.ts` 只有 35 行，原生执行器本身没有语义，全部行为在 `execute-tool-batch` 里——移植时照此保持薄壳，
+不要在这里复制调度逻辑。
+
+**新系统 2 `eikonal.harness.core.tool-executor-ptc`**
+
+| 文件 | 从 `core/tools` 迁入 |
+|---|---|
+| `src/config.lisp` | `:max-parallel-sub-calls`（默认 10，含 `max-parallel-sub-calls-error`） |
+| `src/ptc.lisp` | `create-run-code-tool`、`require-ptc-runtime`、`+ptc-transport+`（现 `index.lisp:2441` 一带） |
+| `src/ptc-calls.lisp` | PTC 子调用 lane 与 `tools/ptc-dispatch-log`（现 `index.lisp:1385-1405`） |
+| `src/ts-types.lisp`、`src/py-types.lisp` | 两个渲染器原文件整体搬走 |
+| `src/errors.lisp` | `ptc-runtime-missing`、`sdk-renderer-missing`、`unsupported-runtime-language`、`run-over-not-dispatched` |
+| `src/index.lisp` | `ptc-executor`：`describe` 只给 `run_code`；`execute` 走同一 `execute-tool-batch`；`sections` 注册 `tools:ptc-only` 与 `tools:sdk`；`reject` 拒模型直呼非 `run_code` 的名字 |
+| 依赖 | `core.tools`、`ptc-runtime.ptc-runtime`、`core.system-prompt`、`core.session`、`llm.llm` |
+
+`run_code` 传输留在 PTC 系统（上游也是「保留传输属于执行器，不进注册表」）：注册表只保留「保留名不可注册」
+这一条不变式，`tool-runtime-register` 的 1294-1295 行校验原样保留。
+
+**新系统 3 `eikonal.harness.test-support.tool-testkit`**
+
+上游 92 行，只有工具定义与执行的夹具。批一只做两件事：把 `core/tools/src/testing.lisp` 的 `make-tool` 一族
+挪过来（`core/tools` 保留兼容再导出一版，避免一次改 30 多个测试文件），并给批次用例提供「带 `when` 的定义」
+与「计数执行器」两个新夹具。不追平上游的 `ToolTestkit` 形状，理由写进 `.asd` 的 `long-description`。
+
+**`core/agent-loop` 的编辑**
+
+1. `tool-calls.lisp` 只剩参数解析（105-110）与 `tool/call`／`tool/result` 行写入（57-99）；`%run-group`、
+   `%commit-settled`、`execute-tool-calls` 与 `dispatch-pool.lisp` 整体迁走，`package.lisp:262` 的
+   `execute-tool-calls` 导出删除。
+2. `agent.lisp:622-635` 改为调 `tool-runtime-execute`（`core/tools` 的入口），批次输入带
+   `:max-parallel-tool-calls`（配置仍在 `agent-loop`：`index.lisp:125-137`、`435-442`、`477-480`），
+   实时改动只影响下一批。
+3. 无执行器时以 `tool-executor-unavailable-error` 结束该步，不再有「配置缺省就 native」的兜底。
+4. `.asd` 去掉不再使用的组件；`lparallel` 若随池迁走则从依赖里去掉。
+
+**驱动**
+
+- `boot/standard-driver/src/tree.lisp:271` 的 `("tools" "tool-runtime")` 之后加
+  `("tool-executor-native" "tool-executor-native")`；PTC 行默认 `:disabled t`，与上游 `bundle/base` 一致。
+- `boot/minimal/src/tree.lisp:140` 的 `tool-runtime` 条目之后同样加一条。
+- 两档的 `+omitted-*-rows+` 理由表若因此变化，按 §4.6 的判据同时改。
+
+**测试**
+
+- `core/tools/tests/ptc.lisp` 整文件迁到 PTC 系统；`tests/execution-mode.lisp` 改测「执行器选择 + 分组」，
+  不再测 `:mode` 配置。
+- 新增批次用例：跳过调用补合成结果、`partial` 抛错、`log` 缺省不写根事件。
+- `test-support/tool-testkit`（上游 92 行）提供 `make-tool-definition` 一类夹具，先只做 port 侧现有
+  `core/tools/src/testing.lisp` 的收口，不追平上游 API。
+
+### 8.2 A2 条件工具与按步准入
+
+1. 定义加一个 `"when"` 键（函数，收 plist `(:agent :model-selection :signal)`）；`tool-runtime-register`
+   （`index.lisp:1268-1299`）接第二参数 options（`:when`），与现有 `define-tool` 的选项分开——`when` 属于注册，
+   不属于定义。
+2. 新增 `tool-runtime-resolve (registry context)`：按 scope 视图逐个求值，任一抛错包成
+   `tool-activation-error`（code `TOOL_ACTIVATION_FAILED`）并中止；结果是 `resolved-tool-set`
+   （`dispose` + `view`，冻结：注册在求值后被替换或移除的名字不再可见）。
+3. `tool-runtime-executable`（现 1136-1141 的 `tool-runtime-get`）、`tool-runtime-definitions`、
+   `tool-runtime-schemas`、`wire-schemas`、`sdk-schemas`、`tool-runtime-execution-mode` 全部加可选
+   `tool-set`；无 set 时只有无条件的注册可执行（其余答 `unknown-tool`）。
+4. `system-prompt-assemble`（`core/system-prompt/src/index.lisp:709-802`）：瀑布载荷
+   （`785-787` 的 `:tools`）移出，改由 provider 收集后**在瀑布之后**附加；监听器读到
+   `(getf assembly :tools)` 变成 `nil`。全仓 `system-prompt/assemble` 监听器逐个改：工具过滤改成注册时的
+   `when`，工具指引改成读 `context` 里的 `:tool-set`。
+5. `core/agent-loop/src/agent.lisp` 的 `%pre-step`（336-365）改成：先 `resolve` 出 set，再 `assemble`
+   （把 set 放进 context），再 `agent/pre-step`；批结束（628-635）后 `dispose`。
+6. `plan/plan-mode/src/index.lisp:348` 改成带 `:when`（会话已进过 plan mode 的标志）；`exit-plan-mode-inactive-error`
+   保留给直调，但常规请求不再列出该工具。上游同批把 `exit_plan_mode` 的披露时机写进了指南，注释同步。
+7. 新错误类落在 `core/tools/src/errors.lisp`。`run_code` 是保留名、不可注册，所以条件工具里永远不会出现它——
+   准入和 PTC 传输是两条独立的门。
+
+### 8.3 A3 投影句柄
+
+1. 新结构 `projection-handle`（`definition`、`cells`（eq 弱表，session → unit-cell）、`registry`、
+   `disposed`）与 `projection-handle-state-of`／`projection-handle-dispose`。
+2. `session-projection-registry-register`（`index.lisp:254-306`）返回值从 disposer 改为句柄；disposer 仍由
+   `context-effect` 持有（fiber 卸载即释放），句柄里的 `dispose` 转调它。
+3. **保留读**：句柄自带 cells，释放后仍按原 definition 折叠新事件；注册表内的 cells 仍只在存活期维护。
+4. `snapshot`／`cached-snapshot`／`checkpoint`／`restore` 只看存活注册（不变），补一条「最后一个注册释放后
+   单元退出快照/检查点」的用例。
+5. `session-projection-registry-state-of`（328-340）标废弃但批一保留：全仓 32 个文件引用它，逐个在 §8.4
+   的迁移里换掉，最后再决定是否删除。
+
+### 8.4 A4 依赖重排
+
+| 包 | 改动 |
+|---|---|
+| `core/agent` | 新增 `src/projection.lisp`，把 `core/agent-loop/src/index.lisp:178-234` 的 schema、fold 与 `+turn-boundary-projection-definition+` 整体搬来；`defservice`（`index.lisp:130-145`，现在无 `:inject`）加 `:inject (… session-projections)`；`initialize-instance :after`（`:147-167`）里注册并留句柄；导出 `turn-boundary-of`。`.asd` 加 `session.session-projection` 依赖与 `projection` 组件。 |
+| `core/agent-loop` | 删 `index.lisp:178-234` 与 `:505-506` 的注册；`agent.lisp:174` 改读 `agent-registry-turn-boundary-of`；`package.lisp:212` 删导出；**8 个引用方**（`context/agent-instructions`、`deliverables/tool-present`、`goal/tool-goal`、`plan/plan-mode`、`preset/agent-preset-registry`、`session/session-title`、`session/session-title-first-prompt-llm` 及本包测试）改从 `core.agent` import。 |
+| `interaction/user-approval` | `defservice`（`index.lisp:195-207`，现在无 inject）加 `:inject session-projections`；注册一个 `approval` 单元（策略覆盖 + 当前回合），`approval-service-override-of`（`:226-235`，现在是倒扫日志）改读句柄；`:approval/policy` 事件照写。**注意** `interaction/permission-presets` 已经把同一事件折进 `"permissions"` 单元（`:98`、`:247`、`:628-644`）：两者要么合并、要么明确分工（预设读策略、审批读覆盖），不能留两份同源状态。 |
+| `llm/token-meter` | 三个注册（`index.lisp:328-330`）现在丢弃返回值，改成保留句柄；新增 `token-meter-context-pressure`（同步读 `contextPressure` 单元），替掉 `session-projection-registry-state-of` 直读。 |
+| `preset/agent-preset-registry` | 补 `preset-for-session`（上游 `ctx.agentPresets.presetForSession`），让消费方不再经注册表读 key。 |
+
+迁完再核一遍 `session-projection-registry-state-of` 的引用面（`terminal/terminal-bash`、`subagent/subagent`、
+`subagent/tool-subagent`、`interaction/permission-presets`、`context/time-context` 仍有），能换句柄的换，
+换不了的记进 §4.3。
+
+### 8.5 提交顺序
+
+| # | 内容 | 理由 |
+|---|---|---|
+| 1 | A3 句柄（含保留读用例） | 纯内部，后续三步都靠它 |
+| 2 | A4 迁移（agent／agent-loop／approval／token-meter／preset） | 跨 8 个引用方，早做早暴露 |
+| 3 | A1 的 `core/tools` 侧：协议、`pipeline.lisp`、`batch.lisp`、`set-executor`，先内联一个 native 默认保住编译 | 不拆包也能先绿 |
+| 4 | 拆出 native 系统 + 两档驱动加行 | 有 1～3 打底，这步只搬空壳 |
+| 5 | A2 条件工具（定义、resolve、set 贯穿、瀑布载荷、plan-mode） | 依赖 3 的 `tool-set` 通道 |
+| 6 | 拆出 PTC 系统（配置、传输、两个渲染器、两个 section） | 依赖 5 的准入与 3 的协议 |
+
+每步结束跑一次 §8.0 的 2、3 两条；第 4、6 步后加跑伞表 `--check`，并在同一提交里改 §零、§一、§4.6 的计数。
+
+**进度**
+
+| 提交 | 状态 | 证据 |
+|---|---|---|
+| 1 A3 句柄 | 2026-10-25 落地（工作树，未提交） | `session.session-projection` 91/91；`core.agent-loop` 2432/2432 |
+| 2a A4 回合边界归属 | 2026-10-25 落地（工作树，未提交） | `core.agent` 103/103；`core.agent-loop` 2432/2432；七个引用方与两档驱动见下 |
+| 2b A4 依赖重排 | 2026-10-25 落地（工作树，未提交） | `user-approval` 93/93；`token-meter` 70/70；`agent-preset-registry` 174/174 |
+| 3a A2 准入数据面 | 2026-10-25 落地（工作树，未提交） | `core.tools` 2106/2106；`core.agent-loop` 2432/2432 |
+| 3b A2 准入行为面 | 2026-10-25 落地（工作树，未提交） | `core.system-prompt` 161/161；`core.agent-loop` 2436/2436；`plan-mode` 121/121 |
+| 3c A1 批次下沉 | 2026-10-25 落地（工作树，未提交） | `core.tools` 2106/2106；`core.agent-loop` 2436/2436（行为不变） |
+| 3d A1 执行器接缝 | 2026-10-25 落地（工作树，未提交） | `core.tools` 2120/2120（含 6 条新用例）；`core.agent-loop` 2436/2436；`plan-mode` 121/121 |
+| 3e A1 原生执行器系统 | 2026-10-25 落地（工作树，未提交） | 新系统 6/6；standard-driver 136/136（0 inactive）；minimal-driver 66/66 |
+| 3f A1 PTC 执行器 + 退役 `:mode` | 2026-10-25 落地（工作树，未提交） | `core.tools` 2120/2120；`core.agent-loop` 2436/2436；`agent-tool-presentation` 13/13 |
+| 3g A1 PTC 独立系统 | 2026-10-25 落地（工作树，未提交） | 新系统 8/8；`core.tools` 2120/2120（PTC 用例改挂新系统的行） |
+
+1 号提交的实际形状：`session-projection-registry-register` 现在答 `projection-handle`
+（`definition`／`cells`／`release`／`released-p`），`projection-handle-state-of` 拿句柄自带的 cells 折叠
+（释放后仍读得到释放之后追加的事件），`projection-handle-dispose` 幂等，fiber 卸载也会把句柄标成已释放。
+内部把 `%cell-for (session registration)` 泛化成 `%cell-in (session definition cells)`，注册表与句柄共用同一套
+惰性折叠，于是「保留读」不是第二套实现。`session-projection-registry-state-of` 行为不变（仍答两值），
+只是不再是唯一读法——它的迁移留给 2 号提交。三个直接用 disposer 的测试改调 `projection-handle-dispose`
+（`session/session-projection/tests/registry.lisp`、`core/agent-loop/tests/{inbox,suite}.lisp`），
+另补两条用例：释放后继续折叠、重复释放无副作用。
+
+2a 的实际形状：`turnBoundary` 的定义连同 schema、fold 从 `core/agent-loop/src/index.lisp` 搬到新的
+`core/agent/src/projection.lisp`（73 行），`AgentRegistry` 现在 `:inject session-projections`、在
+`initialize-instance :after` 里注册并留句柄，导出 `agent-registry-turn-boundary-of`；`agent-loop` 不再注册它，
+`make-react-loop-agent` 改经该服务读上一回合。七个测试包改从 `core.agent` import 定义
+（`tool-present`、`agent-instructions`、`tool-goal`、`plan-mode`、`agent-preset-registry`、`session-title`、
+`session-title-first-prompt-llm`），三个把 registry 单独挂起来的夹具补挂 projection 注册表
+（`core/agent/tests`、`core/agent-loop/tests` 的 `loop-ctx`、`terminal/terminal/tests`）——`inject` 让「只挂
+registry」的旧夹具停在 inactive，这是本提交唯一的行为外溢。
+
+2b 的实际形状：三个服务都改成「注册一个单元、留一个句柄、只经自己读」。
+
+- `interaction/user-approval`：新增 `approvalState` 单元（`:policy` + `:turn-open`，`state-version 1`，
+  与上游 `approvalStateDefinition` 同形），服务 `:inject session-projections`、在 `initialize-instance :after`
+  里注册并留句柄；`approval-service-override-of` 与审计对的前置判断（原 `%has-open-turn` 的倒扫）都改成
+  读 `%state-of`。**一处行为更正**：策略现在来自投影 fold，不再是每次读都扫日志。测试侧给 `load-plugin`
+  加了 `ensure-projections`（组合缺注册表就先挂一个），两个直接 `make-instance` 的用例显式走它。
+  单元状态里的策略存**线上字符串**（`"ask"`／`"never"`），不是关键字：状态要进投影缓存、经 JSON 读回，
+  而关键字往返会变成同名串——`schema-const :ask` 只认关键字，恢复时必然 `expected ASK but got ask`。
+  `policy-wire`／`policy-keyword` 在边界转换，公开 API 仍是关键字。已用一次 CPR（checkpoint → JSON →
+  keywordize 键 → restore）验证：行被当作可用行、`(:POLICY "ask" :TURN-OPEN T)` 通过校验。
+- `llm/token-meter`：三个注册改留句柄，新增 `token-meter-runtime-context-pressure`（上游
+  `ctx.tokenMeter.contextPressure(session)` 的对应物），host 侧不必再读注册表键。
+- `preset/agent-preset-registry`：注册时留句柄，新增 `agent-preset-registry-preset-for-session`
+  （上游 `ctx.agentPresets.presetForSession(session)`）。
+
+**同类风险（待核）**：`interaction/permission-presets` 的 `permissions` 单元 schema 也用
+`schema-const` 约束关键字（`:read-only`／`:never` 等），状态里若出现关键字值，JSON 往返后同样会在
+`restore` 的 schema 校验里失败。本轮没有构造出它的完整状态做实证（它的状态还要 `:preset` 等字段），
+下一轮连同 2c 一起验；若成立，处置方式与 approval 相同：持久状态存串、边界转换。
+
+3a 的实际形状（A2 的 registry 侧，还不接线）：工具定义不变，**注册**多一个可选 `:when`
+（谓词，收 `(:agent :model-selection :signal)` 的 activation plist），存在 `%tool-layer` 的
+`conditions` 表里——可用性是注册的属性，不是定义的：同一个定义可以在一个部署里被门控、在另一个里无条件挂载。
+`view` 把条件按与定义相同的遮蔽规则合并（近层重注册成无条件会清掉远层的门），所以 `tool-runtime-get`
+仍然只看可见性。新 API：`tool-runtime-resolve` 每步求值一次、答 `resolved-tool-set`（冻结的
+name→definition，`resolved-tool-set-view` 会重验身份，`resolved-tool-set-dispose` 关集合），
+`tool-runtime-executable` 有集合时按集合判、没有集合时只有无条件的注册可执行。条件失败包成
+`tool-activation-error`（`harness.error` 根，code `TOOL_ACTIVATION_FAILED`，带原 cause），
+`tool-executor-unavailable-error`（`TOOL_EXECUTOR_UNAVAILABLE`）与 `tool-batch-execution-error`
+（带 `partial`）一并落好；`tests/activation.lisp` 九条用例覆盖准入/排除/失败/关闭集合/注册后移除。
+
+**顺带修的一处回归**：3 的 `user-approval` 变成必需 `session-projections` 之后，`core/tools` 的
+approval 夹具（`asking`）只挂了服务、没挂注册表，服务停在 inactive，15 条 approval-dispatch 用例
+记成 `ASKED = 0`。夹具补挂注册表后 `core.tools` 2106/2106。这条是本轮跑全套才暴露的——以后改
+服务依赖必须连同其它切片的套件一起跑。
+
+3b 的实际形状（接线）：`%pre-step` 在**装配之前**用 `tool-runtime-resolve` 求出本步的准入集合
+（上下文 `(:agent agent :model-selection selection :signal)`，selection 取 agent 的 provider/model），
+把它放进 `assemble-context-for` 的 `:tool-set`，并在替换/回合结束时 `resolved-tool-set-dispose`——
+集合挂在 `react-loop-agent` 的 `step-tool-set` 槽上，回合收尾（`%kick` 的 unwind）与下一次 pre-step
+都会关掉上一份。`system-prompt-assemble` 的瀑布载荷按上游 rc.2 的 `PromptPresentation` 拆开：监听器
+只看到 sections/contexts/variables，返回的 `:tools` 被丢弃，工具声明一律由执行器注册的 provider 产出
+（`wire-schemas` 接 `:tool-set` 过滤，`known-names` 仍是全量，供顺序校验用）。`plan-mode` 的
+`exit_plan_mode` 改成注册时带 `:when`：会话第一次进入 plan mode 的步骤起披露，并且按会话latch住，
+离开 plan mode 不撤回（用例 `discloses-the-exit-tool-only-after-plan-mode-is-entered`）。
+
+3c 的实际形状（A1 的第一步）：批次调度连同它跑的 worker 池，从 `core/agent-loop` 搬到
+`core/tools`——`batch.lisp`（原 `tool-calls.lisp` 的 389 行，入口改名 `execute-tool-batch`）与
+`dispatch-pool.lisp`（原样，池名从 agent-loop 改成 tools），`+default-max-parallel-tool-calls+`
+与两个批次错误（`uncommitted-tool-calls-error`、`dispatch-timeout-error`）一并落到工具层。
+`core/tools` 因此接 `lparallel` 与 `eikonal.harness.util.threads`，组件顺序 `index` → `dispatch-pool`
+→ `batch`。`core/agent-loop` 只留一个五行的 `execute-tool-calls` 包装，`package.lisp` 把池、常量、
+两个错误 import 进来再 export，所以循环与既有测试的调用点一个没改；`constants.lisp` 变成空文件
+（值随池走，import 就是定义）。验收是行为不变：`core.tools` 2106/2106、`core.agent-loop` 2436/2436。
+
+3d 的实际形状（A1 的接缝）：新增 `executor-protocol.lisp`（两个 `defgeneric`：`tool-executor-describe`
+答 `(:schemas :known-names)`，`tool-executor-execute` 收 batch-input plist 答 `(:concluded p)`）与
+`executor.lisp`（`tool-executor` 基类、`native-tool-executor`、`make-native-tool-executor`、
+`tool-runtime-executor`／`tool-runtime-set-executor`／`tool-runtime-clear-executor`）。**声明开始由执行器产出**：
+`wire-schemas` 的 native 分支改调 `tool-executor-describe`（`known-names` 仍由注册表给，顺序校验不看准入）；
+**派发开始按准入**：batch 把 `:tool-set` 拷进每次调用的 exec，`resolve-execution` 与 `create-execution`
+改走 `tool-runtime-executable`。agent-loop 的 `execute-tool-calls` 只解析执行器并转交，`%step` 把本步的
+set 传进去；没有执行器时按 `tool-executor-unavailable-error` 失败。
+`tool-runtime-set-executor` 只允许一次显式选择（`tool-executor-conflict-error`），disposer 恢复内建 native。
+
+**一处链路漏接（跑跨包套件才暴露）**：`create-execution` 会把入参重建成 `exec` plist，我起初只在入参上加了
+`:tool-set`，于是准入在 `prepare` 之后的每个阶段都读不到——`plan-mode` 的 5 条直接调用用例因此答
+`unknown tool`（而不是走到自己的拒绝分支）。`exec` 的 base plist 补上 `:tool-set` 之后 121/121。
+
+3e 的实际形状：新增 `core/tool-executor-native/`（`.asd` + 两源文件 + 套件），一个 `defplugin` 把
+`tool-runtime-set-executor` 包进 `context-effect`，所以卸载时回到内建 native；执行器类本身仍在
+`core/tools`（上游那个 35 行的包也只做这件事，类在它的批次子路径里）。两档驱动各加一行：
+standard 的 `(row "tool-executor-native" "native-tool-executor")` 与 minimal 的对应条目，驱动 `.asd`
+各加依赖；standard 的行数口径 53→54、`+post-baseline-host-rows+` 3→4（第四行是上游 0.2.1 的执行器行），
+`+host-face-ids+` 同步。伞表因此 203→204／181→182，§零、§一、§二、§4.6、§8.0 的计数已改。
+
+3f 的实际形状：执行器协议加 `tool-executor-mode`（基类默认 `:native`，`native-tool-executor` 显式答
+`:native`）；新增 `ptc-executor`（`describe` 只给 `run_code`，`execute` 走同一条批次）与插件
+`ptc-tool-executor`。**`tool-runtime-set-executor` 成为模式的唯一写者**：选中 PTC 执行器时把
+`%default-mode` 置 `:ptc` 并注册 `tools:ptc-only`／`tools:sdk` 两个 section，disposer 撤回自己加的那两个
+并恢复内建 native。`+config-schema+` 删掉 `:mode`（0.2.1-rc.3 的字段退役），`initialize-instance` 不再按
+模式注册 section；装配、派发拒绝、SDK 渲染仍按 `mode-for` 读，所以行为不变，只是**执行形式由组合挂哪一行
+决定**。
+
+3g 的实际形状：新系统 `core/tool-executor-ptc/`（`.asd` + `src/{package,index}.lisp` + `tests/`），
+`ptc-executor` 类、`make-ptc-executor` 与插件 `ptc-tool-executor` 从 `core/tools` 搬过去；`describe` 改调
+工具层新导出的 `tool-runtime-transport-schema`（传输工厂按上游留在 `dsh-tools/src/ptc.ts`，所以留在
+`core/tools`）。`core/tools` 的套件改为依赖新系统、PTC 用例按新包名挂行。伞表 204→205／182→183。
+
+**还留在工具层的**（新系统 `.asd` 的 long-description 已写明）：两个 SDK 渲染器（`ts-types`／`py-types`，
+1022 行）、`tools:ptc-only`／`tools:sdk` 两个 section，以及 `present-as`。它们读 `mode-for`／
+`sdk-schemas`／`require-ptc-runtime`，要搬得先加 `tool-executor-sections` 这类钩子；这是纯打包，
+行为已经就位，留作批一之后的整理。
+
+**测试跟着契约走**：tools 的 `ptc-mounted` 改为「挂 `ptc-tool-executor` 行」而不是传 `:mode`；
+`a-mixed-both-mode-is-rejected` 换成「第二个执行器选择被拒」；`a-ptc-mode-without-a-runtime…` 改成
+「选了 PTC 但没运行时」；`run-code-captures…` 显式挂 PTC 行。`agent-tool-presentation` 里那条
+`presents-both-forms-when-asked-for-both` 是**本来就失效**的（`+tool-presentation-modes+` 早没有 `:both`），
+改成断言退役的 `:both` 在挂载时被拒。
+
+**新增系统还得登记**：`~/quicklisp/local-projects/system-index.txt` 是 quicklisp 查找本地系统的索引，
+新目录不进去 `ql:quickload` 就报 SYSTEM-NOT-FOUND（`ql:register-local-projects` 会重扫）。本轮手动加了
+一行，之后每加系统都要么重扫、要么补行。
+
+**一处 CLOS 坑（值得记）**：把内建的安装写成第二个 `initialize-instance :after` 方法会**替换**注册表自己那个
+同名同特化的方法（CLOS 按 qualifier+specializers 覆盖，不叠加），结果 `%layers` 一直是 NIL、整个套件
+144 条失败。改成 `tool-runtime-executor` 首次读取时惰性安装，`tool-runtime-clear-executor` 之后不再
+自愈（「没有执行器」是契约里名状的状态）。
+
+**两处测试改判**（都是契约变更的正当结果）：`core/system-prompt` 的
+`canonicalizes-before-the-assemble-waterfall` 改成断言瀑布拿不到 `:tools`、且最终装配仍是规范化后的
+provider 列表；`core/agent-loop` 的 `keeps-each-local-header-distinct…` 与 `plan-mode` 的
+`leaves-foreign-assemble-additions-alone` 里「监听器往装配里塞工具」那半段改成断言**被丢弃**。
+
+**2b 留下的**：`tool-present`、`agent-instructions`、`agent-preset-registry`、`tool-goal`、`session-title`、
+`plan-mode` 六个源包仍按注册表键 `"turnBoundary"` 读，而不是上游的 `ctx.agents.turnBoundaryOf(session)`；
+单位现在由 `agent` 拥有，只要组合挂了 `agent` 就读得到，但仍是「绕过属主读别人的键」。这一步（2c）要把
+`+agents-service-name+` 加进这六个包的 inject 与测试夹具，下一轮做。
+
+
+
+**补：workflow 一族补齐（2026-10-25，批二收口之后）**
+
+按“真缺口补齐”的要求，把唯一一处**功能级缺口**补上：`workflow/workflow`、`workflow-ptc`、`tool-workflow`
+此前只有决策代码、没有任何可挂载入口（三个包 grep 不到 `defplugin`／`defservice`，两档驱动都标 cut）。现在：
+
+- `workflow/workflow`：seam 补齐——`workflow-meta` 与 `workflow-meta-from-json`（kebab-case 名、单行描述、
+  phases 校验）、`workflow-error`（11 个稳定 code + fatal 标志，从 workflow-ptc 上移）、抽象类
+  `workflow-engine-base`（带 `workflow-engine-start` 与 `workflow-emit-event`，事件经 cordis 广播且整体容器化：
+  一个进度监听器失败不会带走脚本）、`+workflow-engine-service-name+`（服务名归 seam 所有，避免跨包同一名字
+  两个符号的老坑）。
+- `workflow/workflow-ptc`：新增 `plan.lisp` 与 `engine.lisp`——**计划解释器**与插件 `workflow-ptc`，提供
+  `workflow-engine` 服务。计划是 JSON 数据：`agent`／`parallel`／`pipeline`／`phase`／`log` 五种步骤；子代理通过
+  `subagent` seam 启动，默认 runner 可被部署替换；上限 `maxTotalAgents`（默认 1000）与 `maxItemsPerCall`
+  （默认 4096）；一次 `start` 发一个 `workflow/start`、一个 `workflow/end`，失败/取消按 `:error`／`:cancelled` 落定。
+- `workflow/tool-workflow`：新增模型面 `workflow` 工具（参数 `meta` + `plan`）、显式请求才使用的指引段、结果渲染
+  （复用既有 `render-workflow-result` 与 `stop-reason-error`）。
+
+**与上游的三处语义差异**（都写在各自文件头）：
+
+1. **计划代替脚本**：上游在 VM realm 里跑 JavaScript，本仓没有 JS 引擎，且在 harness 进程里 eval 模型写的代码
+   等于开一个沙箱口子；因此编排以 JSON 计划表达，同能力、零代码执行。工具描述里就地写清五种步骤。
+2. **串行执行**：`parallel` 按计划顺序跑并返回同样形状的数组——本仓 agent loop 与会话状态是单线程的
+   （§4.4），真正的并发是组合的取舍，不是这个引擎的。
+3. **pipeline 的阶段拿“当前项作为上下文”**：计划算不出提示词，所以引擎把当前项的 JSON 追加到阶段提示词后；
+   上游的阶段函数自己拼。
+
+**怎么挂**（标准档仍按上游口径 cut 掉整个家族，但现在是“可挂”）：
+
+```lisp
+(row "workflow-engine" "workflow-ptc")   ; 提供 workflow-engine 服务
+(row "tool-workflow"   "tool-workflow")  ; 需要 tools + system-prompt
+```
+
+与 eikonal 的既有工具**同名冲突**：eikonal 自己在 `code/chat/harness/harness.lisp:498` 注册了名为
+`"workflow"` 的顺序工作流工具。**已按 Lisp 风格改名挂上**：eikonal 的 `+workflow-rows+` 把引擎与工具作为
+`workflow-ptc`／`tool-workflow` 两行挂进标准档，工具名 `workflow-plan`（kebab-case），与原生 `workflow`
+并存——线性串联用 `workflow`，扇出编排用 `workflow-plan`。为此 `tool-workflow` 的指引段改成按配置名插值
+（`workflow-guidance`），否则它会对模型说“用 workflow 工具”而实际名字是另一个。
+eikonal 侧实测：标准树挂起后工具列表含 `workflow-plan` 与 `workflow`，指引段出现 “workflow-plan tool”，
+`audit-tree` 为空，拆树干净退出。
+
+**工具名的 Lisp 风格（2026-10-25，同批）**
+
+eikonal 的模型面工具名统一成 kebab-case，为此给三个 port 插件加了**只改名字**的配置（缺省仍是上游名，
+模型面 API 的默认值不动）：`tool-subagent-control` 的 `:send-message-tool-name`／`:interrupt-agent-tool-name`、
+`tool-subagent-list-agents` 的 `:tool-name`、`tool-working-directory` 的 `:tool-name`。eikonal 里：
+`subagent-fork`、`send-message`、`interrupt-agent`、`list-agents`、`working-directory`、`editor-buffers`／
+`editor-read`／`editor-write`（后三个是 eikonal 自己的工具，连同提示词、fold 标签、README 与审计脚本一起改）；
+`tool-working-directory` 是驱动树里的行，eikonal 用 `:patches` 按 id 改名。
+
+坑记一笔：同一包里 `resolve-tool-names`／`+config-schema+` 各被 index 与 list-agents 定义了一次，后加载的
+悄悄覆盖前一个，症状是“配置给了却不生效、工具名变 NIL”——重命名后解决。另外，描述文本里原本写死的
+`send_message`／`interrupt_agent` 改成按角色称呼（“a message send”“the control tool”），否则改名后模型读到的
+是同名但不存在的工具。
+
+验证：port 侧 `subagent.tool-subagent-control` 66、`session.tool-working-directory` 11、
+`subagent.tool-subagent` 252、`boot.standard-driver` 136、workflow 两套 35／79；两个伞照旧。
+eikonal 侧标准树实测工具名全 kebab：`("working-directory" "send-message" "interrupt-agent" "list-agents"
+"subagent" "subagent-fork" "workflow-plan" "workflow")`，`check-chat-harness` 63/63、`check-editor-tools` 27/27、
+`check-chat-fold` 62/62（`audit-tools` 需要 CLIM 窗口，headless 跳过）。
+
+验证：`workflow.workflow` 17、`workflow.workflow-ptc` 79（新增 7 条引擎用例）、`workflow.tool-workflow` 35
+（新增 5 条端到端用例）、`boot.standard-driver` 136；两个伞 208 = 186 + 22 加载通过。
+
+**批二收口（2026-10-25）**
+
+§8.6 的十组增量逐组落地，另加三处途中发现的上游项。最终状态：
+
+**已落地（12 组）**，每组证据见上面 §九 的表格：
+
+1. `context/agent-instructions`：每条链各自预算（#6400）——`context.agent-instructions` 266。
+2. `jobs/tool-jobs`：完成通知内联未读输出（`inlineOutputBytes` 默认 2048）+ `job_output` 的 wait 遇用户 steer
+   让出——`jobs.tool-jobs` 167；底下的 peek／claim 原语在 `jobs.jobs-local` 214。
+3. `subagent/tool-subagent`：`modelSelectionSettings` → `modelSelection`——252。
+4. `fs/fs-local` 的 `~` 展开——403；`shell/tool-bash-persistent` 的 `set +H`——118。
+5. `web/web-fetch-http` 去地址解析器与私网拦截——78；`web/tool-web` 的 `searchSummaryMaxChars`——231。
+6. `web_fetch` 按 provider readiness 准入——`web.web` 33、`web.tool-web` 235。
+7. `compaction/compaction-basic` 换模型先压缩 + 定价带 header——242。
+8. `util/plugin-detail` 新系统——67。
+9. `util/time` 新系统 + schedule 接上（两条稳定诊断）——53、284。
+10. `util/official-bundles` 从 app-boot 拆出——13、335。
+11. `cordis-timer` 对齐 timer 1.1.7 的 dispose 守卫——32。
+12. `subagent` 的修复：`policy-wire` 接受 wire 串、`tool-subagent` 注册改 `context-inject`、两处投影读取降级——
+    1083。
+
+**两处不适用**（上游的层移植仓刻意没有，已在上文记档）：`schedule` 的 `deleteInactive`／`resolve-agent`
+（Host remote 与会话控制器层）、`sdk/protocol` 的 `approval/request`（server→client 类型化方法表）。
+
+**两处顺延**：`experimental/subagent-oar` + `tool-subagent-oar`（约 3000 行、上游标为 experimental，§8.6 里也是
+“可选”）；`ptc-runtime-node` 的 per-call 绑定等待（上游是 410+/587- 的握手重写，引入 `rpc.ts` 与
+`connection.ready()`，去掉 pending 集合的 drain；移植仓的 Node 运行层是另一套 channel 实现，需要先设计对应的
+connection/rpc 抽象再搬）。两者各自成批。
+
+**收口判据**：本批涉及的全部套件与两个伞都绿——`agent-instructions` 266、`jobs-local` 214、`tool-jobs` 167、
+`tool-subagent` 252、`fs-local` 403、`tool-bash` 206、`tool-bash-persistent` 118、`web-fetch-http` 78、`web` 33、
+`tool-web` 235、`compaction-basic` 242、`plugin-detail` 67、`time` 53、`schedule` 284、`official-bundles` 13、
+`app-boot` 335、`cordis-timer` 32、`token-meter` 70、`agent-loop` 2436、`core.tools` 2120、两档驱动 136／66；
+伞表 208 = 186 + 22，`--check` 通过。
+
+**批一收口（2026-10-25）**
+
+§8.0 的四条判据现状：
+
+1. 伞表 `--check` 通过，**205 = 183 核心 + 22 宿主**（新增 `tool-executor-native`、`tool-executor-ptc`）。
+2. `eikonal.harness`（183）与 `eikonal.harness.host`（22）均加载通过。
+3. 判据列的十二个套件全绿：`core.tools` 2120、`core.agent-loop` 2436、`core.agent` 103、
+   `core.system-prompt` 161、`session.session-projection` 91、`interaction.user-approval` 93、
+   `llm.token-meter` 70、`preset.agent-preset-registry` 174、`plan.plan-mode` 121、
+   `core.tool-executor-native` 6、`core.tool-executor-ptc` 8、`boot.standard-driver` 136、
+   `boot.minimal-driver` 66。
+4. 两档驱动 `inactive-entries` 为空（驱动套件断言）。
+
+四件骨架的结果：**A3 句柄**、**A4 依赖重排**、**A2 条件工具（数据面／声明面／派发面／plan-mode 披露）**、
+**A1 执行器插件化（批次下沉、协议、native 与 PTC 两个系统、驱动行、`:mode` 退役）**。留下的三处已知差异
+都记在上文：2c 的六个源包仍按注册表键读 `turnBoundary`；PTC 的渲染器与两个 prompt section 仍住在
+`core/tools`；`test-support/tool-testkit` 没有独立成系统。批二（§8.6 的十组增量）另开目标。
+
+## 九、批二：对齐 rc.3 的非骨架增量
+
+批一（§八）收口后，§8.6 列的十组增量按主题逐批做。每组只改一个包、跑它自己的套件加相邻套件，
+不重排系统边界，所以伞表不变（205 = 183 + 22）。
+
+| 组 | 状态 | 证据 |
+|---|---|---|
+| `fs/fs-local`：请求路径的 `~` 展开 | 2026-10-25 落地 | `fs.fs-local` 403/403（新增一条） |
+| `shell/tool-bash-persistent`：`set +H` | 2026-10-25 落地 | `shell.tool-bash-persistent` 118/118（新增两条断言） |
+| `web/tool-web`：`searchSummaryMaxChars`（默认 800） | 2026-10-25 落地 | `web.tool-web` 231/231（新增三条） |
+| `context/agent-instructions`：每条链各自预算 | 2026-10-25 落地 | `context.agent-instructions` 266/266（新增一条差分用例） |
+| `util/official-bundles`：从 `boot/app-boot` 拆出 | 2026-10-25 落地 | 新系统 13/13；`boot.app-boot` 335/335 |
+| `jobs/jobs`：未读输出的 peek／claim 原语 | 2026-10-25 落地 | `jobs.jobs-local` 214/214（新增三条） |
+| `jobs/tool-jobs`：完成通知内联未读输出 + `inlineOutputBytes` | 2026-10-25 落地 | `jobs.tool-jobs` 163/163（新增四条、改一条） |
+| `jobs/tool-jobs`：wait 遇用户 steer 让出 | 2026-10-25 落地 | `jobs.tool-jobs` 167/167（新增两条） |
+| `subagent/tool-subagent`：配置项改名 `modelSelection` | 2026-10-25 落地 | `subagent.tool-subagent` 252/252 |
+| `web/web-fetch-http`：去掉地址解析器与私网拦截 | 2026-10-25 落地 | `web.web-fetch-http` 78/78（删掉 12 条网络策略用例） |
+| `cordis-timer`：timer 1.1.7 的 dispose 守卫 | 2026-10-25 落地 | `cordis-timer` 32/32（新增一条） |
+| `util/plugin-detail`：新系统（详情文档、图片、文件源） | 2026-10-25 落地 | 新系统 67/67 |
+| `util/time`：新系统（即时／日历词汇）+ schedule 接上 | 2026-10-25 落地 | 新系统 53/53；`schedule` 284/284 |
+| `compaction/compaction-basic`：换模型时先压缩 + 定价接口带 header | 2026-10-25 落地 | `compaction.compaction-basic` 242/242（新增三条） |
+| `web/web` + `web/tool-web`：`web_fetch` 按 provider readiness 准入 | 2026-10-25 落地 | `web.web` 33/33；`web.tool-web` 235/235（新增各一条或两条） |
+| A4 回归清理：注册表守卫 + 测试组合补挂投影 | 2026-10-25 落地 | 七个包恢复全绿（见下） |
+
+- **`agent-instructions` 的双链预算**：发现阶段给文件打 `:chain`（`~/.dsh/AGENTS.md` 是 `:user`，
+  root→cwd 走到的都是 `:project`），`render-agent-instruction-set` 按链分组、**每组各用一份 `maxBytes`**
+  渲染再拼接；未打标签的文件归入同一条匿名链，所以只给裸列表的调用者行为不变。这实现的是上游 #6400：
+  两条链都在时总量可达配置值的两倍；反过来，若按并集预算，一个啰嗦的仓库会挤掉操作者自己的全局文件。
+  差分用例：同样两个文件，带链时都留下、都不截断；去掉 `:chain` 后同预算下更宽的那条被 `:omitted`。
+
+- **`official-bundles` 拆包**：`official-bundles.lisp` 从 `boot/app-boot` 搬到新系统
+  `util/official-bundles`（两个 on-demand 条目 + 标题/描述/内联图标，仍是数据），app-boot 的两个组件
+  （源与测试）一并移除，目录里的旧文件删掉，测试随包搬到新系统的套件。伞表因此 **206 = 184 + 22**；
+  §零、§一、§二、§4.6、§8.0 的计数同步。（上游同批把 plugin-manager 的受保护包列表也放进了这个包，
+  移植仓还没有那份列表，等做 plugin-manager 的视图字段时一起引。）
+
+- **jobs 的 peek／claim**：`tracked-job` 多一个 `pending-output` 槽（哨兵 `+no-peeked-output+` 区分「没 peek 过」
+  与「peek 到了空串」）。`job-registry-peek-output` 第一次把生产者的 delta 抽干并停在 job 上，之后重复 peek
+  答同一段文字；`job-registry-read` 优先认领这段（不会丢）；`job-registry-claim-peeked-output` 供完成通知
+  内联时取走。活着的 **最终输出型** job 不缓存 peek 结果，否则结算到达的 outcome 会被一句「还什么都没」挡掉。
+  三条用例钉住：peek 两次同一段、read 认领、claim 后 read 重新问生产者；最终输出型的 peek 在结算后答
+  outcome。
+- **A4 回归清理**：批一把 `turnBoundary` 收进 `AgentRegistry` 后，`agent-registry` 的构造要投影服务；一批
+  测试组合只挂 agent-registry 不挂投影，于是 `%REGISTRATIONS NIL`／`%STORE NIL` 报错。修法三条：
+  ①注册表构造在服务缺席时不注册单元（`turn-boundary-of` 答 NIL），直接 `make-instance` 的组合不再炸；
+  ②`tool-subagent` 的 route-policy 注册改走 `context-inject`，没投影就只是「没记录策略」；
+  ③七个包的测试 harness 补挂 `session-projection-registry`（加 `.asd` 依赖、用限定符号）。恢复全绿的：
+  `jobs.jobs-local` 214、`jobs.tool-jobs` 152、`shell.tool-bash` 206、`skill.tool-skill` 98、
+  `interaction.tool-ask-user` 64、`interaction.user-questions` 68、`compaction.compaction-image-offload` 192、
+  `subagent.subagent` 1083。另修 `policy-wire` 接受字符串（续跑日志里 `approval/policy` 是 wire 串），
+  以及 `subagent` 的两处投影读取在服务缺席时降级。
+
+- **通知内联**：`fit-completion-notice` 现在接 `:unread` 与 `:inline-bytes`，答两个值（文本、是否内联）。
+  文本形状：`background job <id> (<kind>: <label>) finished <status>.` 后面接三种之一——`Output:` + 未读输出
+  （放得下时）、`No new output.`（没有输出）、`Read its output with job_output.`（放不下，走原来的有界截断）。
+  上限是 `inlineOutputBytes`（默认 2048）与生产者 `outputLimitBytes` 的较小者；`0` 关闭内联。标签只取首行、
+  上限 120 字符。只有**内联时**才 `claim` 掉 peek 的文本，所以没内联的输出仍能被 `job_output` 读到——
+  两条新用例分别断言「内联后 read 为空」和「放不下时 read 仍拿到那段输出」。监听器把 owner 作为 caller
+  传给 peek／claim（否则触发 `JOB-FOREIGN-ACCESS-ERROR`，`ignore-errors` 会把它吞成「没有输出」）。
+- **一个值得记的包错误**：`jobs-local` 的 `defmethod` 用了没 import 的符号，于是 CL 在 `jobs-local` 里新建了
+  一个同名泛型——`jobs-local` 自己的用例（测试包也从 `jobs-local` import）照样通过，但 `tool-jobs` 调的是
+  `jobs/jobs` 里那个只有默认方法的泛型，报「does not implement peek-output」。修法是给 `jobs-local` 的
+  `:import-from` 补两个名字。**新泛型的实现在消费包里必须 import 它的符号**，否则静默分叉。
+
+- **wait 遇 steer 让出**：`job_output` 的 `wait: true` 不再是一次整段阻塞，而是把总时限切片（每片 100ms）后
+  循环：每片结束看三件事——job 结算了、**当前步**有用户消息排队（chat steer）、还是到了总时限；steer 优先于
+  等待，此时把 `steered: true` 放进工具输出，状态行渲染成 `[status: running, user steered]`。只为**下一步**排队
+  的输入（`next-turn`）不算让出——用户排给下一轮的话不是"现在别等"。移植仓的 inbox 是投影状态、不是通道，
+  所以用切片轮询而不是事件；100ms 既够及时也不会空转。两条用例分别钉住「steer 让出且 job 仍在跑」与
+  「下一轮的输入不让出」。
+
+- **`modelSelection` 改名**：部署配置键 `:model-selection-settings` 改成 `:model-selection`，四条错误文案里的
+  `modelSelectionSettings` 一并改成 `modelSelection`，测试与 `.asd`／包注释同步。改名不动行为：这个开关仍然表示
+  「允许顶层 Session 为子代理选路由」，决定的是 `model-selection-enabled` 定义与它捕获的路由策略。
+  **`modelDiscovery` 没有跟着落**：上游把这个能力放进 `agentOptions` 广播给子 Session；移植仓的
+  `resolve-child-agent-options` 只合并 provider／model／effort／max-tokens／subagent-depth，没有能力位，
+  而 `list_subagent_models` 本来就是随定义按策略注册的（`list-models.lisp`，套件已有），多一个无人读的开关
+  只会是死配置。等移植仓的 `agentOptions` 真需要广播能力位时再加。
+
+- **web_fetch 不再做地址预检**：上游 #2f01ad549c（`fix(web)!: let web_fetch reach non-public destinations`）的理由是
+  —— 按主机名解析、拒绝非公网答案、再把连接钉到该地址，既**会拒绝 TUN 模式 fake-IP DNS 之后的每个页面**，
+  又**并没有约束住一个本来就有 shell 网络访问的模型**；于是整块 `network.ts` 与 `HttpFetchResolver` 参数、
+  `fakeIpRanges` 配置一并删除，请求直接走代理 dispatcher 与系统解析器。移植仓照做：删 `network.lisp`（422 行）
+  与 `resolve-public-addresses`，`provider` 不再在 fetch 前预检，`index` 不再注入解析器，包导出与 `.asd` 组件
+  同步；测试删掉「公网策略」一组与 loopback 拦截那一条。**这是有意的安全性下降**，与上游一致：隔离归 sandbox，
+  不归 fetch provider；`WEB_BLOCKED_URL` 仍拦凭据与非 http(s) 方案，只是不再按地址拦。
+
+- **timer 1.1.7 的 dispose 守卫**：上游把「已 dispose 就不再调度」的判断移进 wrapper（`if (isDisposed) return`），
+  并把 `noTrailing` 从「初始化成已 dispose」改成触发器内部判断。移植仓原来把两者混在一个 `disposed` 标志上，
+  结果是**已 dispose 的 throttle 再被调用时仍会走立即执行分支**（只要距上次调用超过 delay）。照上游改法：
+  `%schedule-callable` 的 wrapper 先查 `disposed`，`timer-throttle` 的触发器自己看 `no-trailing`；新增一条用例
+  「dispose 后再调用不执行」钉住它。`interval(delay)` 的多等待者队列没有对应物——移植仓的 TICKER 是阻塞式
+  单消费者 API，写不出并发 `next()`，这条差异保留在文件头。
+
+- **`plugin-detail` 新系统**：上游 rc.3 新增的 `packages/util/plugin-detail`（485 行 TS）——包页要显示的 Markdown
+  详情文档，按语言链选 `locale/<lang>.json` 里的 `meta.detail`，没有就回落到 README；文档旁的图片按文档路径解析；
+  文件源两个实现（本地包目录、npm 已发布版本走 jsdelivr／unpkg／npmmirror 三档 CDN），另加图片路由的响应构造函数。
+  移植仓按 1:1 落地：`files.lisp`（`detail-files` 协议、`:local` 与 `:npm` 两个源、`fetch-body` 的同源重定向、
+  `encode-path`、`readme-name`）、`document.lisp`（`language-chain`、`detail-path`、`markdown-of` 去 BOM 与 YAML
+  front matter、`read-package-document`、`detail-image`）、`response.lisp`（`detail-image-response`，含 `nosniff`
+  与 sandbox CSP），`errors.lisp` 的 `detail-failure` 带 `:too-large/:network/:denied/:git-unavailable/:invalid`。
+  伞表 **207 = 185 + 22**。
+  移植时踩到两处语言差异，都值得记：①端口 JSON 对象是**字符串键**的 plist，而 `getf` 用 EQL 比较，必须走
+  `json-object-field`；②`uiop:directory-files` 要传目录 pathname（`ensure-directory-pathname`），否则把路径当文件模式。
+  另有三条用例的**期望**写错了、实现是对的（`Readme.md` 排在 `README.markdown` 前；`docs/../x` 归一化后在根内属合法；
+  `"# Body~%"` 是字面量不是格式串），已按上游语义改正。
+
+- **`util/time` 与 schedule 的两条诊断**：上游 rc.3 把散落在 Session 格式／schedule／time-context 的时间解析收进
+  `util/time`（`instant.ts` 313 行 + `duration.ts`），schedule 的 `scheduledAt` 校验改为调用共享词汇并区分两条
+  稳定文案：形状不对 → `scheduledAt must be a canonical four-digit-year RFC 3339 UTC instant`；形状对但日历上没有
+  这一天 → `scheduledAt is not a real UTC calendar instant`。移植仓照做：新系统 `util/time` 提供
+  `parse-offset-instant`、`parse-local-calendar`、`four-digit-year-epoch`、`is-four-digit-year-instant`、
+  `format-four-digit-year-instant` 与两个范围常量，结果一律是 `(:kind :accepted :epoch N)`／
+  `(:kind :rejected :reason …)`；日历换算用 Hinnant 的 `days_from_civil`／`civil_from_days` 自己算，**不走
+  `encode-universal-time`**（它表示不了公元 1 年，也不保证 1900 年以前可用）。schedule 的 `decode-instant` 改为调
+  `four-digit-year-epoch` 并映射两条文案，新增一条用例钉住第二条。
+  **区域那半没搬**：`canonicalizeTimeZone` 依赖 `Intl`、`resolveLocalInstant` 依赖 `Temporal`，移植仓两者都没有，
+  而唯一的消费者 schedule 自己用进程时区解析墙钟；没有时区数据库就只能近似，所以明确不提供，写在 `.asd` 的
+  long-description 里。CL-PPCRE 的具名组需要 `*allow-named-registers*`，因此扫描器一律用具名组改成**编号组**。
+
+- **换模型压缩**：上游 rc.3 在 `compaction-basic` 里把 `compactIfNeeded` 拆成「按**提议的**请求信封定价」的核心
+  `compactPressure(agent, header, signal, requireBelowThreshold)`，并挂一个 `agent/request` 的 **prepend** 监听：
+  等路由监听器给出最终选择后，若 provider/model 与已提交的信封不同，就用提议的信封给历史定价，必要时压缩；压缩
+  失败**不吞**，包装成 `MODEL_SWITCH_COMPACTION_FAILED` 的 `llm-error`，消息里写明「保留原请求模型」。移植仓照做：
+  `%compact-pressure` 取代原来的压力分支，`token-meter-measure` 的泛型与 token-meter 实现都加了可选
+  `request-header`（上游 `measure(session, header)`），`require-below-threshold` 时「选不出能降到阈值以下的范围」
+  从静默返回变成报错。三条新用例：换 provider 触发压缩并留下 summary、定价失败被包装成带稳定 code 的 llm-error
+  且已提交信封不变、同一个模型不发压缩。
+  一个反直觉的测试发现：`huge-summary-engine` 的「大」摘要在 1000 窗口下其实**小得足以降到阈值以下**，所以
+  「换模型压不下去」这条不能靠它构造，改用「路由压根没有 adapter」来触发包装路径。
+
+- **`web_fetch` 的 provider readiness 准入**：上游 #103dac1b3c 的理由是——Web 搜索开关会同时选中 DeepSeek 的
+  Search 与 Fetch API，两者默认复用 chat key；此前两个 provider 都不回答 readiness，于是**没有可用 key 的步骤照样
+  被提供 `web_search`／`web_fetch`，每次调用都失败**。修法是给 provider 一个可选的 `ready(llmProvider)`、给 web
+  运行时加 `fetchReady()`（只问 `fetch()` 会选中的那个 provider，选不出来答 true，因为调用会以结构化错误报出来），
+  再让 `tool-web` 用**步骤级准入**注册 `web_fetch`：不能取的步骤在声明、指引、PTC 绑定里都看不到它，直接调用报
+  `UNKNOWN_TOOL`；没有 `ready` 的 HTTP provider 保持准入。移植仓用批一的 `:when` 实现了同一条链：新增
+  `web-fetch-provider-ready-p`／`web-search-provider-ready-p`（默认 T）与 `web-runtime-fetch-ready-p`／
+  `-search-ready-p`（选不出 provider 时 T），`tool-web` 注册 `web_fetch` 时带 `:when`，把 `:model-selection`
+  里的 provider 传下去。`web-search` 的指引本来就会检查 `web_fetch` 是否可见，所以降级成 search-only 文案是自动的。
+  测试侧跟着改了：条件工具需要**步骤准入的 tool-set** 才能派发，`call-tool` 与那条直接 `tool-runtime-execute`
+  的用例都改成先 `tool-runtime-resolve`；`tool-runtime-schemas` 的第二参数是 scope 不是 set，声明断言改用
+  `wire-schemas … :tool-set`。
+- **两处上游项在移植仓不适用**（记档，不再单列）：`schedule` 的 `deleteInactive` 与 `schedule/resolve-agent` 属于
+  Host 的 remote/会话控制器层——移植仓的 schedule 只有决策函数与工具面，没有 service 与 sessionController，投递是
+  组合传入的回调；`sdk/protocol` 的 `approval/request` 属于 server→client 的类型化方法表——移植仓的 `sdk/protocol`
+  只是 JSON-RPC 行传输，没有那层类型定义。两者都不是“能补的实现”，而是移植仓刻意没有的层。
+
+细节：
+
+- **`fs-local` 的 `~`**：`local-display-path` 先把请求路径过一遍
+  `util.home-paths:expand-home-path`，所以裸 `~` 与 `~/…` 展开到宿主 home，而 `~user`、路径中段的 `~`、
+  以及名为 `~…` 的目录项保持字面——与上游 rc.2 一致。展开只发生一次、只在开头，`..` 的物理拼写规则不变。
+  用例断言了这四种情形（`~`、`~/notes.txt`、`~other/…`、`a/~/b`）。
+- **持久 bash 的历史展开**：初始化命令从 `stty -echo` 变成 `stty -echo; set +H`，注释写明只做这两件事
+  （提示符仍归后端，readiness 检测不受影响）。用例里加了 `echo bang!here`：`!` 原样抵达命令而不是被
+  展开成历史事件。PTY 用例在本机照常跑过（118 checks）。
+- **`web_search` 的摘要上限**：`format-search-output` 接 `:summary-max-chars`，`%source-line` 按
+  「含 `…` 共 N 字符」截断（截 N-1 加一点），`0`／NIL 表示不截。配置项 `searchSummaryMaxChars` 默认 800，
+  校验为非负整数（`0` 合法，负数在挂载时以 `tool-web-config-error` 失败）。
+
+### 8.6 批一之外的增量（各自成批）
+
+- `context/agent-instructions`：`maxBytes` 改成每条链各自预算（#6400）。
+- `jobs/tool-jobs`：完成通知内联输出（`inline-output-bytes` 默认 2048）；`job_output` 的 wait 遇用户 steer
+  提前返回。
+- `subagent/tool-subagent`：`modelSelectionSettings` → `modelSelection`，新增 `modelDiscovery` 与
+  `list_subagent_models`。
+- `schedule`：投递改走 `resolve-agent`。
+- `sdk/protocol`：server→client 的 `approval/request`。
+- `fs/fs-local` 的 `~` 展开；`shell/tool-bash-persistent` 的 `set +H`；`web/web-fetch-http` 去地址解析器；
+  `web/tool-web` 的 `searchSummaryMaxChars`。
+- `compaction/compaction-basic` 的换模型压缩（目标模型容量 + 原路由模型摘要）。
+- `vendor` 的 cordis timer 语义与 resolver 限额；`ptc-runtime-node` 的 per-call 绑定等待。
+- `util/official-bundles` 与 `util/plugin-detail` 的拆分（`boot/app-boot`、`boot/plugin-manager` 跟随）。
+- `experimental/subagent-oar` + `tool-subagent-oar`（可选）；`session/message-quotes`、`util/file-drag`、
+  `experimental/liveshare-protocol`、`client/*` 一并不做（GUI 面）。
+
+### 8.7 风险
+
+- **`core/tools` 一次性切开 2555 行**：先做 3 号提交的「内联默认执行器」，让 `tools` 在拆包前就能编译与自测，
+  否则 A1 与 A2 的错误会互相掩盖。
+- **`system-prompt` 的瀑布载荷是公开协议**：批一之后任何仍读 `:tools` 的监听器都会静默拿到 `nil`（上游也是
+  同一坑），全仓 grep 一遍 `system-prompt/assemble` 再改。
+- **测试 import 面**：`+turn-boundary-projection-definition+` 有 8 个包引用，改归属会同时动它们，建议单独一个
+  提交只做 import 迁移，便于回滚。

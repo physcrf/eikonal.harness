@@ -29,12 +29,26 @@ what this port can match — the same reason the original matches by message."
 ;;; Mounting
 ;;; ---------------------------------------------------------------------------
 
+(defun ensure-projections (ctx)
+  "Mount the projection registry on CTX unless its composition already provides one.
+
+The approval service owns the `approvalState' unit, so it requires the registry;
+composing that implicitly keeps every case here about approval rather than about
+the registry it sits on."
+  (unless (cordis:context-get ctx
+                              eikonal.harness.session.session-projection:+session-projections-service-name+
+                              :strict nil)
+    (cordis:context-plugin
+     ctx 'eikonal.harness.session.session-projection:session-projection-registry))
+  ctx)
+
 (defun load-plugin (ctx plugin &optional config)
   "Load PLUGIN under CTX, re-signalling a failed load and answering the fiber.
 
 Cordis records a startup failure on the fiber instead of signalling out of the
 load, so a case that means to observe the failure calls FIBER-AWAIT, which
 rethrows it."
+  (ensure-projections ctx)
   (let ((fiber (if config
                    (context-plugin ctx plugin config)
                    (context-plugin ctx plugin))))

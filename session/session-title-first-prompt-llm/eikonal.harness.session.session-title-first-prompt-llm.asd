@@ -38,6 +38,7 @@ The components load in the order PACKAGE, INDEX."
                "eikonal.harness.session.session-title"
                "eikonal.harness.session.session-title-llm"
                "eikonal.harness.core.agent-loop"
+               "eikonal.harness.core.agent"
                "eikonal.harness.llm.llm"
                "fiveam")
   :serial t

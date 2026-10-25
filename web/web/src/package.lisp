@@ -75,6 +75,10 @@
    #:web-search-provider-available-p
    #:web-search-provider-search
    #:web-fetch-provider
+   #:web-fetch-provider-ready-p
+   #:web-search-provider-ready-p
+   #:web-runtime-fetch-ready-p
+   #:web-runtime-search-ready-p
    #:web-fetch-provider-available-p
    #:web-fetch-provider-fetch
 

@@ -45,6 +45,7 @@ The order is the spec's: the agent registry, the prompt registry, the tool
 registry (which injects the prompt registry), the user-questions seam, and the
 tool itself (which injects the tool registry and the seam)."
   (let ((ctx (cordis:make-context)))
+    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)

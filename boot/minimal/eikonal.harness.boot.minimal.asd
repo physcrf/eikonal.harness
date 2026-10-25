@@ -23,6 +23,7 @@ an editor in the same image depends on this system and on BOOT/TURN only."
                "eikonal.harness.core.session"
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.core.tools"
+               "eikonal.harness.core.tool-executor-native"
                ;; The main Agent joins the deployment's live preset composition
                ;; before publication, so BOOT-TREE's caller needs the registry.
                "eikonal.harness.preset.agent-preset-registry"

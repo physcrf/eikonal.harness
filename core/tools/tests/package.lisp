@@ -14,11 +14,13 @@
                 #:json-object-field
                 #:json-stringify)
   (:import-from #:eikonal.harness.util.timeout
+                #:abort-signal
                 #:make-abort-signal
                 #:abort-signal-abort
                 #:abort-signal-aborted-p)
   (:import-from #:eikonal.harness.llm.llm
                 #:harness.error
+                #:harness.error.cause
                 #:harness.error.code
                 #:harness.error.message
                 #:create-user-message)

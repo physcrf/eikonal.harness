@@ -60,6 +60,9 @@ same text are never EQL, so a string constant cannot be reloaded.")
     (schemastery:schema-default (schemastery:schema-number) +web-search-max-results+)
     :search-max-queries
     (schemastery:schema-default (schemastery:schema-number) +web-search-max-queries+)
+    :search-summary-max-chars
+    (schemastery:schema-default (schemastery:schema-number)
+                                +web-search-summary-max-chars+)
     :fetch-timeout-ms
     (schemastery:schema-default (schemastery:schema-number) +default-web-tool-timeout-ms+)
     :search-timeout-ms
@@ -108,6 +111,8 @@ definition, so the tool-call timeout policy can enforce it."
                                            +web-search-max-results+))
         (search-max-queries (%config-field config :search-max-queries
                                            +web-search-max-queries+))
+        (search-summary-max-chars (%config-field config :search-summary-max-chars
+                                                 +web-search-summary-max-chars+))
         (fetch-timeout-ms (%config-field config :fetch-timeout-ms
                                          +default-web-tool-timeout-ms+))
         (search-timeout-ms (%config-field config :search-timeout-ms
@@ -116,12 +121,18 @@ definition, so the tool-call timeout policy can enforce it."
                                                +default-fetch-max-output-chars+)))
     (%assert-positive-integer "searchMaxResults" search-max-results)
     (%assert-positive-integer "searchMaxQueries" search-max-queries)
+    ;; The summary cap is a count of characters, and `0' is the documented way to
+    ;; turn it off, so it is validated as a non-negative integer.
+    (unless (and (integerp search-summary-max-chars) (>= search-summary-max-chars 0))
+      (error 'tool-web-config-error
+             :message "tool-web: searchSummaryMaxChars must be a non-negative integer"))
     (%assert-positive-integer "fetchTimeoutMs" fetch-timeout-ms)
     (%assert-positive-integer "searchTimeoutMs" search-timeout-ms)
     (%assert-positive-integer "fetchMaxOutputChars" fetch-max-output-chars)
     (when search
       (apply-web-search-tool ctx search-max-results search-max-queries
-                             search-timeout-ms (and fetch t)))
+                             search-timeout-ms (and fetch t)
+                             search-summary-max-chars))
     (when fetch
       (apply-web-fetch-tool ctx fetch-timeout-ms fetch-max-output-chars))
     nil))

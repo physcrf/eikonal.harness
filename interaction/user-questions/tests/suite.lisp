@@ -81,6 +81,7 @@ the composition every agentless case here uses."
 (defun mounted-with-registry ()
   "Mount the agent registry and the user-questions service on a fresh context."
   (let ((ctx (make-context)))
+    (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (load-plugin ctx 'agent-registry)
     (load-plugin ctx 'user-question-service)
     ctx))

@@ -5,6 +5,10 @@
 ;;;; without installing their provider runtimes, and the offline metadata a client
 ;;;; renders before anything is installed.
 ;;;;
+;;;; Moved out of BOOT/APP-BOOT in the 0.2.1-rc.3 alignment: upstream keeps the
+;;;; catalog in `util/official-bundles', beside the plugin manager's protected and
+;;;; presented package lists, and app-boot only consumes it.
+;;;;
 ;;;; Differences from the original:
 ;;;;   The catalog is data
 ;;;;     The generated table is the same two entries; here it is a parameter holding
@@ -13,7 +17,7 @@
 ;;;;   The icons ride as data URIs
 ;;;;     Each entry embeds its package-owned SVG, exactly as the generated file does.
 
-(in-package #:eikonal.harness.boot.app-boot)
+(in-package #:eikonal.harness.util.official-bundles)
 
 (defparameter +on-demand-bundles+
   '("@deepseek-ai/dsh-subagent-claude-code"

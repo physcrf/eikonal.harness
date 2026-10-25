@@ -161,79 +161,6 @@ composition array consumed once when the service starts, so a stored change coul
 only look like it had an effect.")
 
 ;;; ---------------------------------------------------------------------------
-;;; The host projection of turn and step boundaries
-;;; ---------------------------------------------------------------------------
-
-(defun %nullable-natural-schema ()
-  "Schema accepting a non-negative integer or NIL.
-
-The original states `.nullable()' on the two sequence-number fields; schemastery
-has no nullable builder, so the union spells the same two members.  This matters:
-an unopened boundary holds NIL, and a schema that refused it would reject the
-projection's own initial state on the first snapshot."
-  (schemastery:schema-union
-   (list (schemastery:schema-natural)
-         (schemastery:schema-const nil))))
-
-(defparameter +turn-boundary-state-schema+
-  (schemastery:schema-object
-   (list :open-turn-start-seq (%nullable-natural-schema)
-         :last-step-start-seq (%nullable-natural-schema)
-         :last-step-boundary (schemastery:schema-any)
-         :last-turn (schemastery:schema-natural)))
-  "The host projection's state: the open turn, the last step, and the last turn.
-
-An unopened boundary is NIL, which the two nullable fields admit; a negative or
-fractional sequence number is refused.")
-
-(defun %turn-boundary-apply (state event)
-  "The host fold: the open turn and the last step boundary STATE has reached."
-  (let ((seq (event-seq event)))
-    (case (event-type event)
-      (:turn/start
-       (list :open-turn-start-seq seq
-             :last-step-start-seq (getf state :last-step-start-seq)
-             :last-step-boundary (getf state :last-step-boundary)
-             :last-turn (getf (event-data event) :turn)))
-      (:turn/end
-       (list :open-turn-start-seq nil
-             :last-step-start-seq (getf state :last-step-start-seq)
-             :last-step-boundary (getf state :last-step-boundary)
-             :last-turn (getf state :last-turn)))
-      (:step/start
-       (list :open-turn-start-seq (getf state :open-turn-start-seq)
-             :last-step-start-seq seq
-             :last-step-boundary (list :kind :start :seq seq)
-             :last-turn (getf state :last-turn)))
-      (:step/end
-       (list :open-turn-start-seq (getf state :open-turn-start-seq)
-             :last-step-start-seq (getf state :last-step-start-seq)
-             :last-step-boundary (list :kind :end :seq seq)
-             :last-turn (getf state :last-turn)))
-      (otherwise state))))
-
-(defparameter +turn-boundary-projection-definition+
-  (make-projection-definition
-   :key "turnBoundary"
-   :state-schema +turn-boundary-state-schema+
-   :init (lambda (header inherited)
-           (declare (ignore header inherited))
-           (list :open-turn-start-seq nil
-                 :last-step-start-seq nil
-                 :last-step-boundary nil
-                 :last-turn 0))
-   :apply #'%turn-boundary-apply
-   ;; The wire value is the fold state itself, as the inbox projection's is:
-   ;; every field is a sequence number, a keyword-tagged boundary, or NIL.
-   :wire-view-schema +turn-boundary-state-schema+
-   :wire-view #'identity
-   :state-version 2)
-  "The host projection of agent turn and step boundaries.
-
-A resumed session reads its last turn from here, so the state version is what
-tells a stored log whether its boundary was folded the same way.")
-
-;;; ---------------------------------------------------------------------------
 ;;; Factory-level ownership
 ;;; ---------------------------------------------------------------------------
 
@@ -501,9 +428,9 @@ resolved."
         :owner ctx)))
     (%validate-configured-agents (getf (%resolved-config service) :agents))
     ;; Register only after every configuration validation above has passed, so a
-    ;; rejected constructor leaves no projection unit behind.
-    (session-projection-registry-register projections ctx
-                                           +turn-boundary-projection-definition+)
+    ;; rejected constructor leaves no projection unit behind.  The turn boundary is
+    ;; not registered here: its owner is the AgentRegistry (see CORE/AGENT's
+    ;; PROJECTION.LISP), and this loop reads it through that service.
     (session-projection-registry-register projections ctx +inbox-projection-definition+)
     ;; Registered before the ownership effect, so the reverse unwind tears the
     ;; agents down first and only then joins the workers their tools ran on.

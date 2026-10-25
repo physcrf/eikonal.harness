@@ -26,6 +26,11 @@
                 #:create-user-message)
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
+  (:import-from #:eikonal.harness.session.session-projection
+                #:+session-projections-service-name+
+                #:make-projection-definition
+                #:projection-handle-state-of
+                #:session-projection-registry-register)
   (:export
    ;; the service name
    #:+agents-service-name+
@@ -67,6 +72,10 @@
    #:agent-factory-create-agent
    #:agent-factory-resume
 
+   ;; the host projection of turn and step boundaries
+   #:+turn-boundary-state-schema+
+   #:+turn-boundary-projection-definition+
+
    ;; the registry
    #:agent-registry
    #:agent-registry-create
@@ -76,6 +85,7 @@
    #:agent-registry-enter
    #:agent-registry-announce
    #:agent-registry-get
+   #:agent-registry-turn-boundary-of
    #:agent-registry-is-owned-by
    #:agent-registry-list
    #:agent-registry-roots

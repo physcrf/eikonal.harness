@@ -46,6 +46,10 @@
                 #:session-append
                 #:session-create
                 #:session-id)
+  (:import-from #:eikonal.harness.core.agent-loop
+                #:inbox-append)
+  (:import-from #:eikonal.harness.llm.llm
+                #:create-user-message)
   (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
@@ -73,6 +77,8 @@
                 #:job-registry-start
                 #:job-registry-list
                 #:job-registry-get
+                #:job-registry-read
+                #:job-read-text
                 #:make-job-completion
                 #:job-completion-settle
                 #:job-snapshot-id

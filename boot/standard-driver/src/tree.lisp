@@ -123,8 +123,8 @@ cannot drift apart."
     ("tool-subagent-list-agents" . "cut with the delegation family")
     ("tool-subagent" . "cut with the delegation family")
     ("tool-subagent-fork" . "cut with the delegation family")
-    ("workflow-ptc" . "cut: the workflow family is mounted on the delegation seam")
-    ("tool-workflow" . "cut with the workflow family"))
+    ("workflow-ptc" . "cut by the standard profile; mountable as a row together with tool-workflow and the delegation family")
+    ("tool-workflow" . "cut with the workflow family; mountable beside workflow-ptc"))
   "Base-tree rows this driver does not mount, each with its reason.
 
 The first group is unported or inapplicable here, the second belongs to the agent
@@ -143,7 +143,7 @@ standard profile's reduction.")
     "command-feedback" "goal" "goal-round-driver" "token-meter" "image-offload"
     "session-checkpoint-policy" "spill-local" "timeout-policy" "repeat-tool-reminder"
     "ptc-runtime" "web" "web-search-deepseek" "web-fetch-http" "mcp-resources"
-    "agent-presets" "tools"
+    "agent-presets" "tools" "tool-executor-native"
     "system-prompt" "llm-deepseek" "agent-loop")
   "The host-face row ids, in mount order.
 
@@ -269,6 +269,8 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; agent face, which is still mounted at the root here (log §7.36).
      (row "agent-presets" "agent-presets-service" (list :default "standard"))
      (row "tools" "tool-runtime")
+     ;; Execution form as a composition decision, as upstream's bundle states it.
+     (row "tool-executor-native" "native-tool-executor")
      ;; The persona text travels here rather than on the agent face's `persona'
      ;; row: `persona' registers the `deployment:persona-prefix' prompt section,
      ;; which this row owns, and the preset comment says the row exists to

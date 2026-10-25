@@ -38,20 +38,24 @@
     (is (same (vector "plan") (field parameters "required")))))
 
 (test rejects-an-agent-less-call
+  ;; A call outside a step has no admission to run under, and exit_plan_mode is
+  ;; conditional — so the answer is the executor's unknown-tool refusal rather than
+  ;; a plan-mode diagnostic: the tool's body never runs.
   (let ((ctx (setup)))
     (let ((result (call-exit ctx nil)))
       (is (getf result :is-error))
-      (is (equal "Error: exit_plan_mode requires a calling agent (no session to switch)"
-                 (result-text result))))))
+      (is (contains "unknown tool" (result-text result))))))
 
 (test rejects-a-call-outside-plan-mode-while-remaining-advertised
+  ;; The registration is unconditional; the DISCLOSURE is not.  A step that never
+  ;; entered plan mode resolves a set without this tool, so the call is refused as
+  ;; unknown before the body's own inactive check could run.
   (let* ((ctx (setup))
          (agent (agent-with-session)))
     (is (member +exit-plan-mode-name+ (schema-names ctx) :test #'equal))
     (let ((result (call-exit ctx agent)))
       (is (getf result :is-error))
-      (is (equal "Error: exit_plan_mode is only available in plan mode"
-                 (result-text result))))))
+      (is (contains "unknown tool" (result-text result))))))
 
 (test rejects-an-empty-or-heading-less-plan-before-asking-the-reviewer
   (let* ((ctx (setup))

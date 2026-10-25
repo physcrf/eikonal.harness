@@ -14,13 +14,15 @@
 (defparameter +upstream-agent-rows+ 32
   "`- id:' rows in `presets/standard/agent.cordis.yml'.")
 
-(defparameter +post-baseline-host-rows+ 3
+(defparameter +post-baseline-host-rows+ 4
   "Host rows this driver mounts that the 0.1.6 base tree did not state.
 
 Two are 0.2.x's session working directory and its model-facing tool, which
 upstream mounts in the shared base tree.  The third is the `agentPresets' registry
 row this port mounts so the declarative preset service exists before the agent
-face is split into preset rows (log §7.36).  They are counted separately so the
+face is split into preset rows (log §7.36).  The fourth is 0.2.1's
+`tool-executor-native' row: 0.2.1-rc.3 states the execution form as a composition
+row rather than as the tool registry's `mode' config.  They are counted separately so the
 pinned 0.1.6 totals above stay honest until the preset rewrite re-derives the
 whole face from 0.2.1.")
 
@@ -31,7 +33,7 @@ whole face from 0.2.1.")
 (test every-host-row-is-carried-or-deliberately-omitted
   (let ((mounted (host-rows (test-config)))
         (omitted (mapcar #'car +omitted-host-rows+)))
-    (is (= 53 (length mounted)))
+    (is (= 54 (length mounted)))
     (is (= (+ +upstream-host-rows+ +post-baseline-host-rows+)
            (+ (length mounted) (length omitted))))
     ;; The declared id list is the mounted one, in mount order.

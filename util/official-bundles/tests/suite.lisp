@@ -1,8 +1,11 @@
 ;;;; official-bundles.lisp --- the official on-demand bundle catalog
 
-(in-package #:eikonal.harness.boot.app-boot/tests)
+(in-package #:eikonal.harness.util.official-bundles/tests)
 
-(in-suite app-boot-suite)
+(def-suite official-bundles-suite
+  :description "The official on-demand bundle catalog.")
+
+(in-suite official-bundles-suite)
 
 (test the-official-catalog-covers-every-on-demand-bundle
   (is (equal 2 (length +on-demand-bundles+)))
@@ -33,3 +36,6 @@
     (is (equal "Claude Code subagent"
                (getf (getf (getf (first (official-bundle-catalog)) :meta) :title) :en))))
 )
+
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests official-bundles-suite "Harness official bundle catalog port")

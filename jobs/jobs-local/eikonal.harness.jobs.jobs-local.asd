@@ -20,6 +20,7 @@ belongs to, and `eikonal.harness.util.timeout' the bounded wait and its cancella
                "eikonal.harness.jobs.jobs"
                "eikonal.harness.core.scope"
                "eikonal.harness.core.agent"
+               "eikonal.harness.session.session-projection"
                "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"

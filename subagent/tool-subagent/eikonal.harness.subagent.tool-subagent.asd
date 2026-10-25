@@ -12,7 +12,7 @@ schema carries.
 The model-selection-enabled half is here too: `list-models.ts' is the
 `list_subagent_models' discovery tool, and `model-selection-settings.ts' is the
 Host settings service a Session samples.  A composition that asks for
-`modelSelectionSettings' therefore needs that service mounted in the Host scope, and
+`modelSelection' therefore needs that service mounted in the Host scope, and
 one that does not is refused at load rather than silently served a definition
 without selection.  `invariant.ts' is not ported, which is this checkout's
 convention for the `@deepseek-ai/dsh-invariants' companions."

@@ -2,8 +2,8 @@
 ;;;;
 ;;;; One package for the module, because upstream is one npm package with four
 ;;;; source files: `index.ts' registers the provider, `provider.ts' carries the
-;;;; provider class and the capped read, `network.ts' the public-address policy,
-;;;; and `policy.ts' the network-free URL and content-type policy.
+;;;; provider class and the capped read, and `policy.ts' the network-free URL and
+;;;; content-type policy.
 ;;;;
 ;;;; Two service names are imported rather than written with a package prefix,
 ;;;; because each is the symbol a context matches a service by and two packages
@@ -75,13 +75,4 @@
    #:classify-content-type
    #:parse-charset
    #:charset-encoding
-   ;; the public-address policy
-   #:public-address
-   #:make-public-address
-   #:public-address-p
-   #:public-address-address
-   #:public-address-family
-   #:is-public-ip-address
-   #:is-non-public-ip-literal
-   #:resolve-public-addresses
    #:system-resolver))

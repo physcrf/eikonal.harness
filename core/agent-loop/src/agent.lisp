@@ -132,6 +132,7 @@ and the logged configuration is handed over as it stands."
    ;; Whether this loop instance has appended its initial/resume request anchor.
    (request-header-logged :initform nil :accessor %agent-request-header-logged)
    ;; Surface generation at attachment or the preceding built request.
+   (step-tool-set :initform nil :accessor %agent-step-tool-set)
    (assistant-stream-revision :initform 0 :accessor %agent-stream-revision)
    (assistant-attempt-counter :initform 0 :accessor %agent-attempt-counter))
   (:documentation
@@ -165,13 +166,17 @@ POOL is the worker pool each parallel-safe tool group dispatches through; NIL
 means every call runs on the caller's own thread, which is what a driver built
 outside the factory gets.
 
-The last turn is read from the session's own turn-boundary projection, so a
-resumed session continues its numbering; an unregistered projection reads as no
-turn boundary, which is the zero a fresh session starts from."
-  (let* ((projections (cordis:context-get
-                       loop-ctx
-                       eikonal.harness.session.session-projection:+session-projections-service-name+))
-         (boundary (session-projection-registry-state-of projections session "turnBoundary"))
+The last turn is read from the session's own turn-boundary unit through the
+AgentRegistry that owns it, so a resumed session continues its numbering; a
+composition without that service reads no boundary, which is the zero a fresh
+session starts from."
+  (let* ((agents (cordis:context-get
+                  loop-ctx
+                  eikonal.harness.core.agent:+agents-service-name+))
+         ;; The registry owns the unit; a driver built outside a composition that
+         ;; mounts `agents' reads no boundary, which is the zero a fresh session
+         ;; starts from.
+         (boundary (and agents (agent-registry-turn-boundary-of agents session)))
          (agent (make-instance 'react-loop-agent
                                :id id
                                :options options
@@ -321,6 +326,7 @@ inbox insertion."
          ;; Reported failures and cancellation are contained at this boundary.
          (error () nil))
     (let ((phase (%agent-phase agent)))
+      (%clear-step-tool-set agent)
       (when (eq (getf phase :kind) :running)
         (let ((turn (getf phase :turn))
               (wake (getf phase :wake-requested)))
@@ -333,17 +339,46 @@ inbox insertion."
 ;;; One proposed step
 ;;; ---------------------------------------------------------------------------
 
+(defun %install-step-tool-set (agent set)
+  "Adopt SET as the admission the step about to run uses.
+
+The previous step's set is closed first: its batch has settled, and a late
+condition result must not revive a registration the step already approved."
+  (let ((previous (%agent-step-tool-set agent)))
+    (when previous
+      (resolved-tool-set-dispose previous)))
+  (setf (%agent-step-tool-set agent) set))
+
+(defun %clear-step-tool-set (agent)
+  "Close whatever admission the last step installed."
+  (let ((set (%agent-step-tool-set agent)))
+    (when set
+      (resolved-tool-set-dispose set)
+      (setf (%agent-step-tool-set agent) nil))))
+
 (defun %pre-step (agent target turn step)
   "Claim one step's input and assemble the prompt and context it enters with."
   (unless (eq (getf (%agent-phase agent) :kind) :running)
     (error 'agent-phase-error :id (agent-id agent) :site "pre-step"))
   (let* ((signal (getf (%agent-phase agent) :signal))
-         (claimed (inbox-claim (agent-inbox agent) target turn))
+         (options (agent-options agent))
+         (selection (list :provider (agent-options-provider options)
+                          :model (agent-options-model options)))
+         ;; Resolved before the prompt is assembled: the declarations a step sees
+         ;; are the ones its admission admits, which is what makes a conditional
+         ;; tool absent from the request rather than merely refused at dispatch.
+         (tool-set (tool-runtime-resolve
+                    (cordis:context-get (%agent-loop-ctx agent) +tool-runtime-service-name+)
+                    (list :agent agent :model-selection selection :signal signal)))
+         (claimed (progn (%install-step-tool-set agent tool-set)
+                         (inbox-claim (agent-inbox agent) target turn)))
          (assembly (system-prompt-assemble
                     (cordis:context-get (%agent-loop-ctx agent)
                                         eikonal.harness.core.system-prompt:+system-prompt-service-name+)
                     (%agent-loop-ctx agent)
-                    (assemble-context-for agent signal turn step))))
+                    (assemble-context-for agent signal turn step
+                                          :tool-set tool-set
+                                          :model-selection selection))))
     (%throw-if-aborted signal)
     (let* ((sections (render-context-sections assembly))
            (context (runtime-context-projection-project
@@ -632,7 +667,8 @@ inbox insertion."
                                                             (length (inbox-next-step
                                                                      (agent-inbox agent)))
                                                             0 (vector context)))
-                                            (%agent-dispatch-pool agent))))
+                                            (%agent-dispatch-pool agent)
+                                            (%agent-step-tool-set agent))))
                               (return-from %step
                                 (if (getf outcome :concluded)
                                     (list :kind :completed)

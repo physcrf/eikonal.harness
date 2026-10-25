@@ -11,7 +11,7 @@
 ;;;;
 ;;;; The model-selection-enabled half is `list-models.lisp' (the discovery tool)
 ;;;; and `model-selection-settings.lisp' (the Host preference service): a
-;;;; composition that states `modelSelectionSettings' must also mount that service
+;;;; composition that states `modelSelection' must also mount that service
 ;;;; in its Host scope, and one that states it without the service is refused at
 ;;;; load.  The policy plumbing — the durable projection, the request resolution,
 ;;;; and the route preflight — is what both halves share.

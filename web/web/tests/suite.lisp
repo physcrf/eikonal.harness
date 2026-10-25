@@ -187,6 +187,27 @@ A different condition, or one with another code, answers NIL so the case fails."
 ;;; Execution resolution
 ;;; ---------------------------------------------------------------------------
 
+(test a-provider-without-an-opinion-is-ready
+  (multiple-value-bind (ctx web) (mount-web)
+    (web-runtime-register-fetch-provider
+     web ctx
+     (make-instance 'scripted-fetch-provider
+                    :id "http" :available t
+                    :fetch (lambda (request signal)
+                             (declare (ignore request signal))
+                             nil)))
+    ;; Selection succeeds, and the provider has no readiness method of its own, so
+    ;; the shipped default admits it.
+    (is (eq t (web-runtime-fetch-ready-p web nil)))
+    (is (eq t (web-runtime-search-ready-p web nil)))))
+
+(test a-selection-failure-is-ready-because-the-call-reports-it
+  (multiple-value-bind (ctx web) (mount-web)
+    (declare (ignore ctx))
+    ;; Nothing is registered: fetch() would answer WEB_PROVIDER_UNAVAILABLE, which
+    ;; is a better answer to the model than hiding the tool.
+    (is (eq t (web-runtime-fetch-ready-p web nil)))))
+
 (test signals-provider-unavailable-when-nothing-is-registered
   (multiple-value-bind (ctx web) (mount-web)
     (declare (ignore ctx))

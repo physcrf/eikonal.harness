@@ -9,7 +9,7 @@
                 #:scope-of
                 #:scope-ctx
                 #:scope-dispose)
-  (:import-from #:eikonal.harness.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent
                 #:+turn-boundary-projection-definition+)
   (:import-from #:eikonal.harness.session.session-projection
                 #:session-projection-registry

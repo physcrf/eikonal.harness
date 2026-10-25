@@ -133,19 +133,94 @@ explicitly.")
 ;;; The audit precondition
 ;;; ---------------------------------------------------------------------------
 
-(defun %has-open-turn (session)
-  "Whether SESSION's log currently sits inside an open turn.
+(defparameter +approval-state-schema+
+  (schemastery:schema-object
+   (list :policy (schemastery:schema-union
+                  (list (schemastery:schema-const "ask")
+                        (schemastery:schema-const "never")
+                        (schemastery:schema-const nil)))
+         :turn-open (schemastery:schema-boolean)))
+  "The approval state: the session's override (or NIL) and whether a turn is open.
 
-A `:TURN/START' not yet closed by a `:TURN/END'.  The audit pair must be
-turn-enclosed: the turn is the durable log's commit/replay boundary, so a bare
-event appended between turns is indistinguishable from a crash tail and silently
-dropped on reload."
-  (loop for seq from (1- (session-next-seq session)) downto 0
-        for type = (let ((event (session-at session seq)))
-                     (and event (event-type event)))
-        do (cond ((eq type :turn/start) (return t))
-                 ((eq type :turn/end) (return nil)))
-        finally (return nil)))
+The policy is stored as the WIRE string the original's `'ask' | 'never'` enum is,
+not as this port's keyword: the state is persisted to the projection cache and read
+back through JSON, where a keyword round-trips as its name.  A keyword-constrained
+schema would therefore reject every restored row; POLICY-WIRE / POLICY-KEYWORD do
+the conversion at the boundary instead.
+
+The turn flag mirrors the agent registry's enclosure without requiring that
+service, which is why the fold owns a copy of it.")
+
+(defun policy-wire (policy)
+  "POLICY as the string its state and wire forms carry, or NIL.
+
+Accepts this port's keyword and the wire string, because a log replayed from a
+resumed session carries the string the durable event was written with."
+  (cond ((null policy) nil)
+        ((keywordp policy) (string-downcase (symbol-name policy)))
+        ((stringp policy) (string-downcase policy))
+        (t nil)))
+
+(defun policy-keyword (value)
+  "VALUE as this port's policy keyword, or NIL when nothing is recorded.
+
+Accepts the stored string, so a restored row and a folded one read alike."
+  (cond ((null value) nil)
+        ((keywordp value) value)
+        ((stringp value)
+         (find-symbol (string-upcase value) :keyword))
+        (t nil)))
+
+(defun %approval-state-apply (state event)
+  "Fold one committed EVENT into STATE, answering the same reference when unchanged.
+
+Unchanged references are what suppress downstream work, so a policy event that
+repeats the current policy and a turn boundary that is already in the requested
+position both answer STATE itself."
+  (case (event-type event)
+    (:approval/policy
+     (let ((policy (policy-wire (getf (event-data event) :policy))))
+       (if (equal (getf state :policy) policy)
+           state
+           (list :policy policy :turn-open (getf state :turn-open)))))
+    (:turn/start
+     (if (getf state :turn-open)
+         state
+         (list :policy (getf state :policy) :turn-open t)))
+    (:turn/end
+     (if (getf state :turn-open)
+         (list :policy (getf state :policy) :turn-open nil)
+         state))
+    (otherwise state)))
+
+(defparameter +approval-state-projection-definition+
+  (make-projection-definition
+   :key "approvalState"
+   :state-schema +approval-state-schema+
+   :init (lambda (header inherited)
+           (declare (ignore header inherited))
+           (list :policy nil :turn-open nil))
+   :apply #'%approval-state-apply
+   :state-version 1)
+  "The host projection of the approval policy and the turn enclosure.
+
+Host-only: no client view is declared, because the policy reaches clients through
+the runtime-context snapshot and the switch notices instead.  The state version is
+what tells a stored checkpoint whether its policy and turn flag were folded the
+same way.")
+
+(defun %state-of (service session)
+  "SERVICE's folded approval state for SESSION: its policy override and turn enclosure.
+
+The unit is the durable log's fold, so it answers exactly what a backward scan
+would: the last `:approval/policy' and whether a `:turn/start' is still open.  It
+is the service's own registration — consumers read the policy through
+APPROVAL-SERVICE-OVERRIDE-OF or through the service's decisions, never by scanning
+the log behind the owner's back.
+
+A session the unit has not seen folds the whole log on first read, which is what
+makes a resumed session answer its recovered policy without an activation step."
+  (projection-handle-state-of (%state-handle service) session))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The policy write path
@@ -193,7 +268,8 @@ entry, which is what the original's `?? \'\'' does."
 ;;; ---------------------------------------------------------------------------
 
 (cordis:defservice approval-service (cordis:service)
-    ()
+    ((state-handle :initform nil :accessor %state-handle))
+  :inject (list +session-projections-service-name+)
   :provide +approval-service-name+
   :config #'validate-config
   :documentation
@@ -203,15 +279,21 @@ Applies the session policy before answerers and logs every ask/outcome pair to
 the requesting session.  It exposes deterministic policy changes to the model
 through the runtime-context snapshot and switch notices.
 
-The prompt registry is an optional injection, because a deployment may answer
-approval requests without ever rendering the policy.")
+The projection registry is a required injection: the service owns the
+`approvalState' unit, which carries the policy override and the turn enclosure the
+audit pair depends on.  The prompt registry stays optional, because a deployment
+may answer approval requests without ever rendering the policy.")
 
 (defmethod initialize-instance :after ((service approval-service) &key &allow-other-keys)
   "Join the runtime-context snapshot whenever a prompt registry is present.
 
 The complete current value travels after retained history, so switching policy
 does not rewrite the stable system-prompt cache prefix."
-  (let ((ctx (cordis:service-ctx service)))
+  (let* ((ctx (cordis:service-ctx service))
+         (projections (cordis:context-get ctx +session-projections-service-name+)))
+    (setf (%state-handle service)
+          (session-projection-registry-register projections ctx
+                                                +approval-state-projection-definition+))
     (cordis:context-inject
      ctx (list +system-prompt-service-name+)
      (lambda (scope config)
@@ -226,13 +308,9 @@ does not rewrite the stable system-prompt cache prefix."
 (defun approval-service-override-of (service session)
   "Read SESSION's override without applying the configured default.
 
-Answers the last logged policy, or NIL without one — the original's `undefined',
+Answers the projected policy, or NIL without one — the original's `undefined',
 which is also how this port spells an absent member."
-  (declare (ignore service))
-  (loop for seq from (1- (session-next-seq session)) downto 0
-        for event = (session-at session seq)
-        when (and event (eq (event-type event) :approval/policy))
-          return (getf (event-data event) :policy)))
+  (policy-keyword (getf (%state-of service session) :policy)))
 
 (defun %effective-policy (service session)
   "SESSION's effective policy: its own override, else the configured default.
@@ -315,7 +393,7 @@ matching audit event.
 Answers the closed outcome; `:ALLOWED-ONCE' is the only grant."
   (let* ((agent (getf request :agent))
          (session (agent-session agent)))
-    (unless (%has-open-turn session)
+    (unless (getf (%state-of service session) :turn-open)
       (error (concatenate 'string
                           "approval.request() outside an open turn: the approval/asked + "
                           "approval/decided audit pair must be turn-enclosed (a bare event "

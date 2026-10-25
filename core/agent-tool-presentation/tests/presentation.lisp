@@ -26,11 +26,15 @@
     (is (contains "echo" (section-text ctx "tools:sdk" coded-agent)))
     (is (equal (list "echo") (assembly-tool-names ctx plain-agent)))))
 
-(test presents-both-forms-when-asked-for-both
-  (let* ((ctx (host))
-         (both (mount-row ctx (list :mode :both))))
-    (is (equal (list "echo" +run-code-name+)
-               (assembly-tool-names ctx (getf both :agent))))))
+(test refuses-the-retired-mixed-mode
+  ;; 0.2.1 removed `both': a presentation is native or collapsed, so the row's
+  ;; schema refuses the intermediate value at mount instead of rendering it.
+  (let ((ctx (host)))
+    (handler-case
+        (progn (mount-row ctx (list :mode :both))
+               (fail "the retired mode should have been refused"))
+      (error (condition)
+        (is (search "expected NATIVE | PTC" (princ-to-string condition)))))))
 
 (test restores-the-deployment-default-when-the-agent-unloads
   (let* ((ctx (host))

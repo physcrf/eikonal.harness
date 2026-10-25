@@ -51,7 +51,13 @@
 ;;;;     already (cordis-timer's `sb-ext:make-timer' is the deliberate
 ;;;;     precedent), so the mutex is spelled `sb-thread'.
 
-(in-package #:eikonal.harness.core.agent-loop)
+(in-package #:eikonal.harness.core.tools)
+
+(defparameter +default-max-parallel-tool-calls+ 10
+  "The group cap a deployment gets when it configures none.
+
+The agent loop's configuration states it (`maxParallelToolCalls'), and the pool
+reads it through a thunk so a committed settings change caps the next group.")
 
 (defparameter +dispatch-carriers+
   ;; Spelled with its home package because the variable is private to
@@ -97,7 +103,7 @@ parallel tool never pays for a thread."
   ;; next group without rebuilding the pool.
   (timeout nil :type (or null function))
   (carriers +dispatch-carriers+ :type list)
-  (lock (eikonal.harness.threads:make-mutex :name "dsh agent-loop dispatch pool") :read-only t)
+  (lock (eikonal.harness.threads:make-mutex :name "dsh tools dispatch pool") :read-only t)
   (kernel nil))
 
 (defun make-dispatch-pool (&key limit timeout (carriers +dispatch-carriers+))

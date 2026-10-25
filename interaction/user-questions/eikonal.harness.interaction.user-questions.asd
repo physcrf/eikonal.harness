@@ -16,6 +16,7 @@ the deviations."
   :license "MIT"
   :depends-on ("cordis"
                "eikonal.harness.core.agent"
+               "eikonal.harness.session.session-projection"
                "eikonal.harness.core.scope"
                "eikonal.harness.llm.llm"
                "eikonal.harness.util.timeout")

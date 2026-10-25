@@ -1,10 +1,7 @@
-;;;; constants.lisp --- shared agent-loop scheduler defaults
+;;;; constants.lisp --- the scheduler default, re-exported from the tool layer
 ;;;;
-;;;; Port of @deepseek-ai/dsh-agent-loop (src/constants.ts).  One value, and it is
-;;;; read from three places: the service's own config default, the settings
-;;;; section's schema default, and the scheduler cap's resolution.
-
-(in-package #:eikonal.harness.core.agent-loop)
-
-(defparameter +default-max-parallel-tool-calls+ 10
-  "Default maximum in-flight parallel-safe calls per agent step.")
+;;;; Port of @deepseek-ai/dsh-agent-loop (src/constants.ts).  The value moved to
+;;;; EIKONAL.HARNESS.CORE.TOOLS with the pool it bounds (DISPATCH-POOL.LISP); this
+;;;; file stays so the loop's config default, its settings schema, and the cap's
+;;;; resolution read one imported name rather than three spellings. This file has
+;;;; no forms: the import in PACKAGE.LISP is the whole definition.

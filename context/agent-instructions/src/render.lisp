@@ -319,8 +319,8 @@
 ;;; The public renderers
 ;;; ---------------------------------------------------------------------------
 
-(defun render-agent-instruction-set (files options)
-  "Render a baseline together with the exact source files represented in it.
+(defun %render-one-instruction-chain (files options)
+  "Render FILES as ONE chain: the pre-0.2.1 single-budget behavior.
 
 FILES is ordered from broadest to most specific.  OPTIONS is a plist of `:MAX-BYTES'
 and optionally `:REPLACE-PREVIOUS-BASELINE'.  Answers `(:RENDERED … :INCLUDED …)'."
@@ -330,6 +330,54 @@ and optionally `:REPLACE-PREVIOUS-BASELINE'.  Answers `(:RENDERED … :INCLUDED 
                           :omitted (getf context :omitted)
                           :truncated (getf context :truncated))
           :included (getf context :represented))))
+
+(defun %instruction-chain-groups (files)
+  "FILES grouped by their `:CHAIN', in first-appearance order.
+
+A file without a chain belongs to the one unnamed chain, which is what every caller
+that hands the renderer a bare list expects.  Discovery tags its two sources, so the
+baseline arrives as a user-global chain followed by a project chain."
+  (let ((order '())
+        (table (make-hash-table :test #'equal)))
+    (dolist (file files)
+      (let ((chain (or (getf file :chain) :default)))
+        (unless (gethash chain table)
+          (setf (gethash chain table) '())
+          (push chain order))
+        (setf (gethash chain table) (append (gethash chain table) (list file)))))
+    (loop for chain in (nreverse order)
+          collect (list :chain chain :files (gethash chain table)))))
+
+(defun render-agent-instruction-set (files options)
+  "Render a baseline together with the exact source files represented in it.
+
+FILES is ordered from broadest to most specific.  OPTIONS is a plist of `:MAX-BYTES'
+and optionally `:REPLACE-PREVIOUS-BASELINE'.  Answers `(:RENDERED … :INCLUDED …)'.
+
+The budget applies to EACH instruction chain separately, which is 0.2.1-rc.2's
+behavior: a user-global file and a project file can each spend `:MAX-BYTES', so a
+baseline holding both may reach twice the configured size.  Budgeting the union
+would let a large project chain starve the user-global one — or, worse, silently
+drop the operator's own file because the repository happened to be verbose."
+  (let ((groups (%instruction-chain-groups files)))
+    (if (<= (length groups) 1)
+        (%render-one-instruction-chain files options)
+        (let ((texts '())
+              (included '())
+              (omitted '())
+              (truncated '()))
+          (dolist (group groups)
+            (let* ((one (%render-one-instruction-chain (getf group :files) options))
+                   (rendered (getf one :rendered)))
+              (unless (string= "" (getf rendered :text))
+                (push (getf rendered :text) texts))
+              (setf omitted (append omitted (getf rendered :omitted))
+                    truncated (append truncated (getf rendered :truncated))
+                    included (append included (getf one :included)))))
+          (list :rendered (list :text (format nil "~{~a~^~%~%~}" (nreverse texts))
+                                :omitted omitted
+                                :truncated truncated)
+                :included included)))))
 
 (defun render-agent-instructions (files options)
   "Render the baseline instruction chain with deterministic precedence budgeting."

@@ -83,7 +83,27 @@
                 #:session-projection-registry-register
                 #:session-projection-registry-state-of)
   (:import-from #:eikonal.harness.core.tools
+                #:+default-max-parallel-tool-calls+
                 #:+tool-runtime-service-name+
+                #:dispatch-pool
+                #:dispatch-pool-dispose
+                #:dispatch-pool-receive
+                #:dispatch-pool-timeout-seconds
+                #:dispatch-pool-try-receive
+                #:dump-all-thread-backtraces
+                #:dispatch-timeout-error
+                #:dispatch-timeout-error-call-ids
+                #:dispatch-timeout-error-seconds
+                #:execute-tool-batch
+                #:make-dispatch-pool
+                #:resolved-tool-set-dispose
+                #:tool-runtime-resolve
+                #:tool-executor-execute
+                #:tool-executor-unavailable-error
+                #:tool-runtime-executor
+                #:uncommitted-tool-calls-error
+                #:*dispatch-timeout-seconds*
+                #:*dump-thread-backtraces-on-timeout*
                 #:tool-result
                 #:tool-result-from-plist
                 #:tool-result-content
@@ -123,6 +143,7 @@
   (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent
+                #:agent-registry-turn-boundary-of
                 #:agent-cancel
                 #:agent-ctx
                 #:agent-dispatch-emit
@@ -209,7 +230,6 @@
    #:+agent-loop-service-name+
    #:+agent-loop-settings-namespace+
    #:+configured-agent-identities-key+
-   #:+turn-boundary-projection-definition+
    #:agent-loop-service
    #:agent-loop-config
    #:agent-loop-create

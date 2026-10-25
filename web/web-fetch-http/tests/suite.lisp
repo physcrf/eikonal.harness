@@ -79,21 +79,11 @@
 (defvar *requests* '()
   "The requests the recording transport has been handed, most recent first.")
 
-(defvar *resolved-hosts* '()
-  "The hostnames the recording resolver has been asked for, most recent first.")
-
-(defun reset-requests () (setf *requests* '() *resolved-hosts* '()))
+(defun reset-requests () (setf *requests* '()))
 
 (defun recording-transport (response)
   "A transport answering RESPONSE and pushing each request onto *REQUESTS*."
   (lambda (request) (push request *requests*) response))
-
-(defun public-resolver (&optional (address "8.8.8.8") (family 4))
-  "A resolver answering one public ADDRESS of FAMILY, recording each hostname."
-  (lambda (hostname signal)
-    (declare (ignore signal))
-    (push hostname *resolved-hosts*)
-    (list (make-public-address :address address :family family))))
 
 (defun last-request () (first *requests*))
 
@@ -130,13 +120,9 @@
 (defun provider (&rest overrides)
   "A provider over the fixture options, with OVERRIDES applied.
 
-A public resolver is filled in unless the caller states one, so a fixture never
-reaches the network; a case that needs the real resolution passes
-`#'resolve-public-addresses' explicitly."
-  (let ((opts (apply #'options overrides)))
-    (unless (getf opts :resolve-addresses)
-      (setf (getf opts :resolve-addresses) (public-resolver)))
-    (make-http-fetch-provider opts)))
+There is no address resolver any more, so a fixture never reaches the network:
+the transport is always injected."
+  (make-http-fetch-provider (apply #'options overrides)))
 
 (defun run-fetch (provider url &optional signal)
   "Run one fetch of URL through PROVIDER."
@@ -187,159 +173,6 @@ reaches the network; a case that needs the real resolution passes
                     (lambda () (charset-encoding "not-a-charset")))))
 
 ;;; ---------------------------------------------------------------------------
-;;; Public-network policy
-;;; ---------------------------------------------------------------------------
-
-(test accepts-only-globally-reachable-unicast-addresses
-  (dolist (address '("8.8.8.8" "2001:4860:4860::8888" "::ffff:8.8.8.8"))
-    (is (is-public-ip-address address) address))
-  (dolist (address '("0.0.0.0"
-                     "10.0.0.1"
-                     "100.64.0.1"
-                     "127.0.0.1"
-                     "169.254.169.254"
-                     "192.0.2.1"
-                     "224.0.0.1"
-                     "255.255.255.255"
-                     ;; ipaddr.js's as112 and amt anycast /24s: not `unicast'
-                     ;; there, so the original refuses them too.
-                     "192.31.196.1"
-                     "192.52.193.1"
-                     "192.175.48.1"
-                     "::"
-                     "::1"
-                     "fe80::1"
-                     ;; fec0::/10 deprecated site-local: still used inside some
-                     ;; local networks, which is why it must not read as public.
-                     "fec0::1"
-                     "100::1"
-                     "fc00::1"
-                     "ff02::1"
-                     "::ffff:127.0.0.1"
-                     ;; rfc6145 (::ffff:0:0:0/96) is NOT the IPv4-mapped prefix.
-                     "::ffff:0:0:0"
-                     "64:ff9b::808:808"
-                     ;; 2001::/23 reserved, 5f00::/16 segment routing,
-                     ;; 3fff::/20 reserved, 2620:4f:8000::/48 as112-v6.
-                     "2001:2::1"
-                     "5f00::1"
-                     "3fff::1"
-                     "2620:4f:8000::1"
-                     "not-an-ip"))
-    (is (not (is-public-ip-address address)) address)))
-
-(test retains-one-fully-public-dns-answer-set
-  (reset-requests)
-  (let ((resolver (lambda (hostname signal)
-                    (declare (ignore hostname signal))
-                    (list (make-public-address :address "8.8.4.4" :family 4)
-                          (make-public-address :address "2001:4860:4860::8888" :family 6)))))
-    (let ((result (resolve-public-addresses "example.test" nil resolver)))
-      (is (= 2 (length result)))
-      (is (equal "8.8.4.4" (public-address-address (first result))))
-      (is (equal "2001:4860:4860::8888" (public-address-address (second result)))))))
-
-(test rejects-the-whole-dns-answer-set-when-one-address-is-not-public
-  (let ((resolver (lambda (hostname signal)
-                    (declare (ignore hostname signal))
-                    (list (make-public-address :address "8.8.8.8" :family 4)
-                          (make-public-address :address "127.0.0.1" :family 4)))))
-    (is (signals-code "WEB_BLOCKED_URL"
-                      (lambda () (resolve-public-addresses "rebinding.test" nil resolver))))))
-
-(test rejects-empty-and-invalid-resolver-results
-  (is (signals-code "WEB_PROVIDER_ERROR"
-                    (lambda () (resolve-public-addresses "empty.test" nil
-                                                         (lambda (hostname signal)
-                                                           (declare (ignore hostname signal))
-                                                           '())))))
-  (is (signals-code "WEB_PROVIDER_ERROR"
-                    (lambda () (resolve-public-addresses "family.test" nil
-                                                         (lambda (hostname signal)
-                                                           (declare (ignore hostname signal))
-                                                           (list (make-public-address :address "8.8.8.8" :family 0)))))))
-  (is (signals-code "WEB_PROVIDER_ERROR"
-                    (lambda () (resolve-public-addresses "mismatch.test" nil
-                                                         (lambda (hostname signal)
-                                                           (declare (ignore hostname signal))
-                                                           (list (make-public-address :address "::1" :family 4))))))))
-
-(test validates-bracketed-ipv6-literals-after-checking-for-an-active-dns64-prefix
-  (reset-requests)
-  (let ((resolver (lambda (hostname signal)
-                    (declare (ignore signal))
-                    (push hostname *resolved-hosts*)
-                    (list (make-public-address :address "192.0.0.170" :family 4)))))
-    (let ((result (resolve-public-addresses "[2001:4860:4860::8888]" nil resolver)))
-      (is (= 1 (length result)))
-      (is (equal "2001:4860:4860::8888" (public-address-address (first result)))))
-    (is (equal '("ipv4only.arpa") *resolved-hosts*))))
-
-(test rejects-a-network-specific-nat64-address-that-translates-to-private-ipv4
-  (let ((resolver (lambda (hostname signal)
-                    (declare (ignore signal))
-                    (if (string= hostname "ipv4only.arpa")
-                        (list (make-public-address :address "2001:4860:64:64::c000:aa" :family 6))
-                        (list (make-public-address :address "2001:4860:64:64::7f00:1" :family 6))))))
-    (is (signals-code "WEB_BLOCKED_URL"
-                      (lambda () (resolve-public-addresses "nat64.test" nil resolver))))))
-
-(test accepts-a-network-specific-nat64-address-that-translates-to-public-ipv4
-  (let ((resolver (lambda (hostname signal)
-                    (declare (ignore signal))
-                    (if (string= hostname "ipv4only.arpa")
-                        (list (make-public-address :address "2001:4860:64:64::c000:aa" :family 6))
-                        (list (make-public-address :address "2001:4860:64:64::808:808" :family 6))))))
-    (let ((result (resolve-public-addresses "nat64.test" nil resolver)))
-      (is (= 1 (length result)))
-      (is (equal "2001:4860:64:64::808:808" (public-address-address (first result)))))))
-
-(test deduplicates-discovered-prefixes-and-ignores-addresses-outside-their-layout
-  (let ((resolver (lambda (hostname signal)
-                    (declare (ignore signal))
-                    (if (string= hostname "ipv4only.arpa")
-                        (list (make-public-address :address "2001:4860:64:64::c000:aa" :family 6)
-                              (make-public-address :address "2001:4860:64:64::c000:ab" :family 6)
-                              (make-public-address :address "2001:4860:64:64:c0:0:aa00:0" :family 6))
-                        (list (make-public-address :address "2001:4860:65:64::808:808" :family 6)
-                              (make-public-address :address "2001:4860:64:64:100::1" :family 6))))))
-    (let ((result (resolve-public-addresses "native-v6.test" nil resolver)))
-      (is (= 2 (length result)))
-      (is (equal "2001:4860:65:64::808:808" (public-address-address (first result))))
-      (is (equal "2001:4860:64:64:100::1" (public-address-address (second result)))))))
-
-(test stops-waiting-for-dns-when-the-request-is-aborted
-  (let ((signal (make-abort-signal)))
-    (abort-signal-abort signal (make-condition 'simple-error :format-control "already stopped"))
-    (is (signals-code "WEB_ABORTED"
-                      (lambda () (resolve-public-addresses "slow.test" signal
-                                                           (public-resolver))))))
-  (let* ((signal (make-abort-signal))
-         (resolver (lambda (hostname signal)
-                     (declare (ignore hostname))
-                     (abort-signal-abort signal (make-condition 'simple-error
-                                                                :format-control "stop"))
-                     '())))
-    (is (signals-code "WEB_ABORTED"
-                      (lambda () (resolve-public-addresses "slow.test" signal resolver))))))
-
-(test propagates-resolver-failures
-  (let ((condition (signalled-error
-                    (lambda ()
-                      (resolve-public-addresses
-                       "broken.test" nil
-                       (lambda (hostname signal)
-                         (declare (ignore hostname signal))
-                         (error "dns failed")))))))
-    (is (search "dns failed" (princ-to-string condition)))))
-
-(test reads-an-ipv4-mapped-literal-as-non-public-without-asking-the-network
-  (is (is-non-public-ip-literal "[::ffff:7f00:1]"))
-  (is (is-non-public-ip-literal "[::1]"))
-  (is (not (is-non-public-ip-literal "[::ffff:808:808]")))
-  (is (not (is-non-public-ip-literal "example.com"))))
-
-;;; ---------------------------------------------------------------------------
 ;;; Provider success
 ;;; ---------------------------------------------------------------------------
 
@@ -359,13 +192,6 @@ reaches the network; a case that needs the real resolution passes
     (let ((result (run-fetch p "http://example.test/")))
       (is (eq :html (web-fetch-body-kind (web-fetch-result-body result))))
       (is (equal "<h1>hi</h1>" (web-fetch-body-content (web-fetch-result-body result)))))))
-
-(test uses-an-explicitly-injected-validated-address-resolver
-  (reset-requests)
-  (let ((p (provider :fetch (recording-transport (response :body "ok")))))
-    (let ((result (run-fetch p "http://example.test/page")))
-      (is (= 200 (web-fetch-result-status-code result))))
-    (is (equal '("example.test") *resolved-hosts*))))
 
 (test sends-the-configured-user-agent-and-accept-header
   (reset-requests)
@@ -466,13 +292,6 @@ reaches the network; a case that needs the real resolution passes
 ;;; ---------------------------------------------------------------------------
 ;;; Invalid URLs and abort
 ;;; ---------------------------------------------------------------------------
-
-(test blocks-a-loopback-destination-before-opening-a-connection
-  (reset-requests)
-  (let ((p (provider :resolve-addresses #'resolve-public-addresses
-                     :fetch (recording-transport (response :body "x")))))
-    (is (signals-code "WEB_BLOCKED_URL" (lambda () (run-fetch p "http://127.0.0.1/"))))
-    (is (null *requests*))))
 
 (test rejects-a-non-http-scheme-before-any-network-access
   (reset-requests)

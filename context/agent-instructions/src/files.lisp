@@ -170,7 +170,8 @@ Answers CWD itself when no marker exists."
     (let* ((user-global (join-path dsh-home +user-global-file+))
            (probe (%stat-file user-global file-system signal)))
       (when (eq (getf probe :kind) :present)
-        (funcall add-file (list* :absolute-path user-global
+        (funcall add-file (list* :chain :user
+                                 :absolute-path user-global
                                  :display-path (%user-global-display-path dsh-home)
                                  (getf probe :info)))))
     (let* ((cwd (normalize-path (getf options :cwd)))
@@ -181,7 +182,9 @@ Answers CWD itself when no marker exists."
                                   (getf config :local-instruction-file-candidates)))
           (dolist (file (%all-existing-instruction-files dir project-root candidates
                                                          file-system signal))
-            (funcall add-file file)))))
+            ;; The chain tag is what makes the budget per chain: everything the
+            ;; project walk finds is the project chain, one budget for all of it.
+            (funcall add-file (list* :chain :project file))))))
     (nreverse files)))
 
 (defun discover-baseline-instruction-files (options)

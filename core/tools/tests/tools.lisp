@@ -575,7 +575,10 @@
 (defun asking (ctx outcome)
   "Mount the approval seam on CTX, answering every request with OUTCOME.
 
-OUTCOME is a keyword the service normalizes, or a function of the request."
+OUTCOME is a keyword the service normalizes, or a function of the request.  The
+service owns the `approvalState' projection unit and therefore requires the
+registry it sits on, so the seam mounts that first."
+  (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
   (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service '())
   (context-on ctx 'approval/request
               (lambda (request next)

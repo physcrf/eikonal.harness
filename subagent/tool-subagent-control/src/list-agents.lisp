@@ -37,14 +37,14 @@
                "you started, not to poll for completion — you are told when one finishes. Status comes from the live "
                "registry: running means the agent is working right now, idle means it is loaded but between turns "
                "(it may be waiting on agents it started), and ready means it exists only in storage — resumable, not "
-               "terminal, and not a result waiting to be collected; a `send_message` steers a running child at its nearest "
-               "step boundary or starts a turn for an idle or ready child, and a direct child remains a `send_message` "
+               "terminal, and not a result waiting to be collected; a message send steers a running child at its nearest "
+               "step boundary or starts a turn for an idle or ready child, and a direct child remains a message-send "
                "candidate in every status. The snapshot is not a delivery "
-               "promise — `send_message` performs the authoritative check and may still fail. Children that could "
+               "promise — the control tool performs the authoritative check and may still fail. Children that could "
                "not be read are reported as diagnostics instead of being silently dropped. Scope `descendants` "
                "walks the whole tree below you in stable pre-order, annotating each entry with its durable direct-parent "
-               "session id and depth. You may use `send_message` only for depth-1 entries; deeper entries are "
-               "candidates for `interrupt_agent` only.")
+               "session id and depth. Only depth-1 entries are message-send candidates; deeper entries are "
+               "interrupt candidates only.")
   "The tool's own description, which is where the model learns what a status means.")
 
 (defun resolve-list-agents-request (arguments)
@@ -135,7 +135,19 @@ always carries one and a children row never does."
                                  (json-object-field entry "reason")
                                  at))))))))
 
-(defun list-agents-tool-definition (ctx)
+(defparameter +list-agents-config-schema+
+  (schemastery:schema-object
+   (list :tool-name
+         (schemastery:schema-default (schemastery:schema-string) +list-agents-tool-name+)))
+  "A deployment's name for the discovery tool; the default is the original's.")
+
+(defun resolve-list-agents-tool-name (config)
+  "CONFIG's tool name, validated and defaulted, as a plist."
+  (list :tool-name (getf (schemastery:schema-validate +list-agents-config-schema+
+                                                      (or config '()))
+                         :tool-name)))
+
+(defun list-agents-tool-definition (ctx &optional (tool-name +list-agents-tool-name+))
   "The `list_agents' definition over CTX's subagent and agent services."
   (let ((child-properties
           (list "kind" (list "type" "string" "required" t "enum" (vector "child"))
@@ -153,7 +165,7 @@ always carries one and a children row never does."
                 "parent" (list "type" "string")
                 "depth" (list "type" "number"))))
     (define-tool
-      (list :name +list-agents-tool-name+
+      (list :name tool-name
             :description +list-agents-description+
             :parameters
             (list "scope"
@@ -195,21 +207,21 @@ always carries one and a children row never does."
                      (subagent-runtime-list-children runtime (agent-id parent) signal)
                      nil))))))))
 
-(defun apply-tool-subagent-list-agents (ctx)
-  "Register the `list_agents' tool on CTX.
+(defun apply-tool-subagent-list-agents (ctx &optional config)
+  "Register the discovery tool on CTX under CONFIG's name.
 
 Answers the registration, which the plugin's fiber owns."
   (tool-runtime-register (cordis:context-get ctx +tool-runtime-service-name+)
-                         ctx (list-agents-tool-definition ctx)))
+                         ctx (list-agents-tool-definition
+                              ctx (getf (resolve-list-agents-tool-name config) :tool-name))))
 
 (cordis:defplugin tool-subagent-list-agents
-    (:inject (list +tool-runtime-service-name+ +subagents-service-name+ +agents-service-name+))
+    (:inject (list +tool-runtime-service-name+ +subagents-service-name+ +agents-service-name+)
+     :config #'resolve-list-agents-tool-name)
     (ctx config)
-  "Register the `list_agents' discovery tool.
+  "Register the subagent discovery tool.
 
 The injected services make activation conditional on the tool registry, the
 subagent service, and the live Agent registry — the last being what turns a
-durable row into a status.  The plugin takes no configuration, which is what the
-original's `apply(ctx)' states."
-  (declare (ignore config))
-  (apply-tool-subagent-list-agents ctx))
+durable row into a status.  The name defaults to the original's."
+  (apply-tool-subagent-list-agents ctx config))

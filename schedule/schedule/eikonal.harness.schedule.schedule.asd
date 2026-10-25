@@ -23,7 +23,8 @@ because this port carries no IANA database.  See log.md.
 Components load in the order PACKAGE, INPUT, FOLD, DECODE, WALL, CRON, DELIVERY, UPDATE, VIEW, RUNTIME, SERVICE."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cl-ppcre" "uiop" "eikonal.harness.util.values" "eikonal.harness.util.json")
+  :depends-on ("cl-ppcre" "uiop" "eikonal.harness.util.values" "eikonal.harness.util.json"
+               "eikonal.harness.util.time")
   :serial t
   :components ((:module "src"
                 :serial t

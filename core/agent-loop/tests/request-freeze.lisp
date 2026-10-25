@@ -254,15 +254,20 @@ from the store."
         (let ((session (agent-session agent)))
           (loop for index from 0 below 2
                 for request = (nth-served requests index)
-                do (is (eq (getf request :tools) (nth index (reverse schemas))))
+                ;; 0.2.1-rc.2 moved declarations out of the waterfall: the tools
+                ;; the listener tried to merge are dropped, so a harness with no
+                ;; registered tools carries none.
+                do (is (null (getf request :tools)))
+                   (is (not (eq (getf request :tools) (nth index (reverse schemas)))))
                    (unless registered
                      (is (eq (request-stop request) (nth index (reverse stops))))))
           ;; The header is unchanged across the two sends, so it was logged once.
           (is (= 1 (length (header-events session))))
-          ;; The logged header is a snapshot: it holds neither the assembled tool
-          ;; list nor the locally built stop list the request carried.
-          (is (not (eq (getf (session-request-header session) :tools)
-                       (getf (nth-served requests 0) :tools))))
+          ;; The logged header is a snapshot: its declaration list is the
+          ;; provider-derived one the requests carry, and the locally built stop
+          ;; list stays out of it.
+          (is (eq (getf (session-request-header session) :tools)
+                  (getf (nth-served requests 0) :tools)))
           (is (not (eq (getf (getf (session-request-header session) :config) :stop)
                        (request-stop (nth-served requests 0))))))))))
 

@@ -81,7 +81,7 @@
 
 (defun enabled-config ()
   "The composition every enabled case drives."
-  (list :provider "spawn" :model-selection-settings t))
+  (list :provider "spawn" :model-selection t))
 
 (test an-enabled-session-gets-selection-and-records-its-authority
   (with-tool-fixture (fixture :config (enabled-config)

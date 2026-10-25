@@ -47,7 +47,8 @@ RETIRED whether its declaration has unregistered."
    (bindings :initform (make-hash-table :test #'equal)
              :reader agent-preset-registry-bindings)
    (generations :initform (make-hash-table :test #'equal)
-                :reader agent-preset-registry-generations))
+                :reader agent-preset-registry-generations)
+   (projection-handle :initform nil :accessor agent-preset-registry-projection-handle))
   (:documentation
    "The registry of YAML-declared presets and the revisions Agents retain.
 
@@ -77,8 +78,9 @@ so a resumed or forked session reconstructs the preset it actually ran."
                            (cordis:context-get owner
                                                eikonal.harness.session.session-projection:+session-projections-service-name+))))
         (when projections
-          (eikonal.harness.session.session-projection:session-projection-registry-register
-           projections owner (agent-preset-projection-definition)))))
+          (setf (agent-preset-registry-projection-handle registry)
+                (eikonal.harness.session.session-projection:session-projection-registry-register
+                 projections owner (agent-preset-projection-definition))))))
     registry))
 
 ;;; ---------------------------------------------------------------------------
@@ -128,8 +130,9 @@ every construction path — a mounted service and a cold reader alike — agrees
                             eikonal.harness.session.session-projection:+session-projections-service-name+
                             :strict nil))))
         (when projections
-          (eikonal.harness.session.session-projection:session-projection-registry-register
-           projections ctx (agent-preset-projection-definition))))
+          (setf (agent-preset-registry-projection-handle service)
+                (eikonal.harness.session.session-projection:session-projection-registry-register
+                 projections ctx (agent-preset-projection-definition)))))
       ;; A committed selection is announced on the hosting context, which is what
       ;; a client watching the roster listens to.  The request is the service's own
       ;; subscription, so it lives and dies with the service's fiber.
@@ -448,6 +451,20 @@ cannot compose a session."
 ;;; ---------------------------------------------------------------------------
 ;;; Selection
 ;;; ---------------------------------------------------------------------------
+
+(defun agent-preset-registry-preset-for-session (registry session)
+  "The preset id SESSION is recorded as running, or NIL when none is recorded.
+
+Answers the `agentPreset' fold: the header's preset for a session that never
+switched, or the last committed selection.  A caller asks the owning service, so it
+never has to know the projection key, whether the unit is currently registered, or
+which plugin registered it — the retained handle folds on demand.
+
+This is the port's `ctx.agentPresets.presetForSession(session)'."
+  (let ((handle (agent-preset-registry-projection-handle registry)))
+    (and handle
+         (eikonal.harness.session.session-projection:projection-handle-state-of
+          handle session))))
 
 (defun selection-locked-p (boundary)
   "Whether a session's turn boundary has left the blank window.

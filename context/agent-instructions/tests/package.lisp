@@ -58,8 +58,9 @@
                 #:agent-events
                 #:agent-registry
                 #:agent-dispatch-waterfall)
+  (:import-from #:eikonal.harness.core.agent
+                #:+turn-boundary-projection-definition+)
   (:import-from #:eikonal.harness.core.agent-loop
-                #:+turn-boundary-projection-definition+
                 #:+agent-loop-service-name+)
   (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:mount-agent-loop-test-dependencies

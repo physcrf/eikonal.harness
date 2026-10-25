@@ -38,6 +38,7 @@ cancellation signal rather than merely naming its type.  The original's
                "eikonal.harness.terminal.terminal"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"
+               "eikonal.harness.session.session-projection"
                "cordis"
                "fiveam")
   :serial t

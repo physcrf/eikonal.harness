@@ -117,6 +117,7 @@
    #:agent-preset-registry-retain
    #:agent-preset-registry-release
    #:agent-preset-registry-select
+   #:agent-preset-registry-preset-for-session
    #:agent-preset-registry-bind
    #:agent-preset-registry-mount
    #:agent-preset-registry-compose-from

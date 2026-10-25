@@ -165,7 +165,8 @@ message."
 message at one token per four characters, which is enough to exercise every
 selection, retention, and shrink decision the ported cases make."))
 
-(defmethod token-meter-measure ((meter stub-token-meter) session)
+(defmethod token-meter-measure ((meter stub-token-meter) session &optional request-header)
+  (declare (ignore request-header))
   (let* ((nodes (surface-manager-nodes (session-surface session)))
          (priced (map 'vector
                       (lambda (seq)

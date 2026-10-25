@@ -483,11 +483,8 @@ The tool schema advertises the wire spelling — the model sends \"workspace-wri
 
 (defparameter +config-schema+
   (schemastery:schema-object
-   (list :mode (schemastery:schema-default
-                (schemastery:schema-union
-                 (mapcar (lambda (mode) (schemastery:schema-const mode))
-                         +tool-presentation-modes+))
-                :native)
+   (list ;; No `:mode': the execution form is the executor a composition mounts.
+         ;; 0.2.1-rc.3 removed the field and refuses it at load time.
          :max-parallel-sub-calls
          (schemastery:schema-default
           (schemastery:schema-min (schemastery:schema-natural) 1)
@@ -521,7 +518,8 @@ Loader's schema, so the bound has to hold on that path too."
 ;;; One scope's registry contribution
 ;;; ---------------------------------------------------------------------------
 
-(defstruct (%tool-layer (:constructor %make-tool-layer (scope tools restrictions guards mode)))
+(defstruct (%tool-layer (:constructor %make-tool-layer
+                                       (scope tools conditions restrictions guards mode)))
   "One scope's complete tool-registry contribution.
 
 TOOLS is a named table, so a duplicate name earns the diagnostic SCOPE deserves
@@ -529,9 +527,15 @@ and the undo removes exactly the insertion it made.  RESTRICTIONS and GUARDS are
 anonymous tables: two identical filters stay two registrations, each independently
 liftable.  MODE is the presentation this scope's agent declared for itself,
 shadowing the deployment default; one cell rather than an entry table, because two
-answers to \"which form does the model see\" is a contradiction, not a merge."
+answers to \"which form does the model see\" is a contradiction, not a merge.
+
+CONDITIONS holds the `when' of a registration that stated one, keyed by tool name.
+It lives beside TOOLS rather than inside the definition because availability is a
+property of the REGISTRATION — one agent's deployment may gate a tool while
+another mounts the same definition unconditionally."
   (scope nil)
   (tools nil)
+  (conditions nil)
   (restrictions nil)
   (guards nil)
   (mode nil))
@@ -546,6 +550,7 @@ answers to \"which form does the model see\" is a contradiction, not a merge."
               (if (null scope)
                   " (for a per-agent variant, register through that agent's `agent.ctx` instead)"
                   " in this scope"))))
+   (make-hash-table :test #'equal)
    (make-anonymous-entries)
    (make-anonymous-entries)
    nil))
@@ -786,6 +791,8 @@ the port's own signal, and the disposer is what reaches that quiescence."
      (content-projectors :initform nil :accessor %content-projectors)
      (canonical-results :initform nil :accessor %canonical-results)
      (layers :initform nil :accessor %layers)
+     (executor :initform nil :accessor %executor)
+     (executor-explicit :initform nil :accessor %executor-explicit)
      (default-mode :initform :native :accessor %default-mode)
      (max-parallel-sub-calls :initform 10 :accessor %max-parallel-sub-calls)
      ;; Per-deployment retry budget; see RECOVERY.LISP.  A global special keeps
@@ -877,7 +884,7 @@ once."
           (make-hash-table :test 'eq :weakness :key :synchronized t)
           (%canonical-results registry)
           (make-hash-table :test 'eq :weakness :key :synchronized t)
-          (%default-mode registry) (or (getf config :mode) :native)
+          (%default-mode registry) :native
           (%max-parallel-sub-calls registry)
           (%resolve-max-parallel-sub-calls (getf config :max-parallel-sub-calls))
           (%max-retry-attempts registry)
@@ -890,10 +897,13 @@ once."
                               ;; subscribing here sees every change.
                               (lambda () (cordis:context-emit ctx 'tools/change))))
     (system-prompt-tools prompts ctx
-                         (lambda (context) (wire-schemas registry (getf context :scope))))
-    (unless (eq (%default-mode registry) :native)
-      (system-prompt-section prompts ctx (collapse-section registry))
-      (system-prompt-section prompts ctx (sdk-section registry))))
+                         (lambda (context)
+                           (wire-schemas registry
+                                         (getf context :scope)
+                                         (getf context :tool-set)))))
+    ;; The PTC sections are registered by TOOL-RUNTIME-SET-EXECUTOR when a PTC
+    ;; executor is selected, not here: the composition states the execution form,
+    ;; and the registry follows it.
   nil)
 
 ;;; ---------------------------------------------------------------------------
@@ -1000,6 +1010,14 @@ renderer is refused at the same one place either way."
              :language (ptc-runtime-language runtime)
              :known (format nil "~{~s~^, ~}" (mapcar #'car +sdk-renderers+))))
     runtime))
+
+(defun tool-runtime-transport-schema (registry)
+  "The `run_code' transport's model-facing schema, built on first need.
+
+Exported for the PTC executor, which owns the decision to present the transport but
+not the transport itself: the factory lives here, beside the registry it closes
+over, and the executor asks for what it must declare."
+  (schema-of (require-ptc-transport registry) nil))
 
 (defun require-ptc-transport (registry)
   "The reserved `run_code' transport, built on first need.
@@ -1109,7 +1127,19 @@ answers through."
           (setf inherited (%alist-set inherited (car cell) (cdr cell))))))
     (let ((visible '())
           (known '())
+          (conditions (loop for name being the hash-keys
+                              of (%tool-layer-conditions (scoped-layers-global layers))
+                              using (hash-value when)
+                            collect (cons name when)))
           (restrictable (make-hash-table :test #'equal)))
+      ;; Merged with the same shadowing rule as the definitions: a nearer layer's
+      ;; registration decides whether the name is conditional, so re-registering a
+      ;; name without `when' clears an inherited gate instead of inheriting it.
+      (dolist (layer chain)
+        (unless (eq layer own)
+          (dolist (cell (named-entries-entries (%tool-layer-tools layer)))
+            (setf conditions (%alist-set conditions (car cell)
+                                         (gethash (car cell) (%tool-layer-conditions layer)))))))
       (dolist (cell inherited)
         (push (car cell) known)
         (setf (gethash (car cell) restrictable) t)
@@ -1123,7 +1153,9 @@ answers through."
       (when own
         (dolist (cell (named-entries-entries (%tool-layer-tools own)))
           (push (car cell) known)
-          (setf visible (%alist-set visible (car cell) (cdr cell)))))
+          (setf visible (%alist-set visible (car cell) (cdr cell)))
+          (setf conditions (%alist-set conditions (car cell)
+                                       (gethash (car cell) (%tool-layer-conditions own))))))
       ;; Presentation infrastructure is resolved last and outside capability
       ;; filtering.  Per scope: a native agent must not find `run_code' in its
       ;; dispatch table because some other agent presents it.
@@ -1131,6 +1163,7 @@ answers through."
         (setf visible (%alist-set visible +run-code-name+ (require-ptc-transport registry))))
       (list :visible visible
             :known-names (nreverse known)
+            :conditions conditions
             :restrictable-names restrictable))))
 
 (defun tool-runtime-get (registry name &optional scope)
@@ -1139,6 +1172,86 @@ answers through."
 Presenters pass the calling agent so the rendered card matches the definition
 that actually executed; an omitted scope is the global view."
   (cdr (assoc name (getf (view registry scope) :visible) :test #'equal)))
+
+;;; ---------------------------------------------------------------------------
+;;; Step admission
+;;; ---------------------------------------------------------------------------
+
+(defstruct (resolved-tool-set (:constructor %make-resolved-tool-set))
+  "One step's admitted registrations, shared by declarations and dispatch.
+
+DEFINITIONS is the frozen name-to-definition alist RESOLVE produced; CLOSED-P is
+set by DISPOSE once the step's batch has settled, after which VIEW answers nothing.
+REGISTRY is retained so VIEW can re-check that each admitted name is still the
+registration it admitted: a hot reload, an MCP reconnect, or a skill reload that
+re-registers a tool mid-step must fail that step's unstarted calls instead of
+running a body the step never approved.
+
+The port freezes the surface at RESOLVE time rather than re-deriving it per call,
+because there is no event loop interleaving registrations with a batch; the
+identity re-check in VIEW is what preserves the original's rule that a removed
+registration cannot be restored by a late condition result."
+  (registry nil)
+  (scope nil)
+  (definitions nil)
+  (closed-p nil))
+
+(defun tool-runtime-resolve (registry context)
+  "Resolve every conditional registration once for the step described by CONTEXT.
+
+CONTEXT states `:agent', `:model-selection', and `:signal'; that plist is what each
+registration's `when' receives.  Answers a RESOLVED-TOOL-SET holding the admitted
+names, or signals TOOL-ACTIVATION-ERROR when a condition fails — a failure ends the
+turn rather than silently dropping the tool.
+
+The port's cancellation is a polled signal rather than a thrown one, so this
+evaluates every condition; a step that observes an abort afterwards discards the set
+without dispatching.  Conditions are expected to be cheap synchronous predicates."
+  (let* ((agent (getf context :agent))
+         (cells (getf (view registry agent) :visible))
+         (conditions (getf (view registry agent) :conditions))
+         (admitted '()))
+    (dolist (cell cells)
+      (let* ((name (car cell))
+             (when (cdr (assoc name conditions :test #'equal))))
+        (when (or (null when)
+                  (handler-case (funcall when context)
+                    (error (cause)
+                      (error 'tool-activation-error :name name :cause cause))))
+          (push cell admitted))))
+    (%make-resolved-tool-set :registry registry
+                             :scope agent
+                             :definitions (nreverse admitted))))
+
+(defun resolved-tool-set-view (set scope)
+  "The registrations SET admits for SCOPE, after re-checking they still exist.
+
+Answers an alist, empty when SET is closed or when SCOPE is not the agent it was
+resolved for — admission is per-step and per-agent, never inherited."
+  (if (or (resolved-tool-set-closed-p set)
+          (not (eq scope (resolved-tool-set-scope set))))
+      '()
+      (let ((current (getf (view (resolved-tool-set-registry set) scope) :visible)))
+        (loop for cell in (resolved-tool-set-definitions set)
+              when (eq (cdr cell) (cdr (assoc (car cell) current :test #'equal)))
+                collect cell))))
+
+(defun resolved-tool-set-dispose (set)
+  "Close SET after its step's batch settles; later VIEW answers nothing."
+  (setf (resolved-tool-set-closed-p set) t)
+  nil)
+
+(defun tool-runtime-executable (registry name &optional scope tool-set)
+  "The definition a call may execute, or NIL when it must fail as an unknown tool.
+
+With a step's admitted SET, the set decides.  Without one, only an unconditional
+registration is executable: a conditional tool called outside a model step has no
+admission to run under, which is the original's `UNKNOWN_TOOL' answer."
+  (if (and tool-set (not (resolved-tool-set-closed-p tool-set)))
+      (cdr (assoc name (resolved-tool-set-view tool-set scope) :test #'equal))
+      (let ((conditions (getf (view registry scope) :conditions)))
+        (unless (cdr (assoc name conditions :test #'equal))
+          (tool-runtime-get registry name scope)))))
 
 (defun %collapses-p (registry name scope nested)
   "Whether the `ptc' collapse denies a MODEL-DIRECT call naming NAME.
@@ -1154,14 +1267,14 @@ executing another."
        (eq (mode-for registry scope) :ptc)
        (not (equal name +run-code-name+))))
 
-(defun resolve-execution (registry name scope nested)
+(defun resolve-execution (registry name scope nested &optional tool-set)
   "The definition that MAY EXECUTE for NAME, or NIL when the call must be rejected.
 
 The registry view is presentation-agnostic; here a model-direct call under `ptc'
 may only name the reserved transport, while a nested sub-dispatch may call any
 visible tool.  Denial surfaces as UNKNOWN_TOOL through the executor, which is what
 an absent definition does."
-  (let ((tool (tool-runtime-get registry name scope)))
+  (let ((tool (tool-runtime-executable registry name scope tool-set)))
     (when (and tool (not (%collapses-p registry name scope nested)))
       tool)))
 
@@ -1233,18 +1346,34 @@ SDK section is what a program calls the rest through."
        (remove-if (lambda (definition) (equal +run-code-name+ (%tool-name definition)))
                   (mapcar #'cdr (getf (view registry scope) :visible)))))
 
-(defun wire-schemas (registry &optional scope)
+(defun wire-schemas (registry &optional scope tool-set)
   "One scope's wire schemas and names, for prompt assembly and order validation.
+
+TOOL-SET, when given, is the step's admission: a condition that excluded a tool
+removes it from the declarations the model sees.  KNOWN-NAMES stays the whole
+visible surface, because it answers order validation rather than availability — a
+model naming an unadmitted tool must still be answered as an unknown tool, not as
+a malformed prompt.
 
 Restrictions do not make known tools invalid, but a mode collapse does: under
 `ptc' the only name the model may call is the transport, while `both' offers every
 known name plus it."
   (let* ((resolved (view registry scope))
+         (visible (if tool-set
+                      (resolved-tool-set-view tool-set scope)
+                      (getf resolved :visible)))
          (mode (mode-for registry scope))
          (known (getf resolved :known-names)))
     (if (eq mode :native)
-        (list :schemas (map 'vector (lambda (definition) (schema-of definition nil))
-                            (mapcar #'cdr (getf resolved :visible)))
+        ;; Declarations belong to the executor: the registry resolved what may be
+        ;; called, the executor says how to present it.  KNOWN-NAMES stays the
+        ;; registry's full surface, because order validation is about configuration
+        ;; rather than about this step's admission.
+        (list :schemas (getf (tool-executor-describe
+                              (or (tool-runtime-executor registry)
+                                  (error 'tool-executor-unavailable-error))
+                              (mapcar #'cdr visible))
+                             :schemas)
               :known-names known)
         (progn
           ;; The runtime language is validated BEFORE projecting: SCHEMA-OF reads
@@ -1253,7 +1382,7 @@ known name plus it."
           ;; the canonical assembly-time error.
           (require-ptc-runtime registry mode)
           (let ((schemas (map 'vector (lambda (definition) (schema-of definition nil))
-                              (mapcar #'cdr (getf resolved :visible)))))
+                              (mapcar #'cdr visible))))
             (if (eq mode :ptc)
                 (list :schemas (remove-if-not (lambda (schema) (equal +run-code-name+ (getf schema :name)))
                                               schemas)
@@ -1265,8 +1394,15 @@ known name plus it."
 ;;; Registration
 ;;; ---------------------------------------------------------------------------
 
-(defun tool-runtime-register (registry ctx definition)
+(defun tool-runtime-register (registry ctx definition &optional options)
   "Register DEFINITION through CTX, answering the exact disposer that removes it.
+
+OPTIONS may state `:WHEN', a predicate deciding whether this step's requests may
+call the tool.  It receives the activation plist `(:agent :model-selection
+:signal)' and is evaluated once per proposed step by TOOL-RUNTIME-RESOLVE; a
+registration without one is unconditional.  Availability is a property of the
+registration, not of the definition, because two deployments may mount the same
+definition under different gates.
 
 CTX decides the layer — the context-global one, or the one for CTX's scope — and
 owns the registration: the port's answer for the original's traceable `this.ctx`,
@@ -1293,10 +1429,20 @@ rather than at dispatch."
     ;; the moment a preset mounted.
     (when (equal name +run-code-name+)
       (error 'reserved-tool-name-error :name +run-code-name+))
-    (scoped-layers-effect (%layers registry) ctx
-                          (lambda (layer)
-                            (named-entries-insert (%tool-layer-tools layer) name definition))
-                          :label "tools.register()")))
+    (let ((when (getf options :when)))
+      (unless (or (null when) (functionp when))
+        (error 'tool-when-not-callable-error :name name))
+      (scoped-layers-effect (%layers registry) ctx
+                            (lambda (layer)
+                              (let ((undo (named-entries-insert
+                                           (%tool-layer-tools layer) name definition)))
+                                (when when
+                                  (setf (gethash name (%tool-layer-conditions layer)) when))
+                                (lambda ()
+                                  (when when
+                                    (remhash name (%tool-layer-conditions layer)))
+                                  (funcall undo))))
+                            :label "tools.register()"))))
 
 (defun tool-runtime-restrict (registry ctx filter)
   "Restrict global tools for CTX's scope, answering the exact lifting disposer.
@@ -1366,7 +1512,8 @@ Only an exact T is parallel; an unknown, hidden, undeclared, invalid, or throwin
 classifier is exclusive.  Fail-closed is the whole point: a tool that cannot say
 whether it tolerates overlap must not be overlapped."
   (let ((tool (resolve-execution registry (getf input :name) (getf input :agent)
-                                 (not (null (getf input :parent))))))
+                                 (not (null (getf input :parent)))
+                                 (getf input :tool-set))))
     (if (null tool)
         (list :kind :exclusive)
         (let ((classifier (%tool-is-concurrency-safe tool)))
@@ -1494,7 +1641,8 @@ success carries the one the body produced rather than a copy of it."
                                   (when (%stated-p result :additional-contexts)
                                     (list :additional-contexts (getf result :additional-contexts)))))
           (let ((tool (resolve-execution registry (getf exec :name) (getf exec :agent)
-                                         (not (null (getf exec :parent))))))
+                                         (not (null (getf exec :parent)))
+                                         (getf exec :tool-set))))
             (unless tool
               (error (make-tool-not-found-error (getf exec :name))))
             (let ((normalized (create-success-result registry exec tool (getf result :value))))
@@ -1588,7 +1736,7 @@ different failure."
          (agent (getf input :agent))
          (parent (getf input :parent))
          (signal (getf input :signal))
-         (visible (tool-runtime-get registry name agent))
+         (visible (tool-runtime-executable registry name agent (getf input :tool-set)))
          (collapsed (and visible (%collapses-p registry name agent (not (null parent)))))
          (deferred (make-array 4 :adjustable t :fill-pointer 0))
          ;; Every key is built here, so the two thunks below can be installed
@@ -1605,6 +1753,11 @@ different failure."
                              :signal signal)
                        (when agent (list :agent agent))
                        (when parent (list :parent parent))
+                       ;; The step's admission follows the call through every
+                       ;; later stage: dispatch re-checks it, and a name the step
+                       ;; never admitted must read as unknown rather than run.
+                       (when (getf input :tool-set)
+                         (list :tool-set (getf input :tool-set)))
                        (when (%stated-p input :schema) (list :schema (getf input :schema)))
                        (list :arguments nil
                              :defer-context nil
@@ -1741,7 +1894,8 @@ handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
     (setf (getf exec :signal) signal)
     (labels ((resolve-tool ()
                (or (resolve-execution registry (getf exec :name) (getf exec :agent)
-                                      (not (null (getf exec :parent))))
+                                      (not (null (getf exec :parent)))
+                                      (getf exec :tool-set))
                    (error (make-tool-not-found-error (getf exec :name)))))
              (succeed (tool value)
                (handler-case
@@ -1877,7 +2031,8 @@ the blocking decision supplied."
                (when (getf result :is-error)
                  (error 'post-execute-replaces-failed-value-error))
                (let ((tool (resolve-execution registry (getf exec :name) (getf exec :agent)
-                                               (not (null (getf exec :parent))))))
+                                               (not (null (getf exec :parent)))
+                                               (getf exec :tool-set))))
                  (unless tool
                    (error (make-tool-not-found-error (getf exec :name))))
                  (let ((replaced (create-success-result registry exec tool (getf decision :value))))

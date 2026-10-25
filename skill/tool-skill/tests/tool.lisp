@@ -55,6 +55,7 @@
 
 (test registers-the-skill-tool-and-removes-it-on-dispose
   (let ((ctx (cordis:make-context)))
+    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)

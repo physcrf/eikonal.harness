@@ -247,6 +247,47 @@
                  (text (call ctx "job_output"
                              (list "job_id" "bash-1" "wait" t "timeout_ms" 600000)))))))
 
+(test a-wait-yields-to-a-user-steer-queued-for-the-current-step
+  (let* ((handles (setup (list :wait-timeout-ms 30000 :max-wait-timeout-ms 30000)))
+         (ctx (getf handles :ctx)))
+    (multiple-value-bind (owner owner-fiber) (spawn-fake ctx "sess-1")
+      (declare (ignore owner-fiber))
+      (register-owner ctx owner)
+      (let* ((p (producer :owner owner :label "sleep 60"))
+             (id (job-registry-start (jobs-of ctx) (getf p :spec))))
+        ;; The user types while the model is waiting: a chat steer, queued for the
+        ;; current step rather than for a later turn.
+        (inbox-append (agent-inbox owner) :next-step
+                      (create-user-message (vector (list :type :text :text "wait, stop"))
+                                           (list :kind :user)))
+        (let* ((started (get-internal-real-time))
+               (result (call ctx "job_output"
+                             (list "job_id" id "wait" t "timeout_ms" 30000)
+                             owner))
+               (elapsed-ms (/ (- (get-internal-real-time) started)
+                              (/ internal-time-units-per-second 1000.0))))
+          (is (search "[status: running, user steered]" (text result)))
+          ;; It returned long before the deadline: the steer ended the wait.
+          (is (< elapsed-ms 5000))
+          (is (eq :running (job-snapshot-status (job-registry-get (jobs-of ctx) id owner)))))))))
+
+(test a-wait-ignores-input-queued-for-a-later-turn
+  (let* ((handles (setup (list :wait-timeout-ms 20 :max-wait-timeout-ms 20)))
+         (ctx (getf handles :ctx)))
+    (multiple-value-bind (owner owner-fiber) (spawn-fake ctx "sess-1")
+      (declare (ignore owner-fiber))
+      (register-owner ctx owner)
+      (let* ((p (producer :owner owner :label "sleep 60"))
+             (id (job-registry-start (jobs-of ctx) (getf p :spec))))
+        ;; A prompt for the NEXT turn is not a decision to stop waiting now.
+        (inbox-append (agent-inbox owner) :next-turn
+                      (create-user-message (vector (list :type :text :text "next please"))
+                                           (list :kind :user)))
+        (let ((result (call ctx "job_output"
+                            (list "job_id" id "wait" t "timeout_ms" 600000)
+                            owner)))
+          (is (string= (nl "(no new output)" "[status: running]") (text result))))))))
+
 (test rejects-an-empty-or-unknown-job-id-as-an-errored-result
   (let* ((handles (setup))
          (ctx (getf handles :ctx)))
@@ -451,6 +492,7 @@
   (let ((ctx (make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)
     (let* ((key-a (gensym "PRESET-A-"))
@@ -657,12 +699,65 @@
                                           'string
                                           "background job bash-1 (bash: pnpm test) finished "
                                           "[status: completed, exit code: 0]. "
-                                          "Read its output with job_output.")))
+                                          "No new output.")))
                      (getf message :content)))
           (is (eq :tool-jobs (getf source :kind)))
           (is (eq :notice (getf source :form)))
           (is (string= "bash pnpm test [status: completed, exit code: 0]"
                        (getf source :summary))))))))
+
+(test refuses-a-fractional-or-negative-inline-budget-at-load
+  (dolist (value (list -1 1.5))
+    (let* ((ctx (bare-context))
+           (fiber (context-plugin ctx 'tool-jobs
+                                  (list :inline-output-bytes value))))
+      (is (eq :failed (fiber-state fiber)))
+      ;; The schema refuses a negative count and the cross-field check refuses a
+      ;; fraction; both name the field.
+      (let ((message (string-downcase
+                      (handler-case (progn (fiber-await fiber) "")
+                        (error (condition) (princ-to-string condition))))))
+        (is (or (search "inlineoutputbytes" message)
+                (search "inline-output-bytes" message)))))))
+
+(test inlines-unread-output-and-claims-it-so-job-output-does-not-repeat-it
+  (let* ((handles (setup))
+         (ctx (getf handles :ctx)))
+    (multiple-value-bind (owner owner-fiber) (spawn-fake ctx "sess-1")
+      (declare (ignore owner-fiber))
+      (register-owner ctx owner)
+      (let* ((chunks (list "hello" ""))
+             (p (producer :owner owner
+                          :read-output (lambda () (if chunks (pop chunks) ""))))
+             (id (job-registry-start (jobs-of ctx) (getf p :spec))))
+        (settle-producer p (list :status :completed :detail "exit code: 0"))
+        (let* ((message (first (fake-injects owner)))
+               (notice (getf (aref (getf message :content) 0) :text)))
+          (is (search "finished [status: completed, exit code: 0]. Output:" notice))
+          (is (search "hello" notice))
+          (is (not (search "job_output" notice))))
+        ;; The notice carried it, so nothing is left for the read to repeat.
+        (is (equal "" (job-read-text (job-registry-read (jobs-of ctx) id owner))))))))
+
+(test leaves-output-for-job-output-when-it-does-not-fit-inline
+  (let* ((handles (setup))
+         (ctx (getf handles :ctx)))
+    (multiple-value-bind (owner owner-fiber) (spawn-fake ctx "sess-1")
+      (declare (ignore owner-fiber))
+      (register-owner ctx owner)
+      (let* ((chunks (list (repeat "y" 4096) ""))
+             (p (producer :owner owner
+                          :read-output (lambda () (if chunks (pop chunks) ""))))
+             (id (job-registry-start (jobs-of ctx) (getf p :spec))))
+        (settle-producer p (list :status :completed :detail "exit code: 0"))
+        (let* ((message (first (fake-injects owner)))
+               (notice (getf (aref (getf message :content) 0) :text)))
+          ;; Too large to inline: the collection line stands in, unbounded caller
+          ;; text stays out of the notice.
+          (is (search "Read its output with job_output." notice))
+          (is (null (search "yyyy" notice))))
+        ;; The peeked-but-not-inlined output is still readable.
+        (is (search "yyyy" (job-read-text (job-registry-read (jobs-of ctx) id owner))))))))
 
 (test preserves-job-ids-and-collection-guidance-in-bounded-completion-notices
   (let* ((handles (setup))

@@ -17,7 +17,9 @@
                 #:output-ring-earliest
                 #:output-ring-retained-bytes
                 #:job-registry-append-output
-                #:job-registry-read-output
+                #:job-registry-read
+                #:job-registry-peek-output
+                #:job-registry-claim-peeked-output
                 #:local-job-registry
                 #:+task-wait-timeout+
                 #:+default-max-concurrent-jobs-per-owner+

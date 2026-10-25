@@ -47,6 +47,13 @@
 (defparameter +web-search-max-queries+ 4
   "Default upper bound on concurrent searches in one tool call.")
 
+(defparameter +web-search-summary-max-chars+ 800
+  "Default cap on each source summary in `web_search' output, in characters.
+
+The cap includes the `…' that marks a cut, so a capped summary is never longer than
+the configured number.  `0' means no cap, which is the only value the original
+treats as \"off\".")
+
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the URL a source label needs
 ;;; ---------------------------------------------------------------------------
@@ -125,25 +132,37 @@ Answers the accepted queries as a list, or signals TOOL-WEB-INVALID-ARGUMENT-ERR
 ;;; Formatting
 ;;; ---------------------------------------------------------------------------
 
-(defun %source-line (source)
-  "One markdown source line: a link plus its snippet and date metadata."
+(defun %source-line (source max-chars)
+  "One markdown source line: a link plus its snippet and date metadata.
+
+MAX-CHARS caps the snippet, counting the `…' a cut adds; NIL or `0' leaves it
+whole."
   (let* ((url (%field source "url"))
          (label (%source-label url (%field source "title")))
          (snippet (%field source "snippet"))
          (published-at (%field source "publishedAt"))
          (meta '()))
     (when (and (stringp snippet) (plusp (length snippet)))
-      (setf meta (append meta (list snippet))))
+      (setf meta (append meta (list (%cap-snippet snippet max-chars)))))
     (when (and (stringp published-at) (plusp (length published-at)))
       (setf meta (append meta (list (format nil "(~a)" published-at)))))
     (format nil "- [~a](~a)~a" label url
             (if meta (format nil " — ~{~a~^ ~}" meta) ""))))
 
-(defun format-search-output (result)
+(defun %cap-snippet (snippet max-chars)
+  "SNIPPET shortened to MAX-CHARS characters, counting the `…' a cut adds.
+
+A cut keeps MAX-CHARS minus one characters and appends `…', so the answer is
+exactly the cap rather than one over it.  NIL and `0' leave SNIPPET alone."
+  (if (or (null max-chars) (zerop max-chars) (<= (length snippet) max-chars))
+      snippet
+      (concatenate 'string (subseq snippet 0 (max 0 (1- max-chars))) "…")))
+
+(defun format-search-output (result &key summary-max-chars)
   "Format one search result as the model-facing text block.
 
 RESULT is the tool's canonical value: a plist of `content' (optional),
-`sources', and `truncated'.  Answers the provider answer (when any), a markdown
+`sources', and `truncated'.  SUMMARY-MAX-CHARS caps each source's snippet.  Answers the provider answer (when any), a markdown
 source list with snippet and date metadata (or `No results found.'), a
 refine-the-query note when truncated, and the standing cite-your-sources
 instruction."
@@ -157,7 +176,8 @@ instruction."
         (setf parts (append parts
                             (list (format nil "Sources:~%~{~a~^~%~}"
                                           (loop for source across sources
-                                                collect (%source-line source))))))
+                                                collect (%source-line source
+                                                                      summary-max-chars))))))
         (when (or (null content) (zerop (length content)))
           (setf parts (append parts (list "No results found.")))))
     (when truncated
@@ -361,7 +381,7 @@ batch signal and re-signals the first failure."
                                 "publishedAt" (list "type" "string"))))
               "truncated" (list "type" "boolean" "required" t))))
 
-(defun %search-tool (ctx max-results max-queries timeout-ms)
+(defun %search-tool (ctx max-results max-queries timeout-ms summary-max-chars)
   "Build the registry-ready `web_search' definition bound to CTX."
   (let ((runtime (cordis:context-get ctx +web-service-name+)))
     (define-tool
@@ -379,7 +399,9 @@ batch signal and re-signals the first failure."
       :output (list :schema (%search-output-schema)
                     :render (lambda (args value)
                               (declare (ignore args))
-                              (vector (list :type :text :text (format-search-output value))))
+                              (vector (list :type :text :text (format-search-output
+                                                               value
+                                                               :summary-max-chars summary-max-chars))))
                     :presentation-meta (lambda (args value)
                                          (declare (ignore args))
                                          (search-meta-from-value value)))
@@ -398,7 +420,8 @@ batch signal and re-signals the first failure."
       :present-call #'present-search-call
       :present-result (lambda (args result) (present-search-result args result))))))
 
-(defun apply-web-search-tool (ctx max-results max-queries timeout-ms fetch-enabled)
+(defun apply-web-search-tool (ctx max-results max-queries timeout-ms fetch-enabled
+                              summary-max-chars)
   "Register the `web_search' tool and its scope-aware system-prompt guidance.
 
 CTX's `tools' and `systemPrompt' registries receive the registrations; both are
@@ -420,5 +443,6 @@ scope's restriction hides from being described to that scope."
                           (and fetch-enabled
                                (not (null (tool-runtime-get tools "web_fetch" scope))))))))))
     (tool-runtime-register tools ctx
-                           (%search-tool ctx max-results max-queries timeout-ms))
+                           (%search-tool ctx max-results max-queries timeout-ms
+                                         summary-max-chars))
     nil))

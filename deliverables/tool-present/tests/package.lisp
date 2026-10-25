@@ -45,7 +45,7 @@
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-register)
-  (:import-from #:eikonal.harness.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent
                 #:+turn-boundary-projection-definition+)
   (:import-from #:eikonal.harness.core.scope
                 #:create-scope

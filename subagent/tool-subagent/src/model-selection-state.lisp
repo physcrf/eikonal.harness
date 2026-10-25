@@ -83,8 +83,12 @@ Session whose durable decision is read.  Answers a detached route vector, or NIL
 for the fixed-route definition — which is also what an unregistered key answers,
 because the two are the same refusal to the caller."
   (multiple-value-bind (state registered)
-      (session-projection-registry-state-of projections session
-                                            +model-selection-policy-key+)
+      ;; A composition that mounts no registry cannot have recorded a policy, so
+      ;; the fixed route is the honest answer rather than a type error.
+      (if (null projections)
+          (values nil nil)
+          (session-projection-registry-state-of projections session
+                                                +model-selection-policy-key+))
     (when (and registered state (not (eq state 'cl:null)))
       (map 'vector #'copy-list state))))
 

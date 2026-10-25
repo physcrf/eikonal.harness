@@ -78,7 +78,13 @@ does not accept it."
       ;; The marker source and the initialization are not part of what the model
       ;; reads back.
       (is (null (search "__DSH_PERSISTENT_BASH" result)))
-      (is (null (search "stty -echo" result))))))
+      (is (null (search "stty -echo" result)))
+      (is (null (search "set +H" result)))
+      ;; History expansion stays off: an unquoted `!' reaches the command as text
+      ;; instead of being rewritten (or failing as an unknown history event).
+      (let ((bang (run-tool definition agent "echo bang!here")))
+        (is (not (null (search "bang!here" bang))))
+        (is (null (search "event not found" bang)))))))
 
 ;;; DROPPED, and why: three cases of the upstream spec's shape could not be made
 ;;; deterministic on this host inside this batch, because they need a send that

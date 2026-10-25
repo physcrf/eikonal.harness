@@ -23,7 +23,8 @@ the test system rather than of this one: the agent only names that package's
                "eikonal.harness.util.timeout"
                "eikonal.harness.llm.llm"
                "eikonal.harness.core.scope"
-               "eikonal.harness.core.session")
+               "eikonal.harness.core.session"
+               "eikonal.harness.session.session-projection")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -33,6 +34,7 @@ the test system rather than of this one: the agent only names that package's
                              (:file "dispatch")
                              (:file "consumed-work")
                              (:file "model-selection")
+                             (:file "projection")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.core.agent/tests"))))
 
@@ -40,6 +42,7 @@ the test system rather than of this one: the agent only names that package's
   :description "FiveAM test suite for the agent registry port"
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.core.agent"
+               "eikonal.harness.session.session-projection"
                "eikonal.harness.core.session"
                "eikonal.harness.core.scope"
                "eikonal.harness.core.system-prompt"

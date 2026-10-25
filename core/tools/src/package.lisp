@@ -22,6 +22,10 @@
                 #:harness.error.message
                 #:harness.error.cause
                 #:create-user-message
+                #:create-tool-result-message
+                #:content-block-arguments
+                #:content-block-id
+                #:content-block-name
                 #:content-block-type
                 #:content-block-text)
   (:import-from #:eikonal.harness.util.values
@@ -64,11 +68,14 @@
                 #:system-prompt-tools
                 #:system-prompt-get-section-order)
   (:import-from #:eikonal.harness.core.session
+                #:event-seq
                 #:session-append
                 #:session-header
                 #:session-header-cwd)
   (:import-from #:eikonal.harness.core.agent
+                #:+agents-service-name+
                 #:agent-ctx
+                #:agent-registry-require-initiator
                 #:agent-session)
   (:import-from #:eikonal.harness.session.working-directory
                 #:+working-directory-service-name+
@@ -114,6 +121,14 @@
    #:not-lossless-before-projection-error-name
    #:not-lossless-before-projection-error-subject
    #:not-lossless-before-projection-error-projection
+   #:tool-when-not-callable-error
+   #:tool-when-not-callable-error-name
+   #:tool-activation-error
+   #:tool-activation-error-name
+   #:tool-executor-unavailable-error
+   #:tool-batch-execution-error
+   #:tool-batch-execution-error-cause
+   #:tool-batch-execution-error-partial
    #:tool-output-declaration-error
    #:tool-output-declaration-error-name
    #:tool-timeout-not-finite-error
@@ -246,6 +261,12 @@
    #:tool-runtime-restrict
    #:tool-runtime-guard
    #:tool-runtime-get
+   #:tool-runtime-executable
+   #:tool-runtime-resolve
+   #:resolved-tool-set
+   #:resolved-tool-set-p
+   #:resolved-tool-set-view
+   #:resolved-tool-set-dispose
    #:tool-runtime-schemas
    #:tool-runtime-execution-mode
    #:tool-runtime-recovery-policy
@@ -255,4 +276,38 @@
    #:tool-aborted-before-dispatch-result
    #:render-value
    #:create-run-code-tool
-   #:define-content-tool-fixture))
+   #:tool-runtime-transport-schema
+   #:define-content-tool-fixture
+
+   ;; dispatch-pool.lisp --- the workers a parallel group's bodies run on
+   #:+default-max-parallel-tool-calls+
+   #:dispatch-pool
+   #:make-dispatch-pool
+   #:dispatch-pool-timeout-seconds
+   #:dispatch-pool-dispose
+   #:dispatch-pool-receive
+   #:dispatch-pool-try-receive
+   #:dump-all-thread-backtraces
+   #:*dispatch-timeout-seconds*
+   #:*dump-thread-backtraces-on-timeout*
+
+   ;; executor-protocol.lisp / executor.lisp --- who describes and runs a batch
+   #:tool-executor
+   #:tool-executor-p
+   #:tool-executor-describe
+   #:tool-executor-execute
+   #:native-tool-executor
+   #:make-native-tool-executor
+   #:tool-executor-mode
+   #:tool-runtime-executor
+   #:tool-runtime-set-executor
+   #:tool-runtime-clear-executor
+   #:tool-executor-conflict-error
+   #:tool-executor-conflict-error-existing
+
+   ;; batch.lisp --- one assistant step's calls, scheduled
+   #:execute-tool-batch
+   #:uncommitted-tool-calls-error
+   #:dispatch-timeout-error
+   #:dispatch-timeout-error-call-ids
+   #:dispatch-timeout-error-seconds))

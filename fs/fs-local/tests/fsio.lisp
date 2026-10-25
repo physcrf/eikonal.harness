@@ -21,6 +21,20 @@
       (is (string= file (local-target-display-path target)))
       (is (string= (realpath file) (local-target-target-key target))))))
 
+(test expands-a-leading-tilde-and-leaves-the-rest-literal
+  ;; 0.2.1-rc.2 resolves the REQUESTED path through the host home directory: a
+  ;; bare `~' and a `~/' prefix expand, while `~user', a later `~' segment, and a
+  ;; directory entry spelled `~...' stay literal.
+  (let ((home (eikonal.harness.util.home-paths:home-directory))
+        (cwd "/tmp/fs-local-home-test"))
+    (is (string= home (local-display-path cwd "~")))
+    (is (string= (join home "notes.txt")
+                 (local-display-path cwd "~/notes.txt")))
+    (is (string= (join cwd "~other/notes.txt")
+                 (local-display-path cwd "~other/notes.txt")))
+    (is (string= (join cwd "a/~/b")
+                 (local-display-path cwd "a/~/b")))))
+
 (test uses-the-realpathed-parent-and-basename-when-the-file-does-not-exist
   (let ((dir (make-scratch-dir)))
     (is (string= (join (realpath dir) "missing.txt")

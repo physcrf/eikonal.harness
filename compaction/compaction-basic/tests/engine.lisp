@@ -65,10 +65,16 @@ the 0.2.1 default headroom (65536) would refuse outright.  A case that asserts
 the headroom itself passes its own value."
   (unless (getf config :headroom-tokens)
     (setf config (append config (list :headroom-tokens 10))))
-  (make-instance 'basic-compaction-engine
-                 :ctx ctx
-                 :config config
-                 :meter (stub-meter)))
+  (let ((class (or (getf config :engine-class) 'basic-compaction-engine)))
+    (when (getf config :engine-class)
+      (setf config (copy-list config)
+            (getf config :engine-class) nil)
+      (setf config (loop for (key value) on config by #'cddr
+                         when value append (list key value))))
+    (make-instance class
+                   :ctx ctx
+                   :config config
+                   :meter (stub-meter))))
 
 (defun pre-step (engine session &optional signal)
   "Dispatch `agent/pre-step' through the engine's context, as the loop does."
@@ -251,6 +257,69 @@ the headroom itself passes its own value."
     (is (> (surface-manager-replace-generation (session-surface session)) 0))
     ;; A retained tail node survives the forced reduction.
     (is (not (null (last-event-of-type session :compaction/summary))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Model switches
+;;; ---------------------------------------------------------------------------
+
+(test a-model-switch-prices-the-proposed-route-and-compacts
+  (let* ((ctx (engine-context :window 1000))
+         (engine (make-engine ctx :threshold-ratio 0.5 :retain-tokens 180))
+         (session (conversation 4)))
+    ;; A second provider id serves the same model, so a switch is a route change
+    ;; rather than a different history price; the window is the same 1000 tokens,
+    ;; which the conversation exceeds.
+    (llm-register-adapter ctx (list "other-provider")
+                          (make-instance 'scripted-adapter
+                                         :window 1000
+                                         :blocks (vector (text-block "small checkpoint"))))
+    (let ((returned (cordis:context-waterfall
+                     ctx 'agent/request
+                     (list :agent (stub-agent session)
+                           :signal (make-abort-signal))
+                     (lambda (&rest ignored)
+                       (declare (ignore ignored))
+                       (list :provider "other-provider" :model +model+)))))
+      (is (equal "other-provider" (getf returned :provider)))
+      (is (not (null (last-event-of-type session :compaction/summary)))))))
+
+(test a-model-switch-whose-pricing-fails-is-refused
+  ;; A route that cannot price the history is a switch the caller cannot make:
+  ;; the failure is wrapped with its own stable code, and the committed header is
+  ;; untouched so the next request still names the working model.
+  (let* ((ctx (engine-context :window 1000))
+         (engine (make-engine ctx :threshold-ratio 0.5 :retain-tokens 180))
+         (session (conversation 4))
+         (before (session-request-header session)))
+    (handler-case
+        (progn
+          (cordis:context-waterfall
+           ctx 'agent/request
+           (list :agent (stub-agent session) :signal (make-abort-signal))
+           (lambda (&rest ignored)
+             (declare (ignore ignored))
+             (list :provider "missing-provider" :model +model+)))
+          (fail "expected the switch to be refused"))
+      (eikonal.harness.llm.llm:llm-error (condition)
+        (is (equal "MODEL_SWITCH_COMPACTION_FAILED"
+                   (eikonal.harness.llm.llm:harness.error.code condition)))
+        (is (search "previous request model is preserved"
+                    (eikonal.harness.llm.llm:harness.error.message condition))))
+      (error (condition)
+        (fail (format nil "expected an llm-error, got ~a" condition))))
+    (is (eq before (session-request-header session)))))
+
+(test an-unchanged-model-does-not-compact
+  (let* ((ctx (engine-context :window 1000))
+         (engine (make-engine ctx :threshold-ratio 0.5 :retain-tokens 180))
+         (session (conversation 4)))
+    (cordis:context-waterfall
+     ctx 'agent/request
+     (list :agent (stub-agent session) :signal (make-abort-signal))
+     (lambda (&rest ignored)
+       (declare (ignore ignored))
+       (list :provider +model+ :model +model+)))
+    (is (null (last-event-of-type session :compaction/start)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The optional pruner seam

@@ -71,23 +71,22 @@
     (is (equal '("anchor" "first" "second")
                (mapcar (lambda (tool) (getf tool :description)) (tool-records (assembled ctx)))))))
 
-(test canonicalizes-before-the-assemble-waterfall
+(test canonicalizes-through-the-providers-and-the-waterfall-cannot-retool-it
   (multiple-value-bind (ctx registry) (mount)
     (declare (ignore registry))
     (add-tools ctx (tool-provider (tool "zulu") (tool "alpha")))
-    (let ((seen nil))
+    (let ((seen 'unset))
       (context-on ctx 'system-prompt/assemble
                   (lambda (assembly context next)
                     (declare (ignore context))
-                    (setf seen (tool-names assembly))
-                    ;; A listener-appended tool is NOT re-sorted — the same contract
-                    ;; sections have: canonicalization applies to what the registry
-                    ;; contributed, and a listener owns what it emits.
-                    (vector-push-extend (tool "aardvark") (getf assembly :tools))
+                    ;; 0.2.1-rc.2 moved tool declarations out of the waterfall: the
+                    ;; listener sees the presentation only, and a `:tools' member it
+                    ;; returns is dropped rather than honoured.
+                    (setf seen (getf assembly :tools :absent))
                     (funcall next)))
       (let ((assembly (assembled ctx)))
-        (is (equal '("alpha" "zulu") seen))
-        (is (equal '("alpha" "zulu" "aardvark") (tool-names assembly)))))))
+        (is (eq :absent seen))
+        (is (equal '("alpha" "zulu") (tool-names assembly)))))))
 
 (test rejects-a-tool-order-at-load-that-lacks-the-rest-entry
   (dolist (tool-order (list (vector) (vector "bash" "todo_write")))

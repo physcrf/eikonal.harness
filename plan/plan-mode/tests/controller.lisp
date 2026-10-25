@@ -352,28 +352,47 @@
                  (assembly-section-text assembly +plan-policy-section-name+))))))
 
 (test leaves-foreign-assemble-additions-alone
-  ;; Plan guidance does not filter the registry or later assembly additions.
-  (let ((ctx (make-context)))
+  ;; Plan guidance does not filter the registry, and since 0.2.1-rc.2 the waterfall
+  ;; does not carry declarations at all: a listener that appends one is ignored
+  ;; rather than merged, because availability belongs to registration conditions.
+  (let ((ctx (make-context))
+        (saw-tools 'unset))
     (load-plugin ctx 'system-prompt)
     (load-plugin ctx 'tool-runtime)
     (mount-projection-seam ctx)
     (context-on ctx 'system-prompt/assemble
                 (lambda (assembly context next)
-                  (declare (ignore context))
+                  (declare (ignore assembly context))
                   (let ((final (funcall next)))
-                    (vector-push-extend (list :name "added-later"
-                                              :description "added after next()"
-                                              :parameters +empty-object+)
-                                        (getf final :tools))
+                    (setf saw-tools (getf final :tools :absent))
                     final)))
     (load-plugin ctx 'plan-mode-controller +plan-config+)
     (register-named-tools ctx '("read"))
-    (let ((planning (agent-with-session :id "planning" :active t)))
-      (is (equal (list +exit-plan-mode-name+ "read" "added-later")
-                 (assembly-tool-names (assemble-for ctx planning)))))
+    (let* ((planning (agent-with-session :id "planning" :active t))
+           (names (assembly-tool-names (assemble-for ctx planning))))
+      (is (eq :absent saw-tools))
+      (is (equal (list +exit-plan-mode-name+ "read") names)))
     (let ((defaulted (agent-with-session :id "defaulted")))
-      (is (equal (list +exit-plan-mode-name+ "read" "added-later")
+      (is (equal (list +exit-plan-mode-name+ "read")
                  (assembly-tool-names (assemble-for ctx defaulted)))))))
+
+(test discloses-the-exit-tool-only-after-plan-mode-is-entered
+  (let* ((ctx (setup))
+         (registry (context-get ctx +tool-runtime-service-name+))
+         (signal (make-abort-signal))
+         (names (lambda (agent)
+                  (let ((set (tool-runtime-resolve registry
+                                                   (list :agent agent :signal signal))))
+                    (prog1 (mapcar #'car (resolved-tool-set-view set agent))
+                      (resolved-tool-set-dispose set)))))
+         (active (agent-with-session :id "disclose-active" :active t))
+         (blank (agent-with-session :id "disclose-blank")))
+    ;; A Session that never entered plan mode is not offered a way out of it.
+    (is (not (member +exit-plan-mode-name+ (funcall names blank) :test #'equal)))
+    (is (member +exit-plan-mode-name+ (funcall names active) :test #'equal))
+    ;; The disclosure latches: leaving plan mode does not withdraw the tool.
+    (session-append (agent-session active) :plan/mode (list :active nil))
+    (is (member +exit-plan-mode-name+ (funcall names active) :test #'equal))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; No execution gating beyond the exit tool

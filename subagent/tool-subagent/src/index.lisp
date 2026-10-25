@@ -14,7 +14,7 @@
 ;;;;   The policy comes from the Host settings service, not from a global
 ;;;;     `ctx.get('subagentModelSelection')' is the `subagent-model-selection'
 ;;;;     service this system's own plugin provides; a composition that asks for
-;;;;     `modelSelectionSettings' without it is refused at load, because asking for
+;;;;     `modelSelection' without it is refused at load, because asking for
 ;;;;     the setting means its Sessions are to offer selection.  A direct Agent
 ;;;;     setup passes its Session to APPLY-TOOL-SUBAGENT and gets one definition;
 ;;;;     a standing composition installs one per Agent its preset scope composes.
@@ -67,7 +67,7 @@
                     (schemastery:schema-min (schemastery:schema-string) 1))
          :tool-name (schemastery:schema-default (schemastery:schema-string)
                                                 +default-tool-name+)
-         :model-selection-settings (schemastery:schema-default
+         :model-selection (schemastery:schema-default
                                     (schemastery:schema-boolean) nil)
          :enable-run-in-background (schemastery:schema-default
                                     (schemastery:schema-boolean) t)
@@ -631,7 +631,7 @@ the operation that creates the child."
 POLICY is the exact-route authority captured for the Session this definition
 serves, or NIL for the fixed-route definition — which is also what decides whether
 the model sees the selection parameters at all.  The deployment's own
-`modelSelectionSettings' is asserted against the provider when it mounts, because
+`modelSelection' is asserted against the provider when it mounts, because
 it requires the provider's `agentOptions' capability even for a Session whose
 setting is off."
   (let* ((wording (provider-wording (subagent-provider-inherits-parent-context-p provider)))
@@ -719,7 +719,7 @@ for one, which is what the caller's caller observes."
          (tool-name (tool-name config))
          (background-enabled (background-enabled-p config))
          (continuation-mode (continuable-mode-p config))
-         (model-selection-capable (eq t (getf config :model-selection-settings)))
+         (model-selection-capable (eq t (getf config :model-selection)))
          (mounted nil)
          (installed nil))
     (labels ((mount (provider)
@@ -838,13 +838,13 @@ later settings change cannot mutate a live Session — which is why the section'
     (unless composition-scope
       (error (concatenate
               'string
-              "tool-subagent: standing `modelSelectionSettings` requires a scoped preset "
+              "tool-subagent: standing `modelSelection` requires a scoped preset "
               "Context")))
     (let ((agents (%context-get-optional ctx +agents-service-name+)))
       (unless agents
         (error (concatenate
                 'string
-                "tool-subagent: standing `modelSelectionSettings` requires the Agent "
+                "tool-subagent: standing `modelSelection` requires the Agent "
                 "registry")))
       (let ((installs (make-hash-table :test #'eq))
             (installing (make-hash-table :test #'eq)))
@@ -921,7 +921,7 @@ later settings change cannot mutate a live Session — which is why the section'
 CTX owns every registration this makes; CONFIG is the deployment's configuration,
 already validated and defaulted by the schema.  SESSION is the unpublished Session
 a direct Agent setup supplies, whose captured route policy this definition serves;
-omitted, a `modelSelectionSettings' composition installs one definition per Agent
+omitted, a `modelSelection' composition installs one definition per Agent
 its preset scope composes.
 
 Answers T when the definition registered at once and NIL while it waits for its
@@ -933,16 +933,23 @@ registration is owned by CTX's fiber."
     (assert-subagent-max-depth (getf config :max-depth)))
   ;; Reject an empty explicit filter at load instead of failing every delegation.
   (resolve-tool-filter config)
-  (session-projection-registry-register
-   (cordis:context-get ctx +session-projections-service-name+)
-   ctx subagent-model-selection-projection-definition)
-  (if (not (eq t (getf config :model-selection-settings)))
+  ;; Deferred through the registry's own service, like the catalog's own units: a
+  ;; composition without projections simply records no route policy, instead of
+  ;; failing the whole tool over a service it never mounted.
+  (cordis:context-inject
+   ctx (list +session-projections-service-name+)
+   (lambda (projection-ctx projection-config)
+     (declare (ignore projection-config))
+     (session-projection-registry-register
+      (cordis:context-get projection-ctx +session-projections-service-name+)
+      projection-ctx subagent-model-selection-projection-definition)))
+  (if (not (eq t (getf config :model-selection)))
       (%install-tool-subagent ctx config)
       (let ((settings (%context-get-optional ctx +subagent-model-selection-service-name+)))
         (unless settings
           (error (concatenate
                   'string
-                  "tool-subagent: `modelSelectionSettings` requires the Host "
+                  "tool-subagent: `modelSelection` requires the Host "
                   "`subagent-model-selection` service (the `subagent-model-selection-config` "
                   "plugin of this system); mount it in the Host scope")))
         (if session

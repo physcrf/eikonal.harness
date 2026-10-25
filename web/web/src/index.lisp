@@ -173,6 +173,29 @@ subclasses, so one reader serves both."))
            :message "the web search provider does not implement search()"
            :code "WEB_PROVIDER_ERROR")))
 
+(defgeneric web-fetch-provider-ready-p (provider &optional llm-provider)
+  (:documentation
+   "Whether PROVIDER can authenticate an operation made for the LLM-PROVIDER route.
+
+A cheap local check that makes no network call, and the second gate a model-facing
+tool is admitted by: a provider that is registered and selected but cannot
+authenticate would otherwise be offered by every step whose call then fails.  A
+provider without an opinion counts as ready, which is what the shipped HTTP fetcher
+relies on.")
+  (:method ((provider web-fetch-provider) &optional llm-provider)
+    (declare (ignore provider llm-provider))
+    t))
+
+(defgeneric web-search-provider-ready-p (provider &optional llm-provider)
+  (:documentation
+   "Whether PROVIDER can authenticate a search made for the LLM-PROVIDER route.
+
+The search counterpart of WEB-FETCH-PROVIDER-READY-P, including the default: a
+provider without an opinion counts as ready.")
+  (:method ((provider web-search-provider) &optional llm-provider)
+    (declare (ignore provider llm-provider))
+    t))
+
 (defgeneric web-fetch-provider-available-p (provider)
   (:documentation
    "Whether PROVIDER is usable right now.  A cheap local check; no network call.")
@@ -336,6 +359,40 @@ property the original's test proves)."
                                     #'web-search-provider-available-p)))
     (%cap-sources (web-search-provider-search provider request signal)
                   (web-search-request-max-results request))))
+
+(defun %selected-provider-ready (select ready-p llm-provider)
+  "Whether the provider SELECT answers can authenticate for LLM-PROVIDER.
+
+A selection failure answers T: the operation itself reports that failure with a
+structured WEB-ERROR, which is more useful than hiding the tool because the
+deployment misconfigured a provider."
+  (handler-case
+      (let ((provider (funcall select)))
+        (funcall ready-p provider llm-provider))
+    (web-error () t)))
+
+(defun web-runtime-fetch-ready-p (runtime &optional llm-provider)
+  "Whether the provider `fetch' would select can authenticate for LLM-PROVIDER.
+
+Makes no network call and never throws, which is what lets a tool admission
+condition ask it per step."
+  (%selected-provider-ready
+   (lambda ()
+     (%resolve-provider (%fetch-providers runtime)
+                        (%fetch-provider-id runtime)
+                        #'web-fetch-provider-available-p))
+   #'web-fetch-provider-ready-p
+   llm-provider))
+
+(defun web-runtime-search-ready-p (runtime &optional llm-provider)
+  "Whether the provider `search' would select can authenticate for LLM-PROVIDER."
+  (%selected-provider-ready
+   (lambda ()
+     (%resolve-provider (%search-providers runtime)
+                        (%search-provider-id runtime)
+                        #'web-search-provider-available-p))
+   #'web-search-provider-ready-p
+   llm-provider))
 
 (defun web-runtime-fetch (runtime request &optional signal)
   "Retrieve one URL through the selected provider.

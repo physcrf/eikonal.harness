@@ -33,12 +33,15 @@
                 #:message-source-kind)
   (:import-from #:eikonal.harness.core.agent
                 #:agent-followup
+                #:agent-inbox
                 #:agent-inject
                 #:agent-session
                 #:agent-status)
   (:import-from #:eikonal.harness.core.session
                 #:event-type
                 #:session-events)
+  (:import-from #:eikonal.harness.core.agent-loop
+                #:inbox-next-step)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
@@ -55,6 +58,8 @@
                 #:job-registry-list
                 #:job-registry-on-job-done
                 #:job-registry-read
+                #:job-registry-peek-output
+                #:job-registry-claim-peeked-output
                 #:job-registry-wait
                 #:job-read-snapshot
                 #:job-read-text

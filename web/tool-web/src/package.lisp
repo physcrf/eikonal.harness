@@ -35,6 +35,7 @@
                 #:system-prompt-section)
   (:import-from #:eikonal.harness.web.web
                 #:+web-service-name+
+                #:web-runtime-fetch-ready-p
                 #:make-web-fetch-request
                 #:make-web-search-request
                 #:make-web-search-result

@@ -14,9 +14,7 @@
   (:import-from #:eikonal.harness.core.session
                 #:event-data
                 #:event-type
-                #:session-append
-                #:session-at
-                #:session-next-seq)
+                #:session-append)
   (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-inject
@@ -33,6 +31,11 @@
                 #:abort-signal-aborted-p)
   (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid)
+  (:import-from #:eikonal.harness.session.session-projection
+                #:+session-projections-service-name+
+                #:make-projection-definition
+                #:projection-handle-state-of
+                #:session-projection-registry-register)
   (:export
    ;; the service name
    #:+approval-service-name+

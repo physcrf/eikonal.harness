@@ -331,6 +331,14 @@ effect-scoped and unregister on plugin dispose."
                          ""
                          (%fetch-prompt-guidance
                           (not (null (tool-runtime-get tools "web_search" scope)))))))))
+    ;; Admitted per step by the selected provider's readiness, so a step that
+    ;; cannot authenticate a fetch does not see the tool at all: the declaration,
+    ;; the guidance, and the PTC binding all follow from admission, and a direct
+    ;; call is refused as an unknown tool rather than failing at the provider.
     (tool-runtime-register tools ctx
-                           (%fetch-tool ctx timeout-ms max-output-chars))
+                           (%fetch-tool ctx timeout-ms max-output-chars)
+                           (list :when (lambda (context)
+                                         (web-runtime-fetch-ready-p
+                                          (cordis:context-get ctx +web-service-name+)
+                                          (getf (getf context :model-selection) :provider)))))
     nil))

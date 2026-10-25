@@ -26,6 +26,9 @@
                 #:tool-runtime-get
                 #:tool-runtime-schemas
                 #:tool-runtime-execute
+                #:tool-runtime-resolve
+                #:wire-schemas
+                #:resolved-tool-set-dispose
                 #:tool-runtime-execution-mode
                 #:tool-runtime-restrict)
   (:import-from #:eikonal.harness.core.system-prompt
@@ -48,6 +51,7 @@
                 #:web-search-provider-search
                 #:web-fetch-provider
                 #:web-fetch-provider-available-p
+                #:web-fetch-provider-ready-p
                 #:web-fetch-provider-fetch
                 #:make-web-search-result
                 #:make-web-search-source
@@ -62,7 +66,6 @@
                 #:+deepseek-provider-id+)
   (:import-from #:eikonal.harness.web.web-fetch-http
                 #:make-http-fetch-provider
-                #:make-public-address
                 #:+local-fetch-provider-id+)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field

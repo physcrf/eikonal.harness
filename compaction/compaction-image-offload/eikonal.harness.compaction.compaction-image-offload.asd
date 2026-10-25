@@ -33,6 +33,7 @@ backends that make them runnable."
   :depends-on ("cordis"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
+               "eikonal.harness.session.session-projection"
                "eikonal.harness.llm.llm"
                "eikonal.harness.util.values"
                "eikonal.harness.util.timeout")

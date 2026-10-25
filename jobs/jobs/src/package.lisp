@@ -37,6 +37,8 @@
    #:running-jobs
    #:job-activity-items
    #:job-registry-read-output
+   #:job-registry-peek-output
+   #:job-registry-claim-peeked-output
    #:job-registry-kill
    #:job-registry-wait
    #:job-registry-on-job-done

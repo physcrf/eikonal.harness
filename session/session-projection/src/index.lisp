@@ -182,6 +182,48 @@ other live session."
   (cells nil)
   (refs 0))
 
+(defstruct (projection-handle (:constructor %make-projection-handle))
+  "One registration's retained reader: the unit it registered and its own cells.
+
+A handle outlives its registration, which is the whole reason it is handed out.
+RELEASE is the Cordis effect wrapper that drops the unit from the registry's
+drives, snapshots, and checkpoints; once it has run, STATE-OF still folds new
+Session events with the original unit, so an owner that keeps a handle can read a
+released projection without holding the registration open.
+
+CELLS is this handle's own per-session fold, keyed by session and held weakly.  It
+is deliberately not the registration's table: a retained reader must keep working
+after the last registrant releases, and the registry drops that table at zero
+references."
+  (definition nil)
+  (cells nil)
+  (release nil)
+  (released-p nil))
+
+(defun projection-handle-state-of (handle session)
+  "Read SESSION's state through HANDLE, folding any events since the last read.
+
+Answers the live state value; the caller must not mutate it.  Works while the
+registration is live and after it is released, which is the replacement for the
+registry-level STATE-OF: a handle names its unit, so it never has to answer
+`unregistered' for a key another plugin owns."
+  (unit-cell-state (%cell-in session
+                             (projection-handle-definition handle)
+                             (projection-handle-cells handle))))
+
+(defun projection-handle-dispose (handle)
+  "Release HANDLE's registration, keeping the reader valid.
+
+Idempotent: a second call is a no-op, and a handle whose owning fiber already
+unloaded is already released.  The cells stay, so a late STATE-OF still folds the
+events appended after release."
+  (unless (projection-handle-released-p handle)
+    (let ((release (projection-handle-release handle)))
+      (setf (projection-handle-release handle) nil)
+      (when release (funcall release)))
+    (setf (projection-handle-released-p handle) t))
+  nil)
+
 ;;; ---------------------------------------------------------------------------
 ;;; The registry
 ;;; ---------------------------------------------------------------------------
@@ -252,12 +294,18 @@ nothing reads it."
            (session-inherited-event-count session)))
 
 (defun session-projection-registry-register (registry ctx definition)
-  "Register one domain's unit, as an effect on CTX's fiber.
+  "Register one domain's unit, as an effect on CTX's fiber.  Answers its handle.
 
 CTX is the registering context, which owns the registration: disposing that fiber,
-or calling the returned disposer, removes the key — and the unit's cached cells —
-from subsequent drives and snapshots.  Registrants sharing a key share one unit and
-are counted, so the key survives until the last one unloads.
+or calling PROJECTION-HANDLE-DISPOSE on the answer, removes the key — and the
+unit's cached cells — from subsequent drives and snapshots.  Registrants sharing a
+key share one unit and are counted, so the key survives until the last one unloads.
+
+The answer is a PROJECTION-HANDLE rather than the Cordis disposer: it names its
+unit, so a retained owner keeps reading after the registration is released instead
+of asking the registry for a key another plugin may now own.  A caller that only
+wants to release the registration calls PROJECTION-HANDLE-DISPOSE; the owning
+fiber's unload still releases it, and marks the handle released.
 
 Signals when the key is not a non-empty string, when STATE-VERSION is not a
 non-negative integer, when a client view is stated without its schema or the other
@@ -274,36 +322,44 @@ a definition is functions."
     (unless (eq (and (projection-definition-wire-view definition) t)
                 (and (projection-definition-wire-view-schema definition) t))
       (error 'projection-view-pairing-error :key key))
-    (cordis:context-effect
-     ctx
-     (lambda ()
-       (let ((existing (gethash key (%registrations registry))))
-         (if existing
-             (progn
-               (unless (= (projection-definition-state-version
-                           (registration-definition existing))
-                          state-version)
-                 (error 'projection-key-version-conflict-error
-                        :key key
-                        :existing-state-version (projection-definition-state-version
-                                                 (registration-definition existing))
-                        :state-version state-version))
-               (incf (registration-refs existing)))
-             (progn
-               (setf (gethash key (%registrations registry))
-                     (%make-registration definition
-                                         (make-hash-table :test #'eq :weakness :key)
-                                         1))
-               (setf (%order registry) (append (%order registry) (list key))))))
-       (lambda ()
-         (let ((live (gethash key (%registrations registry))))
-           (when live
-             (decf (registration-refs live))
-             (when (zerop (registration-refs live))
-               (remhash key (%registrations registry))
-               (setf (%order registry) (remove key (%order registry) :test #'equal))))
-           nil)))
-     "sessionProjections.register()")))
+    (let ((handle (%make-projection-handle
+                   :definition definition
+                   :cells (make-hash-table :test #'eq :weakness :key))))
+      (setf (projection-handle-release handle)
+            (cordis:context-effect
+             ctx
+             (lambda ()
+               (let ((existing (gethash key (%registrations registry))))
+                 (if existing
+                     (progn
+                       (unless (= (projection-definition-state-version
+                                   (registration-definition existing))
+                                  state-version)
+                         (error 'projection-key-version-conflict-error
+                                :key key
+                                :existing-state-version (projection-definition-state-version
+                                                         (registration-definition existing))
+                                :state-version state-version))
+                       (incf (registration-refs existing)))
+                     (progn
+                       (setf (gethash key (%registrations registry))
+                             (%make-registration definition
+                                                 (make-hash-table :test #'eq :weakness :key)
+                                                 1))
+                       (setf (%order registry) (append (%order registry) (list key))))))
+               ;; The cleanup runs either from the returned disposer or from the
+               ;; owning fiber's unload; both must leave the handle readable.
+               (lambda ()
+                 (setf (projection-handle-released-p handle) t)
+                 (let ((live (gethash key (%registrations registry))))
+                   (when live
+                     (decf (registration-refs live))
+                     (when (zerop (registration-refs live))
+                       (remhash key (%registrations registry))
+                       (setf (%order registry) (remove key (%order registry) :test #'equal))))
+                   nil)))
+             "sessionProjections.register()"))
+      handle)))
 
 (defun session-projection-registry-on-changed (registry ctx listener)
   "Subscribe LISTENER to the change feed, as an effect on CTX's fiber.
@@ -337,7 +393,9 @@ produced, which is what makes this the cheap read for a host-only unit."
   (let ((registration (gethash key (%registrations registry))))
     (when registration
       (%materialize-cells registry session)
-      (values (unit-cell-state (%cell-for session registration)) t))))
+      (values (unit-cell-state (%cell-in session (registration-definition registration)
+                                            (registration-cells registration)))
+              t))))
 
 (defun session-projection-registry-snapshot (registry session
                                              &optional (keys nil keys-supplied-p))
@@ -367,7 +425,8 @@ log."
           (setf values
                 (revappend (list (projection-definition-key definition)
                                  (%view-cell registration
-                                             (%cell-for session registration)))
+                                             (%cell-in session definition
+                                                       (registration-cells registration))))
                            values)))))
     (list :as-of-seq (%cursor-before (session-next-seq session))
           :values (if values (nreverse values) +empty-object+))))
@@ -425,7 +484,7 @@ the durable cache as a silently wrong value."
     (dolist (registration (%registrations-in-order registry))
       (let* ((definition (registration-definition registration))
              (key (projection-definition-key definition))
-             (cell (%cell-for session registration)))
+             (cell (%cell-in session definition (registration-cells registration))))
         (multiple-value-bind (state json-p) (snapshot-json-value (unit-cell-state cell))
           (unless json-p
             (error 'projection-state-not-json-error :key key))
@@ -632,7 +691,9 @@ cursor there is -1."
 (defun %materialize-cells (registry session)
   "Materialize every registered unit's cell at SESSION's current cursor."
   (dolist (registration (%registrations-in-order registry))
-    (%cell-for session registration))
+    (%cell-in session
+              (registration-definition registration)
+              (registration-cells registration)))
   nil)
 
 (defun %build-cell (definition header inherited-event-count events)
@@ -649,22 +710,26 @@ folded event, or at -1 when EVENTS is empty."
                                        (event-seq (aref events (1- count)))
                                        -1))))
 
-(defun %cell-for (session registration)
-  "Read, or lazily build, one unit's cell for SESSION.
+(defun %cell-in (session definition cells)
+  "Read, or lazily build, DEFINITION's cell for SESSION in CELLS.
 
 A cell that does not exist yet folds the whole in-memory log, which is what makes a
 unit registered after events flowed, or a session older than the registry, serve
 the same value as one that was driven.  An existing cell is advanced to the
 session's current cursor first, because a session may have appended without the
-drive reaching this unit."
-  (let ((cell (gethash session (registration-cells registration))))
+drive reaching this unit.
+
+CELLS is whichever table owns the reader: the registration's while it lives, or a
+retained handle's after the registration is released.  The two are separate so a
+handle keeps reading without keeping the unit registered."
+  (let ((cell (gethash session cells)))
     (if cell
         (progn
-          (%advance-cell (registration-definition registration) cell session
+          (%advance-cell definition cell session
                          (%cursor-before (session-next-seq session)))
           cell)
-        (setf (gethash session (registration-cells registration))
-              (%build-cell (registration-definition registration)
+        (setf (gethash session cells)
+              (%build-cell definition
                            (session-header session)
                            (session-inherited-event-count session)
                            (session-events session))))))

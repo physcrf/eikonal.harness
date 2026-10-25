@@ -549,3 +549,102 @@ option, and anything else would be a declaration the policy cannot honour.")
              (format stream "defineTool(~a): retryable must be T, NIL, or a function of one argument, got ~s"
                      (define-tool-retryable-error-name condition)
                      (define-tool-retryable-error-value condition)))))
+
+(define-condition tool-activation-error (harness.error)
+  ((name :initarg :name :reader tool-activation-error-name))
+  (:default-initargs
+   :code "TOOL_ACTIVATION_FAILED"
+   :message "cannot resolve availability of a tool")
+  (:documentation
+   "A tool's step-time availability condition failed.
+
+The condition is a registration's `when', evaluated once per proposed step.  A
+failure is not unavailability: it ends the turn with TOOL_ACTIVATION_FAILED
+instead of quietly dropping the tool, because a deployment that cannot decide
+whether a capability is offered must not guess.
+
+A HARNESS.ERROR rather than a TOOLS-ERROR, matching the original's `HarnessError'
+subclass: the code rides the durable result's error info, which a refusal on the
+plain-error root deliberately does not.")
+  (:report (lambda (condition stream)
+             (format stream "cannot resolve availability of tool ~s"
+                     (tool-activation-error-name condition)))))
+
+(define-condition tool-executor-unavailable-error (harness.error)
+  ()
+  (:default-initargs
+   :code "TOOL_EXECUTOR_UNAVAILABLE"
+   :message "The selected tool executor is unavailable. Load an executor in this composition before running the agent.")
+  (:documentation
+   "The composition selected no tool executor.
+
+Nothing may fall back to native execution: a deployment that did not mount an
+executor has not decided how its tools run, and guessing would execute model calls
+under a contract nobody chose."))
+
+(define-condition tool-batch-execution-error (tools-error)
+  ((cause :initarg :cause :reader tool-batch-execution-error-cause)
+   (partial :initarg :partial :reader tool-batch-execution-error-partial))
+  (:default-initargs :code :tool-batch-execution-failed)
+  (:documentation
+   "A batch failed internally after draining the calls it started.
+
+PARTIAL is the batch result holding the outcomes that were committed, so the
+owning step can repair missing log rows instead of pretending the batch never ran.
+A TOOLS-ERROR rather than a HARNESS.ERROR, matching the original's plain `Error':
+this failure is repaired by the step that dispatched the batch, never routed by
+code to a surface."))
+
+(define-condition tool-when-not-callable-error (tools-error)
+  ((name :initarg :name :reader tool-when-not-callable-error-name))
+  (:default-initargs :code :tool-when-not-callable)
+  (:documentation
+   "A registration's `when' option is not a function.
+
+A truthy non-function would silently mean \"always available\", which is the one
+answer a mistyped gate must not produce.")
+  (:report (lambda (condition stream)
+             (format stream "register(~a): :when must be a function of one argument"
+                     (tool-when-not-callable-error-name condition)))))
+
+(define-condition uncommitted-tool-calls-error (tools-error)
+  ()
+  (:default-initargs :code :uncommitted-calls)
+  (:documentation
+   "The scheduler settled fewer calls than it started, with nothing left in
+flight to account for the difference.
+
+An invariant of the schedule rather than a caller's mistake: every started body
+either commits its model call or is recorded as skipped when the turn aborts.")
+  (:report (lambda (condition stream)
+             (declare (ignore condition))
+             (write-string "the tool scheduler settled fewer calls than it started" stream))))
+
+(define-condition dispatch-timeout-error (tools-error)
+  ((call-ids :initarg :call-ids :reader dispatch-timeout-error-call-ids)
+   (seconds :initarg :seconds :reader dispatch-timeout-error-seconds))
+  (:default-initargs :code :dispatch-timeout)
+  (:documentation
+   "A parallel tool group waited past its bound for a settled dispatch, so a tool
+body never returned.
+
+This port has no idle watchdog (see DISPATCH-POOL.LISP), so without this bound the
+group — and the whole turn — would block forever: no `turn/end', no answer.  The
+call identities are carried because they name exactly which body stalled.")
+  (:report (lambda (condition stream)
+             (format stream "tool dispatch timed out after ~a s waiting for a parallel tool body; no result from ~{~a~^, ~}"
+                     (dispatch-timeout-error-seconds condition)
+                     (dispatch-timeout-error-call-ids condition)))))
+
+(define-condition tool-executor-conflict-error (tools-error)
+  ((existing :initarg :existing :reader tool-executor-conflict-error-existing))
+  (:default-initargs :code :tool-executor-conflict)
+  (:documentation
+   "A composition stated a second executor for the same deployment.
+
+One executor per deployment is the whole contract: two would make \"which form does
+the model see\" undecidable, and the first one is already answering requests by the
+time the second would take over.")
+  (:report (lambda (condition stream)
+             (format stream "a tool executor is already selected (~a)"
+                     (tool-executor-conflict-error-existing condition)))))

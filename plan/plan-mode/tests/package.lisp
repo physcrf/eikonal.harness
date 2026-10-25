@@ -49,6 +49,9 @@
                 #:tool-runtime-register
                 #:tool-runtime-get
                 #:tool-runtime-schemas
+                #:tool-runtime-resolve
+                #:resolved-tool-set-view
+                #:resolved-tool-set-dispose
                 #:tool-runtime-execute)
   (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
@@ -69,7 +72,7 @@
                 #:event-type
                 #:event-data
                 #:event-seq)
-  (:import-from #:eikonal.harness.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent
                 #:+turn-boundary-projection-definition+)
   (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+

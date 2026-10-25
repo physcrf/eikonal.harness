@@ -780,10 +780,16 @@ a suppressed runtime context stays empty however a listener edited it."
             (let* ((contexts (if suppressed
                                  (%context-vector)
                                  (%assemble-contexts context-entries context)))
+                   (tools (%order-tools collected (%tool-order registry) known-names))
+                   ;; The waterfall sees the presentation only: sections, contexts,
+                   ;; and variables.  Tool declarations come from the providers the
+                   ;; executors register, so a listener cannot add or remove one —
+                   ;; availability belongs to a registration's `when', not to an
+                   ;; assembly hook.  This is the 0.2.1-rc.2 `PromptPresentation'
+                   ;; split, and it is why a listener that used to read `:tools'
+                   ;; here now reads NIL.
                    (assembly (list :sections assembled
                                    :contexts contexts
-                                   :tools (%order-tools collected (%tool-order registry)
-                                                        known-names)
                                    :variables variables))
                    (transformed
                      (cordis:context-waterfall
@@ -792,11 +798,16 @@ a suppressed runtime context stays empty however a listener edited it."
                       (lambda (current inner-context next)
                         (declare (ignore inner-context next))
                         current))))
-              (if (and (null complete-section) (not suppressed))
-                  transformed
-                  (list :sections (if complete-section
-                                      (vector complete-section)
-                                      (getf transformed :sections))
-                        :contexts (if suppressed (vector) (getf transformed :contexts))
-                        :tools (getf transformed :tools)
-                        :variables (getf transformed :variables))))))))))
+              (let ((result (if (and (null complete-section) (not suppressed))
+                                transformed
+                                (list :sections (if complete-section
+                                                    (vector complete-section)
+                                                    (getf transformed :sections))
+                                      :contexts (if suppressed (vector) (getf transformed :contexts))
+                                      :variables (getf transformed :variables)))))
+                ;; A `:tools' member a listener returned is dropped rather than
+                ;; honoured, which is what makes the provider list authoritative.
+                (append (loop for (key value) on result by #'cddr
+                              unless (eq key :tools)
+                                append (list key value))
+                        (list :tools tools))))))))))

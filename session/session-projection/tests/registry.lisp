@@ -337,14 +337,14 @@
     (let ((first (session-projection-registry-register registry ctx (marks-unit)))
           (second (session-projection-registry-register registry ctx (marks-unit))))
       (mark session "kept")
-      (funcall first)
+      (projection-handle-dispose first)
       ;; The regression this counts against: without last-release semantics one
       ;; session ending would strip the projection from every other live session,
       ;; because the first registrant would own the only disposer.
       (is (same (list :marks (vector "kept"))
                 (field (getf (session-projection-registry-snapshot registry session) :values)
                        "test/marks")))
-      (funcall second)
+      (projection-handle-dispose second)
       (is (eq +empty-object+
               (getf (session-projection-registry-snapshot registry session) :values))))))
 
@@ -368,11 +368,11 @@
                         (lambda () (session-projection-registry-register
                                     registry ctx (marks-unit :state-version 1.5)))))))
 
-(test register-disposer-removes-the-key-with-its-cells-and-frees-it-for-re-registration
+(test handle-dispose-removes-the-key-with-its-cells-and-frees-it-for-re-registration
   (multiple-value-bind (ctx registry session) (harness)
-    (let ((dispose (session-projection-registry-register registry ctx (marks-unit))))
+    (let ((handle (session-projection-registry-register registry ctx (marks-unit))))
       (mark session "cached")
-      (funcall dispose)
+      (projection-handle-dispose handle)
       (is (eq +empty-object+
               (getf (session-projection-registry-snapshot registry session) :values)))
       (session-projection-registry-register registry ctx (marks-unit))
@@ -380,6 +380,32 @@
       (is (same (list :marks (vector "cached"))
                 (field (getf (session-projection-registry-snapshot registry session) :values)
                        "test/marks"))))))
+
+(test a-released-handle-keeps-folding-new-events
+  (multiple-value-bind (ctx registry session) (harness)
+    (let ((handle (session-projection-registry-register registry ctx (marks-unit))))
+      (mark session "before")
+      (is (same (list :marks (vector "before"))
+                (projection-handle-state-of handle session)))
+      (projection-handle-dispose handle)
+      ;; The unit left the registry, but the handle still names it: a read after
+      ;; release folds the events the drive no longer reaches, which is what makes
+      ;; the handle a reader rather than a second disposer.
+      (is (eq +empty-object+
+              (getf (session-projection-registry-snapshot registry session) :values)))
+      (mark session "after")
+      (is (same (list :marks (vector "after"))
+                (projection-handle-state-of handle session))))))
+
+(test releasing-a-handle-twice-is-a-no-op
+  (multiple-value-bind (ctx registry session) (harness)
+    (let ((handle (session-projection-registry-register registry ctx (marks-unit))))
+      (mark session "once")
+      (projection-handle-dispose handle)
+      (is (projection-handle-released-p handle))
+      (is (not (signals-p (lambda () (projection-handle-dispose handle)))))
+      (is (same (list :marks (vector "once"))
+                (projection-handle-state-of handle session))))))
 
 (test removes-registrations-and-change-listeners-when-their-owning-fiber-unloads
   (multiple-value-bind (ctx registry session) (harness)

@@ -14,16 +14,6 @@
 
 (in-package #:eikonal.harness.workflow.workflow-ptc)
 
-(defparameter +workflow-error-codes+
-  '("SCRIPT_PARSE" "META_INVALID" "INVALID_ARGUMENT" "UNSUPPORTED_OPTION"
-    "UNSUPPORTED_SCHEMA" "AGENT_CAP" "ITEM_CAP" "AGENT_START" "AGENT_RESULT"
-    "RESULT_UNSERIALIZABLE" "CANCELLED")
-  "Every fatal code a workflow failure may carry.
-
-Every one is fatal: a typo'd option or a tripped cap must kill the script loudly, and only a
-child run's ordinary failure — which is not a `WORKFLOW-ERROR` at all — becomes a per-item
-null.")
-
 (defparameter +supported-agent-options+
   '("label" "phase" "schema" "provider" "model")
   "The members `agent()` accepts.")
@@ -31,20 +21,6 @@ null.")
 (defparameter +deferred-agent-options+
   '("effort" "isolation" "agentType")
   "The members this engine names explicitly as deferred when a script passes them.")
-
-(define-condition workflow-error (error)
-  ((code :initarg :code :reader workflow-error-code)
-   (message-text :initarg :message-text :reader workflow-error-message)
-   (fatal :initarg :fatal :initform t :reader workflow-error-fatal-p))
-  (:report (lambda (condition stream)
-             (write-string (workflow-error-message condition) stream))))
-
-(defun fatal-workflow-error-p (condition)
-  "Whether CONDITION is a workflow error the combinators must propagate.
-
-`parallel()` and `pipeline()` map an ordinary child failure to `null`; a fatal error — every
-`WORKFLOW-ERROR` is one — must abort the whole script instead."
-  (and (typep condition 'workflow-error) (workflow-error-fatal-p condition)))
 
 (defun %error (code control &rest arguments)
   (error 'workflow-error :code code :message-text (apply #'format nil control arguments)))

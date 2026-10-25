@@ -394,7 +394,7 @@ observable at all."
   "The model-facing statement for an interactive policy that may still fail closed.")
 
 (test folds-to-the-last-policy-event
-  (let* ((ctx (make-context))
+  (let* ((ctx (ensure-projections (make-context)))
          (service (make-instance 'approval-service :ctx ctx :config nil))
          (session (open-session "sess-fold")))
     (is (null (approval-service-override-of service session)))
@@ -412,8 +412,9 @@ observable at all."
 
 (test defaults-a-schemaless-construction-to-ask
   ;; Direct construction bypasses the plugin schema, which is the precedent for
-  ;; covering a defaulted Config member's type-narrowing fallback.
-  (let* ((ctx (make-context))
+  ;; covering a defaulted Config member's type-narrowing fallback.  The projection
+  ;; registry is still composed: the service's unit needs it either way.
+  (let* ((ctx (ensure-projections (make-context)))
          (service (make-instance 'approval-service :ctx ctx :config nil))
          (agent (agent-for (open-session "sess-bare-config"))))
     (context-on ctx 'approval/request

@@ -137,8 +137,14 @@
 
 (defclass scripted-fetch-provider (web-fetch-provider)
   ((available :initarg :available :accessor scripted-fetch-provider-available)
+   (ready :initarg :ready :initform t :accessor scripted-fetch-provider-ready)
    (fetch :initarg :fetch :accessor scripted-fetch-provider-fetch))
-  (:documentation "A fetch provider whose availability and operation are scripted."))
+  (:documentation "A fetch provider whose availability, readiness, and operation are scripted."))
+
+(defmethod web-fetch-provider-ready-p ((provider scripted-fetch-provider) &optional llm-provider)
+  "The scripted readiness, which is what a model-facing admission gate reads."
+  (declare (ignore llm-provider))
+  (scripted-fetch-provider-ready provider))
 
 (defmethod web-fetch-provider-available-p ((provider scripted-fetch-provider))
   (scripted-fetch-provider-available provider))
@@ -161,10 +167,10 @@
   (make-instance 'scripted-search-provider
                  :id "stub-search" :available available :search operation))
 
-(defun scripted-fetch (operation &optional (available t))
-  "A fetch provider whose OPERATION the case scripts."
+(defun scripted-fetch (operation &optional (available t) (ready t))
+  "A fetch provider whose OPERATION and readiness the case scripts."
   (make-instance 'scripted-fetch-provider
-                 :id "stub-fetch" :available available :fetch operation))
+                 :id "stub-fetch" :available available :ready ready :fetch operation))
 
 (defun text-fetch-provider (url status-code content &optional (truncated nil))
   "A fetch provider answering one text result."
@@ -229,12 +235,20 @@ providers, and the web tools; answer a (:CTX :FIBER) list."
       (list :ctx ctx :fiber fiber))))
 
 (defun call-tool (ctx name args)
-  "Execute one registered tool ARGS under CTX."
-  (tool-runtime-execute (tools-of ctx)
-                        (list :signal *tool-signal*
-                              :call-id (mint-call)
-                              :name name
-                              :arguments args)))
+  "Execute one registered tool ARGS under CTX.
+
+A `web_fetch' registration is admitted per step, so the call resolves a step's
+tool set first, exactly as the loop does; an unconditional tool is unaffected."
+  (let* ((registry (tools-of ctx))
+         (set (tool-runtime-resolve registry (list :signal *tool-signal*))))
+    (unwind-protect
+         (tool-runtime-execute registry
+                               (list :signal *tool-signal*
+                                     :call-id (mint-call)
+                                     :name name
+                                     :arguments args
+                                     :tool-set set))
+      (resolved-tool-set-dispose set))))
 
 (defun schema-names (ctx)
   "The registered tool names, as a list."
@@ -282,6 +296,40 @@ can find one; `getf' would compare two distinct string objects by identity."
     (is (search "just an answer" out))
     (is (not (search "No results found." out)))
     (is (not (search "Sources:" out)))))
+
+(test caps-each-source-summary-at-the-configured-character-count
+  (let* ((snippet "0123456789abcdefghij")
+         (capped (format-search-output
+                  (search-value :sources (vector (source "https://a.test" :snippet snippet)))
+                  :summary-max-chars 10))
+         (whole (format-search-output
+                 (search-value :sources (vector (source "https://a.test" :snippet snippet)))
+                 :summary-max-chars 0)))
+    ;; Ten characters INCLUDING the ellipsis: nine from the text plus the mark.
+    (is (search "012345678…" capped))
+    (is (not (search "0123456789" capped)))
+    ;; `0' is the documented way to turn the cap off.
+    (is (search snippet whole))))
+
+(test rejects-a-negative-summary-cap-at-load
+  (let* ((ctx (make-context)))
+    (plug ctx 'system-prompt)
+    (plug ctx 'tool-runtime)
+    (plug ctx 'web-runtime)
+    (let ((fiber (context-plugin ctx 'tool-web (list :search-summary-max-chars -1))))
+      (is (eq :failed (fiber-state fiber)))
+      (is (search "searchSummaryMaxChars"
+                  (princ-to-string (fiber-error fiber)))))))
+
+(test accepts-zero-as-the-way-to-disable-the-summary-cap
+  (let* ((ctx (make-context)))
+    (plug ctx 'system-prompt)
+    (plug ctx 'tool-runtime)
+    (plug ctx 'web-runtime)
+    ;; Zero is a count, not a refusal: it means "do not cap".
+    (is (not (eq :failed
+                 (fiber-state (context-plugin ctx 'tool-web
+                                              (list :search-summary-max-chars 0))))))))
 
 (test notes-truncation
   (is (search "Showing the first 1 sources"
@@ -616,20 +664,59 @@ can find one; `getf' would compare two distinct string objects by identity."
 ;;; tool-web registration
 ;;; ---------------------------------------------------------------------------
 
+(test an-unready-fetch-provider-removes-the-tool-from-the-step
+  (let* ((mounted (mount-tools :web-config (list :fetch-provider "stub-fetch")
+                               :fetch-provider (scripted-fetch
+                                                (lambda (request signal)
+                                                  (declare (ignore request signal))
+                                                  (make-web-fetch-result :url "https://a.test"
+                                                                         :status-code 200
+                                                                         :body (make-web-fetch-text "ok")
+                                                                         :truncated nil))
+                                                t nil)))
+         (ctx (getf mounted :ctx))
+         (set (tool-runtime-resolve (tools-of ctx) (list :signal *tool-signal*))))
+    (unwind-protect
+         (progn
+           ;; Declarations, guidance, and dispatch all follow admission: a step that
+           ;; cannot authenticate a fetch does not see the tool at all.
+           ;; A condition that excluded the tool removes it from declarations.
+           (let ((described (wire-schemas (tools-of ctx) nil set)))
+             (is (not (member "web_fetch"
+                              (map 'list (lambda (schema) (getf schema :name))
+                                   (getf described :schemas))
+                              :test #'equal))))
+           (is (search "web_search" (assembled-text ctx (list :tool-set set))))
+           (let ((out (tool-runtime-execute (tools-of ctx)
+                                            (list :signal *tool-signal*
+                                                  :call-id (mint-call)
+                                                  :name "web_fetch"
+                                                  :arguments (list "url" "https://a.test")
+                                                  :tool-set set))))
+             (is (getf out :is-error))
+             (is (equal "UNKNOWN_TOOL" (result-code out)))))
+      (resolved-tool-set-dispose set))))
+
 (test registers-both-tools-by-default
   (let* ((mounted (mount-tools))
          (ctx (getf mounted :ctx))
          (fiber (getf mounted :fiber)))
     (is (member "web_search" (schema-names ctx) :test #'equal))
     (is (member "web_fetch" (schema-names ctx) :test #'equal))
-    (let ((search-mode (tool-runtime-execution-mode
+    ;; `web_fetch` is admitted per step, so its classification is asked under the
+    ;; step's tool set, as the loop does.
+    (let* ((set (tool-runtime-resolve (tools-of ctx) (list :signal *tool-signal*)))
+           (search-mode (tool-runtime-execution-mode
+                         (tools-of ctx)
+                         (list :name "web_search" :arguments (list "queries" (vector "q"))
+                               :tool-set set)))
+           (fetch-mode (tool-runtime-execution-mode
                         (tools-of ctx)
-                        (list :name "web_search" :arguments (list "queries" (vector "q")))))
-          (fetch-mode (tool-runtime-execution-mode
-                       (tools-of ctx)
-                       (list :name "web_fetch" :arguments (list "url" "https://a.test")))))
+                        (list :name "web_fetch" :arguments (list "url" "https://a.test")
+                              :tool-set set))))
       (is (same search-mode (list :kind :parallel)))
-      (is (same fetch-mode (list :kind :parallel))))
+      (is (same fetch-mode (list :kind :parallel)))
+      (resolved-tool-set-dispose set))
     (fiber-dispose fiber)
     (is (not (member "web_search" (schema-names ctx) :test #'equal)))))
 
@@ -899,10 +986,13 @@ answer two"
                                :fetch-provider provider))
          (ctx (getf mounted :ctx))
          (signal (make-abort-signal))
-         (out (tool-runtime-execute (tools-of ctx)
-                                    (list :call-id (mint-call) :name "web_fetch"
-                                          :arguments (list "url" "https://a.test")
-                                          :signal signal))))
+         (set (tool-runtime-resolve (tools-of ctx) (list :signal signal)))
+         (out (prog1 (tool-runtime-execute (tools-of ctx)
+                                           (list :call-id (mint-call) :name "web_fetch"
+                                                 :arguments (list "url" "https://a.test")
+                                                 :signal signal
+                                                 :tool-set set))
+                (resolved-tool-set-dispose set))))
     (is (not (getf out :is-error)))
     (is (same (getf out :value)
               (list "url" "https://a.test" "statusCode" 200
@@ -1209,10 +1299,7 @@ loopback socket."
          :timeout-ms 5000
          :max-redirects 5
          :user-agent "integration-test"
-         :fetch (lambda (request) (declare (ignore request)) response)
-         :resolve-addresses (lambda (hostname signal)
-                              (declare (ignore hostname signal))
-                              (list (make-public-address :address "8.8.8.8" :family 4))))))
+         :fetch (lambda (request) (declare (ignore request)) response))))
 
 (defun html-response (body)
   "A transport response carrying BODY as HTML."

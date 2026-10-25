@@ -289,15 +289,15 @@ this port keeps it too."
 ;;; Throttle and debounce
 ;;; ---------------------------------------------------------------------------
 
-(defun %schedule-callable (ctx label trigger no-trailing)
+(defun %schedule-callable (ctx label trigger)
   "Build the SCHEDULED that a throttling or debouncing helper returns.
 
-The effect is registered for its cleanup alone, which is what the original's
-`_schedule` does: a timer is created per call, and disposal both cancels a pending
-one and tells TRIGGER not to schedule another.  NO-TRAILING initializes the flag
-that TRIGGER reads, which is the original's own trick: a throttle that may not run
-a trailing call starts out as if it had been disposed."
-  (let ((disposed no-trailing)
+The effect is registered for its cleanup alone: a timer is created per call, and
+disposal both cancels a pending one and makes every later call do nothing.  That
+last part is the point — a wrapper that outlives its fiber must not schedule, and a
+throttle must not run its immediate branch either; the original added the guard in
+timer 1.1.7 after a disposed helper could still fire."
+  (let ((disposed nil)
         (cancel nil))
     (let ((disposer (cordis:context-effect
                      ctx
@@ -307,8 +307,9 @@ a trailing call starts out as if it had been disposed."
                          (when cancel (funcall cancel))))
                      label)))
       (make-scheduled (lambda (&rest arguments)
-                        (when cancel (funcall cancel))
-                        (setf cancel (funcall trigger arguments disposed)))
+                        (unless disposed
+                          (when cancel (funcall cancel))
+                          (setf cancel (funcall trigger arguments))))
                       disposer))))
 
 (defun timer-throttle (ctx callback delay &optional no-trailing)
@@ -320,7 +321,7 @@ the fiber that asked for it unloads."
   (let ((last-call nil))
     (%schedule-callable
      ctx "ctx.throttle()"
-     (lambda (arguments disposed)
+     (lambda (arguments)
        (let* ((now (%now))
               ;; nothing has run yet, so as far as this helper cares the delay has
               ;; already elapsed
@@ -330,12 +331,11 @@ the fiber that asked for it unloads."
                (setf last-call (%now))
                (apply callback arguments)
                nil)
-             (unless disposed
+             (unless no-trailing
                (%schedule (lambda ()
                             (setf last-call (%now))
                             (apply callback arguments))
-                          remaining)))))
-     no-trailing)))
+                          remaining))))))))
 
 (defun timer-debounce (ctx callback delay)
   "Return a SCHEDULED running CALLBACK once DELAY seconds pass without another call.
@@ -344,10 +344,8 @@ Every call restarts the wait, so only the last call in a burst runs.  The helper
 cancelled when the fiber that asked for it unloads."
   (%schedule-callable
    ctx "ctx.debounce()"
-   (lambda (arguments disposed)
-     (unless disposed
-       (%schedule (lambda () (apply callback arguments)) delay)))
-   nil))
+   (lambda (arguments)
+     (%schedule (lambda () (apply callback arguments)) delay))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service

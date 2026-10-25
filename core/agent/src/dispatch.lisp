@@ -138,7 +138,8 @@ its own `next' vetoes the rest of the chain.  Answers the composed result."
 ;;; Prompt assembly
 ;;; ---------------------------------------------------------------------------
 
-(defun assemble-context-for (agent &optional signal turn step)
+(defun assemble-context-for (agent &optional signal turn step
+                                   &key tool-set model-selection)
   "Build the prompt assembly context with agent and scope set together.
 
 The two are set here rather than by each caller, so an agent-scoped prompt or
@@ -150,4 +151,6 @@ to infer them."
   (list* :agent agent :scope agent
          (append (when signal (list :signal signal))
                  (when turn (list :turn turn))
-                 (when step (list :step step)))))
+                 (when step (list :step step))
+                 (when tool-set (list :tool-set tool-set))
+                 (when model-selection (list :model-selection model-selection)))))

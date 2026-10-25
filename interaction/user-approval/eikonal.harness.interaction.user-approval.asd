@@ -23,7 +23,8 @@ the deviations."
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.llm.llm"
                "eikonal.harness.util.timeout"
-               "eikonal.harness.util.crypto")
+               "eikonal.harness.util.crypto"
+               "eikonal.harness.session.session-projection")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -42,6 +43,7 @@ the deviations."
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.llm.llm"
                "eikonal.harness.util.timeout"
+               "eikonal.harness.session.session-projection"
                "cordis"
                "fiveam")
   :serial t

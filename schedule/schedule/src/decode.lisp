@@ -50,20 +50,20 @@
   value)
 
 (defun decode-instant (value)
-  "VALUE validated as a canonical four-digit-year UTC instant."
-  (unless (and (stringp value) (ppcre:scan +utc-instant-scanner+ value))
-    (error 'schedule-log-error
-           :message "scheduledAt must be a canonical four-digit-year RFC 3339 UTC instant"))
-  ;; The shape is not enough: the calendar fields must name a real day.
-  (let* ((date (subseq value 0 10))
-         (parts (uiop:split-string date :separator "-"))
-         (universal (encode-universal-time 0 0 0
-                                           (parse-integer (third parts))
-                                           (parse-integer (second parts))
-                                           (parse-integer (first parts))
-                                           0)))
-    (declare (ignore universal))
-    value))
+  "VALUE validated as a canonical four-digit-year UTC instant.
+
+The shared vocabulary validates it, and the two refusals keep the diagnostics the
+durable log has always reported: a shape that is not the canonical profile, and a
+shape whose fields name no real instant."
+  (let ((result (eikonal.harness.util.time:four-digit-year-epoch
+                 (if (stringp value) value ""))))
+    (when (eq :rejected (getf result :kind))
+      (error 'schedule-log-error
+             :message (case (getf result :reason)
+                        (:not-rfc3339
+                         "scheduledAt must be a canonical four-digit-year RFC 3339 UTC instant")
+                        (t "scheduledAt is not a real UTC calendar instant")))))
+  value)
 
 (defun %decode-stored-title (value)
   "VALUE validated as a stored title."

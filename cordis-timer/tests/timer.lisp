@@ -226,6 +226,21 @@ itself, so a test about a timeout counts only its own."
       (sleep 0.2)
       (is (equal '(:call) calls)))))
 
+(test a-disposed-throttle-never-runs-again
+  ;; timer 1.1.7 moved the disposal guard into the wrapper: a helper that outlives
+  ;; its fiber must not schedule, and a throttle must not run its immediate branch
+  ;; either.  The call below would land inside the delay window and run at once.
+  (let* ((root (cordis:make-context))
+         (fiber (cordis:context-plugin root 'timer))
+         (calls '()))
+    (let ((throttled (timer-throttle (cordis:fiber-ctx fiber)
+                                     (lambda () (push :call calls)) 0.05)))
+      (funcall (scheduled-call throttled))
+      (funcall (scheduled-dispose throttled))
+      (funcall (scheduled-call throttled))
+      (sleep 0.2)
+      (is (equal '(:call) calls)))))
+
 (test a-debounced-helper-runs-once-after-the-calls-stop
   (let* ((root (cordis:make-context))
          (fiber (cordis:context-plugin root 'timer))

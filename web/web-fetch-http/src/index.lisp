@@ -123,8 +123,7 @@ largest double float."
   "Project CONFIG into the option plist the provider serves its fetches with.
 
 Every field is defaulted, so a caller that skips the schema still gets a
-complete option plist.  The resolver is the original's default, the address
-validation above the system resolver."
+complete option plist."
   (let ((max-response-bytes (or (getf config :max-response-bytes)
                                 +default-max-response-bytes+))
         (max-body-chars (or (getf config :max-body-chars) +default-max-body-chars+))
@@ -140,8 +139,7 @@ validation above the system resolver."
           :timeout-ms timeout-ms
           :max-redirects max-redirects
           :user-agent user-agent
-          :fetch (getf config :fetch)
-          :resolve-addresses #'resolve-public-addresses)))
+          :fetch (getf config :fetch))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The plugin

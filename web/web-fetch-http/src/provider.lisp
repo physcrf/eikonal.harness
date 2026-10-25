@@ -63,20 +63,20 @@
 (defclass http-fetch-provider (web-fetch-provider)
   ((options :initarg :options :reader %options))
   (:documentation
-   "The anonymous public HTTP(S) fetch provider.
+   "The anonymous HTTP(S) fetch provider.
 
-An OPTIONS plist carries the limits, the `:fetch' transport, and the
-`:resolve-addresses' resolver.  A non-2xx response is a result; a redirect is a
-provider error, because the transport does not follow one."))
+An OPTIONS plist carries the limits and the `:fetch' transport.  A non-2xx
+response is a result; a redirect is a provider error, because the transport does
+not follow one."))
 
 (defun make-http-fetch-provider (options)
   "Construct the provider over OPTIONS.
 
 OPTIONS is `(:max-response-bytes :max-body-chars :timeout-ms :max-redirects
-:user-agent :fetch :resolve-addresses)'.  `:fetch' has no upstream counterpart:
-it is the transport seam the port needs where the original calls `undici'.
-`:resolve-addresses' is the original's `resolveAddresses' constructor argument;
-without one, RESOLVE-PUBLIC-ADDRESSES with the system resolver stands."
+:user-agent :fetch)'.  `:fetch' has no upstream counterpart: it is the transport
+seam the port needs where the original calls `undici'.  There is no
+`:resolve-addresses' any more: the original removed the address pre-check in
+0.2.1-rc.3, see WEB-FETCH-PROVIDER-FETCH."
   (make-instance 'http-fetch-provider
                  :id +local-fetch-provider-id+
                  :options options))
@@ -152,8 +152,10 @@ without one, RESOLVE-PUBLIC-ADDRESSES with the system resolver stands."
   (let* ((options (%options provider))
          (url (validate-fetch-url (web-fetch-request-url request))))
     (%check-fetch-aborted signal)
-    (funcall (or (getf options :resolve-addresses) #'resolve-public-addresses)
-             (fetch-url-hostname url) signal)
+    ;; No address pre-check: the original stopped resolving ahead of the
+    ;; transport, because a fake-IP proxy answers with addresses that are not
+    ;; public and the pin did not confine a model that also has shell network
+    ;; access.  Confinement belongs to the sandbox, not here.
     (%check-fetch-aborted signal)
     (let ((response
             (handler-case

@@ -65,16 +65,18 @@ subclass it, implement TOKEN-METER-MEASURE and TOKEN-METER-ESTIMATE-MESSAGE, and
 load the subclass as a plugin.  One implementation per context, which is the
 singleton the original's `ctx.tokenMeter' is.")
 
-(defgeneric token-meter-measure (meter session)
+(defgeneric token-meter-measure (meter session &optional request-header)
   (:documentation
    "The unified pressure and surface measurement of SESSION, as a measurement plist.
 
 The nodes align one-to-one with SESSION's current surface, and each carries both
 the route price retention reads and the fixed heuristic the replacement protocol
-records.  A meter that cannot price the conversation signals, as the original's
-projection-bound measurement does.")
-  (:method ((meter token-meter) session)
-    (declare (ignore meter session))
+records.  REQUEST-HEADER, when given, is the request envelope to price instead of
+the session's committed one — a model switch prices the proposed route.  A meter
+that cannot price the conversation signals, as the original's projection-bound
+measurement does.")
+  (:method ((meter token-meter) session &optional request-header)
+    (declare (ignore meter session request-header))
     (error 'missing-token-meter-error)))
 
 (defgeneric token-meter-estimate-message (meter message)

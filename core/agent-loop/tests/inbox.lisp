@@ -54,7 +54,7 @@ without disturbing the identity a pending list is keyed by."
                               (projections-of ctx) session)
                              :values)
                        "inbox")))
-      (funcall unregister)
+      (projection-handle-dispose unregister)
       (multiple-value-bind (state present)
           (session-projection-registry-state-of (projections-of ctx) session "inbox")
         (is (null present))

@@ -38,6 +38,7 @@
                 #:session-seq)
   (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
+                #:projection-handle-state-of
                 #:make-projection-definition
                 #:session-projection-registry-register)
   (:import-from #:eikonal.harness.llm.llm
@@ -112,6 +113,7 @@
    #:token-meter-runtime
    #:token-meter-runtime-measure
    #:token-meter-runtime-estimate-message
+   #:token-meter-runtime-context-pressure
 
    ;; the refusals this module authors itself
    #:token-meter-error

@@ -28,7 +28,7 @@
     (is (equal +default-tool-name+ (tool-name config)))
     (is (eq t (getf config :enable-run-in-background)))
     (is (equal "one-shot" (getf config :background-mode)))
-    (is (null (getf config :model-selection-settings)))
+    (is (null (getf config :model-selection)))
     ;; An omitted member with no default stays omitted: a materialized
     ;; `agentOptions' or `toolFilter' would change what every delegation does.
     (is (not (member :agent-options config)))
@@ -397,7 +397,7 @@ not a request this helper can read."
       (is (eq 'cl:null state)))))
 
 (test a-model-selection-composition-demands-the-settings-service
-  (with-tool-fixture (fixture :config (list :provider "spawn" :model-selection-settings t))
+  (with-tool-fixture (fixture :config (list :provider "spawn" :model-selection t))
     ;; Asking for the setting means the Sessions are to offer selection, so a
     ;; composition without the service that supplies the preference is refused
     ;; rather than silently served a fixed-route definition.

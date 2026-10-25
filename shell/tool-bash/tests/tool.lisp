@@ -462,6 +462,7 @@ mounted either way, so the preflight-refusal case can reach `jobs.start'."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)
     (when controller

@@ -58,12 +58,52 @@ sink did, and the failure stays visible in `CONTAINED-FAILURES'."
                         (list (cons event-name condition))))))))
   nil)
 
-(defstruct (workflow-run (:constructor make-workflow-run (&key id)))
+(defstruct (workflow-run (:constructor make-workflow-run (&key id meta)))
   "One run's identity and settled outcome."
   (id nil)
+  (meta nil)
   (status :running)
   (value nil)
-  (error nil))
+  (error nil)
+  (agents-started 0))
+
+(defclass workflow-engine-base (cordis:service)
+  ()
+  (:documentation
+   "The abstract engine an implementation subclasses.
+
+An engine implementation starts a run and publishes the six `workflow/*' events; observers
+see the lifecycle, never the run control.  The abstract class carries the event discipline
+(contained listeners, one end event per run) so every implementation shares it, which is the
+original's abstract `WorkflowEngine' service.  The `workflow-engine' name belongs to this
+package's standalone event bus (see WORKFLOW-ON), so the class says BASE."))
+
+(defgeneric workflow-engine-start (engine request)
+  (:documentation
+   "Validate REQUEST and execute it, answering a settled WORKFLOW-RUN.
+
+REQUEST is `(:meta META :plan PLAN :args JSON :parent AGENT [:signal SIGNAL])'.  Invalid
+requests signal WORKFLOW-ERROR before any child is started; a live run's failure settles the
+run instead of signalling out of the caller's execution path.")
+  (:method ((engine workflow-engine-base) request)
+    (declare (ignore request))
+    (error "this workflow engine does not implement start")))
+
+(defun workflow-emit-event (engine name &rest arguments)
+  "Emit a `workflow/*' event NAME with ARGUMENTS through ENGINE's context.
+
+Every listener runs, and the whole dispatch is contained: a progress sink that fails must not
+take the script down with it.  The failure is logged rather than recorded on the engine, because
+the context's listener set — not this engine — owns who is listening."
+  (let ((ctx (cordis:service-ctx engine)))
+    (when ctx
+      (handler-case
+          (apply #'cordis:context-parallel ctx (intern (string-upcase name) :keyword) arguments)
+        (error (condition)
+          (when (ignore-errors (cordis:context-logger ctx))
+            (cordis:logger-warn (cordis:context-logger ctx)
+                                "workflow: ~a listener failed: ~a" name condition))))))
+  nil)
 
 (defun workflow-settle (engine run &key status value error)
   "Settle RUN with STATUS, VALUE, and ERROR, emitting `workflow/end' exactly once.

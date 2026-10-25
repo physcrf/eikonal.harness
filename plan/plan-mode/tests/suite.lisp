@@ -252,15 +252,28 @@ things to the schema compiler."
   "Makes every call id this run mints distinct.")
 
 (defun call-tool (ctx name args &key agent signal)
-  "Execute NAME through CTX's registry and answer the final result."
+  "Execute NAME through CTX's registry and answer the final result.
+
+An agented call resolves the step's admission first, which is what a model step
+would do: since 0.2.1-rc.2 a conditional registration executes only under the set
+its step resolved.  An agent-less call passes none, so a conditional tool is
+correctly answered as unknown."
   (incf *call-counter*)
-  (tool-runtime-execute
-   (registry-of ctx)
-   (append (list :call-id (format nil "call-~d" *call-counter*)
-                 :name name
-                 :arguments args
-                 :signal (or signal (make-abort-signal)))
-           (when agent (list :agent agent)))))
+  (let* ((registry (registry-of ctx))
+         (signal (or signal (make-abort-signal)))
+         (tool-set (and agent
+                        (tool-runtime-resolve registry
+                                              (list :agent agent :signal signal)))))
+    (unwind-protect
+         (tool-runtime-execute
+          registry
+          (append (list :call-id (format nil "call-~d" *call-counter*)
+                        :name name
+                        :arguments args
+                        :signal signal)
+                  (when agent (list :agent agent))
+                  (when tool-set (list :tool-set tool-set))))
+      (when tool-set (resolved-tool-set-dispose tool-set)))))
 
 (defun result-text (result)
   "RESULT's text blocks joined, the model-facing content."

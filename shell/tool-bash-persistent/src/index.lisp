@@ -471,11 +471,14 @@ its cached id even when the plugin is still loaded."
           (%with-shells-lock (shells)
             (setf (gethash owner (persistent-shells-live shells)) id))
           (%ensure-owner-cleanup shells owner)
-          ;; Echo suppression only: the prompt stays the backend's own, so the
-          ;; backend's prompt-based readiness detection keeps working.
+          ;; Echo and history-expansion suppression, and nothing else: the prompt
+          ;; stays the backend's own, so its prompt-based readiness detection keeps
+          ;; working.  `set +H' is what keeps a `!' in a command from being rewritten
+          ;; by the shell before the command runs — the original disables it for the
+          ;; same reason, and without it a program's own `!` syntax arrives mangled.
           (let ((result (terminal-send-operation-done
                          (terminal-start-send (persistent-shells-service shells) owner id
-                                              (list :text "stty -echo" :submit t
+                                              (list :text "stty -echo; set +H" :submit t
                                                     :signal combined)))))
             (when (or (eq :exited (getf (terminal-send-result-session-status result)
                                         :kind))

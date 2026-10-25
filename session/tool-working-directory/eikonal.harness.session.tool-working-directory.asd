@@ -14,7 +14,7 @@ existence, relative resolution, and the agent requirement all belong to the serv
 the plugin injects."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.core.tools"
+  :depends-on ("schemastery" "eikonal.harness.core.tools"
                "eikonal.harness.session.working-directory"
                "eikonal.harness.util.json")
   :serial t

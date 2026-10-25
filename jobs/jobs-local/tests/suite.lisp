@@ -136,6 +136,7 @@ case uses to settle the producer at cancellation."
 (defun harness (&optional (config '()))
   "A context with the agent registry, the job registry, and a global controller."
   (let ((ctx (cordis:make-context)))
+    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry config)
     (job-registry-attach-controller (registry-of ctx) ctx "test-controller")

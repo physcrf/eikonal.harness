@@ -22,6 +22,11 @@
 ;;;;     messaging tools and answers membership from it; `send_message' is
 ;;;;     registered through that mark.
 ;;;;
+;;;;   The prose names the sibling by role, not by its default name
+;;;;     The original's descriptions say `send_message'.  A deployment may rename the
+;;;;     tools (the config below exists for that), so the prose says "a message send"
+;;;;     where the name would otherwise go stale.
+;;;;
 ;;;;   The service calls are the seam's own operations
 ;;;;     `ctx.subagents.sendMessage' and `.interrupt' are `SUBAGENT-RUNTIME-SEND-
 ;;;;     MESSAGE' and `SUBAGENT-RUNTIME-INTERRUPT'; the authority plist and the
@@ -48,7 +53,7 @@
   (concatenate 'string
                "Request cancellation of a background agent's current turn by its agent id. The target may be your "
                "direct child or a deeper agent created under you. Only the current turn stops: messages already "
-               "queued for the agent stay parked until a later send_message, agents it started keep running, and "
+               "queued for the agent stay parked until a later message send, agents it started keep running, and "
                "the agent itself stays available for follow-ups. This call returns as soon as the stop request is "
                "accepted, so the target may keep running briefly; interrupting an agent that already finished is "
                "an accepted no-op.")
@@ -62,14 +67,32 @@ so a non-agent caller is refused rather than guessed at."
   (or (getf exec :agent)
       (error "~a requires a calling agent (exec.agent was undefined)" operation)))
 
-(defun send-message-tool-definition (ctx)
+(defparameter +config-schema+
+  (schemastery:schema-object
+   (list :send-message-tool-name
+         (schemastery:schema-default (schemastery:schema-string) +send-message-tool-name+)
+         :interrupt-agent-tool-name
+         (schemastery:schema-default (schemastery:schema-string) +interrupt-agent-tool-name+)))
+  "A deployment's names for the two control tools.
+
+The defaults are the original's names; a deployment that spells its tools another way
+(a Lisp-style kebab-case composition, say) states them here rather than registering
+wrappers of its own.")
+
+(defun resolve-control-tool-names (config)
+  "CONFIG's tool names, validated and defaulted, as a plist."
+  (let ((resolved (schemastery:schema-validate +config-schema+ (or config '()))))
+    (list :send-message-tool-name (getf resolved :send-message-tool-name)
+          :interrupt-agent-tool-name (getf resolved :interrupt-agent-tool-name))))
+
+(defun send-message-tool-definition (ctx &optional (tool-name +send-message-tool-name+))
   "The `send_message' definition over CTX's subagent service.
 
 Registered through the seam's adjacent-messaging mark, which is how the
 continuation manager recognizes the standard tool."
   (mark-adjacent-agent-send-message-tool
    (define-tool
-     (list :name +send-message-tool-name+
+     (list :name tool-name
            :description +send-message-description+
            :parameters (list "agent_id"
                              (list "type" "string" "required" t
@@ -90,7 +113,7 @@ continuation manager recognizes the standard tool."
                                                  :text (format nil "message delivered to agent ~a"
                                                                (json-object-field arguments "agent_id"))))))
            :execute (lambda (arguments exec)
-                      (let ((sender (%calling-agent exec +send-message-tool-name+))
+                      (let ((sender (%calling-agent exec tool-name))
                             (message (vector (list :type :text
                                                    :text (json-object-field arguments "message")))))
                         (list "messageId"
@@ -101,13 +124,13 @@ continuation manager recognizes the standard tool."
                                message
                                (list :signal (getf exec :signal))))))))))
 
-(defun interrupt-agent-tool-definition (ctx)
+(defun interrupt-agent-tool-definition (ctx &optional (tool-name +interrupt-agent-tool-name+))
   "The `interrupt_agent' definition over CTX's subagent service.
 
 The service authorizes the exact live caller against the target's recorded
 lineage; this tool adds no authority of its own."
   (define-tool
-    (list :name +interrupt-agent-tool-name+
+    (list :name tool-name
           :description +interrupt-agent-description+
           :parameters (list "agent_id"
                             (list "type" "string" "required" t
@@ -122,28 +145,33 @@ lineage; this tool adds no authority of its own."
                                                 :text (format nil "interrupt requested for agent ~a"
                                                               (json-object-field arguments "agent_id"))))))
           :execute (lambda (arguments exec)
-                     (let ((caller (%calling-agent exec +interrupt-agent-tool-name+)))
+                     (let ((caller (%calling-agent exec tool-name)))
                        (subagent-runtime-interrupt
                         (cordis:context-get ctx +subagents-service-name+)
                         (json-object-field arguments "agent_id")
                         (list :kind :ancestor :agent caller))
                        (list "accepted" t))))))
 
-(defun apply-tool-subagent-control (ctx)
-  "Register the `send_message' and `interrupt_agent' tools on CTX.
+(defun apply-tool-subagent-control (ctx &optional config)
+  "Register the control tools on CTX under CONFIG's names.
 
 Answers the two registrations, which the plugin's fiber owns."
-  (let ((tools (cordis:context-get ctx +tool-runtime-service-name+)))
-    (list (tool-runtime-register tools ctx (send-message-tool-definition ctx))
-          (tool-runtime-register tools ctx (interrupt-agent-tool-definition ctx)))))
+  (let* ((names (resolve-control-tool-names config))
+         (tools (cordis:context-get ctx +tool-runtime-service-name+)))
+    (list (tool-runtime-register tools ctx
+                                 (send-message-tool-definition
+                                  ctx (getf names :send-message-tool-name)))
+          (tool-runtime-register tools ctx
+                                 (interrupt-agent-tool-definition
+                                  ctx (getf names :interrupt-agent-tool-name))))))
 
 (cordis:defplugin tool-subagent-control
-    (:inject (list +tool-runtime-service-name+ +subagents-service-name+))
+    (:inject (list +tool-runtime-service-name+ +subagents-service-name+)
+     :config #'resolve-control-tool-names)
     (ctx config)
-  "Register the globally named subagent control tools.
+  "Register the subagent control tools.
 
 The injected services make activation conditional on the tool registry and the
 subagent runtime, so a deployment without either never loads this plugin.  The
-plugin takes no configuration, which is what the original's `apply(ctx)' states."
-  (declare (ignore config))
-  (apply-tool-subagent-control ctx))
+names default to the original's; a deployment may state its own."
+  (apply-tool-subagent-control ctx config))

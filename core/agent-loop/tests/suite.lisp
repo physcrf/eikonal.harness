@@ -119,7 +119,7 @@ from the module could not catch a change to it.")
   (session-store-create (store-of ctx) ctx id options))
 
 (defun register-inbox (ctx)
-  "Register the standard inbox projection on CTX's registry, answering its disposer."
+  "Register the standard inbox projection on CTX's registry, answering its handle."
   (session-projection-registry-register (projections-of ctx) ctx
                                         +inbox-projection-definition+))
 
@@ -205,6 +205,7 @@ the agent registry — everything the scheduler reaches, and nothing more."
     (context-plugin ctx 'session-store)
     (context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
     (context-plugin ctx 'tool-runtime '())
+    (context-plugin ctx 'session-projection-registry)
     (context-plugin ctx 'agent-registry)
     ctx))
 

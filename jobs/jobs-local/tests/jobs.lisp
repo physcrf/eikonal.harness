@@ -65,6 +65,7 @@
 
 (test refuses-an-owner-whose-own-composition-attaches-no-controller
   (let* ((ctx (cordis:make-context)))
+    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)
     ;; Two standing preset mounts over one registry; only the first loads the job
@@ -96,6 +97,7 @@
 
 (test lets-a-controller-attached-without-a-scope-serve-every-owner
   (let ((ctx (cordis:make-context)))
+    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)
     (attach-controller-in ctx)
@@ -261,6 +263,46 @@
         (is (equal "exit code: 0" (job-snapshot-detail (job-read-snapshot read))))
         (is (eq t (job-snapshot-reported (job-read-snapshot read))))
         (is (integerp (job-snapshot-finished-at (job-read-snapshot read))))))))
+
+(test a-peek-drains-the-delta-and-the-next-read-claims-it
+  (let* ((ctx (harness))
+         (jobs (registry-of ctx))
+         (chunks (list "first" "rest"))
+         (p (producer :read-output (lambda () (if chunks (pop chunks) ""))))
+         (id (job-registry-start jobs (getf p :spec))))
+    ;; Peeking drains the producer once and parks the text; a second peek answers
+    ;; the same text instead of consuming again.
+    (is (equal "first" (job-registry-peek-output jobs id)))
+    (is (equal "first" (job-registry-peek-output jobs id)))
+    ;; The reader claims what was peeked rather than seeing it vanish.
+    (is (equal "first" (job-read-text (job-registry-read jobs id))))
+    (is (equal "rest" (job-read-text (job-registry-read jobs id))))))
+
+(test a-claim-takes-the-peeked-output-so-no-reader-repeats-it
+  (let* ((ctx (harness))
+         (jobs (registry-of ctx))
+         (chunks (list "delta" ""))
+         (p (producer :read-output (lambda () (if chunks (pop chunks) ""))))
+         (id (job-registry-start jobs (getf p :spec))))
+    (is (equal "delta" (job-registry-peek-output jobs id)))
+    (is (equal "delta" (job-registry-claim-peeked-output jobs id)))
+    ;; Claimed by the notice, so a later model read starts from the producer again.
+    (is (equal "" (job-read-text (job-registry-read jobs id))))
+    ;; Claiming with nothing peeked is a delivery decision, not a read.
+    (is (equal "" (job-registry-claim-peeked-output jobs id)))))
+
+(test a-peek-of-a-final-output-job-answers-its-outcome
+  (let* ((ctx (harness))
+         (jobs (registry-of ctx))
+         (p (producer :kind "subagent" :label "research job"))
+         (id (job-registry-start jobs (getf p :spec))))
+    (is (equal "" (job-registry-peek-output jobs id)))
+    (producer-settle p (list :status :completed :output "final answer"))
+    (is (equal "final answer" (job-registry-peek-output jobs id)))
+    ;; The claim takes it, and the outcome stays readable afterwards, which is the
+    ;; final-output kind's idempotent contract.
+    (is (equal "final answer" (job-registry-claim-peeked-output jobs id)))
+    (is (equal "final answer" (job-read-text (job-registry-read jobs id))))))
 
 (test projects-a-producer-owned-model-output-limit-into-reads-and-snapshots
   (let* ((ctx (harness))
@@ -809,6 +851,7 @@
 
 (test registers-owner-cleanup-on-the-agent-scope-rather-than-the-jobs-fiber
   (let ((ctx (cordis:make-context)))
+    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (let ((tasks-fiber (plug ctx 'local-job-registry)))
       (job-registry-attach-controller (registry-of ctx) ctx "test-controller")
@@ -861,6 +904,7 @@
 
 (test disposal-cancels-live-jobs-awaits-settlement-and-silences-listeners
   (let ((ctx (cordis:make-context)))
+    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (let* ((fiber (plug ctx 'local-job-registry))
            (controller (attach-controller-in ctx))
@@ -886,6 +930,7 @@
 
 (test disposal-force-fails-a-throwing-cancel
   (let ((ctx (cordis:make-context)))
+    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (let* ((fiber (plug ctx 'local-job-registry))
            (seen '()))
@@ -908,6 +953,7 @@
 
 (test detaches-owner-effects-from-still-live-agent-scopes-when-the-service-unloads
   (let ((ctx (cordis:make-context)))
+    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (let* ((tasks-fiber (plug ctx 'local-job-registry)))
       (job-registry-attach-controller (registry-of ctx) ctx "test-controller")
@@ -929,6 +975,7 @@
 
 (test drops-a-scoped-layer-when-its-registrations-dispose
   (let ((ctx (cordis:make-context)))
+    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)
     (let* ((standing (create-scope ctx (gensym "STANDING-")))
@@ -1110,6 +1157,7 @@
 
 (test announces-the-emptied-set-to-a-listener-registered-outside-this-service
   (let ((ctx (cordis:make-context)))
+    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (let* ((fiber (plug ctx 'local-job-registry))
            (seen '()))

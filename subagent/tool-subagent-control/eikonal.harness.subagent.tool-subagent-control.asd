@@ -15,7 +15,7 @@ values that the plugin registers, rather than a definition built inline at the
 registration site, so a test can hold one."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("cordis" "schemastery"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.tools"
                "eikonal.harness.subagent.subagent")

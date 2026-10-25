@@ -69,6 +69,18 @@ degrades to injection, reset by any user-authored input.")
 (defparameter +public-job-statuses+ (vector "running" "stopping" "completed" "killed" "failed")
   "Every lifecycle status a public job may report, in enum order.")
 
+(defparameter +default-inline-output-bytes+ 2048
+  "Default cap on the unread output a completion notice carries inline.
+
+`0' turns inlining off, which is also what a producer whose own output limit is
+smaller than the text achieves: the notice then keeps the collection line.")
+
+(defparameter +max-notice-label-chars+ 120
+  "Cap on the label a completion notice repeats, in characters.
+
+The label is caller text — a command line, a task title — and a notice is delivered
+whether or not anyone was expecting it, so its first line stands in for the whole.")
+
 (defparameter +max-safe-integer+ (1- (ash 1 53))
   "The largest integer a double-float carries without loss, `Number.MAX_SAFE_INTEGER'.")
 
@@ -94,7 +106,11 @@ degrades to injection, reset by any user-authored input.")
          :max-consecutive-wakes
          (schemastery:schema-default
           (schemastery:schema-min (schemastery:schema-number) 1)
-          +default-max-consecutive-wakes+)))
+          +default-max-consecutive-wakes+)
+         :inline-output-bytes
+         (schemastery:schema-default
+          (schemastery:schema-min (schemastery:schema-number) 0)
+          +default-inline-output-bytes+)))
   "The plugin's configuration shape: bounded waits and completion delivery.
 
 The schema declares the same defaults the original declares.  Unlike the original,
@@ -131,6 +147,10 @@ deployment the same way.  A bare `()' materializes the schema's defaults."
              (values nil
                      (list (list (format nil "tool-jobs: maxConsecutiveWakes (~a) must be a whole number of turns"
                                          budget)))))
+            ((not (%safe-integer-p (getf value :inline-output-bytes)))
+             (values nil
+                     (list (list (format nil "tool-jobs: inlineOutputBytes (~a) must be a whole number of bytes"
+                                         (getf value :inline-output-bytes))))))
             (t (values value nil)))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -254,18 +274,69 @@ Answers a string-keyed wire object, which is what the value schema reads."
 (defparameter +notice-action+ (concatenate 'string (string #\Newline) "Done; job_output.")
   "The collection action a bounded completion notice always keeps.")
 
-(defun fit-completion-notice (snapshot)
-  "A completion notice for SNAPSHOT, bounded to its producer's output limit.
+(defun %notice-label (label)
+  "LABEL's first line, capped at +max-notice-label-chars+ characters.
+
+The cap keeps the whole first line rather than appending a cut mark, because a
+completion notice is delivered whether or not anyone expected it and its first line
+is what a reader scans."
+  (let* ((text (or label ""))
+         (line (subseq text 0 (or (position #\Newline text) (length text)))))
+    (if (> (length line) +max-notice-label-chars+)
+        (concatenate 'string (subseq line 0 (1- +max-notice-label-chars+)) "…")
+        line)))
+
+(defun %blank-notice-text-p (text)
+  "Whether TEXT carries nothing worth inlining."
+  (or (null text)
+      (string= "" (string-trim '(#\Space #\Tab #\Newline #\Return) text))))
+
+(defun %trim-trailing-lines (text)
+  "TEXT without trailing newlines, so the notice does not end in a blank line."
+  (string-right-trim (list #\Newline) text))
+
+(defun fit-completion-notice (snapshot &key unread inline-bytes)
+  "A completion notice for SNAPSHOT, carrying UNREAD output when it fits.
 
 The job id and the collection action survive every bound; only the kind, label,
-and status detail — caller text — are given up first."
+and status detail — caller text — are given up first.
+
+INLINE-BYTES caps the notice that carries UNREAD output, and the producer's own
+OUTPUT-LIMIT-BYTES caps it further: a producer that declared a small budget is
+never handed a notice it never budgeted for.  Answers two values: the text, and
+whether it inlined the output — the caller claims the peeked output only in the
+latter case, so an output the model did not see stays readable through
+`job_output'."
   (let* ((prefix (format nil "background job ~a" (job-snapshot-id snapshot)))
          (detail (format nil " (~a: ~a) finished ~a"
                          (job-snapshot-kind snapshot)
-                         (job-snapshot-label snapshot)
+                         (%notice-label (job-snapshot-label snapshot))
                          (status-line snapshot)))
-         (complete (concatenate 'string prefix detail ". Read its output with job_output."))
-         (max-bytes (job-snapshot-output-limit-bytes snapshot)))
+         (sentence (concatenate 'string prefix detail "."))
+         (max-bytes (job-snapshot-output-limit-bytes snapshot))
+         (body (and (not (%blank-notice-text-p unread))
+                    (%trim-trailing-lines unread)))
+         (inline-cap (cond ((or (null inline-bytes) (not (plusp inline-bytes))) nil)
+                           ((null max-bytes) inline-bytes)
+                           (t (min inline-bytes max-bytes))))
+         (inline-text (and body
+                           (concatenate 'string sentence " Output:"
+                                        (string #\Newline) body)))
+         (no-output-text (concatenate 'string sentence " No new output.")))
+    (cond
+      ;; The model reads the output here, so the collection line is redundant.
+      ((and inline-text (<= (%byte-length inline-text) inline-cap))
+       (values inline-text t))
+      ((and (null body) (<= (%byte-length no-output-text) (or max-bytes most-positive-fixnum)))
+       (values no-output-text nil))
+      (t (values (%collection-notice prefix detail max-bytes) nil)))))
+
+(defun %collection-notice (prefix detail max-bytes)
+  "The bounded notice that tells the model to collect output itself.
+
+PREFIX and DETAIL are the unbounded sentence pieces; MAX-BYTES is the producer's
+limit, and the job id plus the collection action survive every cut."
+  (let ((complete (concatenate 'string prefix detail ". Read its output with job_output.")))
     (if (or (null max-bytes) (<= (%byte-length complete) max-bytes))
         complete
         (let* ((fixed (concatenate 'string prefix +notice-omitted+ +notice-action+))
@@ -288,6 +359,14 @@ and status detail — caller text — are given up first."
                           (concatenate 'string
                                        (%retain-head prefix (- max-bytes action-bytes))
                                        +notice-action+))))))))))
+
+(defun %peek-job-output (jobs snapshot owner)
+  "SNAPSHOT's unread output, without claiming it, or NIL when it cannot be read.
+
+A peek is a best-effort read of a producer's delta: a registry that does not
+implement it, or a job that vanished between settlement and this listener, simply
+means the notice carries no output."
+  (ignore-errors (job-registry-peek-output jobs (job-snapshot-id snapshot) owner)))
 
 (defun %completion-summary (snapshot)
   "One-line account of a settled SNAPSHOT for the notice form's collapsed row."
@@ -315,6 +394,40 @@ and status detail — caller text — are given up first."
                     :text (fit-with-suffix text "" max-bytes
                                            (concatenate 'string (string #\Newline)
                                                         "[result truncated]")))))))
+
+(defparameter +steer-poll-interval-ms+ 100
+  "How long one wait slice sleeps before re-checking for a user steer.
+
+A wait ends on settlement, on its deadline, or when a user-authored message is
+queued for the current step.  The port has no event to hang that third wake on — the
+inbox is projection state, not a channel — so the wait slices its deadline and asks
+between slices.  A slice is short enough to feel immediate and long enough that a
+long wait does not spin.")
+
+(defparameter +terminal-job-statuses+ '(:completed :failed :killed)
+  "The statuses a job never leaves, `job-terminal-status-p' in the local registry.")
+
+(defun %terminal-status-p (status)
+  "Whether STATUS is one a job never leaves."
+  (and (member status +terminal-job-statuses+ :test #'eq) t))
+
+(defun %now-ms ()
+  "The current wall clock in milliseconds."
+  (multiple-value-bind (seconds microseconds) (sb-ext:get-time-of-day)
+    (+ (* seconds 1000) (floor microseconds 1000))))
+
+(defun %steer-queued-p (agent)
+  "Whether AGENT has user-authored input queued for the current step.
+
+Input queued for a LATER turn does not count: a prompt the user scheduled for the
+next turn is not a decision to stop waiting now, while a chat steer is."
+  (let ((inbox (and agent (ignore-errors (agent-inbox agent)))))
+    (when inbox
+      (ignore-errors
+       (some (lambda (message)
+               (eq :user (ignore-errors
+                          (message-source-kind (message-source message)))))
+             (coerce (inbox-next-step inbox) 'list))))))
 
 (defun %visible-output-limit (jobs exec)
   "The output-limit byte cap EXEC should render under, or NIL.
@@ -404,49 +517,73 @@ RAW-INPUT-P keeps a stated empty raw input from collapsing into an absent one."
   (let ((wait-default (getf config :wait-timeout-ms))
         (wait-cap (getf config :max-wait-timeout-ms)))
     (define-tool
-      (list :name "job_output"
-            :description +job-output-description+
-            :parameters
-            (list "job_id"
-                  (list "type" "string" "required" t
-                        "description" "Job id returned by the tool that started the background work.")
-                  "wait"
-                  (list "type" "boolean"
-                        "description" "Block until the job reaches a terminal status or the timeout expires. A timed-out wait returns [status: running] and leaves the job alive.")
-                  "timeout_ms"
-                  (list "type" "number"
-                        "description" "Max wait in milliseconds (only meaningful with wait: true). Defaults to the configured wait timeout; capped by the configured maximum."))
-            :finalize-content
-            (lambda (exec result) (%finalize-job-content jobs output-limits exec result))
-            :output
-            (list :schema
-                  (list "type" "object" "additionalProperties" nil
-                        "properties"
-                        (list "text" (list "type" "string" "required" t)
-                              "job" (%required-job-schema)))
-                  :render
-                  (lambda (args value)
-                    (declare (ignore args))
-                    (let* ((native (%field value "text"))
-                           (body (if (plusp (length native)) native "(no new output)"))
-                           (separator (if (%ends-with-newline-p body) "" (string #\Newline))))
-                      (vector (list :type :text
-                                    :text (concatenate 'string body separator
-                                                       (%wire-status-line (%field value "job"))))))))
-            :execute
-            (lambda (args exec)
-              (let ((id (validate-job-id (%field args "job_id"))))
-                (when (eq t (%field args "wait"))
-                  (let ((timeout (min (or (%field args "timeout_ms") wait-default) wait-cap)))
-                    (job-registry-wait jobs id timeout (getf exec :agent) (getf exec :signal))))
-                (let ((read (job-registry-read jobs id (getf exec :agent))))
-                  (list "text" (job-read-text read)
-                        "job" (public-job (job-read-snapshot read))))))
-            :present-call
-            (lambda (args)
-              (present-job-call
-               (format nil "Read output from background job ~a" (%field args "job_id"))
-               :read (%field args "job_id")))))))
+     (list
+      :name "job_output"
+      :description +job-output-description+
+      :parameters
+      (list "job_id"
+            (list "type" "string" "required" t
+                  "description" "Job id returned by the tool that started the background work.")
+            "wait"
+            (list "type" "boolean"
+                  "description" "Block until the job reaches a terminal status or the timeout expires. A timed-out wait returns [status: running] and leaves the job alive.")
+            "timeout_ms"
+            (list "type" "number"
+                  "description" "Max wait in milliseconds (only meaningful with wait: true). Defaults to the configured wait timeout; capped by the configured maximum."))
+      :finalize-content
+      (lambda (exec result) (%finalize-job-content jobs output-limits exec result))
+      :output
+      (list :schema
+            (list "type" "object" "additionalProperties" nil
+                  "properties"
+                  (list "text" (list "type" "string" "required" t)
+                        "job" (%required-job-schema)
+                        ;; A wait that yielded to a user steer says so, so the
+                        ;; model knows the job is still running on purpose.
+                        "steered" (list "type" "boolean")))
+            :render
+            (lambda (args value)
+              (declare (ignore args))
+              (let* ((native (%field value "text"))
+                     (body (if (plusp (length native)) native "(no new output)"))
+                     (separator (if (%ends-with-newline-p body) "" (string #\Newline)))
+                     (status (if (%field value "steered")
+                                 (format nil "[status: ~a, user steered]"
+                                         (%field (%field value "job") "status"))
+                                 (%wire-status-line (%field value "job")))))
+                (vector (list :type :text
+                              :text (concatenate 'string body separator status))))))
+      :execute
+      (lambda (args exec)
+        (let* ((id (validate-job-id (%field args "job_id")))
+               (agent (getf exec :agent))
+               (steered nil))
+          (when (eq t (%field args "wait"))
+            (let* ((timeout (min (or (%field args "timeout_ms") wait-default) wait-cap))
+                   (deadline (+ (%now-ms) timeout)))
+              (loop
+                (let* ((remaining (- deadline (%now-ms)))
+                       (slice (max 1 (min +steer-poll-interval-ms+ remaining)))
+                       (snapshot (job-registry-wait jobs id slice agent
+                                                    (getf exec :signal))))
+                  (cond
+                    ((%terminal-status-p (job-snapshot-status snapshot))
+                     (return))
+                    ;; A chat steer outranks the wait: the user is typing, so hand
+                    ;; the turn back with the job still running.
+                    ((%steer-queued-p agent)
+                     (setf steered t)
+                     (return))
+                    ((<= remaining 0) (return)))))))
+          (let ((read (job-registry-read jobs id agent)))
+            (append (list "text" (job-read-text read)
+                          "job" (public-job (job-read-snapshot read)))
+                    (when steered (list "steered" t))))))
+      :present-call
+      (lambda (args)
+        (present-job-call
+         (format nil "Read output from background job ~a" (%field args "job_id"))
+         :read (%field args "job_id")))))))
 
 (defun %job-list-tool (jobs)
   "Build the registry-ready `job_list' tool bound to the deployment."
@@ -623,11 +760,22 @@ or wake budget registers nothing at all."
        jobs ctx
        (lambda (snapshot owner)
          (unless (or (job-snapshot-reported snapshot) (null owner))
-           (let ((message
-                   (create-user-message
-                    (vector (list :type :text :text (fit-completion-notice snapshot)))
-                    (list :kind :tool-jobs :form :notice
-                          :summary (%completion-summary snapshot)))))
+           ;; Peek before deciding: the notice inlines the unread output when it
+           ;; fits, and claims it only then.  Output it did not inline stays on the
+           ;; job, so a later `job_output' still reports it.
+           (multiple-value-bind (notice inlined-p)
+               (fit-completion-notice
+                snapshot
+                :unread (%peek-job-output jobs snapshot owner)
+                :inline-bytes (getf resolved :inline-output-bytes))
+             (when inlined-p
+               (ignore-errors
+                (job-registry-claim-peeked-output jobs (job-snapshot-id snapshot) owner)))
+             (let ((message
+                     (create-user-message
+                      (vector (list :type :text :text notice))
+                      (list :kind :tool-jobs :form :notice
+                            :summary (%completion-summary snapshot)))))
              (let ((spent (or (gethash owner spent-wakes) 0)))
                (if (and (eq delivery :wakeup)
                         (eq :idle (agent-status owner))
@@ -636,7 +784,7 @@ or wake budget registers nothing at all."
                    (progn
                      (setf (gethash owner spent-wakes) (1+ spent))
                      (agent-followup owner message))
-                   (agent-inject owner message)))))
+                   (agent-inject owner message))))))
          nil))
       (tool-runtime-register tools ctx (%job-output-tool jobs resolved output-limits))
       (tool-runtime-register tools ctx (%job-list-tool jobs))

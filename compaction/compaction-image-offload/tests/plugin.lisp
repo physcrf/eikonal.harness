@@ -41,6 +41,7 @@
   "A context carrying the two services the plugin injects."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'session-store)
+    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     ctx))
 

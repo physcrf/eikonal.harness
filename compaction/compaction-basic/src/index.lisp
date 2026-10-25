@@ -144,14 +144,15 @@ The durable routed request wins over the AgentOptions pair."
                    (stringp model) (plusp (length model)))
           (list :provider provider :model model)))))
 
-(defun %reserved-completion-tokens (session info)
-  "The output tokens one routed request reserves for SESSION's target.
+(defun %reserved-completion-tokens (header info)
+  "The output tokens one routed request reserves for HEADER's target.
 
-The session's own header config wins, because that is what the next request will
-actually ask for; otherwise the adapter's per-request default, which it
-materializes when the envelope omits one.  No declared cap means no reservation."
-  (let* ((header (session-request-header session))
-         (configured (getf (getf header :config) :max-tokens))
+HEADER is the envelope the request will carry: the session's committed one for a
+pressure check, or the proposed one when a model switch is being priced.  Its
+config wins, because that is what the next request will actually ask for;
+otherwise the adapter's per-request default, which it materializes when the
+envelope omits one.  No declared cap means no reservation."
+  (let* ((configured (getf (getf header :config) :max-tokens))
          (default (getf info :default-max-tokens)))
     (or configured default 0)))
 
@@ -218,73 +219,93 @@ Override it for a template or remote summarizer.")
                                                 agent trigger signal)
   "Consider automatic compaction for one explicit TRIGGER.
 
-Both triggers price the latest durable routed request envelope; overflow bypasses
-the normal threshold and retained-tail policy so it can force one useful balanced
+`:pressure' prices the committed request envelope; `:context-overflow' bypasses the
+normal threshold and retained-tail policy so it can force one useful balanced
 reduction.  Answers the latest summary compaction result, or NIL when no summary
 ran."
   (let* ((session (agent-session agent))
          (target (%routed-target session)))
     (when (null target)
       (return-from compaction-engine-compact-if-needed nil))
+    (case trigger
+      (:context-overflow
+       (let* ((meter (%meter engine))
+              (pruner (%tool-result-pruner engine))
+              (measurement (token-meter-measure meter session)))
+         (when pruner
+           (tool-result-pruner-prune-session pruner session)
+           (setf measurement (token-meter-measure meter session)))
+         (let ((range (select-compactable-range session measurement 0)))
+           (if (null range)
+               nil
+               (compaction-engine-compact-region engine
+                                                 (getf range :start)
+                                                 (getf range :end)
+                                                 agent signal)))))
+      (t (%compact-pressure engine agent (session-request-header session) signal nil)))))
+
+(defun %compact-pressure (engine agent header signal require-below-threshold)
+  "Compact AGENT's session when HEADER's target is above its pressure threshold.
+
+HEADER is the request envelope being priced: the committed one for step pressure,
+or the proposed one when the caller is switching models.  REQUIRE-BELOW-THRESHOLD
+makes the check a precondition rather than an optimization — a model switch must
+leave the history below the new model's threshold, so a range that cannot get there
+is a failure instead of a no-op."
+  (let* ((session (agent-session agent))
+         (target (getf (getf header :config) :provider))
+         (model (getf (getf header :config) :model)))
+    (when (or (null target) (null model) (equal target "") (equal model ""))
+      (return-from %compact-pressure nil))
     (let* ((config (%engine-config engine))
-           (policy (resolve-target-policy config target))
+           (policy (resolve-target-policy config (list :provider target :model model)))
            (meter (%meter engine))
-           (measurement (token-meter-measure meter session))
-           (pruner (%tool-result-pruner engine)))
-      (if (eq trigger :context-overflow)
-          (progn
-            (when pruner
-              (tool-result-pruner-prune-session pruner session)
-              (setf measurement (token-meter-measure meter session)))
-            (let ((range (select-compactable-range session measurement 0)))
-              (if (null range)
-                  nil
-                  (compaction-engine-compact-region engine
-                                                    (getf range :start)
-                                                    (getf range :end)
-                                                    agent signal))))
-          (let* ((provider (getf target :provider))
-                 (model (getf target :model))
-                 (info (llm-resolve-model-info (%engine-ctx engine) provider model signal)))
-            (assert-no-active-compaction session "automatic pressure compaction")
-            (let* ((target-key (format nil "~a/~a" provider model))
-                   (context (getf info :context)))
-              (when (null context)
-                (error 'target-pressure-config-error
-                       :target-key target-key
-                       :message (format nil "compaction-basic: no context capacity for ~a; configure contextWindow on that adapter model"
-                                        target-key)))
-              (let* ((spec (resolve-compact-spec
-                            policy (getf context :context-window)
-                            (%reserved-completion-tokens session info)))
-                     (threshold (resolved-compact-spec-threshold-tokens spec)))
-                (when (< (token-measurement-total-tokens measurement) threshold)
-                  (return-from compaction-engine-compact-if-needed nil))
-                (when pruner
-                  (tool-result-pruner-prune-session pruner session)
-                  (setf measurement (token-meter-measure meter session)))
-                (when (< (token-measurement-total-tokens measurement) threshold)
-                  (return-from compaction-engine-compact-if-needed nil))
-                (let ((result nil))
-                  (block attempts
-                    (loop for attempt from 0 to (resolved-compact-spec-compaction-retries spec)
-                          do (let ((range (select-compactable-range
-                                           session measurement
-                                           (resolved-compact-spec-retain-tokens spec))))
-                               (when (null range)
-                                 (when (null result)
-                                   (return-from attempts nil))
-                                 (return))
-                               (setf result (compaction-engine-compact-region
-                                             engine (getf range :start) (getf range :end)
-                                             agent signal))
-                               (setf measurement (token-meter-measure meter session))
-                               (when (< (token-measurement-total-tokens measurement) threshold)
-                                 (return-from attempts result))))
-                    (error 'compaction-above-threshold-error
-                           :attempts (1+ (resolved-compact-spec-compaction-retries spec))
-                           :total-tokens (token-measurement-total-tokens measurement)
-                           :threshold-tokens threshold))))))))))
+           (measurement (token-meter-measure meter session header))
+           (pruner (%tool-result-pruner engine))
+           (info (llm-resolve-model-info (%engine-ctx engine) target model signal)))
+      (assert-no-active-compaction session "automatic pressure compaction")
+      (let* ((target-key (format nil "~a/~a" target model))
+             (context (getf info :context)))
+        (when (null context)
+          (error 'target-pressure-config-error
+                 :target-key target-key
+                 :message (format nil "compaction-basic: no context capacity for ~a; configure contextWindow on that adapter model"
+                                  target-key)))
+        (let* ((spec (resolve-compact-spec
+                      policy (getf context :context-window)
+                      (%reserved-completion-tokens header info)))
+               (threshold (resolved-compact-spec-threshold-tokens spec)))
+          (when (< (token-measurement-total-tokens measurement) threshold)
+            (return-from %compact-pressure nil))
+          (when pruner
+            (tool-result-pruner-prune-session pruner session)
+            (setf measurement (token-meter-measure meter session header)))
+          (when (< (token-measurement-total-tokens measurement) threshold)
+            (return-from %compact-pressure nil))
+          (let ((result nil))
+            (block attempts
+              (loop for attempt from 0 to (resolved-compact-spec-compaction-retries spec)
+                    do (let ((range (select-compactable-range
+                                     session measurement
+                                     (resolved-compact-spec-retain-tokens spec))))
+                         (when (null range)
+                           (cond
+                             ((and (null result) (not require-below-threshold))
+                              (return-from attempts nil))
+                             ((and (null result) require-below-threshold)
+                              (error "no safe compaction range can reduce context below threshold (~a estimated tokens >= threshold ~a)"
+                                     (token-measurement-total-tokens measurement) threshold))
+                             (t (return))))
+                         (setf result (compaction-engine-compact-region
+                                       engine (getf range :start) (getf range :end)
+                                       agent signal))
+                         (setf measurement (token-meter-measure meter session header))
+                         (when (< (token-measurement-total-tokens measurement) threshold)
+                           (return-from attempts result))))
+            (error 'compaction-above-threshold-error
+                   :attempts (1+ (resolved-compact-spec-compaction-retries spec))
+                   :total-tokens (token-measurement-total-tokens measurement)
+                   :threshold-tokens threshold))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; compactRegion
@@ -447,11 +468,54 @@ ran."
                                      "preserving the original request error"))
                                 (funcall next)))))))))))))
 
+(defun %model-switch-listener (engine payload next)
+  "Price a model switch before the request leaves with the new route.
+
+A switch may point at a smaller context window than the history already occupies,
+so the proposed envelope is priced and the history compacted against it.  A failure
+is raised, not swallowed: the caller asked for a route the history cannot afford,
+and continuing would send the request to a model that cannot take it."
+  (let* ((agent (getf payload :agent))
+         (signal (getf payload :signal))
+         (config (funcall next))
+         (session (agent-session agent))
+         (previous (session-request-header session))
+         (provider (getf config :provider))
+         (model (getf config :model)))
+    (when (or (abort-signal-aborted-p signal)
+              (null previous)
+              (null provider) (equal provider "")
+              (null model) (equal model "")
+              (and (equal (getf (getf previous :config) :provider) provider)
+                   (equal (getf (getf previous :config) :model) model)))
+      (return-from %model-switch-listener config))
+    (let ((header (copy-list previous)))
+      (setf (getf header :config) config)
+      (handler-case
+          (progn
+            (let ((result (%compact-pressure engine agent header signal t)))
+              (when result (%log-result engine result "model switch")))
+            config)
+        (error (condition)
+          (cond
+            ((abort-signal-aborted-p signal) (error condition))
+            (t
+             (error (make-llm-error
+                     (format nil "Cannot switch to ~a/~a: context compaction failed: ~a. The previous request model is preserved; retry or select a model with a larger context window."
+                             provider model condition)
+                     "MODEL_SWITCH_COMPACTION_FAILED"
+                     :cause condition)))))))))
+
 (defun %register-automatic-compaction (engine)
-  "Register automatic between-step pressure and model-request overflow recovery."
+  "Register between-step pressure, model-switch pressure, and overflow recovery."
   (let ((ctx (%engine-ctx engine)))
     (cordis:context-on ctx 'agent/pre-step
                        (lambda (payload next) (%pre-step-listener engine payload next)))
+    ;; Prepended, so the routing listeners' final selection is known while the
+    ;; committed header still names the model that can summarize the history.
+    (cordis:context-on ctx 'agent/request
+                       (lambda (payload next) (%model-switch-listener engine payload next))
+                       :prepend t)
     (cordis:context-on ctx 'agent/status
                        (lambda (payload) (%status-listener engine payload)))
     (cordis:context-on ctx 'session/event

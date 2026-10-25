@@ -24,6 +24,8 @@
                 #:job-registry-list
                 #:job-registry-get
                 #:job-registry-read
+                #:job-registry-peek-output
+                #:job-registry-claim-peeked-output
                 #:job-registry-kill
                 #:job-registry-wait
                 #:job-registry-on-job-done

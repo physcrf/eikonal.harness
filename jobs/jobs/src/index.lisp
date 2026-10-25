@@ -191,6 +191,25 @@ GAP-BEFORE marks a chunk that follows already-evicted bytes.")
     (declare (ignore id text channel gap-before))
     (%unimplemented registry 'append-output)))
 
+(defgeneric job-registry-peek-output (registry id &optional caller)
+  (:documentation
+   "Read ID's unread output without claiming it.
+
+The completion notice asks this before deciding whether to inline the output; a
+tool read afterwards claims exactly what was peeked instead of losing it.")
+  (:method (registry id &optional caller)
+    (declare (ignore id caller))
+    (%unimplemented registry 'peek-output)))
+
+(defgeneric job-registry-claim-peeked-output (registry id &optional caller)
+  (:documentation
+   "Take ID's peeked output so no other reader reports it.
+
+Answers the claimed text, or the empty string when nothing was peeked.")
+  (:method (registry id &optional caller)
+    (declare (ignore id caller))
+    (%unimplemented registry 'claim-peeked-output)))
+
 (defgeneric job-registry-read-output (registry id &optional from)
   (:documentation
    "Read ID's retained output from byte offset FROM, without consuming it.

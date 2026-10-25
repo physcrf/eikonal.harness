@@ -78,7 +78,7 @@
                 #:+system-prompt-service-name+
                 #:system-prompt
                 #:system-prompt-assemble)
-  (:import-from #:eikonal.harness.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent
                 #:+turn-boundary-projection-definition+)
   (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+

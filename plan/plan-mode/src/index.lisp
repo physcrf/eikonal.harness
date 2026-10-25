@@ -249,6 +249,23 @@ Upstream collapses null to `undefined' with `??'; the port keeps JSON null, whic
 is a value no truth test confuses with the false it must be told apart from."
   (getf (%plan-state ctx session) :active-at-last-header))
 
+(defun %exit-disclosed-p (controller context)
+  "Whether this step may call `exit_plan_mode', and the latch that keeps it so.
+
+The condition runs once per proposed step before prompt assembly, so the first step
+of a Session that selects plan mode declares the tool together with the guidance,
+and every later step keeps it even after plan mode is left.  The latch is per
+Session and weakly held: plan mode is durable state, and so is having offered the
+way out of it."
+  (let* ((agent (getf context :agent))
+         (session (and agent (agent-session agent))))
+    (when session
+      (unless (gethash session (%disclosed controller))
+        (let ((ctx (cordis:service-ctx controller)))
+          (when (getf (%plan-state ctx session) :active)
+            (setf (gethash session (%disclosed controller)) t))))
+      (not (null (gethash session (%disclosed controller)))))))
+
 (defun %has-open-turn (ctx session)
   "Whether SESSION has an open turn, read from the required turnBoundary fold.
 
@@ -299,7 +316,9 @@ field."
 
 (cordis:defservice plan-mode-controller (cordis:service)
     ((section :initform nil :accessor plan-mode-controller-section)
-     (pending :initform nil :accessor %pending))
+     (pending :initform nil :accessor %pending)
+     (disclosed :initform (make-hash-table :test #'eq :weakness :key)
+                :accessor %disclosed))
   :inject (list +tool-runtime-service-name+
                 +system-prompt-service-name+
                 +session-projections-service-name+)
@@ -345,7 +364,14 @@ registers the service itself."
            :order (system-prompt-get-section-order prompts :plan-policy)
            :text (lambda (context) (%plan-policy-text controller context))))
     (session-projection-registry-register registry ctx +plan-projection-definition+)
-    (tool-runtime-register tools ctx (%exit-plan-mode-tool controller))))
+    ;; Conditional disclosure, as 0.2.1-rc.2 states it: the exit tool is declared
+    ;; from the first step whose selected plan state is active and stays declared
+    ;; for the rest of the Session, so a Session that never entered plan mode does
+    ;; not offer a way out of it.  Registration stays unconditional — the condition
+    ;; decides what the request lists, and a direct call while inactive still fails
+    ;; with the ordinary refusal.
+    (tool-runtime-register tools ctx (%exit-plan-mode-tool controller)
+                          (list :when (lambda (context) (%exit-disclosed-p controller context))))))
 
 (defun %plan-policy-text (controller context)
   "The plan guidance a request assembly renders, or the empty string.

@@ -363,7 +363,10 @@ the registry's own snapshot and a cold one through the ladder."
           do (let* ((header (getf candidate :header))
                     (child-id (session-header-id header))
                     (live (getf candidate :live)))
-               (if (null live)
+               (if (or (null live) (null projections))
+                   ;; No live session, or no registry to fold it through: the row
+                   ;; keeps its header facts and reports no identity, which is the
+                   ;; creation-window state as well.
                    (push (cons index header) cold-reads)
                    (multiple-value-bind (snapshot ok-p)
                        (handler-case

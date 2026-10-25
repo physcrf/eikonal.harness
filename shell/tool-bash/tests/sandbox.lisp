@@ -104,9 +104,9 @@ registry and a controller."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'agent-registry)
     (plug ctx 'session-store)
     (plug ctx 'session-projection-registry)
+    (plug ctx 'agent-registry)
     (when jobs
       (plug ctx 'local-job-registry)
       (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller"))

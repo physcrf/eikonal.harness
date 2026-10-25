@@ -82,10 +82,25 @@ missing one; this body adds only the agent requirement and the wire projection."
                                                     :signal (getf exec :signal)))))
         (list "cwd" directory)))))
 
-(defun %definition (service)
-  "The registry-ready `working_directory' definition over SERVICE."
+(defparameter +config-schema+
+  (schemastery:schema-object
+   (list :tool-name
+         (schemastery:schema-default (schemastery:schema-string) +tool-name+)))
+  "A deployment's model-facing name for the tool; the default is the original's.")
+
+(defun resolve-tool-name (config)
+  "CONFIG validated and defaulted, as `(:tool-name NAME)'.
+
+A plist rather than the bare string: the plugin's body receives the validator's answer
+as its configuration, so the answer has to be the resolved configuration, not one field
+of it."
+  (list :tool-name (getf (schemastery:schema-validate +config-schema+ (or config '()))
+                         :tool-name)))
+
+(defun %definition (service &optional (tool-name +tool-name+))
+  "The registry-ready working-directory definition over SERVICE."
   (define-tool
-   (list :name +tool-name+
+   (list :name tool-name
          :description +description+
          :parameters (%parameters-spec)
          :output (list :schema (%output-schema-spec)
@@ -100,24 +115,24 @@ missing one; this body adds only the agent requirement and the wire projection."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(defun register-tool-working-directory (ctx)
+(defun register-tool-working-directory (ctx &optional config)
   "Register the tool through CTX and answer its definition.
 
 The working-directory service is resolved once, at registration, because the
 plugin's injection is what guarantees it exists."
   (let* ((service (cordis:context-get ctx +working-directory-service-name+))
-         (definition (%definition service)))
+         (definition (%definition service (getf (resolve-tool-name config) :tool-name))))
     (tool-runtime-register (cordis:context-get ctx +tool-runtime-service-name+)
                            ctx definition)
     definition))
 
 (cordis:defplugin tool-working-directory
-    (:inject (list +tool-runtime-service-name+ +working-directory-service-name+))
+    (:inject (list +tool-runtime-service-name+ +working-directory-service-name+)
+     :config #'resolve-tool-name)
     (ctx config)
-  "Load the working_directory tool plugin: register the tool.
+  "Load the working-directory tool plugin: register the tool.
 
-CONFIG is unused: the tool reads no configuration.  The two injected names are the
-tool runtime it registers against and the service it reads or changes the directory
-through."
-  (declare (ignore config))
-  (register-tool-working-directory ctx))
+CONFIG carries only the model-facing name, which defaults to the original's.  The two
+injected names are the tool runtime it registers against and the service it reads or
+changes the directory through."
+  (register-tool-working-directory ctx config))

@@ -45,6 +45,14 @@
    #:projection-definition-wire-view
    #:projection-definition-state-version
 
+   ;; one registration's retained reader
+   #:projection-handle
+   #:projection-handle-p
+   #:projection-handle-definition
+   #:projection-handle-released-p
+   #:projection-handle-state-of
+   #:projection-handle-dispose
+
    ;; the registry and its drive
    #:session-projection-registry
    #:session-projection-registry-register

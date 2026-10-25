@@ -52,6 +52,37 @@
     (is (null (getf rendered :omitted)))
     (is (null (getf rendered :truncated)))))
 
+(test budgets-each-instruction-chain-separately
+  ;; 0.2.1-rc.2 caps each chain on its own: a user-global file and a project file
+  ;; can each spend the configured budget, so a baseline holding both may reach
+  ;; twice the size.  Tagged files are two chains; the same two untagged are one.
+  (let* ((user (list :chain :user :absolute-path "~/.dsh/AGENTS.md"
+                     :display-path "user AGENTS.md"
+                     :content (format nil "USERMARK ~a" (make-string 200 :initial-element #\u))))
+         (project (list :chain :project :absolute-path "/repo/AGENTS.md"
+                        :display-path "AGENTS.md"
+                        :content (format nil "PROJECTMARK ~a" (make-string 200 :initial-element #\p))))
+         (flat-user (loop for (key value) on user by #'cddr
+                          unless (eq key :chain) append (list key value)))
+         (flat-project (loop for (key value) on project by #'cddr
+                             unless (eq key :chain) append (list key value)))
+         (budget 600))
+    (let* ((chained (getf (render-agent-instruction-set (list user project)
+                                                        (list :max-bytes budget))
+                          :rendered))
+           (flat (getf (render-agent-instruction-set (list flat-user flat-project)
+                                                     (list :max-bytes budget))
+                       :rendered)))
+      ;; Each chain keeps its own file, budgeted on its own.
+      (is (search "USERMARK" (getf chained :text)))
+      (is (search "PROJECTMARK" (getf chained :text)))
+      (is (null (getf chained :omitted)))
+      ;; The same pair as ONE chain shares one budget, so the broader file is
+      ;; omitted to make room for the more specific one.
+      (is (null (search "USERMARK" (getf flat :text))))
+      (is (search "PROJECTMARK" (getf flat :text)))
+      (is (not (null (getf flat :omitted)))))))
+
 (test neutralizes-a-literal-system-reminder-closing-delimiter-inside-content
   (let ((rendered (render-agent-instructions
                    (list (list :absolute-path "/repo/AGENTS.md" :display-path "AGENTS.md"

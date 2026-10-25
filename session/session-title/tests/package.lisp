@@ -83,7 +83,7 @@
                 #:session-projection-registry-state-of
                 #:session-projection-registry-snapshot
                 #:json-object-field)
-  (:import-from #:eikonal.harness.core.agent-loop
+  (:import-from #:eikonal.harness.core.agent
                 #:+turn-boundary-projection-definition+)
   (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message

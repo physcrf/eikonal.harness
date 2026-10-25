@@ -63,10 +63,17 @@ EQL.")
 (defparameter +default-output-ring-bytes+ (* 256 1024)
   "Default live ring retention per job, in UTF-8 bytes (Claude Code's own).")
 
+(defparameter +no-peeked-output+ (make-symbol "NO-PEEKED-OUTPUT")
+  "Sentinel for `no unread output has been peeked yet'.
+
+A string — including the empty string — is a real peek result, so the absence of one
+needs its own value rather than NIL.")
+
 (defstruct (tracked-job
             (:constructor make-tracked-job
                 (&key id kind label output-limit-bytes owner cancel read-output ring
-                      tool-call status detail output started-at finished-at reported
+                      tool-call status detail output pending-output
+                      started-at finished-at reported
                       settled waiters wait-resolvers)))
   "The registry's mutable per-job record, never handed out (see %SNAPSHOT).
 
@@ -80,6 +87,9 @@ wait, called by the first effective settlement."
   (ring (make-output-ring))
   tool-call
   status detail output progress
+  ;; PENDING-OUTPUT is the unread delta a PEEK drained but no reader has claimed.
+  ;; A tool read takes it first; the completion notice claims it when it inlines.
+  (pending-output +no-peeked-output+)
   started-at finished-at reported settled waiters wait-resolvers)
 
 (defstruct (job-layer (:constructor make-job-layer ()))
@@ -550,15 +560,64 @@ were evicted."
   (let ((job (%expect registry id)))
     (ring-read-from (tracked-job-ring job) from)))
 
+(defmethod job-registry-peek-output ((registry local-job-registry) id &optional caller)
+  "Read ID's unread output without claiming it.
+
+The first peek drains the producer's delta and parks it on the job, so a later
+PEEK sees the same text and a later READ claims it exactly once.  A final-output job
+answers its outcome instead, which is idempotent by contract.
+
+Answers the unread text, or the empty string for a live job that has produced none."
+  (let* ((job (%expect registry id))
+         (peeked (tracked-job-pending-output job)))
+    (%assert-access job caller)
+    (cond
+      ((not (eq peeked +no-peeked-output+)) peeked)
+      ;; A live stream job has a delta that the peek consumes, so it is parked for
+      ;; the reader that follows.  A live final-output job has produced nothing
+      ;; yet, and caching that "nothing" would hide the outcome that arrives at
+      ;; settlement.
+      ((and (not (job-terminal-status-p (tracked-job-status job)))
+            (null (tracked-job-read-output job)))
+       "")
+      (t
+       (let ((text (if (tracked-job-read-output job)
+                       (funcall (tracked-job-read-output job))
+                       (or (tracked-job-output job) ""))))
+         (setf (tracked-job-pending-output job) text)
+         text)))))
+
+(defmethod job-registry-claim-peeked-output ((registry local-job-registry)
+                                            id &optional caller)
+  "Take ID's peeked output, so no reader reports it a second time.
+
+Answers the claimed text.  A job nobody peeked answers the empty string: a claim is
+a delivery decision, never a read."
+  (let* ((job (%expect registry id))
+         (peeked (tracked-job-pending-output job)))
+    (%assert-access job caller)
+    (if (eq peeked +no-peeked-output+)
+        ""
+        (progn
+          (setf (tracked-job-pending-output job) +no-peeked-output+)
+          peeked))))
+
 (defmethod job-registry-read ((registry local-job-registry) id &optional caller)
   "Read ID's next stream delta, or its idempotent final output after settlement."
   (let ((job (%expect registry id)))
     (%assert-access job caller)
-    (let ((text (if (tracked-job-read-output job)
-                    (funcall (tracked-job-read-output job))
-                    (if (job-terminal-status-p (tracked-job-status job))
-                        (or (tracked-job-output job) "")
-                        ""))))
+    (let ((peeked (tracked-job-pending-output job))
+          (text nil))
+      (if (not (eq peeked +no-peeked-output+))
+          ;; A notice already drained this delta; the reader claims it rather than
+          ;; asking the producer for a second, emptier one.
+          (setf text peeked
+                (tracked-job-pending-output job) +no-peeked-output+)
+          (setf text (if (tracked-job-read-output job)
+                         (funcall (tracked-job-read-output job))
+                         (if (job-terminal-status-p (tracked-job-status job))
+                             (or (tracked-job-output job) "")
+                             ""))))
       (when (job-terminal-status-p (tracked-job-status job))
         (setf (tracked-job-reported job) t))
       (list :text text :snapshot (%snapshot job)))))

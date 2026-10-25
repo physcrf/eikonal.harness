@@ -236,11 +236,19 @@ file."
 (defun local-display-path (cwd path)
   "The absolute display spelling of PATH resolved against CWD.
 
+PATH's leading tilde is expanded first, exactly once and only at its start: a
+requested `~` or `~/...` begins at the host user's home directory, while `~user`,
+a later `~` segment, and a directory entry named `~...` stay literal.  This is the
+0.2.1-rc.2 behavior — the original resolves the requested path through
+`os.homedir()` before joining it — and it is why an expansion failure to happen
+here would silently address a file called `~` inside the workspace.
+
 A relative CWD is anchored to the working directory first.  A PATH carrying a
 `..` component keeps the physical spelling built from its two halves, so the
 kernel — not a lexical fold — decides what the traversal reaches; everything
 else is normalized, which is what `path.resolve` does.  The result is a display
 path only: the stable identity comes from RESOLVE-LOCAL-TARGET's realpath."
+  (setf path (eikonal.harness.util.home-paths:expand-home-path path))
   (let* ((absolute-cwd (if (eikonal.harness.util.home-paths:absolute-path-p cwd)
                            cwd
                            (%join (namestring (uiop:getcwd)) cwd)))

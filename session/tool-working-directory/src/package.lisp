@@ -2,6 +2,8 @@
 
 (defpackage #:eikonal.harness.session.tool-working-directory
   (:use #:cl)
+  (:import-from #:schemastery
+                #:schema-object #:schema-default #:schema-string #:schema-validate)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
@@ -16,4 +18,6 @@
                 #:json-object-field)
   (:export #:register-tool-working-directory
    #:+tool-name+
+   #:+config-schema+
+   #:resolve-tool-name
    #:+description+))

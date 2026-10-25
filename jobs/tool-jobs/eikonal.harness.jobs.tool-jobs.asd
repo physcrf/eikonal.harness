@@ -20,6 +20,8 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.llm.llm"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"
+               "eikonal.harness.core.agent-loop"
+               "eikonal.harness.session.session-projection"
                "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.jobs.jobs")

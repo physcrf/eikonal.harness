@@ -9,6 +9,11 @@
 
 (defpackage #:eikonal.harness.subagent.tool-subagent-control
   (:use #:cl)
+  (:import-from #:schemastery
+                #:schema-object
+                #:schema-default
+                #:schema-string
+                #:schema-validate)
   (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-id
@@ -27,6 +32,12 @@
                 #:subagent-runtime-list-descendants
                 #:subagent-runtime-send-message)
   (:export
+   #:tool-subagent-control
+   #:tool-subagent-list-agents
+   #:+config-schema+
+   #:+list-agents-config-schema+
+   #:resolve-control-tool-names
+   #:resolve-list-agents-tool-name
    #:+send-message-tool-name+
    #:+interrupt-agent-tool-name+
    #:+list-agents-tool-name+

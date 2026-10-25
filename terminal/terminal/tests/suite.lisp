@@ -55,6 +55,8 @@ what the snapshot's optional `name' and `pid' turn on."
 (defun boot ()
   "Mount the agent registry and the PTY service, and answer the root context."
   (let ((ctx (cordis:make-context)))
+    (cordis:context-plugin
+     ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (cordis:context-plugin ctx 'agent-registry)
     (cordis:context-plugin ctx 'terminal-session-service)
     ctx))

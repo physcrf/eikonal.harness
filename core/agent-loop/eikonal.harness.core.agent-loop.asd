@@ -38,7 +38,6 @@ invariants service."
                 :components ((:file "package")
                              (:file "constants")
                              (:file "errors")
-                             (:file "dispatch-pool")
                              (:file "runtime-context")
                              (:file "inbox")
                              (:file "assistant-stream")

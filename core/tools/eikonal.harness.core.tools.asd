@@ -30,6 +30,8 @@ with the invariants service."
   :license "MIT"
   :depends-on ("cordis"
                "schemastery"
+               "lparallel"
+               "eikonal.harness.util.threads"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
@@ -53,9 +55,13 @@ with the invariants service."
                              (:file "result")
                              (:file "json-schema")
                              (:file "schema")
+                             (:file "executor-protocol")
                              (:file "ts-types")
                              (:file "py-types")
                              (:file "index")
+                             (:file "dispatch-pool")
+                             (:file "batch")
+                             (:file "executor")
                              (:file "testing"))))
   :in-order-to ((test-op (test-op "eikonal.harness.core.tools/tests"))))
 
@@ -76,6 +82,7 @@ with the invariants service."
                "eikonal.harness.interaction.user-approval"
                "eikonal.harness.ptc-runtime.ptc-runtime"
                "eikonal.harness.session.session-projection"
+               "eikonal.harness.core.tool-executor-ptc"
                "fiveam")
   :serial t
   :components ((:module "tests"
@@ -89,6 +96,8 @@ with the invariants service."
                              (:file "tools")
                              (:file "scoped")
                              (:file "execution-mode")
+                             (:file "activation")
+                             (:file "executor")
                              (:file "ptc")
                              (:file "properties"))))
   :perform (test-op (operation component)

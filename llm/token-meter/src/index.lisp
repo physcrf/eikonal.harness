@@ -237,6 +237,19 @@ takes the same two arguments and no meter."
 ;;; Measurement
 ;;; ---------------------------------------------------------------------------
 
+(defun token-meter-runtime-context-pressure (meter session)
+  "Read SESSION's latest prompt pressure, projected surface, and route capacity.
+
+Answers the `contextPressure' unit's state plist: `:pressure-tokens' (the newest
+provider-reported prompt size), `:projected-tokens' (what the next request would
+carry after the surface movement since that sample), and `:context-window' (the
+newest capacity for the route).  A member is absent when nothing has stated it yet.
+
+Host consumers read this through the meter, not through the registry: the unit is
+this service's registration, so the answer names its owner rather than a key another
+plugin may hold."
+  (projection-handle-state-of (%pressure-handle meter) session))
+
 (defun token-meter-runtime-measure (meter session &optional request-header)
   "Measure current request pressure and surface through SESSION's durable tail.
 
@@ -306,7 +319,13 @@ complete envelope and surface are repriced.  Answers the seam's measurement plis
 (cordis:defservice token-meter-runtime (token-meter)
     ((ctx :initform nil :accessor %ctx)
      (states :initform (make-hash-table :test #'eq :weakness :key)
-             :accessor %states))
+             :accessor %states)
+     ;; The three units' handles.  Retained rather than discarded so a host reader
+     ;; can ask this service instead of the registry: `contextPressure' is state the
+     ;; meter owns, and a released handle still folds the log it names.
+     (usage-handle :initform nil :accessor %usage-handle)
+     (pressure-handle :initform nil :accessor %pressure-handle)
+     (breakdown-handle :initform nil :accessor %breakdown-handle))
   :inject (list +session-projections-service-name+)
   :provide +token-meter-service-name+
   :config +config-schema+
@@ -325,9 +344,12 @@ compaction's injection of that name.")
          (registry (cordis:context-get ctx +session-projections-service-name+)))
     (resolve-config (cordis:service-config meter))
     (setf (%ctx meter) ctx)
-    (session-projection-registry-register registry ctx +token-usage-projection-definition+)
-    (session-projection-registry-register registry ctx +context-pressure-projection-definition+)
-    (session-projection-registry-register registry ctx +context-breakdown-projection-definition+)
+    (setf (%usage-handle meter)
+          (session-projection-registry-register registry ctx +token-usage-projection-definition+)
+          (%pressure-handle meter)
+          (session-projection-registry-register registry ctx +context-pressure-projection-definition+)
+          (%breakdown-handle meter)
+          (session-projection-registry-register registry ctx +context-breakdown-projection-definition+))
     ;; Readers catch up independently; eager observation bounds ordinary read
     ;; latency without creating state for sessions no consumer has read.
     (cordis:context-on ctx 'session/event
@@ -337,13 +359,12 @@ compaction's injection of that name.")
                            (%sync meter session))))
     nil))
 
-(defmethod token-meter-measure ((meter token-meter-runtime) session)
+(defmethod token-meter-measure ((meter token-meter-runtime) session &optional request-header)
   "The seam's measure: request pressure and surface through the durable tail.
 
-The seam's generic takes only SESSION; a caller that wants an effective request
-envelope replacing the latest logged one calls TOKEN-METER-RUNTIME-MEASURE, which
-is the original's optional second argument."
-  (token-meter-runtime-measure meter session nil))
+REQUEST-HEADER, when given, is the request envelope to price instead of the latest
+logged one, which is what a model switch prices."
+  (token-meter-runtime-measure meter session request-header))
 
 (defmethod token-meter-estimate-message ((meter token-meter-runtime) message)
   "The seam's estimate: the fixed heuristic price of one message."

@@ -24,7 +24,6 @@ rather than followed, and the caps being applied to an already-decoded body."
                 :serial t
                 :components ((:file "package")
                              (:file "errors")
-                             (:file "network")
                              (:file "policy")
                              (:file "provider")
                              (:file "index"))))

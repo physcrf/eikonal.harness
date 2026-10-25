@@ -131,14 +131,22 @@ entry at all: the answer is the inherited agent, and clearing means there is non
     ((store :initform (make-hash-table :test #'equal) :accessor %store)
      (order :initform '() :accessor %order)
      (factory :initform nil :accessor %factory)
+     (turn-boundary-handle :initform nil :accessor %turn-boundary-handle)
      (initiator-state :initform :active :accessor %initiator-state))
+  :inject (list +session-projections-service-name+)
   :provide +agents-service-name+
   :documentation
-  "Live agents, their publication lifecycle, and the initiating Agent.
+  "Live agents, their publication lifecycle, the initiating Agent, and the turn
+and step boundaries they publish.
 
 An entry is keyed by the shared agent and session id, and only one exact entry can
 publish an id at a time: concurrent create operations may both prepare, but the
 second insertion is refused.
+
+The registry owns the `turnBoundary' unit, registered on its own fiber and read
+through AGENT-REGISTRY-TURN-BOUNDARY-OF.  Upstream moved it here from the agent
+loop in 0.2.1-rc.3: the fold is state a consumer asks the owning service for, not
+a registry key it reads behind the owner's back.
 
 The initiator scope is process-local and single-threaded.  It answers causal
 attribution for the driver chain a call runs in, and it is neither a liveness
@@ -150,7 +158,17 @@ proof nor an authorization: a subject or owner is always stated explicitly.")
 Both are effects on the registry's own fiber, which is the edge the original's
 constructor installs.  They are installed after the service's own registration,
 because a superclass :after method runs first."
-  (let ((ctx (cordis:service-ctx registry)))
+  (let* ((ctx (cordis:service-ctx registry))
+         (projections (cordis:context-get ctx +session-projections-service-name+)))
+    ;; A composition without a projection registry keeps no unit: the plugin's own
+    ;; inject already makes the service required when the registry is loaded, so
+    ;; this is the direct-construction case (test harnesses building a registry on
+    ;; a bare context), and it must not fail the constructor over a service the
+    ;; composition never mounted.
+    (when projections
+      (setf (%turn-boundary-handle registry)
+            (session-projection-registry-register projections ctx
+                                                  +turn-boundary-projection-definition+)))
     (cordis:context-on ctx 'internal/status
                        (lambda (fiber &rest ignored)
                          (declare (ignore ignored))
@@ -165,6 +183,18 @@ because a superclass :after method runs first."
              (lambda () (%close-initiators registry))))
      "agents.initiatorLifecycle()"))
   nil)
+
+(defun agent-registry-turn-boundary-of (registry session)
+  "Read SESSION's turn and step boundary through REGISTRY's unit.
+
+Answers the fold state: the open turn (or NIL), the last step, and the last turn.
+A session the unit has not seen yet folds the whole log on first read, so a
+resumed session answers the boundary its committed events describe.  The handle
+stays readable after the registry's fiber unloads; a caller holding it reads
+released state rather than `unregistered', which is the reason the registry keeps
+a handle instead of a disposer."
+  (let ((handle (%turn-boundary-handle registry)))
+    (and handle (projection-handle-state-of handle session))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The initiator scope

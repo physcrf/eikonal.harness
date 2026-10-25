@@ -138,6 +138,7 @@ agent-loop injects all precede it."
                          :persona-prefix (or (getf config :system-prompt)
                                              +default-persona-prefix+)))
      (list :id "tool-runtime" :name "tool-runtime")
+     (list :id "tool-executor-native" :name "native-tool-executor")
      ;; Upstream's `persistent-bash' row (`@deepseek-ai/dsh-tool-bash-persistent'),
      ;; carried here because the one turn a driver runs reaches the shell through
      ;; the `bash' tool; it is a consumer of the `tools' and `terminals' services

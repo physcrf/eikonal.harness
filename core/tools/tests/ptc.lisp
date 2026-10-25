@@ -27,7 +27,11 @@
 
 SANDBOX defaults to the confining mode, because most cases are about a deployment
 that can confine; a case about an unconfining runtime says so."
-  (let ((ctx (mounted (list :mode mode))))
+  (let ((ctx (mounted)))
+    ;; The execution form is the executor a composition mounts, as 0.2.1-rc.3
+    ;; states it; the tool registry's own `:mode' field is gone.
+    (when (eq mode :ptc)
+      (load-plugin ctx 'eikonal.harness.core.tool-executor-ptc:ptc-tool-executor))
     (when sandbox
       ;; A runtime that enforces file policy reads standing Session authority
       ;; before a program runs, so the deployment it stands in for composes the
@@ -103,11 +107,13 @@ PROJECTION, so that is what a case about a flavor reads."
       (is (equal (list +run-code-name+)
                  (map 'list (lambda (schema) (getf schema :name)) (getf assembly :tools)))))))
 
-(test a-mixed-both-mode-is-rejected
-  ;; 0.2.1 accepts `native' or `ptc' only: the mixed mode had no distinct
-  ;; behavior, so the schema refuses it instead of presenting a third shape.
-  (is (signalled-with "mode"
-                      (lambda () (ptc-mounted :mode :both)))))
+(test a-second-executor-selection-is-refused
+  ;; The execution form is a composition decision now: one deployment, one
+  ;; executor.  Selecting a second one is refused rather than layered.
+  (let ((ctx (ptc-mounted)))
+    (is (signalled-with "already selected"
+                        (lambda ()
+                          (load-plugin ctx 'eikonal.harness.core.tool-executor-ptc:ptc-tool-executor))))))
 
 (test a-model-direct-call-under-ptc-may-only-name-the-transport
   (let ((ctx (ptc-mounted :mode :ptc)))
@@ -192,10 +198,11 @@ PROJECTION, so that is what a case about a flavor reads."
 ;;; Misconfiguration
 ;;; ---------------------------------------------------------------------------
 
-(test a-ptc-mode-without-a-runtime-fails-loud-at-assembly
-  (let ((ctx (mounted (list :mode :ptc))))
-    ;; The registry mounts and registers its sections — nothing demands a runtime
-    ;; until a schema is projected through it.
+(test a-ptc-deployment-without-a-runtime-fails-loud-at-assembly
+  (let ((ctx (mounted)))
+    ;; Selecting the PTC executor registers its sections — nothing demands a
+    ;; runtime until a schema is projected through it.
+    (load-plugin ctx 'eikonal.harness.core.tool-executor-ptc:ptc-tool-executor)
     (is (signalled-with "requires a PTC runtime"
                         (lambda () (rendered ctx))))))
 
@@ -376,12 +383,13 @@ PROJECTION, so that is what a case about a flavor reads."
 
 (test run-code-captures-the-session-working-directory
   "A program starts in the Session's committed directory, not the header's origin."
-  (let* ((ctx (mounted (list :mode :ptc)))
+  (let* ((ctx (mounted))
          (root (make-scratch-dir))
          (child (concatenate 'string root "/child")))
     (unwind-protect
          (progn
            (ensure-directories-exist (concatenate 'string child "/"))
+           (load-plugin ctx 'eikonal.harness.core.tool-executor-ptc:ptc-tool-executor)
            (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
            (load-plugin ctx 'eikonal.harness.fs.fs-local:local-file-system (list :cwd root))
            (load-plugin ctx 'eikonal.harness.session.working-directory:working-directory-service)
