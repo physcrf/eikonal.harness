@@ -84,6 +84,13 @@ entry."
    (inherited-event-count :initarg :inherited-event-count
                           :reader session-inherited-event-count)
    (first-live-seq :initarg :first-live-seq :reader session-first-live-seq)
+   ;; Appends are serialized across threads: a background job records its
+   ;; lifecycle from the job's own thread while the turn thread appends, and the
+   ;; log, the surface, and the derived history are one mutable structure.  The
+   ;; lock is recursive so a listener that appends from the publishing thread
+   ;; still reaches the APPEND-REENTERED guard below instead of deadlocking.
+   (append-lock :initform (make-recursive-lock :name "session append")
+                :reader %session-append-lock)
    (events-snapshot :initform nil :accessor %session-events-snapshot)
    (header-fold :initform nil :accessor %session-header-fold)
    (header-fold-seq :initform 0 :accessor %session-header-fold-seq)
@@ -314,9 +321,10 @@ complete canonical history still starts at sequence 0.
 **Threading.**  This is the reader a co-resident host may call from another
 thread: the answer is a copy (a fresh vector, or a cached one that later appends
 never touch), so holding it stays valid while the turn thread appends.  The
-live log and the counters behind SESSION-NEXT-SEQ are same-thread only — an
-append writes the element and then moves the fill pointer, so a reader that
-never looks past a snapshot cannot observe a half-written event."
+live log and the counters behind SESSION-NEXT-SEQ belong to appends, which are
+serialized per session (see SESSION-APPEND) — an append writes the element and
+then moves the fill pointer, so a reader that never looks past a snapshot cannot
+observe a half-written event."
   (let* ((log (%session-log session))
          (limit (length log))
          (start (min (max from 0) limit))
@@ -384,6 +392,17 @@ The hot path never blocks on I/O — a persistence plugin buffers — and once t
 event enters the log the append is committed: observer failures are contained per
 listener, so they change neither the answer nor what later listeners see.
 
+Appends are serialized per session: a background job records `job/registered' and
+`job/settled' from the producer's own thread, which can be publishing while the
+turn thread appends a step, a tool result, or the closing `turn/end'.  The two
+used to meet the reentrancy guard and one of them lost — on 2026-10-26 a job
+settled exactly while the turn's `job_output' wait resumed, the turn thread's
+appends were refused, and the turn disappeared without a `turn/end' (the editor's
+chat panel reported a turn that did not finish).  The lock makes a concurrent
+append wait for the publisher instead; a listener that appends from the
+publishing thread itself still signals, because that would interleave one
+session's events with another append's publication.
+
 Answers the logged event, whose DATA is the SNAPSHOT that entered the log, so a
 caller that mutates its own input afterwards cannot reach the log.
 
@@ -393,52 +412,53 @@ tool-error consistency rules, when the surface contract is violated (marker shap
 and eligibility, unique earlier source references, positional replacement
 validity, and complete shadowed-node coverage), or when an append is reentered
 while another is being published."
-  (let ((metadata '()))
-    (when source-event-seqs
-      (setf metadata (append metadata (list :source-event-seqs source-event-seqs))))
-    (when surface-op
-      (setf metadata (append metadata (list :surface-op surface-op))))
-    (multiple-value-bind (data-snapshot present) (snapshot-json-value data)
-      (unless present
-        (error 'event-payload-not-serializable-error
-               :type (%type-name type)
-               :part "data"))
-      (multiple-value-bind (metadata-snapshot metadata-present) (snapshot-json-value metadata)
-        (unless metadata-present
+  (with-recursive-lock ((%session-append-lock session))
+    (let ((metadata '()))
+      (when source-event-seqs
+        (setf metadata (append metadata (list :source-event-seqs source-event-seqs))))
+      (when surface-op
+        (setf metadata (append metadata (list :surface-op surface-op))))
+      (multiple-value-bind (data-snapshot present) (snapshot-json-value data)
+        (unless present
           (error 'event-payload-not-serializable-error
                  :type (%type-name type)
-                 :part "surface metadata"))
-        (let ((entry (gethash session *attachments*)))
-          (when (and entry (session-entry-appending entry))
-            (error 'append-reentered-error))
-          (let ((event (deep-freeze (list* :type type
-                                           :seq (session-next-seq session)
-                                           :time (cosmokit:now-milliseconds)
-                                           :data data-snapshot
-                                           metadata-snapshot))))
-            (validate-session-event-data
-             event
-             (format nil "session event ~a at seq ~a"
-                     (%type-name type) (%seq-text (event-seq event))))
-            (surface-manager-validate-next (%session-surface-manager session) event)
-            (when entry (setf (session-entry-appending entry) t))
-            (unwind-protect
-                 (let ((callbacks (and entry
-                                       (%collect-session-callbacks
-                                        (session-entry-carrier entry) 'session/event
-                                        (list session event)))))
-                   ;; The listener snapshot is resolved BEFORE the log push, so a
-                   ;; dispatch failure cannot leave a logged event unpublished.
-                   (%log-push session event)
-                   (when callbacks
-                     (%invoke-contained-session-observers
-                      entry 'session/event (list session event) callbacks))
-                   event)
-              (when entry
-                (setf (session-entry-appending entry) nil)
-                (when (and (session-entry-detach-requested entry)
-                           (not (session-entry-announcing entry)))
-                  (funcall (session-entry-detach entry)))))))))))
+                 :part "data"))
+        (multiple-value-bind (metadata-snapshot metadata-present) (snapshot-json-value metadata)
+          (unless metadata-present
+            (error 'event-payload-not-serializable-error
+                   :type (%type-name type)
+                   :part "surface metadata"))
+          (let ((entry (gethash session *attachments*)))
+            (when (and entry (session-entry-appending entry))
+              (error 'append-reentered-error))
+            (let ((event (deep-freeze (list* :type type
+                                             :seq (session-next-seq session)
+                                             :time (cosmokit:now-milliseconds)
+                                             :data data-snapshot
+                                             metadata-snapshot))))
+              (validate-session-event-data
+               event
+               (format nil "session event ~a at seq ~a"
+                       (%type-name type) (%seq-text (event-seq event))))
+              (surface-manager-validate-next (%session-surface-manager session) event)
+              (when entry (setf (session-entry-appending entry) t))
+              (unwind-protect
+                   (let ((callbacks (and entry
+                                         (%collect-session-callbacks
+                                          (session-entry-carrier entry) 'session/event
+                                          (list session event)))))
+                     ;; The listener snapshot is resolved BEFORE the log push, so a
+                     ;; dispatch failure cannot leave a logged event unpublished.
+                     (%log-push session event)
+                     (when callbacks
+                       (%invoke-contained-session-observers
+                        entry 'session/event (list session event) callbacks))
+                     event)
+                (when entry
+                  (setf (session-entry-appending entry) nil)
+                  (when (and (session-entry-detach-requested entry)
+                             (not (session-entry-announcing entry)))
+                    (funcall (session-entry-detach entry))))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Deriving what a reader asks for

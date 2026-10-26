@@ -25,6 +25,7 @@ enforce it.  The generator effect that `create()` uses to roll a throwing
   :license "MIT"
   :depends-on ("cordis"
                "cosmokit"
+               "eikonal.harness.util.threads"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
                "eikonal.harness.util.home-paths"

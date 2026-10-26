@@ -273,6 +273,45 @@
         (is (search "cannot reenter while another append is being published"
                     (first (recorded-warnings))))))))
 
+(test serializes-appends-from-a-second-thread
+  ;; A background job records `job/settled' from the producer's own thread while
+  ;; the turn thread appends the result of its `job_output' wait.  Before the
+  ;; session lock the second append met APPEND-REENTERED and, on 2026-10-26, the
+  ;; turn vanished without a `turn/end'.  The listener here holds the first
+  ;; append's publication open long enough for the second thread to reach the
+  ;; guard, so the test proves the wait rather than a lucky schedule.
+  (multiple-value-bind (ctx store) (mount-store)
+    (declare (ignore store))
+    (let* ((session (create-session ctx "concurrent-append"))
+           (publishing (bt:make-semaphore))
+           (release (bt:make-semaphore))
+           (other-error nil))
+      (context-on ctx 'session/event
+                  (lambda (observed event)
+                    (declare (ignore observed))
+                    (when (eq (event-type event) :turn/start)
+                      (bt:signal-semaphore publishing)
+                      (bt:wait-on-semaphore release))))
+      (let ((first (bt:make-thread
+                    (lambda () (session-append session :turn/start (list :turn 1)))
+                    :name "append-first")))
+        (bt:wait-on-semaphore publishing)
+        (let ((second (bt:make-thread
+                       (lambda ()
+                         (handler-case
+                             (session-append session :step/start
+                                             (list :turn 1 :step 1))
+                           (error (condition) (setf other-error condition))))
+                       :name "append-second")))
+          ;; Give the second thread time to reach the lock while FIRST publishes.
+          (sleep 0.1)
+          (bt:signal-semaphore release)
+          (bt:join-thread first)
+          (bt:join-thread second)))
+      (is (null other-error))
+      (is (equal '(:turn/start :step/start)
+                 (map 'list #'event-type (session-events session)))))))
+
 (test defers-detach-through-the-append-publication
   (multiple-value-bind (ctx store) (mount-store)
     (let ((order '()))

@@ -271,12 +271,24 @@ outside that chain belongs to another composition and must not deliver."
   "Append one durable job record for JOB, ignoring a job that has no session.
 
 A job without an owner has no session to record it in; its lifecycle is only the
-in-memory registry's."
+in-memory registry's.
+
+A failed record is logged and swallowed: recording runs in the middle of
+settlement, before the wait resolvers are released, so letting it propagate would
+leave a finished job unanswered and the caller waiting until its own timeout.  The
+lifecycle facts the registry needs are already in memory at this point — a durable
+copy that could not be written is a warning, not a reason to strand work.  (The
+original wraps the same append in a try/catch for the same reason.)"
   (let ((owner (tracked-job-owner job)))
     (when owner
       (let ((session (agent-session owner)))
         (when session
-          (session-append session type data))))))
+          (handler-case (session-append session type data)
+            (error (condition)
+              (cordis:logger-warn
+               (cordis:context-logger (%self-ctx registry))
+               "jobs: failed to record ~(~a~) for ~a: ~a"
+               type (tracked-job-id job) condition))))))))
 
 (defun %settle (registry job outcome)
   "Record the first terminal OUTCOME, release waiters, then announce completion.

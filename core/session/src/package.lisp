@@ -23,6 +23,9 @@
                 #:deep-equal-json)
   (:import-from #:eikonal.harness.util.home-paths
                 #:absolute-path-p)
+  (:import-from #:eikonal.harness.util.threads
+                #:make-recursive-lock
+                #:with-recursive-lock)
   (:import-from #:eikonal.harness.llm.llm
                 #:call-config-equals)
   (:export
