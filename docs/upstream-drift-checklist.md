@@ -1,6 +1,6 @@
 # 上游漂移清单：upgrade-guide 对照移植实现
 
-> 状态：初版完成（2026-10-30）；§11 记录已修复项（purpose 拼写、PTC 取消码）。配套：[`upstream-upgrade-guides.md`](upstream-upgrade-guides.md)（指南整理）。
+> 状态：2026-10-30 末轮同步；§11 记录已修复项（purpose 拼写、PTC 取消码、session-store-writes、apply_patch）。配套：[`upstream-upgrade-guides.md`](upstream-upgrade-guides.md)（指南整理）。
 > 上游：`_reference/deepseek-harness` @ `ce7073d5`（`dsh-v0.2.2-alpha.2-351`）。
 > 移植：`eikonal.harness`（Common Lisp），对应 `docs/upstream-upgrade-guides.md` §10 的目录映射。
 > 口径：**必改**＝未实现或与上游冲突；**部分覆盖**＝有实现但缺指南中的硬要求；
@@ -21,18 +21,18 @@
 
 | 结论 | 条数 | 条目 |
 |---|---|---|
-| **必改** | 5 | `ptc-caller-cancellation`、`llm-request-purpose-declarations`、`schedule-agent-tools`、`schedule-remote-host-tasks`、`auto-review-user-sources` |
+| **必改** | 3 | `schedule-agent-tools`、`schedule-remote-host-tasks`、`auto-review-user-sources` |
 | **部分覆盖** | 6 | bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`session-projection-handles`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
-| **已覆盖** | 10 | `session-store-writes`（见 §11）、`apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
+| **已覆盖** | 12 | `ptc-caller-cancellation`、`llm-request-purpose-declarations`、`session-store-writes`（见 §11）、`apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
 | **不适用** | 24 | 客户端 UI 5、CUA 5、pi-ai 3、SDK 2、会话 2、Web/平台 5、其它 2（角标、Forge），逐条理由见 §9 |
 
-最危险的三条（都不是“缺功能”，而是**静默跑错**）：
+早期最危险的三条（都属于「静默跑错」而非缺功能）**都已修复**，见 §11：
 
-1. **`session-store-writes`**：写门禁、setup 位置、`session/created` 期间的 `agents.get` 三处与上游相反，而 `permission-presets` 正依赖“创建监听器内可写”这个被禁止的行为——改它要连生命周期一起动（L）。
-2. **`llm-request-purpose-declarations`**：生产方传字符串、消费方比关键字，`(eq "compaction" :compaction)` 恒 NIL，压缩头不发、标题调用不抑制 thinking；测试各自钉住自己的拼写，全绿（S）。
-3. **`tool-executor-plugins`**（已部分修，见 §11）：`mode` 现在被拒；但 `maxParallelSubCalls` 仍在 tools、没执行器仍能启动、PTC 执行器还不硬注入运行时（M）。
+1. `session-store-writes`：写门禁、setup 位置、`session/created` 期间的 `agents.get` 曾与上游相反；现在发布拆两阶段、写入门禁、权限默认值在 `agent/created`、离店写权由延迟收尾实现。
+2. `llm-request-purpose-declarations`：生产方传字符串、消费方比关键字曾恒 NIL；`purpose-named-p` 按名字比较后两种拼写都工作，压缩头与 thinking 抑制恢复。
+3. `tool-executor-plugins`：`mode` 与 `maxParallelSubCalls` 已拒、执行器独立成启动必需插件、PTC 执行器硬注入运行时。
 
-另有一条「一行改动、口径全变」的：`independent-session-forks` 只要不再写 `:parent-session`，普通 fork 与子代理的识别口径就变了，得同步查所有按父关系判断的消费方（S）。
+当前剩余风险集中在 **schedule 的两处**（`schedule-agent-tools` 缺 agent 工具、`schedule-remote-host-tasks` 缺远端宿主任）与 **auto-review 的用户源**（`auto-review-user-sources`）：都是未实现的功能面，不会静默跑错。
 
 ## 2. 工具与执行器
 
@@ -41,7 +41,7 @@
 | `tool-executor-plugins` | 已覆盖 | tools 拒绝 `mode`/`maxParallelSubCalls`；执行器是独立插件且为启动必需；并行度归 PTC 执行器；`ToolExecutionPipeline` 从 `dsh-tools/pipeline` 导入 | tools 配置显式拒绝两个已移除字段（`core/tools/src/index.lisp:502-512`）；执行器独立成插件、启用的执行器行进启动审计（`boot/app-boot/src/audit.lisp:88-98`）；无内建 native 回退，卸载后留空（`core/tools/src/executor.lisp:86-110`）；cap 归 PTC 执行器配置（`core/tool-executor-ptc/src/index.lisp`）；PTC 执行器硬注入 `ptcRuntime`（同文件 inject 列表）。唯一差异：`dsh-tools/pipeline` 的导入子路径在 CL 没有对应概念，`execute-tool-batch` 仍从主包导出，且移植没有 `ToolExecutionPipeline` 类（分阶段函数在 index/executor 里） | —（已完成） |
 | `conditional-tools` | 已覆盖 | `when` 条件、每步一次 `ResolvedToolSet`、assemble 不带 tools、集合外 `UNKNOWN_TOOL`、`exit_plan_mode` 条件声明、条件抛错 `TOOL_ACTIVATION_FAILED` | 主体已实现（`core/tools/src/index.lisp:1432-1440`、`:1199-1226`、`:1244-1258`；`core/agent-loop/src/agent.lisp:370`；`core/system-prompt/src/index.lisp:784-812`；`plan/plan-mode/src/index.lisp:373-374`）。缺口 A/B 已修（§11）：SDK 段落与 `run_code` 绑定改由步骤准入集构建、子调用带 `:tool-set`，`turn/end` 保留 `TOOL_ACTIVATION_FAILED`。剩余已知收窄：条件只允许同步谓词（`:1211-1212`），无事件循环的宿主里可能退化为阻塞调用 | S |
 | `ptc-script-format` | 已覆盖 | `programFormat` 加 `script`；`retainsState` 取代 repl 推断；Node `vm-script` + `scriptPersistence` | 接缝已改：`ptc-runtime-program-format` 文档列出 `:script`，新增 `ptc-runtime-retains-state`（基类答 NIL，保留状态的提供方覆盖并继续实现 release）；渲染器与 schema flavor 改为「只有 `:function-body` 才用函数体文案」，`:script` 与 `:repl` 共用「program to execute」文案（`core/tools/src/ts-types.lisp`、`core/tools/src/index.lisp` 的 `resolve-flavor`）。**未做**：Node 的 `executionMode: vm-script` 与 `scriptPersistence` 属 provider 层，本仓没有 provider 类，归入未移植 | —（接缝已完成） |
-| `ptc-caller-cancellation` | 必改 | 调用方取消的 `run_code` → `ABORTED` + `Error: tool call aborted`，不带诊断；`turn/end` 记 `kind: aborted` | `%run-code-output` 对任何 `:error` 一律 `make-code-run-failed-error`，附带 `Captured output:` 与 `File sandbox:`（`core/tools/src/index.lisp:2374-2406`）；pipeline 只在结果非错误时替换成 ABORTED（`:1990-1993`），所以调用方取消落成 `CODE_RUN_FAILED`。已覆盖：`turn/end` 的 `:kind :aborted`（`core/agent-loop/src/agent.lisp:493-495`） | S |
+| `ptc-caller-cancellation` | 已覆盖 | 调用方取消的 `run_code` → `ABORTED` + `Error: tool call aborted`，不带诊断；`turn/end` 记 `kind: aborted` | 已修（§11）：`%run-code-program` 在「运行时报 `:kind :abort` 且调用方 signal 已中止」时返回空成功输出，dispatcher 升级为 `tool-aborted-result`（`core/tools/src/index.lisp:2613-2626`）；无调用方取消的 abort 仍是 `CODE_RUN_FAILED`。用例 `a-caller-cancellation-of-a-running-program-reports-aborted` 钉住 `ABORTED` 与无诊断文案；`turn/end` 的 `:kind :aborted` 由 agent-loop 覆盖 | —（已完成） |
 
 补充：
 
@@ -72,7 +72,7 @@
 | `pi-ai-default-capacities` | 不适用 | 未描述容量的模型继承 1M/128k | 无 pi-ai 容量继承层；移植唯一路由的默认值是 DeepSeek 的 1,000,000/256,000（`llm/llm-deepseek/src/common-constants.lisp:41,44`），与上游 deepseek 默认一致 | — |
 | `model-listing-refresh` | 部分覆盖 | 首次使用后自动/空闲刷新；失败保留列表；`changed` 通知；`ListedCatalog.badges` | 已对齐：十分钟默认（`llm/llm-deepseek-account/src/index.lisp:29`）、首次等待/过期后台刷/静默三态（`src/cache.lisp:48-72`）、单飞与代际丢弃（`:74-84`）、失败保留（`:87-105`）。新增（§11）：`client_metadata[deepseek-harness].badge` 解码（`src/listing.lisp` 的 `badge-of`，含本地化文本、tonality、非法声明只记诊断）、目录与 `catalog-model-info` 携带 `:badge`；顺带修正了 requirement 的 product 键（原写 `dsh`，上游与实测都是 `deepseek-harness`）。缺：无定时器/空闲刷新（`cache.lisp:8-13` 明说 caller 拥有异步）、无 `llm/models-updated`（本轮补了 `:changed` 回调契约，事件仍由未移植的宿主发）、API key 路由无 listing、缓存无运行时消费者（standard driver 只装 `llm-deepseek`，`tree.lisp:285`） | M（剩刷新与宿主事件） |
 | `reasoning-body-props` | 不适用 | reasoning body 的 `text`/`rawText` 拆分 | 无客户端 UI（`log.md:227` 明确不做 `client/*`），无槽位消费方 | — |
-| `llm-request-purpose-declarations` | 必改 | purpose 改为生产方类型声明；运行时字符串含义不变 | **字符串 vs 关键字**：生产方传 `:purpose "compaction"`（`compaction/compaction-basic/src/summarizer.lisp:193`）、`"session-title"`（`session/session-title-llm/src/index.lisp:244`），消费方用 `(eq … :session-title)` 比较（`llm/llm-deepseek/src/chat-serialize.lisp:72`、`messages-serialize.lisp:292`、`messages-adapter.lisp:183`、`chat-adapter.lisp:292`），`(eq "compaction" :compaction)` 恒 NIL；`api-extensions` 还把上游已开放的 `purpose?: string` 写成 “:COMPACTION or :SESSION-TITLE” 闭集（`llm/deepseek-llm-api-extensions/src/api-extensions.lisp:121-126`）。两侧测试各钉各的拼写（`llm/llm-deepseek/tests/wire.lisp:144,819` vs `compaction/compaction-basic/tests/summarizer.lisp:137`），没有跨包端到端用例 | S |
+| `llm-request-purpose-declarations` | 已覆盖 | purpose 改为生产方类型声明；运行时字符串含义不变 | 已修（§11）：新增 `purpose-named-p`（`llm/llm-deepseek/src/common-types.lisp:336-352`，按名字、大小写不敏感，同时接受 wire 字符串与关键字），四处比较改用它（`chat-adapter.lisp:292`、`messages-adapter.lisp:183`、`chat-serialize.lisp:72`、`messages-serialize.lisp:292`）；`deepseek-llm-api-extensions` 的 `purpose` 文档改为开放词表。用例覆盖字符串 `"compaction"` 带压缩头、字符串 `"session-title"` 抑制 thinking（两条协议） | —（已完成） |
 | `model-badge-package-removal` | 不适用 | 删 1017 角标包，角标由 `/models` 的 `client_metadata` 下发 | 无 1017 包可删（grep 只命中本仓笔记）。数据通路已补（§11）：`badge-of` 解码 `client_metadata` 的角标，目录与 `catalog-model-info` 携带 `:badge`；缺的只是客户端消费方 | —（恢复客户端时 S） |
 
 ## 5. Schedule
@@ -197,6 +197,7 @@
 | 2026-10-30 | setup 失败的历史保留与 resume（§3） | 新增 `durable-retention` 集成用例：挂 `jsonl-session-persistence`，setup 写一条 `user/message` 后抛错；断言持久化日志仍有该事件、同 id 再 create 被拒、`agent-factory-resume` 恢复出含该事件的会话 | agent-loop 2444 checks，0 失败；session 1224 复跑 0 失败 |
 | 2026-10-30 | 离店写权（§3）的试做与回退 | tombstone 版（保留 entry、弱键、detach 后拒绝追加）提交后，`classifies-a-disposal-during-streaming` 与 `a-disposal-from-a-step-start-watcher…` 两例失败：回合内 dispose 后，回合收尾写入落在 detach 之后被拒；已整笔 revert，写权保持旧行为 | 回退后 agent-loop 2444 checks 全绿 |
 | 2026-10-30 | 离店写权 + dispose 延迟收尾（§3 收尾） | detach 保留 tombstone（弱键、清 session/carrier 引用），`session-append` 对已离店会话抛 `session-not-published`；`react-loop-agent` 新增 `pending-teardown`：dispose 若发生在回合未退出时，把 handle close 与 detach 挂起，由 `%set-phase` 回到 idle 时执行，回合收尾事件先落盘；延迟失败记日志 | session 1225、agent-loop 2444、boot 三套、permission-presets 121、tools、tool-fs、mcp、plan 全绿 |
+| 2026-10-30 | 清单同步：purpose 与 PTC 取消（§1/§2/§4） | 两处 §11 早已修复，但速览表与条目仍标「必改」；本轮只同步结论与证据，不改代码 | `llm-deepseek` 622 checks、`core.tools` 2144 checks，均 0 失败；必改降为 3 条（schedule 两图 + auto-review 用户源） |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 
