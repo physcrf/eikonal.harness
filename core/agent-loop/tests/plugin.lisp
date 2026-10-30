@@ -93,6 +93,10 @@ means to observe the assembly's tool order."
   (load-plugin ctx 'session-projection-registry)
   (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt system-prompt-config)
   (load-plugin ctx 'tool-runtime '())
+  ;; The execution form is a composition decision: the fixture mounts the native
+  ;; executor the way a shipped composition does.
+  (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
+                             (make-native-tool-executor))
   (load-plugin ctx 'agent-registry)
   ctx)
 

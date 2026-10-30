@@ -120,3 +120,23 @@
     (is (= 1 (length seen)))
     (is (equal selection (getf (first seen) :model-selection)))
     (is (typep (getf (first seen) :signal) 'abort-signal))))
+
+(test schema-projections-follow-the-step-admission
+  ;; The declarations a step sees and the PTC bindings a program gets are built
+  ;; from the step's admission: a condition that excluded a tool removes it from
+  ;; both, which is what keeps the SDK section from offering an uncallable name.
+  (let* ((ctx (mounted))
+         (registry (registry-of ctx))
+         (admitted (lambda (context) (declare (ignore context)) t))
+         (excluded (lambda (context) (declare (ignore context)) nil)))
+    (registered-when ctx (string-tool "kept") admitted)
+    (registered-when ctx (string-tool "gone") excluded)
+    (let ((set (tool-runtime-resolve registry (activation-context))))
+      (is (equal '("gone" "kept")
+                 (sort (map 'list (lambda (schema) (getf schema :name))
+                            (tool-runtime-schemas registry nil))
+                       #'string<)))
+      (is (equal '("kept")
+                 (map 'list (lambda (schema) (getf schema :name))
+                      (tool-runtime-schemas registry nil set))))
+      (resolved-tool-set-dispose set))))

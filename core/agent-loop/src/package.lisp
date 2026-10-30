@@ -97,6 +97,7 @@
                 #:execute-tool-batch
                 #:make-dispatch-pool
                 #:resolved-tool-set-dispose
+                #:tool-activation-error
                 #:tool-runtime-resolve
                 #:tool-executor-execute
                 #:tool-executor-unavailable-error

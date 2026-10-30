@@ -22,16 +22,19 @@
 ;;; Fixtures
 ;;; ---------------------------------------------------------------------------
 
-(defun ptc-mounted (&key (mode :ptc) (sandbox :workspace-write) budget language program)
+(defun ptc-mounted (&key (mode :ptc) (sandbox :workspace-write) budget language program
+                              program-format max-parallel-sub-calls)
   "A registry presenting MODE, with a PTC runtime stand-in mounted.
 
 SANDBOX defaults to the confining mode, because most cases are about a deployment
 that can confine; a case about an unconfining runtime says so."
-  (let ((ctx (mounted)))
+  (let ((ctx (mounted nil :executor (eq mode :native))))
     ;; The execution form is the executor a composition mounts, as 0.2.1-rc.3
     ;; states it; the tool registry's own `:mode' field is gone.
     (when (eq mode :ptc)
-      (load-plugin ctx 'eikonal.harness.core.tool-executor-ptc:ptc-tool-executor))
+      (load-plugin ctx 'eikonal.harness.core.tool-executor-ptc:ptc-tool-executor
+                   (when max-parallel-sub-calls
+                     (list :max-parallel-sub-calls max-parallel-sub-calls))))
     (when sandbox
       ;; A runtime that enforces file policy reads standing Session authority
       ;; before a program runs, so the deployment it stands in for composes the
@@ -39,7 +42,8 @@ that can confine; a case about an unconfining runtime says so."
       ;; mode fold.
       (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
       (load-plugin ctx 'eikonal.harness.sandbox.sandbox-policy:sandbox-policy '()))
-    (scripted-run ctx program :sandbox sandbox :budget budget :language language)
+    (scripted-run ctx program :sandbox sandbox :budget budget :language language
+                 :program-format program-format)
     ctx))
 
 (defun run-code-arguments (code &rest overrides)
@@ -107,6 +111,17 @@ PROJECTION, so that is what a case about a flavor reads."
       (is (equal (list +run-code-name+)
                  (map 'list (lambda (schema) (getf schema :name)) (getf assembly :tools)))))))
 
+(test a-script-runtime-presents-the-program-syntax
+  ;; 0.2.1-rc.3 added the `script' program format.  It has no `return' position, so
+  ;; the schema must describe a program to execute rather than a function body.
+  (let* ((ctx (ptc-mounted :mode :ptc :program-format :script
+                           :program (lambda (runtime spec)
+                                      (declare (ignore runtime spec))
+                                      (list :logs (vector)))))
+         (schema (run-code-schema ctx)))
+    (is (search "the program to execute" (getf schema :description)))
+    (is (null (search "body of an async" (getf schema :description))))))
+
 (test a-second-executor-selection-is-refused
   ;; The execution form is a composition decision now: one deployment, one
   ;; executor.  Selecting a second one is refused rather than layered.
@@ -114,6 +129,31 @@ PROJECTION, so that is what a case about a flavor reads."
     (is (signalled-with "already selected"
                         (lambda ()
                           (load-plugin ctx 'eikonal.harness.core.tool-executor-ptc:ptc-tool-executor))))))
+
+(test the-overlap-cap-belongs-to-the-executor-row
+  ;; 0.2.1-rc.3 moved `maxParallelSubCalls' from the tools row to the PTC executor
+  ;; row.  The default stays ten; a stated cap is the executor's own.
+  (let ((default (ptc-mounted)))
+    (is (= 10 (tool-runtime-max-parallel-sub-calls (registry-of default)))))
+  (let ((capped (ptc-mounted :max-parallel-sub-calls 3)))
+    (is (= 3 (tool-runtime-max-parallel-sub-calls (registry-of capped)))))
+  ;; A non-positive cap is refused where it is stated.  The executor row is now
+  ;; pending until its runtime arrives, so the refusal is asserted on the setter
+  ;; the row calls rather than on mount.
+  (is (signalled-with "positive integer"
+                      (lambda ()
+                        (tool-runtime-set-max-parallel-sub-calls
+                         (registry-of (mounted nil :executor nil)) 0)))))
+
+(test the-removed-mode-config-field-is-refused
+  ;; 0.2.1-rc.3 moved the execution form to the executor a composition mounts.
+  ;; The schema no longer declares `mode', and the object parser keeps undeclared
+  ;; keys, so the refusal has to be explicit: a deployment still writing it must
+  ;; not start with a silently ignored answer.
+  (is (signalled-with "was removed"
+                      (lambda () (mounted (list :mode :native)))))
+  (is (signalled-with "was removed"
+                      (lambda () (mounted (list :max-parallel-sub-calls 3))))))
 
 (test a-model-direct-call-under-ptc-may-only-name-the-transport
   (let ((ctx (ptc-mounted :mode :ptc)))
@@ -198,12 +238,14 @@ PROJECTION, so that is what a case about a flavor reads."
 ;;; Misconfiguration
 ;;; ---------------------------------------------------------------------------
 
-(test a-ptc-deployment-without-a-runtime-fails-loud-at-assembly
-  (let ((ctx (mounted)))
-    ;; Selecting the PTC executor registers its sections — nothing demands a
-    ;; runtime until a schema is projected through it.
+(test a-ptc-deployment-without-a-runtime-selects-nothing
+  ;; The runtime is a required injection now: the row waits for a provider instead
+  ;; of selecting a transport no backend can run, so no executor is chosen and the
+  ;; first assembly says so.
+  (let ((ctx (mounted nil :executor nil)))
     (load-plugin ctx 'eikonal.harness.core.tool-executor-ptc:ptc-tool-executor)
-    (is (signalled-with "requires a PTC runtime"
+    (is (null (tool-runtime-executor (registry-of ctx))))
+    (is (signalled-with "Load an executor"
                         (lambda () (rendered ctx))))))
 
 (test an-unknown-runtime-language-is-refused-rather-than-guessed
@@ -310,6 +352,46 @@ PROJECTION, so that is what a case about a flavor reads."
       (is (contains "code run failed (exception): boom" (text-of result)))
       (is (contains "Captured output:" (text-of result))))))
 
+(test a-caller-cancellation-of-a-running-program-reports-aborted
+  ;; The runtime reports the abort, and the caller's signal is the reason.  The
+  ;; answer must classify as cancellation (AbortError/ABORTED) and drop the
+  ;; captured output and sandbox summary, so a consumer can tell a user cancel
+  ;; from a failed program.
+  (let* ((signal (make-abort-signal))
+         (ctx (ptc-mounted
+               :mode :ptc
+               :program (lambda (runtime spec)
+                          (declare (ignore runtime spec))
+                          (abort-signal-abort signal "user cancelled")
+                          (list :logs (vector "partial output")
+                                :error (list :kind :abort
+                                             :message "cancelled")))))
+         (result (call ctx +run-code-name+
+                       :arguments (run-code-arguments "await tools.echo({})")
+                       :tool-signal signal))
+         (text (text-of result)))
+    (is (getf result :is-error))
+    (is (equal "AbortError" (getf (error-info result) :name)))
+    (is (equal "ABORTED" (error-code result)))
+    (is (string= "Error: tool call aborted" text))
+    (is (not (contains "Captured output" text)))
+    (is (not (contains "File sandbox" text)))))
+
+(test a-runtime-abort-without-caller-cancellation-stays-a-code-run-failure
+  ;; A runtime that gives up on its own (a timeout, a worker exit) is a failed
+  ;; program, not a cancellation: only the caller's signal changes the class.
+  (let ((ctx (ptc-mounted
+              :mode :ptc
+              :program (lambda (runtime spec)
+                         (declare (ignore runtime spec))
+                         (list :logs (vector "some output")
+                               :error (list :kind :abort
+                                            :message "worker exited"))))))
+    (let ((result (call ctx +run-code-name+ :arguments (run-code-arguments "return 1"))))
+      (is (getf result :is-error))
+      (is (equal "CODE_RUN_FAILED" (error-code result)))
+      (is (contains "code run failed (abort): worker exited" (text-of result))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Sub-dispatch
 ;;; ---------------------------------------------------------------------------
@@ -383,7 +465,7 @@ PROJECTION, so that is what a case about a flavor reads."
 
 (test run-code-captures-the-session-working-directory
   "A program starts in the Session's committed directory, not the header's origin."
-  (let* ((ctx (mounted))
+  (let* ((ctx (mounted nil :executor nil))
          (root (make-scratch-dir))
          (child (concatenate 'string root "/child")))
     (unwind-protect

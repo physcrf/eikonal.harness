@@ -36,14 +36,14 @@
 (defun ts-sdk-instructions (program-format)
   "The usage contract rendered above the declarations for PROGRAM-FORMAT.
 
-`:FUNCTION-BODY' describes the erasable TypeScript function body.  `:REPL'
-describes a program to execute instead, because a REPL has no `return' position
-and announcing one would make the model emit text the runtime discards."
+`:FUNCTION-BODY' describes the erasable TypeScript function body.  `:REPL' and
+`:SCRIPT' describe a program to execute instead, because neither has a `return'
+position and announcing one would make the model emit text the runtime discards."
   (format nil "## Writing code for run_code~%~%~
 `run_code` takes two required arguments: `code`, ~a, and `description`, a short summary of what the program does. The declarations below are SDK bindings for this program. A declaration does not make its name a directly callable tool; only names supplied as separate tool schemas may be called directly."
-          (if (eq program-format :repl)
-              "the program to execute"
-              "the body of an async TypeScript function (erasable syntax only — no `enum` or namespaces; type annotations are advisory, the code runs type-stripped)")))
+          (if (eq program-format :function-body)
+              "the body of an async TypeScript function (erasable syntax only — no `enum` or namespaces; type annotations are advisory, the code runs type-stripped)"
+              "the program to execute")))
 
 (defun ts-sdk-program-instructions (program-format)
   "The program-side contract for PROGRAM-FORMAT, pinned byte for byte."
@@ -53,9 +53,9 @@ and announcing one would make the model emit text the runtime discards."
 - Independent read-only calls MAY overlap under `Promise.all` (safe calls run concurrently; mutating calls run alone, in submission order). Sequence dependent work with `await`.~%~
 - ~a A successful tool result containing an image is attached after the run so you can inspect it on the next step; every other intermediate result stays out of the conversation, so extract just what you need.~%~%~
 Program-only SDK bindings:"
-          (if (eq program-format :repl)
-              "Only values emitted as program output enter the conversation."
-              "Emit results with `return` and/or `console.log(...)`. Only what you print or return is program output.")))
+          (if (eq program-format :function-body)
+              "Emit results with `return` and/or `console.log(...)`. Only what you print or return is program output."
+              "Only values emitted as program output enter the conversation.")))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Text helpers

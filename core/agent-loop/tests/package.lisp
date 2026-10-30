@@ -64,5 +64,7 @@
                 #:tool-runtime
                 #:tool-runtime-get
                 #:tool-runtime-register
-                #:tool-runtime-execute)
+                #:tool-runtime-execute
+                #:make-native-tool-executor
+                #:tool-runtime-set-executor)
   (:export #:run-tests))

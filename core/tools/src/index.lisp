@@ -483,24 +483,29 @@ The tool schema advertises the wire spelling — the model sends \"workspace-wri
 
 (defparameter +config-schema+
   (schemastery:schema-object
-   (list ;; No `:mode': the execution form is the executor a composition mounts.
-         ;; 0.2.1-rc.3 removed the field and refuses it at load time.
-         :max-parallel-sub-calls
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-natural) 1)
-          10)
+   (list ;; No `:mode' and no `:max-parallel-sub-calls': the execution form and its
+         ;; overlap cap belong to the tool-executor row a composition mounts, and
+         ;; 0.2.1-rc.3 refuses both fields at load time.
          :max-tool-retry-attempts
          (schemastery:schema-default
           (schemastery:schema-min (schemastery:schema-natural) 0)
           1)))
-  "The plugin's configuration shape: the presentation mode and the overlap cap.
+  "The plugin's configuration shape: the retry budget.
 
-`MODE' states no schema default beyond the schema's own `:NATIVE', so a deployment
-that wants a collapse opts in; `MAX-PARALLEL-SUB-CALLS' defaults to ten, the loop
-scheduler's own default.")
+The execution form is the executor a composition mounts, so `MODE' is not stated
+here; `MAX-PARALLEL-SUB-CALLS' belongs to the PTC executor's own configuration.")
 
 (defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the service's CONFIG slot."
+  "Validate CONFIG against the plugin's schema, for the service's CONFIG slot.
+
+0.2.1-rc.3 removed the `mode' field and moved the overlap cap to the PTC executor,
+and the schema no longer declares either.  The parser keeps undeclared keys, so a
+deployment that still writes them is refused here instead of loading with a
+silently ignored answer."
+  (when (member :mode config)
+    (error 'removed-tool-config-error :field "mode"))
+  (when (member :max-parallel-sub-calls config)
+    (error 'removed-tool-config-error :field "maxParallelSubCalls"))
   (schemastery:schema-validate +config-schema+ config))
 
 (defun %resolve-max-parallel-sub-calls (value)
@@ -513,6 +518,19 @@ Loader's schema, so the bound has to hold on that path too."
     (unless (and (integerp max) (plusp max))
       (error 'max-parallel-sub-calls-error))
     max))
+
+(defun tool-runtime-max-parallel-sub-calls (registry)
+  "REGISTRY's overlap cap for one program's sub-dispatch calls."
+  (%max-parallel-sub-calls registry))
+
+(defun tool-runtime-set-max-parallel-sub-calls (registry value)
+  "Set REGISTRY's overlap cap to VALUE, refusing a non-positive integer.
+
+The cap is the PTC executor's configuration now: the tools row no longer accepts
+it, and a deployment that mounts PTC states it on that row.  A direct construction
+still goes through the same bound, which is why the check lives here rather than
+in the loader's schema."
+  (setf (%max-parallel-sub-calls registry) (%resolve-max-parallel-sub-calls value)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One scope's registry contribution
@@ -885,8 +903,7 @@ once."
           (%canonical-results registry)
           (make-hash-table :test 'eq :weakness :key :synchronized t)
           (%default-mode registry) :native
-          (%max-parallel-sub-calls registry)
-          (%resolve-max-parallel-sub-calls (getf config :max-parallel-sub-calls))
+          (%max-parallel-sub-calls registry) 10
           (%max-retry-attempts registry)
           (or (getf config :max-tool-retry-attempts) 1)
           (%layers registry)
@@ -979,7 +996,7 @@ global registration, and an empty section is dropped from the rendered prompt."
                           (unless render
                             (error 'sdk-renderer-missing-error
                                    :language (ptc-runtime-language runtime)))
-                          (funcall render (sdk-schemas registry scope)
+                          (funcall render (sdk-schemas registry scope (getf context :tool-set))
                                    :program-format (ptc-runtime-program-format runtime)))))))))
 
 (defun mode-for (registry &optional scope)
@@ -1306,10 +1323,15 @@ one assembly's mutations from reaching the next one's."
               (when (%field definition "defer-loading")
                 (list :defer-loading t))))))
 
-(defun tool-runtime-schemas (registry &optional scope)
-  "One deep-cloned model-facing schema per visible tool, in view order."
+(defun tool-runtime-schemas (registry &optional scope tool-set)
+  "One deep-cloned model-facing schema per visible tool, in view order.
+
+TOOL-SET, when given, is the step's admission: the schemas are the ones that step
+may call, which is what the PTC bindings are built from."
   (map 'vector (lambda (definition) (schema-of definition t))
-       (mapcar #'cdr (getf (view registry scope) :visible))))
+       (mapcar #'cdr (if tool-set
+                         (resolved-tool-set-view tool-set scope)
+                         (getf (view registry scope) :visible)))))
 
 (defun %sdk-schema-of (definition)
   "DEFINITION projected onto the generated SDK contract's wire field names.
@@ -1333,18 +1355,23 @@ tool-schema record."
               "parameters" parameters
               "output" output)))))
 
-(defun sdk-schemas (registry &optional scope)
+(defun sdk-schemas (registry &optional scope tool-set)
   "Visible callable tools projected onto the generated PTC mode SDK contract.
 
 Answers a LIST, which is what the two SDK renderers take: their own cases pass one,
 and the section body is text, so the registry does the coercion rather than each
 renderer.
 
+TOOL-SET, when given, is the step's admission: a tool its condition excluded is not
+a binding the generated program may call.
+
 The reserved transport is excluded: it is the entry point, not a binding, and the
 SDK section is what a program calls the rest through."
   (map 'list #'%sdk-schema-of
        (remove-if (lambda (definition) (equal +run-code-name+ (%tool-name definition)))
-                  (mapcar #'cdr (getf (view registry scope) :visible)))))
+                  (mapcar #'cdr (if tool-set
+                                    (resolved-tool-set-view tool-set scope)
+                                    (getf (view registry scope) :visible))))))
 
 (defun wire-schemas (registry &optional scope tool-set)
   "One scope's wire schemas and names, for prompt assembly and order validation.
@@ -2335,9 +2362,13 @@ the registry's assembly-time check rejects it."
         +typescript-flavor+
         (let ((language (ptc-runtime-language runtime))
               (format (ptc-runtime-program-format runtime)))
+          ;; A TypeScript runtime presents the function-body flavor only when it
+          ;; says so; `repl' and `script' both have no `return' position, so they
+          ;; share the program-execution flavor the way the original's
+          ;; non-function-body branch does.
           (or (cdr (assoc (if (and (equal language "typescript") (eq format :function-body))
                               "typescript"
-                              (if (and (equal language "typescript") (eq format :repl))
+                              (if (equal language "typescript")
                                   "typescript-repl"
                                   language))
                           +run-code-flavors+ :test #'equal))
@@ -2515,6 +2546,12 @@ ended rather than handing the program a value from a run that no longer exists."
                                   :schema schema
                                   :arguments (getf normalized :dispatched))
                             (when (getf parent :agent) (list :agent (getf parent :agent)))
+                            ;; The program runs under the step's admission, so a
+                            ;; sub-dispatch is admitted by the same set.  Without
+                            ;; it a conditional tool's binding would be denied as
+                            ;; unknown at dispatch after being offered in the SDK.
+                            (when (getf parent :tool-set)
+                              (list :tool-set (getf parent :tool-set)))
                             (list :parent (getf parent :token)
                                   :signal run-signal)))
              (result (%dispatch-ptc-sub-call scheduler input parent name
@@ -2593,7 +2630,8 @@ the budget must be one the runtime supports."
         ;; agent's visible set, minus the transport itself.  A hash table has no
         ;; prototype chain, so a tool named `__proto__' is an ordinary key here,
         ;; which is what the original's null-prototype table buys.
-        (dolist (schema (coerce (tool-runtime-schemas registry agent) 'list))
+        (dolist (schema (coerce (tool-runtime-schemas registry agent (getf exec :tool-set))
+                                'list))
           (let ((name (getf schema :name)))
             (unless (equal name +run-code-name+)
               (setf (gethash name functions)
@@ -2611,7 +2649,18 @@ the budget must be one the runtime supports."
                              (when (%stated-p args "timeoutMs")
                                (list :timeout-ms (getf args "timeoutMs")))))
                (result (ptc-runtime-run runtime (ptc-runtime-resolve runtime spec))))
-          (%run-code-output runtime result))))))
+          ;; A caller's cancellation supersedes the runtime's own abort report: the
+          ;; program did not fail, the caller stopped it.  The original throws an
+          ;; AbortError carrying TOOL_ABORTED and drops the captured output and
+          ;; sandbox summary.  Here the body cannot answer with a result the
+          ;; dispatcher would classify as cancellation — it only does that for a
+          ;; well-formed success value that settles under an aborted signal — so
+          ;; answer the empty successful run and let the dispatcher supersede it.
+          (if (and (eq (getf (getf result :error) :kind) :abort)
+                   (let ((signal (getf exec :signal)))
+                     (and signal (abort-signal-aborted-p signal))))
+              (list "logs" (vector))
+              (%run-code-output runtime result)))))))
 
 (defun run-code-execute (registry options args exec)
   "The `run_code' body: a run-scoped abort around one program, with the outer

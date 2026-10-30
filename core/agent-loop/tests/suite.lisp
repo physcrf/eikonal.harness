@@ -205,6 +205,10 @@ the agent registry — everything the scheduler reaches, and nothing more."
     (context-plugin ctx 'session-store)
     (context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
     (context-plugin ctx 'tool-runtime '())
+    ;; The scheduler runs calls through the executor the composition selects; the
+    ;; fixture mounts the native one, as a shipped composition does.
+    (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
+                               (make-native-tool-executor))
     (context-plugin ctx 'session-projection-registry)
     (context-plugin ctx 'agent-registry)
     ctx))

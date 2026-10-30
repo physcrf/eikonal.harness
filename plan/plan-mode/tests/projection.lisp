@@ -25,6 +25,8 @@ Answers (VALUES CTX SESSION)."
     (load-plugin ctx 'session-projection-registry)
     (load-plugin ctx 'system-prompt)
     (load-plugin ctx 'tool-runtime)
+    (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
+                               (make-native-tool-executor))
     (when with-plan-mode
       (load-plugin ctx 'plan-mode-controller (list :section "plan policy")))
     (values ctx (make-test-session))))

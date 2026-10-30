@@ -157,13 +157,19 @@ the field comment in one rendering."
       (fiber-await fiber))
     fiber))
 
-(defun mounted (&optional config)
+(defun mounted (&optional config &key (executor t))
   "A fresh context with the prompt registry and the tool registry mounted.
 
-The prompt registry is mounted first because the tool registry injects it."
+The prompt registry is mounted first because the tool registry injects it.  EXECUTOR
+defaults to T, which selects the native executor the way a shipped composition
+does; a case about a registry with no executor passes NIL, because the execution
+form is a composition decision with no built-in fallback."
   (let ((ctx (make-context)))
     (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
     (load-plugin ctx 'tool-runtime config)
+    (when executor
+      (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
+                                 (make-native-tool-executor)))
     ctx))
 
 (defun registry-of (ctx)
@@ -438,7 +444,13 @@ keeps every case about what the TRANSPORT asked for honest."
   (declare (ignore runtime))
   request)
 
-(defun scripted-run (ctx program &key (sandbox :workspace-write) budget language)
+(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-program-format
+    ((runtime scripted-runtime))
+  "The program syntax RUNTIME reports, or the base class's function body."
+  (or (scripted-option runtime :program-format) :function-body))
+
+(defun scripted-run (ctx program &key (sandbox :workspace-write) budget language
+                                    program-format)
   "Load a stand-in under CTX whose `run' is PROGRAM, answering the instance.
 
 SANDBOX, when non-NIL, is the file-policy mode the runtime confines with, which is
@@ -447,7 +459,8 @@ non-NIL, is the timeout descriptor a `timeoutMs' case needs.  Both default to th
 capability being ABSENT, because a case that wants a control has to say so."
   (load-plugin ctx 'scripted-runtime
                (list :program program :sandbox sandbox
-                     :budget budget :language language)))
+                     :budget budget :language language
+                     :program-format program-format)))
 
 (defun bound-spec (runtime key)
   "One entry of the resolved spec RUNTIME's run received, or NIL."

@@ -495,15 +495,24 @@ condition result must not revive a registration the step already approved."
                                             :reason (abort-signal-reason signal)))
                       (error condition))
                     ;; Every failure is structured: an LLM-ERROR keeps its
-                    ;; facts, anything else flattens to ERROR-CHAIN text under
-                    ;; the UNKNOWN code.
+                    ;; facts, a tool-admission failure keeps its code, and
+                    ;; anything else flattens to ERROR-CHAIN text under the
+                    ;; UNKNOWN code.
                     (progn
                       (setf turn-ends
                             (list :kind :error
-                                  :error (if (typep condition 'llm-error)
-                                             (llm-error-failure condition)
-                                             (list :message (error-chain condition)
-                                                   :code "UNKNOWN"))))
+                                  :error (cond ((typep condition 'llm-error)
+                                                (llm-error-failure condition))
+                                               ;; A step whose tool availability
+                                               ;; could not be resolved did not
+                                               ;; fail generically: TOOL_ACTIVATION
+                                               ;; _FAILED tells the reader the
+                                               ;; deployment could not decide.
+                                               ((typep condition 'tool-activation-error)
+                                                (list :message (error-chain condition)
+                                                      :code (harness.error.code condition)))
+                                               (t (list :message (error-chain condition)
+                                                        :code "UNKNOWN")))))
                       (%throw-error agent condition)))))
             (handler-case (session-append session :turn/end
                                           (list :turn turn :reason turn-ends))

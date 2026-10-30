@@ -32,6 +32,8 @@
                 #:tool-runtime-register
                 #:tool-runtime-get
                 #:tool-runtime-schemas
+                #:make-native-tool-executor
+                #:tool-runtime-set-executor
                 #:tool-runtime-execute
                 #:define-tool)
   (:import-from #:eikonal.harness.util.timeout

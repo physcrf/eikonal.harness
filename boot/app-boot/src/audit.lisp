@@ -87,12 +87,17 @@ by identity across a profile reload and a fresh id would not survive that."
 
 (defparameter +required-startup-entry-ids+
   '("agent-loop" "webserver" "modules" "connection" "headless-runner" "acp"
-    "sdk-jsonrpc-server")
+    "sdk-jsonrpc-server"
+    ;; 0.2.1-rc.3 states the execution form as a composition decision: an enabled
+    ;; executor row that fails to activate leaves a deployment that cannot run a
+    ;; tool at all, so it is a startup failure rather than a warning.
+    "tool-executor-native" "tool-executor-ptc")
   "Entry ids whose presence defines a usable application.
 
 The list is global rather than profile metadata: a missing or disabled id does not
 affect startup, but an enabled listed entry must activate.  It covers shared agent
-execution, the application endpoints, and the Web bootstrap and transport.")
+execution, the application endpoints, the Web bootstrap and transport, and the
+tool executor a composition selects.")
 
 (defvar *bootstrap-includes* (make-hash-table :test 'eq)
   "The root include entry MOUNT-ROOT-INCLUDE created, keyed by boot context.

@@ -107,6 +107,9 @@ about a deployment that composes one and can therefore serve a code mode."
   (let ((ctx (make-context)))
     (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
     (load-plugin ctx 'tool-runtime '())
+    ;; The execution form is a composition decision: mount the native executor the
+    ;; way a shipped composition does.
+    (tool-runtime-set-executor (registry-of ctx) (make-native-tool-executor))
     (when runtime (load-plugin ctx 'stub-presentation-runtime))
     (tool-runtime-register (registry-of ctx) ctx (echo-tool))
     ctx))

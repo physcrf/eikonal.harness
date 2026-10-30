@@ -18,7 +18,10 @@ registry."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("cordis"
-               "eikonal.harness.core.tools")
+               "eikonal.harness.core.tools"
+               ;; The executor requires a runtime provider: the plugin waits for it
+               ;; rather than mounting a transport no backend can run.
+               "eikonal.harness.ptc-runtime.ptc-runtime")
   :serial t
   :components ((:module "src"
                 :serial t

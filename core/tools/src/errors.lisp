@@ -110,6 +110,20 @@ arguments of the call the pipeline was asked to run at all.")
 ;;; The registry's configuration
 ;;; ---------------------------------------------------------------------------
 
+(define-condition removed-tool-config-error (tools-error)
+  ((field :initarg :field :reader removed-tool-config-error-field))
+  (:default-initargs :code :tool-config)
+  (:documentation
+   "A tools-row field a later release removed is still stated.
+
+`mode' was removed in 0.2.1-rc.3: the execution form is the executor a composition
+mounts.  The schema no longer declares it, and the object parser keeps undeclared
+keys rather than refusing them, so the removal is refused here explicitly rather
+than silently accepted and ignored.")
+  (:report (lambda (condition stream)
+             (format stream "the tools config field ~s was removed; mount a tool-executor row instead"
+                     (removed-tool-config-error-field condition)))))
+
 (define-condition max-parallel-sub-calls-error (tools-error)
   ()
   (:default-initargs :code :max-parallel-sub-calls)

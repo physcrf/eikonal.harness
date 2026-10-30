@@ -143,6 +143,17 @@
         (is (startup-entry-diagnostic-required diagnostic))
         (is (eq :failed (startup-entry-diagnostic-fiber-state diagnostic)))))))
 
+(test an-inactive-executor-entry-fails-the-boot
+  ;; The execution form is a composition decision, so an enabled executor row that
+  ;; did not activate leaves a deployment with no way to run a tool.
+  (dolist (id '("tool-executor-native" "tool-executor-ptc"))
+    (multiple-value-bind (ctx loader) (make-test-loader)
+      (mount-entry loader (list :id id :name "app-boot-fail"))
+      (let ((condition (handler-case (progn (audit-startup-entries ctx "test") nil)
+                         (startup-error (condition) condition))))
+        (is (typep condition 'startup-error))
+        (is (search (format nil "~a (required)" id) (boot-error-message condition)))))))
+
 (test an-inactive-entry-that-is-not-required-only-warns
   (multiple-value-bind (ctx loader) (make-test-loader)
     (mount-entry loader '(:id "bad" :name "app-boot-fail"))

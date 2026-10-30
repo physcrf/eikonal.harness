@@ -67,6 +67,10 @@ this plugin injects the tool registry."
   (let ((ctx (make-context)))
     (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt)
     (load-plugin ctx 'tool-runtime '())
+    ;; The execution form is a composition decision: mount the native executor the
+    ;; way a shipped composition does.
+    (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
+                               (make-native-tool-executor))
     (load-plugin ctx 'mcp-resource-runtime)
     ctx))
 
@@ -376,6 +380,8 @@ leaves the prompt."
   (let ((ctx (make-context)))
     (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt)
     (load-plugin ctx 'tool-runtime '())
+    (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
+                               (make-native-tool-executor))
     (let ((fiber (load-plugin ctx 'mcp-resource-runtime)))
       (register ctx "docs" (provider-fn (make-resource-provider :value (list "resources" #()))))
       (is (search "MCP resource servers" (prompt-text ctx)))

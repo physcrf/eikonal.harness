@@ -51,6 +51,8 @@
                 #:tool-runtime-schemas
                 #:tool-runtime-resolve
                 #:resolved-tool-set-view
+                #:make-native-tool-executor
+                #:tool-runtime-set-executor
                 #:resolved-tool-set-dispose
                 #:tool-runtime-execute)
   (:import-from #:eikonal.harness.core.system-prompt

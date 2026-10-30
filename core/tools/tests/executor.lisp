@@ -31,13 +31,17 @@
 ;;; Selection
 ;;; ---------------------------------------------------------------------------
 
-(test a-fresh-registry-runs-the-built-in-native-executor
+(test a-registry-has-no-executor-until-one-is-mounted
+  ;; The execution form is a composition decision: there is no built-in fallback.
+  (let* ((ctx (mounted nil :executor nil))
+         (registry (registry-of ctx)))
+    (is (null (tool-runtime-executor registry)))
+    (is (signalled-with "Load an executor"
+                        (lambda () (eikonal.harness.core.tools::wire-schemas registry)))))
+  ;; A shipped composition mounts one, and that is what the fixture's default does.
   (let* ((ctx (mounted))
-         (registry (registry-of ctx))
-         (executor (tool-runtime-executor registry)))
-    (is (typep executor 'native-tool-executor))
-    ;; The default is materialized on first ask, not at construction.
-    (is (eq executor (tool-runtime-executor registry)))))
+         (executor (tool-runtime-executor (registry-of ctx))))
+    (is (typep executor 'native-tool-executor))))
 
 (test the-native-executor-describes-one-schema-per-definition
   (let* ((ctx (registered (mounted) (echo-definition)))
@@ -48,8 +52,8 @@
     (is (= 1 (length (getf described :schemas))))
     (is (equal "echo" (getf (aref (getf described :schemas) 0) :name)))))
 
-(test setting-an-executor-replaces-the-default-and-the-disposer-restores-it
-  (let* ((ctx (mounted))
+(test setting-an-executor-replaces-the-selection-and-the-disposer-leaves-none
+  (let* ((ctx (mounted nil :executor nil))
          (registry (registry-of ctx))
          (stub (make-instance 'recording-executor)))
     (let ((restore (tool-runtime-set-executor registry stub)))
@@ -58,10 +62,11 @@
         (is (equal '("stub") (getf described :known-names)))
         (is (eq stub (tool-runtime-executor registry))))
       (funcall restore)
-      (is (typep (tool-runtime-executor registry) 'native-tool-executor)))))
+      ;; Unloading leaves no executor behind: it does not silently restore native.
+      (is (null (tool-runtime-executor registry))))))
 
 (test a-second-explicit-selection-is-refused
-  (let* ((ctx (mounted))
+  (let* ((ctx (mounted nil :executor nil))
          (registry (registry-of ctx)))
     (tool-runtime-set-executor registry (make-instance 'recording-executor))
     (handler-case
@@ -80,7 +85,7 @@
     (is (null (tool-runtime-executor registry)))))
 
 (test declarations-come-from-the-selected-executor
-  (let* ((ctx (mounted))
+  (let* ((ctx (mounted nil :executor nil))
          (registry (registry-of ctx))
          (stub (make-instance 'recording-executor)))
     (registered ctx (echo-definition))

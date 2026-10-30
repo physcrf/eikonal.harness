@@ -2,6 +2,8 @@
 
 (defpackage #:eikonal.harness.core.tool-executor-ptc
   (:use #:cl)
+  (:import-from #:eikonal.harness.ptc-runtime.ptc-runtime
+                #:+ptc-runtime-service-name+)
   (:import-from #:eikonal.harness.core.tools
                 #:+run-code-name+
                 #:+tool-runtime-service-name+
@@ -11,6 +13,7 @@
                 #:tool-executor-execute
                 #:tool-executor-mode
                 #:tool-runtime-set-executor
+                #:tool-runtime-set-max-parallel-sub-calls
                 #:tool-runtime-transport-schema)
   (:export #:ptc-executor
            #:make-ptc-executor

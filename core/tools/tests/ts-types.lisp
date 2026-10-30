@@ -229,4 +229,10 @@
     (is (search "Only values emitted as program output enter the conversation." text))
     (is (search "console.log(await tools.bash" text))
     ;; A REPL has no `return` position to describe.
+    (is (null (search "Emit results with `return`" text))))
+  ;; A script has none either, and is described as a program rather than a body.
+  (let ((text (render-tools-sdk (list (bash-tool)) :program-format :script)))
+    (is (search "`code`, the program to execute" text))
+    (is (search "Only values emitted as program output enter the conversation." text))
+    (is (null (search "the body of an async TypeScript function" text)))
     (is (null (search "Emit results with `return`" text)))))

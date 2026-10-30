@@ -84,18 +84,14 @@ composition states, not a branch inside the registry."))
 ;;; ---------------------------------------------------------------------------
 
 (defun tool-runtime-executor (registry)
-  "The executor REGISTRY dispatches through, installing the default on first use.
+  "The executor REGISTRY dispatches through, or NIL when none is selected.
 
-The built-in native executor is materialized lazily rather than in an
-INITIALIZE-INSTANCE method: a second `:after' method on the same specializer would
-REPLACE the registry's own initialization instead of adding to it, and the default
-is only needed once something asks for it.
-
-Answers NIL only after a composition explicitly cleared its executor, in which case
-callers signal TOOL-EXECUTOR-UNAVAILABLE-ERROR rather than guessing."
-  (or (%executor registry)
-      (unless (%executor-explicit registry)
-        (setf (%executor registry) (make-native-tool-executor)))))
+The execution form is a composition decision: there is no built-in fallback, so a
+deployment that mounts no executor runs no tool.  Callers signal
+TOOL-EXECUTOR-UNAVAILABLE-ERROR rather than guessing, which is what turns a
+missing executor into an assembly or startup failure instead of a silent native
+run — the original's `selectExecutor' answers `undefined' on the same terms."
+  (%executor registry))
 
 (defun tool-runtime-set-executor (registry executor)
   "Select EXECUTOR for REGISTRY, answering the disposer that restores native.
@@ -105,8 +101,8 @@ replacement would make every later step's declaration format depend on load orde
 
 Selecting a PTC executor also flips the deployment mode and registers the two
 prompt sections that mode needs; the disposer withdraws exactly what it added and
-restores the built-in native executor, which is what an unloaded plugin should
-leave behind."
+leaves no executor, because an unloaded plugin must not leave a different
+execution form behind than the one the composition stated."
   (when (%executor-explicit registry)
     (error 'tool-executor-conflict-error
            :existing (class-name (class-of (%executor registry)))))
@@ -123,7 +119,7 @@ leave behind."
           (%executor-explicit registry) t)
     (lambda ()
       (dolist (dispose added) (funcall dispose))
-      (setf (%executor registry) (make-native-tool-executor)
+      (setf (%executor registry) nil
             (%default-mode registry) :native
             (%executor-explicit registry) nil)
       nil)))

@@ -107,6 +107,8 @@
    #:tools-error-code
    #:tool-result-not-lossless-error
    #:execution-arguments-not-lossless-error
+   #:removed-tool-config-error
+   #:removed-tool-config-error-field
    #:max-parallel-sub-calls-error
    #:sdk-renderer-missing-error
    #:sdk-renderer-missing-error-language
@@ -210,6 +212,8 @@
    #:tool-recovery-unavailable-error-restart
    #:*max-tool-retry-attempts*
    #:tool-runtime-max-retry-attempts
+   #:tool-runtime-max-parallel-sub-calls
+   #:tool-runtime-set-max-parallel-sub-calls
    #:*max-approval-retries*
    #:retry-tool-call
    #:continue-tool-call

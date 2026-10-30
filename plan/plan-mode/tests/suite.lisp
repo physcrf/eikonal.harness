@@ -101,6 +101,8 @@ controller on a fresh context, as the original's `setup' does."
     (mount-projection-seam ctx)
     (load-plugin ctx 'system-prompt)
     (load-plugin ctx 'tool-runtime)
+    (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
+                               (make-native-tool-executor))
     (load-plugin ctx 'plan-mode-controller config)
     ctx))
 
