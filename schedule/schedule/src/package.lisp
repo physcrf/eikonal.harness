@@ -17,6 +17,13 @@
    #:parse-rrule
    #:normalize-timing
    #:make-host-task
+   #:host-service-list
+   #:host-service-catalog
+   #:host-service-view
+   #:host-service-create
+   #:host-service-edit
+   #:+host-list-default-limit+
+   #:+host-list-max-limit+
    #:edit-host-task
    #:host-task-active-p
    #:host-task-revision

@@ -202,6 +202,7 @@
 | 2026-10-30 | schedule 阶段 A：RRULE 域（§5） | 新增 `schedule/schedule/src/rrule.lisp`：`parse-rrule`（DTSTART+RRULE，UTC/固定偏移，DAILY/WEEKLY/MONTHLY/YEARLY，INTERVAL/BYDAY/COUNT/UNTIL，IANA 名沿用拒绝）与 `rrule-next-occurrence`；`runtime.lisp` 的 recurring 判定与解析认 `:kind :rrule` | schedule 303 checks、tool-schedule、伞系统均 0 失败；新增 11 组用例覆盖每日/每周 BYDAY/月末跳过/闰日/COUNT/UNTIL/固定偏移/非法串/记录集成 |
 | 2026-10-30 | schedule 阶段 B 第一步：timing 层（§5） | 新增 `schedule/schedule/src/timing.lisp`：`normalize-timing`（七种 kind 的键与取值校验）、`timing-first-target`（after/at/every/daily/weekly/cron 复用 v1 构建器，rrule 走 `rrule-next-occurrence`）、`timing-recurring-p` | schedule 323 checks、tool-schedule、伞系统均 0 失败；新增 8 组用例覆盖七种 timing、过去/过近拒绝与非法键 |
 | 2026-10-30 | schedule 阶段 B：宿主任务与 store（§5） | 新增 `schedule/schedule/src/host-task.lisp`：任务 plist（id/title/prompt/timing/target/status/scheduled-at/created-at/updated-at/revision），`make-host-task` 复用 title/prompt/timing 校验与首次目标，`edit-host-task` 带 `expected-revision` 冲突、定时变更重算目标、暂停/恢复；store 泛型 `schedule-store-list/get/put/delete` 与内存实现 | schedule 351 checks、tool-schedule、伞系统均 0 失败；新增用例：任务字段与首目标、缺失字段拒绝、revision 递增与冲突、暂停恢复、定时变更、插入顺序与原地替换 |
+| 2026-10-30 | schedule 阶段 C 第一步：宿主服务（§5） | 新增 `schedule/schedule/src/host-service.lisp`：`host-service-list`（分页与 active 过滤）、`catalog`、`view`、`create`（自动 id）、`edit`（update/delete、revision 冲突、not-found 以值返回） | schedule 373 checks、tool-schedule、伞系统均 0 失败；新增 5 组用例覆盖分页、过滤、视图未命中、编辑/删除/冲突、非法 patch |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 

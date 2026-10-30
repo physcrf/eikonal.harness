@@ -14,6 +14,11 @@
                 #:parse-rrule
                 #:normalize-timing
                 #:make-host-task
+                #:host-service-list
+                #:host-service-catalog
+                #:host-service-view
+                #:host-service-create
+                #:host-service-edit
                 #:edit-host-task
                 #:host-task-active-p
                 #:host-task-revision
