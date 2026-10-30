@@ -841,10 +841,10 @@ failure rolls the Agent back rather than leaving an unpublished one behind."
              (getf (%initialize-agent
                     prepared
                     (lambda ()
+                      (%append-unstored-suffix stored session)
                       (funcall (prepared-agent-publish prepared) :startup)
                       (when setup
                         (funcall setup (prepared-agent-agent prepared)))
-                      (%append-unstored-suffix stored session)
                       (funcall (prepared-agent-publish-agent prepared))))
                    :agent)))
       (session-preparation-dispose preparation))))
@@ -886,14 +886,16 @@ seen as a live idle agent while its scoped world is still being composed."
       (%initialize-agent
        prepared
        (lambda ()
-         ;; 0.2.1-rc.3 order: enter and announce the session, run setup, flush the
-         ;; unstored suffix, then enter and announce the agent.
+         ;; 0.2.1-rc.3 order: flush anything appended before publication, then
+         ;; enter and announce the session, run setup, and finally publish the
+         ;; agent.  The flush must precede ENTER: once the handle routes live
+         ;; events, the same suffix would be buffered there and appended twice.
+         (%append-unstored-suffix stored session)
          (funcall (prepared-agent-publish prepared) source)
          (let ((commit (and setup
                             (funcall setup (agent-ctx (prepared-agent-agent prepared))
                                      (prepared-agent-agent prepared)))))
            (when commit (funcall commit)))
-         (%append-unstored-suffix stored session)
          (funcall (prepared-agent-publish-agent prepared)))))))
 
 (defmethod agent-factory-create-agent ((service agent-loop-service) owner-ctx options)
