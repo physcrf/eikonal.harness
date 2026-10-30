@@ -142,8 +142,9 @@
                            :objective (getf goal :objective)
                            :rounds-started 1
                            :activation :disarmed)))
-        (is (equal (session-id parent-session)
-                   (session-header-parent-session (session-header child-session))))
+        ;; 0.2.1-rc.2: an ordinary fork is an independent session, so the header
+        ;; carries no parent; the inherited prefix is what links the two logs.
+        (is (null (session-header-parent-session (session-header child-session))))
         (is (session-header-is-seeded-p (session-header child-session)))
         (is (eql (session-next-seq parent-session)
                  (session-inherited-event-count child-session)))))))

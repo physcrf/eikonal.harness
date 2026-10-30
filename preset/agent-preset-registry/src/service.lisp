@@ -494,10 +494,14 @@ not change.
 The selection is otherwise appended as the log-only `agent-preset/selected'
 event so a resume or fork rebuilds the same composition.  Answers the committed
 identity."
-  (let ((boundary (or boundary
-                      (and projections
-                           (nth-value 0 (eikonal.harness.session.session-projection:session-projection-registry-state-of
-                                         projections session "turnBoundary"))))))
+  (let* ((agents (and ctx (ignore-errors
+                            (cordis:context-get ctx +agents-service-name+))))
+         (boundary (or boundary
+                       (and agents
+                            (agent-registry-turn-boundary-of agents session))
+                       (and projections
+                            (nth-value 0 (eikonal.harness.session.session-projection:session-projection-registry-state-of
+                                          projections session "turnBoundary"))))))
     (when (selection-locked-p boundary)
       (error 'agent-preset-error
              :code +agent-preset-locked-code+
@@ -510,9 +514,10 @@ identity."
             (generation (agent-preset-definition-generation definition)))
         (when (or broken (null generation))
           (agent-preset-invalid id (or broken "preset is not active")))
-        (let ((projected (and projections
-                              (nth-value 0 (eikonal.harness.session.session-projection:session-projection-registry-state-of
-                                            projections session "agentPreset")))))
+        (let* ((handle (agent-preset-registry-projection-handle registry))
+               (projected (and handle
+                               (eikonal.harness.session.session-projection:projection-handle-state-of
+                                handle session))))
           (when (and ctx
                      (eq (agent-preset-registry-generation-for registry ctx) generation)
                      (equal projected id))

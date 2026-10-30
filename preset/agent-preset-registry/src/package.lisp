@@ -2,6 +2,9 @@
 
 (defpackage #:eikonal.harness.preset.agent-preset-registry
   (:use #:cl)
+  (:import-from #:eikonal.harness.core.agent
+                #:+agents-service-name+
+                #:agent-registry-turn-boundary-of)
   (:import-from #:eikonal.harness.core.session
                 #:event-data
                 #:event-type

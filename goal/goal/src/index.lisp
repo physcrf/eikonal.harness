@@ -290,7 +290,9 @@ resolved field."
 
 (cordis:defservice goal-service (cordis:service)
     ((resolved :initform nil :accessor %resolved)
-     (runtime-states :initform nil :accessor %runtime-states))
+     (runtime-states :initform nil :accessor %runtime-states)
+     ;; 0.2.1-rc.3: the registration's retained reader.
+     (projection-handle :initform nil :accessor %projection-handle))
   :inject (list +agents-service-name+ +session-projections-service-name+)
   :provide +goal-service-name+
   :config +goal-config-schema+
@@ -324,7 +326,8 @@ which is what registers the service itself."
                          (%set-activation service
                                           (agent-session (getf payload :agent))
                                           :disarmed)))
-    (session-projection-registry-register registry ctx +goal-projection-definition+)
+    (setf (%projection-handle service)
+          (session-projection-registry-register registry ctx +goal-projection-definition+))
     ;; The append that commits a mutation resolves the activation this listener
     ;; records, so an append that lands disarms or arms the session atomically.
     (cordis:context-on ctx 'session/event
@@ -399,10 +402,9 @@ publishing a goal it cannot trust."
       (return-from %set-activation nil))
     (setf (getf runtime :activation) activation)
     (let* ((ctx (cordis:service-ctx service))
-           (registry (cordis:context-get ctx +session-projections-service-name+)))
-      (multiple-value-bind (state present)
-          (session-projection-registry-state-of registry session +goal-projection-key+)
-        (unless (and present (json-null-p (getf state :failure)))
+           (state (projection-handle-state-of (%projection-handle service) session)))
+      (progn
+        (unless (json-null-p (getf state :failure))
           (return-from %set-activation nil))
         (let ((goal (%view service (getf state :current) runtime)))
           (cordis:context-emit
