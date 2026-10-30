@@ -74,14 +74,15 @@ schedule-store-delete (store id)         -> boolean
 - 已完成的第一步（`timing.lisp`）：`normalize-timing` 校验七种 `timing`，`timing-first-target` 复用 v1 record 构建器算第一次触发（rrule 走 `rrule-next-occurrence`），`timing-recurring-p`。
 - 落地：`schedule/schedule/src/host-task.lisp`（`make-host-task`、`edit-host-task` 带 revision 冲突、`+schedule-targets+`/`+schedule-statuses+`，store 泛型 `schedule-store-*` 与内存实现 `make-memory-schedule-store`）；6 组测试。
 
-### 阶段 C：服务与工具面（进行中：服务层已完成）
+### 阶段 C：服务与工具面（进行中：服务层与 v2 工具已完成，待装配）
 
 - `ScheduleService`：`create/edit/view/list/catalog/history/run`，方法签名照上游；本地与远端共用。
 - 工具改为 `schedule_create/list/view/edit`：`create` 只收 `title/prompt/rrule/target`；`edit` 收 `action/update|delete + patch + expectedUpdatedAt`；`list` 分页；子 agent 文案改 “A delegated subagent cannot use scheduled tasks.”。
 - 系统提示 `tool:schedule` 段改为共享授权说明；`complete: true` 覆盖必须自带。
 - 测试：四工具的名字与 schema、分页形状、edit 两种动作、子 agent 拒绝、旧 `update/delete` 不再注册。
 - 已完成（`host-service.lisp`）：`host-service-list`（`items/shown/total/limit/offset`、`active` 过滤）、`catalog`、`view`、`create`（自动 `schedule-N` id）、`edit`（`update|delete`，`expected-revision` 冲突与 `:schedule-not-found`），含 5 组测试。
-- 仍待：工具面（`schedule_create/list/view/edit`）、提示段、子 agent 文案。
+- 已完成第二步（`tool-schedule/src/host-tools.lisp`）：`schedule_create/list/view/edit` 四工具（rrule + target、分页、`patch` 与 `expected-revision`、子 agent 拒绝沿用 `%execute`），`make-host-schedule-tools`/`register-host-schedule-tools` 可供组合调用；6 组测试。
+- 仍待：把 `register-host-schedule-tools` 接进某个组合并移除 v1 的 `schedule_update/delete`；`tool:schedule` 提示段改为共享授权说明。
 
 ### 阶段 D：持久化适配与远端
 

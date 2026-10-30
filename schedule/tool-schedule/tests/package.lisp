@@ -22,5 +22,11 @@
                 #:wire-schema #:wire-property-name #:wire-properties #:wire-parameters
                 #:schedule-tool-refusal
                 #:schedule-tool-refusal-code
-                #:make-schedule-tools)
+                #:make-schedule-tools
+                #:make-host-schedule-tools
+                #:register-host-schedule-tools
+                #:schedule-input-error)
+  (:import-from #:eikonal.harness.util.json
+                #:json-object-field
+                #:+empty-object+)
   (:export #:run-tests #:tool-schedule-suite))

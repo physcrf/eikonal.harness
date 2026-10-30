@@ -13,7 +13,7 @@ the parameter maps into the wire schema `DEFINE-TOOL` compiles.  See log.md.
 Components load in the order PACKAGE, VALIDATE, SCHEMA, WIRE, TOOLS."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop" "cordis" "eikonal.harness.util.json" "eikonal.harness.core.session" "eikonal.harness.core.agent" "eikonal.harness.core.tools")
+  :depends-on ("uiop" "cordis" "eikonal.harness.util.json" "eikonal.harness.core.session" "eikonal.harness.core.agent" "eikonal.harness.core.tools" "eikonal.harness.schedule.schedule" "cosmokit")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -21,7 +21,8 @@ Components load in the order PACKAGE, VALIDATE, SCHEMA, WIRE, TOOLS."
                              (:file "validate")
                              (:file "schema")
                              (:file "wire")
-                             (:file "tools"))))
+                             (:file "tools")
+                             (:file "host-tools"))))
   :in-order-to ((test-op (test-op "eikonal.harness.schedule.tool-schedule/tests"))))
 
 (defsystem "eikonal.harness.schedule.tool-schedule/tests"
@@ -32,6 +33,7 @@ Components load in the order PACKAGE, VALIDATE, SCHEMA, WIRE, TOOLS."
   :components ((:module "tests"
                 :serial t
                 :components ((:file "package")
-                             (:file "suite"))))
+                             (:file "suite")
+                             (:file "host-tools"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.schedule.tool-schedule/tests '#:run-tests)))

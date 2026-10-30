@@ -22,7 +22,8 @@
     ("properties" :properties)
     ("items" :items)
     ("additionalProperties" :additional-properties)
-    ("oneOf" :one-of))
+    ("oneOf" :one-of)
+    ("enum" :enum))
   "The wire spelling of each schema member, and the keyword the maps use.")
 
 (defun wire-property-name (keyword)
