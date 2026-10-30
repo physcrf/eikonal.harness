@@ -30,6 +30,7 @@ invariants service."
                "eikonal.harness.core.tools"
                "eikonal.harness.settings.settings"
                "eikonal.harness.session.session-persistence"
+               "eikonal.harness.session.session-persistence-jsonl"
                "eikonal.harness.session.session-projection"
                "eikonal.harness.util.threads")
   :serial t
@@ -57,6 +58,7 @@ invariants service."
                "eikonal.harness.sandbox.sandbox-policy"
                "eikonal.harness.settings.settings"
                "eikonal.harness.session.session-persistence"
+               "eikonal.harness.session.session-persistence-jsonl"
                "eikonal.harness.session.session-projection"
                "eikonal.harness.util.timeout"
                "eikonal.harness.llm.llm"
@@ -81,6 +83,7 @@ invariants service."
                              (:file "system-prompt-admission")
                              (:file "request-freeze")
                              (:file "scope-lifecycle")
+                             (:file "durable-retention")
                              (:file "cancel")
                              (:file "interception")
                              (:file "coverage-edges")
