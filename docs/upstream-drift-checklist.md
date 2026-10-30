@@ -185,6 +185,7 @@
 | 2026-10-30 | `attachment-read-access` 的存储校验（§3） | `probe-image` 实现四个格式的头解析（PNG 块走查含 acTL/tRNS/元数据块、GIF 逻辑屏、JPEG SOF 段、WebP VP8X/VP8L/VP8）；`read-image-file` 在摘要之外把 media type/bytes/宽高与引用比对，不符报 `ATTACHMENT_CORRUPT`；无法识别的字节串同样报 corruption（不再是「能力缺失」） | attachment-local 211 checks，0 失败。新增用例：四格式头解析、正常读回、几何不符被拒、垃圾字节被拒；伞系统编译通过 |
 | 2026-10-30 | fs 删除能力（§8 第一步） | `file-system-delete` 进 seam（版本守卫可省；缺失=FS_STALE_VERSION、非普通文件=FS_NOT_REGULAR_FILE、取消=FS_ABORTED；返回 `:before` 的 LF 归一化 diff basis）；fs-local 实现 + fsio `remove-file`（errno 映射）；observation policy 注册 `fs/delete-intent`，未观察不可删、已观察缺席报 FS_NOT_FOUND | fs-local 418 checks、fs-observation-policy 47 checks，0 失败；伞系统编译通过 |
 | 2026-10-30 | `fs-patch` 纯库（§8 第二步） | 新增系统 `eikonal.harness.fs.fs-patch`：`parse-patch` 支持 Add/Delete/Update（含 `*** Move to:`、`@@` 锚点、`*** End of File`、heredoc 包装，错误带原始行号）；`apply-hunks` 按四遍归一化（原样/trailing/两端/标点折叠）定位、EOF 只在尾部匹配、失败返回结构化 failure 且无部分文本、成功结果必以 LF 结尾；加入伞系统（generate-umbrellas 已重跑） | fs-patch 43 checks，0 失败；伞系统编译通过 |
+| 2026-10-30 | 执行形式回归的夹具补齐（§2） | 去掉内建 native 回退后，只挂 `tool-runtime` 的测试夹具在装配/渲染时要执行器：tool-bash、tool-goal、tool-fs-search、tool-web、tool-fs 的夹具改为显式挂 `native-tool-executor`，测试系统补依赖 | tool-bash 206、tool-goal、tool-fs-search、tool-web、tool-fs 复跑均 0 失败；其余挂 tool-runtime 的套件在同批扫描里通过 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 
