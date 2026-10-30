@@ -175,18 +175,63 @@ whitespace, so a no-break space must not reach a stored leaf name."
                                                               :bytes (length data)
                                                               :width 8 :height 8))))))))))
 
+(defun png-bytes (&key (width 8) (height 8) (color-type 6))
+  "A PNG header whose IHDR states WIDTH x HEIGHT and COLOR-TYPE.
+
+Only the signature and the IHDR chunk are present: the probe reads a header, not
+a pixel stream, and the read path only compares those header facts."
+  (let ((data (make-array 29 :element-type '(unsigned-byte 8) :initial-element 0)))
+    (setf (aref data 0) #x89)
+    (loop for index from 0 below 3
+          do (setf (aref data (1+ index)) (char-code (char "PNG" index))))
+    (setf (aref data 4) 13) (setf (aref data 5) 10)
+    (setf (aref data 6) 26) (setf (aref data 7) 10)
+    (loop for index from 0 below 4
+          do (setf (aref data (+ 12 index)) (char-code (char "IHDR" index))))
+    (setf (aref data 16) 0) (setf (aref data 17) 0)
+    (setf (aref data 18) (ash width -8)) (setf (aref data 19) (logand width #xFF))
+    (setf (aref data 20) 0) (setf (aref data 21) 0)
+    (setf (aref data 22) (ash height -8)) (setf (aref data 23) (logand height #xFF))
+    (setf (aref data 24) 8)
+    (setf (aref data 25) color-type)
+    data))
+
+(test the-header-probe-reads-the-four-admitted-formats
+  ;; PNG: geometry and alpha from IHDR; a tRNS chunk or an alpha colour type.
+  (let ((facts (probe-image (png-bytes :width 8 :height 6))))
+    (is (equal "image/png" (detected-image-media-type facts)))
+    (is (= 8 (detected-image-width facts)))
+    (is (= 6 (detected-image-height facts)))
+    (is (detected-image-has-alpha facts)))
+  (is (not (detected-image-has-alpha (probe-image (png-bytes :color-type 2)))))
+  ;; GIF: the logical screen descriptor.
+  (let ((facts (probe-image (concatenate '(vector (unsigned-byte 8))
+                                         (octets "GIF89a")
+                                         (vector 8 0 6 0 0 0 0)))))
+    (is (equal "image/gif" (detected-image-media-type facts)))
+    (is (= 8 (detected-image-width facts)))
+    (is (= 6 (detected-image-height facts))))
+  ;; JPEG: the first start-of-frame segment.
+  (let ((facts (probe-image (vector #xFF #xD8 #xFF #xC0 0 17 8 0 6 0 8 0 3 0 0 0 0))))
+    (is (equal "image/jpeg" (detected-image-media-type facts)))
+    (is (= 8 (detected-image-width facts)))
+    (is (= 6 (detected-image-height facts))))
+  ;; An unrecognized byte string is refused rather than guessed.
+  (is (eq :attachment-corrupt
+          (error-code (lambda () (probe-image (octets "not-a-raster")))))))
+
 (test reading-a-missing-or-corrupt-image-fails-closed
   (let* ((directory (make-scratch-dir))
          (root (attachment-root directory))
          (missing (digest-ref (octets "absent"))))
     (is (eq :attachment-not-found
             (error-code (lambda () (read-image-file root missing)))))
-    ;; A valid object is read and digest-verified; the header probe is the point
-    ;; this build cannot pass, and it says so instead of guessing.
+    ;; A valid object is digest-verified and then refused because its bytes are
+    ;; not a raster this backend recognizes.
     (let* ((data (octets "stored-image"))
            (ref (digest-ref data)))
       (publish-immutable-object root (normalized-image-path root ref) data (sha256-hex data))
-      (is (eq :attachment-write-failed (error-code (lambda () (read-image-file root ref)))))
+      (is (eq :attachment-corrupt (error-code (lambda () (read-image-file root ref)))))
       ;; Corrupt bytes behind a correct reference are caught by the digest.
       (sb-posix:chmod (normalized-image-path root ref) #o600)
       (with-open-file (stream (normalized-image-path root ref)
@@ -194,6 +239,21 @@ whitespace, so a no-break space must not reach a stored leaf name."
                               :element-type '(unsigned-byte 8))
         (write-sequence (octets "corrupted") stream))
       (is (eq :attachment-corrupt (error-code (lambda () (read-image-file root ref))))))))
+
+(test a-stored-image-is-read-once-its-header-matches-the-reference
+  (let* ((directory (make-scratch-dir))
+         (root (attachment-root directory))
+         (data (png-bytes))
+         (ref (digest-ref data)))
+    (publish-immutable-object root (normalized-image-path root ref) data (sha256-hex data))
+    (is (same data (getf (read-image-file root ref) :data)))
+    ;; A reference whose geometry disagrees with the header is corruption, even
+    ;; though the bytes and the digest are exactly right.
+    (let ((wrong (list :attachment-id (image-attachment-ref-attachment-id ref)
+                       :media-type "image/png"
+                       :bytes (length data)
+                       :width 6 :height 8)))
+      (is (eq :attachment-corrupt (error-code (lambda () (read-image-file root wrong))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The raster judgements
@@ -250,8 +310,11 @@ whitespace, so a no-break space must not reach a stored leaf name."
   (is (not (encoded-alpha-is-compatible nil (detected :has-alpha t)))))
 
 (test the-two-decode-entry-points-refuse-with-the-storage-code
+  ;; Full decoding is still unported; the header probe now reads the four admitted
+  ;; formats and refuses anything else as corruption rather than as a missing
+  ;; capability.
   (is (eq :attachment-write-failed (error-code (lambda () (detect-image (octets "x"))))))
-  (is (eq :attachment-write-failed (error-code (lambda () (probe-image (octets "x"))))))
+  (is (eq :attachment-corrupt (error-code (lambda () (probe-image (octets "x"))))))
   (is (search "native image library"
               (error-text (lambda () (detect-image (octets "x")))))))
 

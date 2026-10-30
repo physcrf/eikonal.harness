@@ -443,5 +443,14 @@ against a header probe, which this build cannot perform."
                :message "Stored attachment failed integrity verification."))
       ;; The digest proves these are the exact bytes admission fully decoded, so
       ;; upstream re-derives the header fields here rather than decoding again.
-      (probe-image data)
+      ;; The reference must agree with that header: a media type, byte count, or
+      ;; geometry that does not is corruption behind a correct-looking id.
+      (let ((facts (probe-image data)))
+        (unless (and (equal (detected-image-media-type facts)
+                            (image-attachment-ref-media-type ref))
+                     (eql (detected-image-width facts) (image-attachment-ref-width ref))
+                     (eql (detected-image-height facts) (image-attachment-ref-height ref)))
+          (error 'attachment-error
+                 :code :attachment-corrupt
+                 :message "Stored attachment metadata does not match its reference.")))
       (list :ref ref :data data))))
