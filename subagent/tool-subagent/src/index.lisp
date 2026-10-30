@@ -940,9 +940,12 @@ registration is owned by CTX's fiber."
    ctx (list +session-projections-service-name+)
    (lambda (projection-ctx projection-config)
      (declare (ignore projection-config))
-     (session-projection-registry-register
-      (cordis:context-get projection-ctx +session-projections-service-name+)
-      projection-ctx subagent-model-selection-projection-definition)))
+     (let ((registry (cordis:context-get projection-ctx
+                                        +session-projections-service-name+)))
+      (setf eikonal.harness.subagent.tool-subagent::*model-selection-handle*
+            (cons registry
+                  (session-projection-registry-register
+                   registry projection-ctx subagent-model-selection-projection-definition))))))
   (if (not (eq t (getf config :model-selection)))
       (%install-tool-subagent ctx config)
       (let ((settings (%context-get-optional ctx +subagent-model-selection-service-name+)))

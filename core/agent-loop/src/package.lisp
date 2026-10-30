@@ -81,7 +81,8 @@
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register
-                #:session-projection-registry-state-of)
+                #:session-projection-registry-state-of
+                #:projection-handle-state-of)
   (:import-from #:eikonal.harness.core.tools
                 #:+default-max-parallel-tool-calls+
                 #:+tool-runtime-service-name+

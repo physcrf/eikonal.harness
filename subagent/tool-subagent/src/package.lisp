@@ -79,7 +79,8 @@
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register
-                #:session-projection-registry-state-of)
+                #:session-projection-registry-state-of
+                #:projection-handle-state-of)
   (:import-from #:eikonal.harness.subagent.subagent
                 #:+subagents-service-name+
                 #:assert-subagent-max-depth

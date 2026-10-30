@@ -151,15 +151,28 @@ about what is pending."))
   (make-instance 'react-loop-inbox
                  :projections projections :session session :dispatch dispatch))
 
+(defvar *inbox-projection-handle* nil
+  "The registry and retained reader for the inbox unit, as a cons.
+
+The unit is registered once per loop, but an inbox is built per Agent and a
+handle folds any Session's log, so one reader serves every inbox of THAT loop.
+The pair is (REGISTRY . HANDLE); an inbox whose registry is a different instance
+falls back to the registry read, which is what keeps an unregistered unit loud.")
+
 (defun inbox-current (box)
   "The current durable projection state BOX reads.
 
 Signals when the standard inbox projection is not registered for the session,
 which is what the original's `undefined' check turns into."
   (multiple-value-bind (state present)
-      (session-projection-registry-state-of (%inbox-projections box)
-                                            (%inbox-session box)
-                                            +inbox-projection-key+)
+      (if (and *inbox-projection-handle*
+               (eq (car *inbox-projection-handle*) (%inbox-projections box)))
+          (values (projection-handle-state-of (cdr *inbox-projection-handle*)
+                                              (%inbox-session box))
+                  t)
+          (session-projection-registry-state-of (%inbox-projections box)
+                                                (%inbox-session box)
+                                                +inbox-projection-key+))
     (unless present
       (error 'inactive-inbox-error
              :session-id (session-id (%inbox-session box))))

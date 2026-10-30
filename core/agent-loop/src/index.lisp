@@ -431,7 +431,10 @@ resolved."
     ;; rejected constructor leaves no projection unit behind.  The turn boundary is
     ;; not registered here: its owner is the AgentRegistry (see CORE/AGENT's
     ;; PROJECTION.LISP), and this loop reads it through that service.
-    (session-projection-registry-register projections ctx +inbox-projection-definition+)
+    (let ((handle (session-projection-registry-register
+                   projections ctx +inbox-projection-definition+)))
+      (setf eikonal.harness.core.agent-loop::*inbox-projection-handle*
+            (cons projections handle)))
     ;; Registered before the ownership effect, so the reverse unwind tears the
     ;; agents down first and only then joins the workers their tools ran on.
     (cordis:context-effect ctx

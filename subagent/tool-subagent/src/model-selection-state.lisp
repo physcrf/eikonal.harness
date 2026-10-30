@@ -75,6 +75,14 @@ first answer the state unchanged."
 Host-only: upstream states no `wireView', so the captured authority never reaches a
 client snapshot, while the fold is still checkpointed for the next runtime.")
 
+(defvar *model-selection-handle* nil
+  "The retained reader for the model-selection policy unit.
+
+The unit is registered once per composition, but the policy is read from request
+paths that do not carry the registering fiber.  The pair is (REGISTRY . HANDLE);
+a read whose registry is that same instance uses the handle, and every other read
+falls back to the registry, which keeps an unregistered unit loud.")
+
 (defun subagent-model-selection-policy (projections session)
   "Read the exact route list captured for a model-selectable definition.
 
@@ -85,10 +93,13 @@ because the two are the same refusal to the caller."
   (multiple-value-bind (state registered)
       ;; A composition that mounts no registry cannot have recorded a policy, so
       ;; the fixed route is the honest answer rather than a type error.
-      (if (null projections)
-          (values nil nil)
-          (session-projection-registry-state-of projections session
-                                                +model-selection-policy-key+))
+      (cond
+        ((and *model-selection-handle*
+              (eq (car *model-selection-handle*) projections))
+         (values (projection-handle-state-of (cdr *model-selection-handle*) session) t))
+        ((null projections) (values nil nil))
+        (t (session-projection-registry-state-of projections session
+                                                 +model-selection-policy-key+)))
     (when (and registered state (not (eq state 'cl:null)))
       (map 'vector #'copy-list state))))
 
