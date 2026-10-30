@@ -65,10 +65,6 @@ get their own stable code."
        (list :index index :kind :add :path path :patch-line patch-line
              :target target :before nil :after (patch-operation-content operation)))
       (:update
-       (when (patch-operation-move-to operation)
-         (patch-error "PATCH_MOVE_UNSUPPORTED"
-                      "operation ~d (update ~a) moves to \"~a\"; moving files is not supported yet"
-                      (1+ index) path (patch-operation-move-to operation)))
        (%plan-regular-file filesystem target path signal "update")
        (let* ((before (file-system-read-text filesystem target signal))
               (result (apply-hunks before (patch-operation-hunks operation))))
@@ -78,8 +74,24 @@ get their own stable code."
                           "operation ~d (update ~a): hunk at patch line ~d does not match (~(~a~))"
                           (1+ index) path (getf failure :hunk-line-number)
                           (getf failure :stage))))
-         (list :index index :kind :update :path path :patch-line patch-line
-               :target target :before before :after (getf result :after))))
+         (let ((after (getf result :after)))
+           (if (patch-operation-move-to operation)
+               ;; A move is an update with a destination: the destination must not
+               ;; exist, and the source is removed only after it is written.
+               (let* ((destination (patch-operation-move-to operation))
+                      (destination-target
+                        (file-system-resolve filesystem destination
+                                             :cwd cwd :signal signal)))
+                 (when (%plan-target-stat filesystem destination-target signal)
+                   (patch-error "PATCH_MOVE_EXISTS"
+                                "operation ~d (move ~a -> ~a): destination already exists"
+                                (1+ index) path destination))
+                 (list :index index :kind :move :path path :destination destination
+                       :patch-line patch-line :target target
+                       :destination-target destination-target
+                       :before before :after after))
+               (list :index index :kind :update :path path :patch-line patch-line
+                     :target target :before before :after after)))))
       (:delete
        (%plan-regular-file filesystem target path signal "delete")
        (list :index index :kind :delete :path path :patch-line patch-line

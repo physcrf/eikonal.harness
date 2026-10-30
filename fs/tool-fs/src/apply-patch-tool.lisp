@@ -47,8 +47,9 @@
                           "properties"
                           (list "index" (list "type" "integer" "required" t)
                                 "kind" (list "type" "string" "required" t
-                                             "enum" (vector "add" "update" "delete"))
+                                             "enum" (vector "add" "update" "delete" "move"))
                                 "path" (list "type" "string" "required" t)
+                                "destination" (list "type" "string")
                                 "patchLine" (list "type" "integer" "required" t)
                                 "status" (list "type" "string" "required" t
                                                "enum" (vector "completed" "failed" "skipped"))
@@ -85,6 +86,8 @@
                                "path" (getf outcome :path)
                                "patchLine" (getf operation :patch-line)
                                "status" (%patch-status-name (getf outcome :status)))
+                         (when (getf outcome :destination)
+                           (list "destination" (getf outcome :destination)))
                          (when (getf outcome :message)
                            (list "message" (getf outcome :message)))))
            'vector))))
@@ -130,10 +133,37 @@
                           lines))))
               (format nil "~{~a~^~%~}" (nreverse lines)))))))
 
+(defparameter +apply-patch-section-name+ "tool:apply_patch"
+  "The prompt section naming when to prefer a patch over separate edits.")
+
+(defparameter +apply-patch-guidance+
+  (concatenate 'string
+               "Prefer apply_patch over separate edit calls for changes across files or "
+               "separated regions. Read a file before updating, deleting, or moving it "
+               "(the default fs-observation-policy requires it), unless you just created "
+               "or edited it in this session. The whole patch is checked first (syntax, "
+               "hunk matching, missing files) and a rejected patch changes nothing; once "
+               "applying starts, operations run in order, stop at the first failure, and "
+               "are not rolled back, so re-read affected files before retrying when needed.")
+  "The guidance the original registers beside the tool.")
+
 (defun register-apply-patch-tool (ctx sandbox)
   "Register `apply_patch' over CTX's filesystem, gated by the observation policy.
 
 SANDBOX is the shared mutation controller the write and edit tools use."
+  (let* ((registry (cordis:context-get ctx +tool-runtime-service-name+))
+         (prompts (cordis:context-get ctx +system-prompt-service-name+)))
+    ;; The guidance follows the tool's visibility: a scope that cannot see
+    ;; `apply_patch' renders an empty section, exactly as the write tool's does.
+    (system-prompt-section
+     prompts ctx
+     (list :name +apply-patch-section-name+
+           :order (system-prompt-get-section-order prompts :tool-apply-patch)
+           :text (lambda (context)
+                   (if (null (tool-runtime-get registry "apply_patch"
+                                               (getf context :scope)))
+                       ""
+                       +apply-patch-guidance+))))
   (let* ((tool (define-tool
                    (list
                     :name "apply_patch"
@@ -167,7 +197,5 @@ SANDBOX is the shared mutation controller the write and edit tools use."
                     (lambda (args)
                       (list :card "generic" :title "Apply patch"
                             :raw-input args))))))
-    (tool-runtime-register
-     (cordis:context-get (cordis:context-root ctx) +tool-runtime-service-name+)
-     ctx tool)
-    tool))
+    (tool-runtime-register registry ctx tool)
+    tool)))

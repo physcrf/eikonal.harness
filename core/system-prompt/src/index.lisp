@@ -117,6 +117,7 @@ contributions.")
     :tool-read 1100
     :tool-write 1200
     :tool-edit 1300
+    :tool-apply-patch 1350
     :tool-glob 1400
     :tool-grep 1500
     :tool-jobs 1600

@@ -76,9 +76,8 @@
                  (code-of "*** Begin Patch" "*** Update File: absent.txt" "@@" "-a" "+b" "*** End Patch")))
       (is (equal "FS_NOT_REGULAR_FILE"
                  (code-of "*** Begin Patch" "*** Delete File: folder" "*** End Patch")))
-      (is (equal "PATCH_MOVE_UNSUPPORTED"
-                 (code-of "*** Begin Patch" "*** Update File: present.txt"
-                          "*** Move to: elsewhere.txt" "@@" "-x" "+y" "*** End Patch")))
+      (is (equal "PATCH_DELETE_MISSING"
+                 (code-of "*** Begin Patch" "*** Delete File: absent.txt" "*** End Patch")))
       (is (equal "PATCH_SYNTAX"
                  (code-of "not a patch"))))))
 
@@ -173,7 +172,16 @@
   (let* ((off (getf (boot) :ctx))
          (on (getf (boot :config (list :apply-patch t)) :ctx)))
     (is (null (schema-of off "apply_patch")))
-    (is (not (null (schema-of on "apply_patch"))))))
+    (is (not (null (schema-of on "apply_patch")))))
+  ;; The guidance follows the tool: present with it, absent without it.
+  (flet ((guidance (ctx)
+           (let* ((prompts (cordis:context-get ctx +system-prompt-service-name+))
+                  (assembly (system-prompt-assemble prompts ctx)))
+             (format nil "~{~a~^~%~}"
+                     (map 'list (lambda (section) (getf section :text))
+                          (coerce (getf assembly :sections) 'list))))))
+    (is (search "Prefer apply_patch" (guidance (getf (boot :config (list :apply-patch t)) :ctx))))
+    (is (not (search "Prefer apply_patch" (guidance (getf (boot) :ctx)))))))
 
 (test apply-patch-commits-a-patch-and-renders-success
   (let* ((deployment (boot :config (list :apply-patch t)))
@@ -213,3 +221,75 @@
       (is (getf result :is-error))
       (is (search "does not match" (text result)))
       (is (string= (format nil "one~%two~%") (read-text-file (join root "a.txt")))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Moving files
+;;; ---------------------------------------------------------------------------
+
+(test a-move-is-planned-as-a-destination-write-plus-source-doom
+  (multiple-value-bind (fs root ctx) (plan-context)
+    (write-text-file (join root "a.txt") (format nil "one~%two~%"))
+    (let* ((plan (plan-patch fs root (patch-lines
+                                      "*** Begin Patch"
+                                      "*** Update File: a.txt"
+                                      "*** Move to: b.txt"
+                                      "@@"
+                                      "-two"
+                                      "+TWO"
+                                      "*** End Patch")))
+           (operation (first (getf plan :operations))))
+      (is (eq :move (getf operation :kind)))
+      (is (string= "b.txt" (getf operation :destination)))
+      (is (string= (format nil "one~%TWO~%") (getf operation :after)))
+      ;; An existing destination is refused before anything is written.
+      (write-text-file (join root "b.txt") "occupied")
+      (is (equal "PATCH_MOVE_EXISTS"
+                 (plan-error-code
+                  (lambda ()
+                    (plan-patch fs root (patch-lines
+                                         "*** Begin Patch"
+                                         "*** Update File: a.txt"
+                                         "*** Move to: b.txt"
+                                         "@@"
+                                         "-two"
+                                         "+TWO"
+                                         "*** End Patch")))))))))
+
+(test a-commit-moves-the-file-with-its-patched-content
+  (multiple-value-bind (fs root ctx) (plan-context)
+    (write-text-file (join root "a.txt") (format nil "one~%two~%"))
+    (let* ((plan (plan-patch fs root (patch-lines
+                                      "*** Begin Patch"
+                                      "*** Update File: a.txt"
+                                      "*** Move to: sub/b.txt"
+                                      "@@"
+                                      "-two"
+                                      "+TWO"
+                                      "*** End Patch")))
+           (report nil))
+      (make-directory (join root "sub"))
+      (setf report (commit-patch ctx fs '(:signal nil) plan))
+      (is (equal '(:completed)
+                 (mapcar (lambda (outcome) (getf outcome :status))
+                         (getf report :operations))))
+      (is (not (exists-p (join root "a.txt"))))
+      (is (string= (format nil "one~%TWO~%") (read-text-file (join root "sub/b.txt")))))))
+
+(test a-move-whose-source-vanishes-reports-the-partial-pair
+  (multiple-value-bind (fs root ctx) (plan-context)
+    (write-text-file (join root "a.txt") (format nil "one~%two~%"))
+    (let* ((plan (plan-patch fs root (patch-lines
+                                      "*** Begin Patch"
+                                      "*** Update File: a.txt"
+                                      "*** Move to: b.txt"
+                                      "@@"
+                                      "-two"
+                                      "+TWO"
+                                      "*** End Patch"))))
+      (sb-posix:unlink (join root "a.txt"))
+      (let* ((report (commit-patch ctx fs '(:signal nil) plan))
+             (outcome (first (getf report :operations))))
+        (is (eq :failed (getf outcome :status)))
+        ;; The destination was published; the message says the source remains.
+        (is (exists-p (join root "b.txt")))
+        (is (search "destination \"b.txt\" was written" (getf outcome :message)))))))

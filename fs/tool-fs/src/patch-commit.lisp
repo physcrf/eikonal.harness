@@ -66,6 +66,43 @@
     (list :index (getf operation :index) :kind :delete
           :path (getf operation :path) :status :completed)))
 
+(defun %patch-move (ctx filesystem exec operation signal sandbox-policy)
+  "Publish OPERATION's destination, then remove its source.
+
+The destination is written first, through the write-intent gate, so a refused
+publication leaves the source untouched.  A source that vanished or moved on
+between the plan and this point leaves the published destination in place and
+reports the pair, which is the partial outcome the original documents."
+  (let* ((source (getf operation :target))
+         (destination (getf operation :destination-target))
+         (destination-path (getf operation :destination))
+         (write-intent (%patch-intent ctx 'fs/write-intent destination exec
+                                      (list :kind :create-if-absent))))
+    (let ((written (file-system-write-text
+                    filesystem destination (getf operation :after)
+                    write-intent signal sandbox-policy)))
+      (cordis:context-emit ctx 'fs/observed destination
+                           (list :kind :present
+                                 :version (fs-write-outcome-version written))
+                           (%actor exec))
+      (handler-case
+          (let ((delete-intent (%patch-intent ctx 'fs/delete-intent source exec nil)))
+            (file-system-delete filesystem source
+                                (when delete-intent
+                                  (list :version (getf delete-intent :version)))
+                                signal sandbox-policy))
+        (fs-error (condition)
+          (error (make-fs-error
+                  (format nil "~a; destination \"~a\" was written, source \"~a\" remains"
+                          (harness.error.message condition)
+                          destination-path (getf operation :path))
+                  (harness.error.code condition)
+                  :cause condition))))
+      (cordis:context-emit ctx 'fs/observed source (list :kind :absent) (%actor exec))
+      (list :index (getf operation :index) :kind :move
+            :path (getf operation :path) :destination destination-path
+            :status :completed))))
+
 (defun commit-patch (ctx filesystem exec plan &key sandbox-policy)
   "Apply PLAN's operations in order, stopping at the first failure.
 
@@ -100,7 +137,8 @@ the rest `:skipped' and sets `:stopped'.  Completed operations stay committed."
              (push (case (getf operation :kind)
                      (:add (%patch-add ctx filesystem exec operation signal sandbox-policy))
                      (:update (%patch-update ctx filesystem exec operation signal sandbox-policy))
-                     (:delete (%patch-delete ctx filesystem exec operation signal sandbox-policy)))
+                     (:delete (%patch-delete ctx filesystem exec operation signal sandbox-policy))
+                     (:move (%patch-move ctx filesystem exec operation signal sandbox-policy)))
                    outcomes)
            (fs-error (condition)
              (setf stopped t)
