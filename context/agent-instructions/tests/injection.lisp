@@ -74,9 +74,7 @@
          (ctx (make-context)))
     (plug ctx 'local-file-system (list :cwd "/"))
     (plug ctx 'session-projection-registry)
-    (session-projection-registry-register
-     (context-get ctx +session-projections-service-name+) ctx
-     +turn-boundary-projection-definition+)
+    (plug ctx 'agent-registry)
     (let* ((fiber (plug ctx 'agent-instructions (list :max-bytes 65536 :dsh-home home)))
            (agent (make-agent root)))
       (mkdirs (concatenate 'string root "/.git"))

@@ -75,7 +75,8 @@
                 #:event-data
                 #:event-seq)
   (:import-from #:eikonal.harness.core.agent
-                #:+turn-boundary-projection-definition+)
+                #:+turn-boundary-projection-definition+
+                #:agent-registry)
   (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry

@@ -89,10 +89,8 @@ falls back to EQUAL for atoms."
 The open-turn signal the selection logic reads comes from that fold, which the
 loop contributes upstream and this seam reproduces here."
   (load-plugin ctx 'session-projection-registry)
-  (session-projection-registry-register
-   (context-get ctx +session-projections-service-name+)
-   ctx
-   +turn-boundary-projection-definition+))
+  ;; The agent registry owns the turn-boundary unit and registers it itself.
+  (load-plugin ctx 'agent-registry))
 
 (defun setup (&optional (config +plan-config+))
   "Mount the projection seam, the prompt registry, the tool registry, and the

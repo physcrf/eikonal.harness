@@ -207,8 +207,8 @@ a shadowing tool or a second plugin mount in the agent's own scope."
     (plug ctx 'recording-file-system (list :cwd root))
     (setf (recording-stat-override (fs-of ctx)) stat-override)
     (plug ctx 'session-projection-registry)
-    (session-projection-registry-register (projections-of ctx) ctx
-                                          +turn-boundary-projection-definition+)
+    ;; The agent registry owns the turn-boundary unit and registers it itself.
+    (plug ctx 'agent-registry)
     (let ((fiber (plug ctx 'tool-present (list :max-files 2))))
       (multiple-value-bind (agent scope) (make-agent ctx root)
         (open-turn agent)
@@ -417,6 +417,7 @@ value model."
       (plug ctx 'tool-runtime)
       (plug ctx 'local-file-system (list :cwd (make-scratch-dir)))
       (plug ctx 'session-projection-registry)
+      (plug ctx 'agent-registry)
       (let ((fiber (context-plugin ctx 'tool-present (list :max-files value))))
         (is (eq :failed (fiber-state fiber)))
         (is (search "present requires a positive integer maxFiles"

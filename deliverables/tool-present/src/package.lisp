@@ -30,6 +30,8 @@
                 #:define-tool
                 #:tool-runtime-register)
   (:import-from #:eikonal.harness.core.agent
+                #:+agents-service-name+
+                #:agent-registry-turn-boundary-of
                 #:agent-session)
   (:import-from #:eikonal.harness.core.session
                 #:session-append
@@ -45,7 +47,6 @@
                 #:file-system-resolve
                 #:file-system-stat)
   (:import-from #:eikonal.harness.session.session-projection
-                #:+session-projections-service-name+
                 #:session-projection-registry-state-of)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)

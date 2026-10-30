@@ -30,6 +30,7 @@
                 #:session-events)
   (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
+                #:agent-registry-turn-boundary-of
                 #:agent-id
                 #:agent-registry-current-initiator
                 #:agent-registry-get

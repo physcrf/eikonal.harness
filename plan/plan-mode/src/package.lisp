@@ -47,6 +47,9 @@
                 #:make-projection-definition
                 #:session-projection-registry-register
                 #:session-projection-registry-state-of)
+  (:import-from #:eikonal.harness.core.agent
+                #:+agents-service-name+
+                #:agent-registry-turn-boundary-of)
   (:export
    ;; the service name and the model-facing tool name
    #:+plan-mode-service-name+

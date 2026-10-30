@@ -60,13 +60,12 @@ OPEN-TURN-START-SEQ is the sequence number of the turn the call runs inside."
 
 A session with no `turnBoundary' state, or one whose boundary is closed, has no
 open model turn, so there is no authority cut to read."
-  (let* ((events (session-events (agent-session agent)))
-         (registry (%projections ctx)))
-    (multiple-value-bind (boundary present)
-        (session-projection-registry-state-of registry (agent-session agent) "turnBoundary")
-      (when (or (not present) (null (getf boundary :open-turn-start-seq)))
-        (%refuse "goal tools require an open model turn" 'goal-tool-driver-required-error))
-      (values events (getf boundary :open-turn-start-seq)))))
+  (let ((events (session-events (agent-session agent)))
+        ;; 0.2.1-rc.3: turn state belongs to the agent registry.
+        (boundary (agent-registry-turn-boundary-of (%agents ctx) (agent-session agent))))
+    (when (or (null boundary) (null (getf boundary :open-turn-start-seq)))
+      (%refuse "goal tools require an open model turn" 'goal-tool-driver-required-error))
+    (values events (getf boundary :open-turn-start-seq))))
 
 (defun goal-tool-execution (ctx exec)
   "Authenticate EXEC's calling agent and resolve its driver boundary.

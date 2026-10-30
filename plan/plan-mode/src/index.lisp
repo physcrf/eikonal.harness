@@ -271,15 +271,21 @@ way out of it."
 
 The open-turn fold is the idle signal: agent status stays `running' through
 post-turn checkpointing, when no further in-turn pre-step runs."
-  (let* ((registry (cordis:context-get ctx +session-projections-service-name+))
-         (state-pair
-           (multiple-value-list
-            (session-projection-registry-state-of registry session "turnBoundary")))
-         (state (first state-pair))
-         (present (second state-pair)))
-    (unless present
-      (error 'plan-mode-projection-missing-error :projection "turnBoundary"))
-    (not (null (getf state :open-turn-start-seq)))))
+  ;; The agent registry owns turn state; a composition without it falls back to
+  ;; the projection registry's deprecated read, which is what lets a bare
+  ;; controller mount keep working while consumers migrate.
+  (let ((agents (ignore-errors (cordis:context-get ctx +agents-service-name+))))
+    (if agents
+        (let ((state (agent-registry-turn-boundary-of agents session)))
+          (unless state
+            (error 'plan-mode-projection-missing-error :projection "turnBoundary"))
+          (not (null (getf state :open-turn-start-seq))))
+        (let ((registry (cordis:context-get ctx +session-projections-service-name+)))
+          (multiple-value-bind (state present)
+              (session-projection-registry-state-of registry session "turnBoundary")
+            (unless present
+              (error 'plan-mode-projection-missing-error :projection "turnBoundary"))
+            (not (null (getf state :open-turn-start-seq))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The deployment guidance configuration

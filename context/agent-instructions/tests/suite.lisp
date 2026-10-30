@@ -130,9 +130,8 @@ FS, when true, also mounts the local filesystem backend rooted at `/`."
     (when fs
       (plug ctx 'local-file-system (list :cwd "/")))
     (plug ctx 'session-projection-registry)
-    (session-projection-registry-register
-     (context-get ctx +session-projections-service-name+) ctx
-     +turn-boundary-projection-definition+)
+    ;; The agent registry owns the turn-boundary unit and registers it itself.
+    (plug ctx 'agent-registry)
     (plug ctx 'agent-instructions config)
     ctx))
 

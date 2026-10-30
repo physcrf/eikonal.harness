@@ -285,11 +285,12 @@ the pending projection as a list."
 ;;; The projection lifecycle
 ;;; ---------------------------------------------------------------------------
 
-(defun step-is-open (registry session)
-  "Whether SESSION has an open step inside its current turn."
-  (multiple-value-bind (boundary present)
-      (session-projection-registry-state-of registry session "turnBoundary")
-    (unless present
+(defun step-is-open (agents session)
+  "Whether SESSION has an open step inside its current turn.
+
+AGENTS is the agent registry, which owns turn state (0.2.1-rc.3)."
+  (let ((boundary (agent-registry-turn-boundary-of agents session)))
+    (unless boundary
       (error 'turn-boundary-projection-missing-error))
     (let ((boundary-kind (getf (getf boundary :last-step-boundary) :kind))
           (boundary-seq (getf (getf boundary :last-step-boundary) :seq))
@@ -310,10 +311,10 @@ the pending projection as a list."
                             "workspace instruction refresh failed: ~a" condition)))))
 
 (defun %project-touch (ctx resolved instruction-versions baseline-preparations
-                       lifecycle registry step-touches touch)
+                       lifecycle agents step-touches touch)
   "Queue or defer one file-touch projection."
   (let ((session (agent-session (getf touch :agent))))
-    (if (not (step-is-open registry session))
+    (if (not (step-is-open agents session))
         (%queue-projection ctx resolved instruction-versions baseline-preparations
                            lifecycle (getf touch :agent) (getf touch :path))
         (setf (gethash session step-touches)
@@ -324,7 +325,7 @@ the pending projection as a list."
 ;;; ---------------------------------------------------------------------------
 
 (cordis:defplugin agent-instructions
-    (:inject (list +session-projections-service-name+)
+    (:inject (list +session-projections-service-name+ +agents-service-name+)
      :config #'validate-config)
     (ctx config)
   "Load the workspace instruction loader.
@@ -333,6 +334,7 @@ CTX is the Cordis context that owns the registrations, and CONFIG the deployment
 configuration, already validated and defaulted by the schema."
   (let* ((resolved (resolve-config config))
          (projections (cordis:context-get ctx +session-projections-service-name+))
+         (agents (cordis:context-get ctx +agents-service-name+))
          (instruction-versions (instruction-version-cache))
          (baseline-preparations (make-hash-table :test 'eq :weakness :key))
          (step-touches (make-hash-table :test 'eq :weakness :key))
@@ -428,5 +430,5 @@ configuration, already validated and defaulted by the schema."
                                (dolist (touch touches)
                                  (%project-touch ctx resolved instruction-versions
                                                  baseline-preparations projection-lifecycle
-                                                 projections step-touches touch))))))
+                                                 agents step-touches touch))))))
     nil))

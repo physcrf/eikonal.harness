@@ -41,6 +41,8 @@
                 #:event-type
                 #:event-data)
   (:import-from #:eikonal.harness.core.agent
+                #:+agents-service-name+
+                #:agent-registry-turn-boundary-of
                 #:agent
                 #:agent-session
                 #:agent-inbox

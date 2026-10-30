@@ -78,7 +78,7 @@ same text are never EQL, so a string constant cannot be reloaded.")
 (defparameter +tool-present-inject+
   (list +tool-runtime-service-name+
         +fs-service-name+
-        +session-projections-service-name+)
+        +agents-service-name+)
   "The services the delivery tool requires, in the original's order.
 
 A list rather than a vector: the inject resolver reads a list as service names.
@@ -219,9 +219,10 @@ sees the committed outcome."
       (error 'tool-present-invalid-argument-error
              :message "present requires an agent Session"))
     (let* ((session (agent-session agent))
-           (projections (cordis:context-get ctx +session-projections-service-name+))
-           (boundary (session-projection-registry-state-of projections session
-                                                           "turnBoundary")))
+           ;; 0.2.1-rc.3: the agent registry owns turn state; the tool asks it
+           ;; instead of reading a projection key another plugin owns.
+           (agents (cordis:context-get ctx +agents-service-name+))
+           (boundary (agent-registry-turn-boundary-of agents session)))
       ;; An unregistered projection answers no boundary; an open turn is a
       ;; recorded start sequence, and a closed or unopened one is NIL.
       (unless (and boundary (not (null (getf boundary :open-turn-start-seq))))
