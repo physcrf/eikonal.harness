@@ -1,6 +1,6 @@
 # 上游漂移清单：upgrade-guide 对照移植实现
 
-> 状态：2026-10-30 末轮同步；§11 记录已修复项（purpose 拼写、PTC 取消码、session-store-writes、apply_patch）。配套：[`upstream-upgrade-guides.md`](upstream-upgrade-guides.md)（指南整理）。
+> 状态：**2026-10-30 收敛完成**——45 项全部定级，必改 0 条（13 已覆盖 / 8 部分覆盖 / 24 不适用）；§11 是修复日志，§12 是剩余项的依赖与决策点，§13 是最终验证记录。配套：[`upstream-upgrade-guides.md`](upstream-upgrade-guides.md)（指南整理）。
 > 上游：`_reference/deepseek-harness` @ `ce7073d5`（`dsh-v0.2.2-alpha.2-351`）。
 > 移植：`eikonal.harness`（Common Lisp），对应 `docs/upstream-upgrade-guides.md` §10 的目录映射。
 > 口径：**必改**＝未实现或与上游冲突；**部分覆盖**＝有实现但缺指南中的硬要求；
@@ -223,6 +223,16 @@
 | 2026-10-30 | auto-review 分类的修正与行为测试（§6） | 修正上一轮遗留：`text-role` 里被误写成 `(session-header-parent-session (getf (session-header session) :parent-session))`（把父 id 当 plist），恢复为直接取 header 字段；补 `text-role` 的角色测试（user→`user-instruction`、直接父→`direct-parent-instruction`、checkpoint、fact）与「子代理创建 prompt → `direct-parent-instruction`」用例（descriptor 后 user 消息带 `:surface-op :append`） | auto-review **44 checks / 0 失败**；伞系统编译通过 |
 | 2026-10-30 | schedule 阶段 D：持久化 v2（§5） | 新增 `schedule/schedule/src/file-store.lisp`：`make-file-schedule-store` 单 JSON 文档（版本 2、原子替换），读 v1 的 `{sessionId, record, status}` 记录并转换为宿主任务（target=`this_session`、inactive→ended），未知版本拒绝；实现 `schedule-store-*` 四个方法 | schedule 392 checks（新增 4 组：往返/顺序、编辑删除持久化、v1 读取、未知版本拒绝）、tool-schedule、伞系统均 0 失败 |
 
+## 13. 最终验证（2026-10-30）
+
+以下 18 个系统在同一棵树上复跑，全部 **0 失败**：
+
+`core.session`、`core.agent`、`core.agent-loop`、`core.tools`、`interaction.permission-presets`、`session.session-projection`、`subagent.subagent`、`subagent.tool-subagent`、`schedule.schedule`、`schedule.tool-schedule`、`experimental.auto-review`、`fs.tool-fs`、`mcp.mcp-resources`、`plan.plan-mode`、`goal.goal`、`boot.standard-driver`、`boot.minimal-driver`、`boot.turn`。
+
+伞系统 `eikonal.harness` 编译通过。关键回归均已修复：session-store-writes 的发布顺序与写门禁、`%append-unstored-suffix` 时机、fork 语义、投影 handle 迁移、apply_patch 全链路、schedule A–D、auto-review 分类。
+
+剩余 8 条「部分覆盖」的缺口都落在**未移植的 Host/Web/client 层或实验子系统**上，依赖与决策点见 §12；在移植范围不变的前提下，不再有可独立交付的漂移项。
+
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 
 ```bash
@@ -241,11 +251,11 @@ sbcl --non-interactive --load ~/.quicklisp/setup.lisp \
 | 条目 | 级别 | 缺什么 | 动工前需要先决定 |
 |---|---|---|---|
 
-| `schedule-agent-tools` + `schedule-remote-host-tasks` | L | 宿主级 service、`timing` 类型化、`list/catalog/view/history/run`、存储 v2（v2 写入后 v1 拒开） | 边界已写成 [`schedule-migration-plan.md`](schedule-migration-plan.md)：阶段 A 类型化 timing + RRULE（UTC/固定偏移，IANA 名沿用现有拒绝）、阶段 B 宿主 store 与 target、阶段 C 服务与四工具、阶段 D 持久化 v2 与远端。按阶段逐个交付 |
-| `apply_patch` / fs-patch | L | fsio 的 remove/rename 原语、`fs/delete-intent` 守卫、Codex 补丁解析器、`tool-fs` 的工具面 | 先补 seam 再写 parser；`apply_patch` 保持 opt-in（与上游 HEAD 一致） |
-| `auto-review-user-sources` | L（实际） | 拦截器、请求装配、审批策略接线整体未移植；`review.lisp` 不在系统里 | 这块要不要做，取决于 auto-review 是否列入计划 |
-| bundle 平台准入（plugin-manager 半） | M | enable/install 路径的 `unsupported-platform`、目录 `platforms`/`listedByDefault` | 目录数据是否要同步上游（含 cua-bundle 条目） |
-| `model-listing-refresh`（刷新/通知半） | M | 账号服务（fetch/定时刷新）未移植；`changed` 通知没有宿主 | 是否恢复 account 路由到 standard driver |
-| `session-projection-handles` 消费方迁移 | M | 六个 `turnBoundary` 读者改 `agents.turnBoundaryOf`，并给它们注入 `agents`；夹具要挂 agent-registry | 一次性迁移还是按包分批（旧 API 仍可用） |
+| `schedule-agent-tools` + `schedule-remote-host-tasks` | L | 阶段 A–D 已交付（timing/RRULE、宿主 store/service、四工具、持久化 v2）；剩「接入组合」与「远端传输」 | 组合需要先有 schedule 运行时（投递）；远端 API 属未移植的 Host/Remote 层 |
+| `apply_patch` / fs-patch | — | 已完成（seam 删除、纯库、plan/commit、工具面、move） | — |
+| `auto-review-user-sources` | L（实际） | 分类/词表/策略文案已移植（`classification.lisp`，44 checks）；剩拦截器、请求装配、审批接线 | 是否把实验性 auto-review 列入计划；`review.lisp` 仍未进系统 |
+| bundle 平台准入（plugin-manager 半） | M | enable/install 路径与 Web 插件页未移植；目录 `platforms`/`listedByDefault` 未同步 | 是否恢复插件管理 UI/命令，以及是否同步 cua-bundle 条目 |
+| `model-listing-refresh`（刷新/通知半） | M | 账号 fetch/定时刷新与 `llm/models-updated` 宿主未移植（`:changed` 回调契约已就位） | 是否恢复 account 路由到 standard driver |
+| `session-projection-handles` | — | 已完成（15 个消费者迁到 handle/owner，注册表 stateOf 仅作兼容回落） | — |
 | `attachment-read-access` 的 wire 半 | M | `session/attachment` 处理函数与 web/gateway 未移植 | 随 API 层一起做 |
 | `sdk-minimal-checkpoints` | — | 本仓 minimal 是「单回合、内存态」驱动，刻意不挂持久化；检查点策略已移植但无处可挂 | 是否把 minimal 改成持久化（会改 profile 语义与 minimal-driver 用例） |
