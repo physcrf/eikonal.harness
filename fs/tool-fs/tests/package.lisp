@@ -12,6 +12,7 @@
   (:import-from #:eikonal.harness.fs.tool-fs
                 #:tool-fs
                 #:plan-patch
+                #:commit-patch
                 #:patch-tool-error
                 #:patch-tool-error-code
                 #:+config-schema+

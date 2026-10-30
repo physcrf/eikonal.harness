@@ -66,6 +66,7 @@
                 #:file-system-read-bytes
                 #:file-system-write-text
                 #:file-system-edit-text
+                #:file-system-delete
                 #:fs-target-target-key
                 #:fs-target-display-path
                 #:fs-info-version
@@ -141,6 +142,7 @@
    #:check-config
    #:register-tool-fs
    #:plan-patch
+   #:commit-patch
    #:patch-tool-error
    #:patch-tool-error-code
    #:patch-tool-error-detail

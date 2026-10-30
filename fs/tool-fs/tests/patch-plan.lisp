@@ -24,7 +24,7 @@
   (let* ((root (make-scratch-dir))
          (ctx (cordis:make-context)))
     (plug ctx 'local-file-system (list :cwd root))
-    (values (backend-of ctx) root)))
+    (values (backend-of ctx) root ctx)))
 
 (defun plan-error-code (thunk)
   "The PATCH-TOOL-ERROR code THUNK signals, or NIL."
@@ -97,4 +97,70 @@
                                 "*** End Patch"))))))
       (is (search "hunk at patch line 3" text))
       ;; The file is untouched: the plan refused before any write.
+      (is (string= (format nil "one~%two~%") (read-text-file (join root "a.txt")))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Committing a plan
+;;; ---------------------------------------------------------------------------
+
+(test a-commit-applies-every-operation-in-order
+  (multiple-value-bind (fs root ctx) (plan-context)
+    (write-text-file (join root "a.txt") (format nil "one~%two~%"))
+    (write-text-file (join root "c.txt") "gone")
+    (let* ((plan (plan-patch fs root (patch-lines
+                                      "*** Begin Patch"
+                                      "*** Add File: b.txt"
+                                      "+new"
+                                      "*** Update File: a.txt"
+                                      "@@"
+                                      "-two"
+                                      "+TWO"
+                                      "*** Delete File: c.txt"
+                                      "*** End Patch")))
+           (report (commit-patch ctx fs '(:signal nil) plan)))
+      (is (not (getf report :stopped)))
+      (is (equal '(:completed :completed :completed)
+                 (mapcar (lambda (outcome) (getf outcome :status))
+                         (getf report :operations))))
+      (is (string= (format nil "new~%") (read-text-file (join root "b.txt"))))
+      (is (string= (format nil "one~%TWO~%") (read-text-file (join root "a.txt"))))
+      (is (not (exists-p (join root "c.txt")))))))
+
+(test a-commit-stops-at-the-first-failure-and-skips-the-rest
+  (multiple-value-bind (fs root ctx) (plan-context)
+    (write-text-file (join root "c.txt") "gone")
+    (let* ((plan (plan-patch fs root (patch-lines
+                                      "*** Begin Patch"
+                                      "*** Delete File: c.txt"
+                                      "*** Add File: d.txt"
+                                      "+later"
+                                      "*** End Patch"))))
+      ;; The target moves on between the plan and the commit.
+      (sb-posix:unlink (join root "c.txt"))
+      (let ((report (commit-patch ctx fs '(:signal nil) plan)))
+        (is (getf report :stopped))
+        (is (equal '(:failed :skipped)
+                   (mapcar (lambda (outcome) (getf outcome :status))
+                           (getf report :operations))))
+        (is (not (exists-p (join root "d.txt"))))
+        ;; The failure is the remediated stale-version message.
+        (is (search "re-read the file" (getf (first (getf report :operations)) :message)))))))
+
+(test a-commit-is-gated-by-the-observation-policy
+  ;; apply_patch runs through the same intent waterfalls as the single-file tools:
+  ;; without a prior read the policy refuses the update and nothing is written.
+  (multiple-value-bind (fs root ctx) (plan-context)
+    (plug ctx 'eikonal.harness.fs.fs-observation-policy:fs-observation-policy)
+    (write-text-file (join root "a.txt") (format nil "one~%two~%"))
+    (let* ((plan (plan-patch fs root (patch-lines
+                                      "*** Begin Patch"
+                                      "*** Update File: a.txt"
+                                      "@@"
+                                      "-two"
+                                      "+TWO"
+                                      "*** End Patch")))
+           (report (commit-patch ctx fs '(:signal nil) plan)))
+      (is (equal '(:failed)
+                 (mapcar (lambda (outcome) (getf outcome :status))
+                         (getf report :operations))))
       (is (string= (format nil "one~%two~%") (read-text-file (join root "a.txt")))))))
