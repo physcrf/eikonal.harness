@@ -213,6 +213,7 @@
 | 2026-10-30 | `session-projection-handles`：goal 与 agent-preset-registry（§3） | `goal-service` 保存注册 handle 并用它读 `:failure` 等状态；`agent-preset-registry` 的 agentPreset 读取改用已有的 `projection-handle` 槽，turnBoundary 优先 `agents`、缺失时回落。顺带修正 goal 套件一处早前 fork 改动的旧断言（fork 不再写 parent-session） | goal 195、agent-preset-registry 174、伞系统均 0 失败 |
 | 2026-10-30 | `session-projection-handles` 收尾：共享单元与 inbox（§3） | `tool-subagent` 的 modelSelectionPolicy 是多注册者共享单元：注册时把 `(registry . handle)` 存入模块变量，读取时只有同一注册表实例才用 handle，否则回落注册表；`agent-loop` 的 inbox 同样用 `(registry . handle)` 配对，`inbox-current` 只对同一 loop 的注册表用 handle。这样不同 ctx 的测试互不串扰 | tool-subagent 0 失败、agent-loop 2444 checks 全绿、伞系统编译通过 |
 | 2026-10-30 | `subagent.subagent` 39 例失败的定位（§12） | 二分结果：`6d3b993` 1083/0；`85113d0` + 现测试 kit 1083/1；**`246a541`（session-store-writes）+ kit 1036/59**；`1c6f570`（tombstone）59；`9fb157a`（延迟收尾）39；HEAD 39。结论：由 **session-store-writes**（发布拆两阶段 / setup 移到 created 之后）引入，延迟收尾把 59 降到 39。在 gate 处加临时打印跑整套，**0 次 `APPEND-REFUSED`**，所以不是写门禁，而是创建顺序语义影响了 subagent 的 continuation/激活路径 | 待办：按失败簇逐个看（激活驻留、descriptor 位置、teardown 序号），判断是测试期望还是行为需要兼容 |
+| 2026-10-30 | `subagent` 39 例失败的分簇与排除（§12） | 把 39 例按断言归类：最大簇是「持久化日志里没有用户消息/`turn/start`」（`has-user-text-p (stored-events …)` 为 NIL、descriptor 与 turn 顺序断言拿不到 turn 索引），另有「teardown 的 `append seq mismatch`」「驻留/激活槽位」两类。`stored-events` 读的是 jsonl 持久化日志，而 jsonl 的 append 是即时写盘，因此不是「未 flush」；写门禁也已被证伪（0 次 `APPEND-REFUSED`）。下一步在单例里给投递路径（`agent-followup` / inbox 接受）加日志，区分「投递没发生」与「投递到了另一份日志」 | 仅诊断，无代码改动 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 
