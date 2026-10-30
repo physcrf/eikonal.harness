@@ -316,3 +316,31 @@
       ;; a sibling field of the bundle list survives
       (is (equal "kept" (getf (getf (getf written :dsh) :profile) :note)))
       (is (equal written (read-profile-manifest "test" dir))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Platform admission
+;;; ---------------------------------------------------------------------------
+
+(test a-bundle-platform-declaration-is-an-allowlist
+  (is (equal '("darwin")
+             (manifest-bundle-platforms
+              '(:dsh (:bundle (:patch "./p" :platforms ("darwin")))))))
+  ;; A bundle that declares none loads everywhere.
+  (is (null (manifest-bundle-platforms '(:dsh (:bundle (:patch "./p"))))))
+  (is (bundle-platform-supported-p nil "linux"))
+  (is (bundle-platform-supported-p '() "linux"))
+  (is (bundle-platform-supported-p '("darwin" "win32") "darwin"))
+  (is (not (bundle-platform-supported-p '("darwin" "win32") "linux"))))
+
+(test a-bundle-built-for-another-platform-is-skipped
+  ;; The manifest is left alone and the matching bundle still loads, so the same
+  ;; profile works on the machine the skipped bundle was built for.
+  (multiple-value-bind (home dir anchor) (make-profile-tree "platforms"
+                                                            :bundles '("linux-bundle" "mac-bundle"))
+    (let ((install-root (eikonal.harness.util.home-paths:join-path home "install")))
+      (make-bundle install-root "linux-bundle" :content "()")
+      (make-bundle install-root "mac-bundle" :platforms '("darwin") :content "()")
+      (let ((profile (load-profile-directory "test" dir anchor)))
+        (is (equal '("linux-bundle")
+                   (mapcar #'profile-layer-package-name (profile-layers profile))))
+        (is (equal '("mac-bundle") (profile-skipped-bundles profile)))))))

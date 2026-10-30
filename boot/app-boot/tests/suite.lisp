@@ -83,7 +83,8 @@ spelling its text out."
     (ensure-directories-exist dir)
     (string-right-trim "/" (namestring dir))))
 
-(defun make-bundle (root name &key (patch "./cordis.patch.lisp") (declares t) (content "()"))
+(defun make-bundle (root name &key (patch "./cordis.patch.lisp") (declares t) (content "()")
+                                  platforms)
   "Create a bundle directory NAME under ROOT, returning its path.
 
 DECLARES NIL writes a manifest with no `eikonal.harness.bundle`, which is the shape that
@@ -94,7 +95,9 @@ bundle writes one, with a leading `./`."
     (write-form-file (eikonal.harness.util.home-paths:join-path dir +profile-manifest-filename+)
                      (if declares
                          (list :name name :version "1.0.0"
-                               :dsh (list :bundle (list :patch patch)))
+                               :dsh (list :bundle (append (list :patch patch)
+                                                          (when platforms
+                                                            (list :platforms platforms)))))
                          (list :name name :version "1.0.0")))
     (when declares
       (write-config-file (eikonal.harness.util.home-paths:normalize-path

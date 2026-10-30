@@ -5,6 +5,13 @@
 
 (defpackage #:eikonal.harness.boot.app-boot
   (:use #:cl)
+  ;; The profile tables are installation-owned data: they moved to
+  ;; UTIL/OFFICIAL-BUNDLES in the 0.2.1-rc.3 alignment, and this module only
+  ;; consumes them.
+  (:import-from #:eikonal.harness.util.official-bundles
+                #:+default-profile-bundles+
+                #:+optional-bundles+
+                #:+profile-templates+)
   (:export
    ;; conditions and startup diagnostics
    #:boot-error #:boot-error-cause #:boot-error-message
@@ -71,13 +78,13 @@
    #:collect-config-dump-layers
    ;; profiles
    #:+profiles-dir+ #:+profile-patch-filename+ #:+profile-manifest-filename+
-   #:+default-profile-bundles+ #:+optional-bundles+ #:+profile-templates+
    #:resolve-profile-dir #:init-profile
    #:read-profile-manifest #:write-profile-manifest
-   #:manifest-bundles #:manifest-bundle-patch
+   #:manifest-bundles #:manifest-bundle-patch #:manifest-bundle-platforms
+   #:bundle-platform-supported-p #:*current-platform*
    #:resolve-bundle-dir
    #:profile #:profile-name #:profile-dir #:profile-layers #:profile-patch-path
-   #:profile-patches
+   #:profile-patches #:profile-skipped-bundles
    #:profile-layer #:profile-layer-package-name #:profile-layer-package-dir
    #:profile-layer-patch-path #:profile-layer-patches
    #:load-profile #:load-profile-directory
@@ -99,17 +106,12 @@
    #:config-schema-document-vocabulary-problems
    #:assert-config-schema-document
    #:prepare-profile-entries
-   #:+on-demand-bundles+
-   #:+official-on-demand-catalog+
    ;; profile-compatibility.lisp --- the exact-version exemption file
    #:+profile-compatibility-filename+
    #:exact-plugin-version-p
    #:validate-plugin-version-exemption
    #:read-profile-compatibility
    #:set-profile-version-exemption
-   #:official-bundle-catalog
-   #:official-bundle-entry
-   #:official-bundle-p
    #:+telemetry-row-id+ #:resolve-telemetry-patch #:read-profile-patches
    ;; booting
    #:mount-root-include #:boot

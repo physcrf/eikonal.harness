@@ -19,6 +19,30 @@
 
 (in-package #:eikonal.harness.util.official-bundles)
 
+(defparameter +default-profile-bundles+ '("@deepseek-ai/dsh-base")
+  "The bundle list a profile init uses for a name with no shipped template.")
+
+(defparameter +optional-bundles+
+  '("@deepseek-ai/dsh-experimental-agent-team-profile"
+    "@deepseek-ai/dsh-experimental-agent-team-web-profile")
+  "The bundles the dsh installation ships for a person to switch on.
+
+Each is a runtime dependency of the installation that declares `eikonal.harness.bundle.patch`,
+is selected by no shipped template, and is offered switched off by the plugin
+manager.")
+
+(defparameter +profile-templates+
+  '(("acp" "@deepseek-ai/dsh-base" "@deepseek-ai/dsh-acp-app")
+    ("web" "@deepseek-ai/dsh-base" "@deepseek-ai/dsh-web-app")
+    ("headless" "@deepseek-ai/dsh-base" "@deepseek-ai/dsh-headless")
+    ("sdk" "@deepseek-ai/dsh-base" "@deepseek-ai/dsh-sdk-app")
+    ("sdk-minimal" "@deepseek-ai/dsh-sdk-minimal"))
+  "The shipped profile templates, auto-initialized on first use.
+
+An alist of profile name to its ordered bundle list.  The original holds
+`{ bundles }` records, because a template may grow more fields; a bundle list is
+all any of them carries, so the record collapses into the list.")
+
 (defparameter +on-demand-bundles+
   '("@deepseek-ai/dsh-subagent-claude-code"
     "@deepseek-ai/dsh-subagent-codex")

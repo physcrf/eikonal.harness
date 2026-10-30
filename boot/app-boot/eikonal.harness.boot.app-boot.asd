@@ -44,7 +44,9 @@ data, never JSON, and never `load`."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("cordis" "cordis-loader" "cordis-include" "cosmokit" "schemastery"
-               "eikonal.harness.util.home-paths" "eikonal.harness.util.launch-environment" "eikonal.harness.util.json")
+               "eikonal.harness.util.home-paths" "eikonal.harness.util.launch-environment" "eikonal.harness.util.json"
+               ;; The profile tables and the on-demand catalog moved here.
+               "eikonal.harness.util.official-bundles")
   :serial t
   :components ((:module "src"
                 :serial t

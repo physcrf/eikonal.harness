@@ -73,30 +73,6 @@ patches rather than reading the file itself.")
 
 One name for both, as the original uses one `package.json` for both.")
 
-(defparameter +default-profile-bundles+ '("@deepseek-ai/dsh-base")
-  "The bundle list a profile init uses for a name with no shipped template.")
-
-(defparameter +optional-bundles+
-  '("@deepseek-ai/dsh-experimental-agent-team-profile"
-    "@deepseek-ai/dsh-experimental-agent-team-web-profile")
-  "The bundles the dsh installation ships for a person to switch on.
-
-Each is a runtime dependency of the installation that declares `eikonal.harness.bundle.patch`,
-is selected by no shipped template, and is offered switched off by the plugin
-manager.")
-
-(defparameter +profile-templates+
-  '(("acp" "@deepseek-ai/dsh-base" "@deepseek-ai/dsh-acp-app")
-    ("web" "@deepseek-ai/dsh-base" "@deepseek-ai/dsh-web-app")
-    ("headless" "@deepseek-ai/dsh-base" "@deepseek-ai/dsh-headless")
-    ("sdk" "@deepseek-ai/dsh-base" "@deepseek-ai/dsh-sdk-app")
-    ("sdk-minimal" "@deepseek-ai/dsh-sdk-minimal"))
-  "The shipped profile templates, auto-initialized on first use.
-
-An alist of profile name to its ordered bundle list.  The original holds
-`{ bundles }` records, because a template may grow more fields; a bundle list is
-all any of them carries, so the record collapses into the list.")
-
 (defparameter +installation-owned-profile-tuples+
   '(("headless" "@deepseek-ai/dsh-base" "@deepseek-ai/dsh-web-app"
      "@deepseek-ai/dsh-headless"))
@@ -136,6 +112,37 @@ does not disturb the manifest it read."
   (let* ((dsh (getf manifest :dsh))
          (profile (and (listp dsh) (getf dsh :profile))))
     (and (listp profile) (getf profile :bundles))))
+
+(defun manifest-bundle-platforms (manifest)
+  "The platforms MANIFEST's bundle declares it loads on, or NIL.
+
+A bundle that declares none loads everywhere, which is what every shipped bundle
+in this port does.  The declaration is an allowlist of platform names, matching the
+`dsh.bundle.platforms' field upstream added for bundles whose binaries only exist
+on one system."
+  (let* ((dsh (getf manifest :dsh))
+         (bundle (and (listp dsh) (getf dsh :bundle)))
+         (platforms (and (listp bundle) (getf bundle :platforms))))
+    (when (and (listp platforms) (every #'stringp platforms))
+      platforms)))
+
+(defparameter *current-platform*
+  (cond ((member :darwin *features*) "darwin")
+        ((member :win32 *features*) "win32")
+        (t "linux"))
+  "The platform name bundle manifests are checked against.
+
+The names are the ones a manifest declares, the same vocabulary upstream takes
+from `process.platform'.  Rebindable so tests can exercise both sides without
+depending on the machine they run on.")
+
+(defun bundle-platform-supported-p (platforms &optional (platform *current-platform*))
+  "Whether a bundle declaring PLATFORMS may load on PLATFORM.
+
+PLATFORMS is the declaration from `manifest-bundle-platforms': NIL or an empty
+list supports every platform, and a non-empty list is an allowlist."
+  (or (null platforms)
+      (member platform platforms :test #'string=)))
 
 (defun manifest-bundle-patch (manifest)
   "The patch file MANIFEST declares as its bundle's layer, or NIL.
@@ -279,13 +286,20 @@ which is how the original's `node_modules` layout reads too."
   (patch-path nil :type string :read-only t)
   (patches '() :type list :read-only t))
 
-(defstruct (profile (:constructor make-profile (&key name dir layers patch-path patches)))
-  "A loaded profile: its resolved bundle layers plus the user's own patch layer."
+(defstruct (profile (:constructor make-profile (&key name dir layers patch-path patches
+                                                   skipped-bundles)))
+  "A loaded profile: its resolved bundle layers plus the user's own patch layer.
+
+SKIPPED-BUNDLES names the declared bundles whose platform does not match this
+machine, in declaration order.  They are skipped rather than refused, and the
+manifest is left alone, so the same profile still loads on the platform the bundle
+was built for."
   (name nil :type string :read-only t)
   (dir nil :type string :read-only t)
   (layers '() :type list :read-only t)
   (patch-path nil :type string :read-only t)
-  (patches '() :type list :read-only t))
+  (patches '() :type list :read-only t)
+  (skipped-bundles '() :type list :read-only t))
 
 (defun same-bundles (left right)
   "Return T when the two bundle lists hold the same names in the same order."
@@ -316,27 +330,37 @@ skips the profile's own patch file, so a bundles-only consumer cannot fail on a
 broken user layer."
   (let* ((manifest (read-profile-manifest bin-name dir))
          (bundles (manifest-bundles manifest))
+         (skipped '())
          (layers (loop for package-name in bundles
-                       collect (let* ((package-dir (resolve-bundle-dir bin-name package-name
-                                                                       install-anchor dir))
-                                      (bundle-manifest (read-profile-manifest bin-name package-dir))
-                                      (declared (manifest-bundle-patch bundle-manifest)))
-                                 (unless declared
-                                   (error 'profile-bundle-patch-error
-                                          :bin-name bin-name
-                                          :package-name package-name))
-                                 (let ((patch-path (%resolve package-dir declared)))
-                                   (make-profile-layer
-                                    :package-name package-name
-                                    :package-dir package-dir
-                                    :patch-path patch-path
-                                    :patches (load-overlay-patches bin-name patch-path))))))
+                       append (let* ((package-dir (resolve-bundle-dir bin-name package-name
+                                                                      install-anchor dir))
+                                     (bundle-manifest (read-profile-manifest bin-name package-dir)))
+                                ;; A bundle built for another platform is skipped
+                                ;; before its patch is read, so an unreadable
+                                ;; patch on this machine cannot fail the load.
+                                (if (bundle-platform-supported-p
+                                     (manifest-bundle-platforms bundle-manifest))
+                                    (let ((declared (manifest-bundle-patch bundle-manifest)))
+                                      (unless declared
+                                        (error 'profile-bundle-patch-error
+                                               :bin-name bin-name
+                                               :package-name package-name))
+                                      (let ((patch-path (%resolve package-dir declared)))
+                                        (list (make-profile-layer
+                                               :package-name package-name
+                                               :package-dir package-dir
+                                               :patch-path patch-path
+                                               :patches (load-overlay-patches bin-name patch-path)))))
+                                    (progn
+                                      (push package-name skipped)
+                                      '())))))
          (patch-path (eikonal.harness.util.home-paths:join-path dir +profile-patch-filename+))
          (patches (if (and user-layer (not (file-absent-p patch-path)))
                       (load-overlay-patches bin-name patch-path)
                       '())))
     (make-profile :name (%basename dir) :dir dir :layers layers
-                  :patch-path patch-path :patches patches)))
+                  :patch-path patch-path :patches patches
+                  :skipped-bundles (nreverse skipped))))
 
 (defun load-profile (bin-name name install-anchor &key (home (eikonal.harness.util.home-paths:resolve-dsh-home))
                                                 (user-layer t))

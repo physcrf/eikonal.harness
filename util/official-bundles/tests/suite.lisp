@@ -39,3 +39,14 @@
 
 (eikonal.harness.util.test-support:define-test-runner
     run-tests official-bundles-suite "Harness official bundle catalog port")
+
+(test the-profile-tables-live-with-the-catalog
+  ;; The tables moved out of BOOT/APP-BOOT in the 0.2.1-rc.3 alignment: the
+  ;; installation owns them, and the boot glue only consumes them.
+  (is (equal '("@deepseek-ai/dsh-base") +default-profile-bundles+))
+  (is (equal '("@deepseek-ai/dsh-base" "@deepseek-ai/dsh-web-app")
+             (cdr (assoc "web" +profile-templates+ :test #'string=))))
+  (is (equal '("@deepseek-ai/dsh-sdk-minimal")
+             (cdr (assoc "sdk-minimal" +profile-templates+ :test #'string=))))
+  (is (member "@deepseek-ai/dsh-experimental-agent-team-profile"
+              +optional-bundles+ :test #'equal)))

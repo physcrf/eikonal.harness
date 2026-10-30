@@ -2,7 +2,10 @@
 
 (defpackage #:eikonal.harness.util.official-bundles
   (:use #:cl)
-  (:export #:+on-demand-bundles+
+  (:export #:+default-profile-bundles+
+           #:+optional-bundles+
+           #:+profile-templates+
+           #:+on-demand-bundles+
            #:+official-on-demand-catalog+
            #:official-bundle-catalog
            #:official-bundle-entry
