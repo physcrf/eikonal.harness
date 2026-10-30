@@ -21,8 +21,8 @@
 
 | 结论 | 条数 | 条目 |
 |---|---|---|
-| **必改** | 1 | `schedule-remote-host-tasks` |
-| **部分覆盖** | 7 | `auto-review-user-sources`（分类与词表已移植，拦截/装配未做）、`schedule-agent-tools`（四工具与授权段已实现，待接入组合）、bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`session-projection-handles`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
+| **必改** | 0 | — |
+| **部分覆盖** | 8 | `schedule-remote-host-tasks`（存储 v2 已移植，远端 API 未做）、`auto-review-user-sources`（分类与词表已移植，拦截/装配未做）、`schedule-agent-tools`（四工具与授权段已实现，待接入组合）、bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`session-projection-handles`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
 | **已覆盖** | 13 | `session-projection-handles`、`ptc-caller-cancellation`、`llm-request-purpose-declarations`、`session-store-writes`（见 §11）、`apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
 | **不适用** | 24 | 客户端 UI 5、CUA 5、pi-ai 3、SDK 2、会话 2、Web/平台 5、其它 2（角标、Forge），逐条理由见 §9 |
 
@@ -82,7 +82,7 @@
 | 条目 | 结论 | 上游要求 | 移植现状（证据） | 工作量 |
 |---|---|---|---|---|
 | `schedule-agent-tools` | 部分覆盖 | `create/list/view/edit` 四工具；`create` 只收 `title/prompt/rrule/target`；`list` 分页；按 id 管宿主全部任务；子 agent 拒绝 | 已实现：`tool-schedule/src/host-tools.lisp` 四个工具（rrule+target、分页 `items/shown/total/limit/offset`、`edit` 的 update/delete + `expected-revision`、子 agent 文案 “A delegated subagent cannot use scheduled tasks.”）、`runtime.lisp` 的拒绝面与 `tool:schedule` 授权段（上游文案）、v1 `update/delete` 与旧四工具已删除。**未做**：接入组合（移植侧无 schedule 服务插件），因此工具还不会出现在任何 preset 的工具表 | S（装配） |
-| `schedule-remote-host-tasks` | 必改 | 宿主级服务 + 七种 `timing` + `list/catalog/view/history/run` + `paused/ended` + 存储 v2（首次 v2 写入后 v1 拒开） | 无宿主级 API：现有 service 仍按 Session 绑定，读别人的任务直接 `:schedule-not-found`（`schedule/schedule/src/service.lisp:32-50`）；存储域未移植（`src/delivery.lisp:12-14`），持久任务形如 `{sessionId, record, status}`（`:124-163`）；`schedule/change` 版本硬钉 1（`src/decode.lisp:178-182`）；循环只认 every/daily/weekly/cron，无 rrule（`src/runtime.lisp:99-105`）；`paused`/`ended` 0 处（仍是 `inactive`） | L |
+| `schedule-remote-host-tasks` | 部分覆盖 | 宿主级服务 + 七种 `timing` + `list/catalog/view/history/run` + `paused/ended` + 存储 v2（首次 v2 写入后 v1 拒开） | 已移植（§5）：宿主任务记录、service、分页、七种 timing、RRULE，以及**持久化 v2**（`file-store.lisp`：单文档、原子替换、读 v1 的 session 绑定记录、未知版本拒绝）。**未做**：远端 `schedule/create`/`schedule/edit` 传输（本仓无 Host/Remote 层），`history`/`run` 的投递依赖也未接 | L（剩远端） |
 
 补充：
 
@@ -221,6 +221,7 @@
 | 2026-10-30 | subagent 最后一例：fork 子树不属于后代（§12） | `discovers-continuable-descendants…` 仍期望「普通 fork 下的子会话」被列出；按 `independent-session-forks`，普通 fork 是独立会话、上游也用父目录（catalog）遍历，fork 没有目录项因此其子树不可达。改为断言 `under-fork` 不在结果里，保留 one-shot 中间节点仍可下钻的断言 | subagent **1083 checks / 0 失败** |
 | 2026-10-30 | `auto-review-user-sources` 的分类与策略文案（§6） | 新增 `experimental/auto-review/src/classification.lisp`（上游 `browser-prompt-p`/`creation-prompts`/`text-role`/`filtered-user-entries`）；`policy.lisp` 的 `+review-policy+` 换成上游 HEAD 原文；`review.lisp` 仍不进系统 | auto-review 38 checks 全绿、伞系统编译通过；拦截器/装配仍未移植 |
 | 2026-10-30 | auto-review 分类的修正与行为测试（§6） | 修正上一轮遗留：`text-role` 里被误写成 `(session-header-parent-session (getf (session-header session) :parent-session))`（把父 id 当 plist），恢复为直接取 header 字段；补 `text-role` 的角色测试（user→`user-instruction`、直接父→`direct-parent-instruction`、checkpoint、fact）与「子代理创建 prompt → `direct-parent-instruction`」用例（descriptor 后 user 消息带 `:surface-op :append`） | auto-review **44 checks / 0 失败**；伞系统编译通过 |
+| 2026-10-30 | schedule 阶段 D：持久化 v2（§5） | 新增 `schedule/schedule/src/file-store.lisp`：`make-file-schedule-store` 单 JSON 文档（版本 2、原子替换），读 v1 的 `{sessionId, record, status}` 记录并转换为宿主任务（target=`this_session`、inactive→ended），未知版本拒绝；实现 `schedule-store-*` 四个方法 | schedule 392 checks（新增 4 组：往返/顺序、编辑删除持久化、v1 读取、未知版本拒绝）、tool-schedule、伞系统均 0 失败 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 

@@ -27,6 +27,7 @@
                 #:schedule-store-put
                 #:schedule-store-delete
                 #:make-memory-schedule-store
+                #:make-file-schedule-store
                 #:timing-first-target
                 #:timing-recurring-p
                 #:rrule-next-occurrence

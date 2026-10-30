@@ -2,6 +2,10 @@
 
 (defpackage #:eikonal.harness.schedule.schedule
   (:use #:cl)
+  (:import-from #:eikonal.harness.util.json
+                #:json-object-field
+                #:json-parse
+                #:json-stringify)
   (:export
    #:+max-title-length+
    #:+min-every-interval-seconds+
@@ -32,6 +36,9 @@
    #:schedule-store-put
    #:schedule-store-delete
    #:make-memory-schedule-store
+   #:make-file-schedule-store
+   #:file-schedule-store
+   #:+file-store-version+
    #:+schedule-targets+
    #:+schedule-statuses+
    #:timing-first-target
