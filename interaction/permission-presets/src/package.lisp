@@ -43,6 +43,7 @@
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register
+                #:projection-handle-state-of
                 #:session-projection-registry-state-of)
   (:import-from #:eikonal.harness.settings.settings
                 #:settings

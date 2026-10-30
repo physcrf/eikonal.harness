@@ -262,7 +262,10 @@ downstream work; a knob event replaces exactly one member and keeps the rest."
 (cordis:defservice permission-preset-service (cordis:service)
     ((presets :initform '() :accessor permission-preset-service-presets)
      (auto-admit :initform nil :accessor permission-preset-service-auto-admit)
-     (default-settings :initform nil :accessor permission-preset-service-default-settings))
+     (default-settings :initform nil :accessor permission-preset-service-default-settings)
+     ;; 0.2.1-rc.3: the registration hands back a retained reader; the service keeps
+     ;; it instead of asking the registry for a key another plugin may own.
+     (projection-handle :initform nil :accessor permission-preset-service-projection-handle))
   :provide +permission-presets-service-name+
   :config #'validate-config
   :inject +permission-presets-inject+
@@ -389,13 +392,10 @@ contribution order — the port of the original's `@Remote('catalog')' method."
 Signals PERMISSION-PROJECTION-MISSING-ERROR when the `permissions' key is not
 registered, which is the original's `undefined' answer turned into the failure
 its `current' makes of it."
-  (multiple-value-bind (state present)
-      (session-projection-registry-state-of (%projection-registry service)
-                                            session
-                                            +permissions-projection-key+)
-    (unless present
+  (let ((handle (permission-preset-service-projection-handle service)))
+    (unless handle
       (error 'permission-projection-missing-error))
-    state))
+    (projection-handle-state-of handle session)))
 
 (defun permission-preset-service-current (service session)
   "The preset SESSION's effective knob values resolve to, or `custom'."
@@ -625,8 +625,9 @@ service."
       (let ((base (list :default-preset default)))
         (setf (permission-preset-service-default-settings service) (lambda () base))
         (%install-settings service ctx base)))
-    (session-projection-registry-register
-     (%projection-registry service) ctx
+    (setf (permission-preset-service-projection-handle service)
+          (session-projection-registry-register
+           (%projection-registry service) ctx
      (make-projection-definition
       :key +permissions-projection-key+
       :state-version +permissions-state-version+
@@ -635,8 +636,8 @@ service."
               (declare (ignore header inherited))
               (append +empty-knobs+ (list :seeded nil)))
       :apply #'%apply-permission-event
-      :wire-view-schema +permission-selection-schema+
-      :wire-view (lambda (state) (list :current-value (%derive service state)))))
+           :wire-view-schema +permission-selection-schema+
+           :wire-view (lambda (state) (list :current-value (%derive service state))))))
     ;; 0.2.1-rc.3 pins the defaults when the AGENT is created: a creation listener
     ;; cannot write the session, and the defaults are an agent fact.
     (cordis:context-on ctx 'agent/created
