@@ -128,6 +128,7 @@ contributions.")
     :tool-session-query 2300
     :tool-goal 2400
     :tool-cordis 2500
+    :tool-schedule 2550
     :tool-workflow 2600
     :tool-ralph 2700
     :tool-subagent 2800

@@ -19,20 +19,24 @@
 (in-package #:eikonal.harness.schedule.tool-schedule)
 
 (defparameter +host-create-description+
-  "Create a scheduled task that runs once or repeatedly, on this Session or on its own. Use an RRULE for timing and name the delivery target."
-  "The host create tool's description.")
+  "Create a scheduled task. At each occurrence of rrule, prompt is delivered to the target session as a scheduled message from the user. The result includes the task id and the next occurrence as scheduledAt in UTC and scheduledAtLocal in the zone of rrule. After downtime, only the latest missed occurrence is delivered. Delivery can repeat after a crash."
+  "The host create tool's description, as the original states it.")
 
 (defparameter +host-list-description+
-  "List scheduled tasks on this Host, one page at a time."
+  "List scheduled tasks, including tasks created from other sessions. Active tasks come first, ordered by scheduledAt."
   "The host list tool's description.")
 
 (defparameter +host-view-description+
-  "Read one scheduled task by id."
+  "View one scheduled task by id."
   "The host view tool's description.")
 
 (defparameter +host-edit-description+
-  "Update or delete one scheduled task by id. Use action \"update\" with a patch, or action \"delete\"."
+  "Update, pause, resume, or delete one scheduled task by id. Deleting does not retract queued messages."
   "The host edit tool's description.")
+
+(defparameter +host-title-help+
+  "Task name in the user's language: action plus object. Omit timing, status, ids, and bracketed suffixes."
+  "The title parameter's description, as the original states it.")
 
 (defun %host-wire-name (value)
   "VALUE, a keyword, as its wire spelling: lower case, `-' as `_'."
@@ -143,7 +147,7 @@
   (%host-tool
    "schedule_create" +host-create-description+
    (list :title (list :type "string" :required t
-                      :description +title-parameter-description+)
+                      :description +host-title-help+)
          :prompt (list :type "string" :required t
                        :description "The instruction the task runs later.")
          :rrule (list :type "string" :required t

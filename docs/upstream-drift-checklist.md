@@ -21,8 +21,8 @@
 
 | 结论 | 条数 | 条目 |
 |---|---|---|
-| **必改** | 3 | `schedule-agent-tools`、`schedule-remote-host-tasks`、`auto-review-user-sources` |
-| **部分覆盖** | 6 | bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`session-projection-handles`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
+| **必改** | 2 | `schedule-remote-host-tasks`、`auto-review-user-sources` |
+| **部分覆盖** | 7 | `schedule-agent-tools`（四工具与授权段已实现，待接入组合）、bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`session-projection-handles`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
 | **已覆盖** | 12 | `ptc-caller-cancellation`、`llm-request-purpose-declarations`、`session-store-writes`（见 §11）、`apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
 | **不适用** | 24 | 客户端 UI 5、CUA 5、pi-ai 3、SDK 2、会话 2、Web/平台 5、其它 2（角标、Forge），逐条理由见 §9 |
 
@@ -81,7 +81,7 @@
 
 | 条目 | 结论 | 上游要求 | 移植现状（证据） | 工作量 |
 |---|---|---|---|---|
-| `schedule-agent-tools` | 必改 | `create/list/view/edit` 四工具；`create` 只收 `title/prompt/rrule/target`；`list` 分页；按 id 管宿主全部任务；子 agent 拒绝 | 仍是 `create/list/delete/update`（`schedule/tool-schedule/src/tools.lisp:74,102,122,148`，汇总 `:170-175`）；`create` = prompt/title + `selector-parameters` 六时间参数（`src/schema.lisp:33`、`:72`），`list` 参数是空表（`:92`），描述仍写 “in this session”（`:16`）；校验仍要求“恰好一个时间参数”（`src/validate.lisp:103-107`）；rrule/target 全仓 0 处；子 agent 拒绝码已是 `:subagent-session`，但文案仍是 “reminders”（`src/validate.lisp:168-176`） | L |
+| `schedule-agent-tools` | 部分覆盖 | `create/list/view/edit` 四工具；`create` 只收 `title/prompt/rrule/target`；`list` 分页；按 id 管宿主全部任务；子 agent 拒绝 | 已实现：`tool-schedule/src/host-tools.lisp` 四个工具（rrule+target、分页 `items/shown/total/limit/offset`、`edit` 的 update/delete + `expected-revision`、子 agent 文案 “A delegated subagent cannot use scheduled tasks.”）、`runtime.lisp` 的拒绝面与 `tool:schedule` 授权段（上游文案）、v1 `update/delete` 与旧四工具已删除。**未做**：接入组合（移植侧无 schedule 服务插件），因此工具还不会出现在任何 preset 的工具表 | S（装配） |
 | `schedule-remote-host-tasks` | 必改 | 宿主级服务 + 七种 `timing` + `list/catalog/view/history/run` + `paused/ended` + 存储 v2（首次 v2 写入后 v1 拒开） | 无宿主级 API：现有 service 仍按 Session 绑定，读别人的任务直接 `:schedule-not-found`（`schedule/schedule/src/service.lisp:32-50`）；存储域未移植（`src/delivery.lisp:12-14`），持久任务形如 `{sessionId, record, status}`（`:124-163`）；`schedule/change` 版本硬钉 1（`src/decode.lisp:178-182`）；循环只认 every/daily/weekly/cron，无 rrule（`src/runtime.lisp:99-105`）；`paused`/`ended` 0 处（仍是 `inactive`） | L |
 
 补充：
@@ -204,6 +204,7 @@
 | 2026-10-30 | schedule 阶段 B：宿主任务与 store（§5） | 新增 `schedule/schedule/src/host-task.lisp`：任务 plist（id/title/prompt/timing/target/status/scheduled-at/created-at/updated-at/revision），`make-host-task` 复用 title/prompt/timing 校验与首次目标，`edit-host-task` 带 `expected-revision` 冲突、定时变更重算目标、暂停/恢复；store 泛型 `schedule-store-list/get/put/delete` 与内存实现 | schedule 351 checks、tool-schedule、伞系统均 0 失败；新增用例：任务字段与首目标、缺失字段拒绝、revision 递增与冲突、暂停恢复、定时变更、插入顺序与原地替换 |
 | 2026-10-30 | schedule 阶段 C 第一步：宿主服务（§5） | 新增 `schedule/schedule/src/host-service.lisp`：`host-service-list`（分页与 active 过滤）、`catalog`、`view`、`create`（自动 id）、`edit`（update/delete、revision 冲突、not-found 以值返回） | schedule 373 checks、tool-schedule、伞系统均 0 失败；新增 5 组用例覆盖分页、过滤、视图未命中、编辑/删除/冲突、非法 patch |
 | 2026-10-30 | schedule 阶段 C 第二步：v2 工具面（§5） | 新增 `schedule/tool-schedule/src/host-tools.lisp`：`schedule_create/list/view/edit` 四工具，`create` 只收 `title/prompt/rrule/target`，`list` 分页，`view` 按 id，`edit` 支持 `update|delete` + `expected-revision`；输出转成 wire 形状（`target`/`status`/错误码用下划线拼写）；`register-host-schedule-tools` 供组合调用。v1 四工具暂留 | tool-schedule 89 checks、schedule 373 checks、伞系统均 0 失败；6 组用例覆盖四工具目录、create/list/view、edit/delete、坏 rrule 拒绝不落库、无 agent 拒绝 |
+| 2026-10-30 | schedule 阶段 C 收尾：四工具与授权段（§5） | 删除 v1 的 `validate/schema/tools`；新增 `runtime.lisp`（拒绝面、`tool:schedule` 授权段 `register-schedule-guidance`、上游四条描述与 title help）；`host-tools.lisp` 的四工具改用上游描述；重写测试为 wire + 授权文案 + 四工具 | tool-schedule 33 checks、schedule 373、system-prompt、伞系统均 0 失败；清单把该条降为部分覆盖（只差装配） |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 
