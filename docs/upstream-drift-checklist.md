@@ -198,6 +198,7 @@
 | 2026-10-30 | 离店写权（§3）的试做与回退 | tombstone 版（保留 entry、弱键、detach 后拒绝追加）提交后，`classifies-a-disposal-during-streaming` 与 `a-disposal-from-a-step-start-watcher…` 两例失败：回合内 dispose 后，回合收尾写入落在 detach 之后被拒；已整笔 revert，写权保持旧行为 | 回退后 agent-loop 2444 checks 全绿 |
 | 2026-10-30 | 离店写权 + dispose 延迟收尾（§3 收尾） | detach 保留 tombstone（弱键、清 session/carrier 引用），`session-append` 对已离店会话抛 `session-not-published`；`react-loop-agent` 新增 `pending-teardown`：dispose 若发生在回合未退出时，把 handle close 与 detach 挂起，由 `%set-phase` 回到 idle 时执行，回合收尾事件先落盘；延迟失败记日志 | session 1225、agent-loop 2444、boot 三套、permission-presets 121、tools、tool-fs、mcp、plan 全绿 |
 | 2026-10-30 | 清单同步：purpose 与 PTC 取消（§1/§2/§4） | 两处 §11 早已修复，但速览表与条目仍标「必改」；本轮只同步结论与证据，不改代码 | `llm-deepseek` 622 checks、`core.tools` 2144 checks，均 0 失败；必改降为 3 条（schedule 两图 + auto-review 用户源） |
+| 2026-10-30 | `schedule` 两图的边界说明（§5） | 新增 [`schedule-migration-plan.md`](schedule-migration-plan.md)：记录上游宿主级模型、移植现状（无 service/storage 域、timing 未类型化、工具仍是 update/delete）、三处边界决定（IANA 时区缺口沿用拒绝、不重造通用 domain、v1 事件冻结）与 A–D 四阶段交付顺序 | 仅文档；无代码变更 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 
@@ -217,7 +218,7 @@ sbcl --non-interactive --load ~/.quicklisp/setup.lisp \
 | 条目 | 级别 | 缺什么 | 动工前需要先决定 |
 |---|---|---|---|
 
-| `schedule-agent-tools` + `schedule-remote-host-tasks` | L | 宿主级 service、`timing` 类型化、`list/catalog/view/history/run`、存储 v2（v2 写入后 v1 拒开） | 服务层归属与存储迁移策略（先写一页边界说明再改代码） |
+| `schedule-agent-tools` + `schedule-remote-host-tasks` | L | 宿主级 service、`timing` 类型化、`list/catalog/view/history/run`、存储 v2（v2 写入后 v1 拒开） | 边界已写成 [`schedule-migration-plan.md`](schedule-migration-plan.md)：阶段 A 类型化 timing + RRULE（UTC/固定偏移，IANA 名沿用现有拒绝）、阶段 B 宿主 store 与 target、阶段 C 服务与四工具、阶段 D 持久化 v2 与远端。按阶段逐个交付 |
 | `apply_patch` / fs-patch | L | fsio 的 remove/rename 原语、`fs/delete-intent` 守卫、Codex 补丁解析器、`tool-fs` 的工具面 | 先补 seam 再写 parser；`apply_patch` 保持 opt-in（与上游 HEAD 一致） |
 | `auto-review-user-sources` | L（实际） | 拦截器、请求装配、审批策略接线整体未移植；`review.lisp` 不在系统里 | 这块要不要做，取决于 auto-review 是否列入计划 |
 | bundle 平台准入（plugin-manager 半） | M | enable/install 路径的 `unsupported-platform`、目录 `platforms`/`listedByDefault` | 目录数据是否要同步上游（含 cua-bundle 条目） |
