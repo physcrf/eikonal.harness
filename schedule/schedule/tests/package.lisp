@@ -12,6 +12,9 @@
                 #:canonicalize-time-zone
                 #:parse-offset-instant
                 #:parse-rrule
+                #:normalize-timing
+                #:timing-first-target
+                #:timing-recurring-p
                 #:rrule-next-occurrence
                 #:resolve-recurring-occurrence
                 #:format-offset-instant

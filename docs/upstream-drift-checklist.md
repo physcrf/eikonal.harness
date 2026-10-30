@@ -200,6 +200,7 @@
 | 2026-10-30 | 清单同步：purpose 与 PTC 取消（§1/§2/§4） | 两处 §11 早已修复，但速览表与条目仍标「必改」；本轮只同步结论与证据，不改代码 | `llm-deepseek` 622 checks、`core.tools` 2144 checks，均 0 失败；必改降为 3 条（schedule 两图 + auto-review 用户源） |
 | 2026-10-30 | `schedule` 两图的边界说明（§5） | 新增 [`schedule-migration-plan.md`](schedule-migration-plan.md)：记录上游宿主级模型、移植现状（无 service/storage 域、timing 未类型化、工具仍是 update/delete）、三处边界决定（IANA 时区缺口沿用拒绝、不重造通用 domain、v1 事件冻结）与 A–D 四阶段交付顺序 | 仅文档；无代码变更 |
 | 2026-10-30 | schedule 阶段 A：RRULE 域（§5） | 新增 `schedule/schedule/src/rrule.lisp`：`parse-rrule`（DTSTART+RRULE，UTC/固定偏移，DAILY/WEEKLY/MONTHLY/YEARLY，INTERVAL/BYDAY/COUNT/UNTIL，IANA 名沿用拒绝）与 `rrule-next-occurrence`；`runtime.lisp` 的 recurring 判定与解析认 `:kind :rrule` | schedule 303 checks、tool-schedule、伞系统均 0 失败；新增 11 组用例覆盖每日/每周 BYDAY/月末跳过/闰日/COUNT/UNTIL/固定偏移/非法串/记录集成 |
+| 2026-10-30 | schedule 阶段 B 第一步：timing 层（§5） | 新增 `schedule/schedule/src/timing.lisp`：`normalize-timing`（七种 kind 的键与取值校验）、`timing-first-target`（after/at/every/daily/weekly/cron 复用 v1 构建器，rrule 走 `rrule-next-occurrence`）、`timing-recurring-p` | schedule 323 checks、tool-schedule、伞系统均 0 失败；新增 8 组用例覆盖七种 timing、过去/过近拒绝与非法键 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 
