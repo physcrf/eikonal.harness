@@ -35,7 +35,7 @@ runtimes; the port's own timeout module has no maximum.")
 (defstruct (worktree-config
             (:constructor make-worktree-config
                 (&key (directory ".agents/worktrees")
-                      (name-prefix "worktree-")
+                      (name-prefix "dsh-")
                       (git-command "git")
                       (node-command "node")
                       (timeout-ms 60000)
@@ -43,7 +43,7 @@ runtimes; the port's own timeout module has no maximum.")
                       (max-output-bytes 65536))))
   "Resolved worktree configuration: location, generated names, executables, and limits."
   (directory ".agents/worktrees" :read-only t)
-  (name-prefix "worktree-" :read-only t)
+  (name-prefix "dsh-" :read-only t)
   (git-command "git" :read-only t)
   (node-command "node" :read-only t)
   (timeout-ms 60000 :read-only t)

@@ -3,6 +3,8 @@
 (defpackage #:eikonal.harness.experimental.worktree
   (:use #:cl)
   (:import-from #:eikonal.harness.util.crypto
+                #:octets-to-hex
+                #:random-octets
                 #:random-uuid)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
@@ -18,6 +20,7 @@
    #:resolve-worktree-config
    #:relative-path-p
    #:resolve-worktree-spec
+   #:generated-worktree-name
    #:worktree-spec-branch
    #:worktree-spec-revision
    #:+git-selector-variables+

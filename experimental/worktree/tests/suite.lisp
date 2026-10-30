@@ -19,7 +19,7 @@
 (test config-validation-applies-the-documented-defaults
   (let ((config (resolve-worktree-config '())))
     (is (equal ".agents/worktrees" (worktree-config-directory config)))
-    (is (equal "worktree-" (worktree-config-name-prefix config))))
+    (is (equal "dsh-" (worktree-config-name-prefix config))))
   ;; A directory with a dot segment, a prefix starting with a dash, an empty
   ;; executable, and an out-of-range limit are all refused.
   (signals worktree-error (resolve-worktree-config (list :directory "../pool")))
@@ -31,7 +31,9 @@
 (test a-spec-generates-a-prefixed-branch-and-defaults-to-head
   (let* ((config (resolve-worktree-config '()))
          (spec (resolve-worktree-spec config '())))
-    (is (equal 0 (search "worktree-" (worktree-spec-branch spec))))
+    ;; No Session id: the prefix and eight random hexadecimal digits.
+    (is (equal 0 (search "dsh-" (worktree-spec-branch spec))))
+    (is (= 12 (length (worktree-spec-branch spec))))
     (is (equal "HEAD" (worktree-spec-revision spec))))
   ;; A stated name and revision are used as given.
   (let ((spec (resolve-worktree-spec (resolve-worktree-config '())
@@ -43,6 +45,27 @@
                                                  (list :name "-bad")))
   (signals worktree-error (resolve-worktree-spec (resolve-worktree-config '())
                                                  (list :from ""))))
+
+(test a-generated-name-leads-back-to-the-session
+  ;; 0.2.1-rc.3 shortened the generated name: the prefix, the first eight
+  ;; hexadecimal digits of the first UUID in the Session id, a hyphen, and four
+  ;; random hexadecimal digits.
+  (let ((name (generated-worktree-name
+               "dsh-" "session-1234abcd-1234-4321-8765-0123456789ab")))
+    (is (equal 0 (search "dsh-1234abcd-" name)))
+    (is (= 17 (length name)))
+    (is (every (lambda (char) (digit-char-p char 16)) (subseq name 13))))
+  ;; A Session id without a UUID gets eight random hexadecimal digits instead.
+  (let ((name (generated-worktree-name "dsh-" "plain-session")))
+    (is (equal 0 (search "dsh-" name)))
+    (is (= 12 (length name)))
+    (is (every (lambda (char) (digit-char-p char 16)) (subseq name 4))))
+  ;; The spec resolver passes its Session id through to the generator.
+  (let ((spec (resolve-worktree-spec
+               (resolve-worktree-config '()) '()
+               :session-id "s-1234abcd-1234-4321-8765-0123456789ab")))
+    (is (equal 0 (search "dsh-1234abcd-" (worktree-spec-branch spec))))))
+
 
 (test every-git-invocation-disables-hooks-and-the-fsmonitor
   (let* ((config (resolve-worktree-config '()))

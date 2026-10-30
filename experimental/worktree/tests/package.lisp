@@ -10,6 +10,7 @@
                 #:worktree-config-name-prefix
                 #:relative-path-p
                 #:resolve-worktree-spec
+                #:generated-worktree-name
                 #:worktree-spec-branch
                 #:worktree-spec-revision
                 #:git-invocation

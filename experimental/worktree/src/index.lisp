@@ -21,8 +21,11 @@
 (defparameter +default-worktree-directory+ ".agents/worktrees"
   "Relative checkout pool inside the source repository.")
 
-(defparameter +default-name-prefix+ "worktree-"
-  "Prefix for automatically generated branch and checkout names.")
+(defparameter +default-name-prefix+ "dsh-"
+  "Prefix for automatically generated branch and checkout names.
+
+0.2.1-rc.3 shortened the generated name and moved the prefix: a name now leads
+back to the Session that created it.")
 
 (defparameter +default-timeout-ms+ 60000
   "Deadline for one command, in milliseconds.")
@@ -123,14 +126,45 @@ timer range."
   (branch nil :read-only t)
   (revision nil :read-only t))
 
-(defun resolve-worktree-spec (config request)
+(defun %first-uuid (session-id)
+  "The first UUID SESSION-ID spells, lowercase, or NIL when it spells none.
+
+The original matches with a regular expression; this port has no pattern engine in
+this system, so the 8-4-4-4-12 shape is checked position by position."
+  (when (stringp session-id)
+    (loop for start from 0 below (max 0 (- (length session-id) 35))
+          for candidate = (subseq session-id start (+ start 36))
+          when (and (char= (char candidate 8) #\-)
+                    (char= (char candidate 13) #\-)
+                    (char= (char candidate 18) #\-)
+                    (char= (char candidate 23) #\-)
+                    (loop for index from 0 below 36
+                          always (or (member index '(8 13 18 23))
+                                     (digit-char-p (char candidate index) 16))))
+          return (string-downcase candidate))))
+
+(defun generated-worktree-name (prefix session-id)
+  "Generate a branch and checkout name from PREFIX and SESSION-ID.
+
+The prefix, the first eight hexadecimal digits of the first UUID in SESSION-ID, a
+hyphen, and four random hexadecimal digits.  A Session id without a UUID gets
+eight random hexadecimal digits after the prefix instead.  The name is unique only
+with high probability, so creation still rejects an existing branch."
+  (let ((uuid (%first-uuid session-id)))
+    (if uuid
+        (format nil "~a~a-~a" prefix (subseq uuid 0 8)
+                (octets-to-hex (random-octets 2)))
+        (format nil "~a~a" prefix (octets-to-hex (random-octets 4))))))
+
+(defun resolve-worktree-spec (config request &key session-id)
   "The branch and revision REQUEST asks for, or the generated defaults.
 
 A name must be a relative branch name that does not begin with a dash; a stated
-revision must be non-empty."
+revision must be non-empty.  An omitted name is generated from CONFIG's prefix and
+SESSION-ID, so the name leads back to the Session the worktree is created for."
   (let* ((name (getf request :name))
-         (branch (or name (format nil "~a~a" (worktree-config-name-prefix config)
-                                  (random-uuid)))))
+         (branch (or name (generated-worktree-name
+                           (worktree-config-name-prefix config) session-id))))
     (unless (and (relative-path-p branch)
                  (not (and (plusp (length branch)) (char= (char branch 0) #\-))))
       (error 'worktree-error
