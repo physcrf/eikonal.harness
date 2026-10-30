@@ -50,7 +50,8 @@
                 #:file-system-read-byte-range
                 #:file-system-list-dir
                 #:file-system-write-text
-                #:file-system-edit-text)
+                #:file-system-edit-text
+                #:file-system-delete)
   (:export
    ;; the backend, registered under the base class's `fs` name
    #:local-file-system

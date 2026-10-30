@@ -620,6 +620,73 @@ Answers (VALUES DIR CTX FS FIBER), which is what a spec destructures."
                   (file-system-write-text fs target "x" nil (abort-signal)))
       (is (not (exists-p (join dir "aborted.txt")))))))
 
+
+;;; ---------------------------------------------------------------------------
+;;; Deletes
+;;; ---------------------------------------------------------------------------
+
+(test delete-removes-a-file-at-the-matching-version
+  (multiple-value-bind (dir ctx fs fiber) (backend)
+    (declare (ignore ctx fiber))
+    (write-file (join dir "gone.txt") "bye")
+    (let* ((target (file-system-resolve fs "gone.txt"))
+           (outcome (file-system-delete fs target
+                                        (list :version (version-of fs target)))))
+      (is (string= "bye" (getf outcome :before)))
+      (is (not (exists-p (join dir "gone.txt")))))))
+
+(test delete-without-a-guard-removes-the-file
+  (multiple-value-bind (dir ctx fs fiber) (backend)
+    (declare (ignore ctx fiber))
+    (write-file (join dir "a.txt") "v1")
+    (is (getf (file-system-delete fs (file-system-resolve fs "a.txt")) :before))
+    (is (not (exists-p (join dir "a.txt"))))))
+
+(test delete-reports-an-lf-normalized-before
+  (multiple-value-bind (dir ctx fs fiber) (backend)
+    (declare (ignore ctx fiber))
+    (write-file (join dir "a.txt")
+                (format nil "a~c~%b~c~%" #\Return #\Return))
+    (let ((outcome (file-system-delete fs (file-system-resolve fs "a.txt"))))
+      (is (string= (format nil "a~%b~%") (getf outcome :before))))))
+
+(test delete-rejects-a-stale-version-and-keeps-the-file
+  (multiple-value-bind (dir ctx fs fiber) (backend)
+    (declare (ignore ctx fiber))
+    (write-file (join dir "a.txt") "v1")
+    (let* ((target (file-system-resolve fs "a.txt"))
+           (stale (version-of fs target))
+           (path (join dir "a.txt")))
+      (write-file path "changed-externally")
+      (is-fs-code +fs-stale-version-code+
+                  (file-system-delete fs target (list :version stale)))
+      (is (exists-p path)))))
+
+(test delete-rejects-a-missing-target-as-stale
+  (multiple-value-bind (dir ctx fs fiber) (backend)
+    (declare (ignore ctx fiber))
+    (write-file (join dir "a.txt") "v1")
+    (let* ((target (file-system-resolve fs "a.txt"))
+           (version (version-of fs target)))
+      (sb-posix:unlink (join dir "a.txt"))
+      (is-fs-code +fs-stale-version-code+
+                  (file-system-delete fs target (list :version version))))))
+
+(test delete-rejects-a-directory
+  (multiple-value-bind (dir ctx fs fiber) (backend)
+    (declare (ignore ctx fiber dir))
+    (is-fs-code +fs-not-regular-file-code+
+                (file-system-delete fs (file-system-resolve fs ".")))))
+
+(test delete-honors-a-pre-aborted-signal
+  (multiple-value-bind (dir ctx fs fiber) (backend)
+    (declare (ignore ctx fiber))
+    (write-file (join dir "a.txt") "v1")
+    (let ((target (file-system-resolve fs "a.txt")))
+      (is-fs-code +fs-aborted-code+
+                  (file-system-delete fs target nil (abort-signal)))
+      (is (exists-p (join dir "a.txt"))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Edits
 ;;; ---------------------------------------------------------------------------

@@ -95,6 +95,7 @@ are.")
 ;;;     ACTOR is the opaque tool-execution context the decider keys off, or NIL.
 ;;;
 ;;;   fs/edit-intent  (TARGET ACTOR NEXT)
+;;;   fs/delete-intent (TARGET ACTOR NEXT)
 ;;;     Single-slot decision for the next FILE-SYSTEM-EDIT-TEXT, answering a
 ;;;     version-guard plist (:version V) or NIL.  The first returned guard wins,
 ;;;     on the same terms as the write intent.
@@ -351,6 +352,24 @@ anything, and it is the original's `SandboxExecutionPolicy`.")
             &optional expected signal sandbox-policy)
     (declare (ignore target content expected signal sandbox-policy))
     (%unimplemented filesystem 'write-text)))
+
+(defgeneric file-system-delete (filesystem target &optional expected signal sandbox-policy)
+  (:documentation
+   "Remove TARGET, a regular file, answering `(:BEFORE TEXT-OR-NIL)'.
+
+EXPECTED is the version guard the delete intent supplied, as `(:VERSION V)'; when
+it is given, a target that moved on reports FS_STALE_VERSION rather than removing
+content the caller never saw.  Omitting it removes unconditionally.  A missing
+target reports FS_STALE_VERSION and a directory or other non-file reports
+FS_NOT_REGULAR_FILE, matching the original's `deleteFile'.  SIGNAL is checked
+before removal and SANDBOX-POLICY is the per-call plist FILE-SYSTEM-WRITE-TEXT
+documents.
+
+BEFORE is the removed text when a bounded LF-normalized diff basis is available,
+so a surface can show what was deleted, and NIL otherwise.")
+  (:method ((filesystem file-system) target &optional expected signal sandbox-policy)
+    (declare (ignore target expected signal sandbox-policy))
+    (%unimplemented filesystem 'delete)))
 
 (defgeneric file-system-edit-text (filesystem target edit
                                    &optional expected signal sandbox-policy)

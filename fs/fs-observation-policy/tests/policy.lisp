@@ -100,6 +100,33 @@
       (observed ctx (target "a.txt") (present "v3") exec)
       (is (equal (list :version "v3") (edit-intent ctx (target "a.txt") exec))))))
 
+(test a-delete-with-no-prior-observation-is-rejected
+  (multiple-value-bind (ctx fiber) (setup)
+    (declare (ignore fiber))
+    (let ((condition (handler-case
+                         (progn (delete-intent ctx (target "a.txt")
+                                               (owner-exec (list :owner)))
+                                nil)
+                       (error (condition) condition))))
+      (is-fs-code +fs-not-observed-code+
+                  (delete-intent ctx (target "a.txt") (owner-exec (list :owner))))
+      (is (string= "delete requires reading \"a.txt\" first"
+                   (eikonal.harness.llm.llm:harness.error.message condition))))))
+
+(test the-observed-version-becomes-the-delete-basis
+  (multiple-value-bind (ctx fiber) (setup)
+    (declare (ignore fiber))
+    (let ((exec (owner-exec (list :owner))))
+      (observed ctx (target "a.txt") (present "v3") exec)
+      (is (equal (list :version "v3") (delete-intent ctx (target "a.txt") exec))))))
+
+(test deleting-a-target-observed-absent-is-rejected-as-not-found
+  (multiple-value-bind (ctx fiber) (setup)
+    (declare (ignore fiber))
+    (let ((exec (owner-exec (list :owner))))
+      (observed ctx (target "a.txt") (absent) exec)
+      (is-fs-code +fs-not-found-code+ (delete-intent ctx (target "a.txt") exec)))))
+
 (test editing-a-target-observed-absent-is-rejected-as-not-found
   (multiple-value-bind (ctx fiber) (setup)
     (declare (ignore fiber))

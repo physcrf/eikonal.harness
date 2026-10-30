@@ -54,6 +54,14 @@
      (declare (ignore target actor next))
      nil)))
 
+(defun delete-intent (ctx target actor)
+  "Dispatch the delete-intent waterfall with the bare default thunk."
+  (cordis:context-waterfall
+   ctx 'fs/delete-intent target actor
+   (lambda (target actor next)
+     (declare (ignore target actor next))
+     nil)))
+
 (defun observed (ctx target observation actor)
   "Record one authoritative observation."
   (cordis:context-emit ctx 'fs/observed target observation actor))

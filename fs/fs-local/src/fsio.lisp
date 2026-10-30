@@ -853,6 +853,38 @@ which the rename replaces rather than writing through."
       (sb-posix:rename temp-path absolute-path))
   (values))
 
+(defun remove-file (absolute-path display-path &optional signal)
+  "Remove ABSOLUTE-PATH, mapping a filesystem refusal to an FS-ERROR.
+
+A target that vanished between the caller's probe and the unlink reports
+FS_STALE_VERSION, because the caller's decision was made about a file that no
+longer exists; a permission refusal keeps its own code; anything else is an I/O
+failure naming DISPLAY-PATH and the errno.
+
+SIGNAL is checked before the unlink, which is the last point a cancellation can
+leave the file in place."
+  (%throw-if-aborted signal "delete")
+  (handler-case (sb-posix:unlink absolute-path)
+    (sb-posix:syscall-error (condition)
+      (let ((errno (%errno condition)))
+        (cond
+          ((%absent-errno-p errno)
+           (error (make-fs-error
+                   (format nil "cannot delete \"~a\": file no longer exists"
+                           display-path)
+                   +fs-stale-version-code+)))
+          ((%permission-errno-p errno)
+           (error (make-fs-error
+                   (format nil "cannot delete \"~a\": permission denied"
+                           display-path)
+                   +fs-permission-denied-code+)))
+          (t
+           (error (make-fs-error
+                   (format nil "cannot delete \"~a\": unlink failed with errno ~d"
+                           display-path errno)
+                   +fs-io-error-code+)))))))
+  (values))
+
 (defun write-file-atomic (absolute-path content mode signal
                           &optional internals create-if-absent)
   "Replace ABSOLUTE-PATH with CONTENT atomically, creating missing parents.

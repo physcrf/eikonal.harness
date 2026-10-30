@@ -118,6 +118,27 @@ version as the compare-and-swap basis."
               +fs-not-found-code+)))
     (list :version (fs-observation-version prior))))
 
+(defun gate-delete-intent (gate target actor)
+  "Decide the version guard for deleting TARGET on behalf of ACTOR.
+
+The rule is the edit gate's: an unseen target, or one whose owner cannot be
+derived, signals FS_NOT_OBSERVED; a confirmed absence signals FS_NOT_FOUND; a
+present observation supplies the version as the compare-and-swap basis.  Deleting
+what was never read is the case this gate exists for."
+  (let* ((owner (fs-observation-owner actor))
+         (prior (and owner (gate-get gate owner (fs-target-target-key target)))))
+    (unless (and owner prior)
+      (error (make-fs-error
+              (format nil "delete requires reading \"~a\" first"
+                      (fs-target-display-path target))
+              +fs-not-observed-code+)))
+    (when (eq (fs-observation-kind prior) :absent)
+      (error (make-fs-error
+              (format nil "cannot delete \"~a\": not found"
+                      (fs-target-display-path target))
+              +fs-not-found-code+)))
+    (list :version (fs-observation-version prior))))
+
 (defun gate-observe (gate target observation actor)
   "Record an authoritative presence or absence of TARGET for ACTOR's owner.
 
@@ -133,7 +154,7 @@ tool call unable to satisfy the prior-observation policy."
 ;;; ---------------------------------------------------------------------------
 
 (cordis:defplugin fs-observation-policy () (ctx config)
-  "Register the three `fs/*` listeners over one gate per load.
+  "Register the four `fs/*` listeners over one gate per load.
 
 CONFIG is unused: this plugin reads no configuration and injects no service,
 because it operates only on its own state.  The event names are written here
@@ -158,6 +179,10 @@ the name's printed form, so this reaches the same list EIKONAL.HARNESS.FS.FS doc
                        (lambda (target actor next)
                          (declare (ignore next))
                          (gate-edit-intent gate target actor)))
+    (cordis:context-on ctx 'fs/delete-intent
+                       (lambda (target actor next)
+                         (declare (ignore next))
+                         (gate-delete-intent gate target actor)))
     ;; `fs/observed` must stay synchronous and non-throwing: an emit does not
     ;; wait for a listener, and a successful mutation has already committed.
     (cordis:context-on ctx 'fs/observed

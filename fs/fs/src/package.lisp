@@ -84,6 +84,7 @@
    #:file-system-list-dir
    #:file-system-write-text
    #:file-system-edit-text
+   #:file-system-delete
    ;; the refusals this module authors itself
    #:fs-vocabulary-error
    #:fs-vocabulary-error-code

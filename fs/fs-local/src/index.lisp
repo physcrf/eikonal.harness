@@ -325,6 +325,37 @@ new content and would make the consumer's contextual card useless."
             ;; LF: a CRLF overwrite must not read as every line changed.
             :after (normalize-line-endings content)))))
 
+(defmethod file-system-delete ((filesystem local-file-system) target
+                               &optional expected signal sandbox-policy)
+  "Remove TARGET, a regular file, after the intent's version guard agrees.
+
+The guard runs before anything is removed, so a stale or missing decision leaves
+the file untouched.  A bounded LF diff basis is captured when the file is
+diffable, which is what lets a surface show what was deleted."
+  (declare (ignore sandbox-policy))
+  (let* ((key (fs-target-target-key target))
+         (display-path (fs-target-display-path target))
+         (existing (probe key)))
+    (unless existing
+      (error (make-fs-error
+              (format nil "cannot delete \"~a\": file no longer exists" display-path)
+              +fs-stale-version-code+)))
+    (unless (eq (path-info-type existing) :file)
+      (error (make-fs-error
+              (format nil "cannot delete \"~a\": not a regular file" display-path)
+              +fs-not-regular-file-code+)))
+    (when (and expected (getf expected :version)
+               (not (equal (getf expected :version) (path-info-version existing))))
+      (error (make-fs-error
+              (format nil "cannot delete \"~a\": file changed since it was read"
+                      display-path)
+              +fs-stale-version-code+)))
+    (let* ((limit (getf (cordis:service-config filesystem) :diff-basis-max-bytes))
+           (before (read-text-for-diff key limit signal)))
+      (%throw-if-aborted signal "delete")
+      (remove-file key display-path signal)
+      (list :before before))))
+
 (defmethod file-system-edit-text ((filesystem local-file-system) target edit
                                   &optional expected signal sandbox-policy)
   "Atomically apply a literal edit to TARGET.
