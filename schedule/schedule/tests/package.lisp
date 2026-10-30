@@ -11,6 +11,10 @@
                 #:schedule-title
                 #:canonicalize-time-zone
                 #:parse-offset-instant
+                #:parse-rrule
+                #:rrule-next-occurrence
+                #:resolve-recurring-occurrence
+                #:format-offset-instant
                 #:parse-at-input
                 #:schedule-driver
                 #:make-schedule-driver

@@ -14,6 +14,8 @@
    #:schedule-title
    #:canonicalize-time-zone
    #:parse-offset-instant
+   #:parse-rrule
+   #:rrule-next-occurrence
    #:parse-at-input
    #:resolve-local-instant
    #:format-offset-instant
@@ -22,6 +24,7 @@
    #:schedule-log-error-message
    #:validate-every-seconds
    #:resolve-every-occurrence
+   #:resolve-recurring-occurrence
    #:folded-schedules
    #:make-folded-schedules
    #:folded-schedules-active

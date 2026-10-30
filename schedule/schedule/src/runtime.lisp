@@ -29,7 +29,7 @@
   (remove-if-not (lambda (task) (task-due-p task now)) tasks))
 
 (defun recurring-record-p (record)
-  (member (getf record :kind) '(:every :daily :weekly :cron) :test #'eq))
+  (member (getf record :kind) '(:every :daily :weekly :cron :rrule) :test #'eq))
 
 (defun delivery-group (due task)
   "The tasks one pass delivers together, given DUE and the TASK that started it.
@@ -101,6 +101,12 @@ append the delivery receipt with DELIVERED-AT."
     (:daily (resolve-daily-occurrence record accepted-at))
     (:weekly (resolve-weekly-occurrence record accepted-at))
     (:cron (resolve-cron-occurrence record accepted-at))
+    (:rrule (let* ((rule (parse-rrule (getf record :rrule)))
+                   (occurrence (parse-offset-instant (getf record :scheduled-at))))
+              (list :occurrence-at (getf record :scheduled-at)
+                    :next-scheduled-at
+                    (let ((next (rrule-next-occurrence rule occurrence)))
+                      (when next (format-offset-instant next))))))
     (t (error 'schedule-log-error
               :message (format nil "~s is not a recurring rule" (getf record :kind))))))
 

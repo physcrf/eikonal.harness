@@ -57,12 +57,13 @@ schedule-store-delete (store id)         -> boolean
 
 ## 4. 分阶段（每步可独立提交、带测试）
 
-### 阶段 A：类型化 `timing` 与 RRULE（域层）
+### 阶段 A：类型化 `timing` 与 RRULE（域层）——**已完成（2026-10-30）**
 
 - 新增 `timing` 判别：`(:kind :after|:at|:every|:daily|:weekly|:cron|:rrule …)`；旧 `:kind` 记录用 `decode-schedule-record` 兼容读入。
 - `parse-rrule`：一行 `DTSTART[;TZID=…]:YYYYMMDDTHHMMSS` + 一行 `RRULE:FREQ=…[;INTERVAL=…][;BYDAY=…][;COUNT=…][;UNTIL=…]`；只支持 `FREQ=DAILY|WEEKLY|MONTHLY|YEARLY`，其余拒绝为 `:invalid-rule`。
 - `rrule-next-occurrence`：给定 `after` 与记录，答下一次命中；`COUNT/UNTIL` 用尽答 NIL（任务 `:ended`）。
 - 测试：UTC/`+08:00` 的每日/每周/每月、INTERVAL、BYDAY、COUNT、UNTIL、非法串、IANA 拒绝。
+- 落地：`schedule/schedule/src/rrule.lisp`（`parse-rrule`、`rrule-next-occurrence`），`runtime.lisp` 认 `:kind :rrule`；tests/rrule.lisp 11 组用例。
 
 ### 阶段 B：宿主 store 与 `target`
 
