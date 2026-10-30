@@ -44,6 +44,7 @@ store is mounted, so a deployment without one simply has no such tool."
                              (:file "error")
                              (:file "patch-plan")
                              (:file "patch-commit")
+                             (:file "apply-patch-tool")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.fs.tool-fs/tests"))))
 

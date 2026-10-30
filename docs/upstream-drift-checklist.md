@@ -21,8 +21,8 @@
 
 | 结论 | 条数 | 条目 |
 |---|---|---|
-| **必改** | 7 | `ptc-caller-cancellation`、`llm-request-purpose-declarations`、`schedule-agent-tools`、`schedule-remote-host-tasks`、`session-store-writes`、`auto-review-user-sources` + 无指南的 `apply_patch`/`fs-patch` |
-| **部分覆盖** | 6 | bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`session-projection-handles`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
+| **必改** | 6 | `ptc-caller-cancellation`、`llm-request-purpose-declarations`、`schedule-agent-tools`、`schedule-remote-host-tasks`、`session-store-writes`、`auto-review-user-sources` |
+| **部分覆盖** | 7 | `apply_patch`/`fs-patch`（add/update/delete 已完成，move 未做）、bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`session-projection-handles`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
 | **已覆盖** | 8 | `tool-executor-plugins`（见 §11；`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
 | **不适用** | 24 | 客户端 UI 5、CUA 5、pi-ai 3、SDK 2、会话 2、Web/平台 5、其它 2（角标、Forge），逐条理由见 §9 |
 
@@ -114,7 +114,7 @@
 
 | 条目 | 结论 | 上游要求 | 移植现状（证据） | 工作量 |
 |---|---|---|---|---|
-| `apply_patch` / `fs-patch` | 进行中 | 纯库 `fs-patch`；`tool-fs` 增 `apply_patch`（opt-in）；delete/move 走 intent 守卫 | 已完成：seam 删除 + intent 门禁、`fs/fs-patch` 纯库、plan/preflight、**commit**（按序执行 add/update/delete；每个操作走 `fs/write-intent`/`fs/edit-intent`/`fs/delete-intent` 并用 `fs/observed` 记结果；首个失败即停、后续标 `:skipped`、已完成不回滚）。**未做**：`apply_patch` 工具注册（配置开关、schema、渲染、提示段）与 `moveFile` | L（只剩工具面） |
+| `apply_patch` / `fs-patch` | 部分覆盖 | 纯库 `fs-patch`；`tool-fs` 增 `apply_patch`（opt-in）；delete/move 走 intent 守卫 | 已完成：seam 删除 + `fs/delete-intent`、`fs/fs-patch` 纯库、plan/preflight、commit（按序、守卫、失败即停、不回滚）、工具面（`applyPatch` 开关、`input` 参数、输出 schema/render、成功/停止文案）。**未做**：`*** Move to:`（拒绝为 PATCH_MOVE_UNSUPPORTED，等 `file-system-move`）与 `apply_patch` 的提示段（guidance） | L（剩下 move） |
 | bundle 平台准入 | 部分覆盖 | `dsh.bundle.platforms` 清单字段；加载前断言平台，不支持进 `skippedBundles`；plugin-manager 返回 `unsupported-platform`；目录带 `platforms`/`listedByDefault` 默认隐藏 | **已完成**：`manifest-bundle-platforms` 读 `:dsh (:bundle (:platforms …))`，`bundle-platform-supported-p`（空=全平台，非空=白名单），`*current-platform*` 取 `*features*`；`load-profile-directory` 在**读 patch 之前**跳过不支持平台并记入 `profile-skipped-bundles`，清单不改（`boot/app-boot/src/profile.lisp`、`package.lisp`）。**未做**：plugin-manager 的 `unsupported-platform` 与 `listBundles` 检查；official-bundles 目录的 `platforms`/`listedByDefault` 字段与默认隐藏 | M（剩一半） |
 | `generated-worktree-names` | 已覆盖 | 省略 name 时生成 `dsh-<Session UUID 前 8 位>-<4 位随机 hex>`，默认前缀 `dsh-` | 新增 `generated-worktree-name`（`experimental/worktree/src/index.lisp`）：按 8-4-4-4-12 形状找 Session id 里第一个 UUID，取前 8 位加 4 位随机 hex；无 UUID 时用 8 位随机 hex；默认前缀改为 `dsh-`（同名默认值在 `config.lisp` 也同步）。`resolve-worktree-spec` 接受 `:session-id`，`create-worktree` 将来接线时传入。注意：worktree 的 service 层仍未移植，`resolve-worktree-request` 在未编译的 `config.lisp` 里（陈旧副本），端到端只能等 service 移植。另：`experimental/tool-worktree` 既未依赖 worktree 系统、也未 import `worktree-service-create`，该工具当前不可用——属既有缺口，记此备查 | —（已完成） |
 
@@ -188,6 +188,7 @@
 | 2026-10-30 | 执行形式回归的夹具补齐（§2） | 去掉内建 native 回退后，只挂 `tool-runtime` 的测试夹具在装配/渲染时要执行器：tool-bash、tool-goal、tool-fs-search、tool-web、tool-fs 的夹具改为显式挂 `native-tool-executor`，测试系统补依赖 | tool-bash 206、tool-goal、tool-fs-search、tool-web、tool-fs 复跑均 0 失败；其余挂 tool-runtime 的套件在同批扫描里通过 |
 | 2026-10-30 | `apply_patch` 的 plan/preflight（§8 第三步 a） | 新增 `plan-patch`（`fs/tool-fs/src/patch-plan.lisp`）：整份补丁先解析、解析目标路径、检查存在与类型、读 update 的文件并在内存应用 hunk；任何失败（语法、add 已存在、update/delete 缺失、非普通文件、hunk 不匹配、move）都在写入前以 `patch-tool-error` 稳定码拒绝，plan 本身返回 `(:operations …)` 供 commit 消费 | tool-fs 454 checks，0 失败；新增 3 组用例：整份计划不改盘、五类拒绝码、hunk 不匹配带 patch 行号 |
 | 2026-10-30 | `apply_patch` 的 commit（§8 第三步 b） | 新增 `commit-patch`：按 plan 顺序执行，add/update/delete 各自走对应 intent 瀑布并在成功后发 `fs/observed`；`fs-error` 记为 `:failed` 并附 remediated 消息、后续操作 `:skipped`、`:stopped` 为真；取消同样停止；不自动回滚 | tool-fs 465 checks，0 失败。新增用例：三个操作按序落盘、计划后目标被外部改动的失败+跳过、挂 observation policy 后未读的更新被拒且文件未变 |
+| 2026-10-30 | `apply_patch` 工具面（§8 第三步 c） | 新增 `apply-patch-tool`：配置 `apply-patch`（默认 nil，opt-in）时注册；`input` 为 Codex 补丁文本；execute 先 plan 再 commit，preflight 拒绝以错误结果暴露（带稳定码），提交结果按 operations/affectedPaths/phase 返回并渲染「Success. Updated…」或「Patch stopped after N of M」。参数 schema 按工具层要求的「名字→schema」形状书写 | tool-fs 474 checks，0 失败。新增用例：开关生效、成功提交与渲染、坏 hunk 在写入前被拒 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 

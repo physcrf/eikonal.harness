@@ -47,7 +47,10 @@
          :read (schemastery:schema-default (schemastery:schema-boolean) t)
          :read-image (schemastery:schema-default (schemastery:schema-boolean) t)
          :write (schemastery:schema-default (schemastery:schema-boolean) t)
-         :edit (schemastery:schema-default (schemastery:schema-boolean) t)))
+         :edit (schemastery:schema-default (schemastery:schema-boolean) t)
+         ;; Opt-in, as the shipped compositions keep it: the tool is present only
+         ;; when a deployment states it.
+         :apply-patch (schemastery:schema-default (schemastery:schema-boolean) nil)))
   "The plugin's configuration shape.
 
 Every cap declares the default the original declares, so an omitted key resolves
@@ -95,7 +98,8 @@ because windowing arithmetic on a zero or fractional cap misbehaves silently."
     ;; One escalation API shared by both mutating tools.
     (let ((sandbox (make-fs-sandbox-controller ctx)))
       (when (getf config :write) (register-write-tool ctx sandbox))
-      (when (getf config :edit) (register-edit-tool ctx sandbox)))
+      (when (getf config :edit) (register-edit-tool ctx sandbox))
+      (when (getf config :apply-patch) (register-apply-patch-tool ctx sandbox)))
     nil))
 
 ;;; ---------------------------------------------------------------------------

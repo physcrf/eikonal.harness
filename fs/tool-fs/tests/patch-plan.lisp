@@ -164,3 +164,52 @@
                  (mapcar (lambda (outcome) (getf outcome :status))
                          (getf report :operations))))
       (is (string= (format nil "one~%two~%") (read-text-file (join root "a.txt")))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The tool
+;;; ---------------------------------------------------------------------------
+
+(test apply-patch-is-opt-in
+  (let* ((off (getf (boot) :ctx))
+         (on (getf (boot :config (list :apply-patch t)) :ctx)))
+    (is (null (schema-of off "apply_patch")))
+    (is (not (null (schema-of on "apply_patch"))))))
+
+(test apply-patch-commits-a-patch-and-renders-success
+  (let* ((deployment (boot :config (list :apply-patch t)))
+         (ctx (getf deployment :ctx))
+         (root (getf deployment :root)))
+    (write-text-file (join root "a.txt") (format nil "one~%two~%"))
+    (let ((result (call ctx "apply_patch"
+                        (list "input"
+                              (patch-lines
+                               "*** Begin Patch"
+                               "*** Add File: b.txt"
+                               "+new"
+                               "*** Update File: a.txt"
+                               "@@"
+                               "-two"
+                               "+TWO"
+                               "*** End Patch")))))
+      (is (null (getf result :is-error)))
+      (is (search "Success. Updated the following files:" (text result)))
+      (is (string= (format nil "new~%") (read-text-file (join root "b.txt"))))
+      (is (string= (format nil "one~%TWO~%") (read-text-file (join root "a.txt")))))))
+
+(test apply-patch-refuses-a-bad-hunk-before-changing-anything
+  (let* ((deployment (boot :config (list :apply-patch t)))
+         (ctx (getf deployment :ctx))
+         (root (getf deployment :root)))
+    (write-text-file (join root "a.txt") (format nil "one~%two~%"))
+    (let ((result (call ctx "apply_patch"
+                        (list "input"
+                              (patch-lines
+                               "*** Begin Patch"
+                               "*** Update File: a.txt"
+                               "@@"
+                               "-absent"
+                               "+replacement"
+                               "*** End Patch")))))
+      (is (getf result :is-error))
+      (is (search "does not match" (text result)))
+      (is (string= (format nil "one~%two~%") (read-text-file (join root "a.txt")))))))
