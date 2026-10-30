@@ -11,6 +11,9 @@
   (:use #:cl #:fiveam)
   (:import-from #:eikonal.harness.fs.tool-fs
                 #:tool-fs
+                #:plan-patch
+                #:patch-tool-error
+                #:patch-tool-error-code
                 #:+config-schema+
                 #:check-config
                 #:register-tool-fs

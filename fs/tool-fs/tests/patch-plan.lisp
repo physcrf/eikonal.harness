@@ -1,0 +1,100 @@
+;;;; patch-plan.lisp --- the preflight an apply_patch body runs before any change
+
+(in-package #:eikonal.harness.fs.tool-fs/tests)
+
+(in-suite fs-suite)
+
+(defun patch-lines (&rest lines)
+  "LINES joined with newlines, the shape a patch body arrives in."
+  (format nil "~{~a~^~%~}" lines))
+
+(defun join (directory name)
+  (format nil "~a/~a" (string-right-trim "/" directory) name))
+
+(defun exists-p (path)
+  (handler-case (progn (sb-posix:lstat path) t)
+    (sb-posix:syscall-error () nil)))
+
+(defun make-directory (path)
+  (sb-posix:mkdir path #o700)
+  path)
+
+(defun plan-context ()
+  "A context whose filesystem backend is rooted at a fresh scratch directory."
+  (let* ((root (make-scratch-dir))
+         (ctx (cordis:make-context)))
+    (plug ctx 'local-file-system (list :cwd root))
+    (values (backend-of ctx) root)))
+
+(defun plan-error-code (thunk)
+  "The PATCH-TOOL-ERROR code THUNK signals, or NIL."
+  (handler-case (progn (funcall thunk) nil)
+    (patch-tool-error (condition) (patch-tool-error-code condition))))
+
+(defun plan-error-text (thunk)
+  (handler-case (progn (funcall thunk) nil)
+    (patch-tool-error (condition) (princ-to-string condition))))
+
+(test a-plan-resolves-every-operation-without-touching-the-files
+  (multiple-value-bind (fs root) (plan-context)
+    (write-text-file (join root "a.txt") (format nil "one~%two~%"))
+    (write-text-file (join root "c.txt") "gone")
+    (let* ((patch (patch-lines
+                   "*** Begin Patch"
+                   "*** Add File: b.txt"
+                   "+new"
+                   "*** Update File: a.txt"
+                   "@@"
+                   "-two"
+                   "+TWO"
+                   "*** Delete File: c.txt"
+                   "*** End Patch"))
+           (plan (plan-patch fs root patch))
+           (operations (getf plan :operations)))
+      (is (= 3 (length operations)))
+      (is (equal '(:add :update :delete) (mapcar (lambda (op) (getf op :kind)) operations)))
+      (is (string= (format nil "new~%") (getf (first operations) :after)))
+      ;; The update is computed in memory, and the file is still the old text.
+      (is (string= (format nil "one~%two~%") (getf (second operations) :before)))
+      (is (string= (format nil "one~%TWO~%") (getf (second operations) :after)))
+      (is (string= (format nil "one~%two~%") (read-text-file (join root "a.txt"))))
+      (is (not (exists-p (join root "b.txt")))))))
+
+(test a-plan-refuses-what-the-commit-would-refuse
+  (multiple-value-bind (fs root) (plan-context)
+    (write-text-file (join root "present.txt") "x")
+    (make-directory (join root "folder"))
+    (flet ((code-of (&rest lines)
+             (plan-error-code
+              (lambda ()
+                (plan-patch fs root (apply #'patch-lines lines))))))
+      ;; An add over an existing file, an update of a missing one, a delete of a
+      ;; directory, a move, and a body that is not a patch at all.
+      (is (equal "PATCH_ADD_EXISTS"
+                 (code-of "*** Begin Patch" "*** Add File: present.txt" "+y" "*** End Patch")))
+      (is (equal "PATCH_UPDATE_MISSING"
+                 (code-of "*** Begin Patch" "*** Update File: absent.txt" "@@" "-a" "+b" "*** End Patch")))
+      (is (equal "FS_NOT_REGULAR_FILE"
+                 (code-of "*** Begin Patch" "*** Delete File: folder" "*** End Patch")))
+      (is (equal "PATCH_MOVE_UNSUPPORTED"
+                 (code-of "*** Begin Patch" "*** Update File: present.txt"
+                          "*** Move to: elsewhere.txt" "@@" "-x" "+y" "*** End Patch")))
+      (is (equal "PATCH_SYNTAX"
+                 (code-of "not a patch"))))))
+
+(test a-hunk-that-does-not-match-refuses-with-its-patch-line
+  (multiple-value-bind (fs root) (plan-context)
+    (write-text-file (join root "a.txt") (format nil "one~%two~%"))
+    (let ((text (plan-error-text
+                 (lambda ()
+                   (plan-patch fs root
+                               (patch-lines
+                                "*** Begin Patch"
+                                "*** Update File: a.txt"
+                                "@@"
+                                "-absent line"
+                                "+replacement"
+                                "*** End Patch"))))))
+      (is (search "hunk at patch line 3" text))
+      ;; The file is untouched: the plan refused before any write.
+      (is (string= (format nil "one~%two~%") (read-text-file (join root "a.txt")))))))

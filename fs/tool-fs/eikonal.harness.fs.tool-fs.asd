@@ -23,6 +23,7 @@ store is mounted, so a deployment without one simply has no such tool."
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.session.working-directory"
                "eikonal.harness.fs.fs"
+               "eikonal.harness.fs.fs-patch"
                "eikonal.harness.sandbox.sandbox"
                "eikonal.harness.sandbox.sandbox-policy"
                "eikonal.harness.interaction.user-approval"
@@ -41,6 +42,7 @@ store is mounted, so a deployment without one simply has no such tool."
                              (:file "write")
                              (:file "edit")
                              (:file "error")
+                             (:file "patch-plan")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.fs.tool-fs/tests"))))
 
@@ -53,6 +55,7 @@ store is mounted, so a deployment without one simply has no such tool."
                "eikonal.harness.core.session"
                "eikonal.harness.core.scope"
                "eikonal.harness.fs.fs"
+               "eikonal.harness.fs.fs-patch"
                "eikonal.harness.fs.fs-local"
                "eikonal.harness.fs.fs-observation-policy"
                "eikonal.harness.core.scope"
@@ -72,6 +75,7 @@ store is mounted, so a deployment without one simply has no such tool."
                 :serial t
                 :components ((:file "package")
                              (:file "suite")
+                             (:file "patch-plan")
                              (:file "render")
                              (:file "diff")
                              (:file "error")

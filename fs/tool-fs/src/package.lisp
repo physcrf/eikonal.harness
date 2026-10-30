@@ -85,6 +85,17 @@
                 #:+fs-stale-version-code+
                 #:+fs-not-observed-code+
                 #:+fs-sandbox-denied-code+)
+  (:import-from #:eikonal.harness.fs.fs-patch
+                #:apply-hunks
+                #:parse-patch
+                #:patch-parse-error
+                #:patch-operation
+                #:patch-operation-kind
+                #:patch-operation-path
+                #:patch-operation-line-number
+                #:patch-operation-content
+                #:patch-operation-move-to
+                #:patch-operation-hunks)
   (:import-from #:eikonal.harness.sandbox.sandbox
                 #:+escalation-targets+
                 #:validate-escalation-args
@@ -129,6 +140,10 @@
    #:+config-schema+
    #:check-config
    #:register-tool-fs
+   #:plan-patch
+   #:patch-tool-error
+   #:patch-tool-error-code
+   #:patch-tool-error-detail
 
    ;; index.ts --- the read caps
    #:+read-limit+
