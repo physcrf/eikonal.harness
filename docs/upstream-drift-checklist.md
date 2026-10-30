@@ -21,8 +21,8 @@
 
 | 结论 | 条数 | 条目 |
 |---|---|---|
-| **必改** | 2 | `schedule-remote-host-tasks`、`auto-review-user-sources` |
-| **部分覆盖** | 6 | `schedule-agent-tools`（四工具与授权段已实现，待接入组合）、bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`session-projection-handles`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
+| **必改** | 1 | `schedule-remote-host-tasks` |
+| **部分覆盖** | 7 | `auto-review-user-sources`（分类与词表已移植，拦截/装配未做）、`schedule-agent-tools`（四工具与授权段已实现，待接入组合）、bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`session-projection-handles`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
 | **已覆盖** | 13 | `session-projection-handles`、`ptc-caller-cancellation`、`llm-request-purpose-declarations`、`session-store-writes`（见 §11）、`apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
 | **不适用** | 24 | 客户端 UI 5、CUA 5、pi-ai 3、SDK 2、会话 2、Web/平台 5、其它 2（角标、Forge），逐条理由见 §9 |
 
@@ -61,7 +61,7 @@
 | `attachment-read-access` | 部分覆盖 | 读图收完整 `ImageAttachmentRef` 并逐字段校验；不查 Session 关联 | 存储侧已对齐（§11）：`probe-image` 现在真的读 PNG/JPEG/GIF/WebP 头（几何、alpha、acTL 动画、元数据块），`read-image-file` 把 mediaType/bytes/width/height 与引用比对，不符即 `ATTACHMENT_CORRUPT`。**剩余**：`session/attachment` 的 wire 处理函数与 client `readAttachment` 在本仓不存在（api/webserver 未移植），所以「不再查 Session 关联」这半无对象；请求图路径仍依赖未移植的 `detect-image`（全解码），写图暂不可用 | S（存储侧已完成）/ M（接 RPC） |
 | `approval-projection-dependency` | 已覆盖 | ApprovalService 依赖 `sessionProjections`，激活即注册，不回退全日志扫描 | `interaction/user-approval/src/index.lisp:270-297`（inject + 注册 `approvalState` + 句柄读），`.asd:27` 带依赖，无倒扫 fallback | —（无需改动） |
 | `auto-review-shutdown` | 部分覆盖 | 关闭保留 Auto 策略；运行中移除插件才切 Full access；已存 Auto Session 重开须验证集成 | “重开验证”已落：`interaction/permission-presets/src/index.lisp:486-503`（`auto-preset-without-integration-error`）、`:640-641` 触发，测试 `tests/suite.lisp:479-537`；“关闭/移除”没有对象——auto-review 只编译 package/policy/decision（`experimental/auto-review/eikonal.harness.experimental.auto-review.asd:16-19`），无插件生命周期 | M |
-| `auto-review-user-sources` | 必改 | `source.kind==='user'` 即任务指令（不再要求 rpcId）；角色词 `user-instruction`；创建 prompt 归从属角色；约束单独归类 | `review.lisp` 甚至没进系统（`asd:16-19` 只编三个文件）；即便启用，`human-instruction-p` 仍要求 `:rpc-id`（`experimental/auto-review/src/review.lisp:61-65`），`text-role` 缺创建 prompt 与 `user-instruction` 词（`:80-88`），`project-instruction-p` 定义了没用（`:67-69`）；策略文本停在 rc.2 之前（`policy.lisp:11`） | M（分类与词表）/ L（含拦截器与装配） |
+| `auto-review-user-sources` | 部分覆盖 | `source.kind==='user'` 即任务指令（不再要求 rpcId）；角色词 `user-instruction`；创建 prompt 归从属角色；约束单独归类 | 已移植（§11）：`classification.lisp` 按上游实现 `browser-prompt-p`、`creation-prompts`（descriptor 之后、无 rpcId 的 user 消息）、`text-role`（own/creation prompt → `direct-parent-instruction`/`fact`，user → `user-instruction`），并把 `+review-policy+` 换成上游最新文案（含 “The user may be a person or a supervising caller…” 与 `user-instruction` 词）。`review.lisp` 仍未进系统。**未做**：拦截器、请求装配、审批策略接线 | M（拦截与装配） |
 
 ## 4. LLM 与模型目录
 
@@ -219,6 +219,7 @@
 | 2026-10-30 | `subagent` 簇 A：路由假设被推翻（§12） | 单测里分别给 backend 的 `session/event` 监听（`TRACE-ROUTE`）、`enqueue-live`、`store-enter`、`%append-unstored-suffix` 加打印：**旧提交与 HEAD 都是 0 次 ROUTE / 0 次 ENQUEUE**，但旧提交的 `stored-events` 里确实有 descriptor 之后的事件（单测通过），HEAD 只有 descriptor。说明 turn 事件在旧提交里通过**另一条路径**落盘（不是 live routing），而 HEAD 丢的正是这条路径。下一步：在旧提交里直接给 `%append-unstored-suffix` 的每次调用与 `session-handle-append` 加打印，找出把 turn 事件写进去的调用者 | 关键结论：不是「路由没接上」，而是「另一条落盘路径在 HEAD 失效」 |
 | 2026-10-30 | **修复**：`%append-unstored-suffix` 必须在 ENTER 之前（§12） | 根因：发布拆两阶段后 `setup` 运行在 ENTER 之后，descriptor 先进入 live routing 缓冲；随后 `%append-unstored-suffix` 又从 `stored-count=0` 把同一批直接写进 handle，seq 从 0 重写触发 `append seq mismatch`，缓冲里的真实批次（含 turn 事件）永远写不进日志——subagent 39 例与 teardown 的 seq 错误都源于此。修法：把 `%append-unstored-suffix` 移到 publish（ENTER）之前，两处调用点同改 | subagent 1083 checks / 1 失败（回到 `85113d0` 基线的同一例）；agent-loop、session、permission-presets、tool-subagent、boot 三套全绿；伞系统编译通过 |
 | 2026-10-30 | subagent 最后一例：fork 子树不属于后代（§12） | `discovers-continuable-descendants…` 仍期望「普通 fork 下的子会话」被列出；按 `independent-session-forks`，普通 fork 是独立会话、上游也用父目录（catalog）遍历，fork 没有目录项因此其子树不可达。改为断言 `under-fork` 不在结果里，保留 one-shot 中间节点仍可下钻的断言 | subagent **1083 checks / 0 失败** |
+| 2026-10-30 | `auto-review-user-sources` 的分类与策略文案（§6） | 新增 `experimental/auto-review/src/classification.lisp`（上游 `browser-prompt-p`/`creation-prompts`/`text-role`/`filtered-user-entries`）；`policy.lisp` 的 `+review-policy+` 换成上游 HEAD 原文；`review.lisp` 仍不进系统 | auto-review 38 checks 全绿、伞系统编译通过；拦截器/装配仍未移植 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 

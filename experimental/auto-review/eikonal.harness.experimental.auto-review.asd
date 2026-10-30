@@ -13,13 +13,16 @@ history, and the approval-policy wiring.  See log.md.
 Components load in the order PACKAGE, POLICY, DECISION."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.util.json" "cl-ppcre")
+  :depends-on ("eikonal.harness.util.json" "cl-ppcre"
+               "eikonal.harness.core.session"
+               "eikonal.harness.core.agent")
   :serial t
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
                              (:file "policy")
-                             (:file "decision"))))
+                             (:file "decision")
+                             (:file "classification"))))
   :in-order-to ((test-op (test-op "eikonal.harness.experimental.auto-review/tests"))))
 
 (defsystem "eikonal.harness.experimental.auto-review/tests"

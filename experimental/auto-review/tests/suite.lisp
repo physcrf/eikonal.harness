@@ -81,3 +81,23 @@
 
 (eikonal.harness.util.test-support:define-test-runner
     run-tests auto-review-suite "Harness auto-review Common Lisp port")
+
+;;; ---------------------------------------------------------------------------
+;;; The source roles
+;;; ---------------------------------------------------------------------------
+
+(defun review-session (&key (id "review-session") origin parent)
+  (session-create
+   id
+   :header (append (list :version +session-format-version+ :id id
+                         :created-at 0 :is-seeded nil)
+                   (when origin (list :origin origin))
+                   (when parent (list :parent-session parent)))))
+
+(defun review-agent (session)
+  (make-instance 'agent :id "review-agent" :session session :inbox nil :ctx nil))
+
+(test a-browser-prompt-is-distinguished-by-its-rpc-id
+  (is (browser-prompt-p (list :kind :user :rpc-id "rpc-1")))
+  (is (not (browser-prompt-p (list :kind :user))))
+  (is (not (browser-prompt-p (list :kind :agent-message :rpc-id "rpc-1")))))

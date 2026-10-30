@@ -12,5 +12,21 @@
                 #:auto-review-decision-reason
                 #:auto-review-denial
                 #:+auto-review-denied-code+
-                #:+auto-review-denied-error-name+)
+                #:+auto-review-denied-error-name+
+                #:browser-prompt-p
+                #:creation-prompts
+                #:review-creation-prompts-own
+                #:text-role
+                #:filtered-user-entries
+                #:project-instruction-p
+                #:checkpoint-p
+                #:direct-parent-instruction-p)
+  (:import-from #:eikonal.harness.core.session
+                #:+session-format-version+
+                #:session-create
+                #:session-append
+                #:session-events
+                #:session-header)
+  (:import-from #:eikonal.harness.core.agent
+                #:agent)
   (:export #:run-tests #:auto-review-suite))

@@ -6,6 +6,16 @@
                 #:json-object-field
                 #:json-object-p
                 #:json-parse)
+  (:import-from #:eikonal.harness.core.session
+                #:session-header
+                #:session-header-origin
+                #:session-header-parent-session
+                #:session-is-own-seq
+                #:event-type
+                #:event-seq
+                #:event-data)
+  (:import-from #:eikonal.harness.core.agent
+                #:agent-session)
   (:export
    #:+review-policy+
    #:review-user-text
@@ -17,4 +27,14 @@
    #:top-level-member-count
    #:+auto-review-denied-code+
    #:+auto-review-denied-error-name+
-   #:auto-review-denial))
+   #:auto-review-denial
+   #:browser-prompt-p
+   #:project-instruction-p
+   #:checkpoint-p
+   #:direct-parent-instruction-p
+   #:review-creation-prompts
+   #:review-creation-prompts-own
+   #:review-creation-prompts-all
+   #:creation-prompts
+   #:text-role
+   #:filtered-user-entries))
