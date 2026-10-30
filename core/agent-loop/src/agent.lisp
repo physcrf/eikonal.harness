@@ -131,6 +131,10 @@ and the logged configuration is handed over as it stands."
                   :accessor %agent-system-prompt)
    ;; Whether this loop instance has appended its initial/resume request anchor.
    (request-header-logged :initform nil :accessor %agent-request-header-logged)
+   ;; A teardown that lands during an active turn cannot close the session yet:
+   ;; the turn's closing events are still to come.  It parks here and runs when
+   ;; the phase returns to idle.
+   (pending-teardown :initform nil :accessor %agent-pending-teardown)
    ;; Surface generation at attachment or the preceding built request.
    (step-tool-set :initform nil :accessor %agent-step-tool-set)
    (assistant-stream-revision :initform 0 :accessor %agent-stream-revision)
@@ -203,12 +207,29 @@ session starts from."
     agent))
 
 (defun %set-phase (agent next)
-  "Commit NEXT as AGENT's phase and publish the status transition it caused."
+  "Commit NEXT as AGENT's phase and publish the status transition it caused.
+
+Returning to `:idle' also runs a teardown that was deferred while the turn was
+still unwinding, so the session's closing events precede its removal."
   (let ((previous (agent-status agent)))
     (setf (%agent-phase agent) next)
     (let ((status (agent-status agent)))
       (unless (eq status previous)
-        (agent-dispatch-emit (%agent-dispatch agent) :agent/status (list :status status)))))
+        (agent-dispatch-emit (%agent-dispatch agent) :agent/status (list :status status))))
+    (when (and (eq (getf next :kind) :idle)
+               (%agent-pending-teardown agent))
+      (let ((teardown (%agent-pending-teardown agent)))
+        (setf (%agent-pending-teardown agent) nil)
+        (handler-case (funcall teardown)
+          (error (condition)
+            ;; The caller that began the disposal has already returned; a
+            ;; deferred durability failure has nowhere to propagate, so it is
+            ;; logged rather than lost.
+            (let ((ctx (%agent-context agent)))
+              (when ctx
+                (cordis:logger-warn (cordis:context-logger ctx) "~a"
+                                    (format nil "agent ~s deferred teardown failed: ~a"
+                                            (agent-id agent) (princ-to-string condition))))))))))
   nil)
 
 ;;; ---------------------------------------------------------------------------

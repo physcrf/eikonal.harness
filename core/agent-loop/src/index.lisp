@@ -636,25 +636,44 @@ cancellation with lifecycle teardown for the work in between."
                           (agent-cancel machine (list :kind :disposed))
                           (scope-dispose (%agent-scope machine)))
                       (error (condition) (push condition failures)))
-                    ;; The cancel above committed its closing events
-                    ;; synchronously; the handle close drains them durably before
-                    ;; releasing the write path.  That drain can be the first
-                    ;; operation that surfaces a durability failure, so its error
-                    ;; is retained rather than logged away.
-                    (when handle
-                      (handler-case (session-handle-close handle)
-                        (error (condition) (push condition failures))))
-                    (unwind-protect
-                         (progn
-                           (when detach-agent (funcall detach-agent))
-                           (when detach-session (funcall detach-session)))
-                      (when untrack (funcall untrack))
-                      (when (and unfollow-owner (not owner-triggered))
-                        (funcall unfollow-owner)))
-                    (cond ((null failures) nil)
-                          ((null (cdr failures)) (error (car failures)))
-                          (t (error 'cordis:aggregate-error
-                                    :errors (nreverse failures)))))))))
+                    ;; A disposal that lands while the turn is still unwinding
+                    ;; cannot close the session yet: the turn's closing events
+                    ;; are still to come.  The teardown parks on the agent and
+                    ;; runs when the phase returns to idle.
+                    (let ((finish (lambda ()
+                                    (let ((failures '()))
+                                      ;; The handle close drains the closing
+                                      ;; events durably before releasing the write
+                                      ;; path; its error is retained.
+                                      (when handle
+                                        (handler-case (session-handle-close handle)
+                                          (error (condition) (push condition failures))))
+                                      (unwind-protect
+                                           (progn
+                                             (when detach-agent (funcall detach-agent))
+                                             (when detach-session (funcall detach-session)))
+                                        (when untrack (funcall untrack))
+                                        (when (and unfollow-owner (not owner-triggered))
+                                          (funcall unfollow-owner)))
+                                      failures))))
+                      (if (and machine (not (agent-when-idle machine)))
+                          (progn
+                            (setf (%agent-pending-teardown machine)
+                                  (lambda ()
+                                    (let ((failures (funcall finish)))
+                                      (when failures
+                                        (let ((ctx (%agent-context machine)))
+                                          (when ctx
+                                            (cordis:logger-warn
+                                             (cordis:context-logger ctx) "~a"
+                                             (format nil "agent ~s disposal failed: ~a"
+                                                     id (princ-to-string (car failures))))))))))
+                            nil)
+                          (let ((failures (funcall finish)))
+                            (cond ((null failures) nil)
+                                  ((null (cdr failures)) (error (car failures)))
+                                  (t (error 'cordis:aggregate-error
+                                            :errors (nreverse failures))))))))))))
       (setf unlisten-caller (and caller-signal
                                  (abort-signal-listen caller-signal #'on-caller-abort))
             unlisten-factory

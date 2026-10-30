@@ -153,9 +153,15 @@ SESSION-APPEND and SESSION-STORE-ANNOUNCE build their lists the same way."
     (unless (eq (%store-entry store id) entry)
       (return-from %detach-entered nil))
     (%store-remove store id)
-    (remhash (session-entry-session entry) *attachments*)
     (when (session-entry-announced entry)
-      (%emit-disposed entry))))
+      (%emit-disposed entry))
+    ;; A session that leaves the store does NOT regain an independent write
+    ;; right: the tombstone keeps refusing appends.  The session reference is
+    ;; dropped so the weak-key table can collect the pair together.
+    (setf (session-entry-detached entry) t
+          (session-entry-carrier entry) nil
+          (session-entry-emit-ctx entry) nil
+          (session-entry-session entry) nil)))
 
 (defun session-store-enter (store ctx session)
   "Enter a prepared SESSION into STORE and answer its detach disposer.
@@ -180,8 +186,9 @@ wait until that creation dispatch unwinds."
          (carrier (eikonal.harness.core.scope:scope-target ctx session (eikonal.harness.core.scope:scope-of ctx))))
     (when (%store-entry store id)
       (error 'session-exists-error :id id))
-    (when (gethash session *attachments*)
-      (error 'session-attached-error :id id))
+    (let ((existing (gethash session *attachments*)))
+      (when (and existing (not (session-entry-detached existing)))
+        (error 'session-attached-error :id id)))
     (let ((entry (%make-session-entry :store store
                                       :id id
                                       :session session

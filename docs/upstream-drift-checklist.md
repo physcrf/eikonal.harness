@@ -22,8 +22,8 @@
 | 结论 | 条数 | 条目 |
 |---|---|---|
 | **必改** | 5 | `ptc-caller-cancellation`、`llm-request-purpose-declarations`、`schedule-agent-tools`、`schedule-remote-host-tasks`、`auto-review-user-sources` |
-| **部分覆盖** | 7 | `session-store-writes`（门禁、顺序、失败 resume 已完成，见 §11；离店写权未做）、bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`session-projection-handles`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
-| **已覆盖** | 9 | `apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
+| **部分覆盖** | 6 | bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`session-projection-handles`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
+| **已覆盖** | 10 | `session-store-writes`（见 §11）、`apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
 | **不适用** | 24 | 客户端 UI 5、CUA 5、pi-ai 3、SDK 2、会话 2、Web/平台 5、其它 2（角标、Forge），逐条理由见 §9 |
 
 最危险的三条（都不是“缺功能”，而是**静默跑错**）：
@@ -53,7 +53,7 @@
 
 | 条目 | 结论 | 上游要求 | 移植现状（证据） | 工作量 |
 |---|---|---|---|---|
-| `session-store-writes` | 部分覆盖 | Store 实例只在 `enter` 且 `session/created` 分发完成后可写；创建监听器不能写；setup 在 `session/created` 之后；期间 `agents.get` 为 undefined；setup 失败保留历史、同 id 须 resume；权限默认值在 `agent/created`；离开 Store 后不恢复写权 | 已完成（§11）：`session-not-published-error` + `published` 门禁；发布拆「会话阶段 → setup → 代理阶段」；权限默认值迁到 `agent/created`（夹具与 21 处建会话改为创建后发事件）；`durable-retention` 用 jsonl 后端验证 setup 失败后事件仍在、同 id 被拒、`resume` 恢复。**未做**：离店后拒写（tombstone 已试并回退——dispose 在回合内发生时，`turn/end` 会晚于 detach 被拒） | L（剩离店写权） |
+| `session-store-writes` | 已覆盖 | 写入只在 enter 后、detach 前；创建监听器不能写；setup 在 `session/created` 之后且期间 `agents.get` 为空；setup 失败保留历史、同 id 须 resume；权限默认值在 `agent/created` | 已完成（§11）：`session-not-published-error` + `published` 门禁；发布拆「会话阶段 → setup → 代理阶段」；权限默认值迁到 `agent/created`；`durable-retention` 用 jsonl 验证失败保留与 resume；detach 保留 tombstone（弱键、清引用）使离店后追加被拒，dispose 在回合内把 handle close/detach 挂到 `pending-teardown`，由 phase 回到 idle 时执行，回合收尾的 `turn/end` 因此先落盘 | —（已完成） |
 | `session-projection-handles` | 部分覆盖 | register 返句柄、registry.stateOf 弃用、owner 释放、消费方改经 agents | 句柄已对齐：`register` 返 `projection-handle`（`session/session-projection/src/index.lisp:296-362`），含 `state-of`/`dispose`；但注册表 `state-of` 仍在（`:384-398`）且仍有调用方（如 `deliverables/tool-present/src/index.lisp:223`、`context/agent-instructions/src/index.lisp:291`、`terminal/terminal-bash/src/index.lisp:110`），`log.md:669-671` 自认还有 6 个包按 turnBoundary 键读；mods 桥接仍数 `turn/start`（`experimental/claude-code-mods/src/host-session.lisp:15-18`） | M |
 | `new-session-blank-reuse` | 不适用 | 复用工作区空白 Session | 规则住在 `uiWorkspace.startSession` 一类 Host/Web 面，移植没有（全仓无 `startSession`/`openWorkspace`；`workspace/workspace/src/entity.lisp:23-77` 只有记录列表） | —（移植 Host 控制器时 M） |
 | `independent-session-forks` | 已覆盖 | 普通 fork 省略 `parentSession`，不再算子代理 | `session-store-fork` 不再写 `:parent-session`，只保留 `:cwd` 与 `:is-seeded`（`core/session/src/store.lisp:490-515`）；子代理侧的自有记录不变（`subagent/subagent/src/child-agent.lisp:224-238`）；旧 reader 的 V4 告警仍在（`session/session-format-v3-to-v4/src/migration.lisp:293-298`），fork 用例改为断言无父（`core/session/tests/fork.lisp`） | —（已完成） |
@@ -196,6 +196,7 @@
 | 2026-10-30 | `session-store-writes` 主体（§3） | 发布拆两阶段（enter+announce 会话 → setup → enter+announce 代理）；新增 `published` 门禁与 `session-not-published-error`；权限默认值迁到 `agent/created`；permission-presets 测试改为创建后发事件、agent-loop 生命周期契约测试按新顺序重写（含恢复会话先 announce） | session 1224、permission-presets 121、agent-loop 2438、boot 三套（standard/minimal/turn）、tools/tool-fs/mcp/plan/presentation/tool-bash/tool-web 全绿；未做「失败保留+resume」与「离店后拒写」 |
 | 2026-10-30 | setup 失败的历史保留与 resume（§3） | 新增 `durable-retention` 集成用例：挂 `jsonl-session-persistence`，setup 写一条 `user/message` 后抛错；断言持久化日志仍有该事件、同 id 再 create 被拒、`agent-factory-resume` 恢复出含该事件的会话 | agent-loop 2444 checks，0 失败；session 1224 复跑 0 失败 |
 | 2026-10-30 | 离店写权（§3）的试做与回退 | tombstone 版（保留 entry、弱键、detach 后拒绝追加）提交后，`classifies-a-disposal-during-streaming` 与 `a-disposal-from-a-step-start-watcher…` 两例失败：回合内 dispose 后，回合收尾写入落在 detach 之后被拒；已整笔 revert，写权保持旧行为 | 回退后 agent-loop 2444 checks 全绿 |
+| 2026-10-30 | 离店写权 + dispose 延迟收尾（§3 收尾） | detach 保留 tombstone（弱键、清 session/carrier 引用），`session-append` 对已离店会话抛 `session-not-published`；`react-loop-agent` 新增 `pending-teardown`：dispose 若发生在回合未退出时，把 handle close 与 detach 挂起，由 `%set-phase` 回到 idle 时执行，回合收尾事件先落盘；延迟失败记日志 | session 1225、agent-loop 2444、boot 三套、permission-presets 121、tools、tool-fs、mcp、plan 全绿 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 
@@ -214,7 +215,7 @@ sbcl --non-interactive --load ~/.quicklisp/setup.lisp \
 
 | 条目 | 级别 | 缺什么 | 动工前需要先决定 |
 |---|---|---|---|
-| `session-store-writes` | L（剩离店写权） | 离开 Store 后拒绝写：tombstone 已试过并回退——`react-loop-agent` 在回合内被 dispose 时，回合收尾的 `turn/end` 晚于 detach，被门禁拒绝（2 例 cancel 测试失败）。需要把 detach（连同 handle close）推迟到 agent 空闲后再执行 | 在 phase 退出/空闲处执行挂起的 detach；或让 dispose 同步等待回合收尾 |
+
 | `schedule-agent-tools` + `schedule-remote-host-tasks` | L | 宿主级 service、`timing` 类型化、`list/catalog/view/history/run`、存储 v2（v2 写入后 v1 拒开） | 服务层归属与存储迁移策略（先写一页边界说明再改代码） |
 | `apply_patch` / fs-patch | L | fsio 的 remove/rename 原语、`fs/delete-intent` 守卫、Codex 补丁解析器、`tool-fs` 的工具面 | 先补 seam 再写 parser；`apply_patch` 保持 opt-in（与上游 HEAD 一致） |
 | `auto-review-user-sources` | L（实际） | 拦截器、请求装配、审批策略接线整体未移植；`review.lisp` 不在系统里 | 这块要不要做，取决于 auto-review 是否列入计划 |

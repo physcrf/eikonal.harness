@@ -156,7 +156,11 @@
                         (incf observed)))
           (fiber-dispose fiber)
           (is (null (session-store-get store "scoped")))
-          (append-user session "late")
+          ;; 0.2.1-rc.3: leaving the store does not restore an independent write
+          ;; right; the tombstone refuses the append and no observer sees it.
+          (is (typep (handler-case (progn (append-user session "late") nil)
+                       (session-not-published-error (condition) condition))
+                     'session-not-published-error))
           (is (eql 0 observed)))))))
 
 ;;; ---------------------------------------------------------------------------
