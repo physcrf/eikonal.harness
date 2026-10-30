@@ -192,6 +192,7 @@
 | 2026-10-30 | `apply_patch` 的 move 与提示段（§8 收尾） | plan 把「update + `*** Move to:`」规划为 `:move`（目标必须不存在、源必须读过）；commit 先按 write-intent 写目标、再按 delete-intent 删源，源中途消失时保留目标并报告 partial pair；输出 schema 增加 `move` 与 `destination`；注册 `tool:apply_patch` 提示段（order 1350，作用域可见性跟随工具） | tool-fs 486 checks，0 失败。新增用例：move 规划/目标已存在被拒/带内容移动/源消失的 partial 报告/提示段随开关出现；伞系统编译通过 |
 | 2026-10-30 | `model-listing-refresh` 的通知契约（§4） | `account-model-catalog` 增加 `:changed` 回调：成功发布新列表后调用，失败与被代际丢弃的加载不调用；导出 `account-model-catalog-changed` 与 `-listing`。宿主事件（`llm/models-updated`）仍属未移植的账号服务 | account 120 checks，0 失败；新增用例覆盖成功回调、失败不回调、被撤销的加载不回调 |
 | 2026-10-30 | `session-store-writes` 试做与回退（§12） | 加「Store 会话发布后才可追加」门禁（`session-entry-published`，`session/created` 分发完成后置真）并把权限钉住迁到 `agent/created`；验证后**回退**，未提交 | core/session 1224 checks 通过；permission-presets 11 个用例、agent-loop 1 个恢复用例失败——证明必须与 setup 顺序重排和夹具迁移同批做 |
+| 2026-10-30 | `session-store-writes` 顺序拆分的试做与回退（§12） | 第二次尝试：把 publish 拆成「enter+announce 会话」与「enter+announce 代理」两阶段，setup 夹在中间（对齐上游 appendUnstored→enter→announce→setup→commit→agents.enter→agents.announce）；未提交，已回退 | 拆分后 agent-loop 2430 checks、8 例失败，均为旧顺序契约测试；回退后 2436 checks 全绿。结论：必须与测试重写、permission 夹具迁移同批完成 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 
@@ -210,7 +211,7 @@ sbcl --non-interactive --load ~/.quicklisp/setup.lisp \
 
 | 条目 | 级别 | 缺什么 | 动工前需要先决定 |
 |---|---|---|---|
-| `session-store-writes` | L | 写门禁三态、setup/`session/created` 顺序、失败残留与 `resume`；牵 `interaction/permission-presets`（它现在依赖被禁止的写法） | **已试做并回退（2026-10-30）**：加「发布后才可写」门禁 + 把权限钉住改到 `agent/created`，`core/session` 全绿，但 permission-presets 11 个用例依赖「创建会话→自动钉住」的夹具、agent-loop 1 个恢复会话用例在 publish 前追加；需与 setup 顺序重排、`agents.get` 可见性、夹具迁移一次做完，不能只加门禁 |
+| `session-store-writes` | L | 写门禁三态、setup/`session/created` 顺序、失败残留与 `resume`；牵 `interaction/permission-presets`（它现在依赖被禁止的写法） | **已试做并两次回退（2026-10-30）**：① 门禁 + 权限改 `agent/created`：session 全绿，但 permission-presets 11 例夹具依赖创建即钉住、agent-loop 1 例恢复会话在 publish 前追加；② 把发布拆成「会话阶段 + setup + 代理阶段」（对齐上游顺序）：agent-loop 8 例失败，全部是**契约测试**仍按旧顺序写（`a-rejecting-setup-publishes-nothing…`、`a-reentrant-session-created-teardown…`、`an-agent-loop-unload-during-setup…`、`an-owner-unload-during-setup…`、`keeps-both-objects-unpublished…`），另两例在 `session/created` 期间读 `agents.get`。下一步必须同批：拆发布两阶段 + 门禁 + 权限迁移 + 重写这 8 例测试与 permission-presets 夹具（给测试发 `agent/created` 事件）|
 | `schedule-agent-tools` + `schedule-remote-host-tasks` | L | 宿主级 service、`timing` 类型化、`list/catalog/view/history/run`、存储 v2（v2 写入后 v1 拒开） | 服务层归属与存储迁移策略（先写一页边界说明再改代码） |
 | `apply_patch` / fs-patch | L | fsio 的 remove/rename 原语、`fs/delete-intent` 守卫、Codex 补丁解析器、`tool-fs` 的工具面 | 先补 seam 再写 parser；`apply_patch` 保持 opt-in（与上游 HEAD 一致） |
 | `auto-review-user-sources` | L（实际） | 拦截器、请求装配、审批策略接线整体未移植；`review.lisp` 不在系统里 | 这块要不要做，取决于 auto-review 是否列入计划 |
