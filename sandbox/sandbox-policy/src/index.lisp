@@ -201,7 +201,9 @@ which is what the original's `?? \'\'' does."
 
 (cordis:defservice sandbox-policy (cordis:service)
     ((default-mode :initform :read-only :accessor sandbox-policy-default-mode)
-     (workspace-root :initform nil :accessor sandbox-policy-workspace-root))
+     (workspace-root :initform nil :accessor sandbox-policy-workspace-root)
+     ;; 0.2.1-rc.3: retain the registration's reader instead of asking the registry.
+     (projection-handle :initform nil :accessor %projection-handle))
   :inject (list +session-projections-service-name+)
   :config #'validate-config
   :documentation
@@ -227,9 +229,10 @@ leaves no half-mounted service behind: construction signals and the fiber fails.
     (setf (sandbox-policy-default-mode policy) (getf config :mode)
           (sandbox-policy-workspace-root policy)
           (%resolve-workspace-root (or (getf config :workspace-root) (%cwd))))
-    (session-projection-registry-register
-     (cordis:context-get ctx +session-projections-service-name+)
-     ctx
+    (setf (%projection-handle policy)
+          (session-projection-registry-register
+           (cordis:context-get ctx +session-projections-service-name+)
+           ctx
      (make-projection-definition
       :key +mode-projection-key+
       :state-schema +mode-state-schema+
@@ -240,7 +243,7 @@ leaves no half-mounted service behind: construction signals and the fiber fails.
                (if (eq (event-type event) :sandbox/mode)
                    (getf (event-data event) :mode)
                    state))
-      :state-version 1))
+      :state-version 1)))
     (cordis:context-inject
      ctx (list +system-prompt-service-name+)
      (lambda (scope config)
@@ -280,6 +283,4 @@ conditionally, so an agentless answer has no such member rather than a null one.
 
 Answers the last logged mode, or NIL without one — the original's `undefined',
 which is also how this port spells a projection state that is null."
-  (session-projection-registry-state-of
-   (cordis:context-get (cordis:service-ctx policy) +session-projections-service-name+)
-   session +mode-projection-key+))
+  (projection-handle-state-of (%projection-handle policy) session))

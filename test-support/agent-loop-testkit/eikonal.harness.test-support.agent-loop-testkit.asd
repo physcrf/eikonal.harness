@@ -23,7 +23,8 @@ second system here either."
                "eikonal.harness.core.agent-loop"
                "eikonal.harness.session.session-projection"
                "eikonal.harness.core.system-prompt"
-               "eikonal.harness.core.tools")
+               "eikonal.harness.core.tools"
+               "eikonal.harness.core.tool-executor-native")
   :serial t
   :components ((:module "src"
                 :serial t

@@ -27,6 +27,8 @@
                 #:session-projection-registry)
   (:import-from #:eikonal.harness.core.system-prompt
                 #:system-prompt)
+  (:import-from #:eikonal.harness.core.tool-executor-native
+                #:native-tool-executor)
   (:import-from #:eikonal.harness.core.tools
                 #:tool-runtime)
   (:import-from #:eikonal.harness.core.agent

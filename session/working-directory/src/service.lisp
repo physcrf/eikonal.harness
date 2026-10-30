@@ -90,6 +90,9 @@ bad composition row fails before an instance exists."
 (cordis:defservice working-directory-service (cordis:service)
     ((default-directory :initform nil :accessor working-directory-service-default-directory)
      (projections :initform nil :accessor %projections)
+     ;; 0.2.1-rc.3: the registration's retained reader, so the service does not ask
+     ;; the registry for a key another plugin may own.
+     (projection-handle :initform nil :accessor %projection-handle)
      (filesystem :initform nil :accessor %filesystem))
   :provide +working-directory-service-name+
   :inject (list +fs-service-name+
@@ -126,8 +129,9 @@ is what the model-facing text and the stored value carry."
           (%filesystem service) (cordis:context-get ctx +fs-service-name+)
           (%projections service)
           (cordis:context-get ctx +session-projections-service-name+))
-    (session-projection-registry-register
-     (%projections service) ctx (working-directory-projection-definition))
+    (setf (%projection-handle service)
+          (session-projection-registry-register
+           (%projections service) ctx (working-directory-projection-definition)))
     (let ((prompts (cordis:context-get ctx +system-prompt-service-name+)))
       (system-prompt-context
        prompts ctx
@@ -146,11 +150,8 @@ is what the model-facing text and the stored value carry."
 The committed projection value, or the deployment fallback when the Session has no
 recorded directory yet.  A Session created in a directory is seeded from its
 header, so the fallback is reached only by a Session with no project at all."
-  (multiple-value-bind (state present)
-      (session-projection-registry-state-of
-       (%projections service) session +working-directory-projection-key+)
-    (declare (ignore present))
-    (or state (working-directory-service-default-directory service))))
+  (or (projection-handle-state-of (%projection-handle service) session)
+      (working-directory-service-default-directory service)))
 
 (defun working-directory-service-set (service agent path &key signal)
   "Change AGENT's Session directory to PATH and answer the canonical directory.
@@ -204,10 +205,7 @@ names the original, and an explicit SET is the caller's recovery path."
 The null state is what a Session with no recorded project starts from, and the
 original treats it exactly like an absent value: the first validation commits it.
 An empty string is not a legal state, so a truthy answer is the path itself."
-  (multiple-value-bind (state present)
-      (session-projection-registry-state-of
-       (%projections service) session +working-directory-projection-key+)
-    (and present state)))
+  (projection-handle-state-of (%projection-handle service) session))
 
 (defun %directory-exists-p (service path signal)
   "Whether PATH names an existing directory, without canonicalizing it."

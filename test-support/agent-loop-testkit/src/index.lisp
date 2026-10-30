@@ -85,6 +85,9 @@ remain context-owned and unwind with CTX."
   ;; `options.systemPrompt ?? {}' and `options.tools ?? {}' exactly.
   (%mount ctx 'system-prompt (getf options :system-prompt))
   (%mount ctx 'tool-runtime (getf options :tools))
+  ;; The execution form is a composition decision; the kit supplies the native
+  ;; executor a shipped composition loads.
+  (%mount ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
   (%mount ctx 'agent-registry)
   (values))
 
