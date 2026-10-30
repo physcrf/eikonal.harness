@@ -26,7 +26,10 @@
                 #:session-create
                 #:session-append
                 #:session-events
-                #:session-header)
+                #:session-header
+                #:event-seq)
   (:import-from #:eikonal.harness.core.agent
                 #:agent)
+  (:import-from #:eikonal.harness.llm.llm
+                #:create-user-message)
   (:export #:run-tests #:auto-review-suite))

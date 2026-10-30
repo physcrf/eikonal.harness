@@ -220,6 +220,7 @@
 | 2026-10-30 | **修复**：`%append-unstored-suffix` 必须在 ENTER 之前（§12） | 根因：发布拆两阶段后 `setup` 运行在 ENTER 之后，descriptor 先进入 live routing 缓冲；随后 `%append-unstored-suffix` 又从 `stored-count=0` 把同一批直接写进 handle，seq 从 0 重写触发 `append seq mismatch`，缓冲里的真实批次（含 turn 事件）永远写不进日志——subagent 39 例与 teardown 的 seq 错误都源于此。修法：把 `%append-unstored-suffix` 移到 publish（ENTER）之前，两处调用点同改 | subagent 1083 checks / 1 失败（回到 `85113d0` 基线的同一例）；agent-loop、session、permission-presets、tool-subagent、boot 三套全绿；伞系统编译通过 |
 | 2026-10-30 | subagent 最后一例：fork 子树不属于后代（§12） | `discovers-continuable-descendants…` 仍期望「普通 fork 下的子会话」被列出；按 `independent-session-forks`，普通 fork 是独立会话、上游也用父目录（catalog）遍历，fork 没有目录项因此其子树不可达。改为断言 `under-fork` 不在结果里，保留 one-shot 中间节点仍可下钻的断言 | subagent **1083 checks / 0 失败** |
 | 2026-10-30 | `auto-review-user-sources` 的分类与策略文案（§6） | 新增 `experimental/auto-review/src/classification.lisp`（上游 `browser-prompt-p`/`creation-prompts`/`text-role`/`filtered-user-entries`）；`policy.lisp` 的 `+review-policy+` 换成上游 HEAD 原文；`review.lisp` 仍不进系统 | auto-review 38 checks 全绿、伞系统编译通过；拦截器/装配仍未移植 |
+| 2026-10-30 | auto-review 分类的修正与行为测试（§6） | 修正上一轮遗留：`text-role` 里被误写成 `(session-header-parent-session (getf (session-header session) :parent-session))`（把父 id 当 plist），恢复为直接取 header 字段；补 `text-role` 的角色测试（user→`user-instruction`、直接父→`direct-parent-instruction`、checkpoint、fact）与「子代理创建 prompt → `direct-parent-instruction`」用例（descriptor 后 user 消息带 `:surface-op :append`） | auto-review **44 checks / 0 失败**；伞系统编译通过 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 

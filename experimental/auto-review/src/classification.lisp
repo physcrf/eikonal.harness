@@ -56,8 +56,8 @@ that names a parent."
               (not (browser-prompt-p (getf (event-data event) :source))))
          (setf (gethash (event-seq event) (review-creation-prompts-all prompts)) t)
          (when (and (session-is-own-seq session (event-seq event))
-                    (eq (session-header-origin (getf (session-header session) :parent-session)) :subagent)
-                    (session-header-parent-session (getf (session-header session) :parent-session)))
+                    (eq (session-header-origin (session-header session)) :subagent)
+                    (session-header-parent-session (session-header session)))
            (return-from creation-prompts
              (progn
                (setf (review-creation-prompts-own prompts) (event-seq event))
@@ -71,8 +71,8 @@ Answers one of `"user-instruction"', `"direct-parent-instruction"',
 `"checkpoint"', or `"fact"', as the fixed policy spells them."
   (let ((own (review-creation-prompts-own prompts))
         (all (review-creation-prompts-all prompts))
-        (parent (session-header-parent-session (getf (session-header session) :parent-session)))
-        (origin (session-header-origin (getf (session-header session) :parent-session))))
+        (parent (session-header-parent-session (session-header session)))
+        (origin (session-header-origin (session-header session))))
     (cond ((or (eql seq own)
                (direct-parent-instruction-p source parent))
            "direct-parent-instruction")

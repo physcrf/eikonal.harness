@@ -101,3 +101,34 @@
   (is (browser-prompt-p (list :kind :user :rpc-id "rpc-1")))
   (is (not (browser-prompt-p (list :kind :user))))
   (is (not (browser-prompt-p (list :kind :agent-message :rpc-id "rpc-1")))))
+
+(test the-role-words-follow-the-source
+  (let* ((session (review-session :parent "parent"))
+         (agent (review-agent session))
+         (prompts (creation-prompts agent (coerce (session-events session) 'list))))
+    ;; A Session whose user text came from any transport is the current task.
+    (is (equal "user-instruction"
+               (text-role (list :kind :user) 0 prompts session)))
+    ;; A direct-parent message keeps its subordinate role.
+    (is (equal "direct-parent-instruction"
+               (text-role (list :kind :agent-message :sender-session-id "parent")
+                          0 prompts session)))
+    (is (equal "checkpoint"
+               (text-role (list :kind :compact-checkpoint) 0 prompts session)))
+    (is (equal "fact"
+               (text-role (list :kind :agent-instructions) 0 prompts session)))))
+
+(test a-childs-creation-prompt-is-subordinate
+  (let* ((session (review-session :origin :subagent :parent "parent"))
+         (agent (review-agent session)))
+    (session-append session :subagent/descriptor (list :version 1 :mode :continuable))
+    (session-append session :user/message
+                    (create-user-message (vector (list :type :text :text "child task"))
+                                         (list :kind :user))
+                    :surface-op :append)
+    (let* ((events (coerce (session-events session) 'list))
+           (prompts (creation-prompts agent events))
+           (seq (event-seq (second events))))
+      (is (eql seq (review-creation-prompts-own prompts)))
+      (is (equal "direct-parent-instruction"
+                 (text-role (list :kind :user) seq prompts session))))))
