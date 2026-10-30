@@ -842,10 +842,9 @@ An absent ORIGIN is omitted rather than stated as NIL: the durable header's
       (let* ((entries (list-descendants-of ctx parent-id))
              (ids (mapcar #'row-id entries)))
         (is (not (member fork-id ids :test #'equal)))
-        (is (eq t (child-row-matches-p
-                   (row-of entries under-fork)
-                   (append (expected-child under-fork "under the fork")
-                           (list :parent-id fork-id :depth 2)))))
+        ;; 0.2.1-rc.2: an ordinary fork is an independent Session, so neither it
+        ;; nor a child authored beneath it is a descendant of the root.
+        (is (null (row-of entries under-fork)))
         (is (eq t (plist-matches-p
                    (row-of entries one-shot-id)
                    (list :kind :child :id one-shot-id :mode :one-shot
