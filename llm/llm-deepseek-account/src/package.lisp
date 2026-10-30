@@ -24,6 +24,8 @@
    #:+account-quota-exceeded-code+ #:+account-token-invalid-code+
    #:refuse-model #:sign-in-required-error #:authentication #:map-request-error
    #:account-model-catalog #:make-account-model-catalog
+   #:account-model-catalog-changed
+   #:account-model-catalog-listing
    #:catalog-current #:catalog-view #:catalog-begin-load
    #:catalog-record-load #:catalog-record-failure #:catalog-dispose
    #:catalog-rescope))

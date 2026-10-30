@@ -243,6 +243,26 @@
 (defun listing-body (&rest entries)
   (list "data" (coerce entries 'vector)))
 
+(test a-successful-load-notifies-the-host-and-a-failure-does-not
+  (let* ((calls '())
+         (catalog (make-account-model-catalog
+                   :changed (lambda (catalog)
+                              (push (account-model-catalog-listing catalog) calls))))
+         (settings (list :url "https://api.example" :max-age-ms 600000)))
+    (declare (ignore settings))
+    (let ((generation (catalog-begin-load catalog)))
+      (is (catalog-record-load catalog generation (list :entries (vector)) 100))
+      (is (= 1 (length calls))))
+    ;; A failed load keeps the previous listing and does not notify.
+    (let ((generation (catalog-begin-load catalog)))
+      (catalog-record-failure catalog generation 200)
+      (is (= 1 (length calls))))
+    ;; A superseded load changes nothing and does not notify.
+    (let ((generation (catalog-begin-load catalog)))
+      (catalog-rescope catalog "other")
+      (is (null (catalog-record-load catalog generation (list :entries (vector)) 300)))
+      (is (= 1 (length calls))))))
+
 (test a-listed-badge-reaches-the-catalog-and-the-model-info
   (let* ((entry (list :id "m1" :name "M"
                       :requirement (list :kind :none)

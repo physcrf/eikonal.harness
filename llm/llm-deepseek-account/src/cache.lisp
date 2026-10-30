@@ -17,15 +17,20 @@
 
 (in-package #:eikonal.harness.llm.llm-deepseek-account)
 
-(defstruct (account-model-catalog (:constructor make-account-model-catalog ()))
-  "One account route's listing cache."
+(defstruct (account-model-catalog (:constructor make-account-model-catalog (&key changed)))
+  "One account route's listing cache.
+
+CHANGED, when supplied, is called after a successful load publishes a new listing.
+The port has no promise or timer of its own, so the callback is where a host hooks
+the original's `changed' notification (the `llm/models-updated' event)."
   (scope nil)
   (listing nil)
   (settled-at nil)
   (inflight nil)
   (generation 0)
   (failing nil)
-  (closed-p nil))
+  (closed-p nil)
+  (changed nil))
 
 (defun catalog-current (catalog)
   "The last published view, without I/O."
@@ -82,6 +87,10 @@ load was in flight."
         (account-model-catalog-settled-at catalog) now
         (account-model-catalog-inflight catalog) nil
         (account-model-catalog-failing catalog) nil)
+  ;; The original notifies consumers after a successful refresh; here the host
+  ;; supplies the callback, because the cache owns no event bus.
+  (let ((changed (account-model-catalog-changed catalog)))
+    (when changed (funcall changed catalog)))
   t)
 
 (defun catalog-record-failure (catalog generation now)
