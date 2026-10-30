@@ -227,6 +227,7 @@ providers, and the web tools; answer a (:CTX :FIBER) list."
   (let* ((ctx (make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
     (plug ctx 'web-runtime (or web-config '()))
     (when search (web-runtime-register-search-provider (web-of ctx) ctx search))
     (when fetch-provider
@@ -315,6 +316,7 @@ can find one; `getf' would compare two distinct string objects by identity."
   (let* ((ctx (make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
     (plug ctx 'web-runtime)
     (let ((fiber (context-plugin ctx 'tool-web (list :search-summary-max-chars -1))))
       (is (eq :failed (fiber-state fiber)))
@@ -325,6 +327,7 @@ can find one; `getf' would compare two distinct string objects by identity."
   (let* ((ctx (make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
     (plug ctx 'web-runtime)
     ;; Zero is a count, not a refusal: it means "do not cap".
     (is (not (eq :failed
@@ -1114,6 +1117,7 @@ answer two"
     (let* ((ctx (make-context)))
       (plug ctx 'system-prompt)
       (plug ctx 'tool-runtime)
+      (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
       (plug ctx 'web-runtime)
       (let ((fiber (context-plugin ctx 'tool-web (list :search-max-results value))))
         (is (eq :failed (fiber-state fiber)))
@@ -1150,6 +1154,7 @@ answer two"
     (let ((ctx (make-context)))
       (plug ctx 'system-prompt)
       (plug ctx 'tool-runtime)
+      (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
       (plug ctx 'web-runtime)
       (let ((fiber (context-plugin ctx 'tool-web (list :search-max-queries value))))
         (is (eq :failed (fiber-state fiber)))
@@ -1179,6 +1184,7 @@ answer two"
     (let ((ctx (make-context)))
       (plug ctx 'system-prompt)
       (plug ctx 'tool-runtime)
+      (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
       (plug ctx 'web-runtime)
       (let ((fiber (context-plugin ctx 'tool-web (list (first case) (second case)))))
         (is (eq :failed (fiber-state fiber)))
@@ -1212,6 +1218,7 @@ answer two"
     (let ((ctx (make-context)))
       (plug ctx 'system-prompt)
       (plug ctx 'tool-runtime)
+      (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
       (plug ctx 'web-runtime)
       (let ((fiber (context-plugin ctx 'tool-web (list :fetch-max-output-chars value))))
         (is (eq :failed (fiber-state fiber)))
@@ -1278,6 +1285,7 @@ server up for upstream."
   (let ((ctx (make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
     (plug ctx 'web-runtime (list* :fetch-provider +local-fetch-provider-id+
                                   (when search-provider
                                     (list :search-provider +deepseek-provider-id+))))

@@ -35,7 +35,7 @@ The components load in the order PACKAGE, ERRORS, AUTHORITY, WRAPUP, INDEX."
 
 (defsystem "eikonal.harness.goal.tool-goal/tests"
   :description "FiveAM test suite for the model-facing goal tools port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.core.tool-executor-native" "eikonal.harness.util.test-support"
                "eikonal.harness.goal.tool-goal"
                "cordis"
                "eikonal.harness.util.json"

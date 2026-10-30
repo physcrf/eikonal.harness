@@ -46,7 +46,7 @@ store is mounted, so a deployment without one simply has no such tool."
 
 (defsystem "eikonal.harness.fs.tool-fs/tests"
   :description "FiveAM test suite for the filesystem tool suite port"
-  :depends-on ("eikonal.harness.fs.tool-fs"
+  :depends-on ("eikonal.harness.core.tool-executor-native" "eikonal.harness.fs.tool-fs"
                "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.core.agent"

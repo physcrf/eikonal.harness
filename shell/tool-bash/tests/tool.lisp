@@ -210,6 +210,7 @@
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
     (plug ctx 'local-subprocess-runtime)
     (plug ctx 'local-bash-executor '())
     (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
@@ -234,6 +235,7 @@
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
     (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
     ;; inject: ['tools', 'shell', 'systemPrompt', 'shellEnv'] keeps the plugin
     ;; pending until shell exists.
@@ -249,6 +251,7 @@
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
     (plug ctx 'local-subprocess-runtime)
     (plug ctx 'local-bash-executor '())
     (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
@@ -462,6 +465,7 @@ mounted either way, so the preflight-refusal case can reach `jobs.start'."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
     (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)

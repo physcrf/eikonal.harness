@@ -37,7 +37,7 @@ promises."
 
 (defsystem "eikonal.harness.web.tool-web/tests"
   :description "FiveAM test suite for the model-facing web tools port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.core.tool-executor-native" "eikonal.harness.util.test-support"
                "eikonal.harness.web.tool-web"
                "eikonal.harness.web.web"
                "eikonal.harness.web.web-fetch-http"

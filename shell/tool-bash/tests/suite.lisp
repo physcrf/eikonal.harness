@@ -190,6 +190,7 @@ directory seam.  DSH-HOME, when supplied, is the shell-env registry's home."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
     (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (plug ctx 'session-store)

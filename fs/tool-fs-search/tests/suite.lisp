@@ -291,6 +291,7 @@ Answers (VALUES CTX SUBPROCESS SPILL FIBER)."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
     (plug ctx 'fake-subprocess-runtime)
     (when spill
       (plug ctx 'fake-spill-store))

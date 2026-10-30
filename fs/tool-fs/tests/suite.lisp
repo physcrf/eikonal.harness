@@ -237,6 +237,7 @@ Answers a plist of `:CTX', `:FIBER', and `:ROOT'."
          (ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
     (if recording
         (plug ctx 'recording-file-system (list :cwd root))
         (plug ctx 'local-file-system (list :cwd root)))

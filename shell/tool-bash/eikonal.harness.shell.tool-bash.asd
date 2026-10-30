@@ -48,7 +48,7 @@ repository and have no counterpart here."
 
 (defsystem "eikonal.harness.shell.tool-bash/tests"
   :description "FiveAM test suite for the model-facing bash tool port"
-  :depends-on ("eikonal.harness.shell.tool-bash"
+  :depends-on ("eikonal.harness.core.tool-executor-native" "eikonal.harness.shell.tool-bash"
                "eikonal.harness.shell.shell"
                "eikonal.harness.shell.shell-env"
                "eikonal.harness.shell.bash-local"

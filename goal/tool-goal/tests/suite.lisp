@@ -195,6 +195,7 @@ default is materialized by the plugin."
     (plug ctx 'system-prompt)
     (plug ctx 'agent-registry)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
     (session-projection-registry-register (registry-of ctx) ctx
                                           +turn-boundary-projection-definition+)
     (plug ctx 'goal-service)
@@ -212,6 +213,7 @@ default is materialized by the plugin."
     (plug ctx 'system-prompt)
     (plug ctx 'agent-registry)
     (plug ctx 'tool-runtime)
+    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
     (plug ctx 'goal-service)
     ctx))
 
