@@ -74,5 +74,4 @@
    #:validate-fetch-url
    #:classify-content-type
    #:parse-charset
-   #:charset-encoding
-   #:system-resolver))
+   #:charset-encoding))

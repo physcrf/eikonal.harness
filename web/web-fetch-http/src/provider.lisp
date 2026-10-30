@@ -1,9 +1,13 @@
 ;;;; provider.lisp --- the anonymous public HTTP(S) fetch provider
 ;;;;
 ;;;; Port of `packages/web/web-fetch-http/src/provider.ts'.  Safe retrieval for
-;;;; `ctx.web': validate the URL, refuse a non-public destination, fetch, classify
-;;;; the content type, and cap the decoded body.  A non-2xx response is a result,
-;;;; not an error.
+;;;; `ctx.web': validate the URL, fetch, classify the content type, and cap the
+;;;; decoded body.  A non-2xx response is a result, not an error.
+;;;;
+;;;; 0.2.1-rc.3 removed the address pre-check: the provider no longer resolves a
+;;;; hostname to refuse loopback, private, link-local, or reserved destinations.
+;;;; A deployment that must keep the model away from them restricts the process's
+;;;; network access or adds a `tools/pre-execute' policy.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
