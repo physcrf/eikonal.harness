@@ -67,12 +67,11 @@ entry."
   (announced nil)
   (announcing nil)
   (published nil)
-  (detached nil)
   (appending nil)
   (detach-requested nil)
   (detach nil))
 
-(defvar *attachments* (make-hash-table :test #'eq :weakness :key)
+(defvar *attachments* (make-hash-table :test #'eq)
   "The store entry each attached session object belongs to.")
 
 ;;; ---------------------------------------------------------------------------
@@ -434,9 +433,7 @@ while another is being published."
             ;; 0.2.1-rc.3: a Store-owned session accepts writes only after its
             ;; `session/created' dispatch completed.  A detached session has no
             ;; entry and keeps writing its own log.
-            (when (and entry
-                       (or (not (session-entry-published entry))
-                           (session-entry-detached entry)))
+            (when (and entry (not (session-entry-published entry)))
               (error 'session-not-published-error :id (session-id session)))
             (when (and entry (session-entry-appending entry))
               (error 'append-reentered-error))
