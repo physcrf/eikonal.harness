@@ -220,7 +220,7 @@
                           (output-modalities nil) (context-window 65536)
                           (max-output-tokens 2048)
                           (messages t) (system-prompt-update nil)
-                          (requirement nil))
+                          (requirement nil) (badge nil))
   (append (list "id" id)
           (when name (list "name" name))
           (when input-modalities (list "input_modalities" input-modalities))
@@ -234,10 +234,57 @@
                             (list "system_prompt_update" system-prompt-update)
                             eikonal.harness.util.json:+empty-object+))))
           (when requirement
-            (list "client_requirements" (list "dsh" (list "min_version" requirement))))))
+            (list "client_requirements" (list +client-product-key+
+                                              (list "min_version" requirement))))
+          (when badge
+            (list "client_metadata"
+                  (list +client-product-key+ (list "badge" badge))))))
 
 (defun listing-body (&rest entries)
   (list "data" (coerce entries 'vector)))
+
+(test a-listed-badge-reaches-the-catalog-and-the-model-info
+  (let* ((entry (list :id "m1" :name "M"
+                      :requirement (list :kind :none)
+                      :capabilities (list :usable t
+                                          :facts (list :input-modalities #(:text)))
+                      :badge (list :kind :badge :text "New" :tone :info)))
+         (catalog (resolve-account-catalog
+                   (list :listing (list entry)
+                         :supported (list (list :id "m1"))
+                         :overrides '()
+                         :route-max-tokens 4096 :client-version "1.0.0")))
+         (model (aref (getf catalog :offered) 0)))
+    (is (equal "New" (getf (getf model :badge) :text)))
+    (is (eq :info (getf (getf model :badge) :tone)))
+    ;; The adapter-facing model info carries it too, so a selector can render it.
+    (is (equal "New" (getf (getf (eikonal.harness.llm.llm-deepseek:catalog-model-info
+                                  "deepseek" model)
+                                 :badge)
+                           :text)))))
+
+(test a-selector-badge-is-decoded-under-the-product-metadata
+  (flet ((badge-of-entry (&rest entry-args)
+           (getf (aref (getf (parse-model-listing
+                              (listing-body (apply #'entry-json entry-args)))
+                             :entries)
+                       0)
+                 :badge)))
+    ;; A literal label, with no tone declared, keeps the least emphasis.
+    (let ((badge (badge-of-entry :badge (list "text" "New"))))
+      (is (equal :badge (getf badge :kind)))
+      (is (equal "New" (getf badge :text)))
+      (is (eq :neutral (getf badge :tone))))
+    ;; Translations must include English; the tone is one of the declared values.
+    (let ((badge (badge-of-entry
+                  :badge (list "text" (list "en" "New" "de" "Neu")
+                               "tone" "success"))))
+      (is (equal :success (getf badge :tone)))
+      (is (equal '(("en" . "New") ("de" . "Neu")) (getf badge :text))))
+    ;; A malformed declaration is a diagnostic, never a reason to drop the entry.
+    (let ((badge (badge-of-entry :badge (list "text" (list "de" "Neu")))))
+      (is (equal :invalid (getf badge :kind))))
+    (is (null (badge-of-entry)))))
 
 (test a-usable-entry-carries-its-facts
   (let* ((listing (parse-model-listing

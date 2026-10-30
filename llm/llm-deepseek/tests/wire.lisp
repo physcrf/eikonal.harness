@@ -139,9 +139,13 @@
     (is (null (field (serialize-request (chat-options :messages #()
                                                       :reasoning-effort "off") '())
                      "reasoning_effort")))
-    ;; A session title never thinks.
+    ;; A session title never thinks, whether the purpose is the producer's wire
+    ;; string or the adapter-caller keyword.
     (is (string= "disabled" (field (thinking (chat-options :messages #()
                                                            :purpose :session-title))
+                                   "type")))
+    (is (string= "disabled" (field (thinking (chat-options :messages #()
+                                                           :purpose "session-title"))
                                    "type")))))
 
 (test chat-refuses-an-unsupported-effort
@@ -577,8 +581,9 @@
     (is (null (effort (messages-options :reasoning-effort "off")))
         "off disables thinking rather than stating an effort")
     (is (string= "low" (field (effort (messages-options :reasoning-effort "low")) "effort")))
-    ;; A session title never thinks.
-    (is (null (effort (messages-options :purpose :session-title))))))
+    ;; A session title never thinks, in either spelling.
+    (is (null (effort (messages-options :purpose :session-title))))
+    (is (null (effort (messages-options :purpose "session-title"))))))
 
 (test messages-refuses-an-unsupported-effort
   (is (string= "UNSUPPORTED_REASONING_EFFORT"

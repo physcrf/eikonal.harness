@@ -289,7 +289,7 @@ and the secret sent to it can never come from different generations."
           (when (getf options :session-id)
             (list "x-deepseek-harness-session-id"
                   (princ-to-string (getf options :session-id))))
-          (when (eq (getf options :purpose) :compaction)
+          (when (purpose-named-p options "compaction")
             (list "x-deepseek-harness-compact" "1"))))
 
 (defun %chat-image-options (representation request-images resolve-access

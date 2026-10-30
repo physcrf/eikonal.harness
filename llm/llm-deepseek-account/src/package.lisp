@@ -18,7 +18,8 @@
    #:layered #:listed #:gate-of
    #:resolve-account-catalog
    #:+listed-modalities+ #:+listing-timeout-code+
-   #:requirement-of #:capabilities-of #:parse-model-listing
+   #:requirement-of #:capabilities-of #:badge-of #:parse-model-listing
+   #:+client-product-key+ #:+max-badge-text-length+
    #:+provider-route+ #:+token-header+
    #:+account-quota-exceeded-code+ #:+account-token-invalid-code+
    #:refuse-model #:sign-in-required-error #:authentication #:map-request-error

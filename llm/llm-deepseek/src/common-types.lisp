@@ -91,6 +91,14 @@ capacity is used instead."
 Absence falls back to the profile's MAX-TOKENS."
   (getf model :max-tokens))
 
+(defun catalog-model-badge (model)
+  "MODEL's selector badge, or NIL when it advertises none.
+
+The value is `(:KIND :BADGE :TEXT TEXT :TONE TONE)': TEXT is one label or an alist
+of language id to label, and TONE is one of `:NEUTRAL', `:INFO', `:SUCCESS', or
+`:WARNING'.  Only a usable declaration reaches a catalog entry."
+  (getf model :badge))
+
 (defun catalog-model-input-modalities (model)
   "The request modalities MODEL accepts, as a vector of keywords.
 
@@ -321,3 +329,21 @@ the provider's own failure escape.")
   (:method ((store t) ref target)
     (declare (ignore ref target))
     (error 'attachment-store-read-error :store store)))
+
+;;; The request purpose
+;;; ---------------------------------------------------------------------------
+
+(defun purpose-named-p (options name)
+  "Whether OPTIONS' :PURPOSE names NAME, accepting either spelling.
+
+Upstream the purpose is an open string vocabulary and the adapter compares it to
+the literal `\"compaction\"' or `\"session-title\"'.  Producers in this port follow
+that and pass the wire string, while adapter callers (tests, plugins) name a
+purpose with a keyword.  Comparing case-insensitively keeps both spellings
+working, and comparing by name rather than by interning either side keeps the
+vocabulary open."
+  (let ((purpose (getf options :purpose)))
+    (typecase purpose
+      (string (string-equal purpose name))
+      (symbol (string-equal (symbol-name purpose) name))
+      (t nil))))

@@ -112,6 +112,16 @@
     (is (string= "1" (http-header-value (getf (last-request) :headers)
                                         "x-deepseek-harness-compact")))))
 
+(test chat-adapter-reports-a-compaction-given-the-wire-string
+  ;; Producers follow the original and send the string; the keyword above is the
+  ;; adapter-caller spelling.  Both must mark the request as a compaction.
+  (setf *requests* '())
+  (let ((adapter (make-chat-completions-adapter
+                  (chat-options-for (fake-transport :body (chat-stream-body))))))
+    (eikonal.harness.llm.llm:adapter-stream adapter (call-options :purpose "compaction"))
+    (is (string= "1" (http-header-value (getf (last-request) :headers)
+                                        "x-deepseek-harness-compact")))))
+
 (test chat-adapter-maps-a-non-success-response
   (let ((adapter (make-chat-completions-adapter
                   (chat-options-for

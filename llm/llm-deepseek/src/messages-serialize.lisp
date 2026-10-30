@@ -289,7 +289,7 @@ instead of inline bytes, and every retained image must have one."
       (dolist (message messages)
         (setf message (%set-wire-field message "content"
                                        (coerce (%wire-field message "content") 'vector))))
-      (let* ((effort (if (eq (getf options :purpose) :session-title)
+      (let* ((effort (if (purpose-named-p options "session-title")
                          "off"
                          (or (getf options :reasoning-effort)
                              (request-defaults-reasoning-effort defaults)

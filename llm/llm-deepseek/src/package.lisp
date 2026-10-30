@@ -64,6 +64,7 @@
    #:catalog-model-context-window
    #:catalog-model-max-tokens
    #:catalog-model-input-modalities
+   #:catalog-model-badge
    #:catalog-model-image-pixel-budget
    #:catalog-model-image-max-bytes
    #:catalog-model-system-prompt-update

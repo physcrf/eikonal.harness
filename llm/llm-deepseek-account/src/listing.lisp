@@ -13,6 +13,18 @@
 
 (in-package #:eikonal.harness.llm.llm-deepseek-account)
 
+(defparameter +client-product-key+ "deepseek-harness"
+  "The product token a listing keys this client's requirements and metadata under.
+
+Upstream spells it `APP_IDENTITY.product', and both the wire and its fixtures use
+that string; the short `dsh' form is not a key the account listing answers for.")
+
+(defparameter +max-badge-text-length+ 12
+  "The longest selector badge label a listing may declare, in characters.")
+
+(defparameter +badge-tones+ '("neutral" "info" "success" "warning")
+  "The tones a selector badge may declare; an unknown one keeps the least emphasis.")
+
 (defparameter +listed-modalities+ '(:text :image)
   "The modalities this build sends, in the listing's vocabulary.")
 
@@ -58,7 +70,7 @@ present: `{}' is a declared capability object with nothing in it."
       ((null declared) (list :kind :none))
       ((null (%fields-of declared)) (list :kind :invalid))
       (t
-       (let ((own (%fields-of (%js-get (%fields-of declared) "dsh"))))
+       (let ((own (%fields-of (%js-get (%fields-of declared) +client-product-key+))))
          (cond
            ((null own) (list :kind :invalid))
            ((null (%js-get own "min_version")) (list :kind :none))
@@ -104,6 +116,90 @@ present: `{}' is a declared capability object with nothing in it."
                                              :in-history
                                              :leading-only)))))))))))
 
+(defun %visible-badge-text (value)
+  "VALUE as a trimmed badge label of at most the declared length, or NIL.
+
+A label is one visible line: blank, control, and over-long text is refused rather
+than truncated, because a truncated label reads as a different fact."
+  (when (stringp value)
+    (let ((text (string-trim '(#\Space #\Tab #\Newline #\Return) value)))
+      (when (and (plusp (length text))
+                 (<= (length text) +max-badge-text-length+)
+                 (every (lambda (character)
+                          (let ((code (char-code character)))
+                            (and (>= code 32) (/= code 127))))
+                        text))
+        text))))
+
+(defun %language-id-p (value)
+  "Whether VALUE looks like a lowercase language id, `en' or `pt-BR'-shaped."
+  (and (stringp value)
+       (plusp (length value))
+       (let ((primary (subseq value 0 (or (position #\- value) (length value)))))
+         (and (>= (length primary) 2)
+              (<= (length primary) 3)
+              (every #'lower-case-p primary)))))
+
+(defun %localized-badge-text (value)
+  "VALUE as a literal label or an alist of language id to label, or NIL.
+
+An object declares translations and must include `en'; a single invalid variant
+invalidates the whole declaration, which is what the original does."
+  (cond
+    ((stringp value) (%visible-badge-text value))
+    ((consp (%fields-of value))
+     (let ((pairs '())
+           (valid t))
+       (loop for (language text) on (%fields-of value) by #'cddr
+             do (let ((label (and (%language-id-p language)
+                                  (%visible-badge-text text))))
+                  (if label
+                      (push (cons language label) pairs)
+                      (setf valid nil))))
+       (when (and valid (assoc "en" pairs :test #'string=))
+         (nreverse pairs))))
+    (t nil)))
+
+(defun badge-of (entry)
+  "ENTRY's selector badge under this product's metadata key, or NIL.
+
+Answers `(:kind :badge :text TEXT :tone TONE)' when the entry declares a usable
+label, `(:kind :invalid :reason TEXT)' when the declaration is malformed, and NIL
+when it declares none.  A malformed badge never hides the model: the entry keeps
+its id, name, and requirement, which is what the original's invalid shape means."
+  (let* ((metadata (%js-get entry "client_metadata")))
+    (when (null metadata)
+      (return-from badge-of nil))
+    (unless (%fields-of metadata)
+      (return-from badge-of (list :kind :invalid
+                                  :reason "client_metadata is not an object")))
+    (let* ((declared-product (%js-get (%fields-of metadata) +client-product-key+)))
+      (when (null declared-product)
+        (return-from badge-of nil))
+      (let ((own (%fields-of declared-product)))
+        (unless own
+          (return-from badge-of
+            (list :kind :invalid
+                  :reason "metadata for this product is not an object")))
+        (let* ((declared-badge (%js-get own "badge")))
+          (when (null declared-badge)
+            (return-from badge-of nil))
+          (let ((badge-fields (%fields-of declared-badge)))
+            (unless badge-fields
+              (return-from badge-of
+                (list :kind :invalid :reason "badge is not an object")))
+            (let ((text (%localized-badge-text (%js-get badge-fields "text"))))
+              (unless text
+                (return-from badge-of
+                  (list :kind :invalid
+                        :reason "badge.text is not a visible label of at most the declared length")))
+              (let ((tone (%js-get badge-fields "tone")))
+                (list :kind :badge
+                      :text text
+                      :tone (if (member tone +badge-tones+ :test #'equal)
+                                (intern (string-upcase tone) :keyword)
+                                :neutral))))))))))
+
 (defun parse-model-listing (body)
   "BODY decoded entry by entry, in listing order.
 
@@ -130,7 +226,9 @@ Answers `(:entries #(ENTRY …) :skipped N)'.  Signals `llm-error' with
                             (when (and (stringp name) (plusp (length name)))
                               (list :name name)))
                           (list :requirement (requirement-of entry)
-                                :capabilities (capabilities-of entry)))
+                                :capabilities (capabilities-of entry))
+                          (let ((badge (badge-of entry)))
+                            (when badge (list :badge badge))))
                   entries))))
       (when (null entries)
         (error 'eikonal.harness.llm.llm:llm-error

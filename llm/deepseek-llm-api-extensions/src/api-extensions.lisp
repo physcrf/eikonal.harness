@@ -10,7 +10,7 @@
 ;;;;
 ;;;; Shapes, which TYPES.TS upstream declares:
 ;;;;
-;;;;   request   (:body PLIST [:session-id "…"] [:purpose :compaction]
+;;;;   request   (:body PLIST [:session-id "…"] [:purpose "compaction"]
 ;;;;              :signal ABORT-SIGNAL)
 ;;;;   answer    (:value JSON [:accept FUNCTION])
 ;;;;   result    (:fields PLIST :accept FUNCTION)
@@ -121,8 +121,10 @@ original's callers ask."
 (defun api-extension-request-purpose (request)
   "The auxiliary request classification REQUEST carries, or NIL.
 
-The value is :COMPACTION or :SESSION-TITLE, the original's closed union spelled
-as a keyword."
+Upstream declares `purpose?: string', an open vocabulary; the shipped producers
+send the wire spellings `\"compaction\"' and `\"session-title\"'.  A keyword is
+also accepted for callers that name a purpose that way.  Consumers should compare
+by name rather than by representation."
   (getf request :purpose))
 
 (defun api-extension-request-signal (request)

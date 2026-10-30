@@ -69,7 +69,7 @@ should hear about it."
 `off` never reaches the wire as an effort: it means thinking is disabled, which
 is a different field.  The result carries :THINKING and, when the effort is one
 of the three enabled levels, :REASONING-EFFORT."
-  (when (eq (getf options :purpose) :session-title)
+  (when (purpose-named-p options "session-title")
     (return-from %resolve-thinking (list :thinking "disabled")))
   (let* ((requested (getf options :reasoning-effort))
          (effort (if (null requested)

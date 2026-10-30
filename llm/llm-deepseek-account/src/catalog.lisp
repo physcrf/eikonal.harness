@@ -124,6 +124,11 @@ listing states where the prompt belongs for this model."
                        (list :max-tokens (min route-max-tokens (getf facts :max-output-tokens))))
                      (when (equal (getf facts :system-prompt-update) :in-history)
                        (list :system-prompt-update :in-history))
+                     ;; A usable selector badge rides the catalog entry to the
+                     ;; model info; an invalid declaration is a diagnostic, not a
+                     ;; field, and never hides the model.
+                     (when (equal :badge (getf (getf entry :badge) :kind))
+                       (list :badge (getf entry :badge)))
                      (list :input-modalities (getf facts :input-modalities))))))
 
 (defun gate-of (entry known client-version problems-cell)

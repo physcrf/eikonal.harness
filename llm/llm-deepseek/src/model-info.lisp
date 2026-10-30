@@ -45,7 +45,9 @@
           (when (catalog-model-description model)
             (list :description (catalog-model-description model)))
           (list :input-modalities
-                (or (catalog-model-input-modalities model) #(:text)))))
+                (or (catalog-model-input-modalities model) #(:text)))
+          (when (catalog-model-badge model)
+            (list :badge (catalog-model-badge model)))))
 
 (defun model-info (connection provider model)
   "Resolve MODEL's effective capabilities against one configuration generation.
