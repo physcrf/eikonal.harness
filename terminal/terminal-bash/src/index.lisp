@@ -103,12 +103,9 @@ open would otherwise be able to do so after a reload."
                  (eq (event-type event) :sandbox/mode))
       (return-from %fence-dispatch nil))
     (let* ((ctx (sandbox-mode-fence-state-ctx state))
-           (projections (cordis:context-get ctx +session-projections-service-name+))
            (policy (cordis:context-get ctx +sandbox-policy-service-name+))
            (terminals (cordis:context-get ctx +terminals-service-name+))
-           (folded (and projections
-                        (session-projection-registry-state-of
-                         projections session +sandbox-mode-projection-key+)))
+           (folded (and policy (sandbox-policy-override-of policy session)))
            (current (or folded (and policy (sandbox-policy-default-mode policy))))
            (next (getf (event-data event) :mode)))
       (when (and (not (eq next current))

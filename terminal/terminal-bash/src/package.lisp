@@ -78,6 +78,7 @@
                 #:sandbox-confine)
   (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
+                #:sandbox-policy-override-of
                 #:sandbox-policy-resolve
                 #:sandbox-policy-default-mode)
   (:import-from #:eikonal.harness.session.session-projection

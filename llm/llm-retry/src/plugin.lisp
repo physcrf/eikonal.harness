@@ -175,17 +175,16 @@ checkpoint still does.")
 ;;; The decision environment
 ;;; ---------------------------------------------------------------------------
 
-(defun %environment (ctx registry session lifetime)
+(defun %environment (ctx handle session lifetime)
   "The ENVIRONMENT RECOVER-REQUEST-ERROR reads, over one request's own SESSION.
 
-REGISTRY is the projection registry the retry count is read from, CTX the plugin
+HANDLE is the retained projection reader the retry count is read through, CTX the plugin
 context whose logger carries a delegated-recovery warning, and LIFETIME the
 plugin's abort signal.  Every operation is built per request because the session
 is what the append and the state read are bound to."
   (list :state-of (lambda (key)
                     (%state-entry
-                     (session-projection-registry-state-of
-                      registry session +llm-retry-projection-key+)
+                     (projection-handle-state-of handle session)
                      key))
         :append (lambda (name data) (session-append session name data))
         :delay #'%cancellable-delay
@@ -193,7 +192,7 @@ is what the append and the state read are bound to."
                 (apply #'logger-warn (context-logger ctx) control arguments))
         :lifetime lifetime))
 
-(defun %recover (ctx registry lifetime payload next)
+(defun %recover (ctx handle lifetime payload next)
   "Recover one failed request attempt, or answer NIL when the plugin is gone.
 
 Answers what RECOVER-REQUEST-ERROR answers: NIL when a wait did not complete, the
@@ -204,7 +203,7 @@ is upstream's guard against a callback captured before disposal."
   (if (eikonal.harness.util.timeout:abort-signal-aborted-p lifetime)
       nil
       (recover-request-error
-       (%environment ctx registry (agent-session (getf payload :agent)) lifetime)
+       (%environment ctx handle (agent-session (getf payload :agent)) lifetime)
        payload next)))
 
 ;;; ---------------------------------------------------------------------------
@@ -256,11 +255,13 @@ fiber, so unloading it withdraws both, and the lifetime signal it aborts is what
 stops a wait that is running or a callback the waterfall captured before disposal."
   (declare (ignore config))
   (let ((registry (context-get ctx +session-projections-service-name+))
-        (lifetime (eikonal.harness.util.timeout:make-abort-signal)))
-    (session-projection-registry-register registry ctx +llm-retry-projection-definition+)
+        (lifetime (eikonal.harness.util.timeout:make-abort-signal))
+        (handle nil))
+    (setf handle
+          (session-projection-registry-register registry ctx +llm-retry-projection-definition+))
     (context-on ctx 'agent/request-error
                 (lambda (payload next)
-                  (%recover ctx registry lifetime payload next)))
+                  (%recover ctx handle lifetime payload next)))
     (context-effect ctx
                     (lambda ()
                       (lambda ()

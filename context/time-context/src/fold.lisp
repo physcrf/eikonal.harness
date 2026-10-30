@@ -163,7 +163,7 @@ conversion itself: a JSON object becomes a state, anything else the empty one."
     (+ (* 1000 (get-universal-time))
        (floor (* 1000 (mod real units)) units))))
 
-(defun %time-context-decision (projections zone refresh payload next)
+(defun %time-context-decision (handle zone refresh payload next)
   "The pre-step decision one eligible step produces."
   (let* ((agent (getf payload :agent))
          (turn (getf payload :turn))
@@ -176,9 +176,8 @@ conversion itself: a JSON object becomes a state, anything else the empty one."
         (let* ((session (and agent (eikonal.harness.core.agent:agent-session agent)))
                (state (if session
                           (json->state
-                           (nth-value 0
-                                      (eikonal.harness.session.session-projection:session-projection-registry-state-of
-                                       projections session "timeContext")))
+                           (eikonal.harness.session.session-projection:projection-handle-state-of
+                            handle session))
                           (make-time-context-state)))
                (now (%now-ms)))
           (if (not (should-inject-p state now refresh))
@@ -202,10 +201,11 @@ CONFIG is `(:time-zone NAME :refresh-interval-ms N)'; an omitted zone is UTC."
         (projections (cordis:context-get
                       ctx
                       eikonal.harness.session.session-projection:+session-projections-service-name+)))
-    (eikonal.harness.session.session-projection:session-projection-registry-register
-     projections ctx (time-context-projection-definition))
-    (cordis:context-on
-     ctx 'agent/pre-step
-     (lambda (payload next)
-       (%time-context-decision projections zone refresh payload next)))
+    (let ((handle
+            (eikonal.harness.session.session-projection:session-projection-registry-register
+             projections ctx (time-context-projection-definition))))
+      (cordis:context-on
+       ctx 'agent/pre-step
+       (lambda (payload next)
+         (%time-context-decision handle zone refresh payload next))))
     nil))
