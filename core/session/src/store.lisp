@@ -496,9 +496,11 @@ a live session object or its id, and BOUNDARY an inclusive source sequence numbe
 forks an empty child.  CHILD-SESSION-ID names the child; omitted, the store mints
 one.
 
-The child is seeded, records the source as its parent, and inherits the source's
-working directory; its seed is a detached copy, so mutating either side cannot
-reach the other."
+The child is seeded, inherits the source's working directory, and runs as an
+independent session: 0.2.1-rc.3 stopped recording the source as its parent, so a
+plain fork is no longer described as a subagent by the consumers that read
+`parentSession'.  Its seed is a detached copy, so mutating either side cannot reach
+the other."
   (when (and child-session-id (session-store-get store child-session-id))
     (error 'session-fork-error
            :message (format nil "session ~s already exists" child-session-id)
@@ -511,5 +513,4 @@ reach the other."
      (list :seed seed
            :inherited-event-count (length seed)
            :meta (append (when cwd (list :cwd cwd))
-                         (list :parent-session (session-id live-source)
-                               :is-seeded t))))))
+                         (list :is-seeded t))))))

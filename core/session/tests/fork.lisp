@@ -19,7 +19,9 @@
         (is (equalp (vector) (inherited-events child)))
         (is (equal "empty-child" (session-header-id (session-header child))))
         (is (equal "/workspace" (session-header-cwd (session-header child))))
-        (is (equal "empty-parent" (session-header-parent-session (session-header child))))
+        ;; A plain fork is independent: 0.2.1-rc.3 stopped recording the source
+        ;; as its parent, so parent-based consumers no longer call it a subagent.
+        (is (null (session-header-parent-session (session-header child))))
         (is (eq t (session-header-is-seeded-p (session-header child))))
         (is (eql 0 (session-inherited-event-count child)))))))
 
@@ -50,7 +52,7 @@
                          :text)))
         (is (equal "child" (session-header-id (session-header child))))
         (is (equal "/workspace" (session-header-cwd (session-header child))))
-        (is (equal "parent" (session-header-parent-session (session-header child))))
+        (is (null (session-header-parent-session (session-header child))))
         (is (eq t (session-header-is-seeded-p (session-header child))))
         (is (eql (session-next-seq source) (session-inherited-event-count child)))))))
 
