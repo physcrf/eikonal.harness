@@ -35,6 +35,7 @@
    #:ptc-runtime
    #:ptc-runtime-language
    #:ptc-runtime-program-format
+   #:ptc-runtime-retains-state
    #:ptc-runtime-isolation
    #:ptc-runtime-execution-instructions
    #:ptc-runtime-sandbox-mode

@@ -207,16 +207,31 @@ still unbound there.  An explicit :NAME is left alone."
 
 (defgeneric ptc-runtime-program-format (runtime)
   (:documentation
-   "Whether RUNTIME evaluates a program as a function body or in a REPL.
+   "Whether RUNTIME evaluates a program as a function body, a REPL, or a script.
 
 `:FUNCTION-BODY' means the program may `return` a result and is type-stripped;
-`:REPL' means it is evaluated as a program and prints its output.  The value
-selects the model-facing syntax contract and the `run_code` schema flavor, so a
-runtime whose evaluation differs MUST override this reader rather than let the
-model be told about a `return` position it does not have.")
+`:REPL' means it is evaluated as a program and prints its output; `:SCRIPT' means
+it is evaluated as a sequence of statements with top-level await and no `return'
+position.  The value selects the model-facing syntax contract and the `run_code`
+schema flavor, so a runtime whose evaluation differs MUST override this reader
+rather than let the model be told about a `return` position it does not have.")
   (:method ((runtime t))
     (declare (ignore runtime))
     :function-body))
+
+(defgeneric ptc-runtime-retains-state (runtime)
+  (:documentation
+   "Whether RUNTIME keeps memory between one program and the next.
+
+The base answer is NIL: a per-call runtime starts each program clean.  A provider
+that keeps state for the state owner overrides this and continues to implement
+RELEASE, which is what the original's `retainsState' getter plus `release(owner)'
+pair states.  Consumers ask this reader instead of inferring retention from
+`PROGRAM-FORMAT', because `:REPL' and `:SCRIPT' do not by themselves say whether
+the backend keeps memory.")
+  (:method ((runtime t))
+    (declare (ignore runtime))
+    nil))
 
 (defgeneric ptc-runtime-language (runtime)
   (:documentation

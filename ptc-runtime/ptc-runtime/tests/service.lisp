@@ -68,6 +68,9 @@ the registration test pins.")
       (is (typep runtime 'stub-runtime))
       (is (string= "typescript" (ptc-runtime-language runtime)))
       (is (string= "in-process-stub" (ptc-runtime-isolation runtime)))
+      ;; The base answers: function-body syntax, and no memory kept between runs.
+      (is (eq :function-body (ptc-runtime-program-format runtime)))
+      (is (null (ptc-runtime-retains-state runtime)))
       ;; the base class's default: a provider with no confinement support
       (is (null (ptc-runtime-sandbox-mode runtime)))
       (let ((result (ptc-runtime-run
