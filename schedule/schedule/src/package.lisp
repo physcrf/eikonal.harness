@@ -16,6 +16,17 @@
    #:parse-offset-instant
    #:parse-rrule
    #:normalize-timing
+   #:make-host-task
+   #:edit-host-task
+   #:host-task-active-p
+   #:host-task-revision
+   #:schedule-store-list
+   #:schedule-store-get
+   #:schedule-store-put
+   #:schedule-store-delete
+   #:make-memory-schedule-store
+   #:+schedule-targets+
+   #:+schedule-statuses+
    #:timing-first-target
    #:timing-recurring-p
    #:rrule-next-occurrence

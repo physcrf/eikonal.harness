@@ -65,14 +65,14 @@ schedule-store-delete (store id)         -> boolean
 - 测试：UTC/`+08:00` 的每日/每周/每月、INTERVAL、BYDAY、COUNT、UNTIL、非法串、IANA 拒绝。
 - 落地：`schedule/schedule/src/rrule.lisp`（`parse-rrule`、`rrule-next-occurrence`），`runtime.lisp` 认 `:kind :rrule`；tests/rrule.lisp 11 组用例。
 
-### 阶段 B：宿主 store 与 `target`（进行中：timing 层已完成）
+### 阶段 B：宿主 store 与 `target`——**已完成（2026-10-30）**
 
 - 任务记录改为 `(:id :title :prompt :timing :target :status :created-at :updated-at :revision …)`；`status` 用 `:active|:paused|:ended`。
 - 内存 store（阶段 B 的实现），`list` 分页与排序（沿用 `service.lisp:list-order` 的口径）。
 - `target`：`this_session`（创建者 session-id）、`new_once`、`new`；投递收件人写入 receipt 的 `targetSessionId`。
 - 测试：跨 session 可见、分页边界、`paused/ended` 过滤、`target` 三种投递收件人、revision 冲突。
 - 已完成的第一步（`timing.lisp`）：`normalize-timing` 校验七种 `timing`，`timing-first-target` 复用 v1 record 构建器算第一次触发（rrule 走 `rrule-next-occurrence`），`timing-recurring-p`。
-- 仍待：任务记录形状（`id/title/prompt/timing/target/status/revision`）、store 泛型 + 内存实现、`target` 校验。
+- 落地：`schedule/schedule/src/host-task.lisp`（`make-host-task`、`edit-host-task` 带 revision 冲突、`+schedule-targets+`/`+schedule-statuses+`，store 泛型 `schedule-store-*` 与内存实现 `make-memory-schedule-store`）；6 组测试。
 
 ### 阶段 C：服务与工具面
 
