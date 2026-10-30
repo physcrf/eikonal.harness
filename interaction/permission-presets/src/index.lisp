@@ -637,8 +637,12 @@ service."
       :apply #'%apply-permission-event
       :wire-view-schema +permission-selection-schema+
       :wire-view (lambda (state) (list :current-value (%derive service state)))))
-    (cordis:context-on ctx 'session/created
-                       (lambda (session) (%pin-initial-permission service session)))
+    ;; 0.2.1-rc.3 pins the defaults when the AGENT is created: a creation listener
+    ;; cannot write the session, and the defaults are an agent fact.
+    (cordis:context-on ctx 'agent/created
+                       (lambda (payload)
+                         (%pin-initial-permission service
+                                                  (agent-session (getf payload :agent)))))
     (dolist (session (session-store-list (%ctx-service service +sessions-service-name+)))
       (%pin-initial-permission service session))
     (%install-command service ctx))

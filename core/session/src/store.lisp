@@ -226,7 +226,9 @@ announcement already began, including a reentrant call from a creation listener.
                               (session-entry-carrier entry) 'session/created
                               (list session)))
              (funcall callback session)))
-      (setf (session-entry-announcing entry) nil)
+      (setf (session-entry-announcing entry) nil
+            ;; Publication completes only after every creation listener returned.
+            (session-entry-published entry) t)
       (when (and (session-entry-detach-requested entry)
                  (not (session-entry-appending entry)))
         (funcall (session-entry-detach entry))))))

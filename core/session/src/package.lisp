@@ -283,6 +283,8 @@
    #:event-payload-not-serializable-error
    #:event-payload-not-serializable-error-type
    #:event-payload-not-serializable-error-part
+   #:session-not-published-error
+   #:session-not-published-error-id
    #:append-reentered-error
 
    ;; one event's payload

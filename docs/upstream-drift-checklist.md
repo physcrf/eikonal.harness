@@ -21,8 +21,8 @@
 
 | 结论 | 条数 | 条目 |
 |---|---|---|
-| **必改** | 6 | `ptc-caller-cancellation`、`llm-request-purpose-declarations`、`schedule-agent-tools`、`schedule-remote-host-tasks`、`session-store-writes`、`auto-review-user-sources` |
-| **部分覆盖** | 6 | bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`session-projection-handles`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
+| **必改** | 5 | `ptc-caller-cancellation`、`llm-request-purpose-declarations`、`schedule-agent-tools`、`schedule-remote-host-tasks`、`auto-review-user-sources` |
+| **部分覆盖** | 7 | `session-store-writes`（门禁与顺序已完成，见 §11；失败简历与离店写权未做）、bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`session-projection-handles`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
 | **已覆盖** | 9 | `apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
 | **不适用** | 24 | 客户端 UI 5、CUA 5、pi-ai 3、SDK 2、会话 2、Web/平台 5、其它 2（角标、Forge），逐条理由见 §9 |
 
@@ -53,7 +53,7 @@
 
 | 条目 | 结论 | 上游要求 | 移植现状（证据） | 工作量 |
 |---|---|---|---|---|
-| `session-store-writes` | 必改 | Store 实例只在 `enter` 且 `session/created` 分发完成后可写；创建监听器不能写；setup 在 `session/created` 之后；期间 `agents.get` 为 undefined；setup 失败保留历史、同 id 须 resume；权限默认值在 `agent/created` | `session-append` 只挡重入，不读 announced/detached（`core/session/src/index.lisp:425-433`），store 的 `enter`/`announce` 也无写门禁（`core/session/src/store.lisp:160-232`）；顺序是 enter → agent-enter → announce → agent-announce（`core/agent-loop/src/index.lisp:706-718`），setup 在其后跑（`:850-855`），所以 setup 早于 `session/created`、期间 registry 已含该 agent；失败无持久残留、同 id 可重建（`:740-742`、`:754-756`）；`permission-presets` 反而在 `session/created` 里 pin 权限（`interaction/permission-presets/src/index.lisp:640-641`），依赖的正是上游禁止的写法 | L |
+| `session-store-writes` | 部分覆盖 | Store 实例只在 `enter` 且 `session/created` 分发完成后可写；创建监听器不能写；setup 在 `session/created` 之后；期间 `agents.get` 为 undefined；setup 失败保留历史、同 id 须 resume；权限默认值在 `agent/created` | 已完成（§11）：新增 `session-not-published-error` 与 entry 的 `published` 状态，追加只允许在发布后；发布拆成「会话阶段 → setup → 代理阶段」，`session/created` 期间 `agents.get` 为空、setup 在 created 之后、`agent/created` 在 setup 之后；权限默认值改为 `agent/created` 钉住，permission-presets 的夹具与 21 处建会话改为「创建后发 agent/created」。**未做**：setup 失败后保留已写历史并要求 `resume`（当前仍解散、同 id 可重建）；离开 Store 之后仍拒绝写（当前 detach 后回到独立会话可写） | L（剩失败语义） |
 | `session-projection-handles` | 部分覆盖 | register 返句柄、registry.stateOf 弃用、owner 释放、消费方改经 agents | 句柄已对齐：`register` 返 `projection-handle`（`session/session-projection/src/index.lisp:296-362`），含 `state-of`/`dispose`；但注册表 `state-of` 仍在（`:384-398`）且仍有调用方（如 `deliverables/tool-present/src/index.lisp:223`、`context/agent-instructions/src/index.lisp:291`、`terminal/terminal-bash/src/index.lisp:110`），`log.md:669-671` 自认还有 6 个包按 turnBoundary 键读；mods 桥接仍数 `turn/start`（`experimental/claude-code-mods/src/host-session.lisp:15-18`） | M |
 | `new-session-blank-reuse` | 不适用 | 复用工作区空白 Session | 规则住在 `uiWorkspace.startSession` 一类 Host/Web 面，移植没有（全仓无 `startSession`/`openWorkspace`；`workspace/workspace/src/entity.lisp:23-77` 只有记录列表） | —（移植 Host 控制器时 M） |
 | `independent-session-forks` | 已覆盖 | 普通 fork 省略 `parentSession`，不再算子代理 | `session-store-fork` 不再写 `:parent-session`，只保留 `:cwd` 与 `:is-seeded`（`core/session/src/store.lisp:490-515`）；子代理侧的自有记录不变（`subagent/subagent/src/child-agent.lisp:224-238`）；旧 reader 的 V4 告警仍在（`session/session-format-v3-to-v4/src/migration.lisp:293-298`），fork 用例改为断言无父（`core/session/tests/fork.lisp`） | —（已完成） |
@@ -193,6 +193,7 @@
 | 2026-10-30 | `model-listing-refresh` 的通知契约（§4） | `account-model-catalog` 增加 `:changed` 回调：成功发布新列表后调用，失败与被代际丢弃的加载不调用；导出 `account-model-catalog-changed` 与 `-listing`。宿主事件（`llm/models-updated`）仍属未移植的账号服务 | account 120 checks，0 失败；新增用例覆盖成功回调、失败不回调、被撤销的加载不回调 |
 | 2026-10-30 | `session-store-writes` 试做与回退（§12） | 加「Store 会话发布后才可追加」门禁（`session-entry-published`，`session/created` 分发完成后置真）并把权限钉住迁到 `agent/created`；验证后**回退**，未提交 | core/session 1224 checks 通过；permission-presets 11 个用例、agent-loop 1 个恢复用例失败——证明必须与 setup 顺序重排和夹具迁移同批做 |
 | 2026-10-30 | `session-store-writes` 顺序拆分的试做与回退（§12） | 第二次尝试：把 publish 拆成「enter+announce 会话」与「enter+announce 代理」两阶段，setup 夹在中间（对齐上游 appendUnstored→enter→announce→setup→commit→agents.enter→agents.announce）；未提交，已回退 | 拆分后 agent-loop 2430 checks、8 例失败，均为旧顺序契约测试；回退后 2436 checks 全绿。结论：必须与测试重写、permission 夹具迁移同批完成 |
+| 2026-10-30 | `session-store-writes` 主体（§3） | 发布拆两阶段（enter+announce 会话 → setup → enter+announce 代理）；新增 `published` 门禁与 `session-not-published-error`；权限默认值迁到 `agent/created`；permission-presets 测试改为创建后发事件、agent-loop 生命周期契约测试按新顺序重写（含恢复会话先 announce） | session 1224、permission-presets 121、agent-loop 2438、boot 三套（standard/minimal/turn）、tools/tool-fs/mcp/plan/presentation/tool-bash/tool-web 全绿；未做「失败保留+resume」与「离店后拒写」 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 
@@ -211,7 +212,7 @@ sbcl --non-interactive --load ~/.quicklisp/setup.lisp \
 
 | 条目 | 级别 | 缺什么 | 动工前需要先决定 |
 |---|---|---|---|
-| `session-store-writes` | L | 写门禁三态、setup/`session/created` 顺序、失败残留与 `resume`；牵 `interaction/permission-presets`（它现在依赖被禁止的写法） | **已试做并两次回退（2026-10-30）**：① 门禁 + 权限改 `agent/created`：session 全绿，但 permission-presets 11 例夹具依赖创建即钉住、agent-loop 1 例恢复会话在 publish 前追加；② 把发布拆成「会话阶段 + setup + 代理阶段」（对齐上游顺序）：agent-loop 8 例失败，全部是**契约测试**仍按旧顺序写（`a-rejecting-setup-publishes-nothing…`、`a-reentrant-session-created-teardown…`、`an-agent-loop-unload-during-setup…`、`an-owner-unload-during-setup…`、`keeps-both-objects-unpublished…`），另两例在 `session/created` 期间读 `agents.get`。下一步必须同批：拆发布两阶段 + 门禁 + 权限迁移 + 重写这 8 例测试与 permission-presets 夹具（给测试发 `agent/created` 事件）|
+| `session-store-writes` | L（剩尾巴） | setup 失败后的历史保留与 `resume` 语义；离开 Store 之后的写权（当前 detach 后变回独立会话可写）；权限消费方的 `agents` 依赖声明 | 先定失败语义：失败后保留 Store 条目还是保留持久化历史、谁负责把同 id 建库转成 resume；再补 detach 后的写门禁（entry 需保留标记或 tombstone） |
 | `schedule-agent-tools` + `schedule-remote-host-tasks` | L | 宿主级 service、`timing` 类型化、`list/catalog/view/history/run`、存储 v2（v2 写入后 v1 拒开） | 服务层归属与存储迁移策略（先写一页边界说明再改代码） |
 | `apply_patch` / fs-patch | L | fsio 的 remove/rename 原语、`fs/delete-intent` 守卫、Codex 补丁解析器、`tool-fs` 的工具面 | 先补 seam 再写 parser；`apply_patch` 保持 opt-in（与上游 HEAD 一致） |
 | `auto-review-user-sources` | L（实际） | 拦截器、请求装配、审批策略接线整体未移植；`review.lisp` 不在系统里 | 这块要不要做，取决于 auto-review 是否列入计划 |

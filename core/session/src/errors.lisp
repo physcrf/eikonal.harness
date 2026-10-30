@@ -571,6 +571,20 @@ because the two refusals differ only there.")
                      (event-payload-not-serializable-error-type condition)
                      (event-payload-not-serializable-error-part condition)))))
 
+(define-condition session-not-published-error (session-error)
+  ((id :initarg :id :reader session-not-published-error-id))
+  (:default-initargs :code :session-not-published)
+  (:documentation
+   "A Store-owned session was written before its `session/created' dispatch
+completed.
+
+Publication is the boundary: a creation listener runs while the entry exists but
+is not yet published, and an append there would enter the log before every other
+listener has seen the session.")
+  (:report (lambda (condition stream)
+             (format stream "session ~s cannot be appended before it is published"
+                     (session-not-published-error-id condition)))))
+
 (define-condition append-reentered-error (session-error)
   ()
   (:default-initargs :code :append-reentered)

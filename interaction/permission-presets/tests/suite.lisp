@@ -136,6 +136,20 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
     (error () nil)))
 
 (defun store-of (ctx) (context-get ctx +sessions-service-name+))
+
+(defun create-and-announce (ctx id &optional options)
+  "Create ID in CTX's store, then announce the agent that carries it.
+
+0.2.1-rc.3 pins the new-session permission defaults when the AGENT is created, so a
+case that only created a session would never reach the pin.  The event is emitted
+directly because these cases need no live registry entry."
+  (let ((session (session-store-create (store-of ctx) ctx id options)))
+    (cordis:context-emit ctx 'agent/created
+                         (list :agent (make-instance 'recording-agent
+                                                     :id id :session session
+                                                     :inbox nil :ctx nil)
+                               :source :startup))
+    session))
 (defun registry-of (ctx) (context-get ctx +session-projections-service-name+))
 
 (defun mount-auto (ctx &optional (admit (lambda () nil)))
@@ -467,7 +481,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
 ;;; The new-session default
 ;;; ---------------------------------------------------------------------------
 
-(test rejects-persisted-auto-before-publication-without-its-integration
+(test rejects-persisted-auto-at-agent-creation-without-its-integration
   (let* ((ctx (mounted))
          (source (fresh-session "auto-source")))
     (session-append source :permission/preset (list :preset +auto-preset+))
@@ -476,9 +490,16 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
     (is (search "cannot restore preset \"auto\""
                 (signal-message
                  (lambda ()
-                   (session-store-create (store-of ctx) ctx "auto-without-integration"
+                   (create-and-announce ctx "auto-without-integration"
                                          (list :seed (session-events source)))))))
-    (is (null (session-store-get (store-of ctx) "auto-without-integration")))
+    ;; The session itself is live by the time the agent edge runs; the refusal
+    ;; happens before any permission fact is pinned onto it.
+    (is (not (null (session-store-get (store-of ctx) "auto-without-integration"))))
+    (is (null (find :permission/preset
+                    (subseq (events-of (session-store-get (store-of ctx)
+                                                          "auto-without-integration"))
+                            4)
+                    :key #'event-type)))
     (is (eq :approval/policy (event-type (car (last (events-of source))))))))
 
 (test admits-persisted-auto-through-the-live-integration-without-rewriting
@@ -489,7 +510,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
     (session-append source :permission/preset (list :preset +auto-preset+))
     (session-append source :sandbox/mode (list :mode :danger-full-access))
     (session-append source :approval/policy (list :policy :never))
-    (let ((resumed (session-store-create (store-of ctx) ctx "auto-with-integration"
+    (let ((resumed (create-and-announce ctx "auto-with-integration"
                                          (list :seed (session-events source)))))
       (is (= 1 admissions))
       (is (equal +auto-preset+ (permission-preset-service-current (service-of ctx) resumed)))
@@ -498,7 +519,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
 (test pins-the-current-setting-into-each-new-session
   (let* ((ctx (mounted))
          (settings-svc (context-get ctx 'settings)))
-    (let ((first (session-store-create (store-of ctx) ctx "first")))
+    (let ((first (create-and-announce ctx "first")))
       (is (equal (list (list :permission/preset (list :preset "workspace-write"))
                        (list :sandbox/mode (list :mode :workspace-write))
                        (list :approval/policy (list :policy :ask)))
@@ -508,7 +529,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
     (is (equal "danger-full-access"
                (permission-preset-service-default-preset (service-of ctx))))
     (let ((first (session-store-get (store-of ctx) "first"))
-          (second (session-store-create (store-of ctx) ctx "second")))
+          (second (create-and-announce ctx "second")))
       (is (equal "workspace-write" (permission-preset-service-current (service-of ctx) first)))
       (is (equal "danger-full-access" (permission-preset-service-current (service-of ctx) second)))
       (is (equal (list :permission/preset :sandbox/mode :approval/policy)
@@ -522,7 +543,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
     (let ((legacy (fresh-session "legacy-source")))
       (session-append legacy :turn/start (list :turn 1))
       (session-append legacy :turn/end (list :turn 1 :reason (list :kind :completed)))
-      (let ((resumed (session-store-create (store-of ctx) ctx "legacy-resumed"
+      (let ((resumed (create-and-announce ctx "legacy-resumed"
                                            (list :seed (session-events legacy)))))
         (is (equal "workspace-write" (permission-preset-service-current (service-of ctx) resumed)))
         (is (equal (list :permission/preset :sandbox/mode :approval/policy)
@@ -533,7 +554,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
          (settings-svc (context-get ctx 'settings)))
     (settings-update settings-svc +permission-settings-namespace+
                      (list :default-preset "danger-full-access"))
-    (let ((resumed (session-store-create (store-of ctx) ctx "empty-resumed"
+    (let ((resumed (create-and-announce ctx "empty-resumed"
                                          (list :seed (vector)))))
       (is (equal "workspace-write" (permission-preset-service-current (service-of ctx) resumed)))
       (is (equal (list :session/end-seed :permission/preset :sandbox/mode :approval/policy)
@@ -545,7 +566,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
     (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (load-plugin ctx 'scripted-shell (list :mode :workspace-write))
     (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service (list :policy :ask))
-    (let ((existing (session-store-create (store-of ctx) ctx "existing-before-permission")))
+    (let ((existing (create-and-announce ctx "existing-before-permission")))
       (is (null (events-of existing)))
       (ctx-with-service ctx)
       (is (equal (list :permission/preset :sandbox/mode :approval/policy)
@@ -560,7 +581,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
     (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (load-plugin ctx 'scripted-shell (list :mode :workspace-write))
     (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service (list :policy :ask))
-    (let ((existing (session-store-create (store-of ctx) ctx "existing-knobs")))
+    (let ((existing (create-and-announce ctx "existing-knobs")))
       (session-append existing :sandbox/mode (list :mode :read-only))
       (session-append existing :approval/policy (list :policy :never))
       (ctx-with-service ctx)
@@ -575,13 +596,13 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
     (let ((partial (fresh-session "partial-source")))
       (session-append partial :sandbox/mode (list :mode :workspace-write))
       (session-append partial :approval/policy (list :policy :ask))
-      (let ((resumed (session-store-create (store-of ctx) ctx "partial-resumed"
+      (let ((resumed (create-and-announce ctx "partial-resumed"
                                            (list :seed (session-events partial)))))
         (is (eq :permission/preset (event-type (car (last (events-of resumed))))))))
     (let ((custom (fresh-session "custom-source")))
       (session-append custom :sandbox/mode (list :mode :read-only))
       (session-append custom :approval/policy (list :policy :never))
-      (let ((unmatched (session-store-create (store-of ctx) ctx "custom-resumed"
+      (let ((unmatched (create-and-announce ctx "custom-resumed"
                                              (list :seed (session-events custom)))))
         (is (equal +custom-preset+ (permission-preset-service-current service unmatched)))
         (is (eq :session/end-seed (event-type (car (last (events-of unmatched))))))))))
@@ -591,7 +612,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
          (service (service-of ctx)))
     (let ((partial (fresh-session "approval-fallback-source")))
       (session-append partial :sandbox/mode (list :mode :workspace-write))
-      (let ((resumed (session-store-create (store-of ctx) ctx "approval-fallback-resumed"
+      (let ((resumed (create-and-announce ctx "approval-fallback-resumed"
                                            (list :seed (session-events partial)))))
         (declare (ignore service))
         (is (equal (list :approval/policy (list :policy :ask))
@@ -613,7 +634,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
 
 (test serves-only-the-pinned-new-session-current-value
   (let* ((ctx (mounted))
-         (session (session-store-create (store-of ctx) ctx "perm-projected")))
+         (session (create-and-announce ctx "perm-projected")))
     (multiple-value-bind (value present) (value-field (snapshot-values ctx session) "permissions")
       (is (not (null present)))
       (is (equal "workspace-write" (getf value :current-value)))
@@ -621,7 +642,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
 
 (test folds-the-knob-events-and-notifies-the-change-feed-per-knob-append
   (let* ((ctx (mounted))
-         (session (session-store-create (store-of ctx) ctx "perm-changes"))
+         (session (create-and-announce ctx "perm-changes"))
          (changes '()))
     (session-projection-registry-on-changed
      (registry-of ctx) ctx
@@ -639,7 +660,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
 
 (test projects-custom-as-a-current-value-when-the-knobs-match-no-preset
   (let* ((ctx (mounted))
-         (session (session-store-create (store-of ctx) ctx "perm-custom")))
+         (session (create-and-announce ctx "perm-custom")))
     (session-append session :sandbox/mode (list :mode :read-only))
     (multiple-value-bind (value present) (value-field (snapshot-values ctx session) "permissions")
       (is (not (null present)))
@@ -648,7 +669,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
 (test publishes-auto-only-through-the-process-catalog
   (let* ((ctx (mounted))
          (service (service-of ctx))
-         (session (session-store-create (store-of ctx) ctx "perm-catalog"))
+         (session (create-and-announce ctx "perm-catalog"))
          (before-seq (session-next-seq session))
          (options-before (snapshot-values ctx session))
          (notifications 0))
@@ -698,7 +719,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
 
 (test has-no-permissions-key-without-the-service-and-drops-it-on-unload
   (let* ((ctx (mounted))
-         (session (session-store-create (store-of ctx) ctx "perm-hmr")))
+         (session (create-and-announce ctx "perm-hmr")))
     (multiple-value-bind (value present) (value-field (snapshot-values ctx session) "permissions")
       (is (not (null present)))
       (is (equal "workspace-write" (getf value :current-value))))
@@ -732,7 +753,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
 
 (test lists-and-switches-a-contributed-current-session-preset
   (let* ((ctx (mounted))
-         (session (session-store-create (store-of ctx) ctx "perm-cmd")))
+         (session (create-and-announce ctx "perm-cmd")))
     (mount-auto ctx)
     (let ((agent (agent-for ctx session)))
       (is (equal (list :kind :success
@@ -745,7 +766,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
 
 (test switches-through-set-and-logs-the-lifecycle-pair
   (let* ((ctx (mounted))
-         (session (session-store-create (store-of ctx) ctx "perm-cmd-set"))
+         (session (create-and-announce ctx "perm-cmd-set"))
          (agent (agent-for ctx session)))
     (is (equal (list :kind :success :text "preset danger-full-access")
                (run-command ctx agent "/permission danger-full-access")))
@@ -759,7 +780,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
 
 (test reports-the-current-preset-and-the-table-on-bare-invocation
   (let* ((ctx (mounted))
-         (session (session-store-create (store-of ctx) ctx "perm-cmd-bare"))
+         (session (create-and-announce ctx "perm-cmd-bare"))
          (agent (agent-for ctx session)))
     (is (equal (list :kind :success
                      :text "current preset workspace-write (available: workspace-write, danger-full-access)")
@@ -768,7 +789,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
 
 (test rejects-an-unknown-preset-without-touching-the-log
   (let* ((ctx (mounted))
-         (session (session-store-create (store-of ctx) ctx "perm-cmd-yolo"))
+         (session (create-and-announce ctx "perm-cmd-yolo"))
          (before (event-pairs session (list :permission/preset)))
          (agent (agent-for ctx session)))
     (is (equal (list :kind :error

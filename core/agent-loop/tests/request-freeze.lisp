@@ -90,7 +90,11 @@ from the store."
                                             :id id :created-at 1 :cwd "/test"
                                             :is-seeded nil)
                                       0 :detached)))
-    (values session (session-store-enter (session-store-of ctx) ctx session))))
+    ;; A restored session is announced after entering, which is what makes it
+    ;; published: an entered-but-unannounced session refuses writes.
+    (let ((detach (session-store-enter (session-store-of ctx) ctx session)))
+      (session-store-announce (session-store-of ctx) session)
+      (values session detach))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Restored identities and dispatch-time immutability

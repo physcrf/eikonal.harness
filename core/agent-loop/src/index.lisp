@@ -556,7 +556,9 @@ memoized reverse teardown."
   (agent nil)
   id
   signal
+  source
   publish
+  publish-agent
   dispose)
 
 (defun %prepare (service owner-ctx id options session
@@ -698,7 +700,11 @@ cancellation with lifecycle teardown for the work in between."
               (setf (prepared-agent-agent prepared) machine
                     (prepared-agent-publish prepared)
                     (lambda (source)
-                      (setf publishing t)
+                      ;; Phase one publishes the session; setup runs after its
+                      ;; creation dispatch, and the agent enters the registry only
+                      ;; in phase two.
+                      (setf publishing t
+                            (prepared-agent-source prepared) source)
                       (unwind-protect
                            (progn
                              (assert-live)
@@ -707,15 +713,27 @@ cancellation with lifecycle teardown for the work in between."
                                     (cordis:context-get (agent-ctx machine)
                                                         +sessions-service-name+)
                                     (agent-ctx machine) session))
-                             ;; The mounted backend routes announced live events
-                             ;; into the active write handle by session id; the
-                             ;; loop only owns the handle itself.
-                             (setf detach-agent (agent-registry-enter agents machine parent-agent))
                              (session-store-announce
                               (cordis:context-get (agent-ctx machine) +sessions-service-name+)
                               session)
+                             (assert-live))
+                        (setf publishing nil)
+                        (when dispose-deferred
+                          (setf dispose-deferred nil)
+                          (funcall #'dispose))))
+                    (prepared-agent-publish-agent prepared)
+                    (lambda ()
+                      (setf publishing t)
+                      (unwind-protect
+                           (progn
+                             ;; A teardown that lands during setup must keep the
+                             ;; agent out of the registry entirely.
                              (assert-live)
-                             (agent-registry-announce agents machine source
+                             (setf detach-agent
+                                   (agent-registry-enter agents machine parent-agent))
+                             (assert-live)
+                             (agent-registry-announce agents machine
+                                                      (prepared-agent-source prepared)
                                                       (prepared-agent-signal prepared))
                              (assert-live)
                              (list :agent machine :dispose #'dispose))
@@ -801,10 +819,11 @@ failure rolls the Agent back rather than leaving an unpublished one behind."
              (getf (%initialize-agent
                     prepared
                     (lambda ()
+                      (funcall (prepared-agent-publish prepared) :startup)
                       (when setup
                         (funcall setup (prepared-agent-agent prepared)))
                       (%append-unstored-suffix stored session)
-                      (funcall (prepared-agent-publish prepared) :startup)))
+                      (funcall (prepared-agent-publish-agent prepared))))
                    :agent)))
       (session-preparation-dispose preparation))))
 
@@ -845,14 +864,15 @@ seen as a live idle agent while its scoped world is still being composed."
       (%initialize-agent
        prepared
        (lambda ()
-         ;; The commit is the publication boundary: mutable provisioning gets one
-         ;; synchronous chance to re-validate before either registry is entered.
+         ;; 0.2.1-rc.3 order: enter and announce the session, run setup, flush the
+         ;; unstored suffix, then enter and announce the agent.
+         (funcall (prepared-agent-publish prepared) source)
          (let ((commit (and setup
                             (funcall setup (agent-ctx (prepared-agent-agent prepared))
                                      (prepared-agent-agent prepared)))))
            (when commit (funcall commit)))
          (%append-unstored-suffix stored session)
-         (funcall (prepared-agent-publish prepared) source))))))
+         (funcall (prepared-agent-publish-agent prepared)))))))
 
 (defmethod agent-factory-create-agent ((service agent-loop-service) owner-ctx options)
   "Create an owned agent on the caller-supplied session id in OPTIONS.

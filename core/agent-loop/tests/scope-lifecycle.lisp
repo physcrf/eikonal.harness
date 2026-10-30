@@ -627,7 +627,8 @@ schema subset keeps as the empty-object sentinel rather than as an empty list."
     (context-on ctx 'session/created
                 (lambda (session)
                   (is (eq (session-in ctx (session-id session)) session))
-                  (is (eq session (agent-session (agent-in ctx (session-id session)))))
+                  ;; The agent registry is still empty during the creation edge.
+                  (is (null (agent-in ctx (session-id session))))
                   (push "session/created" order)))
     (context-on ctx 'agent/created
                 (lambda (payload)
@@ -641,11 +642,11 @@ schema subset keeps as the empty-object sentinel rather than as an empty list."
                                 :agent-options accepted
                                 :setup (lambda (agent-ctx agent)
                                          (is (equal "atomic" (agent-id agent)))
-                                         (context-on agent-ctx 'session/created
-                                                     (lambda (session)
-                                                       (declare (ignore session))
-                                                       (push "setup-listener:session/created" order)
-                                                       nil))
+                                         ;; Setup runs after the session edge, so a
+                                         ;; listener it registers misses it.
+                                         (is (eq (session-in ctx "atomic")
+                                                 (agent-session agent)))
+                                         (is (null (agent-in ctx "atomic")))
                                          (context-on agent-ctx 'agent/created
                                                      (lambda (payload)
                                                        (declare (ignore payload))
@@ -655,12 +656,13 @@ schema subset keeps as the empty-object sentinel rather than as an empty list."
                                          (push "setup:end" order)
                                          (lambda ()
                                            (is (null (agent-in ctx "atomic")))
-                                           (is (null (session-in ctx "atomic")))
+                                           (is (eq (session-in ctx "atomic")
+                                                   (agent-session agent)))
                                            (push "setup:commit" order)
                                            nil)))))
       (is (equal 64 (agent-options-max-tokens (agent-options (agent-of handle)))))
-      (is (same '("setup:start" "setup:end" "setup:commit"
-                  "session/created" "setup-listener:session/created"
+      (is (same '("session/created"
+                  "setup:start" "setup:end" "setup:commit"
                   "agent/created" "setup-listener:agent/created")
                 (reverse order)))
       (dispose-handle handle))))
@@ -718,7 +720,7 @@ schema subset keeps as the empty-object sentinel rather than as an empty list."
 ;;; Owner unload during setup
 ;;; ---------------------------------------------------------------------------
 
-(test an-owner-unload-during-setup-publishes-nothing
+(test an-owner-unload-during-setup-publishes-the-session-but-no-agent
   (let* ((ctx (lifecycle-harness))
          (published '())
          (owner-ctx nil))
@@ -739,12 +741,13 @@ schema subset keeps as the empty-object sentinel rather than as an empty list."
                                                                          "owner-race-s")))))
         (is (null value))
         (is (search "owner disposed during setup" (princ-to-string condition))))
-      (is (null published))
+      ;; The session edge precedes setup; the agent edge never happens.
+      (is (equal '("session/created") published))
       (is (null (agent-in ctx "owner-race-s")))
       (is (null (session-in ctx "owner-race-s")))
       (fiber-dispose owner))))
 
-(test an-agent-loop-unload-during-setup-publishes-nothing-and-releases-both-identities
+(test an-agent-loop-unload-during-setup-publishes-the-session-but-no-agent
   (multiple-value-bind (ctx loop) (scope-harness)
     (let ((published '()))
       (context-on ctx 'session/created
@@ -762,7 +765,7 @@ schema subset keeps as the empty-object sentinel rather than as an empty list."
                                                    (fiber-dispose loop)))))
         (is (null value))
         (is (search "agent loop is not active" (princ-to-string condition))))
-      (is (null published))
+      (is (equal '("session/created") published))
       (is (null (agent-in ctx "factory-setup-race-s")))
       (is (null (session-in ctx "factory-setup-race-s"))))))
 
@@ -900,16 +903,10 @@ schema subset keeps as the empty-object sentinel rather than as an empty list."
     (context-on ctx 'session/created
                 (lambda (session)
                   (when (equal "session-created-barrier-s" (session-id session))
-                    (let ((agent (agent-in ctx "session-created-barrier-s")))
-                      (is (eq (session-in ctx (session-id session)) session))
-                      (is (eq session (agent-session agent)))
-                      (context-effect (agent-ctx agent)
-                                      (lambda ()
-                                        (lambda ()
-                                          (push "scope-disposed" lifecycle)
-                                          nil))
-                                      "case: scope-disposed")
-                      (push "session-created:observer" lifecycle)))
+                    (is (eq (session-in ctx (session-id session)) session))
+                    ;; 0.2.1-rc.3: the agent edge has not happened yet.
+                    (is (null (agent-in ctx "session-created-barrier-s")))
+                    (push "session-created:observer" lifecycle))
                   nil))
     (context-on ctx 'agent/created
                 (lambda (payload)
@@ -937,7 +934,7 @@ schema subset keeps as the empty-object sentinel rather than as an empty list."
       ;; teardown that lands inside the session announcement still pairs both
       ;; entries' disposals; see the header.
       (is (same '("session-created:dispose" "session-created:observer"
-                  "scope-disposed" "session-disposed")
+                  "session-disposed")
                 (reverse lifecycle)))
       (is (null (agent-in ctx "session-created-barrier-s")))
       (is (null (session-in ctx "session-created-barrier-s"))))))
@@ -1063,8 +1060,9 @@ schema subset keeps as the empty-object sentinel rather than as an empty list."
                                         :setup (lambda (agent-ctx agent)
                                                  (declare (ignore agent-ctx agent))
                                                  (error "boom setup"))))))
-    ;; Nothing leaked: no agent, no session, and the ids are reusable.
-    (is (null published))
+    ;; The session is published before setup (0.2.1-rc.3 order), then the failed
+    ;; creation unwinds it; the agent edge never happens.
+    (is (equal '("session/created") published))
     (is (null (agent-in ctx "bad-s")))
     (is (null (session-in ctx "bad-s")))
     (let ((retry (lifecycle-create ctx "bad-s")))

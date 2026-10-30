@@ -66,6 +66,7 @@ entry."
   (emit-ctx nil)
   (announced nil)
   (announcing nil)
+  (published nil)
   (appending nil)
   (detach-requested nil)
   (detach nil))
@@ -429,6 +430,11 @@ while another is being published."
                    :type (%type-name type)
                    :part "surface metadata"))
           (let ((entry (gethash session *attachments*)))
+            ;; 0.2.1-rc.3: a Store-owned session accepts writes only after its
+            ;; `session/created' dispatch completed.  A detached session has no
+            ;; entry and keeps writing its own log.
+            (when (and entry (not (session-entry-published entry)))
+              (error 'session-not-published-error :id (session-id session)))
             (when (and entry (session-entry-appending entry))
               (error 'append-reentered-error))
             (let ((event (deep-freeze (list* :type type
