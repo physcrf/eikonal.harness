@@ -16,6 +16,9 @@
 
 (defpackage #:eikonal.harness.session.session-title
   (:use #:cl)
+  (:import-from #:eikonal.harness.core.agent
+                #:+agents-service-name+
+                #:agent-registry-turn-boundary-of)
   (:import-from #:eikonal.harness.util.values
                 #:assert-never
                 #:deep-freeze)
@@ -46,7 +49,8 @@
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register
-                #:session-projection-registry-state-of)
+                #:session-projection-registry-state-of
+                #:projection-handle-state-of)
   (:import-from #:eikonal.harness.llm.llm
                 #:is-agent-loop-request)
   (:export

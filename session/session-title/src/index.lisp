@@ -419,6 +419,10 @@ snapshot, or NIL when no `session/title' event has landed."
      (store :initform nil :accessor %store)
      (projections :initform nil :accessor %projections)
      (registration :initform nil :accessor %registration)
+     ;; 0.2.1-rc.3: registration returns a retained reader; the service keeps it
+     ;; instead of asking the registry for a key it may no longer own.
+     (title-handle :initform nil :accessor %title-handle)
+     (title-input-handle :initform nil :accessor %title-input-handle)
      (work :initform nil :accessor %work)
      (lifetime :initform nil :accessor %lifetime)
      (logger :initform nil :accessor %logger))
@@ -455,8 +459,11 @@ SERVICE's own :after method, which is what registers the service itself."
      (lambda ()
        (lambda () (%dispose-service service)))
      "sessionTitle lifecycle")
-    (session-projection-registry-register projections ctx +title-projection-definition+)
-    (session-projection-registry-register projections ctx +title-input-projection-definition+)
+    (setf (%title-handle service)
+          (session-projection-registry-register projections ctx +title-projection-definition+)
+          (%title-input-handle service)
+          (session-projection-registry-register projections ctx
+                                               +title-input-projection-definition+))
     (cordis:context-on ctx 'session/event
                        (lambda (session event)
                          (%on-session-event service session event)))
@@ -510,8 +517,7 @@ reason becomes this module's condition; anything else takes FALLBACK."
 
 (defun %title-input-of (service session)
   "SESSION's folded `titleInput' state, or NIL when the unit is not registered."
-  (session-projection-registry-state-of (%projections service) session
-                                        +title-input-projection-key+))
+  (projection-handle-state-of (%title-input-handle service) session))
 
 (defun %session-live-p (service session)
   "Whether SESSION is still the exact instance the store holds under its id."
@@ -877,8 +883,16 @@ it observes, so the owed fallback is drained at the next model request."
 
 An absent `turnBoundary' projection answers NIL, which is upstream's optional read:
 work scheduled before a boundary cannot start."
-  (let* ((state (session-projection-registry-state-of
-                 (%projections service) session "turnBoundary"))
+  (let* ((state
+           ;; The agent registry owns turn state when the composition carries it;
+           ;; a bare controller mount falls back to the registry read.
+           (let ((agents (ignore-errors
+                          (cordis:context-get (cordis:service-ctx service)
+                                              +agents-service-name+))))
+             (if agents
+                 (agent-registry-turn-boundary-of agents session)
+                 (session-projection-registry-state-of (%projections service)
+                                                       session "turnBoundary"))))
          (boundary (getf state :last-step-boundary)))
     (and (consp boundary)
          (eq (getf boundary :kind) :start)
