@@ -1,12 +1,14 @@
-# 平台自省层：规划（v2，按参考代码核对）
+# 平台自省层：规划（v3，0.2.0 之后按新代码复核）
 
-> 状态：提案 v2（2026-10-30）。取代同日 v1；v1 的十条结论按代码事实修正，见 §1。
+> 状态：提案 v3（2026-10-31）。0.2.0 已发布（`v0.2.0`，API v9，T8/M0 删完旧栈），
+> 本版按 0.2.0 的代码复核了行号、版本与前置，并把产物观察（E1c）提为正式工作包。
+> v2（2026-10-30）按参考代码核对了 v1；v1 的十条修正在 §1。
 > 范围：eikonal 认识自己、agent 操作平台的能力层。
 > 上位目标：`eikonal/documentation/architecture.md` §1.0「平台，而不是编辑器」；
 > 分层与阶段口径见 `eikonal/documentation/platform-roadmap.md`。
 > 参考代码：`_reference/cl-agents/`（12 个浅克隆）。逐仓库事实与行号见
 > [`reference-code-notes.md`](reference-code-notes.md)，本文只写结论与做法。
-> 前提：**不改 0.2.0 的范围**（T8 / K1 / 图片排版运行时收口）；本规划是并行窗口。
+> 前提：0.2.0 已发布（T8 / K1 / A2 / I5 已收口）；本规划从现在开始，不再等待发布。
 > 编号：本文件的 **E0–E6 是工作包**；`platform-roadmap.md` 的 P0–P4 是路线层，两套不通用。
 
 ---
@@ -34,7 +36,7 @@
 9. **观察面按运行时收益排序**：点查询 > 渲染产物 > 整树；文件能答的不问 image。
    论文与数据两个场景都适用（§3.4）。
 
-按此执行，E0–E4a 约 4.5 周可交付「命令 + 查询 + 宿主运行时只读 + 受限写」；
+按此执行，E0–E4a 约 5 周可交付「命令 + 查询 + 产物观察 + 宿主运行时只读 + 受限写」；
 E5 评测从 E1 起并行；E6（自举）按需再开。**目标 image 不在本版**（§3.2）。
 
 ---
@@ -70,10 +72,10 @@ E5 评测从 E1 起并行；E6（自举）按需再开。**目标 image 不在�
 |---|---|---|
 | 编辑器读工具 | `editor-buffers` / `editor-read`，`eikonal/code/chat/harness/harness.lisp:872-892` | 可用；对象缓冲区返回 `.eik` document form |
 | 编辑器写工具 | `editor-write`，同文件 `:894-914` | 可用；走 frame 线程 + 命令 undo 组；对象缓冲区拒绝整段替换 |
-| 编辑器桥 | `eikonal/code/chat/chat.lisp:679-780`；装配在 `code/gui/clim-esa/gui.lisp:873-898` | 只读三函数 + 一个受限写；按会话选 frame |
+| 编辑器桥 | `eikonal/code/chat/chat.lisp:684`（struct）、`chat.lisp:679-755`；装配在 `code/gui/clim-esa/gui.lisp:811-836` | 只读三函数 + 一个受限写；按会话选 frame |
 | 帧线程调度 | `code/gui/clim-esa/editor-tools.lisp:246-303` | pending 槽 + 轮询等待；同一时刻只允许一个改动；10 秒上限 |
-| 命令发现 | `extended-command.lisp:30-105, 511-535`；api v7 导出 `code/api/packages.lisp:303-316` | 显示名/函数名/按键/可见性都能查 |
-| C-h 数据函数 | `code/gui/clim-esa/help.lisp` 的 `help-command-source-line:248`、`help-find-symbol:490`、`help-table-bindings:720`、`help-command-bindings:777`、`help-mode-buffer:961` | 数据与渲染混在同一层，但**数据已经存在** |
+| 命令发现 | `extended-command.lisp:31-105, 514-535`；api v9 导出 `code/api/packages.lisp:303-316` | 显示名/函数名/按键/可见性都能查 |
+| C-h 数据函数 | `code/gui/clim-esa/help.lisp` 的 `help-command-source-line:248`、`help-find-symbol:486`、`help-table-bindings:716`、`help-command-bindings:773`、`help-mode-buffer:957` | 数据与渲染混在同一层，但**数据已经存在** |
 | 工具注册与可见性 | `eikonal.harness/core/tools/src/index.lisp:1427`（`:when` 说明）、`:1474-1506`（`tool-runtime-restrict`） | `:when` 谓词按 activation 判定；`tool-runtime-restrict` 支持 allow/deny |
 | 审批 | `interaction/user-approval/src/index.lisp:104-125, 376` | `:ask` / `:never`；`allowed-once`/`rejected`/`cancelled`/`unavailable`；无 answerer 即拒 |
 | 文件包含 | `fs/fs-sandbox/src/index.lisp:1-20`；`sandbox/sandbox-policy/src/index.lisp:126-133` | 策略级路径围栏（非内核边界）；默认 `:read-only` |
@@ -196,9 +198,9 @@ E5 评测从 E1 起并行；E6（自举）按需再开。**目标 image 不在�
 - E3 的六件里，`lisp-describe` / `lisp-class` 只在「代码/数据跑在同一个 image」时为正；
   `lisp-callers` / `lisp-macroexpand` 对论文与数据为零，排在后面。
 - E4a 对论文/数据不必要；它的目标用户是 E6 的平台开发。
-- 运行时收益最高的**产物观察**（编译日志定位、PDF 单页图）目前不在工具面里。若本版
-  只加一个包，应当是它（记为候选 **E1c**，2–3 天），而不是加强 E3/E4a；PDF 页图可复用
-  现有图片结果通路（`read_image` 已是同一形态）。E1c 只作为候选，不改变当前关键路径。
+- 运行时收益最高的**产物观察**（编译日志定位、PDF 单页图）目前不在工具面里。
+  0.2.0 之后它已提为正式工作包 **E1c**（约 3 天，排在 E1b 之后，见 §5），
+  而不是加强 E3/E4a；PDF 页图复用现有图片结果通路（`read_image` 已是同一形态）。
 
 ---
 
@@ -223,9 +225,9 @@ E5 评测从 E1 起并行；E6（自举）按需再开。**目标 image 不在�
 
 - 对外**无副作用**：返回 plist，不写缓冲区、不开窗口、不弹提示；frame/session 只作为
   显式上下文参数（不给时退回当前 frame，和 `help-find-symbol` 现有的做法一致）。
-- `eikonal.api` 升一版（写这份时是 v7，目标 v8），把三个分区的只读函数导出；插件与 UI 都走 api。
+- `eikonal.api` 升一版（0.2.0 时是 v9，目标 v10），把三个分区的只读函数导出；插件与 UI 都走 api。
 - `C-h` 的 `help-render-topic` 改成「先取 plist，再渲染」；`help-out-*` 只负责排版。
-- 聊天层不直接依赖这些函数：沿用已有的 `editor-bridge`（`code/chat/chat.lisp:679-780`），
+- 聊天层不直接依赖这些函数：沿用已有的 `editor-bridge`（`code/chat/chat.lisp:679-755`），
   由 GUI 在装配时填槽，`eikonal.chat.harness` 只调桥。
 
 为什么放 eikonal 而不是 harness：`platform seam` 描述的是编辑器对象（buffer / document /
@@ -251,6 +253,8 @@ command / mode），harness 不该认识这些概念。harness 只提供工具�
 | `editor-selection` | point / 选区 / 活动面板 | state | read |
 | `editor-node-at-point` | point 所在的节点、父链、子式路径 | state | read |
 | `editor-document` | document 摘要：节点类型计数、对象位置、脏标记；整树需显式参数 | state | read |
+| `editor-page` | 把当前 PDF / 页面渲染成一页图片结果 | state | read |
+| `editor-build` | 跑构建命令，把首条错误解析成「文件:行:消息」 | commands | act |
 | `lisp-describe` | 符号：类型/值/文档/定义位置 | runtime | runtime-read |
 | `lisp-arglist` | 函数的 lambda list | runtime | runtime-read |
 | `lisp-callers` | 调用方，带 `basis: :xref\|:grep` 置信度 | runtime | runtime-read |
@@ -265,7 +269,7 @@ command / mode），harness 不该认识这些概念。harness 只提供工具�
 
 - 输出沿用现有 `editor-*` 的**单字符串契约**（`{"type":"object","properties":{"text":…}}`），
   保证渲染一致；结构化数据留在 platform 模块的返回值里，未来要结构化输出时不用改服务。
-  文本类工具都走这个契约；产物图（如候选 E1c 的 PDF 页）走图片结果通路，不塞进字符串。
+  文本类工具都走这个契约；产物图（如 E1c 的 PDF 页）走图片结果通路，不塞进字符串。
 - **registry 不自动 spill**：每个工具自己定输出上限；超限的大结果（整树、callers 长列表）
   用 `spillStore` 落盘，owner 记 `(:session-id …)`、source 记
   `(:kind :tool :tool-name … :call-id …)`，回 locator + 取回提示。bash 是现成的参照
@@ -277,8 +281,8 @@ command / mode），harness 不该认识这些概念。harness 只提供工具�
 
 | 模式 | 工具族 | 用途 |
 |---|---|---|
-| `:editor-read` | `editor-buffers/read/commands/command/where-is/mode/modes/selection/node-at-point/document` | 只读审阅、CI |
-| `:editor-act` | `:editor-read` + `editor-write/call-command/undo/redo` | **默认**（与现状一致） |
+| `:editor-read` | `editor-buffers/read/commands/command/where-is/mode/modes/selection/node-at-point/document/page` | 只读审阅、CI |
+| `:editor-act` | `:editor-read` + `editor-write/call-command/undo/redo/build` | **默认**（与现状一致） |
 | `:runtime-read` | `:editor-read` + `lisp-*`（只读） | 诊断、问答 |
 | `:runtime-dev` | `:editor-act` + `lisp-compile/eval/load-system` | 平台开发，显式开启 |
 
@@ -361,29 +365,45 @@ agent 调用只需要把「读参数」换成「收参数」：
 - 缺口：没有成文的词汇表与元数据字段；现有三个 `editor-*` 工具没有登记安全级/模式。
 - 做事：写 `docs/platform-contract.md`——模式表、工具表、命令元数据键
   （`:safety` `:undo-group` `:approval` `:agent-callable` `:source`）、错误码表；
-  给核心的 94 条用户命令做一次分类统计（按文件/前缀），并按**两道筛**挑出
+  给核心的 91 条用户命令（运行时；源文件里定义 95 处，含未加载的包）做一次分类统计，
+  并按**两道筛**挑出
   首批 10–15 条可调用命令：
   ① **运行时自动**：用 `command-required-args` 读 `climi::*command-parser-table*`，
   输出「命令 × 必填 ptype」表；保留 ptype 在 `parse-command-argument` 支持集内的
   （string/integer/mode/member/or/completion）；
-  ② **人工**：命令体是否读迷你缓冲（`read-minibuffer-line`，全树 25 处）没法静态判定，
+  ② **人工**：命令体是否读迷你缓冲（`read-minibuffer-line`，0.2.0 时 28 处）没法静态判定，
   对候选逐条过一遍，结论写进 `:agent-callable` 元数据——不要试图从源码解析自动推断。
 - 判据：一页纸能回答「某个工具在哪个模式、要不要审批、能不能撤」；不写产品代码
   （第一道筛的扫描脚本可以是一次性 `dev/` 脚本，不入产品路径）。
+- 交付：`docs/platform-contract.md`（2026-10-31 完成）——四档模式、25 个工具（3 已有 + 22 新增）、
+  命令元数据、错误码、首批 15 条白名单、91 条命令扫描表（`command-scan-0.2.0.tsv`）。
 - 不做：不做全量标注；不给所有命令加元数据。
 
 ### E1 查询面服务化（约 5 天）
 
 > 分两步：**E1a 数据层**（抽 `help-data`）、**E1b 点查询**（8 个 `editor-*` 工具）；
-> 候选 **E1c 产物观察**不占关键路径，见 §3.4。
+> 紧随其后的 **E1c 产物观察**（3 天）在关键路径上，见 §5。
 
-- 已有：C-h 的数据函数、`editor-buffers/read`、api v7 的命令查询。
+- 已有：C-h 的数据函数、`editor-buffers/read`、api v9 的命令查询。
 - 缺口：数据没有 plist 出口；没有 document/选区/模式工具；C-h 与工具各算各的。
 - 做事：先把 `help.lisp` 的数据函数抽成 `help-data.lisp`（新增文件，排在 `help.lisp`
   之前），再在其上做 `eikonal.editor` 的 `platform` 模块（`commands` + `state` 两分区）；
-  api v8 导出；`help-render-topic` 改为消费同一份 plist；`editor-bridge` 按需加槽
+  api v10 导出；`help-render-topic` 改为消费同一份 plist；`editor-bridge` 按需加槽
   （命令描述、选区、document 摘要），GUI 在装配时填；注册 8 个 `editor-*` 查询工具，
   先做点查询（selection / node-at-point / mode / dirty）。
+- **E1b 已完成（2026-10-31）**：`platform.lisp`（命令/键位/模式/缓冲区/选区/节点/
+  文档摘要的 plist 出口）+ `eikonal.api` v10 + `editor-bridge` 的单个 `query` 槽
+  （`editor-query`，不按查询种类加槽）；dsh 侧 8 个只读工具（`editor-commands` /
+  `editor-command` / `editor-where-is` / `editor-mode(s)` / `editor-selection` /
+  `editor-node-at-point` / `editor-document`）。审计 `check-platform-query` 64 项
+  （含 10 条命令的显示名/按键/来源同源），`check-package-runtime` 143 项，
+  `make check` 全绿。
+- **E1a 已完成（2026-10-31）**：`help-data.lisp`（289 行）搬出 18 个数据定义——五个入口
+  （`help-command-source-line` / `help-find-symbol` / `help-table-bindings` /
+  `help-command-bindings` / `help-mode-buffer`）+ 符号查找助手 + 键位比较/扫描 +
+  `help-binding` 结构；`help.lisp` 减 268 行；`eikonal.editor.asd` 在 `help` 前插入
+  `help-data`。验证：`make check` 21/0；`check-help` 65/0、`check-command-layer` 37/0、
+  `check-editor-tools` 27/0；`make audit` → `CHECK-ALL-OK`。
 - 点查询的原语已核实（2026-10-31）：caret 是 document-position
   （`document-position-index/offset`），`document-node-at` 取节点，公式用
   `formula-node-path-at-offset` 取子式路径；注解只有 `document-annotations` 全量，
@@ -402,7 +422,7 @@ agent 调用只需要把「读参数」换成「收参数」：
 - 同源审计的落法已核实：`dev/audits` 已有共用助手 `audit-support.lisp`——`(check name ok
   [detail])` 打 `@@@ 通过/失败`，`(report-audit :label …)` 打汇总并在失败时返回 NIL；
   脚本必须显式消费它（`(unless (report-audit …) (uiop:quit 1))`），否则
-  `check-audit-contract` 这条元审计会判红（0.2.0 在途，见 gate R16）。登记仍走
+  `check-audit-contract` 这条元审计会判红（0.2.0 已发布，见 gate R16/R35）。登记仍走
   `check-all.sh` 的 `run_audit`。命令/模式/符号三类主题可在 **无 frame** 下跑
   （`help-find-symbol` 对 frame=NIL 回落 `global-table`）；buffers/selection/document
   需要 offscreen frame，按 `check-typeset-surface` 的 `SDL_VIDEODRIVER=offscreen` 形态。
@@ -412,11 +432,34 @@ agent 调用只需要把「读参数」换成「收参数」：
   schema 里只多出所选模式的工具。
 - 不做：不重排 help 的渲染模板（只换数据来源）；不做 xref/Info。
 
+### E1c 产物观察（约 3 天，E1b 之后）
+
+- 目标：让 agent 看见「编译结果」和「排出来的页面」，而不只是源码。对论文/报告，
+  这是运行时收益最高的一项（§3.4），0.2.0 的 typeset/PDF 已让它可做。
+- 做事：
+  - `editor-page`：把 PDF 的指定页渲染成 PNG，返回**路径**；图片由现有 `read_image`
+    提交（复用附件存储与图像能力门禁）。PDF 包按需软取，缺 `eikonal.pdf` 时报错而不是
+    让核心依赖它。
+  - `editor-build`（可选第 2 步）：跑项目构建命令（LaTeX 默认 `latexmk`，项目配置可覆盖），
+    捕获输出、把首条错误解析成「文件:行:消息」。它执行外部进程，接 `:ask` 审批，
+    并沿用 shell 的沙箱/超时；若证明与 bash 重复，就砍掉，只留 `editor-page` 与文档里的
+    构建配方。
+- **E1c 已完成（2026-10-31，page 部分）**：`platform-render-page`（PDF 包软取）+
+  `:page` 查询 + `editor-page` 工具。返回 PNG 路径而不是内嵌图片：由现有 `read_image`
+  提交附件并做模型图像能力门禁与降采样，工具体不复制一套。审计 `check-platform-page`
+  8 项（真实渲染、PNG 签名、项目目录围栏、页号越界、DPI 校验），`check-platform-query` 66 项。
+  `editor-build` 暂不做：与 bash 重复，先留构建配方。
+- 判据：在真实论文 PDF 上，页图经 `read_image` 能读；页号/DPI 错误有明确错误；
+  不改 typeset/PDF 实现；`make audit` 加 page 渲染审计。构建与日志解析（`editor-build`）
+  不在本步。
+- 不做：不做 PDF 文本解析/搜索；不做 LaTeX 引擎；不自动修编译错误。
+
 ### E2 命令即动作（约 6 天）
 
-- 已有：`(cons command args)` 路径、`parse-command-argument`、pending 槽、undo 组。
+- 已有：`(cons command args)` 路径、`parse-command-argument`（`extended-command.lisp:472`）、
+  `command-required-args`（`:514`）、pending 槽、undo 组。
 - 缺口：没有非交互入口、没有白名单、没有审批接线、没有 undo 工具。
-- undo 边界已核实：`gui.lisp:995-1057` 的
+- undo 边界已核实：`gui.lisp:917-980` 的
   `execute-frame-command :around ((frame eikonal) command)` 已开 undo 记录、给当前缓冲区
   开 document 命令事务、结束时封口，并跑 `after-command-hook`；报错也封口。所以只要走
   同一个 `(cons command args)` 入口，undo/事务/钩子是白拿的；唯一限制是事务只包
@@ -430,6 +473,15 @@ agent 调用只需要把「读参数」换成「收参数」：
   扫描出的白名单全部可调用；关未保存缓冲区被拒；每次调用都能 undo；交互命令给明确拒绝
   （`find-file`/`write-file`/`isearch-forward` 是反例）；
   并发第二次调用得到 `PLATFORM_BUSY` 而不是竞态。
+- **E2 已完成（2026-10-31）**：`platform-call-command`（14 条白名单、参数按 ptype
+  转换、frame 线程 pending + 15 秒等待）+ `editor-call-command` / `editor-undo` /
+  `editor-redo`；审批走 `tools/pre-execute`（首批只有 `revert-buffer` 会问）。
+  审计 `check-platform-command` 10 项（真实离屏 frame：undo/comment/set-mode/split/
+  delete 可调用，`find-file`/`set-font-size` 被拒，`COMMAND_NOT_FOUND` /
+  `COMMAND_ARGS_MISSING`），`check-platform-query` 80 项。
+  实测暴露并修掉三处：`com-comment-line`/`com-uncomment-line` 的位置参数（应传
+  `:buffer`）、`com-toggle-read-only` 调了未限定的 `toggle-minor-mode`（应为 `base:`）、
+  `set-font-size` 调了未实现的 `(setf pane-text-style)`（移出白名单）。
 - 不做：不做「所有命令都可调用」；不做参数补全/交互式参数。
 
 ### E3 宿主运行时只读（约 4 天）
@@ -443,6 +495,14 @@ agent 调用只需要把「读参数」换成「收参数」：
   实现 6 个只读工具；provider 用 feature 隔离，非 SBCL 时整族不注册。
 - 判据：在 eikonal 自己身上跑 10 个代表性查询，全部 < 2 秒、无错误；结果里能看到
   「定义在哪个文件哪一行」；schema 只在 `:runtime-read` 模式下增长。
+- **E3 已完成（2026-10-31）**：`platform-runtime.lisp` 提供六个只读工具
+  （describe/arglist/callers/macroexpand/class/system），全部走 SBCL 内省。
+  `find-function-callers` 实测可用（`help-command-bindings` 6、`help-find-symbol` 15、
+  `current-buffer` 150、`find-command-by-name` 6），不需要退到 `:grep`；
+  非 SBCL 时 `platform-runtime-available-p` 为 NIL。审计 `check-platform-runtime`
+  15 项、`check-platform-query` 91 项。
+  边界：`lisp-macroexpand` 会执行宏展开器（宏本身是代码），契约里仍归 runtime-read，
+  且不提供 eval。
 - 不做：不做 trace/profile/disassemble（重、收益不确定）；不做目标 image。
 
 ### E4a 宿主运行时受限写（约 4 天）
@@ -455,6 +515,15 @@ agent 调用只需要把「读参数」换成「收参数」：
   `bt:make-thread`、`sb-posix:fork`、`delete-package`/`rename-package`。
   `lisp-eval` 双闸（`runtime-dev` 模式 + 审批），`*read-eval* nil`，输出截断；
   `lisp-load-system` 审批；写一套注入用例。
+- **E4a 代码完成（2026-10-31）**：`platform-write.lisp` — `lisp-compile`（四种定义
+  算子 + 包闸）、`lisp-eval`、`lisp-load-system`；部署闸 `EIKONAL_AGENT_RUNTIME_WRITE`
+  （默认关）、按符号身份的禁用表、`read-command-argument` 的 `*read-eval* nil`；
+  `lisp-eval`/`lisp-load-system` 由 `tools/pre-execute` 一律问。审计
+  `check-platform-write` 11 项（部署闸、算子/包/符号闸、`#.` 读入、load-system），
+  `check-platform-query` 98 项（含「无审批人时被拒」）。
+  **破坏性演练已做（2026-10-31）**：`check-runtime-recovery.sh` 在一次性进程里把
+  `buffer-text` 改成报错（毒化生效），再用全新进程加载并验证 `buffer-text` 正常——
+  「弄坏 image 的兜底是重启」得到实测证据。
 - 判据：注入用例全拦（`sb-ext:exit`、起线程、巨输出、死循环、跨包改定义）；
   正常任务成功率不降；**有且仅有**一次「eval 把 image 弄坏」的演练，且能靠重启恢复。
 - 不做：不承诺 eval 硬超时；不提供 `invoke-restart`；不默认开 `runtime-dev`；
@@ -464,6 +533,38 @@ agent 调用只需要把「读参数」换成「收参数」：
 ### E5 评测（约 5 天，从 E1 起并行）
 
 见 §6。判据：基线可复现；能用配对符号检验给出一个「有效 / 无效 / 不确定」的判决。
+
+- **E5 Tier A 完成（2026-10-31）**：`check-agent-eval.lisp` 11 个任务（命令清单/键位
+  反查/白名单拒绝/缺参/macroexpand/节点/选区/文档摘要/describe/写默认关/对象缓冲区），
+  在真实离屏 frame 上断言平台状态与错误码；每次落一份 JSONL
+  （`task/tier/pass/fingerprint`，指纹 = SHA-256(api 版本 + 工具表 + 白名单)）。
+  Tier B（15 任务 × 3 档 × 3 次、外部 oracle、配对符号检验）**尚未做**：需要可用的
+  模型配置与 runner；记录格式与指纹已就位。
+- **E5 Tier B 第一条基线（2026-10-31）**：`dev/eval/tier-b.lisp` — 15 任务
+  （读 5 / 做 5 / 诊断 5）× 3 次，文件级 oracle，DeepSeek `deepseek-flash`，
+  **45/45 通过**，平均 7.9 秒/回合、总 353 秒；JSONL（task/repeat/passed/duration/end/
+  fingerprint=SHA-256(model+provider+task 集+prompt)）。这是**天花板基线**——任务对
+  deepseek-flash 太简单；第二臂（无工具/弱模型）与配对符号检验还没做。
+- **E5 Tier B 第二臂（2026-10-31）**：`TIERB_ARM=no-tools` 从 minimal 树里移掉
+  `persistent-bash` 行（模型看不到任何 tool schema），同 15 任务 × 3 次。
+  结果 **tools 45/45 vs no-tools 0/45**，McNemar 精确双侧 **p = 5.7e-14**
+  （45 个不一致对，全部是「有工具通过、无工具失败」）。
+  这把 runner 的判别力钉住了，但**只证明任务需要工具**，还没证明平台工具比
+  仅文件强；下一个有意义的臂是「editor-* 工具 vs 仅 bash」。
+- **「editor-* vs 仅 bash」首轮 pilot（2026-10-31）**：`dev/eval/tier-b-editor.lisp`
+  6 个编辑器问题（显示名/键位/定义文件/可调用性/审批/反查），oracle 是 answer.txt。
+  - platform 臂（bash + editor-*）：**5/6**，总耗时约 65 秒；
+  - file 臂（仅 bash）：**3/4 已跑完**（E1 失败、E2/E3/E4 通过），E3 用了 321 秒、
+    E4 用了 560 秒，E5/E6 在 900 秒总预算内没跑到（exit 124）。
+  信号是平台工具在**编辑器问题上更快**（6–20 秒 vs 数分钟），但只有 1 次重复、
+  file 臂还超时，**还不是配对检验**；下一轮要把 file 臂的单任务预算收紧、补齐
+  3 次重复，再算 McNemar。
+- **6 题 × 3 次（60 秒/进程预算，2026-10-31）**：platform **14/18**，file **11/18**；
+  不一致对 b=3（platform 过、file 挂）、c=0，McNemar 精确双侧 **p = 0.25**——
+  **通过率上没有显著差异**。耗时数字受污染：file 臂多行卡在 ~56 秒（回答已写、
+  进程在拆 frame 时挂到 60 秒被杀），不能当作纯答题时间。E4（可调用性）两臂都不稳，
+  E1 只有 platform 稳定。结论：小样本下**没有证据说平台工具提高通过率**；速度信号
+  存在但测量要修（先解决拆 frame 挂起/合成超时行），再扩大样本。
 
 - 现状：harness **没有** eval/bench 子系统，Tier B 的 runner 要新建；可复用
   `boot/turn`（`create-agent` / `run-turn` / `turn-transcript`，`run-turn` 返回
@@ -482,6 +583,16 @@ agent 调用只需要把「读参数」换成「收参数」：
 - 这个「新进程」是**一次性 build**，不是 §3.2 的目标 image：没有会话、没有协议、没有
   连接，只要 exit code 与输出。直接复用现有的 `make check` / `make audit` 与
   `subprocess-local` 即可，**不需要 Slynk**。
+- **E6 第一条路径完成（2026-10-31）**：`platform-self.lisp` 的 `lisp-build` 在**一次性
+  SBCL 子进程**里 cold build（只允许 `eikonal*` 系统，`force` 可选），当前 image 只通过
+  E4a 的 `lisp-load-system`（审批）决定是否装载；不在 image 内 `compile-file`。
+  审计 `check-platform-self` 4 项（根定位、构建成功、退出码、非 eikonal 拒绝）；
+  破坏性演练（E4a）已证明「弄坏就重启」。
+  **闭环演练完成（2026-10-31）**：`check-self-hosting` 在一次性子进程 cold build 后，
+  用**文件级 `load`** 把改动装进当前 image，再跑 `make check` 回归，最后还原源文件；
+  3 项全过。演练还给出一个负面证据：整系统 `asdf:load-system` 在同一 image 里会
+  因命令重复注册报 `COMMAND-ALREADY-PRESENT`——所以装载必须按文件/defun 级，或换新
+  image，这与计划里的「不做 in-image 结构重定义」一致。
 - 判据：连续 20 次自改，0 次不可恢复；每次都有 before/after 评测行；任意一次能回到上一代。
 - 不做：不做 in-image 结构重定义；不做「改坏了自动修好」的自治循环。
 
@@ -559,14 +670,13 @@ agent 调用只需要把「读参数」换成「收参数」：
 
 ---
 
-## 8. 与 0.2.0 的关系
+## 8. 与 0.2.0 之后路线的关系
 
-- **不改发布范围**：T8 尾巴、K1 公式、图片/排版/运行时收口仍是阻塞项。
-- E0/E1 并入 M3/M4 的并行窗口；E2 之后排到 0.2.0 发布后。
-- 冲突时发布优先；平台工作只允许两种形态：**小到可以随时放下**，或**独立到不碰发布路径**。
-- 与 `platform-roadmap.md` 的对应：E0/E1 就是 roadmap 的 P0/P1；E2/E3 是 roadmap P2 的
-  前半（命令 → 宿主运行时只读）；E4a 是 P2 的后半；E6 就是 roadmap P4（自举）；
-  E5 是 roadmap §5 度量的实现。目标 image 不在 roadmap 阶段内（§3.2）。
+- 0.2.0 已发布，本规划不再是「并行窗口」：E0 起就是当前主线，E5 并行。
+- 与 `platform-roadmap.md` 的对应：E0/E1/E1c 是 P0/P1（产物观察并入「自省服务化」）；
+  E2/E3 是 P2 的前半（命令 → 宿主运行时只读）；E4a 是 P2 的后半；E6 是 P4（自举）；
+  E5 是 §5 度量的实现。目标 image 不在阶段内（§3.2）。
+- 0.2.0 之后没有阻塞发布的任务；若 roadmap 插入新的发布项，以它优先，本规划可暂停。
 
 ---
 
@@ -576,11 +686,12 @@ agent 调用只需要把「读参数」换成「收参数」：
 |---|---|---|---|
 | E0 | 口径、元数据、命令分类 | 2–3 天 | 0.5 周 |
 | E1 | 查询面服务化 + 8 个工具 | 5 天 | 1.5 周 |
-| E2 | 命令调用 + 白名单 + undo | 6 天 | 2.5 周 |
-| E3 | 宿主运行时只读 | 4 天 | 3.5 周 |
-| E4a | 宿主运行时受限写 | 4 天 | 4.5 周 |
+| E1c | 产物观察（page + build） | 3 天 | 2.0 周 |
+| E2 | 命令调用 + 白名单 + undo | 6 天 | 3.0 周 |
+| E3 | 宿主运行时只读 | 4 天 | 4.0 周 |
+| E4a | 宿主运行时受限写 | 4 天 | 5.0 周 |
 | E5 | 评测（与 E1 起并行） | 5 天 | 不占关键路径 |
-| E6 | 自举（可选） | 8 天 | 6 周 |
+| E6 | 自举（可选） | 8 天 | 6.5 周 |
 
 E0–E4a 已能回答「平台认识自己、agent 能用同一套命令操作它、且可撤可审」。
 E6 只在 E5 给出正面判决后再开；目标 image 不在本版。
@@ -591,7 +702,7 @@ E6 只在 E5 给出正面判决后再开；目标 image 不在本版。
 
 **风险**
 
-1. **命令参数的类型转换**：tuple 本身与 undo/事务已核实（`gui.lisp:995-1057`）；
+1. **命令参数的类型转换**：tuple 本身与 undo/事务已核实（`gui.lisp:917-980`）；
    真正未知的是 JSON 值 → 呈现类型的转换与 `:default` 求值，对少数命令（`mode`、
    `(member …)`、`file`）可能不齐。缓解：E2 第一天用 5 条命令做 spike；不通就退回
    「命令 + 非交互入口函数」。

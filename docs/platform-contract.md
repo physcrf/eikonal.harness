@@ -1,0 +1,207 @@
+# 平台契约（E0）
+
+> 状态：draft v1（2026-10-31，按 **v0.2.0** 扫描）。E0 的交付物。
+> 配套规划：[`platform-introspection-plan.md`](platform-introspection-plan.md)（E0–E6）。
+> 目的：把「暴露 / 审批 / 回退」三件事的词汇、工具面、命令元数据与错误码固定下来，
+> 让 E1–E4 的实现只填内容、不改口径。
+
+---
+
+## 0. 一句话
+
+**命令是行动单位，工具是命令的包装；暴露、审批、回退是三件独立的事。**
+安全级只决定模型能看见什么，不决定要不要问人；能不能撤由命令的 undo 组决定。
+
+---
+
+## 1. 词汇
+
+| 词 | 含义 |
+|---|---|
+| **command** | eikonal 的用户命令（`DEFINE-USER-COMMAND`），键盘、脚本、agent 调同一个 |
+| **tool** | harness 工具注册表里的一项，`editor-call-command` 等；包装命令或平台操作 |
+| **action-space** | 一个 preset 可见的工具集合；四档见 §2 |
+| **safety** | `:read` / `:write` / `:destructive`，只用于暴露分级与提示 |
+| **approval** | `:never` / `:ask`，逐次审批；`:ask` 走 `tools/pre-execute` |
+| **undo-group** | `t` 表示命令进入 document 事务、产生一个可撤销条目；`nil` 表示不可撤 |
+| **agent-callable** | `:yes` / `:no` / `:conditional`；`:conditional` 必须写明前置条件 |
+| **operation-id** | 平台侧单调 id，把「调用 → 审批 → 撤销」串在会话记录里 |
+
+安全级与审批是**正交**的：`save-buffer` 是 `:write` 但不需要问；`revert-buffer` 是
+`:destructive`，要问。
+
+---
+
+## 2. 动作空间（四档）
+
+| 模式 | 工具族 | 用途 |
+|---|---|---|
+| `:editor-read` | `editor-buffers/read/commands/command/where-is/mode/modes/selection/node-at-point/document/page` | 只读审阅、CI |
+| `:editor-act` | `:editor-read` + `editor-write/call-command/undo/redo/build` | **默认** |
+| `:runtime-read` | `:editor-read` + `lisp-describe/arglist/callers/macroexpand/class/system` | 同 image 诊断 |
+| `:runtime-dev` | `:editor-act` + `lisp-compile/eval/load-system` | 平台开发，显式开启 |
+
+规则：
+
+1. 默认 `:editor-act`：现状已经暴露 `editor-write`，先收紧会让用户行为倒退。
+2. `:runtime-*` 不默认开；`:runtime-dev` 每次会话显式选择。
+3. 模式名进会话投影，评测指纹包含模式。
+4. 工具用 `tool-runtime-register :when` 做 provider 存在性门（没有 `eikonal.pdf` 就不注册
+   `editor-page`），用 `tool-runtime-restrict` 做模式白名单。
+
+---
+
+## 3. 工具面
+
+已有（0.2.0 已验证）与新增工具，全部遵循「单字符串渲染 + 结构化数据留在 platform 模块」。
+
+| 工具 | 族 | 模式 | safety | approval | undo | 状态 |
+|---|---|---|---|---|---|---|
+| `editor-buffers` | 读 | editor-read | :read | :never | nil | 已有 |
+| `editor-read` | 读 | editor-read | :read | :never | nil | 已有 |
+| `editor-write` | 写 | editor-act | :write | :never | t | 已有 |
+| `editor-commands` | 命令 | editor-read | :read | :never | nil | 已有（v10） |
+| `editor-command` | 命令 | editor-read | :read | :never | nil | 已有（v10） |
+| `editor-where-is` | 命令 | editor-read | :read | :never | nil | 已有（v10） |
+| `editor-mode` / `editor-modes` | 状态 | editor-read | :read | :never | nil | 已有（v10） |
+| `editor-selection` | 状态 | editor-read | :read | :never | nil | 已有（v10） |
+| `editor-node-at-point` | 状态 | editor-read | :read | :never | nil | 已有（v10） |
+| `editor-document` | 状态 | editor-read | :read | :never | nil | 已有（v10） |
+| `editor-page` | 产物 | editor-read | :read | :never | nil | 已有（返回 PNG 路径，配 `read_image`） |
+| `editor-build` | 产物 | editor-act | :write | :ask | nil | E1c（可选） |
+| `editor-call-command` | 命令 | editor-act | 按命令 | 按命令 | 按命令 | 已有（14 条白名单） |
+| `editor-undo` / `editor-redo` | 命令 | editor-act | :write | :never | nil | 已有 |
+| `lisp-describe` | 运行时 | runtime-read | :read | :never | nil | 已有 |
+| `lisp-arglist` | 运行时 | runtime-read | :read | :never | nil | 已有 |
+| `lisp-callers` | 运行时 | runtime-read | :read | :never | nil | 已有 |
+| `lisp-macroexpand` | 运行时 | runtime-read | :read | :never | nil | 已有 |
+| `lisp-class` | 运行时 | runtime-read | :read | :never | nil | 已有 |
+| `lisp-system` | 运行时 | runtime-read | :read | :never | nil | 已有 |
+| `lisp-compile` | 运行时 | runtime-dev | :write | :never（部署闸） | nil | 已有（默认关） |
+| `lisp-eval` | 运行时 | runtime-dev | :destructive | :ask | nil | 已有（默认关） |
+| `lisp-load-system` | 运行时 | runtime-dev | :destructive | :ask | nil | 已有（默认关） |
+| `lisp-build` | 自举 | runtime-dev | :write | :never | nil | 已有（子进程 cold build） |
+
+约定：
+
+- 文本结果走单字符串契约；`editor-page` 返回 **PNG 路径**，图片本身交给 `read_image` 提交——复用附件存储与图像能力门禁，不在工具体里复制一份。
+- 大结果自带上限；超限用 `spillStore`（owner=session，source=tool+call-id）。
+- `editor-page` / `editor-build` 的 `:when` 依赖 `eikonal.pdf` / 构建配置，缺了就整族不注册。
+- `editor-page` 的 PDF 路径被**当前项目目录**围栏（`platform-page-root`：主编辑区缓冲区的
+  目录）；直接调用 `platform-render-page` 不传 `:root` 时不设围栏（审计用）。
+- 状态类工具（`editor-selection` / `editor-node-at-point` / `editor-document`）针对**主编辑面**
+  （`editor-page-buffer` 的 surface）；聊天输入框不在桥的范围内，与 `editor-buffers`
+  排除输入框的做法一致。
+
+---
+
+## 4. 命令元数据
+
+元数据按命令**符号**登记（不是按名字字符串），缺省 fail-closed：
+
+| 键 | 取值 | 缺省 |
+|---|---|---|
+| `:safety` | `:read` / `:write` / `:destructive` | `:write` |
+| `:approval` | `:never` / `:ask` | `:ask` |
+| `:undo-group` | `t` / `nil` | `nil` |
+| `:agent-callable` | `:yes` / `:no` / `:conditional` | `:no` |
+| `:condition` | 字符串 | 仅 `:conditional` 用，写前置条件 |
+| `:source` | 文件/包 | 由 `command-source` 自动填 |
+
+规则：
+
+1. **默认不可调用。** 只有显式登记为 `:yes`/`:conditional` 的命令能进 `call-command`。
+2. 内部命令（`command-visibility` = `:internal`）永远 `:no`。
+3. 元数据与白名单不一致时，审计报红（`check-command-contract`，E2 加）。
+4. `:safety` 只用于暴露分级；`call-command` 的审批只看 `:approval`。
+
+---
+
+## 5. 首批白名单（14 条）
+
+扫描自 v0.2.0 核心 `eikonal.editor` 的 91 条运行时用户命令（九个包未加载）；全部满足「required args 可转换」且「命令体不读
+迷你缓冲」。`source` 见附录表。
+
+| 命令 | safety | approval | undo | 备注 |
+|---|---|---|---|---|
+| `undo` | :write | :never | nil | 自身是撤销；重做用 `redo` |
+| `redo` | :write | :never | nil | |
+| `comment-line` | :write | :never | t | 当前行；命令事务 |
+| `uncomment-line` | :write | :never | t | 当前行；命令事务 |
+| `toggle-read-only` | :write | :never | nil | 只改缓冲区只读状态 |
+| `set-mode` | :write | :never | nil | required arg `mode`，可转换 |
+| `split-window` | :write | :never | nil | required arg `keyword`；无输入时取 `:horizontal` |
+| `delete-window` | :write | :never | nil | |
+| `delete-other-windows` | :write | :never | nil | |
+| `toggle-main-document-surface` | :write | :never | nil | surface / line view 切换 |
+| `save-buffer` | :write | :never | nil | `:conditional`：缓冲区必须有文件，路径在沙箱内 |
+| `revert-buffer` | :destructive | **:ask** | t | 丢弃未保存改动；唯一需要审批的命令 |
+| `chat-interrupt` | :write | :never | nil | 打断当前回合 |
+| `new-chat` | :write | :never | nil | 旧对话仍落盘，可从登记表恢复 |
+
+`set-font-size` 的参数可转换，但命令体在本移植里会调未实现的
+`(setf eikonal.clim:pane-text-style)`，**暂不列入**白名单，等 CLIM 那边补齐。
+
+`save-buffer` 与 `revert-buffer` 都是 **`:conditional`**：缓冲区必须有文件；否则前者会
+退回「另存为」并读路径、后者只会提示「没有对应的文件」。
+
+未列入的 77 条一律 `:no`。其中明确因为**读输入**而不可调用的包括：
+`find-file`、`write-file`、`open-object`、`dired`、`info-open`、`isearch-forward/backward`、
+`query-replace(-regexp)`、`describe-*`、`apropos-*`、`where-is`、
+`execute-extended-command`、`help-follow-link-at`、包管理类命令。
+
+因为**参数类型不可转换**而不可调用的：`toggle-minor-mode`（`minor-mode`）、
+`describe-chat-message`（`chat-message-presentation`）、`edit-rich-text-attributes`
+（`rich-text-run`）。
+
+---
+
+## 6. 错误码
+
+| 码 | 何时 | 文案必须给 |
+|---|---|---|
+| `COMMAND_NOT_FOUND` | 名字解析不到 | 最接近的 3 个命令名 |
+| `COMMAND_NOT_AGENT_CALLABLE` | 内部命令、未进白名单、或读输入 | 原因 + 建议用哪个工具 |
+| `COMMAND_ARGS_MISSING` | 缺必填参数 | 参数名 + 类型 + 默认值 |
+| `COMMAND_ARGS_UNSUPPORTED` | 参数类型不可转换 | 支持的 ptype 集合 |
+| `COMMAND_DENIED` | 审批拒绝 | 拒绝原因；不要重试 |
+| `PLATFORM_BUSY` | 已有一次 frame 操作在跑 | 稍后重试；不要并发改同一缓冲区 |
+| `RUNTIME_COMPILE_REFUSED` | 非白名单算子/包 | 允许的算子清单 |
+| `PAGE_UNAVAILABLE` | 没有 PDF/页面可渲染 | 需要先打开或构建 |
+
+错误结果默认**不带** backtrace、**不列** restart；细节按需用 `lisp-describe` 取。
+
+---
+
+## 7. 扫描与复现
+
+附录表：[`command-scan-0.2.0.tsv`](command-scan-0.2.0.tsv)（91 行，tab 分隔：
+`name / required / ptypes / supported / source`）。
+
+复现方式：
+
+```lisp
+(load "dev/bootstrap.lisp")
+(ql:quickload "eikonal.editor" :silent t)
+;; 遍历 eikonal.editor.base::*command-visibility* 里 :user 的命令；
+;; 用 command-required-args 取必填参数（climi::*command-parser-table*），
+;; eval ptype 后按 string/integer/mode/keyword/member/or/completion 判定可转换；
+;; 来源用 command-source。
+```
+
+结果：91 条运行时用户命令（只算 `eikonal.editor` 已加载的核心；九个包的命令未加载）；
+7 条带必填参数——其中 3 条可转换（`set-mode`、`set-font-size`、`split-window`），
+4 条不可转换（见 §5）；其余 **84 条为零必填**。
+
+---
+
+## 8. 决策记录
+
+1. **默认 fail-closed**：未登记命令一律不可调用，宁可让 agent 用文件/文档工具，也不让
+   它误触交互命令卡住 frame。
+2. **`save-buffer` 条件调用**：文件缓冲区才允许；否则会退回「另存为」并读路径。
+3. **`revert-buffer` 是唯一首批需要审批的命令**：它丢弃未保存改动。
+4. **`editor-write` 对 `.eikon` 只是兜底**：document 是真相，结构编辑走命令（E2）。
+5. **`editor-build` 可选**：若与 bash 重复就砍掉，只留 `editor-page` 与构建配方。
+6. **审批不写在工具体里**：`tools/pre-execute` 返回 `:ask`，core 的 `service-ask`
+   负责 fail-closed、审计对、重试与取消。

@@ -89,7 +89,7 @@ danger-full-access.")
 ;;; The rows
 ;;; ---------------------------------------------------------------------------
 
-(defun tree-rows (config)
+(defun %tree-rows (config)
   "The minimal tree's rows, in mount order, for CONFIG.
 
 CONFIG is a driver configuration plist carrying at least :WORKSPACE, and may
@@ -167,6 +167,23 @@ agent-loop injects all precede it."
                                      +default-context-window+))))
      (list :id "agent-loop" :name "agent-loop-service"
            :config (list :agents #())))))
+
+(defun tree-rows (config)
+  "The minimal tree's rows; with :DISABLE-TOOLS, the tool rows are removed.
+
+:DISABLE-TOOLS is the evaluation control arm: the model still runs, but it sees
+no tool schemas at all, so a task that needs to read a file cannot be solved by
+calling `bash'.  The rows are removed rather than denied so the agent's request
+carries no tools field."
+  (let ((rows (%tree-rows config)))
+    (if (getf config :disable-tools)
+        (remove-if (lambda (row)
+                     (member (getf row :id)
+                             '("persistent-bash")
+                             :test #'string=))
+                   rows)
+        rows)))
+
 
 (defun write-tree-file (config &key extra-rows)
   "Write tree-rows for CONFIG to a fresh file and answer its namestring.
