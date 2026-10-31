@@ -9,9 +9,12 @@
                 #:top-level-member-count
                 #:auto-review-decision-risk
                 #:auto-review-decision-decision
+                #:make-auto-review-decision
                 #:auto-review-decision-reason
                 #:auto-review-denial
                 #:+auto-review-denied-code+
+                #:auto-review-decision-decision
+                #:make-auto-review-decision
                 #:+auto-review-denied-error-name+
                 #:browser-prompt-p
                 #:creation-prompts
@@ -22,7 +25,13 @@
                 #:checkpoint-p
                 #:direct-parent-instruction-p
                 #:review-snapshot
-                #:review-messages)
+                #:review-messages
+                #:read-review-decision
+                #:review-exec
+                #:+auto-review-denied-code+
+                #:auto-review-decision-decision
+                #:make-auto-review-decision
+                #:+auto-review-failed-code+)
   (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:session-create

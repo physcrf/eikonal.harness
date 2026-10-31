@@ -2,6 +2,28 @@
 
 (defpackage #:eikonal.harness.experimental.auto-review
   (:use #:cl)
+  (:import-from #:eikonal.harness.util.timeout
+                #:abort-signal-aborted-p
+                #:abort-signal-abort
+                #:make-abort-signal
+                #:fuse-abort-signals)
+  (:import-from #:eikonal.harness.core.tools
+                #:+run-code-name+
+                #:+tool-runtime-service-name+)
+  (:import-from #:eikonal.harness.llm.llm
+                #:llm-stream)
+  (:import-from #:eikonal.harness.interaction.user-approval
+                #:+approval-service-name+
+                #:approval-service-override-of)
+  (:import-from #:eikonal.harness.interaction.permission-presets
+                #:+permission-presets-service-name+
+                #:+auto-preset+
+                #:permission-preset-service-current
+                #:permission-preset-service-set
+                #:permission-preset-service-register-auto)
+  (:import-from #:eikonal.harness.session.working-directory
+                #:+working-directory-service-name+
+                #:working-directory-service-ensure)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-object-p
@@ -10,6 +32,9 @@
   (:import-from #:eikonal.harness.core.session
                 #:session-header
                 #:session-header-origin
+                #:+sessions-service-name+
+                #:session-id
+                #:session-store-list
                 #:session-events
                 #:session-request-header
                 #:session-at
@@ -45,4 +70,13 @@
    #:filtered-user-entries
    #:review-snapshot
    #:review-messages
-   #:review-request))
+   #:review-request
+   #:read-review-decision
+   #:classify-risk
+   #:review-exec
+   #:review-denied
+   #:review-ask-user
+   #:review-failed
+   #:+auto-review-failed-error-name+
+   #:+auto-review-failed-code+
+   #:experimental-auto-review))

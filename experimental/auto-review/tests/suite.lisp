@@ -224,3 +224,139 @@
                                 (review-snapshot agent
                                                  (assembly-exec :parent "root")
                                                  :cwd "/work"))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The review gate
+;;; ---------------------------------------------------------------------------
+
+(defun chunks (&rest entries) (coerce entries 'vector))
+
+(defun text-block-chunks (text)
+  (chunks (list :type :block-start :index 0 :block-type :text)
+          (list :type :text-delta :index 0 :text text)
+          (list :type :block-end :index 0
+                :block (list :type :text :text text))
+          (list :type :finish :reason (list :kind :stop))))
+
+(test the-reader-accepts-reasoning-then-one-text-block-and-refuses-the-rest
+  (let ((allow "{\"risk\":\"low\",\"decision\":\"allow\"}"))
+    (is (equal "allow" (auto-review-decision-decision
+                        (read-review-decision (text-block-chunks allow)))))
+    (is (equal "allow"
+               (auto-review-decision-decision
+                (read-review-decision
+                      (chunks (list :type :block-start :index 0 :block-type :reasoning)
+                              (list :type :reasoning-delta :index 0 :text "thinking")
+                              (list :type :block-end :index 0
+                                    :block (list :type :reasoning :text "thinking"))
+                              (list :type :block-start :index 1 :block-type :text)
+                              (list :type :text-delta :index 1 :text allow)
+                              (list :type :block-end :index 1
+                                    :block (list :type :text :text allow))
+                              (list :type :finish :reason (list :kind :stop))))))))
+  (flet ((error-text (thunk)
+           (handler-case (progn (funcall thunk) "")
+             (error (condition) (princ-to-string condition)))))
+    (is (search "ended with error"
+                (error-text (lambda ()
+                              (read-review-decision
+                               (chunks (list :type :finish
+                                             :reason (list :kind :error
+                                                           :failure (list :message "boom")))))))))
+    (is (search "no terminal finish"
+                (error-text (lambda ()
+                              (read-review-decision (text-block-chunks-prose))))))
+    (is (search "reasoning blocks followed by exactly one text block"
+                (error-text (lambda ()
+                              (read-review-decision
+                               (chunks (list :type :block-start :index 0 :block-type :text)
+                                       (list :type :text-delta :index 0 :text "a")
+                                       (list :type :block-end :index 0
+                                             :block (list :type :text :text "a"))
+                                       (list :type :block-end :index 1
+                                             :block (list :type :text :text "b"))
+                                       (list :type :finish
+                                             :reason (list :kind :stop))))))))))
+
+(defun text-block-chunks-prose ()
+  (chunks (list :type :block-start :index 0 :block-type :text)
+          (list :type :text-delta :index 0 :text "hello")))
+
+(defun gate-services (&key (preset "auto")
+                            (decision (make-auto-review-decision :decision "allow"))
+                            (override nil) (accepting t) (review-error nil))
+  (list :presets nil
+        :approval nil
+        :sessions nil
+        :shown (make-hash-table :test #'equal)
+        :accepting accepting
+        :lifecycle nil
+        :fuse (lambda (exec lifecycle) (declare (ignore lifecycle)) (getf exec :signal))
+        :current-preset (lambda (session) (declare (ignore session)) preset)
+        :approval-override (lambda (session) (declare (ignore session)) override)
+        :accepting-p (lambda () accepting)
+        :review (lambda (agent exec signal shown)
+                  (declare (ignore agent exec signal shown))
+                  (when review-error (error review-error))
+                  decision)))
+
+(defun gate-agent ()
+  (let ((session (session-create "gate" :header
+                                 (list :version +session-format-version+ :id "gate"
+                                       :created-at 0 :is-seeded nil))))
+    (make-instance 'agent :id "gate" :session session :inbox nil :ctx nil)))
+
+(defun gate-exec (&key (name "echo") parent agent)
+  (list :name name :arguments (list) :call-id "c1" :root-call-id "c1"
+        :parent parent :agent (or agent (gate-agent)) :signal nil))
+
+(test an-allowed-review-keeps-the-downstream-decision
+  (let* ((services (gate-services :decision (make-auto-review-decision :decision "allow")))
+         (downstream (lambda () (list :kind :allow))))
+    (is (eq :allow (getf (review-exec services (gate-exec) downstream) :kind))))
+  (is (eq :allow (getf (review-exec (gate-services :preset "ask")
+                                   (gate-exec)
+                                   (lambda () (list :kind :allow)))
+                       :kind))))
+
+(test a-denial-is-final-under-never-and-asks-the-user-otherwise
+  (let* ((services (gate-services :decision (make-auto-review-decision :decision "deny" :reason "risky")
+                                  :override :never))
+         (decision (review-exec services (gate-exec) (lambda () (list :kind :allow)))))
+    (is (eq :deny (getf decision :kind)))
+    (is (equal +auto-review-denied-code+ (getf (getf decision :info) :code)))
+    (is (equal "risky" (getf (getf decision :info) :reason))))
+  (let* ((services (gate-services :decision (make-auto-review-decision
+                                             :decision "deny" :reason "risky")))
+         (decision (review-exec services (gate-exec) (lambda () (list :kind :allow)))))
+    (is (eq :ask (getf decision :kind)))
+    (is (search "Auto review denied tool" (getf decision :reason)))
+    (is (search "risky" (getf decision :reason))))
+  ;; A downstream denial wins over the question.
+  (let* ((services (gate-services :decision (make-auto-review-decision :decision "deny")))
+         (decision (review-exec services (gate-exec)
+                                (lambda () (list :kind :deny :reason "downstream")))))
+    (is (eq :deny (getf decision :kind)))
+    (is (equal "downstream" (getf decision :reason)))))
+
+(test a-review-failure-is-its-own-denial-and-a-closing-gate-cancels
+  (let* ((services (gate-services :review-error "llm down"))
+         (decision (review-exec services (gate-exec) (lambda () (list :kind :allow)))))
+    (is (eq :deny (getf decision :kind)))
+    (is (equal +auto-review-failed-code+ (getf (getf decision :info) :code)))
+    (is (search "llm down" (getf decision :reason))))
+  (is (eq :cancel (getf (review-exec (gate-services :accepting nil)
+                                     (gate-exec)
+                                     (lambda () (list :kind :allow)))
+                        :kind))))
+
+(test the-outer-run-code-and-agentless-calls-skip-the-gate
+  (let ((calls 0))
+    (review-exec (gate-services :decision (make-auto-review-decision :decision "deny"))
+                 (gate-exec :name "run_code")
+                 (lambda () (incf calls) (list :kind :allow)))
+    (is (= 1 calls)))
+  (let ((calls 0))
+    (review-exec (gate-services) (gate-exec :agent '()) 
+                 (lambda () (incf calls) (list :kind :allow)))
+    (is (= 1 calls))))
