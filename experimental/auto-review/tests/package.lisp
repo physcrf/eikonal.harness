@@ -28,6 +28,7 @@
                 #:review-messages
                 #:read-review-decision
                 #:review-exec
+                #:classify-risk
                 #:+auto-review-denied-code+
                 #:auto-review-decision-decision
                 #:make-auto-review-decision
@@ -41,6 +42,9 @@
                 #:event-seq)
   (:import-from #:eikonal.harness.core.agent
                 #:agent)
+  (:import-from #:eikonal.harness.llm.llm
+                #:llm-adapter
+                #:adapter-stream)
   (:import-from #:eikonal.harness.util.json
                 #:json-parse
                 #:json-object-field)

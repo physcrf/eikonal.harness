@@ -245,8 +245,8 @@ string-keyed plist `(:provider … :model … :cwd … :history … :pending …
 The environment comes first, then one message per retained history item, then the
 pending action.  Each message is a string-keyed plist with one text block."
   (labels ((message (text)
-             (list "role" "user"
-                   "content" (vector (list "type" "text" "text" text)))))
+             (list :role "user"
+                   :content (vector (list :type :text :text text)))))
     (let ((entries (append (list (list "cwd" (json-object-field snapshot "cwd")))
                            (coerce (json-object-field snapshot "history") 'list)
                            (list (json-object-field snapshot "pending")))))

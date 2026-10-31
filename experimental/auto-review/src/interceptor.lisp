@@ -82,20 +82,22 @@ contains any other block shape."
           (%auto-review-error "reviewer emitted no text"))
         (parse-decision text)))))
 
-(defun classify-risk (ctx agent exec signal shown)
+(defun classify-risk (ctx agent exec signal shown &key cwd)
   "Review EXEC once through CTX's llm stream, answering the parsed decision.
 
-SHOWN is the per-Session schema table later reviews extend."
+SHOWN is the per-Session schema table later reviews extend; CWD overrides the
+working-directory service, which is how a test reviews without mounting one."
   (let* ((working (cordis:context-get ctx +working-directory-service-name+))
-         (cwd (working-directory-service-ensure working agent :signal signal))
+         (cwd (or cwd
+                  (working-directory-service-ensure working agent :signal signal)))
          (snapshot (review-snapshot agent exec :cwd cwd))
-         (pending (getf snapshot "pending")))
+         (pending (json-object-field snapshot "pending")))
     (setf (gethash (getf pending "key") shown) (getf pending "schema"))
     (let ((chunks
             (llm-stream
              ctx
-             (list :provider (getf snapshot "provider")
-                   :model (getf snapshot "model")
+             (list :provider (json-object-field snapshot "provider")
+                   :model (json-object-field snapshot "model")
                    :system +review-policy+
                    :messages (review-messages snapshot)
                    :temperature 0

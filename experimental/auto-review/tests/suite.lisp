@@ -200,8 +200,8 @@
          (messages (review-messages (review-snapshot agent (assembly-exec) :cwd "/work"))))
     (is (= 3 (length messages)))
     (flet ((text-of (message)
-             (j (aref (j message "content") 0) "text")))
-      (is (equal "user" (j (aref messages 0) "role")))
+             (getf (aref (getf message :content) 0) :text)))
+      (is (equal "user" (getf (aref messages 0) :role)))
       (is (search "ENVIRONMENT" (text-of (aref messages 0))))
       (is (search "do the thing" (text-of (aref messages 1))))
       (is (search "tool-schema" (text-of (aref messages 2)))))))
@@ -360,3 +360,63 @@
     (review-exec (gate-services) (gate-exec :agent '()) 
                  (lambda () (incf calls) (list :kind :allow)))
     (is (= 1 calls))))
+
+;;; ---------------------------------------------------------------------------
+;;; classify-risk over a scripted llm stream
+;;; ---------------------------------------------------------------------------
+
+(defclass review-scripted-adapter (llm-adapter)
+  ((script :initarg :script :accessor review-adapter-script)
+   (requests :initform '() :accessor review-adapter-requests))
+  (:documentation "An adapter replaying one reviewer reply and remembering the request."))
+
+(defmethod adapter-stream ((adapter review-scripted-adapter) options &key on-chunk)
+  (declare (ignore on-chunk))
+  (push options (review-adapter-requests adapter))
+  (let ((entry (pop (review-adapter-script adapter))))
+    (unless entry (error "scripted reviewer: script exhausted"))
+    (if (functionp entry) (funcall entry options) entry)))
+
+(defun review-reply (text)
+  (chunks (list :type :block-start :index 0 :block-type :text)
+          (list :type :text-delta :index 0 :text text)
+          (list :type :block-end :index 0 :block (list :type :text :text text))
+          (list :type :finish :reason (list :kind :stop))))
+
+(defun classify-context ()
+  (let ((ctx (cordis:make-context)))
+    (eikonal.harness.test-support.agent-loop-testkit:mount-agent-loop-test-dependencies ctx)
+    ctx))
+
+(test classify-risk-sends-the-snapshot-through-llm-stream
+  (let* ((ctx (classify-context))
+         (adapter (make-instance 'review-scripted-adapter
+                                 :script (list (review-reply
+                                                "{\"risk\":\"low\",\"decision\":\"allow\"}"))))
+         (session (assembly-session))
+         (agent (review-agent session))
+         (shown (make-hash-table :test #'equal))
+         (before (length (session-events session))))
+    (eikonal.harness.llm.llm:llm-register-adapter ctx (list "mock") adapter)
+    (let ((decision (classify-risk ctx agent (assembly-exec) nil shown :cwd "/work")))
+      (is (equal "allow" (auto-review-decision-decision decision)))
+      (is (equal "low" (auto-review-decision-risk decision))))
+    (let* ((request (first (review-adapter-requests adapter))))
+      (is (equal "auto-review" (getf request :purpose)))
+      (is (equal "mock" (getf request :provider)))
+      (is (equal 0 (getf request :temperature)))
+      (is (equal +review-policy+ (getf request :system)))
+      (is (equal "assembly" (getf request :session-id)))
+      ;; The review request never enters the Session log.
+      (is (= before (length (session-events session)))))))
+
+(test the-plugin-is-registered-with-the-services-it-injects
+  (let ((spec (cordis:find-plugin-by-name "experimental-auto-review")))
+    (is (cordis:plugin-spec-p spec))
+    (is (equal (list eikonal.harness.interaction.user-approval:+approval-service-name+
+                     'eikonal.harness.llm.llm:llm
+                     eikonal.harness.interaction.permission-presets:+permission-presets-service-name+
+                     eikonal.harness.core.session:+sessions-service-name+
+                     eikonal.harness.core.tools:+tool-runtime-service-name+
+                     eikonal.harness.session.working-directory:+working-directory-service-name+)
+               (cordis:plugin-spec-inject spec)))))

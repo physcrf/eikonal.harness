@@ -22,8 +22,8 @@
 | 结论 | 条数 | 条目 |
 |---|---|---|
 | **必改** | 0 | — |
-| **部分覆盖** | 7 | `schedule-remote-host-tasks`（存储 v2 已移植，远端 API 未做）、`auto-review-user-sources`（分类与词表已移植，拦截/装配未做）、bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
-| **已覆盖** | 14 | `schedule-agent-tools`（运行时与组合入口已接通）、`session-projection-handles`、`ptc-caller-cancellation`、`llm-request-purpose-declarations`、`session-store-writes`（见 §11）、`apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
+| **部分覆盖** | 6 | `schedule-remote-host-tasks`（存储 v2 已移植，远端 API 未做）、bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
+| **已覆盖** | 15 | `auto-review-user-sources`（装配/拦截/决策表/插件已落地）、`schedule-agent-tools`（运行时与组合入口已接通）、`session-projection-handles`、`ptc-caller-cancellation`、`llm-request-purpose-declarations`、`session-store-writes`（见 §11）、`apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
 | **不适用** | 24 | 客户端 UI 5、CUA 5、pi-ai 3、SDK 2、会话 2、Web/平台 5、其它 2（角标、Forge），逐条理由见 §9 |
 
 早期最危险的三条（都属于「静默跑错」而非缺功能）**都已修复**，见 §11：
@@ -61,7 +61,7 @@
 | `attachment-read-access` | 部分覆盖 | 读图收完整 `ImageAttachmentRef` 并逐字段校验；不查 Session 关联 | 存储侧已对齐（§11）：`probe-image` 现在真的读 PNG/JPEG/GIF/WebP 头（几何、alpha、acTL 动画、元数据块），`read-image-file` 把 mediaType/bytes/width/height 与引用比对，不符即 `ATTACHMENT_CORRUPT`。**剩余**：`session/attachment` 的 wire 处理函数与 client `readAttachment` 在本仓不存在（api/webserver 未移植），所以「不再查 Session 关联」这半无对象；请求图路径仍依赖未移植的 `detect-image`（全解码），写图暂不可用 | S（存储侧已完成）/ M（接 RPC） |
 | `approval-projection-dependency` | 已覆盖 | ApprovalService 依赖 `sessionProjections`，激活即注册，不回退全日志扫描 | `interaction/user-approval/src/index.lisp:270-297`（inject + 注册 `approvalState` + 句柄读），`.asd:27` 带依赖，无倒扫 fallback | —（无需改动） |
 | `auto-review-shutdown` | 部分覆盖 | 关闭保留 Auto 策略；运行中移除插件才切 Full access；已存 Auto Session 重开须验证集成 | “重开验证”已落：`interaction/permission-presets/src/index.lisp:486-503`（`auto-preset-without-integration-error`）、`:640-641` 触发，测试 `tests/suite.lisp:479-537`；“关闭/移除”仍没有对象——auto-review 现在编译 package/policy/decision/classification（`experimental/auto-review/eikonal.harness.experimental.auto-review.asd:20-24`），但插件/拦截器尚未移植，没有可关闭的生命周期 | M |
-| `auto-review-user-sources` | 部分覆盖 | `source.kind==='user'` 即任务指令（不再要求 rpcId）；角色词 `user-instruction`；创建 prompt 归从属角色；约束单独归类 | 已移植（§11）：`classification.lisp` 按上游实现 `browser-prompt-p`、`creation-prompts`（descriptor 之后、无 rpcId 的 user 消息）、`text-role`（own/creation prompt → `direct-parent-instruction`/`fact`，user → `user-instruction`），并把 `+review-policy+` 换成上游最新文案（含 “The user may be a person or a supervising caller…” 与 `user-instruction` 词）。`review.lisp` 仍未进系统。已完成：请求装配（`assembly.lisp`）与拦截器/闸门（`interceptor.lisp`：`read-review-decision`、`classify-risk`、`review-exec` 决策表、拒绝/询问/失败三种结局、`%shutdown` 的 Auto→Full access 迁移）；插件 `experimental-auto-review` 已定义。**未做**：插件在完整组合中的端到端冒烟（真实 llm adapter + 工具执行链） | M（拦截与装配） |
+| `auto-review-user-sources` | 已覆盖 | `source.kind==='user'` 即任务指令（不再要求 rpcId）；角色词 `user-instruction`；创建 prompt 归从属角色；约束单独归类 | 已完成：分类（`classification.lisp`）、请求装配（`assembly.lisp`：surface 历史 + 请求头 schema + 待审 native 调用校验）、拦截器（`interceptor.lisp`：`read-review-decision`、`classify-risk`、`review-exec` 的 allow/ask/deny/failure 决策表、never/ask 策略分支）、插件 `experimental-auto-review`（inject 六服务、pre-execute prepend、Auto 准入、关闭迁移）。测试含 scripted adapter 的 `classify-risk` 端到端（请求 purpose/system/session 与不回写会话日志）。**未测**：完整组合里 approval 询问流的端到端 | —（已完成） |
 
 ## 4. LLM 与模型目录
 
@@ -234,6 +234,7 @@
 剩余 8 条「部分覆盖」的缺口都落在**未移植的 Host/Web/client 层或实验子系统**上，依赖与决策点见 §12；在移植范围不变的前提下，不再有可独立交付的漂移项。
 | 2026-10-31 | schedule 运行时与组合入口（§5） | 新增 `eikonal.harness.schedule.schedule-runtime`：`schedule-runtime-tick`（取到期任务、按目标投递、按 timing 推进或结束、失败保持到期）、`install-schedule-runtime`（接 Session store 与 llm 消息）、可选后台线程；`tool-schedule` 新增 `register-schedule-composition`，一次装好 store + runtime + 四工具 + 授权段。宿主任务记录增加 `creator-session-id`/`target-session-id` 并持久化 | schedule 392、schedule-runtime 17、tool-schedule 40、伞系统（210 系统）均 0 失败 |
 | 2026-10-31 | auto-review 请求装配（§6） | 新增 `assembly.lisp`：`review-snapshot`（校验请求头路由、开步、日志中的待审 native 调用；按 surface 节点组装历史：user 消息走分类角色、project instructions 为 constraint、assistant 工具调用为 fact；从请求头取 schema；PTC 内层调用明确拒绝）与 `review-messages`/`review-request`（环境 + 历史 + 待审动作的 JSON 消息）；把 `parse-logged-arguments`/`json-pretty` 从 review.lisp 移到装配层 | auto-review **61 checks / 0 失败**（新增 3 组：快照内容、消息顺序与内容、三类拒绝），伞系统编译通过 |
+| 2026-10-31 | auto-review 拦截器集成测试（§6） | `review-messages` 改为 llm 需要的关键字消息（`:role`/`:content`/`:text`）；`classify-risk` 增加 `:cwd` 注入缝；新增 scripted adapter 端到端（decision 解析、请求 purpose/temperature/system/session、审查不写会话日志）与插件 inject 注册断言 | auto-review **92 checks / 0 失败**；伞系统编译通过 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 
