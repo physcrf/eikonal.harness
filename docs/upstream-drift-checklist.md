@@ -22,7 +22,7 @@
 | 结论 | 条数 | 条目 |
 |---|---|---|
 | **必改** | 0 | — |
-| **部分覆盖** | 8 | `schedule-remote-host-tasks`（存储 v2 已移植，远端 API 未做）、`auto-review-user-sources`（分类与词表已移植，拦截/装配未做）、`schedule-agent-tools`（四工具与授权段已实现，待接入组合）、bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`session-projection-handles`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
+| **部分覆盖** | 8 | `schedule-remote-host-tasks`（存储 v2 已移植，远端 API 未做）、`auto-review-user-sources`（分类与词表已移植，拦截/装配未做）、`schedule-agent-tools`（四工具与授权段已实现，待接入组合）、bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
 | **已覆盖** | 13 | `session-projection-handles`、`ptc-caller-cancellation`、`llm-request-purpose-declarations`、`session-store-writes`（见 §11）、`apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
 | **不适用** | 24 | 客户端 UI 5、CUA 5、pi-ai 3、SDK 2、会话 2、Web/平台 5、其它 2（角标、Forge），逐条理由见 §9 |
 
@@ -32,7 +32,7 @@
 2. `llm-request-purpose-declarations`：生产方传字符串、消费方比关键字曾恒 NIL；`purpose-named-p` 按名字比较后两种拼写都工作，压缩头与 thinking 抑制恢复。
 3. `tool-executor-plugins`：`mode` 与 `maxParallelSubCalls` 已拒、执行器独立成启动必需插件、PTC 执行器硬注入运行时。
 
-当前剩余风险集中在 **schedule 的两处**（`schedule-agent-tools` 缺 agent 工具、`schedule-remote-host-tasks` 缺远端宿主任）与 **auto-review 的用户源**（`auto-review-user-sources`）：都是未实现的功能面，不会静默跑错。
+当前剩余缺口集中在 **schedule 的投递/远端**、**auto-review 的拦截/装配**，以及若干依赖 Host/Web/client 层的半移植项；它们都是未接线的功能面，不会静默跑错。
 
 ## 2. 工具与执行器
 
@@ -60,7 +60,7 @@
 | `session-follow-activation` | 不适用 | `session.follow` 省略 `activate` 不再唤醒冷 Agent | follow 属于 `api/session-controller` + webserver 的 RPC 面，两者都未移植（全仓无 `session/follow`/`follow-session`） | —（移植 API 控制器时 M） |
 | `attachment-read-access` | 部分覆盖 | 读图收完整 `ImageAttachmentRef` 并逐字段校验；不查 Session 关联 | 存储侧已对齐（§11）：`probe-image` 现在真的读 PNG/JPEG/GIF/WebP 头（几何、alpha、acTL 动画、元数据块），`read-image-file` 把 mediaType/bytes/width/height 与引用比对，不符即 `ATTACHMENT_CORRUPT`。**剩余**：`session/attachment` 的 wire 处理函数与 client `readAttachment` 在本仓不存在（api/webserver 未移植），所以「不再查 Session 关联」这半无对象；请求图路径仍依赖未移植的 `detect-image`（全解码），写图暂不可用 | S（存储侧已完成）/ M（接 RPC） |
 | `approval-projection-dependency` | 已覆盖 | ApprovalService 依赖 `sessionProjections`，激活即注册，不回退全日志扫描 | `interaction/user-approval/src/index.lisp:270-297`（inject + 注册 `approvalState` + 句柄读），`.asd:27` 带依赖，无倒扫 fallback | —（无需改动） |
-| `auto-review-shutdown` | 部分覆盖 | 关闭保留 Auto 策略；运行中移除插件才切 Full access；已存 Auto Session 重开须验证集成 | “重开验证”已落：`interaction/permission-presets/src/index.lisp:486-503`（`auto-preset-without-integration-error`）、`:640-641` 触发，测试 `tests/suite.lisp:479-537`；“关闭/移除”没有对象——auto-review 只编译 package/policy/decision（`experimental/auto-review/eikonal.harness.experimental.auto-review.asd:16-19`），无插件生命周期 | M |
+| `auto-review-shutdown` | 部分覆盖 | 关闭保留 Auto 策略；运行中移除插件才切 Full access；已存 Auto Session 重开须验证集成 | “重开验证”已落：`interaction/permission-presets/src/index.lisp:486-503`（`auto-preset-without-integration-error`）、`:640-641` 触发，测试 `tests/suite.lisp:479-537`；“关闭/移除”仍没有对象——auto-review 现在编译 package/policy/decision/classification（`experimental/auto-review/eikonal.harness.experimental.auto-review.asd:20-24`），但插件/拦截器尚未移植，没有可关闭的生命周期 | M |
 | `auto-review-user-sources` | 部分覆盖 | `source.kind==='user'` 即任务指令（不再要求 rpcId）；角色词 `user-instruction`；创建 prompt 归从属角色；约束单独归类 | 已移植（§11）：`classification.lisp` 按上游实现 `browser-prompt-p`、`creation-prompts`（descriptor 之后、无 rpcId 的 user 消息）、`text-role`（own/creation prompt → `direct-parent-instruction`/`fact`，user → `user-instruction`），并把 `+review-policy+` 换成上游最新文案（含 “The user may be a person or a supervising caller…” 与 `user-instruction` 词）。`review.lisp` 仍未进系统。**未做**：拦截器、请求装配、审批策略接线 | M（拦截与装配） |
 
 ## 4. LLM 与模型目录
@@ -246,7 +246,7 @@ sbcl --non-interactive --load ~/.quicklisp/setup.lisp \
 
 ## 12. 剩余项与依赖（交接）
 
-收敛到「为什么还没做」一栏，便于排期与交接。前四条是 L，后四条依赖本仓尚未移植的层。
+收敛到「为什么还没做」一栏，便于排期与交接。已完成的条目保留作收尾记录；未完成的按依赖排列。
 
 | 条目 | 级别 | 缺什么 | 动工前需要先决定 |
 |---|---|---|---|
@@ -254,6 +254,7 @@ sbcl --non-interactive --load ~/.quicklisp/setup.lisp \
 | `schedule-agent-tools` + `schedule-remote-host-tasks` | L | 阶段 A–D 已交付（timing/RRULE、宿主 store/service、四工具、持久化 v2）；剩「接入组合」与「远端传输」 | 组合需要先有 schedule 运行时（投递）；远端 API 属未移植的 Host/Remote 层 |
 | `apply_patch` / fs-patch | — | 已完成（seam 删除、纯库、plan/commit、工具面、move） | — |
 | `auto-review-user-sources` | L（实际） | 分类/词表/策略文案已移植（`classification.lisp`，44 checks）；剩拦截器、请求装配、审批接线 | 是否把实验性 auto-review 列入计划；`review.lisp` 仍未进系统 |
+| `auto-review-shutdown` | M | 依赖 auto-review 的插件生命周期（拦截器/请求装配） | 先决定是否启用 auto-review；启用后随插件一起做关闭/移除 |
 | bundle 平台准入（plugin-manager 半） | M | enable/install 路径与 Web 插件页未移植；目录 `platforms`/`listedByDefault` 未同步 | 是否恢复插件管理 UI/命令，以及是否同步 cua-bundle 条目 |
 | `model-listing-refresh`（刷新/通知半） | M | 账号 fetch/定时刷新与 `llm/models-updated` 宿主未移植（`:changed` 回调契约已就位） | 是否恢复 account 路由到 standard driver |
 | `session-projection-handles` | — | 已完成（15 个消费者迁到 handle/owner，注册表 stateOf 仅作兼容回落） | — |
