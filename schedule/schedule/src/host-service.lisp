@@ -77,7 +77,8 @@ are the paging facts the tool renders."
         unless (schedule-store-get store candidate)
           return candidate))
 
-(defun host-service-create (store &key id title prompt timing target now status)
+(defun host-service-create (store &key id title prompt timing target now status
+                                       creator-session-id)
   "Create and store one host task, answering it."
   (let ((task (make-host-task :id (or id (%host-next-id store))
                               :title title
@@ -85,6 +86,7 @@ are the paging facts the tool renders."
                               :timing timing
                               :target target
                               :status status
+                              :creator-session-id creator-session-id
                               :now now)))
     (schedule-store-put store task)))
 

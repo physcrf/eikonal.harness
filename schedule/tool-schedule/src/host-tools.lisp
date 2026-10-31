@@ -166,6 +166,7 @@
             :prompt (%host-arg arguments "prompt")
             :timing (list :kind :rrule :rrule (%host-arg arguments "rrule"))
             :target (%host-target (%host-arg arguments "target"))
+            :creator-session-id (%session-id agent)
             :now (cosmokit:now-milliseconds)))))))
    "Create scheduled task"))
 

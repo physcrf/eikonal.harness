@@ -10,6 +10,7 @@
                 #:wire-schema #:wire-property-name #:wire-properties #:wire-parameters
                 #:make-host-schedule-tools
                 #:register-host-schedule-tools
+                #:register-schedule-composition
                 #:register-schedule-guidance)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field

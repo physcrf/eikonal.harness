@@ -70,11 +70,11 @@ E5 评测从 E1 起并行；E6（自举）按需再开。**目标 image 不在�
 |---|---|---|
 | 编辑器读工具 | `editor-buffers` / `editor-read`，`eikonal/code/chat/harness/harness.lisp:872-892` | 可用；对象缓冲区返回 `.eik` document form |
 | 编辑器写工具 | `editor-write`，同文件 `:894-914` | 可用；走 frame 线程 + 命令 undo 组；对象缓冲区拒绝整段替换 |
-| 编辑器桥 | `eikonal/code/chat/chat.lisp:679-780`；装配在 `code/gui/clim-esa/gui.lisp:876-903` | 只读三函数 + 一个受限写；按会话选 frame |
+| 编辑器桥 | `eikonal/code/chat/chat.lisp:679-780`；装配在 `code/gui/clim-esa/gui.lisp:873-898` | 只读三函数 + 一个受限写；按会话选 frame |
 | 帧线程调度 | `code/gui/clim-esa/editor-tools.lisp:246-303` | pending 槽 + 轮询等待；同一时刻只允许一个改动；10 秒上限 |
-| 命令发现 | `extended-command.lisp:30-105, 511-535`；api v5 导出 `code/api/packages.lisp:303-316` | 显示名/函数名/按键/可见性都能查 |
+| 命令发现 | `extended-command.lisp:30-105, 511-535`；api v7 导出 `code/api/packages.lisp:303-316` | 显示名/函数名/按键/可见性都能查 |
 | C-h 数据函数 | `code/gui/clim-esa/help.lisp` 的 `help-command-source-line:248`、`help-find-symbol:490`、`help-table-bindings:720`、`help-command-bindings:777`、`help-mode-buffer:961` | 数据与渲染混在同一层，但**数据已经存在** |
-| 工具注册与可见性 | `eikonal.harness/core/tools/src/index.lisp:1391-1460` | `:when` 谓词按 activation 判定；`tool-runtime-restrict` 支持 allow/deny |
+| 工具注册与可见性 | `eikonal.harness/core/tools/src/index.lisp:1427`（`:when` 说明）、`:1474-1506`（`tool-runtime-restrict`） | `:when` 谓词按 activation 判定；`tool-runtime-restrict` 支持 allow/deny |
 | 审批 | `interaction/user-approval/src/index.lisp:104-125, 376` | `:ask` / `:never`；`allowed-once`/`rejected`/`cancelled`/`unavailable`；无 answerer 即拒 |
 | 文件包含 | `fs/fs-sandbox/src/index.lisp:1-20`；`sandbox/sandbox-policy/src/index.lisp:126-133` | 策略级路径围栏（非内核边界）；默认 `:read-only` |
 | 超时 | `guard/timeout-policy/src/index.lisp:1-20` | 协作式：工具自报 `timeout-ms`，包装器只发信号 |
@@ -92,7 +92,7 @@ E5 评测从 E1 起并行；E6（自举）按需再开。**目标 image 不在�
 | 机制 | 回答的问题 | 实现 | 失败时 |
 |---|---|---|---|
 | **暴露** | 这个 preset 里，模型看得到哪些工具 | 动作空间模式（§4.3），装配期 `tool-runtime-restrict` | 看不到，也就不可能调用 |
-| **审批** | 这一次操作要不要问人 | `approval-service-request`（`:ask`），批准只对本次动作有效 | 无 answerer → 拒绝（fail-closed） |
+| **审批** | 这一次操作要不要问人 | `tools/pre-execute` 瀑布返回 `:ask`，core 的 `service-ask` 走 approval seam；批准只对本次动作有效 | 无 answerer → 拒绝（fail-closed） |
 | **回退** | 做完能不能撤 | 命令 undo 组；`editor-undo` / `editor-redo` 工具 | 不能撤的命令标 `:undo-group nil`，并在结果里说明 |
 
 规则：
@@ -197,8 +197,8 @@ E5 评测从 E1 起并行；E6（自举）按需再开。**目标 image 不在�
   `lisp-callers` / `lisp-macroexpand` 对论文与数据为零，排在后面。
 - E4a 对论文/数据不必要；它的目标用户是 E6 的平台开发。
 - 运行时收益最高的**产物观察**（编译日志定位、PDF 单页图）目前不在工具面里。若本版
-  只加一个包，应当是它（记为候选 **E1b**，2–3 天），而不是加强 E3/E4a；PDF 页图可复用
-  现有图片结果通路（`read_image` 已是同一形态）。E1b 只作为候选，不改变当前关键路径。
+  只加一个包，应当是它（记为候选 **E1c**，2–3 天），而不是加强 E3/E4a；PDF 页图可复用
+  现有图片结果通路（`read_image` 已是同一形态）。E1c 只作为候选，不改变当前关键路径。
 
 ---
 
@@ -223,7 +223,7 @@ E5 评测从 E1 起并行；E6（自举）按需再开。**目标 image 不在�
 
 - 对外**无副作用**：返回 plist，不写缓冲区、不开窗口、不弹提示；frame/session 只作为
   显式上下文参数（不给时退回当前 frame，和 `help-find-symbol` 现有的做法一致）。
-- `eikonal.api` 升到 v6，把三个分区的只读函数导出；插件与 UI 都走 api。
+- `eikonal.api` 升一版（写这份时是 v7，目标 v8），把三个分区的只读函数导出；插件与 UI 都走 api。
 - `C-h` 的 `help-render-topic` 改成「先取 plist，再渲染」；`help-out-*` 只负责排版。
 - 聊天层不直接依赖这些函数：沿用已有的 `editor-bridge`（`code/chat/chat.lisp:679-780`），
   由 GUI 在装配时填槽，`eikonal.chat.harness` 只调桥。
@@ -265,7 +265,11 @@ command / mode），harness 不该认识这些概念。harness 只提供工具�
 
 - 输出沿用现有 `editor-*` 的**单字符串契约**（`{"type":"object","properties":{"text":…}}`），
   保证渲染一致；结构化数据留在 platform 模块的返回值里，未来要结构化输出时不用改服务。
-  文本类工具都走这个契约；产物图（如候选 E1b 的 PDF 页）走图片结果通路，不塞进字符串。
+  文本类工具都走这个契约；产物图（如候选 E1c 的 PDF 页）走图片结果通路，不塞进字符串。
+- **registry 不自动 spill**：每个工具自己定输出上限；超限的大结果（整树、callers 长列表）
+  用 `spillStore` 落盘，owner 记 `(:session-id …)`、source 记
+  `(:kind :tool :tool-name … :call-id …)`，回 locator + 取回提示。bash 是现成的参照
+  （`shell/tool-bash` 的 spill 路径）。
 - 工具名、参数名、错误码是**对外契约**，进评测钉住（§6.1）。
 - 没有 provider 就整族不注册（`:when`），不占 schema、不占失败面。
 
@@ -305,8 +309,11 @@ agent 调用只需要把「读参数」换成「收参数」：
 - 不读迷你缓冲。会读输入的交互命令（`query-replace`、`isearch`、`M-x` 本身）列入
   `:agent-callable nil`，调用时给「这条命令需要交互」的明确拒绝。
 - 不新建命令注册表、不复制参数解析、不绕过命令处理器。
-- 首版只开放一份**显式白名单**（20 条左右，从 `find-file`/`save-buffer`/`comment-line`/
-  `undo`/`goto-line`/`isearch-forward`… 选），其余默认不可调用；白名单随审计逐步放宽。
+- 首版只开放一份**显式白名单**，由 E0 的扫描得出（预计 10–15 条），不是按常用度挑：
+  候选是「required args 的呈现类型可转换」且「命令体不读迷你缓冲」的命令
+  （`set-mode`、`split-window`、`comment-line`、`undo`/`redo`、`toggle-read-only`、
+  `save-buffer`…）。`find-file`/`write-file`/`isearch-forward`/`describe-*` 在 body 里读
+  输入，**不可 agent 调用**；打开/另存文件要另做平台操作，不走 `call-command`。
 
 **先做一天 spike**：用 5 条代表性命令验证「typed args 的 command tuple 能跑通
 `execute-frame-command`，并且产生一个 undo 组」。若不通，退回到「给每条命令加一个
@@ -343,27 +350,65 @@ agent 调用只需要把「读参数」换成「收参数」：
 
 每阶段四件事：已有、缺口、判据、不做。不达标不进下一阶段。
 
+> **启动门**：本规划的工作包在 0.2.0 发布后才开工。开门的硬条件是 `v0.2.0` 标签 +
+> `make release-check` 全绿；status 是否承认发布、T8/K1 是否收口是人工复核项。判定细节与
+> 当前快照见 [`image-observation-start-gate.md`](image-observation-start-gate.md)。
+> 门未开之前只改文档。
+
 ### E0 口径与元数据（2–3 天）
 
 - 已有：工具注册、可见性、审批、文件围栏。
 - 缺口：没有成文的词汇表与元数据字段；现有三个 `editor-*` 工具没有登记安全级/模式。
 - 做事：写 `docs/platform-contract.md`——模式表、工具表、命令元数据键
   （`:safety` `:undo-group` `:approval` `:agent-callable` `:source`）、错误码表；
-  给核心的 94 条用户命令做一次分类统计（按文件/前缀），挑出 20 条首批可调用命令。
-- 判据：一页纸能回答「某个工具在哪个模式、要不要审批、能不能撤」；不写代码。
+  给核心的 94 条用户命令做一次分类统计（按文件/前缀），并按**两道筛**挑出
+  首批 10–15 条可调用命令：
+  ① **运行时自动**：用 `command-required-args` 读 `climi::*command-parser-table*`，
+  输出「命令 × 必填 ptype」表；保留 ptype 在 `parse-command-argument` 支持集内的
+  （string/integer/mode/member/or/completion）；
+  ② **人工**：命令体是否读迷你缓冲（`read-minibuffer-line`，全树 25 处）没法静态判定，
+  对候选逐条过一遍，结论写进 `:agent-callable` 元数据——不要试图从源码解析自动推断。
+- 判据：一页纸能回答「某个工具在哪个模式、要不要审批、能不能撤」；不写产品代码
+  （第一道筛的扫描脚本可以是一次性 `dev/` 脚本，不入产品路径）。
 - 不做：不做全量标注；不给所有命令加元数据。
 
 ### E1 查询面服务化（约 5 天）
 
-- 已有：C-h 的数据函数、`editor-buffers/read`、api v5 的命令查询。
+> 分两步：**E1a 数据层**（抽 `help-data`）、**E1b 点查询**（8 个 `editor-*` 工具）；
+> 候选 **E1c 产物观察**不占关键路径，见 §3.4。
+
+- 已有：C-h 的数据函数、`editor-buffers/read`、api v7 的命令查询。
 - 缺口：数据没有 plist 出口；没有 document/选区/模式工具；C-h 与工具各算各的。
 - 做事：先把 `help.lisp` 的数据函数抽成 `help-data.lisp`（新增文件，排在 `help.lisp`
   之前），再在其上做 `eikonal.editor` 的 `platform` 模块（`commands` + `state` 两分区）；
-  api v6 导出；`help-render-topic` 改为消费同一份 plist；`editor-bridge` 按需加槽
+  api v8 导出；`help-render-topic` 改为消费同一份 plist；`editor-bridge` 按需加槽
   （命令描述、选区、document 摘要），GUI 在装配时填；注册 8 个 `editor-*` 查询工具，
   先做点查询（selection / node-at-point / mode / dirty）。
+- 点查询的原语已核实（2026-10-31）：caret 是 document-position
+  （`document-position-index/offset`），`document-node-at` 取节点，公式用
+  `formula-node-path-at-offset` 取子式路径；注解只有 `document-annotations` 全量，
+  取范围内的要线性筛（小文档足够，大文档再谈索引）。
+- E1a 的迁移面已核实：五个数据函数都在 `eikonal.editor.base` 包内，搬到同包的新文件
+  **不改任何调用点**，只改加载顺序；`help-render-topic` 不直接调它们，消费方是
+  `help-out-*` 渲染函数，数据/渲染的分界就落在这一层。
+- 桥的扩展点已核实：`make-editor-bridge` 全树只有 3 处引用（`chat.lisp` 的 struct、
+  `chat/packages.lisp` 的导出、`gui.lisp` 的装配）；加 4 个查询槽只需动这三处 + 导出新访问器。
+- selection / mode 的原语已核实：选区是 pane 的
+  `base:view-state-selection`（document range），没有 pane 时就是 NIL；major mode 走
+  `base:buffer-mode`，minor 走 `buffer-minor-modes` / `active-minor-modes`。所以
+  `editor-selection` 在无 frame 的审计里只能返回「无选区」，有选区的那部分必须 offscreen。
+  输出形状随之确定：选区用 `document-range-start` / `document-range-end` 转成两个
+  `(index . offset)`，point 用同一个 position 表示——不需要新的 document 协议。
+- 同源审计的落法已核实：`dev/audits` 已有共用助手 `audit-support.lisp`——`(check name ok
+  [detail])` 打 `@@@ 通过/失败`，`(report-audit :label …)` 打汇总并在失败时返回 NIL；
+  脚本必须显式消费它（`(unless (report-audit …) (uiop:quit 1))`），否则
+  `check-audit-contract` 这条元审计会判红（0.2.0 在途，见 gate R16）。登记仍走
+  `check-all.sh` 的 `run_audit`。命令/模式/符号三类主题可在 **无 frame** 下跑
+  （`help-find-symbol` 对 frame=NIL 回落 `global-table`）；buffers/selection/document
+  需要 offscreen frame，按 `check-typeset-surface` 的 `SDL_VIDEODRIVER=offscreen` 形态。
 - 判据：**同源审计**——对固定 30 个主题（命令/模式/符号/键位/缓冲区），
-  `editor-command` 等工具的字段与 C-h 渲染用的字段逐项相等；`make audit`（82 项）全绿；
+  `editor-command` 等工具的字段与 C-h 渲染用的字段逐项相等；`make audit` 全绿（项数按
+  届时实际值，不写死）；
   schema 里只多出所选模式的工具。
 - 不做：不重排 help 的渲染模板（只换数据来源）；不做 xref/Info。
 
@@ -371,17 +416,27 @@ agent 调用只需要把「读参数」换成「收参数」：
 
 - 已有：`(cons command args)` 路径、`parse-command-argument`、pending 槽、undo 组。
 - 缺口：没有非交互入口、没有白名单、没有审批接线、没有 undo 工具。
+- undo 边界已核实：`gui.lisp:995-1057` 的
+  `execute-frame-command :around ((frame eikonal) command)` 已开 undo 记录、给当前缓冲区
+  开 document 命令事务、结束时封口，并跑 `after-command-hook`；报错也封口。所以只要走
+  同一个 `(cons command args)` 入口，undo/事务/钩子是白拿的；唯一限制是事务只包
+  **当前缓冲区**，跨缓冲区命令仍靠各自实现。
 - 做事：抽 `call-on-frame-thread`；`execute-command-with-arguments` 同时被 M-x 与
-  `editor-call-command` 调用；20 条白名单 + 元数据（文档结构命令优先，见 §4.1）；
-  破坏性命令接 `:ask`；`editor-undo`/`editor-redo`。
+  `editor-call-command` 调用；白名单取 E0 的扫描结果（10–15 条）+ 元数据
+  （文档结构命令优先，见 §4.1）；破坏性命令的审批**不在工具体里手写**：注册一个
+  `tools/pre-execute` listener，按命令元数据返回 `:ask`，core 的 `service-ask` 负责
+  fail-closed、审计对、重试/取消；`editor-undo`/`editor-redo`。
 - 判据：审计证明 M-x 与工具调用**进入同一个函数**（同一份代码路径，不是行为相似）；
-  20 条命令可调用；关未保存缓冲区被拒；每次调用都能 undo；交互命令给明确拒绝；
+  扫描出的白名单全部可调用；关未保存缓冲区被拒；每次调用都能 undo；交互命令给明确拒绝
+  （`find-file`/`write-file`/`isearch-forward` 是反例）；
   并发第二次调用得到 `PLATFORM_BUSY` 而不是竞态。
 - 不做：不做「所有命令都可调用」；不做参数补全/交互式参数。
 
 ### E3 宿主运行时只读（约 4 天）
 
-- 已有：同进程、`sb-introspect`/MOP 可用。
+- 已有：同进程、`sb-introspect`/MOP 可用。`sb-introspect` 不是新依赖：
+  `help.lisp:222/311` 已在用 `find-definition-source` 与 `function-lambda-list`，
+  describe/arglist 有现成先例。
 - 缺口：`lisp-*` 工具族；callers 的可靠来源未验证。
 - 做事：先做半天 spike 验证 `sb-introspect:find-function-callers` 在真实项目上的可用性；
   不可靠就改 `lisp-callers` 为 `:basis :grep`（源码级），并在结果里写明依据。
@@ -394,17 +449,29 @@ agent 调用只需要把「读参数」换成「收参数」：
 
 - 已有：审批、超时、文件围栏。
 - 缺口：`lisp-compile`/`lisp-eval`/`lisp-load-system` 与注入测试。
-- 做事：`lisp-compile` 只接受四种算子 + 包白名单 + 禁用符号（sibyl 的四道闸）；
+- 做事：`lisp-compile` 只接受四种算子 + 包白名单 + 禁用符号。禁用表**按符号身份**，
+  不照抄 sibyl 的按名字匹配（它会把用户自己的 `EXIT` 误杀，又漏掉 `uiop:run-program`）：
+  `sb-ext:exit`/`quit`/`save-lisp-and-die`、`uiop:run-program`/`launch-program`、
+  `bt:make-thread`、`sb-posix:fork`、`delete-package`/`rename-package`。
   `lisp-eval` 双闸（`runtime-dev` 模式 + 审批），`*read-eval* nil`，输出截断；
   `lisp-load-system` 审批；写一套注入用例。
 - 判据：注入用例全拦（`sb-ext:exit`、起线程、巨输出、死循环、跨包改定义）；
   正常任务成功率不降；**有且仅有**一次「eval 把 image 弄坏」的演练，且能靠重启恢复。
 - 不做：不承诺 eval 硬超时；不提供 `invoke-restart`；不默认开 `runtime-dev`；
-  不做目标 image（§3.2）。
+  不做目标 image（§3.2）。符号检查**只防手滑、不防绕过**（`(funcall (intern …))` 一定绕得过），
+  所以别把它当沙箱；真正的边界是审批、默认不开、出事重启。
 
 ### E5 评测（约 5 天，从 E1 起并行）
 
 见 §6。判据：基线可复现；能用配对符号检验给出一个「有效 / 无效 / 不确定」的判决。
+
+- 现状：harness **没有** eval/bench 子系统，Tier B 的 runner 要新建；可复用
+  `boot/turn`（`create-agent` / `run-turn` / `turn-transcript`，`run-turn` 返回
+  session + `turn/end` 数据）、session JSONL（落行）、`llm/token-meter`（token 记账）。
+  token 用量来自 assistant stream 的 `:usage` 块，经 token-meter 投影汇总——**不需要**
+  新增埋点；pass/停止原因取 `run-turn` 的第二值。
+- Tier A 不依赖 runner：直接写成 `dev/audits` 脚本，跟 `make audit` 一起跑。
+- 所以 5 天里约 1–2 天是 Tier A 的任务集与判据，3–4 天是 Tier B 的 runner + 指纹 + 对比。
 
 ### E6 自举（约 8 天，可选）
 
@@ -429,7 +496,7 @@ agent 调用只需要把「读参数」换成「收参数」：
 - 用脚本驱动工具调用序列，断言**平台状态**（document 文本、undo 后文本、文件内容、
   错误码、审批结果），不断言模型输出。
 - 与 `make audit` 同一条命令跑；每项一个独立 fixture 目录。
-- 覆盖：C-h 同源（30 主题）、命令白名单（20 条各一次）、拒绝路径（6 条）、
+- 覆盖：C-h 同源（30 主题）、命令白名单（首批每一条各一次）、拒绝路径（6 条）、
   对象缓冲区写保护、并发 `PLATFORM_BUSY`、注入用例（E4a）。
 - 判据：确定性（连跑两次同结果）、< 60 秒、失败能定位到具体字段。
 
@@ -524,8 +591,10 @@ E6 只在 E5 给出正面判决后再开；目标 image 不在本版。
 
 **风险**
 
-1. **命令元组跑不通**：CLIM 的 `execute-frame-command` 对带参 tuple 的支持没被本树验证过。
-   缓解：E2 第一天的 spike，5 条命令；不通就退回「命令 + 非交互入口函数」。
+1. **命令参数的类型转换**：tuple 本身与 undo/事务已核实（`gui.lisp:995-1057`）；
+   真正未知的是 JSON 值 → 呈现类型的转换与 `:default` 求值，对少数命令（`mode`、
+   `(member …)`、`file`）可能不齐。缓解：E2 第一天用 5 条命令做 spike；不通就退回
+   「命令 + 非交互入口函数」。
 2. **帧线程成为瓶颈**：同一时刻只允许一次 frame 操作，长命令会阻塞其他 agent 操作。
    缓解：明确 `PLATFORM_BUSY`；白名单优先选短命令；后续再做队列。
 3. **help 数据抽取伤到渲染**：2446 行、坐标与装饰耦合。缓解：只搬数据函数，
@@ -549,6 +618,8 @@ E6 只在 E5 给出正面判决后再开；目标 image 不在本版。
 3. `lisp-eval` 到底给不给默认 preset？倾向：不给。`runtime-dev` 是给平台开发者的一次性开关。
 4. 自举的「外部编译」用哪个 image：干净 SBCL + 目标系统，还是上一次的 image 代际？
    倾向：干净 SBCL（避免把中毒状态带进验证）。
+5. 打开/另存文件走 `call-command` 还是专门操作？倾向专门操作：`find-file`/`write-file`
+   在 body 里读路径，不适合命令参数；需要 `editor-open-file` / `editor-save-as` 这类平台操作。
 
 ---
 

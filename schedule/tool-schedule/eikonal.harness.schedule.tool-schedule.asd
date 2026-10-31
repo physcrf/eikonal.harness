@@ -10,24 +10,27 @@ RUNTIME.LISP owns the refusal shape, the delegated-caller refusal, and the secti
 HOST-TOOLS.LISP defines the four tools and their registration."
   :version "0.2.0"
   :license "MIT"
-  :depends-on ("uiop" "cordis" "eikonal.harness.util.json" "eikonal.harness.core.session" "eikonal.harness.core.agent" "eikonal.harness.core.tools" "eikonal.harness.schedule.schedule" "cosmokit")
+  :depends-on ("uiop" "cordis" "eikonal.harness.util.json" "eikonal.harness.core.session" "eikonal.harness.core.agent" "eikonal.harness.core.tools" "eikonal.harness.schedule.schedule" "eikonal.harness.schedule.schedule-runtime" "cosmokit")
   :serial t
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
                              (:file "wire")
                              (:file "runtime")
-                             (:file "host-tools"))))
+                             (:file "host-tools")
+                             (:file "composition"))))
   :in-order-to ((test-op (test-op "eikonal.harness.schedule.tool-schedule/tests"))))
 (defsystem "eikonal.harness.schedule.tool-schedule/tests"
   :description "FiveAM test suite for the Schedule tools' decision layer"
   :depends-on ("eikonal.harness.util.test-support"
-               "eikonal.harness.schedule.tool-schedule" "fiveam" "eikonal.harness.util.json")
+               "eikonal.harness.schedule.tool-schedule" "fiveam" "eikonal.harness.util.json"
+               "eikonal.harness.core.tool-executor-native")
   :serial t
   :components ((:module "tests"
                 :serial t
                 :components ((:file "package")
                              (:file "suite")
-                             (:file "host-tools"))))
+                             (:file "host-tools")
+                             (:file "composition"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.schedule.tool-schedule/tests '#:run-tests)))

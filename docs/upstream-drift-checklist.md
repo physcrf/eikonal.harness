@@ -22,8 +22,8 @@
 | 结论 | 条数 | 条目 |
 |---|---|---|
 | **必改** | 0 | — |
-| **部分覆盖** | 8 | `schedule-remote-host-tasks`（存储 v2 已移植，远端 API 未做）、`auto-review-user-sources`（分类与词表已移植，拦截/装配未做）、`schedule-agent-tools`（四工具与授权段已实现，待接入组合）、bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
-| **已覆盖** | 13 | `session-projection-handles`、`ptc-caller-cancellation`、`llm-request-purpose-declarations`、`session-store-writes`（见 §11）、`apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
+| **部分覆盖** | 7 | `schedule-remote-host-tasks`（存储 v2 已移植，远端 API 未做）、`auto-review-user-sources`（分类与词表已移植，拦截/装配未做）、bundle 平台准入（app-boot 侧已完成）、`model-listing-refresh`、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
+| **已覆盖** | 14 | `schedule-agent-tools`（运行时与组合入口已接通）、`session-projection-handles`、`ptc-caller-cancellation`、`llm-request-purpose-declarations`、`session-store-writes`（见 §11）、`apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
 | **不适用** | 24 | 客户端 UI 5、CUA 5、pi-ai 3、SDK 2、会话 2、Web/平台 5、其它 2（角标、Forge），逐条理由见 §9 |
 
 早期最危险的三条（都属于「静默跑错」而非缺功能）**都已修复**，见 §11：
@@ -81,7 +81,7 @@
 
 | 条目 | 结论 | 上游要求 | 移植现状（证据） | 工作量 |
 |---|---|---|---|---|
-| `schedule-agent-tools` | 部分覆盖 | `create/list/view/edit` 四工具；`create` 只收 `title/prompt/rrule/target`；`list` 分页；按 id 管宿主全部任务；子 agent 拒绝 | 已实现：`tool-schedule/src/host-tools.lisp` 四个工具（rrule+target、分页 `items/shown/total/limit/offset`、`edit` 的 update/delete + `expected-revision`、子 agent 文案 “A delegated subagent cannot use scheduled tasks.”）、`runtime.lisp` 的拒绝面与 `tool:schedule` 授权段（上游文案）、v1 `update/delete` 与旧四工具已删除。**未做**：接入组合（移植侧无 schedule 服务插件），因此工具还不会出现在任何 preset 的工具表 | S（装配） |
+| `schedule-agent-tools` | 已覆盖 | `create/list/view/edit` 四工具；`create` 只收 `title/prompt/rrule/target`；`list` 分页；按 id 管宿主全部任务；子 agent 拒绝 | 已完成：四工具（`tool-schedule/src/host-tools.lisp`）、分页、`edit` 的 update/delete + `expected-revision`、子 agent 拒绝文案、`tool:schedule` 授权段；`schedule-runtime` 提供投递（`this_session`/`new_once`/`new`、按 timing 推进、失败重试），`register-schedule-composition` 一次装好 store + runtime + 四工具 + 授权段 | —（已完成） |
 | `schedule-remote-host-tasks` | 部分覆盖 | 宿主级服务 + 七种 `timing` + `list/catalog/view/history/run` + `paused/ended` + 存储 v2（首次 v2 写入后 v1 拒开） | 已移植（§5）：宿主任务记录、service、分页、七种 timing、RRULE，以及**持久化 v2**（`file-store.lisp`：单文档、原子替换、读 v1 的 session 绑定记录、未知版本拒绝）。**未做**：远端 `schedule/create`/`schedule/edit` 传输（本仓无 Host/Remote 层），`history`/`run` 的投递依赖也未接 | L（剩远端） |
 
 补充：
@@ -225,13 +225,14 @@
 
 ## 13. 最终验证（2026-10-30）
 
-以下 18 个系统在同一棵树上复跑，全部 **0 失败**：
+以下 19 个系统在同一棵树上复跑，全部 **0 失败**：
 
-`core.session`、`core.agent`、`core.agent-loop`、`core.tools`、`interaction.permission-presets`、`session.session-projection`、`subagent.subagent`、`subagent.tool-subagent`、`schedule.schedule`、`schedule.tool-schedule`、`experimental.auto-review`、`fs.tool-fs`、`mcp.mcp-resources`、`plan.plan-mode`、`goal.goal`、`boot.standard-driver`、`boot.minimal-driver`、`boot.turn`。
+`core.session`、`core.agent`、`core.agent-loop`、`core.tools`、`interaction.permission-presets`、`session.session-projection`、`subagent.subagent`、`subagent.tool-subagent`、`schedule.schedule`、`schedule.schedule-runtime`、`schedule.tool-schedule`、`experimental.auto-review`、`fs.tool-fs`、`mcp.mcp-resources`、`plan.plan-mode`、`goal.goal`、`boot.standard-driver`、`boot.minimal-driver`、`boot.turn`。
 
 伞系统 `eikonal.harness` 编译通过。关键回归均已修复：session-store-writes 的发布顺序与写门禁、`%append-unstored-suffix` 时机、fork 语义、投影 handle 迁移、apply_patch 全链路、schedule A–D、auto-review 分类。
 
 剩余 8 条「部分覆盖」的缺口都落在**未移植的 Host/Web/client 层或实验子系统**上，依赖与决策点见 §12；在移植范围不变的前提下，不再有可独立交付的漂移项。
+| 2026-10-31 | schedule 运行时与组合入口（§5） | 新增 `eikonal.harness.schedule.schedule-runtime`：`schedule-runtime-tick`（取到期任务、按目标投递、按 timing 推进或结束、失败保持到期）、`install-schedule-runtime`（接 Session store 与 llm 消息）、可选后台线程；`tool-schedule` 新增 `register-schedule-composition`，一次装好 store + runtime + 四工具 + 授权段。宿主任务记录增加 `creator-session-id`/`target-session-id` 并持久化 | schedule 392、schedule-runtime 17、tool-schedule 40、伞系统（210 系统）均 0 失败 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 
@@ -251,7 +252,7 @@ sbcl --non-interactive --load ~/.quicklisp/setup.lisp \
 | 条目 | 级别 | 缺什么 | 动工前需要先决定 |
 |---|---|---|---|
 
-| `schedule-agent-tools` + `schedule-remote-host-tasks` | L | 阶段 A–D 已交付（timing/RRULE、宿主 store/service、四工具、持久化 v2）；剩「接入组合」与「远端传输」 | 组合需要先有 schedule 运行时（投递）；远端 API 属未移植的 Host/Remote 层 |
+| `schedule-remote-host-tasks` | L | 宿主服务、七种 timing、存储 v2、投递运行时均已交付；剩远端 `schedule/create`/`schedule/edit` 传输 | 远端 API 属未移植的 Host/Remote 层 |
 | `apply_patch` / fs-patch | — | 已完成（seam 删除、纯库、plan/commit、工具面、move） | — |
 | `auto-review-user-sources` | L（实际） | 分类/词表/策略文案已移植（`classification.lisp`，44 checks）；剩拦截器、请求装配、审批接线 | 是否把实验性 auto-review 列入计划；`review.lisp` 仍未进系统 |
 | `auto-review-shutdown` | M | 依赖 auto-review 的插件生命周期（拦截器/请求装配） | 先决定是否启用 auto-review；启用后随插件一起做关闭/移除 |

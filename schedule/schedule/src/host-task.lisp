@@ -52,7 +52,7 @@ it is absent."
 (defun %format-now (now)
   (format-offset-instant now))
 
-(defun make-host-task (&key id title prompt timing target status now
+(defun make-host-task (&key id title prompt timing target status now creator-session-id
                             scheduled-at created-at updated-at revision)
   "One host task, validated.
 
@@ -67,6 +67,7 @@ is epoch milliseconds and stamps the creation."
           :prompt (%normalized-prompt prompt)
           :timing timing
           :target (validate-schedule-target target)
+          :creator-session-id creator-session-id
           :status (validate-schedule-status (or status :active))
           :scheduled-at (or scheduled-at (timing-first-target timing now))
           :created-at (or created-at (%format-now now))

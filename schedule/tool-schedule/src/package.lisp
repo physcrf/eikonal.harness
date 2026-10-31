@@ -24,6 +24,7 @@
    #:+output-schema+
    #:make-host-schedule-tools
    #:register-host-schedule-tools
+   #:register-schedule-composition
    #:schedule-host-create-tool
    #:schedule-host-list-tool
    #:schedule-host-view-tool
