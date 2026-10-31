@@ -166,22 +166,6 @@ Answers one of `"user-instruction"', `"direct-parent-instruction"',
   (format nil "~a~c~a~c~a" (getf step :turn) (code-char 0)
           (getf step :step) (code-char 0) call-id))
 
-(defun parse-logged-arguments (raw)
-  "Recreate the agent-loop's parse of one native call's logged raw arguments.
-
-An empty string is an empty object; a string that does not parse stays the raw
-string, which is how the loop records a malformed call."
-  (cond
-    ((equal raw "") +empty-object+)
-    (t (handler-case
-           (let ((parsed (json-parse raw)))
-             ;; This port's reader represents JSON null as the symbol NULL; the
-             ;; original's JSON.parse answers null, which is NIL here.
-             (if (and (symbolp parsed) (string-equal (symbol-name parsed) "NULL"))
-                 nil
-                 parsed))
-         (error () raw)))))
-
 (defun json-rendered (value)
   "VALUE rendered as indented JSON, or a refusal when it cannot be carried."
   (handler-case
@@ -259,38 +243,6 @@ or signals a refusal naming the violated rule."
 ;;; ---------------------------------------------------------------------------
 ;;; The rendered review request
 ;;; ---------------------------------------------------------------------------
-
-(defun json-pretty (value &key (depth 0) (indent 2))
-  "VALUE rendered as indented JSON, as `JSON.stringify(value, null, 2)' does.
-
-Objects and arrays put one member per line, indented by DEPTH levels of INDENT
-spaces; an empty object or array stays on one line."
-  (let ((padding (make-string (* depth indent) :initial-element #\Space))
-        (inner (make-string (* (1+ depth) indent) :initial-element #\Space)))
-    (cond
-      ((json-object-p value)
-       (if (equal "{}" (json-stringify value))
-           "{}"
-           (with-output-to-string (out)
-             (write-string "{" out)
-             (loop for (key member) on value by #'cddr
-                   for first = t then nil
-                   do (unless first (write-string "," out))
-                      (format out "~%~a~a: ~a" inner (json-stringify key)
-                              (json-pretty member :depth (1+ depth) :indent indent)))
-             (format out "~%~a}" padding))))
-      ((and (vectorp value) (not (stringp value)))
-       (if (zerop (length value))
-           "[]"
-           (with-output-to-string (out)
-             (write-string "[" out)
-             (loop for index from 0 below (length value)
-                   do (unless (zerop index) (write-string "," out))
-                      (format out "~%~a~a" inner
-                              (json-pretty (aref value index)
-                                           :depth (1+ depth) :indent indent)))
-             (format out "~%~a]" padding))))
-      (t (json-stringify value)))))
 
 (defun review-user-text (snapshot)
   "Render the four data sections paired with the fixed policy section.

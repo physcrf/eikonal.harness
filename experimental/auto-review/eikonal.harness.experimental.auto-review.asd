@@ -22,7 +22,8 @@ Components load in the order PACKAGE, POLICY, DECISION."
                 :components ((:file "package")
                              (:file "policy")
                              (:file "decision")
-                             (:file "classification"))))
+                             (:file "classification")
+                             (:file "assembly"))))
   :in-order-to ((test-op (test-op "eikonal.harness.experimental.auto-review/tests"))))
 
 (defsystem "eikonal.harness.experimental.auto-review/tests"

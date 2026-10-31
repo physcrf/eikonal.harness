@@ -5,10 +5,15 @@
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:json-object-p
-                #:json-parse)
+                #:json-parse
+                #:json-stringify)
   (:import-from #:eikonal.harness.core.session
                 #:session-header
                 #:session-header-origin
+                #:session-events
+                #:session-request-header
+                #:session-at
+                #:fold-surface
                 #:session-header-parent-session
                 #:session-is-own-seq
                 #:event-type
@@ -37,4 +42,7 @@
    #:review-creation-prompts-all
    #:creation-prompts
    #:text-role
-   #:filtered-user-entries))
+   #:filtered-user-entries
+   #:review-snapshot
+   #:review-messages
+   #:review-request))

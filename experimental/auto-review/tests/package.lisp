@@ -20,7 +20,9 @@
                 #:filtered-user-entries
                 #:project-instruction-p
                 #:checkpoint-p
-                #:direct-parent-instruction-p)
+                #:direct-parent-instruction-p
+                #:review-snapshot
+                #:review-messages)
   (:import-from #:eikonal.harness.core.session
                 #:+session-format-version+
                 #:session-create
@@ -30,6 +32,10 @@
                 #:event-seq)
   (:import-from #:eikonal.harness.core.agent
                 #:agent)
+  (:import-from #:eikonal.harness.util.json
+                #:json-parse
+                #:json-object-field)
   (:import-from #:eikonal.harness.llm.llm
-                #:create-user-message)
+                #:create-user-message
+                #:create-assistant-message)
   (:export #:run-tests #:auto-review-suite))

@@ -92,8 +92,10 @@ Answers one of `"user-instruction"', `"direct-parent-instruction"',
   "Partition one visible user-role message into role-labelled retained blocks."
   (coerce
    (loop for block across (or content #())
+         for type = (or (getf block :type) (json-object-field block "type"))
          collect (list "kind" "user-message"
-                       "role" (if (equal (json-object-field block "type") "text")
+                       "role" (if (and type
+                                       (equal (string-downcase (string type)) "text"))
                                   (text-role source seq prompts session)
                                   "fact")
                        "source" source

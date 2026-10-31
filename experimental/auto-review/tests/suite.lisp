@@ -132,3 +132,95 @@
       (is (eql seq (review-creation-prompts-own prompts)))
       (is (equal "direct-parent-instruction"
                  (text-role (list :kind :user) seq prompts session))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The reviewer snapshot
+;;; ---------------------------------------------------------------------------
+
+(defun j (object name)
+  "NAME's value in the string-keyed OBJECT."
+  (json-object-field object name))
+
+(defun assembly-session (&key (header t))
+  "One Session whose surface holds a user task and the pending native call."
+  (let ((session (session-create
+                  "assembly"
+                  :header (list :version +session-format-version+ :id "assembly"
+                                :created-at 0 :is-seeded nil))))
+    (when header
+      (session-append
+       session :request/header
+       (list :header (list :config (list :provider "mock" :model "mock")
+                           :tools (vector (list :name "echo" :description "Echo."
+                                                :parameters (list :type "object")))))))
+    (session-append session :user/message
+                    (create-user-message (vector (list :type :text :text "do the thing"))
+                                         (list :kind :user))
+                    :surface-op :append)
+    (session-append session :step/start (list :turn 1 :step 1))
+    (session-append
+     session :assistant/message
+     (list :turn 1 :step 1
+           :message (create-assistant-message
+                     (vector (list :type :tool-call :id "c1" :name "echo"
+                                   :arguments "{\"arg\":1}"))
+                     "mock" "mock")
+           :stream (vector))
+     :surface-op :append)
+    (session-append session :tool/call
+                    (list :turn 1 :step 1 :call-id "c1" :name "echo"
+                          :arguments "{\"arg\":1}"))
+    session))
+
+(defun assembly-exec (&key (name "echo") (arguments "{\"arg\":1}") parent)
+  (list :name name :arguments (json-parse arguments)
+        :call-id "c1" :root-call-id "c1" :parent parent))
+
+(test the-snapshot-holds-the-route-history-and-pending-call
+  (let* ((session (assembly-session))
+         (agent (review-agent session))
+         (snapshot (review-snapshot agent (assembly-exec) :cwd "/work")))
+    (is (equal "mock" (j snapshot "provider")))
+    (is (equal "mock" (j snapshot "model")))
+    (is (equal "/work" (j snapshot "cwd")))
+    (let* ((pending (j snapshot "pending"))
+           (schema (j pending "schema")))
+      (is (equal "echo" (j pending "name")))
+      (is (equal "echo" (j schema "name")))
+      (is (equal "tool-schema" (j schema "kind"))))
+    (let ((history (coerce (j snapshot "history") 'vector)))
+      ;; The user task is retained; the pending assistant call is not history.
+      (is (= 1 (length history)))
+      (is (equal "user-message" (j (aref history 0) "kind")))
+      (is (equal "user-instruction" (j (aref history 0) "role"))))))
+
+(test the-messages-put-the-environment-first-and-end-with-the-pending-action
+  (let* ((session (assembly-session))
+         (agent (review-agent session))
+         (messages (review-messages (review-snapshot agent (assembly-exec) :cwd "/work"))))
+    (is (= 3 (length messages)))
+    (flet ((text-of (message)
+             (j (aref (j message "content") 0) "text")))
+      (is (equal "user" (j (aref messages 0) "role")))
+      (is (search "ENVIRONMENT" (text-of (aref messages 0))))
+      (is (search "do the thing" (text-of (aref messages 1))))
+      (is (search "tool-schema" (text-of (aref messages 2)))))))
+
+(test a-refused-snapshot-either-lacks-its-route-or-disagrees-with-the-log
+  (flet ((error-text (thunk)
+           (handler-case (progn (funcall thunk) "")
+             (error (condition) (princ-to-string condition)))))
+    (let ((agent (review-agent (assembly-session :header nil))))
+      (is (search "no complete request-header route"
+                  (error-text (lambda ()
+                                (review-snapshot agent (assembly-exec) :cwd "/work"))))))
+    (let ((agent (review-agent (assembly-session))))
+      (is (search "disagrees with its logged action"
+                  (error-text (lambda ()
+                                (review-snapshot agent (assembly-exec :name "other")
+                                                 :cwd "/work")))))
+      (is (search "PTC inner calls are not assembled"
+                  (error-text (lambda ()
+                                (review-snapshot agent
+                                                 (assembly-exec :parent "root")
+                                                 :cwd "/work"))))))))

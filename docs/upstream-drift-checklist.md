@@ -233,6 +233,7 @@
 
 剩余 8 条「部分覆盖」的缺口都落在**未移植的 Host/Web/client 层或实验子系统**上，依赖与决策点见 §12；在移植范围不变的前提下，不再有可独立交付的漂移项。
 | 2026-10-31 | schedule 运行时与组合入口（§5） | 新增 `eikonal.harness.schedule.schedule-runtime`：`schedule-runtime-tick`（取到期任务、按目标投递、按 timing 推进或结束、失败保持到期）、`install-schedule-runtime`（接 Session store 与 llm 消息）、可选后台线程；`tool-schedule` 新增 `register-schedule-composition`，一次装好 store + runtime + 四工具 + 授权段。宿主任务记录增加 `creator-session-id`/`target-session-id` 并持久化 | schedule 392、schedule-runtime 17、tool-schedule 40、伞系统（210 系统）均 0 失败 |
+| 2026-10-31 | auto-review 请求装配（§6） | 新增 `assembly.lisp`：`review-snapshot`（校验请求头路由、开步、日志中的待审 native 调用；按 surface 节点组装历史：user 消息走分类角色、project instructions 为 constraint、assistant 工具调用为 fact；从请求头取 schema；PTC 内层调用明确拒绝）与 `review-messages`/`review-request`（环境 + 历史 + 待审动作的 JSON 消息）；把 `parse-logged-arguments`/`json-pretty` 从 review.lisp 移到装配层 | auto-review **61 checks / 0 失败**（新增 3 组：快照内容、消息顺序与内容、三类拒绝），伞系统编译通过 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 
