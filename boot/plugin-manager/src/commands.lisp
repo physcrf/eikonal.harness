@@ -101,7 +101,10 @@ without knowing which seam failed."
             (:list (funcall (getf deps :list))))
           (list :kind kind :status :ok))
       (error (condition)
-        (list :kind kind :status :refused :message (princ-to-string condition))))))
+        (list :kind kind :status :refused
+              :message (princ-to-string condition)
+              :code (and (typep condition 'plugin-manager-error)
+                         (plugin-manager-error-code condition)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Forwarding to pnpm
@@ -125,15 +128,22 @@ user typing the command would."
        (:list (list "list")))
      (when registry (list "--registry" registry)))))
 
-(defun make-plugin-command-deps (&key run)
+(defun make-plugin-command-deps (&key run platform)
   "DEPS whose three seams forward to RUN, a function of one argv list.
 
 RUN is the process seam: it takes the argv and answers nothing on success, signalling on
 failure.  Keeping it a seam means the command surface can be tested — and, eventually,
-driven by something other than a child process — without changing what is forwarded."
+driven by something other than a child process — without changing what is forwarded.
+
+An install of an official bundle is admitted only when its `platforms' declaration
+covers PLATFORM (default: this Host), which is where an unavailable offer is refused
+before pnpm runs."
   (unless run
     (error "plugin commands need a runner"))
-  (list :install (lambda (command) (funcall run (plugin-pnpm-arguments command)))
+  (list :install (lambda (command)
+                   (assert-bundle-platform (getf command :name)
+                                           (or platform eikonal.harness.util.official-bundles:*host-platform*))
+                   (funcall run (plugin-pnpm-arguments command)))
         :remove (lambda (command) (funcall run (plugin-pnpm-arguments command)))
         :list (lambda () (funcall run (plugin-pnpm-arguments (list :kind :list))))))
 

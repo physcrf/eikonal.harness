@@ -33,7 +33,7 @@ a person's comments survive; a patch layer here is Lisp data read with `read`, s
 rewriting it cannot keep a comment."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.boot.app-boot" "eikonal.harness.util.atomic-write" "eikonal.harness.util.home-paths"
+  :depends-on ("eikonal.harness.boot.app-boot" "eikonal.harness.util.official-bundles" "eikonal.harness.util.atomic-write" "eikonal.harness.util.home-paths"
                "cl-ppcre")
   :serial t
   :components ((:module "src"

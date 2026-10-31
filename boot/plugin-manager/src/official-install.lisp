@@ -82,3 +82,34 @@ bundle patches are all present."
                              (first (getf package :missing-patches))))
         (list :spec (format nil "link:~a" (getf package :directory))
               :version version)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Host-platform admission
+;;; ---------------------------------------------------------------------------
+
+(define-condition unsupported-bundle-platform-error (plugin-manager-error)
+  ((platforms :initarg :platforms :reader unsupported-bundle-platform-error-platforms)
+   (platform :initarg :platform :reader unsupported-bundle-platform-error-platform))
+  (:default-initargs :code :unsupported-platform)
+  (:documentation
+   "An official bundle whose binaries exist only on other Host platforms.")
+  (:report (lambda (condition stream)
+             (format stream "Bundle supports Host platforms ~{~a~^, ~}; the DSH Host is running ~a"
+                     (unsupported-bundle-platform-error-platforms condition)
+                     (unsupported-bundle-platform-error-platform condition)))))
+
+(defun bundle-platform-error (package-name &optional
+                                           (platform eikonal.harness.util.official-bundles:*host-platform*))
+  "The unsupported-platform condition PACKAGE-NAME meets on PLATFORM, or NIL."
+  (let ((platforms (eikonal.harness.util.official-bundles:official-bundle-platforms package-name)))
+    (when (and platforms
+               (not (member platform platforms :test #'string=)))
+      (make-condition 'unsupported-bundle-platform-error
+                      :platforms platforms :platform platform))))
+
+(defun assert-bundle-platform (package-name &optional
+                                            (platform eikonal.harness.util.official-bundles:*host-platform*))
+  "Signal when PACKAGE-NAME does not run on PLATFORM."
+  (let ((error (bundle-platform-error package-name platform)))
+    (when error (error error)))
+  nil)

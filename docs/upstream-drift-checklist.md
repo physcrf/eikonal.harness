@@ -22,8 +22,8 @@
 | 结论 | 条数 | 条目 |
 |---|---|---|
 | **必改** | 0 | — |
-| **部分覆盖** | 5 | `schedule-remote-host-tasks`（存储 v2 已移植，远端 API 未做）、bundle 平台准入（app-boot 侧已完成）、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
-| **已覆盖** | 16 | `model-listing-refresh`（刷新循环与 `llm/models-updated` 已落地）、`auto-review-user-sources`（装配/拦截/决策表/插件已落地）、`schedule-agent-tools`（运行时与组合入口已接通）、`session-projection-handles`、`ptc-caller-cancellation`、`llm-request-purpose-declarations`、`session-store-writes`（见 §11）、`apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
+| **部分覆盖** | 4 | `schedule-remote-host-tasks`（存储 v2 已移植，远端 API 未做）、`attachment-read-access`、`auto-review-shutdown`、`sdk-minimal-checkpoints` |
+| **已覆盖** | 17 | `bundle 平台准入`（目录 platforms/listedByDefault、安装前拒绝）、`model-listing-refresh`（刷新循环与 `llm/models-updated` 已落地）、`auto-review-user-sources`（装配/拦截/决策表/插件已落地）、`schedule-agent-tools`（运行时与组合入口已接通）、`session-projection-handles`、`ptc-caller-cancellation`、`llm-request-purpose-declarations`、`session-store-writes`（见 §11）、`apply_patch`/`fs-patch`（move 以 write+delete 实现，见 §11）、`tool-executor-plugins`（`dsh-tools/pipeline` 子路径在 CL 无对应概念）、`conditional-tools`、`independent-session-forks`、`ptc-script-format`（Node provider 属未移植层）、`official-bundle-lists`（表内容仍落后）、`generated-worktree-names`、`web-fetch-private-destinations`、`approval-projection-dependency` |
 | **不适用** | 24 | 客户端 UI 5、CUA 5、pi-ai 3、SDK 2、会话 2、Web/平台 5、其它 2（角标、Forge），逐条理由见 §9 |
 
 早期最危险的三条（都属于「静默跑错」而非缺功能）**都已修复**，见 §11：
@@ -115,7 +115,7 @@
 | 条目 | 结论 | 上游要求 | 移植现状（证据） | 工作量 |
 |---|---|---|---|---|
 | `apply_patch` / `fs-patch` | 已覆盖 | 纯库、工具、守卫、move | 全部打通：`fs/delete-intent` 门禁、`fs/fs-patch` 解析/应用、plan/preflight、commit（按序、失败即停、不回滚）、工具面（opt-in、schema/render、提示段）。**move** 以「写目标 + 删源」实现（不新增 `file-system-move` seam）：目标走 `fs/write-intent` 的 create-if-absent、源走 `fs/delete-intent` 的版本守卫；源在中途消失时目标已发布、消息写明「destination … was written, source … remains」，与上游的部分结果一致 | —（已完成） |
-| bundle 平台准入 | 部分覆盖 | `dsh.bundle.platforms` 清单字段；加载前断言平台，不支持进 `skippedBundles`；plugin-manager 返回 `unsupported-platform`；目录带 `platforms`/`listedByDefault` 默认隐藏 | **已完成**：`manifest-bundle-platforms` 读 `:dsh (:bundle (:platforms …))`，`bundle-platform-supported-p`（空=全平台，非空=白名单），`*current-platform*` 取 `*features*`；`load-profile-directory` 在**读 patch 之前**跳过不支持平台并记入 `profile-skipped-bundles`，清单不改（`boot/app-boot/src/profile.lisp`、`package.lisp`）。**未做**：plugin-manager 的 `unsupported-platform` 与 `listBundles` 检查；official-bundles 目录的 `platforms`/`listedByDefault` 字段与默认隐藏 | M（剩一半） |
+| bundle 平台准入 | 已覆盖 | `dsh.bundle.platforms` 清单字段；加载前断言平台，不支持进 `skippedBundles`；plugin-manager 返回 `unsupported-platform`；目录带 `platforms`/`listedByDefault` 默认隐藏 | 已完成：app-boot 清单平台判定与 `skipped-bundles`（此前）；本轮补齐目录侧：`+official-on-demand-catalog+` 增加 cua-bundle（`platforms '("darwin")`、`listed-by-default nil`），新增 `official-bundle-platforms`/`official-bundle-platform-supported-p`/`official-bundle-listed-by-default`、`*host-platform*`；plugin-manager 新增 `unsupported-bundle-platform-error`（code `:unsupported-platform`，报文与上游一致）与 `assert-bundle-platform`，`make-plugin-command-deps` 在 install 前断言平台（可用 `:platform` 注入）。测试覆盖：目录元数据、darwin/linux 准入、隐藏默认、安装拒绝与放行。**未做**：完整 `listBundles` 的 BundleInfo 管理面（本仓无 Web 插件管理 UI） | —（已完成） |
 | `generated-worktree-names` | 已覆盖 | 省略 name 时生成 `dsh-<Session UUID 前 8 位>-<4 位随机 hex>`，默认前缀 `dsh-` | 新增 `generated-worktree-name`（`experimental/worktree/src/index.lisp`）：按 8-4-4-4-12 形状找 Session id 里第一个 UUID，取前 8 位加 4 位随机 hex；无 UUID 时用 8 位随机 hex；默认前缀改为 `dsh-`（同名默认值在 `config.lisp` 也同步）。`resolve-worktree-spec` 接受 `:session-id`，`create-worktree` 将来接线时传入。注意：worktree 的 service 层仍未移植，`resolve-worktree-request` 在未编译的 `config.lisp` 里（陈旧副本），端到端只能等 service 移植。另：`experimental/tool-worktree` 既未依赖 worktree 系统、也未 import `worktree-service-create`，该工具当前不可用——属既有缺口，记此备查 | —（已完成） |
 
 补充（前两项的边界，容易踩）：
@@ -236,6 +236,7 @@
 | 2026-10-31 | auto-review 请求装配（§6） | 新增 `assembly.lisp`：`review-snapshot`（校验请求头路由、开步、日志中的待审 native 调用；按 surface 节点组装历史：user 消息走分类角色、project instructions 为 constraint、assistant 工具调用为 fact；从请求头取 schema；PTC 内层调用明确拒绝）与 `review-messages`/`review-request`（环境 + 历史 + 待审动作的 JSON 消息）；把 `parse-logged-arguments`/`json-pretty` 从 review.lisp 移到装配层 | auto-review **61 checks / 0 失败**（新增 3 组：快照内容、消息顺序与内容、三类拒绝），伞系统编译通过 |
 | 2026-10-31 | auto-review 拦截器集成测试（§6） | `review-messages` 改为 llm 需要的关键字消息（`:role`/`:content`/`:text`）；`classify-risk` 增加 `:cwd` 注入缝；新增 scripted adapter 端到端（decision 解析、请求 purpose/temperature/system/session、审查不写会话日志）与插件 inject 注册断言 | auto-review **92 checks / 0 失败**；伞系统编译通过 |
 | 2026-10-31 | model-listing 后台刷新（§4） | 新增 `llm-deepseek-account/src/refresh.lisp`：`refresh-tick`（首载/过期刷新/登出跳过/失败保列表并告警一次）、`refresh-loop-start/stop`、`install-account-refresh`（随 fiber 停止、`llm/models-updated` 通知）；fetch/token 由调用方注入 | account 140 checks（新增 6 组）0 失败；伞系统编译通过 |
+| 2026-10-31 | bundle 平台准入的目录与安装侧（§8） | `util/official-bundles` 补 cua-bundle 目条（darwin、默认隐藏）与 `platforms`/`listedByDefault` 查询函数；`boot/plugin-manager` 新增 `:unsupported-platform` 条件、`assert-bundle-platform`，并接进 `make-plugin-command-deps` 的 install 路径 | official-bundles 27、plugin-manager 261 checks 0 失败；伞系统编译通过 |
 
 环境备注：本机 `~/.cache/common-lisp` 对 DSH 沙箱只读，跑测试要把 ASDF 的 fasl 缓存重定向到工作区：
 

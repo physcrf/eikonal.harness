@@ -8,7 +8,7 @@
 (in-suite official-bundles-suite)
 
 (test the-official-catalog-covers-every-on-demand-bundle
-  (is (equal 2 (length +on-demand-bundles+)))
+  (is (equal 3 (length +on-demand-bundles+)))
   ;; Every offered bundle has an entry, and every entry is offered.
   (is (equal (sort (copy-list +on-demand-bundles+) #'string<)
              (sort (mapcar (lambda (entry) (getf entry :package-name))
@@ -16,6 +16,7 @@
                    #'string<)))
   (is (official-bundle-p "@deepseek-ai/dsh-subagent-claude-code"))
   (is (official-bundle-p "@deepseek-ai/dsh-subagent-codex"))
+  (is (official-bundle-p "@deepseek-ai/dsh-cua-bundle"))
   (is (not (official-bundle-p "@deepseek-ai/dsh-not-a-bundle")))
   (is (null (official-bundle-entry "@deepseek-ai/dsh-not-a-bundle"))))
 
@@ -50,3 +51,17 @@
              (cdr (assoc "sdk-minimal" +profile-templates+ :test #'string=))))
   (is (member "@deepseek-ai/dsh-experimental-agent-team-profile"
               +optional-bundles+ :test #'equal)))
+
+(test platform-metadata-decides-admission-and-default-listing
+  ;; The cua bundle only runs on macOS and is hidden by default.
+  (is (equal '("darwin") (official-bundle-platforms "@deepseek-ai/dsh-cua-bundle")))
+  (is (official-bundle-platform-supported-p "@deepseek-ai/dsh-cua-bundle" "darwin"))
+  (is (not (official-bundle-platform-supported-p "@deepseek-ai/dsh-cua-bundle" "linux")))
+  (is (null (official-bundle-listed-by-default "@deepseek-ai/dsh-cua-bundle" "darwin")))
+  (is (null (official-bundle-listed-by-default "@deepseek-ai/dsh-cua-bundle" "linux")))
+  ;; A bundle without a declaration runs everywhere and is listed by default.
+  (is (null (official-bundle-platforms "@deepseek-ai/dsh-subagent-codex")))
+  (is (official-bundle-platform-supported-p "@deepseek-ai/dsh-subagent-codex" "linux"))
+  (is (eq t (official-bundle-listed-by-default "@deepseek-ai/dsh-subagent-codex" "linux")))
+  ;; An unknown name carries no metadata.
+  (is (null (official-bundle-platforms "@deepseek-ai/dsh-not-a-bundle"))))

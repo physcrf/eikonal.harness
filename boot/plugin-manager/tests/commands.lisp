@@ -124,3 +124,35 @@
                                     "/home/u/profiles/tui")))
     (is (eq :handle (funcall run (parse-plugin-command '("remove" "x")))))
     (is (equalp #("pnpm" "remove" "x") (getf (first spawned) :argv)))))
+
+(test an-official-bundle-is-refused-off-its-declared-platform
+  (let* ((calls '())
+         (deps (make-plugin-command-deps
+                :run (lambda (argv) (push argv calls))
+                :platform "linux")))
+    (let ((outcome (run-plugin-command
+                    (parse-plugin-command '("install" "@deepseek-ai/dsh-cua-bundle"))
+                    deps)))
+      (is (eq :refused (getf outcome :status)))
+      (is (eq :unsupported-platform (getf outcome :code)))
+      (is (search "Bundle supports Host platforms darwin"
+                  (plugin-outcome-text outcome)))
+      (is (search "the DSH Host is running linux" (getf outcome :message))))
+    (is (null calls)))
+  ;; The same install is admitted on its declared platform.
+  (let* ((calls '())
+         (deps (make-plugin-command-deps
+                :run (lambda (argv) (push argv calls))
+                :platform "darwin")))
+    (let ((outcome (run-plugin-command
+                    (parse-plugin-command '("install" "@deepseek-ai/dsh-cua-bundle"))
+                    deps)))
+      (is (eq :ok (getf outcome :status)))
+      (is (equal '(("add" "@deepseek-ai/dsh-cua-bundle")) calls))))
+  ;; A name that is not an official bundle is not platform-gated.
+  (let* ((calls '())
+         (deps (make-plugin-command-deps
+                :run (lambda (argv) (push argv calls))
+                :platform "linux")))
+    (is (eq :ok (getf (run-plugin-command (parse-plugin-command '("install" "x")) deps)
+                      :status)))))

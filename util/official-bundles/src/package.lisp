@@ -9,4 +9,8 @@
            #:+official-on-demand-catalog+
            #:official-bundle-catalog
            #:official-bundle-entry
+           #:official-bundle-platforms
+           #:official-bundle-platform-supported-p
+           #:official-bundle-listed-by-default
+           #:*host-platform*
            #:official-bundle-p))

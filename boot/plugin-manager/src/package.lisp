@@ -28,6 +28,9 @@
    ;; official-install.lisp --- how an official bundle is offered
    #:+source-package-name+ #:+workspace-root-name+
    #:source-installation-p #:official-bundle-install-target
+   #:unsupported-bundle-platform-error
+   #:unsupported-bundle-platform-error-platforms #:unsupported-bundle-platform-error-platform
+   #:bundle-platform-error #:assert-bundle-platform
    ;; install-registry.lisp --- the install requests one manager owns
    #:+install-phases+
    #:install-registry #:make-install-registry
