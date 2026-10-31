@@ -151,6 +151,7 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.sandbox.sandbox-policy"
                ;; schedule
                "eikonal.harness.schedule.schedule"
+               "eikonal.harness.schedule.schedule-runtime"
                "eikonal.harness.schedule.tool-schedule"
                ;; SDK wire protocol
                "eikonal.harness.sdk.protocol"
