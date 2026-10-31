@@ -5,6 +5,14 @@
   (:import-from #:eikonal.harness.llm.llm-deepseek
                 #:resolve-adapter-options)
   (:export
+   #:account-refresh
+   #:account-refresh-catalog
+   #:make-account-refresh
+   #:refresh-tick
+   #:refresh-loop-start
+   #:refresh-loop-stop
+   #:install-account-refresh
+   #:real-time-ms
    #:+plugin-name+
    #:+provider+
    #:+default-models-timeout-ms+
