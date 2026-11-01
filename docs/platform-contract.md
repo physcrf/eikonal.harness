@@ -39,7 +39,7 @@
 | `:editor-read` | `editor-buffers/read/commands/command/where-is/mode/modes/selection/node-at-point/document/page` | 只读审阅、CI |
 | `:editor-act` | `:editor-read` + `editor-write/call-command/undo/redo/build` | **默认** |
 | `:runtime-read` | `:editor-read` + `lisp-describe/arglist/callers/macroexpand/class/system` | 同 image 诊断 |
-| `:runtime-dev` | `:editor-act` + `lisp-compile/eval/load-system` | 平台开发，显式开启 |
+| `:runtime-dev` | `:editor-act` + `lisp-compile/eval/load-system/load-file` | 平台开发，显式开启 |
 
 规则：
 
@@ -81,6 +81,8 @@
 | `lisp-eval` | 运行时 | runtime-dev | :destructive | :ask | nil | 已有（默认关） |
 | `lisp-load-system` | 运行时 | runtime-dev | :destructive | :ask | nil | 已有（默认关） |
 | `lisp-build` | 自举 | runtime-dev | :write | :never | nil | 已有（子进程 cold build） |
+| `lisp-load-file` | 运行时 | runtime-dev | :destructive | :ask | nil | 新增（只装顶层全是定义的文件；类/命令表改动仍要重启） |
+| `lisp-generation` | 自举 | runtime-read | :read | :never | nil | 新增（image 代际查询） |
 
 约定：
 
