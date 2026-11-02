@@ -64,7 +64,7 @@
 |---|---|---|---|---|---|---|
 | `editor-buffers` | 读 | editor-read | :read | :never | nil | 已有 |
 | `editor-read` | 读 | editor-read | :read | :never | nil | 已有 |
-| `editor-write` | 写 | editor-act | :write | :never | t | 已有 |
+| `editor-edit` | 写 | editor-act | :write | :never | t（一次调用一个撤销条目） | 已有（ED1；替代 `editor-write`） |
 | `editor-commands` | 命令 | editor-read | :read | :never | nil | 已有（v10） |
 | `editor-command` | 命令 | editor-read | :read | :never | nil | 已有（v10） |
 | `editor-where-is` | 命令 | editor-read | :read | :never | nil | 已有（v10） |
@@ -99,12 +99,23 @@
 - 状态类工具（`editor-selection` / `editor-node-at-point` / `editor-document`）针对**主编辑面**
   （`editor-page-buffer` 的 surface）；聊天输入框不在桥的范围内，与 `editor-buffers`
   排除输入框的做法一致。
+- **查询面带 `:revision`**：`editor-buffers` 每行带 `r<revision>`；`editor-read` 的缓冲区
+  plist 与 `editor-document` 的摘要带 `:revision`（`document-revision`）。agent 把它原样
+  传给 `editor-edit` 的 `expect_revision`，编辑后用返回值里的新 revision 继续，不必每一步
+  重读全文。
 
-> **工具面待办（ED1，2026-11-02）**：`editor-write` 计划升级为 **`editor-edit`**——按 document
-> 位置 + `revision` 校验 + 目标缓冲区事务（一次调用一个撤销条目、失败整批回滚）；查询面同步
-> 补 `:revision`（`editor-buffers` / `editor-document`）。工作包与判据见
-> [ED1-editor-edit.md](../../eikonal/documentation/tasks/ED1-editor-edit.md)。
-> 表里的 `editor-write` 行在 ED1 落地时改名，safety/approval 不变。
+`editor-edit`（替代 `editor-write`）的参数与语义：
+
+- `buffer`：缓冲区名/路径（省略 = 当前编辑区页面）；`expect_revision`：必填，frame 线程
+  在动手前再比一次，不符报 `DOCUMENT_CHANGED` 且一个字符都不改。
+- `ops`：`replace` / `insert` / `delete` 用 `[index, offset]` document 坐标，
+  `replace_text` 保留 OLD→NEW 便捷路径（`occurrence` 缺省 1）。ops 按**调用前快照**解释、
+  从后往前应用，因此坐标不需要自己追踪位移。
+- 一次调用 = 一个 document 事务 = 一个撤销条目；目标缓冲区自己的事务
+  （`commit-on-error nil`），失败整批回滚，非当前缓冲区也有撤销条目。
+- 拒绝码：`DOCUMENT_CHANGED` / `INVALID_RANGE` / `OBJECT_IN_RANGE`（跨对象 item 或
+  跨 tree 节点）/ `READ_ONLY_BUFFER` / `BUFFER_NOT_FOUND` / `PLATFORM_BUSY` /
+  `EDIT_TOO_LARGE` / `NO_FRAME`。
 
 ---
 
