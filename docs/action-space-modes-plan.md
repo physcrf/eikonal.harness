@@ -56,7 +56,7 @@
 将来落地时归 `:editor-act` / `:runtime-dev`。
 
 > **工具面待办（ED1）**：`editor-write` 计划升级为 `editor-edit`（范围 ops + revision 校验 +
-> 目标缓冲区事务），见 [ED1](../../eikonal/documentation/tasks/ED1-editor-edit.md)。它替换同名
+> 目标缓冲区事务），见 [ED1](../../eikonal/documentation/archive/2026-11-ED1-editor-edit.md)。它替换同名
 > 工具、不改变档位归属（仍归 `:editor-act`）；**ED1 的工具面先定稿，本文 M0 再按新表写指纹**。
 > 档位与默认的修订建议见 §7.1（待确认）。
 
