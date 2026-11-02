@@ -364,8 +364,22 @@ RUNTIME-DEV  d56b368625ea9c51ac36d1a76181f286d4cfc8c89ffc252fc917bb651d671d7c
 ```
 
 **旧基线作废**：45/45、14/18 那批指纹没有 `space` 项、工具表也没按模式算，与新指纹
-不可比；要对比只能重跑。Tier B 的旧记录行没有 `mode`，与新行混在一起比就是错的
-（runner 加 `mode` 那一行未做，见遗留 8）。
+不可比；要对比只能重跑。
+
+### 10.4b Tier B 基线（2026-11-02 收尾）
+
+两个 runner 的记录现在都带 `mode` 与 `fingerprint`（`dev/eval/tier-b.lisp`、
+`tier-b-editor.lisp`；`TIERB_DRY_RUN=1` 只解析配置、打印指纹，不建树不调模型）。
+plain 臂与 editor 臂的档位解析共用 `dev/eval/tier-b-mode.lisp`（口径同
+`harness-mode.lisp` 的 `action-space-from-environment`）。重跑：
+
+```
+arm=tools  mode=editor-act  fingerprint=01ffd7c416a937300db69621f7cdebda00e52ba60831ff12d7d562116e8c7c2e
+15 个任务 × 3 次 = 45/45 通过（每个任务 3/3）
+```
+
+旧 Tier B 记录（无 `mode`）作废。**45/45 已经打满**：这套任务对当前模型没有区分度，
+下一步要么加难度、要么换更弱的模型，否则配对检验没有信号。
 
 ### 10.5 遗留与已知边界
 
@@ -385,8 +399,8 @@ RUNTIME-DEV  d56b368625ea9c51ac36d1a76181f286d4cfc8c89ffc252fc917bb651d671d7c
 6. minimal 档没有持久化：`:action-space/selected` 只留在内存会话里，不落盘。
 7. M2 的加固项（树根全局 `tool-runtime-guard`）未做：它只防晚注册，而晚注册已有审计
    钉成已知边界；且 guard 跑在审批之后，挡不住第 1 条。
-8. **Tier B runner 未记 `mode`**：`dev/eval/tier-b*.lisp` 不在本窗口所有权内。Tier A
-   指纹与记录已经带模式，Tier B 要等拥有那边文件时再补 `mode` 字段并重跑基线。
+8. ~~Tier B runner 未记 `mode`~~：已补（2026-11-02 收尾）：两个 runner 的 JSONL 每行带
+   `mode` 与 `fingerprint`，`TIERB_DRY_RUN=1` 可冒烟；基线重跑 45/45，见 §10.4b。
 
 ### 10.6 阻塞
 
