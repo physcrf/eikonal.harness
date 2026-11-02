@@ -34,20 +34,39 @@
 
 ## 2. 动作空间（四档）
 
-| 模式 | 工具族 | 用途 |
-|---|---|---|
-| `:editor-read` | `editor-buffers/read/commands/command/where-is/mode/modes/selection/node-at-point/document/page` | 只读审阅、CI |
-| `:editor-act` | `:editor-read` + `editor-write/call-command/undo/redo/build` | **默认** |
-| `:runtime-read` | `:editor-read` + `lisp-describe/arglist/callers/macroexpand/class/system` | 同 image 诊断 |
-| `:runtime-dev` | `:editor-act` + `lisp-compile/eval/load-system/load-file` | 平台开发，显式开启 |
+| 模式 | 工具族 | 数量 | 用途 |
+|---|---|---|---|
+| `:editor-read` | `editor-buffers/read/commands/command/where-is/mode/modes/selection/node-at-point/document/page` | 11 | 只读审阅、CI |
+| `:editor-act` | `:editor-read` + `editor-edit/call-command/undo/redo` | 15 | **默认** |
+| `:runtime-read` | `:editor-read` + `lisp-describe/arglist/callers/macroexpand/class/system/generation` | 18 | 同 image 诊断（只读） |
+| `:runtime-dev` | `:editor-act` + `:runtime-read` + `lisp-compile/eval/load-system/load-file/build` | 27 | 平台开发，显式开启 |
+
+四档的工具集是固定的，口径以 `code/chat/harness/harness-tool-registration.lisp`
+**实际注册成功**的 27 个名字为准（桥没装时 `editor-*` 根本不注册，`lisp-*` 仍注册）：
+
+- `:runtime-dev` 是 `:editor-act` **与** `:runtime-read` 的并集再加 5 个写工具
+  （compile/eval/load-system/load-file/build），即 `runtime-dev ⊃ editor-act` 且
+  `runtime-dev ⊃ runtime-read`；不是契约早期写的「`editor-act` + 写工具」。
+- `:runtime-read` 是**只读审计档**：它在 `:editor-read` 的 11 个上只加 7 个只读 `lisp-*`，
+  **不含** `editor-edit`（缓冲区写）。要「同时改缓冲区 + describe」得用 `:runtime-dev`。
+- `editor-write` 已由 `editor-edit` 取代（ED1），档位归属不变（`:editor-act` / `:runtime-dev`）。
+- `editor-build` 尚未实现；落地时归 `:editor-act` / `:runtime-dev`，计数相应加一。
 
 规则：
 
-1. 默认 `:editor-act`：现状已经暴露 `editor-write`，先收紧会让用户行为倒退。
-2. `:runtime-*` 不默认开；`:runtime-dev` 每次会话显式选择。
-3. 模式名进会话投影，评测指纹包含模式。
-4. 工具用 `tool-runtime-register :when` 做 provider 存在性门（没有 `eikonal.pdf` 就不注册
-   `editor-page`），用 `tool-runtime-restrict` 做模式白名单。
+1. 默认 `:editor-act`：`EIKONAL_CHAT_MODE` 未设或为空时的档位；它不是「权限层」，
+   只是今天已暴露的编辑器工具面。
+2. `:runtime-*` 不默认开；`:runtime-dev` 必须显式选择。模式是**部署级**的：
+   一个工作目录一棵树、一次对话一个 agent；改 `EIKONAL_CHAT_MODE` 不会影响已经装好的树，
+   要关掉 agent、等树被回收（或显式拆树）之后重新装树。
+3. 模式名进会话投影（log-only 事件 `:action-space/selected`，读取端取最后一条），
+   评测指纹包含模式。
+4. 裁剪用 `tool-runtime-restrict` 的 `:deny`：`deny = 实际注册成功的平台工具名 − 该模式
+   允许集`。不用 `:allow`——白名单会把 harness 自带的 `bash`/`read`/`write` 一并藏掉；
+   `deny` 为空（`:runtime-dev`）就不调用 `restrict`（空过滤器本身被拒）。
+5. 模式不是沙箱：它只裁平台工具面，harness 自带工具仍在；写边界仍是沙箱、审批与文件
+   围栏（§1「安全级只决定曝光」）。`lisp-eval` / `lisp-load-system` / `lisp-load-file`
+   在 `:runtime-dev` 下仍逐次审批。
 
 > **实现状态（2026-11-02）：未落地。** eikonal 侧没有模式开关，也没有调用
 > `tool-runtime-restrict`；模型在任何会话里都看得见 `lisp-*`，只是调用时被部署闸/审批拒绝。

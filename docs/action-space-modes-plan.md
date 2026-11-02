@@ -55,23 +55,21 @@
 工具名以 `harness-tool-registration.lisp` 注册的为准。`editor-build` 尚未实现，
 将来落地时归 `:editor-act` / `:runtime-dev`。
 
-> **工具面待办（ED1）**：`editor-write` 计划升级为 `editor-edit`（范围 ops + revision 校验 +
-> 目标缓冲区事务），见 [ED1](../../eikonal/documentation/archive/2026-11-ED1-editor-edit.md)。它替换同名
-> 工具、不改变档位归属（仍归 `:editor-act`）；**ED1 的工具面先定稿，本文 M0 再按新表写指纹**。
-> 档位与默认的修订建议见 §7.1（待确认）。
+> **ED1 已合入（2026-11-02）**：`editor-write` 已改为 `editor-edit`（范围 ops + revision
+> 校验 + 目标缓冲区事务），档位归属不变（仍归 `:editor-act`）。下表按新名字写。
 
 | 模式 | 允许 | 数量 | 默认 |
 |---|---|---|---|
-| `:editor-read` | buffers / read / commands / command / where-is / mode / modes / selection / node-at-point / document / page | 11 | |
-| `:editor-act` | `:editor-read` + write / call-command / undo / redo | 15 | ✅ |
+| `:editor-read` | editor-buffers / read / commands / command / where-is / mode / modes / selection / node-at-point / document / page | 11 | |
+| `:editor-act` | `:editor-read` + edit / call-command / undo / redo | 15 | ✅ |
 | `:runtime-read` | `:editor-read` + lisp-describe / arglist / callers / macroexpand / class / system / generation | 18 | |
 | `:runtime-dev` | `:editor-act` + `:runtime-read` + lisp-compile / eval / load-system / load-file / build | 27 | |
 
-两处对契约正文的**口径修正**（实现时同步改 `platform-contract.md`）：
+两处对契约正文的**口径修正**（已同步进 `platform-contract.md` §2）：
 
 1. `:runtime-dev` 是 `:editor-act` + `:runtime-read` + 写工具的**超集**；契约表只写了
-   `:editor-act` + 写工具，漏了只读的 `lisp-*` 与后加的 `lisp-build`。
-2. `:runtime-read` 按契约**不含** `editor-write`——它是只读审计档，不是「编辑器 + 只读运行时」。
+   `:editor-act` + 写工具，漏了只读的 `lisp-*` 与后加的 `lisp-generation` / `lisp-build`。
+2. `:runtime-read` 按契约**不含** `editor-edit`——它是只读审计档，不是「编辑器 + 只读运行时」。
    这一点要让用户看得见（§4 迁移）。
 
 ### 3.2 用 deny，不用 allow
