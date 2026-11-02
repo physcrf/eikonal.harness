@@ -21,7 +21,8 @@
 
 (defparameter +known-session-event-types+
   (let ((table (make-hash-table :test #'eq)))
-    (dolist (type '(:agent-preset/selected
+    (dolist (type '(:action-space/selected
+                    :agent-preset/selected
                     :agent/inbox/spliced
                     :approval/asked
                     :approval/decided

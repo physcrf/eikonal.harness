@@ -377,3 +377,35 @@ validation refuses."
                                                     :ignorable t)))))
     (is (eq t (event-ignorable (session-at marked 0))))
     (is (eq :session/end-seed (event-type (session-at marked 1))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The action-space selection event
+;;; ---------------------------------------------------------------------------
+
+(test declares-the-action-space-selection-event-and-leaves-unknown-types-unknown
+  ;; The vocabulary grows by exactly one entry; the refusal of a type this build
+  ;; never declared must not widen with it.
+  (is (eq t (known-session-event-type-p :action-space/selected)))
+  (is (null (known-session-event-type-p :mystery/event))))
+
+(test appends-the-action-space-selection-log-only-and-a-last-wins-reader-sees-the-latest
+  (let* ((session (session-create "action-space"))
+         (first (session-append session :action-space/selected
+                                (list :action-space "editor-act" :source :open)))
+         (second (session-append session :action-space/selected
+                                 (list :action-space "runtime-read" :source :reopen)))
+         (selected (remove-if-not (lambda (event)
+                                    (eq :action-space/selected (event-type event)))
+                                  (session-events session))))
+    ;; The event is log-only: it enters the log without a surface node and
+    ;; without deriving a message, so it cannot disturb what the model sees.
+    (is (eq :action-space/selected (event-type first)))
+    (is (equal (list :action-space "editor-act" :source :open) (event-data first)))
+    (is (equalp (vector) (surface-manager-nodes (session-surface session))))
+    (is (equalp (vector) (session-derive-messages session)))
+    ;; A reader takes the LAST selection: reopening re-selects, it does not
+    ;; accumulate.  Both appends are retained in the log.
+    (is (= 2 (length selected)))
+    (is (eq second (aref selected 1)))
+    (is (equal "runtime-read" (getf (event-data (aref selected 1)) :action-space)))
+    (is (eq :reopen (getf (event-data (aref selected 1)) :source)))))
