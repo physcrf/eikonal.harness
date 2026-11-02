@@ -374,9 +374,9 @@ RUNTIME-DEV  d56b368625ea9c51ac36d1a76181f286d4cfc8c89ffc252fc917bb651d671d7c
    不在本次所有权内；要改得动 harness 核心。
 2. **晚注册 fail-open**：限制装好之后再注册的平台工具不被 deny（审计第 7 节钉住）。
    注册顺序「先平台工具、后 agent」是契约；`%install-editor-tools` 的文档写了。
-3. **顶栏绘制未接**：后端状态数据已带 `:action-space`，顶栏渲染在
-   `code/gui/clim-esa/ai-status-bar.lisp`，不在本窗口所有权内（绝对不碰），**待 GUI
-   窗口**加一行即可显示。
+3. ~~顶栏绘制未接~~：已接（2026-11-02 集成时）。`ai-status-bar.lisp` 的
+   `ai-status-action-space-piece` 把后端给的短标签摆进顶栏，`check-ai-status-bar`
+   补了两条断言（11 项）。
 4. §7 四个开放问题**维持现状**：严格链与默认 `:runtime-read`（未采纳，默认仍是
    `:editor-act`）、子代理模式（v1 与父同档）、运行中切换（v2）、事件 `:source`
    （v1 只有 `:open` / `:resume`，读取端取最后一条）。
@@ -390,4 +390,4 @@ RUNTIME-DEV  d56b368625ea9c51ac36d1a76181f286d4cfc8c89ffc252fc917bb651d671d7c
 
 ### 10.6 阻塞
 
-无（顶栏绘制除外，见 §10.5 第 3 条，属未拥有的文件）。
+无。
