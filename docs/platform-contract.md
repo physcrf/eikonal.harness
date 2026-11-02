@@ -49,6 +49,11 @@
 4. 工具用 `tool-runtime-register :when` 做 provider 存在性门（没有 `eikonal.pdf` 就不注册
    `editor-page`），用 `tool-runtime-restrict` 做模式白名单。
 
+> **实现状态（2026-11-02）：未落地。** eikonal 侧没有模式开关，也没有调用
+> `tool-runtime-restrict`；模型在任何会话里都看得见 `lisp-*`，只是调用时被部署闸/审批拒绝。
+> 因此本节的四档目前只有文档差异。落地工作包、判据与风险见
+> [`action-space-modes-plan.md`](action-space-modes-plan.md)。
+
 ---
 
 ## 3. 工具面
@@ -94,6 +99,12 @@
 - 状态类工具（`editor-selection` / `editor-node-at-point` / `editor-document`）针对**主编辑面**
   （`editor-page-buffer` 的 surface）；聊天输入框不在桥的范围内，与 `editor-buffers`
   排除输入框的做法一致。
+
+> **工具面待办（ED1，2026-11-02）**：`editor-write` 计划升级为 **`editor-edit`**——按 document
+> 位置 + `revision` 校验 + 目标缓冲区事务（一次调用一个撤销条目、失败整批回滚）；查询面同步
+> 补 `:revision`（`editor-buffers` / `editor-document`）。工作包与判据见
+> [ED1-editor-edit.md](../../eikonal/documentation/tasks/ED1-editor-edit.md)。
+> 表里的 `editor-write` 行在 ED1 落地时改名，safety/approval 不变。
 
 ---
 

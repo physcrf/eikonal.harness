@@ -483,6 +483,9 @@ agent 调用只需要把「读参数」换成「收参数」：
   `:buffer`）、`com-toggle-read-only` 调了未限定的 `toggle-minor-mode`（应为 `base:`）、
   `set-font-size` 调了未实现的 `(setf pane-text-style)`（移出白名单）。
 - 不做：不做「所有命令都可调用」；不做参数补全/交互式参数。
+- **后续缺口（2026-11-02）**：E2 只落了命令白名单。契约 §2 的四档动作空间**尚未实现**——
+  没有模式开关、没有 `tool-runtime-restrict`、指纹里没有模式；`lisp-*` 在所有会话里都可见。
+  落地工作包见 [`action-space-modes-plan.md`](action-space-modes-plan.md)。
 
 ### E3 宿主运行时只读（约 4 天）
 
