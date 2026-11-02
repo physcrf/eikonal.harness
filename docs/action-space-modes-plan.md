@@ -1,8 +1,8 @@
 # 动作空间模式：落地规划
 
-> 状态：**待办（2026-11-02）**。四档只存在于 [`platform-contract.md`](platform-contract.md) §2
-> 的表格里；eikonal 侧零实现——没有模式开关，没有 `tool-runtime-restrict` 调用，没有会话记录，
-> 评测指纹里也没有模式。本文把这条缺口拆成可执行的工作包。
+> 状态：**完成（2026-11-02）**。四档已按 §3.1 落地：`EIKONAL_CHAT_MODE` 选档（默认
+> `:editor-act`），装树时按模式在树根 `agent/created` 上逐 agent `restrict` 工具面，
+> 模式进会话投影与评测指纹。验收证据、实测可见集、指纹样例与遗留见文末 §10「结果」。
 >
 > 上位：[`platform-contract.md`](platform-contract.md) §2（四档定义）、
 > [`platform-introspection-plan.md`](platform-introspection-plan.md) §3.1（三个机制）与 §6.2（指纹）。
@@ -182,31 +182,31 @@ on agent/created (payload):
 
 ### M0 口径（0.5 天）
 
-- [ ] 固定四档与默认 `:editor-act`；确认 `runtime-dev ⊃ runtime-read`。
-- [ ] 确认模式是部署级；写下「改模式要重建部署」的迁移说明。
-- [ ] 修契约 §2：四档的工具计数（25 → 27）、`runtime-dev` 的超集关系、
-      `runtime-read` 不含 `editor-write` 这条。
+- [x] 固定四档与默认 `:editor-act`；确认 `runtime-dev ⊃ runtime-read`。
+- [x] 确认模式是部署级；写下「改模式要重建部署」的迁移说明。
+- [x] 修契约 §2：四档的工具计数（25 → 27）、`runtime-dev` 的超集关系、
+      `runtime-read` 不含 `editor-edit` 这条。
 
 ### M1 harness 接缝（0.5 天）
 
-- [ ] `+known-session-event-types+` 加 `:action-space/selected`。
-- [ ] 单测：写入后读回；未知类型仍然被读取端拒绝（确认没有把「未知类型」的口子开大）。
-- [ ] 复核 `agent/created` 监听失败会回滚创建（用现成用例
+- [x] `+known-session-event-types+` 加 `:action-space/selected`。
+- [x] 单测：写入后读回；未知类型仍然被读取端拒绝（确认没有把「未知类型」的口子开大）。
+- [x] 复核 `agent/created` 监听失败会回滚创建（用现成用例
       `core/agent/tests/agent.lisp:105` 的形态补一条 restrict 抛错的用例）。
 
 ### M2 eikonal 实现（1.5 天）
 
-- [ ] `EIKONAL_CHAT_MODE` 解析：闭集、默认、非法值报错；写进 backend 与 deployment。
-- [ ] `%install-editor-tools` 收集**注册成功**的工具名，存进 deployment 的 `:tool-names`。
-- [ ] 装树时注册 `agent/created` 监听：按 §3.2 算 deny、按 §3.3 调 `restrict`；失败向上抛。
-- [ ] `create-agent` / `resume-agent` 之后追加 `:action-space/selected`。
-- [ ] 状态栏显示模式短标签（§3.7）。
+- [x] `EIKONAL_CHAT_MODE` 解析：闭集、默认、非法值报错；写进 backend 与 deployment。
+- [x] `%install-editor-tools` 收集**注册成功**的工具名，存进 deployment 的 `:tool-names`。
+- [x] 装树时注册 `agent/created` 监听：按 §3.2 算 deny、按 §3.3 调 `restrict`；失败向上抛。
+- [x] `create-agent` / `resume-agent` 之后追加 `:action-space/selected`。
+- [x] 状态栏显示模式短标签（§3.7）：后端状态数据带 `:action-space`（read/act/rread/rdev）；顶栏绘制见 §10 遗留。
 - [ ] （加固，可后置）树根挂一个全局 `tool-runtime-guard`：对「名字属于平台工具且不在模式允许集」
       的调用返回拒绝理由。它只防**晚注册/漏网**，不承担可见性（guard 不能隐藏）。
 
 ### M3 审计与评测（1.5 天）
 
-- [ ] 新审计 `check-action-space`：
+- [x] 新审计 `check-action-space`：
       - 四模式 × 可见集 = §3.1（用真实注册 + 真实 restrict，不用 mock）；
       - 隐藏的工具「不在解析结果里」，拿它的名字调用得 `UNKNOWN_TOOL`；
       - 子代理不逃逸：`:editor-act` 树里起的子代理看不到 `lisp-*`；
@@ -214,21 +214,22 @@ on agent/created (payload):
       - `restrict` 抛错（喂一个没收进名字集的假模式）时 agent 创建失败、没有半成品；
       - `:action-space/selected` 事件在日志里，且重复 open 后读最后一条；
       - 空 deny（runtime-dev）不调用 `restrict`，也不报空过滤器错。
-- [ ] 适配 `check-platform-query`（现 122 项）：接线段的 27 个工具断言按模式分组。
-- [ ] `check-agent-eval`：指纹加模式；Tier A 每个模式至少一条任务（`editor-act` 下
+- [x] 适配 `check-platform-query`（原 125 项 → 现 133 项）：接线段的 27 个工具断言按模式分组。
+- [x] `check-agent-eval`：指纹加模式；Tier A 每个模式至少一条任务（`editor-act` 下
       `lisp-*` 必须 `UNKNOWN_TOOL`，`runtime-dev` 下 `lisp-eval` 无审批人被拒）。
-- [ ] Tier B runner 记录 `mode`；重跑基线并在结果表标注旧数作废。
+- [x] 旧基线（45/45、14/18）在契约与结果里标作废（§10.4）；Tier B runner 的 `mode`
+      行**未改**（`dev/eval` 不在本窗口所有权内，见 §10.5 遗留 8）。
 
 ### M4 文档与迁移（0.5 天）
 
-- [ ] `platform-contract.md` §2：状态改「已实现（2026-11-02）」，写选择方式、默认、
+- [x] `platform-contract.md` §2：状态改「已实现（2026-11-02）」，写选择方式、默认、
       失败语义、与审批的关系（安全级 ≠ 审批这条不变）。
-- [ ] 本文顶部状态改「完成」，把验收证据（审计项数、指纹样例）追加到 §5。
-- [ ] `eikonal/documentation/status.md` 的「聊天 / harness」一行补「模式」；
+- [x] 本文顶部状态改「完成」，把验收证据（审计项数、指纹样例）追加到 §5（§10 结果）。
+- [x] `eikonal/documentation/status.md` 的「聊天 / harness」一行补「模式」；
       `chat.md` §5 的后端小节补 `EIKONAL_CHAT_MODE`。
-- [ ] 迁移说明：默认收紧后 `lisp-*` 在 `:editor-act` 下不可见；要用就
+- [x] 迁移说明：默认收紧后 `lisp-*` 在 `:editor-act` 下不可见；要用就
       `EIKONAL_CHAT_MODE=runtime-dev`（写工具仍审批）或 `runtime-read`（只读、但没有
-      `editor-write`）。
+      `editor-edit`）。
 
 ## 5. 验收判据
 
@@ -300,3 +301,93 @@ M0 → M1 → M2 → M3 → M4，约 **4.5 天**。
 | 模式环境变量的样板 | `eikonal/code/chat/harness/harness-backend.lisp:70` |
 | 命令白名单与元数据 | `eikonal/code/gui/clim-esa/platform.lisp:88` |
 | Tier A 指纹 | `eikonal/dev/audits/check-agent-eval.lisp:35` |
+
+---
+
+## 10. 结果（2026-11-02）
+
+**四档已落地，默认档没动（仍是 `:editor-act`）。** 下面是验收证据与遗留。
+
+### 10.1 改了哪些文件
+
+eikonal 仓：
+
+| 文件 | 改动 |
+|---|---|
+| `code/chat/harness/harness-mode.lisp` | 新建：`EIKONAL_CHAT_MODE` 解析、四档允许集、deny 计算、树根 `agent/created` 监听、`:action-space/selected` 写入 |
+| `code/chat/harness/harness-backend.lisp` | 只接线：后端加部署级 `%action-space` 槽；`dispose-deployment` 摘模式监听 |
+| `code/chat/harness/harness-deployment.lisp` | 装树时存 `:action-space` / `:tool-names` / `:action-space-guard`；open 后按新建/续聊记事件 |
+| `code/chat/harness/harness-tool-registration.lisp` | `%install-editor-tools` 收集**注册成功**的名字（deny 基数），文档写明「先注册后建 agent」 |
+| `code/chat/harness/harness-status.lisp` | 状态数据带 `:action-space` 短标签（read/act/rread/rdev） |
+| `code/chat/harness/eikonal.chat.harness.asd` | 载入新文件（排在 BACKEND 前） |
+| `dev/audits/check-action-space.lisp` | 新建：195 项审计 |
+| `dev/audits/check-platform-query.lisp` | 27 个工具按四档分组（133 项） |
+| `dev/audits/check-agent-eval.lisp` | 指纹带 `space=`、每行带 `mode`、每档至少一条 Tier A 任务（20 项） |
+| `dev/check-all.sh`、`dev/audits/README.md` | 接 `action-space` 审计并同步计数（`--full` 102） |
+| `documentation/status.md`、`documentation/chat.md` | 聊天/harness 行补模式；§5 补 `EIKONAL_CHAT_MODE` 与迁移 |
+
+eikonal.harness 仓：
+
+| 文件 | 改动 |
+|---|---|
+| `core/session/src/known-event-types.lisp` | `+known-session-event-types+` 加 `:action-space/selected` |
+| `core/session/tests/types.lisp` | 单测：只多认这一个类型、事件 log-only、重复选择 last-wins |
+| `docs/platform-contract.md` §2 | 计数 11/15/18/27、`editor-edit`、超集关系、状态改「已实现」 |
+| `docs/action-space-modes-plan.md` | M0–M4 勾选、本文与本节 |
+
+### 10.2 四模式可见集实测（真实注册 + 真实 restrict）
+
+每档起一棵 minimal 树、装假桥、真实注册 27 个平台工具、真实 `restrict`，读该 agent
+作用域的 `view`。实测：`:editor-read` 11、`:editor-act` 15、`:runtime-read` 18、
+`:runtime-dev` 27，逐项等于 §3.1；harness 自带的 `bash` 在四档里都仍然可见（模式只裁
+平台工具面，不是沙箱）。隐藏的工具在解析结果里不存在：不审批的工具（如 `lisp-describe`、
+`editor-edit`）调用得 `UNKNOWN_TOOL`；`lisp-eval` / `lisp-compile` / `lisp-load-system` /
+`lisp-load-file` / `editor-call-command` 先撞审批门（无审批人时得到「继续吗 / 确认执行吗」），
+**都没有执行**——harness 对「缺失工具」仍让 `tools/pre-execute` 看到名字，这是策略可见性
+的既有行为，不是模式漏洞（见 §10.5）。
+
+### 10.3 审计项数
+
+| 审计 | 项数 | 内容 |
+|---|---|---|
+| `check-action-space` | **195** | 4 档 × 27 工具逐项可见性、隐藏调用、逐 agent、restrict 失败回滚、空 deny 不调用、事件 last-wins、晚注册 fail-open |
+| `check-platform-query` | **133**（原 125） | 27 个工具按四档分组 + 原有渲染/审批断言 |
+| `check-agent-eval` | **20** | 原 11 条 + 4 档可见集/隐藏工具 + runtime-dev 无审批人拒绝 + editor-act 无运行时工具 |
+
+### 10.4 指纹样例（Tier A，`space=` + 该模式工具表）
+
+```
+EDITOR-READ  fd91ee62f0ba69daa0adf8e31a506f3c2dd2d06fc3128bedabe0149157f5d2d9
+EDITOR-ACT   4276713bcee4af0ff3ca40aabf1ba3d7d6764efed39fd954caba99fe8cbf05c9
+RUNTIME-READ eb3a3035c3fc6584f654376a6614b28752a96139fb16d9aba12b9c55e3f32daf
+RUNTIME-DEV  d56b368625ea9c51ac36d1a76181f286d4cfc8c89ffc252fc917bb651d671d7c
+```
+
+**旧基线作废**：45/45、14/18 那批指纹没有 `space` 项、工具表也没按模式算，与新指纹
+不可比；要对比只能重跑。Tier B 的旧记录行没有 `mode`，与新行混在一起比就是错的
+（runner 加 `mode` 那一行未做，见遗留 8）。
+
+### 10.5 遗留与已知边界
+
+1. **审批门先于 UNKNOWN_TOOL**（隐藏的审批门工具）：见 §10.2，调用不执行但不是字面
+   `UNKNOWN_TOOL`。根因在 harness 的 `create-execution`（缺失工具仍走 pre-execute 策略），
+   不在本次所有权内；要改得动 harness 核心。
+2. **晚注册 fail-open**：限制装好之后再注册的平台工具不被 deny（审计第 7 节钉住）。
+   注册顺序「先平台工具、后 agent」是契约；`%install-editor-tools` 的文档写了。
+3. **顶栏绘制未接**：后端状态数据已带 `:action-space`，顶栏渲染在
+   `code/gui/clim-esa/ai-status-bar.lisp`，不在本窗口所有权内（绝对不碰），**待 GUI
+   窗口**加一行即可显示。
+4. §7 四个开放问题**维持现状**：严格链与默认 `:runtime-read`（未采纳，默认仍是
+   `:editor-act`）、子代理模式（v1 与父同档）、运行中切换（v2）、事件 `:source`
+   （v1 只有 `:open` / `:resume`，读取端取最后一条）。
+5. 子代理「不逃逸」用同一棵树上由 agent 工厂再造一个 agent 验证（与 subagent 同一条
+   `agent/created` announce）；没有跑真实 subagent 回合（那要模型）。
+6. minimal 档没有持久化：`:action-space/selected` 只留在内存会话里，不落盘。
+7. M2 的加固项（树根全局 `tool-runtime-guard`）未做：它只防晚注册，而晚注册已有审计
+   钉成已知边界；且 guard 跑在审批之后，挡不住第 1 条。
+8. **Tier B runner 未记 `mode`**：`dev/eval/tier-b*.lisp` 不在本窗口所有权内。Tier A
+   指纹与记录已经带模式，Tier B 要等拥有那边文件时再补 `mode` 字段并重跑基线。
+
+### 10.6 阻塞
+
+无（顶栏绘制除外，见 §10.5 第 3 条，属未拥有的文件）。

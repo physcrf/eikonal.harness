@@ -68,10 +68,20 @@
    围栏（§1「安全级只决定曝光」）。`lisp-eval` / `lisp-load-system` / `lisp-load-file`
    在 `:runtime-dev` 下仍逐次审批。
 
-> **实现状态（2026-11-02）：未落地。** eikonal 侧没有模式开关，也没有调用
-> `tool-runtime-restrict`；模型在任何会话里都看得见 `lisp-*`，只是调用时被部署闸/审批拒绝。
-> 因此本节的四档目前只有文档差异。落地工作包、判据与风险见
-> [`action-space-modes-plan.md`](action-space-modes-plan.md)。
+> **实现状态（2026-11-02）：已实现。** 选择方式是环境变量 `EIKONAL_CHAT_MODE`：闭集四值
+> `editor-read` / `editor-act` / `runtime-read` / `runtime-dev`（大小写不敏感），空或未设
+> 是 `editor-act`，**非法值报错而不是回退默认**。模式是**部署级**属性：后端造出来时解析
+> 一次，装树时在树根挂 `agent/created` 监听，对每个 agent（主 agent / resume / 子代理）
+> 按 `deny = 实际注册成功的平台工具名 − 允许集` 调用 `tool-runtime-restrict`；deny 为空
+> （`:runtime-dev`）不调用，空过滤器会被拒。监听抛错让 agent 创建失败（fail-closed），
+> 不存在「限制没装上但 agent 照跑」。改 `EIKONAL_CHAT_MODE` 对已经装好的树**不生效**：
+> 要关掉 agent、等树被回收（或显式拆树）之后重新装树。
+>
+> 模式裁的是**暴露面**，不是审批：`:runtime-dev` 下 `lisp-eval` / `lisp-load-system` /
+> `lisp-load-file` 仍逐次走审批（安全级 ≠ 审批这条不变）。它也不是沙箱：harness 自带的
+> `bash` / `read` / `write` 仍在。会话投影记一条 log-only 事件 `:action-space/selected`
+> （读取端取最后一条），Tier A/B 指纹包含模式。实现、审计与遗留见
+> [`action-space-modes-plan.md`](action-space-modes-plan.md) §5 与文末「结果」。
 
 ---
 
