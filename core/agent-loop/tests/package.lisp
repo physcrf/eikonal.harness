@@ -19,6 +19,7 @@
                 #:content-block-text
                 #:create-assistant-message
                 #:create-system-message
+                #:encode-message
                 #:create-user-message
                 #:make-user-message
                 #:error-chain

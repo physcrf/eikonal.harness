@@ -81,7 +81,7 @@
 
 TEXT is the spelling the original passes to `createSystemMessage' before it
 replaces the content, and is what the single-text-block check would read."
-  (let ((message (create-system-message text +owned-source+)))
+  (let ((message (encode-message (create-system-message text +owned-source+))))
     (setf (getf message :content) content)
     message))
 
@@ -163,7 +163,7 @@ replaces the content, and is what the single-text-block check would read."
              (replacement (commit-prompt session 2 next)))
         (is (same (replace-of (event-seq head)) (getf next :intent)))
         (is (same (list (event-seq replacement) (event-seq user)) (surface-seqs session)))
-        (is (same (list (getf next :message) (event-data user))
+        (is (same (list (encode-message (getf next :message)) (event-data user))
                   (coerce (session-derive-messages session) 'list)))))))
 
 (test reads-the-surviving-system-node-from-the-log-including-one-restored-as-no-prompt
@@ -171,13 +171,15 @@ replaces the content, and is what the single-text-block check would read."
          (session (prompt-session ctx "system-prompt-replay"))
          (stale (session-append session :system/message
                                 (list :turn 1 :step 1
-                                      :message (create-system-message "stale" +owned-source+))
+                                      :message (encode-message
+                                                (create-system-message "stale" +owned-source+)))
                                 :surface-op :append)))
     (append-user-message session "hello")
     (let* ((stale-seq (event-seq stale))
            (current (session-append session :system/message
                                     (list :turn 2 :step 1
-                                          :message (create-system-message "current" +owned-source+))
+                                          :message (encode-message
+                                                    (create-system-message "current" +owned-source+)))
                                     :surface-op (make-replace-surface-op stale-seq stale-seq)
                                     :source-event-seqs (vector stale-seq)))
            (projection (make-system-prompt-projection session)))
@@ -190,7 +192,8 @@ replaces the content, and is what the single-text-block check would read."
     (let* ((empty-session (prompt-session ctx "system-prompt-empty-replay"))
            (empty (session-append empty-session :system/message
                                   (list :turn 1 :step 1
-                                        :message (create-system-message "" +owned-source+))
+                                        :message (encode-message
+                                                  (create-system-message "" +owned-source+)))
                                   :surface-op :append)))
       (append-user-message empty-session "hello")
       (let ((empty-projection (make-system-prompt-projection empty-session)))

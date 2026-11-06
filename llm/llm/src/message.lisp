@@ -239,13 +239,14 @@ The source kind is the native V4 producer kind `:SYSTEM-PROMPT'; PLUGIN, when
 given, is retained as an extra member so a caller that still knows which plugin
 rendered the prompt does not lose that attribution.  The released v3 format wrote
 `:KIND :PLUGIN :PLUGIN …' instead, and its migration rewrites one to the other."
-  (create-message :system
-                  (if (zerop (length text))
-                      (vector)
-                      (vector (list :type :text :text text)))
-                  (if plugin
-                      (list :kind :system-prompt :plugin plugin)
-                      (list :kind :system-prompt))))
+  (decode-message
+   (create-message :system
+                   (if (zerop (length text))
+                       (vector)
+                       (vector (list :type :text :text text)))
+                   (if plugin
+                       (list :kind :system-prompt :plugin plugin)
+                       (list :kind :system-prompt)))))
 
 (defun create-tool-result-message (call-id content is-error)
   "Create one identified native V4 tool answer for CALL-ID.

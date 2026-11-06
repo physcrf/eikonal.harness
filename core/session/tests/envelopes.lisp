@@ -128,7 +128,7 @@ violated it is not a usable refusal."
                                                      :extra (list :nested (vector t nil)))
                                        :reason :initial
                                        :extra (vector "retained"))))
-         (message (create-system-message "prompt" "fixture"))
+         (message (encode-message (create-system-message "prompt" "fixture")))
          (system (list :type :system/message :seq 0 :time 1 :surface-op :append
                        :data (list :turn 1 :step 1
                                    :message (let ((copy (copy-list message)))
@@ -234,13 +234,13 @@ violated it is not a usable refusal."
 (test requires-system-placement-and-preserves-system-data
   (let* ((session (session-create "sys-head"))
          (data (list :turn 1 :step 1
-                     :message (create-system-message "head" "fixture")
+                     :message (encode-message (create-system-message "head" "fixture"))
                      :extra (list :nested t)))
          (head (session-append session :system/message data :surface-op :append))
          (next (session-append session :system/message
                                (let ((copy (copy-list data)))
                                  (setf (getf copy :message)
-                                       (create-system-message "next" "fixture"))
+                                       (encode-message (create-system-message "next" "fixture")))
                                  copy)
                                :surface-op (make-replace-surface-op (event-seq head)
                                                                     (event-seq head))

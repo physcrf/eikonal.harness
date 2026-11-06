@@ -24,7 +24,7 @@
   "A system/message event at SEQ rendering TEXT."
   (let ((event (list :type :system/message :seq seq :time seq
                      :data (list :turn 1 :step 1
-                                 :message (create-system-message text "test-plugin"))
+                                 :message (encode-message (create-system-message text "test-plugin")))
                      :surface-op surface-op)))
     (when source-event-seqs
       (setf (getf event :source-event-seqs) (coerce source-event-seqs 'vector)))
@@ -552,7 +552,7 @@ rule permits."
   (let ((session (session-create "sys")))
     (session-append session :turn/start (list :turn 1))
     (session-append session :system/message
-                    (list :turn 1 :step 1 :message (create-system-message "be brief" "p"))
+                    (list :turn 1 :step 1 :message (encode-message (create-system-message "be brief" "p")))
                     :surface-op :append)
     (append-user session "hi")
     (is (equal '(:system :user) (map 'list #'message-role (session-derive-messages session))))
@@ -561,7 +561,7 @@ rule permits."
     ;; An empty rendering clears the system node's text without removing its
     ;; surface position.
     (session-append session :system/message
-                    (list :turn 1 :step 1 :message (create-system-message "" "p"))
+                    (list :turn 1 :step 1 :message (encode-message (create-system-message "" "p")))
                     :surface-op (make-replace-surface-op 1 1)
                     :source-event-seqs (vector 1))
     (is (equal '(:user) (map 'list #'message-role (session-derive-messages session))))
