@@ -100,13 +100,16 @@ suffix, and complete-prompt policy."
       (system-prompt-suppress-runtime-context prompts ctx))
     (values)))
 
-(cordis:defplugin persona
-    (:inject (list +system-prompt-service-name+)
-     :config #'check-config)
-    (ctx config)
+(cordis:defplugin-class persona () ()
+  :inject (list +system-prompt-service-name+)
+  :config #'check-config)
+
+(defmethod cordis:activate ((plugin persona) scope)
   "Load the persona row: shadow the deployment persona for this context's scope.
 
 Mounted globally the registration collides with the prompt registry's own and
 fails loud; mounted in an agent scope it shadows the deployment persona for that
 one session."
-  (register-persona ctx config))
+  (declare (ignore scope))
+  (register-persona (cordis:lifecycle-plugin-ctx plugin)
+                    (cordis:lifecycle-plugin-config plugin)))
