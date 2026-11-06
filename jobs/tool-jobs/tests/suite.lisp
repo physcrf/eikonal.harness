@@ -161,7 +161,8 @@ asked to open, and can be told to make its injection fail."))
   "Record MESSAGE, or fail, as the case configured."
   (when (fake-inject-throws-p subject)
     (error "unexpected inject bug"))
-  (setf (fake-injects subject) (append (fake-injects subject) (list message)))
+  (setf (fake-injects subject)
+        (append (fake-injects subject) (list (encode-message message))))
   nil)
 
 (defmethod agent-followup ((subject fake-agent) message)

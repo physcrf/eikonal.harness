@@ -49,6 +49,7 @@
   (:import-from #:eikonal.harness.core.agent-loop
                 #:inbox-append)
   (:import-from #:eikonal.harness.llm.llm
+                #:encode-message
                 #:create-user-message)
   (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+

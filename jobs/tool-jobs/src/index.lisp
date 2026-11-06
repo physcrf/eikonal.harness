@@ -791,11 +791,16 @@ or wake budget registers nothing at all."
       (tool-runtime-register tools ctx (%job-kill-tool jobs output-limits))
       nil)))
 
-(cordis:defplugin tool-jobs (:inject +tool-jobs-inject+ :config #'resolve-tool-jobs-config)
-    (ctx config)
+(cordis:defplugin-class tool-jobs () ()
+  :inject +tool-jobs-inject+
+  :config #'resolve-tool-jobs-config)
+
+(defmethod cordis:activate ((plugin tool-jobs) scope)
   "Register the model-facing background-job tools and their delivery.
 
 The inject list makes activation conditional on the three services the tools read,
 and the config validator states the shape and the cross-field bounds a deployment
 supplies."
-  (register-tool-jobs ctx config))
+  (declare (ignore scope))
+  (register-tool-jobs (cordis:lifecycle-plugin-ctx plugin)
+                      (cordis:lifecycle-plugin-config plugin)))
