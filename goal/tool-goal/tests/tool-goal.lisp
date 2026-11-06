@@ -91,18 +91,18 @@
     (is (not (null spec)))
     (is (equal "tool-goal" (plugin-spec-name spec)))
     (is (equal +tool-goal-inject+ (plugin-spec-inject spec)))
-    (is (eq (symbol-function 'tool-goal) (plugin-spec-callback spec)))))
+    (is (eq (find-class 'tool-goal) (plugin-spec-callback spec)))))
 
 (test fails-invalid-direct-config-before-registering-anything
   (let ((ctx (config-ctx)))
     (is (signalled-with "blockedAfterConsecutiveRounds must be a positive safe integer"
                         (lambda ()
-                          (tool-goal ctx (list :blocked-after-consecutive-rounds 1.5)))))
+                          (cordis:activate-plugin-class 'tool-goal ctx (list :blocked-after-consecutive-rounds 1.5)))))
     (is (null (tool-of ctx "get_goal")))))
 
 (test resolves-the-direct-apply-default-before-registration
   (let ((ctx (config-ctx)))
-    (tool-goal ctx '())
+    (cordis:activate-plugin-class 'tool-goal ctx '())
     (let ((section (section-of ctx "tool:goal")))
       (is (search "at least 3 consecutive goal rounds" (getf section :text))))))
 
@@ -345,10 +345,10 @@
         (is (matches (result-goal complete) (list "phase" "complete")))
         (is (null (getf complete :concludes-turn)))
         (is (= 1 (length contexts)))
-        (is (same (getf (aref contexts 0) :source)
+        (is (same (message-source (aref contexts 0))
                   (list :kind :tool-goal :form :notice
                         :summary "complete: pause cleanly")))
-        (let ((block (aref (getf (aref contexts 0) :content) 0)))
+        (let ((block (aref (message-content (aref contexts 0)) 0)))
           (is (eq (getf block :type) :text))
           (is (search "<goal_complete>" (getf block :text)))
           (is (search "\"pause cleanly\"" (getf block :text)))
@@ -563,7 +563,7 @@
                          "roundsStarted" 3)))
       (is (null (getf blocked :concludes-turn)))
       (is (= 1 (length contexts)))
-      (let ((block (aref (getf (aref contexts 0) :content) 0)))
+      (let ((block (aref (message-content (aref contexts 0)) 0)))
         (is (eq (getf block :type) :text))
         (is (search "<goal_blocked>" (getf block :text)))
         (is (search reason (getf block :text)))

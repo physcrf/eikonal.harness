@@ -76,7 +76,10 @@
   第三十四：**`tool-fs-search`** 迁移，fs-search 369 checks 0/0。
   同时修 core/tools 的结果物化：`:additional-contexts` 是内存消息对象，不参与
   JSON 快照，物化后原样挂回；此前会被 `%materialize-presentation` 误判为
-  lossy，导致 glob/grep 的 caps/spill 用例失败。V4 进度 **34 / 53 plugin**。
+  lossy，导致 glob/grep 的 caps/spill 用例失败。
+  第三十五：**`tool-goal`** 迁移，tool-goal 184 checks 0/0；`:config` 直接用
+  `resolve-tool-goal-config`（自带默认与校验），测试改用 `activate-plugin-class`
+  与 message accessor。V4 进度 **35 / 53 plugin**。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。

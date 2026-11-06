@@ -92,7 +92,9 @@
                 #:goal-service-resume
                 #:goal-service-disarm)
   (:import-from #:eikonal.harness.llm.llm
-                #:create-user-message)
+                #:create-user-message
+                #:message-content
+                #:message-source)
   (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
   (:import-from #:eikonal.harness.util.json

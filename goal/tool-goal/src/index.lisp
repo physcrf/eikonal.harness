@@ -471,10 +471,15 @@ registers nothing at all."
     (tool-runtime-register tools ctx (%update-goal-tool ctx blocked-after))
     nil))
 
-(cordis:defplugin tool-goal (:inject +tool-goal-inject+ :config +tool-goal-config-schema+)
-    (ctx config)
+(cordis:defplugin-class tool-goal () ()
+  :inject +tool-goal-inject+
+  :config #'resolve-tool-goal-config)
+
+(defmethod cordis:activate ((plugin tool-goal) scope)
   "Register the model-facing goal tools and their policy section.
 
 The inject list makes activation conditional on the five services the tools read,
 and the config schema states the policy shape a deployment supplies."
-  (register-tool-goal ctx config))
+  (declare (ignore scope))
+  (register-tool-goal (cordis:lifecycle-plugin-ctx plugin)
+                      (cordis:lifecycle-plugin-config plugin)))
