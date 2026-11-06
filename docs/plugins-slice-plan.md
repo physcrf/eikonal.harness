@@ -85,7 +85,8 @@
   第三十八/三十九：**`tool-subagent-control`**、**`tool-subagent-list-agents`** 迁移，
   control 23 / list-agents 43 checks 0/0。
   第四十：**`terminal-bash`** 迁移，terminal-bash 984 checks 0/0。
-  V4 进度 **40 / 53 plugin**。
+  第四十一：**`tool-worktree`** 迁移，worktree 30 checks 0/0。
+  V4 进度 **41 / 53 plugin**。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。

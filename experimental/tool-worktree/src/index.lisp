@@ -85,12 +85,14 @@ fasl builds a fresh string.")
             (declare (ignore args))
             (list :card "generic" :title "create_worktree" :raw-input args)))))
 
-(cordis:defplugin tool-worktree
-    (:inject +tool-worktree-inject+)
-    (ctx config)
+(cordis:defplugin-class tool-worktree () ()
+  :inject +tool-worktree-inject+)
+
+(defmethod cordis:activate ((plugin tool-worktree) scope)
   "Register `create_worktree' for model and PTC callers."
-  (declare (ignore config))
-  (tool-runtime-register
-   (cordis:context-get ctx +tool-runtime-service-name+) ctx
-   (build-create-worktree-tool ctx))
-  nil)
+  (declare (ignore scope))
+  (let ((ctx (cordis:lifecycle-plugin-ctx plugin)))
+    (tool-runtime-register
+     (cordis:context-get ctx +tool-runtime-service-name+) ctx
+     (build-create-worktree-tool ctx))
+    nil))
