@@ -1,0 +1,47 @@
+;;;; outcome.lisp --- the outcome projection tests
+
+(in-package #:eikonal.harness.core.tools/tests)
+
+(in-suite tools-suite)
+
+(test projects-a-successful-tool-result-as-ok
+  (let ((outcome (tool-outcome (make-tool-result
+                                :content (vector (list :type :text :text "ok"))
+                                :value (list :path "a")
+                                :value-present-p t))))
+    (is (eq :ok (getf outcome :status)))
+    (is (equal (list :path "a") (getf outcome :value)))
+    (is (eq nil (getf outcome :undo-group)))
+    (is (not (member :code outcome)))))
+
+(test projects-a-failed-result-with-its-code-and-message
+  (let ((outcome (tool-outcome (make-tool-result
+                                :content #()
+                                :is-error t
+                                :error (list :message "missing" :code "FS_NOT_FOUND")))))
+    (is (eq :failed (getf outcome :status)))
+    (is (equal "FS_NOT_FOUND" (getf outcome :code)))
+    (is (equal "missing" (getf outcome :message)))))
+
+(test cancellation-wins-over-an-error-result
+  (let ((outcome (tool-outcome (make-tool-result
+                                :content #()
+                                :is-error t
+                                :error (list :message "boom" :code "CODE_RUN_FAILED"))
+                               :cancelled t)))
+    (is (eq :cancelled (getf outcome :status)))
+    (is (equal "ABORTED" (getf outcome :code)))))
+
+(test an-abort-shaped-error-keeps-its-nested-code
+  (let ((outcome (tool-outcome (make-tool-result
+                                :content #()
+                                :is-error t
+                                :error (list :message "aborted"
+                                             :info (list :name "AbortError"
+                                                         :code "ABORTED_BEFORE_DISPATCH"))))))
+    (is (equal "ABORTED_BEFORE_DISPATCH" (getf outcome :code)))))
+
+(test reads-a-wire-plist-and-falls-back-to-unknown
+  (let ((outcome (tool-outcome (list :content #() :is-error t :error (list :message "x")))))
+    (is (eq :failed (getf outcome :status)))
+    (is (equal "UNKNOWN" (getf outcome :code)))))

@@ -49,8 +49,12 @@
   下一步：resolved config 换成带 section 访问器的对象，文档 codec 留在
   `object.lisp`；`schemastery:schema-validate` 仍返回 plist/值。
 - **C2 settings 消费者**：`boot`/`plugin` 读配置改 accessor；出口仍是 JSON。
-- **C3 outcome 投影**：`tool-outcome` 与 `condition-outcome` 表对齐，
-  `check-capability-parity` 拿 code/recovery 名做断言。
+- **C3 outcome 投影**——已完成（2026-11-07）：新增 `core/tools/src/outcome.lisp` 的
+  `tool-outcome`，按 `condition-outcome.md` §6 产出
+  `(:status :ok/:failed/:cancelled :code :message :value :recoveries :undo-group)`；
+  取消优先、失败取 error 的 `:code`（含 abort 的 `:info :code`）、未知失败兜底
+  `UNKNOWN`；5 条测试覆盖 ok/failed/cancelled/abort 嵌套 code/裸 plist。
+  `check-capability-parity` 的跨仓断言仍待接。
 
 ## 4. 文件所有权
 

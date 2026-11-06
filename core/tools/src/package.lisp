@@ -233,7 +233,11 @@
    #:tool-result-content
    #:tool-result-is-error-p
    #:tool-result-value
+   #:make-tool-result
+   #:tool-outcome
    #:tool-result-error
+   #:make-tool-result
+   #:tool-outcome
    #:tool-result-error-info
    #:tool-result-meta
    #:tool-result-meta-present-p
