@@ -8,6 +8,8 @@
 
 (defpackage #:eikonal.harness.goal.command-goal/tests
   (:use #:cl)
+  (:import-from #:eikonal.harness.llm.llm
+                #:message-content #:message-source)
   (:import-from #:fiveam
                 #:def-suite
                 #:in-suite

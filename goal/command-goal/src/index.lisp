@@ -282,11 +282,13 @@ raises becomes one stable command error; every other failure is re-signalled."
                        "attachments" t)
          "handler" (lambda (invocation) (execute-goal-command ctx invocation)))))
 
-(cordis:defplugin command-goal (:inject +command-goal-inject+)
-    (ctx config)
+(cordis:defplugin-class command-goal () ()
+  :inject +command-goal-inject+)
+
+(defmethod cordis:activate ((plugin command-goal) scope)
   "Register the human-facing `/goal' command over the persisted goal domain.
 
 The inject list makes activation conditional on the command registry and the goal
 service, the two seams the command drives."
-  (declare (ignore config))
-  (register-command-goal ctx))
+  (declare (ignore scope))
+  (register-command-goal (cordis:lifecycle-plugin-ctx plugin)))

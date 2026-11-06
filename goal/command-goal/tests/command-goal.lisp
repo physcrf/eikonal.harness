@@ -38,7 +38,7 @@
       (is (not (null spec)))
       (is (equal "command-goal" (plugin-spec-name spec)))
       (is (equal +command-goal-inject+ (plugin-spec-inject spec)))
-      (is (eq (symbol-function 'command-goal) (plugin-spec-callback spec))))
+      (is (eq (find-class 'command-goal) (plugin-spec-callback spec))))
     (is (equal (list (list "definitionId" "@deepseek-ai/dsh-command-goal"
                            "name" "goal"
                            "description" "Set or view the goal for a long-running task"
@@ -186,8 +186,8 @@
       (is (eq :success (getf result :kind)))
       (is (= 1 (length (stub-agent-followups agent))))
       (let* ((message (first (stub-agent-followups agent)))
-             (content (getf message :content)))
-        (is (equal (list :kind :user) (getf message :source)))
+             (content (message-content message)))
+        (is (equal (list :kind :user) (message-source message)))
         (is (equal '(:image :file :text) (block-types content)))
         (is (equal (list :type :text :text "Reference attachments for the goal objective.")
                    (aref content (1- (length content)))))
