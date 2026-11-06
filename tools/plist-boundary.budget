@@ -7,7 +7,7 @@ boot/              319   204
 cordis/              6     2
 core/agent-loop/   198   113
 core/agent/         32    24
-core/session/      169    36
+core/session/      169    40
 core/tools/        258   136
 llm/               950   395
 schemastery/        44     6

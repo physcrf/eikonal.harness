@@ -225,43 +225,60 @@ offset may equal the event count while a sequence number never does."
 ;;; Reading one event
 ;;; ---------------------------------------------------------------------------
 
-(defun event-type (event)
-  "EVENT's event type, the discriminant every reader switches on."
+(defgeneric event-type (event)
+  (:documentation "EVENT's event type, the discriminant every reader switches on."))
+
+(defmethod event-type (event)
   (getf event :type))
 
-(defun event-seq (event)
-  "EVENT's monotonic sequence number within its session."
+(defgeneric event-seq (event)
+  (:documentation "EVENT's monotonic sequence number within its session."))
+
+(defmethod event-seq (event)
   (getf event :seq))
 
-(defun event-time (event)
-  "EVENT's Unix epoch milliseconds."
+(defgeneric event-time (event)
+  (:documentation "EVENT's Unix epoch milliseconds."))
+
+(defmethod event-time (event)
   (getf event :time))
 
-(defun event-data (event)
-  "EVENT's payload, whose shape EVENT-TYPE decides."
+(defgeneric event-data (event)
+  (:documentation "EVENT's payload, whose shape EVENT-TYPE decides."))
+
+(defmethod event-data (event)
   (getf event :data))
 
-(defun event-surface-op (event)
-  "How EVENT entered the ordered surface, or NIL for a log-only event.
+(defgeneric event-surface-op (event)
+  (:documentation
+   "How EVENT entered the ordered surface, or NIL for a log-only event.
 
 :APPEND for the normal tail path, or a replace operation built by
 MAKE-REPLACE-SURFACE-OP.  NIL means the marker is absent, which is also how a
 marker stated as `undefined' reads; the two are one case in the original too,
-whose test is `surfaceOp !== undefined'."
+whose test is `surfaceOp !== undefined'."))
+
+(defmethod event-surface-op (event)
   (getf event :surface-op))
 
-(defun event-source-event-seqs (event)
-  "The earlier events EVENT derives from, or NIL when it cites none.
+(defgeneric event-source-event-seqs (event)
+  (:documentation
+   "The earlier events EVENT derives from, or NIL when it cites none.
 
-A general vector of sequence numbers, which is what a JSON array is here."
+A general vector of sequence numbers, which is what a JSON array is here."))
+
+(defmethod event-source-event-seqs (event)
   (getf event :source-event-seqs))
 
-(defun event-ignorable (event)
-  "Whether a reader may safely skip EVENT when it does not recognize its type.
+(defgeneric event-ignorable (event)
+  (:documentation
+   "Whether a reader may safely skip EVENT when it does not recognize its type.
 
 T means the record is purely informational; NIL means required, which is also
 what an absent marker reads.  An unrecognized required event must make a reader
-refuse the log rather than silently drop it."
+refuse the log rather than silently drop it."))
+
+(defmethod event-ignorable (event)
   (getf event :ignorable))
 
 (defun make-replace-surface-op (start-seq end-seq)

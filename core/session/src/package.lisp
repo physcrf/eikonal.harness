@@ -18,7 +18,8 @@
                 #:snapshot-json-value)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
-                #:json-null-p)
+                #:json-null-p
+                #:json-object-field)
   (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
   (:import-from #:eikonal.harness.util.home-paths
@@ -48,6 +49,35 @@
    #:event-surface-op
    #:event-source-event-seqs
    #:event-ignorable
+
+   ;; typed events
+   #:session-event
+   #:session-event-p
+   #:raw-session-event
+   #:encode-event
+   #:decode-event
+   #:handle-event
+   #:turn-start-event
+   #:turn-start-event-turn
+   #:turn-start-event-turn-present-p
+   #:turn-end-event
+   #:turn-end-event-turn
+   #:turn-end-event-turn-present-p
+   #:turn-end-event-reason
+   #:turn-end-event-reason-present-p
+   #:step-start-event
+   #:step-start-event-turn
+   #:step-start-event-turn-present-p
+   #:step-start-event-step
+   #:step-start-event-step-present-p
+   #:step-end-event
+   #:step-end-event-turn
+   #:step-end-event-turn-present-p
+   #:step-end-event-step
+   #:step-end-event-step-present-p
+   #:session-end-seed-event
+   #:session-end-seed-event-inherited
+   #:session-end-seed-event-inherited-present-p
 
    ;; the surface operation
    #:make-replace-surface-op

@@ -1,0 +1,70 @@
+;;;; event.lisp --- the typed event envelope and its wire codec
+
+(in-package #:eikonal.harness.core.session/tests)
+
+(in-suite session-suite)
+
+;;; ---------------------------------------------------------------------------
+;;; Round trips
+;;; ---------------------------------------------------------------------------
+
+(defun envelope-plist (type seq time data &rest metadata)
+  "One wire event with TYPE, SEQ, TIME, DATA, and optional METADATA."
+  (append (list :type type :seq seq :time time :data data) metadata))
+
+(test decodes-and-encodes-the-five-core-event-types-byte-for-byte
+  (dolist (plist (list (envelope-plist :turn/start 0 100 (list :turn 1))
+                       (envelope-plist :turn/end 1 101
+                                       (list :turn 1 :reason (list :kind :completed)))
+                       (envelope-plist :step/start 2 102 (list :turn 1 :step 1))
+                       (envelope-plist :step/end 3 103 (list :turn 1 :step 1))
+                       (envelope-plist :session/end-seed 4 104 (list :inherited t))))
+    (let ((event (decode-event plist)))
+      (is (session-event-p event))
+      (is (equal (getf plist :type) (event-type event)))
+      (is (eql (getf plist :seq) (event-seq event)))
+      (is (eql (getf plist :time) (event-time event)))
+      (is (equal plist (encode-event event))))))
+
+(test typed-accessors-read-the-data-slots
+  (let ((event (decode-event
+                (envelope-plist :turn/end 7 200
+                                (list :turn 2 :reason (list :kind :completed))))))
+    (is (typep event 'turn-end-event))
+    (is (eql 2 (turn-end-event-turn event)))
+    (is (equal (list :kind :completed) (turn-end-event-reason event)))
+    (is (turn-end-event-turn-present-p event))
+    (is (turn-end-event-reason-present-p event))))
+
+(test an-optional-slot-records-presence
+  (let ((absent (decode-event
+                 (envelope-plist :session/end-seed 0 1 +empty-object+)))
+        (present (decode-event
+                  (envelope-plist :session/end-seed 1 2 (list :inherited nil)))))
+    (is (not (session-end-seed-event-inherited-present-p absent)))
+    (is (session-end-seed-event-inherited-present-p present))
+    (is (null (session-end-seed-event-inherited present)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Forward compatibility
+;;; ---------------------------------------------------------------------------
+
+(test an-unknown-type-survives-as-a-raw-event
+  (let* ((plist (envelope-plist :plugin/custom 9 300
+                                (list :payload (list :x 1))
+                                :ignorable t))
+         (event (decode-event plist)))
+    (is (typep event 'raw-session-event))
+    (is (eq :plugin/custom (event-type event)))
+    (is (equal (list :payload (list :x 1)) (event-data event)))
+    (is (equal plist (encode-event event)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Handling
+;;; ---------------------------------------------------------------------------
+
+(test handle-event-passes-the-typed-event
+  (let* ((event (decode-event (envelope-plist :turn/start 0 1 (list :turn 1))))
+         (seen nil))
+    (handle-event event (lambda (received) (setf seen received)))
+    (is (eq event seen))))

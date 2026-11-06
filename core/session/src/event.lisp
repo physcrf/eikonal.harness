@@ -1,0 +1,256 @@
+;;;; event.lisp --- typed session events and their wire codec
+;;;;
+;;;; The first half of slice 2 (docs/events-slice-plan.md): a session event is an
+;;;; object with a typed envelope and, for the five core types, typed data slots.
+;;;; Session storage still speaks the plist a log on disk carries: DECODE-EVENT
+;;;; reads that plist into an object, ENCODE-EVENT answers the plist it was read
+;;;; from byte-for-byte, and an unknown type survives as RAW-SESSION-EVENT.  The
+;;;; session's own append/replay paths move onto these objects in E1/E2.
+
+(in-package #:eikonal.harness.core.session)
+
+;;; ---------------------------------------------------------------------------
+;;; The envelope
+;;; ---------------------------------------------------------------------------
+
+(defclass session-event ()
+  ((type :initarg :type :reader %event-type)
+   (seq :initarg :seq :reader %event-seq)
+   (time :initarg :time :reader %event-time)
+   (data :initarg :data :reader %event-data)
+   (surface-op :initarg :surface-op :initform nil :reader %event-surface-op)
+   (source-event-seqs :initarg :source-event-seqs :initform nil
+                      :reader %event-source-event-seqs)
+   (ignorable :initarg :ignorable :initform nil :reader %event-ignorable)
+   (raw :initarg :raw :initform nil :reader session-event-raw))
+  (:documentation
+   "One session event read into an object.
+
+TYPE, SEQ, TIME, DATA, and the three optional envelope members are the wire
+envelope; RAW is the plist this object was decoded from.  ENCODE-EVENT answers RAW
+unchanged while it is present, which is what makes replay byte-identical even when
+the log's key order differs from the order this module would build.  A freshly
+constructed event has no RAW and is encoded from its slots in declaration order."))
+
+(defclass raw-session-event (session-event)
+  ()
+  (:documentation
+   "An event whose type this build does not know.
+
+The envelope is decoded like any other; the payload stays the original plist, and
+ENCODE-EVENT returns the source unchanged, so a newer harness's event survives a
+read/write round trip.  The `ignorable' marker still decides whether a reader may
+skip it: this class never changes that decision."))
+
+(defun session-event-p (value)
+  "Whether VALUE is a SESSION-EVENT."
+  (typep value 'session-event))
+
+;;; ---------------------------------------------------------------------------
+;;; Envelope accessors, object side
+;;; ---------------------------------------------------------------------------
+
+(defmethod event-type ((event session-event))
+  (%event-type event))
+
+(defmethod event-seq ((event session-event))
+  (%event-seq event))
+
+(defmethod event-time ((event session-event))
+  (%event-time event))
+
+(defmethod event-data ((event session-event))
+  (%event-data event))
+
+(defmethod event-surface-op ((event session-event))
+  (%event-surface-op event))
+
+(defmethod event-source-event-seqs ((event session-event))
+  (%event-source-event-seqs event))
+
+(defmethod event-ignorable ((event session-event))
+  (%event-ignorable event))
+
+;;; ---------------------------------------------------------------------------
+;;; The codec
+;;; ---------------------------------------------------------------------------
+
+(defgeneric encode-event (event)
+  (:documentation
+   "Answer EVENT as the wire plist a session log carries.
+
+A decoded event answers its source plist unchanged; a constructed one is built
+from the envelope and ENCODE-EVENT-DATA in a stable order."))
+
+(defgeneric encode-event-data (event)
+  (:documentation
+   "Answer EVENT's payload as a plist.
+
+The default keeps the decoded payload unchanged.  A DEFINE-EVENT subclass states
+its own order from its data slots."))
+
+(defmethod encode-event-data ((event session-event))
+  (event-data event))
+
+(defmethod encode-event ((event session-event))
+  (or (session-event-raw event)
+      (append (list :type (%event-type event)
+                    :seq (%event-seq event)
+                    :time (%event-time event)
+                    :data (encode-event-data event))
+              (when (%event-surface-op event)
+                (list :surface-op (%event-surface-op event)))
+              (when (%event-source-event-seqs event)
+                (list :source-event-seqs (%event-source-event-seqs event)))
+              (when (%event-ignorable event)
+                (list :ignorable t)))))
+
+(defmethod encode-event ((event raw-session-event))
+  (or (session-event-raw event)
+      (call-next-method)))
+
+(defparameter *event-decoders* (make-hash-table :test #'eq)
+  "Type keyword to the function DECODE-EVENT calls for it.
+
+DEFINE-EVENT installs one entry per class; a type absent here is decoded as a
+RAW-SESSION-EVENT by DECODE-EVENT.")
+
+(defun decode-event (plist)
+  "Read the wire PLIST into the object its `:type' names.
+
+An unknown type answers a RAW-SESSION-EVENT holding PLIST, which is the forward
+compatibility the `ignorable' marker builds on."
+  (let ((decoder (gethash (nth-value 0 (json-object-field plist :type))
+                          *event-decoders*)))
+    (if decoder
+        (funcall decoder plist)
+        (make-instance 'raw-session-event
+                       :type (nth-value 0 (json-object-field plist :type))
+                       :seq (nth-value 0 (json-object-field plist :seq))
+                       :time (nth-value 0 (json-object-field plist :time))
+                       :data (nth-value 0 (json-object-field plist :data))
+                       :surface-op (nth-value 0 (json-object-field plist :surface-op))
+                       :source-event-seqs (nth-value 0 (json-object-field
+                                                        plist :source-event-seqs))
+                       :ignorable (nth-value 0 (json-object-field plist :ignorable))
+                       :raw plist))))
+
+;;; ---------------------------------------------------------------------------
+;;; Handling
+;;; ---------------------------------------------------------------------------
+
+(defgeneric handle-event (event handler)
+  (:documentation
+   "Hand EVENT to HANDLER.
+
+HANDLER is a function of one argument.  The generic is the extension point the
+agent loop's listener migrates onto: a later slice can specialize it per event
+class without changing the call site."))
+
+(defmethod handle-event ((event session-event) handler)
+  (funcall handler event))
+
+;;; ---------------------------------------------------------------------------
+;;; The five core event types
+;;; ---------------------------------------------------------------------------
+
+(defun %event-data-field (data key)
+  "DATA's KEY and whether it is stated, as two values."
+  (json-object-field data key))
+
+(defmacro define-event (name &key type parameters)
+  "Define one typed session event class, its decoder, and its data encoder.
+
+NAME names the class `<NAME>-EVENT'.  TYPE is the wire `:type' keyword.
+PARAMETERS is a list of `(SLOT TYPE &key :required)'; each slot gets a reader
+`<NAME>-EVENT-<SLOT>' and a presence reader `<NAME>-EVENT-<SLOT>-PRESENT-P'.
+A required slot is always encoded; an optional one only when it was stated."
+  (let* ((package *package*)
+         (class (intern (format nil "~A-EVENT" (symbol-name name)) package))
+         (slots (mapcar (lambda (spec)
+                          (let ((slot (first spec))
+                                (options (cddr spec)))
+                            (list slot
+                                  (intern (format nil "~A-EVENT-~A"
+                                                  (symbol-name name)
+                                                  (symbol-name slot))
+                                          package)
+                                  (intern (format nil "~A-EVENT-~A-PRESENT-P"
+                                                  (symbol-name name)
+                                                  (symbol-name slot))
+                                          package)
+                                  (and (member :required options) t))))
+                        parameters)))
+    `(progn
+       (defclass ,class (session-event)
+         ,(loop for (slot reader presence required) in slots
+                append (list (list slot :initarg (intern (string-upcase
+                                                          (symbol-name slot))
+                                                        "KEYWORD")
+                                   :reader reader)
+                             (list (intern (format nil "~A-PRESENT-P"
+                                                   (symbol-name slot))
+                                           package)
+                                   :initarg (intern (format nil "~A-PRESENT-P"
+                                                            (symbol-name slot))
+                                                    "KEYWORD")
+                                   :reader presence))))
+
+       (defmethod encode-event-data ((event ,class))
+         (append
+          ,@(loop for (slot reader presence required) in slots
+                  for key = (intern (string-upcase (symbol-name slot)) "KEYWORD")
+                  collect (if required
+                              `(list ,key (,reader event))
+                              `(when (,presence event)
+                                 (list ,key (,reader event)))))))
+
+       (setf (gethash ,type *event-decoders*)
+             (lambda (plist)
+               (let ((data (nth-value 0 (json-object-field plist :data))))
+                 (make-instance ',class
+                                :type ,type
+                                :seq (nth-value 0 (json-object-field plist :seq))
+                                :time (nth-value 0 (json-object-field plist :time))
+                                :data data
+                                :surface-op (nth-value 0 (json-object-field
+                                                          plist :surface-op))
+                                :source-event-seqs (nth-value 0 (json-object-field
+                                                                 plist
+                                                                 :source-event-seqs))
+                                :ignorable (nth-value 0 (json-object-field
+                                                         plist :ignorable))
+                                :raw plist
+                                ,@(loop for (slot reader presence required) in slots
+                                        for key = (intern (string-upcase
+                                                           (symbol-name slot))
+                                                          "KEYWORD")
+                                        append
+                                        (list (intern (string-upcase
+                                                       (symbol-name slot))
+                                                      "KEYWORD")
+                                              `(nth-value 0
+                                                          (%event-data-field data ,key))
+                                              (intern (format nil "~A-PRESENT-P"
+                                                              (symbol-name slot))
+                                                      "KEYWORD")
+                                              `(nth-value 1
+                                                          (%event-data-field data ,key)))))))))))
+
+(define-event turn-start :type :turn/start
+  :parameters ((turn integer :required t)))
+
+(define-event turn-end :type :turn/end
+  :parameters ((turn integer :required t)
+               (reason t :required t)))
+
+(define-event step-start :type :step/start
+  :parameters ((turn integer :required t)
+               (step integer :required t)))
+
+(define-event step-end :type :step/end
+  :parameters ((turn integer :required t)
+               (step integer :required t)))
+
+(define-event session-end-seed :type :session/end-seed
+  :parameters ((inherited boolean)))

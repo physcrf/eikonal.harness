@@ -1,6 +1,6 @@
 # 切片 2（events）：typed event / envelope codec / handle-event
 
-> 状态：2026-11-06 建立，未开工。对应
+> 状态：2026-11-06 建立；E0 已落地，E1 起未开工。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 2 与
 > §4.1「事件」一段；数值出口见 [`plist-boundary.md`](plist-boundary.md) §5。
 > 前置：切片 1 的 authoring 层已完成（M0–M3），registry 内部对象化 B1 已落地；
@@ -60,10 +60,12 @@ session 事件现在是一个 keyword plist；先给信封和 5 个最简单的�
 
 ## 3. 分步
 
-1. **E0 协议**（新 `core/session/src/event.lisp`）：`session-event`、`raw-session-event`、
-   `define-event`、`encode-event`/`decode-event`、5 个类、`handle-event` 的默认分派。
-   测试：5 类往返逐字节一致；未知类型原样保留；缺字段/多字段的行为与现在的 plist 读取一致。
-   生产路径零迁移。
+1. **E0 协议**——已完成（2026-11-06）：`core/session/src/event.lisp` 落
+   `session-event` / `raw-session-event` / `define-event` / `encode-event` /
+   `decode-event` / `handle-event` 与 5 个核心类；`types.lisp` 的七个信封 accessor
+   改成泛型 + plist 默认方法。测试 5 类往返、未知类型、presence、handler；生产路径零迁移。
+   `encode-event` 是会话日志出口，`core/session/` plist 预算 36 → 40（getf 不变），
+   按 plist-boundary §5 的出口例外登记。
 2. **E1 `session-append` 收对象**：允许 `(session-append session event)`；旧的
    `(session-append session type data …)` 保留并构造对象。日志仍写 plist，观察者仍收 plist。
 3. **E2 回放**：`session-events` 在读取时 `decode-event`，surface 计算按类分派；
