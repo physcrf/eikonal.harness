@@ -35,7 +35,7 @@ violated it is not a usable refusal."
   (list :type :tool/result :seq 0 :time 1 :data data :surface-op :append))
 
 (defun tool-data (&optional error-p)
-  (list :turn 1 :step 1 :message (tool-text "tool" "result" error-p)))
+  (list :turn 1 :step 1 :message (encode-message (tool-text "tool" "result" error-p))))
 
 (defun invalid-payload-cases ()
   "The malformed payloads every entry path must refuse, with the rule each breaks."

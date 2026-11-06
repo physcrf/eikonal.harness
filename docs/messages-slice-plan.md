@@ -82,9 +82,12 @@ encode-message (object) → 源 plist 或按构造器顺序重建
      对 typed message 生成新实例（丢弃 source）；`freeze-message` 对对象答回自身；
      `project-files-to-text` / `project-offloaded-images` / `project-images-for-text-model`
      因此可接对象。llm 763 checks 0/0。
-   - **`create-*` 默认翻转暂缓**：测试与调用点里约 114 处 `create-user-message` 仍按
-     plist 使用，翻转需要一次大范围测试迁移，留到单独窗口。当前对象路径是
-     `make-*`，wire 路径是 `create-*`。
+   - **`create-tool-result-message` 已翻转为对象**（2026-11-07）：
+     `create-tool-message` 仍是 wire，结果构造器返回 typed 对象；batch 的
+     `tool-result-event` 与 session 测试的 raw event 构造都改用
+     `encode-message`。session 1314、core 2181、compaction 三套件全 0/0。
+   - `create-user-message` / `create-assistant-message` / `create-system-message`
+     仍答 plist：调用点约 114/29/21 处，翻转仍需专窗。
    - 第六步（2026-11-06）：尝试翻转 `create-message`/`create-assistant-message` 后
      回退——session/agent 的 seed、adoption、validation 仍按 plist 断言，一次翻转
      会牵动十几个套件。保留的成果是 seed 路径的 `%wire-event-data` 走查，以及

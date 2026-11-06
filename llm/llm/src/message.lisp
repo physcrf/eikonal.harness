@@ -256,7 +256,7 @@ is attributed to, so the two cannot disagree.
 The failure member is spelled `:IS-ERROR', the released session format's own
 field.  The Lisp-flavoured `:ERROR-P' this function used to write made the encoder
 refuse every event that carried one, which ended the turn that produced it."
-  (create-tool-message call-id content is-error))
+  (decode-message (create-tool-message call-id content is-error)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Request-only user input

@@ -29,7 +29,7 @@
                                     "mock" "mock"))
                     :surface-op :append)
     (session-append session :tool/result
-                    (list :turn 1 :step 1 :message (tool-text "c1" "ok"))
+                    (list :turn 1 :step 1 :message (encode-message (tool-text "c1" "ok")))
                     :surface-op :append)
     (session-append session :turn/end (list :turn 1 :reason (list :kind :completed)))
     (let ((messages (session-derive-messages session)))
@@ -207,7 +207,7 @@
 
 (test rejects-event-specific-malformed-message-shapes
   (let* ((user (user-text "content"))
-         (tool (tool-text "call" "result")))
+         (tool (encode-message (tool-text "call" "result"))))
     (dolist (case (list (list "lacks an identified message"
                               (list :type :user/message :seq 0 :time 1 :surface-op :append
                                     :data nil))
@@ -505,11 +505,11 @@
          "error requires message content[0] with :is-error t"
          (lambda () (session-append session :tool/result
                                     (list :turn 1 :step 1
-                                          :message (tool-text "c1" "ok")
+                                          :message (encode-message (tool-text "c1" "ok"))
                                           :error (list :name "ToolError" :code "FAILED"))
                                     :surface-op :append))))
     (is (not (null (session-append session :tool/result
                                    (list :turn 1 :step 1
-                                         :message (tool-text "c1" "bad" t)
+                                         :message (encode-message (tool-text "c1" "bad" t))
                                          :error (list :name "ToolError" :code "FAILED"))
                                    :surface-op :append))))))

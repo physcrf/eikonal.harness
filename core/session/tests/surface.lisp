@@ -33,7 +33,7 @@
 (defun result-event (seq call-id text &key (surface-op :append) source-event-seqs)
   "A tool/result event at SEQ holding TEXT for CALL-ID."
   (let ((event (list :type :tool/result :seq seq :time seq
-                     :data (list :turn 1 :step 1 :message (tool-text call-id text))
+                     :data (list :turn 1 :step 1 :message (encode-message (tool-text call-id text)))
                      :surface-op surface-op)))
     (when source-event-seqs
       (setf (getf event :source-event-seqs) (coerce source-event-seqs 'vector)))
@@ -405,14 +405,14 @@ rule permits."
   (let ((session (surface-session)))
     (is (eql 2 (length (surface-manager-nodes (session-surface session)))))
     (session-append session :tool/result
-                    (list :turn 1 :step 1 :message (tool-text "c1" "ok"))
+                    (list :turn 1 :step 1 :message (encode-message (tool-text "c1" "ok")))
                     :surface-op :append)
     (is (equalp (vector 1 2 4) (surface-manager-nodes (session-surface session))))))
 
 (test replays-a-seeded-log-identically
   (let* ((original (surface-session)))
     (session-append original :tool/result
-                    (list :turn 1 :step 1 :message (tool-text "c1" "ok"))
+                    (list :turn 1 :step 1 :message (encode-message (tool-text "c1" "ok")))
                     :surface-op :append)
     (let ((replayed (session-create "replay" :seed (session-events original))))
       (is (equalp (vector 1 2 4) (surface-manager-nodes (session-surface replayed))))

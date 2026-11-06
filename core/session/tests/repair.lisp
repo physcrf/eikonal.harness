@@ -31,7 +31,7 @@
 
 (defun answered-call (turn step seq call-id)
   (list :type :tool/result :seq seq :time seq
-        :data (list :turn turn :step step :message (tool-text call-id "ok"))))
+        :data (list :turn turn :step step :message (encode-message (tool-text call-id "ok")))))
 
 (defun closer-types (events)
   (mapcar #'event-type (interrupted-turn-closers events)))
