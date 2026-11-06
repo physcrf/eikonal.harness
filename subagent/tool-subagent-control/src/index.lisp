@@ -165,13 +165,16 @@ Answers the two registrations, which the plugin's fiber owns."
                                  (interrupt-agent-tool-definition
                                   ctx (getf names :interrupt-agent-tool-name))))))
 
-(cordis:defplugin tool-subagent-control
-    (:inject (list +tool-runtime-service-name+ +subagents-service-name+)
-     :config #'resolve-control-tool-names)
-    (ctx config)
+(cordis:defplugin-class tool-subagent-control () ()
+  :inject (list +tool-runtime-service-name+ +subagents-service-name+)
+  :config #'resolve-control-tool-names)
+
+(defmethod cordis:activate ((plugin tool-subagent-control) scope)
   "Register the subagent control tools.
 
 The injected services make activation conditional on the tool registry and the
 subagent runtime, so a deployment without either never loads this plugin.  The
 names default to the original's; a deployment may state its own."
-  (apply-tool-subagent-control ctx config))
+  (declare (ignore scope))
+  (apply-tool-subagent-control (cordis:lifecycle-plugin-ctx plugin)
+                               (cordis:lifecycle-plugin-config plugin)))

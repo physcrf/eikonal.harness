@@ -82,7 +82,9 @@
   与 message accessor。
   第三十六：**`tool-bash-persistent`** 迁移，bash-persistent 118 checks 0/0。
   第三十七：**`tool-working-directory`** 迁移，working-directory 11 checks 0/0。
-  V4 进度 **37 / 53 plugin**。
+  第三十八/三十九：**`tool-subagent-control`**、**`tool-subagent-list-agents`** 迁移，
+  control 23 / list-agents 43 checks 0/0。
+  V4 进度 **39 / 53 plugin**。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。

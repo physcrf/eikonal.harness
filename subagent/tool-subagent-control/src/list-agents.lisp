@@ -215,13 +215,16 @@ Answers the registration, which the plugin's fiber owns."
                          ctx (list-agents-tool-definition
                               ctx (getf (resolve-list-agents-tool-name config) :tool-name))))
 
-(cordis:defplugin tool-subagent-list-agents
-    (:inject (list +tool-runtime-service-name+ +subagents-service-name+ +agents-service-name+)
-     :config #'resolve-list-agents-tool-name)
-    (ctx config)
+(cordis:defplugin-class tool-subagent-list-agents () ()
+  :inject (list +tool-runtime-service-name+ +subagents-service-name+ +agents-service-name+)
+  :config #'resolve-list-agents-tool-name)
+
+(defmethod cordis:activate ((plugin tool-subagent-list-agents) scope)
   "Register the subagent discovery tool.
 
 The injected services make activation conditional on the tool registry, the
 subagent service, and the live Agent registry — the last being what turns a
 durable row into a status.  The name defaults to the original's."
-  (apply-tool-subagent-list-agents ctx config))
+  (declare (ignore scope))
+  (apply-tool-subagent-list-agents (cordis:lifecycle-plugin-ctx plugin)
+                                   (cordis:lifecycle-plugin-config plugin)))
