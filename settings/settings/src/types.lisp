@@ -230,3 +230,31 @@ from an absent base, which the registration stores."))
                      :validate (and options (object-field options :validate))
                      :redact-secrets (and options
                                           (eq (object-field options :redact-secrets) t)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Section-installation hooks
+;;; ---------------------------------------------------------------------------
+
+(defclass settings-hooks ()
+  ((set-source :initarg :set-source :initform nil :reader settings-hooks-set-source)
+   (on-change :initarg :on-change :initform nil :reader settings-hooks-on-change)
+   (validate :initarg :validate :initform nil :reader settings-hooks-validate))
+  (:documentation
+   "The callbacks SETTINGS-INSTALL-SECTION drives, as an object.
+
+SET-SOURCE receives a thunk answering the currently authoritative value;
+ON-CHANGE re-judges whatever the consumer derived from it; VALIDATE is the
+section check passed through to SETTINGS-REGISTER."))
+
+(defun settings-hooks-p (value)
+  "Whether VALUE is a SETTINGS-HOOKS."
+  (typep value 'settings-hooks))
+
+(defun make-settings-hooks (hooks)
+  "Read HOOKS (object or plist) into a SETTINGS-HOOKS."
+  (if (settings-hooks-p hooks)
+      hooks
+      (make-instance 'settings-hooks
+                     :set-source (and hooks (object-field hooks :set-source))
+                     :on-change (and hooks (object-field hooks :on-change))
+                     :validate (and hooks (object-field hooks :validate)))))

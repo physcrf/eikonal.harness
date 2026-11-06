@@ -141,6 +141,12 @@
    #:settings-options-validate
    #:settings-options-redact-secrets
    #:make-settings-options
+   #:settings-hooks
+   #:settings-hooks-p
+   #:settings-hooks-set-source
+   #:settings-hooks-on-change
+   #:settings-hooks-validate
+   #:make-settings-hooks
    #:make-provider-config
    #:resolve-file-document
    #:read-file-document

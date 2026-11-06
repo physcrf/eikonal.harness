@@ -54,7 +54,8 @@
   `settings-file-provider-config` 槽里，而不是每次从 plist 重建。
   第二轮试点：`settings-options` 对象（base / base-present / applies / validate /
   redact-secrets），`settings-register` 与 `settings-describe` 对象/plist 双读。
-  settings 234 checks 0/0。
+  第三轮：`settings-hooks` 对象（set-source / on-change / validate），
+  `settings-install-section` 对象/plist 双读。settings 239 checks 0/0。
 - **C2 settings 消费者**：`boot`/`plugin` 读配置改 accessor；出口仍是 JSON。
 - **C3 outcome 投影**——已完成（2026-11-07）：新增 `core/tools/src/outcome.lisp` 的
   `tool-outcome`，按 `condition-outcome.md` §6 产出

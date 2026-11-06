@@ -533,11 +533,12 @@ from a narrower injection context, which is the original's own shape: the
 registration then belongs to the injection fiber while the unloading check follows
 the consumer."
   (let* ((owner (or owner ctx))
-         (options (if (object-field hooks :validate)
-                      (list :base entry :validate (object-field hooks :validate))
+         (hooks (make-settings-hooks hooks))
+         (options (if (settings-hooks-validate hooks)
+                      (list :base entry :validate (settings-hooks-validate hooks))
                       (list :base entry)))
          (scope (settings-register provider ctx ns schema options)))
-    (funcall (object-field hooks :set-source) (lambda () (settings-scope-get scope)))
+    (funcall (settings-hooks-set-source hooks) (lambda () (settings-scope-get scope)))
     (cordis:context-effect
      ctx
      (lambda ()
@@ -545,17 +546,17 @@ the consumer."
          ;; Losing the provider leaves the consumer running; unloading the
          ;; consumer does not, so only the former needs fallback work.
          (unless (unloading-p owner)
-           (funcall (object-field hooks :set-source) (lambda () entry))
-           (funcall (object-field hooks :on-change)))
+           (funcall (settings-hooks-set-source hooks) (lambda () entry))
+           (funcall (settings-hooks-on-change hooks)))
          nil))
      (format nil "settings.installSection(~s)" ns))
-    (funcall (object-field hooks :on-change))
+    (funcall (settings-hooks-on-change hooks))
     (settings-scope-watch
      scope
      (lambda (next prev)
        (declare (ignore next prev))
        (unless (unloading-p owner)
-         (funcall (object-field hooks :on-change)))))
+         (funcall (settings-hooks-on-change hooks)))))
     scope))
 
 ;;; ---------------------------------------------------------------------------

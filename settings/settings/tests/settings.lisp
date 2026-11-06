@@ -567,3 +567,17 @@ already compares character by character, so only vectors and conses recurse."
     (is (functionp (settings-options-validate options)))
     (is (eq options (make-settings-options options))))
   (is (not (settings-options-base-present-p (make-settings-options nil)))))
+
+(test reads-settings-hooks-into-an-object
+  (let* ((set-source #'identity)
+         (on-change #'identity)
+         (validate #'identity)
+         (hooks (make-settings-hooks
+                 (list :set-source set-source
+                       :on-change on-change
+                       :validate validate))))
+    (is (settings-hooks-p hooks))
+    (is (eq set-source (settings-hooks-set-source hooks)))
+    (is (eq on-change (settings-hooks-on-change hooks)))
+    (is (eq validate (settings-hooks-validate hooks)))
+    (is (eq hooks (make-settings-hooks hooks)))))
