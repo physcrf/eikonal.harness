@@ -87,12 +87,15 @@ Answers the registration, which the plugin's fiber owns."
    (cordis:context-get ctx +subagents-service-name+)
    (fork-provider (getf config :provider-name))))
 
-(cordis:defplugin subagent-fork-in-process
-    (:inject (list +subagents-service-name+)
-     :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class subagent-fork-in-process () ()
+  :inject (list +subagents-service-name+)
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin subagent-fork-in-process) scope)
   "Register the in-process `fork' subagent backend.
 
 The injected service makes activation conditional on the subagent runtime, so a
 deployment without one never loads this backend."
-  (apply-subagent-fork-in-process ctx config))
+  (declare (ignore scope))
+  (apply-subagent-fork-in-process (cordis:lifecycle-plugin-ctx plugin)
+                                  (cordis:lifecycle-plugin-config plugin)))

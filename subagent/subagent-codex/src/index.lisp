@@ -152,12 +152,15 @@ Answers the registration, which the plugin's fiber owns."
    (codex-provider (%configured config :provider-name +default-provider-name+)
                    ctx config)))
 
-(cordis:defplugin subagent-codex
-    (:inject (list +subagents-service-name+ +subprocess-service-name+)
-     :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class subagent-codex () ()
+  :inject (list +subagents-service-name+ +subprocess-service-name+)
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin subagent-codex) scope)
   "Register the profile-named Codex subagent backend.
 
 The injected services make activation conditional on the subagent runtime and the
 subprocess seam, so a deployment without either never loads this backend."
-  (apply-subagent-codex ctx config))
+  (declare (ignore scope))
+  (apply-subagent-codex (cordis:lifecycle-plugin-ctx plugin)
+                        (cordis:lifecycle-plugin-config plugin)))
