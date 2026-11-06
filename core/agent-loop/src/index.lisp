@@ -359,6 +359,35 @@ through the registry rather than through this class.  The six declared
 dependencies are the deployments the loop is built on, and every registration the
 constructor makes unwinds with the fiber that carries it.")
 
+(defclass agent-loop-settings ()
+  ((max-parallel-tool-calls :initarg :max-parallel-tool-calls :initform nil
+                            :reader agent-loop-settings-max-parallel-tool-calls)
+   (dispatch-timeout-seconds :initarg :dispatch-timeout-seconds :initform nil
+                             :reader agent-loop-settings-dispatch-timeout-seconds)
+   (agents :initarg :agents :initform #()
+           :reader agent-loop-settings-agents))
+  (:documentation
+   "The agent-loop service's resolved configuration, as an object.
+
+The composition entry, the settings section, and the stored resolved value were
+plists; this is the view the constructor and the accessors read, while
+AGENT-LOOP-CONFIG keeps answering the wire plist callers compare."))
+
+(defun agent-loop-settings-p (value)
+  "Whether VALUE is an AGENT-LOOP-SETTINGS."
+  (typep value 'agent-loop-settings))
+
+(defun make-agent-loop-settings (config)
+  "Read CONFIG (object or plist) into an AGENT-LOOP-SETTINGS."
+  (if (agent-loop-settings-p config)
+      config
+      (make-instance 'agent-loop-settings
+                     :max-parallel-tool-calls
+                     (json-object-field config :max-parallel-tool-calls)
+                     :dispatch-timeout-seconds
+                     (json-object-field config :dispatch-timeout-seconds)
+                     :agents (or (json-object-field config :agents) #()))))
+
 (defun %live-cap (service)
   "The parallelism cap SERVICE currently owns.
 
@@ -366,37 +395,40 @@ Read through the settings source on every scheduler decision, which is what the
 original's own getter does: a committed settings change caps the next tool group
 without disturbing the one in flight.  The source answers the whole section, so the
 field is read here rather than where the source is installed."
-  (getf (funcall (%cap-source service)) :max-parallel-tool-calls))
+  (agent-loop-settings-max-parallel-tool-calls
+   (make-agent-loop-settings (funcall (%cap-source service)))))
 
 (defun agent-loop-config (service)
   "SERVICE's validated configuration, with the live parallelism cap in place.
 
-A shallow copy, so a caller cannot reach into the configuration the constructor
-resolved."
-  (let ((config (copy-list (%resolved-config service))))
-    (setf (getf config :max-parallel-tool-calls) (%live-cap service))
-    config))
+The answer is the wire plist callers already compare; the stored value is typed."
+  (let ((settings (%resolved-config service)))
+    (list :max-parallel-tool-calls (%live-cap service)
+          :dispatch-timeout-seconds
+          (agent-loop-settings-dispatch-timeout-seconds settings)
+          :agents (agent-loop-settings-agents settings))))
 
 (defmethod initialize-instance :after ((service agent-loop-service) &key &allow-other-keys)
   "Validate the configuration, register everything it owns, and start its agents."
   (let* ((ctx (cordis:service-ctx service))
-         (declared (cordis:service-config service))
+         (declared (make-agent-loop-settings (cordis:service-config service)))
          (entry (list :max-parallel-tool-calls
                       (%resolve-max-parallel-tool-calls
-                       (getf declared :max-parallel-tool-calls))
+                       (agent-loop-settings-max-parallel-tool-calls declared))
                       :dispatch-timeout-seconds
-                      (or (getf declared :dispatch-timeout-seconds)
+                      (or (agent-loop-settings-dispatch-timeout-seconds declared)
                           *dispatch-timeout-seconds*)))
          (agents (cordis:context-get ctx +agents-service-name+))
          (projections (cordis:context-get ctx +session-projections-service-name+))
          (prompt (cordis:context-get ctx +system-prompt-service-name+)))
     (setf (%cap-source service) (lambda () entry)
           (%resolved-config service)
-          (list :max-parallel-tool-calls (getf entry :max-parallel-tool-calls)
-                :dispatch-timeout-seconds (getf entry :dispatch-timeout-seconds)
-                :agents (%apply-launcher-identities
-                         (getf declared :agents)
-                         (%configured-agent-identities ctx)))
+          (make-agent-loop-settings
+           (list :max-parallel-tool-calls (getf entry :max-parallel-tool-calls)
+                 :dispatch-timeout-seconds (getf entry :dispatch-timeout-seconds)
+                 :agents (%apply-launcher-identities
+                          (agent-loop-settings-agents declared)
+                          (%configured-agent-identities ctx))))
           ;; One pool for the service, read through the live cap.  The kernel behind
           ;; it is built on the first concurrent group, so an agent loop that never
           ;; runs a parallel-safe tool never starts a worker, and the pool outlives
@@ -426,7 +458,7 @@ resolved."
          ;; Nothing is derived from the cap: the accessor above is the only reader.
          :on-change (lambda () nil))
         :owner ctx)))
-    (%validate-configured-agents (getf (%resolved-config service) :agents))
+    (%validate-configured-agents (agent-loop-settings-agents (%resolved-config service)))
     ;; Register only after every configuration validation above has passed, so a
     ;; rejected constructor leaves no projection unit behind.  The turn boundary is
     ;; not registered here: its owner is the AgentRegistry (see CORE/AGENT's
@@ -472,7 +504,7 @@ between restore-or-create and a plain create.  A row naming a stored session
 registers an injection effect instead, so the resume happens the moment a
 persistence backend is mounted — or not at all, when none ever is."
   (let ((ctx (%runtime-ctx service)))
-    (loop for entry across (getf (%resolved-config service) :agents)
+    (loop for entry across (agent-loop-settings-agents (%resolved-config service))
           for id = (getf entry :id)
           for session-id = (getf entry :session-id)
           for cwd = (getf entry :cwd)

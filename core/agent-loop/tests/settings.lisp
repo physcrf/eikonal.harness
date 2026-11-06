@@ -126,3 +126,13 @@ an injection resolves the moment its provider exists."
     (fiber-dispose loop-fiber)
     (is (not (%registered-namespace-p ctx +agent-loop-settings-namespace+)))
     (fiber-dispose (context-fiber ctx))))
+(test reads-an-agent-loop-settings-object
+  (let ((settings (make-agent-loop-settings
+                   (list :max-parallel-tool-calls 3
+                         :dispatch-timeout-seconds 1.5
+                         :agents (vector (list :id "a"))))))
+    (is (agent-loop-settings-p settings))
+    (is (= 3 (agent-loop-settings-max-parallel-tool-calls settings)))
+    (is (= 1.5 (agent-loop-settings-dispatch-timeout-seconds settings)))
+    (is (= 1 (length (agent-loop-settings-agents settings))))
+    (is (eq settings (make-agent-loop-settings settings)))))

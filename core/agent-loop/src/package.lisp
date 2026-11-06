@@ -12,6 +12,8 @@
 
 (defpackage #:eikonal.harness.core.agent-loop
   (:use #:cl)
+  (:import-from #:eikonal.harness.util.json
+                #:json-object-field)
   (:import-from #:eikonal.harness.llm.llm
                 #:content-block-arguments
                 #:content-block-id
@@ -241,6 +243,12 @@
    #:+configured-agent-identities-key+
    #:agent-loop-service
    #:agent-loop-config
+   #:agent-loop-settings
+   #:agent-loop-settings-p
+   #:agent-loop-settings-max-parallel-tool-calls
+   #:agent-loop-settings-dispatch-timeout-seconds
+   #:agent-loop-settings-agents
+   #:make-agent-loop-settings
    #:agent-loop-create
 
    ;; runtime-context.lisp --- the two loop-owned surface messages
