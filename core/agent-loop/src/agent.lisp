@@ -776,10 +776,9 @@ condition result must not revive a registration the step already approved."
                                :surface-op :append))))
                           (when (eq (getf finish :kind) :max-tokens)
                             (return-from %step (list :kind :max-tokens)))
-                          (let ((tool-calls (remove-if-not
-                                             (lambda (block)
-                                               (eq (content-block-type block) :tool-call))
-                                             (coerce (message-content message) 'list))))
+                          (let ((tool-calls (loop for block in (coerce (message-content message) 'list)
+                                                 when (eq (content-block-type block) :tool-call)
+                                                   collect (decode-tool-call-block block))))
                             (when (null tool-calls)
                               (return-from %step (list :kind :completed)))
                             (let ((outcome (execute-tool-calls

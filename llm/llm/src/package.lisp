@@ -45,6 +45,13 @@
    #:decode-message
    #:encode-message
 
+   ;; typed content blocks
+   #:tool-call-block
+   #:tool-call-block-p
+   #:tool-call-block-raw
+   #:decode-tool-call-block
+   #:encode-tool-call-block
+
    ;; typed streaming chunks
    #:stream-chunk
    #:raw-stream-chunk

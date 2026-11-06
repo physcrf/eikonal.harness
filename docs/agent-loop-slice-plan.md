@@ -1,6 +1,6 @@
 # 切片 4（agent-loop）：turn / step / tool-call 与事件 payload
 
-> 状态：2026-11-06 建立；P0（phase）、P1（turn/step）已落地。对应
+> 状态：2026-11-06 建立；P0（phase）、P1（turn/step）、P2（tool-call）已落地。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 4；
 > 数值出口见 [`plist-boundary.md`](plist-boundary.md) §5。
 > 前置：切片 2 的事件信封（E0–E3）与切片 3 的 message 协议（M0/M1/M2a/M2c）已落地。
@@ -30,8 +30,10 @@
    `phase-step-number` 给数值读取；turn/end 与 step/end 的原因记进对象，`print-object`
    输出 `#<TURN 3>` / `#<STEP 3.1>`。日志事件仍写 number，边界不变。
    getf 保持 157/108（P1 换的是状态形状，不是 plist 数量）。
-3. **P2 tool-call 类**：`tool/call` 的 call-id/name/arguments 与 `tool/result` 的
-   message/error 立类；`scheduled` 工具调用从 plist 变对象。
+3. **P2 tool-call 类**——已完成（2026-11-06）：新增 `tool-call-block`（id/name/
+   arguments/raw），`content-block-type/id/name/arguments` 改泛型（plist 默认方法
+   保留）；agent 的 `%step` 在选定 assistant 的 tool-call 块后 `decode-tool-call-block`，
+   调度器/批处理只经 accessor 读，因此对象一路走到执行。其余 block tag 仍是 plist。
 4. **P3 事件 payload**：`:user/message`、`:system/message`、`:assistant/message`、
    `:tool/result` 的 data 用 typed message；session-append 边界 `encode-message`。
    这一步完成后，切片 3 的 M2b（构造器返回对象）可以继续。

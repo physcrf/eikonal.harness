@@ -143,17 +143,21 @@ arrives with a trailing newline from a `.env` line is trimmed of it."
 ;;; Content blocks
 ;;; ---------------------------------------------------------------------------
 
-(defun content-block-type (block)
-  "The tag BLOCK is discriminated by, one of the keys of the block map.
+(defgeneric content-block-type (block)
+  (:documentation "The tag BLOCK is discriminated by, one of the keys of the block map.
 
 Upstream's ContentBlockMap is merge-extensible, so an unrecognized tag is a
 block a plugin added rather than a malformed one.  Every switch over this value
 therefore has to say what it does with an unknown tag rather than assume the
-core six."
+core six."))
+
+(defmethod content-block-type (block)
   (getf block :type))
 
-(defun content-block-text (block)
-  "The text a :TEXT or :REASONING BLOCK carries."
+(defgeneric content-block-text (block)
+  (:documentation "The text a :TEXT or :REASONING BLOCK carries."))
+
+(defmethod content-block-text (block)
   (getf block :text))
 
 (defun content-block-attachment (block)
@@ -167,16 +171,22 @@ Upstream the member is `offloaded?: true`, so a present-but-false value cannot
 arise and this reads the key alone."
   (getf block :offloaded))
 
-(defun content-block-id (block)
-  "The provider-issued call id a :TOOL-CALL BLOCK carries."
+(defgeneric content-block-id (block)
+  (:documentation "The provider-issued call id a :TOOL-CALL BLOCK carries."))
+
+(defmethod content-block-id (block)
   (getf block :id))
 
-(defun content-block-name (block)
-  "The tool name a :TOOL-CALL BLOCK carries."
+(defgeneric content-block-name (block)
+  (:documentation "The tool name a :TOOL-CALL BLOCK carries."))
+
+(defmethod content-block-name (block)
   (getf block :name))
 
-(defun content-block-arguments (block)
-  "The raw JSON argument string a :TOOL-CALL BLOCK carries."
+(defgeneric content-block-arguments (block)
+  (:documentation "The raw JSON argument string a :TOOL-CALL BLOCK carries."))
+
+(defmethod content-block-arguments (block)
   (getf block :arguments))
 
 (defun content-block-tool-call-id (block)
