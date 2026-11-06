@@ -133,6 +133,14 @@
    #:provider-config-path
    #:provider-config-dsh-home
    #:settings-file-provider-config
+   #:settings-options
+   #:settings-options-p
+   #:settings-options-base
+   #:settings-options-base-present-p
+   #:settings-options-applies
+   #:settings-options-validate
+   #:settings-options-redact-secrets
+   #:make-settings-options
    #:make-provider-config
    #:resolve-file-document
    #:read-file-document

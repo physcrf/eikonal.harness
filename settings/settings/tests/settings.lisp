@@ -556,3 +556,14 @@ already compares character by character, so only vectors and conses recurse."
     ;; Without the switch the value rides verbatim, which is for same-process use.
     (is (same (list :api-key "user-key" :base-url "https://user")
               (settings-descriptor-value (aref (settings-describe provider) 0))))))
+
+(test reads-settings-options-with-base-presence
+  (let ((options (make-settings-options
+                  (list :base (list :a 1) :applies :restart :validate #'identity))))
+    (is (settings-options-p options))
+    (is (equal (list :a 1) (settings-options-base options)))
+    (is (settings-options-base-present-p options))
+    (is (eq :restart (settings-options-applies options)))
+    (is (functionp (settings-options-validate options)))
+    (is (eq options (make-settings-options options))))
+  (is (not (settings-options-base-present-p (make-settings-options nil)))))

@@ -478,17 +478,18 @@ A stored section the schema or the check refuses fails the registration itself,
 which is the earliest point where either can judge it and the only one at which
 there is no last good value to keep.  A duplicate namespace fails loud, because
 the second registrant would silently take the first one's place."
-  (let ((parsed (parse-settings-namespace ns)))
+  (let ((parsed (parse-settings-namespace ns))
+        (options (make-settings-options options)))
     (when (gethash parsed (settings-registrations provider))
       (error 'namespace-duplicate-error :namespace parsed))
     (let ((registration
             (make-instance 'settings-registration
                            :ns parsed
                            :schema schema
-                           :base (and options (object-field options :base))
-                           :base-present (and options (not (null (member :base options))))
-                           :applies (or (and options (object-field options :applies)) :live)
-                           :validate (and options (object-field options :validate)))))
+                           :base (settings-options-base options)
+                           :base-present (settings-options-base-present-p options)
+                           :applies (or (settings-options-applies options) :live)
+                           :validate (settings-options-validate options))))
       (setf (registration-resolved registration)
             (multiple-value-bind (section present) (stored-section provider parsed)
               (resolve-registration registration section present)))
@@ -572,7 +573,7 @@ positions instead, which every wire surface must pass.
 
 A malformed stored section already warned at publish and kept the last good
 resolved value; describing it as having no user layer keeps this read total."
-  (let ((redact (and options (eq (object-field options :redact-secrets) t)))
+  (let ((redact (settings-options-redact-secrets (make-settings-options options)))
         (descriptors '()))
     (dolist (ns (settings-registration-order provider))
       (let* ((registration (gethash ns (settings-registrations provider)))

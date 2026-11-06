@@ -52,7 +52,9 @@
   `provider-config` 对象（`path` / `dsh-home` 槽 + `make-provider-config`），
   `resolve-file-document` 对象/plist 双读；provider 现在把对象存在
   `settings-file-provider-config` 槽里，而不是每次从 plist 重建。
-  settings 227 checks 0/0。
+  第二轮试点：`settings-options` 对象（base / base-present / applies / validate /
+  redact-secrets），`settings-register` 与 `settings-describe` 对象/plist 双读。
+  settings 234 checks 0/0。
 - **C2 settings 消费者**：`boot`/`plugin` 读配置改 accessor；出口仍是 JSON。
 - **C3 outcome 投影**——已完成（2026-11-07）：新增 `core/tools/src/outcome.lisp` 的
   `tool-outcome`，按 `condition-outcome.md` §6 产出

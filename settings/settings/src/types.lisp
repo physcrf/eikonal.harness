@@ -195,3 +195,38 @@ The empty path addresses the section itself."
 (defun redacted-secret-set (secret)
   "Whether the field held a value before redaction."
   (object-field secret :set))
+
+;;; ---------------------------------------------------------------------------
+;;; Registration options
+;;; ---------------------------------------------------------------------------
+
+(defclass settings-options ()
+  ((base :initarg :base :initform nil :reader settings-options-base)
+   (base-present-p :initarg :base-present-p :initform nil
+                   :reader settings-options-base-present-p)
+   (applies :initarg :applies :initform nil :reader settings-options-applies)
+   (validate :initarg :validate :initform nil :reader settings-options-validate)
+   (redact-secrets :initarg :redact-secrets :initform nil
+                   :reader settings-options-redact-secrets))
+  (:documentation
+   "The options SETTINGS-REGISTER and SETTINGS-DESCRIBE read, as an object.
+
+The registrant still passes a plist at the service seam; MAKE-SETTINGS-OPTIONS is
+the one place that reads it.  BASE-PRESENT-P keeps `:base nil' distinguishable
+from an absent base, which the registration stores."))
+
+(defun settings-options-p (value)
+  "Whether VALUE is a SETTINGS-OPTIONS."
+  (typep value 'settings-options))
+
+(defun make-settings-options (options)
+  "Read OPTIONS (object or plist) into a SETTINGS-OPTIONS."
+  (if (settings-options-p options)
+      options
+      (make-instance 'settings-options
+                     :base (and options (object-field options :base))
+                     :base-present-p (and options (not (null (member :base options))))
+                     :applies (and options (object-field options :applies))
+                     :validate (and options (object-field options :validate))
+                     :redact-secrets (and options
+                                          (eq (object-field options :redact-secrets) t)))))
