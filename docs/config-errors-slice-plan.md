@@ -35,11 +35,13 @@
 
 ## 3. 分步
 
-- **C0 错误审计**——进行中（2026-11-07）：`tools/check-error-codes.py` 已能扫
-  `define-condition ... (harness.error)` 的 `:code` / `:no-outcome` 与 slice-owned
-  裸 `(error "`。首轮报告：17 个直接子类没有 code，需逐个判定“抽象基类”
-  （如 `llm-error`、`web-error`）还是漏写；裸字符串 5 处。默认只报告，
-  `--strict` 待分类完成后再接门禁。
+- **C0 错误审计**——已完成（2026-11-07）：`tools/check-error-codes.py` 扫
+  `define-condition ... (harness.error)` 的 `:code` / `:no-outcome`、构造器里的
+  `:code`、以及子类继承的基类；首轮 17 个“缺 code”全部是抽象基类或由
+  `make-*` 构造器供 code，分类后为 0。裸 `(error "…")` 从 5 降到 2，剩下的两处是
+  `core/tools/src/index.lisp` 文件头注明的刻意例外（外部 abort 原因与 run_code
+  绑定的 re-signal）。settings 的两处文档错误改为 `settings-document-error`
+  （code `:document-not-json`，文案不变）。
 - **C1 配置对象**：`settings` 的 resolved config 换成对象（section 访问器），
   文档 codec 留在 `object.lisp`；`schemastery:schema-validate` 仍返回 plist/值。
 - **C2 settings 消费者**：`boot`/`plugin` 读配置改 accessor；出口仍是 JSON。

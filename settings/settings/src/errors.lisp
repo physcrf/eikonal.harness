@@ -58,6 +58,20 @@ rendered before.")
   (:report (lambda (condition stream)
              (format stream "~(~a~)" (settings-error-code condition)))))
 
+(define-condition settings-document-error (settings-error)
+  ((filename :initarg :filename :reader settings-document-error-filename)
+   (tail :initarg :tail :reader settings-document-error-tail))
+  (:default-initargs :code :document-not-json)
+  (:documentation
+   "A provider document that is not the JSON object this port can read.
+
+The original accepted YAML too; the tail keeps the sentence the provider wrote,
+so a caller sees the same wording while routing on the code.")
+  (:report (lambda (condition stream)
+             (format stream "settings: document ~a ~a"
+                     (settings-document-error-filename condition)
+                     (settings-document-error-tail condition)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The provider hooks
 ;;; ---------------------------------------------------------------------------

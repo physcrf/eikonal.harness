@@ -27,6 +27,9 @@
    ;; the refusals the service authors itself
    #:settings-error
    #:settings-error-code
+   #:settings-document-error
+   #:settings-document-error-filename
+   #:settings-document-error-tail
    #:unimplemented-operation-error
    #:unimplemented-operation-error-provider-class
    #:unimplemented-operation-error-operation

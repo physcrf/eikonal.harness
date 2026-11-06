@@ -20,8 +20,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BARE_SLICE_DIRS = ("settings/", "schemastery/", "core/tools/")
-BASELINE_CONDITIONS_WITHOUT_CODE = 17  # 17 个是带 code 的子类所继承的抽象基类
-BASELINE_BARE_ERRORS = 5
+BASELINE_CONDITIONS_WITHOUT_CODE = 0
+BASELINE_BARE_ERRORS = 2  # core/tools 的两处刻意例外，见其 errors.lisp 文件头
 
 
 def production_files():
@@ -74,19 +74,47 @@ def main():
 
     missing = []
     bare = {}
+    forms = []
     for path in production_files():
         text = open(path, encoding="utf-8", errors="ignore").read()
+        relative = os.path.relpath(path, ROOT)
+        if any(relative.startswith(prefix) for prefix in BARE_SLICE_DIRS):
+            count = len([line for line in text.splitlines()
+                         if re.search(r'\(error\s+"', line)
+                         and not line.lstrip().startswith(";")])
+            if count:
+                bare[relative] = count
         for name, form in condition_forms(text):
-            supers = form[: form.find(")")] if ")" in form else form
-            if "harness.error" not in supers and "harness.errors" not in supers:
-                continue
-            if ":code" not in form and ":no-outcome" not in form:
-                missing.append((os.path.relpath(path, ROOT), name))
-        for prefix in BARE_SLICE_DIRS:
-            if os.path.relpath(path, ROOT).startswith(prefix):
-                count = len(re.findall(r'\(error\s+"', text))
-                if count:
-                    bare[os.path.relpath(path, ROOT)] = count
+            forms.append((relative, name, form, text))
+
+    # 一个 condition 的 code 可以来自三种地方：定义里的 :code、显式
+    # :no-outcome、或它自己的构造器（make-condition / make-<name> 带 :code）。
+    # 基类由子类提供 code，所以“别的 condition 继承它”也算已分类。
+    subclassed = set()
+    for _, _, form, _ in forms:
+        head = form[: form.find(")")] if ")" in form else form
+        for _, name, _, _ in forms:
+            if name in head and name != head.split()[0]:
+                subclassed.add(name)
+
+    for path, name, form, text in forms:
+        supers = form[: form.find(")")] if ")" in form else form
+        if "harness.error" not in supers and "harness.errors" not in supers:
+            continue
+        if ":code" in form or ":no-outcome" in form:
+            continue
+        if name in subclassed:
+            continue
+        marker = "make-" + name
+        position = text.find(marker)
+        while position >= 0:
+            window = text[position:position + 600]
+            if ":code" in window:
+                break
+            position = text.find(marker, position + 1)
+        if position >= 0:
+            continue
+        missing.append((path, name))
 
     print("直接继承 harness.error 的 condition：缺 code/no-outcome %d 个" % len(missing))
     for path, name in missing:

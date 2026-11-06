@@ -43,7 +43,9 @@ document the original accepted."
          (filename (eikonal.harness.util.home-paths:normalize-path path))
          (extension (pathname-type filename)))
     (unless (and extension (string-equal extension "json"))
-      (error "settings: document ~a must be JSON; this port has no YAML reader" filename))
+      (error 'settings-document-error
+             :filename filename
+             :tail "must be JSON; this port has no YAML reader"))
     filename))
 
 (defun read-file-document (filename)
@@ -62,7 +64,9 @@ makes it — so blank text is the empty document, not a parse failure."
       (return-from parse-file-document +empty-object+))
   (let ((root (eikonal.harness.util.json:json-parse text)))
     (unless (consp root)
-      (error "settings: document ~a must be a JSON object" filename))
+      (error 'settings-document-error
+             :filename filename
+             :tail "must be a JSON object"))
     (document-from-json root)))
 
 ;;; ---------------------------------------------------------------------------
