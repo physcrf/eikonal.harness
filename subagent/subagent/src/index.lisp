@@ -167,16 +167,43 @@ The registry itself holds no child: a one-shot run is published to its holder an
 a continuable child to the continuation manager, so this service is a routing
 surface rather than a lifetime owner.")
 
+(defclass subagent-config ()
+  ((max-depth :initarg :max-depth :initform nil :reader subagent-config-max-depth)
+   (max-active-subagents :initarg :max-active-subagents :initform nil
+                         :reader subagent-config-max-active-subagents))
+  (:documentation
+   "The subagent service's resolved configuration, as an object.
+
+The composition entry and the settings section are wire plists; this is the view
+the accessors and the validate hook read, so a section field is named rather than
+looked up by keyword."))
+
+(defun subagent-config-p (value)
+  "Whether VALUE is a SUBAGENT-CONFIG."
+  (typep value 'subagent-config))
+
+(defun make-subagent-config (config)
+  "Read CONFIG (object or plist) into a SUBAGENT-CONFIG."
+  (if (subagent-config-p config)
+      config
+      (make-instance 'subagent-config
+                     :max-depth (json-object-field config :max-depth)
+                     :max-active-subagents (json-object-field config :max-active-subagents))))
+
+(defun subagent-runtime-config (runtime)
+  "RUNTIME's currently authoritative configuration as a SUBAGENT-CONFIG."
+  (make-subagent-config (funcall (subagent-runtime-source runtime))))
+
 (defun subagent-runtime-max-depth (runtime)
   "The currently authoritative default delegation depth of RUNTIME.
 
 Read through the settings source, so a section the deployment edited answers
 without the service being reloaded."
-  (getf (funcall (subagent-runtime-source runtime)) :max-depth))
+  (subagent-config-max-depth (subagent-runtime-config runtime)))
 
 (defun subagent-runtime-max-active-subagents (runtime)
   "The currently authoritative live-continuable-child capacity of RUNTIME."
-  (getf (funcall (subagent-runtime-source runtime)) :max-active-subagents))
+  (subagent-config-max-active-subagents (subagent-runtime-config runtime)))
 
 (defmethod initialize-instance :after ((runtime subagent-runtime)
                                        &key &allow-other-keys)
@@ -188,7 +215,7 @@ The settings section, the continuation manager, and the three projection units
 each belong to an injection that can appear and disappear independently."
   (let* ((ctx (cordis:service-ctx runtime))
          (config (cordis:service-config runtime)))
-    (assert-subagent-max-depth (getf config :max-depth))
+    (assert-subagent-max-depth (subagent-config-max-depth (make-subagent-config config)))
     (setf (subagent-runtime-source runtime) (lambda () config))
     (setf (subagent-runtime-emit-lifecycle runtime)
           (create-lifecycle-emitter
@@ -201,7 +228,8 @@ each belong to an injection that can appear and disappear independently."
         (cordis:context-get settings-ctx 'settings)
         settings-ctx +subagent-settings-namespace+ +config-schema+ config
         (list :validate (lambda (value)
-                          (assert-subagent-max-depth (getf value :max-depth)))
+                          (assert-subagent-max-depth
+                           (subagent-config-max-depth (make-subagent-config value))))
               :set-source (lambda (source)
                             (setf (subagent-runtime-source runtime) source))
               :on-change (lambda () nil))

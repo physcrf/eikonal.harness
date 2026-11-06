@@ -64,7 +64,8 @@
   default-model 12 checks 0/0。
   领域对象：`interaction/permission-presets` 的 preset spec 读成 `preset-spec`
   对象（settings schema 仍是 wire plist）；presets 127 checks 0/0。
-  settings 247 checks 0/0。
+  第四个消费者：`subagent/subagent` 的 section 读成 `subagent-config` 对象；
+  subagent 1087 checks 0/0。settings 247 checks 0/0。
 - **C2 settings 消费者**：`boot`/`plugin` 读配置改 accessor；出口仍是 JSON。
 - **C3 outcome 投影**——已完成（2026-11-07）：新增 `core/tools/src/outcome.lisp` 的
   `tool-outcome`，按 `condition-outcome.md` §6 产出

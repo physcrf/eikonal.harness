@@ -452,6 +452,12 @@
 
    ;; index.ts: the service
    #:subagent-runtime
+   #:subagent-config
+   #:subagent-config-p
+   #:subagent-config-max-depth
+   #:subagent-config-max-active-subagents
+   #:make-subagent-config
+   #:subagent-runtime-config
    #:subagent-runtime-max-depth
    #:subagent-runtime-max-active-subagents
    #:subagent-runtime-resolve-max-depth

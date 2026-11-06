@@ -246,3 +246,10 @@ reported and, when the suite itself passed, signalled too."
     (when leaked
       (error "~a" leaked))
     passed))
+
+(test reads-a-subagent-config-object
+  (let ((config (make-subagent-config (list :max-depth 2 :max-active-subagents 4))))
+    (is (subagent-config-p config))
+    (is (= 2 (subagent-config-max-depth config)))
+    (is (= 4 (subagent-config-max-active-subagents config)))
+    (is (eq config (make-subagent-config config)))))
