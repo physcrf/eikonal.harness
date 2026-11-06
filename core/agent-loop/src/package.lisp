@@ -38,6 +38,7 @@
   (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+
                 #:canonical-header
+                #:decode-event
                 #:event-data
                 #:event-seq
                 #:event-source-event-seqs

@@ -1,6 +1,7 @@
 # 切片 2（events）：typed event / envelope codec / handle-event
 
-> 状态：2026-11-06 建立；E0/E1/E2 已落地，E3 起未开工。对应
+> 状态：2026-11-06 建立；E0–E3 已落地，切片 2 的信封层收口。消息/工具 payload 的类型化
+> 留给切片 3/4。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 2 与
 > §4.1「事件」一段；数值出口见 [`plist-boundary.md`](plist-boundary.md) §5。
 > 前置：切片 1 的 authoring 层已完成（M0–M3），registry 内部对象化 B1 已落地；
@@ -73,8 +74,10 @@ session 事件现在是一个 keyword plist；先给信封和 5 个最简单的�
    `session-request-header` 与 `session-tool-history` 的 fold 改为逐事件 `decode-event`
    后用 accessor 读；未知类型仍落 `raw-session-event`。日志本身仍是 plist。
    新增「整段日志 decode→encode 与原日志逐元素相同」的测试。
-4. **E3 agent loop listener**：把 5 个核心类型的 `case` 换成 `handle-event` 方法，
-   旧 plist 入口保留一个兼容分支，直到切片 5 的插件界面统一。
+4. **E3 agent loop 入口**——已完成（2026-11-07）：`runtime-context.lisp` 的
+   `%events-newest-first`、`%system-nodes` 与 `session/event` listener 在入口
+   `decode-event`；`inbox.lisp` 的 `%inbox-apply` 同样。分派仍是 `event-type`（5 类之外
+   是 `raw-session-event`）；`handle-event` 作为扩展点保留，等 payload 类型化时再用。
 
 E0 与 E1 可以同一窗口；E2/E3 各自一个窗口，因为都会碰 `core/session`。
 

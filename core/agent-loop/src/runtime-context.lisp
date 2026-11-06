@@ -71,8 +71,8 @@ text to compare, which is a different fact from an empty one."
   (equal text ""))
 
 (defun %events-newest-first (session)
-  "SESSION's committed events, newest first."
-  (reverse (coerce (session-events session) 'list)))
+  "SESSION's committed events, newest first, as typed SESSION-EVENT objects."
+  (reverse (coerce (session-events session 0 nil :decode t) 'list)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The system prompt
@@ -100,7 +100,7 @@ otherwise."
   (let ((session (%projection-session projection))
         (nodes '()))
     (loop for seq across (surface-manager-nodes (session-surface session))
-          for event = (session-at session seq)
+          for event = (decode-event (session-at session seq))
           when (eq (event-type event) :system/message)
             do (let* ((message (getf (event-data event) :message))
                       (content (message-content message))
@@ -183,7 +183,8 @@ messages."
                                      :ctx ctx :session session :retained retained)))
       (cordis:context-on ctx 'session/event
                          (lambda (session event)
-                           (%context-projection-follow projection session event)))
+                           (%context-projection-follow
+                            projection session (decode-event event))))
       projection)))
 
 (defun %context-projection-follow (projection subject event)
