@@ -142,6 +142,13 @@ in the constructors' member order."))
 (defmethod encode-message ((message raw-message))
   (or (message-raw message) (call-next-method)))
 
+(defmethod encode-message (message)
+  "Leave a non-message value alone.
+
+The inbox and the request waterfall also carry context plists to the same splice
+point; only a MESSAGE is converted, so the wire value passes through untouched."
+  message)
+
 ;;; ---------------------------------------------------------------------------
 ;;; Object constructors
 ;;; ---------------------------------------------------------------------------

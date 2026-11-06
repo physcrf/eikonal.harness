@@ -66,8 +66,11 @@ encode-message (object) → 源 plist 或按构造器顺序重建
      `make-assistant-message` / `make-system-message` / `make-tool-result-message`
      对象构造器（以 detached wire 为 raw），agent 的 assistant 路径改用
      `make-assistant-message`。llm 755 checks 0/0。
-   - 待做：user/inbox 路径与 `create-*` 默认返回对象；在那之前先在 request 校验、
-     inbox splice、持久化边界确认每个 wire 落点都有 `encode-message` 或对象可接受。
+   - 第二步（2026-11-06）已完成：`encode-message` 增加非 message 的直通方法；
+     `%inbox-mutate` 在写 `:agent/inbox/spliced` 前对 inserted 逐条 `encode-message`，
+     所以 `agent-followup` / `agent-steer` / `agent-inject` 可以直接收 typed message，
+     inbox 与事件仍是 wire。agent 套件 2446 checks 0/0。
+   - 待做：`create-*` 默认返回对象；request 校验与持久化边界的对象接受度逐个确认。
 5. **M2c 流式 chunk**——已完成（2026-11-06）：`typed-stream.lisp` 给七个 streaming
    成员立类，`decode-stream-chunk` 在 `assembler-push` 入口解一次；`stream-chunk-*`
    accessor 改泛型（plist 默认方法保留）。已知 tag 之外落 `raw-stream-chunk`。

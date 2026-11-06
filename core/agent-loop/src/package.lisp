@@ -18,6 +18,7 @@
                 #:content-block-name
                 #:content-block-type
                 #:content-block-text
+                #:encode-message
                 #:decode-tool-call-block
                 #:make-assistant-message
                 #:create-system-message

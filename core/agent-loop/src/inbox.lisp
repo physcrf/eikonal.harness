@@ -264,7 +264,8 @@ START and DELETE-COUNT take the original's splice arithmetic: a negative start
 counts back from the end and every bound is clamped to the list.  DISCARD-REMOVED
 distinguishes a caller's cancellation (which announces each removed message) from
 a claim (which does not)."
-  (let* ((state (inbox-current box))
+  (let* ((inserted (map 'vector #'encode-message inserted))
+         (state (inbox-current box))
          (target-list (getf state target))
          (offset (truncate start))
          (actual-start (if (minusp offset)

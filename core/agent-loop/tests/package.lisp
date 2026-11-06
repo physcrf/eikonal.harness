@@ -20,6 +20,7 @@
                 #:create-assistant-message
                 #:create-system-message
                 #:create-user-message
+                #:make-user-message
                 #:error-chain
                 #:is-agent-loop-request
                 #:llm-error-failure

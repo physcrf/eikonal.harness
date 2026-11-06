@@ -117,6 +117,17 @@
     (agent-followup agent (user-text "hi"))
     (is (same (nreverse statuses) '(:running :idle)))))
 
+(test accepts-a-typed-message-on-the-send-path
+  (let* ((adapter (make-instance 'mock-adapter :script (list (text-response "ok"))))
+         (ctx (driver-ctx))
+         (agent (driver-agent ctx "a1" adapter))
+         (message (make-user-message
+                   (vector (list :type :text :text "typed"))
+                   (list :kind :user))))
+    (agent-followup agent message)
+    (is (member :user/message (event-types (agent-session agent))))
+    (is (= 1 (length (mock-adapter-requests adapter))))))
+
 (test when-idle-reports-idle-without-active-work
   (let* ((adapter (make-instance 'mock-adapter :script (list (text-response "ok"))))
          (ctx (driver-ctx))
