@@ -145,17 +145,20 @@ complete option plist."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin web-fetch-http
-    (:inject (list +web-service-name+)
-     :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class web-fetch-http () ()
+  :inject (list +web-service-name+)
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin web-fetch-http) scope)
   "Register the local HTTP(S) fetch provider with `ctx.web'.
 
-CONFIG is the composition entry, already validated and defaulted by the schema.
 The provider is built once: unlike the search provider, a fetch has no settings
 section to re-read, so no per-call thunk is needed."
-  (web-runtime-register-fetch-provider
-   (cordis:context-get ctx +web-service-name+)
-   ctx
-   (make-http-fetch-provider (%resolve-limits config)))
-  nil)
+  (declare (ignore scope))
+  (let ((ctx (cordis:lifecycle-plugin-ctx plugin)))
+    (web-runtime-register-fetch-provider
+     (cordis:context-get ctx +web-service-name+)
+     ctx
+     (make-http-fetch-provider
+      (%resolve-limits (cordis:lifecycle-plugin-config plugin))))
+    nil))

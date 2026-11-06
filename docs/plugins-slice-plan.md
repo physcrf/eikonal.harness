@@ -39,7 +39,9 @@
   第七个：**`fs-observation-policy`**（四事件监听 + gate）迁移，
   observation 47 checks 0/0。
   第八个：**`skill-filesystem`**（带 `:config` 与服务注册）迁移，
-  skill-filesystem 142 checks 0/0。V4 进度 **8 / 53 plugin**。
+  skill-filesystem 142 checks 0/0。
+  第九个：**`web-fetch-http`**（带 `:config` 的 fetch provider）迁移，
+  web-fetch 78 checks 0/0。V4 进度 **9 / 53 plugin**。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。
