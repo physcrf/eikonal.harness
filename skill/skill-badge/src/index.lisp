@@ -118,12 +118,13 @@ could make this observation incomplete."
        (make-instance 'badge-skill-provider)))
     nil))
 
-(cordis:defplugin skill-badge
-    (:inject +skill-badge-inject+)
-    (ctx config)
+(cordis:defplugin-class skill-badge () ()
+  :inject +skill-badge-inject+)
+
+(defmethod cordis:activate ((plugin skill-badge) scope)
   "Register the bundled `dsh-badge' skill provider.
 
 The inject list makes activation conditional on the skill registry the provider
-registers on; the plugin has no configuration."
-  (declare (ignore config))
-  (apply-skill-badge ctx))
+registers on; the provider's own context effect removes it with the fiber."
+  (declare (ignore scope))
+  (apply-skill-badge (cordis:plugin-ctx plugin)))
