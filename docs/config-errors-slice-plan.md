@@ -42,8 +42,12 @@
   `core/tools/src/index.lisp` 文件头注明的刻意例外（外部 abort 原因与 run_code
   绑定的 re-signal）。settings 的两处文档错误改为 `settings-document-error`
   （code `:document-not-json`，文案不变）。
-- **C1 配置对象**：`settings` 的 resolved config 换成对象（section 访问器），
-  文档 codec 留在 `object.lisp`；`schemastery:schema-validate` 仍返回 plist/值。
+- **C1 配置对象**——读取侧已起步（2026-11-07）：`settings` 的 descriptor、
+  path op、redacted、secret、schema meta、config、hooks 读取全部改走
+  `object-field`（`json-object-field` 的 settings 包装）；只留一处
+  `(setf (getf entries key))` 的构造点。settings 棘轮 43 → 1 getf。
+  下一步：resolved config 换成带 section 访问器的对象，文档 codec 留在
+  `object.lisp`；`schemastery:schema-validate` 仍返回 plist/值。
 - **C2 settings 消费者**：`boot`/`plugin` 读配置改 accessor；出口仍是 JSON。
 - **C3 outcome 投影**：`tool-outcome` 与 `condition-outcome` 表对齐，
   `check-capability-parity` 拿 code/recovery 名做断言。

@@ -115,48 +115,48 @@ is a property of the condition type, not of one refusal."
 
 (defun settings-descriptor-ns (descriptor)
   "The registered namespace DESCRIPTOR describes."
-  (getf descriptor :ns))
+  (object-field descriptor :ns))
 
 (defun settings-descriptor-schema (descriptor)
   "DESCRIPTOR's serialized schemastery schema.
 
 The value is the uid-and-refs envelope SCHEMA-TO-JSON produces, which is the
 shape a schema-driven form rebuilds from."
-  (getf descriptor :schema))
+  (object-field descriptor :schema))
 
 (defun settings-descriptor-value (descriptor)
   "DESCRIPTOR's current resolved value.
 
 This is the schema's own output, so an empty object inside it is the NIL
 schemastery spells one with; see OBJECT.LISP for why the two models differ."
-  (getf descriptor :value))
+  (object-field descriptor :value))
 
 (defun settings-descriptor-revision (descriptor)
   "The monotonic revision of the raw user section DESCRIPTOR was read at.
 
 Send it back as EXPECTED-REVISION on a write to refuse a stale one."
-  (getf descriptor :revision))
+  (object-field descriptor :revision))
 
 (defun settings-descriptor-base (descriptor)
   "The registrant's composition base layer, detached, when one was declared.
 
 Absent from the plist when none was, which MEMBER answers."
-  (getf descriptor :base))
+  (object-field descriptor :base))
 
 (defun settings-descriptor-user (descriptor)
   "The raw user section from the stored document, detached.
 
 A member's presence here is what marks it user-overridden.  Absent from the plist
 when the document states no section for the namespace."
-  (getf descriptor :user))
+  (object-field descriptor :user))
 
 (defun settings-descriptor-applies (descriptor)
   "The owner's declared effect timing, :LIVE or :RESTART."
-  (getf descriptor :applies))
+  (object-field descriptor :applies))
 
 (defun settings-descriptor-secrets (descriptor)
   "The schema-declared secret positions, present only under `:redact-secrets`."
-  (getf descriptor :secrets))
+  (object-field descriptor :secrets))
 
 ;;; ---------------------------------------------------------------------------
 ;;; One path-addressed edit
@@ -164,17 +164,17 @@ when the document states no section for the namespace."
 
 (defun settings-path-op-kind (op)
   "The kind of OP, :SET or :UNSET."
-  (getf op :op))
+  (object-field op :op))
 
 (defun settings-path-op-path (op)
   "The path OP addresses, as a vector of keys.
 
 The empty path addresses the section itself."
-  (getf op :path))
+  (object-field op :path))
 
 (defun settings-path-op-value (op)
   "The value OP writes at its path, which only a :SET op carries."
-  (getf op :value))
+  (object-field op :value))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Structural secret redaction
@@ -182,16 +182,16 @@ The empty path addresses the section itself."
 
 (defun redacted-value-value (redacted)
   "The detached value REDACTED describes, with every secret field absent."
-  (getf redacted :value))
+  (object-field redacted :value))
 
 (defun redacted-value-secrets (redacted)
   "Every reachable secret position REDACTED records, as a vector."
-  (getf redacted :secrets))
+  (object-field redacted :secrets))
 
 (defun redacted-secret-path (secret)
   "The path from the section root to the removed field."
-  (getf secret :path))
+  (object-field secret :path))
 
 (defun redacted-secret-set (secret)
   "Whether the field held a value before redaction."
-  (getf secret :set))
+  (object-field secret :set))

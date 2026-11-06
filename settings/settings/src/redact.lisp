@@ -44,7 +44,7 @@
 
 (defun secret-node-p (node)
   "Whether NODE declares itself a secret."
-  (eq (getf (schemastery:schema-meta node) :role) :secret))
+  (eq (object-field (schemastery:schema-meta node) :role) :secret))
 
 (defun walk-secrets (node value present path found)
   "Return two values: VALUE with the secrets NODE declares removed, and whether it survives.

@@ -352,7 +352,7 @@ caller's snapshot is what it is being compared against."
            (next-section (ecase mode
                            (:merge (merge-layers current snapshot))
                            (:replace snapshot)
-                           (:mutate (reduce #'apply-path-op (getf snapshot :ops)
+                           (:mutate (reduce #'apply-path-op (object-field snapshot :ops)
                                             :initial-value current)))))
       (when (and expected-revision
                  (/= expected-revision (registration-revision registration)))
@@ -485,10 +485,10 @@ the second registrant would silently take the first one's place."
             (make-instance 'settings-registration
                            :ns parsed
                            :schema schema
-                           :base (and options (getf options :base))
+                           :base (and options (object-field options :base))
                            :base-present (and options (not (null (member :base options))))
-                           :applies (or (and options (getf options :applies)) :live)
-                           :validate (and options (getf options :validate)))))
+                           :applies (or (and options (object-field options :applies)) :live)
+                           :validate (and options (object-field options :validate)))))
       (setf (registration-resolved registration)
             (multiple-value-bind (section present) (stored-section provider parsed)
               (resolve-registration registration section present)))
@@ -532,11 +532,11 @@ from a narrower injection context, which is the original's own shape: the
 registration then belongs to the injection fiber while the unloading check follows
 the consumer."
   (let* ((owner (or owner ctx))
-         (options (if (getf hooks :validate)
-                      (list :base entry :validate (getf hooks :validate))
+         (options (if (object-field hooks :validate)
+                      (list :base entry :validate (object-field hooks :validate))
                       (list :base entry)))
          (scope (settings-register provider ctx ns schema options)))
-    (funcall (getf hooks :set-source) (lambda () (settings-scope-get scope)))
+    (funcall (object-field hooks :set-source) (lambda () (settings-scope-get scope)))
     (cordis:context-effect
      ctx
      (lambda ()
@@ -544,17 +544,17 @@ the consumer."
          ;; Losing the provider leaves the consumer running; unloading the
          ;; consumer does not, so only the former needs fallback work.
          (unless (unloading-p owner)
-           (funcall (getf hooks :set-source) (lambda () entry))
-           (funcall (getf hooks :on-change)))
+           (funcall (object-field hooks :set-source) (lambda () entry))
+           (funcall (object-field hooks :on-change)))
          nil))
      (format nil "settings.installSection(~s)" ns))
-    (funcall (getf hooks :on-change))
+    (funcall (object-field hooks :on-change))
     (settings-scope-watch
      scope
      (lambda (next prev)
        (declare (ignore next prev))
        (unless (unloading-p owner)
-         (funcall (getf hooks :on-change)))))
+         (funcall (object-field hooks :on-change)))))
     scope))
 
 ;;; ---------------------------------------------------------------------------
@@ -572,7 +572,7 @@ positions instead, which every wire surface must pass.
 
 A malformed stored section already warned at publish and kept the last good
 resolved value; describing it as having no user layer keeps this read total."
-  (let ((redact (and options (eq (getf options :redact-secrets) t)))
+  (let ((redact (and options (eq (object-field options :redact-secrets) t)))
         (descriptors '()))
     (dolist (ns (settings-registration-order provider))
       (let* ((registration (gethash ns (settings-registrations provider)))

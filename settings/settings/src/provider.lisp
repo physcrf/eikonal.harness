@@ -36,9 +36,9 @@
 An explicit `:path' wins; otherwise the document lives at `<harness home>/settings.json'.
 A path whose extension is not `.json' is refused, because this port cannot read the YAML
 document the original accepted."
-  (let* ((path (or (getf config :path)
+  (let* ((path (or (object-field config :path)
                    (eikonal.harness.util.home-paths:join-path
-                    (eikonal.harness.util.home-paths:resolve-dsh-home (getf config :dsh-home))
+                    (eikonal.harness.util.home-paths:resolve-dsh-home (object-field config :dsh-home))
                     +default-file-document-name+)))
          (filename (eikonal.harness.util.home-paths:normalize-path path))
          (extension (pathname-type filename)))
@@ -131,9 +131,9 @@ so the next reconcile recognises this provider's own write."
     (eikonal.harness.util.atomic-write:with-file-lock (filename)
       (multiple-value-bind (disk present) (read-file-document filename)
         (let ((action (file-layer-reconcile-action cached present disk)))
-          (when (eq (getf action :action) :publish)
+          (when (eq (object-field action :action) :publish)
             (setf (settings-file-text provider) disk)
-            (settings-publish provider (if (getf action :empty)
+            (settings-publish provider (if (object-field action :empty)
                                            +empty-object+
                                            (parse-file-document filename disk))))))
       (let* ;; An empty document is the empty list here: DOCUMENT-TO-JSON spells it.
@@ -173,11 +173,11 @@ exclusively and owner-only, and the provider reconciles to it."
        (let* ((present (legacy-documents-present directory))
               (outcome (legacy-import-outcome nil present)))
          (cond
-           ((not (getf outcome :imported)) outcome)
+           ((not (object-field outcome :imported)) outcome)
            (t
-            (let ((text (uiop:read-file-string (getf outcome :name) :external-format :utf-8)))
+            (let ((text (uiop:read-file-string (object-field outcome :name) :external-format :utf-8)))
               ;; Parse first: a malformed legacy document must not create the target.
-              (parse-file-document (getf outcome :name) text)
+              (parse-file-document (object-field outcome :name) text)
               (ensure-directories-exist (uiop:pathname-directory-pathname filename))
               (eikonal.harness.util.atomic-write:with-file-lock (filename)
                 (when (create-exclusive-file filename)

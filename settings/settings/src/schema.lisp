@@ -64,14 +64,14 @@ learn either; any other default is redacted the way a value is."
       (setf meta (loop for (key member) on meta by #'cddr
                        unless (eq key :volatile) append (list key member)))
       (cond
-        ((eq (getf meta :role) :secret)
+        ((eq (object-field meta :role) :secret)
          (setf meta (loop for (key member) on meta by #'cddr
                           unless (member key '(:default :required))
                             append (list key member))))
-        ((not (null (getf meta :default)))
+        ((not (null (object-field meta :default)))
          (setf meta (loop for (key member) on meta by #'cddr
                           append (list key (if (eq key :default)
-                                               (getf (redact-secrets copy member) :value)
+                                               (object-field (redact-secrets copy member) :value)
                                                member))))))
       (setf (schemastery:schema-meta copy) meta))
     (loop for (key child) on (schemastery:schema-dict-entries copy) by #'cddr
@@ -94,7 +94,7 @@ learn either; any other default is redacted the way a value is."
 A volatile node contributes itself; an object contributes an object of its
 volatile subfields; anything else contributes nothing."
   (cond
-    ((getf (schemastery:schema-meta schema) :volatile) (plain-schema schema))
+    ((object-field (schemastery:schema-meta schema) :volatile) (plain-schema schema))
     ((eq (schemastery:schema-type schema) :object)
      (let ((fields '()))
        (loop for (key child) on (schemastery:schema-dict-entries schema) by #'cddr
@@ -119,7 +119,7 @@ volatile subfields; anything else contributes nothing."
            (not (%expression-p value)))
       (let ((projected '()))
         (loop for (key child) on (schemastery:schema-dict-entries schema) by #'cddr
-              do (let ((field (getf value key)))
+              do (let ((field (object-field value key)))
                    (when field
                      (setf projected (append projected
                                              (list key (project-form child field)))))))
@@ -128,10 +128,10 @@ volatile subfields; anything else contributes nothing."
 
 (defun is-volatile-path (schema path)
   "Whether PATH, from SCHEMA's root, lies beneath a declared volatile node."
-  (if (getf (schemastery:schema-meta schema) :volatile)
+  (if (object-field (schemastery:schema-meta schema) :volatile)
       t
       (let ((key (first path)))
         (when key
-          (let ((child (getf (schemastery:schema-dict-entries schema) key)))
+          (let ((child (object-field (schemastery:schema-dict-entries schema) key)))
             (when child
               (is-volatile-path child (rest path))))))))
