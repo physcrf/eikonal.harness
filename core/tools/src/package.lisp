@@ -234,9 +234,37 @@
    #:tool-result-is-error-p
    #:tool-result-value
    #:make-tool-result
+   #:execution
+   #:execution-p
+   #:execution-call-id
+   #:execution-name
+   #:execution-arguments
+   #:execution-agent
+   #:execution-signal
+   #:execution-tool-set
+   #:execution-parent
+   #:execution-token
+   #:execution-defer-context
+   #:execution-conclude-turn
+   #:execution-from-plist
+   #:execution-to-plist
    #:tool-outcome
    #:tool-result-error
    #:make-tool-result
+   #:execution
+   #:execution-p
+   #:execution-call-id
+   #:execution-name
+   #:execution-arguments
+   #:execution-agent
+   #:execution-signal
+   #:execution-tool-set
+   #:execution-parent
+   #:execution-token
+   #:execution-defer-context
+   #:execution-conclude-turn
+   #:execution-from-plist
+   #:execution-to-plist
    #:tool-outcome
    #:tool-result-error-info
    #:tool-result-meta

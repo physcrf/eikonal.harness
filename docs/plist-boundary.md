@@ -84,6 +84,8 @@ tools/check-plist-boundary.py --update # 只在删减后重设基线
   必须在预算文件与提交信息里写明数值、出口名和理由。2026-11-06 的 `encode-event`
   （会话日志出口）是第一次：`core/session/` plist 36 → 40，getf 不变；
   `encode-message`（LLM wire 出口）是第二次：`llm/` plist 395 → 401，getf 不变。
+2026-11-07 的 `execution-to-plist`（工具执行 wire 出口）是第三次：`core/tools/`
+plist 133 → 134，getf 221 → 204。
 - 切片 1 出口：`core/tools` 的 `getf` 从 258 降到 ≤ 129（≥ 50%），且 §4.2 的四条断言全绿。
 - 切片 4 出口：`core/agent-loop` + `core/agent` 合计 `getf` 从 230 降到 ≤ 115。
 - 全仓 `getf` 不设总目标——KEEP 桶的合法用途会让它停在四位数，这是对的。

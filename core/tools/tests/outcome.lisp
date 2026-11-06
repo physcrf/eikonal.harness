@@ -56,3 +56,14 @@
     (is (eq nil (getf wire :is-error)))
     (is (equal "v" (getf wire :value)))
     (is (equal "ok" (getf (aref (getf wire :content) 0) :text)))))
+
+(test execution-view-round-trips-through-its-wire-plist
+  (let* ((plist (list :call-id "c1" :name "echo" :arguments (list :text "hi")
+                      :token 7 :parent nil :tool-set "s"))
+         (execution (execution-from-plist plist)))
+    (is (execution-p execution))
+    (is (equal "c1" (execution-call-id execution)))
+    (is (equal "echo" (execution-name execution)))
+    (is (= 7 (execution-token execution)))
+    (is (eq plist (execution-to-plist execution)))
+    (is (eq execution (execution-from-plist execution)))))

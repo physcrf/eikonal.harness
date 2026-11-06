@@ -51,6 +51,7 @@ with the invariants service."
                 :serial t
                 :components ((:file "package")
                              (:file "errors")
+                             (:file "execution")
                              (:file "recovery")
                              (:file "result")
                              (:file "outcome")

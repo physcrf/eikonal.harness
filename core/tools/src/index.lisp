@@ -1634,7 +1634,8 @@ not this invoker, is the public extension point."
 
 (defun mark-canonical (registry exec result)
   "Mark RESULT as registry-normalized for EXEC's token only."
-  (setf (gethash result (%canonical-results registry)) (getf exec :token))
+  (setf (gethash result (%canonical-results registry))
+        (execution-token (execution-from-plist exec)))
   result)
 
 (defun materialize-final-result (result)
@@ -1688,8 +1689,10 @@ success carries the one the body produced rather than a copy of it."
 
 (defun normalize-dispatch-result (registry exec result)
   "Normalize an around-dispatch wrapper's authored result through the output contract."
-  (if (eq (gethash result (%canonical-results registry)) (getf exec :token))
-      result
+  (let* ((execution (execution-from-plist exec))
+         (token (execution-token execution)))
+    (if (eq (gethash result (%canonical-results registry)) token)
+        result
       (let ((result (tool-result-from-plist result)))
         (if (tool-result-is-error-p result)
             (mark-canonical registry exec
@@ -1701,11 +1704,12 @@ success carries the one the body produced rather than a copy of it."
                                     (when (tool-result-additional-contexts-present-p result)
                                       (list :additional-contexts
                                             (tool-result-additional-contexts result)))))
-            (let ((tool (resolve-execution registry (getf exec :name) (getf exec :agent)
-                                           (not (null (getf exec :parent)))
-                                           (getf exec :tool-set))))
+            (let ((tool (resolve-execution registry (execution-name execution)
+                                           (execution-agent execution)
+                                           (not (null (execution-parent execution)))
+                                           (execution-tool-set execution))))
               (unless tool
-                (error (make-tool-not-found-error (getf exec :name))))
+                (error (make-tool-not-found-error (execution-name execution))))
               (let ((normalized (create-success-result registry exec tool
                                                        (tool-result-value result))))
                 (mark-canonical registry exec
@@ -1713,7 +1717,7 @@ success carries the one the body produced rather than a copy of it."
                                     (%with-field normalized :additional-contexts
                                                  (%contexts
                                                   (tool-result-additional-contexts result)))
-                                    normalized))))))))
+                                    normalized)))))))))
 
 (defun cancellation-result (registry exec prior)
   "The canonical cancellation outcome, selected by whether the body started."
@@ -1731,24 +1735,25 @@ agent there is no session to audit to and no UI to route to.  Otherwise the
 outcome maps one-to-one: `:ALLOWED-ONCE' proceeds, and the three non-grants deny
 with distinct reasons so the model can tell a human \"no\" from an absent
 approval channel."
-  (let* ((approval (%peek-service (cordis:service-ctx registry) +approval-service-name+))
-         (name (getf exec :name)))
+  (let* ((execution (execution-from-plist exec))
+         (approval (%peek-service (cordis:service-ctx registry) +approval-service-name+))
+         (name (execution-name execution)))
     (cond
       ((null approval)
        (list :decision (list :kind :deny
                              :reason (or (getf ask :reason)
                                          (format nil "tool ~s requires approval (not yet supported)" name)))
              :approval-cancelled nil))
-      ((null (getf exec :agent))
+      ((null (execution-agent execution))
        (list :decision (list :kind :deny
                              :reason (format nil "tool ~s requires approval, but the call has no agent to route it through" name))
              :approval-cancelled nil))
       (t
-       (let ((request (append (list :agent (getf exec :agent)
+       (let ((request (append (list :agent (execution-agent execution)
                                     :tool-name name
-                                    :call-id (getf exec :call-id))
+                                    :call-id (execution-call-id execution))
                               (when (getf ask :reason) (list :reason (getf ask :reason)))
-                              (list :signal (getf exec :signal))))
+                              (list :signal (execution-signal execution))))
              (last-outcome nil))
          (labels ((ask (attempt)
                     (restart-case
@@ -1758,7 +1763,7 @@ approval channel."
                             (signal 'tool-approval-refused
                                     :outcome outcome
                                     :tool-name name
-                                    :call-id (getf exec :call-id)
+                                    :call-id (execution-call-id execution)
                                     :attempt attempt))
                           outcome)
                       (retry-approval ()
@@ -2145,15 +2150,16 @@ Dispatched in parallel rather than by emit because the port's emit does not
 contain a throwing listener, and an observer failure must never fail the call; see
 the file header for the `internal/dispatch' mode this costs."
   (deep-freeze exec)
-  (let ((ctx (cordis:service-ctx registry)))
+  (let* ((execution (execution-from-plist exec))
+         (ctx (cordis:service-ctx registry)))
     (handler-case
         (progn
-          (cordis:context-parallel (scope-target ctx registry (getf exec :agent))
+          (cordis:context-parallel (scope-target ctx registry (execution-agent execution))
                                    'tools/result exec result)
           ;; The wire result is what observers already receive; the outcome is
           ;; the same result read as status/code/recoveries, so a surface can
           ;; route without parsing a message.
-          (cordis:context-parallel (scope-target ctx registry (getf exec :agent))
+          (cordis:context-parallel (scope-target ctx registry (execution-agent execution))
                                    'tools/outcome exec (tool-outcome result)))
       (error (condition)
         (dolist (inner (if (typep condition 'cordis:aggregate-error)
@@ -2162,7 +2168,8 @@ the file header for the `internal/dispatch' mode this costs."
           (cordis:logger-warn
            (cordis:context-logger ctx)
            "tool ~s (~a): tools/result observer failed: ~a"
-           (getf exec :name) (getf exec :call-id) (%error-message inner)))))))
+           (execution-name execution) (execution-call-id execution)
+           (%error-message inner)))))))
 
 (defun finalize-scheduled-execution (registry exec result)
   "Run ordered post-execute, then finalize, materialize, and notify."
