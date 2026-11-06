@@ -16,6 +16,16 @@
   "A provider reading PATH."
   (make-instance 'settings-file :ctx (cordis:make-context) :config (list :path path)))
 
+(test reads-a-provider-config-plist-into-an-object
+  (let* ((plist (list :path "/tmp/explicit.json" :dsh-home "/tmp/home"))
+         (config (make-provider-config plist)))
+    (is (provider-config-p config))
+    (is (equal "/tmp/explicit.json" (provider-config-path config)))
+    (is (equal "/tmp/home" (provider-config-dsh-home config)))
+    (is (eq config (make-provider-config config)))
+    (is (equal (resolve-file-document plist)
+               (resolve-file-document config)))))
+
 (test the-merged-provider-defaults-under-the-harness-home
   (let ((directory (provider-scratch-dir "default")))
     (is (string= (format nil "~a/settings.json" (string-right-trim "/" directory))

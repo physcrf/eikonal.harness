@@ -128,6 +128,11 @@
    #:settings-file-filename
    #:settings-file-text
    #:+file-provider-config-schema+
+   #:provider-config
+   #:provider-config-p
+   #:provider-config-path
+   #:provider-config-dsh-home
+   #:make-provider-config
    #:resolve-file-document
    #:read-file-document
    #:parse-file-document

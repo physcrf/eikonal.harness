@@ -48,6 +48,9 @@
   `(setf (getf entries key))` 的构造点。settings 棘轮 43 → 1 getf。
   下一步：resolved config 换成带 section 访问器的对象，文档 codec 留在
   `object.lisp`；`schemastery:schema-validate` 仍返回 plist/值。
+- **C1 构造侧试点**（2026-11-07）：`settings-file` 的 provider 配置先落成
+  `provider-config` 对象（`path` / `dsh-home` 槽 + `make-provider-config`），
+  `resolve-file-document` 对象/plist 双读；settings 225 checks 0/0。
 - **C2 settings 消费者**：`boot`/`plugin` 读配置改 accessor；出口仍是 JSON。
 - **C3 outcome 投影**——已完成（2026-11-07）：新增 `core/tools/src/outcome.lisp` 的
   `tool-outcome`，按 `condition-outcome.md` §6 产出
