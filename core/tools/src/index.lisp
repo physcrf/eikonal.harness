@@ -748,7 +748,10 @@ GETF would answer the first of two equal keys, so the old entry has to go."
 
 The info's name is the literal `\"AbortError\"' — see the file header for why the
 one member upstream writes by hand is not derived from a condition here."
-  (let ((additional (%contexts (and prior (getf prior :additional-contexts)))))
+  (let ((additional (%contexts
+                     (and prior
+                          (tool-result-additional-contexts
+                           (tool-result-from-plist prior))))))
     (list* :content (vector (list :type :text :text (format nil "Error: ~a" message)))
            :is-error t
            :error (list :message message

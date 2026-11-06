@@ -74,9 +74,10 @@
     (is (eq :tool (message-role message)))
     (is (same (list :kind :tool :call-id "call-1") (message-source message)))
     (is (same "call-1" (message-source-call-id (message-source message))))
-    (is (same "call-1" (getf message :tool-call-id)))
+    (is (same "call-1" (message-tool-call-id message)))
     (is (same content (message-content message)))
-    (is (not (member :is-error message)))))
+    (is (not (message-is-error message)))
+    (is (not (member :is-error (encode-message message))))))
 
 (test create-tool-message-states-one-native-tool-role-answer
   ;; The V4 transcript carries the answer as its own :TOOL message rather than as
@@ -103,8 +104,8 @@
                   "call-1" (vector (text-block "boom")) t)))
     ;; The native message states the failure itself; the released block spelling
     ;; is still readable for a log this port wrote earlier.
-    (is (eq t (getf message :is-error)))
-    (is (not (member :error-p message)))
+    (is (eq t (message-is-error message)))
+    (is (not (member :error-p (encode-message message))))
     (is (content-block-error-p (list :type :tool-result :error-p t)))))
 
 (test a-message-that-cannot-cross-the-json-boundary-is-refused

@@ -59,7 +59,9 @@ B2/B3 都必须在 waterfall 处把对象转回 plist：`tools/execute`、`tools
 - `post-execute` 的 waterfall 仍收 wire plist，返回后由 `finish-scheduled-execution`
   继续 materialize；`apply-projected-content` / `apply-final-content` 是 tool author
   边界，按计划保留 plist。
-- 待做：`cancellation-result` 与 `finish-scheduled-execution` 内部的最后几处 getf。
+- `%aborted-result` 的 prior 读取也对象化；`core/tools` getf 238 → 221，
+  预算 221/133。B2 的入口/出口段已收口，剩余 getf 在 tool author 的
+  projector/finalizer 边界与 exec 读取（B3）。
 
 ## 5. 不做什么
 
