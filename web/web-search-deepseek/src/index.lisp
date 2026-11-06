@@ -164,17 +164,20 @@ blank never masks a resolvable credential."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin web-search-deepseek
-    (:inject (list +web-service-name+)
-     :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class web-search-deepseek () ()
+  :inject (list +web-service-name+)
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin web-search-deepseek) scope)
   "Register the DeepSeek search provider with `ctx.web'.
 
-CONFIG is the composition entry, already validated and defaulted by the schema.
 The provider is handed a thunk, so a settings section committed later reaches
 the next search without re-registering it — re-registering would make the seam's
 selection observable to the user as a flicker."
-  (let ((current (lambda () config)))
+  (declare (ignore scope))
+  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
+         (config (cordis:lifecycle-plugin-config plugin))
+         (current (lambda () config)))
     (cordis:context-inject
      ctx (list 'settings)
      (lambda (settings-ctx settings-config)

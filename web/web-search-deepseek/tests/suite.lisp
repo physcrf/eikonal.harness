@@ -590,7 +590,7 @@
          (let* ((ctx (make-context)))
            (mount-web ctx)
            ;; The original calls `apply(ctx, {})' directly; so does this.
-           (web-search-deepseek ctx (list :fetch transport))
+           (context-plugin ctx 'web-search-deepseek (list :fetch transport))
            (web-search (context-get ctx +web-service-name+))
            (let ((request (last-request)))
              (is (equal "https://api.deepseek.com/anthropic/v1/messages"
@@ -608,7 +608,7 @@
     (unwind-protect
          (let* ((ctx (make-context))
                 (web (mount-web ctx)))
-           (web-search-deepseek ctx (list))
+           (context-plugin ctx 'web-search-deepseek (list))
            (let ((condition (signalled-error (lambda () (web-search web)))))
              (is (equal "WEB_PROVIDER_CREDENTIAL_MISSING" (harness.error.code condition)))
              (is (search "store it through the credentials service"

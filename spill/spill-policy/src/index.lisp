@@ -258,9 +258,12 @@ disables the plugin, which is why no hook is registered at all."
      :prepend t)
     nil))
 
-(cordis:defplugin spill-policy
-    (:inject (list +tool-runtime-service-name+)
-     :config #'check-config)
-    (ctx config)
+(cordis:defplugin-class spill-policy () ()
+  :inject (list +tool-runtime-service-name+)
+  :config #'check-config)
+
+(defmethod cordis:activate ((plugin spill-policy) scope)
   "Load the spill policy row: retain over-budget tool results behind a spill notice."
-  (apply-spill-policy ctx config))
+  (declare (ignore scope))
+  (apply-spill-policy (cordis:lifecycle-plugin-ctx plugin)
+                      (cordis:lifecycle-plugin-config plugin)))
