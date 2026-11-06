@@ -156,6 +156,10 @@ definition-options（`:name` / `:description` / `:parameters` / `:execute` + 调
    附带修宏：生成符号按**编译期 `*package*`** intern；工具名 `read` 是 CL 符号，
    按名字符号的包会去锁 `COMMON-LISP`。
 4. **M3 `bash`**：验证 `(enum …)` 与 `:default`，以及 `is-concurrency-safe` 的函数形式。
+   **前置（下一轮先做）**：bash 的 `run_in_background`、`sandbox_permissions`、
+   `justification` 三个参数和整段 description 都随部署配置条件出现，而 typed 宏现在只有
+   静态参数表/描述。M3 先给构造器加「运行期覆盖」：`:description`、`:parameters` 作为
+   initarg 时优先于宏里的静态值（args 类仍列全部槽，schema 只广告启用的那些），再迁 bash。
 5. 每个 M 一个 commit；提交信息附 `check-plist-boundary.py` 的表和 `core/tools` 两项数值。
 
 每个工具套件在自己的 M 之前加入棘轮，且**只加工具目录**（`web-fetch-http` 这类 KEEP
