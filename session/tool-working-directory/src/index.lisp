@@ -126,13 +126,16 @@ plugin's injection is what guarantees it exists."
                            ctx definition)
     definition))
 
-(cordis:defplugin tool-working-directory
-    (:inject (list +tool-runtime-service-name+ +working-directory-service-name+)
-     :config #'resolve-tool-name)
-    (ctx config)
+(cordis:defplugin-class tool-working-directory () ()
+  :inject (list +tool-runtime-service-name+ +working-directory-service-name+)
+  :config #'resolve-tool-name)
+
+(defmethod cordis:activate ((plugin tool-working-directory) scope)
   "Load the working-directory tool plugin: register the tool.
 
 CONFIG carries only the model-facing name, which defaults to the original's.  The two
 injected names are the tool runtime it registers against and the service it reads or
 changes the directory through."
-  (register-tool-working-directory ctx config))
+  (declare (ignore scope))
+  (register-tool-working-directory (cordis:lifecycle-plugin-ctx plugin)
+                                   (cordis:lifecycle-plugin-config plugin)))
