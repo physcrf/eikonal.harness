@@ -227,7 +227,7 @@ normalized non-empty title, the exact source seqs, and the model route used."
                                 input-bytes (getf config :max-input-bytes))))
       (let* ((route (%resolve-route config request))
              (session (session-title-request-session request))
-             (messages (vector (create-user-message
+             (messages (vector (make-user-message
                                 (vector (list :type :text :text framed))
                                 (list :kind :dsh-session-title-llm))))
              (system (%system-prompt config))

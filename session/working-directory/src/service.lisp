@@ -241,7 +241,7 @@ the next request still receives it as context."
     (unless (equal previous directory)
       (session-append session :working-directory/change (list :cwd directory))
       (let ((notice
-              (create-user-message
+              (make-user-message
                (vector (list :type :text
                              :text
                              (if recovered

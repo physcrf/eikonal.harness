@@ -420,3 +420,31 @@ into the typed slot and re-encoded on the way out."
                (call-id string :required t)
                (name string :required t)
                (arguments string :required t)))
+
+(defun %wire-event-data (value)
+  "VALUE with any MESSAGE object anywhere in a plist/vector replaced by its wire form.
+
+Event data is a JSON-shaped plist; a producer may now put typed messages in it
+(a notice, a title request, an inbox splice), so the append boundary converts them
+exactly once, before the lossless snapshot.  Scalars and every non-message object
+pass through unchanged."
+  (let ((seen (make-hash-table :test #'eq)))
+    (labels ((walk (value)
+               (cond
+                 ((message-p value) (encode-message value))
+                 ((stringp value) value)
+                 ((or (consp value) (vectorp value))
+                  ;; The walk is cycle-safe: a test appends a plist that holds
+                  ;; itself to prove the lossless snapshot refuses it, and the
+                  ;; walker must reach that refusal instead of exhausting the
+                  ;; stack first.
+                  (if (gethash value seen)
+                      value
+                      (progn
+                        (setf (gethash value seen) t)
+                        (if (vectorp value)
+                            (map 'vector #'walk value)
+                            (loop for (key item) on value by #'cddr
+                                  append (list key (walk item)))))))
+                 (t value))))
+      (walk value))))

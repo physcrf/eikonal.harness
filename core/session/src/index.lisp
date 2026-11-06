@@ -438,7 +438,8 @@ while another is being published."
         (setf metadata (append metadata (list :source-event-seqs source-event-seqs))))
       (when surface-op
         (setf metadata (append metadata (list :surface-op surface-op))))
-      (multiple-value-bind (data-snapshot present) (snapshot-json-value data)
+      (multiple-value-bind (data-snapshot present)
+          (snapshot-json-value (%wire-event-data data))
         (unless present
           (error 'event-payload-not-serializable-error
                  :type (%type-name type)

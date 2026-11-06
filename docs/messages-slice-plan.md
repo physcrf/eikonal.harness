@@ -73,6 +73,11 @@ encode-message (object) → 源 plist 或按构造器顺序重建
    - 第三步（2026-11-06）已完成：`llm-prepare-call` 与 `llm-stream` 入口用
      `%normalize-request-messages` 把 typed message 编成 wire；请求 waterfall、
      adapter、`%for-adapter` 仍只见 plist。llm 758 checks 0/0。
+   - 第四步（2026-11-06）已完成：`%wire-event-data` 在 `session-append` 里成对/向量
+     递归走一遍，把 data 内嵌的 typed message 编成 wire；环检测让既有「拒绝不可序列化
+     数据」的测试仍走快照失败而不是栈溢出。working-directory 的 notice 与
+     session-title-llm 的请求消息改用 `make-user-message`（notice 的 decision 形状仍
+     是 plist，model-selection 暂不迁）。WD 39、TITLE 57、agent-core 103 checks 0/0。
    - 待做：`create-*` 默认返回对象；持久化边界再确认。
 5. **M2c 流式 chunk**——已完成（2026-11-06）：`typed-stream.lisp` 给七个 streaming
    成员立类，`decode-stream-chunk` 在 `assembler-push` 入口解一次；`stream-chunk-*`

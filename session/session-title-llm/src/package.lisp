@@ -28,7 +28,7 @@
                 #:assembler-finish
                 #:assembler-push
                 #:content-block-type
-                #:create-user-message
+                #:make-user-message
                 #:finish-reason-failure
                 #:finish-reason-kind
                 #:llm-failure-code

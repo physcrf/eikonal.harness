@@ -13,7 +13,7 @@
                 #:agent-inject
                 #:agent-session)
   (:import-from #:eikonal.harness.llm.llm
-                #:create-user-message)
+                #:make-user-message)
   (:import-from #:eikonal.harness.fs.fs
                 #:+fs-service-name+
                 #:file-system-process-path
