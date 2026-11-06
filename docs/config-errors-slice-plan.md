@@ -1,0 +1,72 @@
+# 切片 6（config / errors）：配置对象与错误投影
+
+> 状态：2026-11-07 建立，未开工。对应
+> [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 6；
+> 数值出口见 [`plist-boundary.md`](plist-boundary.md) §5，错误三层的规则见
+> [`condition-outcome.md`](condition-outcome.md)。
+> 前置：切片 1–4 的 message/tool/event 对象化已经落地；本片只动
+> `settings/`、`schemastery/` 与 `harness.error` 的投影。
+
+## 0. 一句话
+
+配置的**文档**仍是 JSON/plist 边界，但解析后的配置是对象；错误仍是 condition，
+但每条都带 code，跨界只经 `tool-outcome` 一个投影。
+
+## 1. 现状
+
+- `settings/settings/src/object.lisp` 明确把配置文档建模为 plist：
+  `object` 是 plist 或 `+EMPTY-OBJECT+`，`null` 是符号 `NULL`，`false` 是 NIL。
+  这是**边界模型**，不是内部对象。
+- `schemastery` 的 schema 本身是 callable CLOS 实例，校验失败是
+  `validation-error`；它已经比 plist 前进了一步。
+- 错误：`harness.error` 带 code/message/cause；实测约 110 个 code，635 处生产
+  `handler-case`，2 处 `restart-case`。
+- 棘轮基线：`settings/` **43 getf / 17 plist**，`schemastery/` **44 / 6**。
+
+## 2. 目标
+
+1. **配置对象**：`settings` 把“已解析的配置”包成对象，按 section 读；
+   文档/补丁/持久化仍在 `object.lisp` 的 plist 边界上编解码。
+2. **错误投影**：`condition → tool-result / outcome` 只有
+   `condition-outcome.md` §6 的一条路径；生产代码不再出现裸字符串
+   `(error "…")`（例外见 §5）。
+3. **code 完备**：每个 `harness.error` 子类要么有 `:code`，要么显式
+   `:no-outcome`；新增 code 必须同时有声明、族归属、测试。
+
+## 3. 分步
+
+- **C0 错误审计**——进行中（2026-11-07）：`tools/check-error-codes.py` 已能扫
+  `define-condition ... (harness.error)` 的 `:code` / `:no-outcome` 与 slice-owned
+  裸 `(error "`。首轮报告：17 个直接子类没有 code，需逐个判定“抽象基类”
+  （如 `llm-error`、`web-error`）还是漏写；裸字符串 5 处。默认只报告，
+  `--strict` 待分类完成后再接门禁。
+- **C1 配置对象**：`settings` 的 resolved config 换成对象（section 访问器），
+  文档 codec 留在 `object.lisp`；`schemastery:schema-validate` 仍返回 plist/值。
+- **C2 settings 消费者**：`boot`/`plugin` 读配置改 accessor；出口仍是 JSON。
+- **C3 outcome 投影**：`tool-outcome` 与 `condition-outcome` 表对齐，
+  `check-capability-parity` 拿 code/recovery 名做断言。
+
+## 4. 文件所有权
+
+| 文件 | 动作 |
+|---|---|
+| `settings/settings/src/object.lisp` | C1 的文档 codec（不改边界模型） |
+| `settings/settings/src/index.lisp` | C1 的 resolved config 对象 |
+| `settings/settings/src/schema.lisp` | C1/C3 的校验输出 |
+| `schemastery/src/*` | 只读，除非 C3 需要 code 化的失败 |
+| `tools/check-error-codes.py`（新） | C0 的审计 |
+| `core/tools/src/result.lisp` | C3 的 outcome codec |
+
+## 5. 判据
+
+- `check-error-codes.py` 的报告里，生产 `harness.error` 子类无 code 数 = 0；
+  slice-owned 目录的裸 `(error "` 只降不升。
+- `settings/` 与 `schemastery/` 的 getf 只降不升；配置文档 JSON 逐字节不变。
+- `condition-outcome.md` §6 的 outcome 形状有一条 golden test。
+
+## 6. 不做什么
+
+- 不把配置**文档**改成对象：JSON/plist 是它的 wire 形状，和 tool definition 一样。
+- 不改 schemastery 的 schema 语言；它是 schema 的对象模型，不是配置对象。
+- 不做 `handler-case` 大清理；只处理“用字符串代替 condition”的那部分。
+- 不跨仓改 eikonal 的 outcome 词汇；以 `platform-contract.md` 为准。
