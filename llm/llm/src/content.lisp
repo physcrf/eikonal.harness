@@ -79,10 +79,12 @@ rest of C0."
 
 The original writes `{...block, content}`; entry order is preserved here so a
 printed block reads the same way before and after."
-  (loop for (entry-key entry-value) on plist by #'cddr
-        append (if (eq entry-key key)
-                   (list key value)
-                   (list entry-key entry-value))))
+  (if (message-p plist)
+      (%message-with-field plist key value)
+      (loop for (entry-key entry-value) on plist by #'cddr
+            append (if (eq entry-key key)
+                       (list key value)
+                       (list entry-key entry-value)))))
 
 (defun %base64-length (bytes)
   "The base64 length of BYTES raw bytes, including padding."

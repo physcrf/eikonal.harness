@@ -80,3 +80,16 @@
     (is (equalp (list :id (message-id user) :role :user
                       :content +typed-text-block+ :source (list :kind :user))
                 (encode-message user)))))
+
+(test %plist-set-replaces-a-field-on-a-typed-message
+  (let* ((message (make-user-message +typed-text-block+ (list :kind :user)))
+         (replaced (eikonal.harness.llm.llm::%plist-set
+                    message :content (vector (list :type :text :text "changed")))))
+    (is (typep replaced 'user-message))
+    (is (equal "changed" (content-block-text (aref (message-content replaced) 0))))
+    (is (equal "hello" (content-block-text (aref (message-content message) 0))))
+    (is (equal (message-id message) (message-id replaced)))
+    (is (equalp (list :id (message-id replaced) :role :user
+                      :content (vector (list :type :text :text "changed"))
+                      :source (list :kind :user))
+                (encode-message replaced)))))

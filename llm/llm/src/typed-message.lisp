@@ -175,3 +175,30 @@ point; only a MESSAGE is converted, so the wire value passes through untouched."
 (defun make-tool-result-message (call-id content is-error)
   "Build one identified TOOL-RESULT-MESSAGE for CALL-ID."
   (decode-message (create-tool-result-message call-id content is-error)))
+
+(defun %message-with-field (message key value)
+  "MESSAGE with KEY bound to VALUE, as a fresh object that keeps its class.
+
+The slots are read-only, so a replacement is a new instance; the source plist is
+dropped because the object no longer equals it.  Only :CONTENT and :SOURCE are
+used by the request projections today, and an unknown key leaves the message
+unchanged."
+  (let ((class (class-of message)))
+    (case key
+      (:content
+       (make-instance class
+                      :id (%message-id message)
+                      :role (%message-role message)
+                      :content value
+                      :source (%message-source message)
+                      :tool-call-id (%message-tool-call-id message)
+                      :is-error (%message-is-error message)))
+      (:source
+       (make-instance class
+                      :id (%message-id message)
+                      :role (%message-role message)
+                      :content (%message-content message)
+                      :source value
+                      :tool-call-id (%message-tool-call-id message)
+                      :is-error (%message-is-error message)))
+      (t message))))

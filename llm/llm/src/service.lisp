@@ -1036,9 +1036,11 @@ mismatch, or a second call, signals INVALID_PREPARED_CALL."
 KEY keeps its position when PLIST already states it and is appended otherwise,
 which is what the original's object spread `{...x, key: value}` does.  CONTENT.LISP
 has the replace-only half of this for a key it knows is present."
-  (if (loop for (existing) on plist by #'cddr thereis (eq existing key))
-      (%plist-set plist key value)
-      (append plist (list key value))))
+  (if (message-p plist)
+      (%message-with-field plist key value)
+      (if (loop for (existing) on plist by #'cddr thereis (eq existing key))
+          (%plist-set plist key value)
+          (append plist (list key value)))))
 
 (defun %merge-call-config (options config)
   "OPTIONS with every call-config field CONFIG states bound to CONFIG's value.

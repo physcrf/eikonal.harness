@@ -166,8 +166,9 @@ write.  See the file header for why this stands in for `structuredClone`."
 
 The original also freezes the result; Common Lisp cannot, so this returns a copy
 whose structure is shared with nothing.  A caller that mutates the plist it
-passed in cannot reach the returned message."
-  (%detached message))
+passed in cannot reach the returned message.  A typed message is already detached
+by its constructor, so it answers itself."
+  (if (message-p message) message (%detached message)))
 
 (defun create-message (role content source)
   "Create one identified message and detach it before publication.

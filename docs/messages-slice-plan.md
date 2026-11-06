@@ -78,7 +78,13 @@ encode-message (object) → 源 plist 或按构造器顺序重建
      数据」的测试仍走快照失败而不是栈溢出。working-directory 的 notice 与
      session-title-llm 的请求消息改用 `make-user-message`（notice 的 decision 形状仍
      是 plist，model-selection 暂不迁）。WD 39、TITLE 57、agent-core 103 checks 0/0。
-   - 待做：`create-*` 默认返回对象；持久化边界再确认。
+   - 第五步（2026-11-06）已完成：`%message-with-field` 让 `%plist-set` / `%plist-put`
+     对 typed message 生成新实例（丢弃 source）；`freeze-message` 对对象答回自身；
+     `project-files-to-text` / `project-offloaded-images` / `project-images-for-text-model`
+     因此可接对象。llm 763 checks 0/0。
+   - **`create-*` 默认翻转暂缓**：测试与调用点里约 114 处 `create-user-message` 仍按
+     plist 使用，翻转需要一次大范围测试迁移，留到单独窗口。当前对象路径是
+     `make-*`，wire 路径是 `create-*`。
 5. **M2c 流式 chunk**——已完成（2026-11-06）：`typed-stream.lisp` 给七个 streaming
    成员立类，`decode-stream-chunk` 在 `assembler-push` 入口解一次；`stream-chunk-*`
    accessor 改泛型（plist 默认方法保留）。已知 tag 之外落 `raw-stream-chunk`。
