@@ -25,7 +25,7 @@ struct；每换一块，`core/tools` 的 `getf` 只降不升，直到从 258 收
 | **B1 内部 state** | `view` / fused signal / cancellation state / scheduler | ✅ 233 / 131 | 四项都有 struct，测试全绿 |
 | **B2 result 管线**——部分完成（2026-11-07） | `materialize-final-result`、`normalize-dispatch-result` 入口统一 `tool-result-from-plist`，内部只读 accessor；出口仍是 wire plist。剩 `apply-projected-content` / `post-execute` / `tools/result` 观察者路径 | 23 → 已降 14 | result plist 只在工具边界出现一次 |
 | **B3 execution context**——读取路径完成（2026-11-07） | `execution` struct + `execution-from-plist`/`execution-to-plist`；registry 读取全走 accessor，只剩 4 处 `setf (getf exec …)` 写路径与 waterfall 的 wire 编解码 | 53 → 4 写点 | registry 内部 0 处 `getf exec` |
-| **B4 入口/决策** | `input`、`parent`、`decision` 视收益再定；跨 seam 的不强求 | 16 + 12 + 12 | 能换的换，换不动的写进“允许的边界” |
+| **B4 入口/决策** ✅ 审计完成（2026-11-07） | `input`、`parent`、`decision` 逐点审计；全部落在工具边界或跨服务协议，按 §3 保留 | 16 + 12 + 12 | 不换；写入“允许的边界” |
 
 B2 和 B3 不同时做：B2 改结果形状，B3 改执行形状，混在一起一个测试失败就分不清是谁。
 
@@ -62,6 +62,19 @@ B2/B3 都必须在 waterfall 处把对象转回 plist：`tools/execute`、`tools
 - `%aborted-result` 的 prior 读取也对象化；`core/tools` getf 238 → 221，
   预算 221/133。B2 的入口/出口段已收口，剩余 getf 在 tool author 的
   projector/finalizer 边界与 exec 读取（B3）。
+
+## 4.2 B4 审计（2026-11-07）
+
+- `input`（16 处）是 `tool-runtime-execute` 的 wire 入参（call-id/name/agent/parent/
+  arguments/tool-set/schema），属于 §3 的“工具边界”，由 agent-loop 以 plist 传入；
+  在 registry 内部把它们换 struct 只会把边界搬到另一个模块，不减少边界总数。
+- `parent`（12 处）已经通过 B3 的 `execution` accessor 读取；剩余的是 execution
+  plist 构造/传递的参数名，不是 registry 内部 state。
+- `decision`（12 处）是 approval 服务的跨服务协议（`kind/reason/info/additional-contexts`），
+  §3 明确列为允许保留。
+- 结论：**B4 不再引入新 struct**。Stage B 的“内部 state”已在 B1–B3 完成；
+  剩余 getf 都是边界 codec，不许为数字把它们藏进宏或函数。当前
+  `core/tools` 棘轮 **171 / 134**，与 §4 的 ≤129 目标相比，差额全部是可解释边界。
 
 ## 5. 不做什么
 

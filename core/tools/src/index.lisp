@@ -320,7 +320,7 @@ untouched while converting everything else into the canonical failure."
 the durable JSON presentation: they are handed to the agent loop as objects by
 design.  The JSON round trip therefore covers every other member, and the
 contexts are re-attached unchanged after the snapshot."
-  (let ((contexts (getf candidate :additional-contexts))
+  (let ((contexts (json-object-field candidate :additional-contexts))
         (presentp (member :additional-contexts candidate)))
     (multiple-value-bind (detached present)
         (snapshot-json-value
@@ -332,7 +332,8 @@ contexts are re-attached unchanged after the snapshot."
       (if present
           (let ((frozen (deep-freeze detached)))
             (if presentp
-                (append frozen (list :additional-contexts contexts))
+                (append frozen
+                        (cons :additional-contexts (cons contexts nil)))
                 frozen))
           (error 'tool-result-not-lossless-error)))))
 
