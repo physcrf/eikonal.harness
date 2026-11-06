@@ -764,14 +764,19 @@ one member upstream writes by hand is not derived from a condition here."
   "Canonical result when cancellation prevents tool body invocation."
   (%aborted-result "tool call aborted before dispatch" +tool-aborted-before-dispatch+ prior))
 
+(defstruct (fused-signal (:constructor %make-fused-signal (signal dispose)))
+  "One dispatch's fused cancellation: the signal and the quiescence disposer."
+  (signal nil :read-only t)
+  (dispose nil :read-only t))
+
 (defun %fuse-tool-signals (caller wrapper)
-  "Fuse caller and wrapper cancellation, answering (:SIGNAL S :DISPOSE FN).
+  "Fuse caller and wrapper cancellation, answering a FUSED-SIGNAL.
 
 The original avoids nesting `AbortSignal.any' so the relay is dispatch-scoped and
 its listeners are removed when the work settles; the same relay is built here on
 the port's own signal, and the disposer is what reaches that quiescence."
   (if (eq caller wrapper)
-      (list :signal caller :dispose (lambda () nil))
+      (%make-fused-signal caller (lambda () nil))
       (let ((fused (make-abort-signal))
             (unsubscribes '())
             (listening nil))
@@ -789,7 +794,7 @@ the port's own signal, and the disposer is what reaches that quiescence."
                    (setf unsubscribes
                          (list (abort-signal-listen caller (lambda (reason) (declare (ignore reason)) (abort-from caller)))
                                (abort-signal-listen wrapper (lambda (reason) (declare (ignore reason)) (abort-from wrapper)))))))
-          (list :signal fused :dispose #'dispose)))))
+          (%make-fused-signal fused #'dispose)))))
 
 (defun %throw-if-aborted (signal)
   "Signal SIGNAL's reason when it has aborted, the original's `throwIfAborted'."
@@ -1119,6 +1124,20 @@ which fiber owns the registration."
 ;;; One scope's view
 ;;; ---------------------------------------------------------------------------
 
+(defstruct (tool-view (:constructor %make-tool-view
+                                    (&key visible known-names conditions
+                                          restrictable-names)))
+  "One scope's resolved registry facts, as an object rather than a plist.
+
+VISIBLE is the admitted name-to-definition alist; KNOWN-NAMES is the surface before
+restriction; CONDITIONS is the name-to-predicate alist; RESTRICTABLE-NAMES is the
+hash table of names a restriction may hide.  The struct is internal: TOOL-RUNTIME-GET
+and the other public entry points still answer definitions and names."
+  (visible nil :read-only t)
+  (known-names nil :read-only t)
+  (conditions nil :read-only t)
+  (restrictable-names nil :read-only t))
+
 (defun view (registry &optional scope)
   "Resolve every registry fact one scope needs in one layer traversal.
 
@@ -1178,17 +1197,17 @@ answers through."
       ;; dispatch table because some other agent presents it.
       (unless (eq (mode-for registry scope) :native)
         (setf visible (%alist-set visible +run-code-name+ (require-ptc-transport registry))))
-      (list :visible visible
-            :known-names (nreverse known)
-            :conditions conditions
-            :restrictable-names restrictable))))
+      (%make-tool-view :visible visible
+                       :known-names (nreverse known)
+                       :conditions conditions
+                       :restrictable-names restrictable))))
 
 (defun tool-runtime-get (registry name &optional scope)
   "The definition NAME resolves to for SCOPE, or NIL when none is visible.
 
 Presenters pass the calling agent so the rendered card matches the definition
 that actually executed; an omitted scope is the global view."
-  (cdr (assoc name (getf (view registry scope) :visible) :test #'equal)))
+  (cdr (assoc name (tool-view-visible (view registry scope)) :test #'equal)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Step admission
@@ -1225,8 +1244,8 @@ The port's cancellation is a polled signal rather than a thrown one, so this
 evaluates every condition; a step that observes an abort afterwards discards the set
 without dispatching.  Conditions are expected to be cheap synchronous predicates."
   (let* ((agent (getf context :agent))
-         (cells (getf (view registry agent) :visible))
-         (conditions (getf (view registry agent) :conditions))
+         (cells (tool-view-visible (view registry agent)))
+         (conditions (tool-view-conditions (view registry agent)))
          (admitted '()))
     (dolist (cell cells)
       (let* ((name (car cell))
@@ -1248,7 +1267,8 @@ resolved for — admission is per-step and per-agent, never inherited."
   (if (or (resolved-tool-set-closed-p set)
           (not (eq scope (resolved-tool-set-scope set))))
       '()
-      (let ((current (getf (view (resolved-tool-set-registry set) scope) :visible)))
+      (let ((current (tool-view-visible
+                      (view (resolved-tool-set-registry set) scope))))
         (loop for cell in (resolved-tool-set-definitions set)
               when (eq (cdr cell) (cdr (assoc (car cell) current :test #'equal)))
                 collect cell))))
@@ -1266,7 +1286,7 @@ registration is executable: a conditional tool called outside a model step has n
 admission to run under, which is the original's `UNKNOWN_TOOL' answer."
   (if (and tool-set (not (resolved-tool-set-closed-p tool-set)))
       (cdr (assoc name (resolved-tool-set-view tool-set scope) :test #'equal))
-      (let ((conditions (getf (view registry scope) :conditions)))
+      (let ((conditions (tool-view-conditions (view registry scope))))
         (unless (cdr (assoc name conditions :test #'equal))
           (tool-runtime-get registry name scope)))))
 
@@ -1331,7 +1351,7 @@ may call, which is what the PTC bindings are built from."
   (map 'vector (lambda (definition) (schema-of definition t))
        (mapcar #'cdr (if tool-set
                          (resolved-tool-set-view tool-set scope)
-                         (getf (view registry scope) :visible)))))
+                         (tool-view-visible (view registry scope))))))
 
 (defun %sdk-schema-of (definition)
   "DEFINITION projected onto the generated SDK contract's wire field names.
@@ -1371,7 +1391,7 @@ SDK section is what a program calls the rest through."
        (remove-if (lambda (definition) (equal +run-code-name+ (%tool-name definition)))
                   (mapcar #'cdr (if tool-set
                                     (resolved-tool-set-view tool-set scope)
-                                    (getf (view registry scope) :visible))))))
+                                    (tool-view-visible (view registry scope)))))))
 
 (defun wire-schemas (registry &optional scope tool-set)
   "One scope's wire schemas and names, for prompt assembly and order validation.
@@ -1388,9 +1408,9 @@ known name plus it."
   (let* ((resolved (view registry scope))
          (visible (if tool-set
                       (resolved-tool-set-view tool-set scope)
-                      (getf resolved :visible)))
+                      (tool-view-visible resolved)))
          (mode (mode-for registry scope))
-         (known (getf resolved :known-names)))
+         (known (tool-view-known-names resolved)))
     (if (eq mode :native)
         ;; Declarations belong to the executor: the registry resolved what may be
         ;; called, the executor says how to present it.  KNOWN-NAMES stays the
@@ -1487,7 +1507,7 @@ mutates its own sequence afterwards cannot change the filter."
           (deny (and (%stated-p filter :deny) (copy-list (coerce (getf filter :deny) 'list)))))
     (when (member +run-code-name+ (append allow deny) :test #'equal)
       (error 'restrict-reserved-name-error :name +run-code-name+))
-    (let ((known (getf (view registry (scope-of ctx)) :restrictable-names)))
+    (let ((known (tool-view-restrictable-names (view registry (scope-of ctx)))))
       (let ((unknown (remove-if (lambda (name) (gethash name known))
                                 (append allow deny))))
         (when unknown
@@ -1588,6 +1608,12 @@ not this invoker, is the public extension point."
 ;;; readonly by convention: every phase reads the same plist the caller's input
 ;;; produced.
 
+(defstruct (cancellation-state (:constructor %make-cancellation-state
+                                 (&key caller-signal)))
+  "One execution's caller cancellation and whether its body has started."
+  (caller-signal nil :read-only t)
+  (body-invoked-p nil))
+
 (defun %cancellation-state (registry exec)
   "EXEC's caller cancellation and dispatch state, or the invariant failure."
   (or (gethash exec (%cancellation-states registry))
@@ -1600,7 +1626,8 @@ not this invoker, is the public extension point."
 
 (defun caller-cancelled-p (registry exec)
   "Whether EXEC's ORIGINAL caller signal is currently aborted."
-  (abort-signal-aborted-p (getf (%cancellation-state registry exec) :caller-signal)))
+  (abort-signal-aborted-p
+   (cancellation-state-caller-signal (%cancellation-state registry exec))))
 
 (defun mark-canonical (registry exec result)
   "Mark RESULT as registry-normalized for EXEC's token only."
@@ -1681,7 +1708,7 @@ success carries the one the body produced rather than a copy of it."
 
 (defun cancellation-result (registry exec prior)
   "The canonical cancellation outcome, selected by whether the body started."
-  (if (getf (%cancellation-state registry exec) :body-invoked)
+  (if (cancellation-state-body-invoked-p (%cancellation-state registry exec))
       (tool-aborted-result prior)
       (tool-aborted-before-dispatch-result prior)))
 
@@ -1809,7 +1836,7 @@ different failure."
               (setf (gethash exec (%deferred-contexts registry)) deferred)
               (setf (gethash exec (%content-finalizers registry)) (finalizer-for)
                     (gethash exec (%content-projectors registry)) (projector-for))
-              (let ((state (list :caller-signal signal :body-invoked nil)))
+              (let ((state (%make-cancellation-state :caller-signal signal)))
                 (setf (gethash exec (%cancellation-states registry)) state))
               (setf (getf exec :defer-context)
                     (lambda (context) (vector-push-extend context deferred) nil))
@@ -1913,10 +1940,11 @@ signal returns and the canonical error result is produced exactly as before; a
 handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
   (let* ((state (%cancellation-state registry exec))
          (wrapper-signal (getf exec :signal))
-         (fused (%fuse-tool-signals (getf state :caller-signal) wrapper-signal))
-         (signal (getf fused :signal)))
+         (fused (%fuse-tool-signals (cancellation-state-caller-signal state)
+                                    wrapper-signal))
+         (signal (fused-signal-signal fused)))
     (when (abort-signal-aborted-p signal)
-      (funcall (getf fused :dispose))
+      (funcall (fused-signal-dispose fused))
       (return-from dispatch-tool-body (tool-aborted-before-dispatch-result)))
     (setf (getf exec :signal) signal)
     (labels ((resolve-tool ()
@@ -1939,7 +1967,7 @@ handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
                               (failure nil))
                          (handler-case
                              (progn
-                               (setf (getf state :body-invoked) t)
+                               (setf (cancellation-state-body-invoked-p state) t)
                                (setf returned
                                      (funcall (%tool-execute tool)
                                               (getf exec :arguments) exec)))
@@ -1992,7 +2020,7 @@ handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
                                     :message message :code code))))))
       (unwind-protect
            (attempt 0)
-        (funcall (getf fused :dispose))
+        (funcall (fused-signal-dispose fused))
         (setf (getf exec :signal) wrapper-signal)))))
 
 (defun dispatch-scheduled-execution (registry exec)

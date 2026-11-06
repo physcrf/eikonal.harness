@@ -1,6 +1,7 @@
 # 切片 1（tools）：typed tool / typed args / `define-tool` 宏
 
-> 状态：2026-11-06 建立；M0（协议）、M1（`web_fetch`）、M2（`read`）、M3（`bash`）已落地。对应
+> 状态：2026-11-06 建立；M0（协议）、M1（`web_fetch`）、M2（`read`）、M3（`bash`）已落地；
+> Stage B 已开工（见 [`registry-objectification-plan.md`](registry-objectification-plan.md)）。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 1，
 > 判据见 [`plist-boundary.md`](plist-boundary.md) §5，分类见
 > [`lisp-ification-inventory.md`](lisp-ification-inventory.md)。
@@ -174,8 +175,9 @@ M2 后 141/81。`shell/tool-bash/` 基线 15/29，M3 后仍 15/29（这一片删
 ## 6. 出口（与 roadmap / plist-boundary 对齐）
 
 - 工具套件（`core/tools`、`web/tool-web`、`fs/tool-fs`、`shell/tool-bash` 及各自 tests）全绿；
-- `web/tool-web/`、`fs/tool-fs*/`、`shell/tool-bash*/` 的工具目录 `getf` 只降不升，
-  `core/tools` 在整片收口时 **258 → ≤ 129**；plist 136 同步下降；
+- `web/tool-web/`、`fs/tool-fs*/`、`shell/tool-bash*/` 的工具目录 `getf` 只降不升；
+  `core/tools` 的 **258 → ≤129** 拆到 Stage B 收口（B1 已到 241/132，见
+  [`registry-objectification-plan.md`](registry-objectification-plan.md)）；
 - 三个迁移过的工具的 **execute 路径**里 `%field args` / `%wire args` / `getf args`
   为 0；presenter 仍读 wire args（presentation 出口，§2 已写明），不算违约；
 - 新工具（测试用）用新语法写，body 里不出现参数 plist；
