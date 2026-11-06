@@ -384,14 +384,13 @@ Answers the tool definition, which the plugin's fiber owns."
                          (%catalog-listener tools registry tool max-length))
       tool)))
 
-(cordis:defplugin tool-skill
-    (:inject +injects+
-     :config #'validate-config)
-    (ctx config)
-  "Load the skill tool plugin: register the `skill' tool, its session catalog,
-and the user-explicit invocation gesture.
+(cordis:defplugin-class tool-skill () ()
+  :inject +injects+
+  :config #'validate-config)
 
-The plugin's entry point is REGISTER-TOOL-SKILL rather than an `apply' function:
-the original's `apply' export collides with CL:APPLY, and the port's plugin is a
-named function the framework calls."
-  (register-tool-skill ctx config))
+(defmethod cordis:activate ((plugin tool-skill) scope)
+  "Load the skill tool plugin: register the `skill' tool, its session catalog,
+and the user-explicit invocation gesture."
+  (declare (ignore scope))
+  (register-tool-skill (cordis:lifecycle-plugin-ctx plugin)
+                       (cordis:lifecycle-plugin-config plugin)))

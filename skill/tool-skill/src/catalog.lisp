@@ -255,7 +255,7 @@ name addresses anything is the registry's answer to give."
     (loop for index from 0 below (length messages)
           do (let ((message (aref messages index)))
                (when (eq (message-source-kind (message-source message)) :user)
-                 (loop for block across (getf message :content)
+                 (loop for block across (message-content message)
                        do (when (eq (getf block :type) :text)
                             (cl-ppcre:do-register-groups (name)
                                 (+skill-gesture+ (getf block :text))

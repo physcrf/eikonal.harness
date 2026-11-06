@@ -126,7 +126,7 @@ so a case can observe how the next step's boundary reads what this one injected.
 
 (defun catalog-text (message)
   "MESSAGE's one text block."
-  (getf (aref (getf message :content) 0) :text))
+  (getf (aref (message-content message) 0) :text))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Providers

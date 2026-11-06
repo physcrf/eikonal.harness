@@ -48,6 +48,7 @@
                 #:scope-dispose)
   (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message
+                #:message-content
                 #:message-id
                 #:message-source
                 #:message-source-kind)
