@@ -1,6 +1,6 @@
 # 切片 1（tools）：typed tool / typed args / `define-tool` 宏
 
-> 状态：2026-11-06 建立，未开工。对应
+> 状态：2026-11-06 建立；M0（协议）已落地，M1 起未开工。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 1，
 > 判据见 [`plist-boundary.md`](plist-boundary.md) §5，分类见
 > [`lisp-ification-inventory.md`](lisp-ification-inventory.md)。
@@ -72,9 +72,15 @@ defclass tool                              ; name/description/parameters/output/
                                            ; timeout-ms/present-call/present-result/retryable
 defclass tool-argument ()                  ; 空基类，只用于分派与断言
 defgeneric execute-tool (tool args exec)   ; define-tool 生成一个方法
-defun decode-tool-arguments (class plist)  ; 边界 codec：wire plist → args 实例
+defun %typed-argument-decoder-pair (spec)  ; 一个参数的 SLOT/PRESENT 对
 defun tool-definition-plist (tool)         ; Stage A 的出口：tool → 旧 definition plist
 ```
+
+M0 的实际落点（2026-11-06）：生成的构造器在**客户包里**组装 initargs 与
+definition-options（`:name` / `:description` / `:parameters` / `:execute` + 调用方传入的
+`:output`、预算、presenter、上下文槽），`tool-definition-plist` 只做缓存和
+`(make-tool-definition definition-options)`。因此 `core/tools` 的 plist 棘轮保持
+**258 / 136 不动**；没有新增内部 plist 读取。
 
 - `define-tool` 在顶层展开为：
 
@@ -86,9 +92,9 @@ defun tool-definition-plist (tool)         ; Stage A 的出口：tool → 旧 de
     (defun make-web-fetch-tool (&rest initargs) …))  ; 建实例
   ```
 
-- `tool-definition-plist` 生成现有 `:execute` 闭包：`decode-tool-arguments` → `execute-tool`；
-  schema 校验仍由 `make-tool-definition` 的 wrapper 先跑。因此 plugin、registry、`skill/tool-skill`
-  对 definition 的比较全部零改动。
+- 生成的构造器在 `definition-options` 里放现有 `:execute` 闭包：解码 wire args →
+  `execute-tool`；schema 校验仍由 `make-tool-definition` 的 wrapper 先跑。因此 plugin、registry、
+  `skill/tool-skill` 对 definition 的比较全部零改动。
 - Stage B 才把 `tool-runtime-register` 改成接受 `tool`，在入口调用 `tool-definition-plist`。
 
 ### 3.1 schema 投影
@@ -96,15 +102,17 @@ defun tool-definition-plist (tool)         ; Stage A 的出口：tool → 旧 de
 | 参数写法 | 生成的 property |
 |---|---|
 | `string` / `number` / `integer` / `boolean` | `(“type” “string”)` … |
-| `(integer 1 10000000)` | `(“type” “integer” “minimum” 1 “maximum” 10000000)` |
 | `(enum “a” “b”)` | `(“type” “string” “enum” #(“a” “b”))` |
 | `(array string)` | `(“type” “array” “items” …)` |
 | `:required t` | 根 `required` 向量加名字 |
 | `:default v` | `(“default” v)`；decode 使用它 |
 | `:description` / `:title` | 同名 annotation |
+| `:wire “file_path”` | property 名；缺省是 slot 名 downcase |
 
 投影结果必须与今天手写的 `:parameters` plist **逐字节相等**；迁移 `web_fetch` 时用一条
 「新旧 schema `equalp`」测试锁住。类型编译器不做通用 JSON Schema：只认这张表，超出即作者错误。
+数值 bound 不在 enforced subset 里（`core/tools/tests/json-schema.lisp` 把 `minimum`
+列为拒绝），所以 `(integer 1 N)` 这种写法本片不支持，bound 仍由工具体校验。
 
 ### 3.2 decode 与 presence
 
@@ -130,8 +138,10 @@ defun tool-definition-plist (tool)         ; Stage A 的出口：tool → 旧 de
 
 ## 5. 迁移顺序与提交
 
-1. **M0 协议**：`tool.lisp` + `tool`/`tool-argument` + 宏 + 旧形状兼容；在测试里定义一个
-   玩具 tool，锁住「新旧 definition plist `equalp`」。生产工具零迁移。
+1. **M0 协议**——已完成（2026-11-06）：`core/tools/src/tool.lisp` + `tool`/`tool-argument` +
+   `execute-tool` + 宏 + 旧形状兼容；`core/tools/tests/typed-tool.lisp` 用三个玩具 tool 锁住
+   schema 等价、默认值、presence、`:wire`、无参数（空对象）、definition 缓存。生产工具零迁移；
+   45 个旧调用点照常编译（web/fs/shell 三套已验证）。
 2. **M1 `web_fetch`**：`%fetch-tool` 改成 `make-web-fetch-tool`，删 `parse-fetch-args` 的
    schema 读取；wire 快照不动。
 3. **M2 `read`**：fs 工具参数最多，验证 `(integer 1 N)` / 可选字段 / presence。

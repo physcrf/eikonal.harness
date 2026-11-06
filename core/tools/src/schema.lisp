@@ -270,8 +270,12 @@ what the arguments a model sends are labelled with."
 ;;; callbacks the raw plist: a tool validates what it needs in its own body,
 ;;; which is what the original's declared types were documentation for.
 
-(defun define-tool (options)
+(defun make-tool-definition (options)
   "Build one registry-ready tool definition from OPTIONS.
+
+The author-facing entry point is now the DEFINE-TOOL macro in TOOL.LISP: its legacy
+branch asks this function for a definition, and its typed branch asks
+TOOL-DEFINITION-PLIST, which composes this same builder.
 
 OPTIONS is a plist of:
 

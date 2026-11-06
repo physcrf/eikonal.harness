@@ -1,0 +1,342 @@
+;;;; tool.lisp --- typed tools and typed arguments
+;;;;
+;;;; The registry's authoring entry point used to be a function that built a
+;;;; definition plist from an options plist at activation time: a tool's schema,
+;;;; its argument reads, and its body were three hand-kept copies of one shape.
+;;;; This unit is the first half of the slice-1 replacement (see
+;;;; docs/tools-slice-plan.md): DEFINE-TOOL is now a top-level macro that emits a
+;;;; tool class, an argument class, an EXECUTE-TOOL method, a decoder, and a
+;;;; constructor; the plugin's apply creates an instance and asks
+;;;; TOOL-DEFINITION-PLIST for the same wire definition the registry already
+;;;; reads.  Nothing at the registry boundary changes yet -- stage B moves the
+;;;; registry onto TOOL objects after the first tools migrate.
+;;;;
+;;;; The old shape `(define-tool (list ...))' still expands to
+;;;; MAKE-TOOL-DEFINITION, so the 45 existing call sites keep working while the
+;;;; slices migrate one tool at a time.
+
+(in-package #:eikonal.harness.core.tools)
+
+;;; ---------------------------------------------------------------------------
+;;; The two classes
+;;; ---------------------------------------------------------------------------
+
+(defclass tool-argument ()
+  ()
+  (:documentation
+   "Base class of one tool's decoded arguments.
+
+A generated subclass carries one slot per declared parameter plus a
+`<NAME>-PRESENT-P' slot per parameter, because NIL is a legal JSON value and an
+omitted member must stay distinguishable from a stated false.  The class exists so
+a method can dispatch on a tool's own arguments instead of on a shape every tool
+reads by hand."))
+
+(defclass tool ()
+  ((name :initarg :name :reader tool-name)
+   (description :initarg :description :reader tool-description)
+   (parameters :initarg :parameters :reader %typed-tool-parameters)
+   (output :initarg :output :reader %typed-tool-output)
+   (args-class :initarg :args-class :reader %typed-tool-args-class)
+   (args-decoder :initarg :args-decoder :reader %typed-tool-args-decoder)
+   (timeout-ms :initarg :timeout-ms :initform nil :reader %typed-tool-timeout-ms)
+   (retryable :initarg :retryable :initform nil :reader %typed-tool-retryable)
+   (defer-loading :initarg :defer-loading :initform nil :reader %typed-tool-defer-loading)
+   (project-content :initarg :project-content :initform nil :reader %typed-tool-project-content)
+   (finalize-content :initarg :finalize-content :initform nil :reader %typed-tool-finalize-content)
+   (present-call :initarg :present-call :initform nil :reader %typed-tool-present-call)
+   (present-result :initarg :present-result :initform nil :reader %typed-tool-present-result)
+   (is-concurrency-safe :initarg :is-concurrency-safe :initform nil
+                        :reader %typed-tool-is-concurrency-safe)
+   (definition-options :initform nil :accessor %typed-tool-definition-options
+                       :documentation "The MAKE-TOOL-DEFINITION options this tool was built from.")
+   (definition :initform nil :accessor %typed-tool-definition))
+  (:documentation
+   "One live tool: the static contract plus the context a subclass adds.
+
+The static members (name, description, compiled parameter spec, output contract)
+are the same values MAKE-TOOL-DEFINITION receives.  The slots a generated subclass
+declares hold what only the activation knows -- the service, the configured cap,
+the session -- so the body can read them instead of closing over them at
+definition-build time.  DEFINITION caches the wire plist TOOL-DEFINITION-PLIST
+answers, so a call to it is idempotent."))
+
+(defun tool-p (value)
+  "Whether VALUE is a TOOL."
+  (typep value 'tool))
+
+;;; ---------------------------------------------------------------------------
+;;; The execution protocol
+;;; ---------------------------------------------------------------------------
+
+(defgeneric execute-tool (tool arguments execution)
+  (:documentation
+   "Run TOOL on typed ARGUMENTS in EXECUTION.
+
+EXECUTION is the registry's execution plist (`:signal', the call's scope); it is the
+one wire-shaped value a body still reads, because cancellation is not a tool
+argument.  A DEFINE-TOOL form generates the only method: the body it was written
+with, with TOOL bound to the instance and ARGUMENTS to the decoded instance."))
+
+;;; ---------------------------------------------------------------------------
+;;; The definition codec
+;;; ---------------------------------------------------------------------------
+
+(defun tool-definition-plist (definition)
+  "Answer DEFINITION as the registry-ready wire plist.
+
+A plist passes through unchanged, so a caller may hand this function either shape.
+A TOOL answers the exact definition its generated constructor assembled in
+DEFINITION-OPTIONS -- the static contract plus an EXECUTE closure that decodes the
+wire arguments and dispatches to EXECUTE-TOOL.  The answer is cached on the
+instance, because a definition carries live closures and two builds would make two
+different objects."
+  (if (not (tool-p definition))
+      definition
+      (or (%typed-tool-definition definition)
+          (setf (%typed-tool-definition definition)
+                (make-tool-definition (%typed-tool-definition-options definition))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Compiling the parameter spec
+;;; ---------------------------------------------------------------------------
+;;; The spec is the list DEFINE-TOOL's second argument states:
+;;;
+;;;   ((url string :required t :description "...")
+;;;    (offset number :wire "offset" :description "...")
+;;;    (mode (enum "fast" "full") :default "full"))
+;;;
+;;; A type is one of STRING, NUMBER, INTEGER, BOOLEAN, JSON, `(ARRAY TYPE)', or
+;;; `(ENUM "..." ...)'.  The compiled shape is the author value-schema DSL, so
+;;; PARAMETER-SCHEMA-SPEC-TO-JSON-SCHEMA still owns the one conversion to raw
+;;; JSON Schema and the enforced subset keeps refusing what it always refused
+;;; (there is no numeric bound in that subset, so a bound is a body concern).
+
+(defun %parameter-annotations (options)
+  "The author annotations of one parameter, in the canonical key order."
+  (destructuring-bind (&key (description nil description-p)
+                            (title nil title-p)
+                            (default nil default-p)
+                            &allow-other-keys)
+      options
+    (append (when description-p (list "description" description))
+            (when title-p (list "title" title))
+            (when default-p (list "default" default)))))
+
+(defun %parameter-type-name (type)
+  "The author schema type string for a scalar TYPE, or NIL."
+  (when (symbolp type)
+    (let ((name (string-downcase (symbol-name type))))
+      (when (member name '("string" "number" "integer" "boolean" "json")
+                    :test #'string=)
+        name))))
+
+(defun %parameter-item-schema (type path)
+  "Compile TYPE as an array item schema, which is the scalar vocabulary."
+  (let ((name (%parameter-type-name type)))
+    (unless name
+      (%author-error "~a.items must be a scalar type, got ~s" path type))
+    (if (string= name "json")
+        (list "type" "json")
+        (list "type" name))))
+
+(defun %parameter-property (type options path)
+  "Compile one parameter's TYPE and OPTIONS into the author schema property."
+  (let* ((annotations (%parameter-annotations options))
+         (required-p (and (member :required options) t))
+         (required (when required-p (list "required" t))))
+    (cond
+      ((%parameter-type-name type)
+       (append (list "type" (%parameter-type-name type))
+               required
+               annotations))
+
+      ((and (consp type) (string= (string-downcase (symbol-name (car type))) "array"))
+       (unless (and (= 2 (length type)) (symbolp (second type)))
+         (%author-error "~a must be (array TYPE)" path))
+       (append (list "type" "array")
+               required
+               (list "items" (%parameter-item-schema (second type) path))
+               annotations))
+
+      ((and (consp type) (string= (string-downcase (symbol-name (car type))) "enum"))
+       (unless (cdr type)
+         (%author-error "~a must be (enum VALUE ...)" path))
+       (append (list "type" "string")
+               required
+               (list "enum" (coerce (cdr type) 'vector))
+               annotations))
+
+      (t (%author-error "~a has an unsupported type ~s" path type)))))
+
+(defun %compile-parameter-specs (specs)
+  "Compile SPECS into the author parameter map PARAMETER-SCHEMA-SPEC-TO-JSON-SCHEMA reads.
+
+A tool with no parameters is the empty object, not NIL: an empty plist is JSON
+false, and the compiler would refuse it as a parameter map."
+  (if (null specs)
+      +empty-object+
+      (loop for spec in specs
+        do (unless (and (consp spec) (symbolp (first spec)) (>= (length spec) 2))
+             (%author-error "a parameter spec must be (NAME TYPE ...), got ~s" spec))
+        append (destructuring-bind (slot type &rest options &key (wire nil wire-p)
+                                                              &allow-other-keys)
+                   spec
+                 (declare (ignore type))
+                   (list (if wire-p wire (string-downcase (symbol-name slot)))
+                         (%parameter-property (second spec) options
+                                              (string-downcase (symbol-name slot))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The decoder
+;;; ---------------------------------------------------------------------------
+
+(defun %typed-argument-decoder-pair (spec)
+  "The SLOT and PRESENT initarg pair one parameter spec decodes to."
+  (destructuring-bind (slot type &key
+                                 (wire nil wire-p)
+                                 (required nil)
+                                 (default nil default-p)
+                                 &allow-other-keys)
+      spec
+    (declare (ignore type))
+    (let* ((wire-name (if wire-p wire (string-downcase (symbol-name slot))))
+           (slot-keyword (intern (string-upcase (symbol-name slot)) "KEYWORD"))
+           (presence-keyword (intern (format nil "~A-PRESENT-P" (symbol-name slot))
+                                     "KEYWORD"))
+           (value-form
+             (cond
+               (default-p
+                `(if (%stated-p plist ,wire-name)
+                     (%field plist ,wire-name)
+                     ,default))
+               (required
+                `(if (%stated-p plist ,wire-name)
+                     (%field plist ,wire-name)
+                     (error (make-tool-args-error
+                             (list (format nil "~a is required" ,wire-name))))))
+               (t `(%field plist ,wire-name)))))
+      (list slot-keyword value-form presence-keyword
+            `(%stated-p plist ,wire-name)))))
+
+(defun %typed-argument-decoder-form (args-class parameters)
+  "The form of ARGS-CLASS's decoder, one SLOT/PRESENT pair per parameter."
+  `(make-instance ',args-class
+                  ,@(loop for spec in parameters
+                          append (%typed-argument-decoder-pair spec))))
+
+;;; ---------------------------------------------------------------------------
+;;; DEFINE-TOOL
+;;; ---------------------------------------------------------------------------
+
+(defun %option-value (options key)
+  "OPTIONS's value for KEY, or NIL when it is absent."
+  (second (member key options)))
+
+(defmacro define-tool (first &rest rest)
+  "Define one tool, in the typed shape or the legacy plist shape.
+
+Legacy, still accepted while the slices migrate: the argument is a form that
+evaluates to a definition plist, e.g. `(list :NAME ...)'.  That shape expands to
+MAKE-TOOL-DEFINITION and behaves exactly as the old function did.
+
+Typed:
+
+  (define-tool web-fetch
+      (:name \"web_fetch\"
+       :description \"...\"
+       :slots ((runtime) (max-output-chars)))
+    ((url string :required t :description \"...\"))
+    BODY...)
+
+emits a `WEB-FETCH-ARGS' class (one slot and one presence slot per parameter), a
+`WEB-FETCH-TOOL' class (TOOL plus the declared context slots), the EXECUTE-TOOL
+method BODY, a decoder, and `MAKE-WEB-FETCH-TOOL'.  The constructor takes the
+per-activation members as initargs -- `:output' is always required; `:timeout-ms',
+`:retryable', `:project-content', `:finalize-content', `:present-call',
+`:present-result', and `:is-concurrency-safe' are optional -- plus one initarg per
+declared context slot.  The static contract is `:name', `:description', and the
+parameter spec.
+
+A parameter is `(NAME TYPE . OPTIONS)': TYPE is STRING, NUMBER, INTEGER, BOOLEAN,
+JSON, `(ARRAY TYPE)', or `(ENUM VALUE ...)'; OPTIONS are `:required', `:default',
+`:description', `:title', and `:wire' (the wire name, by default NAME downcased)."
+  (if (consp first)
+      ;; The legacy shape evaluates its plist, so the expansion is the old call.
+      `(make-tool-definition ,first)
+      (destructuring-bind (options parameters &body body) rest
+        (let* ((package (or (symbol-package first) *package*))
+               (tool-class (intern (format nil "~A-TOOL" (symbol-name first)) package))
+               (args-class (intern (format nil "~A-ARGS" (symbol-name first)) package))
+               (decoder (intern (format nil "DECODE-~A-ARGS" (symbol-name first)) package))
+               (constructor (intern (format nil "MAKE-~A-TOOL" (symbol-name first))
+                                    package))
+               (name (or (%option-value options :name)
+                         (string-downcase (symbol-name first))))
+               (description (%option-value options :description))
+               (slots (%option-value options :slots))
+               ;; Compile here, at macroexpansion, so an unsupported parameter
+               ;; type is an author error in the defining file rather than a
+               ;; plugin-activation failure.
+               (compiled-parameters (%compile-parameter-specs parameters)))
+          `(progn
+             (defclass ,args-class (tool-argument)
+               ,(loop for spec in parameters
+                      for slot = (first spec)
+                      append
+                      (list (list slot
+                                  :initarg (intern (string-upcase (symbol-name slot))
+                                                   "KEYWORD")
+                                  :reader (intern (format nil "~A-~A"
+                                                          (symbol-name args-class)
+                                                          (symbol-name slot))
+                                                  package))
+                            (list (intern (format nil "~A-PRESENT-P"
+                                                  (symbol-name slot))
+                                          package)
+                                  :initarg (intern (format nil "~A-PRESENT-P"
+                                                           (symbol-name slot))
+                                                   "KEYWORD")
+                                  :reader (intern (format nil "~A-~A-PRESENT-P"
+                                                          (symbol-name args-class)
+                                                          (symbol-name slot))
+                                                  package)))))
+             (defclass ,tool-class (tool)
+               ,(loop for slot-spec in slots
+                      for slot = (if (consp slot-spec) (first slot-spec) slot-spec)
+                      collect (list slot
+                                    :initarg (intern (string-upcase (symbol-name slot))
+                                                     "KEYWORD")
+                                    :reader (intern (format nil "~A-~A"
+                                                            (symbol-name tool-class)
+                                                            (symbol-name slot))
+                                                    package))))
+             ;; The body's ARGS / TOOL / EXEC are symbols interned in the client
+             ;; package, so the lambda list must bind those same symbols rather
+             ;; than this macro's own (a different package's symbol of the same
+             ;; name is a different variable).
+             (defmethod execute-tool ((,(intern "TOOL" package) ,tool-class)
+                                      (,(intern "ARGS" package) ,args-class)
+                                      ,(intern "EXEC" package))
+               ,@body)
+             (defun ,decoder (plist)
+               ,(%typed-argument-decoder-form args-class parameters))
+             (defun ,constructor (&rest initargs)
+               (let ((tool (apply #'make-instance ',tool-class
+                                  (list* :name ,name
+                                         :description ,description
+                                         :args-class ',args-class
+                                         :args-decoder #',decoder
+                                         :parameters ',compiled-parameters
+                                         initargs))))
+                 (setf (%typed-tool-definition-options tool)
+                       (list* :name ,name
+                              :description ,description
+                              :parameters (%typed-tool-parameters tool)
+                              :execute (lambda (arguments execution)
+                                         (execute-tool tool
+                                                       (funcall (%typed-tool-args-decoder tool)
+                                                                arguments)
+                                                       execution))
+                              initargs))
+                 tool)))))))

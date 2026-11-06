@@ -188,6 +188,8 @@
    #:+invalid-args-code+
    #:validate-args
    #:define-tool
+   #:tool-p
+   #:tool-definition-plist
    ;; ts-types.lisp --- the TypeScript SDK projection
    #:json-schema-to-ts
    #:render-tools-sdk
