@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP = {"_reference", ".git", ".cache", "node_modules"}
 
 DEFSYSTEM = re.compile(r'\(defsystem\s+"([^"]+)"', re.I)
-DEFPLUGIN = re.compile(r'\((?:\w+:)?defplugin\s+([^\s()]+)', re.I)
+DEFPLUGIN = re.compile(r'\((?:\w+:)?defplugin(?:-class)?\s+([^\s()]+)', re.I)
 DEFSERVICE = re.compile(r'\((?:\w+:)?defservice\s+([^\s()]+)', re.I)
 DEPENDS = re.compile(r':depends-on\s*\(([^)]*)\)', re.I | re.S)
 QUOTED = re.compile(r'"([^"]+)"')

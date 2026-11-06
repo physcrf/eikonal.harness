@@ -30,9 +30,10 @@
   第三个试点：**`command-feedback`**（带嵌套 service 的 inject 插件）迁移，
   feedback 56 checks 0/0；`defplugin-class` 的 `:config` 校验用 cordis 测试
   `validated-lifecycle-plugin` 覆盖（坏配置 → failed fiber，好配置 → active）。
-- **V2 ASDF 映射**——`:config` 与 `:provide` 元数据已接（2026-11-07）：坏配置 →
-  failed fiber；provide 的服务键在 fiber dispose 时注销。ASDF 命名规则与 activate
-  入口待定。
+- **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
+  `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
+  （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。activate
+  仍走 Cordis 的 plugin spec，独立 ASDF 入口待定。
 - **V3 scope**——基础完成（2026-11-07）：`plugin-scope` 有 LIFO disposer 栈，
   `with-plugin-scope` 在异常路径也释放；`plugin-scope-dispose` 只运行一次。
   测试覆盖逆序与异常；`register-lifecycle-plugin` 在 deactivate 后清空 scope。
