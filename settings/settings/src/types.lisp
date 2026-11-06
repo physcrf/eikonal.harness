@@ -258,3 +258,34 @@ section check passed through to SETTINGS-REGISTER."))
                      :set-source (and hooks (object-field hooks :set-source))
                      :on-change (and hooks (object-field hooks :on-change))
                      :validate (and hooks (object-field hooks :validate)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Resolved configuration
+;;; ---------------------------------------------------------------------------
+
+(defclass resolved-config ()
+  ((value :initarg :value :initform nil :reader resolved-config-value)
+   (raw :initarg :raw :initform nil :reader resolved-config-raw))
+  (:documentation
+   "One namespace's resolved configuration, as an object.
+
+VALUE is the schema's own output — defaults, composition base, then user layer —
+and RAW is the value this object was read from when it came off the wire.  The
+document codec stays in OBJECT.LISP; this object is what a consumer that has
+already resolved a namespace holds, so it can ask for a section without knowing
+which layer answered."))
+
+(defun resolved-config-p (value)
+  "Whether VALUE is a RESOLVED-CONFIG."
+  (typep value 'resolved-config))
+
+(defun make-resolved-config (value)
+  "Read VALUE (object or plist) into a RESOLVED-CONFIG."
+  (if (resolved-config-p value)
+      value
+      (make-instance 'resolved-config :value value :raw value)))
+
+(defun resolved-config-field (config key)
+  "Return two values: KEY's value in CONFIG, and whether CONFIG states one."
+  (let ((config (make-resolved-config config)))
+    (object-field (resolved-config-value config) key)))

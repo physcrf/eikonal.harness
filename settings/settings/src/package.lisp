@@ -122,6 +122,7 @@
    ;; the owner-facing handle
    #:settings-scope
    #:settings-scope-get
+   #:settings-scope-resolved
    #:settings-scope-watch
    #:settings-scope-update
    #:settings-scope-replace   #:settings-file
@@ -147,6 +148,12 @@
    #:settings-hooks-on-change
    #:settings-hooks-validate
    #:make-settings-hooks
+   #:resolved-config
+   #:resolved-config-p
+   #:resolved-config-value
+   #:resolved-config-raw
+   #:make-resolved-config
+   #:resolved-config-field
    #:make-provider-config
    #:resolve-file-document
    #:read-file-document

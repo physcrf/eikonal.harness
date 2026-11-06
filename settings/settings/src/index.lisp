@@ -420,6 +420,15 @@ then the user layer.")
   (:method ((scope settings-scope))
     (registration-resolved (scope-registration scope))))
 
+(defgeneric settings-scope-resolved (scope)
+  (:documentation
+   "SCOPE's current resolved value as a RESOLVED-CONFIG object.
+
+SETTINGS-SCOPE-GET stays the wire-compatible plist answer; this is the typed view
+for a consumer that wants a section accessor without knowing the layer.")
+  (:method ((scope settings-scope))
+    (make-resolved-config (registration-resolved (scope-registration scope)))))
+
 (defgeneric settings-scope-watch (scope callback)
   (:documentation
    "Observe committed changes to SCOPE's resolved value.

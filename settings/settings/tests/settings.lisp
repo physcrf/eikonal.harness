@@ -581,3 +581,17 @@ already compares character by character, so only vectors and conses recurse."
     (is (eq on-change (settings-hooks-on-change hooks)))
     (is (eq validate (settings-hooks-validate hooks)))
     (is (eq hooks (make-settings-hooks hooks)))))
+
+(test reads-a-resolved-config-object
+  (let* ((plist (list :a 1 :b nil))
+         (config (make-resolved-config plist)))
+    (is (resolved-config-p config))
+    (is (equal plist (resolved-config-value config)))
+    (is (eq plist (resolved-config-raw config)))
+    (is (eq config (make-resolved-config config)))
+    (multiple-value-bind (value present) (resolved-config-field config :a)
+      (is (= 1 value))
+      (is (not (null present))))
+    (multiple-value-bind (value present) (resolved-config-field config :missing)
+      (is (null value))
+      (is (not present)))))
