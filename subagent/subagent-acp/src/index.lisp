@@ -160,12 +160,15 @@ Answers the registration, which the plugin's fiber owns."
                  (and (getf config :cwd)
                       (validate-configured-cwd "subagent-acp" (getf config :cwd))))))
 
-(cordis:defplugin subagent-acp
-    (:inject (list +subagents-service-name+ +subprocess-service-name+)
-     :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class subagent-acp () ()
+  :inject (list +subagents-service-name+ +subprocess-service-name+)
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin subagent-acp) scope)
   "Register the out-of-process ACP subagent backend.
 
 The injected services make activation conditional on the subagent runtime and the
 subprocess seam, so a deployment without either never loads this backend."
-  (apply-subagent-acp ctx config))
+  (declare (ignore scope))
+  (apply-subagent-acp (cordis:lifecycle-plugin-ctx plugin)
+                      (cordis:lifecycle-plugin-config plugin)))
