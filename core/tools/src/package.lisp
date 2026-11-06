@@ -69,9 +69,12 @@
                 #:system-prompt-get-section-order)
   (:import-from #:eikonal.harness.core.session
                 #:event-seq
+                #:make-message-envelope-event
+                #:make-tool-call-event
                 #:session-append
                 #:session-header
-                #:session-header-cwd)
+                #:session-header-cwd
+                #:tool-result-event)
   (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-ctx

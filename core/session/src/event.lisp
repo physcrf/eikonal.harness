@@ -413,3 +413,10 @@ into the typed slot and re-encoded on the way out."
                                             (nth-value 0
                                                        (%event-data-field plist :data))
                                             plist))))))
+
+(define-event tool-call :type :tool/call
+  :parameters ((turn integer :required t)
+               (step integer :required t)
+               (call-id string :required t)
+               (name string :required t)
+               (arguments string :required t)))

@@ -65,33 +65,37 @@
 
 (defun %append-tool-call (session turn step block)
   "Append a started call and answer the event seq its result must cite."
-  (event-seq (session-append session :tool/call
-                             (list :turn turn :step step
-                                   :call-id (content-block-id block)
-                                   :name (content-block-name block)
-                                   :arguments (content-block-arguments block)))))
+  (event-seq (session-append
+              session
+              (make-tool-call-event
+               :turn turn :step step
+               :call-id (content-block-id block)
+               :name (content-block-name block)
+               :arguments (content-block-arguments block)))))
 
 (defun %append-tool-result (session turn step block result call-seq)
   "Append a model-ordered result linked to its call event.
 
 RESULT is the typed TOOL-RESULT this consumer converted once; the durable event
 still carries the same wire fields."
-  (session-append session :tool/result
-                  (append (list :turn turn :step step
-                                :message (create-tool-result-message
-                                          (content-block-id block)
-                                          (tool-result-content result)
-                                          (tool-result-is-error-p result)))
-                          (when (tool-result-error-info result)
-                            (list :error (tool-result-error-info result)))
-                          ;; The tool's private presentation payload (e.g. a
-                          ;; result-time diff), persisted so a UI bridge can
-                          ;; reproduce the card on replay.  Presence, not truth:
-                          ;; JSON `false' is a legitimate payload.
-                          (when (tool-result-meta-present-p result)
-                            (list :meta (tool-result-meta result))))
-                  :surface-op :append
-                  :source-event-seqs (vector call-seq)))
+  (let ((data (append (list :turn turn :step step
+                            :message (create-tool-result-message
+                                      (content-block-id block)
+                                      (tool-result-content result)
+                                      (tool-result-is-error-p result)))
+                      (when (tool-result-error-info result)
+                        (list :error (tool-result-error-info result)))
+                      ;; The tool's private presentation payload (e.g. a
+                      ;; result-time diff), persisted so a UI bridge can
+                      ;; reproduce the card on replay.  Presence, not truth:
+                      ;; JSON `false' is a legitimate payload.
+                      (when (tool-result-meta-present-p result)
+                        (list :meta (tool-result-meta result))))))
+    (session-append session
+                    (make-message-envelope-event
+                     'tool-result-event :tool/result data
+                     :surface-op :append
+                     :source-event-seqs (vector call-seq)))))
 
 (defun %append-skipped-tool-call (session turn step block)
   "Append the durable call/result pair for a model call skipped after cancellation."

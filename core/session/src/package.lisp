@@ -95,6 +95,13 @@
    #:assistant-message-event
    #:tool-result-event
    #:make-message-envelope-event
+   #:tool-call-event
+   #:tool-call-event-turn
+   #:tool-call-event-step
+   #:tool-call-event-call-id
+   #:tool-call-event-name
+   #:tool-call-event-arguments
+   #:make-tool-call-event
 
    ;; the surface operation
    #:make-replace-surface-op
