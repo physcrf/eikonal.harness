@@ -1,6 +1,6 @@
 # 切片 5（plugins）：Cordis → ASDF + scope
 
-> 状态：2026-11-07 建立。V0 清单已完成；V1 协议、V2 ASDF 映射、V3 scope 未开工。
+> 状态：2026-11-07 建立。V0 清单、V1 协议、V2 ASDF 映射、V3 scope 基础、V4 迁移全部完成。
 > 对应 [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.2 / §4.4 切片 5；
 > 生命周期与并发的规则见 [`plugin-lifecycle-concurrency.md`](plugin-lifecycle-concurrency.md)，
 > 不在这里重复。
@@ -101,8 +101,9 @@
   并在 PTC 夹具里挂载 runtime 与语言/隔离描述）。
   第五十四：**`repeat-tool-reminder`** 迁移，repeat-reminder 52 checks 0/0
   （此前 31 个失败随 core/tools 的 additional-contexts 物化修复消失）。
-  **V4 完成：54 / 54 plugin（inventory 复核为 54 个 defplugin，原清单 53 少计一个）**；
-  源码中已无 `defplugin` 函数式插件。
+  **V4 完成：54 个 lifecycle plugin 类 / 53 个 plugin system**（一个 system 可含
+  两个类，如 `tool-subagent-control` 的 control 与 list-agents）；源码中已无
+  `defplugin` 函数式插件。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。
