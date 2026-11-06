@@ -9,15 +9,15 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   The phase is a plist, and a signal stands in for the controller
-;;;;     `Phase' is a discriminated union with no run-time presence, so a phase is
-;;;;     a plist whose `:KIND' is `:IDLE', `:MAINTENANCE', or `:RUNNING'.  The
+;;;;   The phase is a class, and a signal stands in for the controller
+;;;;     `Phase' is a discriminated union; this port keeps it as an AGENT-PHASE
+;;;;     object whose `KIND' is `:IDLE', `:MAINTENANCE', or `:RUNNING'.  The
 ;;;;     original carries an `AbortController' per active phase; its only two uses
 ;;;;     are reading `.signal' and calling `.abort(cause)', which is exactly
 ;;;;     EIKONAL.HARNESS.UTIL.TIMEOUT's abort signal, so the signal itself is stored.
-;;;;     `SETF' on a `GETF' place mutates the phase in place, which is what the
-;;;;     original's `phase.wakeRequested = …' and `phase.step = …' do; every key
-;;;;     is therefore written out when the phase is built.
+;;;;     A running phase's TURN, STEP, SIGNAL, and WAKE-REQUESTED are accessor
+;;;;     places, which is what the original's `phase.wakeRequested = …' and
+;;;;     `phase.step = …' mutate.
 ;;;;
 ;;;;   `activityDone' has no counterpart
 ;;;;     Upstream resolves a void promise when a driver or maintenance task
@@ -115,6 +115,42 @@ and the logged configuration is handed over as it stands."
 ;;; The driver
 ;;; ---------------------------------------------------------------------------
 
+(defclass agent-phase ()
+  ((kind :initarg :kind :reader phase-kind)
+   (signal :initarg :signal :initform nil :accessor phase-signal)
+   (turn :initarg :turn :initform nil :accessor phase-turn)
+   (step :initarg :step :initform nil :accessor phase-step)
+   (last-turn :initarg :last-turn :initform nil :accessor phase-last-turn)
+   (wake-requested :initarg :wake-requested :initform nil
+                   :accessor phase-wake-requested))
+  (:documentation
+   "One driver's lifecycle phase: idle, maintenance, or running.
+
+KIND is immutable, which is what keeps the phase's own transitions explicit: a
+different kind is a different phase object, committed through SET-PHASE.  TURN,
+STEP, SIGNAL, and WAKE-REQUESTED are the running phase's mutable state, which the
+original mutates in place on its Phase object."))
+
+(defun make-agent-phase (&rest initargs)
+  "Build one AGENT-PHASE from INITARGS.
+
+A function rather than a DEFSTRUCT-style constructor because the phase is a class:
+the class exists for the accessors and the two inspection methods, not for a
+structural type."
+  (apply #'make-instance 'agent-phase initargs))
+
+(defmethod print-object ((phase agent-phase) stream)
+  "Print PHASE as its kind and the turn/step position it holds."
+  (print-unreadable-object (phase stream :type t)
+    (format stream "~(~a~)~@[ turn=~a~]~@[ step=~a~]"
+            (phase-kind phase) (phase-turn phase) (phase-step phase))))
+
+(defmethod describe-object ((phase agent-phase) stream)
+  "Describe PHASE's kind and the fields a running phase carries."
+  (format stream "~&~a~%  kind: ~(~a~)~%  turn: ~a~%  step: ~a~%  last turn: ~a~%  wake: ~a~%"
+          phase (phase-kind phase) (phase-turn phase) (phase-step phase)
+          (phase-last-turn phase) (phase-wake-requested phase)))
+
 (defclass react-loop-agent (agent)
   ((loop-ctx :initarg :loop-ctx :reader %agent-loop-ctx)
    (phase :initarg :phase :accessor %agent-phase)
@@ -159,7 +195,7 @@ because the scope is keyed by the agent itself."))
 
 A maintenance task owns the agent without driving a turn, and public status stays
 `idle' throughout, which is why the two are reported alike."
-  (if (member (getf (%agent-phase agent) :kind) '(:idle :maintenance))
+  (if (member (phase-kind (%agent-phase agent)) '(:idle :maintenance))
       :idle
       :running))
 
@@ -187,7 +223,7 @@ session starts from."
                                :session session
                                :loop-ctx loop-ctx
                                :dispatch-pool pool
-                               :phase (list :kind :idle
+                               :phase (make-agent-phase :kind :idle
                                             :last-turn (or (getf boundary :last-turn) 0))
                                :request-surface-generation
                                (surface-manager-content-generation (session-surface session)))))
@@ -216,7 +252,7 @@ still unwinding, so the session's closing events precede its removal."
     (let ((status (agent-status agent)))
       (unless (eq status previous)
         (agent-dispatch-emit (%agent-dispatch agent) :agent/status (list :status status))))
-    (when (and (eq (getf next :kind) :idle)
+    (when (and (eq (phase-kind next) :idle)
                (%agent-pending-teardown agent))
       (let ((teardown (%agent-pending-teardown agent)))
         (setf (%agent-pending-teardown agent) nil)
@@ -244,8 +280,8 @@ classification is captured before the insertion, so a reentrant cancel from a
 splice observer cannot reclassify it."
   (let* ((phase (%agent-phase agent))
          (waking-after-abort (and wakeup
-                                  (not (eq (getf phase :kind) :idle))
-                                  (abort-signal-aborted-p (getf phase :signal)))))
+                                  (not (eq (phase-kind phase) :idle))
+                                  (abort-signal-aborted-p (phase-signal phase)))))
     (inbox-splice (agent-inbox agent)
                   (if waking-after-abort :next-turn target)
                   most-positive-fixnum 0 (vector message))
@@ -269,32 +305,32 @@ splice observer cannot reclassify it."
   (unless (getf options :keep-inbox)
     (inbox-clear (agent-inbox agent))
     (let ((phase (%agent-phase agent)))
-      (unless (eq (getf phase :kind) :idle)
-        (setf (getf phase :wake-requested) nil))))
+      (unless (eq (phase-kind phase) :idle)
+        (setf (phase-wake-requested phase) nil))))
   (let ((phase (%agent-phase agent)))
-    (unless (eq (getf phase :kind) :idle)
-      (abort-signal-abort (getf phase :signal) cause)))
+    (unless (eq (phase-kind phase) :idle)
+      (abort-signal-abort (phase-signal phase) cause)))
   nil)
 
 (defmethod agent-when-idle ((agent react-loop-agent))
   "Whether no active driver or maintenance task remains."
-  (eq (getf (%agent-phase agent) :kind) :idle))
+  (eq (phase-kind (%agent-phase agent)) :idle))
 
 (defmethod agent-run-maintenance ((agent react-loop-agent) task)
   "Run one non-turn maintenance TASK from the true idle phase."
-  (unless (eq (getf (%agent-phase agent) :kind) :idle)
+  (unless (eq (phase-kind (%agent-phase agent)) :idle)
     (error 'agent-busy-error :id (agent-id agent)))
   (let* ((signal (make-abort-signal))
-         (maintenance (list :kind :maintenance
+         (maintenance (make-agent-phase :kind :maintenance
                             :signal signal
-                            :last-turn (getf (%agent-phase agent) :last-turn)
+                            :last-turn (phase-last-turn (%agent-phase agent))
                             :wake-requested nil)))
     (%set-phase agent maintenance)
     (unwind-protect
          (funcall task signal)
-      (%set-phase agent (list :kind :idle :last-turn (getf maintenance :last-turn)))
+      (%set-phase agent (make-agent-phase :kind :idle :last-turn (phase-last-turn maintenance)))
       (when (and (not (eq (%cause-kind (abort-signal-reason signal)) :disposed))
-                 (getf maintenance :wake-requested)
+                 (phase-wake-requested maintenance)
                  (inbox-has-pending-p (agent-inbox agent)))
         (%wake-driver agent)))))
 
@@ -310,31 +346,31 @@ cleared; only a latched replay is suppressed when the queue no longer holds the
 wake.  WAKE-AFTER-ABORT is the classification AGENT-SEND captured before the
 inbox insertion."
   (let ((phase (%agent-phase agent)))
-    (if (eq (getf phase :kind) :idle)
+    (if (eq (phase-kind phase) :idle)
         ;; Maintenance and aborted drivers cannot deliver the wake: latch it for
         ;; replay at convergence.  Live drivers claim queued work themselves, and
         ;; disposal never latches, so teardown waits on no model turn.
         (let ((agents (cordis:context-get (%agent-loop-ctx agent)
                                           eikonal.harness.core.agent:+agents-service-name+)))
-          (%set-phase agent (list :kind :running
+          (%set-phase agent (make-agent-phase :kind :running
                                   :signal (make-abort-signal)
-                                  :turn (getf phase :last-turn)
+                                  :turn (phase-last-turn phase)
                                   :step 0
                                   :wake-requested nil))
           (agent-registry-with-initiator agents agent (lambda () (%kick agent))))
-        (let ((reason (abort-signal-reason (getf phase :signal))))
+        (let ((reason (abort-signal-reason (phase-signal phase))))
           (when (and (not (eq (%cause-kind reason) :disposed))
-                     (or (eq (getf phase :kind) :maintenance) wake-after-abort))
-            (setf (getf phase :wake-requested) t))
+                     (or (eq (phase-kind phase) :maintenance) wake-after-abort))
+            (setf (phase-wake-requested phase) t))
           nil))))
 
 (defun %throw-error (agent error)
   "Report one failure at its live boundary, then preserve it for driver containment."
   (let* ((phase (%agent-phase agent))
-         (running (eq (getf phase :kind) :running)))
+         (running (eq (phase-kind phase) :running)))
     (agent-dispatch-emit (%agent-dispatch agent) :agent/error
-                         (list :turn (if running (getf phase :turn) (getf phase :last-turn))
-                               :step (if running (getf phase :step) 0)
+                         (list :turn (if running (phase-turn phase) (phase-last-turn phase))
+                               :step (if running (phase-step phase) 0)
                                :error error))
     (if (typep error 'condition)
         (error error)
@@ -348,10 +384,10 @@ inbox insertion."
          (error () nil))
     (let ((phase (%agent-phase agent)))
       (%clear-step-tool-set agent)
-      (when (eq (getf phase :kind) :running)
-        (let ((turn (getf phase :turn))
-              (wake (getf phase :wake-requested)))
-          (%set-phase agent (list :kind :idle :last-turn turn))
+      (when (eq (phase-kind phase) :running)
+        (let ((turn (phase-turn phase))
+              (wake (phase-wake-requested phase)))
+          (%set-phase agent (make-agent-phase :kind :idle :last-turn turn))
           (when (and wake (inbox-has-pending-p (agent-inbox agent)))
             (%wake-driver agent))))))
   nil)
@@ -379,9 +415,9 @@ condition result must not revive a registration the step already approved."
 
 (defun %pre-step (agent target turn step)
   "Claim one step's input and assemble the prompt and context it enters with."
-  (unless (eq (getf (%agent-phase agent) :kind) :running)
+  (unless (eq (phase-kind (%agent-phase agent)) :running)
     (error 'agent-phase-error :id (agent-id agent) :site "pre-step"))
-  (let* ((signal (getf (%agent-phase agent) :signal))
+  (let* ((signal (phase-signal (%agent-phase agent)))
          (options (agent-options agent))
          (selection (list :provider (agent-options-provider options)
                           :model (agent-options-model options)))
@@ -437,14 +473,14 @@ condition result must not revive a registration the step already approved."
 
 (defun %turn (agent)
   "Open one turn, run its steps, and answer whether queued work remains."
-  (unless (eq (getf (%agent-phase agent) :kind) :running)
+  (unless (eq (phase-kind (%agent-phase agent)) :running)
     (%throw-error agent (format nil "agent ~s: turn without driver reservation"
                                 (agent-id agent))))
   (let* ((phase (%agent-phase agent))
-         (signal (getf phase :signal))
+         (signal (phase-signal phase))
          (session (agent-session agent)))
     (%throw-if-aborted signal)
-    (let ((turn (1+ (getf phase :turn))))
+    (let ((turn (1+ (phase-turn phase))))
       (handler-case (session-append session :turn/start (list :turn turn))
         (error (condition) (%throw-error agent condition)))
       ;; The durable `turn/start' row is for replay; this notification is for
@@ -452,7 +488,7 @@ condition result must not revive a registration the step already approved."
       ;; contained (no error bucket), so it cannot change the turn.
       (agent-dispatch-emit (%agent-dispatch agent) :agent/turn-start
                            (list :agent agent :turn turn :signal signal))
-      (setf (getf phase :turn) turn)
+      (setf (phase-turn phase) turn)
       (let ((turn-ends nil)
             (target :next-turn))
         ;; An exit that answers NIL leaves the function, as the original's
@@ -470,7 +506,7 @@ condition result must not revive a registration the step already approved."
             (handler-case
                 (loop
                   (%throw-if-aborted signal)
-                  (let* ((step (1+ (getf phase :step)))
+                  (let* ((step (1+ (phase-step phase)))
                          (decision (%pre-step agent target turn step)))
                     (when (eq (getf decision :kind) :reject)
                       (setf turn-ends (list :kind :blocked))
@@ -481,13 +517,13 @@ condition result must not revive a registration the step already approved."
                     ;; A removed waking message, or an enter decision rewritten
                     ;; to empty, still owns the initial turn boundary but spends
                     ;; no model call.
-                    (when (and (zerop (getf phase :step))
+                    (when (and (zerop (phase-step phase))
                                (zerop (length (getf decision :messages))))
                       (setf turn-ends (list :kind :completed))
                       (funcall turn-exit nil))
                     (%throw-if-aborted signal)
                     (session-append session :step/start (list :turn turn :step step))
-                    (setf (getf phase :step) step)
+                    (setf (phase-step phase) step)
                     (let ((step-end nil))
                       (unwind-protect
                            (progn
@@ -544,11 +580,11 @@ condition result must not revive a registration the step already approved."
                                  (list :agent agent :turn turn :reason turn-ends)))
           (unless (inbox-has-pending-p (agent-inbox agent))
             (return-from %turn nil)))
-        (setf (getf phase :signal) (make-abort-signal)
+        (setf (phase-signal phase) (make-abort-signal)
               ;; A fresh signal makes a latch set on the old one stale: the live
               ;; driver claims the queue itself.
-              (getf phase :wake-requested) nil
-              (getf phase :step) 0)
+              (phase-wake-requested phase) nil
+              (phase-step phase) 0)
         t))))
 
 ;;; ---------------------------------------------------------------------------
@@ -557,12 +593,12 @@ condition result must not revive a registration the step already approved."
 
 (defun %step (agent decision)
   "Run one admitted step, answering its end reason or NIL for a plain continuation."
-  (unless (eq (getf (%agent-phase agent) :kind) :running)
+  (unless (eq (phase-kind (%agent-phase agent)) :running)
     (error 'agent-phase-error :id (agent-id agent) :site "step"))
   (let* ((phase (%agent-phase agent))
-         (turn (getf phase :turn))
-         (step (getf phase :step))
-         (signal (getf phase :signal))
+         (turn (phase-turn phase))
+         (step (phase-step phase))
+         (signal (phase-signal phase))
          (session (agent-session agent))
          (rendered-prompt (render-prompt (getf decision :assembly)))
          (first-attempt t))
