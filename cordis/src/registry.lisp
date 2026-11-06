@@ -375,10 +375,18 @@ runs them newest-first, once, and clears the stack so a second call is a no-op."
   disposer)
 
 (defun plugin-scope-dispose (scope)
-  "Run SCOPE's disposers newest-first, once."
-  (let ((disposers (shiftf (plugin-scope-disposers scope) '())))
+  "Run SCOPE's disposers newest-first, once.
+
+A failing disposer does not stop the rest: every release runs, and the first
+error is re-signalled after the stack is empty.  The stack is cleared before the
+first call, so a disposer that re-enters DISPOSE cannot run anything twice."
+  (let ((disposers (shiftf (plugin-scope-disposers scope) '()))
+        (first-error nil))
     (dolist (disposer disposers)
-      (funcall disposer)))
+      (handler-case (funcall disposer)
+        (error (condition)
+          (unless first-error (setf first-error condition)))))
+    (when first-error (error first-error)))
   (values))
 
 (defmacro with-plugin-scope ((scope) &body body)

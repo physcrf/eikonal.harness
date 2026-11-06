@@ -15,6 +15,18 @@
     (plugin-scope-dispose scope)
     (is (equal '(:second :first) order))))
 
+(test plugin-scope-keeps-running-after-a-disposer-error
+  (let* ((ctx (make-context))
+         (scope (make-instance 'plugin-scope :ctx ctx))
+         (order '())
+         (reported nil))
+    (plugin-scope-add-disposer scope (lambda () (setf order (nconc order (list :last)))))
+    (plugin-scope-add-disposer scope (lambda () (error "disposer boom")))
+    (handler-case (plugin-scope-dispose scope)
+      (error (condition) (setf reported (princ-to-string condition))))
+    (is (equal '(:last) order))
+    (is (search "disposer boom" reported))))
+
 (test with-plugin-scope-disposes-even-when-the-body-signals
   (let* ((ctx (make-context))
          (scope (make-instance 'plugin-scope :ctx ctx))
