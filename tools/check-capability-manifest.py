@@ -21,6 +21,10 @@ COUNT = re.compile(r":tool_count\s+(\d+)")
 NAME = re.compile(r'\(:name\s+"([^"]+)"')
 DESCRIPTION = re.compile(r":description\s+\"")
 PARAMETERS = re.compile(r":parameters\s+")
+SAFETY = re.compile(r":safety\s+(:\w+)")
+APPROVAL = re.compile(r":approval\s+(:\w+)")
+SAFETY_CLASSES = {":read", ":write", ":execute", ":network"}
+APPROVAL_CLASSES = {":deployment"}
 
 
 def main() -> int:
@@ -44,6 +48,18 @@ def main() -> int:
         errors.append("duplicate tool names: " + ", ".join(duplicates))
     if not all(name.strip() for name in names):
         errors.append("empty tool name")
+    safeties = SAFETY.findall(text)
+    approvals = APPROVAL.findall(text)
+    if len(safeties) != expected:
+        errors.append(f"tool_count {expected} but {len(safeties)} :safety rows")
+    if len(approvals) != expected:
+        errors.append(f"tool_count {expected} but {len(approvals)} :approval rows")
+    unknown_safety = sorted(set(safeties) - SAFETY_CLASSES)
+    if unknown_safety:
+        errors.append("unknown safety classes: " + ", ".join(unknown_safety))
+    unknown_approval = sorted(set(approvals) - APPROVAL_CLASSES)
+    if unknown_approval:
+        errors.append("unknown approval classes: " + ", ".join(unknown_approval))
     # Each row should carry both members; a row starts at (:name.
     rows = text.split("(:name ")[1:]
     for row in rows:
