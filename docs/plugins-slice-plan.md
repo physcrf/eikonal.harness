@@ -30,6 +30,8 @@
   第三个试点：**`command-feedback`**（带嵌套 service 的 inject 插件）迁移，
   feedback 56 checks 0/0；`defplugin-class` 的 `:config` 校验用 cordis 测试
   `validated-lifecycle-plugin` 覆盖（坏配置 → failed fiber，好配置 → active）。
+  第四个：**`llm-retry`**（带 `:config` 校验 + projection/waterfall 注册）迁移，
+  retry 96 checks 0/0。V4 进度 **4 / 53 plugin**。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。

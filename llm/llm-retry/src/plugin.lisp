@@ -243,18 +243,19 @@ RESOLVE-CONFIG runs."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(defplugin llm-retry
-    (:inject (list +agents-service-name+ +session-projections-service-name+)
-     :config #'%validate-config)
-  (ctx config)
+(cordis:defplugin-class llm-retry () ()
+  :inject (list +agents-service-name+ +session-projections-service-name+)
+  :config #'%validate-config)
+
+(defmethod cordis:activate ((plugin llm-retry) scope)
   "Install provider-routed model-request recovery on the agent loop.
 
-CONFIG is validated to be empty: the retry policy belongs under each provider's
-own configuration.  The projection and the listener are effects on this plugin's
-fiber, so unloading it withdraws both, and the lifetime signal it aborts is what
-stops a wait that is running or a callback the waterfall captured before disposal."
-  (declare (ignore config))
-  (let ((registry (context-get ctx +session-projections-service-name+))
+The projection and the listener are effects on this plugin's fiber, so unloading
+it withdraws both, and the lifetime signal it aborts is what stops a wait that is
+running or a callback the waterfall captured before disposal."
+  (declare (ignore scope))
+  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
+         (registry (context-get ctx +session-projections-service-name+))
         (lifetime (eikonal.harness.util.timeout:make-abort-signal))
         (handle nil))
     (setf handle
