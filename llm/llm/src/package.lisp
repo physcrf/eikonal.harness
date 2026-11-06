@@ -30,6 +30,20 @@
    #:message-source-form
    #:message-source-sections
    #:message-source-summary
+
+   ;; typed messages
+   #:message-p
+   #:raw-message
+   #:user-message
+   #:system-message
+   #:assistant-message
+   #:developer-message
+   #:tool-result-message
+   #:message-raw
+   #:message-tool-call-id
+   #:message-is-error
+   #:decode-message
+   #:encode-message
    #:context-snapshot-section-name
    #:context-snapshot-section-text
    ;; message construction

@@ -1,0 +1,84 @@
+# 切片 3（messages）：typed message / provider codec
+
+> 状态：2026-11-06 建立；M0 协议已落地。对应
+> [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 3；
+> 数值出口见 [`plist-boundary.md`](plist-boundary.md) §5。
+> 消息 payload 的类型化是切片 2 events 之后的第一步；工具值与事件信封已经在 M0–M3/E0–E3 完成。
+
+## 0. 一句话
+
+消息现在是 plist 加一组 `getf` accessor；先立 `message` 类与 `encode-message`/`decode-message`，
+让 DeepSeek 的编解码在边界上接对象，wire JSON 一个字节不变。
+
+## 1. 现状
+
+- 形状：`(:id "uuid" :role :user :content (BLOCK…) :source SOURCE)`；`:tool` 另有
+  `:tool-call-id` 和可选 `:is-error`（`message.lisp` 文件头有完整词表）。
+- 构造器：`create-user-message` / `create-assistant-message` / `create-system-message` /
+  `create-developer-message` / `create-tool-result-message`，全部返回 plist 并做 detachment。
+- 读取：`message-id/role/content/source` 等 `defun` + `getf`；直接 `getf message` 的调用点
+  在 llm / agent-loop 约 37 处。
+- provider：DeepSeek 的 `chat-*` 与 `messages-*` 两套 adapter 自己把 message plist 编成
+  provider JSON，边界上还有 replay state。
+- 棘轮基线：`llm/` **950 getf / 395 plist**。
+
+## 2. 目标协议
+
+```text
+message                 id / role / content / source / tool-call-id / is-error / raw
+user-message            角色子类
+system-message
+assistant-message
+developer-message
+tool-result-message
+raw-message             未知 role，原 plist 保留
+
+message-id / message-role / message-content / message-source   泛型：
+  对象读槽，plist 默认方法读 getf（现有调用零改动）
+message-tool-call-id / message-is-error                        同上
+decode-message (plist)  → 对象；未知 role → raw-message
+encode-message (object) → 源 plist 或按构造器顺序重建
+```
+
+- M0 已完成：`typed-message.lisp`、六个类、accessor 泛型、codec、5 个往返测试。
+- `encode-message` 是 LLM wire 出口：plist 预算 395 → 401 按 §5 的出口例外登记。
+- provider 只负责自己的 JSON：`encode-message` 产出 provider-neutral plist，
+  DeepSeek 的 adapter 再把 plist 编成 `messages`/`chat` 的 wire 形状；反过来先解 provider
+  JSON 到 neutral plist，再 `decode-message`。
+
+## 3. 分步
+
+1. **M0 协议**——已完成（2026-11-06）：类、accessor 泛型、`decode-message`/`encode-message`、
+   5 个测试；生产路径零迁移。
+2. **M1 DeepSeek 入口**：`llm-deepseek` 的 request 编解码在**自己的 adapter 内**先走
+   `decode-message` / `encode-message`；provider JSON 到 neutral plist 的映射不变。
+   出口是 DeepSeek 套件全绿 + wire 请求快照不变。
+3. **M2 构造器**：`create-*` 返回对象（新 `make-*-message` 兼容名），把 37 处直接 `getf`
+   改成 accessor；wire 通过 `encode-message` 落盘。这一步才允许 `llm/` 的 getf 下降。
+4. **M3 agent-loop / session**：消息历史的折叠与持久化只在边界 `encode-message`。
+
+M1 与 M2 不同时做：M1 改 provider 边界，M2 改全仓调用点，混在一起回归面太大。
+
+## 4. 文件所有权
+
+| 文件 | 动作 |
+|---|---|
+| `llm/llm/src/typed-message.lisp`（新） | 类、accessor 方法、codec |
+| `llm/llm/src/message.lisp` | M0 已把四个 accessor 改泛型；M2 构造器 |
+| `llm/llm-deepseek/src/{chat,messages}-*.lisp` | M1 的 provider 边界 |
+| `core/agent-loop/src/*`、`session/*` | M3 |
+| `llm/llm/tests/typed-message.lisp`（新） | 往返、未知 role、request-only 输入 |
+
+## 5. 出口
+
+- `decode-message`/`encode-message` 对全量 5 种 role 逐字节往返；未知 role 原样保留。
+- DeepSeek `chat-*` 与 `messages-*` 两套 suite 全绿，请求/响应 wire 快照不变。
+- `llm/` 的 getf 在 M2 后才允许下降；plist 预算只按出口例外上调一次（M0 的 codec）。
+- M2 完成后 `grep '(getf message'` 在 llm / agent-loop 为 0。
+
+## 6. 不做什么
+
+- 不重写 DeepSeek 的 provider JSON 形状；只换它和 neutral 层之间的边界。
+- 不把 content block 也类化（属于同一切片的后续窗口，先做 envelope）。
+- 不把 replay state 变成对象；它是 adapter 私有的 JSON。
+- 不动 KEEP 桶的 `llm-deepseek` 传输代码，只动 message 编解码的入口。

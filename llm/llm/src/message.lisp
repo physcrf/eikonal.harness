@@ -49,23 +49,33 @@
 ;;; Reading a message
 ;;; ---------------------------------------------------------------------------
 
-(defun message-id (message)
-  "The stable identity MESSAGE carries across every representation boundary."
+(defgeneric message-id (message)
+  (:documentation
+   "The stable identity MESSAGE carries across every representation boundary."))
+
+(defmethod message-id (message)
   (getf message :id))
 
-(defun message-role (message)
-  "MESSAGE's provider-neutral conversation role.
+(defgeneric message-role (message)
+  (:documentation
+   "MESSAGE's provider-neutral conversation role.
 
 One of :USER, :SYSTEM, :ASSISTANT, :DEVELOPER for a tool-update carrier, or — in a
-native V4 transcript — :TOOL for the first-class answer to one tool call."
+native V4 transcript — :TOOL for the first-class answer to one tool call."))
+
+(defmethod message-role (message)
   (getf message :role))
 
-(defun message-content (message)
-  "The exact model-facing blocks MESSAGE carries."
+(defgeneric message-content (message)
+  (:documentation "The exact model-facing blocks MESSAGE carries."))
+
+(defmethod message-content (message)
   (getf message :content))
 
-(defun message-source (message)
-  "The producer attribution MESSAGE carries."
+(defgeneric message-source (message)
+  (:documentation "The producer attribution MESSAGE carries."))
+
+(defmethod message-source (message)
   (getf message :source))
 
 (defun message-source-kind (source)

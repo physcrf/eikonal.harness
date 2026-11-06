@@ -1,0 +1,137 @@
+;;;; typed-message.lisp --- the typed message value and its wire codec
+;;;;
+;;;; Slice 3's first half (docs/messages-slice-plan.md): the message a provider,
+;;;; the durable history, and one request all carry is an object with a role
+;;;; subclass.  The constructors and every existing reader still speak the plist,
+;;;; so DECODE-MESSAGE is an opt-in reader for the migration; ENCODE-MESSAGE
+;;;; answers the plist a decoded object came from, byte for byte.
+
+(in-package #:eikonal.harness.llm.llm)
+
+;;; ---------------------------------------------------------------------------
+;;; The classes
+;;; ---------------------------------------------------------------------------
+
+(defclass message ()
+  ((id :initarg :id :initform nil :reader %message-id)
+   (role :initarg :role :reader %message-role)
+   (content :initarg :content :reader %message-content)
+   (source :initarg :source :initform nil :reader %message-source)
+   (tool-call-id :initarg :tool-call-id :initform nil :reader %message-tool-call-id)
+   (is-error :initarg :is-error :initform nil :reader %message-is-error)
+   (raw :initarg :raw :initform nil :reader message-raw))
+  (:documentation
+   "One provider-neutral message read into an object.
+
+The plist this package still constructs holds the same members; RAW is the plist a
+decoded object came from, and ENCODE-MESSAGE answers it unchanged while present.
+A request-only user input carries no ID and no SOURCE, which is why both slots
+default to NIL rather than being required."))
+
+(defun message-p (value)
+  "Whether VALUE is a MESSAGE."
+  (typep value 'message))
+
+(defclass user-message (message) () (:documentation "A :USER message."))
+(defclass system-message (message) () (:documentation "A :SYSTEM message."))
+(defclass assistant-message (message) () (:documentation "An :ASSISTANT message."))
+(defclass developer-message (message) () (:documentation "A :DEVELOPER message."))
+(defclass tool-result-message (message) ()
+  (:documentation "A native V4 :TOOL answer, correlated with TOOL-CALL-ID."))
+
+(defclass raw-message (message) ()
+  (:documentation
+   "A message whose role this build does not know.
+
+The envelope is still readable through the accessors; ENCODE-MESSAGE returns the
+source plist unchanged."))
+
+;;; ---------------------------------------------------------------------------
+;;; Accessors, object side
+;;; ---------------------------------------------------------------------------
+
+(defmethod message-id ((message message))
+  (%message-id message))
+
+(defmethod message-role ((message message))
+  (%message-role message))
+
+(defmethod message-content ((message message))
+  (%message-content message))
+
+(defmethod message-source ((message message))
+  (%message-source message))
+
+(defgeneric message-tool-call-id (message)
+  (:documentation "The call id a :TOOL message correlates with, or NIL."))
+
+(defmethod message-tool-call-id (message)
+  (%message-field message :tool-call-id))
+
+(defmethod message-tool-call-id ((message message))
+  (%message-tool-call-id message))
+
+(defgeneric message-is-error (message)
+  (:documentation "Whether a :TOOL message states a failed result."))
+
+(defmethod message-is-error (message)
+  (%message-field message :is-error))
+
+(defmethod message-is-error ((message message))
+  (%message-is-error message))
+
+;;; ---------------------------------------------------------------------------
+;;; The codec
+;;; ---------------------------------------------------------------------------
+
+(defparameter *message-classes*
+  (let ((table (make-hash-table :test #'eq)))
+    (setf (gethash :user table) 'user-message
+          (gethash :system table) 'system-message
+          (gethash :assistant table) 'assistant-message
+          (gethash :developer table) 'developer-message
+          (gethash :tool table) 'tool-result-message)
+    table)
+  "Role keyword to the class DECODE-MESSAGE builds.")
+
+(defun %message-field (plist key)
+  "PLIST's value for KEY, the keyword-keyed member the wire uses here."
+  (second (member key plist)))
+
+(defun decode-message (plist)
+  "Read the wire PLIST into the message object its `:role' names.
+
+An unknown role answers a RAW-MESSAGE holding PLIST, so an out-of-repo role
+survives a read/write round trip."
+  (let* ((role (%message-field plist :role))
+         (class (or (gethash role *message-classes*) 'raw-message)))
+    (make-instance class
+                   :id (%message-field plist :id)
+                   :role role
+                   :content (%message-field plist :content)
+                   :source (%message-field plist :source)
+                   :tool-call-id (%message-field plist :tool-call-id)
+                   :is-error (%message-field plist :is-error)
+                   :raw plist)))
+
+(defgeneric encode-message (message)
+  (:documentation
+   "Answer MESSAGE as the wire plist this package's constructors build.
+
+A decoded message answers its source plist unchanged; a constructed one is built
+in the constructors' member order."))
+
+(defmethod encode-message ((message message))
+  (or (message-raw message)
+      (append (when (%message-id message) (list :id (%message-id message)))
+              (list :role (%message-role message))
+              (when (%message-tool-call-id message)
+                (list :tool-call-id (%message-tool-call-id message)))
+              (list :content (%message-content message))
+              (when (%message-source message)
+                (list :source (%message-source message)))
+              (when (%message-is-error message)
+                (list :is-error t)))))
+
+(defmethod encode-message ((message raw-message))
+  (or (message-raw message) (call-next-method)))
