@@ -769,13 +769,16 @@ Answers the provider."
           provider (fs-target-display-path target)))))
     provider))
 
-(cordis:defplugin skill-filesystem
-    (:inject +injects+
-     :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class skill-filesystem () ()
+  :inject +injects+
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin skill-filesystem) scope)
   "Register the local filesystem skill provider on `ctx.skills'.
 
 It discovers project, custom, and user roots, parses each skill's YAML
 frontmatter, loads bodies on demand, and invalidates the catalog after a
 first-party write or edit to a path that could hold a skill."
-  (register-skill-filesystem ctx config))
+  (declare (ignore scope))
+  (register-skill-filesystem (cordis:lifecycle-plugin-ctx plugin)
+                             (cordis:lifecycle-plugin-config plugin)))
