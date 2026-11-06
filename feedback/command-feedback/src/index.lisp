@@ -208,14 +208,17 @@ only through the authoritative `feedback/record' payload."
          "recordInput" nil
          "handler" #'execute-feedback-command)))
 
-(cordis:defplugin command-feedback (:inject +command-feedback-inject+)
-    (ctx config)
+(cordis:defplugin-class command-feedback () ()
+  :inject +command-feedback-inject+)
+
+(defmethod cordis:activate ((plugin command-feedback) scope)
   "Register the `/feedback' command and mount the `sessionFeedback' service.
 
 The inject list makes activation conditional on the command registry.  The
 service is mounted as a sub-plugin, so disposing this fiber withdraws both the
 registration and the service together, exactly as the original's
 `ctx.plugin(SessionFeedbackService)' does."
-  (declare (ignore config))
-  (cordis:context-plugin ctx 'session-feedback-service)
-  (register-command-feedback ctx))
+  (declare (ignore scope))
+  (let ((ctx (cordis:lifecycle-plugin-ctx plugin)))
+    (cordis:context-plugin ctx 'session-feedback-service)
+    (register-command-feedback ctx)))

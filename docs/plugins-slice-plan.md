@@ -26,9 +26,12 @@
   `defplugin` 函数改成 lifecycle 类，激活注册 exporter、fiber dispose 时移除。
   logger 套件 25 checks、boot/standard-driver 136 checks 全 0/0。
   第二个试点：**`skill-badge`**（带 `:inject` 的类插件）也已迁移，skill-badge
-  18 checks 0/0，证明 `defplugin-class` 的 inject 路径可复用。
-- **V2 ASDF 映射**：每个 plugin 一个 system 的命名规则、`activate` 的入口
-  （`asdf:load-system` 后由 boot 调 `activate`），以及卸载不走 ASDF 的边界。
+  18 checks 0/0。
+  第三个试点：**`command-feedback`**（带嵌套 service 的 inject 插件）迁移，
+  feedback 56 checks 0/0；`defplugin-class` 的 `:config` 校验用 cordis 测试
+  `validated-lifecycle-plugin` 覆盖（坏配置 → failed fiber，好配置 → active）。
+- **V2 ASDF 映射**——`:config` 元数据已接（2026-11-07，cordis 测试覆盖）；`:provide`
+  的注册/卸载仍待，ASDF 命名规则与 activate 入口待定。
 - **V3 scope**——基础完成（2026-11-07）：`plugin-scope` 有 LIFO disposer 栈，
   `with-plugin-scope` 在异常路径也释放；`plugin-scope-dispose` 只运行一次。
   测试覆盖逆序与异常；`register-lifecycle-plugin` 在 deactivate 后清空 scope。

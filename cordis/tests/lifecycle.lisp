@@ -25,3 +25,22 @@
           (error "boom"))
       (error () nil))
     (is (= 1 disposed))))
+
+(defplugin-class validated-lifecycle-plugin () ()
+  :config (lambda (config)
+            (unless (getf config :expected)
+              (error "validated-lifecycle-plugin: expected :expected"))
+            config))
+
+(defmethod activate ((plugin validated-lifecycle-plugin) scope)
+  (declare (ignore plugin scope))
+  nil)
+
+(test lifecycle-plugin-runs-its-config-validator
+  (let ((ctx (make-context)))
+    (is (eq :failed
+            (fiber-state (context-plugin ctx 'validated-lifecycle-plugin
+                                         (list :bad t)))))
+    (is (eq :active
+            (fiber-state (context-plugin ctx 'validated-lifecycle-plugin
+                                         (list :expected t)))))))
