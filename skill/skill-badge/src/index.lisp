@@ -127,4 +127,4 @@ could make this observation incomplete."
 The inject list makes activation conditional on the skill registry the provider
 registers on; the provider's own context effect removes it with the fiber."
   (declare (ignore scope))
-  (apply-skill-badge (cordis:plugin-ctx plugin)))
+  (apply-skill-badge (cordis:lifecycle-plugin-ctx plugin)))

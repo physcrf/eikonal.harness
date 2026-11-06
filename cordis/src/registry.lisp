@@ -350,8 +350,8 @@ schema the same way."
 ;;; ---------------------------------------------------------------------------
 
 (defclass plugin ()
-  ((ctx :initarg :ctx :reader plugin-ctx)
-   (config :initarg :config :reader plugin-config))
+  ((ctx :initarg :ctx :reader lifecycle-plugin-ctx)
+   (config :initarg :config :reader lifecycle-plugin-config))
   (:documentation
    "Base class for a lifecycle plugin.
 
@@ -361,8 +361,30 @@ docs/plugins-slice-plan.md — the Cordis function plugins keep their callback
 shape until V4."))
 
 (defclass plugin-scope ()
-  ((ctx :initarg :ctx :reader plugin-scope-ctx))
-  (:documentation "The scope one activation owns; V3 grows its disposer stack."))
+  ((ctx :initarg :ctx :reader plugin-scope-ctx)
+   (disposers :initform '() :accessor plugin-scope-disposers))
+  (:documentation
+   "The scope one activation owns: a LIFO stack of release thunks.
+
+ACTIVATE adds its releases with PLUGIN-SCOPE-ADD-DISPOSER; PLUGIN-SCOPE-DISPOSE
+runs them newest-first, once, and clears the stack so a second call is a no-op."))
+
+(defun plugin-scope-add-disposer (scope disposer)
+  "Add DISPOSER to SCOPE's stack and answer DISPOSER."
+  (push disposer (plugin-scope-disposers scope))
+  disposer)
+
+(defun plugin-scope-dispose (scope)
+  "Run SCOPE's disposers newest-first, once."
+  (let ((disposers (shiftf (plugin-scope-disposers scope) '())))
+    (dolist (disposer disposers)
+      (funcall disposer)))
+  (values))
+
+(defmacro with-plugin-scope ((scope) &body body)
+  "Evaluate BODY, then dispose SCOPE even when BODY signals."
+  `(unwind-protect (progn ,@body)
+     (plugin-scope-dispose ,scope)))
 
 (defgeneric activate (plugin scope)
   (:documentation "Start PLUGIN inside SCOPE; return its service or NIL.")
@@ -390,7 +412,9 @@ shape until V4."))
                   (context-effect
                    ctx
                    (lambda ()
-                     (lambda () (deactivate plugin scope)))))))
+                     (lambda ()
+                       (deactivate plugin scope)
+                       (plugin-scope-dispose scope)))))))
     :inject inject
     :config config
     :provide provide

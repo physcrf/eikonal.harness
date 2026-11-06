@@ -29,8 +29,10 @@
   18 checks 0/0，证明 `defplugin-class` 的 inject 路径可复用。
 - **V2 ASDF 映射**：每个 plugin 一个 system 的命名规则、`activate` 的入口
   （`asdf:load-system` 后由 boot 调 `activate`），以及卸载不走 ASDF 的边界。
-- **V3 scope**：`with-plugin-scope` 的栈、逆序释放、`context-effect` 的替代；
-  这里是 Cordis 语义收窄的主要风险点，必须先写失败测试。
+- **V3 scope**——基础完成（2026-11-07）：`plugin-scope` 有 LIFO disposer 栈，
+  `with-plugin-scope` 在异常路径也释放；`plugin-scope-dispose` 只运行一次。
+  测试覆盖逆序与异常；`register-lifecycle-plugin` 在 deactivate 后清空 scope。
+  完整 `context-effect` 替代仍待后续。
 - **V4 迁移**：按 V0 的 plugin 清单逐个迁移；service 先保留 Cordis 的
   `defservice`，只把 plugin 生命周期换掉。
 
@@ -45,5 +47,5 @@
 
 - V1：试点 plugin 的 `activate` / `deactivate` 各一条测试；卸载后其注册全部消失。
 - V2：试点 system 能被 `asdf:load-system` + `activate` 装配，不依赖 boot 的 Cordis 行。
-- V3：scope 逆序释放有失败测试；异常路径释放一次且仅一次。
+- V3 基础：scope 逆序释放 + 异常路径释放一次（已完成）；完整 effect 替代待定。
 - V4：清单里 plugin 的数量每轮只减不增；service/library 不改分类。

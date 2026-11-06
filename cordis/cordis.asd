@@ -43,6 +43,7 @@ become an explicit driver loop."
                 :components ((:file "package")
                              (:file "suite")
                              (:file "utils")
+                             (:file "lifecycle")
                              (:file "context")
                              (:file "reflect")
                              (:file "fiber")

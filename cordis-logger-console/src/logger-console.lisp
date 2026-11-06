@@ -169,6 +169,6 @@ the first one arrives."
 (defmethod cordis:activate ((plugin logger-console) scope)
   "Install the console exporter while the owning fiber is alive."
   (declare (ignore scope))
-  (make-console-exporter (cordis:plugin-ctx plugin)
-                         (cordis:plugin-config plugin))
+  (make-console-exporter (cordis:lifecycle-plugin-ctx plugin)
+                         (cordis:lifecycle-plugin-config plugin))
   nil)

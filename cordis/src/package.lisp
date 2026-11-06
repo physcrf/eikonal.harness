@@ -51,8 +51,9 @@
    #:plugin-runtime-name #:plugin-runtime-fibers #:plugin-runtime-callback
    #:plugin-runtime-config #:plugin-runtime-invoke
    #:object-plugin #:plugin-apply
-   #:plugin #:plugin-ctx #:plugin-config
-   #:plugin-scope #:plugin-scope-ctx
+   #:plugin #:lifecycle-plugin-ctx #:lifecycle-plugin-config
+   #:plugin-scope #:plugin-scope-ctx #:plugin-scope-disposers
+   #:plugin-scope-add-disposer #:plugin-scope-dispose #:with-plugin-scope
    #:activate #:deactivate #:defplugin-class
    #:registry-service #:registry-next-uid #:registry-size #:registry-resolve
    #:find-plugin-by-name
