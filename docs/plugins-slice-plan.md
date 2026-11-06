@@ -1,0 +1,46 @@
+# 切片 5（plugins）：Cordis → ASDF + scope
+
+> 状态：2026-11-07 建立。V0 清单已完成；V1 协议、V2 ASDF 映射、V3 scope 未开工。
+> 对应 [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.2 / §4.4 切片 5；
+> 生命周期与并发的规则见 [`plugin-lifecycle-concurrency.md`](plugin-lifecycle-concurrency.md)，
+> 不在这里重复。
+
+## 0. 一句话
+
+插件 = 一个 ASDF system + 一个 `plugin` 类；生命周期只有 `activate` / `deactivate`，
+资源由 `with-plugin-scope` 按逆序释放。**没有事件循环**：事件在发出者线程同步分派。
+
+## 1. V0 清单（已完成）
+
+- 脚本：`tools/plugins-inventory.py`；产物：`tools/plugins-inventory.sexp` +
+  [`plugins-inventory.md`](plugins-inventory.md)。
+- 分类只按生产源码里是否出现 `defplugin` / `defservice`（注释与 `tests/` 不计）：
+  - **plugin** 53、**service** 57、**library** 100、**umbrella** 2、test system 209，
+    合计 212 个主 system。
+- 这是**输入**，不是重写完成证明；它回答“先动谁”，不回答“怎么动”。
+
+## 2. 分步
+
+- **V1 协议**：`plugin` 基类 + `defplugin` 宏的收窄语义（`:requires` / `:provides`），
+  `activate` / `deactivate` 泛型；先在 **1 个** library 式 plugin 上落（推荐
+  `commands` 或 `skill` 这类无 waterfall 的）。
+- **V2 ASDF 映射**：每个 plugin 一个 system 的命名规则、`activate` 的入口
+  （`asdf:load-system` 后由 boot 调 `activate`），以及卸载不走 ASDF 的边界。
+- **V3 scope**：`with-plugin-scope` 的栈、逆序释放、`context-effect` 的替代；
+  这里是 Cordis 语义收窄的主要风险点，必须先写失败测试。
+- **V4 迁移**：按 V0 的 plugin 清单逐个迁移；service 先保留 Cordis 的
+  `defservice`，只把 plugin 生命周期换掉。
+
+## 3. 不做什么
+
+- 不模拟微任务 / 事件循环；条件工具只允许同步谓词，这是已写进契约的限制。
+- 不一次性重写 53 个 plugin；V1 只选 1 个试点。
+- 不改 `defservice` 的服务注册协议（切片 6 的配置对象已经在其上）。
+- 不在 V1 动 waterfall：`context-waterfall` 仍是 Cordis 的同步实现。
+
+## 4. 判据
+
+- V1：试点 plugin 的 `activate` / `deactivate` 各一条测试；卸载后其注册全部消失。
+- V2：试点 system 能被 `asdf:load-system` + `activate` 装配，不依赖 boot 的 Cordis 行。
+- V3：scope 逆序释放有失败测试；异常路径释放一次且仅一次。
+- V4：清单里 plugin 的数量每轮只减不增；service/library 不改分类。
