@@ -698,13 +698,16 @@ with it."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin tool-bash-persistent
-    (:inject (list +tool-runtime-service-name+
-                   +terminals-service-name+)
-     :config #'check-config)
-    (ctx config)
+(cordis:defplugin-class tool-bash-persistent () ()
+  :inject (list +tool-runtime-service-name+
+                +terminals-service-name+)
+  :config #'check-config)
+
+(defmethod cordis:activate ((plugin tool-bash-persistent) scope)
   ;; The configuration is resolved before the bounds are asserted, so the four
   ;; defaults are part of what gets validated — the original's own order in `apply'.
-  (let ((resolved (resolve-config config)))
+  (declare (ignore scope))
+  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
+         (resolved (resolve-config (cordis:lifecycle-plugin-config plugin))))
     (validate-config resolved)
     (register-persistent-bash ctx resolved)))

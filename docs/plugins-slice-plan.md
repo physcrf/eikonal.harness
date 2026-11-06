@@ -79,7 +79,9 @@
   lossy，导致 glob/grep 的 caps/spill 用例失败。
   第三十五：**`tool-goal`** 迁移，tool-goal 184 checks 0/0；`:config` 直接用
   `resolve-tool-goal-config`（自带默认与校验），测试改用 `activate-plugin-class`
-  与 message accessor。V4 进度 **35 / 53 plugin**。
+  与 message accessor。
+  第三十六：**`tool-bash-persistent`** 迁移，bash-persistent 118 checks 0/0。
+  V4 进度 **36 / 53 plugin**。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。
