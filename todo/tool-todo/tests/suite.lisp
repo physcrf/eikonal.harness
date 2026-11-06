@@ -198,7 +198,8 @@ not the wire definition `tool-runtime-get' answers."
     (is (not (null spec)))
     (is (equal +tool-todo-name+ (plugin-spec-name spec)))
     (is (same +tool-todo-inject+ (plugin-spec-inject spec)))
-    (is (functionp (plugin-spec-callback spec)))))
+    (is (or (functionp (plugin-spec-callback spec))
+            (typep (plugin-spec-callback spec) 'class)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Execution through the real registry

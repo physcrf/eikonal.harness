@@ -372,11 +372,16 @@ several items `in_progress' is accepted."
     (tool-runtime-register tools ctx (%todo-write-tool allow-parallel))
     nil))
 
-(cordis:defplugin tool-todo (:inject +tool-todo-inject+ :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class tool-todo () ()
+  :inject +tool-todo-inject+
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin tool-todo) scope)
   "Register the model-facing `todo_write' tool and the `todos' projection.
 
 The inject list makes activation conditional on the tool registry and the
 projection registry, and the config schema states the parallel policy a deployment
 must supply."
-  (apply-tool-todo ctx config))
+  (declare (ignore scope))
+  (apply-tool-todo (cordis:lifecycle-plugin-ctx plugin)
+                   (cordis:lifecycle-plugin-config plugin)))
