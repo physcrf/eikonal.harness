@@ -70,7 +70,10 @@ encode-message (object) → 源 plist 或按构造器顺序重建
      `%inbox-mutate` 在写 `:agent/inbox/spliced` 前对 inserted 逐条 `encode-message`，
      所以 `agent-followup` / `agent-steer` / `agent-inject` 可以直接收 typed message，
      inbox 与事件仍是 wire。agent 套件 2446 checks 0/0。
-   - 待做：`create-*` 默认返回对象；request 校验与持久化边界的对象接受度逐个确认。
+   - 第三步（2026-11-06）已完成：`llm-prepare-call` 与 `llm-stream` 入口用
+     `%normalize-request-messages` 把 typed message 编成 wire；请求 waterfall、
+     adapter、`%for-adapter` 仍只见 plist。llm 758 checks 0/0。
+   - 待做：`create-*` 默认返回对象；持久化边界再确认。
 5. **M2c 流式 chunk**——已完成（2026-11-06）：`typed-stream.lisp` 给七个 streaming
    成员立类，`decode-stream-chunk` 在 `assembler-push` 入口解一次；`stream-chunk-*`
    accessor 改泛型（plist 默认方法保留）。已知 tag 之外落 `raw-stream-chunk`。

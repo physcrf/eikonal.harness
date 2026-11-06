@@ -951,6 +951,18 @@ the whole catalog."
 ;;; One prepared call
 ;;; ---------------------------------------------------------------------------
 
+(defun %normalize-request-messages (options)
+  "OPTIONS with any typed MESSAGE objects in :MESSAGES converted to wire plists.
+
+The request path, its waterfall listeners, and the adapters still speak the wire
+shape; a caller may hand this boundary objects, and everything above it sees the
+same plists it always did.  A request with no typed message is returned as-is."
+  (let ((messages (getf options :messages)))
+    (if (and messages (some #'message-p messages))
+        (%plist-put options :messages
+                    (map 'vector #'encode-message messages))
+        options)))
+
 (defun llm-prepare-call (ctx config &optional signal)
   "Resolve one call under its current adapter registration.
 
@@ -964,7 +976,8 @@ request and the `&KEY ON-CHUNK' ADAPTER-STREAM documents.
 
 STREAM must be called with a request whose call-config fields equal :CONFIG; a
 mismatch, or a second call, signals INVALID_PREPARED_CALL."
-  (let* ((registration (%registration (%llm ctx) (getf config :provider)))
+  (let* ((config (%normalize-request-messages config))
+         (registration (%registration (%llm ctx) (getf config :provider)))
          (adapter-call (adapter-prepare-call (getf registration :adapter)
                                              (getf config :provider)
                                              (getf config :model) signal))
@@ -1213,4 +1226,5 @@ is retained only when the same adapter instance owns its historical provider and
 the target provider.  Adapter selection, dispatch, and iteration failures become
 a terminal `error` or `aborted` finish chunk; middleware and consumer failures
 remain signalled."
-  (%stream-with-registration ctx options nil :on-chunk on-chunk))
+  (%stream-with-registration ctx (%normalize-request-messages options) nil
+                             :on-chunk on-chunk))

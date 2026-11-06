@@ -1055,3 +1055,19 @@ contract ADAPTER-STREAM states."))
               (llm-resolve-model-info ctx "route" "plain")))
     (is (same "INVALID_MODEL_INFO"
               (signal-code (lambda () (llm-resolve-model-info ctx "route" "bogus")))))))
+
+(test normalizes-typed-request-messages-at-the-llm-boundary
+  (let* ((ctx (setup))
+         (adapter (make-instance 'stub-adapter))
+         (message (make-user-message (vector (list :type :text :text "hi"))
+                                     (list :kind :user))))
+    (llm-register-adapter ctx (list "route") adapter)
+    (let* ((prepared (llm-prepare-call ctx (list :provider "route" :model "model"
+                                                 :messages (vector message))))
+           (chunks (funcall (getf prepared :stream)
+                            (request (getf prepared :config)
+                                     :messages (vector message)))))
+      (is (plusp (length chunks)))
+      (let ((sent (getf (stub-adapter-last-options adapter) :messages)))
+        (is (not (message-p (aref sent 0))))
+        (is (equal (message-id message) (getf (aref sent 0) :id)))))))
