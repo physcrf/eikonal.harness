@@ -91,7 +91,8 @@
   第四十四/四十五：**`subagent-codex`**、**`subagent-fork-in-process`** 迁移，
   codex 80 / fork 20 checks 0/0。
   第四十六：**`subagent-spawn-in-process`** 迁移，spawn 12 checks 0/0。
-  V4 进度 **46 / 53 plugin**。
+  第四十七：**`tool-presentation`** 迁移，presentation 13 checks 0/0。
+  V4 进度 **47 / 53 plugin**。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。

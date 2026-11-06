@@ -70,9 +70,11 @@ refused where the operator can act instead of silently doing nothing.")
   "Declare MODE for CTX's scope through the registry CTX reaches."
   (tool-runtime-present-as (cordis:context-get ctx +tool-runtime-service-name+) ctx mode))
 
-(cordis:defplugin tool-presentation (:inject (list +tool-runtime-service-name+)
-                                     :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class tool-presentation () ()
+  :inject (list +tool-runtime-service-name+)
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin tool-presentation) scope)
   "Declare the tool presentation for every agent this row's scope covers.
 
 `ptc-runtime' is NOT in the inject list: a `native' row must mount in a
@@ -80,7 +82,9 @@ deployment that composes no runtime, so the mode-dependent wait is declared in
 the body instead.  The wait is the loud failure — an entry still pending on the
 runtime is what a preset's activation audit reports as an unusable row, naming
 this id, rather than the first prompt assembly stumbling on a missing runtime."
-  (let ((mode (getf config :mode)))
+  (declare (ignore scope))
+  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
+         (mode (getf (cordis:lifecycle-plugin-config plugin) :mode)))
     (if (eq mode :native)
         (%present ctx mode)
         (cordis:context-inject
