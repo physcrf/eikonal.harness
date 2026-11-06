@@ -335,13 +335,16 @@ NIL and any other value leave the contribution unregistered."
        (lambda (request) (%prepare-session-log store request)))))
   nil)
 
-(cordis:defplugin session-log-deepseek
-    (:inject +session-log-deepseek-inject+
-     :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class session-log-deepseek () ()
+  :inject +session-log-deepseek-inject+
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin session-log-deepseek) scope)
   "Contribute the incremental canonical session log to official DeepSeek requests.
 
 The inject list makes activation conditional on the request-extension registry and
 the session store together: the field is only meaningful where both are deployed.
 The configuration is `enabled', defaulting to true."
-  (apply-session-log-deepseek ctx config))
+  (declare (ignore scope))
+  (apply-session-log-deepseek (cordis:lifecycle-plugin-ctx plugin)
+                             (cordis:lifecycle-plugin-config plugin)))

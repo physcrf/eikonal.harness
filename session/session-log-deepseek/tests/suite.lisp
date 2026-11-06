@@ -431,7 +431,8 @@ before the contribution so the `sessions' service is resolvable."
     (is (equal "session-log-deepseek"
                (string-downcase (string +session-log-deepseek-name+))))
     (is (equal +session-log-deepseek-inject+ (plugin-spec-inject spec)))
-    (is (functionp (plugin-spec-callback spec)))))
+    (is (or (functionp (plugin-spec-callback spec))
+            (typep (plugin-spec-callback spec) 'class)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point
