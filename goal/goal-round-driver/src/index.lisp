@@ -122,14 +122,17 @@ identity but different text is still told apart."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(defplugin goal-round-driver (:inject +goal-round-driver-inject+)
-    (ctx config)
+(defplugin-class goal-round-driver () ()
+  :inject +goal-round-driver-inject+)
+
+(defmethod cordis:activate ((plugin goal-round-driver) scope)
   "Install automatic same-session continuation and its race fences.
 
 The inject list makes activation conditional on the live agent registry, the goal
 domain, and the session store, which are the three seams the driver fences."
-  (declare (ignore config))
-  (let ((states (make-hash-table :test #'eq))
+  (declare (ignore scope))
+  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
+         (states (make-hash-table :test #'eq))
         (agents (context-get ctx +agents-service-name+))
         (goals (context-get ctx +goal-service-name+))
         (sessions (context-get ctx +sessions-service-name+)))

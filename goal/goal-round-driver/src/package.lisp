@@ -20,6 +20,7 @@
                 #:context-logger
                 #:context-on
                 #:defplugin
+                #:defplugin-class
                 #:fiber-state
                 #:logger-warn)
   (:import-from #:eikonal.harness.core.agent
