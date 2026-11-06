@@ -145,11 +145,13 @@ arguments at all."
          "description" "Compact older conversation history"
          "handler" (lambda (invocation) (execute-compact ctx invocation)))))
 
-(cordis:defplugin command-compact (:inject +command-compact-inject+)
-    (ctx config)
+(cordis:defplugin-class command-compact () ()
+  :inject +command-compact-inject+)
+
+(defmethod cordis:activate ((plugin command-compact) scope)
   "Register the human-facing `/compact' command over the compaction seam.
 
 The inject list makes activation conditional on the command registry and a
 registered compaction engine, the two seams the command drives."
-  (declare (ignore config))
-  (register-command-compact ctx))
+  (declare (ignore scope))
+  (register-command-compact (cordis:lifecycle-plugin-ctx plugin)))
