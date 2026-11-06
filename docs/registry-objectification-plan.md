@@ -24,7 +24,7 @@ struct；每换一块，`core/tools` 的 `getf` 只降不升，直到从 258 收
 |---|---|---|---|
 | **B1 内部 state** | `view` / fused signal / cancellation state / scheduler | ✅ 233 / 131 | 四项都有 struct，测试全绿 |
 | **B2 result 管线**——部分完成（2026-11-07） | `materialize-final-result`、`normalize-dispatch-result` 入口统一 `tool-result-from-plist`，内部只读 accessor；出口仍是 wire plist。剩 `apply-projected-content` / `post-execute` / `tools/result` 观察者路径 | 23 → 已降 14 | result plist 只在工具边界出现一次 |
-| **B3 execution context**——已起步（2026-11-07） | `execution` struct + `execution-from-plist`/`execution-to-plist` 已落；`mark-canonical`/`notify-result`/`service-ask`/`normalize-dispatch-result` 已走 accessor，waterfall 仍收 wire plist | 53 → 剩 36 | registry 内部 0 处 `getf exec` |
+| **B3 execution context**——进行中（2026-11-07） | `execution` struct + `execution-from-plist`/`execution-to-plist` 已落；registry 读取路径全部走 accessor（只剩 4 处 `setf (getf exec …)` 写路径与 waterfall 的 wire 编解码） | 53 → 4 | registry 内部 0 处 `getf exec` |
 | **B4 入口/决策** | `input`、`parent`、`decision` 视收益再定；跨 seam 的不强求 | 16 + 12 + 12 | 能换的换，换不动的写进“允许的边界” |
 
 B2 和 B3 不同时做：B2 改结果形状，B3 改执行形状，混在一起一个测试失败就分不清是谁。

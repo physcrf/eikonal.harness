@@ -1074,7 +1074,7 @@ service is constructed, and the transport is stateless beyond its closures."
                   (let ((policy (%peek-service ctx +sandbox-policy-service-name+)))
                     (unless policy
                       (error 'sandbox-policy-missing-error))
-                    (let ((agent (getf exec :agent)))
+                    (let ((agent (execution-agent (execution-from-plist exec))))
                       (sandbox-policy-resolve
                        policy
                        (if agent (list :session (agent-session agent)) '())))))
@@ -1545,7 +1545,7 @@ in an ordered composite effect."
   "The first monotonic denial from the global layer then EXEC's chain, farthest first."
   (let ((global (%layer-guard-reason (scoped-layers-global (%layers registry)) exec)))
     (when global (return-from guard-reason global)))
-  (let ((agent (getf exec :agent)))
+  (let ((agent (execution-agent (execution-from-plist exec))))
     (when agent
       (dolist (layer (scoped-layers-chain-layers (%layers registry) agent))
         (let ((reason (%layer-guard-reason layer exec)))
@@ -1671,14 +1671,14 @@ success carries the one the body produced rather than a copy of it."
           (error (make-tool-output-error name violations))))
       (let* ((value (deep-freeze detached))
              (content (nth-value 0 (%project name "render" (%output-render output)
-                                            (getf exec :arguments) value)))
+                                            (execution-arguments (execution-from-plist exec)) value)))
              (projector (%field output "presentation-meta"))
              ;; Presentation metadata is computed only for a TOP-LEVEL call: a
              ;; nested composite dispatch ferries its value, not its card.
-             (meta-present (and (null (getf exec :parent)) (not (null projector))))
+             (meta-present (and (null (execution-parent (execution-from-plist exec))) (not (null projector))))
              (meta (when meta-present
                      (nth-value 0 (%project name "presentationMeta" projector
-                                            (getf exec :arguments) value))))
+                                            (execution-arguments (execution-from-plist exec)) value))))
              (concludes (gethash exec (%concluding-executions registry))))
         (mark-canonical
          registry exec
@@ -1896,7 +1896,7 @@ scheduler's PREPARE answers it unchanged."
           (funcall next (make-tool-stage :final-result :exec exec
                                          :result (tool-aborted-before-dispatch-result)))))
       (handler-case
-          (let* ((carrier (scope-target (cordis:service-ctx registry) registry (getf exec :agent)))
+          (let* ((carrier (scope-target (cordis:service-ctx registry) registry (execution-agent (execution-from-plist exec))))
                  (gate (cordis:context-waterfall
                         carrier 'tools/pre-execute exec
                         (lambda (exec next)
@@ -1953,7 +1953,7 @@ RETRY-TOOL-CALL, CONTINUE-TOOL-CALL, and ABORT-TOOL-CALL.  With no handler the
 signal returns and the canonical error result is produced exactly as before; a
 handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
   (let* ((state (%cancellation-state registry exec))
-         (wrapper-signal (getf exec :signal))
+         (wrapper-signal (execution-signal (execution-from-plist exec)))
          (fused (%fuse-tool-signals (cancellation-state-caller-signal state)
                                     wrapper-signal))
          (signal (fused-signal-signal fused)))
@@ -1962,10 +1962,10 @@ handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
       (return-from dispatch-tool-body (tool-aborted-before-dispatch-result)))
     (setf (getf exec :signal) signal)
     (labels ((resolve-tool ()
-               (or (resolve-execution registry (getf exec :name) (getf exec :agent)
-                                      (not (null (getf exec :parent)))
-                                      (getf exec :tool-set))
-                   (error (make-tool-not-found-error (getf exec :name)))))
+               (or (resolve-execution registry (execution-name (execution-from-plist exec)) (execution-agent (execution-from-plist exec))
+                                      (not (null (execution-parent (execution-from-plist exec))))
+                                      (execution-tool-set (execution-from-plist exec)))
+                   (error (make-tool-not-found-error (execution-name (execution-from-plist exec))))))
              (succeed (tool value)
                (handler-case
                    (let ((result (create-success-result registry exec tool value)))
@@ -1984,7 +1984,7 @@ handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
                                (setf (cancellation-state-body-invoked-p state) t)
                                (setf returned
                                      (funcall (%tool-execute tool)
-                                              (getf exec :arguments) exec)))
+                                              (execution-arguments (execution-from-plist exec)) exec)))
                            (error (cause)
                              ;; The registry's policy gets the first chance to
                              ;; recover; a policy failure must not replace the
@@ -2008,11 +2008,11 @@ handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
                    (if (>= number (%max-retry-attempts registry))
                        (%error-result
                         (make-condition 'tool-retry-exhausted-error
-                                        :tool-name (getf exec :name)
+                                        :tool-name (execution-name (execution-from-plist exec))
                                         :attempts (1+ number)
                                         :message (format nil
                                                          "tool ~s still failed after ~d attempts"
-                                                         (getf exec :name)
+                                                         (execution-name (execution-from-plist exec))
                                                          (1+ number))))
                        (progn
                          ;; A failed attempt may already have deferred contexts;
@@ -2043,7 +2043,7 @@ handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
 Tool and unknown-tool failures still receive post-execute; only a pipeline failure
 is already final."
   (handler-case
-      (let* ((carrier (scope-target (cordis:service-ctx registry) registry (getf exec :agent)))
+      (let* ((carrier (scope-target (cordis:service-ctx registry) registry (execution-agent (execution-from-plist exec))))
              (result (cordis:context-waterfall
                       carrier 'tools/execute exec
                       (lambda (inner next)
@@ -2075,7 +2075,7 @@ result but is discarded when the outer call is blocked: a block exposes only wha
 the blocking decision supplied."
   (let* ((result (tool-result-from-plist result))
          (result-wire (tool-result-to-plist result))
-         (carrier (scope-target (cordis:service-ctx registry) registry (getf exec :agent)))
+         (carrier (scope-target (cordis:service-ctx registry) registry (execution-agent (execution-from-plist exec))))
          (decision (cordis:context-waterfall
                     carrier 'tools/post-execute exec result-wire
                     (lambda (exec result next)
@@ -2101,11 +2101,11 @@ the blocking decision supplied."
               ((%stated-p decision :value)
                (when (tool-result-is-error-p result)
                  (error 'post-execute-replaces-failed-value-error))
-               (let ((tool (resolve-execution registry (getf exec :name) (getf exec :agent)
-                                               (not (null (getf exec :parent)))
-                                               (getf exec :tool-set))))
+               (let ((tool (resolve-execution registry (execution-name (execution-from-plist exec)) (execution-agent (execution-from-plist exec))
+                                               (not (null (execution-parent (execution-from-plist exec))))
+                                               (execution-tool-set (execution-from-plist exec)))))
                  (unless tool
-                   (error (make-tool-not-found-error (getf exec :name))))
+                   (error (make-tool-not-found-error (execution-name (execution-from-plist exec)))))
                  (let ((replaced (create-success-result registry exec tool (getf decision :value))))
                    (mark-canonical registry exec
                                    (if (plusp (length additional))
@@ -2518,13 +2518,13 @@ text-only tool result."
     (when (and (not (tool-result-is-error-p result))
                (some (lambda (block) (eq :image (content-block-type block)))
                      (tool-result-content result)))
-      (funcall (getf exec :defer-context)
+      (funcall (execution-defer-context (execution-from-plist exec))
                (create-user-message (tool-result-content result)
                                     (list :kind :ptc-mode))))
     (dolist (context (coerce (%contexts (tool-result-additional-contexts result)) 'list))
-      (funcall (getf exec :defer-context) context))
+      (funcall (execution-defer-context (execution-from-plist exec)) context))
     (when (tool-result-concludes-turn-p result)
-      (funcall (getf exec :conclude-turn)))))
+      (funcall (execution-conclude-turn (execution-from-plist exec))))))
 
 (defun %append-ptc-settle (parent agent name sub-call-id normalized result shape-dispatch-log)
   "Append the sub-dispatch's settle event, whose content the log waterfall may reshape.
@@ -2680,12 +2680,12 @@ the budget must be one the runtime supports."
                                  :effective-mode (getf standing :mode)
                                  :subject "program")
                            (list :approver (funcall (getf options :peek-approver))
-                                 :agent (getf exec :agent)
-                                 :call-id (getf exec :call-id)
+                                 :agent (execution-agent (execution-from-plist exec))
+                                 :call-id (execution-call-id (execution-from-plist exec))
                                  :tool-name +run-code-name+
-                                 :signal (getf exec :signal))))))
-      (%throw-if-aborted (getf exec :signal))
-      (let* ((agent (getf exec :agent))
+                                 :signal (execution-signal (execution-from-plist exec)))))))
+      (%throw-if-aborted (execution-signal (execution-from-plist exec)))
+      (let* ((agent (execution-agent (execution-from-plist exec)))
              (scheduler (tool-runtime-scheduler registry))
              (shape-dispatch-log (getf options :shape-dispatch-log))
              (functions (make-hash-table :test #'equal))
@@ -2694,7 +2694,7 @@ the budget must be one the runtime supports."
         ;; agent's visible set, minus the transport itself.  A hash table has no
         ;; prototype chain, so a tool named `__proto__' is an ordinary key here,
         ;; which is what the original's null-prototype table buys.
-        (dolist (schema (coerce (tool-runtime-schemas registry agent (getf exec :tool-set))
+        (dolist (schema (coerce (tool-runtime-schemas registry agent (execution-tool-set (execution-from-plist exec)))
                                 'list))
           (let ((name (getf schema :name)))
             (unless (equal name +run-code-name+)
@@ -2721,7 +2721,7 @@ the budget must be one the runtime supports."
           ;; well-formed success value that settles under an aborted signal — so
           ;; answer the empty successful run and let the dispatcher supersede it.
           (if (and (eq (getf (getf result :error) :kind) :abort)
-                   (let ((signal (getf exec :signal)))
+                   (let ((signal (execution-signal (execution-from-plist exec))))
                      (and signal (abort-signal-aborted-p signal))))
               (list "logs" (vector))
               (%run-code-output runtime result)))))))
@@ -2737,7 +2737,7 @@ settled inside its own binding call — which is the one clause of the original'
 teardown this port cannot and need not reproduce."
   (let ((run-signal (make-abort-signal)))
     (let ((unlisten (abort-signal-listen
-                     (getf exec :signal)
+                     (execution-signal (execution-from-plist exec))
                      (lambda (reason) (abort-signal-abort run-signal reason)))))
       (unwind-protect
            (%run-code-program registry options args exec run-signal)
