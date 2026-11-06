@@ -35,25 +35,32 @@ read whole into memory.")
 ;;; Reading the model's arguments
 ;;; ---------------------------------------------------------------------------
 
-(defun parse-read-args (args max-limit)
-  "Validate the value constraints the parameter schema cannot express.
+(defun read-request (file-path offset offset-p limit limit-p max-limit)
+  "Validate the typed arguments the parameter schema cannot express.
 
 MAX-LIMIT is the deployment's line cap: both the default `limit' and the largest
-one accepted.  Answers `(:file-path P :offset N :limit N)' with `offset'
-defaulted to 1 and `limit' to MAX-LIMIT."
-  (when (%blank-p (%wire args "file_path"))
+one accepted.  Answers three values -- the path, the 1-based first line, and the
+line count -- with `offset' defaulted to 1 and `limit' to MAX-LIMIT."
+  (when (%blank-p file-path)
     (refusal "file_path must be a non-empty string"))
-  (let* ((raw-offset (%wire args "offset"))
-         (raw-limit (%wire args "limit"))
-         (offset (if (%stated-p args "offset")
-                     (%positive-integer raw-offset "offset")
-                     1))
-         (limit (if (%stated-p args "limit")
-                    (%positive-integer raw-limit "limit")
-                    max-limit)))
+  (let ((offset (if offset-p (%positive-integer offset "offset") 1))
+        (limit (if limit-p (%positive-integer limit "limit") max-limit)))
     (when (> limit max-limit)
       (refusal "limit must be less than or equal to ~d" max-limit))
-    (list :file-path (%wire args "file_path") :offset offset :limit limit)))
+    (values file-path offset limit)))
+
+(defun wire-read-limit (args max-limit)
+  "The effective line count of the wire ARGS, for the output projection.
+
+The execute path already validated the same value; this reader exists because the
+registry hands the RENDER projection the args plist, not the typed instance, and
+a replay may carry an older shape."
+  (let ((limit (if (%stated-p args "limit")
+                   (%positive-integer (%wire args "limit") "limit")
+                   max-limit)))
+    (when (> limit max-limit)
+      (refusal "limit must be less than or equal to ~d" max-limit))
+    limit))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Presentation
@@ -95,18 +102,18 @@ end."
       ;; which is the capturing group's own boundary.
       (subseq text head-end (1- tail-start)))))
 
-(defun %read-truncated-by-bytes-p (value input)
+(defun %read-truncated-by-bytes-p (value limit)
   "Whether VALUE's returned window was cut by the byte cap.
 
-True when fewer lines came back than the request allowed and the window does not
-reach EOF."
+True when fewer lines came back than LIMIT allowed and the window does not reach
+EOF."
   (let* ((lines (json-object-field value "lines"))
          (offset (json-object-field value "offset"))
          (total (json-object-field value "totalLines"))
          (end-line (if (plusp (length lines))
                        (json-object-field (aref lines (1- (length lines))) "number")
                        (max 0 (1- offset)))))
-    (and (< (length lines) (getf input :limit))
+    (and (< (length lines) limit)
          (< end-line total))))
 
 (defun %present-read-result (args result)
@@ -167,16 +174,6 @@ The window reflects the raw arguments, so an omitted limit keeps the title bare.
    "files.")
   "What the `read' tool's prompt section says, verbatim.")
 
-(defun %read-parameters (max-limit)
-  "The `read' parameter map, as the author value-schema DSL spells it."
-  (list "file_path" (list "type" "string" "required" t
-                          "description" "Path to read, resolved by the filesystem backend.")
-        "offset" (list "type" "number"
-                       "description" "1-based first line to return. Defaults to 1.")
-        "limit" (list "type" "number"
-                      "description" (format nil "Maximum number of lines to return. Defaults to ~d."
-                                            max-limit))))
-
 (defparameter +read-output-schema+
   (list "type" "object" "additionalProperties" nil
         "properties"
@@ -190,83 +187,100 @@ The window reflects the raw arguments, so an omitted limit keeps the title bare.
               "totalLines" (list "type" "integer" "required" t)))
   "The `read' output contract, as the author value-schema DSL spells it.")
 
+(define-tool read
+    (:name "read"
+     :description "Read a UTF-8 text file and return line-numbered content."
+     :slots ((ctx) (max-limit) (max-line-length) (max-bytes) (stream-min-size)))
+  ((file-path string :required t :wire "file_path"
+              :description "Path to read, resolved by the filesystem backend.")
+   (offset number
+           :description "1-based first line to return. Defaults to 1.")
+   (limit number
+          :description "Maximum number of lines to return. Defaults to the configured read limit."))
+  (let ((ctx (read-tool-ctx tool)))
+    (multiple-value-bind (file-path offset limit)
+        (read-request (read-args-file-path args)
+                      (read-args-offset args)
+                      (read-args-offset-present-p args)
+                      (read-args-limit args)
+                      (read-args-limit-present-p args)
+                      (read-tool-max-limit tool))
+      (let ((fs (cordis:context-get (cordis:context-root ctx) +fs-service-name+)))
+        (multiple-value-bind (target info)
+            (resolve-regular-read-target ctx exec file-path)
+          (let* ((size (fs-info-size info))
+                 (chunks (if (or (null size)
+                                 (>= size (read-tool-stream-min-size tool)))
+                             (file-system-stream-text fs target (getf exec :signal))
+                             (vector (file-system-read-text
+                                      fs target (getf exec :signal)))))
+                 (window (build-window
+                          chunks
+                          (list :offset offset
+                                :limit limit
+                                :max-line-length (read-tool-max-line-length tool)
+                                :max-bytes (read-tool-max-bytes tool))
+                          (fs-target-display-path target))))
+            (cordis:context-emit ctx 'fs/observed target
+                                 (list :kind :present
+                                       :version (fs-info-version info))
+                                 (%actor exec))
+            (list "path" (fs-target-display-path target)
+                  "offset" offset
+                  "lines" (getf window :lines)
+                  "totalLines" (getf window :total-lines))))))))
+
 (defun register-read-tool (ctx caps)
   "Register the `read' tool and its scope-aware system-prompt guidance.
 
 CAPS is the deployment's resolved read caps, a plist of `:limit',
-`:max-line-length', `:max-bytes', and `:stream-min-size'.  Answers the
-definition, which the plugin's fiber owns."
-  (let ((registry (cordis:context-get ctx +tool-runtime-service-name+))
-        (prompts (cordis:context-get ctx +system-prompt-service-name+))
-        (max-limit (getf caps :limit)))
-    (system-prompt-section
-     prompts ctx
-     (list :name +read-section-name+
-           :order (system-prompt-get-section-order prompts :tool-read)
-           :text (lambda (context)
-                   (if (null (tool-runtime-get registry "read" (getf context :scope)))
-                       ""
-                       +read-guidance+))))
-    (let ((tool
-            (define-tool
-             (list
-              :name "read"
-              :description "Read a UTF-8 text file and return line-numbered content."
-              :parameters (%read-parameters max-limit)
-              :output
-              (list
-               :schema +read-output-schema+
-               :render
-               (lambda (args value)
-                 (let* ((input (parse-read-args args max-limit))
-                        (lines (json-object-field value "lines"))
-                        (offset (json-object-field value "offset"))
-                        (total (json-object-field value "totalLines"))
-                        (outcome (list :offset offset :lines lines
-                                       :total-lines total))
-                        (truncated (%read-truncated-by-bytes-p value input)))
-                   (when truncated (setf (getf outcome :truncated-by-bytes) t))
-                   (vector (list :type :text
-                                 :text (format-read-output
-                                        (json-object-field value "path") outcome)))))
-               :presentation-meta
-               (lambda (args value)
-                 (declare (ignore args))
-                 (let ((lang (lang-from-path (json-object-field value "path"))))
-                   (append (list "path" (json-object-field value "path")
-                                 "offset" (json-object-field value "offset")
-                                 "lines" (json-object-field value "lines")
-                                 "totalLines" (json-object-field value "totalLines"))
-                           (when lang (list "lang" lang))))))
-              :is-concurrency-safe (lambda (args) (declare (ignore args)) t)
-              :execute (lambda (args exec)
-                         (let* ((input (parse-read-args args max-limit))
-                                (fs (cordis:context-get (cordis:context-root ctx) +fs-service-name+)))
-                           (multiple-value-bind (target info)
-                               (resolve-regular-read-target ctx exec (getf input :file-path))
-                             (let* ((size (fs-info-size info))
-                                    (chunks (if (or (null size)
-                                                    (>= size (getf caps :stream-min-size)))
-                                                (file-system-stream-text
-                                                 fs target (getf exec :signal))
-                                                (vector (file-system-read-text
-                                                         fs target (getf exec :signal)))))
-                                    (window (build-window
-                                             chunks
-                                             (list :offset (getf input :offset)
-                                                   :limit (getf input :limit)
-                                                   :max-line-length (getf caps :max-line-length)
-                                                   :max-bytes (getf caps :max-bytes))
-                                             (fs-target-display-path target))))
-                               (cordis:context-emit ctx 'fs/observed target
-                                                    (list :kind :present
-                                                          :version (fs-info-version info))
-                                                    (%actor exec))
-                               (list "path" (fs-target-display-path target)
-                                     "offset" (getf input :offset)
-                                     "lines" (getf window :lines)
-                                     "totalLines" (getf window :total-lines))))))
-              :present-result #'%present-read-result
-              :present-call #'%present-read-call))))
-      (tool-runtime-register registry ctx tool)
-      tool)))
+`:max-line-length', `:max-bytes', and `:stream-min-size'.  Answers the tool
+instance, which the plugin's fiber owns."
+  (destructuring-bind (&key limit max-line-length max-bytes stream-min-size) caps
+    (let ((registry (cordis:context-get ctx +tool-runtime-service-name+))
+          (prompts (cordis:context-get ctx +system-prompt-service-name+)))
+      (system-prompt-section
+       prompts ctx
+       (list :name +read-section-name+
+             :order (system-prompt-get-section-order prompts :tool-read)
+             :text (lambda (context)
+                     (if (null (tool-runtime-get registry "read" (getf context :scope)))
+                         ""
+                         +read-guidance+))))
+      (let ((tool (make-read-tool
+                   :ctx ctx
+                   :max-limit limit
+                   :max-line-length max-line-length
+                   :max-bytes max-bytes
+                   :stream-min-size stream-min-size
+                   :output
+                   (list
+                    :schema +read-output-schema+
+                    :render
+                    (lambda (args value)
+                      (let* ((lines (json-object-field value "lines"))
+                             (offset (json-object-field value "offset"))
+                             (total (json-object-field value "totalLines"))
+                             (outcome (list :offset offset :lines lines
+                                            :total-lines total))
+                             (truncated (%read-truncated-by-bytes-p
+                                         value (wire-read-limit args limit))))
+                        (when truncated (setf (getf outcome :truncated-by-bytes) t))
+                        (vector (list :type :text
+                                      :text (format-read-output
+                                             (json-object-field value "path")
+                                             outcome)))))
+                    :presentation-meta
+                    (lambda (args value)
+                      (declare (ignore args))
+                      (let ((lang (lang-from-path (json-object-field value "path"))))
+                        (append (list "path" (json-object-field value "path")
+                                      "offset" (json-object-field value "offset")
+                                      "lines" (json-object-field value "lines")
+                                      "totalLines" (json-object-field value "totalLines"))
+                                (when lang (list "lang" lang))))))
+                   :is-concurrency-safe (lambda (args) (declare (ignore args)) t)
+                   :present-result #'%present-read-result
+                   :present-call #'%present-read-call)))
+        (tool-runtime-register registry ctx (tool-definition-plist tool))
+        tool))))

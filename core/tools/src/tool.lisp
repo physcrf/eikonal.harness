@@ -265,7 +265,11 @@ JSON, `(ARRAY TYPE)', or `(ENUM VALUE ...)'; OPTIONS are `:required', `:default'
       ;; The legacy shape evaluates its plist, so the expansion is the old call.
       `(make-tool-definition ,first)
       (destructuring-bind (options parameters &body body) rest
-        (let* ((package (or (symbol-package first) *package*))
+        ;; The generated symbols belong to the package the tool is defined in,
+        ;; which is the compiling file's package -- not the package of the name
+        ;; symbol: a tool named READ or WRITE names a COMMON-LISP symbol, and
+        ;; interning READ-ARGS there would violate the package lock.
+        (let* ((package *package*)
                (tool-class (intern (format nil "~A-TOOL" (symbol-name first)) package))
                (args-class (intern (format nil "~A-ARGS" (symbol-name first)) package))
                (decoder (intern (format nil "DECODE-~A-ARGS" (symbol-name first)) package))

@@ -36,6 +36,7 @@
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
+                #:tool-definition-plist
                 #:tool-runtime-get
                 #:tool-runtime-register
                 #:tool-value->json)
@@ -160,7 +161,6 @@
    #:read-meta-from-meta
 
    ;; read.ts --- the `read' tool
-   #:parse-read-args
    #:register-read-tool
 
    ;; write.ts --- the `write' tool

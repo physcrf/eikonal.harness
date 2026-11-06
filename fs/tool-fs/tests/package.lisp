@@ -26,7 +26,6 @@
                 #:format-read-output
                 #:lang-from-path
                 #:read-meta-from-meta
-                #:parse-read-args
                 #:register-read-tool
                 #:parse-write-args
                 #:format-write-output

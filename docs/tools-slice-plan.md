@@ -1,6 +1,6 @@
 # 切片 1（tools）：typed tool / typed args / `define-tool` 宏
 
-> 状态：2026-11-06 建立；M0（协议）与 M1（`web_fetch`）已落地，M2 起未开工。对应
+> 状态：2026-11-06 建立；M0（协议）、M1（`web_fetch`）、M2（`read`）已落地，M3 起未开工。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 1，
 > 判据见 [`plist-boundary.md`](plist-boundary.md) §5，分类见
 > [`lisp-ification-inventory.md`](lisp-ification-inventory.md)。
@@ -21,8 +21,8 @@
   `source` 快照；`web/tool-web/src/fetch.lisp` 的 `fetch-value` / `fetch-body` 也已经是
   struct + `tool-value->json`。**值这一侧不用重做。**
 - 缺的是**参数这一侧**：M1 之前 `parse-fetch-args` 仍从 args plist 读
-  `(%field args “url”)`；`read` / `bash` 现在同样。schema 与 args 读取是两份手工保持一致的
-  真相。`web_fetch` 已在 M1 换成 typed args。
+  `(%field args “url”)`；`bash` 现在同样。schema 与 args 读取是两份手工保持一致的真相。
+  `web_fetch`（M1）与 `read`（M2）已换成 typed args。
 - 静态基线（`tools/check-plist-boundary.py`）：`core/tools/` **getf 258 / plist 136**。
   工具实现所在的 `web/`、`fs/`、`shell/` **不在棘轮前缀里**，所以本片要同时扩前缀（§6）。
 
@@ -147,13 +147,20 @@ definition-options（`:name` / `:description` / `:parameters` / `:execute` + 调
    `parse-fetch-args` 换成只收 URL 的 `check-fetch-url`，工具体只读
    `web-fetch-args-url` / `web-fetch-tool-runtime`；wire schema 用一条 `same` 锁定。
    工具套件 79 个用例 0 失败。
-3. **M2 `read`**：fs 工具参数最多，验证 `(integer 1 N)` / 可选字段 / presence。
+3. **M2 `read`**——已完成（2026-11-06）：typed args `file-path`（`:wire "file_path"`）、
+   `offset`、`limit`；`read-request` 返回 `(values path offset limit)` 并保留正整数 / 上限 /
+   非空路径校验；render 的 bytes-truncation 用 `wire-read-limit` 读 wire args（presentation
+   出口）。一处有意的 schema 文本变化：`limit` 描述不再内插配置值，改为
+   “Defaults to the configured read limit.”（数值仍由 `read-request` 校验）。
+   fs 套件 174 个用例 0 失败；棘轮 `fs/tool-fs/` 150/82 → 141/81。
+   附带修宏：生成符号按**编译期 `*package*`** intern；工具名 `read` 是 CL 符号，
+   按名字符号的包会去锁 `COMMON-LISP`。
 4. **M3 `bash`**：验证 `(enum …)` 与 `:default`，以及 `is-concurrency-safe` 的函数形式。
 5. 每个 M 一个 commit；提交信息附 `check-plist-boundary.py` 的表和 `core/tools` 两项数值。
 
 每个工具套件在自己的 M 之前加入棘轮，且**只加工具目录**（`web-fetch-http` 这类 KEEP
-provider 不进来）：`web/tool-web/` 已加，基线 13/13，M1 后实测 12/12；`fs/`、`shell/` 的工具
-目录在 M2/M3 前各加一行，初始值取该 M 开工前的实测值，之后只降不升。
+provider 不进来）：`web/tool-web/` 基线 13/13、实测 12/12；`fs/tool-fs/` 基线 150/82、
+M2 后 141/81。`shell/tool-bash/` 在 M3 前加一行，初始值取该 M 开工前的实测值，之后只降不升。
 
 ## 6. 出口（与 roadmap / plist-boundary 对齐）
 
