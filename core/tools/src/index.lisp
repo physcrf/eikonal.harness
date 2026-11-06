@@ -1640,20 +1640,22 @@ not this invoker, is the public extension point."
 The presentation fields are snapshotted and the successful value rides outside
 that snapshot, as upstream's spread does: a failure carries no value at all, and a
 success carries the one the body produced rather than a copy of it."
-  (let ((presentation (append (list :content (getf result :content))
-                              (when (%stated-p result :meta)
-                                (list :meta (getf result :meta)))
-                              (when (%stated-p result :additional-contexts)
-                                (list :additional-contexts (getf result :additional-contexts))))))
-    (if (getf result :is-error)
+  (let* ((result (tool-result-from-plist result))
+         (presentation (append (list :content (tool-result-content result))
+                               (when (tool-result-meta-present-p result)
+                                 (list :meta (tool-result-meta result)))
+                               (when (tool-result-additional-contexts-present-p result)
+                                 (list :additional-contexts
+                                       (tool-result-additional-contexts result))))))
+    (if (tool-result-is-error-p result)
         (%materialize-presentation (list* :is-error t
-                                         :error (getf result :error)
+                                         :error (tool-result-error result)
                                           presentation))
         (let ((detached (%materialize-presentation
                          (append (list :is-error nil) presentation
-                                 (when (eq t (getf result :concludes-turn))
+                                 (when (eq t (tool-result-concludes-turn-p result))
                                    (list :concludes-turn t))))))
-          (deep-freeze (%with-field detached :value (getf result :value)))))))
+          (deep-freeze (%with-field detached :value (tool-result-value result)))))))
 
 (defun create-success-result (registry exec tool candidate)
   "Snapshot, validate, render, and optionally project one successful body value."
@@ -1685,26 +1687,30 @@ success carries the one the body produced rather than a copy of it."
   "Normalize an around-dispatch wrapper's authored result through the output contract."
   (if (eq (gethash result (%canonical-results registry)) (getf exec :token))
       result
-      (if (getf result :is-error)
-          (mark-canonical registry exec
-                          (append (list :is-error t
-                                        :error (getf result :error)
-                                        :content (getf result :content))
-                                  (when (%stated-p result :meta)
-                                    (list :meta (getf result :meta)))
-                                  (when (%stated-p result :additional-contexts)
-                                    (list :additional-contexts (getf result :additional-contexts)))))
-          (let ((tool (resolve-execution registry (getf exec :name) (getf exec :agent)
-                                         (not (null (getf exec :parent)))
-                                         (getf exec :tool-set))))
-            (unless tool
-              (error (make-tool-not-found-error (getf exec :name))))
-            (let ((normalized (create-success-result registry exec tool (getf result :value))))
-              (mark-canonical registry exec
-                              (if (%stated-p result :additional-contexts)
-                                  (%with-field normalized :additional-contexts
-                                               (%contexts (getf result :additional-contexts)))
-                                  normalized)))))))
+      (let ((result (tool-result-from-plist result)))
+        (if (tool-result-is-error-p result)
+            (mark-canonical registry exec
+                            (append (list :is-error t
+                                          :error (tool-result-error result)
+                                          :content (tool-result-content result))
+                                    (when (tool-result-meta-present-p result)
+                                      (list :meta (tool-result-meta result)))
+                                    (when (tool-result-additional-contexts-present-p result)
+                                      (list :additional-contexts
+                                            (tool-result-additional-contexts result)))))
+            (let ((tool (resolve-execution registry (getf exec :name) (getf exec :agent)
+                                           (not (null (getf exec :parent)))
+                                           (getf exec :tool-set))))
+              (unless tool
+                (error (make-tool-not-found-error (getf exec :name))))
+              (let ((normalized (create-success-result registry exec tool
+                                                       (tool-result-value result))))
+                (mark-canonical registry exec
+                                (if (tool-result-additional-contexts-present-p result)
+                                    (%with-field normalized :additional-contexts
+                                                 (%contexts
+                                                  (tool-result-additional-contexts result)))
+                                    normalized))))))))
 
 (defun cancellation-result (registry exec prior)
   "The canonical cancellation outcome, selected by whether the body started."

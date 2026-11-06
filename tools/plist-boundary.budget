@@ -8,7 +8,7 @@ cordis/              6     2
 core/agent-loop/   152   109
 core/agent/         32    24
 core/session/      155    40
-core/tools/        238   133
+core/tools/        224   133
 llm/               905   401
 schemastery/        44     6
 session/          1811   239

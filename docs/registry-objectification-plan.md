@@ -23,7 +23,7 @@ struct；每换一块，`core/tools` 的 `getf` 只降不升，直到从 258 收
 | 块 | 内容 | 现在 | 出口 |
 |---|---|---|---|
 | **B1 内部 state** | `view` / fused signal / cancellation state / scheduler | ✅ 233 / 131 | 四项都有 struct，测试全绿 |
-| **B2 result 管线** | 工具返回的原始结果在 `prepare` 之后统一成 `tool-result`；`materialize-final-result`、`normalize-dispatch-result` 改吃对象 | 23 getf | result plist 只在工具边界出现一次 |
+| **B2 result 管线**——部分完成（2026-11-07） | `materialize-final-result`、`normalize-dispatch-result` 入口统一 `tool-result-from-plist`，内部只读 accessor；出口仍是 wire plist。剩 `apply-projected-content` / `post-execute` / `tools/result` 观察者路径 | 23 → 已降 14 | result plist 只在工具边界出现一次 |
 | **B3 execution context** | `exec` 换成 `execution` struct；工具 body/presenter 仍收 `execution-plist`（一个具名 codec） | 53 getf | registry 内部 0 处 `getf exec` |
 | **B4 入口/决策** | `input`、`parent`、`decision` 视收益再定；跨 seam 的不强求 | 16 + 12 + 12 | 能换的换，换不动的写进“允许的边界” |
 
@@ -51,6 +51,13 @@ B2/B3 都必须在 waterfall 处把对象转回 plist：`tools/execute`、`tools
   B2/B3 各自至少降 20，最后一行 ≤129。
 - 不新增“把 getf 藏进宏/函数”的写法；struct 的 accessor 必须是真的槽。
 - 公共 API 不变：`tool-runtime-get` 仍答 definition，`tool-runtime-execute` 默认仍答 plist。
+
+## 4.1 B2 进度（2026-11-07）
+
+- 已完成：`materialize-final-result` 与 `normalize-dispatch-result` 的入口对象化；
+  `core/tools` getf 238 → 224，预算同步收紧到 224/133。
+- 待做：`apply-projected-content`、`post-execute` waterfall 与 `finish-scheduled-execution`
+  之间的 result 仍是 plist；下一步让对象活过这段，再在 `tools/result` 观察者前编码。
 
 ## 5. 不做什么
 

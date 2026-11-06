@@ -45,3 +45,14 @@
   (let ((outcome (tool-outcome (list :content #() :is-error t :error (list :message "x")))))
     (is (eq :failed (getf outcome :status)))
     (is (equal "UNKNOWN" (getf outcome :code)))))
+
+(test materializes-a-typed-result-through-the-object-path
+  (let* ((result (make-tool-result
+                  :content (vector (list :type :text :text "ok"))
+                  :is-error nil
+                  :value "v"
+                  :value-present-p t))
+         (wire (eikonal.harness.core.tools::materialize-final-result result)))
+    (is (eq nil (getf wire :is-error)))
+    (is (equal "v" (getf wire :value)))
+    (is (equal "ok" (getf (aref (getf wire :content) 0) :text)))))
