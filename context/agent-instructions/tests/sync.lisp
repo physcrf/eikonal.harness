@@ -129,6 +129,6 @@
   ;; The original checks that the module keeps `name'/`Config'/`apply' for the
   ;; Loader; here the plugin is a named function with its schema and no stray
   ;; second entry point.
-  (is (fboundp 'eikonal.harness.context.agent-instructions:agent-instructions))
+  (is (not (null (find-class 'eikonal.harness.context.agent-instructions:agent-instructions nil))))
   (is (typep (symbol-value 'eikonal.harness.context.agent-instructions:+config-schema+)
              'schemastery:schema)))

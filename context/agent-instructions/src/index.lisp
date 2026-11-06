@@ -324,15 +324,16 @@ AGENTS is the agent registry, which owns turn state (0.2.1-rc.3)."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin agent-instructions
-    (:inject (list +session-projections-service-name+ +agents-service-name+)
-     :config #'validate-config)
-    (ctx config)
-  "Load the workspace instruction loader.
+(cordis:defplugin-class agent-instructions () ()
+  :inject (list +session-projections-service-name+ +agents-service-name+)
+  :config #'validate-config)
 
-CTX is the Cordis context that owns the registrations, and CONFIG the deployment
-configuration, already validated and defaulted by the schema."
-  (let* ((resolved (resolve-config config))
+(defmethod cordis:activate ((plugin agent-instructions) scope)
+  "Load the workspace instruction loader."
+  (declare (ignore scope))
+  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
+         (config (cordis:lifecycle-plugin-config plugin))
+         (resolved (resolve-config config))
          (projections (cordis:context-get ctx +session-projections-service-name+))
          (agents (cordis:context-get ctx +agents-service-name+))
          (instruction-versions (instruction-version-cache))
