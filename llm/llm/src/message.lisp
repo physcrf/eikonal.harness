@@ -54,7 +54,7 @@
    "The stable identity MESSAGE carries across every representation boundary."))
 
 (defmethod message-id (message)
-  (getf message :id))
+  (json-object-field message :id))
 
 (defgeneric message-role (message)
   (:documentation
@@ -64,19 +64,19 @@ One of :USER, :SYSTEM, :ASSISTANT, :DEVELOPER for a tool-update carrier, or — 
 native V4 transcript — :TOOL for the first-class answer to one tool call."))
 
 (defmethod message-role (message)
-  (getf message :role))
+  (json-object-field message :role))
 
 (defgeneric message-content (message)
   (:documentation "The exact model-facing blocks MESSAGE carries."))
 
 (defmethod message-content (message)
-  (getf message :content))
+  (json-object-field message :content))
 
 (defgeneric message-source (message)
   (:documentation "The producer attribution MESSAGE carries."))
 
 (defmethod message-source (message)
-  (getf message :source))
+  (json-object-field message :source))
 
 (defun message-source-kind (source)
   "Who produced SOURCE's message, :USER, :PLUGIN, :MODEL, or :TOOL."

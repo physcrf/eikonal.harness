@@ -15,6 +15,8 @@
 
 (defpackage #:eikonal.harness.llm.llm
   (:use #:cl)
+  (:import-from #:eikonal.harness.util.json
+                #:json-object-field)
   (:export
    ;; a message and its source
    #:message-id

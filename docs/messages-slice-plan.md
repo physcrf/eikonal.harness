@@ -1,7 +1,8 @@
 # 切片 3（messages）：typed message / provider codec
 
-> 状态：2026-11-06 建立；M0 协议、M1 DeepSeek 入口、M2a 生产调用点、M2c 流式 chunk、
-> M2b 第一步（对象构造器 + assistant 路径）已落地；默认 create-* 仍是 plist。对应
+> 状态：**完成（2026-11-07）**。M0 协议、M1 DeepSeek 入口、M2a 生产调用点、
+> M2b 构造器对象化、M2c 流式 chunk 全部落地；五个 create-* 都答 typed message，
+> `create-message` / `create-tool-message` 保留为 wire 内部构造器。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 3；
 > 数值出口见 [`plist-boundary.md`](plist-boundary.md) §5。
 > 消息 payload 的类型化是切片 2 events 之后的第一步；工具值与事件信封已经在 M0–M3/E0–E3 完成。
@@ -15,8 +16,10 @@
 
 - 形状：`(:id "uuid" :role :user :content (BLOCK…) :source SOURCE)`；`:tool` 另有
   `:tool-call-id` 和可选 `:is-error`（`message.lisp` 文件头有完整词表）。
-- 构造器：`create-user-message` / `create-assistant-message` / `create-system-message` /
-  `create-developer-message` / `create-tool-result-message`，全部返回 plist 并做 detachment。
+- 构造器（已完成）：`create-user-message` / `create-assistant-message` /
+  `create-system-message` / `create-developer-message` /
+  `create-tool-result-message` 全部返回 typed message；detachment 仍由
+  `create-message` / `create-tool-message` 的 wire 步骤完成。
 - 读取：`message-id/role/content/source` 等 `defun` + `getf`；直接 `getf message` 的调用点
   在 llm / agent-loop 约 37 处。
 - provider：DeepSeek 的 `chat-*` 与 `messages-*` 两套 adapter 自己把 message plist 编成
@@ -127,7 +130,8 @@ M1 与 M2 不同时做：M1 改 provider 边界，M2 改全仓调用点，混在
 - `decode-message`/`encode-message` 对全量 5 种 role 逐字节往返；未知 role 原样保留。
 - DeepSeek `chat-*` 与 `messages-*` 两套 suite 全绿，请求/响应 wire 快照不变。
 - `llm/` 的 getf 在 M2 后才允许下降；plist 预算只按出口例外上调一次（M0 的 codec）。
-- M2 完成后 `grep '(getf message'` 在 llm / agent-loop 为 0。
+- M2 完成后 `grep '(getf message'` 在 llm / agent-loop / agent 为 0 ✅
+  （message.lisp 的 plist 默认方法改用 `json-object-field`）。
 
 ## 6. 不做什么
 
