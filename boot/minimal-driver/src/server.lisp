@@ -71,7 +71,7 @@ CONFIG's :PORT of 0 asks the host for an ephemeral port, which the server report
 back through SERVER-PORT."
   (let* ((socket (make-instance 'sb-bsd-sockets:inet-socket
                                 :type :stream :protocol :tcp))
-         (port (getf config :port)))
+         (port (minimal-config-port (ensure-minimal-config config))))
     ;; No SO_REUSEADDR: the default port is 0, so every bind picks a fresh
     ;; ephemeral port and there is no TIME_WAIT address to reclaim.
     (sb-bsd-sockets:socket-bind socket (sb-bsd-sockets:make-inet-address "127.0.0.1")

@@ -80,6 +80,8 @@
   （workspace/port/provider/model/api-key-env/base-url/system-prompt/
   context-window/protocol/disable-tools），tree 全走 accessor；出口仍是 wire
   plist，minimal-driver 66 checks 0/0。
+  第十个（host 侧）：`boot/minimal-driver` 的 socket 端口与 REPL banner 读同一
+  `minimal-config` accessor；minimal-driver 66 checks 0/0。
   settings 247 checks 0/0。
   棘轮收紧（2026-11-07）：core/tools 238/133、web/tool-web 12/12、
   fs/tool-fs 141/81、core/session 155/40、llm 905/401、core/agent-loop 152/109

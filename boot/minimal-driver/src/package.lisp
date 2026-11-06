@@ -19,7 +19,12 @@
                 #:boot-tree
                 #:dispose-tree
                 #:minimal-driver-error
-                #:driver-config-error)
+                #:driver-config-error
+                #:ensure-minimal-config
+                #:minimal-config-workspace
+                #:minimal-config-port
+                #:minimal-config-provider
+                #:minimal-config-model)
   (:import-from #:eikonal.harness.boot.turn
                 #:create-agent
                 #:run-turn

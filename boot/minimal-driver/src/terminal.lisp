@@ -137,12 +137,13 @@ Answers `:EXIT' or `:EOF', and disposes the deployment on either."
 
 (defun %print-banner (driver)
   "Print where DRIVER points and how to leave it, to DRIVER's output."
-  (let ((config (getf driver :config))
-        (output (getf driver :output)))
+  (let* ((config (getf driver :config))
+         (view (ensure-minimal-config config))
+         (output (getf driver :output)))
     (format output "~&minimal driver, interactive: workspace ~a, model ~a/~a.~%~
                       ~&Type a prompt and press return; ~a or end of input leaves.~%"
-            (getf config :workspace)
-            (getf config :provider)
-            (getf config :model)
+            (minimal-config-workspace view)
+            (minimal-config-provider view)
+            (minimal-config-model view)
             +repl-exit-command+)
     (force-output output)))
