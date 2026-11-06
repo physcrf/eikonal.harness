@@ -1,0 +1,15 @@
+# tools/plist-boundary.budget --- 迁移切片的 plist 棘轮预算
+#
+# 每行：路径前缀  当前 getf 数  当前 plist 构造数
+# 只允许下降；--update 只在确实删掉了 plist 之后才用。
+
+boot/              319   204
+cordis/              6     2
+core/agent-loop/   198   113
+core/agent/         32    24
+core/session/      169    36
+core/tools/        258   136
+llm/               950   395
+schemastery/        44     6
+session/          1811   239
+settings/           43    17
