@@ -57,6 +57,12 @@ def main() -> int:
                 line = path.read_text(encoding="utf-8", errors="replace")[: match.start()].count("\n") + 1
                 failures.append(f"{path.relative_to(ROOT)}:{line}: (getf message ...) in a typed-message tree")
 
+    capability = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "check-capability-manifest.py")],
+        cwd=ROOT, capture_output=True, text=True)
+    if capability.returncode != 0:
+        failures.append(f"check-capability-manifest.py failed:\n{capability.stdout}{capability.stderr}")
+
     for script in ("tools/check-plugin-systems.py", "tools/check-plist-boundary.py"):
         proc = subprocess.run([sys.executable, str(ROOT / script), "--strict"]
                               if script.endswith("check-plugin-systems.py")

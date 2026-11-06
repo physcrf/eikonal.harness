@@ -45,6 +45,17 @@
     (is (equal "Error: unknown tool \"mine\"" (ran ctx "mine" :agent other)))
     (is (equal "Error: unknown tool \"mine\"" (ran ctx "mine")))))
 
+(test all-schemas-span-the-global-and-scoped-layers
+  (let* ((ctx (mounted))
+         (key (agent-key "a"))
+         (scope (mint-scope ctx key)))
+    (registered ctx (string-tool "shared"))
+    (tool-runtime-register (registry-of ctx) (scope-ctx scope) (string-tool "mine"))
+    (let ((names (map 'list (lambda (schema) (getf schema :name))
+                      (tool-runtime-all-schemas (registry-of ctx)))))
+      (is (member "shared" names :test #'equal))
+      (is (member "mine" names :test #'equal)))))
+
 (test a-scoped-tool-shadows-a-global-of-the-same-name-in-either-order
   (let* ((ctx (mounted))
          (key (agent-key "a"))

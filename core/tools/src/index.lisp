@@ -1363,6 +1363,35 @@ one assembly's mutations from reaching the next one's."
               (when (%field definition "defer-loading")
                 (list :defer-loading t))))))
 
+(defun tool-runtime-all-definitions (registry)
+  "Every tool definition registered anywhere in REGISTRY, deduplicated by name.
+
+The registry's global layer is visited first, then each scope overlays; a name
+first seen globally keeps that definition.  This is the inspection view an
+exporter needs — ordinary execution still resolves one scope's chain."
+  (let ((seen (make-hash-table :test #'equal))
+        (definitions '()))
+    (flet ((collect (layer)
+             (dolist (cell (named-entries-entries (%tool-layer-tools layer)))
+               (unless (gethash (car cell) seen)
+                 (setf (gethash (car cell) seen) t)
+                 (push (cdr cell) definitions)))))
+      (let ((layers (%layers registry)))
+        (collect (scoped-layers-global layers))
+        (maphash (lambda (scope layer)
+                   (declare (ignore scope))
+                   (collect layer))
+                 (scoped-layers-scoped layers))))
+    (nreverse definitions)))
+
+(defun tool-runtime-all-schemas (registry)
+  "One model-facing schema per tool registered anywhere in REGISTRY.
+
+Answers a vector in registration order; see TOOL-RUNTIME-ALL-DEFINITIONS for the
+deduplication rule."
+  (map 'vector (lambda (definition) (schema-of definition t))
+       (tool-runtime-all-definitions registry)))
+
 (defun tool-runtime-schemas (registry &optional scope tool-set)
   "One deep-cloned model-facing schema per visible tool, in view order.
 

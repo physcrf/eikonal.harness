@@ -84,6 +84,10 @@
   `minimal-config` accessor；minimal-driver 66 checks 0/0。
   第十一个（读取侧）：`boot/turn` 的 preset route 回退读 `json-object-field`
   （provider/model），turn 30 checks 0/0。
+- **C3 跨仓输入**：`tools/export-capabilities.lisp` 从标准树导出全部 21 个工具的
+  name/description/parameters 到 `docs/capabilities.sexp`；
+  `tools/check-capability-manifest.py` 校验计数、唯一性与成员，并已接入
+  `check-lispification-stage.py`。
   settings 247 checks 0/0。
   棘轮收紧（2026-11-07）：core/tools 238/133、web/tool-web 12/12、
   fs/tool-fs 141/81、core/session 155/40、llm 905/401、core/agent-loop 152/109

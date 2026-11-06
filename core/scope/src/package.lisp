@@ -30,7 +30,8 @@
    #:anonymous-entries-append #:anonymous-entries-values
    #:anonymous-entries-empty-p
    #:scoped-layers #:make-scoped-layers
-   #:scoped-layers-global #:scoped-layers-peek #:scoped-layers-chain-layers
+   #:scoped-layers-global #:scoped-layers-scoped
+   #:scoped-layers-peek #:scoped-layers-chain-layers
    #:scoped-layers-merge #:scoped-layers-effect
    ;; refusals this module authors itself
    #:scope-error #:scope-error-code

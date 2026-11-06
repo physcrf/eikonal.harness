@@ -60,6 +60,7 @@
                 #:anonymous-entries-empty-p
                 #:make-scoped-layers
                 #:scoped-layers-global
+                #:scoped-layers-scoped
                 #:scoped-layers-peek
                 #:scoped-layers-chain-layers
                 #:scoped-layers-effect)
@@ -314,6 +315,8 @@
    #:resolved-tool-set-p
    #:resolved-tool-set-view
    #:resolved-tool-set-dispose
+   #:tool-runtime-all-definitions
+   #:tool-runtime-all-schemas
    #:tool-runtime-schemas
    #:tool-runtime-execution-mode
    #:tool-runtime-recovery-policy
