@@ -985,7 +985,8 @@ answer two"
     (is (same (plugin-spec-inject spec)
               (list +tool-runtime-service-name+ +web-service-name+
                     +system-prompt-service-name+)))
-    (is (functionp (plugin-spec-callback spec)))
+    (is (or (functionp (plugin-spec-callback spec))
+            (typep (plugin-spec-callback spec) 'class)))
     (is (equal "tool-web" +tool-web-name+))))
 
 (test executes-web-fetch-forwarding-the-url-and-the-abort-signal-to-the-seam

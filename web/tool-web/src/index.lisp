@@ -137,10 +137,15 @@ definition, so the tool-call timeout policy can enforce it."
       (apply-web-fetch-tool ctx fetch-timeout-ms fetch-max-output-chars))
     nil))
 
-(cordis:defplugin tool-web (:inject +tool-web-inject+ :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class tool-web () ()
+  :inject +tool-web-inject+
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin tool-web) scope)
   "Register the model-facing web tools and their prompt guidance.
 
 The inject list makes activation conditional on the three services the tools
 read, and the config schema states the shape a deployment supplies."
-  (apply-tool-web ctx config))
+  (declare (ignore scope))
+  (apply-tool-web (cordis:lifecycle-plugin-ctx plugin)
+                  (cordis:lifecycle-plugin-config plugin)))
