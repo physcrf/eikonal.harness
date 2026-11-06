@@ -67,9 +67,12 @@ launched in, and the managed store is not involved here."
      (make-exa-search-provider :options options))
     nil))
 
-(cordis:defplugin web-search-exa
-    (:inject (list +web-service-name+)
-     :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class web-search-exa () ()
+  :inject (list +web-service-name+)
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin web-search-exa) scope)
   "Load the Exa search provider row: register one search backend with `web'."
-  (register-exa-provider ctx config))
+  (declare (ignore scope))
+  (register-exa-provider (cordis:lifecycle-plugin-ctx plugin)
+                         (cordis:lifecycle-plugin-config plugin)))

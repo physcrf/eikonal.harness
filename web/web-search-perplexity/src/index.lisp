@@ -60,9 +60,12 @@ launched in, and the managed store is not involved here."
      (make-perplexity-search-provider :options options))
     nil))
 
-(cordis:defplugin web-search-perplexity
-    (:inject (list +web-service-name+)
-     :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class web-search-perplexity () ()
+  :inject (list +web-service-name+)
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin web-search-perplexity) scope)
   "Load the Perplexity search provider row: register one search backend with `web'."
-  (register-perplexity-provider ctx config))
+  (declare (ignore scope))
+  (register-perplexity-provider (cordis:lifecycle-plugin-ctx plugin)
+                                (cordis:lifecycle-plugin-config plugin)))
