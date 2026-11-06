@@ -35,7 +35,9 @@
   第五个：**`timeout-policy`**（tool-runtime inject，无配置）迁移，
   timeout 25 checks 0/0。
   第六个：**`session-checkpoint-policy`**（四服务 inject）迁移，
-  checkpoint 25 checks 0/0。V4 进度 **6 / 53 plugin**。
+  checkpoint 25 checks 0/0。
+  第七个：**`fs-observation-policy`**（四事件监听 + gate）迁移，
+  observation 47 checks 0/0。V4 进度 **7 / 53 plugin**。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。

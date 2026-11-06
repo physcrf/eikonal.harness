@@ -153,15 +153,17 @@ tool call unable to satisfy the prior-observation policy."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin fs-observation-policy () (ctx config)
+(cordis:defplugin-class fs-observation-policy () ())
+
+(defmethod cordis:activate ((plugin fs-observation-policy) scope)
   "Register the four `fs/*` listeners over one gate per load.
 
-CONFIG is unused: this plugin reads no configuration and injects no service,
-because it operates only on its own state.  The event names are written here
-rather than imported, which the port's event bus supports: a listener is keyed by
-the name's printed form, so this reaches the same list EIKONAL.HARNESS.FS.FS documents."
-  (declare (ignore config))
-  (let ((gate (make-observed-state-gate)))
+This plugin reads no configuration and injects no service, because it operates
+only on its own state.  The event names are written here rather than imported: a
+listener is keyed by the name's printed form."
+  (declare (ignore scope))
+  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
+         (gate (make-observed-state-gate)))
     (cordis:context-effect
      ctx
      (lambda ()
