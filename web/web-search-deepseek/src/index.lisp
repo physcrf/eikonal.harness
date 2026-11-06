@@ -140,25 +140,25 @@ scope, which answers NIL rather than raising the way the required form does."
 Environment fallbacks stay here rather than in the provider: every value it
 reads is already fully defaulted.  The literal key is omitted when empty, so a
 blank never masks a resolvable credential."
-  (let* ((api-key-env (credential-ref (or (getf config :api-key-env)
+  (let* ((api-key-env (credential-ref (or (json-object-field config :api-key-env)
                                           +default-api-key-env+)))
-         (literal (%nonempty-string (getf config :api-key)))
+         (literal (%nonempty-string (json-object-field config :api-key)))
          (environment (launch-environment-of ctx)))
     (list :api-key literal
           :resolve-api-key (lambda ()
                              (%resolve-credential ctx api-key-env environment))
           :api-key-env api-key-env
-          :base-url (or (getf config :base-url)
+          :base-url (or (json-object-field config :base-url)
                         (let ((entry (launch-environment-get environment
                                                               +search-base-url-env+)))
                           (and entry (launch-environment-entry-value entry)))
                         +deepseek-default-base-url+)
-          :model (or (getf config :model) +deepseek-default-model+)
-          :api-version (or (getf config :api-version) +deepseek-default-api-version+)
-          :max-tokens (or (getf config :max-tokens) +deepseek-default-max-tokens+)
-          :max-uses (or (getf config :max-uses) +deepseek-default-max-uses+)
+          :model (or (json-object-field config :model) +deepseek-default-model+)
+          :api-version (or (json-object-field config :api-version) +deepseek-default-api-version+)
+          :max-tokens (or (json-object-field config :max-tokens) +deepseek-default-max-tokens+)
+          :max-uses (or (json-object-field config :max-uses) +deepseek-default-max-uses+)
           :record-request (lambda (request) (%record-request ctx request))
-          :fetch (getf config :fetch))))
+          :fetch (json-object-field config :fetch))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The plugin

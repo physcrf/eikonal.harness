@@ -268,17 +268,17 @@ platform's `fetch'."
 
 (defun %transport (options)
   "The transport OPTIONS names, or the seam's own when it states none."
-  (or (getf options :fetch) #'http-request))
+  (or (json-object-field options :fetch) #'http-request))
 
 (defmethod web-search-provider-available-p ((provider deepseek-search-provider))
   "Whether the provider is usable right now: a key source, a parseable endpoint,
 and the two positive request limits."
   (let ((options (funcall (%resolve-options provider))))
-    (and (or (plusp (length (or (getf options :api-key) "")))
-             (getf options :resolve-api-key))
-         (%parseable-url-p (getf options :base-url))
-         (%positive-integer-p (getf options :max-tokens))
-         (%positive-integer-p (getf options :max-uses)))))
+    (and (or (plusp (length (or (json-object-field options :api-key) "")))
+             (json-object-field options :resolve-api-key))
+         (%parseable-url-p (json-object-field options :base-url))
+         (%positive-integer-p (json-object-field options :max-tokens))
+         (%positive-integer-p (json-object-field options :max-uses)))))
 
 (defun %resolve-api-key (options signal)
   "Resolve one operation's credential, without retaining it anywhere.
@@ -286,10 +286,10 @@ and the two positive request limits."
 OPTIONS is the caller's snapshot, so the key and the endpoint it is sent to come
 from one section."
   (%check-aborted signal)
-  (let ((literal (getf options :api-key)))
+  (let ((literal (json-object-field options :api-key)))
     (when (and literal (plusp (length literal)))
       (return-from %resolve-api-key literal)))
-  (let* ((resolver (getf options :resolve-api-key))
+  (let* ((resolver (json-object-field options :resolve-api-key))
          (resolved (handler-case (and resolver (funcall resolver))
                      (error (condition)
                        (error 'web-error
@@ -304,7 +304,7 @@ from one section."
     (%check-aborted signal)
     (when (%nonempty-string resolved)
       (return-from %resolve-api-key resolved)))
-  (let ((ref (or (getf options :api-key-env) +default-api-key-env+)))
+  (let ((ref (or (json-object-field options :api-key-env) +default-api-key-env+)))
     (error 'web-error
            :message (format nil
                             (concatenate 'string
@@ -320,8 +320,8 @@ from one section."
 
 A wire plist whose keys are the field names verbatim, so JSON-STRINGIFY writes
 `max_tokens' and `max_uses' as the provider spells them."
-  (list "model" (getf options :model)
-        "max_tokens" (getf options :max-tokens)
+  (list "model" (json-object-field options :model)
+        "max_tokens" (json-object-field options :max-tokens)
         "messages" (vector
                     (list "role" "user"
                           "content" (vector
@@ -332,7 +332,7 @@ A wire plist whose keys are the field names verbatim, so JSON-STRINGIFY writes
         "tools" (vector
                  (list "type" "web_search_20250305"
                        "name" "web_search"
-                       "max_uses" (getf options :max-uses)))))
+                       "max_uses" (json-object-field options :max-uses)))))
 
 (defun %error-detail (parsed)
   "The provider's own explanation of an HTTP error body, or NIL.
@@ -381,14 +381,14 @@ an unprocessable body."
   (let* ((options (funcall (%resolve-options provider)))
          (api-key (%resolve-api-key options signal)))
     (%check-aborted signal)
-    (let* ((endpoint (concatenate 'string (getf options :base-url) +messages-suffix+))
+    (let* ((endpoint (concatenate 'string (json-object-field options :base-url) +messages-suffix+))
            (body (%request-body options request))
-           (record (getf options :record-request)))
+           (record (json-object-field options :record-request)))
       ;; A throw here prevents dispatch, so model-visible auxiliary input cannot
       ;; escape logging.
       (when record
         (funcall record (list "endpoint" endpoint
-                              "apiVersion" (getf options :api-version)
+                              "apiVersion" (json-object-field options :api-version)
                               "body" body)))
       (%check-aborted signal)
       (let ((response
@@ -405,7 +405,7 @@ an unprocessable body."
                                                 "authorization"
                                                 (concatenate 'string "Bearer " api-key)
                                                 "anthropic-version"
-                                                (getf options :api-version)
+                                                (json-object-field options :api-version)
                                                 "content-type" "application/json"
                                                 "accept" "application/json"
                                                 "user-agent" +user-agent+)
@@ -419,7 +419,7 @@ an unprocessable body."
                    (format nil "DeepSeek search request failed: ~a" condition)
                    condition)))))
         (%check-aborted signal)
-        (let ((status (getf response :status)))
+        (let ((status (json-object-field response :status)))
           (if (and (integerp status) (<= 200 status) (< status 300))
-              (%read-success endpoint (getf response :body))
-              (%signal-http-error endpoint status (getf response :body))))))))
+              (%read-success endpoint (json-object-field response :body))
+              (%signal-http-error endpoint status (json-object-field response :body))))))))

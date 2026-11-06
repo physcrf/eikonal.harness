@@ -70,6 +70,8 @@
   AGENT-LOOP-CONFIG 仍答 wire plist；agent-loop 2451 checks 0/0。
   第六个（读取侧）：`llm/llm-deepseek` 的 config 读取全部改走
   `json-object-field`（35 处 getf → 0），deepseek 622 checks 0/0。
+  第七个（读取侧）：`web/web-search-deepseek` 的 options/config/response 读取
+  全部改走 `json-object-field`（27 处 → 0），web-search 92 checks 0/0。
   settings 247 checks 0/0。
 - **C2 settings 消费者**：`boot`/`plugin` 读配置改 accessor；出口仍是 JSON。
 - **C3 outcome 投影**——已完成（2026-11-07）：新增 `core/tools/src/outcome.lisp` 的
