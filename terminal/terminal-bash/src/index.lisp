@@ -270,17 +270,19 @@ stand-in, which is how the original's constructor argument is spelled here."))
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin terminal-bash
-    (:inject (list +terminals-service-name+
-                   +sandbox-policy-service-name+
-                   +session-projections-service-name+
-                   +subprocess-service-name+)
-     :config #'check-config)
-    (ctx config)
+(cordis:defplugin-class terminal-bash () ()
+  :inject (list +terminals-service-name+
+                +sandbox-policy-service-name+
+                +session-projections-service-name+
+                +subprocess-service-name+)
+  :config #'check-config)
+
+(defmethod cordis:activate ((plugin terminal-bash) scope)
   ;; The configuration is resolved before the bounds are asserted, so the dialect
-  ;; defaults are part of what gets validated — the original's own order, and the
-  ;; reason its `validateConfig' sees a resolved shape.
-  (let ((resolved (resolve-config config)))
+  ;; defaults are part of what gets validated — the original's own order.
+  (declare (ignore scope))
+  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
+         (resolved (resolve-config (cordis:lifecycle-plugin-config plugin))))
     (validate-config resolved)
     (terminal-register-backend
      (cordis:context-get ctx +terminals-service-name+)
