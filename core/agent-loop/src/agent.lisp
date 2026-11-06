@@ -131,6 +131,47 @@ different kind is a different phase object, committed through SET-PHASE.  TURN,
 STEP, SIGNAL, and WAKE-REQUESTED are the running phase's mutable state, which the
 original mutates in place on its Phase object."))
 
+(defclass turn ()
+  ((number :initarg :number :reader turn-number)
+   (reason :initarg :reason :initform nil :accessor turn-reason))
+  (:documentation
+   "One turn: its 1-based number and, once it ends, its reason plist."))
+
+(defclass agent-step ()
+  ((turn :initarg :turn :reader step-turn)
+   (number :initarg :number :reader step-number)
+   (reason :initarg :reason :initform nil :accessor step-reason))
+  (:documentation
+   "One step inside TURN: its 1-based number and, once it ends, its end reason."))
+
+(defun make-turn (&rest initargs)
+  "Build one TURN from INITARGS."
+  (apply #'make-instance 'turn initargs))
+
+(defun make-step (&rest initargs)
+  "Build one STEP from INITARGS."
+  (apply #'make-instance 'agent-step initargs))
+
+(defmethod print-object ((turn turn) stream)
+  "Print TURN as its number."
+  (print-unreadable-object (turn stream :type t)
+    (format stream "~a" (turn-number turn))))
+
+(defmethod print-object ((step agent-step) stream)
+  "Print STEP as its turn and step number."
+  (print-unreadable-object (step stream :type t)
+    (format stream "~a.~a" (turn-number (step-turn step)) (step-number step))))
+
+(defun phase-turn-number (phase)
+  "The number of PHASE's current turn, or 0 when none was opened."
+  (let ((turn (phase-turn phase)))
+    (if turn (turn-number turn) 0)))
+
+(defun phase-step-number (phase)
+  "The number of PHASE's current step, or 0 when none was opened."
+  (let ((step (phase-step phase)))
+    (if step (step-number step) 0)))
+
 (defun make-agent-phase (&rest initargs)
   "Build one AGENT-PHASE from INITARGS.
 
@@ -143,12 +184,12 @@ structural type."
   "Print PHASE as its kind and the turn/step position it holds."
   (print-unreadable-object (phase stream :type t)
     (format stream "~(~a~)~@[ turn=~a~]~@[ step=~a~]"
-            (phase-kind phase) (phase-turn phase) (phase-step phase))))
+            (phase-kind phase) (phase-turn-number phase) (phase-step-number phase))))
 
 (defmethod describe-object ((phase agent-phase) stream)
   "Describe PHASE's kind and the fields a running phase carries."
   (format stream "~&~a~%  kind: ~(~a~)~%  turn: ~a~%  step: ~a~%  last turn: ~a~%  wake: ~a~%"
-          phase (phase-kind phase) (phase-turn phase) (phase-step phase)
+          phase (phase-kind phase) (phase-turn-number phase) (phase-step-number phase)
           (phase-last-turn phase) (phase-wake-requested phase)))
 
 (defclass react-loop-agent (agent)
@@ -354,8 +395,8 @@ inbox insertion."
                                           eikonal.harness.core.agent:+agents-service-name+)))
           (%set-phase agent (make-agent-phase :kind :running
                                   :signal (make-abort-signal)
-                                  :turn (phase-last-turn phase)
-                                  :step 0
+                                  :turn (make-turn :number (phase-last-turn phase))
+                                  :step nil
                                   :wake-requested nil))
           (agent-registry-with-initiator agents agent (lambda () (%kick agent))))
         (let ((reason (abort-signal-reason (phase-signal phase))))
@@ -369,8 +410,8 @@ inbox insertion."
   (let* ((phase (%agent-phase agent))
          (running (eq (phase-kind phase) :running)))
     (agent-dispatch-emit (%agent-dispatch agent) :agent/error
-                         (list :turn (if running (phase-turn phase) (phase-last-turn phase))
-                               :step (if running (phase-step phase) 0)
+                         (list :turn (if running (phase-turn-number phase) (phase-last-turn phase))
+                               :step (if running (phase-step-number phase) 0)
                                :error error))
     (if (typep error 'condition)
         (error error)
@@ -387,7 +428,8 @@ inbox insertion."
       (when (eq (phase-kind phase) :running)
         (let ((turn (phase-turn phase))
               (wake (phase-wake-requested phase)))
-          (%set-phase agent (make-agent-phase :kind :idle :last-turn turn))
+          (%set-phase agent (make-agent-phase :kind :idle
+                                             :last-turn (phase-turn-number phase)))
           (when (and wake (inbox-has-pending-p (agent-inbox agent)))
             (%wake-driver agent))))))
   nil)
@@ -480,14 +522,15 @@ condition result must not revive a registration the step already approved."
          (signal (phase-signal phase))
          (session (agent-session agent)))
     (%throw-if-aborted signal)
-    (let ((turn (1+ (phase-turn phase))))
-      (handler-case (session-append session :turn/start (list :turn turn))
+    (let ((turn (make-turn :number (1+ (phase-turn-number phase)))))
+      (handler-case (session-append session :turn/start
+                                    (list :turn (turn-number turn)))
         (error (condition) (%throw-error agent condition)))
       ;; The durable `turn/start' row is for replay; this notification is for
       ;; plugins that only want a live turn boundary.  A listener failure is
       ;; contained (no error bucket), so it cannot change the turn.
       (agent-dispatch-emit (%agent-dispatch agent) :agent/turn-start
-                           (list :agent agent :turn turn :signal signal))
+                           (list :agent agent :turn (turn-number turn) :signal signal))
       (setf (phase-turn phase) turn)
       (let ((turn-ends nil)
             (target :next-turn))
@@ -506,8 +549,11 @@ condition result must not revive a registration the step already approved."
             (handler-case
                 (loop
                   (%throw-if-aborted signal)
-                  (let* ((step (1+ (phase-step phase)))
-                         (decision (%pre-step agent target turn step)))
+                  (let* ((step (make-step :turn turn
+                                          :number (1+ (phase-step-number phase))))
+                         (decision (%pre-step agent target
+                                              (turn-number turn)
+                                              (step-number step))))
                     (when (eq (getf decision :kind) :reject)
                       (setf turn-ends (list :kind :blocked))
                       (funcall turn-exit nil))
@@ -517,29 +563,36 @@ condition result must not revive a registration the step already approved."
                     ;; A removed waking message, or an enter decision rewritten
                     ;; to empty, still owns the initial turn boundary but spends
                     ;; no model call.
-                    (when (and (zerop (phase-step phase))
+                    (when (and (zerop (phase-step-number phase))
                                (zerop (length (getf decision :messages))))
                       (setf turn-ends (list :kind :completed))
                       (funcall turn-exit nil))
                     (%throw-if-aborted signal)
-                    (session-append session :step/start (list :turn turn :step step))
+                    (session-append session :step/start
+                                    (list :turn (turn-number turn)
+                                          :step (step-number step)))
                     (setf (phase-step phase) step)
                     (let ((step-end nil))
                       (unwind-protect
                            (progn
                              (setf step-end (%step agent decision))
+                             (when step-end
+                               (setf (step-reason step) step-end))
                              ;; max-tokens is sticky: once any step hits the
                              ;; ceiling, later steps that complete normally must
                              ;; not downgrade the turn outcome.
                              (when (or (null turn-ends)
                                        (not (eq (getf turn-ends :kind) :max-tokens)))
                                (setf turn-ends step-end)))
-                        (session-append session :step/end (list :turn turn :step step))))
+                        (session-append session :step/end
+                                        (list :turn (turn-number turn)
+                                              :step (step-number step)))))
                     (%throw-if-aborted signal)
                     (when (and turn-ends
                                (zerop (length (inbox-next-step (agent-inbox agent)))))
                       (agent-dispatch-serial (%agent-dispatch agent) :agent/turn-stopping
-                                             (list :turn turn :signal signal))
+                                             (list :turn (turn-number turn)
+                                                   :signal signal))
                       (%throw-if-aborted signal))
                     (when (and turn-ends
                                (zerop (length (inbox-next-step (agent-inbox agent)))))
@@ -571,20 +624,23 @@ condition result must not revive a registration the step already approved."
                                                (t (list :message (error-chain condition)
                                                         :code "UNKNOWN")))))
                       (%throw-error agent condition)))))
+            (setf (turn-reason turn) turn-ends)
             (handler-case (session-append session :turn/end
-                                          (list :turn turn :reason turn-ends))
+                                          (list :turn (turn-number turn)
+                                                :reason turn-ends))
               (error (condition) (%throw-error agent condition)))
             ;; The matching live boundary.  REASON is the same plist the durable
             ;; row carries (`:kind :completed/:aborted/:error/:max-tokens').
             (agent-dispatch-emit (%agent-dispatch agent) :agent/turn-end
-                                 (list :agent agent :turn turn :reason turn-ends)))
+                                 (list :agent agent :turn (turn-number turn)
+                                       :reason turn-ends)))
           (unless (inbox-has-pending-p (agent-inbox agent))
             (return-from %turn nil)))
         (setf (phase-signal phase) (make-abort-signal)
               ;; A fresh signal makes a latch set on the old one stale: the live
               ;; driver claims the queue itself.
               (phase-wake-requested phase) nil
-              (phase-step phase) 0)
+              (phase-step phase) nil)
         t))))
 
 ;;; ---------------------------------------------------------------------------
@@ -596,8 +652,8 @@ condition result must not revive a registration the step already approved."
   (unless (eq (phase-kind (%agent-phase agent)) :running)
     (error 'agent-phase-error :id (agent-id agent) :site "step"))
   (let* ((phase (%agent-phase agent))
-         (turn (phase-turn phase))
-         (step (phase-step phase))
+         (turn (turn-number (phase-turn phase)))
+         (step (step-number (phase-step phase)))
          (signal (phase-signal phase))
          (session (agent-session agent))
          (rendered-prompt (render-prompt (getf decision :assembly)))
