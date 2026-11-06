@@ -176,7 +176,7 @@ M2 后 141/81。`shell/tool-bash/` 基线 15/29，M3 后仍 15/29（这一片删
 
 - 工具套件（`core/tools`、`web/tool-web`、`fs/tool-fs`、`shell/tool-bash` 及各自 tests）全绿；
 - `web/tool-web/`、`fs/tool-fs*/`、`shell/tool-bash*/` 的工具目录 `getf` 只降不升；
-  `core/tools` 的 **258 → ≤129** 拆到 Stage B 收口（B1 已到 241/132，见
+  `core/tools` 的 **258 → ≤129** 拆到 Stage B 收口（B1 已到 233/131，见
   [`registry-objectification-plan.md`](registry-objectification-plan.md)）；
 - 三个迁移过的工具的 **execute 路径**里 `%field args` / `%wire args` / `getf args`
   为 0；presenter 仍读 wire args（presentation 出口，§2 已写明），不算违约；

@@ -2204,6 +2204,17 @@ outcome."
 Internal: ordinary callers use TOOL-RUNTIME-EXECUTE, which completes from here."
   (prepare-execution registry input (lambda (prepared) prepared)))
 
+(defstruct (tool-scheduler (:constructor %make-tool-scheduler
+                               (&key prepare dispatch finalize finish)))
+  "The staged tool scheduler's four stages, as objects rather than a plist.
+
+Each slot is a function; PREPARE and DISPATCH answer stage plists, FINALIZE and
+FINISH answer the typed TOOL-RESULT view."
+  (prepare nil :read-only t)
+  (dispatch nil :read-only t)
+  (finalize nil :read-only t)
+  (finish nil :read-only t))
+
 (defun tool-runtime-scheduler (registry)
   "The staged scheduler view of REGISTRY, as a plist of four stages.
 
@@ -2222,10 +2233,11 @@ function is how a Common Lisp caller reaches a staged interface.
 PREPARE and DISPATCH answer their stage plists.  The two terminal stages answer
 the typed view, which is what the agent loop and the `run_code' bridge consume;
 TOOL-RUNTIME-EXECUTE converts that view back for the public plist boundary."
-  (list :prepare (lambda (input) (prepare-scheduled-execution registry input))
-        :dispatch (lambda (exec) (dispatch-scheduled-execution registry exec))
-        :finalize (lambda (exec result) (finalize-scheduled-execution registry exec result))
-        :finish (lambda (exec result) (finish-scheduled-execution registry exec result))))
+  (%make-tool-scheduler
+   :prepare (lambda (input) (prepare-scheduled-execution registry input))
+   :dispatch (lambda (exec) (dispatch-scheduled-execution registry exec))
+   :finalize (lambda (exec result) (finalize-scheduled-execution registry exec result))
+   :finish (lambda (exec result) (finish-scheduled-execution registry exec result))))
 
 (defun tool-runtime-execute (registry input &key (result-form :plist))
   "Execute one same-process call through every pipeline stage.
@@ -2534,10 +2546,10 @@ sequential host cannot have (see the file header)."
                             :sub-call-id sub-call-id
                             :name name
                             :arguments (getf normalized :logged))))
-    (let ((prepared (funcall (getf scheduler :prepare) input)))
+    (let ((prepared (funcall (tool-scheduler-prepare scheduler) input)))
       (multiple-value-bind (kind result exec)
           (if (eq (tool-stage-kind prepared) :dispatch)
-              (let ((dispatched (funcall (getf scheduler :dispatch)
+              (let ((dispatched (funcall (tool-scheduler-dispatch scheduler)
                                          (tool-stage-exec prepared))))
                 (values (tool-stage-kind dispatched)
                         (tool-stage-result dispatched)
@@ -2547,8 +2559,8 @@ sequential host cannot have (see the file header)."
                       (tool-stage-exec prepared)))
         (let ((final (tool-result-from-plist
                       (if (eq kind :post-result)
-                          (funcall (getf scheduler :finalize) exec result)
-                          (funcall (getf scheduler :finish) exec result)))))
+                          (funcall (tool-scheduler-finalize scheduler) exec result)
+                          (funcall (tool-scheduler-finish scheduler) exec result)))))
           (%forward-ptc-result parent final)
           (when agent
             (%append-ptc-settle parent agent name sub-call-id normalized final shape-dispatch-log))

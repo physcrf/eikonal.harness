@@ -262,6 +262,11 @@
    #:code-run-failed-error
    #:make-code-run-failed-error
    #:tool-runtime-scheduler
+   #:tool-scheduler
+   #:tool-scheduler-prepare
+   #:tool-scheduler-dispatch
+   #:tool-scheduler-finalize
+   #:tool-scheduler-finish
    #:tool-runtime-execute
    #:tool-runtime-register
    #:tool-runtime-restrict

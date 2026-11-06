@@ -198,10 +198,10 @@ reclassified to exclusive, in which case the rest are the caller's next group.
 ABORTED says every remaining call received a synthetic result; an internal failure
 instead signals, leaving the started calls' `tool/call' rows and no results."
   (let* ((scheduler (tool-runtime-scheduler registry))
-         (prepare (getf scheduler :prepare))
-         (dispatch (getf scheduler :dispatch))
-         (finalize (getf scheduler :finalize))
-         (finish (getf scheduler :finish))
+         (prepare (tool-scheduler-prepare scheduler))
+         (dispatch (tool-scheduler-dispatch scheduler))
+         (finalize (tool-scheduler-finalize scheduler))
+         (finish (tool-scheduler-finish scheduler))
          (count (length group))
          (slots (make-array count :initial-element nil))
          ;; The stage each in-flight call was prepared into, kept so a settled

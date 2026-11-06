@@ -1,6 +1,6 @@
 # Stage B：registry 内部对象化（把 core/tools 的 getf 收到 ≤129）
 
-> 状态：2026-11-06 建立；B1 已落地。对应
+> 状态：2026-11-06 建立；B1 已落地（含 scheduler）。对应
 > [`tools-slice-plan.md`](tools-slice-plan.md) 的 Stage B 与
 > [`plist-boundary.md`](plist-boundary.md) §5 的切片 1 数值出口。
 > 这是切片 1 的第二半：第一半（typed tool/args，M0–M3）已经完成。
@@ -13,8 +13,8 @@ struct；每换一块，`core/tools` 的 `getf` 只降不升，直到从 258 收
 ## 1. 现状
 
 - 切片开工基线：`core/tools/` **258 getf / 136 plist**。
-- B1（2026-11-06）：`tool-view`、`fused-signal`、`cancellation-state` 三个内部 plist
-  换成 struct，**241 / 132**；`core/tools` 283 个用例 0 失败。
+- B1（2026-11-06）：`tool-view`、`fused-signal`、`cancellation-state`、`tool-scheduler`
+  四个内部 plist 换成 struct，**233 / 131**；`core/tools` 283 个用例 0 失败。
 - 还没动的是跨模块协议 plist：`exec`（53 处）、`result`（23）、`input`（16）、
   `parent`（12）、`decision`（12）等。它们不是“内部 state”，换之前要先钉住边界。
 
@@ -22,12 +22,16 @@ struct；每换一块，`core/tools` 的 `getf` 只降不升，直到从 258 收
 
 | 块 | 内容 | 现在 | 出口 |
 |---|---|---|---|
-| **B1 内部 state** | `view` / fused signal / cancellation state | ✅ 241 / 132 | 三项都有 struct，测试全绿 |
+| **B1 内部 state** | `view` / fused signal / cancellation state / scheduler | ✅ 233 / 131 | 四项都有 struct，测试全绿 |
 | **B2 result 管线** | 工具返回的原始结果在 `prepare` 之后统一成 `tool-result`；`materialize-final-result`、`normalize-dispatch-result` 改吃对象 | 23 getf | result plist 只在工具边界出现一次 |
 | **B3 execution context** | `exec` 换成 `execution` struct；工具 body/presenter 仍收 `execution-plist`（一个具名 codec） | 53 getf | registry 内部 0 处 `getf exec` |
 | **B4 入口/决策** | `input`、`parent`、`decision` 视收益再定；跨 seam 的不强求 | 16 + 12 + 12 | 能换的换，换不动的写进“允许的边界” |
 
 B2 和 B3 不同时做：B2 改结果形状，B3 改执行形状，混在一起一个测试失败就分不清是谁。
+
+B2/B3 都必须在 waterfall 处把对象转回 plist：`tools/execute`、`tools/post-execute`、
+`tools/result` 的监听器是插件，收的是 result/exec plist。对象只在两个 waterfall 之间活着，
+不能把插件协议一起改掉——那是切片 5 的范围。
 
 ## 3. 允许保留的 plist（出口清单）
 
@@ -36,8 +40,8 @@ B2 和 B3 不同时做：B2 改结果形状，B3 改执行形状，混在一起�
 - **工具边界**：`tool-runtime-execute` 的入参和返回值；`execution-plist` 交给 body 的
   `:signal` / `:agent` / `:call-id`；presenter 拿到的 wire args。
 - **wire 对象**：JSON Schema、tool definition、content blocks、session 事件。
-- **跨服务协议**：approval `decision`、sandbox 输出、scheduler 的四个阶段函数。
-  这些由别的系统产出，换 struct 是跨仓/跨切片的改动，不在本计划内。
+- **跨服务协议**：approval `decision`、sandbox 输出。这些由别的系统产出，
+  换 struct 是跨仓/跨切片的改动，不在本计划内。
 
 ## 4. 判据
 
