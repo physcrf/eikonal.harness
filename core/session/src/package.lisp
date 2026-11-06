@@ -28,7 +28,10 @@
                 #:make-recursive-lock
                 #:with-recursive-lock)
   (:import-from #:eikonal.harness.llm.llm
-                #:call-config-equals)
+                #:call-config-equals
+                #:decode-message
+                #:encode-message
+                #:message-p)
   (:export
    ;; the format version and the two admitted log positions
    #:+session-format-version+
@@ -83,6 +86,9 @@
    #:session-end-seed-event
    #:session-end-seed-event-inherited
    #:session-end-seed-event-inherited-present-p
+   #:user-message-event
+   #:user-message-event-message
+   #:make-user-message-event
 
    ;; the surface operation
    #:make-replace-surface-op

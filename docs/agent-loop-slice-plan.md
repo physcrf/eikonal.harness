@@ -1,6 +1,7 @@
 # 切片 4（agent-loop）：turn / step / tool-call 与事件 payload
 
-> 状态：2026-11-06 建立；P0（phase）、P1（turn/step）、P2（tool-call）已落地。对应
+> 状态：2026-11-06 建立；P0（phase）、P1（turn/step）、P2（tool-call）、P3a
+> （user/message payload）已落地。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 4；
 > 数值出口见 [`plist-boundary.md`](plist-boundary.md) §5。
 > 前置：切片 2 的事件信封（E0–E3）与切片 3 的 message 协议（M0/M1/M2a/M2c）已落地。
@@ -34,8 +35,13 @@
    arguments/raw），`content-block-type/id/name/arguments` 改泛型（plist 默认方法
    保留）；agent 的 `%step` 在选定 assistant 的 tool-call 块后 `decode-tool-call-block`，
    调度器/批处理只经 accessor 读，因此对象一路走到执行。其余 block tag 仍是 plist。
-4. **P3 事件 payload**：`:user/message`、`:system/message`、`:assistant/message`、
-   `:tool/result` 的 data 用 typed message；session-append 边界 `encode-message`。
+4. **P3 事件 payload**——**进行中**：
+   - **P3a `:user/message`** 已完成（2026-11-06）：`user-message-event` 持有 typed
+     message，`encode-event-data` 经 `encode-message`；envelope 的 `data` 槽仍存
+     wire message，旧读者与日志零变化；`session-events :decode` 得到该对象。
+     session 套件 1295 checks 0/0。
+   - 待做：`:system/message`、`:assistant/message`、`:tool/result` 同形状；
+     session envelope 校验改成对象/plist 双读；agent 的 append 点改用 typed event。
    这一步完成后，切片 3 的 M2b（构造器返回对象）可以继续。
 
 P1 与 P2 可以同一窗口（文件重叠小）；P3 必须单独窗口，因为它动 session envelope 与

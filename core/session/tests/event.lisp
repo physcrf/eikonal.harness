@@ -103,3 +103,36 @@
     (is (equalp (vector a b c)
                 (map 'vector #'encode-event objects)))
     (is (equalp (vector a b c) (session-events session)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Message-bearing events (P3)
+;;; ---------------------------------------------------------------------------
+
+(defun typed-user-message-plist ()
+  (list :id "m1" :role :user
+        :content (vector (list :type :text :text "hello"))
+        :source (list :kind :user)))
+
+(test decodes-a-user-message-event-into-its-typed-message
+  (let* ((data (typed-user-message-plist))
+         (plist (list :type :user/message :seq 0 :time 1 :data data
+                      :surface-op :append))
+         (event (decode-event plist)))
+    (is (typep event 'user-message-event))
+    (is (message-p (user-message-event-message event)))
+    (is (equal "m1" (message-id (user-message-event-message event))))
+    (is (equalp data (event-data event)))
+    (is (equalp plist (encode-event event)))))
+
+(test appends-a-typed-user-message-event
+  (let* ((session (session-create "typed-user"))
+         (message (typed-user-message-plist))
+         (event (session-append
+                 session
+                 (make-user-message-event message :surface-op :append))))
+    (is (eq :user/message (getf event :type)))
+    (is (equalp message (getf event :data)))
+    (is (eql 0 (getf event :seq)))
+    (let ((decoded (aref (session-events session 0 nil :decode t) 0)))
+      (is (typep decoded 'user-message-event))
+      (is (equal "m1" (message-id (user-message-event-message decoded)))))))

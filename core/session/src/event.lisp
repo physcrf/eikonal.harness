@@ -290,3 +290,52 @@ A required slot is always encoded; an optional one only when it was stated."
 
 (define-event session-end-seed :type :session/end-seed
   :parameters ((inherited boolean)))
+
+;;; ---------------------------------------------------------------------------
+;;; Message-bearing events (P3 starts with the user turn)
+;;; ---------------------------------------------------------------------------
+
+(defclass user-message-event (session-event)
+  ((message :initarg :message :reader user-message-event-message))
+  (:documentation
+   "A `:user/message' event whose payload is the typed message.
+
+The envelope's DATA slot still holds the wire message, so every pre-P3 reader
+(and the durable log) sees exactly what it saw before; the MESSAGE slot is the
+typed view.  A decoded event keeps the source plist, so ENCODE-EVENT answers it
+unchanged."))
+
+(defmethod encode-event-data ((event user-message-event))
+  (encode-message (user-message-event-message event)))
+
+(defun make-user-message-event (message &key surface-op source-event-seqs)
+  "Build one USER-MESSAGE-EVENT over MESSAGE, a typed object or a wire plist.
+
+SURFACE-OP is required when the event enters the ordered surface; the caller
+states it, because only the session knows which node the event appends to."
+  (let ((typed (decode-message message)))
+    (make-instance 'user-message-event
+                   :type :user/message
+                   :seq nil
+                   :time nil
+                   :data (encode-message typed)
+                   :surface-op surface-op
+                   :source-event-seqs source-event-seqs
+                   :message typed)))
+
+(setf (gethash :user/message *event-decoders*)
+      (lambda (plist)
+        (let* ((data (nth-value 0 (%event-data-field plist :data)))
+               (message (decode-message data)))
+          (make-instance 'user-message-event
+                         :type :user/message
+                         :seq (nth-value 0 (%event-data-field plist :seq))
+                         :time (nth-value 0 (%event-data-field plist :time))
+                         :data data
+                         :surface-op (nth-value 0 (%event-data-field plist :surface-op))
+                         :source-event-seqs (nth-value 0
+                                                       (%event-data-field
+                                                        plist :source-event-seqs))
+                         :ignorable (nth-value 0 (%event-data-field plist :ignorable))
+                         :raw plist
+                         :message message))))
