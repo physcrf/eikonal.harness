@@ -54,7 +54,8 @@
   `(:status :ok/:failed/:cancelled :code :message :value :recoveries :undo-group)`；
   取消优先、失败取 error 的 `:code`（含 abort 的 `:info :code`）、未知失败兜底
   `UNKNOWN`；5 条测试覆盖 ok/failed/cancelled/abort 嵌套 code/裸 plist。
-  `check-capability-parity` 的跨仓断言仍待接。
+  `notify-result` 在 `tools/result` 之后以 `tools/outcome` 再派发一次，
+  观察者可直接拿 outcome；`check-capability-parity` 的跨仓断言仍待接。
 
 ## 4. 文件所有权
 

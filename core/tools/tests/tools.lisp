@@ -156,6 +156,16 @@
       (is (same '(:is-error nil :content #((:type :text :text "hi")) :value "hi") result))
       (is (equal result observed)))))
 
+(test publishes-the-outcome-projection-beside-the-wire-result
+  (let ((ctx (mounted))
+        (outcome nil))
+    (registered ctx (echo-definition))
+    (context-on ctx 'tools/outcome
+                (lambda (exec value) (declare (ignore exec)) (setf outcome value)))
+    (call ctx "echo" :arguments (list "text" "hi"))
+    (is (eq :ok (getf outcome :status)))
+    (is (equal "hi" (getf outcome :value)))))
+
 (test projects-presentation-metadata-from-the-canonical-value
   (let ((ctx (mounted)))
     (registered ctx

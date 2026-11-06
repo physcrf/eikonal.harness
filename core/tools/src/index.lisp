@@ -2136,8 +2136,14 @@ the file header for the `internal/dispatch' mode this costs."
   (deep-freeze exec)
   (let ((ctx (cordis:service-ctx registry)))
     (handler-case
-        (cordis:context-parallel (scope-target ctx registry (getf exec :agent))
-                                 'tools/result exec result)
+        (progn
+          (cordis:context-parallel (scope-target ctx registry (getf exec :agent))
+                                   'tools/result exec result)
+          ;; The wire result is what observers already receive; the outcome is
+          ;; the same result read as status/code/recoveries, so a surface can
+          ;; route without parsing a message.
+          (cordis:context-parallel (scope-target ctx registry (getf exec :agent))
+                                   'tools/outcome exec (tool-outcome result)))
       (error (condition)
         (dolist (inner (if (typep condition 'cordis:aggregate-error)
                            (cordis:aggregate-error-errors condition)

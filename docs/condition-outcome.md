@@ -96,7 +96,9 @@ eikonal 侧过来的名字，`retry-approval` / `deny-approval` 只是它在 har
 ```
 
 它**不替换** wire：`tool-result-to-plist` 继续吐上游形状（`:content` / `:is-error` / `:error`），
-outcome 由另一个 codec `tool-outcome` 生成，两者同源、各自有测试。roadmap §5.1 的
+outcome 由另一个 codec `tool-outcome` 生成，两者同源、各自有测试。`TOOL-OUTCOME`
+的结果在 `tools/result` 观察者之后以 `tools/outcome` 再派发一次，surface 可直接
+按 `:status` / `:code` 路由。roadmap §5.1 的
 `capabilities.sexp` 是这两条 codec 的共同词汇表。
 
 `status` 的判定顺序（R5）：取消信号 > `is-error` > `:ok`。取消优先，因为
