@@ -106,15 +106,18 @@ because windowing arithmetic on a zero or fractional cap misbehaves silently."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin tool-fs
-    ;; Since 0.2.1 every filesystem call resolves its directory through the
-    ;; working-directory service, so the row requires it.
-    (:inject (list +tool-runtime-service-name+
-                   +fs-service-name+
-                   +system-prompt-service-name+
-                   +working-directory-service-name+)
-     :config #'check-config)
-    (ctx config)
+(cordis:defplugin-class tool-fs () ()
+  ;; Since 0.2.1 every filesystem call resolves its directory through the
+  ;; working-directory service, so the row requires it.
+  :inject (list +tool-runtime-service-name+
+                +fs-service-name+
+                +system-prompt-service-name+
+                +working-directory-service-name+)
+  :config #'check-config)
+
+(defmethod cordis:activate ((plugin tool-fs) scope)
   "Load the filesystem tool suite plugin: register `read', `write', and `edit',
 and `read_image' while an attachment store is mounted."
-  (register-tool-fs ctx config))
+  (declare (ignore scope))
+  (register-tool-fs (cordis:lifecycle-plugin-ctx plugin)
+                    (cordis:lifecycle-plugin-config plugin)))

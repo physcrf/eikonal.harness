@@ -67,7 +67,8 @@
   第二十六：**`tool-jobs`** 迁移，tool-jobs 172 checks 0/0（fake-agent 记录
   注入消息时 encode，测试继续读 wire plist）。
   第二十七：**`tool-web`** 迁移，tool-web 236 checks 0/0。
-  V4 进度 **27 / 53 plugin**。
+  第二十八：**`tool-fs`** 迁移，fs 486 checks 0/0。
+  V4 进度 **28 / 53 plugin**。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。
