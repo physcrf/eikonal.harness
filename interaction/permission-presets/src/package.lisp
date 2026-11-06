@@ -68,6 +68,9 @@
    #:preset-spec-approval
    #:preset-spec-name
    #:preset-spec-description
+   #:preset-spec
+   #:preset-spec-p
+   #:ensure-preset-spec
    #:make-preset-spec
 
    ;; the service and its reads and writes

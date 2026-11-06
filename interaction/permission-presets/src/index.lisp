@@ -120,25 +120,55 @@ name is one symbol: two packages spelling it intern two different symbols.")
 ;;; shape the table stores, and the shape the readers answer — the same
 ;;; plist-vocabulary convention EIKONAL.HARNESS.FS.FS's FS-TARGET-* readers follow.
 
+(defclass preset-spec ()
+  ((sandbox :initarg :sandbox :reader %preset-spec-sandbox)
+   (approval :initarg :approval :reader %preset-spec-approval)
+   (name :initarg :name :initform nil :reader %preset-spec-name)
+   (description :initarg :description :initform nil :reader %preset-spec-description))
+  (:documentation
+   "One preset's sandbox/approval bundle and its optional client presentation.
+
+The settings schema still validates and stores the wire plist; this object is the
+view the service's catalog and apply paths read, so a spec's fields are named
+rather than looked up by keyword."))
+
+(defun preset-spec-p (value)
+  "Whether VALUE is a PRESET-SPEC."
+  (typep value 'preset-spec))
+
 (defun make-preset-spec (&key sandbox approval name description)
   "Build one preset's sandbox/approval bundle with its optional client presentation."
-  (list :sandbox sandbox :approval approval :name name :description description))
+  (make-instance 'preset-spec :sandbox sandbox :approval approval
+                              :name name :description description))
 
-(defun preset-spec-sandbox (spec)
-  "The `sandbox/mode' value SPEC writes through."
-  (getf spec :sandbox))
+(defun ensure-preset-spec (spec)
+  "Read SPEC (object or wire plist) into a PRESET-SPEC."
+  (if (preset-spec-p spec)
+      spec
+      (make-preset-spec :sandbox (getf spec :sandbox)
+                        :approval (getf spec :approval)
+                        :name (getf spec :name)
+                        :description (getf spec :description))))
 
-(defun preset-spec-approval (spec)
-  "The `approval/policy' value SPEC writes through."
-  (getf spec :approval))
+(defgeneric preset-spec-sandbox (spec)
+  (:documentation "The `sandbox/mode' value SPEC writes through.")
+  (:method ((spec preset-spec)) (%preset-spec-sandbox spec))
+  (:method (spec) (getf spec :sandbox)))
 
-(defun preset-spec-name (spec)
-  "The display label a client shows for SPEC, or NIL when it states none."
-  (getf spec :name))
+(defgeneric preset-spec-approval (spec)
+  (:documentation "The `approval/policy' value SPEC writes through.")
+  (:method ((spec preset-spec)) (%preset-spec-approval spec))
+  (:method (spec) (getf spec :approval)))
 
-(defun preset-spec-description (spec)
-  "One user-facing sentence on what SPEC means, or NIL when it states none."
-  (getf spec :description))
+(defgeneric preset-spec-name (spec)
+  (:documentation "The display label a client shows for SPEC, or NIL when it states none.")
+  (:method ((spec preset-spec)) (%preset-spec-name spec))
+  (:method (spec) (getf spec :name)))
+
+(defgeneric preset-spec-description (spec)
+  (:documentation "One user-facing sentence on what SPEC means, or NIL when it states none.")
+  (:method ((spec preset-spec)) (%preset-spec-description spec))
+  (:method (spec) (getf spec :description)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration
@@ -314,15 +344,16 @@ the `:ASK' fallback covers a plainer stand-in mounted in place of the service."
 
 (defun %spec-of (service name)
   "The spec NAME resolves to, or NIL when NAME is neither configured nor live Auto."
-  (or (cdr (assoc name (permission-preset-service-presets service) :test #'equal))
-      (and (equal name +auto-preset+)
-           (permission-preset-service-auto-admit service)
-           +auto-preset-spec+)))
+  (let ((found (or (cdr (assoc name (permission-preset-service-presets service) :test #'equal))
+                   (and (equal name +auto-preset+)
+                        (permission-preset-service-auto-admit service)
+                        +auto-preset-spec+))))
+    (and found (ensure-preset-spec found))))
 
 (defun %matches-p (spec sandbox approval)
   "Whether SPEC bundles exactly SANDBOX and APPROVAL."
-  (and (eq (getf spec :sandbox) sandbox)
-       (eq (getf spec :approval) approval)))
+  (and (eq (preset-spec-sandbox spec) sandbox)
+       (eq (preset-spec-approval spec) approval)))
 
 (defun %derive (service state)
   "Resolve the preset matching STATE's effective knob values.
@@ -369,9 +400,9 @@ omitted rather than carried as a null."
             :description "Current sandbox and approval settings do not match a preset.")
       (let ((spec (permission-preset-service-resolve service name)))
         (list* :value name
-               :name (or (getf spec :name) name)
-               (when (getf spec :description)
-                 (list :description (getf spec :description)))))))
+               :name (or (preset-spec-name spec) name)
+               (when (preset-spec-description spec)
+                 (list :description (preset-spec-description spec)))))))
 
 (defun permission-preset-service-catalog (service)
   "The process-level catalog exposed to current-session UI.
@@ -424,11 +455,11 @@ effective preset again changes no knob and appends nothing."
           (state (%permission-state service session)))
       (unless (equal current name)
         (session-append session :permission/preset (list :preset name)))
-      (unless (eq (getf spec :sandbox) (or (getf state :sandbox) (%shell-mode service)))
-        (set-sandbox-mode session (getf spec :sandbox)))
-      (unless (eq (getf spec :approval)
+      (unless (eq (preset-spec-sandbox spec) (or (getf state :sandbox) (%shell-mode service)))
+        (set-sandbox-mode session (preset-spec-sandbox spec)))
+      (unless (eq (preset-spec-approval spec)
                   (or (getf state :approval) (%approval-policy service)))
-        (funcall set-approval (getf spec :approval))))
+        (funcall set-approval (preset-spec-approval spec))))
     nil))
 
 (defun permission-preset-service-set (service session name)
@@ -504,8 +535,8 @@ admission check before publication."
         (let* ((name (permission-preset-service-default-preset service))
                (spec (permission-preset-service-resolve service name)))
           (session-append session :permission/preset (list :preset name))
-          (set-sandbox-mode session (getf spec :sandbox))
-          (set-approval-policy session (getf spec :approval)))
+          (set-sandbox-mode session (preset-spec-sandbox spec))
+          (set-approval-policy session (preset-spec-approval spec)))
         (let ((effective (%derive service state)))
           (when (and (null preset) (not (equal effective +custom-preset+)))
             (session-append session :permission/preset (list :preset effective)))

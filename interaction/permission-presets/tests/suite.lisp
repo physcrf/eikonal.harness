@@ -803,3 +803,13 @@ directly because these cases need no live registry entry."
 
 (eikonal.harness.util.test-support:define-test-runner
     run-tests permission-presets-suite "Harness permission presets Common Lisp port")
+
+(test reads-a-preset-spec-object
+  (let ((spec (make-preset-spec :sandbox :read-only :approval :ask
+                                :name "Read only" :description "No writes")))
+    (is (preset-spec-p spec))
+    (is (eq :read-only (preset-spec-sandbox spec)))
+    (is (eq :ask (preset-spec-approval spec)))
+    (is (equal "Read only" (preset-spec-name spec)))
+    (is (equal "No writes" (preset-spec-description spec)))
+    (is (eq spec (ensure-preset-spec spec)))))
