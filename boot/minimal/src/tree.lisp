@@ -100,10 +100,11 @@ The order is the dependency order: every service a plugin injects is mounted
 before it.  session-projection precedes sandbox-policy, which injects it;
 system-prompt precedes tool-runtime, which injects it; and the six deployments
 agent-loop injects all precede it."
-  (let ((workspace (getf config :workspace))
-        (base-url (getf config :base-url))
-        (api-key-env (getf config :api-key-env))
-        (protocol (getf config :protocol)))
+  (let* ((view (ensure-minimal-config config))
+         (workspace (minimal-config-workspace view))
+         (base-url (minimal-config-base-url view))
+         (api-key-env (minimal-config-api-key-env view))
+         (protocol (minimal-config-protocol view)))
     (list
      (list :id "agent-registry" :name "agent-registry")
      (list :id "session-store" :name "session-store")
@@ -135,7 +136,7 @@ agent-loop injects all precede it."
      (list :id "system-prompt" :name "system-prompt"
            :config (list :include-harness-identity nil
                          :include-runtime-context nil
-                         :persona-prefix (or (getf config :system-prompt)
+                         :persona-prefix (or (minimal-config-system-prompt view)
                                              +default-persona-prefix+)))
      (list :id "tool-runtime" :name "tool-runtime")
      (list :id "tool-executor-native" :name "native-tool-executor")
@@ -163,7 +164,7 @@ agent-loop injects all precede it."
                            ;; Upstream's `defaultContextWindow: Number(env
                            ;; .DSH_CONTEXT_WINDOW ?? 1000000)'.
                            (list :default-context-window
-                                 (or (getf config :context-window)
+                                 (or (minimal-config-context-window view)
                                      +default-context-window+))))
      (list :id "agent-loop" :name "agent-loop-service"
            :config (list :agents #())))))
@@ -175,8 +176,9 @@ agent-loop injects all precede it."
 no tool schemas at all, so a task that needs to read a file cannot be solved by
 calling `bash'.  The rows are removed rather than denied so the agent's request
 carries no tools field."
-  (let ((rows (%tree-rows config)))
-    (if (getf config :disable-tools)
+  (let* ((view (ensure-minimal-config config))
+         (rows (%tree-rows config)))
+    (if (minimal-config-disable-tools view)
         (remove-if (lambda (row)
                      (member (getf row :id)
                              '("persistent-bash")

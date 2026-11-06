@@ -19,6 +19,40 @@
 ;;; The driver configuration
 ;;; ---------------------------------------------------------------------------
 
+(defstruct (minimal-config
+             (:constructor make-minimal-config
+                 (&key workspace (port 0) provider model api-key-env base-url
+                       system-prompt context-window protocol disable-tools)))
+  "One resolved minimal-profile configuration, read as an object by its tree."
+  (workspace "")
+  (port 0)
+  (provider "")
+  (model "")
+  (api-key-env "")
+  (base-url nil)
+  (system-prompt nil)
+  (context-window nil)
+  (protocol nil)
+  (disable-tools nil))
+
+(defun minimal-config-from-plist (plist)
+  "Read the wire PLIST into a MINIMAL-CONFIG."
+  (make-minimal-config
+   :workspace (getf plist :workspace)
+   :port (getf plist :port)
+   :provider (getf plist :provider)
+   :model (getf plist :model)
+   :api-key-env (getf plist :api-key-env)
+   :base-url (getf plist :base-url)
+   :system-prompt (getf plist :system-prompt)
+   :context-window (getf plist :context-window)
+   :protocol (getf plist :protocol)
+   :disable-tools (getf plist :disable-tools)))
+
+(defun ensure-minimal-config (config)
+  "CONFIG as a MINIMAL-CONFIG, reading a wire plist when one is handed in."
+  (if (minimal-config-p config) config (minimal-config-from-plist config)))
+
 (defun %cwd-string ()
   "The working directory as a string without a trailing separator."
   (let ((name (namestring (uiop:getcwd))))
@@ -66,29 +100,35 @@ to point llm-deepseek at a local endpoint, a `:BASE-URL'."
                        :context-window (%parse-context-window
                                         (uiop:getenv +context-window-env+))))
          (config (%config-merge config (getf options :config-overrides))))
-    (unless (and (stringp (getf config :workspace))
-                 (plusp (length (getf config :workspace))))
-      (error 'driver-config-error :name :workspace))
-    (unless (and (integerp (getf config :port)) (<= 0 (getf config :port) 65535))
-      (error 'driver-config-error :name :port))
-    (dolist (name '(:provider :model :api-key-env))
-      (unless (and (stringp (getf config name)) (plusp (length (getf config name))))
-        (error 'driver-config-error :name name)))
-    (when (getf config :base-url)
-      (unless (stringp (getf config :base-url))
-        (error 'driver-config-error :name :base-url)))
-    ;; The persona may be absent (the row supplies the original's sentence), but a
-    ;; stated one must be text: an empty string is a stated, empty persona.
-    (when (getf config :system-prompt)
-      (unless (stringp (getf config :system-prompt))
-        (error 'driver-config-error :name :system-prompt)))
-    (when (getf config :context-window)
-      (unless (and (integerp (getf config :context-window))
-                   (plusp (getf config :context-window)))
-        (error 'driver-config-error :name :context-window)))
-    (when (getf config :protocol)
-      (unless (member (getf config :protocol) '(:messages :chat-completions))
-        (error 'driver-config-error :name :protocol)))
+    (let ((view (ensure-minimal-config config)))
+      (unless (and (stringp (minimal-config-workspace view))
+                   (plusp (length (minimal-config-workspace view))))
+        (error 'driver-config-error :name :workspace))
+      (unless (and (integerp (minimal-config-port view))
+                   (<= 0 (minimal-config-port view) 65535))
+        (error 'driver-config-error :name :port))
+      (dolist (name '(:provider :model :api-key-env))
+        (let ((value (ecase name
+                       (:provider (minimal-config-provider view))
+                       (:model (minimal-config-model view))
+                       (:api-key-env (minimal-config-api-key-env view)))))
+          (unless (and (stringp value) (plusp (length value)))
+            (error 'driver-config-error :name name))))
+      (when (minimal-config-base-url view)
+        (unless (stringp (minimal-config-base-url view))
+          (error 'driver-config-error :name :base-url)))
+      ;; The persona may be absent (the row supplies the original's sentence), but a
+      ;; stated one must be text: an empty string is a stated, empty persona.
+      (when (minimal-config-system-prompt view)
+        (unless (stringp (minimal-config-system-prompt view))
+          (error 'driver-config-error :name :system-prompt)))
+      (when (minimal-config-context-window view)
+        (unless (and (integerp (minimal-config-context-window view))
+                     (plusp (minimal-config-context-window view)))
+          (error 'driver-config-error :name :context-window)))
+      (when (minimal-config-protocol view)
+        (unless (member (minimal-config-protocol view) '(:messages :chat-completions))
+          (error 'driver-config-error :name :protocol))))
     config))
 
 ;;; ---------------------------------------------------------------------------
