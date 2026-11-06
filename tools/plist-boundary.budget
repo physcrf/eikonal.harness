@@ -5,14 +5,14 @@
 
 boot/              319   204
 cordis/              6     2
-core/agent-loop/   198   113
+core/agent-loop/   152   109
 core/agent/         32    24
-core/session/      169    40
-core/tools/        258   136
-llm/               952   401
+core/session/      155    40
+core/tools/        238   133
+llm/               905   401
 schemastery/        44     6
 session/          1811   239
 settings/            1    17
-web/tool-web/       13    13
-fs/tool-fs/        150    82
+web/tool-web/       12    12
+fs/tool-fs/        141    81
 shell/tool-bash/    15    29

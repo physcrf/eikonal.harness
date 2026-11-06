@@ -73,6 +73,9 @@
   第七个（读取侧）：`web/web-search-deepseek` 的 options/config/response 读取
   全部改走 `json-object-field`（27 处 → 0），web-search 92 checks 0/0。
   settings 247 checks 0/0。
+  棘轮收紧（2026-11-07）：core/tools 238/133、web/tool-web 12/12、
+  fs/tool-fs 141/81、core/session 155/40、llm 905/401、core/agent-loop 152/109
+  全部按当前实际值锁定；之后只降不升。
 - **C2 settings 消费者**：`boot`/`plugin` 读配置改 accessor；出口仍是 JSON。
 - **C3 outcome 投影**——已完成（2026-11-07）：新增 `core/tools/src/outcome.lisp` 的
   `tool-outcome`，按 `condition-outcome.md` §6 产出
