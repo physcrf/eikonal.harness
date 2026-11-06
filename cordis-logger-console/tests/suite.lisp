@@ -59,3 +59,12 @@ non-interactive SBCL run both report the failure through their exit status."
     (unless passed
       (error "cordis-logger-console test suite failed"))
     t))
+
+(test lifecycle-plugin-registers-and-releases-its-exporter
+  (let* ((ctx (console-context))
+         (service (context-logger-service ctx))
+         (before (hash-table-count (logger-service-exporters service)))
+         (fiber (context-plugin ctx 'logger-console)))
+    (is (= (1+ before) (hash-table-count (logger-service-exporters service))))
+    (fiber-dispose fiber)
+    (is (= before (hash-table-count (logger-service-exporters service))))))

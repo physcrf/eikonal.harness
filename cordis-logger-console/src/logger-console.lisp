@@ -161,11 +161,14 @@ the first one arrives."
     (cordis:logger-service-add-exporter ctx exporter)
     exporter))
 
-(cordis:defplugin logger-console () (ctx config)
-  "Register a console exporter on CTX's logging service.
+;; The name a configuration row writes, and the original's `ConsoleExporter.name`.
+;; The activation answers NIL rather than the exporter, because a plugin's return
+;; value is read as a plugin to load.
+(cordis:defplugin-class logger-console () ())
 
-The name a configuration row writes, and the original's `ConsoleExporter.name`.
-The body answers NIL rather than the exporter, because a plugin's return value is
-read as a plugin to load."
-  (make-console-exporter ctx config)
+(defmethod cordis:activate ((plugin logger-console) scope)
+  "Install the console exporter while the owning fiber is alive."
+  (declare (ignore scope))
+  (make-console-exporter (cordis:plugin-ctx plugin)
+                         (cordis:plugin-config plugin))
   nil)

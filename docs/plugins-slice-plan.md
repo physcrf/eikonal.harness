@@ -21,9 +21,10 @@
 
 ## 2. 分步
 
-- **V1 协议**：`plugin` 基类 + `defplugin` 宏的收窄语义（`:requires` / `:provides`），
-  `activate` / `deactivate` 泛型；先在 **1 个** library 式 plugin 上落（推荐
-  `commands` 或 `skill` 这类无 waterfall 的）。
+- **V1 协议**——试点完成（2026-11-07）：`plugin` 基类、`activate` / `deactivate`
+  泛型、`plugin-scope` 与 `defplugin-class` 宏已落；**`logger-console`** 从
+  `defplugin` 函数改成 lifecycle 类，激活注册 exporter、fiber dispose 时移除。
+  logger 套件 25 checks、boot/standard-driver 136 checks 全 0/0。
 - **V2 ASDF 映射**：每个 plugin 一个 system 的命名规则、`activate` 的入口
   （`asdf:load-system` 后由 boot 调 `activate`），以及卸载不走 ASDF 的边界。
 - **V3 scope**：`with-plugin-scope` 的栈、逆序释放、`context-effect` 的替代；

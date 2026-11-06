@@ -51,6 +51,9 @@
    #:plugin-runtime-name #:plugin-runtime-fibers #:plugin-runtime-callback
    #:plugin-runtime-config #:plugin-runtime-invoke
    #:object-plugin #:plugin-apply
+   #:plugin #:plugin-ctx #:plugin-config
+   #:plugin-scope #:plugin-scope-ctx
+   #:activate #:deactivate #:defplugin-class
    #:registry-service #:registry-next-uid #:registry-size #:registry-resolve
    #:find-plugin-by-name
    #:registry-get #:registry-has #:registry-delete

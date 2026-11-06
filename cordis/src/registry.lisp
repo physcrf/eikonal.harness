@@ -345,3 +345,68 @@ schema the same way."
                         :provide ,(or provide `',name)
                         :intercept ,intercept))
      ',name))
+;;; ---------------------------------------------------------------------------
+;;; Lifecycle plugins (slice 5 V1)
+;;; ---------------------------------------------------------------------------
+
+(defclass plugin ()
+  ((ctx :initarg :ctx :reader plugin-ctx)
+   (config :initarg :config :reader plugin-config))
+  (:documentation
+   "Base class for a lifecycle plugin.
+
+A plugin is constructed with its context and configuration, then ACTIVATE runs
+once; DEACTIVATE runs when the owning fiber disposes.  This is the V1 protocol of
+docs/plugins-slice-plan.md — the Cordis function plugins keep their callback
+shape until V4."))
+
+(defclass plugin-scope ()
+  ((ctx :initarg :ctx :reader plugin-scope-ctx))
+  (:documentation "The scope one activation owns; V3 grows its disposer stack."))
+
+(defgeneric activate (plugin scope)
+  (:documentation "Start PLUGIN inside SCOPE; return its service or NIL.")
+  (:method ((plugin plugin) scope)
+    (declare (ignore scope))
+    nil))
+
+(defgeneric deactivate (plugin scope)
+  (:documentation "Release everything ACTIVATE registered for PLUGIN.")
+  (:method ((plugin plugin) scope)
+    (declare (ignore scope))
+    nil))
+
+(defun register-lifecycle-plugin (name class &key inject config provide intercept)
+  "Register CLASS as lifecycle plugin NAME."
+  (register-plugin
+   name
+   (make-plugin-spec
+    :name (hyphenate name)
+    :callback class
+    :invoke (lambda (ctx config)
+              (let* ((plugin (make-instance class :ctx ctx :config config))
+                     (scope (make-instance 'plugin-scope :ctx ctx)))
+                (prog1 (activate plugin scope)
+                  (context-effect
+                   ctx
+                   (lambda ()
+                     (lambda () (deactivate plugin scope)))))))
+    :inject inject
+    :config config
+    :provide provide
+    :intercept intercept))
+  name)
+
+(defmacro defplugin-class (name superclasses slots &key inject config provide intercept)
+  "Define a lifecycle plugin class NAME and register it with Cordis.
+
+The class is constructed with :CTX and :CONFIG, ACTIVATE runs with a fresh
+PLUGIN-SCOPE, and a context effect calls DEACTIVATE when the fiber disposes."
+  `(progn
+     (defclass ,name (,@superclasses cordis:plugin) ,slots)
+     (cordis::register-lifecycle-plugin ',name (find-class ',name)
+                                        :inject ,inject
+                                        :config ,config
+                                        :provide ,provide
+                                        :intercept ,intercept)
+     ',name))
