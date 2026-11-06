@@ -410,9 +410,12 @@ MAX-RESULT-BYTES must be a safe integer of at least +MIN-MAX-RESULT-BYTES+."
                                      :text +terminal-prompt-text+))))
     nil))
 
-(cordis:defplugin tool-terminal
-    (:inject (list +terminals-service-name+ +tool-runtime-service-name+))
-    (ctx config)
+(cordis:defplugin-class tool-terminal () ()
+  :inject (list +terminals-service-name+ +tool-runtime-service-name+))
+
+(defmethod cordis:activate ((plugin tool-terminal) scope)
   "Register the six persistent terminal tools and their guidance."
-  (register-terminal-tools ctx config)
+  (declare (ignore scope))
+  (register-terminal-tools (cordis:lifecycle-plugin-ctx plugin)
+                           (cordis:lifecycle-plugin-config plugin))
   nil)
