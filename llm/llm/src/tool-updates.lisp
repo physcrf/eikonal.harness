@@ -35,7 +35,7 @@
 
 (defun %without-developer-messages (messages)
   "MESSAGES without its developer entries, answering the same vector when none is one."
-  (let ((retained (remove-if (lambda (message) (eq (getf message :role) :developer))
+  (let ((retained (remove-if (lambda (message) (eq (message-role message) :developer))
                              (coerce messages 'list))))
     (if (= (length retained) (length messages))
         messages
@@ -75,8 +75,8 @@ replacement rewrites the entry rather than appending one."
 (defun %project-with-history (messages tools tool-update history)
   "The projection when a folded history is available and complete for these messages."
   (let* ((developer-ids (loop for message across messages
-                              when (eq (getf message :role) :developer)
-                                collect (getf message :id)))
+                              when (eq (message-role message) :developer)
+                                collect (message-id message)))
          (update-ids (loop for update across (getf history :updates)
                            collect (getf update :message-id))))
     (if (some (lambda (id) (not (member id developer-ids :test #'equal))) update-ids)
@@ -90,11 +90,11 @@ replacement rewrites the entry rather than appending one."
                (projected '())
                (changed nil))
           (dolist (message (coerce messages 'list))
-            (if (not (eq (getf message :role) :developer))
+            (if (not (eq (message-role message) :developer))
                 (push message projected)
                 ;; Earlier declaration series do not govern the current tool set.
-                (when (member (getf message :id) update-ids :test #'equal)
-                  (let* ((content (getf message :content))
+                (when (member (message-id message) update-ids :test #'equal)
+                  (let* ((content (message-content message))
                          (kept (loop for block across content
                                      when (case (getf block :type)
                                             (:tool-addition

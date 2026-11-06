@@ -73,7 +73,7 @@
   (let ((definitions (when header-seq
                        (gethash header-seq (tool-history-projection-headers projection))))
         (additions '()))
-    (loop for block across (or (getf message :content) (vector))
+    (loop for block across (or (eikonal.harness.llm.llm:message-content message) (vector))
           do (when (eq (getf block :type) :tool-addition)
                (let ((tool (and definitions
                                  (find (getf block :tool-name) definitions
@@ -84,7 +84,7 @@
                  (push tool additions))))
     (dolist (tool additions)
       (setf (gethash (getf tool :name) (tool-history-projection-declared projection)) tool))
-    (loop for block across (or (getf message :content) (vector))
+    (loop for block across (or (eikonal.harness.llm.llm:message-content message) (vector))
           do (case (getf block :type)
                (:tool-addition
                 (setf (gethash (getf block :tool-name)
@@ -94,7 +94,7 @@
                          (tool-history-projection-available projection)))))
     (let* ((history (tool-history-projection-history projection))
            (updates (coerce (append (coerce (getf history :updates) 'list)
-                                    (list (list :message-id (getf message :id)
+                                    (list (list :message-id (eikonal.harness.llm.llm:message-id message)
                                                 :additions (coerce (nreverse additions) 'vector))))
                             'vector)))
       (setf (tool-history-projection-history projection)

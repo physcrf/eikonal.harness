@@ -1,6 +1,6 @@
 # 切片 3（messages）：typed message / provider codec
 
-> 状态：2026-11-06 建立；M0 协议、M1 DeepSeek 入口已落地。对应
+> 状态：2026-11-06 建立；M0 协议、M1 DeepSeek 入口、M2a 生产调用点已落地。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 3；
 > 数值出口见 [`plist-boundary.md`](plist-boundary.md) §5。
 > 消息 payload 的类型化是切片 2 events 之后的第一步；工具值与事件信封已经在 M0–M3/E0–E3 完成。
@@ -55,8 +55,12 @@ encode-message (object) → 源 plist 或按构造器顺序重建
    在历史循环入口 `decode-message`；`%message-blocks` 的 tool 分支改读
    `message-tool-call-id` / `message-is-error`。provider JSON 形状不变。
    DeepSeek 套件 622 checks 0/0；`llm/` getf 950 → 947。
-3. **M2 构造器**：`create-*` 返回对象（新 `make-*-message` 兼容名），把 37 处直接 `getf`
-   改成 accessor；wire 通过 `encode-message` 落盘。这一步才允许 `llm/` 的 getf 下降。
+3. **M2a accessor 迁移**——已完成（2026-11-06）：`llm/llm/src/{message,tool-updates}.lisp`
+   与 `core/session/src/{envelope,tool-history,surface}.lisp` 的生产 `(getf message …)`
+   全部改 `message-id/role/content/source/tool-call-id/is-error`；`message-role` 等泛型
+   对 plist 仍然工作。`llm/` getf 947 → 939，`core/session/` 169 → 155。
+4. **M2b 构造器对象化**：`create-*` 返回对象，边界 `encode-message` 落盘/序列化。
+   这是剩下风险最大的一步，单独窗口。
 4. **M3 agent-loop / session**：消息历史的折叠与持久化只在边界 `encode-message`。
 
 M1 与 M2 不同时做：M1 改 provider 边界，M2 改全仓调用点，混在一起回归面太大。

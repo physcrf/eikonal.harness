@@ -274,10 +274,10 @@ Session never records, so the two shapes are deliberately distinct — `:ID' and
 
 The shape is a user-role content with neither an identity nor a source; the original
 spells those members `never`, so their absence is the test."
-  (and (consp message)
-       (eq (getf message :role) :user)
-       (not (member :id message :test #'eq))
-       (not (member :source message :test #'eq))))
+  (and (or (consp message) (message-p message))
+       (eq (message-role message) :user)
+       (null (message-id message))
+       (null (message-source message))))
 
 (defun validate-request-message (message)
   "MESSAGE validated as one entry of a request's message list.
@@ -290,6 +290,7 @@ is neither, and is refused."
      (when (member :source message :test #'eq)
        (error "llm: a request-only user input carries no source"))
      message)
-    ((and (consp message) (stringp (getf message :id)))
+    ((and (or (consp message) (message-p message))
+          (stringp (message-id message)))
      message)
     (t (error "llm: a request message needs either a durable id or the request-only user shape"))))
