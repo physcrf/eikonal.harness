@@ -328,12 +328,16 @@ and commit their own calls."
                          (lambda (exec result) (%record-delivery pending exec result)))
       nil)))
 
-(cordis:defplugin tool-present
-    (:inject +tool-present-inject+ :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class tool-present () ()
+  :inject +tool-present-inject+
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin tool-present) scope)
   "Register the model-facing `present' tool and its delivery recorder.
 
 The inject list makes activation conditional on the tool registry, the filesystem
 seam, and the projection registry; the config schema states the per-call bound a
 deployment supplies."
-  (apply-tool-present ctx config))
+  (declare (ignore scope))
+  (apply-tool-present (cordis:lifecycle-plugin-ctx plugin)
+                      (cordis:lifecycle-plugin-config plugin)))

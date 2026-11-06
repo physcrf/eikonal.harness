@@ -407,7 +407,8 @@ value model."
   (let ((spec (find-plugin-by-name "tool-present")))
     (is (equal "tool-present" (plugin-spec-name spec)))
     (is (equal +tool-present-inject+ (plugin-spec-inject spec)))
-    (is (functionp (plugin-spec-callback spec)))
+    (is (or (functionp (plugin-spec-callback spec))
+            (typep (plugin-spec-callback spec) 'class)))
     (is (equal "tool-present" +tool-present-name+))))
 
 (test rejects-an-invalid-max-files-at-load
