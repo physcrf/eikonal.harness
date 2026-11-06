@@ -100,6 +100,21 @@
               (field definition "parameters")))
     (is (eq :ok (funcall execute +empty-object+ nil)))))
 
+(test typed-tool-constructor-can-override-description-and-parameters
+  (let* ((tool (make-typed-echo-tool
+                :output (%echo-output)
+                :label "L"
+                :description "Overridden."
+                :parameters (list "text" (list "type" "string" "required" t))))
+         (definition (tool-definition-plist tool))
+         (execute (field definition "execute")))
+    (is (equal "Overridden." (field definition "description")))
+    (is (same (parameter-schema-spec-to-json-schema
+               (list "text" (list "type" "string" "required" t)))
+              (field definition "parameters")))
+    (is (equal '(:echo "hi" :times 1 :times-present nil :label "L")
+               (funcall execute (list "text" "hi") nil)))))
+
 (test tool-definition-plist-passes-a-plist-through
   (let ((definition (list "name" "plain")))
     (is (eq definition (tool-definition-plist definition)))))

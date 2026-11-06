@@ -178,16 +178,18 @@ ESCALATION-MODES shape it."
 (defun validate-bash-args (args)
   "Validate the argument value constraints the parameter schema cannot express.
 
-Signals INVALID-COMMAND-ERROR, INVALID-DESCRIPTION-ERROR, or INVALID-TIMEOUT-ERROR;
-the escalation pairing is the shared rule VALIDATE-ESCALATION-ARGS enforces."
-  (when (%blank-p (%wire args "command"))
+ARGS is the typed argument instance.  Signals INVALID-COMMAND-ERROR,
+INVALID-DESCRIPTION-ERROR, or INVALID-TIMEOUT-ERROR; the escalation pairing is the
+shared rule VALIDATE-ESCALATION-ARGS enforces."
+  (when (%blank-p (bash-args-command args))
     (error 'invalid-command-error))
-  (when (%blank-p (%wire args "description"))
+  (when (%blank-p (bash-args-description args))
     (error 'invalid-description-error))
-  (when (and (%stated-p args "timeoutMs")
-             (not (%positive-finite-p (%wire args "timeoutMs"))))
-    (error 'invalid-timeout-error :value (%wire args "timeoutMs")))
-  (validate-escalation-args (%wire args "sandbox_permissions") (%wire args "justification")))
+  (when (and (bash-args-timeout-ms-present-p args)
+             (not (%positive-finite-p (bash-args-timeout-ms args))))
+    (error 'invalid-timeout-error :value (bash-args-timeout-ms args)))
+  (validate-escalation-args (bash-args-sandbox-permissions args)
+                            (bash-args-justification args)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The canonical output object
@@ -359,8 +361,8 @@ exit pill, so it leaves the output body."
 ;;; The tool body
 ;;; ---------------------------------------------------------------------------
 
-(defun %background-request (ctx shell escalation-modes request args exec)
-  "Register the background process handle for ARGS and answer its acknowledgement."
+(defun %background-request (ctx shell escalation-modes request command exec)
+  "Register the background process handle for COMMAND and answer its acknowledgement."
   (let ((jobs (cordis:context-get (cordis:context-root ctx) +jobs-service-name+)))
     (unless jobs
       (error 'jobs-unavailable-error))
@@ -371,7 +373,7 @@ exit pill, so it leaves the output body."
         (let ((owner (getf exec :agent)))
           (let ((id (job-registry-start
                      jobs
-                     (append (list :kind "bash" :label (%wire args "command"))
+                     (append (list :kind "bash" :label command)
                              (when owner (list :owner owner))
                              (list :run
                                    (lambda ()
@@ -393,31 +395,32 @@ exit pill, so it leaves the output body."
   (declare (ignore config))
   (validate-bash-args args)
   (let* ((standing-policy (%resolve-sandbox-policy sandbox-policy exec))
-         (approved-mode (when (and (%stated-p args "sandbox_permissions")
-                                   (%stated-p args "justification"))
+         (approved-mode (when (and (bash-args-sandbox-permissions-present-p args)
+                                   (bash-args-justification-present-p args))
                           (%approve-escalation ctx escalation-modes
-                                               (%wire args "sandbox_permissions")
-                                               (%wire args "justification")
+                                               (bash-args-sandbox-permissions args)
+                                               (bash-args-justification args)
                                                exec standing-policy)))
          (policy (if approved-mode
                      (%with-mode standing-policy approved-mode)
                      standing-policy))
-         (workdir (resolve-workdir (%wire args "workdir") exec
+         (workdir (resolve-workdir (bash-args-workdir args) exec
                                    (and standing-policy (getf standing-policy :workspace-root))))
          (dsh-env (shell-env-registry-collect
                    (cordis:context-get (cordis:context-root ctx) +shell-env-service-name+)
                    exec))
-         (request (append (list :command (%wire args "command"))
+         (request (append (list :command (bash-args-command args))
                           (when workdir (list :workdir workdir))
-                          (when (%stated-p args "timeoutMs")
-                            (list :timeout-ms (%wire args "timeoutMs")))
+                          (when (bash-args-timeout-ms-present-p args)
+                            (list :timeout-ms (bash-args-timeout-ms args)))
                           (list :dsh-env dsh-env)
                           (when policy (list :sandbox-policy policy)))))
-    (if (eql t (%wire args "run_in_background"))
+    (if (eql t (bash-args-run-in-background args))
         (progn
           (unless background-enabled-p
             (error 'run-in-background-disabled-error))
-          (%background-request ctx shell escalation-modes request args exec))
+          (%background-request ctx shell escalation-modes request
+                               (bash-args-command args) exec))
         (let ((result (shell-run shell (shell-resolve
                                         shell
                                         (append request (list :signal (getf exec :signal)))))))
@@ -501,12 +504,40 @@ closed, so the canonical value is exactly one of the two shapes."
                                       "enforcement" (list "type" "string")
                                       "runnerFailed" (list "type" "boolean"))))))))
 
-(defun bash-tool-definition (ctx config)
-  "Build the registry-ready `bash' definition for the composition under CTX.
+(define-tool bash
+    (:name +tool-name+
+     :slots ((ctx) (config) (shell) (background-enabled-p) (escalation-modes)
+             (sandbox-policy)))
+  ((command string :required t
+            :description "The bash command to execute.")
+   (description string :required t
+                :description "Clear, concise description of what this command does in active voice.")
+   (timeout-ms number :wire "timeoutMs"
+              :description "Timeout in milliseconds.")
+   (workdir string
+            :description "Working directory for this command.")
+   (run-in-background boolean :wire "run_in_background"
+                      :description "Run in the background and return a job id immediately.")
+   (sandbox-permissions string :wire "sandbox_permissions"
+                        :description "The wider sandbox mode this command needs.")
+   (justification string
+                  :description "Required with sandbox_permissions."))
+  (%execute (bash-tool-ctx tool)
+            (bash-tool-config tool)
+            (bash-tool-shell tool)
+            (bash-tool-background-enabled-p tool)
+            (bash-tool-escalation-modes tool)
+            (bash-tool-sandbox-policy tool)
+            args exec))
+
+(defun bash-tool (ctx config)
+  "Build the live `bash' tool for the composition under CTX.
 
 The mounted executor's sandbox mode decides whether the escalation fields are
 advertised; a confining executor without the shared sandbox-policy resolver fails
-the load, because the tool resolves the per-call policy the executor advertises."
+the load, because the tool resolves the per-call policy the executor advertises.
+The static DEFINE-TOOL form above owns the args class and the body; the
+configuration-dependent description and parameter map are constructor overrides."
   (let* ((shell (cordis:context-get ctx +shell-service-name+))
          (background-enabled-p (background-enabled config))
          (default-mode (shell-sandbox-mode shell))
@@ -516,25 +547,30 @@ the load, because the tool resolves the per-call policy the executor advertises.
                                                   +sandbox-policy-service-name+))))
     (when (and default-mode (null sandbox-policy))
       (error 'sandbox-policy-missing-error))
-    (define-tool
-     (list
-      :name +tool-name+
-      :description (bash-description background-enabled-p escalation-modes)
-      :parameters (%parameters-spec background-enabled-p escalation-modes)
-      :output (list :schema (%output-schema-spec)
-                    :render (lambda (args value)
-                              (declare (ignore args))
-                              (vector
-                               (list :type :text
-                                     :text (if (equal "background" (%wire value "kind"))
-                                               (format nil "started background job ~a"
-                                                       (%wire value "jobId"))
-                                               (render-result value escalation-modes))))))
-      :execute (lambda (args exec)
-                 (%execute ctx config shell background-enabled-p escalation-modes
-                           sandbox-policy args exec))
-      :present-call #'%present-call
-      :present-result #'%present-result))))
+    (make-bash-tool
+     :ctx ctx
+     :config config
+     :shell shell
+     :background-enabled-p background-enabled-p
+     :escalation-modes escalation-modes
+     :sandbox-policy sandbox-policy
+     :description (bash-description background-enabled-p escalation-modes)
+     :parameters (%parameters-spec background-enabled-p escalation-modes)
+     :output (list :schema (%output-schema-spec)
+                   :render (lambda (args value)
+                             (declare (ignore args))
+                             (vector
+                              (list :type :text
+                                    :text (if (equal "background" (%wire value "kind"))
+                                              (format nil "started background job ~a"
+                                                      (%wire value "jobId"))
+                                              (render-result value escalation-modes))))))
+     :present-call #'%present-call
+     :present-result #'%present-result)))
+
+(defun bash-tool-definition (ctx config)
+  "Build the registry-ready `bash' definition for the composition under CTX."
+  (tool-definition-plist (bash-tool ctx config)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The plugin
@@ -549,7 +585,8 @@ Answers the definition, which the plugin's fiber owns."
                            (list :name +tool-section-name+
                                  :order (system-prompt-get-section-order prompts :tool-bash)
                                  :text +tool-section-text+)))
-  (let ((definition (bash-tool-definition ctx config)))
+  (let* ((tool (bash-tool ctx config))
+         (definition (tool-definition-plist tool)))
     (tool-runtime-register (cordis:context-get ctx +tool-runtime-service-name+)
                            ctx definition)
     definition))

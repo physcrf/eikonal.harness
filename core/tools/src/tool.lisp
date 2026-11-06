@@ -229,6 +229,22 @@ false, and the compiler would refuse it as a parameter map."
 ;;; DEFINE-TOOL
 ;;; ---------------------------------------------------------------------------
 
+(defun %effective-tool-options (initargs default-description default-parameters)
+  "Split INITARGS into the effective description, parameters, and the rest.
+
+A caller may state `:DESCRIPTION' or `:PARAMETERS' at construction time to replace
+the static values the DEFINE-TOOL form carries -- bash's escalation fields and its
+description depend on the mounted configuration, which only the activation knows.
+The first occurrence wins, as it does for MAKE-INSTANCE, and both override keys are
+removed from the remaining initargs so the instance is not built with them twice."
+  (let ((description-tail (member :description initargs))
+        (parameters-tail (member :parameters initargs)))
+    (values (if description-tail (second description-tail) default-description)
+            (if parameters-tail (second parameters-tail) default-parameters)
+            (loop for (key value) on initargs by #'cddr
+                  unless (member key '(:description :parameters))
+                    append (list key value)))))
+
 (defun %option-value (options key)
   "OPTIONS's value for KEY, or NIL when it is absent."
   (second (member key options)))
@@ -326,21 +342,24 @@ JSON, `(ARRAY TYPE)', or `(ENUM VALUE ...)'; OPTIONS are `:required', `:default'
              (defun ,decoder (plist)
                ,(%typed-argument-decoder-form args-class parameters))
              (defun ,constructor (&rest initargs)
-               (let ((tool (apply #'make-instance ',tool-class
-                                  (list* :name ,name
-                                         :description ,description
-                                         :args-class ',args-class
-                                         :args-decoder #',decoder
-                                         :parameters ',compiled-parameters
-                                         initargs))))
-                 (setf (%typed-tool-definition-options tool)
-                       (list* :name ,name
-                              :description ,description
-                              :parameters (%typed-tool-parameters tool)
-                              :execute (lambda (arguments execution)
-                                         (execute-tool tool
-                                                       (funcall (%typed-tool-args-decoder tool)
-                                                                arguments)
-                                                       execution))
-                              initargs))
-                 tool)))))))
+               (multiple-value-bind (description parameters initargs)
+                   (%effective-tool-options initargs ,description
+                                            ',compiled-parameters)
+                 (let ((tool (apply #'make-instance ',tool-class
+                                    (list* :name ,name
+                                           :description description
+                                           :args-class ',args-class
+                                           :args-decoder #',decoder
+                                           :parameters parameters
+                                           initargs))))
+                   (setf (%typed-tool-definition-options tool)
+                         (list* :name ,name
+                                :description description
+                                :parameters (%typed-tool-parameters tool)
+                                :execute (lambda (arguments execution)
+                                           (execute-tool tool
+                                                         (funcall (%typed-tool-args-decoder tool)
+                                                                  arguments)
+                                                         execution))
+                                initargs))
+                   tool))))))))

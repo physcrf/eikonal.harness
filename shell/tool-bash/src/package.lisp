@@ -22,6 +22,7 @@
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
+                #:tool-definition-plist
                 #:tool-runtime-register)
   (:import-from #:eikonal.harness.core.agent
                 #:agent

@@ -36,6 +36,7 @@ SLICES = [
     # other providers beside them are KEEP and keep their legal plist reads.
     ("web/tool-web/", "1-tools"),
     ("fs/tool-fs/", "1-tools"),
+    ("shell/tool-bash/", "1-tools"),
     ("core/session/", "2-events"),
     ("session/", "2-events"),
     ("llm/", "3-messages"),

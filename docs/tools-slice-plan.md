@@ -1,6 +1,6 @@
 # 切片 1（tools）：typed tool / typed args / `define-tool` 宏
 
-> 状态：2026-11-06 建立；M0（协议）、M1（`web_fetch`）、M2（`read`）已落地，M3 起未开工。对应
+> 状态：2026-11-06 建立；M0（协议）、M1（`web_fetch`）、M2（`read`）、M3（`bash`）已落地。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 1，
 > 判据见 [`plist-boundary.md`](plist-boundary.md) §5，分类见
 > [`lisp-ification-inventory.md`](lisp-ification-inventory.md)。
@@ -22,7 +22,7 @@
   struct + `tool-value->json`。**值这一侧不用重做。**
 - 缺的是**参数这一侧**：M1 之前 `parse-fetch-args` 仍从 args plist 读
   `(%field args “url”)`；`bash` 现在同样。schema 与 args 读取是两份手工保持一致的真相。
-  `web_fetch`（M1）与 `read`（M2）已换成 typed args。
+  `web_fetch`（M1）、`read`（M2）、`bash`（M3）都已换成 typed args。
 - 静态基线（`tools/check-plist-boundary.py`）：`core/tools/` **getf 258 / plist 136**。
   工具实现所在的 `web/`、`fs/`、`shell/` **不在棘轮前缀里**，所以本片要同时扩前缀（§6）。
 
@@ -155,23 +155,29 @@ definition-options（`:name` / `:description` / `:parameters` / `:execute` + 调
    fs 套件 174 个用例 0 失败；棘轮 `fs/tool-fs/` 150/82 → 141/81。
    附带修宏：生成符号按**编译期 `*package*`** intern；工具名 `read` 是 CL 符号，
    按名字符号的包会去锁 `COMMON-LISP`。
-4. **M3 `bash`**：验证 `(enum …)` 与 `:default`，以及 `is-concurrency-safe` 的函数形式。
-   **前置（下一轮先做）**：bash 的 `run_in_background`、`sandbox_permissions`、
-   `justification` 三个参数和整段 description 都随部署配置条件出现，而 typed 宏现在只有
-   静态参数表/描述。M3 先给构造器加「运行期覆盖」：`:description`、`:parameters` 作为
-   initarg 时优先于宏里的静态值（args 类仍列全部槽，schema 只广告启用的那些），再迁 bash。
+4. **M3 `bash`**——已完成（2026-11-06）。前置的「运行期覆盖」先落了：
+   构造器的 `:description` / `:parameters` initarg 优先于宏里的静态值
+   （`%effective-tool-options`；args 类仍列全部槽，schema 只广告启用的那些）。
+   随后 `bash` 用顶层 `define-tool` 列全部参数、`bash-tool` 按挂载配置传
+   `:description (bash-description …)` 与 `:parameters (%parameters-spec …)`，所以
+   `run_in_background` / `sandbox_permissions` / `justification` 的条件 schema 和
+   原文 description **逐字节保持**。`validate-bash-args`、`%background-request`、
+   `%execute` 改吃 typed args；presenter 仍读 wire args（presentation 出口）。
+   bash 套件 76 个用例 0 失败；棘轮 `shell/tool-bash/` 15/29 未反弹。
 5. 每个 M 一个 commit；提交信息附 `check-plist-boundary.py` 的表和 `core/tools` 两项数值。
 
 每个工具套件在自己的 M 之前加入棘轮，且**只加工具目录**（`web-fetch-http` 这类 KEEP
 provider 不进来）：`web/tool-web/` 基线 13/13、实测 12/12；`fs/tool-fs/` 基线 150/82、
-M2 后 141/81。`shell/tool-bash/` 在 M3 前加一行，初始值取该 M 开工前的实测值，之后只降不升。
+M2 后 141/81。`shell/tool-bash/` 基线 15/29，M3 后仍 15/29（这一片删的是 `%wire args`，不在这两项
+计数里；工具体不再读 plist 由 reviewer 与测试共同保证）。
 
 ## 6. 出口（与 roadmap / plist-boundary 对齐）
 
 - 工具套件（`core/tools`、`web/tool-web`、`fs/tool-fs`、`shell/tool-bash` 及各自 tests）全绿；
 - `web/tool-web/`、`fs/tool-fs*/`、`shell/tool-bash*/` 的工具目录 `getf` 只降不升，
   `core/tools` 在整片收口时 **258 → ≤ 129**；plist 136 同步下降；
-- 三个迁移过的工具体里 `grep '%field args'` / `grep 'getf args'` 为 0；
+- 三个迁移过的工具的 **execute 路径**里 `%field args` / `%wire args` / `getf args`
+  为 0；presenter 仍读 wire args（presentation 出口，§2 已写明），不算违约；
 - 新工具（测试用）用新语法写，body 里不出现参数 plist；
 - 旧形状 `(define-tool (list …))` 在 M3 后只剩未迁移的工具；M4 再决定是否一次清零。
 
