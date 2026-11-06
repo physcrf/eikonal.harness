@@ -283,7 +283,8 @@ web-provider shape the original's second replacement case models."
   (let ((spec (find-plugin-by-name "timeout-policy")))
     (is (equal "timeout-policy" (plugin-spec-name spec)))
     (is (equal (list +tool-runtime-service-name+) (plugin-spec-inject spec)))
-    (is (functionp (plugin-spec-callback spec)))))
+    (is (or (functionp (plugin-spec-callback spec))
+            (typep (plugin-spec-callback spec) 'class)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Disposal (HMR safety)

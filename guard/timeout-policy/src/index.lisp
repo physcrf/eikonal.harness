@@ -132,14 +132,14 @@ runs on that result exactly as on a success."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin timeout-policy
-    (:inject (list +tool-runtime-service-name+))
-    (ctx config)
+(cordis:defplugin-class timeout-policy () ()
+  :inject (list +tool-runtime-service-name+))
+
+(defmethod cordis:activate ((plugin timeout-policy) scope)
   "Register the cooperative tool-call timeout enforcer.
 
 The inject list makes activation conditional on the tool registry, whose live
-definitions carry the budgets this wrapper arms.  The plugin has no configuration:
-the budget is the tool's own declaration, and the timeout is deployment policy the
-definition states."
-  (declare (ignore config))
-  (apply-timeout-policy ctx))
+definitions carry the budgets this wrapper arms.  The budget is the tool's own
+declaration; the timeout is deployment policy the definition states."
+  (declare (ignore scope))
+  (apply-timeout-policy (cordis:lifecycle-plugin-ctx plugin)))
