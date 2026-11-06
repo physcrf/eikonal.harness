@@ -235,55 +235,77 @@ CONTENT.LISP renders may quote it."
 ;;; Stream chunks
 ;;; ---------------------------------------------------------------------------
 
-(defun stream-chunk-type (chunk)
-  "The tag CHUNK is discriminated by, one of the seven streaming members."
+(defgeneric stream-chunk-type (chunk)
+  (:documentation "The tag CHUNK is discriminated by, one of the seven streaming members."))
+
+(defmethod stream-chunk-type (chunk)
   (getf chunk :type))
 
-(defun stream-chunk-index (chunk)
-  "The block index CHUNK addresses.
+(defgeneric stream-chunk-index (chunk)
+  (:documentation "The block index CHUNK addresses.
 
 Block indexes are what correlate interleaved deltas, so every delta and both
-block boundaries carry one."
+block boundaries carry one."))
+
+(defmethod stream-chunk-index (chunk)
   (getf chunk :index))
 
-(defun stream-chunk-block-type (chunk)
-  "The block tag a :BLOCK-START CHUNK declares."
+(defgeneric stream-chunk-block-type (chunk)
+  (:documentation "The block tag a :BLOCK-START CHUNK declares."))
+
+(defmethod stream-chunk-block-type (chunk)
   (getf chunk :block-type))
 
-(defun stream-chunk-text (chunk)
-  "The fragment a :TEXT-DELTA or :REASONING-DELTA CHUNK carries."
+(defgeneric stream-chunk-text (chunk)
+  (:documentation "The fragment a :TEXT-DELTA or :REASONING-DELTA CHUNK carries."))
+
+(defmethod stream-chunk-text (chunk)
   (getf chunk :text))
 
-(defun stream-chunk-id (chunk)
-  "The provider-issued call id a :TOOL-CALL-DELTA CHUNK carries."
+(defgeneric stream-chunk-id (chunk)
+  (:documentation "The provider-issued call id a :TOOL-CALL-DELTA CHUNK carries."))
+
+(defmethod stream-chunk-id (chunk)
   (getf chunk :id))
 
-(defun stream-chunk-name (chunk)
-  "The optional tool name a :TOOL-CALL-DELTA CHUNK carries.
+(defgeneric stream-chunk-name (chunk)
+  (:documentation "The optional tool name a :TOOL-CALL-DELTA CHUNK carries.
 
 A provider usually names the tool on the first delta of a call and omits it
 after, which is why the accumulator compares presence as well as value; see
-ASSISTANT-STREAM.LISP."
+ASSISTANT-STREAM.LISP."))
+
+(defmethod stream-chunk-name (chunk)
   (getf chunk :name))
 
-(defun stream-chunk-arguments-delta (chunk)
-  "The raw JSON fragment a :TOOL-CALL-DELTA CHUNK carries."
+(defgeneric stream-chunk-arguments-delta (chunk)
+  (:documentation "The raw JSON fragment a :TOOL-CALL-DELTA CHUNK carries."))
+
+(defmethod stream-chunk-arguments-delta (chunk)
   (getf chunk :arguments-delta))
 
-(defun stream-chunk-block (chunk)
-  "The assembled block a :BLOCK-END CHUNK carries, which is authoritative."
+(defgeneric stream-chunk-block (chunk)
+  (:documentation "The assembled block a :BLOCK-END CHUNK carries, which is authoritative."))
+
+(defmethod stream-chunk-block (chunk)
   (getf chunk :block))
 
-(defun stream-chunk-usage (chunk)
-  "The accounting a :USAGE CHUNK carries."
+(defgeneric stream-chunk-usage (chunk)
+  (:documentation "The accounting a :USAGE CHUNK carries."))
+
+(defmethod stream-chunk-usage (chunk)
   (getf chunk :usage))
 
-(defun stream-chunk-reason (chunk)
-  "The stop reason a :FINISH CHUNK carries."
+(defgeneric stream-chunk-reason (chunk)
+  (:documentation "The stop reason a :FINISH CHUNK carries."))
+
+(defmethod stream-chunk-reason (chunk)
   (getf chunk :reason))
 
-(defun stream-chunk-replay-state (chunk)
-  "The optional adapter-private replay envelope a :FINISH CHUNK carries."
+(defgeneric stream-chunk-replay-state (chunk)
+  (:documentation "The optional adapter-private replay envelope a :FINISH CHUNK carries."))
+
+(defmethod stream-chunk-replay-state (chunk)
   (getf chunk :replay-state))
 
 ;;; ---------------------------------------------------------------------------

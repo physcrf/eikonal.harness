@@ -95,8 +95,12 @@ source plist unchanged."))
   "Role keyword to the class DECODE-MESSAGE builds.")
 
 (defun %message-field (plist key)
-  "PLIST's value for KEY, the keyword-keyed member the wire uses here."
-  (second (member key plist)))
+  "PLIST's value for KEY, the keyword-keyed member the wire uses here.
+
+Pair walk for the same reason the stream reader has one: a member's value can
+spell a key."
+  (loop for (candidate value) on plist by #'cddr
+        when (eq candidate key) return value))
 
 (defun decode-message (plist)
   "Read the wire PLIST into the message object its `:role' names.

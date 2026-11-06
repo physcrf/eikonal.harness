@@ -127,8 +127,9 @@ never closed it produces."
 A :BLOCK-START for an index that already has a partial is ignored, as is any
 delta or :BLOCK-END for an index a :BLOCK-END already closed.  First close wins,
 which is what keeps streamed output and the final assembled block in agreement."
-  (let ((type (stream-chunk-type chunk))
-        (index (stream-chunk-index chunk)))
+  (let* ((chunk (decode-stream-chunk chunk))
+         (type (stream-chunk-type chunk))
+         (index (stream-chunk-index chunk)))
     (cond
       ((eq type :block-start)
        (unless (nth-value 1 (gethash index (%assembler-partials assembler)))

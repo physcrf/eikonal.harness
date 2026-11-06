@@ -44,6 +44,13 @@
    #:message-is-error
    #:decode-message
    #:encode-message
+
+   ;; typed streaming chunks
+   #:stream-chunk
+   #:raw-stream-chunk
+   #:stream-chunk-raw
+   #:decode-stream-chunk
+   #:encode-stream-chunk
    #:context-snapshot-section-name
    #:context-snapshot-section-text
    ;; message construction
