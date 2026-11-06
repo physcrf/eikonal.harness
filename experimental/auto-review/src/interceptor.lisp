@@ -214,17 +214,19 @@ SERVICES is a plist:
         (eikonal.harness.util.timeout:abort-signal-abort
          lifecycle "auto-review integration disposed")))))
 
-(cordis:defplugin experimental-auto-review
-    (:inject (list +approval-service-name+
-                   'eikonal.harness.llm.llm:llm
-                   +permission-presets-service-name+
-                   +sessions-service-name+
-                   +tool-runtime-service-name+
-                   +working-directory-service-name+))
-    (ctx config)
+(cordis:defplugin-class experimental-auto-review () ()
+  :inject (list +approval-service-name+
+                'eikonal.harness.llm.llm:llm
+                +permission-presets-service-name+
+                +sessions-service-name+
+                +tool-runtime-service-name+
+                +working-directory-service-name+))
+
+(defmethod cordis:activate ((plugin experimental-auto-review) scope)
   "Review tool calls for Sessions whose preset is Auto."
-  (declare (ignore config))
-  (let* ((services
+  (declare (ignore scope))
+  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
+         (services
            (list :presets (cordis:context-get ctx +permission-presets-service-name+)
                  :approval (cordis:context-get ctx +approval-service-name+)
                  :sessions (cordis:context-get ctx +sessions-service-name+)
