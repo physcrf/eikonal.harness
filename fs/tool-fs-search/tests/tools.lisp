@@ -47,7 +47,7 @@
 (defun context-texts (result)
   "The texts of RESULT's additional contexts, in order."
   (map 'list (lambda (message)
-               (getf (aref (getf message :content) 0) :text))
+               (getf (aref (message-content message) 0) :text))
        (getf result :additional-contexts)))
 
 ;;; ---------------------------------------------------------------------------

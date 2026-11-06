@@ -314,11 +314,27 @@ untouched while converting everything else into the canonical failure."
     (error (condition) (error (%projection-error tool-name projector condition)))))
 
 (defun %materialize-presentation (candidate)
-  "Snapshot and freeze one durable tool-result projection, or refuse lossy data."
-  (multiple-value-bind (detached present) (snapshot-json-value candidate)
-    (if present
-        (deep-freeze detached)
-        (error 'tool-result-not-lossless-error))))
+  "Snapshot and freeze one durable tool-result projection, or refuse lossy data.
+
+`:ADDITIONAL-CONTEXTS' carries in-memory message objects, which are not part of
+the durable JSON presentation: they are handed to the agent loop as objects by
+design.  The JSON round trip therefore covers every other member, and the
+contexts are re-attached unchanged after the snapshot."
+  (let ((contexts (getf candidate :additional-contexts))
+        (presentp (member :additional-contexts candidate)))
+    (multiple-value-bind (detached present)
+        (snapshot-json-value
+         (if presentp
+             (loop for (key value) on candidate by #'cddr
+                   unless (eq key :additional-contexts)
+                     append (list key value))
+             candidate))
+      (if present
+          (let ((frozen (deep-freeze detached)))
+            (if presentp
+                (append frozen (list :additional-contexts contexts))
+                frozen))
+          (error 'tool-result-not-lossless-error)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The escalation bridge

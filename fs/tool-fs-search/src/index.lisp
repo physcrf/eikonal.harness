@@ -109,15 +109,18 @@ arithmetic on a zero or fractional cap misbehaves silently."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin tool-fs-search
-    (:inject (list +tool-runtime-service-name+
-                   +system-prompt-service-name+
-                   +subprocess-service-name+)
-     :config #'check-config)
-    (ctx config)
+(cordis:defplugin-class tool-fs-search () ()
+  :inject (list +tool-runtime-service-name+
+                +system-prompt-service-name+
+                +subprocess-service-name+)
+  :config #'check-config)
+
+(defmethod cordis:activate ((plugin tool-fs-search) scope)
   "Load the filesystem discovery tool plugin: register `glob' and `grep'.
 
 Registration is unconditional: upstream's packaged ripgrep binary is always
 available, and this port resolves the system `rg' at each call, so a missing one
 fails the search rather than the composition."
-  (register-tool-fs-search ctx config))
+  (declare (ignore scope))
+  (register-tool-fs-search (cordis:lifecycle-plugin-ctx plugin)
+                           (cordis:lifecycle-plugin-config plugin)))

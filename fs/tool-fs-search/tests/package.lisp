@@ -123,7 +123,8 @@
                 #:spill-store
                 #:save-text)
   (:import-from #:eikonal.harness.llm.llm
-                #:create-user-message)
+                #:create-user-message
+                #:message-content)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field

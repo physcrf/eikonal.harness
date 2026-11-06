@@ -73,7 +73,10 @@
   第三十一：**`goal-round-driver`** 迁移，round-driver 91 checks 0/0。
   第三十二：**`tool-str-replace-editor`** 迁移，editor 113 checks 0/0。
   第三十三：**`tool-ask-user`** 迁移，ask-user 64 checks 0/0。
-  V4 进度 **33 / 53 plugin**。
+  第三十四：**`tool-fs-search`** 迁移，fs-search 369 checks 0/0。
+  同时修 core/tools 的结果物化：`:additional-contexts` 是内存消息对象，不参与
+  JSON 快照，物化后原样挂回；此前会被 `%materialize-presentation` 误判为
+  lossy，导致 glob/grep 的 caps/spill 用例失败。V4 进度 **34 / 53 plugin**。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。
