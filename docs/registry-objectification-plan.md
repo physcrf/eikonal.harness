@@ -54,10 +54,12 @@ B2/B3 都必须在 waterfall 处把对象转回 plist：`tools/execute`、`tools
 
 ## 4.1 B2 进度（2026-11-07）
 
-- 已完成：`materialize-final-result` 与 `normalize-dispatch-result` 的入口对象化；
-  `core/tools` getf 238 → 224，预算同步收紧到 224/133。
-- 待做：`apply-projected-content`、`post-execute` waterfall 与 `finish-scheduled-execution`
-  之间的 result 仍是 plist；下一步让对象活过这段，再在 `tools/result` 观察者前编码。
+- 已完成：`materialize-final-result`、`normalize-dispatch-result`、`post-execute`
+  的入口对象化；`core/tools` getf 238 → 222，预算同步收紧到 222/133。
+- `post-execute` 的 waterfall 仍收 wire plist，返回后由 `finish-scheduled-execution`
+  继续 materialize；`apply-projected-content` / `apply-final-content` 是 tool author
+  边界，按计划保留 plist。
+- 待做：`cancellation-result` 与 `finish-scheduled-execution` 内部的最后几处 getf。
 
 ## 5. 不做什么
 

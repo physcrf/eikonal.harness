@@ -2065,9 +2065,11 @@ Either may attach additional contexts, which ride on the returned result for the
 loop's active-batch FIFO.  Context deferred by the body survives an accepted
 result but is discarded when the outer call is blocked: a block exposes only what
 the blocking decision supplied."
-  (let* ((carrier (scope-target (cordis:service-ctx registry) registry (getf exec :agent)))
+  (let* ((result (tool-result-from-plist result))
+         (result-wire (tool-result-to-plist result))
+         (carrier (scope-target (cordis:service-ctx registry) registry (getf exec :agent)))
          (decision (cordis:context-waterfall
-                    carrier 'tools/post-execute exec result
+                    carrier 'tools/post-execute exec result-wire
                     (lambda (exec result next)
                       (declare (ignore exec result next))
                       (list :kind :accept))))
@@ -2085,11 +2087,11 @@ the blocking decision supplied."
         (progn
           (when (and (%stated-p decision :content) (%stated-p decision :value))
             (error 'post-execute-replaces-both-error))
-          (let ((additional (%merge-contexts (getf result :additional-contexts)
+          (let ((additional (%merge-contexts (tool-result-additional-contexts result)
                                              decision-contexts)))
             (cond
               ((%stated-p decision :value)
-               (when (getf result :is-error)
+               (when (tool-result-is-error-p result)
                  (error 'post-execute-replaces-failed-value-error))
                (let ((tool (resolve-execution registry (getf exec :name) (getf exec :agent)
                                                (not (null (getf exec :parent)))
@@ -2103,8 +2105,8 @@ the blocking decision supplied."
                                        replaced)))))
               (t
                (let ((next (if (getf decision :content)
-                               (%with-field result :content (getf decision :content))
-                               result)))
+                               (%with-field result-wire :content (getf decision :content))
+                               result-wire)))
                  (mark-canonical registry exec
                                  (if (plusp (length additional))
                                      (%with-field next :additional-contexts additional)
