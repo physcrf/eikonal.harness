@@ -95,7 +95,11 @@ is not the counterpart of this call."
   "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
   (schemastery:schema-validate +config-schema+ config))
 
-(cordis:defplugin llm-deepseek (:inject '(llm) :config #'validate-config) (ctx config)
+(cordis:defplugin-class llm-deepseek () ()
+  :inject '(llm)
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin llm-deepseek) scope)
   "Register DeepSeek with protocol selection and request-local settings and credentials.
 
 CONFIG is the composition entry, already validated and defaulted by the schema.
@@ -103,7 +107,10 @@ The plugin resolves it once here, which is where a bad composition fails loud, a
 again on every operation: a settings section committed later reaches the next
 request without re-registration, and the one fact per-request resolution cannot
 refresh — the retry policy the registry captures — is re-read by an observer."
-  (let ((current (lambda () config))
+  (declare (ignore scope))
+  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
+         (config (cordis:lifecycle-plugin-config plugin))
+         (current (lambda () config))
         (last-raw nil)
         (raw-seen nil)
         (last-good nil)
