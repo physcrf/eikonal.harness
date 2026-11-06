@@ -72,6 +72,10 @@
   `json-object-field`（35 处 getf → 0），deepseek 622 checks 0/0。
   第七个（读取侧）：`web/web-search-deepseek` 的 options/config/response 读取
   全部改走 `json-object-field`（27 处 → 0），web-search 92 checks 0/0。
+  第八个（boot 侧）：`boot/standard-driver` 的 `driver-config` 对象
+  （workspace/home/mode/provider/model/api-key-env/base-url/persona-prefix），
+  `host-rows` 与 `persona-prefix` 全走 accessor；`resolve-config` 出口仍是
+  wire plist，boot 136 checks 0/0。
   settings 247 checks 0/0。
   棘轮收紧（2026-11-07）：core/tools 238/133、web/tool-web 12/12、
   fs/tool-fs 141/81、core/session 155/40、llm 905/401、core/agent-loop 152/109

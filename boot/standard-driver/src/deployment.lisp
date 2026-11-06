@@ -36,6 +36,40 @@ The keyword is what the sandbox policy and the approval row take, so an
 unrecognized value is refused where it is read rather than at the row that
 validates it.")
 
+(defstruct (driver-config
+             (:constructor make-driver-config
+                 (&key workspace home (permission-mode :workspace-write)
+                       provider model api-key-env base-url persona-prefix)))
+  "One resolved driver configuration, read by the tree as an object.
+
+The plist remains the composition boundary (`RESOLVE-CONFIG' answers it); this
+view is what the rows read so a typo in a key fails at the accessor rather than
+silently yielding NIL."
+  (workspace "")
+  (home "")
+  (permission-mode :workspace-write)
+  (provider "deepseek-official")
+  (model "deepseek-flash")
+  (api-key-env "DEEPSEEK_API_KEY")
+  (base-url nil)
+  (persona-prefix nil))
+
+(defun driver-config-from-plist (plist)
+  "Read the wire PLIST into a DRIVER-CONFIG."
+  (make-driver-config
+   :workspace (getf plist :workspace)
+   :home (getf plist :home)
+   :permission-mode (getf plist :permission-mode)
+   :provider (getf plist :provider)
+   :model (getf plist :model)
+   :api-key-env (getf plist :api-key-env)
+   :base-url (getf plist :base-url)
+   :persona-prefix (getf plist :persona-prefix)))
+
+(defun ensure-driver-config (config)
+  "CONFIG as a DRIVER-CONFIG, reading a wire plist when one is handed in."
+  (if (driver-config-p config) config (driver-config-from-plist config)))
+
 (defun %cwd-string ()
   "The working directory as a string without a trailing separator."
   (let ((name (namestring (uiop:getcwd))))
@@ -77,19 +111,26 @@ there replaces the standard preset's persona text."
     (let ((overrides (getf options :config-overrides)))
       (loop for (key value) on overrides by #'cddr
             do (setf (getf config key) value)))
-    (unless (and (stringp (getf config :workspace)) (plusp (length (getf config :workspace))))
-      (error "standard-driver: :workspace must be a non-empty string"))
-    (unless (and (stringp (getf config :home)) (plusp (length (getf config :home))))
-      (error "standard-driver: :home must be a non-empty string"))
-    (dolist (key '(:provider :model :api-key-env))
-      (unless (and (stringp (getf config key)) (plusp (length (getf config key))))
-        (error "standard-driver: ~s must be a non-empty string" key)))
-    (when (getf config :base-url)
-      (unless (stringp (getf config :base-url))
-        (error "standard-driver: :base-url must be a string when it is stated")))
-    (when (getf config :persona-prefix)
-      (unless (stringp (getf config :persona-prefix))
-        (error "standard-driver: :persona-prefix must be a string when it is stated")))
+    (let ((view (ensure-driver-config config)))
+      (unless (and (stringp (driver-config-workspace view))
+                   (plusp (length (driver-config-workspace view))))
+        (error "standard-driver: :workspace must be a non-empty string"))
+      (unless (and (stringp (driver-config-home view))
+                   (plusp (length (driver-config-home view))))
+        (error "standard-driver: :home must be a non-empty string"))
+      (dolist (key '(:provider :model :api-key-env))
+        (let ((value (ecase key
+                       (:provider (driver-config-provider view))
+                       (:model (driver-config-model view))
+                       (:api-key-env (driver-config-api-key-env view)))))
+          (unless (and (stringp value) (plusp (length value)))
+            (error "standard-driver: ~s must be a non-empty string" key))))
+      (when (driver-config-base-url view)
+        (unless (stringp (driver-config-base-url view))
+          (error "standard-driver: :base-url must be a string when it is stated")))
+      (when (driver-config-persona-prefix view)
+        (unless (stringp (driver-config-persona-prefix view))
+          (error "standard-driver: :persona-prefix must be a string when it is stated"))))
     config))
 
 ;;; ---------------------------------------------------------------------------

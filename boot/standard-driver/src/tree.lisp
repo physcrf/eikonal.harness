@@ -79,7 +79,8 @@ into, which is what keeps two mounted presets from colliding on those names."
 A deployment replaces the text per tree rather than editing the profile: the
 host `system-prompt' row and the preset's `persona' row both read it, so they
 cannot drift apart."
-  (or (getf config :persona-prefix) +default-persona-prefix+))
+  (or (driver-config-persona-prefix (ensure-driver-config config))
+      +default-persona-prefix+))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The host face
@@ -156,14 +157,15 @@ over them, then the tools and the loop.")
 
 CONFIG is a resolved driver configuration; see RESOLVE-CONFIG.  Every path, mode,
 and route the upstream bundle computes with an expression is read from it here."
-  (let* ((home (getf config :home))
-         (workspace (getf config :workspace))
-         (mode (getf config :permission-mode))
+  (let* ((view (ensure-driver-config config))
+         (home (driver-config-home view))
+         (workspace (driver-config-workspace view))
+         (mode (driver-config-permission-mode view))
          (approval (if (eq mode :danger-full-access) :never :ask))
-        (provider (getf config :provider))
-        (model (getf config :model))
-        (api-key-env (getf config :api-key-env))
-        (base-url (getf config :base-url)))
+         (provider (driver-config-provider view))
+         (model (driver-config-model view))
+         (api-key-env (driver-config-api-key-env view))
+         (base-url (driver-config-base-url view)))
     (list
      (row "timer" "timer")
      (row "llm" "llm-runtime")
