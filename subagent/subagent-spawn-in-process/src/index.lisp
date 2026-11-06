@@ -74,12 +74,15 @@ Answers the registration, which the plugin's fiber owns."
    (cordis:context-get ctx +subagents-service-name+)
    (spawn-provider (getf config :provider-name))))
 
-(cordis:defplugin subagent-spawn-in-process
-    (:inject (list +subagents-service-name+)
-     :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class subagent-spawn-in-process () ()
+  :inject (list +subagents-service-name+)
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin subagent-spawn-in-process) scope)
   "Register the in-process `spawn' subagent backend.
 
 The injected service makes activation conditional on the subagent runtime, so a
 deployment without one never loads this backend."
-  (apply-subagent-spawn-in-process ctx config))
+  (declare (ignore scope))
+  (apply-subagent-spawn-in-process (cordis:lifecycle-plugin-ctx plugin)
+                                   (cordis:lifecycle-plugin-config plugin)))
