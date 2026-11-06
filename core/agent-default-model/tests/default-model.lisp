@@ -65,3 +65,11 @@
       (is (equal (list :provider "p" :model "m")
                  (agent-default-model-current-selection model))))
     (fiber-dispose (context-fiber ctx))))
+(test reads-a-selection-config-object
+  (let* ((plist (list :provider "p" :model "m" :reasoning-effort "high"))
+         (config (make-selection-config plist)))
+    (is (selection-config-p config))
+    (is (equal "p" (selection-config-provider config)))
+    (is (equal "m" (selection-config-model config)))
+    (is (equal "high" (selection-config-reasoning-effort config)))
+    (is (eq config (make-selection-config config)))))

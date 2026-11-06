@@ -13,7 +13,8 @@ constructor builds."
   :depends-on ("cordis"
                "schemastery"
                "eikonal.harness.core.agent"
-               "eikonal.harness.settings.settings")
+               "eikonal.harness.settings.settings"
+               "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"
                 :serial t

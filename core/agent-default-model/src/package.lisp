@@ -11,6 +11,8 @@
   (:use #:cl)
   (:import-from #:eikonal.harness.core.agent
                 #:make-model-selection)
+  (:import-from #:eikonal.harness.util.json
+                #:json-object-field)
   (:import-from #:eikonal.harness.settings.settings
                 #:settings
                 #:settings-install-section
@@ -24,5 +26,11 @@
    #:+config-schema+
    ;; the service and its two operations
    #:agent-default-model-config
+   #:selection-config
+   #:selection-config-p
+   #:selection-config-provider
+   #:selection-config-model
+   #:selection-config-reasoning-effort
+   #:make-selection-config
    #:agent-default-model-current-selection
    #:agent-default-model-save-selection))
