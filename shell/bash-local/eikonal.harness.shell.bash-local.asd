@@ -26,6 +26,7 @@ configuration schema.  SBCL's threads are used to mirror the original's
                "eikonal.harness.shell.shell"
                "eikonal.harness.subprocess.subprocess"
                "eikonal.harness.settings.settings"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.threads")
   :serial t
@@ -45,6 +46,7 @@ configuration schema.  SBCL's threads are used to mirror the original's
                "eikonal.harness.subprocess.subprocess"
                "eikonal.harness.subprocess.subprocess-local"
                "eikonal.harness.settings.settings"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "cordis"
                "fiveam")

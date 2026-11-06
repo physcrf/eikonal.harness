@@ -66,7 +66,7 @@ mounted, the composition entry otherwise.")
 
 (defun bash-local-executor-config (executor)
   "The currently authoritative resolved config of EXECUTOR."
-  (funcall (bash-local-executor-source executor)))
+  (make-bash-local-config (funcall (bash-local-executor-source executor))))
 
 (defmethod initialize-instance :after ((executor local-bash-executor)
                                        &key &allow-other-keys)
@@ -106,15 +106,15 @@ the sandbox policy is always stamped — inert here, because this executor never
 confines."
   (let* ((config (bash-local-executor-config executor))
          (timeout-ms (clamp-timeout (shell-exec-request-timeout-ms request)
-                                    (getf config :timeout-ms)
-                                    (getf config :max-timeout-ms)
+                                    (bash-local-config-timeout-ms config)
+                                    (bash-local-config-max-timeout-ms config)
                                     "bash-local: request.timeoutMs"))
          (stdout-max-bytes (or (shell-exec-request-stdout-max-bytes request)
-                               (getf config :max-output-bytes))))
+                               (bash-local-config-max-output-bytes config))))
     (assert-positive-finite "request.stdoutMaxBytes" stdout-max-bytes)
     (append (list :command (shell-exec-request-command request)
                   :workdir (or (shell-exec-request-workdir request)
-                               (getf config :cwd)
+                               (bash-local-config-cwd config)
                                (bash-local-current-directory))
                   :timeout-ms timeout-ms
                   :stdout-max-bytes stdout-max-bytes)
@@ -169,11 +169,11 @@ first, then merges this whole map."
                                   :ignore)
                        :stdout (list :max-bytes stdout-max-bytes
                                      :spill (list :max-bytes
-                                                  (getf config :max-spill-bytes)))
-                       :stderr (list :max-bytes (getf config :max-output-bytes)
+                                                  (bash-local-config-max-spill-bytes config)))
+                       :stderr (list :max-bytes (bash-local-config-max-output-bytes config)
                                      :spill (list :max-bytes
-                                                  (getf config :max-spill-bytes))))
-          :grace-ms (getf config :grace-ms)
+                                                  (bash-local-config-max-spill-bytes config))))
+          :grace-ms (bash-local-config-grace-ms config)
           :signal signal
           :env (merge-env +env-overrides+
                           (shell-exec-spec-env spec)
@@ -278,6 +278,6 @@ with the service."
          (handle (subprocess-spawn
                   (bash-local-subprocess executor)
                   (bash-local-spawn-spec executor spec argv
-                                         (getf config :max-output-bytes)
+                                         (bash-local-config-max-output-bytes config)
                                          (shell-exec-spec-signal spec)))))
     (make-bash-shell-process executor spec handle)))

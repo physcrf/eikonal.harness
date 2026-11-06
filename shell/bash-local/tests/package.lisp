@@ -9,6 +9,7 @@
                 #:local-bash-executor
                 #:bash-local-run-argv
                 #:bash-local-start-argv
+                #:bash-local-config-timeout-ms
                 #:bash-local-executor-config
                 #:bash-local-current-directory
                 #:merge-env

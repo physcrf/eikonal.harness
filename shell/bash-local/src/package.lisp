@@ -8,6 +8,8 @@
 
 (defpackage #:eikonal.harness.shell.bash-local
   (:use #:cl)
+  (:import-from #:eikonal.harness.util.json
+                #:json-object-field)
   (:import-from #:eikonal.harness.shell.shell
                 #:+shell-settings-namespace+
                 #:shell-executor
