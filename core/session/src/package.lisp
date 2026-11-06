@@ -89,6 +89,12 @@
    #:user-message-event
    #:user-message-event-message
    #:make-user-message-event
+   #:message-envelope-event
+   #:message-event-message
+   #:system-message-event
+   #:assistant-message-event
+   #:tool-result-event
+   #:make-message-envelope-event
 
    ;; the surface operation
    #:make-replace-surface-op

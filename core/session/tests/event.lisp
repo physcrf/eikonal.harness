@@ -136,3 +136,55 @@
     (let ((decoded (aref (session-events session 0 nil :decode t) 0)))
       (is (typep decoded 'user-message-event))
       (is (equal "m1" (message-id (user-message-event-message decoded)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The remaining message-envelope events
+;;; ---------------------------------------------------------------------------
+
+(defun typed-assistant-message-plist ()
+  (list :id "m2" :role :assistant
+        :content (vector (list :type :text :text "answer"))
+        :source (list :kind :model :provider "p" :model "m")))
+
+(defun typed-system-message-plist ()
+  (list :id "m3" :role :system
+        :content (vector (list :type :text :text "prompt"))
+        :source (list :kind :system-prompt)))
+
+(defun typed-tool-result-plist ()
+  (list :id "m4" :role :tool :tool-call-id "c1"
+        :content (vector (list :type :text :text "out"))
+        :source (list :kind :tool :call-id "c1")))
+
+(test decodes-the-three-message-envelope-events
+  (dolist (case (list (list :system/message (typed-system-message-plist) 'system-message-event)
+                      (list :assistant/message (typed-assistant-message-plist)
+                            'assistant-message-event)
+                      (list :tool/result (typed-tool-result-plist) 'tool-result-event)))
+    (destructuring-bind (type message class) case
+      (let* ((data (list :turn 1 :step 2 :message message))
+             (plist (list :type type :seq 0 :time 1 :data data
+                          :surface-op :append))
+             (event (decode-event plist)))
+        (is (typep event class))
+        (is (message-p (message-event-message event)))
+        (is (eq (message-role (message-event-message event))
+                (getf message :role)))
+        (is (equalp data (event-data event)))
+        (is (equalp plist (encode-event event)))))))
+
+(test appends-a-typed-assistant-message-event
+  (let* ((session (session-create "typed-assistant"))
+         (message (typed-assistant-message-plist))
+         (data (list :turn 1 :step 1 :message message
+                     :stream (vector (list :type :chunk :time 1 :chunk (list :type :finish)))))
+         (event (session-append
+                 session
+                 (make-message-envelope-event 'assistant-message-event
+                                              :assistant/message data
+                                              :surface-op :append))))
+    (is (eq :assistant/message (getf event :type)))
+    (is (equalp message (getf (getf event :data) :message)))
+    (let ((decoded (aref (session-events session 0 nil :decode t) 0)))
+      (is (typep decoded 'assistant-message-event))
+      (is (equal "m2" (message-id (message-event-message decoded)))))))

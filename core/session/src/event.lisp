@@ -339,3 +339,77 @@ states it, because only the session knows which node the event appends to."
                          :ignorable (nth-value 0 (%event-data-field plist :ignorable))
                          :raw plist
                          :message message))))
+
+;;; ---------------------------------------------------------------------------
+;;; The remaining message-bearing events
+;;; ---------------------------------------------------------------------------
+
+(defclass message-envelope-event (session-event)
+  ((message :initarg :message :reader message-event-message))
+  (:documentation
+   "A message-bearing event whose DATA wraps the message beside turn metadata.
+
+The DATA slot keeps the wire plist (message included), so ENCODE-EVENT answers a
+decoded event unchanged and every pre-P3 reader still sees the wire shape; the
+MESSAGE slot is the typed view.  USER-MESSAGE-EVENT is separate because its data
+is the message itself, not an envelope around it."))
+
+(defclass system-message-event (message-envelope-event) ())
+(defclass assistant-message-event (message-envelope-event) ())
+(defclass tool-result-event (message-envelope-event) ())
+
+(defun %with-encoded-message (data message)
+  "DATA with its `:message' entry replaced by MESSAGE's wire plist.
+
+The pair walk leaves every other member, and its order, alone; a reconstructed
+message still answers its source plist."
+  (loop for (key value) on data by #'cddr
+        append (list key (if (eq key :message)
+                             (encode-message message)
+                             value))))
+
+(defmethod encode-event-data ((event message-envelope-event))
+  (%with-encoded-message (event-data event) (message-event-message event)))
+
+(defun %make-message-envelope-event (class type data plist)
+  "Build CLASS from the wire envelope PLIST and its DATA."
+  (make-instance class
+                 :type type
+                 :seq (nth-value 0 (%event-data-field plist :seq))
+                 :time (nth-value 0 (%event-data-field plist :time))
+                 :data data
+                 :surface-op (nth-value 0 (%event-data-field plist :surface-op))
+                 :source-event-seqs (nth-value 0 (%event-data-field
+                                                  plist :source-event-seqs))
+                 :ignorable (nth-value 0 (%event-data-field plist :ignorable))
+                 :raw plist
+                 :message (decode-message
+                           (nth-value 0 (%event-data-field data :message)))))
+
+(defun make-message-envelope-event (class type data
+                                   &key surface-op source-event-seqs)
+  "Build one message-envelope event of CLASS and TYPE over the wire DATA plist.
+
+DATA states the turn/step members and the message; the message is decoded once
+into the typed slot and re-encoded on the way out."
+  (make-instance class
+                 :type type
+                 :seq nil
+                 :time nil
+                 :data data
+                 :surface-op surface-op
+                 :source-event-seqs source-event-seqs
+                 :message (decode-message (nth-value 0
+                                                     (%event-data-field data :message)))))
+
+(dolist (spec '((:system/message system-message-event)
+                (:assistant/message assistant-message-event)
+                (:tool/result tool-result-event)))
+  (destructuring-bind (type class) spec
+    (setf (gethash type *event-decoders*)
+          (let ((type type) (class class))
+            (lambda (plist)
+              (%make-message-envelope-event class type
+                                            (nth-value 0
+                                                       (%event-data-field plist :data))
+                                            plist))))))
