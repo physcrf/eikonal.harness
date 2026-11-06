@@ -15,8 +15,8 @@
 
 (defclass session-event ()
   ((type :initarg :type :reader %event-type)
-   (seq :initarg :seq :reader %event-seq)
-   (time :initarg :time :reader %event-time)
+   (seq :initarg :seq :initform nil :reader %event-seq)
+   (time :initarg :time :initform nil :reader %event-time)
    (data :initarg :data :reader %event-data)
    (surface-op :initarg :surface-op :initform nil :reader %event-surface-op)
    (source-event-seqs :initarg :source-event-seqs :initform nil
@@ -167,6 +167,8 @@ PARAMETERS is a list of `(SLOT TYPE &key :required)'; each slot gets a reader
 A required slot is always encoded; an optional one only when it was stated."
   (let* ((package *package*)
          (class (intern (format nil "~A-EVENT" (symbol-name name)) package))
+         (constructor (intern (format nil "MAKE-~A-EVENT" (symbol-name name))
+                              package))
          (slots (mapcar (lambda (spec)
                           (let ((slot (first spec))
                                 (options (cddr spec)))
@@ -197,13 +199,47 @@ A required slot is always encoded; an optional one only when it was stated."
                                    :reader presence))))
 
        (defmethod encode-event-data ((event ,class))
-         (append
-          ,@(loop for (slot reader presence required) in slots
+         (or (append
+              ,@(loop for (slot reader presence required) in slots
                   for key = (intern (string-upcase (symbol-name slot)) "KEYWORD")
                   collect (if required
                               `(list ,key (,reader event))
                               `(when (,presence event)
-                                 (list ,key (,reader event)))))))
+                                 (list ,key (,reader event))))))
+             +empty-object+))
+
+       (defun ,constructor
+           (&key ,@(loop for (slot reader presence required) in slots
+                         collect (if required
+                                     slot
+                                     (list slot nil
+                                           (intern (format nil "~A-P"
+                                                           (symbol-name slot))
+                                                   package))))
+                 (surface-op nil) (source-event-seqs nil) (ignorable nil))
+         (make-instance ',class
+                        :type ,type
+                        :seq nil
+                        :time nil
+                        :data nil
+                        :surface-op surface-op
+                        :source-event-seqs source-event-seqs
+                        :ignorable ignorable
+                        ,@(loop for (slot reader presence required) in slots
+                                for keyword = (intern (string-upcase
+                                                      (symbol-name slot))
+                                                     "KEYWORD")
+                                for present-keyword =
+                                (intern (format nil "~A-PRESENT-P"
+                                                (symbol-name slot))
+                                        "KEYWORD")
+                                append
+                                (if required
+                                    (list keyword slot present-keyword t)
+                                    (list keyword slot present-keyword
+                                          (intern (format nil "~A-P"
+                                                          (symbol-name slot))
+                                                  package))))))
 
        (setf (gethash ,type *event-decoders*)
              (lambda (plist)

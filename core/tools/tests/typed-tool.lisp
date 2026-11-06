@@ -115,6 +115,21 @@
     (is (equal '(:echo "hi" :times 1 :times-present nil :label "L")
                (funcall execute (list "text" "hi") nil)))))
 
+(test typed-tool-constructor-can-override-a-parameter-description
+  (let* ((tool (make-typed-echo-tool
+                :output (%echo-output)
+                :label "L"
+                :parameter-descriptions (list "times" "How many times, configured.")))
+         (parameters (field (tool-definition-plist tool) "parameters"))
+         (times (second (member "times" (field parameters "properties")
+                                :test #'equal))))
+    (is (equal "How many times, configured." (field times "description")))
+    (is (equal "The text to echo." (field
+                                    (second (member "text"
+                                                    (field parameters "properties")
+                                                    :test #'equal))
+                                    "description")))))
+
 (test tool-definition-plist-passes-a-plist-through
   (let ((definition (list "name" "plain")))
     (is (eq definition (tool-definition-plist definition)))))

@@ -68,3 +68,24 @@
          (seen nil))
     (handle-event event (lambda (received) (setf seen received)))
     (is (eq event seen))))
+
+;;; ---------------------------------------------------------------------------
+;;; Appending a typed event
+;;; ---------------------------------------------------------------------------
+
+(test appends-a-typed-event-as-the-same-wire-event
+  (let* ((legacy (session-create "typed-legacy"))
+         (typed (session-create "typed-typed"))
+         (a (session-append legacy :turn/start (list :turn 1)))
+         (b (session-append typed (make-turn-start-event :turn 1))))
+    (is (equal (getf a :type) (getf b :type)))
+    (is (equal (getf a :data) (getf b :data)))
+    (is (eql 0 (getf b :seq)))
+    (is (integerp (getf b :time)))
+    (is (equal b (aref (session-events typed) 0)))))
+
+(test a-typed-end-seed-with-no-optional-member-carries-the-empty-object
+  (let* ((session (session-create "typed-seed"))
+         (event (session-append session (make-session-end-seed-event))))
+    (is (eq +empty-object+ (getf event :data)))
+    (is (eql 0 (getf event :seq)))))

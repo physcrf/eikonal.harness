@@ -253,6 +253,10 @@ instance, which the plugin's fiber owns."
                    :max-line-length max-line-length
                    :max-bytes max-bytes
                    :stream-min-size stream-min-size
+                   :parameter-descriptions
+                   (list "limit"
+                         (format nil "Maximum number of lines to return. Defaults to ~d."
+                                 limit))
                    :output
                    (list
                     :schema +read-output-schema+

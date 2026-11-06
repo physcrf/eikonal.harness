@@ -238,12 +238,42 @@ description depend on the mounted configuration, which only the activation knows
 The first occurrence wins, as it does for MAKE-INSTANCE, and both override keys are
 removed from the remaining initargs so the instance is not built with them twice."
   (let ((description-tail (member :description initargs))
-        (parameters-tail (member :parameters initargs)))
+        (parameters-tail (member :parameters initargs))
+        (descriptions-tail (member :parameter-descriptions initargs)))
     (values (if description-tail (second description-tail) default-description)
             (if parameters-tail (second parameters-tail) default-parameters)
+            (if descriptions-tail (second descriptions-tail) nil)
             (loop for (key value) on initargs by #'cddr
-                  unless (member key '(:description :parameters))
+                  unless (member key '(:description :parameters
+                                       :parameter-descriptions))
                     append (list key value)))))
+
+(defun %apply-parameter-descriptions (parameters descriptions)
+  "PARAMETERS with each wire name's description replaced from DESCRIPTIONS.
+
+A deployment can state a parameter's prose only at construction time -- the bash
+escalation fields and the read limit's configured number are the two cases -- so
+this is the one place a compiled parameter map is touched after compilation.  The
+property plist is rebuilt rather than mutated, because the compiled map is a
+constant."
+  (if (null descriptions)
+      parameters
+      (loop for (name property) on parameters by #'cddr
+            append (list name
+                         (let ((description (second (member name descriptions
+                                                            :test #'equal))))
+                           (if description
+                               (%parameter-with-description property description)
+                               property))))))
+
+(defun %parameter-with-description (property description)
+  "PROPERTY with its `description' entry replaced or appended."
+  (if (member "description" property :test #'equal)
+      (loop for (key value) on property by #'cddr
+            append (if (equal key "description")
+                       (list key description)
+                       (list key value)))
+      (append property (list "description" description))))
 
 (defun %option-value (options key)
   "OPTIONS's value for KEY, or NIL when it is absent."
@@ -342,9 +372,11 @@ JSON, `(ARRAY TYPE)', or `(ENUM VALUE ...)'; OPTIONS are `:required', `:default'
              (defun ,decoder (plist)
                ,(%typed-argument-decoder-form args-class parameters))
              (defun ,constructor (&rest initargs)
-               (multiple-value-bind (description parameters initargs)
+               (multiple-value-bind (description parameters descriptions initargs)
                    (%effective-tool-options initargs ,description
                                             ',compiled-parameters)
+                 (setf parameters (%apply-parameter-descriptions
+                                   parameters descriptions))
                  (let ((tool (apply #'make-instance ',tool-class
                                     (list* :name ,name
                                            :description description

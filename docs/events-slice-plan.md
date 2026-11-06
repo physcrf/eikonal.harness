@@ -1,6 +1,6 @@
 # 切片 2（events）：typed event / envelope codec / handle-event
 
-> 状态：2026-11-06 建立；E0 已落地，E1 起未开工。对应
+> 状态：2026-11-06 建立；E0/E1 已落地，E2 起未开工。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 2 与
 > §4.1「事件」一段；数值出口见 [`plist-boundary.md`](plist-boundary.md) §5。
 > 前置：切片 1 的 authoring 层已完成（M0–M3），registry 内部对象化 B1 已落地；
@@ -66,8 +66,9 @@ session 事件现在是一个 keyword plist；先给信封和 5 个最简单的�
    改成泛型 + plist 默认方法。测试 5 类往返、未知类型、presence、handler；生产路径零迁移。
    `encode-event` 是会话日志出口，`core/session/` plist 预算 36 → 40（getf 不变），
    按 plist-boundary §5 的出口例外登记。
-2. **E1 `session-append` 收对象**：允许 `(session-append session event)`；旧的
-   `(session-append session type data …)` 保留并构造对象。日志仍写 plist，观察者仍收 plist。
+2. **E1 `session-append` 收对象**——已完成（2026-11-06）：`session-append` 接受
+   `SESSION-EVENT`，`define-event` 生成 `MAKE-<NAME>-EVENT` 构造器（可选槽带 supplied-p），
+   对象与旧 `(type data …)` 路径写同一形状的日志事件。日志仍写 plist，观察者仍收 plist。
 3. **E2 回放**：`session-events` 在读取时 `decode-event`，surface 计算按类分派；
    `raw-session-event` 走原 plist 路径。判据是“同一份日志，新旧回放的事件序列逐字节相同”。
 4. **E3 agent loop listener**：把 5 个核心类型的 `case` 换成 `handle-event` 方法，

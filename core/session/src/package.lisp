@@ -57,24 +57,29 @@
    #:encode-event
    #:decode-event
    #:handle-event
+   #:make-turn-start-event
    #:turn-start-event
    #:turn-start-event-turn
    #:turn-start-event-turn-present-p
+   #:make-turn-end-event
    #:turn-end-event
    #:turn-end-event-turn
    #:turn-end-event-turn-present-p
    #:turn-end-event-reason
    #:turn-end-event-reason-present-p
+   #:make-step-start-event
    #:step-start-event
    #:step-start-event-turn
    #:step-start-event-turn-present-p
    #:step-start-event-step
    #:step-start-event-step-present-p
+   #:make-step-end-event
    #:step-end-event
    #:step-end-event-turn
    #:step-end-event-turn-present-p
    #:step-end-event-step
    #:step-end-event-step-present-p
+   #:make-session-end-seed-event
    #:session-end-seed-event
    #:session-end-seed-event-inherited
    #:session-end-seed-event-inherited-present-p

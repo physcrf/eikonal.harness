@@ -382,11 +382,15 @@ failed, nor prevent a later listener from observing the same event."
                  (string-downcase (string name))
                  (princ-to-string condition)))))))
 
-(defun session-append (session type data &key surface-op source-event-seqs)
+(defun session-append (session type-or-event &optional data
+                       &key surface-op source-event-seqs)
   "Append one typed event to SESSION's log and synchronously notify observers.
 
-TYPE is the event type, DATA its payload, which must be losslessly
-JSON-serializable.  SURFACE-OP says how the event enters the ordered surface and
+TYPE-OR-EVENT is either the event type (with DATA as its payload) or a
+SESSION-EVENT -- a typed draft built by the DEFINE-EVENT constructor, or an event
+this session read back.  A typed event supplies its type, payload, and surface
+metadata, so the object form and the plist form append the same wire event; the
+log itself still stores the plist.  DATA must be losslessly JSON-serializable.  SURFACE-OP says how the event enters the ordered surface and
 SOURCE-EVENT-SEQS lists the earlier events it derives from; the first is required
 for a message-producing type and refused on any other.
 
@@ -414,8 +418,14 @@ tool-error consistency rules, when the surface contract is violated (marker shap
 and eligibility, unique earlier source references, positional replacement
 validity, and complete shadowed-node coverage), or when an append is reentered
 while another is being published."
-  (with-recursive-lock ((%session-append-lock session))
-    (let ((metadata '()))
+  (let* ((event-p (session-event-p type-or-event))
+         (type (if event-p (event-type type-or-event) type-or-event))
+         (data (if event-p (encode-event-data type-or-event) data))
+         (surface-op (if event-p (event-surface-op type-or-event) surface-op))
+         (source-event-seqs
+           (if event-p (event-source-event-seqs type-or-event) source-event-seqs)))
+    (with-recursive-lock ((%session-append-lock session))
+      (let ((metadata '()))
       (when source-event-seqs
         (setf metadata (append metadata (list :source-event-seqs source-event-seqs))))
       (when surface-op
@@ -467,7 +477,7 @@ while another is being published."
                   (setf (session-entry-appending entry) nil)
                   (when (and (session-entry-detach-requested entry)
                              (not (session-entry-announcing entry)))
-                    (funcall (session-entry-detach entry))))))))))))
+                    (funcall (session-entry-detach entry)))))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Deriving what a reader asks for
