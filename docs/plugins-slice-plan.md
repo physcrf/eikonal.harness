@@ -103,7 +103,9 @@
   （此前 31 个失败随 core/tools 的 additional-contexts 物化修复消失）。
   **V4 完成：54 个 lifecycle plugin 类 / 53 个 plugin system**（一个 system 可含
   两个类，如 `tool-subagent-control` 的 control 与 list-agents）；源码中已无
-  `defplugin` 函数式插件。
+  `defplugin` 函数式插件。**守卫**：`tools/check-lispification-stage.py` 把
+  “0 个函数式 defplugin + 54 个类 + 切片 3 消息树无 `(getf message …)` +
+  两个棘轮”固定成一条可重跑断言。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。

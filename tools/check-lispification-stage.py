@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""check-lispification-stage.py --- guard the post-V4 Lispification invariants.
+
+The slice plans freeze several facts once a stage completes.  This script checks
+the cheap, durable ones together so a later refactor cannot silently reopen them:
+
+- no function-style ``(defplugin ...)`` / ``(cordis:defplugin ...)`` in source;
+- the lifecycle plugin classes still exist and the plugin-system checker passes;
+- the slice-3 production boundary has no ``(getf message ...)`` in the llm,
+  agent-loop, or agent trees (typed messages are the seam);
+- the plist-boundary ratchet passes.
+
+Exit codes: 0 all invariants hold; 1 one or more failed.
+"""
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SKIP = ("tests", "docs", ".git", ".qlot", "vendor")
+FUNCTION_PLUGIN = re.compile(r"^[ \t]*\((?:cordis:)?defplugin[ \t]", re.MULTILINE)
+CLASS_PLUGIN = re.compile(r"^[ \t]*\((?:cordis:)?defplugin-class[ \t]", re.MULTILINE)
+MESSAGE_GETF = re.compile(r"\(\s*getf\s+message\b")
+MESSAGE_TREES = ("llm/llm/src", "core/agent-loop/src", "core/agent/src")
+
+
+def lisp_files():
+    for path in ROOT.rglob("*.lisp"):
+        rel = path.relative_to(ROOT)
+        if any(part in SKIP for part in rel.parts):
+            continue
+        yield path
+
+
+def main() -> int:
+    failures: list[str] = []
+    function_plugins = []
+    class_plugins = 0
+    for path in lisp_files():
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for match in FUNCTION_PLUGIN.finditer(text):
+            line = text[: match.start()].count("\n") + 1
+            function_plugins.append(f"{path.relative_to(ROOT)}:{line}")
+        class_plugins += len(CLASS_PLUGIN.findall(text))
+
+    if function_plugins:
+        failures.append("function-style defplugin remains:\n  " + "\n  ".join(function_plugins[:20]))
+    if class_plugins != 54:
+        failures.append(f"defplugin-class count is {class_plugins}, expected 54")
+
+    for tree in MESSAGE_TREES:
+        for path in (ROOT / tree).rglob("*.lisp"):
+            for match in MESSAGE_GETF.finditer(path.read_text(encoding="utf-8", errors="replace")):
+                line = path.read_text(encoding="utf-8", errors="replace")[: match.start()].count("\n") + 1
+                failures.append(f"{path.relative_to(ROOT)}:{line}: (getf message ...) in a typed-message tree")
+
+    for script in ("tools/check-plugin-systems.py", "tools/check-plist-boundary.py"):
+        proc = subprocess.run([sys.executable, str(ROOT / script), "--strict"]
+                              if script.endswith("check-plugin-systems.py")
+                              else [sys.executable, str(ROOT / script)],
+                              cwd=ROOT, capture_output=True, text=True)
+        if proc.returncode != 0:
+            failures.append(f"{script} failed:\n{proc.stdout}{proc.stderr}")
+
+    if failures:
+        print("=== LISPIFICATION-STAGE-FAILED ===")
+        for failure in failures:
+            print(failure)
+        return 1
+    print(f"=== LISPIFICATION-STAGE-OK (lifecycle classes: {class_plugins}) ===")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
