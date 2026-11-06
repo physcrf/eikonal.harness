@@ -258,7 +258,8 @@ each tool result in its own user-role message, so a mixed user message
 contributes its text first and its tool results as separate wire messages after.
 Order is preserved, each tool result expanded into its own entry."
   (let ((wire '()))
-    (loop for message across messages
+    (loop for wire-message across messages
+          for message = (eikonal.harness.llm.llm:decode-message wire-message)
           do (%assert-text-only (eikonal.harness.llm.llm:message-content message))
              (cond ((eq (eikonal.harness.llm.llm:message-role message) :system)
                     (push (list "role" "system"
@@ -305,7 +306,8 @@ offloaded occurrences are already placeholder text."
                                                'vector))
                        wire)
                  (setf pending '()))))
-      (loop for message across messages
+      (loop for wire-message across messages
+            for message = (eikonal.harness.llm.llm:decode-message wire-message)
             for index from 1
             do (let ((next-image (cons 0 nil)))
                  (cond ((eq (eikonal.harness.llm.llm:message-role message) :system)

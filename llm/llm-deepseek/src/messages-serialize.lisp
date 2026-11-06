@@ -134,15 +134,15 @@ reference, so the model reads a description of what follows."
     ((eq (eikonal.harness.llm.llm:message-role message) :assistant)
      (%assistant-blocks message model on-replay-degrade))
     ((and (eq (eikonal.harness.llm.llm:message-role message) :tool)
-          (getf message :tool-call-id))
+          (eikonal.harness.llm.llm:message-tool-call-id message))
      ;; A native V4 tool message states the call on the message itself and
      ;; carries the result blocks directly; the wrapper form below is the
      ;; released V3 shape.
      (list (list* "type" "tool_result"
-                  "tool_use_id" (getf message :tool-call-id)
+                  "tool_use_id" (eikonal.harness.llm.llm:message-tool-call-id message)
                   "content" (%input-parts (eikonal.harness.llm.llm:message-content message)
                                           images access file-ids)
-                  (when (getf message :is-error)
+                  (when (eikonal.harness.llm.llm:message-is-error message)
                     (list "is_error" t)))))
     (t
      (loop for block across (eikonal.harness.llm.llm:message-content message)
@@ -243,7 +243,8 @@ instead of inline bytes, and every retained image must have one."
                  (dolist (update (nreverse system-updates))
                    (add update))
                  (setf system-updates '()))))
-      (loop for message across history
+      (loop for wire-message across history
+            for message = (eikonal.harness.llm.llm:decode-message wire-message)
             do (if (eq (eikonal.harness.llm.llm:message-role message) :system)
                    (let* ((content (eikonal.harness.llm.llm:message-content message))
                           (texts (remove-if-not (lambda (block)

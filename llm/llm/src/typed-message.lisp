@@ -103,6 +103,8 @@ source plist unchanged."))
 
 An unknown role answers a RAW-MESSAGE holding PLIST, so an out-of-repo role
 survives a read/write round trip."
+  (when (message-p plist)
+    (return-from decode-message plist))
   (let* ((role (%message-field plist :role))
          (class (or (gethash role *message-classes*) 'raw-message)))
     (make-instance class
