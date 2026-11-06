@@ -188,7 +188,8 @@ Common Lisp default cannot."
         ;; between the live log and disk.
         (loop for source across (coerce seed 'vector)
               for index from 0
-              do (let ((snapshot
+              do (let ((source (%wire-event-data source)))
+                   (let ((snapshot
                          (if (eq mode :snapshot)
                              (multiple-value-bind (copy present) (snapshot-json-value source)
                                (unless present
@@ -208,7 +209,7 @@ Common Lisp default cannot."
                        (error 'seed-event-invalid-error
                               :index index
                               :cause condition)))
-                   (push-event snapshot))))
+                   (push-event snapshot)))))
       (let* ((first-live-seq (length log))
              (session-header (if (eq mode :snapshot)
                                  (snapshot-session-header id header)

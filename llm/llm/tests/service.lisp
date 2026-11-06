@@ -226,8 +226,8 @@ prepared call captured."
                                     :messages #()))))))
 
 (test trusts-the-immutable-message-creation-boundary
-  ;; A hand-built request's messages already obey the creation contract, so the
-  ;; adapter receives the very objects the caller assembled.
+  ;; A hand-built request's messages already obey the creation contract; the
+  ;; adapter receives their wire view, which is the same detached message.
   (let* ((ctx (setup))
          (adapter (make-instance 'stub-adapter))
          (message (create-message :user
@@ -236,7 +236,8 @@ prepared call captured."
     (llm-register-adapter ctx (list "test-provider") adapter)
     (llm-stream ctx (list :provider "test-provider" :model "test-model"
                           :messages (vector message)))
-    (is (eq message (aref (getf (stub-adapter-last-options adapter) :messages) 0)))))
+    (is (equalp (encode-message message)
+                (aref (getf (stub-adapter-last-options adapter) :messages) 0)))))
 
 (test captures-provider-owned-retry-policy-and-defaults-omission
   (let* ((ctx (setup))

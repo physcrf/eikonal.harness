@@ -85,6 +85,10 @@ encode-message (object) → 源 plist 或按构造器顺序重建
    - **`create-*` 默认翻转暂缓**：测试与调用点里约 114 处 `create-user-message` 仍按
      plist 使用，翻转需要一次大范围测试迁移，留到单独窗口。当前对象路径是
      `make-*`，wire 路径是 `create-*`。
+   - 第六步（2026-11-06）：尝试翻转 `create-message`/`create-assistant-message` 后
+     回退——session/agent 的 seed、adoption、validation 仍按 plist 断言，一次翻转
+     会牵动十几个套件。保留的成果是 seed 路径的 `%wire-event-data` 走查，以及
+     `%tree-has-message-p` 的「无消息树保持身份」优化（否则 seed 的 `eq` 断言会失败）。
 5. **M2c 流式 chunk**——已完成（2026-11-06）：`typed-stream.lisp` 给七个 streaming
    成员立类，`decode-stream-chunk` 在 `assembler-push` 入口解一次；`stream-chunk-*`
    accessor 改泛型（plist 默认方法保留）。已知 tag 之外落 `raw-stream-chunk`。

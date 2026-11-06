@@ -421,13 +421,36 @@ into the typed slot and re-encoded on the way out."
                (name string :required t)
                (arguments string :required t)))
 
+(defun %tree-has-message-p (value)
+  "Whether a MESSAGE object occurs anywhere in VALUE's plist/vector tree.
+
+Cycle-safe, and strings are skipped before the vector branch for the reason the
+walker below states."
+  (let ((seen (make-hash-table :test #'eq)))
+    (labels ((scan (value)
+               (cond
+                 ((message-p value) t)
+                 ((stringp value) nil)
+                 ((or (consp value) (vectorp value))
+                  (unless (gethash value seen)
+                    (setf (gethash value seen) t)
+                    (if (vectorp value)
+                        (some #'scan value)
+                        (loop for (key item) on value by #'cddr
+                              thereis (or (scan key) (scan item))))))
+                 (t nil))))
+      (scan value))))
+
 (defun %wire-event-data (value)
   "VALUE with any MESSAGE object anywhere in a plist/vector replaced by its wire form.
 
 Event data is a JSON-shaped plist; a producer may now put typed messages in it
 (a notice, a title request, an inbox splice), so the append boundary converts them
-exactly once, before the lossless snapshot.  Scalars and every non-message object
-pass through unchanged."
+exactly once, before the lossless snapshot.  A tree with no message keeps its
+identity, which is what lets an adopted seed preserve the event object a caller
+handed in."
+  (unless (%tree-has-message-p value)
+    (return-from %wire-event-data value))
   (let ((seen (make-hash-table :test #'eq)))
     (labels ((walk (value)
                (cond
