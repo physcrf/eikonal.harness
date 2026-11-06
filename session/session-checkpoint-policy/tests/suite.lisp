@@ -332,7 +332,8 @@ which is what lets a case keep its `order' in a lexical variable."))
                (mapcar (lambda (name) (string-upcase (string name)))
                        +session-checkpoint-policy-inject+)))
     (is (equal +session-checkpoint-policy-inject+ (plugin-spec-inject spec)))
-    (is (functionp (plugin-spec-callback spec)))))
+    (is (or (functionp (plugin-spec-callback spec))
+            (typep (plugin-spec-callback spec) 'class)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

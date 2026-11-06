@@ -137,14 +137,15 @@ listeners are effects of the plugin's own fiber, which is what disposal unwinds.
                          (%checkpoint-pre-step store payload next))))
   nil)
 
-(cordis:defplugin session-checkpoint-policy
-    (:inject +session-checkpoint-policy-inject+)
-    (ctx config)
+(cordis:defplugin-class session-checkpoint-policy () ()
+  :inject +session-checkpoint-policy-inject+)
+
+(defmethod cordis:activate ((plugin session-checkpoint-policy) scope)
   "Register the semantic durability checkpoints for requests, tool dispatch, and steps.
 
 The inject list makes activation conditional on the model runtime, the persistence
 seam, the session store, and the tool registry together: durability is only
-meaningful where all four are deployed.  The plugin has no configuration — the
-boundaries and their fail-closed behavior are the policy."
-  (declare (ignore config))
-  (apply-session-checkpoint-policy ctx))
+meaningful where all four are deployed.  The boundaries and their fail-closed
+behavior are the policy."
+  (declare (ignore scope))
+  (apply-session-checkpoint-policy (cordis:lifecycle-plugin-ctx plugin)))
