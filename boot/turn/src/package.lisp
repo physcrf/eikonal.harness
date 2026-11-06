@@ -14,6 +14,8 @@
 
 (defpackage #:eikonal.harness.boot.turn
   (:use #:cl)
+  (:import-from #:eikonal.harness.util.json
+                #:json-object-field)
   (:import-from #:eikonal.harness.llm.llm
                 #:content-block-arguments
                 #:content-block-name

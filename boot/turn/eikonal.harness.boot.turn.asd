@@ -23,7 +23,8 @@ knows which profile built it."
                "eikonal.harness.core.agent-loop"
                "eikonal.harness.preset.agent-preset-registry"
                "eikonal.harness.util.closed-set"
-               "eikonal.harness.util.crypto")
+               "eikonal.harness.util.crypto"
+               "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"
                 :serial t
