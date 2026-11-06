@@ -1,7 +1,7 @@
 # 切片 3（messages）：typed message / provider codec
 
-> 状态：2026-11-06 建立；M0 协议、M1 DeepSeek 入口、M2a 生产调用点、M2c 流式 chunk
-> 已落地；M2b（构造器对象化）等切片 4 的 payload 类型化。对应
+> 状态：2026-11-06 建立；M0 协议、M1 DeepSeek 入口、M2a 生产调用点、M2c 流式 chunk、
+> M2b 第一步（对象构造器 + assistant 路径）已落地；默认 create-* 仍是 plist。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 3；
 > 数值出口见 [`plist-boundary.md`](plist-boundary.md) §5。
 > 消息 payload 的类型化是切片 2 events 之后的第一步；工具值与事件信封已经在 M0–M3/E0–E3 完成。
@@ -60,9 +60,14 @@ encode-message (object) → 源 plist 或按构造器顺序重建
    与 `core/session/src/{envelope,tool-history,surface}.lisp` 的生产 `(getf message …)`
    全部改 `message-id/role/content/source/tool-call-id/is-error`；`message-role` 等泛型
    对 plist 仍然工作。`llm/` getf 947 → 939，`core/session/` 169 → 155。
-4. **M2b 构造器对象化**——**暂停**：`create-*` 返回对象会把消息塞进 session 事件
-   data，而事件 data 仍是 plist/JSON；要等切片 4 把 `:user/message`、`:assistant/message`、
-   `:tool/result` 的 payload 也类化后，边界才有稳定的 `encode-message` 落点。
+4. **M2b 构造器对象化**——**进行中**。切片 4 的 P3 已让三类消息事件接 typed payload，
+   现在：
+   - 第一步（2026-11-06）已完成：`make-user-message` / `make-developer-message` /
+     `make-assistant-message` / `make-system-message` / `make-tool-result-message`
+     对象构造器（以 detached wire 为 raw），agent 的 assistant 路径改用
+     `make-assistant-message`。llm 755 checks 0/0。
+   - 待做：user/inbox 路径与 `create-*` 默认返回对象；在那之前先在 request 校验、
+     inbox splice、持久化边界确认每个 wire 落点都有 `encode-message` 或对象可接受。
 5. **M2c 流式 chunk**——已完成（2026-11-06）：`typed-stream.lisp` 给七个 streaming
    成员立类，`decode-stream-chunk` 在 `assembler-push` 入口解一次；`stream-chunk-*`
    accessor 改泛型（plist 默认方法保留）。已知 tag 之外落 `raw-stream-chunk`。

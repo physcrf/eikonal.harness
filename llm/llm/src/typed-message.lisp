@@ -141,3 +141,30 @@ in the constructors' member order."))
 
 (defmethod encode-message ((message raw-message))
   (or (message-raw message) (call-next-method)))
+
+;;; ---------------------------------------------------------------------------
+;;; Object constructors
+;;; ---------------------------------------------------------------------------
+;;; The create-* constructors answer the wire plist every existing caller reads;
+;;; these answer the object over the same detached copy, so a caller migrating to
+;;; the typed view keeps the byte-for-byte message the wire constructor built.
+
+(defun make-user-message (content source)
+  "Build one identified USER-MESSAGE over CONTENT and SOURCE."
+  (decode-message (create-user-message content source)))
+
+(defun make-developer-message (content source)
+  "Build one identified DEVELOPER-MESSAGE over CONTENT and SOURCE."
+  (decode-message (create-developer-message content source)))
+
+(defun make-assistant-message (content provider model &optional replay-state)
+  "Build one identified ASSISTANT-MESSAGE over CONTENT for the route."
+  (decode-message (create-assistant-message content provider model replay-state)))
+
+(defun make-system-message (text &optional plugin)
+  "Build one identified SYSTEM-MESSAGE holding the rendered prompt TEXT."
+  (decode-message (create-system-message text plugin)))
+
+(defun make-tool-result-message (call-id content is-error)
+  "Build one identified TOOL-RESULT-MESSAGE for CALL-ID."
+  (decode-message (create-tool-result-message call-id content is-error)))

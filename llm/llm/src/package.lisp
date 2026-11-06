@@ -44,6 +44,11 @@
    #:message-is-error
    #:decode-message
    #:encode-message
+   #:make-user-message
+   #:make-developer-message
+   #:make-assistant-message
+   #:make-system-message
+   #:make-tool-result-message
 
    ;; typed content blocks
    #:tool-call-block

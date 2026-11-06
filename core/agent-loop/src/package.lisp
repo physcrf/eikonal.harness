@@ -19,7 +19,7 @@
                 #:content-block-type
                 #:content-block-text
                 #:decode-tool-call-block
-                #:create-assistant-message
+                #:make-assistant-message
                 #:create-system-message
                 #:create-tool-result-message
                 #:create-user-message

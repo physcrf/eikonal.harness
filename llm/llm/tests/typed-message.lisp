@@ -55,3 +55,28 @@
     (is (typep message 'raw-message))
     (is (eq :plugin/custom (message-role message)))
     (is (equalp plist (encode-message message)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Object constructors
+;;; ---------------------------------------------------------------------------
+
+(test object-constructors-answer-typed-messages
+  (let ((user (make-user-message +typed-text-block+ (list :kind :user)))
+        (assistant (make-assistant-message +typed-text-block+ "p" "m" (list :v 1)))
+        (system (make-system-message "prompt"))
+        (tool (make-tool-result-message "c1" +typed-text-block+ t)))
+    (is (typep user 'user-message))
+    (is (typep assistant 'assistant-message))
+    (is (typep system 'system-message))
+    (is (typep tool 'tool-result-message))
+    (is (stringp (message-id user)))
+    (is (eq :user (message-role user)))
+    (is (equal "p" (message-source-provider (message-source assistant))))
+    (is (equal "m" (message-source-model (message-source assistant))))
+    (is (equal (list :v 1) (message-source-replay-state (message-source assistant))))
+    (is (eq :system-prompt (message-source-kind (message-source system))))
+    (is (equal "c1" (message-tool-call-id tool)))
+    (is (eq t (message-is-error tool)))
+    (is (equalp (list :id (message-id user) :role :user
+                      :content +typed-text-block+ :source (list :kind :user))
+                (encode-message user)))))

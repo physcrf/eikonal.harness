@@ -765,7 +765,7 @@ condition result must not revive a registration the step already approved."
                                       :cause (getf finish :failure))))
                             (return-from attempt nil)))
                         (let* ((usage (attempt-usage live))
-                               (message (create-assistant-message
+                               (message (make-assistant-message
                                          (attempt-blocks live)
                                          (getf request :provider)
                                          (getf request :model)
@@ -840,7 +840,7 @@ original throws both as one aggregate."
                          (make-message-envelope-event
                           'assistant-message-event :assistant/message
                           (append (list :turn turn :step step
-                                        :message (create-assistant-message
+                                        :message (make-assistant-message
                                                   content
                                                   (getf request :provider)
                                                   (getf request :model)
