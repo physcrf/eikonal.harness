@@ -27,6 +27,22 @@
     (is (equal '(:last) order))
     (is (search "disposer boom" reported))))
 
+(test plugin-scope-dispose-is-not-reentrant
+  (let* ((ctx (make-context))
+         (scope (make-instance 'plugin-scope :ctx ctx))
+         (order '())
+         (reentered nil))
+    (plugin-scope-add-disposer scope (lambda () (setf order (nconc order (list :outer)))))
+    (plugin-scope-add-disposer scope
+                               (lambda ()
+                                 (setf reentered t)
+                                 (plugin-scope-dispose scope)))
+    (plugin-scope-dispose scope)
+    (is (not (null reentered)))
+    ;; The stack is cleared before the first call, so the nested disposal
+    ;; cannot run :outer a second time.
+    (is (equal '(:outer) order))))
+
 (test with-plugin-scope-disposes-even-when-the-body-signals
   (let* ((ctx (make-context))
          (scope (make-instance 'plugin-scope :ctx ctx))

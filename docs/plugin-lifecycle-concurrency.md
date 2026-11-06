@@ -50,7 +50,8 @@ Cordis 的 `effect` / `dispose` / `waterfall` 语义建立在 Node 的微任务�
 - `scope` 持一个 disposer 栈；`(on-dispose scope fn)` 压栈，退出时**逆序**跑；
 - 逆序用 `unwind-protect` 兜底：`activate` 中途 `error`，已激活的依赖按逆序回滚；
 - disposer 抛错不打断其余 disposer（`handler-case` 记录后继续），最后以第一个错误重抛；
-  已由 `plugin-scope-keeps-running-after-a-disposer-error` 测试固定；
+  已由 `plugin-scope-keeps-running-after-a-disposer-error` 测试固定；栈在第一次
+  调用前清空，`plugin-scope-dispose-is-not-reentrant` 固定重入只释放一次；
 - scope 是**线程局部的**：跨线程共享的对象不归 scope 管，归显式所有权（§4）。
 
 ## 4. 线程归属
