@@ -408,13 +408,16 @@ runs them newest-first, once, and clears the stack so a second call is a no-op."
     :invoke (lambda (ctx config)
               (let* ((plugin (make-instance class :ctx ctx :config config))
                      (scope (make-instance 'plugin-scope :ctx ctx)))
-                (prog1 (activate plugin scope)
-                  (context-effect
-                   ctx
-                   (lambda ()
+                (let ((provided (when provide
+                                  (context-provide ctx provide plugin))))
+                  (prog1 (activate plugin scope)
+                    (context-effect
+                     ctx
                      (lambda ()
-                       (deactivate plugin scope)
-                       (plugin-scope-dispose scope)))))))
+                       (lambda ()
+                         (deactivate plugin scope)
+                         (when provided (funcall provided))
+                         (plugin-scope-dispose scope))))))))
     :inject inject
     :config config
     :provide provide

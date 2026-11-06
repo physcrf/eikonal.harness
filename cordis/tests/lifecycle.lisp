@@ -44,3 +44,18 @@
     (is (eq :active
             (fiber-state (context-plugin ctx 'validated-lifecycle-plugin
                                          (list :expected t)))))))
+
+(defplugin-class provided-lifecycle-plugin () ()
+  :provide 'lifecycle-test-service)
+
+(defmethod activate ((plugin provided-lifecycle-plugin) scope)
+  (declare (ignore plugin scope))
+  nil)
+
+(test lifecycle-plugin-provides-and-withdraws-its-service
+  (let* ((ctx (make-context))
+         (fiber (context-plugin ctx 'provided-lifecycle-plugin)))
+    (is (typep (context-get ctx 'lifecycle-test-service)
+               'provided-lifecycle-plugin))
+    (fiber-dispose fiber)
+    (is (null (context-get ctx 'lifecycle-test-service)))))
