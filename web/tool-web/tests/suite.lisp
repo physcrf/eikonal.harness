@@ -600,8 +600,8 @@ can find one; `getf' would compare two distinct string objects by identity."
     (is (search "Content truncated" out))))
 
 (test validates-url-with-no-timeout-parameter
-  (is (signals-with "non-empty" (lambda () (parse-fetch-args (list "url" " ")))))
-  (is (same (parse-fetch-args (list "url" "https://a.test")) (list :url "https://a.test"))))
+  (is (signals-with "non-empty" (lambda () (check-fetch-url " "))))
+  (is (equal "https://a.test" (check-fetch-url "https://a.test"))))
 
 (test presents-a-fetch-call-as-a-fetch-kind-card-titled-by-the-url
   (is (same (present-fetch-call (list "url" "https://a.test"))
@@ -722,6 +722,18 @@ can find one; `getf' would compare two distinct string objects by identity."
       (resolved-tool-set-dispose set))
     (fiber-dispose fiber)
     (is (not (member "web_search" (schema-names ctx) :test #'equal)))))
+
+(test compiles-the-web-fetch-parameters-to-the-same-wire-schema
+  (let* ((mounted (mount-tools))
+         (ctx (getf mounted :ctx))
+         (definition (tool-runtime-get (tools-of ctx) "web_fetch")))
+    (is (same (list "type" "object"
+                    "properties"
+                    (list "url" (list "type" "string"
+                                      "description" "The HTTP(S) URL to fetch."))
+                    "required" #("url"))
+              (field definition "parameters")))
+    (fiber-dispose (getf mounted :fiber))))
 
 (test registers-only-enabled-tools
   (let* ((mounted (mount-tools :config (list :search t :fetch nil)))

@@ -46,18 +46,46 @@ while bounding custom providers and rendered output.")
 ;;; Argument validation
 ;;; ---------------------------------------------------------------------------
 
-(defun parse-fetch-args (args)
-  "Validate the one value constraint the schema cannot express: a non-blank URL.
+(defun check-fetch-url (url)
+  "Refuse a non-string or blank URL, answering URL.
 
-Answers the arguments as the seam's request fields, or signals
-TOOL-WEB-INVALID-ARGUMENT-ERROR.  There is no timeout parameter: the tool-call
+The schema already guarantees a string; the blank check is the one value
+constraint it cannot express.  There is no timeout parameter: the tool-call
 budget is deployment policy, not a model argument."
-  (let ((url (%field args "url")))
-    (when (or (not (stringp url))
-              (zerop (length (%js-trim url))))
-      (error 'tool-web-invalid-argument-error
-             :message "url must be a non-empty string"))
-    (list :url url)))
+  (when (or (not (stringp url))
+            (zerop (length (%js-trim url))))
+    (error 'tool-web-invalid-argument-error
+           :message "url must be a non-empty string"))
+  url)
+
+;;; ---------------------------------------------------------------------------
+;;; The typed tool
+;;; ---------------------------------------------------------------------------
+;;; The definition is a top-level DEFINE-TOOL form (slice 1, M1): the argument
+;;; class, the tool class, the EXECUTE-TOOL method, and the constructor are all
+;;; generated here, and %FETCH-TOOL only supplies the live context and the
+;;; output projections.
+
+(define-tool web-fetch
+    (:name "web_fetch"
+     :description "Fetch the content of a specific HTTP(S) URL and return it decoded to text."
+     :slots ((runtime)))
+  ((url string :required t
+         :description "The HTTP(S) URL to fetch."))
+  (let* ((url (check-fetch-url (web-fetch-args-url args)))
+         (result (web-runtime-fetch
+                  (web-fetch-tool-runtime tool)
+                  (make-web-fetch-request :url url)
+                  (getf exec :signal))))
+    (make-fetch-value
+     :url (web-fetch-result-url result)
+     :status-code (web-fetch-result-status-code result)
+     :body (if (eq (web-fetch-body-kind (web-fetch-result-body result)) :html)
+               (make-fetch-body "html"
+                                (web-fetch-body-content (web-fetch-result-body result)))
+               (make-fetch-body "text"
+                                (web-fetch-body-content (web-fetch-result-body result))))
+     :truncated (and (web-fetch-result-truncated result) t))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Rendering a body
@@ -268,51 +296,32 @@ Answers the view plist, or NIL (generic card) on failure or malformed meta."
         "truncated" (fetch-value-truncated value)))
 
 (defun %fetch-tool (ctx timeout-ms max-output-chars)
-  "Build the registry-ready `web_fetch' definition bound to CTX."
-  (let ((runtime (cordis:context-get ctx +web-service-name+)))
-    (define-tool
-     (list
-      :name "web_fetch"
-      :description "Fetch the content of a specific HTTP(S) URL and return it decoded to text."
-      :parameters
-      (list "url" (list "type" "string" "required" t
-                        "description" "The HTTP(S) URL to fetch."))
-      :output (list :schema (%fetch-output-schema)
-                    :render (lambda (args value)
-                              (declare (ignore args))
-                              (vector (list :type :text
-                                            :text (format-fetch-output value max-output-chars))))
-                    :presentation-meta (lambda (args value)
-                                         (declare (ignore args))
-                                         (fetch-meta-from-value value max-output-chars)))
-      :timeout-ms timeout-ms
-      ;; Provider reads do not mutate parent-agent state.
-      :is-concurrency-safe (lambda (args) (declare (ignore args)) t)
-      ;; A transport failure is worth one more attempt; every other refusal
-      ;; (blocked URL, unsupported type, too large) is deterministic and would
-      ;; repeat identically.  The registry retries this declared failure once.
-      :retryable (lambda (cause)
-                   (and (typep cause 'web-error)
-                        (equal (harness.error.code cause) "WEB_PROVIDER_ERROR")))
-      :execute (lambda (args exec)
-                 (let* ((input (parse-fetch-args args))
-                        (result (web-runtime-fetch
-                                 runtime
-                                 (make-web-fetch-request :url (getf input :url))
-                                 (getf exec :signal))))
-                   (make-fetch-value
-                    :url (web-fetch-result-url result)
-                    :status-code (web-fetch-result-status-code result)
-                    :body (if (eq (web-fetch-body-kind (web-fetch-result-body result)) :html)
-                              (make-fetch-body "html"
-                                               (web-fetch-body-content
-                                                (web-fetch-result-body result)))
-                              (make-fetch-body "text"
-                                               (web-fetch-body-content
-                                                (web-fetch-result-body result))))
-                    :truncated (and (web-fetch-result-truncated result) t))))
-      :present-call #'present-fetch-call
-      :present-result (lambda (args result) (present-fetch-result args result))))))
+  "Build the live `web_fetch' tool bound to CTX.
+
+The static contract and the body belong to the top-level DEFINE-TOOL above; this
+function supplies what only an activation knows: the web seam, the cooperative
+budget, and the output projections closed over the configured cap."
+  (make-web-fetch-tool
+   :runtime (cordis:context-get ctx +web-service-name+)
+   :timeout-ms timeout-ms
+   :output (list :schema (%fetch-output-schema)
+                 :render (lambda (args value)
+                           (declare (ignore args))
+                           (vector (list :type :text
+                                         :text (format-fetch-output value max-output-chars))))
+                 :presentation-meta (lambda (args value)
+                                      (declare (ignore args))
+                                      (fetch-meta-from-value value max-output-chars)))
+   ;; Provider reads do not mutate parent-agent state.
+   :is-concurrency-safe (lambda (args) (declare (ignore args)) t)
+   ;; A transport failure is worth one more attempt; every other refusal
+   ;; (blocked URL, unsupported type, too large) is deterministic and would
+   ;; repeat identically.  The registry retries this declared failure once.
+   :retryable (lambda (cause)
+                (and (typep cause 'web-error)
+                     (equal (harness.error.code cause) "WEB_PROVIDER_ERROR")))
+   :present-call #'present-fetch-call
+   :present-result (lambda (args result) (present-fetch-result args result))))
 
 (defun apply-web-fetch-tool (ctx timeout-ms max-output-chars)
   "Register the `web_fetch' tool and its scope-aware system-prompt guidance.
@@ -336,7 +345,8 @@ effect-scoped and unregister on plugin dispose."
     ;; the guidance, and the PTC binding all follow from admission, and a direct
     ;; call is refused as an unknown tool rather than failing at the provider.
     (tool-runtime-register tools ctx
-                           (%fetch-tool ctx timeout-ms max-output-chars)
+                           (tool-definition-plist
+                            (%fetch-tool ctx timeout-ms max-output-chars))
                            (list :when (lambda (context)
                                          (web-runtime-fetch-ready-p
                                           (cordis:context-get ctx +web-service-name+)

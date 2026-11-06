@@ -26,6 +26,7 @@
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
+                #:tool-definition-plist
                 #:tool-runtime-register
                 #:tool-runtime-get
                 #:tool-value->json)
@@ -92,7 +93,7 @@
    #:apply-web-search-tool
 
    ;; `web_fetch'
-   #:parse-fetch-args
+   #:check-fetch-url
    #:format-fetch-output
    #:present-fetch-call
    #:present-fetch-result

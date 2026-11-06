@@ -1,6 +1,6 @@
 # 切片 1（tools）：typed tool / typed args / `define-tool` 宏
 
-> 状态：2026-11-06 建立；M0（协议）已落地，M1 起未开工。对应
+> 状态：2026-11-06 建立；M0（协议）与 M1（`web_fetch`）已落地，M2 起未开工。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 1，
 > 判据见 [`plist-boundary.md`](plist-boundary.md) §5，分类见
 > [`lisp-ification-inventory.md`](lisp-ification-inventory.md)。
@@ -20,8 +20,9 @@
 - 工具结果已经是对象：`core/tools/src/result.lisp` 的 `tool-result` 带 presence 标志和
   `source` 快照；`web/tool-web/src/fetch.lisp` 的 `fetch-value` / `fetch-body` 也已经是
   struct + `tool-value->json`。**值这一侧不用重做。**
-- 缺的是**参数这一侧**：`parse-fetch-args` 仍从 args plist 读 `(%field args “url”)`；
-  `read` / `bash` 同样。schema 与 args 读取是两份手工保持一致的真相。
+- 缺的是**参数这一侧**：M1 之前 `parse-fetch-args` 仍从 args plist 读
+  `(%field args “url”)`；`read` / `bash` 现在同样。schema 与 args 读取是两份手工保持一致的
+  真相。`web_fetch` 已在 M1 换成 typed args。
 - 静态基线（`tools/check-plist-boundary.py`）：`core/tools/` **getf 258 / plist 136**。
   工具实现所在的 `web/`、`fs/`、`shell/` **不在棘轮前缀里**，所以本片要同时扩前缀（§6）。
 
@@ -142,20 +143,23 @@ definition-options（`:name` / `:description` / `:parameters` / `:execute` + 调
    `execute-tool` + 宏 + 旧形状兼容；`core/tools/tests/typed-tool.lisp` 用三个玩具 tool 锁住
    schema 等价、默认值、presence、`:wire`、无参数（空对象）、definition 缓存。生产工具零迁移；
    45 个旧调用点照常编译（web/fs/shell 三套已验证）。
-2. **M1 `web_fetch`**：`%fetch-tool` 改成 `make-web-fetch-tool`，删 `parse-fetch-args` 的
-   schema 读取；wire 快照不动。
+2. **M1 `web_fetch`**——已完成（2026-11-06）：顶层 `define-tool` + `make-web-fetch-tool`；
+   `parse-fetch-args` 换成只收 URL 的 `check-fetch-url`，工具体只读
+   `web-fetch-args-url` / `web-fetch-tool-runtime`；wire schema 用一条 `same` 锁定。
+   工具套件 79 个用例 0 失败。
 3. **M2 `read`**：fs 工具参数最多，验证 `(integer 1 N)` / 可选字段 / presence。
 4. **M3 `bash`**：验证 `(enum …)` 与 `:default`，以及 `is-concurrency-safe` 的函数形式。
 5. 每个 M 一个 commit；提交信息附 `check-plist-boundary.py` 的表和 `core/tools` 两项数值。
 
-`web/`、`fs/`、`shell/` 的棘轮前缀在 M1 前加入 `plist-boundary.budget`，初始值取 M0 后实测；
-之后只降不升。
+每个工具套件在自己的 M 之前加入棘轮，且**只加工具目录**（`web-fetch-http` 这类 KEEP
+provider 不进来）：`web/tool-web/` 已加，基线 13/13，M1 后实测 12/12；`fs/`、`shell/` 的工具
+目录在 M2/M3 前各加一行，初始值取该 M 开工前的实测值，之后只降不升。
 
 ## 6. 出口（与 roadmap / plist-boundary 对齐）
 
 - 工具套件（`core/tools`、`web/tool-web`、`fs/tool-fs`、`shell/tool-bash` 及各自 tests）全绿；
-- `web/`、`fs/`、`shell/` 三个前缀的 `getf` 只降不升，`core/tools` 在整片收口时
-  **258 → ≤ 129**；plist 136 同步下降；
+- `web/tool-web/`、`fs/tool-fs*/`、`shell/tool-bash*/` 的工具目录 `getf` 只降不升，
+  `core/tools` 在整片收口时 **258 → ≤ 129**；plist 136 同步下降；
 - 三个迁移过的工具体里 `grep '%field args'` / `grep 'getf args'` 为 0；
 - 新工具（测试用）用新语法写，body 里不出现参数 plist；
 - 旧形状 `(define-tool (list …))` 在 M3 后只剩未迁移的工具；M4 再决定是否一次清零。

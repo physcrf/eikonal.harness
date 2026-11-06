@@ -32,6 +32,9 @@ BUDGET = os.path.join(ROOT, "tools", "plist-boundary.budget")
 # 迁移切片拥有的路径前缀 → 切片名。增删前缀等于改契约，走 docs/plist-boundary.md。
 SLICES = [
     ("core/tools/", "1-tools"),
+    # The tool suites a slice migrates, named narrowly: web-fetch-http and the
+    # other providers beside them are KEEP and keep their legal plist reads.
+    ("web/tool-web/", "1-tools"),
     ("core/session/", "2-events"),
     ("session/", "2-events"),
     ("llm/", "3-messages"),
