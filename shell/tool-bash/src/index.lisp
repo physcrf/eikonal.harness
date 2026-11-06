@@ -591,19 +591,18 @@ Answers the definition, which the plugin's fiber owns."
                            ctx definition)
     definition))
 
-(cordis:defplugin tool-bash
-    (:inject (list +tool-runtime-service-name+
-                   +shell-service-name+
-                   +system-prompt-service-name+
-                   +shell-env-service-name+)
-     :config #'check-config)
-    (ctx config)
+(cordis:defplugin-class tool-bash () ()
+  :inject (list +tool-runtime-service-name+
+                +shell-service-name+
+                +system-prompt-service-name+
+                +shell-env-service-name+)
+  :config #'check-config)
+
+(defmethod cordis:activate ((plugin tool-bash) scope)
   "Load the bash tool plugin: register the `ctx.tools' `bash' tool.
 
-CTX is the Cordis context that owns the registrations, and CONFIG is the
-deployment configuration, already validated and defaulted by the schema.
-
-The plugin's entry point is REGISTER-BASH rather than an `apply' function: the
-original's `apply' export collides with CL:APPLY, and the port's plugin is a named
-function the framework calls."
-  (register-bash ctx config))
+CONFIG is the deployment configuration, already validated and defaulted by the
+schema."
+  (declare (ignore scope))
+  (register-bash (cordis:lifecycle-plugin-ctx plugin)
+                 (cordis:lifecycle-plugin-config plugin)))
