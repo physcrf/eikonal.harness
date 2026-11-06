@@ -85,9 +85,11 @@ encode-message (object) → 源 plist 或按构造器顺序重建
    - **`create-tool-result-message` 已翻转为对象**（2026-11-07）：
      `create-tool-message` 仍是 wire，结果构造器返回 typed 对象；batch 的
      `tool-result-event` 与 session 测试的 raw event 构造都改用
-     `encode-message`。session 1314、core 2181、compaction 三套件全 0/0。
-   - `create-user-message` / `create-assistant-message` / `create-system-message`
-     仍答 plist：调用点约 114/29/21 处，翻转仍需专窗。
+     `encode-message`。
+   - **`create-assistant-message` 已翻转为对象**（2026-11-07）：session 测试的
+     assistant 事件构造统一 `encode-message`；llm/agent/agent-core 无需改动。
+   - `create-user-message` / `create-system-message` 仍答 plist：调用点约
+     114/21 处，翻转仍需专窗。
    - 第六步（2026-11-06）：尝试翻转 `create-message`/`create-assistant-message` 后
      回退——session/agent 的 seed、adoption、validation 仍按 plist 断言，一次翻转
      会牵动十几个套件。保留的成果是 seed 路径的 `%wire-event-data` 走查，以及

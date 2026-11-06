@@ -19,15 +19,16 @@
   "An assistant message at SEQ requesting CALLS, each a (id name) pair."
   (list :type :assistant/message :seq seq :time seq
         :data (list :turn turn :step step :stream (vector)
-                    :message (create-assistant-message
-                              (coerce (mapcar (lambda (call)
-                                                (list :type :tool-call
-                                                      :id (first call)
-                                                      :name (second call)
-                                                      :arguments "{}"))
-                                              calls)
-                                      'vector)
-                              "mock" "mock"))))
+                    :message (encode-message
+                              (create-assistant-message
+                               (coerce (mapcar (lambda (call)
+                                                 (list :type :tool-call
+                                                       :id (first call)
+                                                       :name (second call)
+                                                       :arguments "{}"))
+                                               calls)
+                                       'vector)
+                               "mock" "mock")))))
 
 (defun answered-call (turn step seq call-id)
   (list :type :tool/result :seq seq :time seq

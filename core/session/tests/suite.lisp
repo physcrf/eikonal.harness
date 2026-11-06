@@ -30,11 +30,11 @@ context is spelled and how a test tells it apart from a human prompt."
 
 (defun assistant-text (text &optional (provider "mock") (model "mock"))
   "An assistant message holding TEXT, attributed to PROVIDER/MODEL."
-  (create-assistant-message (vector (text-block text)) provider model))
+  (encode-message (create-assistant-message (vector (text-block text)) provider model)))
 
 (defun empty-assistant ()
   "An assistant message with no content, which exists only to host usage."
-  (create-assistant-message (vector) "mock" "mock"))
+  (encode-message (create-assistant-message (vector) "mock" "mock")))
 
 (defun tool-text (call-id text &optional error-p)
   "A tool-result message for CALL-ID holding TEXT."

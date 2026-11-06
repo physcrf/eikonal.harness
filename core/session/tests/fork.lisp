@@ -194,12 +194,13 @@
                          (session-append session :step/start (list :turn 1 :step 1))
                          (session-append session :assistant/message
                                          (list :turn 1 :step 1 :stream (vector)
-                                               :message (create-assistant-message
-                                                         (vector (list :type :tool-call
-                                                                       :id "call-open"
-                                                                       :name "bash"
-                                                                       :arguments "{}"))
-                                                         "mock" "mock"))
+                                               :message (encode-message
+                                                   (create-assistant-message
+                                                    (vector (list :type :tool-call
+                                                                  :id "call-open"
+                                                                  :name "bash"
+                                                                  :arguments "{}"))
+                                                    "mock" "mock")))
                                          :surface-op :append)
                          (session-append session :tool/call
                                          (list :turn 1 :step 1 :call-id "call-open"

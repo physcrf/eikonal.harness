@@ -224,7 +224,9 @@ because a ReplayEnvelope is a plist."
   (let ((source (list :kind :model :provider provider :model model)))
     (when replay-state
       (setf source (append source (list :replay-state replay-state))))
-    (create-message :assistant content source)))
+    ;; The assembler and agent loop read the typed view; every wire boundary
+    ;; (request, event data, seed) encodes it back.
+    (decode-message (create-message :assistant content source))))
 
 (defun create-system-message (text &optional plugin)
   "Create one identified system message holding the rendered prompt TEXT.

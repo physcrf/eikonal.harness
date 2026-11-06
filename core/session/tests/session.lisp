@@ -22,11 +22,12 @@
                                                 :dt (vector) :texts (vector "hi")))))
     (session-append session :assistant/message
                     (list :turn 1 :step 1 :stream (vector)
-                          :message (create-assistant-message
-                                    (vector (text-block "let me check")
-                                            (list :type :tool-call :id "c1" :name "echo"
-                                                  :arguments "{}"))
-                                    "mock" "mock"))
+                          :message (encode-message
+                                    (create-assistant-message
+                                     (vector (text-block "let me check")
+                                             (list :type :tool-call :id "c1" :name "echo"
+                                                   :arguments "{}"))
+                                     "mock" "mock")))
                     :surface-op :append)
     (session-append session :tool/result
                     (list :turn 1 :step 1 :message (encode-message (tool-text "c1" "ok")))
