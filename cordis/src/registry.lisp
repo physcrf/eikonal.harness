@@ -398,7 +398,7 @@ runs them newest-first, once, and clears the stack so a second call is a no-op."
     (declare (ignore scope))
     nil))
 
-(defun activate-plugin-class (class ctx &optional config)
+(defun activate-plugin-class (class ctx &optional config (resolved-p nil))
   "Construct and activate lifecycle plugin CLASS under CTX.
 
 This is the ASDF-style entry: a system has been loaded, so the caller holds the
@@ -406,6 +406,14 @@ class and asks the lifecycle to run without the Cordis registry.  Ownership stay
 with CTX's fiber: disposing it deactivates the plugin, withdraws its provided
 service, and clears its scope."
   (let* ((class (if (symbolp class) (find-class class) class))
+         (validator (and (not resolved-p) (plugin-config-for class)))
+         (config (if validator
+                     (resolve-config
+                      (make-plugin-runtime :name (class-name class)
+                                           :callback class :invoke nil
+                                           :config validator)
+                      config)
+                     config))
          (plugin (make-instance class :ctx ctx :config config))
          (scope (make-instance 'plugin-scope :ctx ctx))
          (provide (plugin-provide-for class))
@@ -428,7 +436,7 @@ service, and clears its scope."
     :name (hyphenate name)
     :callback class
     :invoke (lambda (ctx plugin-config)
-              (activate-plugin-class class ctx plugin-config))
+              (activate-plugin-class class ctx plugin-config t))
     :inject inject
     :config config
     :provide provide

@@ -49,7 +49,10 @@
   第十三/十四个：**`web-search-deepseek`**、**`spill-policy`** 迁移；
   deepseek-search 92 / spill 65 checks 0/0。
   第十五/十六个：**`storage-json`**、**`session-title-first-prompt-llm`** 迁移；
-  storage-json 94 / title-first-prompt 23 checks 0/0。V4 进度 **16 / 53 plugin**。
+  storage-json 94 / title-first-prompt 23 checks 0/0。
+  第十七：**`compaction-image-offload`** 迁移，image-offload 192 checks 0/0。
+  ASDF 入口补上 config 校验：`activate-plugin-class` 默认走 validator，registry
+  路径传 `resolved-p t` 避免二次解析。V4 进度 **17 / 53 plugin**。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。

@@ -122,16 +122,17 @@ omit.  An already-aborted signal is rethrown before anything is recorded."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin compaction-image-offload
-    (:inject (list +agents-service-name+ +sessions-service-name+))
-  (ctx config)
+(cordis:defplugin-class compaction-image-offload () ()
+  :inject (list +agents-service-name+ +sessions-service-name+))
+
+(defmethod cordis:activate ((plugin compaction-image-offload) scope)
   "Mount the `image/offload' projection and the two recovery listeners.
 
-CONFIG is unused: the original mounts without configuration.  Both the projection
-and the two listeners are effect-scoped to this plugin's fiber, so disposing it
-withdraws all three together; the last case of the suite proves the listener is
-gone after a disposal."
-  (declare (ignore config))
+Both the projection and the two listeners are effect-scoped to this plugin's
+fiber, so disposing it withdraws all three together; the last case of the suite
+proves the listener is gone after a disposal."
+  (declare (ignore scope))
+  (let ((ctx (cordis:lifecycle-plugin-ctx plugin)))
   (session-store-register-message-projection
    (cordis:context-get ctx +sessions-service-name+)
    ctx
@@ -142,4 +143,4 @@ gone after a disposal."
   (cordis:context-on ctx 'compaction/summary-error
                      (lambda (payload next)
                        (offload-recover-summary-error payload next)))
-  nil)
+  nil))

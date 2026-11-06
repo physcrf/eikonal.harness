@@ -46,6 +46,11 @@ unregistered automatically with the owning fiber."))
   (let ((spec (plugin-spec-for-class class)))
     (and spec (plugin-spec-provide spec))))
 
+(defun plugin-config-for (class)
+  "Declared configuration validator of the plugin class CLASS."
+  (let ((spec (plugin-spec-for-class class)))
+    (and spec (plugin-spec-config spec))))
+
 (defun plugin-name-for (class)
   "Declared display name of the plugin class CLASS."
   (let ((spec (plugin-spec-for-class class)))
