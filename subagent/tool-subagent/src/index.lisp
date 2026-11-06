@@ -960,21 +960,19 @@ registration is owned by CTX's fiber."
                                     (%selection-policy-for-session ctx settings session))
             (%install-tool-subagent-standing ctx config settings)))))
 
-(cordis:defplugin tool-subagent
-    (:inject (list +tool-runtime-service-name+
-                   +subagents-service-name+
-                   +system-prompt-service-name+
-                   +session-projections-service-name+)
-     :config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class tool-subagent () ()
+  :inject (list +tool-runtime-service-name+
+                +subagents-service-name+
+                +system-prompt-service-name+
+                +session-projections-service-name+)
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin tool-subagent) scope)
   "Load the delegation tool plugin: register the configured provider as one tool.
 
 The injected services make activation conditional on the tool registry, the
 subagent runtime, the prompt registry, and the session-projection registry — so a
-deployment without any of them never loads this plugin.  CONFIG is the deployment
-configuration, already validated and defaulted by the schema.
-
-The entry point is APPLY-TOOL-SUBAGENT rather than an `apply' function: the
-original's `apply' export collides with CL:APPLY, and the port's plugin is a named
-function instead."
-  (apply-tool-subagent ctx config))
+deployment without any of them never loads this plugin."
+  (declare (ignore scope))
+  (apply-tool-subagent (cordis:lifecycle-plugin-ctx plugin)
+                       (cordis:lifecycle-plugin-config plugin)))
