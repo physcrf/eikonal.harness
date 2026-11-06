@@ -678,13 +678,19 @@ condition result must not revive a registration the step already approved."
                                      (%tools-changed agent (getf (getf decision :assembly)
                                                                  :tools)))))))
             (dolist (commit commits)
-              (apply #'session-append session :system/message
-                     (list :turn turn :step step :message (getf commit :message))
-                     (getf commit :intent)))
+              (let ((intent (getf commit :intent)))
+                (session-append
+                 session
+                 (make-message-envelope-event
+                  'system-message-event :system/message
+                  (list :turn turn :step step :message (getf commit :message))
+                  :surface-op (getf intent :surface-op)
+                  :source-event-seqs (getf intent :source-event-seqs)))))
             (when first-attempt
               (loop for message across (getf decision :messages)
-                    do (session-append session :user/message message
-                                       :surface-op :append)))
+                    do (session-append session
+                                       (make-user-message-event
+                                        message :surface-op :append))))
             (setf first-attempt nil)
             (let* ((request (%build-request agent config prepared-call
                                             (getf (getf decision :assembly) :tools)
@@ -769,11 +775,13 @@ condition result must not revive a registration the step already approved."
                            (lambda ()
                              (event-seq
                               (session-append
-                               session :assistant/message
-                               (append (list :turn turn :step step :message message)
-                                       (when usage (list :usage usage))
-                                       (list :stream (attempt-stream live)))
-                               :surface-op :append))))
+                               session
+                               (make-message-envelope-event
+                                'assistant-message-event :assistant/message
+                                (append (list :turn turn :step step :message message)
+                                        (when usage (list :usage usage))
+                                        (list :stream (attempt-stream live)))
+                                :surface-op :append)))))
                           (when (eq (getf finish :kind) :max-tokens)
                             (return-from %step (list :kind :max-tokens)))
                           (let ((tool-calls (loop for block in (coerce (message-content message) 'list)
@@ -828,17 +836,19 @@ original throws both as one aggregate."
                      (lambda ()
                        (event-seq
                         (session-append
-                         session :assistant/message
-                         (append (list :turn turn :step step
-                                       :message (create-assistant-message
-                                                 content
-                                                 (getf request :provider)
-                                                 (getf request :model)
-                                                 (attempt-replay-state live))
-                                       :interrupted t)
-                                 (when usage (list :usage usage))
-                                 (list :stream (attempt-stream live)))
-                         :surface-op :append)))))
+                         session
+                         (make-message-envelope-event
+                          'assistant-message-event :assistant/message
+                          (append (list :turn turn :step step
+                                        :message (create-assistant-message
+                                                  content
+                                                  (getf request :provider)
+                                                  (getf request :model)
+                                                  (attempt-replay-state live))
+                                        :interrupted t)
+                                  (when usage (list :usage usage))
+                                  (list :stream (attempt-stream live)))
+                          :surface-op :append))))))
                   (%settle-attempt agent live turn step)))
             (%settle-attempt agent live turn step))
       (error (settlement)

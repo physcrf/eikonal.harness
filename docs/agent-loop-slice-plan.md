@@ -1,6 +1,6 @@
 # 切片 4（agent-loop）：turn / step / tool-call 与事件 payload
 
-> 状态：2026-11-06 建立；P0（phase）、P1（turn/step）、P2（tool-call）、P3a/P3b
+> 状态：2026-11-06 建立；P0（phase）、P1（turn/step）、P2（tool-call）、P3a/P3b/P3c
 > （message payload）已落地。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 4；
 > 数值出口见 [`plist-boundary.md`](plist-boundary.md) §5。
@@ -43,8 +43,12 @@
    - **P3b `:system/message` / `:assistant/message` / `:tool/result`** 已完成
      （2026-11-06）：`message-envelope-event` 三个子类，message 槽持 typed message，
      DATA 槽保留 wire plist；解码表注册三种类型。session 套件 1314 checks 0/0。
-   - 待做：envelope 校验改成对象/plist 双读；agent 的 append 点改用 typed event
-     （或不改，靠 `session-append` 的 encode 路径）。
+   - **P3c agent append 点** 已完成（2026-11-06）：`%step` 的 system / user /
+     assistant 三类 append 改为 `make-message-envelope-event` / `make-user-message-event`；
+     `session-append` 先 `encode-event-data` 再走原有校验与落盘，所以 envelope 校验
+     看到的是 wire plist，双读暂无必要（seed 路径仍是 plist）。agent 套件 2444 checks 0/0。
+   - 剩余：core/tools 的 `:tool/result` append 仍在 batch 里直接拼 plist；
+     envelope 校验的 seed 双读可留到 M2b 一起做。
    这一步完成后，切片 3 的 M2b（构造器返回对象）可以继续。
 
 P1 与 P2 可以同一窗口（文件重叠小）；P3 必须单独窗口，因为它动 session envelope 与

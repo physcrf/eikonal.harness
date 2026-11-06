@@ -47,7 +47,10 @@
                 #:header-equals
                 #:interrupted-turn-closers
                 #:is-replacement-surface-event
+                #:assistant-message-event
+                #:make-message-envelope-event
                 #:make-replace-surface-op
+                #:make-user-message-event
                 #:make-session-preparation
                 #:session-append
                 #:session-at
@@ -67,6 +70,7 @@
                 #:session-store-enter
                 #:session-store-prepare
                 #:session-surface
+                #:system-message-event
                 #:surface-manager-content-generation
                 #:surface-manager-nodes)
   (:import-from #:eikonal.harness.session.session-persistence
