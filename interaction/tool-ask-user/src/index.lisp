@@ -281,17 +281,14 @@ Answers the definition, which the plugin's fiber owns."
                            ctx definition)
     definition))
 
-(cordis:defplugin tool-ask-user
-    (:inject (list +tool-runtime-service-name+ +user-questions-service-name+))
-    (ctx config)
+(cordis:defplugin-class tool-ask-user () ()
+  :inject (list +tool-runtime-service-name+ +user-questions-service-name+))
+
+(defmethod cordis:activate ((plugin tool-ask-user) scope)
   "Load the ask_user_question tool plugin: register the `ctx.tools' tool.
 
 CONFIG is unused: this plugin reads no configuration, and the two names it
 injects are the tool runtime it registers against and the user-questions seam it
-asks through.
-
-The plugin's entry point is REGISTER-TOOL-ASK-USER rather than an `apply'
-function: the original's `apply' export collides with CL:APPLY, and the port's
-plugin is a named function the framework calls."
-  (declare (ignore config))
-  (register-tool-ask-user ctx))
+asks through."
+  (declare (ignore scope))
+  (register-tool-ask-user (cordis:lifecycle-plugin-ctx plugin)))
