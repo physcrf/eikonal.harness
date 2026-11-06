@@ -304,8 +304,13 @@ backend, not by reaching into a live session.  The port keeps it because the for
 path and every test of a log read one of these three readers."
   (%events-at (%session-log session) seq))
 
-(defun session-events (session &optional (from 0) (to-exclusive nil))
+(defun session-events (session &optional (from 0) (to-exclusive nil) &key decode)
   "A snapshot of a half-open range of SESSION's events.
+
+DECODE turns each wire plist into its typed SESSION-EVENT object; the default is
+the wire plist, which is what a durable backend and the pre-slice-2 readers still
+expect.  A decoded event answers its source plist from ENCODE-EVENT, so the wire
+view is recoverable from either answer.
 
 FROM is an inclusive sequence number and TO-EXCLUSIVE an exclusive one, which
 defaults to the current end.  A full current snapshot is reused until the next
@@ -331,10 +336,13 @@ observe a half-written event."
          (limit (length log))
          (start (min (max from 0) limit))
          (end (min (or to-exclusive limit) limit)))
-    (if (and (zerop start) (= end limit))
-        (or (%session-events-snapshot session)
-            (setf (%session-events-snapshot session) (copy-seq log)))
-        (if (<= end start) (vector) (subseq log start end)))))
+    (let ((events (if (and (zerop start) (= end limit))
+                      (or (%session-events-snapshot session)
+                          (setf (%session-events-snapshot session) (copy-seq log)))
+                      (if (<= end start) (vector) (subseq log start end)))))
+      (if decode
+          (map 'vector #'decode-event events)
+          events))))
 
 (defun session-own-events (session)
   "SESSION's events after its fork-inherited prefix, in log order.
@@ -493,8 +501,9 @@ folded once, when first seen, so a per-step read costs O(new events)."
         (from (%session-header-fold-seq session)))
     (when (< from (length log))
       (setf (%session-header-fold session)
-            (deep-freeze (fold-request-header (subseq log from)
-                                              (%session-header-fold session)))
+            (deep-freeze (fold-request-header
+                          (map 'vector #'decode-event (subseq log from))
+                          (%session-header-fold session)))
             (%session-header-fold-seq session) (length log)))
     (%session-header-fold session)))
 
@@ -508,7 +517,8 @@ folded once, when first seen, so a per-step read costs O(new events)."
     (when (< from (length log))
       (let ((projection (%session-tool-history-projection session)))
         (loop for index from from below (length log)
-              do (tool-history-apply projection (aref log index)))
+              do (tool-history-apply projection
+                                     (decode-event (aref log index))))
         (setf (%session-tool-history-seq session) (length log))))
     (tool-history-snapshot (%session-tool-history-projection session))))
 

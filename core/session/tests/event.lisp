@@ -89,3 +89,17 @@
          (event (session-append session (make-session-end-seed-event))))
     (is (eq +empty-object+ (getf event :data)))
     (is (eql 0 (getf event :seq)))))
+
+(test session-events-can-decode-a-whole-log
+  (let* ((session (session-create "replay-objects"))
+         (a (session-append session :turn/start (list :turn 1)))
+         (b (session-append session :plugin/custom (list :x 1)))
+         (c (session-append session :turn/end
+                            (list :turn 1 :reason (list :kind :completed))))
+         (objects (session-events session 0 nil :decode t)))
+    (is (= 3 (length objects)))
+    (is (every #'session-event-p objects))
+    (is (typep (aref objects 1) 'raw-session-event))
+    (is (equalp (vector a b c)
+                (map 'vector #'encode-event objects)))
+    (is (equalp (vector a b c) (session-events session)))))
