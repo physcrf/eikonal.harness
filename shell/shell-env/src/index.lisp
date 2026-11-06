@@ -311,10 +311,15 @@ Signals as SHELL-ENV-REGISTRY-REGISTER documents."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin shell-env (:config #'validate-config) (ctx config)
+(cordis:defplugin-class shell-env () ()
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin shell-env) scope)
   "Load the shell-env plugin: register the `ctx.shellEnv' registry service.
 
-CTX is the Cordis context that owns the service and its registrations, and CONFIG
-is the home-directory configuration for the built-in variables, already validated
-and defaulted by the schema."
-  (make-instance 'shell-env-registry :ctx ctx :config config))
+CONFIG is the home-directory configuration for the built-in variables, already
+validated and defaulted by the schema."
+  (declare (ignore scope))
+  (make-instance 'shell-env-registry
+                 :ctx (cordis:lifecycle-plugin-ctx plugin)
+                 :config (cordis:lifecycle-plugin-config plugin)))
