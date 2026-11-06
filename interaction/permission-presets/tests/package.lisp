@@ -7,6 +7,8 @@
 
 (defpackage #:eikonal.harness.interaction.permission-presets/tests
   (:use #:cl #:fiveam #:eikonal.harness.interaction.permission-presets)
+  (:import-from #:eikonal.harness.llm.llm
+                #:encode-message)
   (:import-from #:cordis
                 #:defservice
                 #:make-context

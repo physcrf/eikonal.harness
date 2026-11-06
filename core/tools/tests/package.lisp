@@ -23,7 +23,8 @@
                 #:harness.error.cause
                 #:harness.error.code
                 #:harness.error.message
-                #:create-user-message)
+                #:create-user-message
+                #:encode-message)
   (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt-assemble)

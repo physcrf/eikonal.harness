@@ -22,6 +22,7 @@
                 #:harness.error.message
                 #:harness.error.cause
                 #:create-user-message
+                #:encode-message
                 #:create-tool-result-message
                 #:content-block-arguments
                 #:content-block-id

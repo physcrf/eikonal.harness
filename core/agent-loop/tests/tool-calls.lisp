@@ -218,11 +218,12 @@
                     (abort-signal-abort signal "user cancel"))
                   (append (funcall next)
                           (list :additional-contexts
-                                (vector (create-user-message
-                                         (vector (list :type :text
-                                                       :text (format nil "ctx-~a"
-                                                                     (getf exec :call-id))))
-                                         (list :kind :plugin :plugin "p")))))))
+                                (vector (encode-message
+                                         (create-user-message
+                                          (vector (list :type :text
+                                                        :text (format nil "ctx-~a"
+                                                                      (getf exec :call-id))))
+                                          (list :kind :plugin :plugin "p"))))))))
     (multiple-value-bind (result contexts)
         (run-scheduled ctx session
                        (vector (call-block "c1" "p" (list :id "1"))
@@ -265,11 +266,12 @@
                   (declare (ignore result))
                   (append (funcall next)
                           (list :additional-contexts
-                                (vector (create-user-message
-                                         (vector (list :type :text
-                                                       :text (format nil "ctx-~a"
-                                                                     (getf exec :call-id))))
-                                         (list :kind :plugin :plugin "p")))))))
+                                (vector (encode-message
+                                         (create-user-message
+                                          (vector (list :type :text
+                                                        :text (format nil "ctx-~a"
+                                                                      (getf exec :call-id))))
+                                          (list :kind :plugin :plugin "p"))))))))
     (multiple-value-bind (result contexts)
         (run-scheduled ctx session
                        (vector (call-block "c1" "p" (list :id "1"))

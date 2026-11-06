@@ -204,11 +204,11 @@ optional member the released `tool/result' message carries."
 
 The developer role carries this port's tool-update records: an addition or a
 removal block whose message id is what a folded tool history references."
-  (create-message :developer content source))
+  (decode-message (create-message :developer content source)))
 
 (defun create-user-message (content source)
   "Create one identified user-role message over CONTENT and SOURCE."
-  (create-message :user content source))
+  (decode-message (create-message :user content source)))
 
 (defun create-assistant-message (content provider model &optional replay-state)
   "Create one identified assistant message over CONTENT.

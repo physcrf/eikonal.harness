@@ -132,10 +132,11 @@ from the module could not catch a change to it.")
 
 KIND is a producer kind a projection owns (the runtime-context snapshot); PLUGIN
 is the released wrapper spelling the migrations lift."
-  (create-user-message (vector (list :type :text :text text))
-                       (cond (kind (list :kind kind))
-                             (plugin (list :kind :plugin :plugin plugin))
-                             (t (list :kind :user)))))
+  (encode-message
+   (create-user-message (vector (list :type :text :text text))
+                        (cond (kind (list :kind kind))
+                              (plugin (list :kind :plugin :plugin plugin))
+                              (t (list :kind :user))))))
 
 (defclass stub-agent (agent)
   ((inbox :initform nil)

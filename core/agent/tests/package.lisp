@@ -10,7 +10,8 @@
                 #:session-create
                 #:session-events)
   (:import-from #:eikonal.harness.llm.llm
-                #:create-user-message)
+                #:create-user-message
+                #:encode-message)
   (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt

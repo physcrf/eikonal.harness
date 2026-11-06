@@ -23,10 +23,11 @@
 
 With PLUGIN the message is attributed to that plugin, which is how injected
 context is spelled and how a test tells it apart from a human prompt."
-  (create-user-message (vector (text-block text))
-                       (if plugin
-                           (list :kind :plugin :plugin plugin)
-                           (list :kind :user))))
+  (encode-message
+   (create-user-message (vector (text-block text))
+                        (if plugin
+                            (list :kind :plugin :plugin plugin)
+                            (list :kind :user)))))
 
 (defun assistant-text (text &optional (provider "mock") (model "mock"))
   "An assistant message holding TEXT, attributed to PROVIDER/MODEL."

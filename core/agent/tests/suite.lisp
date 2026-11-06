@@ -167,7 +167,8 @@ so the stub is a subclass with everything but identity defaulted."))
 
 (defun message (text)
   "One identified user message holding TEXT."
-  (create-user-message (vector (list :type :text :text text)) (list :kind :user)))
+  (encode-message
+   (create-user-message (vector (list :type :text :text text)) (list :kind :user))))
 
 (defun accept (session text)
   "Log an accepted message the way INBOX-APPEND does."

@@ -93,8 +93,9 @@
 
 (defun note (text)
   "One deferred-context message carrying TEXT."
-  (create-user-message (vector (list :type :text :text text))
-                       (list :kind :plugin :plugin "test")))
+  (encode-message
+   (create-user-message (vector (list :type :text :text text))
+                        (list :kind :plugin :plugin "test"))))
 
 (defun note-texts (result)
   "The texts of RESULT's additional contexts, in order."

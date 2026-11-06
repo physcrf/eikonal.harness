@@ -23,7 +23,8 @@
                 #:session-request-header)
   (:import-from #:eikonal.harness.llm.llm
                 #:bound-context-summary
-                #:create-user-message)
+                #:create-user-message
+                #:encode-message)
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
   (:import-from #:eikonal.harness.session.session-projection

@@ -773,7 +773,8 @@ directly because these cases need no live registry entry."
     (is (equal "danger-full-access"
                (permission-preset-service-current (service-of ctx) session)))
     (is (search "The approval policy changed from \"ask\" to \"never\" (changed by the user)."
-                (princ-to-string (recording-agent-injected agent))))
+                (princ-to-string
+                 (mapcar #'encode-message (recording-agent-injected agent)))))
     (let ((run (find :command/run (events-of session) :key #'event-type)))
       (is (eq :command/run (event-type run)))
       (is (equal "permission" (getf (event-data run) :name))))))
