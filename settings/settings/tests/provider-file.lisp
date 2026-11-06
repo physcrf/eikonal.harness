@@ -24,7 +24,13 @@
     (is (equal "/tmp/home" (provider-config-dsh-home config)))
     (is (eq config (make-provider-config config)))
     (is (equal (resolve-file-document plist)
-               (resolve-file-document config)))))
+               (resolve-file-document config))))
+  (let* ((path "/tmp/provider-retains-config.json")
+         (provider (make-instance 'settings-file :ctx (cordis:make-context)
+                                                 :config (list :path path)))
+         (config (settings-file-provider-config provider)))
+    (is (provider-config-p config))
+    (is (equal path (provider-config-path config)))))
 
 (test the-merged-provider-defaults-under-the-harness-home
   (let ((directory (provider-scratch-dir "default")))

@@ -98,7 +98,8 @@ makes it — so blank text is the empty document, not a parse failure."
 
 (cordis:defservice settings-file (settings)
     ((filename :initform nil :accessor settings-file-filename)
-     (text :initform nil :accessor settings-file-text))
+     (text :initform nil :accessor settings-file-text)
+     (provider-config :initform nil :accessor settings-file-provider-config))
   :config (lambda (config)
             (schemastery:schema-validate +file-provider-config-schema+ config))
   :documentation
@@ -110,8 +111,10 @@ while the file is absent; a reload whose content equals this cache is a no-op, w
 also the self-write suppression.")
 
 (defmethod initialize-instance :before ((provider settings-file) &key config &allow-other-keys)
-  "Resolve the document path before the base class loads anything."
-  (setf (settings-file-filename provider) (resolve-file-document config)))
+  "Read the provider configuration and resolve its document path once."
+  (let ((config (make-provider-config config)))
+    (setf (settings-file-provider-config provider) config)
+    (setf (settings-file-filename provider) (resolve-file-document config))))
 
 (defmethod settings-provider-writable-p ((provider settings-file))
   "The local document is always writable through SETTINGS-UPDATE."

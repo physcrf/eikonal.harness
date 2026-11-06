@@ -132,6 +132,7 @@
    #:provider-config-p
    #:provider-config-path
    #:provider-config-dsh-home
+   #:settings-file-provider-config
    #:make-provider-config
    #:resolve-file-document
    #:read-file-document
