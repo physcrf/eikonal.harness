@@ -75,12 +75,17 @@ rather than by the shared call policy."
    #'session-title-first-prompt-select-messages)
   nil)
 
-(cordis:defplugin session-title-first-prompt-llm
-    (:inject +first-prompt-inject+ :config #'validate-first-prompt-config)
-    (ctx config)
+(cordis:defplugin-class session-title-first-prompt-llm () ()
+  :inject +first-prompt-inject+
+  :config #'validate-first-prompt-config)
+
+(defmethod cordis:activate ((plugin session-title-first-prompt-llm) scope)
   "Register the first-human-message model-backed session-title provider.
 
 The inject list makes activation conditional on the title service, the model
 runtime, and the session store together, which is what the shared call policy
 needs; the configuration is required, and this plugin adds no defaults."
-  (apply-session-title-first-prompt-llm ctx config))
+  (declare (ignore scope))
+  (apply-session-title-first-prompt-llm
+   (cordis:lifecycle-plugin-ctx plugin)
+   (cordis:lifecycle-plugin-config plugin)))

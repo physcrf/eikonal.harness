@@ -124,7 +124,8 @@
     (is (not (null spec)))
     (is (equal +first-prompt-plugin-name+ (plugin-spec-name spec)))
     (is (equal +first-prompt-inject+ (plugin-spec-inject spec)))
-    (is (functionp (plugin-spec-callback spec))))
+    (is (or (functionp (plugin-spec-callback spec))
+            (typep (plugin-spec-callback spec) 'class))))
   (is (null (nth-value 1 (validate-first-prompt-config (llm-config)))))
   (is (not (null (nth-value 1 (validate-first-prompt-config (list :target-words 5)))))))
 

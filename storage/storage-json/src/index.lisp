@@ -134,14 +134,21 @@ is nothing to drain, so the units are the whole story."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin storage-json (:inject '(storage) :config #'validate-config) (ctx config)
+(cordis:defplugin-class storage-json () ()
+  :inject '(storage)
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin storage-json) scope)
   "Register the `json' backend on the storage hub.
 
 CONFIG's root is the directory every unit file lands under.  The backend is
 registered on the hub's named-backend table inside an effect, so unloading the
 plugin removes the registration; the lifecycle-only service key is provided so a
 data form injecting it cannot activate before this backend registers."
-  (let* ((backend (make-json-storage-backend (getf config :root)))
+  (declare (ignore scope))
+  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
+         (config (cordis:lifecycle-plugin-config plugin))
+         (backend (make-json-storage-backend (getf config :root)))
          (hub (cordis:context-get ctx 'storage)))
     (cordis:context-effect
      ctx
