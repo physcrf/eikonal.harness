@@ -55,18 +55,22 @@ reaches this method has either been denied already or is a nested sub-dispatch."
 ;;; The PTC plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin ptc-tool-executor
-    ;; The runtime is a required injection: an executor with no backend would
-    ;; present a transport every call fails on, so the row waits for one instead.
-    (:inject (list +tool-runtime-service-name+ +ptc-runtime-service-name+))
-    (ctx config)
+(cordis:defplugin-class ptc-tool-executor () ()
+  ;; The runtime is a required injection: an executor with no backend would
+  ;; present a transport every call fails on, so the row waits for one instead.
+  :inject (list +tool-runtime-service-name+ +ptc-runtime-service-name+))
+
+(defmethod cordis:activate ((plugin ptc-tool-executor) scope)
   "Select PTC execution for the deployment this plugin mounts in.
 
 Selecting it moves the deployment mode to `:ptc', which re-registers the collapse
 and SDK prompt sections together with the executor.  A composition that mounts this
 row and the native one has stated two answers, which TOOL-RUNTIME-SET-EXECUTOR
 refuses."
-  (let* ((registry (cordis:context-get ctx +tool-runtime-service-name+))
+  (declare (ignore scope))
+  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
+         (config (cordis:lifecycle-plugin-config plugin))
+         (registry (cordis:context-get ctx +tool-runtime-service-name+))
          (cap (getf config :max-parallel-sub-calls)))
     ;; The overlap cap belongs to this row since 0.2.1-rc.3: the tools row refuses
     ;; it.  It is set before the executor, because selecting PTC re-registers the

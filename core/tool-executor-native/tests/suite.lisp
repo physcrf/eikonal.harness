@@ -44,10 +44,10 @@ The prompt registry comes first because the tool registry injects it."
          (selected (tool-runtime-executor (registry-of ctx))))
     (is (typep selected 'eikonal.harness.core.tools:native-tool-executor))
     (fiber-dispose fiber)
-    ;; The disposer SET-EXECUTOR answered is what the plugin returned, so the
-    ;; registry goes back to its own default instead of staying on a dead row.
+    ;; Disposing the row leaves no executor selected, so nothing keeps running a
+    ;; dead row; a fresh selection is the composition's next decision.
     (let ((after (tool-runtime-executor (registry-of ctx))))
-      (is (typep after 'eikonal.harness.core.tools:native-tool-executor))
+      (is (null after))
       (is (not (eq selected after))))))
 
 (eikonal.harness.util.test-support:define-test-runner

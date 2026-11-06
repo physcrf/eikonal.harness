@@ -11,16 +11,27 @@
   "The tool registry CTX provides."
   (context-get ctx +tool-runtime-service-name+))
 
+(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-language
+    ((runtime eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime))
+  (declare (ignore runtime))
+  "typescript")
+
+(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-isolation
+    ((runtime eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime))
+  (declare (ignore runtime))
+  "worker-thread")
+
 (defun mounted ()
   "A fresh context with the prompt registry and the tool registry mounted."
   (let ((ctx (make-context)))
     (context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
     (context-plugin ctx 'eikonal.harness.core.tools:tool-runtime)
+    (context-plugin ctx 'eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime)
     ctx))
 
 (test mounting-the-row-selects-ptc-execution
   (let ((ctx (mounted)))
-    (is (eq :native (tool-executor-mode (tool-runtime-executor (registry-of ctx)))))
+    (is (null (tool-runtime-executor (registry-of ctx))))
     (context-plugin ctx 'ptc-tool-executor)
     (let ((executor (tool-runtime-executor (registry-of ctx))))
       (is (typep executor 'ptc-executor))

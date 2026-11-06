@@ -17,18 +17,20 @@
 
 (in-package #:eikonal.harness.core.tool-executor-native)
 
-(cordis:defplugin native-tool-executor
-    (:inject (list +tool-runtime-service-name+))
-    (ctx config)
+(cordis:defplugin-class native-tool-executor () ()
+  :inject (list +tool-runtime-service-name+))
+
+(defmethod cordis:activate ((plugin native-tool-executor) scope)
   "Select native function calling for the deployment this plugin mounts in.
 
-CONFIG is unused: upstream's plugin takes none, because everything it decides is
-which executor the scope runs.  A composition that mounts this row and another
-executor row has stated two answers, which TOOL-RUNTIME-SET-EXECUTOR refuses."
-  (declare (ignore config))
-  (cordis:context-effect
-   ctx
-   (lambda ()
-     (tool-runtime-set-executor (cordis:context-get ctx +tool-runtime-service-name+)
-                                (make-native-tool-executor)))
-   "toolExecutorNative.apply()"))
+Upstream's plugin takes no config, because everything it decides is which executor
+the scope runs.  A composition that mounts this row and another executor row has
+stated two answers, which TOOL-RUNTIME-SET-EXECUTOR refuses."
+  (declare (ignore scope))
+  (let ((ctx (cordis:lifecycle-plugin-ctx plugin)))
+    (cordis:context-effect
+     ctx
+     (lambda ()
+       (tool-runtime-set-executor (cordis:context-get ctx +tool-runtime-service-name+)
+                                  (make-native-tool-executor)))
+     "toolExecutorNative.apply()")))

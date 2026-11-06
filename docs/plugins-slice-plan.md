@@ -96,7 +96,10 @@
   第四十九：**`llm-deepseek`** 迁移，deepseek 622 checks 0/0。
   第五十：**`agent-preset-plugin`** 迁移，agent-preset 9 checks 0/0。
   第五十一：**`shell-env`** 迁移，shell-env 30 checks 0/0。
-  V4 进度 **51 / 53 plugin**。
+  第五十二/五十三：**`native-tool-executor`**、**`ptc-tool-executor`** 迁移，
+  native 6 / ptc 8 checks 0/0（测试改成与 core 契约一致的“卸载后无 executor”，
+  并在 PTC 夹具里挂载 runtime 与语言/隔离描述）。
+  V4 进度 **53 / 53 plugin** —— V4 迁移完成。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。
