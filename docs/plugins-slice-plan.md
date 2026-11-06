@@ -99,7 +99,10 @@
   第五十二/五十三：**`native-tool-executor`**、**`ptc-tool-executor`** 迁移，
   native 6 / ptc 8 checks 0/0（测试改成与 core 契约一致的“卸载后无 executor”，
   并在 PTC 夹具里挂载 runtime 与语言/隔离描述）。
-  V4 进度 **53 / 53 plugin** —— V4 迁移完成。
+  第五十四：**`repeat-tool-reminder`** 迁移，repeat-reminder 52 checks 0/0
+  （此前 31 个失败随 core/tools 的 additional-contexts 物化修复消失）。
+  **V4 完成：54 / 54 plugin（inventory 复核为 54 个 defplugin，原清单 53 少计一个）**；
+  源码中已无 `defplugin` 函数式插件。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。

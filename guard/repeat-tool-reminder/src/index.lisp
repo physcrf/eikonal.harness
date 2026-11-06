@@ -372,12 +372,15 @@ changes the context, and repetition across it is not a loop."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin repeat-tool-reminder
-    (:config #'validate-config)
-    (ctx config)
+(cordis:defplugin-class repeat-tool-reminder () ()
+  :config #'validate-config)
+
+(defmethod cordis:activate ((plugin repeat-tool-reminder) scope)
   "Register the advisory per-agent repeat-call detector.
 
 The inject list is empty: the guard reads the tool runtime only through the
 `tools/post-execute' and `agent/pre-step' events it listens on, so it activates
 as soon as it is loaded and withdraws both listeners with its fiber."
-  (apply-repeat-tool-reminder ctx config))
+  (declare (ignore scope))
+  (apply-repeat-tool-reminder (cordis:lifecycle-plugin-ctx plugin)
+                              (cordis:lifecycle-plugin-config plugin)))
