@@ -172,10 +172,15 @@ wrong surface."
      tools ctx (workflow-tool-definition ctx config)))
   nil)
 
-(cordis:defplugin tool-workflow (:inject +inject+ :config #'resolve-tool-workflow-config)
-    (ctx config)
+(cordis:defplugin-class tool-workflow () ()
+  :inject +inject+
+  :config #'resolve-tool-workflow-config)
+
+(defmethod cordis:activate ((plugin tool-workflow) scope)
   "Register the model-facing `workflow' tool and its usage guidance.
 
 The tool owns what the model sees and delegates execution to the `workflow-engine' service; the
 composition decides which engine implementation provides it."
-  (apply-tool-workflow ctx config))
+  (declare (ignore scope))
+  (apply-tool-workflow (cordis:lifecycle-plugin-ctx plugin)
+                       (cordis:lifecycle-plugin-config plugin)))
