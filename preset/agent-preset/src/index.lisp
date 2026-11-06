@@ -57,8 +57,11 @@ the declaring row's fiber unloads."
       (context-effect ctx (lambda () unregister) "agent-preset.definition")
       nil)))
 
-(cordis:defplugin agent-preset-plugin
-  (:inject (list +agent-presets-service-name+)
-   :config +agent-preset-config-schema+)
-  (ctx config)
-  (register-definition ctx config))
+(cordis:defplugin-class agent-preset-plugin () ()
+  :inject (list +agent-presets-service-name+)
+  :config +agent-preset-config-schema+)
+
+(defmethod cordis:activate ((plugin agent-preset-plugin) scope)
+  (declare (ignore scope))
+  (register-definition (cordis:lifecycle-plugin-ctx plugin)
+                       (cordis:lifecycle-plugin-config plugin)))
