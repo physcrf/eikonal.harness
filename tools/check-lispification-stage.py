@@ -63,6 +63,14 @@ def main() -> int:
     if capability.returncode != 0:
         failures.append(f"check-capability-manifest.py failed:\n{capability.stdout}{capability.stderr}")
 
+    eikonal_snapshot = ROOT.parent / "eikonal" / "documentation" / "capabilities.sexp"
+    if eikonal_snapshot.exists():
+        parity = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "check-capability-parity.py")],
+            cwd=ROOT, capture_output=True, text=True)
+        if parity.returncode != 0:
+            failures.append(f"check-capability-parity.py failed:\n{parity.stdout}{parity.stderr}")
+
     for script in ("tools/check-plugin-systems.py", "tools/check-plist-boundary.py"):
         proc = subprocess.run([sys.executable, str(ROOT / script), "--strict"]
                               if script.endswith("check-plugin-systems.py")

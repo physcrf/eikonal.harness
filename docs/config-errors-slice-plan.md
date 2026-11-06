@@ -89,7 +89,9 @@
   safety 由导出的显式表声明（`:read` / `:write` / `:execute` / `:network`），
   approval 统一为 `:deployment`（由 permission preset 决定）；
   `tools/check-capability-manifest.py` 校验计数、唯一性、成员与这两个字段，并已接入
-  `check-lispification-stage.py`。
+  `check-lispification-stage.py`。eikonal 侧同形导出 14 条 agent-callable 命令
+  （`documentation/capabilities.sexp`），`check-capability-parity.py` 对同名能力
+  比较 safety/approval；当前两侧尚无同名能力，脚本显式报告 overlap 0。
   settings 247 checks 0/0。
   棘轮收紧（2026-11-07）：core/tools 238/133、web/tool-web 12/12、
   fs/tool-fs 141/81、core/session 155/40、llm 905/401、core/agent-loop 152/109
