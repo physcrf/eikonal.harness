@@ -25,6 +25,8 @@
   ;; Four names are imported rather than written with a package prefix: each is
   ;; the symbol a context matches a service by, and two packages writing the same
   ;; spelling intern two different symbols.  See INDEX.LISP's header.
+  (:import-from #:eikonal.harness.util.json
+                #:json-object-field)
   (:import-from #:eikonal.harness.llm.llm #:llm)
   (:import-from #:eikonal.harness.settings.settings #:settings)
   (:import-from #:eikonal.harness.credentials.credentials #:credentials)

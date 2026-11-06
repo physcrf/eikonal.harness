@@ -68,6 +68,8 @@
   subagent 1087 checks 0/0。
   第五个：`core/agent-loop` 的 cap/timeout 读成 `agent-loop-settings` 对象，
   AGENT-LOOP-CONFIG 仍答 wire plist；agent-loop 2451 checks 0/0。
+  第六个（读取侧）：`llm/llm-deepseek` 的 config 读取全部改走
+  `json-object-field`（35 处 getf → 0），deepseek 622 checks 0/0。
   settings 247 checks 0/0。
 - **C2 settings 消费者**：`boot`/`plugin` 读配置改 accessor；出口仍是 JSON。
 - **C3 outcome 投影**——已完成（2026-11-07）：新增 `core/tools/src/outcome.lisp` 的
