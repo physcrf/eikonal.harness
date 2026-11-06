@@ -71,7 +71,8 @@
   第二十九：**`tool-bash`** 迁移，tool-bash 206 checks 0/0。
   第三十：**`subagent-acp`** 迁移，acp 58 checks 0/0。
   第三十一：**`goal-round-driver`** 迁移，round-driver 91 checks 0/0。
-  V4 进度 **31 / 53 plugin**。
+  第三十二：**`tool-str-replace-editor`** 迁移，editor 113 checks 0/0。
+  V4 进度 **32 / 53 plugin**。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
   （嵌套目录取最长前缀），当前 3 个 lifecycle plugin / 3 个 system。

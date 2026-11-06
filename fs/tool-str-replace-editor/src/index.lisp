@@ -652,12 +652,12 @@ Answers the definition, which the plugin's fiber owns."
                              ctx
                              (editor-tool-definition ctx policy max-output-chars description)))))
 
-(cordis:defplugin tool-str-replace-editor
-    (:inject (list +tool-runtime-service-name+ +fs-service-name+)
-     :config #'check-config)
-    (ctx config)
-  "Load the str_replace_editor tool plugin: register the `str_replace_editor' tool.
+(cordis:defplugin-class tool-str-replace-editor () ()
+  :inject (list +tool-runtime-service-name+ +fs-service-name+)
+  :config #'check-config)
 
-The plugin's entry point is REGISTER-STR-REPLACE-EDITOR rather than an `apply'
-function: the original's `apply' export collides with CL:APPLY."
-  (register-str-replace-editor ctx config))
+(defmethod cordis:activate ((plugin tool-str-replace-editor) scope)
+  "Load the str_replace_editor tool plugin: register the `str_replace_editor' tool."
+  (declare (ignore scope))
+  (register-str-replace-editor (cordis:lifecycle-plugin-ctx plugin)
+                               (cordis:lifecycle-plugin-config plugin)))
