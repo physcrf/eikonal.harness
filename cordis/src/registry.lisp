@@ -398,6 +398,28 @@ runs them newest-first, once, and clears the stack so a second call is a no-op."
     (declare (ignore scope))
     nil))
 
+(defun activate-plugin-class (class ctx &optional config)
+  "Construct and activate lifecycle plugin CLASS under CTX.
+
+This is the ASDF-style entry: a system has been loaded, so the caller holds the
+class and asks the lifecycle to run without the Cordis registry.  Ownership stays
+with CTX's fiber: disposing it deactivates the plugin, withdraws its provided
+service, and clears its scope."
+  (let* ((class (if (symbolp class) (find-class class) class))
+         (plugin (make-instance class :ctx ctx :config config))
+         (scope (make-instance 'plugin-scope :ctx ctx))
+         (provide (plugin-provide-for class))
+         (provided (when provide (context-provide ctx provide plugin))))
+    (activate plugin scope)
+    (context-effect
+     ctx
+     (lambda ()
+       (lambda ()
+         (deactivate plugin scope)
+         (when provided (funcall provided))
+         (plugin-scope-dispose scope))))
+    plugin))
+
 (defun register-lifecycle-plugin (name class &key inject config provide intercept)
   "Register CLASS as lifecycle plugin NAME."
   (register-plugin
@@ -405,19 +427,8 @@ runs them newest-first, once, and clears the stack so a second call is a no-op."
    (make-plugin-spec
     :name (hyphenate name)
     :callback class
-    :invoke (lambda (ctx config)
-              (let* ((plugin (make-instance class :ctx ctx :config config))
-                     (scope (make-instance 'plugin-scope :ctx ctx)))
-                (let ((provided (when provide
-                                  (context-provide ctx provide plugin))))
-                  (prog1 (activate plugin scope)
-                    (context-effect
-                     ctx
-                     (lambda ()
-                       (lambda ()
-                         (deactivate plugin scope)
-                         (when provided (funcall provided))
-                         (plugin-scope-dispose scope))))))))
+    :invoke (lambda (ctx plugin-config)
+              (activate-plugin-class class ctx plugin-config))
     :inject inject
     :config config
     :provide provide

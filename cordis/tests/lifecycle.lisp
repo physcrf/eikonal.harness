@@ -59,3 +59,12 @@
                'provided-lifecycle-plugin))
     (fiber-dispose fiber)
     (is (null (context-get ctx 'lifecycle-test-service)))))
+
+(test asdf-style-activation-by-class
+  (let* ((ctx (make-context))
+         (plugin (activate-plugin-class 'provided-lifecycle-plugin ctx nil)))
+    (is (typep plugin 'provided-lifecycle-plugin))
+    (is (typep (context-get ctx 'lifecycle-test-service)
+               'provided-lifecycle-plugin))
+    (fiber-dispose (context-fiber ctx))
+    (is (null (context-get ctx 'lifecycle-test-service)))))
