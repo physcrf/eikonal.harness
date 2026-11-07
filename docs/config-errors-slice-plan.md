@@ -85,6 +85,18 @@
   `minimal-config` accessor；minimal-driver 66 checks 0/0。
   第十一个（读取侧）：`boot/turn` 的 preset route 回退读 `json-object-field`
   （provider/model），turn 30 checks 0/0。
+- **C1.5 `define-harness-error`**——已落地（2026-11-07）：`llm/llm/src/error.lisp`
+  新增宏与 `harness-error-registrations` 注册表（defstruct，不用 plist，故
+  `llm/` 棘轮不涨）。宏要求每个具体类给出 `:code`，或显式 `:abstract t` /
+  `:no-outcome t`，否则在宏展开期报错；缺省 report 统一成
+  message → code 的回退，家族不必再各写一份。试点迁移 `goal/goal` 的 9 个
+  具体类 + 基类与 `jobs/tool-jobs` 的 2 个类；`check-error-codes.py` 已能读
+  `define-harness-error` 形式。goal 套件新增一条遍历 `goal-error` 子类的
+  运行时断言（每个类都注册、code 为 SCREAMING_SNAKE），goal 233 checks 0/0。
+- **切片 3 余账**（2026-11-07）：typed message 落地后，goal 的
+  `apply-goal-projection` 与 `apply-goal-event` 还在对事件 data 用 `getf` 读
+  `:source`，`goal-source` 会拿到 message 对象而炸；改走
+  `message-source` / `message-source-kind`，goal 195 checks 全绿（新增断言前）。
 - **C3 跨仓输入**：`tools/export-capabilities.lisp` 从标准树导出全部 21 个工具的
   name/safety/approval/description/parameters 到 `docs/capabilities.sexp`；
   safety 由导出的显式表声明（`:read` / `:write` / `:execute` / `:network`），

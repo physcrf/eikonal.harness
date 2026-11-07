@@ -107,7 +107,10 @@ outcome 由另一个 codec `tool-outcome` 生成，两者同源、各自有测�
 ## 7. 判据
 
 - 每个 `harness.error` 子类要么有 code，要么在类定义处显式写 `:no-outcome`；
-  两者都没有 = 红（切片 6 加一条遍历子类的 FiveAM 断言）。
+  两者都没有 = 红。静态面由 `check-error-codes.py`（已进阶段守卫）覆盖；
+  运行时面由 `define-harness-error` 的注册表覆盖：宏定义的类必须带 `:code`
+  或 `:abstract`/`:no-outcome`，`goal` 套件遍历 `goal-error` 子类断言每个类都
+  注册且 code 是 SCREAMING_SNAKE。
 - 生产代码里没有裸字符串 code 出现在 `defparameter` / `:default-initargs` 之外
   （`grep -rn ':code "'` 的命中必须落在声明处）。
 - `restart-case` 从 2 涨到 ≥ 5（roadmap §7），新增的每一处都在 §5 表里有 recovery 名。

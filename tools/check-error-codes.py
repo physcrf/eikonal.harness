@@ -3,8 +3,9 @@
 
 只做两件可机器核对的事，不解析完整的 Lisp：
 
-1. 每个直接继承 `harness.error` 的生产 condition 是否带 `:code`（在
-   `:default-initargs` 里）或显式的 `:no-outcome`；
+1. 每个直接继承 `harness.error` 的生产 condition（`define-condition` 或
+   `define-harness-error`）是否带 `:code`（在 `:default-initargs` 里）或显式的
+   `:no-outcome`；
 2. slice-owned 目录（`settings/`、`schemastery/`、`core/tools/`）里裸
    `(error "…")` 的数量。
 
@@ -61,7 +62,8 @@ def balanced_form(text, start):
 
 
 def condition_forms(text):
-    for match in re.finditer(r"\(define-condition\s+([^\s()]+)\s*\(", text):
+    for match in re.finditer(
+            r"\((?:define-condition|define-harness-error)\s+([^\s()]+)\s*\(", text):
         start = match.start()
         end = balanced_form(text, start)
         yield match.group(1), text[start:end + 1]
@@ -101,7 +103,7 @@ def main():
         supers = form[: form.find(")")] if ")" in form else form
         if "harness.error" not in supers and "harness.errors" not in supers:
             continue
-        if ":code" in form or ":no-outcome" in form:
+        if ":code" in form or ":no-outcome" in form or ":abstract" in form:
             continue
         if name in subclassed:
             continue

@@ -203,7 +203,8 @@ access refuses that state, while the client view stays at the last valid goal."
   (let ((type (event-type event)))
     (unless (or (eq type :goal/change)
                 (and (eq type :user/message)
-                     (eq (getf (getf (event-data event) :source) :kind) :goal)))
+                     (eq (message-source-kind (message-source (event-data event)))
+                         :goal)))
       (return-from apply-goal-projection state)))
   (let ((folded (%goal-fold-state state)))
     (handler-case

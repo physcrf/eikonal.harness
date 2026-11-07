@@ -22,6 +22,7 @@
                 #:text-retainer-finish
                 #:retained-text-text)
   (:import-from #:eikonal.harness.llm.llm
+                #:define-harness-error
                 #:bound-context-summary
                 #:content-block-text
                 #:content-block-type

@@ -190,6 +190,11 @@
    #:retry-policy-jitter-ratio
    ;; errors
    #:harness.error
+   #:define-harness-error
+   #:harness-error-registrations
+   #:harness-error-registration-name
+   #:harness-error-registration-code
+   #:harness-error-registration-abstract
    #:harness.error.code
    #:harness.error.message
    #:harness.error.cause

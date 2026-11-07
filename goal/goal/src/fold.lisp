@@ -483,7 +483,7 @@ well formed fails the replay."
                                  (event-seq event))))
        (apply-goal-change state change)))
     (:user/message
-     (let ((source (goal-source (%field (event-data event) :source))))
+     (let ((source (goal-source (message-source (event-data event)))))
        (when source
          (let ((current (goal-fold-state-goal state)))
            (when (or (null current)

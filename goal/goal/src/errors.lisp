@@ -30,21 +30,15 @@
 ;;; The domain refusals
 ;;; ---------------------------------------------------------------------------
 
-(define-condition goal-error (harness.error)
-  ()
-  (:default-initargs :message nil)
-  (:documentation
-   "Base for every goal refusal that reaches a caller.
+(define-harness-error goal-error (harness.error)
+    (:abstract t
+     :documentation
+     "Base for every goal refusal that reaches a caller.
 
 CODE, inherited from HARNESS.ERROR, is the stable machine-readable tag
 (`GOAL_NOT_FOUND', `GOAL_STALE_REVISION', …).  MESSAGE defaults to NIL so a class
 that names the refusal through its code alone reports the code; a class whose
-message is built at the throw site always supplies one.")
-  (:report (lambda (condition stream)
-             (let ((message (harness.error.message condition)))
-               (if message
-                   (write-string message stream)
-                   (write-string (harness.error.code condition) stream))))))
+message is built at the throw site always supplies one."))
 
 (defun goal-error-code (condition)
   "CONDITION's stable machine-readable code.
@@ -53,67 +47,58 @@ The slot and its reader are HARNESS.ERROR's; this is the exported spelling the
 rest of the goal module and its consumers use."
   (harness.error.code condition))
 
-(define-condition goal-agent-not-live-error (goal-error)
-  ()
-  (:default-initargs :code "GOAL_AGENT_NOT_LIVE")
-  (:documentation
-   "The caller passed an agent that is not the exact instance the registry holds
+(define-harness-error goal-agent-not-live-error (goal-error)
+    (:code "GOAL_AGENT_NOT_LIVE"
+     :documentation
+     "The caller passed an agent that is not the exact instance the registry holds
 under that id, so there is no session whose goal could be read or changed."))
 
-(define-condition goal-not-found-error (goal-error)
-  ()
-  (:default-initargs :code "GOAL_NOT_FOUND")
-  (:documentation
-   "The session carries no current goal, so the ref the caller holds names a goal
+(define-harness-error goal-not-found-error (goal-error)
+    (:code "GOAL_NOT_FOUND"
+     :documentation
+     "The session carries no current goal, so the ref the caller holds names a goal
 that was already cleared or was never created."))
 
-(define-condition goal-already-exists-error (goal-error)
-  ()
-  (:default-initargs :code "GOAL_ALREADY_EXISTS")
-  (:documentation
-   "A goal is current and is not complete, so it must be cleared or resumed
+(define-harness-error goal-already-exists-error (goal-error)
+    (:code "GOAL_ALREADY_EXISTS"
+     :documentation
+     "A goal is current and is not complete, so it must be cleared or resumed
 rather than replaced by a fresh create."))
 
-(define-condition goal-stale-revision-error (goal-error)
-  ()
-  (:default-initargs :code "GOAL_STALE_REVISION")
-  (:documentation
-   "The ref's id and revision do not match the current goal's, so the caller is
+(define-harness-error goal-stale-revision-error (goal-error)
+    (:code "GOAL_STALE_REVISION"
+     :documentation
+     "The ref's id and revision do not match the current goal's, so the caller is
 mutating a revision that has already been superseded."))
 
-(define-condition goal-invalid-objective-error (goal-error)
-  ()
-  (:default-initargs :code "GOAL_INVALID_OBJECTIVE")
-  (:documentation
-   "The objective is not a string, or it is blank once trimmed, so there is no
+(define-harness-error goal-invalid-objective-error (goal-error)
+    (:code "GOAL_INVALID_OBJECTIVE"
+     :documentation
+     "The objective is not a string, or it is blank once trimmed, so there is no
 human-requested completion to record."))
 
-(define-condition goal-invalid-max-rounds-error (goal-error)
-  ()
-  (:default-initargs :code "GOAL_INVALID_MAX_ROUNDS")
-  (:documentation
-   "The round cap is not a positive safe integer, whether it came from the
+(define-harness-error goal-invalid-max-rounds-error (goal-error)
+    (:code "GOAL_INVALID_MAX_ROUNDS"
+     :documentation
+     "The round cap is not a positive safe integer, whether it came from the
 deployment configuration or from a create or edit request."))
 
-(define-condition goal-invalid-block-reason-error (goal-error)
-  ()
-  (:default-initargs :code "GOAL_INVALID_BLOCK_REASON")
-  (:documentation
-   "The blocker explanation has no lower-kebab-case code or no non-blank
+(define-harness-error goal-invalid-block-reason-error (goal-error)
+    (:code "GOAL_INVALID_BLOCK_REASON"
+     :documentation
+     "The blocker explanation has no lower-kebab-case code or no non-blank
 human-readable message, so nothing routable or readable could be recorded."))
 
-(define-condition goal-invalid-edit-error (goal-error)
-  ()
-  (:default-initargs :code "GOAL_INVALID_EDIT")
-  (:documentation
-   "An edit named neither an objective nor a round cap, so there is no
+(define-harness-error goal-invalid-edit-error (goal-error)
+    (:code "GOAL_INVALID_EDIT"
+     :documentation
+     "An edit named neither an objective nor a round cap, so there is no
 replacement field to apply."))
 
-(define-condition goal-invalid-transition-error (goal-error)
-  ()
-  (:default-initargs :code "GOAL_INVALID_TRANSITION")
-  (:documentation
-   "The requested lifecycle transition is not legal from the current phase, the
+(define-harness-error goal-invalid-transition-error (goal-error)
+    (:code "GOAL_INVALID_TRANSITION"
+     :documentation
+     "The requested lifecycle transition is not legal from the current phase, the
 goal is already armed, or its round budget is exhausted."))
 
 ;;; ---------------------------------------------------------------------------

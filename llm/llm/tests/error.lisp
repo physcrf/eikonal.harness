@@ -104,3 +104,38 @@
   (let ((hostile (make-instance 'hostile-value)))
     (is (same "<unrenderable value>" (error-chain hostile)))
     (is (same "wrapper: <unrenderable value>" (error-chain (harness "wrapper" "X" hostile))))))
+
+;;; ---------------------------------------------------------------------------
+;;; DEFINE-HARNESS-ERROR
+;;; ---------------------------------------------------------------------------
+
+(define-harness-error test-refusal-error (harness.error)
+    (:code "TEST_REFUSAL"
+     :documentation "A test-only refusal used to exercise the macro."))
+
+(define-harness-error test-family-error (harness.error)
+    (:abstract t
+     :documentation "A test-only family base."))
+
+(defun registration-of (name)
+  "NAME's entry in the load-time registry, or NIL."
+  (find name (harness-error-registrations)
+        :key #'harness-error-registration-name))
+
+(test a-defined-error-registers-a-code
+  (let ((entry (registration-of 'test-refusal-error)))
+    (is (not (null entry)))
+    (is (same "TEST_REFUSAL" (harness-error-registration-code entry)))
+    (is (null (harness-error-registration-abstract entry)))
+    (is (subtypep 'test-refusal-error 'harness.error))))
+
+(test a-defined-error-reports-its-message-or-code
+  (is (same "boom" (princ-to-string (make-condition 'test-refusal-error :message "boom"))))
+  (is (same "TEST_REFUSAL" (princ-to-string (make-condition 'test-refusal-error)))))
+
+(test an-abstract-error-registers-without-a-code
+  (let ((entry (registration-of 'test-family-error)))
+    (is (not (null entry)))
+    (is (null (harness-error-registration-code entry)))
+    (is (eq t (harness-error-registration-abstract entry)))
+    (is (subtypep 'test-family-error 'harness.error))))

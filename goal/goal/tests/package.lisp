@@ -109,7 +109,11 @@
                 #:projection-definition-apply
                 #:json-object-field)
   (:import-from #:eikonal.harness.llm.llm
-                #:create-user-message)
+                #:create-user-message
+                #:harness-error-registrations
+                #:harness-error-registration-name
+                #:harness-error-registration-code
+                #:harness-error-registration-abstract)
   (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
   (:export #:run-tests))

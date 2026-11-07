@@ -27,7 +27,10 @@
   (:import-from #:eikonal.harness.llm.llm
                 #:harness.error
                 #:harness.error.code
-                #:harness.error.message)
+                #:harness.error.message
+                #:define-harness-error
+                #:message-source
+                #:message-source-kind)
   (:import-from #:eikonal.harness.core.session
                 #:event-data
                 #:event-seq

@@ -295,5 +295,31 @@ The original goes through a test inbox stub; this port writes the durable
 ;;; Entry point
 ;;; ---------------------------------------------------------------------------
 
+;;; ---------------------------------------------------------------------------
+;;; Error vocabulary
+;;; ---------------------------------------------------------------------------
+
+(test every-goal-error-class-registers-a-code
+  ;; The macro records each definition, and the walk reaches classes defined
+  ;; after this test's package loaded, so the assertion covers the whole family
+  ;; rather than a hand-kept list.
+  (let ((registry (harness-error-registrations)))
+    (labels ((walk (class)
+               (dolist (child (sb-mop:class-direct-subclasses class))
+                 (let* ((name (class-name child))
+                        (entry (find name registry
+                                     :key #'harness-error-registration-name)))
+                   (is (not (null entry)) "~s is not registered" name)
+                   (when entry
+                     (let ((code (harness-error-registration-code entry)))
+                       (is (stringp code))
+                       (is (plusp (length code)))
+                       (is (string= (string-upcase code) code))))
+                   (walk child)))))
+      (walk (find-class 'goal-error)))
+    (let ((base (find 'goal-error registry :key #'harness-error-registration-name)))
+      (is (not (null base)))
+      (is (eq t (harness-error-registration-abstract base))))))
+
 (eikonal.harness.util.test-support:define-test-runner
     run-tests goal-suite "Harness goal Common Lisp port")

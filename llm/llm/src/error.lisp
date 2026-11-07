@@ -60,6 +60,89 @@ boundary; here the same test is TYPEP, and it is equally exact — a foreign
 condition that happens to carry a code slot is not one."
   (typep value 'harness.error))
 
+;;; ---------------------------------------------------------------------------
+;;; The definition macro
+;;; ---------------------------------------------------------------------------
+
+(defstruct (harness-error-registration
+            (:constructor make-harness-error-registration (name code abstract)))
+  "One DEFINE-HARNESS-ERROR definition, as a value rather than a plist."
+  (name nil)
+  (code nil)
+  (abstract nil :type boolean))
+
+(defparameter *harness-error-registry* nil
+  "Every class DEFINED with DEFINE-HARNESS-ERROR, newest first.
+
+The registry is a load-time conformance surface, not a dispatch table: it lets a
+test assert that the code vocabulary stays SCREAMING_SNAKE, unique, and present
+on every concrete class, including classes whose definition lives in another
+system.")
+
+(defun register-harness-error (name code abstract)
+  "Record NAME's CODE and ABSTRACT flag, replacing a previous definition."
+  (let ((entry (find name *harness-error-registry*
+                     :key #'harness-error-registration-name)))
+    (if entry
+        (setf (harness-error-registration-code entry) code
+              (harness-error-registration-abstract entry) abstract)
+        (push (make-harness-error-registration name code abstract)
+              *harness-error-registry*)))
+  name)
+
+(defun harness-error-registrations ()
+  "A snapshot of the registry, newest first."
+  (copy-list *harness-error-registry*))
+
+(defun report-harness-error (condition stream)
+  "Report CONDITION with its MESSAGE, falling back to its CODE, then a noun.
+
+The fallback is what a class with neither a default message nor a throw-site
+message prints; a concrete class always carries one of the first two."
+  (write-string (or (harness.error.message condition)
+                    (harness.error.code condition)
+                    "harness error")
+                stream))
+
+(defmacro define-harness-error (name (superclass)
+                                (&key code message abstract no-outcome
+                                      documentation report)
+                                &body slots)
+  "Define NAME as a condition under SUPERCLASS with a non-forgettable CODE.
+
+SUPERCLASS is normally HARNESS.ERROR, or a family base defined with this macro.
+Every concrete class must supply CODE, or declare itself with :ABSTRACT T (a
+family base subclasses never construct) or :NO-OUTCOME T (a failure deliberately
+outside the outcome protocol).  Forgetting all three is a macroexpansion error,
+so a new refusal cannot silently lose its routable tag the way a bare
+DEFINE-CONDITION lets it.
+
+CODE and MESSAGE become :DEFAULT-INITARGS.  SLOTS are passed to DEFINE-CONDITION
+unchanged.  REPORT defaults to REPORT-HARNESS-ERROR (message, then code), so the
+message-or-code lambda every family used to copy is written once.  DOCUMENTATION
+is passed through.  Each definition is also recorded in
+*HARNESS-ERROR-REGISTRY* for the runtime conformance test."
+  (unless (or code abstract no-outcome)
+    (error "DEFINE-HARNESS-ERROR ~s needs :CODE, :ABSTRACT T, or :NO-OUTCOME T"
+           name))
+  (when (and code (or abstract no-outcome))
+    (error "DEFINE-HARNESS-ERROR ~s: :CODE cannot be combined with :ABSTRACT/:NO-OUTCOME"
+           name))
+  (when (and (null code) message)
+    (error "DEFINE-HARNESS-ERROR ~s: :MESSAGE without :CODE does not name a routable refusal"
+           name))
+  ;; A concrete class always gets both defaults: :MESSAGE NIL keeps the inherited
+  ;; slot bound when a throw site supplies only a code, which is the shape the
+  ;; families used before the macro existed.
+  `(progn
+     (define-condition ,name (,superclass)
+       ,slots
+       ,@(when code `((:default-initargs :code ,code :message ,message)))
+       ,@(when documentation `((:documentation ,documentation)))
+       (:report ,(or report 'report-harness-error)))
+     (register-harness-error ',name ,code ,(and (or abstract no-outcome) t))
+     ',name))
+
 (defmethod describe-object ((condition harness.error) stream)
   "Describe CONDITION's routable code, message, and cause for the REPL.
 
