@@ -3,56 +3,21 @@
 > 由 [`../tools/retire-report.py`](../tools/retire-report.py) 生成，可复跑：
 > `python3 tools/retire-report.py --markdown`。四桶真源是
 > [`../tools/lisp-ification-buckets.sexp`](../tools/lisp-ification-buckets.sexp)；
-> 本文只把当前 RETIRE 系统按删除候选分组，列出行数、伞归属、生产依赖者与
-> 最后改动日期。冻结与分类理由见
-> [`lisp-ification-inventory.md`](lisp-ification-inventory.md) §3.3。
+> 冻结与分类理由见 [`lisp-ification-inventory.md`](lisp-ification-inventory.md) §3.3。
 >
-> **2026-11-07 已执行三批**：未接线 3 系统（421 行）、插件市场 7 系统
-> （3,276 行）、外部客户端 6 系统（1,371 行），以及 `skill-badge` /
-> `llm-deepseek-account`（1,129 行）已删除；下面是删除后的剩余候选。
+> **2026-11-07 已执行四批**：未接线 3 系统（421 行）、插件市场 7 系统
+> （3,276 行）、外部客户端 6 系统（1,371 行）、`skill-badge` /
+> `llm-deepseek-account`（1,129 行）与 experimental 整组 17 系统（9,279 行）
+> 已删除；下面是最后 5 个候选。
 
 ## 0. 一句话
 
-剩余 **22 个系统 / 12,104 行**，只剩 experimental 与 other 两组。除组内依赖外，
-**没有任何 KEEP/WRAP 生产系统依赖它们**（`check-lisp-ification-buckets.py`
-持续强制），所以删除一组不影响已迁移的主链路。
+剩余 **5 个系统 / 2,825 行**，全部在 other 组：3 个 `lsp/*` 与 2 个
+`subagent-{acp,codex}` 后端。它们都已无 KEEP/WRAP 生产依赖
+（`check-lisp-ification-buckets.py` 持续强制）。
 
-## 1. 怎么读
+## 1. 剩余分组
 
-- **伞**：`main` = `eikonal.harness`，`host` = `eikonal.harness.host`。
-- **生产依赖者**：谁 `:depends-on` 它。只有组内系统会出现；跨组依赖是删除
-  顺序的信号。
-- **最后改动**：该目录最后一次提交的日期。`2026-11-07` 的是 V4 生命周期迁移
-  机械改到的。
-- 删除一组时，必须同时重生成两个伞、`plugins-inventory`、四桶清单，并下调
-  `:SYSTEMS` / `:RETIRE-LOC`；步骤见 inventory §5。
-
-## 2. 剩余分组
-
-
-## experimental（17 个 / 9279 行）
-
-> 上游旁路功能，eikonal 不装挂
-
-| 系统 | 行数 | 伞 | 生产依赖者 | 最后改动 |
-|---|---|---|---|---|
-| `experimental.claude-code-mods` | 3705 | main | — | 2026-10-25 |
-| `experimental.worktree` | 890 | main | — | 2026-10-30 |
-| `experimental.hooks-claude-code` | 685 | main | — | 2026-10-25 |
-| `experimental.hook-protocol` | 625 | main | experimental.hooks-claude-code, experimental.hooks-codex | 2026-10-25 |
-| `experimental.agent-team` | 613 | main | — | 2026-10-25 |
-| `experimental.hooks-codex` | 595 | main | — | 2026-10-25 |
-| `experimental.tool-ralph` | 374 | main | — | 2026-10-25 |
-| `experimental.webhook-github` | 323 | main | — | 2026-10-25 |
-| `experimental.webhook` | 301 | main | — | 2026-10-25 |
-| `experimental.speech-to-text` | 255 | host | experimental.api-speech-to-text, experimental.speech-to-text-sensevoice | 2026-10-25 |
-| `experimental.tool-worktree` | 187 | main | — | 2026-11-07 |
-| `experimental.translator` | 179 | main | — | 2026-10-25 |
-| `experimental.speech-to-text-sensevoice` | 131 | host | — | 2026-10-25 |
-| `experimental.api-speech-to-text` | 112 | host | — | 2026-10-25 |
-| `experimental.ptc-runtime-python` | 111 | main | — | 2026-10-19 |
-| `experimental.browser-use-runtime` | 105 | main | — | 2026-10-25 |
-| `experimental.client-ui-cot-translation` | 88 | host | — | 2026-10-25 |
 
 ## other（5 个 / 2825 行）
 
@@ -66,19 +31,14 @@
 | `lsp.lsp` | 165 | main | — | 2026-10-19 |
 | `lsp.tool-lsp` | 164 | main | — | 2026-10-19 |
 
-合计 22 个 / 12104 行
+合计 5 个 / 2825 行
 
-## 3. 建议
+## 2. 建议
 
-1. **other（5 个 / 2,825 行）**：`subagent-codex`(1258) / `subagent-acp`(896)
-   是可选后端，`lsp/*`(671) 是未来功能面。若确定不做 LSP，可先删 `lsp/*` 三个
-   （671 行）；`subagent` 两个建议保留，直到 ACP/Codex 后端有明确替代。
-2. **experimental（17 个 / 9,279 行）**：收益最大，但属于产品取舍——上游旁路
-   功能的移植是否还要留作参考。若删，整组删（`hook-protocol` /
-   `speech-to-text` 的组内依赖都在组内）。
+- **lsp/*（3 个 / 671 行）**：若确定不做 LSP，可整组删除；
+- **subagent-acp / subagent-codex（2 个 / 2,154 行）**：是可选后端。删掉意味着
+  ACP 与 Codex 两条子代理路径彻底退出；建议保留到有明确替代或确定不做。
 
-## 4. 不做什么
+## 3. 不做什么
 
-- 不因为「行数多」就删：`experimental.claude-code-mods` 3,705 行仍是可读的
-  上游对照，删除只应由「不再需要这个功能面」触发。
 - 不在删除批次里顺手改行为：一个提交只做删除 + 重生成 + 计数下调。

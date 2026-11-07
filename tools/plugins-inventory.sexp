@@ -1,5 +1,5 @@
 (:generated "2026-11-07"
- :counts (:systems 192 :plugins 50 :services 57 :libraries 83 :umbrellas 2 :test_systems 189)
+ :counts (:systems 175 :plugins 49 :services 55 :libraries 69 :umbrellas 2 :test_systems 172)
  :systems (
   (:name "cordis" :kind :library :path "cordis/cordis.asd"
    :depends-on ("alexandria" "serapeum" "cl-ppcre" "trivia" "closer-mop" "cosmokit" "eikonal.harness.util.threads")
@@ -135,46 +135,9 @@
   (:name "eikonal.harness.deliverables.workspace-changes" :kind :library :path "deliverables/workspace-changes/eikonal.harness.deliverables.workspace-changes.asd"
    :depends-on ("uiop")
    )
-  (:name "eikonal.harness.experimental.agent-team" :kind :library :path "experimental/agent-team/eikonal.harness.experimental.agent-team.asd"
-   :depends-on ("cl-ppcre" "uiop")
-   )
-  (:name "eikonal.harness.experimental.api-speech-to-text" :kind :library :path "experimental/api-speech-to-text/eikonal.harness.experimental.api-speech-to-text.asd"
-   :depends-on ("eikonal.harness.util.crypto" "eikonal.harness.experimental.speech-to-text")
-   )
   (:name "eikonal.harness.experimental.auto-review" :kind :plugin :path "experimental/auto-review/eikonal.harness.experimental.auto-review.asd"
    :depends-on ("cordis" "eikonal.harness.util.json" "eikonal.harness.util.timeout" "cl-ppcre" "eikonal.harness.core.session" "eikonal.harness.core.agent" "eikonal.harness.core.tools" "eikonal.harness.llm.llm" "eikonal.harness.interaction.user-approval" "eikonal.harness.interaction.permission-presets" "eikonal.harness.session.working-directory")
    :plugins ("experimental-auto-review")
-   )
-  (:name "eikonal.harness.experimental.browser-use-runtime" :kind :library :path "experimental/browser-use-runtime/eikonal.harness.experimental.browser-use-runtime.asd"
-   :depends-on ("uiop")
-   )
-  (:name "eikonal.harness.experimental.claude-code-mods" :kind :service :path "experimental/claude-code-mods/eikonal.harness.experimental.claude-code-mods.asd"
-   :depends-on ("eikonal.harness.util.json" "eikonal.harness.util.timeout" "eikonal.harness.util.crypto" "eikonal.harness.util.http" "eikonal.harness.core.tools" "eikonal.harness.core.scope" "eikonal.harness.llm.llm" "eikonal.harness.interaction.commands" "eikonal.harness.subprocess.subprocess" "eikonal.harness.core.agent" "eikonal.harness.core.session" "eikonal.harness.fs.fs" "eikonal.harness.storage.storage-domain" "schemastery" "cl-ppcre" "cordis")
-   :services ("claude-code-mods-service")
-   )
-  (:name "eikonal.harness.experimental.client-ui-cot-translation" :kind :library :path "experimental/client-ui-cot-translation/eikonal.harness.experimental.client-ui-cot-translation.asd"
-   :depends-on ("cl-ppcre" "uiop")
-   )
-  (:name "eikonal.harness.experimental.hook-protocol" :kind :library :path "experimental/hook-protocol/eikonal.harness.experimental.hook-protocol.asd"
-   :depends-on ("eikonal.harness.util.json" "eikonal.harness.core.session" "eikonal.harness.shell.shell" "cl-ppcre" "uiop")
-   )
-  (:name "eikonal.harness.experimental.hooks-claude-code" :kind :library :path "experimental/hooks-claude-code/eikonal.harness.experimental.hooks-claude-code.asd"
-   :depends-on ("eikonal.harness.util.json" "eikonal.harness.experimental.hook-protocol" "eikonal.harness.core.agent" "eikonal.harness.core.session" "eikonal.harness.shell.shell" "cl-ppcre")
-   )
-  (:name "eikonal.harness.experimental.hooks-codex" :kind :library :path "experimental/hooks-codex/eikonal.harness.experimental.hooks-codex.asd"
-   :depends-on ("eikonal.harness.util.json" "eikonal.harness.experimental.hook-protocol" "eikonal.harness.core.agent" "eikonal.harness.core.session" "eikonal.harness.shell.shell")
-   )
-  (:name "eikonal.harness.experimental.ptc-runtime-python" :kind :library :path "experimental/ptc-runtime-python/eikonal.harness.experimental.ptc-runtime-python.asd"
-   :depends-on ("uiop" "eikonal.harness.util.json")
-   )
-  (:name "eikonal.harness.experimental.speech-to-text" :kind :library :path "experimental/speech-to-text/eikonal.harness.experimental.speech-to-text.asd"
-   :depends-on ("uiop")
-   )
-  (:name "eikonal.harness.experimental.speech-to-text-sensevoice" :kind :library :path "experimental/speech-to-text-sensevoice/eikonal.harness.experimental.speech-to-text-sensevoice.asd"
-   :depends-on ("eikonal.harness.experimental.speech-to-text" "eikonal.harness.util.json" "cl-ppcre")
-   )
-  (:name "eikonal.harness.experimental.tool-ralph" :kind :library :path "experimental/tool-ralph/eikonal.harness.experimental.tool-ralph.asd"
-   :depends-on ("uiop")
    )
   (:name "eikonal.harness.experimental.tool-session-query" :kind :library :path "experimental/tool-session-query/eikonal.harness.experimental.tool-session-query.asd"
    :depends-on ("uiop")
@@ -182,23 +145,6 @@
   (:name "eikonal.harness.experimental.tool-terminal" :kind :plugin :path "experimental/tool-terminal/eikonal.harness.experimental.tool-terminal.asd"
    :depends-on ("eikonal.harness.util.output-retention" "eikonal.harness.util.crypto" "eikonal.harness.util.json" "eikonal.harness.util.timeout" "eikonal.harness.terminal.terminal" "eikonal.harness.session.working-directory" "eikonal.harness.core.system-prompt" "eikonal.harness.core.tools")
    :plugins ("tool-terminal")
-   )
-  (:name "eikonal.harness.experimental.tool-worktree" :kind :plugin :path "experimental/tool-worktree/eikonal.harness.experimental.tool-worktree.asd"
-   :depends-on ("eikonal.harness.core.tools" "eikonal.harness.util.json")
-   :plugins ("tool-worktree")
-   )
-  (:name "eikonal.harness.experimental.translator" :kind :library :path "experimental/translator/eikonal.harness.experimental.translator.asd"
-   :depends-on ("eikonal.harness.util.json" "eikonal.harness.util.crypto")
-   )
-  (:name "eikonal.harness.experimental.webhook" :kind :library :path "experimental/webhook/eikonal.harness.experimental.webhook.asd"
-   :depends-on ("eikonal.harness.util.json" "eikonal.harness.util.values")
-   )
-  (:name "eikonal.harness.experimental.webhook-github" :kind :library :path "experimental/webhook-github/eikonal.harness.experimental.webhook-github.asd"
-   :depends-on ("eikonal.harness.util.json" "eikonal.harness.util.values" "eikonal.harness.util.crypto" "cl-ppcre")
-   )
-  (:name "eikonal.harness.experimental.worktree" :kind :service :path "experimental/worktree/eikonal.harness.experimental.worktree.asd"
-   :depends-on ("eikonal.harness.util.crypto" "eikonal.harness.util.json" "uiop")
-   :services ("local-worktree-service")
    )
   (:name "eikonal.harness.extensions.tool-cordis" :kind :library :path "extensions/tool-cordis/eikonal.harness.extensions.tool-cordis.asd"
    :depends-on ("uiop")
@@ -584,7 +530,7 @@
    :services ("terminal-session-service")
    )
   (:name "eikonal.harness.terminal.terminal-bash" :kind :plugin :path "terminal/terminal-bash/eikonal.harness.terminal.terminal-bash.asd"
-   :depends-on ("cordis" "schemastery" "eikonal.harness.terminal.terminal" "eikonal.harness.subprocess.subprocess" "eikonal.harness.sandbox.sandbox" "eikonal.harness.sandbox.sandbox-policy" "eikonal.harness.session.session-projection" "eikonal.harness.core.agent" "eikonal.harness.core.session" "eikonal.harness.util.timeout" "eikonal.harness.util.threads")
+   :depends-on ("cordis" "schemastery" "eikonal.harness.terminal.terminal" "eikonal.harness.subprocess.subprocess" "eikonal.harness.sandbox.sandbox" "eikonal.harness.sandbox.sandbox-policy" "eikonal.harness.session.session-projection" "eikonal.harness.core.agent" "eikonal.harness.core.session" "eikonal.harness.util.timeout" "eikonal.harness.util.threads" "eikonal.harness.settings.settings")
    :plugins ("terminal-bash")
    )
   (:name "eikonal.harness.test-support.agent-loop-testkit" :kind :library :path "test-support/agent-loop-testkit/eikonal.harness.test-support.agent-loop-testkit.asd"

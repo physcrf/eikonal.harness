@@ -7,12 +7,12 @@
 
 | 类别 | 数量 |
 |---|---|
-| system | 192 |
-| plugin | 50 |
-| service | 57 |
-| library | 83 |
+| system | 175 |
+| plugin | 49 |
+| service | 55 |
+| library | 69 |
 | umbrella | 2 |
-| test system | 189 |
+| test system | 172 |
 
 ## 实现清单
 
@@ -55,26 +55,9 @@
 | `eikonal.harness.credentials.deepseek-account-platform` | library | `credentials/deepseek-account-platform/eikonal.harness.credentials.deepseek-account-platform.asd` | — | — |
 | `eikonal.harness.deliverables.tool-present` | plugin | `deliverables/tool-present/eikonal.harness.deliverables.tool-present.asd` | tool-present | — |
 | `eikonal.harness.deliverables.workspace-changes` | library | `deliverables/workspace-changes/eikonal.harness.deliverables.workspace-changes.asd` | — | — |
-| `eikonal.harness.experimental.agent-team` | library | `experimental/agent-team/eikonal.harness.experimental.agent-team.asd` | — | — |
-| `eikonal.harness.experimental.api-speech-to-text` | library | `experimental/api-speech-to-text/eikonal.harness.experimental.api-speech-to-text.asd` | — | — |
 | `eikonal.harness.experimental.auto-review` | plugin | `experimental/auto-review/eikonal.harness.experimental.auto-review.asd` | experimental-auto-review | — |
-| `eikonal.harness.experimental.browser-use-runtime` | library | `experimental/browser-use-runtime/eikonal.harness.experimental.browser-use-runtime.asd` | — | — |
-| `eikonal.harness.experimental.claude-code-mods` | service | `experimental/claude-code-mods/eikonal.harness.experimental.claude-code-mods.asd` | — | claude-code-mods-service |
-| `eikonal.harness.experimental.client-ui-cot-translation` | library | `experimental/client-ui-cot-translation/eikonal.harness.experimental.client-ui-cot-translation.asd` | — | — |
-| `eikonal.harness.experimental.hook-protocol` | library | `experimental/hook-protocol/eikonal.harness.experimental.hook-protocol.asd` | — | — |
-| `eikonal.harness.experimental.hooks-claude-code` | library | `experimental/hooks-claude-code/eikonal.harness.experimental.hooks-claude-code.asd` | — | — |
-| `eikonal.harness.experimental.hooks-codex` | library | `experimental/hooks-codex/eikonal.harness.experimental.hooks-codex.asd` | — | — |
-| `eikonal.harness.experimental.ptc-runtime-python` | library | `experimental/ptc-runtime-python/eikonal.harness.experimental.ptc-runtime-python.asd` | — | — |
-| `eikonal.harness.experimental.speech-to-text` | library | `experimental/speech-to-text/eikonal.harness.experimental.speech-to-text.asd` | — | — |
-| `eikonal.harness.experimental.speech-to-text-sensevoice` | library | `experimental/speech-to-text-sensevoice/eikonal.harness.experimental.speech-to-text-sensevoice.asd` | — | — |
-| `eikonal.harness.experimental.tool-ralph` | library | `experimental/tool-ralph/eikonal.harness.experimental.tool-ralph.asd` | — | — |
 | `eikonal.harness.experimental.tool-session-query` | library | `experimental/tool-session-query/eikonal.harness.experimental.tool-session-query.asd` | — | — |
 | `eikonal.harness.experimental.tool-terminal` | plugin | `experimental/tool-terminal/eikonal.harness.experimental.tool-terminal.asd` | tool-terminal | — |
-| `eikonal.harness.experimental.tool-worktree` | plugin | `experimental/tool-worktree/eikonal.harness.experimental.tool-worktree.asd` | tool-worktree | — |
-| `eikonal.harness.experimental.translator` | library | `experimental/translator/eikonal.harness.experimental.translator.asd` | — | — |
-| `eikonal.harness.experimental.webhook` | library | `experimental/webhook/eikonal.harness.experimental.webhook.asd` | — | — |
-| `eikonal.harness.experimental.webhook-github` | library | `experimental/webhook-github/eikonal.harness.experimental.webhook-github.asd` | — | — |
-| `eikonal.harness.experimental.worktree` | service | `experimental/worktree/eikonal.harness.experimental.worktree.asd` | — | local-worktree-service |
 | `eikonal.harness.extensions.tool-cordis` | library | `extensions/tool-cordis/eikonal.harness.extensions.tool-cordis.asd` | — | — |
 | `eikonal.harness.feedback.command-feedback` | plugin | `feedback/command-feedback/eikonal.harness.feedback.command-feedback.asd` | command-feedback | session-feedback-service |
 | `eikonal.harness.fs.fs` | service | `fs/fs/eikonal.harness.fs.fs.asd` | — | file-system |

@@ -69,21 +69,8 @@ beside its sources with its dependencies, version, license, and suite."
                ;; deliverables
                "eikonal.harness.deliverables.tool-present"
                ;; experimental
-               "eikonal.harness.experimental.agent-team"
                "eikonal.harness.experimental.auto-review"
-               "eikonal.harness.experimental.browser-use-runtime"
-               "eikonal.harness.experimental.claude-code-mods"
-               "eikonal.harness.experimental.hook-protocol"
-               "eikonal.harness.experimental.hooks-claude-code"
-               "eikonal.harness.experimental.hooks-codex"
-               "eikonal.harness.experimental.ptc-runtime-python"
-               "eikonal.harness.experimental.tool-ralph"
                "eikonal.harness.experimental.tool-terminal"
-               "eikonal.harness.experimental.tool-worktree"
-               "eikonal.harness.experimental.translator"
-               "eikonal.harness.experimental.webhook"
-               "eikonal.harness.experimental.webhook-github"
-               "eikonal.harness.experimental.worktree"
                ;; extensions
                "eikonal.harness.extensions.tool-cordis"
                ;; feedback

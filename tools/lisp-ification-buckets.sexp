@@ -6,8 +6,8 @@
 ;;;; :RETIRE-LOC 是冻结预算（行数，不含测试），只允许下降；改了分类要同时改它。
 
 (:GENERATED "2026-11-06"
- :SYSTEMS 190
- :RETIRE-LOC 12104
+ :SYSTEMS 173
+ :RETIRE-LOC 2825
  :KEEP
  ("attachment.attachment"
   "attachment.attachment-local"
@@ -179,24 +179,7 @@
   "workflow.workflow-ptc"
   "workspace.workspace")
  :RETIRE
- ("experimental.agent-team"
-  "experimental.api-speech-to-text"
-  "experimental.browser-use-runtime"
-  "experimental.claude-code-mods"
-  "experimental.client-ui-cot-translation"
-  "experimental.hook-protocol"
-  "experimental.hooks-claude-code"
-  "experimental.hooks-codex"
-  "experimental.ptc-runtime-python"
-  "experimental.speech-to-text"
-  "experimental.speech-to-text-sensevoice"
-  "experimental.tool-ralph"
-  "experimental.tool-worktree"
-  "experimental.translator"
-  "experimental.webhook"
-  "experimental.webhook-github"
-  "experimental.worktree"
-  "lsp.lsp"
+ ("lsp.lsp"
   "lsp.lsp-stdio"
   "lsp.tool-lsp"
   "subagent.subagent-acp"

@@ -46,10 +46,6 @@ HOST_SYSTEMS = {
     # desktop integration
     "eikonal.harness.host.open-in-app",
     # client preferences and speech input
-    "eikonal.harness.experimental.api-speech-to-text",
-    "eikonal.harness.experimental.client-ui-cot-translation",
-    "eikonal.harness.experimental.speech-to-text",
-    "eikonal.harness.experimental.speech-to-text-sensevoice",
     # web-client projections and services
     "eikonal.harness.deliverables.workspace-changes",
     "eikonal.harness.experimental.tool-session-query",
