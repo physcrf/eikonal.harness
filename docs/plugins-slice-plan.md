@@ -15,8 +15,9 @@
 - 脚本：`tools/plugins-inventory.py`；产物：`tools/plugins-inventory.sexp` +
   [`plugins-inventory.md`](plugins-inventory.md)。
 - 分类只按生产源码里是否出现 `defplugin` / `defservice`（注释与 `tests/` 不计）：
-  - **plugin** 53、**service** 57、**library** 100、**umbrella** 2、test system 209，
-    合计 212 个主 system。
+  - **V0 时点（2026-11-06）**：plugin 53、service 57、library 100、umbrella 2、
+    test system 209，合计 212 个主 system；此后 RETIRE 清零，当前 168 个生产系统
+    （见 [`lisp-ification-inventory.md`](lisp-ification-inventory.md)）。
 - 这是**输入**，不是重写完成证明；它回答“先动谁”，不回答“怎么动”。
 
 ## 2. 分步

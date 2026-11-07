@@ -118,7 +118,7 @@
   `agent-loop-settings`（`:agents` 缺省 `#()`）、`subagent-config`、
   `terminal-bash-config`（为此 terminal-bash 增加对 settings 的依赖），以及
   settings 内部的 `settings-hooks`、`provider-config`；套件 100 / 12 / 2451 /
-  1087 / 247 / 984 checks 全绿。宏内部用 `%defconfig-option` 的双键遍历而不是
+  1087 / 265 / 984 checks 全绿。宏内部用 `%defconfig-option` 的双键遍历而不是
   `getf`，settings 的 plist 棘轮保持 1 getf / 17 plist。`validate-config` 仍由
   schemastery 在文档/校验边界执行，不在本宏里重复。schema 也可由同一槽表生成：
   `(:schema +config-schema+)` + 槽的 `:type` / `:schema-default` / `:min` /
@@ -130,7 +130,7 @@
   settings 内部的 `provider-config`、`subagent-config`。
   生成的 schema 与手写版一致：bash-local 120000/600000/64000/67108864/3000，
   agent-loop 10/#()/180，subagent 1/8，agent-default-model 仅 provider/model
-  且均为 required。六套件 100 / 2451 / 12 / 247 / 1087 / 984 checks 0/0；
+  且均为 required。六套件 100 / 2451 / 12 / 265 / 1087 / 984 checks 0/0；
   settings 另加 `defconfig` 单元测试（view / :key 重映射 / 生成的 schema /
   required / :schema :none），settings 265 checks。
 - **切片 3 余账**（2026-11-07）：typed message 落地后，goal 的
@@ -145,7 +145,7 @@
   `check-lispification-stage.py`。eikonal 侧同形导出 14 条 agent-callable 命令
   （`documentation/capabilities.sexp`），`check-capability-parity.py` 对同名能力
   比较 safety/approval；当前两侧尚无同名能力，脚本显式报告 overlap 0。
-  settings 247 checks 0/0。
+  settings 265 checks 0/0。
   棘轮收紧（2026-11-07）：core/tools 238/133、web/tool-web 12/12、
   fs/tool-fs 141/81、core/session 155/40、llm 905/401、core/agent-loop 152/109
   全部按当前实际值锁定；之后只降不升。

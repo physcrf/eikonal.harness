@@ -9,8 +9,8 @@
 
 ## 0. 一句话
 
-六片迁移全部收口、RETIRE 清零；**168 个生产系统 / 166,237 行**，四桶
-**65 KEEP / 103 WRAP / 0 RETIRE**。剩下的 6,848 处 `getf` 里，约九成是
+六片迁移全部收口、RETIRE 清零；**168 个生产系统 / 165,949 行**，四桶
+**65 KEEP / 103 WRAP / 0 RETIRE**。剩下的 6,845 处 `getf` 里，约九成是
 **durable wire codec 或插件/waterfall 协议**，不是忘了对象化；要再降，得开新的
 协议切片，而不是继续机械替换。
 
@@ -22,11 +22,11 @@
 | 指标 | 2026-11-06 | 现在 | 变化 |
 |---|---|---|---|
 | 生产系统 | 210 | 168 | −42 |
-| 生产行数 | 182,430 | 166,237 | −16,193 |
+| 生产行数 | 182,430 | 165,949 | −16,481 |
 | 四桶 | 65 / 103 / 42 | 65 / 103 / 0 | RETIRE 清零 |
-| `getf` | 8,168 | 6,848 | −16.2% |
-| plist 字面量 | 3,066 | 2,643 | −13.8% |
-| `handler-case` | 635 | 548 | −87 |
+| `getf` | 8,168 | 6,845 | −16.2% |
+| plist 字面量 | 3,066 | 2,642 | −13.8% |
+| `handler-case` | 635 | 545 | −90 |
 | `define-condition` | 814 | 741 | −73 |
 | `restart-case` | 2 处（5 条 clause） | 2 处（5 条 clause） | 口径已钉住 |
 | lifecycle plugin 类 | 54 | 48 | 删除系统带走 6 个 |
@@ -45,18 +45,18 @@
 
 ## 3. 剩余 getf 的归属
 
-总量 6,848。按目录的前几名（生产代码）：
+总量 6,845。按目录的前几名（生产代码）：
 
 | 目录 | 行数 | getf | 性质 |
 |---|---|---|---|
-| session | 22,101 | 1,790 | 大头是 `session-format-*` 的版本迁移 codec（约 1,057）与 JSONL 持久化（约 200），都是 durable wire |
-| llm | 15,515 | 845 | provider 请求/响应 plist（wire），token-meter 投影状态 |
-| core | 19,991 | 574 | tools 执行/决策协议、agent-loop waterfall |
-| schedule | 4,080 | 407 | durable schedule 状态 |
-| subagent | 9,146 | 369 | 子代理请求/控制协议 |
-| fs | 9,669 | 336 | 边界 codec 与工具参数 |
-| compaction | 4,889 | 278 | region/selection 的文档化内部 shape |
-| context | 2,331 | 276 | agent-instructions 的版本状态/变更记录 |
+| session | 22,125 | 1,790 | 大头是 `session-format-*` 的版本迁移 codec（约 1,057）与 JSONL 持久化（约 200），都是 durable wire |
+| llm | 15,493 | 845 | provider 请求/响应 plist（wire），token-meter 投影状态 |
+| core | 20,014 | 574 | tools 执行/决策协议、agent-loop waterfall |
+| schedule | 4,067 | 407 | durable schedule 状态 |
+| subagent | 9,167 | 369 | 子代理请求/控制协议 |
+| fs | 9,684 | 336 | 边界 codec 与工具参数 |
+| compaction | 4,911 | 278 | region/selection 的文档化内部 shape |
+| context | 2,339 | 276 | agent-instructions 的版本状态/变更记录 |
 
 几个可再对象化的候选（估算，不是承诺）：
 
