@@ -105,13 +105,6 @@
    #:+config-schema-keywords+
    #:config-schema-document-vocabulary-problems
    #:assert-config-schema-document
-   #:prepare-profile-entries
-   ;; profile-compatibility.lisp --- the exact-version exemption file
-   #:+profile-compatibility-filename+
-   #:exact-plugin-version-p
-   #:validate-plugin-version-exemption
-   #:read-profile-compatibility
-   #:set-profile-version-exemption
    #:+telemetry-row-id+ #:resolve-telemetry-patch #:read-profile-patches
    ;; booting
    #:mount-root-include #:boot
