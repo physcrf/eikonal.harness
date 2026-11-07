@@ -153,7 +153,7 @@ survives cancellation and truncation."
   (let* ((own (session-events (agent-session child) boundary))
          (work (fold-consumed-work own))
          (end (consumed-work-end work))
-         (reason (and end (getf (event-data end) :reason)))
+         (reason (and end (turn-end-event-reason end)))
          (output (or (final-assistant-output own) #()))
          (recorded (to-stop-reason reason))
          ;; Disposal can tear the owner down before the loop records its ordinary

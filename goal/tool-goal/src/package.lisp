@@ -22,13 +22,15 @@
                 #:define-harness-error
                 #:bound-context-summary
                 #:create-user-message
+                #:message-source
                 #:harness.error
                 #:harness.error.code
                 #:harness.error.message)
   (:import-from #:eikonal.harness.core.session
                 #:event-data
                 #:event-type
-                #:session-events)
+                #:session-events
+                #:user-message-event-message)
   (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-registry-turn-boundary-of

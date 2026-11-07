@@ -63,7 +63,7 @@
     (loop for index from (1- (length nodes)) downto 0
           do (let ((event (session-at (agent-session agent) (aref nodes index))))
                (when (and event (eq (event-type event) :user/message))
-                 (let ((source (getf (event-data event) :source)))
+                 (let ((source (message-source (user-message-event-message event))))
                    (when (%baseline-source-p source)
                      (return-from visible-baseline-source source)))))))
   nil)

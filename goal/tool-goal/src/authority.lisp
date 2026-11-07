@@ -114,14 +114,15 @@ runtime root can carry it, because a subagent's turn is never the user's."
    execution
    (lambda (event)
      (and (eq (event-type event) :user/message)
-          (eq (getf (getf (event-data event) :source) :kind) :user)))))
+          (eq (getf (message-source (user-message-event-message event)) :kind)
+              :user)))))
 
 (defun %is-matching-goal-round-p (execution goal)
   "Whether this turn is GOAL's exact admitted round."
   (%some-open-turn-event-p
    execution
    (lambda (event)
-     (let ((source (getf (event-data event) :source)))
+     (let ((source (message-source (user-message-event-message event))))
        (and (eq (event-type event) :user/message)
             (eq (getf source :kind) :goal)
             (equal (getf source :goal-id) (getf goal :id))

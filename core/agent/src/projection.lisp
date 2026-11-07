@@ -42,7 +42,7 @@ fractional sequence number is refused.")
        (list :open-turn-start-seq seq
              :last-step-start-seq (getf state :last-step-start-seq)
              :last-step-boundary (getf state :last-step-boundary)
-             :last-turn (getf (event-data event) :turn)))
+             :last-turn (turn-start-event-turn event)))
       (:turn/end
        (list :open-turn-start-seq nil
              :last-step-start-seq (getf state :last-step-start-seq)

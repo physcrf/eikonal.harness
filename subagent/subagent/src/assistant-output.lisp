@@ -8,10 +8,11 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   A message and its blocks are plists and vectors
-;;;;     `event.data.message.content' is `(getf (getf (event-data event) :message)
-;;;;     :content)', a vector of content-block plists, and `content.length > 0'
-;;;;     is LENGTH on that vector.
+;;;;   A message and its blocks are typed
+;;;;     `event.data.message.content' is `(message-content (message-event-message
+;;;;     event))', the typed view of a vector of content-block plists; the typed
+;;;;     accessors fall back to the raw plist, so a log decoded lazily still
+;;;;     reads.  `content.length > 0' is LENGTH on that vector.
 ;;;;   The fold keeps its streamed pieces in reverse
 ;;;;     `partial: string[]' accumulates with `push' and joins in order; here the
 ;;;;     list is accumulated and reversed on collect, so the join is one
@@ -32,11 +33,11 @@ streamed text pieces in reverse order."
 
 (defun %event-message-content (event)
   "The content blocks EVENT's `assistant/message' payload carries."
-  (getf (getf (event-data event) :message) :content))
+  (message-content (message-event-message event)))
 
 (defun %event-stream (event)
   "The assistant stream EVENT carries."
-  (getf (event-data event) :stream))
+  (message-event-stream event))
 
 (defun assistant-output-fold-push (fold event)
   "Fold one session EVENT into FOLD.

@@ -198,6 +198,19 @@ A required slot is always encoded; an optional one only when it was stated."
                                                     "KEYWORD")
                                    :reader presence))))
 
+       ;; The same readers answer a raw event plist, whose payload still has
+       ;; keyword members.  That fallback is what lets one call site migrate at
+       ;; a time: a decoded event reads the slot, a wire plist reads the member.
+       ,@(loop for (slot reader presence required) in slots
+               for key = (intern (string-upcase (symbol-name slot)) "KEYWORD")
+               append (list
+                       `(defmethod ,reader ((event cons))
+                          (nth-value 0 (%event-data-field (event-data event)
+                                                          ,key)))
+                       `(defmethod ,presence ((event cons))
+                          (nth-value 1 (%event-data-field (event-data event)
+                                                          ,key)))))
+
        (defmethod encode-event-data ((event ,class))
          (or (append
               ,@(loop for (slot reader presence required) in slots
@@ -305,6 +318,10 @@ The envelope's DATA slot still holds the wire message, so every pre-P3 reader
 typed view.  A decoded event keeps the source plist, so ENCODE-EVENT answers it
 unchanged."))
 
+(defmethod user-message-event-message ((event cons))
+  "The typed message a raw `:user/message' event carries."
+  (decode-message (event-data event)))
+
 (defmethod encode-event-data ((event user-message-event))
   (encode-message (user-message-event-message event)))
 
@@ -345,14 +362,31 @@ states it, because only the session knows which node the event appends to."
 ;;; ---------------------------------------------------------------------------
 
 (defclass message-envelope-event (session-event)
-  ((message :initarg :message :reader message-event-message))
+  ((message :initarg :message :reader message-event-message)
+   (turn :initarg :turn :initform nil :reader message-event-turn)
+   (step :initarg :step :initform nil :reader message-event-step)
+   (stream :initarg :stream :initform nil :reader message-event-stream))
   (:documentation
    "A message-bearing event whose DATA wraps the message beside turn metadata.
 
 The DATA slot keeps the wire plist (message included), so ENCODE-EVENT answers a
 decoded event unchanged and every pre-P3 reader still sees the wire shape; the
-MESSAGE slot is the typed view.  USER-MESSAGE-EVENT is separate because its data
-is the message itself, not an envelope around it."))
+MESSAGE, TURN, STEP, and STREAM slots are typed views of the same payload.
+USER-MESSAGE-EVENT is separate because its data is the message itself, not an
+envelope around it."))
+
+(defmethod message-event-message ((event cons))
+  "The typed message a raw message-envelope event carries."
+  (decode-message (nth-value 0 (%event-data-field (event-data event) :message))))
+
+(defmethod message-event-turn ((event cons))
+  (nth-value 0 (%event-data-field (event-data event) :turn)))
+
+(defmethod message-event-step ((event cons))
+  (nth-value 0 (%event-data-field (event-data event) :step)))
+
+(defmethod message-event-stream ((event cons))
+  (nth-value 0 (%event-data-field (event-data event) :stream)))
 
 (defclass system-message-event (message-envelope-event) ())
 (defclass assistant-message-event (message-envelope-event) ())
@@ -384,7 +418,10 @@ message still answers its source plist."
                  :ignorable (nth-value 0 (%event-data-field plist :ignorable))
                  :raw plist
                  :message (decode-message
-                           (nth-value 0 (%event-data-field data :message)))))
+                           (nth-value 0 (%event-data-field data :message)))
+                 :turn (nth-value 0 (%event-data-field data :turn))
+                 :step (nth-value 0 (%event-data-field data :step))
+                 :stream (nth-value 0 (%event-data-field data :stream))))
 
 (defun make-message-envelope-event (class type data
                                    &key surface-op source-event-seqs)
@@ -400,7 +437,10 @@ into the typed slot and re-encoded on the way out."
                  :surface-op surface-op
                  :source-event-seqs source-event-seqs
                  :message (decode-message (nth-value 0
-                                                     (%event-data-field data :message)))))
+                                                     (%event-data-field data :message)))
+                 :turn (nth-value 0 (%event-data-field data :turn))
+                 :step (nth-value 0 (%event-data-field data :step))
+                 :stream (nth-value 0 (%event-data-field data :stream))))
 
 (dolist (spec '((:system/message system-message-event)
                 (:assistant/message assistant-message-event)

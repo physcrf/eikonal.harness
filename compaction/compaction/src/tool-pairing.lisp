@@ -68,7 +68,7 @@ An assistant message opens one call per tool-call block it carries, a tool resul
 closes exactly one, and every other event is neutral."
   (case (event-type event)
     (:assistant/message
-     (let ((content (getf (getf (event-data event) :message) :content)))
+     (let ((content (message-content (message-event-message event))))
        (loop for block across content
              count (eq (getf block :type) :tool-call))))
     (:tool/result -1)

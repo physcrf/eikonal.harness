@@ -51,9 +51,11 @@ that names a parent."
       (cond
         ((eq (event-type event) :subagent/descriptor)
          (setf passed-boundary t))
-        ((and passed-boundary (eq (event-type event) :user/message)
-              (eq (getf (getf (event-data event) :source) :kind) :user)
-              (not (browser-prompt-p (getf (event-data event) :source))))
+        ((and passed-boundary
+              (eq (event-type event) :user/message)
+              (let ((source (message-source (user-message-event-message event))))
+                (and (eq (getf source :kind) :user)
+                     (not (browser-prompt-p source)))))
          (setf (gethash (event-seq event) (review-creation-prompts-all prompts)) t)
          (when (and (session-is-own-seq session (event-seq event))
                     (eq (session-header-origin (session-header session)) :subagent)

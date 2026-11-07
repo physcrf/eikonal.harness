@@ -76,9 +76,9 @@ plugin — reads the same."
           for event = (aref events index)
           do (case (event-type event)
                (:turn/start
-                (setf open (getf (event-data event) :turn)))
+                (setf open (turn-start-event-turn event)))
                (:step/start
-                (setf (gethash (getf (event-data event) :turn) stepped) t))
+                (setf (gethash (step-start-event-turn event) stepped) t))
                (:agent/inbox/spliced
                 (let* ((data (event-data event))
                        (outcome (getf data :outcome))
@@ -98,9 +98,8 @@ plugin — reads the same."
                         (when open
                           (setf (gethash open claimed) t))))))
                (:turn/end
-                (let* ((data (event-data event))
-                       (turn (getf data :turn))
-                       (reason (getf data :reason))
+                (let* ((turn (turn-end-event-turn event))
+                       (reason (turn-end-event-reason event))
                        (was-stepped (gethash turn stepped))
                        (was-claimed (gethash turn claimed)))
                   (setf open nil)

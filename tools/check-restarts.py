@@ -7,7 +7,11 @@
   1. 至少 N 条 restart（N = 5，roadmap §7 的出口）；
   2. 代码里的名字集合 == 文档表里的名字集合（多一个 = 没有 recovery 映射的
      私有恢复点；少一个 = 文档承诺了代码没有的恢复选择）；
-  3. 没有重名。
+  3. 没有重名；
+  4. 至少一个**生产** `handler-bind` 挂在 `tool-call-failed` 或
+     `tool-approval-refused` 上——否则 restart 只有测试在用，接缝永远不被验证
+     （2026-11-07 评估：生产 handler-bind 为 0；P1 已把 registry 的 recovery
+     policy 改成真正的 handler）。
 
 判据按 **restart 条目（clause）** 计：一个 `restart-case` 可以带多条 clause，
 形式数量不是恢复选择的数量。当前 5 条分布在 2 个 `restart-case` 里。
@@ -25,6 +29,8 @@ DOC = ROOT / "docs" / "condition-outcome.md"
 SKIP = {"tests", "docs", ".git", ".qlot", "vendor", "_reference"}
 MIN_RESTARTS = 5
 DOC_ROW = re.compile(r"^\|\s*`([a-z][a-z0-9-]*)`\s*\|\s*`:[a-z][a-z0-9-]*`\s*\|")
+CONDITION_HANDLER = re.compile(
+    r"\(handler-bind\s*\(\s*\(\s*(tool-call-failed|tool-approval-refused)\b")
 
 
 def skip_string(text: str, index: int) -> int:
@@ -87,6 +93,29 @@ def top_level_forms(text: str, start: int, end: int):
             index += 1
 
 
+def code_spans(text: str):
+    """(START . END) spans of strings and comments, so prose is not counted as code."""
+    spans = []
+    index = 0
+    while index < len(text):
+        char = text[index]
+        if char == '"':
+            end = skip_string(text, index)
+            spans.append((index, end))
+            index = end
+        elif char == ";":
+            end = skip_comment(text, index)
+            spans.append((index, end))
+            index = end
+        else:
+            index += 1
+    return spans
+
+
+def in_spans(index: int, spans) -> bool:
+    return any(start <= index < end for start, end in spans)
+
+
 def documented_restarts():
     names = []
     for line in DOC.read_text(encoding="utf-8").splitlines():
@@ -105,8 +134,15 @@ def source_files():
 
 def main() -> int:
     sites = []
+    handlers = []
     for path in source_files():
         text = path.read_text(encoding="utf-8", errors="replace")
+        spans = code_spans(text)
+        for match in CONDITION_HANDLER.finditer(text):
+            if not in_spans(match.start(), spans):
+                handlers.append((str(path.relative_to(ROOT)),
+                                 text[:match.start()].count("\n") + 1,
+                                 match.group(1)))
         for match in re.finditer(r"\(restart-case\b", text):
             start = match.start()
             end = form_end(text, start)
@@ -135,11 +171,17 @@ def main() -> int:
     undocumented = sorted(set(actual) - set(documented))
     if undocumented:
         problems.append("代码有、文档没有: " + ", ".join(undocumented))
+    if not handlers:
+        problems.append("没有生产 handler-bind 挂 tool-call-failed/tool-approval-refused；"
+                        "restart 只有测试在用")
 
     for path, line, clauses in sites:
         print("%s:%d  %s" % (path, line, ", ".join(clauses)))
-    print("restart 条目 %d 条，分布在 %d 个 restart-case 里；文档表 %d 条"
-          % (len(actual), len(sites), len(documented)))
+    for path, line, condition in handlers:
+        print("%s:%d  handler-bind %s" % (path, line, condition))
+    print("restart 条目 %d 条，分布在 %d 个 restart-case 里；文档表 %d 条；"
+          "生产 handler-bind %d 处"
+          % (len(actual), len(sites), len(documented), len(handlers)))
     for problem in problems:
         print("  - " + problem)
 

@@ -11,7 +11,9 @@
                 #:+run-code-name+
                 #:+tool-runtime-service-name+)
   (:import-from #:eikonal.harness.llm.llm
-                #:llm-stream)
+                #:llm-stream
+                #:message-content
+                #:message-source)
   (:import-from #:eikonal.harness.interaction.user-approval
                 #:+approval-service-name+
                 #:approval-service-override-of)
@@ -44,7 +46,18 @@
                 #:session-is-own-seq
                 #:event-type
                 #:event-seq
-                #:event-data)
+                #:event-data
+                #:message-event-message
+                #:message-event-step
+                #:message-event-turn
+                #:step-start-event-step
+                #:step-start-event-turn
+                #:tool-call-event-arguments
+                #:tool-call-event-call-id
+                #:tool-call-event-name
+                #:tool-call-event-step
+                #:tool-call-event-turn
+                #:user-message-event-message)
   (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
   (:export

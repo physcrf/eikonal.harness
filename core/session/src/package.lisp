@@ -31,7 +31,9 @@
                 #:call-config-equals
                 #:decode-message
                 #:encode-message
-                #:message-p)
+                #:message-content
+                #:message-p
+                #:message-source)
   (:export
    ;; the format version and the two admitted log positions
    #:+session-format-version+
@@ -91,6 +93,9 @@
    #:make-user-message-event
    #:message-envelope-event
    #:message-event-message
+   #:message-event-turn
+   #:message-event-step
+   #:message-event-stream
    #:system-message-event
    #:assistant-message-event
    #:tool-result-event

@@ -63,7 +63,8 @@
                 #:event-seq
                 #:event-data
                 #:session-header
-                #:session-header-cwd)
+                #:session-header-cwd
+                #:user-message-event-message)
   (:import-from #:eikonal.harness.llm.llm
                 #:message-content
                 #:create-user-message

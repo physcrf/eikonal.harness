@@ -188,3 +188,41 @@
     (let ((decoded (aref (session-events session 0 nil :decode t) 0)))
       (is (typep decoded 'assistant-message-event))
       (is (equal "m2" (message-id (message-event-message decoded)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Typed accessors over a not-yet-decoded log
+;;; ---------------------------------------------------------------------------
+
+(test typed-accessors-read-raw-plists-as-well-as-decoded-events
+  "A call site can migrate to the typed accessor before its caller decodes.
+
+A raw event is the ordinary wire plist; the accessor's `cons' method reads the
+same payload member the old `(getf (event-data …))' did.  The decoded event
+answers the same value through its slot method."
+  (let* ((turn-start (envelope-plist :turn/start 0 10 (list :turn 3)))
+         (step-start (envelope-plist :step/start 1 11 (list :turn 3 :step 2)))
+         (turn-end (envelope-plist :turn/end 2 12
+                                   (list :turn 3 :reason (list :kind :completed))))
+         (tool-call (envelope-plist :tool/call 3 13
+                                    (list :turn 3 :step 2 :call-id "c1"
+                                          :name "read" :arguments "{}")))
+         (assistant (envelope-plist :assistant/message 4 14
+                                    (list :turn 3 :step 2
+                                          :message (typed-assistant-message-plist)
+                                          :stream (vector)))))
+    (macrolet ((both (accessor raw value)
+                 `(progn
+                    (is (equal ,value (,accessor ,raw)))
+                    (is (equal ,value (,accessor (decode-event ,raw)))))))
+      (both turn-start-event-turn turn-start 3)
+      (both step-start-event-step step-start 2)
+      (both turn-end-event-turn turn-end 3)
+      (both turn-end-event-reason turn-end (list :kind :completed))
+      (both tool-call-event-call-id tool-call "c1")
+      (both tool-call-event-name tool-call "read")
+      (both tool-call-event-arguments tool-call "{}")
+      (both message-event-turn assistant 3)
+      (both message-event-step assistant 2))
+    (is (equal "m2" (message-id (message-event-message assistant))))
+    (is (equal "m2" (message-id (message-event-message (decode-event assistant)))))
+    (is (vectorp (message-event-stream (decode-event assistant))))))

@@ -182,7 +182,7 @@ ceiling, or was cancelled, so deriving the reason from disposal would report
 failed work as completed.  A recorded failure still wins over a cancellation."
   (let* ((work (fold-consumed-work events))
          (end (consumed-work-end work))
-         (reason (when end (getf (event-data end) :reason)))
+         (reason (when end (turn-end-event-reason end)))
          (kind (and reason (getf reason :kind))))
     (cond
       ((eq kind :max-tokens) :max-tokens)

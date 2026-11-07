@@ -119,31 +119,32 @@ them, which is what keeps a read of a damaged log side-effect free."
     (loop for event across events
           do (case (event-type event)
                (:turn/start
-                (setf open-turn (getf (event-data event) :turn)
+                (setf open-turn (turn-start-event-turn event)
                       open-step nil
                       pending '()))
                (:turn/end
                 (setf open-turn nil open-step nil pending '()))
                (:step/start
-                (setf open-step (getf (event-data event) :step)))
+                (setf open-step (step-start-event-step event)))
                (:step/end
                 (setf pending '() open-step nil))
                (:assistant/message
                 ;; The assistant message carries the tool-call blocks; each stays
                 ;; pending until a tool/result with the same call id is logged.
-                (loop for block across (getf (getf (event-data event) :message) :content)
-                      do (when (eq (getf block :type) :tool-call)
-                           (setf pending (%pending-set pending
-                                                       (getf block :id)
-                                                       (getf (event-data event) :step))))))
+                (let ((message (message-event-message event)))
+                  (loop for block across (message-content message)
+                        do (when (eq (getf block :type) :tool-call)
+                             (setf pending (%pending-set pending
+                                                         (getf block :id)
+                                                         (message-event-step event)))))))
                (:tool/call
                 (setf pending (%pending-cite pending
-                                             (getf (event-data event) :call-id)
+                                             (tool-call-event-call-id event)
                                              (event-seq event))))
                (:tool/result
                 (setf pending (%pending-delete
                                pending
-                               (getf (getf (getf (event-data event) :message) :source)
+                               (getf (message-source (message-event-message event))
                                      :call-id))))
                (t nil)))
     (let ((last (and (plusp (length events)) (aref events (1- (length events))))))

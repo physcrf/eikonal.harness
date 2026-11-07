@@ -118,22 +118,24 @@ spaces; an empty object or array stays on one line."
                ((:turn/start :turn/end :step/end)
                 (setf step nil))
                (:step/start
-                (setf step (list :turn (getf (event-data event) :turn)
-                                 :step (getf (event-data event) :step))))))
+                (setf step (list :turn (step-start-event-turn event)
+                                 :step (step-start-event-step event))))))
     step))
 
-(defun %same-step-p (data step)
+(defun %same-step-p (turn step-value step)
+  "Whether TURN/STEP-VALUE name the same step as STEP's `(:turn … :step …)'."
   (and step
-       (eql (getf data :turn) (getf step :turn))
-       (eql (getf data :step) (getf step :step))))
+       (eql turn (getf step :turn))
+       (eql step-value (getf step :step))))
 
 (defun %logged-native-call (events step call-id)
   "The single :tool/call event of STEP carrying CALL-ID."
   (let ((found '()))
     (loop for event across events
           when (and (eq (event-type event) :tool/call)
-                    (%same-step-p (event-data event) step)
-                    (equal (getf (event-data event) :call-id) call-id))
+                    (%same-step-p (tool-call-event-turn event)
+                                  (tool-call-event-step event) step)
+                    (equal (tool-call-event-call-id event) call-id))
             do (push event found))
     (cond ((null found) nil)
           ((cdr found)
@@ -170,8 +172,9 @@ string-keyed plist `(:provider … :model … :cwd … :history … :pending …
         (auto-review-input-error "the pending call has no open step in the session log"))
       (unless logged
         (auto-review-input-error "the pending root call is missing from the session log"))
-      (when (or (not (equal (getf (event-data logged) :name) (getf exec :name)))
-                (not (%arguments-match-p (getf (event-data logged) :arguments) exec)))
+      (when (or (not (equal (tool-call-event-name logged) (getf exec :name)))
+                (not (%arguments-match-p (tool-call-event-arguments logged)
+                                         exec)))
         (auto-review-input-error "the pending native call disagrees with its logged action"))
       (let* ((prompts (creation-prompts agent (coerce events 'list)))
              (nodes (getf (fold-surface events) :nodes))
@@ -182,12 +185,12 @@ string-keyed plist `(:provider … :model … :cwd … :history … :pending …
               when event
                 do (case (event-type event)
                      (:user/message
-                      (let* ((data (event-data event))
-                             (source (getf data :source))
+                      (let* ((message (user-message-event-message event))
+                             (source (message-source message))
                              (kind (getf source :kind)))
                         (unless (eq kind :tool)
                           (if (eq kind :agent-instructions)
-                              (let ((content (getf data :content)))
+                              (let ((content (message-content message)))
                                 (when (and content (plusp (length content)))
                                   (push (list "kind" "user-message" "role" "constraint"
                                               "source" (%jsonable source)
@@ -195,7 +198,7 @@ string-keyed plist `(:provider … :model … :cwd … :history … :pending …
                                         history)))
                               (let ((entries
                                       (filtered-user-entries
-                                       (event-seq event) source (getf data :content)
+                                       (event-seq event) source (message-content message)
                                        prompts session)))
                                 (dolist (entry (coerce entries 'list))
                                   (push (list "kind" "user-message"
@@ -204,10 +207,10 @@ string-keyed plist `(:provider … :model … :cwd … :history … :pending …
                                               "content" (%jsonable (%field entry "content")))
                                         history)))))))
                      (:assistant/message
-                      (let* ((data (event-data event))
-                             (message (getf data :message))
-                             (current-p (%same-step-p data step)))
-                        (loop for block across (or (getf message :content) #())
+                      (let* ((message (message-event-message event))
+                             (current-p (%same-step-p (message-event-turn event)
+                                                      (message-event-step event) step)))
+                        (loop for block across (or (message-content message) #())
                               when (equal (%block-type block) "tool-call")
                                 do (let ((id (%field block "id")))
                                      (if (and current-p (equal id call-id))
@@ -237,7 +240,7 @@ string-keyed plist `(:provider … :model … :cwd … :history … :pending …
                   "pending" (list "key" key
                                   "schema" pending-schema
                                   "name" (getf exec :name)
-                                  "arguments" (getf (event-data logged) :arguments)))))))))
+                                  "arguments" (tool-call-event-arguments logged)))))))))
 
 (defun review-messages (snapshot)
   "SNAPSHOT rendered as the reviewer request's messages.

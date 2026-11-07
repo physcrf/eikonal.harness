@@ -20,7 +20,10 @@
                 #:event-data
                 #:session-surface
                 #:surface-manager-nodes
-                #:surface-manager-replace-generation)
+                #:surface-manager-replace-generation
+                #:message-event-message)
+  (:import-from #:eikonal.harness.llm.llm
+                #:message-content)
   (:export
    ;; the service and its contract
    #:+compaction-service-name+

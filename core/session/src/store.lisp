@@ -467,7 +467,7 @@ turn, which is what OPEN-TURN refuses."
         (error 'session-fork-error
                :message (format nil "fork boundary ~d in session ~s ends inside open turn ~d"
                                 boundary (session-id session)
-                                (getf (event-data last-turn-boundary) :turn))
+                                (turn-start-event-turn last-turn-boundary))
                :code "OPEN_TURN"))
       slice)))
 

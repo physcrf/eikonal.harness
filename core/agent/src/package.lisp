@@ -20,7 +20,11 @@
                 #:event-type
                 #:session-append
                 #:session-id
-                #:session-request-header)
+                #:session-request-header
+                #:step-start-event-turn
+                #:turn-end-event-reason
+                #:turn-end-event-turn
+                #:turn-start-event-turn)
   (:import-from #:eikonal.harness.llm.llm
                 #:bound-context-summary
                 #:create-user-message

@@ -2033,17 +2033,28 @@ handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
                                      (funcall (%tool-execute tool)
                                               (execution-arguments (execution-from-plist exec)) exec)))
                            (error (cause)
-                             ;; The registry's policy gets the first chance to
-                             ;; recover; a policy failure must not replace the
-                             ;; body's own failure, so it is contained.  A
-                             ;; restart it invokes unwinds past this clause.
-                             (unless (abort-signal-aborted-p signal)
-                               (let ((policy (tool-runtime-recovery-policy registry)))
-                                 (when policy
-                                   (handler-case (funcall policy cause exec)
-                                     (error () nil)))))
-                             (signal 'tool-call-failed
-                                     :cause cause :exec exec :attempt number)
+                             ;; The registry's policy is a real handler on the
+                             ;; signalled condition: it sees the original cause
+                             ;; and can invoke any recovery restart.  A policy
+                             ;; failure must not replace the body's own failure,
+                             ;; so it is contained; a restart it invokes unwinds
+                             ;; past this clause.
+                             (handler-bind
+                                 ((tool-call-failed
+                                    (lambda (condition)
+                                      (unless (abort-signal-aborted-p signal)
+                                        (let ((policy (tool-runtime-recovery-policy
+                                                       registry)))
+                                          (when policy
+                                            (handler-case
+                                                (funcall policy
+                                                         (tool-call-failed-cause
+                                                          condition)
+                                                         (tool-call-failed-exec
+                                                          condition))
+                                              (error () nil))))))))
+                               (signal 'tool-call-failed
+                                       :cause cause :exec exec :attempt number))
                              (setf failure cause)))
                          (if failure
                              (%error-result failure)

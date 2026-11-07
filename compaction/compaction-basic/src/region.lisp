@@ -137,7 +137,7 @@ Answers `(:OPEN-TURN N|NIL :UNMATCHED-COMPACTION-START EVENT|NIL
                         (setf compaction-known t))))
                (unless open-turn-known
                  (cond ((eq (event-type event) :turn/start)
-                        (setf open-turn (getf (event-data event) :turn)
+                        (setf open-turn (turn-start-event-turn event)
                               open-turn-known t))
                        ((eq (event-type event) :turn/end)
                         (setf open-turn-known t))))

@@ -39,7 +39,8 @@
                 #:surface-manager-nodes
                 #:session-at
                 #:event-type
-                #:event-data)
+                #:event-data
+                #:user-message-event-message)
   (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-registry-turn-boundary-of

@@ -47,6 +47,7 @@
                 #:event-seq
                 #:event-type
                 #:event-data
+                #:turn-start-event-turn
                 #:make-replace-surface-op
                 #:+sessions-service-name+
                 #:session-store-flush)
