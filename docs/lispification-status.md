@@ -78,6 +78,11 @@
    upstream `:info` 语义）与 `plan-mode`/`guard`/`jobs` 的关键字 code 家族。
    它们不是「漏迁移」，要不要统一是协议决策。
 
+> 2026-11-07 收尾评估：P0（读者安全 / 警告门禁 / 死代码 / 聚合测试）与 P1（事件数据
+> 对象化 / 生产 restart / 语义化边界）已写入
+> [`eikonal/documentation/refoundation-roadmap.md` §4.6](../../eikonal/documentation/refoundation-roadmap.md)。
+> 本节第 2 条就是 P1 的第一项；第 1、3 条仍未排期。
+
 ## 5. 怎么复跑
 
 ```sh
@@ -105,7 +110,22 @@ PY
 
 ## 6. 判据
 
-- 8 个守卫全绿：阶段、四桶、错误 code、restart、config 边界、plist 棘轮、
-  plugin-system、伞一致性；
+- 10 个守卫全绿：阶段、四桶、错误 code、restart、config 边界、plist 棘轮、
+  plugin-system、伞一致性，以及 2026-11-07 新增的 docstring 截断与
+  `src/*.lisp` 的 asd 覆盖检查；
 - 主伞（162 系统）与 host 伞（6 系统）都能 `quickload`；
+- `./check-warnings.sh` 从空缓存构建两把伞：项目 `WARNING` 为 0，项目
+  `style-warning` 不超过 `tools/warning-budget.sexp` 的棘轮；
+- `./run-tests.sh` 遍历全部 167 个 `/tests` system，`TESTS-SUMMARY failed=0`；
 - eikonal 的 `dev/check-workspace.lisp` 10 项全过。
+
+## 7. P0 收尾（2026-11-07）
+
+`refoundation-roadmap.md` §4.6 的四项读者安全 / 门禁已落地并复跑：
+
+| 项 | 结果 |
+|---|---|
+| P0-1 docstring 截断 | 实际 5 处（cron、tool-session-query、jobs-local 也在内）；`tools/check-docstrings.py` 接入阶段守卫 |
+| P0-2 编译警告 | 三个已知项目警告修好；`check-warnings.sh` 清缓存构建报 project=0、third-party=20，style 棘轮 27 |
+| P0-3 死文件 | 实际 4 个（多出 `tool-schedule/src/schema.lisp`、`tools.lisp`）；`tools/check-asd-coverage.py` 接入阶段守卫 |
+| P0-4 全量测试 | `run-tests.sh` + `tools/run-tests.lisp`；实测 167/167（本沙箱用可写 `HOME`） |

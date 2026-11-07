@@ -263,7 +263,7 @@ sbcl --non-interactive --load ~/.quicklisp/setup.lisp \
 
 | `schedule-remote-host-tasks` | L | 宿主服务、七种 timing、存储 v2、投递运行时均已交付；剩远端 `schedule/create`/`schedule/edit` 传输 | 远端 API 属未移植的 Host/Remote 层 |
 | `apply_patch` / fs-patch | — | 已完成（seam 删除、纯库、plan/commit、工具面、move） | — |
-| `auto-review-user-sources` | L（实际） | 分类/词表/策略文案已移植（`classification.lisp`，44 checks）；剩拦截器、请求装配、审批接线 | 是否把实验性 auto-review 列入计划；`review.lisp` 仍未进系统 |
+| `auto-review-user-sources` | L（实际） | 分类/词表/策略文案已移植（`classification.lisp`，44 checks）；剩拦截器、请求装配、审批接线 | 是否把实验性 auto-review 列入计划；旧 `review.lisp` 已随 P0-3 删除（2026-11-07） |
 | `auto-review-shutdown` | M | 依赖 auto-review 的插件生命周期（拦截器/请求装配） | 先决定是否启用 auto-review；启用后随插件一起做关闭/移除 |
 | bundle 平台准入（plugin-manager 半） | M | enable/install 路径与 Web 插件页未移植；目录 `platforms`/`listedByDefault` 未同步 | 是否恢复插件管理 UI/命令，以及是否同步 cua-bundle 条目 |
 | `model-listing-refresh`（刷新/通知半） | M | 账号 fetch/定时刷新与 `llm/models-updated` 宿主未移植（`:changed` 回调契约已就位） | 是否恢复 account 路由到 standard driver |

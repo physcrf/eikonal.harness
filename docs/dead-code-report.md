@@ -46,6 +46,22 @@
 验证：schedule 392、goal 233、app-boot 305、llm-deepseek 622、fs-patch 43、
 session-persistence-jsonl 738、token-meter 70 checks，全部 0 失败。
 
+### 2.3 未挂到任何 `.asd` 的源文件（2026-11-07，P0-3）
+
+`tools/check-asd-coverage.py` 遍历每个 `src/` 下文件，要求它是某个 `.asd` 的
+`(:file ...)`。首跑发现四个，合计 716 行：
+
+| 文件 | 行数 | 为什么是死的 |
+|---|---|---|
+| `experimental/auto-review/src/review.lisp` | 256 | `classification` / `decision` 的早期复制品，7 个同名函数 |
+| `schedule/tool-schedule/src/schema.lisp` | 99 | 旧 v1 参数表，已被 `wire.lisp` 取代 |
+| `schedule/tool-schedule/src/tools.lisp` | 185 | 旧 v1 工具注册，已被 `host-tools.lisp` 取代 |
+| `schedule/tool-schedule/src/validate.lisp` | 176 | 旧 v1 校验，已被 `runtime.lisp` 取代 |
+
+四个文件都不在任何 `.asd` 的 component 里，也未被测试或文档引用；删除后
+`check-asd-coverage.py` 与阶段守卫全绿。检查已接入
+`tools/check-lispification-stage.py`，此后新增孤立文件会直接变红。
+
 ## 3. 为什么没有删导出候选
 
 590 个导出候选集中在数据模型 accessor：
