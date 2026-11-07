@@ -59,8 +59,15 @@ tools/check-plist-boundary.py --update # 只在删减后重设基线
 计数前先剥掉注释与字符串：写进注释里的 `(getf …)` 不是可迁移的代码，旧口径把它算进去
 只会让「在注释里躲计数」变成一种减少预算的假象。`json-object-field` 是同一查找的换名
 （wire 对象读取），2026-11-07 P1 起作为第三项计入，所以把 `getf` 改成它不会再让预算
-凭空下降。完整的「导出的函数签名不得出现裸 plist（`*-from-wire` / `*-to-wire` 除外）」
-仍需要一个小型 Lisp 解析器，留给后续。
+凭空下降。**导出签名检查（2026-11-07 已落地）**：
+[`../tools/check-exported-signatures.py`](../tools/check-exported-signatures.py)
+自带一个小型读取器（字符串/注释/quote/`#:`/feature 表达式），按 `in-package`
+跟踪包，只检查**导出**的 `defun`/`defmacro`：lambda list 里出现名为 `PLIST`
+的参数即失败。函数名本身承担编解码时允许（含 `PLIST`，或以 `-FROM-WIRE` /
+`-TO-WIRE` / `-FROM-PLIST` / `-TO-PLIST` 结尾）；其余走
+[`../tools/exported-signatures.allow`](../tools/exported-signatures.allow)
+登记（当前 3 条，全是 wire → 对象的解码器），登记表只降不升——函数不再收
+plist 时条目会变成 stale 并让守卫失败。实测 2742 个导出 defun/defmacro、3 处已登记。
 
 为什么只管这十个前缀：KEEP 桶有合法的 plist 用途（JSON 对象读取、协议栈），对它们做棘轮
 只会逼出「把 getf 藏进宏」这种更糟的写法。
