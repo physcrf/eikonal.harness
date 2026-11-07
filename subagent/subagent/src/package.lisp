@@ -95,6 +95,7 @@
                 #:message-source
                 #:message-source-kind
                 #:harness.error
+                #:define-harness-error
                 ;; The two readers the family's own names forward to, so a
                 ;; SUBAGENT-ERROR is routable wherever a HARNESS.ERROR is.
                 #:harness.error.message

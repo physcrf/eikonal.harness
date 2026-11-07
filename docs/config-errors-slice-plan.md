@@ -95,7 +95,9 @@
   `goal/tool-goal`（7）四族；`check-error-codes.py` 已能读
   `define-harness-error` 形式。goal 套件新增一条遍历 `goal-error` 子类的
   运行时断言（每个类都注册、code 为 SCREAMING_SNAKE），goal 233 checks 0/0；
-  四族套件 236 / 61 / 43 / 184 checks 全绿。
+  四族套件 236 / 61 / 43 / 184 checks 全绿；`subagent` 的私有
+  `define-subagent-failure` 也改为薄封装，不再保留第二份 report 模板，
+  subagent 1087 checks 0/0。
 - **切片 3 余账**（2026-11-07）：typed message 落地后，goal 的
   `apply-goal-projection` 与 `apply-goal-event` 还在对事件 data 用 `getf` 读
   `:source`，`goal-source` 会拿到 message 对象而炸；改走

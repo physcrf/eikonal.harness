@@ -71,12 +71,11 @@ walking HARNESS.ERROR sees this family instead of dropping its code and cause.")
 
 SLOTS is the extra `(name :reader reader)' pairs the family reads; the MESSAGE
 slot every family shares is inherited.  A family with nothing extra of its own
-omits the argument."
-  `(define-condition ,name (subagent-error)
-     ,slots
-     (:default-initargs :code ,code)
-     (:report (lambda (condition stream)
-                (write-string (subagent-error-message condition) stream)))))
+omits the argument.  The definition goes through DEFINE-HARNESS-ERROR, so the
+code/registration/report rules are the shared ones rather than a second copy."
+  `(define-harness-error ,name (subagent-error)
+     (:code ,code)
+     ,@slots))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Activation residency
