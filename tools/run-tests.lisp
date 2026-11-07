@@ -34,15 +34,32 @@
                    (setf start (1+ open)))))
     (nreverse names)))
 
+(defun dot-directory-p (path)
+  "PATH is under a dot-directory inside the checkout (e.g. .scratch-home).
+
+The documented test setup puts HOME inside the checkout (.scratch-home), and
+that HOME holds a symlink to the whole Quicklisp tree.  `**/*.asd' would then
+descend into every installed distribution and pick up third-party test systems
+(serapeum/tests and friends), which are not ours to run."
+  (let ((directory (namestring (uiop:pathname-directory-pathname path)))
+        (root (namestring (uiop:ensure-directory-pathname *checkout*))))
+    (and (> (length directory) (length root))
+         (some (lambda (component)
+                 (and (plusp (length component))
+                      (char= (char component 0) #\.)))
+               (uiop:split-string (subseq directory (length root))
+                                  :separator "/")))))
+
 (defun test-system-names ()
   "Every `defsystem' whose name ends in `/tests', sorted."
   (let ((names '()))
     (dolist (asd (directory (merge-pathnames "**/*.asd" *checkout*)))
-      (dolist (name (defsystem-names asd))
-        (when (and (> (length name) (length "/tests"))
-                   (string= (subseq name (- (length name) (length "/tests")))
-                            "/tests"))
-          (pushnew name names :test #'string=))))
+      (unless (dot-directory-p asd)
+        (dolist (name (defsystem-names asd))
+          (when (and (> (length name) (length "/tests"))
+                     (string= (subseq name (- (length name) (length "/tests")))
+                              "/tests"))
+            (pushnew name names :test #'string=)))))
     (sort names #'string<)))
 
 (defun filters ()

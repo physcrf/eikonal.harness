@@ -7,3 +7,6 @@
 # Python 缓存（tools/generate-umbrellas.py 等）
 __pycache__/
 *.pyc
+
+# 可写 HOME（run-tests.sh 的 fs-sandbox 套件用）
+/.scratch-home/

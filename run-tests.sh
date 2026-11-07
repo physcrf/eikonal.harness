@@ -20,6 +20,10 @@
 #                      that one suite; give the run a writable HOME whose
 #                      `.quicklisp/setup.lisp` resolves, e.g.
 #                        HOME=$PWD/.scratch-home ./run-tests.sh
+#                      Make that setup.lisp a **stub** that LOADs the real
+#                      one, not a symlink to the whole Quicklisp tree: the
+#                      `**/*.asd' scan would otherwise descend into every
+#                      installed distribution and pick up foreign test systems.
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
