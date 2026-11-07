@@ -31,14 +31,6 @@ Like the main umbrella this file carries names only, and no `/tests' system."
   :version "0.1.0"
   :license "MIT"
   :depends-on (
-               ;; host HTTP controllers
-               "eikonal.harness.api.account-controller"
-               "eikonal.harness.api.job-controller"
-               "eikonal.harness.api.remote-access"
-               ;; process entry points
-               "eikonal.harness.apps.cli"
-               ;; boot, profiles, and drivers
-               "eikonal.harness.boot.minimal-driver"
                ;; deliverables
                "eikonal.harness.deliverables.workspace-changes"
                ;; experimental

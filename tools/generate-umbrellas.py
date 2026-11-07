@@ -41,12 +41,7 @@ HOST = os.path.join(ROOT, "eikonal.harness.host.asd")
 # serve the web client's projections, so they are here.
 HOST_SYSTEMS = {
     # HTTP / client controllers
-    "eikonal.harness.api.account-controller",
-    "eikonal.harness.api.job-controller",
-    "eikonal.harness.api.remote-access",
     # process entry points
-    "eikonal.harness.apps.cli",
-    "eikonal.harness.boot.minimal-driver",
     # web-UI plugin and configuration surface
     # desktop integration
     "eikonal.harness.host.open-in-app",

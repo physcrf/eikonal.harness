@@ -1,5 +1,5 @@
 (:generated "2026-11-07"
- :counts (:systems 200 :plugins 51 :services 57 :libraries 90 :umbrellas 2 :test_systems 197)
+ :counts (:systems 194 :plugins 51 :services 57 :libraries 84 :umbrellas 2 :test_systems 191)
  :systems (
   (:name "cordis" :kind :library :path "cordis/cordis.asd"
    :depends-on ("alexandria" "serapeum" "cl-ppcre" "trivia" "closer-mop" "cosmokit" "eikonal.harness.util.threads")
@@ -25,21 +25,6 @@
   (:name "eikonal.harness" :kind :umbrella :path "eikonal.harness.asd"
    :depends-on ()
    )
-  (:name "eikonal.harness.acp.acp" :kind :library :path "acp/acp/eikonal.harness.acp.acp.asd"
-   :depends-on ("uiop" "eikonal.harness.util.json")
-   )
-  (:name "eikonal.harness.api.account-controller" :kind :library :path "api/account-controller/eikonal.harness.api.account-controller.asd"
-   :depends-on ("uiop")
-   )
-  (:name "eikonal.harness.api.job-controller" :kind :library :path "api/job-controller/eikonal.harness.api.job-controller.asd"
-   :depends-on ("uiop")
-   )
-  (:name "eikonal.harness.api.remote-access" :kind :library :path "api/remote-access/eikonal.harness.api.remote-access.asd"
-   :depends-on ("uiop" "eikonal.harness.util.json")
-   )
-  (:name "eikonal.harness.apps.cli" :kind :library :path "apps/cli/eikonal.harness.apps.cli.asd"
-   :depends-on ("uiop" "eikonal.harness.boot.app-boot" "eikonal.harness.util.json")
-   )
   (:name "eikonal.harness.attachment.attachment" :kind :service :path "attachment/attachment/eikonal.harness.attachment.attachment.asd"
    :depends-on ("cordis" "cosmokit" "eikonal.harness.util.timeout")
    :services ("attachment-store")
@@ -53,9 +38,6 @@
    )
   (:name "eikonal.harness.boot.minimal" :kind :library :path "boot/minimal/eikonal.harness.boot.minimal.asd"
    :depends-on ("cordis" "cordis-timer" "eikonal.harness.boot.app-boot" "eikonal.harness.core.agent" "eikonal.harness.core.agent-loop" "eikonal.harness.core.session" "eikonal.harness.core.system-prompt" "eikonal.harness.core.tools" "eikonal.harness.core.tool-executor-native" "eikonal.harness.preset.agent-preset-registry" "eikonal.harness.llm.deepseek-llm-api-extensions" "eikonal.harness.llm.llm" "eikonal.harness.llm.llm-retry" "eikonal.harness.llm.llm-deepseek" "eikonal.harness.sandbox.sandbox-policy" "eikonal.harness.session.session-projection" "eikonal.harness.shell.tool-bash-persistent" "eikonal.harness.subprocess.subprocess-local" "eikonal.harness.terminal.terminal" "eikonal.harness.terminal.terminal-bash" "eikonal.harness.util.crypto" "eikonal.harness.util.http" "eikonal.harness.util.json" "uiop")
-   )
-  (:name "eikonal.harness.boot.minimal-driver" :kind :library :path "boot/minimal-driver/eikonal.harness.boot.minimal-driver.asd"
-   :depends-on ("eikonal.harness.boot.minimal" "eikonal.harness.boot.turn" "eikonal.harness.util.threads" "eikonal.harness.util.json" "sb-bsd-sockets" "sb-posix" "uiop")
    )
   (:name "eikonal.harness.boot.standard-driver" :kind :library :path "boot/standard-driver/eikonal.harness.boot.standard-driver.asd"
    :depends-on ("cordis" "cordis-loader" "cordis-timer" "eikonal.harness.boot.app-boot" "eikonal.harness.util.crypto" "eikonal.harness.util.home-paths" "eikonal.harness.llm.llm" "eikonal.harness.llm.llm-retry" "eikonal.harness.llm.deepseek-llm-api-extensions" "eikonal.harness.core.agent" "eikonal.harness.core.session" "eikonal.harness.core.tool-executor-native" "eikonal.harness.session.session-projection" "eikonal.harness.storage.storage" "eikonal.harness.storage.storage-json" "eikonal.harness.storage.storage-domain" "eikonal.harness.subprocess.subprocess-local" "eikonal.harness.sandbox.sandbox" "eikonal.harness.sandbox.sandbox-policy" "eikonal.harness.sandbox.sandbox-local" "eikonal.harness.shell.bash-sandbox" "eikonal.harness.interaction.user-approval" "eikonal.harness.interaction.permission-presets" "eikonal.harness.shell.shell-env" "eikonal.harness.settings.settings" "eikonal.harness.credentials.credentials-local" "eikonal.harness.session.session-persistence-jsonl" "eikonal.harness.attachment.attachment-local" "eikonal.harness.session.session-log-deepseek" "eikonal.harness.session.session-title" "eikonal.harness.session.session-title-first-prompt-llm" "eikonal.harness.interaction.user-questions" "eikonal.harness.core.agent-default-model" "eikonal.harness.jobs.jobs-local" "eikonal.harness.session.session-projection-cache" "eikonal.harness.fs.fs-observation-policy" "eikonal.harness.fs.fs-sandbox" "eikonal.harness.session.working-directory" "eikonal.harness.session.tool-working-directory" "eikonal.harness.skill.skill" "eikonal.harness.interaction.commands" "eikonal.harness.feedback.command-feedback" "eikonal.harness.goal.goal" "eikonal.harness.goal.goal-round-driver" "eikonal.harness.llm.token-meter" "eikonal.harness.compaction.compaction-image-offload" "eikonal.harness.session.session-checkpoint-policy" "eikonal.harness.spill.spill-local" "eikonal.harness.guard.timeout-policy" "eikonal.harness.guard.repeat-tool-reminder" "eikonal.harness.ptc-runtime.ptc-runtime" "eikonal.harness.web.web" "eikonal.harness.web.web-search-deepseek" "eikonal.harness.web.web-fetch-http" "eikonal.harness.mcp.mcp-resources" "eikonal.harness.core.tools" "eikonal.harness.core.system-prompt" "eikonal.harness.llm.llm-deepseek" "eikonal.harness.util.http" "eikonal.harness.core.agent-loop" "eikonal.harness.preset.agent-preset-registry" "eikonal.harness.preset.agent-preset" "eikonal.harness.preset.persona" "eikonal.harness.context.agent-instructions" "eikonal.harness.shell.tool-bash" "eikonal.harness.fs.tool-fs" "eikonal.harness.fs.tool-fs-search" "eikonal.harness.jobs.tool-jobs" "eikonal.harness.skill.skill-filesystem" "eikonal.harness.skill.tool-skill" "eikonal.harness.goal.command-goal" "eikonal.harness.goal.tool-goal" "eikonal.harness.plan.plan-mode" "eikonal.harness.compaction.compaction-basic" "eikonal.harness.compaction.command-compact" "eikonal.harness.compaction.compaction-tool-result-pruner" "eikonal.harness.interaction.tool-ask-user" "eikonal.harness.todo.tool-todo" "eikonal.harness.web.tool-web" "eikonal.harness.deliverables.tool-present")

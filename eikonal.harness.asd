@@ -31,8 +31,6 @@ beside its sources with its dependencies, version, license, and suite."
   :version "0.1.0"
   :license "MIT"
   :depends-on (
-               ;; agent client protocol
-               "eikonal.harness.acp.acp"
                ;; attachments
                "eikonal.harness.attachment.attachment"
                "eikonal.harness.attachment.attachment-local"

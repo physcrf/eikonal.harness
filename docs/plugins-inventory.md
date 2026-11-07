@@ -7,12 +7,12 @@
 
 | 类别 | 数量 |
 |---|---|
-| system | 200 |
+| system | 194 |
 | plugin | 51 |
 | service | 57 |
-| library | 90 |
+| library | 84 |
 | umbrella | 2 |
-| test system | 197 |
+| test system | 191 |
 
 ## 实现清单
 
@@ -25,16 +25,10 @@
 | `cordis-timer` | service | `cordis-timer/cordis-timer.asd` | — | timer |
 | `cosmokit` | library | `cosmokit/cosmokit.asd` | — | — |
 | `eikonal.harness` | umbrella | `eikonal.harness.asd` | — | — |
-| `eikonal.harness.acp.acp` | library | `acp/acp/eikonal.harness.acp.acp.asd` | — | — |
-| `eikonal.harness.api.account-controller` | library | `api/account-controller/eikonal.harness.api.account-controller.asd` | — | — |
-| `eikonal.harness.api.job-controller` | library | `api/job-controller/eikonal.harness.api.job-controller.asd` | — | — |
-| `eikonal.harness.api.remote-access` | library | `api/remote-access/eikonal.harness.api.remote-access.asd` | — | — |
-| `eikonal.harness.apps.cli` | library | `apps/cli/eikonal.harness.apps.cli.asd` | — | — |
 | `eikonal.harness.attachment.attachment` | service | `attachment/attachment/eikonal.harness.attachment.attachment.asd` | — | attachment-store |
 | `eikonal.harness.attachment.attachment-local` | service | `attachment/attachment-local/eikonal.harness.attachment.attachment-local.asd` | — | local-attachment-store |
 | `eikonal.harness.boot.app-boot` | library | `boot/app-boot/eikonal.harness.boot.app-boot.asd` | — | — |
 | `eikonal.harness.boot.minimal` | library | `boot/minimal/eikonal.harness.boot.minimal.asd` | — | — |
-| `eikonal.harness.boot.minimal-driver` | library | `boot/minimal-driver/eikonal.harness.boot.minimal-driver.asd` | — | — |
 | `eikonal.harness.boot.standard-driver` | library | `boot/standard-driver/eikonal.harness.boot.standard-driver.asd` | — | — |
 | `eikonal.harness.boot.turn` | library | `boot/turn/eikonal.harness.boot.turn.asd` | — | — |
 | `eikonal.harness.compaction.command-compact` | plugin | `compaction/command-compact/eikonal.harness.compaction.command-compact.asd` | command-compact | — |

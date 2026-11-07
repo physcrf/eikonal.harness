@@ -7,14 +7,14 @@
 > 最后改动日期。冻结与分类理由见
 > [`lisp-ification-inventory.md`](lisp-ification-inventory.md) §3.3。
 >
-> **2026-11-07 已执行第一批**：未接线 3 系统（421 行）与插件市场 7 系统
-> （3,276 行）已删除；下面的清单是删除后的剩余候选。
+> **2026-11-07 已执行两批**：未接线 3 系统（421 行）、插件市场 7 系统
+> （3,276 行）、外部客户端 6 系统（1,371 行）已删除；下面是删除后的剩余候选。
 
 ## 0. 一句话
 
-剩余 **30 个系统 / 14,604 行**。除组内依赖外，**没有任何 KEEP/WRAP 生产系统
-依赖它们**（`check-lisp-ification-buckets.py` 持续强制），所以删除一组不影响
-已迁移的主链路；差别只在产品取舍和组内先后顺序。
+剩余 **24 个系统 / 13,233 行**，只剩 experimental 与 other 两组。除组内依赖外，
+**没有任何 KEEP/WRAP 生产系统依赖它们**（`check-lisp-ification-buckets.py`
+持续强制），所以删除一组不影响已迁移的主链路。
 
 ## 1. 怎么读
 
@@ -53,19 +53,6 @@
 | `experimental.browser-use-runtime` | 105 | main | — | 2026-10-25 |
 | `experimental.client-ui-cot-translation` | 88 | host | — | 2026-10-25 |
 
-## external-clients（6 个 / 1371 行）
-
-> 进程外宿主；eikonal 同进程直连
-
-| 系统 | 行数 | 伞 | 生产依赖者 | 最后改动 |
-|---|---|---|---|---|
-| `boot.minimal-driver` | 605 | host | — | 2026-11-07 |
-| `apps.cli` | 215 | host | — | 2026-10-25 |
-| `api.remote-access` | 181 | host | — | 2026-10-25 |
-| `api.job-controller` | 146 | host | — | 2026-10-25 |
-| `acp.acp` | 132 | main | — | 2026-10-19 |
-| `api.account-controller` | 92 | host | — | 2026-10-25 |
-
 ## other（7 个 / 3954 行）
 
 > 其余 RETIRE
@@ -80,18 +67,16 @@
 | `skill.skill-badge` | 165 | main | — | 2026-11-07 |
 | `lsp.tool-lsp` | 164 | main | — | 2026-10-19 |
 
-合计 30 个 / 14604 行
+合计 24 个 / 13233 行
 
-## 3. 建议的批次顺序
+## 3. 建议
 
-1. **external-clients（6 个 / 1,371 行）**：`api/*`、`apps.cli`、`acp.acp`、
-   `boot.minimal-driver` 都是进程外宿主；eikonal 在同进程里直连。整组无跨组
-   依赖，删完 host 伞只剩 10 个系统左右。`boot.minimal-driver` 最近被 V4 改过，
-   删除时一并回退它的机械迁移。
-2. **experimental（17 个 / 9,279 行）**：收益最大，但属于产品取舍——上游旁路
+1. **experimental（17 个 / 9,279 行）**：收益最大，但属于产品取舍——上游旁路
    功能的移植是否还要留作参考。若删，整组删（`hook-protocol` /
-   `speech-to-text` 的组内依赖都在组内）。
-3. **other（7 个 / 3,954 行）**：不建议整组删。`subagent-codex` / `subagent-acp`
+   `speech-to-text` 的组内依赖都在组内）；host 伞会只剩
+   `workspace` / `session-query` / `host.open-in-app` / `workspace-changes` 等
+   非 experimental 系统。
+2. **other（7 个 / 3,954 行）**：不建议整组删。`subagent-codex` / `subagent-acp`
    是可选后端，`lsp/*` 是未来功能面；可先删已确认无用的 `skill-badge`
    （树里 `disabled: true`）与 `llm-deepseek-account`（无消费者）。
 

@@ -6,8 +6,8 @@
 ;;;; :RETIRE-LOC 是冻结预算（行数，不含测试），只允许下降；改了分类要同时改它。
 
 (:GENERATED "2026-11-06"
- :SYSTEMS 198
- :RETIRE-LOC 14604
+ :SYSTEMS 192
+ :RETIRE-LOC 13233
  :KEEP
  ("attachment.attachment"
   "attachment.attachment-local"
@@ -179,13 +179,7 @@
   "workflow.workflow-ptc"
   "workspace.workspace")
  :RETIRE
- ("acp.acp"
-  "api.account-controller"
-  "api.job-controller"
-  "api.remote-access"
-  "apps.cli"
-  "boot.minimal-driver"
-  "experimental.agent-team"
+ ("experimental.agent-team"
   "experimental.api-speech-to-text"
   "experimental.browser-use-runtime"
   "experimental.claude-code-mods"
