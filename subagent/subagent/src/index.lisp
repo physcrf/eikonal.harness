@@ -92,30 +92,25 @@ fixed-offset string a browser would never report.")
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema+
-  (schemastery:schema-object
-   (list :max-depth
-         (schemastery:schema-default
-          (schemastery:schema-max
-           (schemastery:schema-min
-            (schemastery:schema-step (schemastery:schema-number) 1)
-            0)
-           +max-safe-integer+)
-          1)
-         :max-active-subagents
-         (schemastery:schema-default
-          (schemastery:schema-max
-           (schemastery:schema-min
-            (schemastery:schema-step (schemastery:schema-number) 1)
-            1)
-           +max-safe-integer+)
-          8)))
-  "Host configuration for continuable subagent capacity.
+(defconfig subagent-config
+    (:documentation
+     "The subagent service's resolved configuration, as an object.
+
+The composition entry and the settings section are wire plists; this is the view
+the accessors and the validate hook read, so a section field is named rather than
+looked up by keyword."
+     :schema +config-schema+
+     :schema-documentation
+     "Host configuration for continuable subagent capacity.
 
 `:MAX-DEPTH' is the default delegation depth for tools without an explicit limit
 and `:MAX-ACTIVE-SUBAGENTS' the number of live children that may share
 uninterrupted continuable parent links.  Both are multiples of one within the
 safe-integer range, which is the original's `.step(1).min(0).max(…)' chain.")
+  (max-depth
+   :type :number :step 1 :min 0 :max +max-safe-integer+ :schema-default 1)
+  (max-active-subagents
+   :type :number :step 1 :min 1 :max +max-safe-integer+ :schema-default 8))
 
 (defun validate-config (config)
   "Validate CONFIG against the plugin's schema, for the service's CONFIG slot."
@@ -166,16 +161,6 @@ continuable-child operations, registered as the `subagents' service.
 The registry itself holds no child: a one-shot run is published to its holder and
 a continuable child to the continuation manager, so this service is a routing
 surface rather than a lifetime owner.")
-
-(defconfig subagent-config
-    (:documentation
-     "The subagent service's resolved configuration, as an object.
-
-The composition entry and the settings section are wire plists; this is the view
-the accessors and the validate hook read, so a section field is named rather than
-looked up by keyword.")
-  (max-depth)
-  (max-active-subagents))
 
 (defun subagent-runtime-config (runtime)
   "RUNTIME's currently authoritative configuration as a SUBAGENT-CONFIG."

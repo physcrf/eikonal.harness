@@ -117,10 +117,11 @@
   schemastery 在文档/校验边界执行，不在本宏里重复。schema 也可由同一槽表生成：
   `(:schema +config-schema+)` + 槽的 `:type` / `:schema-default` / `:min` /
   `:max` / `:step`（或直接 `:schema` 表达式），`:schema-documentation` 可覆盖
-  生成变量的 docstring；`bash-local` 与 `agent-loop` 已试点（后者用 `:schema`
-  表达 array-of-object），生成的默认值分别与手写版一致：bash-local
-  120000/600000/64000/67108864/3000，agent-loop 10/#()/180。
-  bash-local 100、agent-loop 2451 checks 0/0。
+  生成变量的 docstring；已试点 4 处：`bash-local`、`agent-loop`（用 `:schema`
+  表达 array-of-object）、settings 内部的 `provider-config`、`subagent-config`。
+  生成的默认值分别与手写版一致：bash-local 120000/600000/64000/67108864/3000，
+  agent-loop 10/#()/180，subagent 1/8；provider 的两字段无默认。
+  四套件 100 / 2451 / 247 / 1087 checks 0/0。
 - **切片 3 余账**（2026-11-07）：typed message 落地后，goal 的
   `apply-goal-projection` 与 `apply-goal-event` 还在对事件 data 用 `getf` 读
   `:source`，`goal-source` 会拿到 message 对象而炸；改走

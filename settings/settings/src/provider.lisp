@@ -24,20 +24,16 @@
 (defparameter +default-file-document-name+ "settings.json"
   "The document name the provider reads when the configuration states no path.")
 
-(defparameter +file-provider-config-schema+
-  (schemastery:schema-object
-   (list :path (schemastery:schema-string)
-         :dsh-home (schemastery:schema-string)))
-  "The provider's configuration shape.")
-
 (defconfig provider-config
     (:documentation
      "The settings-file provider's resolved configuration, as an object.
 
 The loader still hands the service a plist; MAKE-PROVIDER-CONFIG is the one
-boundary that reads it, so the provider body never sees the wire shape.")
-  (path)
-  (dsh-home))
+boundary that reads it, so the provider body never sees the wire shape."
+     :schema +file-provider-config-schema+
+     :schema-documentation "The provider's configuration shape.")
+  (path :type :string)
+  (dsh-home :type :string))
 
 (defun resolve-file-document (config)
   "CONFIG resolved to the document's absolute path.
