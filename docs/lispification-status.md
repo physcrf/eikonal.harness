@@ -115,7 +115,8 @@ PY
 
 - 11 个守卫全绿：阶段、四桶、错误 code、restart、config 边界、plist 棘轮、
   plugin-system、伞一致性，以及 2026-11-07 新增的 docstring 截断、
-  `src/*.lisp` 的 asd 覆盖、生产 event-data `getf` 边界检查；
+  `src/*.lisp` 的 asd 覆盖、生产 event-data `getf` 边界检查、导出签名裸 plist
+  检查、跨包内部引用（生产 / 测试棘轮）；
 - 主伞（162 系统）与 host 伞（6 系统）都能 `quickload`；
 - `./check-warnings.sh` 从空缓存构建两把伞：项目 `WARNING` 为 0，项目
   `style-warning` 不超过 `tools/warning-budget.sexp` 的棘轮；
