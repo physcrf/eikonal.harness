@@ -72,8 +72,11 @@
 1. **`defconfig` 住在 `settings`**：它生成的是配置视图 + schema，但位置在上层服务包；
    `jobs-local` 想用就得把 settings 拉进一个叶子服务。彻底解法是把宏移到
    `schemastery`（或新 util），但那会动依赖方向，需要单独评估。
-2. **typed event data**：事件信封已经 typed，但 `(getf (event-data event) …)` 仍有
-   213 处；按事件类型逐个对象化是下一块大工作。
+2. **typed event data**：5 个核心事件（`turn/start`、`turn/end`、`step/start`、
+   `step/end`、`session/end-seed`）与 message/tool-call 已对象化；生产
+   `(getf (event-data event) …)` 从 50 降到 23。剩余 23 处是 snapshot/offload
+   边界、raw fallback 自身，以及尚未立类的其它事件类型。typed accessor 带
+   `cons` 回退，未 decode 的 wire plist 仍可读，所以调用点可以逐个迁移。
 3. **error 家族的两类例外**：`core/tools` 的 `tools-error`（故意裸 `error`，为了
    upstream `:info` 语义）与 `plan-mode`/`guard`/`jobs` 的关键字 code 家族。
    它们不是「漏迁移」，要不要统一是协议决策。
@@ -129,3 +132,11 @@ PY
 | P0-2 编译警告 | 三个已知项目警告修好；`check-warnings.sh` 清缓存构建报 project=0、third-party=20，style 棘轮 27 |
 | P0-3 死文件 | 实际 4 个（多出 `tool-schedule/src/schema.lisp`、`tools.lisp`）；`tools/check-asd-coverage.py` 接入阶段守卫 |
 | P0-4 全量测试 | `run-tests.sh` + `tools/run-tests.lisp`；实测 167/167（本沙箱用可写 `HOME`） |
+
+## 8. P1 进展（2026-11-07）
+
+| 项 | 结果 |
+|---|---|
+| typed event data | 5 个核心事件的生产 `getf` 归零；`user/system/assistant/tool-result` 与 `tool/call` 迁到 typed accessor；生产计数 50 → 23；`core/session` 1335 checks |
+| 生产 restart | registry 的 recovery policy 改成真正的 `handler-bind`（`tool-call-failed`）；`check-restarts.py` 要求 ≥1 生产 handler，当前 1 处；`web_fetch` 的 `:retryable` 经它走 `retry-tool-call` |
+| 语义边界 | `check-plist-boundary.py` 先剥注释/字符串再计数，并把 `json-object-field` 作为第三条棘轮；`plist-boundary.budget` 按新口径重设。完整的导出签名检查仍未做 |

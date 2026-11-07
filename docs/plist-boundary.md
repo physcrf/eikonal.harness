@@ -53,8 +53,14 @@ tools/check-plist-boundary.py --update # 只在删减后重设基线
 ```
 
 它只对**六个切片拥有的十个路径前缀**计数（`core/tools`、`core/session`、`session`、`llm`、
-`core/agent-loop`、`core/agent`、`cordis`、`boot`、`settings`、`schemastery`），两项指标：
-`getf` 与 plist 字面量。预算等于切片开工时的实测值，**只允许下降**。
+`core/agent-loop`、`core/agent`、`cordis`、`boot`、`settings`、`schemastery`），三项指标：
+`getf`、plist 字面量、`json-object-field`。预算等于切片开工时的实测值，**只允许下降**。
+
+计数前先剥掉注释与字符串：写进注释里的 `(getf …)` 不是可迁移的代码，旧口径把它算进去
+只会让「在注释里躲计数」变成一种减少预算的假象。`json-object-field` 是同一查找的换名
+（wire 对象读取），2026-11-07 P1 起作为第三项计入，所以把 `getf` 改成它不会再让预算
+凭空下降。完整的「导出的函数签名不得出现裸 plist（`*-from-wire` / `*-to-wire` 除外）」
+仍需要一个小型 Lisp 解析器，留给后续。
 
 为什么只管这十个前缀：KEEP 桶有合法的 plist 用途（JSON 对象读取、协议栈），对它们做棘轮
 只会逼出「把 getf 藏进宏」这种更糟的写法。
