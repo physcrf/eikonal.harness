@@ -9,9 +9,6 @@
   '(:max-attempts 5 :initial-delay-ms 500 :max-delay-ms 10000 :jitter-p nil)
   "The policy a connection uses when its configuration states none.")
 
-(defparameter +default-max-instruction-bytes+ 32768
-  "The instruction budget an MCP server's prompt may spend.")
-
 (defun resolve-reconnect-policy (config path)
   "CONFIG's reconnect policy, refusing values a reconnect loop cannot honour.
 

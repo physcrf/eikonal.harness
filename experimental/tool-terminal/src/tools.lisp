@@ -393,6 +393,15 @@ MAX-RESULT-BYTES must be a safe integer of at least +MIN-MAX-RESULT-BYTES+."
          finally (return current))
    +terminals-service-name+))
 
+(defun %optional-service (ctx name)
+  "The service NAME as CTX reads it opportunistically, or NIL when none provides it.
+
+Read from the reflection store, the same reading EIKONAL.HARNESS.CORE.AGENT-LOOP
+and EIKONAL.HARNESS.LLM.LLM make: a service a sibling plugin provided is visible
+there, while a fiber-chain CONTEXT-GET would miss it and signal for an unprovided
+name."
+  (cordis:reflect-get (cordis:context-reflect ctx) ctx name))
+
 (defun %terminals-working-directory (ctx)
   (%optional-service ctx +working-directory-service-name+))
 

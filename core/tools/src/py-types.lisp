@@ -650,7 +650,11 @@ One named `TypedDict' per tool argument or output object, and per nested object,
 plus one awaitable method per visible tool on a `Tools' protocol.  The `typing'
 import line lists exactly the symbols the render used.  It is deterministic:
 tools are emitted in lexicographic name order, class declarations precede the
-protocol, and a nested class precedes the parent that references it."
+protocol, and a nested class precedes the parent that references it.
+
+PROGRAM-FORMAT is accepted for the uniform renderer interface but does not vary
+the text: unlike TypeScript, Python has no REPL flavor to render differently."
+  (declare (ignore program-format))
   (let* ((sorted (stable-sort (copy-list schemas) #'string< :key #'%tool-name-of))
          (state (%make-py-render-state))
          (members '())

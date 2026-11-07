@@ -67,8 +67,8 @@ that names a parent."
 (defun text-role (source seq prompts session)
   "Assign one retained text block its instruction, constraint, summary, or fact role.
 
-Answers one of `"user-instruction"', `"direct-parent-instruction"',
-`"checkpoint"', or `"fact"', as the fixed policy spells them."
+Answers one of `\"user-instruction\"', `\"direct-parent-instruction\"',
+`\"checkpoint\"', or `\"fact\"', as the fixed policy spells them."
   (let ((own (review-creation-prompts-own prompts))
         (all (review-creation-prompts-all prompts))
         (parent (session-header-parent-session (session-header session)))

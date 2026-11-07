@@ -107,7 +107,7 @@ and the second cannot appear in a JSON string's meaningful content."
 (defun parse-iso-timestamp (name value)
   "VALUE parsed as an exact ISO-8601 timestamp with `Z' or a numeric offset.
 
-Answers `(:millisecond N :remainder "…")', where the remainder is the decimal digits below
+Answers `(:millisecond N :remainder \"…\")', where the remainder is the decimal digits below
 one millisecond with trailing zeroes removed — the original's exactness, which is what lets
 a bound narrower than a millisecond be honoured.  A malformed timestamp and an impossible
 one (month 13, 31 February, hour 24) are refused with different messages, because the first

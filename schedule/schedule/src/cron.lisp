@@ -148,7 +148,7 @@
 (defun parse-cron-expression (expression)
   "EXPRESSION parsed as the five-field dialect.
 
-Answers `(:fields #(…five parsed fields…) :canonical "…")'."
+Answers `(:fields #(…five parsed fields…) :canonical \"…\")'."
   (let ((parts (uiop:split-string expression :separator '(#\Space #\Tab))))
     (setf parts (remove-if (lambda (part) (zerop (length part))) parts))
     (unless (= 5 (length parts))

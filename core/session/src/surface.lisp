@@ -245,11 +245,7 @@ differently, or make a failure look like a success."
       (:tool/result
        (unless (%record-p data) (error 'event-data-not-record-error :subject subject))
        (when (%stated-key-p data :error)
-         (let* ((message (getf data :message))
-                (content (and (%record-p message) (eikonal.harness.llm.llm:message-content message)))
-                (block (and (%array-p content)
-                            (plusp (length content))
-                            (aref content 0))))
+         (let ((message (getf data :message)))
            ;; The native answer states the failure on the message itself.
            (unless (and (%record-p message) (eq (eikonal.harness.llm.llm:message-is-error message) t))
              (error 'tool-result-error-block-error :subject subject))))))))

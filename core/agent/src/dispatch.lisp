@@ -145,8 +145,8 @@ its own `next' vetoes the rest of the chain.  Answers the composed result."
 The two are set here rather than by each caller, so an agent-scoped prompt or
 tool contribution cannot be silently omitted by passing one without the other.
 SIGNAL, TURN, and STEP are stated only when the assembly belongs to a step of a
-turn.  A prompt section that wants to vary by turn ("first turn", "before the
-first tool call") can read `:turn' / `:step' instead of walking the session log
+turn.  A prompt section that wants to vary by turn (\"first turn\", \"before the
+first tool call\") can read `:turn' / `:step' instead of walking the session log
 to infer them."
   (list* :agent agent :scope agent
          (append (when signal (list :signal signal))

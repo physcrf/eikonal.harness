@@ -436,7 +436,7 @@ instance."
   "Mint one job id in REGISTRY's configured scheme.
 
 `random' answers `<kind>-<16 lowercase hex>' from a fresh UUID, which is the
-original's `randomUUID().replaceAll("-", "").slice(0, 16)'.  `sequential' answers
+original's `randomUUID().replaceAll(\"-\", \"\").slice(0, 16)'.  `sequential' answers
 the per-kind counter this port used before that shape, for fixtures that name ids."
   (if (equal (eikonal.harness.jobs.jobs-local::id-mode-of registry) "sequential")
       (let ((count (1+ (or (gethash kind (%counters registry)) 0))))

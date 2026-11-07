@@ -25,6 +25,7 @@
                 #:+working-directory-service-name+
                 #:working-directory-service-ensure)
   (:import-from #:eikonal.harness.util.json
+                #:+empty-object+
                 #:json-object-field
                 #:json-object-p
                 #:json-parse

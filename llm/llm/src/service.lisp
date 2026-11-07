@@ -848,6 +848,7 @@ negative capability downstream preflights act on."
 
 (defun %resolve-model-info-for (service registration model &optional signal)
   "Resolve and validate one exact model through the adapter REGISTRATION names."
+  (declare (ignore service))
   (%normalize-model-info
    registration model
    (adapter-resolve-model (getf registration :adapter)
