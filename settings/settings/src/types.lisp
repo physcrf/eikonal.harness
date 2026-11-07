@@ -84,7 +84,7 @@ asked for."
            (list key form)))
         (t nil)))))
 
-(defmacro defconfig (name (&key documentation schema) &body slots)
+(defmacro defconfig (name (&key documentation schema schema-documentation) &body slots)
   "Define NAME as a resolved config view, with a predicate and a constructor.
 
 Each entry of SLOTS is (SLOT-NAME [:KEY KEY] [:DEFAULT FORM] [:TYPE TYPE]
@@ -100,7 +100,7 @@ back to when the wire object does not state the field.  The macro generates:
     a wire plist through JSON-OBJECT-FIELD;
   - when SCHEMA is given, a SCHEMA-NAMED defparameter holding the schemastery
     object built from the same slot table, so the view and the schema cannot
-    drift apart.
+    drift apart; SCHEMA-DOCUMENTATION overrides its generated docstring.
 
 A consumer therefore names the fields it reads instead of repeating the class,
 predicate, constructor, and schema for every section, and the plist lookup stays
@@ -132,8 +132,9 @@ in this one boundary."
          ,@(when schema
              `((defparameter ,schema-name
                  (schemastery:schema-object (list ,@schema-entries))
-                 ,(format nil "The configuration schema generated with ~a."
-                          (string-upcase (symbol-name name))))))
+                 ,(or schema-documentation
+                      (format nil "The configuration schema generated with ~a."
+                              (string-upcase (symbol-name name)))))))
          (defun ,(predicate) (value)
            ,(format nil "Whether VALUE is a ~a."
                     (string-upcase (symbol-name name)))

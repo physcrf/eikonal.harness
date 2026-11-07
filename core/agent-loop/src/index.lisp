@@ -122,23 +122,30 @@ internal, so this is the same constant spelled where it is read.")
 Only the label is required, because every other field a row may state is a
 patchable part of the route or of the session it names.")
 
-(defparameter +config-schema+
-  (schemastery:schema-object
-   (list :max-parallel-tool-calls
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
-          +default-max-parallel-tool-calls+)
-         :agents
-         (schemastery:schema-default (schemastery:schema-array +configured-agent-schema+)
-                                     #())
-         :dispatch-timeout-seconds
-         (schemastery:schema-default
-          (schemastery:schema-min (schemastery:schema-number) 1)
-          *dispatch-timeout-seconds*)))
-  "The plugin configuration: the parallelism cap and the agents to start.
+(defconfig agent-loop-settings
+    (:documentation
+     "The agent-loop service's resolved configuration, as an object.
+
+The composition entry, the settings section, and the stored resolved value were
+plists; this is the view the constructor and the accessors read, while
+AGENT-LOOP-CONFIG keeps answering the wire plist callers compare."
+     :schema +config-schema+
+     :schema-documentation
+     "The plugin configuration: the parallelism cap and the agents to start.
 
 The cap carries its default rather than an absent value because a scheduler reads
 it on every decision; the agents array defaults to empty.")
+  (max-parallel-tool-calls
+   :type :number :step 1 :min 1
+   :schema-default +default-max-parallel-tool-calls+)
+  (agents
+   :default #()
+   :schema (schemastery:schema-default
+            (schemastery:schema-array +configured-agent-schema+)
+            #()))
+  (dispatch-timeout-seconds
+   :type :number :min 1
+   :schema-default *dispatch-timeout-seconds*))
 
 (defun validate-config (config)
   "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
@@ -359,16 +366,6 @@ through the registry rather than through this class.  The six declared
 dependencies are the deployments the loop is built on, and every registration the
 constructor makes unwinds with the fiber that carries it.")
 
-(defconfig agent-loop-settings
-    (:documentation
-     "The agent-loop service's resolved configuration, as an object.
-
-The composition entry, the settings section, and the stored resolved value were
-plists; this is the view the constructor and the accessors read, while
-AGENT-LOOP-CONFIG keeps answering the wire plist callers compare.")
-  (max-parallel-tool-calls)
-  (dispatch-timeout-seconds)
-  (agents :default #()))
 (defun %live-cap (service)
   "The parallelism cap SERVICE currently owns.
 

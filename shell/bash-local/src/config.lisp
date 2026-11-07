@@ -51,7 +51,12 @@ subprocess service applies its credential scrub independently.")
 The composition entry and the settings section are both wire plists; this object
 is read from whichever source is currently authoritative, so the executor's
 resolve/spawn paths never touch the plist."
-     :schema +config-schema+)
+     :schema +config-schema+
+     :schema-documentation
+     "The executor's configuration shape.
+
+`:CWD' has no schema default on purpose: the process working directory is resolved
+in RESOLVE, so an omitted cwd is distinguishable from a stated one.")
   (cwd :type :string)
   (timeout-ms :type :number :schema-default 120000)
   (max-timeout-ms :type :number :schema-default 600000)
