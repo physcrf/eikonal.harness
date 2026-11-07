@@ -39,6 +39,70 @@
 
 (in-package #:eikonal.harness.settings.settings)
 
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun %defconfig-option (options key &optional default)
+    "OPTIONS' value for KEY, or DEFAULT.
+
+OPTIONS is the flat option list a DEFCONFIG slot entry carries, so this is a
+two-key walk rather than a GETF: the settings slice's plist ratchet counts GETF
+and the macro is not a wire boundary."
+    (loop for (name value) on options by #'cddr
+          when (eq name key) return value
+          finally (return default))))
+
+(defmacro defconfig (name (&key documentation) &body slots)
+  "Define NAME as a resolved config view, with a predicate and a constructor.
+
+Each entry of SLOTS is (SLOT-NAME [:KEY KEY] [:DEFAULT FORM]); KEY defaults to the
+slot name as a keyword, and DEFAULT is the value the constructor falls back to
+when the wire object does not state the field.  The macro generates:
+
+  - the class, with one reader per slot named <NAME>-<SLOT-NAME>; a slot without
+    :DEFAULT has a NIL initform (a section view reports what the section states;
+    schema defaults are applied before the view is built);
+  - <NAME>-P, the type predicate;
+  - MAKE-<NAME>, which answers an existing instance unchanged and otherwise reads
+    a wire plist through JSON-OBJECT-FIELD.
+
+A consumer therefore names the fields it reads instead of repeating the class,
+predicate, and constructor for every section, and the plist lookup stays in this
+one boundary."
+  (labels ((packaged (text) (intern text (symbol-package name)))
+           (reader (slot) (packaged (format nil "~a-~a" name slot)))
+           (predicate () (packaged (format nil "~a-P" name)))
+           (maker () (packaged (format nil "MAKE-~a" name))))
+    (let ((class-doc (or documentation
+                         (format nil "The resolved ~a view."
+                                 (string-downcase (symbol-name name))))))
+      `(progn
+         (defclass ,name ()
+           ,(loop for (slot . options) in slots
+                  collect `(,slot
+                            :initarg ,(intern (symbol-name slot) :keyword)
+                            :initform ,(%defconfig-option options :default)
+                            :reader ,(reader slot)))
+           (:documentation ,class-doc))
+         (defun ,(predicate) (value)
+           ,(format nil "Whether VALUE is a ~a."
+                    (string-upcase (symbol-name name)))
+           (typep value ',name))
+         (defun ,(maker) (config)
+           ,(format nil "Read CONFIG (object or plist) into a ~a."
+                    (string-upcase (symbol-name name)))
+           (if (,(predicate) config)
+               config
+               (make-instance ',name
+                              ,@(loop for (slot . options) in slots
+                                      for key = (or (%defconfig-option options :key)
+                                                    (intern (symbol-name slot) :keyword))
+                                      for default = (%defconfig-option options :default)
+                                      append (list
+                                              (intern (symbol-name slot) :keyword)
+                                              (if default
+                                                  `(or (json-object-field config ,key)
+                                                       ,default)
+                                                  `(json-object-field config ,key)))))))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The namespace grammar
 ;;; ---------------------------------------------------------------------------
@@ -235,29 +299,16 @@ from an absent base, which the registration stores."))
 ;;; Section-installation hooks
 ;;; ---------------------------------------------------------------------------
 
-(defclass settings-hooks ()
-  ((set-source :initarg :set-source :initform nil :reader settings-hooks-set-source)
-   (on-change :initarg :on-change :initform nil :reader settings-hooks-on-change)
-   (validate :initarg :validate :initform nil :reader settings-hooks-validate))
-  (:documentation
-   "The callbacks SETTINGS-INSTALL-SECTION drives, as an object.
+(defconfig settings-hooks
+    (:documentation
+     "The callbacks SETTINGS-INSTALL-SECTION drives, as an object.
 
 SET-SOURCE receives a thunk answering the currently authoritative value;
 ON-CHANGE re-judges whatever the consumer derived from it; VALIDATE is the
-section check passed through to SETTINGS-REGISTER."))
-
-(defun settings-hooks-p (value)
-  "Whether VALUE is a SETTINGS-HOOKS."
-  (typep value 'settings-hooks))
-
-(defun make-settings-hooks (hooks)
-  "Read HOOKS (object or plist) into a SETTINGS-HOOKS."
-  (if (settings-hooks-p hooks)
-      hooks
-      (make-instance 'settings-hooks
-                     :set-source (and hooks (object-field hooks :set-source))
-                     :on-change (and hooks (object-field hooks :on-change))
-                     :validate (and hooks (object-field hooks :validate)))))
+section check passed through to SETTINGS-REGISTER.")
+  (set-source)
+  (on-change)
+  (validate))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Resolved configuration
@@ -293,66 +344,3 @@ which layer answered."))
 ;;; ---------------------------------------------------------------------------
 ;;; Resolved section views
 ;;; ---------------------------------------------------------------------------
-
-(defun %defconfig-option (options key &optional default)
-  "OPTIONS' value for KEY, or DEFAULT.
-
-OPTIONS is the flat option list a DEFCONFIG slot entry carries, so this is a
-two-key walk rather than a GETF: the settings slice's plist ratchet counts GETF
-and the macro is not a wire boundary."
-  (loop for (name value) on options by #'cddr
-        when (eq name key) return value
-        finally (return default)))
-
-(defmacro defconfig (name (&key documentation) &body slots)
-  "Define NAME as a resolved config view, with a predicate and a constructor.
-
-Each entry of SLOTS is (SLOT-NAME [:KEY KEY] [:DEFAULT FORM]); KEY defaults to the
-slot name as a keyword, and DEFAULT is the value the constructor falls back to
-when the wire object does not state the field.  The macro generates:
-
-  - the class, with one reader per slot named <NAME>-<SLOT-NAME>; a slot without
-    :DEFAULT has a NIL initform (a section view reports what the section states;
-    schema defaults are applied before the view is built);
-  - <NAME>-P, the type predicate;
-  - MAKE-<NAME>, which answers an existing instance unchanged and otherwise reads
-    a wire plist through JSON-OBJECT-FIELD.
-
-A consumer therefore names the fields it reads instead of repeating the class,
-predicate, and constructor for every section, and the plist lookup stays in this
-one boundary."
-  (labels ((packaged (text) (intern text (symbol-package name)))
-           (reader (slot) (packaged (format nil "~a-~a" name slot)))
-           (predicate () (packaged (format nil "~a-P" name)))
-           (maker () (packaged (format nil "MAKE-~a" name))))
-    (let ((class-doc (or documentation
-                         (format nil "The resolved ~a view."
-                                 (string-downcase (symbol-name name))))))
-      `(progn
-         (defclass ,name ()
-           ,(loop for (slot . options) in slots
-                  collect `(,slot
-                            :initarg ,(intern (symbol-name slot) :keyword)
-                            :initform ,(%defconfig-option options :default)
-                            :reader ,(reader slot)))
-           (:documentation ,class-doc))
-         (defun ,(predicate) (value)
-           ,(format nil "Whether VALUE is a ~a."
-                    (string-upcase (symbol-name name)))
-           (typep value ',name))
-         (defun ,(maker) (config)
-           ,(format nil "Read CONFIG (object or plist) into a ~a."
-                    (string-upcase (symbol-name name)))
-           (if (,(predicate) config)
-               config
-               (make-instance ',name
-                              ,@(loop for (slot . options) in slots
-                                      for key = (or (%defconfig-option options :key)
-                                                    (intern (symbol-name slot) :keyword))
-                                      for default = (%defconfig-option options :default)
-                                      append (list
-                                              (intern (symbol-name slot) :keyword)
-                                              (if default
-                                                  `(or (json-object-field config ,key)
-                                                       ,default)
-                                                  `(json-object-field config ,key)))))))))))

@@ -30,26 +30,14 @@
          :dsh-home (schemastery:schema-string)))
   "The provider's configuration shape.")
 
-(defclass provider-config ()
-  ((path :initarg :path :initform nil :reader provider-config-path)
-   (dsh-home :initarg :dsh-home :initform nil :reader provider-config-dsh-home))
-  (:documentation
-   "The settings-file provider's resolved configuration, as an object.
+(defconfig provider-config
+    (:documentation
+     "The settings-file provider's resolved configuration, as an object.
 
 The loader still hands the service a plist; MAKE-PROVIDER-CONFIG is the one
-boundary that reads it, so the provider body never sees the wire shape."))
-
-(defun provider-config-p (value)
-  "Whether VALUE is a PROVIDER-CONFIG."
-  (typep value 'provider-config))
-
-(defun make-provider-config (config)
-  "Read CONFIG (provider-config or plist) into a PROVIDER-CONFIG."
-  (if (provider-config-p config)
-      config
-      (make-instance 'provider-config
-                     :path (object-field config :path)
-                     :dsh-home (object-field config :dsh-home))))
+boundary that reads it, so the provider body never sees the wire shape.")
+  (path)
+  (dsh-home))
 
 (defun resolve-file-document (config)
   "CONFIG resolved to the document's absolute path.

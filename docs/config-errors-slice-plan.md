@@ -101,11 +101,12 @@
 - **C1.6 `defconfig`**——已落地（2026-11-07）：`settings` 新增 `defconfig` 宏，
   从槽表生成配置类、`<name>-p` 谓词与 `make-<name>` 构造器；构造器对 object/plist
   都走 `json-object-field`，槽可用 `:key` 改名、`:default` 给缺省回退。迁移
-  4 个手写视图：`bash-local-config`、`selection-config`、`agent-loop-settings`
-  （`:agents` 缺省 `#()`）、`subagent-config`；套件 100 / 12 / 2451 / 1087
-  checks 全绿。宏内部用 `%defconfig-option` 的双键遍历而不是 `getf`，settings
-  的 plist 棘轮保持 1 getf / 17 plist。`validate-config` 仍由 schemastery 在
-  文档/校验边界执行，不在本宏里重复。
+  6 个手写视图：跨模块的 `bash-local-config`、`selection-config`、
+  `agent-loop-settings`（`:agents` 缺省 `#()`）、`subagent-config`，以及
+  settings 内部的 `settings-hooks`、`provider-config`；套件 100 / 12 / 2451 /
+  1087 / 247 checks 全绿。宏内部用 `%defconfig-option` 的双键遍历而不是
+  `getf`，settings 的 plist 棘轮保持 1 getf / 17 plist。`validate-config` 仍由
+  schemastery 在文档/校验边界执行，不在本宏里重复。
 - **切片 3 余账**（2026-11-07）：typed message 落地后，goal 的
   `apply-goal-projection` 与 `apply-goal-event` 还在对事件 data 用 `getf` 读
   `:source`，`goal-source` 会拿到 message 对象而炸；改走
@@ -150,6 +151,12 @@
   slice-owned 目录的裸 `(error "` 只降不升。
 - `settings/` 与 `schemastery/` 的 getf 只降不升；配置文档 JSON 逐字节不变。
 - `condition-outcome.md` §6 的 outcome 形状有一条 golden test。
+- 「内部无 schema 对象」的操作口径（2026-11-07）：配置消费者不读
+  `settings-descriptor-schema`，也不把 schema 当配置值；schema 对象只允许留在
+  `settings` / `schemastery` 的校验与文档边界（§6 已声明不改 schema 语言）。
+  复核：`rg -l 'settings-descriptor-schema' --glob '!**/tests/**'` 在生产代码里
+  0 命中（只有 `shell/bash-local/tests` 读 descriptor 的 ns）；C2 的消费者都持有
+  typed view，现由 `defconfig` 生成 6 个。
 - restart 条目 ≥ 5，且与 `condition-outcome.md` §5 的表一致
   （`tools/check-restarts.py`，已进阶段守卫）；当前 2 个 `restart-case` /
   5 条 restart。
