@@ -1,5 +1,8 @@
 # 上游升级指南整理：rc.2 → 0.2.2-alpha.2
 
+> **冻结（2026-11-07）**：上游同步已冻结，决策与边界见
+> [`upstream-strategy.md`](upstream-strategy.md)；本文只作历史整理保留。
+>
 > 状态：整理笔记（2026-10-30）。参考树 `_reference/deepseek-harness` 已更新到 `ce7073d5`
 > （`dsh-v0.2.2-alpha.2-351`），本文按上游 `docs/upgrade-guide/` 归纳。
 > 范围：该目录共 43 条，本次拉取（`22ddee37..ce7073d5`）新增 19 条，其余 24 条在旧 checkout 里已存在。

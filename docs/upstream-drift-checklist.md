@@ -1,5 +1,9 @@
 # 上游漂移清单：upgrade-guide 对照移植实现
 
+> **冻结（2026-11-07）**：上游同步已按
+> [`upstream-strategy.md`](upstream-strategy.md) 冻结，Lisp 树是唯一真源；本文
+> 只作历史快照保留，不再更新、也不再作为门禁依据。
+>
 > **历史快照（2026-11-07 注）**：本文记录 2026-10-30/31 的核对结果与当时的
 > `文件:行`；RETIRE 清零过程中删除了 `boot/minimal-driver`、`boot/plugin-manager`、
 > `llm.llm-deepseek-account`、`subagent-acp/codex` 等系统，文中部分路径已不存在。
