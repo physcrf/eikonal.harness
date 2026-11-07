@@ -17,7 +17,7 @@
    #:tree-rows
    #:write-tree-file
    ;; errors.lisp
-   #:minimal-driver-error
-   #:minimal-driver-error-code
+   #:minimal-profile-error
+   #:minimal-profile-error-code
    #:driver-config-error
    #:driver-config-error-name))

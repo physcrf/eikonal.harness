@@ -1,8 +1,8 @@
 ;;;; suite.lisp --- the suite, its helpers, and the entry point
 ;;;;
-;;;; The scratch-directory idiom and the reporting style are the ones
-;;;; `boot/minimal-driver/tests/suite.lisp' uses: every directory a case creates
-;;;; is remembered and removed by RUN-TESTS, and a leak is reported as a failure.
+;;;; The scratch-directory idiom and the reporting style follow the shared test
+;;;; runner: every directory a case creates is remembered and removed by
+;;;; RUN-TESTS, and a leak is reported as a failure.
 ;;;; The comparison helper is this suite's own: a JSON object is a plist here, and
 ;;;; this backend's insertion order is real, but the original's Vitest `toEqual'
 ;;;; ignores object key order, so an order-insensitive comparison is what makes

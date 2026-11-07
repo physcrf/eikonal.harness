@@ -24,21 +24,21 @@
 ;;; The base condition
 ;;; ---------------------------------------------------------------------------
 
-(define-condition minimal-driver-error (error)
-  ((code :initarg :code :reader minimal-driver-error-code))
+(define-condition minimal-profile-error (error)
+  ((code :initarg :code :reader minimal-profile-error-code))
   (:documentation
    "Base for every refusal the minimal profile authors itself.
 
 CODE is the stable machine-readable tag and is what a caller routes on.  A report
 prints the code, because there is no upstream wording to preserve.")
   (:report (lambda (condition stream)
-             (format stream "~(~a~)" (minimal-driver-error-code condition)))))
+             (format stream "~(~a~)" (minimal-profile-error-code condition)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The driver configuration
 ;;; ---------------------------------------------------------------------------
 
-(define-condition driver-config-error (minimal-driver-error)
+(define-condition driver-config-error (minimal-profile-error)
   ((name :initarg :name :reader driver-config-error-name))
   (:default-initargs :code :driver-config)
   (:documentation

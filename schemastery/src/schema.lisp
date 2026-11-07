@@ -456,7 +456,7 @@ which returns issues only for its own ValidationError."
 
 Writes into SCHEMA's own dictionary.  The original writes into the dictionary
 object itself, which a copy shares, so its SET is felt by copies made earlier;
-here the fresh plist lands on this schema alone." 
+here the fresh plist lands on this schema alone."
   (setf (schema-dict-entries schema)
         (plist-set (schema-dict-entries schema) key value))
   schema)

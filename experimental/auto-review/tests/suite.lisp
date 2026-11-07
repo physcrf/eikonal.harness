@@ -357,7 +357,7 @@
                  (lambda () (incf calls) (list :kind :allow)))
     (is (= 1 calls)))
   (let ((calls 0))
-    (review-exec (gate-services) (gate-exec :agent '()) 
+    (review-exec (gate-services) (gate-exec :agent '())
                  (lambda () (incf calls) (list :kind :allow)))
     (is (= 1 calls))))
 

@@ -88,7 +88,8 @@
   context-window/protocol/disable-tools），tree 全走 accessor；出口仍是 wire
   plist，minimal-driver 66 checks 0/0。
   第十个（host 侧）：`boot/minimal-driver` 的 socket 端口与 REPL banner 读同一
-  `minimal-config` accessor；minimal-driver 66 checks 0/0。
+  `minimal-config` accessor；minimal-driver 66 checks 0/0。（`boot/minimal-driver`
+  已随 external-clients 批次删除，这两条保留为当时的验证记录。）
   第十一个（读取侧）：`boot/turn` 的 preset route 回退读 `json-object-field`
   （provider/model），turn 30 checks 0/0。
 - **C1.5 `define-harness-error`**——已落地（2026-11-07）：`llm/llm/src/error.lisp`
@@ -149,8 +150,9 @@
   fs/tool-fs 141/81、core/session 155/40、llm 905/401、core/agent-loop 152/109
   全部按当前实际值锁定；之后只降不升。
 - **C2 settings 消费者**——已完成（2026-11-07）：`boot` 侧 11 个消费者已改
-  accessor；剩下的 `plugin-manager` / `plugin-compatibility` 读的是插件市场配置，
-  两系统都在 RETIRE 冻结里，没有 eikonal 消费者，因此不在本片内。
+  accessor；`plugin-manager` / `plugin-compatibility` 读的是插件市场配置，
+  当时在 RETIRE 冻结里、没有 eikonal 消费者，因此不在本片内；两系统随后在
+  2026-11-07 的删除批次中移除。
 - **C3 outcome 投影**——已完成（2026-11-07）：新增 `core/tools/src/outcome.lisp` 的
   `tool-outcome`，按 `condition-outcome.md` §6 产出
   `(:status :ok/:failed/:cancelled :code :message :value :recoveries :undo-group)`；

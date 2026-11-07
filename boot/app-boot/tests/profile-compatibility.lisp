@@ -18,7 +18,7 @@
     dir))
 
 (test an-exemption-needs-exact-identities
-  (is (equal "@deepseek-ai/dsh-bundle-web-app" 
+  (is (equal "@deepseek-ai/dsh-bundle-web-app"
              (multiple-value-bind (name version)
                  (validate-plugin-version-exemption "@deepseek-ai/dsh-bundle-web-app@1.2.3" "1.2.3")
                (declare (ignore version))

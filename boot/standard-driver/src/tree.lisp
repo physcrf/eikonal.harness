@@ -88,7 +88,7 @@ cannot drift apart."
 
 (defparameter +omitted-host-rows+
   '(("tool-plugin-manager" . "disabled: true in the base tree, the web-app bundle, and the agent face; only the web UI's plugin manager enables it")
-    ("plugin-manager" . "no Cordis plugin in this port (boot/plugin-manager is the service and operations library), and upstream's row is disabled without profileContext")
+    ("plugin-manager" . "no Cordis plugin in this port (the service library was retired on 2026-11-07), and upstream's row is disabled without profileContext")
     ("hmr" . "no file watcher in this port; a development-time tool")
     ("typert" . "the typed-RPC chain has no client after the webui cut")
     ("typert-loader" . "the typed-RPC chain has no client after the webui cut")

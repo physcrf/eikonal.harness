@@ -21,6 +21,10 @@
 
 ## 2. 分步
 
+> 历史注记：下面的迁移日志保留当时的系统名。`skill-badge`、`web-search-exa` /
+> `web-search-perplexity`、`subagent-acp` / `subagent-codex`、`tool-worktree` 等
+> 已在 2026-11-07 的 RETIRE 批次中删除，相关条目只作迁移过程记录。
+
 - **V1 协议**——试点完成（2026-11-07）：`plugin` 基类、`activate` / `deactivate`
   泛型、`plugin-scope` 与 `defplugin-class` 宏已落；**`logger-console`** 从
   `defplugin` 函数改成 lifecycle 类，激活注册 exporter、fiber dispose 时移除。
@@ -125,7 +129,7 @@
 ## 3. 不做什么
 
 - 不模拟微任务 / 事件循环；条件工具只允许同步谓词，这是已写进契约的限制。
-- 不一次性重写 51 个 plugin；V1 只选 1 个试点。
+- 不一次性重写 47 个 plugin；V1 只选 1 个试点。
 - 不改 `defservice` 的服务注册协议（切片 6 的配置对象已经在其上）。
 - 不在 V1 动 waterfall：`context-waterfall` 仍是 Cordis 的同步实现。
 

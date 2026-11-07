@@ -10,8 +10,9 @@
 ;;;;     The original resolves each row's `package.json` through Node or the package
 ;;;;     service and evaluates it itself.  This port takes a DENIAL function of
 ;;;;     `(ROW BASE)' answering a reason or NIL, so the decision stays with the
-;;;;     caller that can read a manifest — `evaluate-plugin-compatibility' in
-;;;;     EIKONAL.HARNESS.BOOT.PLUGIN-COMPATIBILITY is the decision this port provides.
+;;;;     caller that can read a manifest.  The plugin-compatibility service that
+;;;;     used to supply that decision was retired on 2026-11-07; an embedder that
+;;;;     still needs the check supplies its own denial function.
 ;;;;   The Include walk is a function too
 ;;;;     `INCLUDES' reads one included file's child rows; a nil answer means the
 ;;;;     walk cannot judge that Include (an unreadable or dynamic one), which the

@@ -1,5 +1,10 @@
 # 上游漂移清单：upgrade-guide 对照移植实现
 
+> **历史快照（2026-11-07 注）**：本文记录 2026-10-30/31 的核对结果与当时的
+> `文件:行`；RETIRE 清零过程中删除了 `boot/minimal-driver`、`boot/plugin-manager`、
+> `llm.llm-deepseek-account`、`subagent-acp/codex` 等系统，文中部分路径已不存在。
+> 结论与决策点仍可用于对照，但复跑证据时要先确认文件是否还在。
+
 > 状态：**2026-10-30 收敛完成**——45 项全部定级，必改 0 条（13 已覆盖 / 8 部分覆盖 / 24 不适用）；§11 是修复日志，§12 是剩余项的依赖与决策点，§13 是最终验证记录。配套：[`upstream-upgrade-guides.md`](upstream-upgrade-guides.md)（指南整理）。
 > 上游：`_reference/deepseek-harness` @ `ce7073d5`（`dsh-v0.2.2-alpha.2-351`）。
 > 移植：`eikonal.harness`（Common Lisp），对应 `docs/upstream-upgrade-guides.md` §10 的目录映射。

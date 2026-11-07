@@ -780,7 +780,7 @@
                               (run-result (format nil "~a~%" (match-line "/sessions/s1/deep/a.ts" 2 "hit")))))
     (let ((result (call ctx "grep" (list "pattern" "hit" "path" "/sessions/s1")
                         :agent (make-fake-agent "session-1" :cwd "/sessions/s1"))))
-      (is (search (format nil "deep/a.ts~%Line 2: hit") (text result)))))) 
+      (is (search (format nil "deep/a.ts~%Line 2: hit") (text result))))))
 
 (test grep-previews-a-long-matched-line-preserving-utf-8
   (multiple-value-bind (ctx subprocess) (setup :config (list :grep-max-line-bytes 7))

@@ -9,10 +9,11 @@
 ;;;; yet: the transport works on generic JSON, and the named request/result and
 ;;;; notification shapes belong to the two wire ends — the runtime server (not
 ;;;; ported: it is the harness itself exposed as a server) and the SDK clients
-;;;; (not ported).  The vocabulary lands with the first ported consumer, which is
-;;;; `eikonal.harness.subagent.subagent-codex'; until then the shapes are recorded in this
-;;;; module's README-equivalent, the file header above, so a reader knows what the
-;;;; transport is for and why its named types have no counterparts yet.
+;;;; (not ported).  The vocabulary lands with the first ported consumer; the
+;;;; subagent backends that once read it were retired on 2026-11-07, so the shapes
+;;;; stay recorded in this module's README-equivalent, the file header above, and
+;;;; a reader knows what the transport is for and why its named types have no
+;;;; counterparts yet.
 ;;;;
 ;;;;   one request pair        ("initialize" (:cwd … :provider … :model …
 ;;;;                            [:reasoning-effort …] [:max-tokens …])
