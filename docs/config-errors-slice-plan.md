@@ -10,8 +10,8 @@
 > 收口证据：C0–C3、C1.5、C1.6 全部落地；出口由 4 个守卫
 > （`check-error-codes.py`、`check-restarts.py`、`check-plist-boundary.py`、
 > `check-config-boundary.py`）与 settings / schemastery / core.tools 套件锁定。
-> 不在本片内的两项：由类生成 schemastery schema（`defconfig` 只生成视图与
-> 构造器）、`driver-config` / `minimal-config` 仍是 defstruct。
+> 不在本片内的两项：由类生成 schemastery schema（已在 `bash-local` 试点，完整
+> 类型覆盖未做）、`driver-config` / `minimal-config` 仍是 defstruct。
 
 ## 0. 一句话
 
@@ -114,7 +114,10 @@
   settings 内部的 `settings-hooks`、`provider-config`；套件 100 / 12 / 2451 /
   1087 / 247 checks 全绿。宏内部用 `%defconfig-option` 的双键遍历而不是
   `getf`，settings 的 plist 棘轮保持 1 getf / 17 plist。`validate-config` 仍由
-  schemastery 在文档/校验边界执行，不在本宏里重复。
+  schemastery 在文档/校验边界执行，不在本宏里重复。schema 也可由同一槽表生成：
+  `(:schema +config-schema+)` + 槽的 `:type` / `:schema-default` / `:min` /
+  `:max` / `:step`（或直接 `:schema` 表达式）；`bash-local` 已试点，生成的
+  schema 与手写版结构一致，100 checks 0/0。
 - **切片 3 余账**（2026-11-07）：typed message 落地后，goal 的
   `apply-goal-projection` 与 `apply-goal-event` 还在对事件 data 用 `getf` 读
   `:source`，`goal-source` 会拿到 message 对象而炸；改走

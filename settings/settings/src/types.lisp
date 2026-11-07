@@ -50,30 +50,77 @@ and the macro is not a wire boundary."
           when (eq name key) return value
           finally (return default))))
 
-(defmacro defconfig (name (&key documentation) &body slots)
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun %defconfig-schema-entry (slot options)
+    "The (KEY FORM) pair SLOT contributes to a generated schema, or NIL.
+
+OPTIONS carries the slot's DEFCONFIG options.  :SCHEMA supplies a complete
+schemastery expression; otherwise :TYPE builds one from :STRING / :NUMBER /
+:BOOLEAN, wrapped by :STEP, :MIN, :MAX, and :SCHEMA-DEFAULT in that order, which
+is the order every hand-written schema in the port already uses.  A slot with
+neither is absent from the schema, and DEFCONFIG refuses that when a schema was
+asked for."
+    (let ((key (or (%defconfig-option options :key)
+                   (intern (symbol-name slot) :keyword)))
+          (explicit (%defconfig-option options :schema))
+          (type (%defconfig-option options :type)))
+      (cond
+        (explicit (list key explicit))
+        (type
+         (let ((form (case type
+                       (:string '(schemastery:schema-string))
+                       (:number '(schemastery:schema-number))
+                       (:boolean '(schemastery:schema-boolean))
+                       (t (error "DEFCONFIG slot ~s: unsupported :TYPE ~s"
+                                 slot type))))
+               (step (%defconfig-option options :step))
+               (minimum (%defconfig-option options :min))
+               (maximum (%defconfig-option options :max))
+               (default (%defconfig-option options :schema-default)))
+           (when step (setf form `(schemastery:schema-step ,form ,step)))
+           (when minimum (setf form `(schemastery:schema-min ,form ,minimum)))
+           (when maximum (setf form `(schemastery:schema-max ,form ,maximum)))
+           (when default (setf form `(schemastery:schema-default ,form ,default)))
+           (list key form)))
+        (t nil)))))
+
+(defmacro defconfig (name (&key documentation schema) &body slots)
   "Define NAME as a resolved config view, with a predicate and a constructor.
 
-Each entry of SLOTS is (SLOT-NAME [:KEY KEY] [:DEFAULT FORM]); KEY defaults to the
-slot name as a keyword, and DEFAULT is the value the constructor falls back to
-when the wire object does not state the field.  The macro generates:
+Each entry of SLOTS is (SLOT-NAME [:KEY KEY] [:DEFAULT FORM] [:TYPE TYPE]
+[:SCHEMA FORM] [:SCHEMA-DEFAULT FORM] [:MIN N] [:MAX N] [:STEP N]); KEY defaults
+to the slot name as a keyword, and DEFAULT is the value the constructor falls
+back to when the wire object does not state the field.  The macro generates:
 
   - the class, with one reader per slot named <NAME>-<SLOT-NAME>; a slot without
     :DEFAULT has a NIL initform (a section view reports what the section states;
     schema defaults are applied before the view is built);
   - <NAME>-P, the type predicate;
   - MAKE-<NAME>, which answers an existing instance unchanged and otherwise reads
-    a wire plist through JSON-OBJECT-FIELD.
+    a wire plist through JSON-OBJECT-FIELD;
+  - when SCHEMA is given, a SCHEMA-NAMED defparameter holding the schemastery
+    object built from the same slot table, so the view and the schema cannot
+    drift apart.
 
 A consumer therefore names the fields it reads instead of repeating the class,
-predicate, and constructor for every section, and the plist lookup stays in this
-one boundary."
+predicate, constructor, and schema for every section, and the plist lookup stays
+in this one boundary."
   (labels ((packaged (text) (intern text (symbol-package name)))
            (reader (slot) (packaged (format nil "~a-~a" name slot)))
            (predicate () (packaged (format nil "~a-P" name)))
            (maker () (packaged (format nil "MAKE-~a" name))))
     (let ((class-doc (or documentation
                          (format nil "The resolved ~a view."
-                                 (string-downcase (symbol-name name))))))
+                                 (string-downcase (symbol-name name)))))
+          (schema-name (and schema (packaged (string schema))))
+          (schema-entries
+            (when schema
+              (loop for (slot . options) in slots
+                    for entry = (%defconfig-schema-entry slot options)
+                    unless entry
+                      do (error "DEFCONFIG ~s: slot ~s needs :TYPE or :SCHEMA"
+                                name slot)
+                    append entry))))
       `(progn
          (defclass ,name ()
            ,(loop for (slot . options) in slots
@@ -82,6 +129,11 @@ one boundary."
                             :initform ,(%defconfig-option options :default)
                             :reader ,(reader slot)))
            (:documentation ,class-doc))
+         ,@(when schema
+             `((defparameter ,schema-name
+                 (schemastery:schema-object (list ,@schema-entries))
+                 ,(format nil "The configuration schema generated with ~a."
+                          (string-upcase (symbol-name name))))))
          (defun ,(predicate) (value)
            ,(format nil "Whether VALUE is a ~a."
                     (string-upcase (symbol-name name)))
