@@ -73,8 +73,10 @@ schema was asked for."
                        (:string '(schemastery:schema-string))
                        (:number '(schemastery:schema-number))
                        (:boolean '(schemastery:schema-boolean))
-                       (t (error "DEFCONFIG slot ~s: unsupported :TYPE ~s"
-                                 slot type))))
+                       (t (error 'defconfig-error
+                                 :message (format nil
+                                                  "DEFCONFIG slot ~s: unsupported :TYPE ~s"
+                                                  slot type)))))
                (step (%defconfig-option options :step))
                (minimum (%defconfig-option options :min))
                (maximum (%defconfig-option options :max))
@@ -124,8 +126,10 @@ in this one boundary."
                     for entry = (%defconfig-schema-entry slot options)
                     for excluded = (eq (%defconfig-option options :schema) :none)
                     unless (or entry excluded)
-                      do (error "DEFCONFIG ~s: slot ~s needs :TYPE, :SCHEMA, or :SCHEMA :NONE"
-                                name slot)
+                      do (error 'defconfig-error
+                                :message (format nil
+                                                 "DEFCONFIG ~s: slot ~s needs :TYPE, :SCHEMA, or :SCHEMA :NONE"
+                                                 name slot))
                     when entry append entry))))
       `(progn
          (defclass ,name ()

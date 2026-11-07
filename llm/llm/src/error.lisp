@@ -65,11 +65,13 @@ condition that happens to carry a code slot is not one."
 ;;; ---------------------------------------------------------------------------
 
 (defstruct (harness-error-registration
-            (:constructor make-harness-error-registration (name code abstract)))
+            (:constructor make-harness-error-registration
+                (name code abstract dynamic)))
   "One DEFINE-HARNESS-ERROR definition, as a value rather than a plist."
   (name nil)
   (code nil)
-  (abstract nil :type boolean))
+  (abstract nil :type boolean)
+  (dynamic nil :type boolean))
 
 (defparameter *harness-error-registry* nil
   "Every class DEFINED with DEFINE-HARNESS-ERROR, newest first.
@@ -79,14 +81,18 @@ test assert that the code vocabulary stays SCREAMING_SNAKE, unique, and present
 on every concrete class, including classes whose definition lives in another
 system.")
 
-(defun register-harness-error (name code abstract)
-  "Record NAME's CODE and ABSTRACT flag, replacing a previous definition."
+(defun register-harness-error (name code abstract dynamic)
+  "Record NAME's CODE, ABSTRACT flag, and DYNAMIC flag.
+
+A dynamic class supplies its code at construction, so CODE is NIL in the registry
+and DYNAMIC is true; the static audit still requires the throw sites to pass one."
   (let ((entry (find name *harness-error-registry*
                      :key #'harness-error-registration-name)))
     (if entry
         (setf (harness-error-registration-code entry) code
-              (harness-error-registration-abstract entry) abstract)
-        (push (make-harness-error-registration name code abstract)
+              (harness-error-registration-abstract entry) abstract
+              (harness-error-registration-dynamic entry) dynamic)
+        (push (make-harness-error-registration name code abstract dynamic)
               *harness-error-registry*)))
   name)
 
@@ -106,27 +112,28 @@ message prints; a concrete class always carries one of the first two."
 
 (defmacro define-harness-error (name (superclass)
                                 (&key code message abstract no-outcome
-                                      documentation report)
+                                      dynamic-code documentation report)
                                 &body slots)
   "Define NAME as a condition under SUPERCLASS with a non-forgettable CODE.
 
 SUPERCLASS is normally HARNESS.ERROR, or a family base defined with this macro.
 Every concrete class must supply CODE, or declare itself with :ABSTRACT T (a
-family base subclasses never construct) or :NO-OUTCOME T (a failure deliberately
-outside the outcome protocol).  Forgetting all three is a macroexpansion error,
-so a new refusal cannot silently lose its routable tag the way a bare
-DEFINE-CONDITION lets it.
+family base subclasses never construct), :NO-OUTCOME T (a failure deliberately
+outside the outcome protocol), or :DYNAMIC-CODE T (the class takes its code at
+construction, because the same class covers a closed or open code set).  Forgetting
+all four is a macroexpansion error, so a new refusal cannot silently lose its
+routable tag the way a bare DEFINE-CONDITION lets it.
 
 CODE and MESSAGE become :DEFAULT-INITARGS.  SLOTS are passed to DEFINE-CONDITION
 unchanged.  REPORT defaults to REPORT-HARNESS-ERROR (message, then code), so the
 message-or-code lambda every family used to copy is written once.  DOCUMENTATION
 is passed through.  Each definition is also recorded in
 *HARNESS-ERROR-REGISTRY* for the runtime conformance test."
-  (unless (or code abstract no-outcome)
-    (error "DEFINE-HARNESS-ERROR ~s needs :CODE, :ABSTRACT T, or :NO-OUTCOME T"
+  (unless (or code abstract no-outcome dynamic-code)
+    (error "DEFINE-HARNESS-ERROR ~s needs :CODE, :ABSTRACT T, :NO-OUTCOME T, or :DYNAMIC-CODE T"
            name))
-  (when (and code (or abstract no-outcome))
-    (error "DEFINE-HARNESS-ERROR ~s: :CODE cannot be combined with :ABSTRACT/:NO-OUTCOME"
+  (when (and code (or abstract no-outcome dynamic-code))
+    (error "DEFINE-HARNESS-ERROR ~s: :CODE cannot be combined with :ABSTRACT/:NO-OUTCOME/:DYNAMIC-CODE"
            name))
   (when (and (null code) message)
     (error "DEFINE-HARNESS-ERROR ~s: :MESSAGE without :CODE does not name a routable refusal"
@@ -140,7 +147,9 @@ is passed through.  Each definition is also recorded in
        ,@(when code `((:default-initargs :code ,code :message ,message)))
        ,@(when documentation `((:documentation ,documentation)))
        (:report ,(or report 'report-harness-error)))
-     (register-harness-error ',name ,code ,(and (or abstract no-outcome) t))
+     (register-harness-error ',name ,code
+                             ,(and (or abstract no-outcome) t)
+                             ,(and dynamic-code t))
      ',name))
 
 (defmethod describe-object ((condition harness.error) stream)

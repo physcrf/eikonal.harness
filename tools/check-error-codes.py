@@ -103,7 +103,8 @@ def main():
         supers = form[: form.find(")")] if ")" in form else form
         if "harness.error" not in supers and "harness.errors" not in supers:
             continue
-        if ":code" in form or ":no-outcome" in form or ":abstract" in form:
+        if (":code" in form or ":no-outcome" in form or ":abstract" in form
+                or ":dynamic-code" in form):
             continue
         if name in subclassed:
             continue

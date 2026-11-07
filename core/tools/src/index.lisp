@@ -163,9 +163,9 @@ other is caught by a test instead of waiting for a runtime that reports it.")
 ;;; Failures
 ;;; ---------------------------------------------------------------------------
 
-(define-condition tool-not-found-error (harness.error)
-  ()
-  (:documentation
+(define-harness-error tool-not-found-error (harness.error)
+    (:dynamic-code t
+     :documentation
    "A call naming a tool the caller cannot reach.
 
 The original raises this through the executor for an invisible name, and carries
@@ -184,13 +184,14 @@ reaches the tool instead, which is what turns a dead end into a correction."
                                (format nil "unknown tool ~s: ~a" tool-name reachable-from)
                                (format nil "unknown tool ~s" tool-name))))
 
-(define-condition tool-output-error (harness.error)
-  ((violations :initarg :violations :reader tool-output-error-violations))
-  (:documentation
-   "A tool body or post-policy value that violates the tool's declared output.
+(define-harness-error tool-output-error (harness.error)
+    (:dynamic-code t
+     :documentation
+     "A tool body or post-policy value that violates the tool's declared output.
 
 VIOLATIONS holds the schema diagnostics in validation order, so a caller can
-report them without parsing the message."))
+report them without parsing the message.")
+  (violations :initarg :violations :reader tool-output-error-violations))
 
 (defun make-tool-output-error (tool-name violations)
   "Build one TOOL-OUTPUT-ERROR for TOOL-NAME from VIOLATIONS."
@@ -200,10 +201,10 @@ report them without parsing the message."))
                   :message (format nil "tool ~s returned invalid output: ~{~a~^; ~}"
                                    tool-name violations)))
 
-(define-condition code-run-failed-error (harness.error)
-  ()
-  (:documentation
-   "A `run_code' program that failed — an exception, a budget expiry, an abort, or
+(define-harness-error code-run-failed-error (harness.error)
+    (:dynamic-code t
+     :documentation
+     "A `run_code' program that failed — an exception, a budget expiry, an abort, or
 substrate death.
 
 The pipeline converts this into a structured `isError' result whose text carries

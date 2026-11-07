@@ -106,6 +106,10 @@
   subagent 1087 checks 0/0。收口后继续：`fs/tool-fs-search` 的两个裸 `error`
   族也迁到宏，`invalid-search-argument-error` 得 `INVALID_ARGS`、
   `invalid-config-value-error` 得 `TOOL_FS_SEARCH_CONFIG_ERROR`，369 checks 0/0。
+  随后宏支持 `:dynamic-code`（code 在构造期给定、类覆盖一组 code），
+  `search-error` / `rg-not-found-error` 与 core/tools 的三个预置 typed
+  failure（`tool-not-found-error` / `tool-output-error` /
+  `code-run-failed-error`）迁入注册表。
 - **C1.6 `defconfig`**——已落地（2026-11-07）：`settings` 新增 `defconfig` 宏，
   从槽表生成配置类、`<name>-p` 谓词与 `make-<name>` 构造器；构造器对 object/plist
   都走 `json-object-field`，槽可用 `:key` 改名、`:default` 给缺省回退。迁移

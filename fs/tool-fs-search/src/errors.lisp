@@ -49,22 +49,23 @@
 (defparameter +search-aborted+ "SEARCH_ABORTED"
   "The cooperative tool timeout or caller cancellation cut the search short.")
 
-(define-condition search-error (harness.error)
-  ()
-  (:documentation
-   "A typed search failure carrying one of the four stable SEARCH_* codes.
+(define-harness-error search-error (harness.error)
+    (:dynamic-code t
+     :documentation
+     "A typed search failure carrying one of the four stable SEARCH_* codes.
 
 The message and the code live in the inherited slots; SEARCH-ERROR-CODE is the
-package's own reader over that slot, so a caller keeps one name for the family."))
+package's own reader over that slot, so a caller keeps one name for the family.
+The code is supplied at construction because one class covers the four-code set."))
 
 (defun search-error-code (condition)
   "CONDITION's stable machine-readable search code."
   (harness.error.code condition))
 
-(define-condition rg-not-found-error (search-error)
-  ()
-  (:documentation
-   "The ripgrep binary this port drives was not found on PATH.
+(define-harness-error rg-not-found-error (search-error)
+    (:dynamic-code t
+     :documentation
+     "The ripgrep binary this port drives was not found on PATH.
 
 Upstream spawns a binary bundled inside `@vscode/ripgrep', so this failure cannot
 arise there.  The report names the binary so a deployment learns what to install
