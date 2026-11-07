@@ -54,8 +54,6 @@ Like the main umbrella this file carries names only, and no `/tests' system."
                "eikonal.harness.experimental.tool-session-query"
                ;; desktop host
                "eikonal.harness.host.open-in-app"
-               ;; sessions
-               "eikonal.harness.session.session-log-export"
                ;; session search and export
                "eikonal.harness.session-query.session-query"
                "eikonal.harness.session-query.session-query-sqlite"

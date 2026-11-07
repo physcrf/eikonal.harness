@@ -51,7 +51,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.computer-use.computer-use"
                ;; context injection
                "eikonal.harness.context.agent-instructions"
-               "eikonal.harness.context.harness-dev-context"
                "eikonal.harness.context.time-context"
                ;; core
                "eikonal.harness.core.agent"
@@ -187,7 +186,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.skill.skill-badge"
                "eikonal.harness.skill.skill-filesystem"
                "eikonal.harness.skill.tool-skill"
-               "eikonal.harness.skill.tool-workspace-dependencies"
                ;; spill
                "eikonal.harness.spill.spill"
                "eikonal.harness.spill.spill-local"

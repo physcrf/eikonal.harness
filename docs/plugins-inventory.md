@@ -7,12 +7,12 @@
 
 | 类别 | 数量 |
 |---|---|
-| system | 210 |
+| system | 207 |
 | plugin | 51 |
 | service | 57 |
-| library | 100 |
+| library | 97 |
 | umbrella | 2 |
-| test system | 207 |
+| test system | 204 |
 
 ## 实现清单
 
@@ -49,7 +49,6 @@
 | `eikonal.harness.compaction.compaction-tool-result-pruner` | service | `compaction/compaction-tool-result-pruner/eikonal.harness.compaction.compaction-tool-result-pruner.asd` | — | tool-result-pruner |
 | `eikonal.harness.computer-use.computer-use` | library | `computer-use/computer-use/eikonal.harness.computer-use.computer-use.asd` | — | — |
 | `eikonal.harness.context.agent-instructions` | plugin | `context/agent-instructions/eikonal.harness.context.agent-instructions.asd` | agent-instructions | — |
-| `eikonal.harness.context.harness-dev-context` | library | `context/harness-dev-context/eikonal.harness.context.harness-dev-context.asd` | — | — |
 | `eikonal.harness.context.time-context` | library | `context/time-context/eikonal.harness.context.time-context.asd` | — | — |
 | `eikonal.harness.core.agent` | service | `core/agent/eikonal.harness.core.agent.asd` | — | agent-registry |
 | `eikonal.harness.core.agent-default-model` | service | `core/agent-default-model/eikonal.harness.core.agent-default-model.asd` | — | agent-default-model-config |
@@ -150,7 +149,6 @@
 | `eikonal.harness.session.session-format-v2-to-v3` | library | `session/session-format-v2-to-v3/eikonal.harness.session.session-format-v2-to-v3.asd` | — | — |
 | `eikonal.harness.session.session-format-v3-to-v4` | library | `session/session-format-v3-to-v4/eikonal.harness.session.session-format-v3-to-v4.asd` | — | — |
 | `eikonal.harness.session.session-log-deepseek` | plugin | `session/session-log-deepseek/eikonal.harness.session.session-log-deepseek.asd` | session-log-deepseek | — |
-| `eikonal.harness.session.session-log-export` | library | `session/session-log-export/eikonal.harness.session.session-log-export.asd` | — | — |
 | `eikonal.harness.session.session-persistence` | service | `session/session-persistence/eikonal.harness.session.session-persistence.asd` | — | session-persistence |
 | `eikonal.harness.session.session-persistence-jsonl` | service | `session/session-persistence-jsonl/eikonal.harness.session.session-persistence-jsonl.asd` | — | jsonl-session-persistence |
 | `eikonal.harness.session.session-projection` | service | `session/session-projection/eikonal.harness.session.session-projection.asd` | — | session-projection-registry |
@@ -171,7 +169,6 @@
 | `eikonal.harness.skill.skill-badge` | plugin | `skill/skill-badge/eikonal.harness.skill.skill-badge.asd` | skill-badge | — |
 | `eikonal.harness.skill.skill-filesystem` | plugin | `skill/skill-filesystem/eikonal.harness.skill.skill-filesystem.asd` | skill-filesystem | — |
 | `eikonal.harness.skill.tool-skill` | plugin | `skill/tool-skill/eikonal.harness.skill.tool-skill.asd` | tool-skill | — |
-| `eikonal.harness.skill.tool-workspace-dependencies` | library | `skill/tool-workspace-dependencies/eikonal.harness.skill.tool-workspace-dependencies.asd` | — | — |
 | `eikonal.harness.spill.spill` | service | `spill/spill/eikonal.harness.spill.spill.asd` | — | spill-store |
 | `eikonal.harness.spill.spill-local` | service | `spill/spill-local/eikonal.harness.spill.spill-local.asd` | — | local-spill-store |
 | `eikonal.harness.spill.spill-policy` | plugin | `spill/spill-policy/eikonal.harness.spill.spill-policy.asd` | spill-policy | — |

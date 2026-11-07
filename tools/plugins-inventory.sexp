@@ -1,5 +1,5 @@
 (:generated "2026-11-07"
- :counts (:systems 210 :plugins 51 :services 57 :libraries 100 :umbrellas 2 :test_systems 207)
+ :counts (:systems 207 :plugins 51 :services 57 :libraries 97 :umbrellas 2 :test_systems 204)
  :systems (
   (:name "cordis" :kind :library :path "cordis/cordis.asd"
    :depends-on ("alexandria" "serapeum" "cl-ppcre" "trivia" "closer-mop" "cosmokit" "eikonal.harness.util.threads")
@@ -104,9 +104,6 @@
   (:name "eikonal.harness.context.agent-instructions" :kind :plugin :path "context/agent-instructions/eikonal.harness.context.agent-instructions.asd"
    :depends-on ("cordis" "schemastery" "eikonal.harness.util.json" "eikonal.harness.util.values" "eikonal.harness.util.home-paths" "eikonal.harness.util.timeout" "eikonal.harness.llm.llm" "eikonal.harness.core.session" "eikonal.harness.core.agent" "eikonal.harness.core.tools" "eikonal.harness.session.session-projection" "eikonal.harness.fs.fs")
    :plugins ("agent-instructions")
-   )
-  (:name "eikonal.harness.context.harness-dev-context" :kind :library :path "context/harness-dev-context/eikonal.harness.context.harness-dev-context.asd"
-   :depends-on ("eikonal.harness.util.json")
    )
   (:name "eikonal.harness.context.time-context" :kind :library :path "context/time-context/eikonal.harness.context.time-context.asd"
    :depends-on ("uiop" "eikonal.harness.util.json" "eikonal.harness.core.session" "eikonal.harness.core.agent" "eikonal.harness.session.session-projection" "eikonal.harness.util.timeout")
@@ -464,9 +461,6 @@
    :depends-on ("cordis" "schemastery" "eikonal.harness.core.session" "eikonal.harness.util.json" "eikonal.harness.llm.deepseek-llm-api-extensions")
    :plugins ("session-log-deepseek")
    )
-  (:name "eikonal.harness.session.session-log-export" :kind :library :path "session/session-log-export/eikonal.harness.session.session-log-export.asd"
-   :depends-on ("uiop" "eikonal.harness.util.json" "eikonal.harness.core.session" "eikonal.harness.session.session-format")
-   )
   (:name "eikonal.harness.session.session-persistence" :kind :service :path "session/session-persistence/eikonal.harness.session.session-persistence.asd"
    :depends-on ("cordis" "eikonal.harness.util.values" "eikonal.harness.core.session")
    :services ("session-persistence")
@@ -546,9 +540,6 @@
   (:name "eikonal.harness.skill.tool-skill" :kind :plugin :path "skill/tool-skill/eikonal.harness.skill.tool-skill.asd"
    :depends-on ("cordis" "cl-ppcre" "sb-md5" "schemastery" "eikonal.harness.skill.skill" "eikonal.harness.core.tools" "eikonal.harness.core.agent" "eikonal.harness.session.session-projection" "eikonal.harness.core.session" "eikonal.harness.llm.llm" "eikonal.harness.util.json" "eikonal.harness.util.timeout")
    :plugins ("tool-skill")
-   )
-  (:name "eikonal.harness.skill.tool-workspace-dependencies" :kind :library :path "skill/tool-workspace-dependencies/eikonal.harness.skill.tool-workspace-dependencies.asd"
-   :depends-on ("eikonal.harness.util.json" "cl-ppcre")
    )
   (:name "eikonal.harness.spill.spill" :kind :service :path "spill/spill/eikonal.harness.spill.spill.asd"
    :depends-on ("cordis")

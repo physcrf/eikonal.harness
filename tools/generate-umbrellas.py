@@ -64,7 +64,6 @@ HOST_SYSTEMS = {
     # web-client projections and services
     "eikonal.harness.deliverables.workspace-changes",
     "eikonal.harness.experimental.tool-session-query",
-    "eikonal.harness.session.session-log-export",
     "eikonal.harness.session-query.session-query",
     "eikonal.harness.session-query.session-query-sqlite",
     "eikonal.harness.workspace.workspace",

@@ -6,8 +6,8 @@
 ;;;; :RETIRE-LOC 是冻结预算（行数，不含测试），只允许下降；改了分类要同时改它。
 
 (:GENERATED "2026-11-06"
- :SYSTEMS 208
- :RETIRE-LOC 18301
+ :SYSTEMS 205
+ :RETIRE-LOC 17880
  :KEEP
  ("attachment.attachment"
   "attachment.attachment-local"
@@ -190,7 +190,6 @@
   "boot.minimal-driver"
   "boot.plugin-compatibility"
   "boot.plugin-manager"
-  "context.harness-dev-context"
   "experimental.agent-team"
   "experimental.api-speech-to-text"
   "experimental.browser-use-runtime"
@@ -212,9 +211,7 @@
   "lsp.lsp"
   "lsp.lsp-stdio"
   "lsp.tool-lsp"
-  "session.session-log-export"
   "skill.skill-badge"
-  "skill.tool-workspace-dependencies"
   "subagent.subagent-acp"
   "subagent.subagent-codex"
   "util.plugin-detail"

@@ -9,8 +9,8 @@
 
 ## 0. 一句话
 
-208 个有源码的系统、18.4 万行生产代码，按「留着当能力 / 包住换内部 / 重写成 Lisp 协议 /
-冻结待删」分成 **65 / 103 / 40**，另有 30 个待核——**2026-11-06 已复核清零**（§4）。分类是可机器校验的，所以「某个包到底算什么」
+205 个有源码的系统、18.4 万行生产代码，按「留着当能力 / 包住换内部 / 重写成 Lisp 协议 /
+冻结待删」分成 **65 / 103 / 37**，另有 30 个待核——**2026-11-06 已复核清零**（§4）。分类是可机器校验的，所以「某个包到底算什么」
 不再靠记忆，也不再随每次讨论漂移。
 
 ## 1. 判据与口径
@@ -34,12 +34,12 @@
 
 | 桶 | 系统 | 行数（不含测试） | 处理 | 出口 |
 |---|---|---|---|---|
-| **KEEP** | 65 | 45,036 | 能力实现，保留；只在边界加 codec | 边界 codec 有名字、有测试 |
-| **WRAP** | 103 | 121,094 | 保留公共 API，内部逐步换 Lisp 协议 | 该切片出口（§6） |
+| **KEEP** | 65 | 45,014 | 能力实现，保留；只在边界加 codec | 边界 codec 有名字、有测试 |
+| **WRAP** | 103 | 121,176 | 保留公共 API，内部逐步换 Lisp 协议 | 该切片出口（§6） |
 | **REWRITE** | 0（不占系统） | — | 插件 SDK，切现有系统的内部 | 六个切片各自出口 |
-| **RETIRE** | 40 | 18,301 | 先冻结：不改、不新增依赖 | 替代品通过测试后删 |
+| **RETIRE** | 37 | 17,880 | 先冻结：不改、不新增依赖 | 替代品通过测试后删 |
 
-合计 208 个系统 / 184,431 行。
+合计 205 个系统 / 184,070 行。
 
 ## 3. 分桶明细
 
@@ -73,7 +73,7 @@
 | `llm.llm`、`llm-retry`、`token-meter`（3） | 4990 + 619 + 1579 | 消息类、重试策略 |
 | 其它 | compaction 5、context 2、preset 4、interaction 5、goal 4、skill 4、schedule 3、jobs 3、workflow 3、subagent 5、web 2、fs 4、settings、plan、guard 2、deliverables 2、feedback、todo、workspace、test-support、extensions、host、computer-use、experimental 3、`spill.spill-policy` | 跟随所在切片 |
 
-### 3.3 RETIRE（40 个 / 18,301 行）
+### 3.3 RETIRE（37 个 / 17,880 行）
 
 先冻结、后删除。冻结的含义是**不改、不新增依赖**，不是「已经没人用」。
 
@@ -82,7 +82,7 @@
 | experimental（17） | agent-team 613、claude-code-mods 3705、hooks 3 个 1905、webhook 2 个 624、speech-to-text 3 个 498、translator 179、tool-ralph 374、browser-use-runtime 105、client-ui-cot-translation 88 | 上游形态的旁路功能；eikonal 不装挂 |
 | 插件市场 / 配置编辑器（7） | plugin-manager 1291、plugin-compatibility 375、config-editor 242、hmr 74、cmdline 123、plugin-detail 647、plugin-market-index 524 | 面向外部客户端与 npm 生态，eikonal 没有消费者 |
 | 外部客户端（5） | `api/*`(3)、`apps.cli`、`acp.acp`、`boot.minimal-driver` | 进程外宿主；eikonal 同进程直连 |
-| 其它 | `lsp/*`(3)、`subagent.{subagent-acp,subagent-codex}`、`llm.llm-deepseek-account`、`session.session-log-export`、`skill.skill-badge`、`skill.tool-workspace-dependencies`、`util.plugin-detail` 之外的 2 个、`context.harness-dev-context` | 未接线的功能面（exa/perplexity 已于 2026-11-07 删除：上游已删、无消费者） |
+| 其它 | `lsp/*`(3)、`subagent.{subagent-acp,subagent-codex}`、`llm.llm-deepseek-account`、`skill.skill-badge`、`util.plugin-detail` 之外的 2 个 | 未接线的功能面（exa/perplexity 与 3 个未接线系统已于 2026-11-07 删除；后者的判据见 §4） |
 
 ### 3.4 REWRITE（不占系统）
 
@@ -108,12 +108,14 @@
 
 因此 `:PENDING-REVIEW` 清空。分桶只改 3 个：`session.session-log-export`(119)、
 `skill.tool-workspace-dependencies`(176)、`context.harness-dev-context`(126) 从 WRAP 移入
-RETIRE——这不是新判断，而是让 `.sexp` 回到本文 §3.3 已经写下的分类。另外 3 个
+RETIRE——这不是新判断，而是让 `.sexp` 回到本文 §3.3 已经写下的分类。这 3 个
+在 2026-11-07 复核后确认无装挂、无测试依赖，已整目录删除（共 421 行）；
+删除后 `:SYSTEMS` 205、`:RETIRE-LOC` 17,880。另外 3 个
 `experimental.*`（auto-review 1101、tool-session-query 272、tool-terminal 635）保持 WRAP：
 它们是端口携带的可选装挂面（§3.2 的「experimental 3」），复核只证明 eikonal 当前没装，
 不证明它该冻。
 
-RETIRE 冻结预算 `:RETIRE-LOC 18301` 已写进 `.sexp`（删除 exa/perplexity 后由 18958 下调）；检查脚本同时拒绝两件事：行数反弹，
+RETIRE 冻结预算 `:RETIRE-LOC 17880` 已写进 `.sexp`（删除 exa/perplexity 后由 18958 下调，删除 3 个未接线系统后由 18301 再下调）；检查脚本同时拒绝两件事：行数反弹，
 以及任何 KEEP/WRAP 生产系统的 `:depends-on` 指向 RETIRE。测试系统依赖 RETIRE 是合法的，
 不在检查范围内。
 
@@ -149,7 +151,7 @@ for d in */; do …; done   # 见 eikonal.harness 仓库 2026-11-06 的 log
 ## 6. 顺序
 
 1. **复核 30 个 PENDING**——已完成（2026-11-06，0 个装挂，见 §4）；
-2. **冻结 RETIRE**——已生效：切片期间不碰这 40 个系统的源码，`:RETIRE-LOC` 与
+2. **冻结 RETIRE**——已生效：切片期间不碰这 37 个系统的源码，`:RETIRE-LOC` 与
    `:depends-on` 两道检查由 `check-lisp-ification-buckets.py` 执行；
 3. **按 roadmap §4.4 的六个切片推进**，每片只动 WRAP 里该族的内部；
 4. **切片 4 之后**才允许删 RETIRE 的第一批（那时兼容层已有替代品）。
