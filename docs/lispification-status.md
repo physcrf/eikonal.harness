@@ -82,9 +82,10 @@
    它们不是「漏迁移」，要不要统一是协议决策。
 
 > 2026-11-07 收尾评估：P0（读者安全 / 警告门禁 / 死代码 / 聚合测试）与 P1（事件数据
-> 对象化 / 生产 restart / 语义化边界）已写入
+> 对象化 / 生产 restart / 语义化边界）已收口，见
 > [`eikonal/documentation/refoundation-roadmap.md` §4.6](../../eikonal/documentation/refoundation-roadmap.md)。
-> 本节第 2 条就是 P1 的第一项；第 1、3 条仍未排期。
+> 本节第 2 条由 P1 完成（生产 `getf` 50 → 4，余下 4 处是 snapshot/image-offload
+> 边界）；第 1 条（`defconfig` 位置）与第 3 条（error 家族例外）仍未排期。
 
 ## 5. 怎么复跑
 
