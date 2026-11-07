@@ -14,6 +14,7 @@
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
   (:import-from #:eikonal.harness.settings.settings
+                #:defconfig
                 #:settings
                 #:settings-install-section
                 #:settings-replace)

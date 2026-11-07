@@ -60,6 +60,7 @@
                 #:timeout-of
                 #:abort-signal-aborted-p)
   (:import-from #:eikonal.harness.settings.settings
+                #:defconfig
                 #:settings
                 #:settings-install-section)
   (:export

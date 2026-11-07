@@ -359,35 +359,16 @@ through the registry rather than through this class.  The six declared
 dependencies are the deployments the loop is built on, and every registration the
 constructor makes unwinds with the fiber that carries it.")
 
-(defclass agent-loop-settings ()
-  ((max-parallel-tool-calls :initarg :max-parallel-tool-calls :initform nil
-                            :reader agent-loop-settings-max-parallel-tool-calls)
-   (dispatch-timeout-seconds :initarg :dispatch-timeout-seconds :initform nil
-                             :reader agent-loop-settings-dispatch-timeout-seconds)
-   (agents :initarg :agents :initform #()
-           :reader agent-loop-settings-agents))
-  (:documentation
-   "The agent-loop service's resolved configuration, as an object.
+(defconfig agent-loop-settings
+    (:documentation
+     "The agent-loop service's resolved configuration, as an object.
 
 The composition entry, the settings section, and the stored resolved value were
 plists; this is the view the constructor and the accessors read, while
-AGENT-LOOP-CONFIG keeps answering the wire plist callers compare."))
-
-(defun agent-loop-settings-p (value)
-  "Whether VALUE is an AGENT-LOOP-SETTINGS."
-  (typep value 'agent-loop-settings))
-
-(defun make-agent-loop-settings (config)
-  "Read CONFIG (object or plist) into an AGENT-LOOP-SETTINGS."
-  (if (agent-loop-settings-p config)
-      config
-      (make-instance 'agent-loop-settings
-                     :max-parallel-tool-calls
-                     (json-object-field config :max-parallel-tool-calls)
-                     :dispatch-timeout-seconds
-                     (json-object-field config :dispatch-timeout-seconds)
-                     :agents (or (json-object-field config :agents) #()))))
-
+AGENT-LOOP-CONFIG keeps answering the wire plist callers compare.")
+  (max-parallel-tool-calls)
+  (dispatch-timeout-seconds)
+  (agents :default #()))
 (defun %live-cap (service)
   "The parallelism cap SERVICE currently owns.
 

@@ -167,28 +167,15 @@ The registry itself holds no child: a one-shot run is published to its holder an
 a continuable child to the continuation manager, so this service is a routing
 surface rather than a lifetime owner.")
 
-(defclass subagent-config ()
-  ((max-depth :initarg :max-depth :initform nil :reader subagent-config-max-depth)
-   (max-active-subagents :initarg :max-active-subagents :initform nil
-                         :reader subagent-config-max-active-subagents))
-  (:documentation
-   "The subagent service's resolved configuration, as an object.
+(defconfig subagent-config
+    (:documentation
+     "The subagent service's resolved configuration, as an object.
 
 The composition entry and the settings section are wire plists; this is the view
 the accessors and the validate hook read, so a section field is named rather than
-looked up by keyword."))
-
-(defun subagent-config-p (value)
-  "Whether VALUE is a SUBAGENT-CONFIG."
-  (typep value 'subagent-config))
-
-(defun make-subagent-config (config)
-  "Read CONFIG (object or plist) into a SUBAGENT-CONFIG."
-  (if (subagent-config-p config)
-      config
-      (make-instance 'subagent-config
-                     :max-depth (json-object-field config :max-depth)
-                     :max-active-subagents (json-object-field config :max-active-subagents))))
+looked up by keyword.")
+  (max-depth)
+  (max-active-subagents))
 
 (defun subagent-runtime-config (runtime)
   "RUNTIME's currently authoritative configuration as a SUBAGENT-CONFIG."

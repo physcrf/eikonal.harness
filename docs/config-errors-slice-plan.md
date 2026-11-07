@@ -98,6 +98,14 @@
   四族套件 236 / 61 / 43 / 184 checks 全绿；`subagent` 的私有
   `define-subagent-failure` 也改为薄封装，不再保留第二份 report 模板，
   subagent 1087 checks 0/0。
+- **C1.6 `defconfig`**——已落地（2026-11-07）：`settings` 新增 `defconfig` 宏，
+  从槽表生成配置类、`<name>-p` 谓词与 `make-<name>` 构造器；构造器对 object/plist
+  都走 `json-object-field`，槽可用 `:key` 改名、`:default` 给缺省回退。迁移
+  4 个手写视图：`bash-local-config`、`selection-config`、`agent-loop-settings`
+  （`:agents` 缺省 `#()`）、`subagent-config`；套件 100 / 12 / 2451 / 1087
+  checks 全绿。宏内部用 `%defconfig-option` 的双键遍历而不是 `getf`，settings
+  的 plist 棘轮保持 1 getf / 17 plist。`validate-config` 仍由 schemastery 在
+  文档/校验边界执行，不在本宏里重复。
 - **切片 3 余账**（2026-11-07）：typed message 落地后，goal 的
   `apply-goal-projection` 与 `apply-goal-event` 还在对事件 data 用 `getf` 读
   `:source`，`goal-source` 会拿到 message 对象而炸；改走

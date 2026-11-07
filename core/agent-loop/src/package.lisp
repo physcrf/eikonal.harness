@@ -133,6 +133,7 @@
                 #:scope-dispose
                 #:scope-raw-dispose)
   (:import-from #:eikonal.harness.settings.settings
+                #:defconfig
                 #:settings
                 #:settings-install-section)
   (:import-from #:eikonal.harness.core.system-prompt

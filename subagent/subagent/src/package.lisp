@@ -167,6 +167,7 @@
                 #:abort-signal-reason
                 #:abort-signal-abort)
   (:import-from #:eikonal.harness.settings.settings
+                #:defconfig
                 #:settings
                 #:settings-install-section)
   (:import-from #:eikonal.harness.core.system-prompt

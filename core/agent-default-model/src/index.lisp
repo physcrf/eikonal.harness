@@ -93,29 +93,15 @@ drops it re-inherits none.")
   "The service NAME as CTX reads it from the reflection store, or NIL when absent."
   (cordis:reflect-get (cordis:context-reflect ctx) ctx name))
 
-(defclass selection-config ()
-  ((provider :initarg :provider :initform nil :reader selection-config-provider)
-   (model :initarg :model :initform nil :reader selection-config-model)
-   (reasoning-effort :initarg :reasoning-effort :initform nil
-                     :reader selection-config-reasoning-effort))
-  (:documentation
-   "The default-model section, as an object.
+(defconfig selection-config
+    (:documentation
+     "The default-model section, as an object.
 
 The composition entry and the settings section are both wire plists; this is the
-typed view the service reads, so the selection constructor never touches them."))
-
-(defun selection-config-p (value)
-  "Whether VALUE is a SELECTION-CONFIG."
-  (typep value 'selection-config))
-
-(defun make-selection-config (settings)
-  "Read SETTINGS (object or plist) into a SELECTION-CONFIG."
-  (if (selection-config-p settings)
-      settings
-      (make-instance 'selection-config
-                     :provider (json-object-field settings :provider)
-                     :model (json-object-field settings :model)
-                     :reasoning-effort (json-object-field settings :reasoning-effort))))
+typed view the service reads, so the selection constructor never touches them.")
+  (provider)
+  (model)
+  (reasoning-effort))
 
 (defun %selection (settings)
   "SETTINGS projected onto the Agent-facing selection.

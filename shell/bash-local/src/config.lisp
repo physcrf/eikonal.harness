@@ -103,36 +103,16 @@ Signals INVALID-CONFIG-NUMBER-ERROR naming the field that cannot be used."
 ;;; The resolved executor configuration
 ;;; ---------------------------------------------------------------------------
 
-(defclass bash-local-config ()
-  ((cwd :initarg :cwd :initform nil :reader bash-local-config-cwd)
-   (timeout-ms :initarg :timeout-ms :initform nil :reader bash-local-config-timeout-ms)
-   (max-timeout-ms :initarg :max-timeout-ms :initform nil
-                   :reader bash-local-config-max-timeout-ms)
-   (max-output-bytes :initarg :max-output-bytes :initform nil
-                     :reader bash-local-config-max-output-bytes)
-   (max-spill-bytes :initarg :max-spill-bytes :initform nil
-                    :reader bash-local-config-max-spill-bytes)
-   (grace-ms :initarg :grace-ms :initform nil :reader bash-local-config-grace-ms))
-  (:documentation
-   "The shell executor's resolved configuration, as an object.
+(defconfig bash-local-config
+    (:documentation
+     "The shell executor's resolved configuration, as an object.
 
 The composition entry and the settings section are both wire plists; this object
 is read from whichever source is currently authoritative, so the executor's
-resolve/spawn paths never touch the plist."))
-
-(defun bash-local-config-p (value)
-  "Whether VALUE is a BASH-LOCAL-CONFIG."
-  (typep value 'bash-local-config))
-
-(defun make-bash-local-config (config)
-  "Read CONFIG (object or plist) into a BASH-LOCAL-CONFIG."
-  (if (bash-local-config-p config)
-      config
-      (flet ((field (key) (json-object-field config key)))
-        (make-instance 'bash-local-config
-                       :cwd (field :cwd)
-                       :timeout-ms (field :timeout-ms)
-                       :max-timeout-ms (field :max-timeout-ms)
-                       :max-output-bytes (field :max-output-bytes)
-                       :max-spill-bytes (field :max-spill-bytes)
-                       :grace-ms (field :grace-ms)))))
+resolve/spawn paths never touch the plist.")
+  (cwd)
+  (timeout-ms)
+  (max-timeout-ms)
+  (max-output-bytes)
+  (max-spill-bytes)
+  (grace-ms))

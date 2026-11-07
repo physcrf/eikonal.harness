@@ -154,6 +154,7 @@
    #:resolved-config-raw
    #:make-resolved-config
    #:resolved-config-field
+   #:defconfig
    #:make-provider-config
    #:resolve-file-document
    #:read-file-document
