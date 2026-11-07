@@ -74,9 +74,9 @@
    `schemastery`（或新 util），但那会动依赖方向，需要单独评估。
 2. **typed event data**：5 个核心事件（`turn/start`、`turn/end`、`step/start`、
    `step/end`、`session/end-seed`）与 message/tool-call 已对象化；生产
-   `(getf (event-data event) …)` 从 50 降到 23。剩余 23 处是 snapshot/offload
-   边界、raw fallback 自身，以及尚未立类的其它事件类型。typed accessor 带
-   `cons` 回退，未 decode 的 wire plist 仍可读，所以调用点可以逐个迁移。
+   `(getf (event-data event) …)` 从 50 降到 **4**，剩下 4 处全是 snapshot /
+   image-offload 边界。10 个次级事件类型也立了类与 accessor。typed accessor
+   带 `cons` 回退，未 decode 的 wire plist 仍可读，所以调用点可以逐个迁移。
 3. **error 家族的两类例外**：`core/tools` 的 `tools-error`（故意裸 `error`，为了
    upstream `:info` 语义）与 `plan-mode`/`guard`/`jobs` 的关键字 code 家族。
    它们不是「漏迁移」，要不要统一是协议决策。
@@ -137,6 +137,6 @@ PY
 
 | 项 | 结果 |
 |---|---|
-| typed event data | 5 个核心事件的生产 `getf` 归零；`user/system/assistant/tool-result` 与 `tool/call` 迁到 typed accessor；生产计数 50 → 23；`core/session` 1335 checks |
+| typed event data | 5 个核心事件的生产 `getf` 归零；`user/system/assistant/tool-result` 与 `tool/call` 迁到 typed accessor；生产计数 50 → 4；`core/session` 1365 checks |
 | 生产 restart | registry 的 recovery policy 改成真正的 `handler-bind`（`tool-call-failed`）；`check-restarts.py` 要求 ≥1 生产 handler，当前 1 处；`web_fetch` 的 `:retryable` 经它走 `retry-tool-call` |
 | 语义边界 | `check-plist-boundary.py` 先剥注释/字符串再计数，并把 `json-object-field` 作为第三条棘轮；`plist-boundary.budget` 按新口径重设。完整的导出签名检查仍未做 |

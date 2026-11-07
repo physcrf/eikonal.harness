@@ -107,3 +107,13 @@ E0 与 E1 可以同一窗口；E2/E3 各自一个窗口，因为都会碰 `core/
 - 不把 message/usage/tool-args 的 payload 类型化（切片 3/4）。
 - 不改 JSONL 的 wire 形状；`encode-event` 必须能答回原 plist。
 - 不把 `surface-op`、`source-event-seqs` 的算法并进事件类；它们仍是 session 的职责。
+
+## 7. P1 追加（2026-11-07）
+
+P1 的 typed event data 已越过本片「只做 5 个核心信封」的边界：message/tool-call
+与 10 个次级类型（`session/title`、`working-directory/change`、`sandbox/mode`、
+`todo/write`、`request/header`、`approval/policy`、`agent/inbox/spliced`、
+`agent-preset/selected`、`delivery-accepted`、`subagent/model-selection-policy`）
+也立了类；所有 typed accessor 带 `cons` 回退，生产 `(getf (event-data …))`
+只剩 4 处 snapshot / image-offload 边界。见
+[`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.6 P1。
