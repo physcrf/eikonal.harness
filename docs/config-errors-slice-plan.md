@@ -129,7 +129,9 @@
   settings 内部的 `provider-config`、`subagent-config`。
   生成的 schema 与手写版一致：bash-local 120000/600000/64000/67108864/3000，
   agent-loop 10/#()/180，subagent 1/8，agent-default-model 仅 provider/model
-  且均为 required。六套件 100 / 2451 / 12 / 247 / 1087 / 984 checks 0/0。
+  且均为 required。六套件 100 / 2451 / 12 / 247 / 1087 / 984 checks 0/0；
+  settings 另加 `defconfig` 单元测试（view / :key 重映射 / 生成的 schema /
+  required / :schema :none），settings 265 checks。
 - **切片 3 余账**（2026-11-07）：typed message 落地后，goal 的
   `apply-goal-projection` 与 `apply-goal-event` 还在对事件 data 用 `getf` 读
   `:source`，`goal-source` 会拿到 message 对象而炸；改走

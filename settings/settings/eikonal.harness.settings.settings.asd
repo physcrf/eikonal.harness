@@ -53,6 +53,7 @@ EIKONAL.HARNESS.UTIL.VALUES already records.  See src/index.lisp for the rest."
                              (:file "settings")
                              (:file "mutate")
                              (:file "schema")
+                             (:file "defconfig")
                              (:file "provider-file"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.settings.settings/tests '#:run-tests)))
