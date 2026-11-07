@@ -25,12 +25,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+EIKONAL = ROOT.parent / "eikonal"
 DOC = ROOT / "docs" / "condition-outcome.md"
 SKIP = {"tests", "docs", ".git", ".qlot", "vendor", "_reference"}
 MIN_RESTARTS = 5
 DOC_ROW = re.compile(r"^\|\s*`([a-z][a-z0-9-]*)`\s*\|\s*`:[a-z][a-z0-9-]*`\s*\|")
 CONDITION_HANDLER = re.compile(
-    r"\(handler-bind\s*\(\s*\(\s*(tool-call-failed|tool-approval-refused)\b")
+    r"\(handler-bind\s*\(\s*\(\s*"
+    r"(?:[A-Za-z0-9._-]+:+)?(tool-call-failed|tool-approval-refused)\b")
 
 
 def skip_string(text: str, index: int) -> int:
@@ -132,6 +134,24 @@ def source_files():
         yield path
 
 
+def sibling_handler_sites(root):
+    """The handler-bind sites in ROOT, or NIL when ROOT is not checked out."""
+    if not root.exists():
+        return None
+    found = []
+    for path in root.rglob("*.lisp"):
+        if any(part in SKIP for part in path.relative_to(root).parts):
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        spans = code_spans(text)
+        for match in CONDITION_HANDLER.finditer(text):
+            if not in_spans(match.start(), spans):
+                found.append((str(path.relative_to(root)),
+                              text[:match.start()].count("\n") + 1,
+                              match.group(1)))
+    return found
+
+
 def main() -> int:
     sites = []
     handlers = []
@@ -174,14 +194,24 @@ def main() -> int:
     if not handlers:
         problems.append("没有生产 handler-bind 挂 tool-call-failed/tool-approval-refused；"
                         "restart 只有测试在用")
+    eikonal_handlers = sibling_handler_sites(EIKONAL)
+    if eikonal_handlers is not None and not eikonal_handlers:
+        problems.append("eikonal 侧没有生产 handler-bind 挂 "
+                        "tool-call-failed/tool-approval-refused")
 
     for path, line, clauses in sites:
         print("%s:%d  %s" % (path, line, ", ".join(clauses)))
     for path, line, condition in handlers:
         print("%s:%d  handler-bind %s" % (path, line, condition))
+    if eikonal_handlers is None:
+        print("eikonal checkout absent; cross-repo handler not checked")
+    else:
+        for path, line, condition in eikonal_handlers:
+            print("eikonal/%s:%d  handler-bind %s" % (path, line, condition))
     print("restart 条目 %d 条，分布在 %d 个 restart-case 里；文档表 %d 条；"
-          "生产 handler-bind %d 处"
-          % (len(actual), len(sites), len(documented), len(handlers)))
+          "生产 handler-bind %d 处（eikonal %s）"
+          % (len(actual), len(sites), len(documented), len(handlers),
+             "absent" if eikonal_handlers is None else len(eikonal_handlers)))
     for problem in problems:
         print("  - " + problem)
 
