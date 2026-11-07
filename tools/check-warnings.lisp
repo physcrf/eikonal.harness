@@ -120,6 +120,14 @@
             (dolist (umbrella *umbrellas*)
               (asdf:load-system umbrella))))
       (error () nil))
+    ;; One file can be loaded more than once in a build, so SBCL can re-signal
+    ;; the same deferred style warning.  The ratchet counts distinct defects, not
+    ;; how many times the loader happened to reach them.
+    (setf *project-warnings* (remove-duplicates *project-warnings* :test #'equal)
+          *style-warnings* (remove-duplicates *style-warnings* :test #'equal)
+          *load-warnings* (remove-duplicates *load-warnings* :test #'equal)
+          *load-style-warnings* (remove-duplicates *load-style-warnings*
+                                                  :test #'equal))
     (when *project-warnings*
       (format out "~&=== WARNINGS (project) ===~%")
       (dolist (entry (reverse *project-warnings*))
