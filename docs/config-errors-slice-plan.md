@@ -116,12 +116,14 @@
   `getf`，settings 的 plist 棘轮保持 1 getf / 17 plist。`validate-config` 仍由
   schemastery 在文档/校验边界执行，不在本宏里重复。schema 也可由同一槽表生成：
   `(:schema +config-schema+)` + 槽的 `:type` / `:schema-default` / `:min` /
-  `:max` / `:step`（或直接 `:schema` 表达式），`:schema-documentation` 可覆盖
-  生成变量的 docstring；已试点 4 处：`bash-local`、`agent-loop`（用 `:schema`
-  表达 array-of-object）、settings 内部的 `provider-config`、`subagent-config`。
-  生成的默认值分别与手写版一致：bash-local 120000/600000/64000/67108864/3000，
-  agent-loop 10/#()/180，subagent 1/8；provider 的两字段无默认。
-  四套件 100 / 2451 / 247 / 1087 checks 0/0。
+  `:max` / `:step`、`:required t`（或直接 `:schema` 表达式），
+  `:schema :none` 可把视图专用槽排除在 schema 之外，`:schema-documentation`
+  可覆盖生成变量的 docstring；已试点 5 处：`bash-local`、`agent-loop`
+  （`:schema` 表达 array-of-object）、`agent-default-model`（effort 用
+  `:schema :none` 排除）、settings 内部的 `provider-config`、`subagent-config`。
+  生成的 schema 与手写版一致：bash-local 120000/600000/64000/67108864/3000，
+  agent-loop 10/#()/180，subagent 1/8，agent-default-model 仅 provider/model
+  且均为 required。五套件 100 / 2451 / 12 / 247 / 1087 checks 0/0。
 - **切片 3 余账**（2026-11-07）：typed message 落地后，goal 的
   `apply-goal-projection` 与 `apply-goal-event` 还在对事件 data 用 `getf` 读
   `:source`，`goal-source` 会拿到 message 对象而炸；改走

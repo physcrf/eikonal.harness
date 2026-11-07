@@ -75,11 +75,20 @@ entry: a stored section that names neither would leave nothing to resolve, and o
 naming either inherits the other.  The effort carries no default, so a section that
 drops it re-inherits none.")
 
-(defparameter +config-schema+
-  (schemastery:schema-object
-   (list :provider (schemastery:schema-required (schemastery:schema-string))
-         :model (schemastery:schema-required (schemastery:schema-string))))
-  "The composition entry's shape: the route and model a deployment ships with.")
+(defconfig selection-config
+    (:documentation
+     "The default-model section, as an object.
+
+The composition entry and the settings section are both wire plists; this is the
+typed view the service reads, so the selection constructor never touches them."
+     :schema +config-schema+
+     :schema-documentation
+     "The composition entry's shape: the route and model a deployment ships with.")
+  (provider :type :string :required t)
+  (model :type :string :required t)
+  ;; The effort belongs to a stored settings section only; the composition entry
+  ;; never declares it, so the view carries it but the schema does not.
+  (reasoning-effort :schema :none))
 
 (defun validate-config (config)
   "Validate CONFIG against the service's schema, for the service's CONFIG slot."
@@ -92,16 +101,6 @@ drops it re-inherits none.")
 (defun %optional-service (ctx name)
   "The service NAME as CTX reads it from the reflection store, or NIL when absent."
   (cordis:reflect-get (cordis:context-reflect ctx) ctx name))
-
-(defconfig selection-config
-    (:documentation
-     "The default-model section, as an object.
-
-The composition entry and the settings section are both wire plists; this is the
-typed view the service reads, so the selection constructor never touches them.")
-  (provider)
-  (model)
-  (reasoning-effort))
 
 (defun %selection (settings)
   "SETTINGS projected onto the Agent-facing selection.
