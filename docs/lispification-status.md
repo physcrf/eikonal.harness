@@ -113,9 +113,9 @@ PY
 
 ## 6. 判据
 
-- 10 个守卫全绿：阶段、四桶、错误 code、restart、config 边界、plist 棘轮、
-  plugin-system、伞一致性，以及 2026-11-07 新增的 docstring 截断与
-  `src/*.lisp` 的 asd 覆盖检查；
+- 11 个守卫全绿：阶段、四桶、错误 code、restart、config 边界、plist 棘轮、
+  plugin-system、伞一致性，以及 2026-11-07 新增的 docstring 截断、
+  `src/*.lisp` 的 asd 覆盖、生产 event-data `getf` 边界检查；
 - 主伞（162 系统）与 host 伞（6 系统）都能 `quickload`；
 - `./check-warnings.sh` 从空缓存构建两把伞：项目 `WARNING` 为 0，项目
   `style-warning` 不超过 `tools/warning-budget.sexp` 的棘轮；
@@ -137,6 +137,6 @@ PY
 
 | 项 | 结果 |
 |---|---|
-| typed event data | 5 个核心事件的生产 `getf` 归零；`user/system/assistant/tool-result` 与 `tool/call` 迁到 typed accessor；生产计数 50 → 4；`core/session` 1365 checks |
-| 生产 restart | registry 的 recovery policy 改成真正的 `handler-bind`（`tool-call-failed`）；`check-restarts.py` 要求 ≥1 生产 handler，当前 1 处；`web_fetch` 的 `:retryable` 经它走 `retry-tool-call` |
+| typed event data | 5 个核心事件的生产 `getf` 归零；`user/system/assistant/tool-result` 与 `tool/call` 迁到 typed accessor；生产计数 50 → 4，`check-event-data.py` 守住这 4 处边界；`core/session` 1365 checks |
+| 生产 restart | registry 的 recovery policy 改成真正的 `handler-bind`（`tool-call-failed`）；eikonal 的 `call-with-approval-retry` 在 `tool-approval-refused` 为 `:unavailable` 时 `retry-approval`；`check-restarts.py` 检查两仓，当前 harness 1 + eikonal 1 |
 | 语义边界 | `check-plist-boundary.py` 先剥注释/字符串再计数，并把 `json-object-field` 作为第三条棘轮；`plist-boundary.budget` 按新口径重设。完整的导出签名检查仍未做 |
