@@ -1,6 +1,7 @@
 # Stage B：registry 内部对象化（把 core/tools 的 getf 收到 ≤129）
 
-> 状态：2026-11-06 建立；B1 已落地（含 scheduler）。对应
+> 状态：2026-11-06 建立；B1–B4 已落地（B2 的入口/出口段收口，B3 读取路径
+> 完成，B4 审计结论为保留边界）；当前 `core/tools` 棘轮 171/134。对应
 > [`tools-slice-plan.md`](tools-slice-plan.md) 的 Stage B 与
 > [`plist-boundary.md`](plist-boundary.md) §5 的切片 1 数值出口。
 > 这是切片 1 的第二半：第一半（typed tool/args，M0–M3）已经完成。
@@ -23,7 +24,7 @@ struct；每换一块，`core/tools` 的 `getf` 只降不升，直到从 258 收
 | 块 | 内容 | 现在 | 出口 |
 |---|---|---|---|
 | **B1 内部 state** | `view` / fused signal / cancellation state / scheduler | ✅ 233 / 131 | 四项都有 struct，测试全绿 |
-| **B2 result 管线**——部分完成（2026-11-07） | `materialize-final-result`、`normalize-dispatch-result` 入口统一 `tool-result-from-plist`，内部只读 accessor；出口仍是 wire plist。剩 `apply-projected-content` / `post-execute` / `tools/result` 观察者路径 | 23 → 已降 14 | result plist 只在工具边界出现一次 |
+| **B2 result 管线**——部分完成（2026-11-07） | `materialize-final-result`、`normalize-dispatch-result`、`post-execute` 入口统一 `tool-result-from-plist`，内部只读 accessor；出口仍是 wire plist。剩 `apply-projected-content` / `apply-final-content` 的 tool-author 边界与 `tools/result` 观察者路径（保留 wire） | 23 → 已降 14 | result plist 只在工具边界出现一次 |
 | **B3 execution context**——读取路径完成（2026-11-07） | `execution` struct + `execution-from-plist`/`execution-to-plist`；registry 读取全走 accessor，只剩 4 处 `setf (getf exec …)` 写路径与 waterfall 的 wire 编解码 | 53 → 4 写点 | registry 内部 0 处 `getf exec` |
 | **B4 入口/决策** ✅ 审计完成（2026-11-07） | `input`、`parent`、`decision` 逐点审计；全部落在工具边界或跨服务协议，按 §3 保留 | 16 + 12 + 12 | 不换；写入“允许的边界” |
 

@@ -119,7 +119,7 @@
   `terminal-bash-config`（为此 terminal-bash 增加对 settings 的依赖），以及
   settings 内部的 `settings-hooks`、`provider-config`；套件 100 / 12 / 2451 /
   1087 / 265 / 984 checks 全绿。宏内部用 `%defconfig-option` 的双键遍历而不是
-  `getf`，settings 的 plist 棘轮保持 1 getf / 17 plist。`validate-config` 仍由
+  `getf`，settings 的 plist 棘轮保持 1 getf / 16 plist。`validate-config` 仍由
   schemastery 在文档/校验边界执行，不在本宏里重复。schema 也可由同一槽表生成：
   `(:schema +config-schema+)` + 槽的 `:type` / `:schema-default` / `:min` /
   `:max` / `:step`、`:required t`（或直接 `:schema` 表达式），
@@ -146,8 +146,8 @@
   （`documentation/capabilities.sexp`），`check-capability-parity.py` 对同名能力
   比较 safety/approval；当前两侧尚无同名能力，脚本显式报告 overlap 0。
   settings 265 checks 0/0。
-  棘轮收紧（2026-11-07）：core/tools 238/133、web/tool-web 12/12、
-  fs/tool-fs 141/81、core/session 155/40、llm 905/401、core/agent-loop 152/109
+  棘轮收紧（2026-11-07）：core/tools 171/134、web/tool-web 12/12、
+  fs/tool-fs 141/81、core/session 155/40、llm 845/340、core/agent-loop 152/108
   全部按当前实际值锁定；之后只降不升。
 - **C2 settings 消费者**——已完成（2026-11-07）：`boot` 侧 11 个消费者已改
   accessor；`plugin-manager` / `plugin-compatibility` 读的是插件市场配置，
