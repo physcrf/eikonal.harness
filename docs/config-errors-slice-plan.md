@@ -114,7 +114,9 @@
   棘轮收紧（2026-11-07）：core/tools 238/133、web/tool-web 12/12、
   fs/tool-fs 141/81、core/session 155/40、llm 905/401、core/agent-loop 152/109
   全部按当前实际值锁定；之后只降不升。
-- **C2 settings 消费者**：`boot`/`plugin` 读配置改 accessor；出口仍是 JSON。
+- **C2 settings 消费者**——已完成（2026-11-07）：`boot` 侧 11 个消费者已改
+  accessor；剩下的 `plugin-manager` / `plugin-compatibility` 读的是插件市场配置，
+  两系统都在 RETIRE 冻结里，没有 eikonal 消费者，因此不在本片内。
 - **C3 outcome 投影**——已完成（2026-11-07）：新增 `core/tools/src/outcome.lisp` 的
   `tool-outcome`，按 `condition-outcome.md` §6 产出
   `(:status :ok/:failed/:cancelled :code :message :value :recoveries :undo-group)`；
@@ -140,6 +142,9 @@
   slice-owned 目录的裸 `(error "` 只降不升。
 - `settings/` 与 `schemastery/` 的 getf 只降不升；配置文档 JSON 逐字节不变。
 - `condition-outcome.md` §6 的 outcome 形状有一条 golden test。
+- restart 条目 ≥ 5，且与 `condition-outcome.md` §5 的表一致
+  （`tools/check-restarts.py`，已进阶段守卫）；当前 2 个 `restart-case` /
+  5 条 restart。
 
 ## 6. 不做什么
 

@@ -20,10 +20,12 @@
 - code 不是散落的字符串：**33 个 `defparameter` + 78 个 `:code` 字面量**（多数在
   `:default-initargs`），实测 **110 个唯一值**（`FS_*` 13 个、`GOAL_*` 16 个、`WEB_*` 13 个、
   `SESSION_*` 10 个…）。
-- `handler-case` 635 处生产代码，`restart-case` **2 处**，都在 `core/tools/src/index.lisp`：
-  审批重试（`retry-approval` / `deny-approval`）与调用重试（`retry-tool-call` /
-  `continue-tool-call` / `abort-tool-call`）。`tool-call-failed` 与 `tool-approval-refused`
-  用 `signal` 而不是 `error` 抛出，正是为了让 restart 可见——这个先例要保住。
+- `handler-case` 635 处生产代码，`restart-case` **2 处（共 5 条 restart）**，都在
+  `core/tools/src/index.lisp`：审批重试（`retry-approval` / `deny-approval`）与调用重试
+  （`retry-tool-call` / `continue-tool-call` / `abort-tool-call`）。`tool-call-failed` 与
+  `tool-approval-refused` 用 `signal` 而不是 `error` 抛出，正是为了让 restart 可见——
+  这个先例要保住。**计数口径：按 restart 条目（clause）计，不按 `restart-case` 形式计**，
+  因为一次 `restart-case` 可以给出多个互相独立的恢复选择；形式数只是容器数。
 
 ## 2. 三层
 
@@ -113,7 +115,9 @@ outcome 由另一个 codec `tool-outcome` 生成，两者同源、各自有测�
   注册且 code 是 SCREAMING_SNAKE。
 - 生产代码里没有裸字符串 code 出现在 `defparameter` / `:default-initargs` 之外
   （`grep -rn ':code "'` 的命中必须落在声明处）。
-- `restart-case` 从 2 涨到 ≥ 5（roadmap §7），新增的每一处都在 §5 表里有 recovery 名。
+- restart 条目 ≥ 5，且代码里的名字集合与 §5 表逐项一致；`tools/check-restarts.py`
+  同时读本文件与源码，多一个（没有 recovery 映射）或少一个都红。当前 5 条 / 2 个
+  `restart-case`。新增 restart 必须同时加 §5 一行。
 - 每个新增 code 同时加：声明、§4 的族归属、一条测试；三者缺一即视为未完成。
 
 ## 8. 不做什么
