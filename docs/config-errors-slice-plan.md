@@ -113,21 +113,23 @@
 - **C1.6 `defconfig`**——已落地（2026-11-07）：`settings` 新增 `defconfig` 宏，
   从槽表生成配置类、`<name>-p` 谓词与 `make-<name>` 构造器；构造器对 object/plist
   都走 `json-object-field`，槽可用 `:key` 改名、`:default` 给缺省回退。迁移
-  6 个手写视图：跨模块的 `bash-local-config`、`selection-config`、
-  `agent-loop-settings`（`:agents` 缺省 `#()`）、`subagent-config`，以及
+  7 个手写视图：跨模块的 `bash-local-config`、`selection-config`、
+  `agent-loop-settings`（`:agents` 缺省 `#()`）、`subagent-config`、
+  `terminal-bash-config`（为此 terminal-bash 增加对 settings 的依赖），以及
   settings 内部的 `settings-hooks`、`provider-config`；套件 100 / 12 / 2451 /
-  1087 / 247 checks 全绿。宏内部用 `%defconfig-option` 的双键遍历而不是
+  1087 / 247 / 984 checks 全绿。宏内部用 `%defconfig-option` 的双键遍历而不是
   `getf`，settings 的 plist 棘轮保持 1 getf / 17 plist。`validate-config` 仍由
   schemastery 在文档/校验边界执行，不在本宏里重复。schema 也可由同一槽表生成：
   `(:schema +config-schema+)` + 槽的 `:type` / `:schema-default` / `:min` /
   `:max` / `:step`、`:required t`（或直接 `:schema` 表达式），
   `:schema :none` 可把视图专用槽排除在 schema 之外，`:schema-documentation`
-  可覆盖生成变量的 docstring；已试点 5 处：`bash-local`、`agent-loop`
+  可覆盖生成变量的 docstring；已试点 6 处：`bash-local`、`agent-loop`
   （`:schema` 表达 array-of-object）、`agent-default-model`（effort 用
-  `:schema :none` 排除）、settings 内部的 `provider-config`、`subagent-config`。
+  `:schema :none` 排除）、`terminal-bash`（const/array 用 `:schema` 表达式）、
+  settings 内部的 `provider-config`、`subagent-config`。
   生成的 schema 与手写版一致：bash-local 120000/600000/64000/67108864/3000，
   agent-loop 10/#()/180，subagent 1/8，agent-default-model 仅 provider/model
-  且均为 required。五套件 100 / 2451 / 12 / 247 / 1087 checks 0/0。
+  且均为 required。六套件 100 / 2451 / 12 / 247 / 1087 / 984 checks 0/0。
 - **切片 3 余账**（2026-11-07）：typed message 落地后，goal 的
   `apply-goal-projection` 与 `apply-goal-event` 还在对事件 data 用 `getf` 读
   `:source`，`goal-source` 会拿到 message 对象而炸；改走

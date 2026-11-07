@@ -316,16 +316,21 @@ appended.  Every other member is guarded by LOCK."))
 
 (defun make-local-pty-session (terminal config)
   "A session over an already-spawned TERMINAL, running CONFIG's bounds."
-  (make-instance 'local-pty-session
-                 :terminal terminal
-                 :config config
-                 :pid (subprocess-terminal-pid terminal)
-                 :sanitizer (make-sanitizer (getf config :max-read-bytes))
-                 :protocol (make-protocol-responder :cols (getf config :cols)
-                                                    :rows (getf config :rows))
-                 :scrollback (make-bounded-text-buffer
-                              :max-bytes (getf config :scrollback-max-bytes)
-                              :max-lines (getf config :scrollback-lines))))
+  (let ((config (make-terminal-bash-config config)))
+    (make-instance 'local-pty-session
+                   :terminal terminal
+                   :config config
+                   :pid (subprocess-terminal-pid terminal)
+                   :sanitizer
+                   (make-sanitizer (terminal-bash-config-max-read-bytes config))
+                   :protocol
+                   (make-protocol-responder
+                    :cols (terminal-bash-config-cols config)
+                    :rows (terminal-bash-config-rows config))
+                   :scrollback
+                   (make-bounded-text-buffer
+                    :max-bytes (terminal-bash-config-scrollback-max-bytes config)
+                    :max-lines (terminal-bash-config-scrollback-lines config)))))
 
 (defmethod terminal-backend-session-motd ((session local-pty-session))
   "The bounded startup output captured before publication.
@@ -566,7 +571,7 @@ not what the caller should be told, and the original's `??=' says the same."
     ;; The reader owns the tail of the output; an exit is only the send's outcome
     ;; once the output that preceded it has been appended.
     (let ((deadline (+ (pty-session-now-ms)
-                       (getf (pty-session-config session) :dispose-grace-ms))))
+                       (terminal-bash-config-dispose-grace-ms (pty-session-config session)))))
       (loop until (or (%with-lock (session) (pty-session-output-ended session))
                       (> (pty-session-now-ms) deadline))
             do (sleep 0.005)))
@@ -606,8 +611,7 @@ not what the caller should be told, and the original's `??=' says the same."
                                       :started-at (pty-session-now-ms)
                                       :output-buffer
                                       (make-bounded-text-buffer
-                                       :max-bytes (getf (pty-session-config session)
-                                                        :max-read-bytes)))))
+                                       :max-bytes (terminal-bash-config-max-read-bytes (pty-session-config session))))))
         (setf (pty-session-active session) operation)
         (%reset-readiness-evidence session)
         (eikonal.harness.threads:make-thread (lambda () (pty-session-run-send session operation request))
@@ -730,8 +734,8 @@ one, and the loop resumes as soon as the interrupt clears."
 (defun %session-poll-loop (session operation request)
   "Poll SESSION's readiness until the send settles, times out, or loses its slot."
   (let* ((config (pty-session-config session))
-         (interval (getf config :poll-interval-ms))
-         (deadline (+ (operation-started-at operation) (getf config :timeout-ms)))
+         (interval (terminal-bash-config-poll-interval-ms config))
+         (deadline (+ (operation-started-at operation) (terminal-bash-config-timeout-ms config)))
          (signal (terminal-send-request-signal request)))
     (loop
       ;; The caller's own cancellation, observed where the original's abort
@@ -817,7 +821,7 @@ remains the bound on waiting for the shell to regain the foreground."
                         (not (bounded-text-buffer-empty-p
                               (pty-session-scrollback session))))))
         (when (and prompt-seen prompt-text-seen
-                   (>= idle-ms (getf config :poll-interval-ms))
+                   (>= idle-ms (terminal-bash-config-poll-interval-ms config))
                    (eql (getf foreground :process-group-id) shell-pgid))
           (pty-session-settle-active session :stdin-read)
           (return-from pty-session-poll-step nil))
@@ -828,12 +832,12 @@ remains the bound on waiting for the shell to regain the foreground."
                              operation
                              (getf foreground :process-group-id)
                              (getf foreground :input-waiting)))))
-          (when (and (>= elapsed (getf config :exact-probe-after-ms)) accepts)
+          (when (and (>= elapsed (terminal-bash-config-exact-probe-after-ms config)) accepts)
             (pty-session-settle-active session :stdin-read)
             (return-from pty-session-poll-step nil)))
-        (let ((handoff (if prompt-seen (getf config :handoff-grace-ms) 0)))
+        (let ((handoff (if prompt-seen (terminal-bash-config-handoff-grace-ms config) 0)))
           (when (and startup-has-output
-                     (>= idle-ms (+ (getf config :idle-silence-ms) handoff)))
+                     (>= idle-ms (+ (terminal-bash-config-idle-silence-ms config) handoff)))
             (pty-session-settle-active session :inferred-idle)))))
     nil))
 
@@ -999,7 +1003,7 @@ page is bounded in UTF-8 octets by the one-read cap."
                  (start (max 0 (- end count)))
                  (requested (%join-lines (subseq lines start end))))
             (multiple-value-bind (bounded bounded-truncated)
-                (utf8-tail requested (getf config :max-read-bytes))
+                (utf8-tail requested (terminal-bash-config-max-read-bytes config))
               (let ((returned-lines (if (zerop (length bounded))
                                         0
                                         (length (%split-lines bounded)))))

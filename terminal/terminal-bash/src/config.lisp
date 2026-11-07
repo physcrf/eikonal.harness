@@ -56,35 +56,38 @@ straight into it.")
     :timeout-ms :dispose-grace-ms)
   "Every resolved field the positive-safe-integer rule covers, in schema order.")
 
-(defparameter +config-schema+
-  (schemastery:schema-object
-   (list :backend-type (schemastery:schema-default (schemastery:schema-string)
-                                                   "shell")
-         :shell-dialect (schemastery:schema-default
-                         (schemastery:schema-const +bash-dialect+)
-                         +bash-dialect+)
-         ;; No default, so an omitted shell specification stays omitted and the
-         ;; dialect's own default wins.  A NIL default would instead fail every
-         ;; config that omits it, because NIL is not a string.
-         :shell-path (schemastery:schema-string)
-         :shell-args (schemastery:schema-array (schemastery:schema-string))
-         :rows (schemastery:schema-default (schemastery:schema-number) 40)
-         :cols (schemastery:schema-default (schemastery:schema-number) 160)
-         :scrollback-lines (schemastery:schema-default (schemastery:schema-number) 10000)
-         :scrollback-max-bytes (schemastery:schema-default
-                                (schemastery:schema-number) 4194304)
-         :max-read-bytes (schemastery:schema-default (schemastery:schema-number) 262144)
-         :poll-interval-ms (schemastery:schema-default (schemastery:schema-number) 50)
-         :exact-probe-after-ms (schemastery:schema-default (schemastery:schema-number) 150)
-         :idle-silence-ms (schemastery:schema-default (schemastery:schema-number) 3000)
-         :handoff-grace-ms (schemastery:schema-default (schemastery:schema-number) 500)
-         :timeout-ms (schemastery:schema-default (schemastery:schema-number) 30000)
-         :dispose-grace-ms (schemastery:schema-default (schemastery:schema-number) 3000)))
-  "The plugin's configuration shape.
+(defconfig terminal-bash-config
+    (:documentation
+     "The local PTY backend's resolved configuration, as an object.
+
+The plugin's CONFIG slot and RESOLVE-CONFIG both speak the wire plist; this view
+is what the backend, its sessions, and the bounds check read, so a field is named
+rather than looked up by keyword."
+     :schema +config-schema+
+     :schema-documentation
+     "The plugin's configuration shape.
 
 Every numeric default is the original's.  `:SHELL-PATH' and `:SHELL-ARGS' have no
 schema default because the dialect decides them, and `:BACKEND-TYPE' is the
 registry type a spawn request selects.")
+  (backend-type :type :string :schema-default "shell")
+  (shell-dialect
+   :schema (schemastery:schema-default
+            (schemastery:schema-const +bash-dialect+)
+            +bash-dialect+))
+  (shell-path :type :string)
+  (shell-args :schema (schemastery:schema-array (schemastery:schema-string)))
+  (rows :type :number :schema-default 40)
+  (cols :type :number :schema-default 160)
+  (scrollback-lines :type :number :schema-default 10000)
+  (scrollback-max-bytes :type :number :schema-default 4194304)
+  (max-read-bytes :type :number :schema-default 262144)
+  (poll-interval-ms :type :number :schema-default 50)
+  (exact-probe-after-ms :type :number :schema-default 150)
+  (idle-silence-ms :type :number :schema-default 3000)
+  (handoff-grace-ms :type :number :schema-default 500)
+  (timeout-ms :type :number :schema-default 30000)
+  (dispose-grace-ms :type :number :schema-default 3000))
 
 (defun safe-integer-p (value)
   "Whether VALUE is an integer a double-float could carry without loss.
@@ -111,46 +114,54 @@ default when its key is absent, so emptiness — not just absence — means `dia
 default', exactly as the original's comment says of the materialized `[]'.
 
 Answers a fresh plist in schema order, whose `:SHELL-PATH' is a string and whose
-`:SHELL-ARGS' is a vector of strings."
-  (let* ((path (getf config :shell-path))
-         (args (getf config :shell-args))
+`:SHELL-ARGS' is a vector of strings.  Consumers that read fields repeatedly wrap
+it with MAKE-TERMINAL-BASH-CONFIG."
+  (let* ((view (make-terminal-bash-config config))
+         (path (terminal-bash-config-shell-path view))
+         (args (terminal-bash-config-shell-args view))
          (explicit-path (and (stringp path) (plusp (length path))))
          (explicit-args (and (vectorp args) (plusp (length args)))))
-    (list :backend-type (getf config :backend-type)
-          :shell-dialect (getf config :shell-dialect)
+    (list :backend-type (terminal-bash-config-backend-type view)
+          :shell-dialect (terminal-bash-config-shell-dialect view)
           :shell-path (if explicit-path path +default-bash-shell+)
           :shell-args (if explicit-args args +default-bash-args+)
-          :rows (getf config :rows)
-          :cols (getf config :cols)
-          :scrollback-lines (getf config :scrollback-lines)
-          :scrollback-max-bytes (getf config :scrollback-max-bytes)
-          :max-read-bytes (getf config :max-read-bytes)
-          :poll-interval-ms (getf config :poll-interval-ms)
-          :exact-probe-after-ms (getf config :exact-probe-after-ms)
-          :idle-silence-ms (getf config :idle-silence-ms)
-          :handoff-grace-ms (getf config :handoff-grace-ms)
-          :timeout-ms (getf config :timeout-ms)
-          :dispose-grace-ms (getf config :dispose-grace-ms))))
+          :rows (terminal-bash-config-rows view)
+          :cols (terminal-bash-config-cols view)
+          :scrollback-lines (terminal-bash-config-scrollback-lines view)
+          :scrollback-max-bytes (terminal-bash-config-scrollback-max-bytes view)
+          :max-read-bytes (terminal-bash-config-max-read-bytes view)
+          :poll-interval-ms (terminal-bash-config-poll-interval-ms view)
+          :exact-probe-after-ms (terminal-bash-config-exact-probe-after-ms view)
+          :idle-silence-ms (terminal-bash-config-idle-silence-ms view)
+          :handoff-grace-ms (terminal-bash-config-handoff-grace-ms view)
+          :timeout-ms (terminal-bash-config-timeout-ms view)
+          :dispose-grace-ms (terminal-bash-config-dispose-grace-ms view))))
 
 (defun validate-config (config)
-  "Assert every effective bound of the resolved CONFIG, and answer CONFIG.
+  "Assert every effective bound of the resolved CONFIG, and answer the view.
 
 The plugin's `apply' runs this over RESOLVE-CONFIG's answer, so the shell
 specification is always present and always a string.  Signals
 EMPTY-BACKEND-TYPE-ERROR, EMPTY-SHELL-PATH-ERROR, INVALID-CONFIG-NUMBER-ERROR,
 READ-CAP-EXCEEDS-RETENTION-ERROR, or HANDOFF-GRACE-BELOW-POLL-ERROR."
-  (unless (and (stringp (getf config :backend-type))
-               (plusp (length (getf config :backend-type))))
-    (error 'empty-backend-type-error))
-  (unless (and (stringp (getf config :shell-path))
-               (plusp (length (getf config :shell-path))))
-    (error 'empty-shell-path-error))
-  (dolist (name +numeric-config-fields+)
-    (let ((value (getf config name)))
-      (unless (and (safe-integer-p value) (plusp value))
-        (error 'invalid-config-number-error :name name))))
-  (when (> (getf config :max-read-bytes) (getf config :scrollback-max-bytes))
-    (error 'read-cap-exceeds-retention-error))
-  (when (< (getf config :handoff-grace-ms) (getf config :poll-interval-ms))
-    (error 'handoff-grace-below-poll-error))
-  config)
+  (let ((config (make-terminal-bash-config config)))
+    (unless (and (stringp (terminal-bash-config-backend-type config))
+                 (plusp (length (terminal-bash-config-backend-type config))))
+      (error 'empty-backend-type-error))
+    (unless (and (stringp (terminal-bash-config-shell-path config))
+                 (plusp (length (terminal-bash-config-shell-path config))))
+      (error 'empty-shell-path-error))
+    (dolist (name +numeric-config-fields+)
+      (let ((value (slot-value
+                    config
+                    (intern (symbol-name name)
+                            (symbol-package 'terminal-bash-config)))))
+        (unless (and (safe-integer-p value) (plusp value))
+          (error 'invalid-config-number-error :name name))))
+    (when (> (terminal-bash-config-max-read-bytes config)
+             (terminal-bash-config-scrollback-max-bytes config))
+      (error 'read-cap-exceeds-retention-error))
+    (when (< (terminal-bash-config-handoff-grace-ms config)
+             (terminal-bash-config-poll-interval-ms config))
+      (error 'handoff-grace-below-poll-error))
+    config))

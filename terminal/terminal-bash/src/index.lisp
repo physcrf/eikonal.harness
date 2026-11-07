@@ -159,10 +159,10 @@ is signalled in that case."
 Answers the configured shell verbatim under `:DANGER-FULL-ACCESS', and the
 sandbox's wrapped argv under every other mode — failing closed rather than
 spawning unconfined when the execution world has no `sandbox' provider."
-  (let* ((config (backend-config backend))
+  (let* ((config (make-terminal-bash-config (backend-config backend)))
          (argv (concatenate 'vector
-                            (vector (getf config :shell-path))
-                            (getf config :shell-args))))
+                            (vector (terminal-bash-config-shell-path config))
+                            (terminal-bash-config-shell-args config))))
     (when (eq (getf policy :mode) :danger-full-access)
       (return-from spawn-argv argv))
     (let ((sandbox (cordis:context-get (backend-ctx backend) +sandbox-service-name+)))
@@ -232,17 +232,17 @@ stand-in, which is how the original's constructor argument is spelled here."))
         (%throw-if-aborted signal)
         (when (or (null argv) (zerop (length argv)) (null (aref argv 0)))
           (error 'pty-empty-argv-error))
-        (let* ((config (backend-config backend))
+        (let* ((config (make-terminal-bash-config (backend-config backend)))
                (terminal (backend-spawn-terminal
                           backend
                           (list :argv argv
                                 :cwd (or (terminal-backend-spawn-spec-cwd spec)
                                          (getf policy :workspace-root))
                                 :env (child-environment spec)
-                                :rows (getf config :rows)
-                                :cols (getf config :cols)
+                                :rows (terminal-bash-config-rows config)
+                                :cols (terminal-bash-config-cols config)
                                 :terminal-type +terminal-type+
-                                :grace-ms (getf config :dispose-grace-ms)
+                                :grace-ms (terminal-bash-config-dispose-grace-ms config)
                                 :signal signal)))
                (session nil))
           (handler-case
@@ -261,10 +261,11 @@ stand-in, which is how the original's constructor argument is spelled here."))
 
 (defun make-bash-terminal-backend (ctx config)
   "One backend over CONFIG, resolving services through CTX."
-  (make-instance 'bash-terminal-backend
-                 :type (getf config :backend-type)
-                 :ctx ctx
-                 :config config))
+  (let ((config (make-terminal-bash-config config)))
+    (make-instance 'bash-terminal-backend
+                   :type (terminal-bash-config-backend-type config)
+                   :ctx ctx
+                   :config config)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The plugin

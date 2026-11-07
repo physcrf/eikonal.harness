@@ -41,7 +41,8 @@ cursor itself, which is recorded in PROTOCOL.LISP and LOG.MD's §六."
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"
                "eikonal.harness.util.timeout"
-               "eikonal.harness.util.threads")
+               "eikonal.harness.util.threads"
+               "eikonal.harness.settings.settings")
   :serial t
   :components ((:module "src"
                 :serial t
