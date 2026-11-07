@@ -38,12 +38,7 @@ Like the main umbrella this file carries names only, and no `/tests' system."
                ;; process entry points
                "eikonal.harness.apps.cli"
                ;; boot, profiles, and drivers
-               "eikonal.harness.boot.cmdline"
-               "eikonal.harness.boot.config-editor"
-               "eikonal.harness.boot.hmr"
                "eikonal.harness.boot.minimal-driver"
-               "eikonal.harness.boot.plugin-compatibility"
-               "eikonal.harness.boot.plugin-manager"
                ;; deliverables
                "eikonal.harness.deliverables.workspace-changes"
                ;; experimental
@@ -57,8 +52,6 @@ Like the main umbrella this file carries names only, and no `/tests' system."
                ;; session search and export
                "eikonal.harness.session-query.session-query"
                "eikonal.harness.session-query.session-query-sqlite"
-               ;; utilities (port-owned)
-               "eikonal.harness.util.plugin-market-index"
                ;; workspace services
                "eikonal.harness.workspace.workspace"
                ))

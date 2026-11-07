@@ -7,12 +7,12 @@
 
 | 类别 | 数量 |
 |---|---|
-| system | 207 |
+| system | 200 |
 | plugin | 51 |
 | service | 57 |
-| library | 97 |
+| library | 90 |
 | umbrella | 2 |
-| test system | 204 |
+| test system | 197 |
 
 ## 实现清单
 
@@ -33,13 +33,8 @@
 | `eikonal.harness.attachment.attachment` | service | `attachment/attachment/eikonal.harness.attachment.attachment.asd` | — | attachment-store |
 | `eikonal.harness.attachment.attachment-local` | service | `attachment/attachment-local/eikonal.harness.attachment.attachment-local.asd` | — | local-attachment-store |
 | `eikonal.harness.boot.app-boot` | library | `boot/app-boot/eikonal.harness.boot.app-boot.asd` | — | — |
-| `eikonal.harness.boot.cmdline` | library | `boot/cmdline/eikonal.harness.boot.cmdline.asd` | — | — |
-| `eikonal.harness.boot.config-editor` | library | `boot/config-editor/eikonal.harness.boot.config-editor.asd` | — | — |
-| `eikonal.harness.boot.hmr` | library | `boot/hmr/eikonal.harness.boot.hmr.asd` | — | — |
 | `eikonal.harness.boot.minimal` | library | `boot/minimal/eikonal.harness.boot.minimal.asd` | — | — |
 | `eikonal.harness.boot.minimal-driver` | library | `boot/minimal-driver/eikonal.harness.boot.minimal-driver.asd` | — | — |
-| `eikonal.harness.boot.plugin-compatibility` | library | `boot/plugin-compatibility/eikonal.harness.boot.plugin-compatibility.asd` | — | — |
-| `eikonal.harness.boot.plugin-manager` | library | `boot/plugin-manager/eikonal.harness.boot.plugin-manager.asd` | — | — |
 | `eikonal.harness.boot.standard-driver` | library | `boot/standard-driver/eikonal.harness.boot.standard-driver.asd` | — | — |
 | `eikonal.harness.boot.turn` | library | `boot/turn/eikonal.harness.boot.turn.asd` | — | — |
 | `eikonal.harness.compaction.command-compact` | plugin | `compaction/command-compact/eikonal.harness.compaction.command-compact.asd` | command-compact | — |
@@ -208,8 +203,6 @@
 | `eikonal.harness.util.lazy-require` | library | `util/lazy-require/eikonal.harness.util.lazy-require.asd` | — | — |
 | `eikonal.harness.util.official-bundles` | library | `util/official-bundles/eikonal.harness.util.official-bundles.asd` | — | — |
 | `eikonal.harness.util.output-retention` | library | `util/output-retention/eikonal.harness.util.output-retention.asd` | — | — |
-| `eikonal.harness.util.plugin-detail` | library | `util/plugin-detail/eikonal.harness.util.plugin-detail.asd` | — | — |
-| `eikonal.harness.util.plugin-market-index` | library | `util/plugin-market-index/eikonal.harness.util.plugin-market-index.asd` | — | — |
 | `eikonal.harness.util.test-support` | library | `util/test-support/eikonal.harness.util.test-support.asd` | — | — |
 | `eikonal.harness.util.threads` | library | `util/threads/eikonal.harness.util.threads.asd` | — | — |
 | `eikonal.harness.util.time` | library | `util/time/eikonal.harness.util.time.asd` | — | — |

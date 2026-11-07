@@ -46,14 +46,8 @@ HOST_SYSTEMS = {
     "eikonal.harness.api.remote-access",
     # process entry points
     "eikonal.harness.apps.cli",
-    "eikonal.harness.boot.cmdline",
     "eikonal.harness.boot.minimal-driver",
     # web-UI plugin and configuration surface
-    "eikonal.harness.boot.config-editor",
-    "eikonal.harness.boot.hmr",
-    "eikonal.harness.boot.plugin-compatibility",
-    "eikonal.harness.boot.plugin-manager",
-    "eikonal.harness.util.plugin-market-index",
     # desktop integration
     "eikonal.harness.host.open-in-app",
     # client preferences and speech input
