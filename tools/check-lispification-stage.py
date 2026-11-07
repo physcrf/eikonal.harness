@@ -8,7 +8,8 @@ the cheap, durable ones together so a later refactor cannot silently reopen them
 - the lifecycle plugin classes still exist and the plugin-system checker passes;
 - the slice-3 production boundary has no ``(getf message ...)`` in the llm,
   agent-loop, or agent trees (typed messages are the seam);
-- the plist-boundary ratchet passes.
+- the plist-boundary ratchet passes;
+- the slice-6 error-code audit passes (no harness.error subclass without a code).
 
 Exit codes: 0 all invariants hold; 1 one or more failed.
 """
@@ -71,10 +72,11 @@ def main() -> int:
         if parity.returncode != 0:
             failures.append(f"check-capability-parity.py failed:\n{parity.stdout}{parity.stderr}")
 
-    for script in ("tools/check-plugin-systems.py", "tools/check-plist-boundary.py"):
-        proc = subprocess.run([sys.executable, str(ROOT / script), "--strict"]
-                              if script.endswith("check-plugin-systems.py")
-                              else [sys.executable, str(ROOT / script)],
+    checks = (("tools/check-plugin-systems.py", ["--strict"]),
+              ("tools/check-plist-boundary.py", []),
+              ("tools/check-error-codes.py", ["--strict"]))
+    for script, extra in checks:
+        proc = subprocess.run([sys.executable, str(ROOT / script), *extra],
                               cwd=ROOT, capture_output=True, text=True)
         if proc.returncode != 0:
             failures.append(f"{script} failed:\n{proc.stdout}{proc.stderr}")

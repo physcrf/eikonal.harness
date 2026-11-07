@@ -35,7 +35,8 @@
 
 ## 3. 分步
 
-- **C0 错误审计**——已完成（2026-11-07）：`tools/check-error-codes.py` 扫
+- **C0 错误审计**——已完成（2026-11-07），并已接进
+  `tools/check-lispification-stage.py`（`--strict`）：`tools/check-error-codes.py` 扫
   `define-condition ... (harness.error)` 的 `:code` / `:no-outcome`、构造器里的
   `:code`、以及子类继承的基类；首轮 17 个“缺 code”全部是抽象基类或由
   `make-*` 构造器供 code，分类后为 0。裸 `(error "…")` 从 5 降到 2，剩下的两处是
