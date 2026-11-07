@@ -10,7 +10,8 @@ the cheap, durable ones together so a later refactor cannot silently reopen them
   agent-loop, or agent trees (typed messages are the seam);
 - the plist-boundary ratchet passes;
 - the slice-6 error-code audit passes (no harness.error subclass without a code);
-- the slice-6 restart vocabulary matches condition-outcome.md §5.
+- the slice-6 restart vocabulary matches condition-outcome.md §5;
+- no config consumer reads a settings descriptor's schema object.
 
 Exit codes: 0 all invariants hold; 1 one or more failed.
 """
@@ -76,7 +77,8 @@ def main() -> int:
     checks = (("tools/check-plugin-systems.py", ["--strict"]),
               ("tools/check-plist-boundary.py", []),
               ("tools/check-error-codes.py", ["--strict"]),
-              ("tools/check-restarts.py", []))
+              ("tools/check-restarts.py", []),
+              ("tools/check-config-boundary.py", []))
     for script, extra in checks:
         proc = subprocess.run([sys.executable, str(ROOT / script), *extra],
                               cwd=ROOT, capture_output=True, text=True)

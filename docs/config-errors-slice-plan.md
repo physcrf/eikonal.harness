@@ -1,11 +1,17 @@
 # 切片 6（config / errors）：配置对象与错误投影
 
-> 状态：2026-11-07 建立，未开工。对应
+> 状态：2026-11-07 建立，**2026-11-07 收口**。对应
 > [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 6；
 > 数值出口见 [`plist-boundary.md`](plist-boundary.md) §5，错误三层的规则见
 > [`condition-outcome.md`](condition-outcome.md)。
 > 前置：切片 1–4 的 message/tool/event 对象化已经落地；本片只动
 > `settings/`、`schemastery/` 与 `harness.error` 的投影。
+>
+> 收口证据：C0–C3、C1.5、C1.6 全部落地；出口由 4 个守卫
+> （`check-error-codes.py`、`check-restarts.py`、`check-plist-boundary.py`、
+> `check-config-boundary.py`）与 settings / schemastery / core.tools 套件锁定。
+> 不在本片内的两项：由类生成 schemastery schema（`defconfig` 只生成视图与
+> 构造器）、`driver-config` / `minimal-config` 仍是 defstruct。
 
 ## 0. 一句话
 
@@ -154,9 +160,9 @@
 - 「内部无 schema 对象」的操作口径（2026-11-07）：配置消费者不读
   `settings-descriptor-schema`，也不把 schema 当配置值；schema 对象只允许留在
   `settings` / `schemastery` 的校验与文档边界（§6 已声明不改 schema 语言）。
-  复核：`rg -l 'settings-descriptor-schema' --glob '!**/tests/**'` 在生产代码里
-  0 命中（只有 `shell/bash-local/tests` 读 descriptor 的 ns）；C2 的消费者都持有
-  typed view，现由 `defconfig` 生成 6 个。
+  复核：`tools/check-config-boundary.py` 扫生产代码，`settings` / `schemastery`
+  之外 0 命中（只有 `shell/bash-local/tests` 读 descriptor 的 ns）；C2 的消费者
+  都持有 typed view，现由 `defconfig` 生成 6 个。
 - restart 条目 ≥ 5，且与 `condition-outcome.md` §5 的表一致
   （`tools/check-restarts.py`，已进阶段守卫）；当前 2 个 `restart-case` /
   5 条 restart。
