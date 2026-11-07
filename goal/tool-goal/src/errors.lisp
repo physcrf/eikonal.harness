@@ -31,21 +31,15 @@
 ;;; The domain refusals
 ;;; ---------------------------------------------------------------------------
 
-(define-condition goal-tool-error (harness.error)
-  ()
-  (:default-initargs :message nil)
-  (:documentation
-   "Base for every refusal the model-facing goal tools reach a caller with.
+(define-harness-error goal-tool-error (harness.error)
+    (:abstract t
+     :documentation
+     "Base for every refusal the model-facing goal tools reach a caller with.
 
 CODE, inherited from HARNESS.ERROR, is the stable machine-readable tag
 (`GOAL_TOOL_AGENT_REQUIRED', `GOAL_TOOL_INVALID_UPDATE', …).  MESSAGE defaults to
 NIL so a class that names the refusal through its code alone reports the code; the
-throw sites always supply one.")
-  (:report (lambda (condition stream)
-             (let ((message (harness.error.message condition)))
-               (if message
-                   (write-string message stream)
-                   (write-string (harness.error.code condition) stream))))))
+throw sites always supply one."))
 
 (defun goal-tool-error-code (condition)
   "CONDITION's stable machine-readable code.
@@ -61,51 +55,44 @@ Upstream's `reject' defaults its code to GOAL_TOOL_AUTHORITY_REQUIRED, which is
 the class defaulted to here."
   (error class :message message))
 
-(define-condition goal-tool-agent-required-error (goal-tool-error)
-  ()
-  (:default-initargs :code "GOAL_TOOL_AGENT_REQUIRED")
-  (:documentation
-   "The execution carried no agent, so there is no session whose goal could be
+(define-harness-error goal-tool-agent-required-error (goal-tool-error)
+    (:code "GOAL_TOOL_AGENT_REQUIRED"
+     :documentation
+     "The execution carried no agent, so there is no session whose goal could be
 read or changed."))
 
-(define-condition goal-tool-driver-required-error (goal-tool-error)
-  ()
-  (:default-initargs :code "GOAL_TOOL_DRIVER_REQUIRED")
-  (:documentation
-   "The calling agent is not the exact live registry instance inside its active
+(define-harness-error goal-tool-driver-required-error (goal-tool-error)
+    (:code "GOAL_TOOL_DRIVER_REQUIRED"
+     :documentation
+     "The calling agent is not the exact live registry instance inside its active
 driver, or the session has no open model turn, so no authority cut exists."))
 
-(define-condition goal-tool-authority-required-error (goal-tool-error)
-  ()
-  (:default-initargs :code "GOAL_TOOL_AUTHORITY_REQUIRED")
-  (:documentation
-   "The operation needs a direct human turn on a top-level agent, or the exact
+(define-harness-error goal-tool-authority-required-error (goal-tool-error)
+    (:code "GOAL_TOOL_AUTHORITY_REQUIRED"
+     :documentation
+     "The operation needs a direct human turn on a top-level agent, or the exact
 admitted goal round, and neither was present."))
 
-(define-condition goal-tool-invalid-update-error (goal-tool-error)
-  ()
-  (:default-initargs :code "GOAL_TOOL_INVALID_UPDATE")
-  (:documentation
-   "The compare-and-set ref is malformed, or an argument was supplied that the
+(define-harness-error goal-tool-invalid-update-error (goal-tool-error)
+    (:code "GOAL_TOOL_INVALID_UPDATE"
+     :documentation
+     "The compare-and-set ref is malformed, or an argument was supplied that the
 selected action does not admit."))
 
-(define-condition goal-tool-resume-paused-error (goal-tool-error)
-  ()
-  (:default-initargs :code "GOAL_TOOL_RESUME_PAUSED")
-  (:documentation
-   "The model asked to resume a goal the user paused, which only the user may
+(define-harness-error goal-tool-resume-paused-error (goal-tool-error)
+    (:code "GOAL_TOOL_RESUME_PAUSED"
+     :documentation
+     "The model asked to resume a goal the user paused, which only the user may
 undo."))
 
-(define-condition goal-tool-block-threshold-error (goal-tool-error)
-  ()
-  (:default-initargs :code "GOAL_TOOL_BLOCK_THRESHOLD")
-  (:documentation
-   "The model reported `blocked' before the configured minimum number of
+(define-harness-error goal-tool-block-threshold-error (goal-tool-error)
+    (:code "GOAL_TOOL_BLOCK_THRESHOLD"
+     :documentation
+     "The model reported `blocked' before the configured minimum number of
 consecutive goal rounds had elapsed."))
 
-(define-condition goal-tool-config-error (goal-tool-error)
-  ()
-  (:default-initargs :code "GOAL_TOOL_CONFIG_ERROR")
-  (:documentation
-   "The deployment's blocked threshold is not a positive safe integer, so the
+(define-harness-error goal-tool-config-error (goal-tool-error)
+    (:code "GOAL_TOOL_CONFIG_ERROR"
+     :documentation
+     "The deployment's blocked threshold is not a positive safe integer, so the
 policy has no lower bound the model can be held to."))

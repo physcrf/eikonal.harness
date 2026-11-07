@@ -22,6 +22,7 @@
 (defpackage #:eikonal.harness.deliverables.tool-present
   (:use #:cl)
   (:import-from #:eikonal.harness.llm.llm
+                #:define-harness-error
                 #:harness.error
                 #:harness.error.code
                 #:harness.error.message)

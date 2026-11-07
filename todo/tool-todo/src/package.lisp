@@ -20,6 +20,7 @@
 (defpackage #:eikonal.harness.todo.tool-todo
   (:use #:cl)
   (:import-from #:eikonal.harness.llm.llm
+                #:define-harness-error
                 #:harness.error
                 #:harness.error.code
                 #:harness.error.message)

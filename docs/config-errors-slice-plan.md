@@ -90,9 +90,12 @@
   `llm/` 棘轮不涨）。宏要求每个具体类给出 `:code`，或显式 `:abstract t` /
   `:no-outcome t`，否则在宏展开期报错；缺省 report 统一成
   message → code 的回退，家族不必再各写一份。试点迁移 `goal/goal` 的 9 个
-  具体类 + 基类与 `jobs/tool-jobs` 的 2 个类；`check-error-codes.py` 已能读
+  具体类 + 基类与 `jobs/tool-jobs` 的 2 个类，随后迁移 `web/tool-web`（2）、
+  `todo/tool-todo`（2）、`deliverables/tool-present`（3）与
+  `goal/tool-goal`（7）四族；`check-error-codes.py` 已能读
   `define-harness-error` 形式。goal 套件新增一条遍历 `goal-error` 子类的
-  运行时断言（每个类都注册、code 为 SCREAMING_SNAKE），goal 233 checks 0/0。
+  运行时断言（每个类都注册、code 为 SCREAMING_SNAKE），goal 233 checks 0/0；
+  四族套件 236 / 61 / 43 / 184 checks 全绿。
 - **切片 3 余账**（2026-11-07）：typed message 落地后，goal 的
   `apply-goal-projection` 与 `apply-goal-event` 还在对事件 data 用 `getf` 读
   `:source`，`goal-source` 会拿到 message 对象而炸；改走

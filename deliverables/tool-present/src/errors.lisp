@@ -33,20 +33,14 @@
 ;;; The base refusal
 ;;; ---------------------------------------------------------------------------
 
-(define-condition tool-present-error (harness.error)
-  ()
-  (:default-initargs :message nil)
-  (:documentation
-   "Base for every refusal the present tool reaches a caller with.
+(define-harness-error tool-present-error (harness.error)
+    (:abstract t
+     :documentation
+     "Base for every refusal the present tool reaches a caller with.
 
 CODE, inherited from HARNESS.ERROR, is the stable machine-readable tag;
 MESSAGE defaults to NIL so a class that names the refusal through its code alone
-still reports the code.  The throw sites always supply a message.")
-  (:report (lambda (condition stream)
-             (let ((message (harness.error.message condition)))
-               (if message
-                   (write-string message stream)
-                   (write-string (harness.error.code condition) stream))))))
+still reports the code.  The throw sites always supply a message."))
 
 (defun tool-present-error-code (condition)
   "CONDITION's stable machine-readable code, through the harness base's reader."
@@ -56,34 +50,32 @@ still reports the code.  The throw sites always supply a message.")
 ;;; The refusals
 ;;; ---------------------------------------------------------------------------
 
-(define-condition tool-present-config-error (tool-present-error)
-  ()
-  (:default-initargs :code "TOOL_PRESENT_CONFIG_ERROR")
-  (:documentation
-   "The deployment's `maxFiles' is not a positive integer.
+(define-harness-error tool-present-config-error (tool-present-error)
+    (:code "TOOL_PRESENT_CONFIG_ERROR"
+     :documentation
+     "The deployment's `maxFiles' is not a positive integer.
 
 The message is upstream's `present requires a positive integer maxFiles',
 supplied at the one construction site."))
 
-(define-condition tool-present-invalid-argument-error (tool-present-error)
-  ()
-  (:default-initargs :code "INVALID_ARGS")
-  (:documentation
-   "A `present' call the argument schema cannot refuse: a call with no agent, no
+(define-harness-error tool-present-invalid-argument-error (tool-present-error)
+    (:code "INVALID_ARGS"
+     :documentation
+     "A `present' call the argument schema cannot refuse: a call with no agent, no
 open turn, no workspace, an empty or oversized file list, a blank path, or a
 path that is not a regular file.
 
 The message is upstream's sentence, supplied at each construction site."))
 
-(define-condition tool-present-aborted-error (tool-present-error)
-  ((reason :initarg :reason :reader tool-present-aborted-error-reason))
-  (:default-initargs :code "TOOL_PRESENT_ABORTED")
-  (:documentation
-   "The caller's signal was already aborted before the delivery was recorded.
+(define-harness-error tool-present-aborted-error (tool-present-error)
+    (:code "TOOL_PRESENT_ABORTED"
+     :documentation
+     "The caller's signal was already aborted before the delivery was recorded.
 
 REASON is the signal's reason rendered to a string; a condition reason is
 re-signalled whole before this class is reached, so the slot is always a string
 and the report prints it as the original's `throwIfAborted' would have thrown
-the reason itself.")
-  (:report (lambda (condition stream)
-             (write-string (tool-present-aborted-error-reason condition) stream))))
+the reason itself."
+     :report (lambda (condition stream)
+               (write-string (tool-present-aborted-error-reason condition) stream)))
+  (reason :initarg :reason :reader tool-present-aborted-error-reason))

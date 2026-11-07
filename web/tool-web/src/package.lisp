@@ -20,6 +20,7 @@
 (defpackage #:eikonal.harness.web.tool-web
   (:use #:cl)
   (:import-from #:eikonal.harness.llm.llm
+                #:define-harness-error
                 #:harness.error
                 #:harness.error.code
                 #:harness.error.message)

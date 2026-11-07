@@ -26,20 +26,14 @@
 ;;; The base refusal
 ;;; ---------------------------------------------------------------------------
 
-(define-condition tool-web-error (harness.error)
-  ()
-  (:default-initargs :message nil)
-  (:documentation
-   "Base for every refusal the model-facing web tools reach a caller with.
+(define-harness-error tool-web-error (harness.error)
+    (:abstract t
+     :documentation
+     "Base for every refusal the model-facing web tools reach a caller with.
 
 CODE, inherited from HARNESS.ERROR, is the stable machine-readable tag;
 MESSAGE defaults to NIL so a class that names the refusal through its code alone
-still reports the code.  The throw sites always supply a message.")
-  (:report (lambda (condition stream)
-             (let ((message (harness.error.message condition)))
-               (if message
-                   (write-string message stream)
-                   (write-string (harness.error.code condition) stream))))))
+still reports the code.  The throw sites always supply a message."))
 
 (defun tool-web-error-code (condition)
   "CONDITION's stable machine-readable code, through the harness base's reader."
@@ -49,19 +43,17 @@ still reports the code.  The throw sites always supply a message.")
 ;;; The two refusals
 ;;; ---------------------------------------------------------------------------
 
-(define-condition tool-web-config-error (tool-web-error)
-  ()
-  (:default-initargs :code "TOOL_WEB_CONFIG_ERROR")
-  (:documentation
-   "A deployment configuration field that is not a positive integer.
+(define-harness-error tool-web-config-error (tool-web-error)
+    (:code "TOOL_WEB_CONFIG_ERROR"
+     :documentation
+     "A deployment configuration field that is not a positive integer.
 
 The message names the field in upstream's camelCase spelling, so a reader of the
 original's message reads the same one here."))
 
-(define-condition tool-web-invalid-argument-error (tool-web-error)
-  ()
-  (:default-initargs :code "INVALID_ARGS")
-  (:documentation
-   "A value constraint the argument schema cannot express: a `web_search' query
+(define-harness-error tool-web-invalid-argument-error (tool-web-error)
+    (:code "INVALID_ARGS"
+     :documentation
+     "A value constraint the argument schema cannot express: a `web_search' query
 list that is empty, over the deployment's bound, or carries a blank entry, or a
 `web_fetch' URL that is blank."))

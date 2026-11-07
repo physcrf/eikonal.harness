@@ -24,20 +24,14 @@
 ;;; The base refusal
 ;;; ---------------------------------------------------------------------------
 
-(define-condition tool-todo-error (harness.error)
-  ()
-  (:default-initargs :message nil)
-  (:documentation
-   "Base for every refusal the model-facing todo tool reaches a caller with.
+(define-harness-error tool-todo-error (harness.error)
+    (:abstract t
+     :documentation
+     "Base for every refusal the model-facing todo tool reaches a caller with.
 
 CODE, inherited from HARNESS.ERROR, is the stable machine-readable tag; MESSAGE
 defaults to NIL so a class that names the refusal through its code alone still
-reports the code.  The throw sites always supply a message.")
-  (:report (lambda (condition stream)
-             (let ((message (harness.error.message condition)))
-               (if message
-                   (write-string message stream)
-                   (write-string (harness.error.code condition) stream))))))
+reports the code.  The throw sites always supply a message."))
 
 (defun tool-todo-error-code (condition)
   "CONDITION's stable machine-readable code, through the harness base's reader."
@@ -47,17 +41,15 @@ reports the code.  The throw sites always supply a message.")
 ;;; The two refusals
 ;;; ---------------------------------------------------------------------------
 
-(define-condition tool-todo-invalid-argument-error (tool-todo-error)
-  ()
-  (:default-initargs :code "INVALID_ARGS")
-  (:documentation
-   "A value constraint the argument schema cannot express: a blank or duplicate
+(define-harness-error tool-todo-invalid-argument-error (tool-todo-error)
+    (:code "INVALID_ARGS"
+     :documentation
+     "A value constraint the argument schema cannot express: a blank or duplicate
 todo `content', or more than one `in_progress' item when the deployment forbids
 parallel work."))
 
-(define-condition tool-todo-agent-required-error (tool-todo-error)
-  ()
-  (:default-initargs :code "TODO_TOOL_AGENT_REQUIRED")
-  (:documentation
-   "The execution carried no agent, so there is no owning session whose todo list
+(define-harness-error tool-todo-agent-required-error (tool-todo-error)
+    (:code "TODO_TOOL_AGENT_REQUIRED"
+     :documentation
+     "The execution carried no agent, so there is no owning session whose todo list
 could be appended to."))
