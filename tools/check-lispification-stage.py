@@ -27,7 +27,8 @@ SKIP = ("tests", "docs", ".git", ".qlot", "vendor")
 FUNCTION_PLUGIN = re.compile(r"^[ \t]*\((?:cordis:)?defplugin[ \t]", re.MULTILINE)
 CLASS_PLUGIN = re.compile(r"^[ \t]*\((?:cordis:)?defplugin-class[ \t]", re.MULTILINE)
 MESSAGE_GETF = re.compile(r"\(\s*getf\s+message\b")
-MESSAGE_TREES = ("llm/llm/src", "core/agent-loop/src", "core/agent/src")
+MESSAGE_TREES = ("llm/llm/src", "core/agent-loop/src", "core/agent/src",
+                  "boot/turn/src", "guard/repeat-tool-reminder/src")
 
 
 def lisp_files():

@@ -23,6 +23,7 @@
                 #:content-block-type
                 #:create-user-message
                 #:message-content
+                #:message-is-error
                 #:message-role)
   (:import-from #:eikonal.harness.core.session
                 #:session-derive-messages)

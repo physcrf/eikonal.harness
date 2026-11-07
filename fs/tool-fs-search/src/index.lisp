@@ -64,7 +64,10 @@ kept as false.")
 (defun assert-positive-integer (name value)
   "Refuse VALUE unless it is a positive integer, naming the upstream field NAME."
   (unless (and (integerp value) (plusp value))
-    (error 'invalid-config-value-error :name name :code :invalid-config)))
+    (error 'invalid-config-value-error
+           :name name
+           :message (format nil "tool-fs-search: ~a must be a positive integer"
+                            name))))
 
 (defun %glob-caps (config)
   "The resolved `glob' caps from the defaulted CONFIG."

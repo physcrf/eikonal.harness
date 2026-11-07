@@ -15,7 +15,9 @@
 (defpackage #:eikonal.harness.guard.repeat-tool-reminder
   (:use #:cl)
   (:import-from #:eikonal.harness.llm.llm
-                #:create-user-message)
+                #:create-user-message
+                #:message-source
+                #:message-source-kind)
   (:import-from #:eikonal.harness.util.json
                 #:json-stringify
                 #:+empty-object+)

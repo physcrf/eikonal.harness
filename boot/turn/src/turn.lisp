@@ -233,7 +233,7 @@ chat panel) reads it to fold everything between them."
           (if (eq (message-role message) :tool)
               (row :kind :tool-result
                    :text (%message-text message)
-                   :is-error (not (null (getf message :is-error))))
+                   :is-error (not (null (message-is-error message))))
               (loop for block across (message-content message)
                     do (case (content-block-type block)
                          (:reasoning

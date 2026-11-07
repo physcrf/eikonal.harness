@@ -103,7 +103,9 @@
   运行时断言（每个类都注册、code 为 SCREAMING_SNAKE），goal 233 checks 0/0；
   四族套件 236 / 61 / 43 / 184 checks 全绿；`subagent` 的私有
   `define-subagent-failure` 也改为薄封装，不再保留第二份 report 模板，
-  subagent 1087 checks 0/0。
+  subagent 1087 checks 0/0。收口后继续：`fs/tool-fs-search` 的两个裸 `error`
+  族也迁到宏，`invalid-search-argument-error` 得 `INVALID_ARGS`、
+  `invalid-config-value-error` 得 `TOOL_FS_SEARCH_CONFIG_ERROR`，369 checks 0/0。
 - **C1.6 `defconfig`**——已落地（2026-11-07）：`settings` 新增 `defconfig` 宏，
   从槽表生成配置类、`<name>-p` 谓词与 `make-<name>` 构造器；构造器对 object/plist
   都走 `json-object-field`，槽可用 `:key` 改名、`:default` 给缺省回退。迁移

@@ -305,7 +305,7 @@ MESSAGES is the pre-step payload's claimed-plus-appended history, which the
 agent loop carries as a general vector but a caller may hand a list; either is a
 sequence."
   (some (lambda (message)
-          (eq (getf (getf message :source) :kind) :user))
+          (eq (message-source-kind (message-source message)) :user))
         messages))
 
 (defun %prepend-contexts (ours theirs)

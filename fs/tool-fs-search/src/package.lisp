@@ -43,6 +43,7 @@
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
   (:import-from #:eikonal.harness.llm.llm
+                #:define-harness-error
                 #:harness.error
                 #:harness.error.code
                 #:harness.error.message

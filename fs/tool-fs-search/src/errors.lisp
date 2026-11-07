@@ -83,30 +83,30 @@ rather than reading a spawn error."))
 ;;; The tool body's argument checks
 ;;; ---------------------------------------------------------------------------
 
-(define-condition invalid-search-argument-error (error)
-  ((message :initarg :message :reader invalid-search-argument-error-message))
-  (:documentation
-   "A `glob' or `grep' argument that fails a value constraint the schema cannot
+(define-harness-error invalid-search-argument-error (harness.error)
+    (:code "INVALID_ARGS"
+     :documentation
+     "A `glob' or `grep' argument that fails a value constraint the schema cannot
 express: a blank pattern or path, or an `include' that is not one positive glob.
 
 Upstream throws a bare `Error' per message; one parameterized class carries them
-here, with the report derived from the message slot.")
-  (:report (lambda (condition stream)
-             (write-string (invalid-search-argument-error-message condition)
-                           stream))))
+here, with the message supplied at each throw site and the usual INVALID_ARGS
+code, so the refusal is routable through the tool result's `:info'."))
+
+(defun invalid-search-argument-error-message (condition)
+  "CONDITION's sentence, under this family's own reader name."
+  (harness.error.message condition))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The composition guards
 ;;; ---------------------------------------------------------------------------
 
-(define-condition invalid-config-value-error (error)
-  ((name :initarg :name :reader invalid-config-value-error-name)
-   (code :initarg :code :reader invalid-config-value-error-code))
-  (:documentation
-   "A search cap in the plugin configuration is not a positive integer.
+(define-harness-error invalid-config-value-error (harness.error)
+    (:code "TOOL_FS_SEARCH_CONFIG_ERROR"
+     :documentation
+     "A search cap in the plugin configuration is not a positive integer.
 
 Upstream's `assertPositiveInteger' throws a bare `Error' at load; this is the
-class the plugin's body signals instead.")
-  (:report (lambda (condition stream)
-             (format stream "tool-fs-search: ~a must be a positive integer"
-                     (invalid-config-value-error-name condition)))))
+class the plugin's body signals instead.  NAME keeps the offending field so a
+caller can report it without parsing the sentence, which the throw site builds.")
+  (name :initarg :name :reader invalid-config-value-error-name))
