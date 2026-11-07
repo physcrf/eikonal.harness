@@ -1,5 +1,5 @@
 (:generated "2026-11-07"
- :counts (:systems 194 :plugins 51 :services 57 :libraries 84 :umbrellas 2 :test_systems 191)
+ :counts (:systems 192 :plugins 50 :services 57 :libraries 83 :umbrellas 2 :test_systems 189)
  :systems (
   (:name "cordis" :kind :library :path "cordis/cordis.asd"
    :depends-on ("alexandria" "serapeum" "cl-ppcre" "trivia" "closer-mop" "cosmokit" "eikonal.harness.util.threads")
@@ -316,9 +316,6 @@
    :depends-on ("eikonal.harness.util.values" "eikonal.harness.util.json" "eikonal.harness.util.timeout" "eikonal.harness.util.crypto" "eikonal.harness.util.http" "eikonal.harness.util.atomic-write" "eikonal.harness.util.home-paths" "eikonal.harness.util.launch-environment" "eikonal.harness.llm.llm" "eikonal.harness.llm.deepseek-llm-api-extensions" "eikonal.harness.settings.settings" "eikonal.harness.credentials.credentials" "eikonal.harness.identity.anonymous-user-id" "cosmokit" "schemastery" "cl-ppcre")
    :plugins ("llm-deepseek")
    )
-  (:name "eikonal.harness.llm.llm-deepseek-account" :kind :library :path "llm/llm-deepseek-account/eikonal.harness.llm.llm-deepseek-account.asd"
-   :depends-on ("cordis" "eikonal.harness.llm.llm" "eikonal.harness.llm.llm-deepseek" "eikonal.harness.util.json")
-   )
   (:name "eikonal.harness.llm.llm-deepseek-api-key" :kind :library :path "llm/llm-deepseek-api-key/eikonal.harness.llm.llm-deepseek-api-key.asd"
    :depends-on ("eikonal.harness.llm.llm" "eikonal.harness.llm.llm-deepseek" "eikonal.harness.credentials.credentials")
    )
@@ -495,10 +492,6 @@
   (:name "eikonal.harness.skill.skill" :kind :service :path "skill/skill/eikonal.harness.skill.skill.asd"
    :depends-on ("cordis" "cl-ppcre" "schemastery" "eikonal.harness.core.scope" "eikonal.harness.util.timeout" "eikonal.harness.util.json")
    :services ("skill-registry")
-   )
-  (:name "eikonal.harness.skill.skill-badge" :kind :plugin :path "skill/skill-badge/eikonal.harness.skill.skill-badge.asd"
-   :depends-on ("cordis" "eikonal.harness.skill.skill")
-   :plugins ("skill-badge")
    )
   (:name "eikonal.harness.skill.skill-filesystem" :kind :plugin :path "skill/skill-filesystem/eikonal.harness.skill.skill-filesystem.asd"
    :depends-on ("cordis" "cl-ppcre" "schemastery" "sb-posix" "eikonal.harness.skill.skill" "eikonal.harness.fs.fs" "eikonal.harness.fs.fs-local" "eikonal.harness.llm.llm" "eikonal.harness.util.home-paths" "eikonal.harness.util.timeout")

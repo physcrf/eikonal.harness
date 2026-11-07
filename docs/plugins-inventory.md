@@ -7,12 +7,12 @@
 
 | 类别 | 数量 |
 |---|---|
-| system | 194 |
-| plugin | 51 |
+| system | 192 |
+| plugin | 50 |
 | service | 57 |
-| library | 84 |
+| library | 83 |
 | umbrella | 2 |
-| test system | 191 |
+| test system | 189 |
 
 ## 实现清单
 
@@ -105,7 +105,6 @@
 | `eikonal.harness.llm.deepseek-llm-api-extensions` | service | `llm/deepseek-llm-api-extensions/eikonal.harness.llm.deepseek-llm-api-extensions.asd` | — | deepseek-llm-api-extensions |
 | `eikonal.harness.llm.llm` | service | `llm/llm/eikonal.harness.llm.llm.asd` | — | llm-runtime |
 | `eikonal.harness.llm.llm-deepseek` | plugin | `llm/llm-deepseek/eikonal.harness.llm.llm-deepseek.asd` | llm-deepseek | — |
-| `eikonal.harness.llm.llm-deepseek-account` | library | `llm/llm-deepseek-account/eikonal.harness.llm.llm-deepseek-account.asd` | — | — |
 | `eikonal.harness.llm.llm-deepseek-api-key` | library | `llm/llm-deepseek-api-key/eikonal.harness.llm.llm-deepseek-api-key.asd` | — | — |
 | `eikonal.harness.llm.llm-retry` | plugin | `llm/llm-retry/eikonal.harness.llm.llm-retry.asd` | llm-retry | — |
 | `eikonal.harness.llm.token-meter` | service | `llm/token-meter/eikonal.harness.llm.token-meter.asd` | — | token-meter-runtime |
@@ -155,7 +154,6 @@
 | `eikonal.harness.shell.tool-bash` | plugin | `shell/tool-bash/eikonal.harness.shell.tool-bash.asd` | tool-bash | — |
 | `eikonal.harness.shell.tool-bash-persistent` | plugin | `shell/tool-bash-persistent/eikonal.harness.shell.tool-bash-persistent.asd` | tool-bash-persistent | — |
 | `eikonal.harness.skill.skill` | service | `skill/skill/eikonal.harness.skill.skill.asd` | — | skill-registry |
-| `eikonal.harness.skill.skill-badge` | plugin | `skill/skill-badge/eikonal.harness.skill.skill-badge.asd` | skill-badge | — |
 | `eikonal.harness.skill.skill-filesystem` | plugin | `skill/skill-filesystem/eikonal.harness.skill.skill-filesystem.asd` | skill-filesystem | — |
 | `eikonal.harness.skill.tool-skill` | plugin | `skill/tool-skill/eikonal.harness.skill.tool-skill.asd` | tool-skill | — |
 | `eikonal.harness.spill.spill` | service | `spill/spill/eikonal.harness.spill.spill.asd` | — | spill-store |

@@ -7,12 +7,13 @@
 > 最后改动日期。冻结与分类理由见
 > [`lisp-ification-inventory.md`](lisp-ification-inventory.md) §3.3。
 >
-> **2026-11-07 已执行两批**：未接线 3 系统（421 行）、插件市场 7 系统
-> （3,276 行）、外部客户端 6 系统（1,371 行）已删除；下面是删除后的剩余候选。
+> **2026-11-07 已执行三批**：未接线 3 系统（421 行）、插件市场 7 系统
+> （3,276 行）、外部客户端 6 系统（1,371 行），以及 `skill-badge` /
+> `llm-deepseek-account`（1,129 行）已删除；下面是删除后的剩余候选。
 
 ## 0. 一句话
 
-剩余 **24 个系统 / 13,233 行**，只剩 experimental 与 other 两组。除组内依赖外，
+剩余 **22 个系统 / 12,104 行**，只剩 experimental 与 other 两组。除组内依赖外，
 **没有任何 KEEP/WRAP 生产系统依赖它们**（`check-lisp-ification-buckets.py`
 持续强制），所以删除一组不影响已迁移的主链路。
 
@@ -53,32 +54,28 @@
 | `experimental.browser-use-runtime` | 105 | main | — | 2026-10-25 |
 | `experimental.client-ui-cot-translation` | 88 | host | — | 2026-10-25 |
 
-## other（7 个 / 3954 行）
+## other（5 个 / 2825 行）
 
 > 其余 RETIRE
 
 | 系统 | 行数 | 伞 | 生产依赖者 | 最后改动 |
 |---|---|---|---|---|
 | `subagent.subagent-codex` | 1258 | main | — | 2026-11-07 |
-| `llm.llm-deepseek-account` | 964 | main | — | 2026-10-31 |
 | `subagent.subagent-acp` | 896 | main | — | 2026-11-07 |
 | `lsp.lsp-stdio` | 342 | main | — | 2026-10-19 |
 | `lsp.lsp` | 165 | main | — | 2026-10-19 |
-| `skill.skill-badge` | 165 | main | — | 2026-11-07 |
 | `lsp.tool-lsp` | 164 | main | — | 2026-10-19 |
 
-合计 24 个 / 13233 行
+合计 22 个 / 12104 行
 
 ## 3. 建议
 
-1. **experimental（17 个 / 9,279 行）**：收益最大，但属于产品取舍——上游旁路
+1. **other（5 个 / 2,825 行）**：`subagent-codex`(1258) / `subagent-acp`(896)
+   是可选后端，`lsp/*`(671) 是未来功能面。若确定不做 LSP，可先删 `lsp/*` 三个
+   （671 行）；`subagent` 两个建议保留，直到 ACP/Codex 后端有明确替代。
+2. **experimental（17 个 / 9,279 行）**：收益最大，但属于产品取舍——上游旁路
    功能的移植是否还要留作参考。若删，整组删（`hook-protocol` /
-   `speech-to-text` 的组内依赖都在组内）；host 伞会只剩
-   `workspace` / `session-query` / `host.open-in-app` / `workspace-changes` 等
-   非 experimental 系统。
-2. **other（7 个 / 3,954 行）**：不建议整组删。`subagent-codex` / `subagent-acp`
-   是可选后端，`lsp/*` 是未来功能面；可先删已确认无用的 `skill-badge`
-   （树里 `disabled: true`）与 `llm-deepseek-account`（无消费者）。
+   `speech-to-text` 的组内依赖都在组内）。
 
 ## 4. 不做什么
 

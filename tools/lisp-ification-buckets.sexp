@@ -6,8 +6,8 @@
 ;;;; :RETIRE-LOC 是冻结预算（行数，不含测试），只允许下降；改了分类要同时改它。
 
 (:GENERATED "2026-11-06"
- :SYSTEMS 192
- :RETIRE-LOC 13233
+ :SYSTEMS 190
+ :RETIRE-LOC 12104
  :KEEP
  ("attachment.attachment"
   "attachment.attachment-local"
@@ -196,11 +196,9 @@
   "experimental.webhook"
   "experimental.webhook-github"
   "experimental.worktree"
-  "llm.llm-deepseek-account"
   "lsp.lsp"
   "lsp.lsp-stdio"
   "lsp.tool-lsp"
-  "skill.skill-badge"
   "subagent.subagent-acp"
   "subagent.subagent-codex")
  :PENDING-REVIEW
