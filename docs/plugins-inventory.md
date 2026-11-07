@@ -7,12 +7,12 @@
 
 | 类别 | 数量 |
 |---|---|
-| system | 212 |
-| plugin | 53 |
+| system | 210 |
+| plugin | 51 |
 | service | 57 |
 | library | 100 |
 | umbrella | 2 |
-| test system | 209 |
+| test system | 207 |
 
 ## 实现清单
 
@@ -223,8 +223,6 @@
 | `eikonal.harness.web.web` | service | `web/web/eikonal.harness.web.web.asd` | — | web-runtime |
 | `eikonal.harness.web.web-fetch-http` | plugin | `web/web-fetch-http/eikonal.harness.web.web-fetch-http.asd` | web-fetch-http | — |
 | `eikonal.harness.web.web-search-deepseek` | plugin | `web/web-search-deepseek/eikonal.harness.web.web-search-deepseek.asd` | web-search-deepseek | — |
-| `eikonal.harness.web.web-search-exa` | plugin | `web/web-search-exa/eikonal.harness.web.web-search-exa.asd` | web-search-exa | — |
-| `eikonal.harness.web.web-search-perplexity` | plugin | `web/web-search-perplexity/eikonal.harness.web.web-search-perplexity.asd` | web-search-perplexity | — |
 | `eikonal.harness.workflow.tool-workflow` | plugin | `workflow/tool-workflow/eikonal.harness.workflow.tool-workflow.asd` | tool-workflow | — |
 | `eikonal.harness.workflow.workflow` | library | `workflow/workflow/eikonal.harness.workflow.workflow.asd` | — | — |
 | `eikonal.harness.workflow.workflow-ptc` | service | `workflow/workflow-ptc/eikonal.harness.workflow.workflow-ptc.asd` | — | workflow-ptc |

@@ -257,8 +257,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.web.web"
                "eikonal.harness.web.web-fetch-http"
                "eikonal.harness.web.web-search-deepseek"
-               "eikonal.harness.web.web-search-exa"
-               "eikonal.harness.web.web-search-perplexity"
                ;; workflow
                "eikonal.harness.workflow.tool-workflow"
                "eikonal.harness.workflow.workflow"

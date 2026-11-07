@@ -45,7 +45,7 @@
   第十个：**`session-log-deepseek`**（带 `:config` 与 request-extension 注册）迁移，
   session-log 143 checks 0/0。
   第十一/十二个：**`web-search-exa`**、**`web-search-perplexity`** 迁移，
-  exa 31 / perplexity 35 checks 0/0。
+  exa 31 / perplexity 35 checks 0/0（2026-11-07 两系统整体删除，见下）。
   第十三/十四个：**`web-search-deepseek`**、**`spill-policy`** 迁移；
   deepseek-search 92 / spill 65 checks 0/0。
   第十五/十六个：**`storage-json`**、**`session-title-first-prompt-llm`** 迁移；
@@ -101,10 +101,11 @@
   并在 PTC 夹具里挂载 runtime 与语言/隔离描述）。
   第五十四：**`repeat-tool-reminder`** 迁移，repeat-reminder 52 checks 0/0
   （此前 31 个失败随 core/tools 的 additional-contexts 物化修复消失）。
-  **V4 完成：54 个 lifecycle plugin 类 / 53 个 plugin system**（一个 system 可含
-  两个类，如 `tool-subagent-control` 的 control 与 list-agents）；源码中已无
-  `defplugin` 函数式插件。**守卫**：`tools/check-lispification-stage.py` 把
-  “0 个函数式 defplugin + 54 个类 + 切片 3 消息树无 `(getf message …)` +
+  **V4 完成：52 个 lifecycle plugin 类 / 51 个 plugin system**（一个 system 可含
+  两个类，如 `tool-subagent-control` 的 control 与 list-agents；2026-11-07 删除
+  上游已移除的 `web-search-exa` / `web-search-perplexity` 后由 54/53 减为 52/51）；
+  源码中已无 `defplugin` 函数式插件。**守卫**：`tools/check-lispification-stage.py` 把
+  “0 个函数式 defplugin + 52 个类 + 切片 3 消息树无 `(getf message …)` +
   两个棘轮”固定成一条可重跑断言。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：
   `tools/check-plugin-systems.py` 断言每个 `defplugin-class` 属于唯一 system
@@ -122,7 +123,7 @@
 ## 3. 不做什么
 
 - 不模拟微任务 / 事件循环；条件工具只允许同步谓词，这是已写进契约的限制。
-- 不一次性重写 53 个 plugin；V1 只选 1 个试点。
+- 不一次性重写 51 个 plugin；V1 只选 1 个试点。
 - 不改 `defservice` 的服务注册协议（切片 6 的配置对象已经在其上）。
 - 不在 V1 动 waterfall：`context-waterfall` 仍是 Cordis 的同步实现。
 

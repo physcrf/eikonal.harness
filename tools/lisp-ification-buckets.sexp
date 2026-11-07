@@ -6,8 +6,8 @@
 ;;;; :RETIRE-LOC 是冻结预算（行数，不含测试），只允许下降；改了分类要同时改它。
 
 (:GENERATED "2026-11-06"
- :SYSTEMS 210
- :RETIRE-LOC 18958
+ :SYSTEMS 208
+ :RETIRE-LOC 18301
  :KEEP
  ("attachment.attachment"
   "attachment.attachment-local"
@@ -218,8 +218,6 @@
   "subagent.subagent-acp"
   "subagent.subagent-codex"
   "util.plugin-detail"
-  "util.plugin-market-index"
-  "web.web-search-exa"
-  "web.web-search-perplexity")
+  "util.plugin-market-index")
  :PENDING-REVIEW
  ())
