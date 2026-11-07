@@ -154,10 +154,6 @@
   (and (<= (length prefix) (length text))
        (string= prefix text :end2 (length prefix))))
 
-(defun %suffix-p (text suffix)
-  (and (<= (length suffix) (length text))
-       (string= suffix text :start1 (- (length text) (length suffix)))))
-
 (defun %empty-hunk-p (hunk)
   (and (null (patch-hunk-old-lines hunk))
        (null (patch-hunk-new-lines hunk))))

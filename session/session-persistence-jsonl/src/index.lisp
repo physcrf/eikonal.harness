@@ -214,12 +214,6 @@ the whole artifact, the same answer at the cost of the bytes."
    path (log-suffix (%opposite-compression backend))
    (jsonl-session-persistence-compression backend)))
 
-(defun %legacy-layout (path)
-  "The refusal for an artifact in the obsolete flat-file layout."
-  (%backend-error
-   "session artifact ~s uses the unsupported flat-file layout; use a separate root or move it into a project/session directory before loading"
-   path))
-
 (defun %assert-usable-root (backend)
   "Require an existing configured root to be a readable directory."
   (let ((root (jsonl-session-persistence-root backend)))

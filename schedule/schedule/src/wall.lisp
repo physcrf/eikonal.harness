@@ -54,10 +54,6 @@
               (parse-integer (second parts))
               (+ (* seconds 1000) fraction)))))
 
-(defun %clock-matches-p (hour minute millis day-of-week matches-p)
-  (declare (ignore hour minute))
-  (funcall matches-p day-of-week))
-
 (defun %decision (selector accepted-at)
   "ACCEPTED-AT validated as a decision instant."
   (unless (and (integerp accepted-at)

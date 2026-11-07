@@ -64,27 +64,6 @@ specification requires and what a provider that wraps a long JSON document
 relies on."
   (getf frame :data))
 
-(defun %sse-line-end (text position)
-  "Return two values: where the line starting at POSITION ends, and where the
-next one starts, or NIL when TEXT holds no line terminator after POSITION.
-
-CRLF counts once, so a Windows-style gateway does not produce an empty line
-between every pair of real ones.  The exit is a RETURN-FROM rather than a LOOP
-RETURN, because a loop's value is discarded and both answers are needed."
-  (block found
-    (let ((length (length text)))
-      (loop for index from position below length
-            do (let ((character (char text index)))
-                 (cond ((char= character #\Newline)
-                        (return-from found (values index (1+ index))))
-                       ((char= character #\Return)
-                        (return-from found
-                          (values index
-                                  (if (and (< (1+ index) length)
-                                           (char= (char text (1+ index)) #\Newline))
-                                      (+ index 2)
-                                      (1+ index)))))))))))
-
 (defun %sse-field (line)
   "Return two values: the field name and value LINE carries.
 

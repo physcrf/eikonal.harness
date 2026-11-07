@@ -100,15 +100,6 @@ plist; a JSON array is a vector, so nothing else qualifies."
   (when (consp record)
     (getf record key)))
 
-(defun %has-field-p (record key)
-  "Whether RECORD carries KEY at all, whether or not its value is NIL.
-
-`(MEMBER KEY RECORD)' would answer T for a value that is EQ to KEY, so the walk is
-by pairs."
-  (and (consp record)
-       (loop for tail on record by #'cddr
-             thereis (eq (car tail) key))))
-
 (defun %key-name (key)
   "KEY as the lower-case member name the port compares and reports."
   (etypecase key

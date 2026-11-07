@@ -35,9 +35,6 @@
 (defparameter +config-schema-uri+ "https://json-schema.org/draft/2020-12/schema"
   "The dialect every generated document states.")
 
-(defun %json-ref (name)
-  (list :$ref (format nil "#/$defs/~a" name)))
-
 ;;; ---------------------------------------------------------------------------
 ;;; Projection
 ;;; ---------------------------------------------------------------------------

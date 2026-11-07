@@ -96,10 +96,6 @@ ROUTE, when present, is recorded as the attempt's attribution."
                       (when reason-stated (list :reasoning-tokens reasoning))
                       (when route (list :route route))))))))))
 
-(defun %every-count (values)
-  "Whether every element of VALUES is a count."
-  (every #'%is-count values))
-
 (defun %aggregate-attempts (attempts)
   "The exact aggregate over ATTEMPTS, or NIL when any required figure is unsafe.
 

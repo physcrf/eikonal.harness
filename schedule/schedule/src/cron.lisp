@@ -202,15 +202,6 @@ either one suffices."
   "The local (VALUES DAY MONTH YEAR ISO-WEEKDAY) of EPOCH-MS."
   (%local-day-fields epoch-ms offset))
 
-(defun %day-epoch (year month day)
-  "The epoch of midnight UTC on a calendar date."
-  (%epoch-ms year month day 0 0 0 0))
-
-(defun %date-walk (epoch-ms offset step)
-  "A function stepping EPOCH-MS by STEP local days: (LAMBDA (N) EPOCH)."
-  (lambda (index)
-    (+ epoch-ms (* index step 86400 1000))))
-
 (defun next-cron-target (parsed offset floor)
   "The first cron occurrence strictly after FLOOR, or NIL when exhausted."
   (let ((matches (cron-date-match parsed))
