@@ -11,7 +11,9 @@ the cheap, durable ones together so a later refactor cannot silently reopen them
 - the plist-boundary ratchet passes;
 - the slice-6 error-code audit passes (no harness.error subclass without a code);
 - the slice-6 restart vocabulary matches condition-outcome.md §5;
-- no config consumer reads a settings descriptor's schema object.
+- no config consumer reads a settings descriptor's schema object;
+- no docstring is cut short by an unescaped quote (P0-1);
+- every `src/*.lisp` is a `(:file ...)` component of an `.asd` (P0-3).
 
 Exit codes: 0 all invariants hold; 1 one or more failed.
 """
@@ -79,7 +81,9 @@ def main() -> int:
               ("tools/check-plist-boundary.py", []),
               ("tools/check-error-codes.py", ["--strict"]),
               ("tools/check-restarts.py", []),
-              ("tools/check-config-boundary.py", []))
+              ("tools/check-config-boundary.py", []),
+              ("tools/check-docstrings.py", []),
+              ("tools/check-asd-coverage.py", []))
     for script, extra in checks:
         proc = subprocess.run([sys.executable, str(ROOT / script), *extra],
                               cwd=ROOT, capture_output=True, text=True)

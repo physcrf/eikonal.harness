@@ -554,4 +554,5 @@ ancestor shares the root's device and inode."
 ;;; ---------------------------------------------------------------------------
 
 (eikonal.harness.util.test-support:define-test-runner
-    run-tests fs-sandbox-suite "Harness filesystem sandbox backend Common Lisp port")
+    run-tests fs-sandbox-suite "Harness filesystem sandbox backend Common Lisp port"
+  :cleanup #'remove-scratch-roots)

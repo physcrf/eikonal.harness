@@ -28,8 +28,7 @@
 (test mounts-a-configurable-prerequisite-spine-and-the-production-agent-loop
   (let ((ctx (make-context)))
     (mount-agent-loop-test-dependencies
-     ctx (list :system-prompt (list :persona-prefix "Test persona.")
-               :tools (list :mode :native)))
+     ctx (list :system-prompt (list :persona-prefix "Test persona.")))
     (is (contains "Test persona."
                   (render-prompt
                    (system-prompt-assemble
@@ -117,7 +116,12 @@
                 (context-get ctx +session-projections-service-name+)
                 invalid "inbox")))))
 
-      (is (same (vector step turn) (harness.claim harness agent :next-turn 3)))
+      ;; A durable inbox answers the wire-shaped messages its projection
+      ;; stored, so identity is the message id rather than the typed object
+      ;; handed to INBOX-APPEND.
+      (is (same (vector (message-id step) (message-id turn))
+                (map 'vector #'message-id
+                     (harness.claim harness agent :next-turn 3))))
       (is (same (list (list (message-id step) 3) (list (message-id turn) 3))
                 (reverse claimed)))
       (is (same (list :agent/inbox/spliced :agent/inbox/spliced

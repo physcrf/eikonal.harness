@@ -42,18 +42,26 @@ so the assertion names the code without repeating the class."
   "VALUES as an octet vector."
   (make-array (length values) :element-type '(unsigned-byte 8) :initial-contents values))
 
-(defmacro define-test-runner (name suite label)
+(defmacro define-test-runner (name suite label &key cleanup)
   "Define NAME as the epilogue every suite runs: run SUITE, explain, print, and fail loudly.
 
 The failure block is what a batch runner greps for, so it is written once here instead of once per
-system with a different label."
+system with a different label.  CLEANUP, when given, runs once after the suite even when it
+signals; a non-zero answer fails the run, so a suite that leaves scratch roots behind cannot pass
+silently."
   ;; The FiveAM names are written out, not read in this package: a bare `run' here would intern
   ;; `eikonal.harness.util.test-support::run', which is not the function the expansion needs.
   `(defun ,name ()
-     (let* ((results (fiveam:run ',suite))
-            (passed (fiveam:results-status results)))
-       (fiveam:explain! results)
-       (format t "~&~:[FAILED~;PASSED~]: ~a~%" passed ,label)
-       (unless passed
-         (error "~a failed." ,label))
-       passed)))
+     (let ((passed nil)
+           (cleanup-failures 0))
+       (unwind-protect
+            (let ((results (fiveam:run ',suite)))
+              (setf passed (fiveam:results-status results))
+              (fiveam:explain! results))
+         (when ,cleanup
+           (setf cleanup-failures (funcall ,cleanup))))
+       (let ((ok (and passed (zerop cleanup-failures))))
+         (format t "~&~:[FAILED~;PASSED~]: ~a~%" ok ,label)
+         (unless ok
+           (error "~a failed." ,label))
+         ok))))
