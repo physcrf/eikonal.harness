@@ -142,14 +142,21 @@
         (format out "~a~%  ~a~%" (first entry) (second entry))))
     (let* ((style-count (length *style-warnings*))
            (budget (read-style-budget))
+           (reuse (uiop:getenv "HARNESS_WARN_REUSE"))
            (updating (uiop:getenv "HARNESS_WARN_UPDATE"))
-           (over-budget (and budget (not updating) (> style-count budget))))
-      (when (and budget (not updating) (< style-count budget))
+           ;; A reuse run compiles nothing, so it observes zero style warnings
+           ;; and must not ratchet (or record) that meaningless count.
+           (ratchet (not reuse))
+           (over-budget (and ratchet budget (not updating)
+                             (> style-count budget))))
+      (when (and ratchet budget (not updating) (< style-count budget))
         (format out "~&;; style warnings dropped to ~d (budget ~d); run with HARNESS_WARN_UPDATE=1 to record it~%"
                 style-count budget))
-      (when (and updating (or (null budget) (/= style-count budget)))
+      (when (and ratchet updating (or (null budget) (/= style-count budget)))
         (write-style-budget style-count)
         (format out "~&;; recorded style budget: ~d~%" style-count))
+      (when (and reuse budget)
+        (format out "~&;; reuse run: style ratchet not evaluated~%"))
       (let ((failed (or *project-warnings* *load-warnings* *compile-errors*
                         over-budget)))
         (when over-budget
