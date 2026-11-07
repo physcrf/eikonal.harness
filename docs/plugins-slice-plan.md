@@ -101,12 +101,12 @@
   并在 PTC 夹具里挂载 runtime 与语言/隔离描述）。
   第五十四：**`repeat-tool-reminder`** 迁移，repeat-reminder 52 checks 0/0
   （此前 31 个失败随 core/tools 的 additional-contexts 物化修复消失）。
-  **V4 完成：50 个 lifecycle plugin 类 / 49 个 plugin system**（一个 system 可含
+  **V4 完成：48 个 lifecycle plugin 类 / 47 个 plugin system**（一个 system 可含
   两个类，如 `tool-subagent-control` 的 control 与 list-agents；2026-11-07 删除
   上游已移除的 `web-search-exa` / `web-search-perplexity` 后由 54/53 减为 52/51，
-  2026-11-07 删除 `skill-badge` 后减为 51/50，删除 experimental 整组后减为 50/49）；
+  2026-11-07 删除 `skill-badge` 后减为 51/50，删除 experimental 整组后减为 50/49，删除 lsp 与 subagent-acp/codex 后减为 48/47）；
   源码中已无 `defplugin` 函数式插件。**守卫**：`tools/check-lispification-stage.py` 把
-  “0 个函数式 defplugin + 50 个类 + 切片 3 消息树无 `(getf message …)` +
+  “0 个函数式 defplugin + 48 个类 + 切片 3 消息树无 `(getf message …)` +
   两个棘轮 + 切片 6 错误 code 审计 + restart 词汇表 + config 边界”固定成
   一条可重跑断言。
 - **V2 ASDF 映射**——`:config`/`:provide` 已接；命名规则已落（2026-11-07）：

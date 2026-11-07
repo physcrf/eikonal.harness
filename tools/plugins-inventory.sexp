@@ -1,5 +1,5 @@
 (:generated "2026-11-07"
- :counts (:systems 175 :plugins 49 :services 55 :libraries 69 :umbrellas 2 :test_systems 172)
+ :counts (:systems 170 :plugins 47 :services 55 :libraries 66 :umbrellas 2 :test_systems 167)
  :systems (
   (:name "cordis" :kind :library :path "cordis/cordis.asd"
    :depends-on ("alexandria" "serapeum" "cl-ppcre" "trivia" "closer-mop" "cosmokit" "eikonal.harness.util.threads")
@@ -273,15 +273,6 @@
    :depends-on ("cordis" "schemastery" "eikonal.harness.util.values" "eikonal.harness.util.json" "eikonal.harness.core.session" "eikonal.harness.session.session-projection" "eikonal.harness.llm.llm" "eikonal.harness.compaction.compaction-basic")
    :services ("token-meter-runtime")
    )
-  (:name "eikonal.harness.lsp.lsp" :kind :library :path "lsp/lsp/eikonal.harness.lsp.lsp.asd"
-   :depends-on ("uiop")
-   )
-  (:name "eikonal.harness.lsp.lsp-stdio" :kind :library :path "lsp/lsp-stdio/eikonal.harness.lsp.lsp-stdio.asd"
-   :depends-on ("uiop" "eikonal.harness.util.json" "eikonal.harness.util.buffer" "eikonal.harness.util.closed-set")
-   )
-  (:name "eikonal.harness.lsp.tool-lsp" :kind :library :path "lsp/tool-lsp/eikonal.harness.lsp.tool-lsp.asd"
-   :depends-on ("uiop" "eikonal.harness.util.json")
-   )
   (:name "eikonal.harness.mcp.mcp-client" :kind :library :path "mcp/mcp-client/eikonal.harness.mcp.mcp-client.asd"
    :depends-on ("uiop" "cl-ppcre" "eikonal.harness.util.crypto" "eikonal.harness.util.json")
    )
@@ -488,14 +479,6 @@
   (:name "eikonal.harness.subagent.subagent" :kind :service :path "subagent/subagent/eikonal.harness.subagent.subagent.asd"
    :depends-on ("cordis" "alexandria" "cl-ppcre" "schemastery" "eikonal.harness.core.session" "eikonal.harness.core.agent" "eikonal.harness.core.scope" "eikonal.harness.preset.agent-preset-registry" "eikonal.harness.llm.llm" "eikonal.harness.core.tools" "eikonal.harness.attachment.attachment" "eikonal.harness.core.system-prompt" "eikonal.harness.jobs.jobs" "eikonal.harness.session.session-projection" "eikonal.harness.session.session-projection-cache" "eikonal.harness.session.session-persistence" "eikonal.harness.settings.settings" "eikonal.harness.sandbox.sandbox" "eikonal.harness.sandbox.sandbox-policy" "eikonal.harness.interaction.user-approval" "eikonal.harness.interaction.permission-presets" "eikonal.harness.util.values" "eikonal.harness.util.json" "eikonal.harness.util.chunked-list" "eikonal.harness.util.crypto" "eikonal.harness.util.home-paths" "eikonal.harness.session.working-directory" "eikonal.harness.util.timeout" "eikonal.harness.util.threads")
    :services ("subagent-runtime")
-   )
-  (:name "eikonal.harness.subagent.subagent-acp" :kind :plugin :path "subagent/subagent-acp/eikonal.harness.subagent.subagent-acp.asd"
-   :depends-on ("cordis" "schemastery" "eikonal.harness.core.agent" "eikonal.harness.core.session" "eikonal.harness.jobs.jobs" "eikonal.harness.llm.llm" "eikonal.harness.sdk.protocol" "eikonal.harness.subagent.subagent" "eikonal.harness.subprocess.subprocess" "eikonal.harness.util.crypto" "eikonal.harness.util.json" "eikonal.harness.util.timeout" "eikonal.harness.util.threads")
-   :plugins ("subagent-acp")
-   )
-  (:name "eikonal.harness.subagent.subagent-codex" :kind :plugin :path "subagent/subagent-codex/eikonal.harness.subagent.subagent-codex.asd"
-   :depends-on ("cordis" "schemastery" "eikonal.harness.core.agent" "eikonal.harness.core.session" "eikonal.harness.jobs.jobs" "eikonal.harness.llm.llm" "eikonal.harness.sdk.protocol" "eikonal.harness.subagent.subagent" "eikonal.harness.subprocess.subprocess" "eikonal.harness.util.crypto" "eikonal.harness.util.json" "eikonal.harness.util.timeout" "eikonal.harness.util.threads")
-   :plugins ("subagent-codex")
    )
   (:name "eikonal.harness.subagent.subagent-fork-in-process" :kind :plugin :path "subagent/subagent-fork-in-process/eikonal.harness.subagent.subagent-fork-in-process.asd"
    :depends-on ("cordis" "schemastery" "eikonal.harness.subagent.subagent")

@@ -6,8 +6,8 @@
 ;;;; :RETIRE-LOC 是冻结预算（行数，不含测试），只允许下降；改了分类要同时改它。
 
 (:GENERATED "2026-11-06"
- :SYSTEMS 173
- :RETIRE-LOC 2825
+ :SYSTEMS 168
+ :RETIRE-LOC 0
  :KEEP
  ("attachment.attachment"
   "attachment.attachment-local"
@@ -179,10 +179,6 @@
   "workflow.workflow-ptc"
   "workspace.workspace")
  :RETIRE
- ("lsp.lsp"
-  "lsp.lsp-stdio"
-  "lsp.tool-lsp"
-  "subagent.subagent-acp"
-  "subagent.subagent-codex")
+ ()
  :PENDING-REVIEW
  ())

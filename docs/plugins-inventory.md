@@ -7,12 +7,12 @@
 
 | 类别 | 数量 |
 |---|---|
-| system | 175 |
-| plugin | 49 |
+| system | 170 |
+| plugin | 47 |
 | service | 55 |
-| library | 69 |
+| library | 66 |
 | umbrella | 2 |
-| test system | 172 |
+| test system | 167 |
 
 ## 实现清单
 
@@ -91,9 +91,6 @@
 | `eikonal.harness.llm.llm-deepseek-api-key` | library | `llm/llm-deepseek-api-key/eikonal.harness.llm.llm-deepseek-api-key.asd` | — | — |
 | `eikonal.harness.llm.llm-retry` | plugin | `llm/llm-retry/eikonal.harness.llm.llm-retry.asd` | llm-retry | — |
 | `eikonal.harness.llm.token-meter` | service | `llm/token-meter/eikonal.harness.llm.token-meter.asd` | — | token-meter-runtime |
-| `eikonal.harness.lsp.lsp` | library | `lsp/lsp/eikonal.harness.lsp.lsp.asd` | — | — |
-| `eikonal.harness.lsp.lsp-stdio` | library | `lsp/lsp-stdio/eikonal.harness.lsp.lsp-stdio.asd` | — | — |
-| `eikonal.harness.lsp.tool-lsp` | library | `lsp/tool-lsp/eikonal.harness.lsp.tool-lsp.asd` | — | — |
 | `eikonal.harness.mcp.mcp-client` | library | `mcp/mcp-client/eikonal.harness.mcp.mcp-client.asd` | — | — |
 | `eikonal.harness.mcp.mcp-resources` | service | `mcp/mcp-resources/eikonal.harness.mcp.mcp-resources.asd` | — | mcp-resource-runtime |
 | `eikonal.harness.plan.plan-mode` | service | `plan/plan-mode/eikonal.harness.plan.plan-mode.asd` | — | plan-mode-controller |
@@ -151,8 +148,6 @@
 | `eikonal.harness.storage.storage-json` | plugin | `storage/storage-json/eikonal.harness.storage.storage-json.asd` | storage-json | — |
 | `eikonal.harness.storage.storage-sqlite` | library | `storage/storage-sqlite/eikonal.harness.storage.storage-sqlite.asd` | — | — |
 | `eikonal.harness.subagent.subagent` | service | `subagent/subagent/eikonal.harness.subagent.subagent.asd` | — | subagent-runtime |
-| `eikonal.harness.subagent.subagent-acp` | plugin | `subagent/subagent-acp/eikonal.harness.subagent.subagent-acp.asd` | subagent-acp | — |
-| `eikonal.harness.subagent.subagent-codex` | plugin | `subagent/subagent-codex/eikonal.harness.subagent.subagent-codex.asd` | subagent-codex | — |
 | `eikonal.harness.subagent.subagent-fork-in-process` | plugin | `subagent/subagent-fork-in-process/eikonal.harness.subagent.subagent-fork-in-process.asd` | subagent-fork-in-process | — |
 | `eikonal.harness.subagent.subagent-spawn-in-process` | plugin | `subagent/subagent-spawn-in-process/eikonal.harness.subagent.subagent-spawn-in-process.asd` | subagent-spawn-in-process | — |
 | `eikonal.harness.subagent.tool-subagent` | plugin | `subagent/tool-subagent/eikonal.harness.subagent.tool-subagent.asd` | tool-subagent | subagent-model-selection-config |

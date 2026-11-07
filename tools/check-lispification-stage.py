@@ -52,8 +52,8 @@ def main() -> int:
 
     if function_plugins:
         failures.append("function-style defplugin remains:\n  " + "\n  ".join(function_plugins[:20]))
-    if class_plugins != 50:
-        failures.append(f"defplugin-class count is {class_plugins}, expected 50")
+    if class_plugins != 48:
+        failures.append(f"defplugin-class count is {class_plugins}, expected 48")
 
     for tree in MESSAGE_TREES:
         for path in (ROOT / tree).rglob("*.lisp"):

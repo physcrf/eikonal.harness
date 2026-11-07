@@ -9,8 +9,8 @@
 
 ## 0. 一句话
 
-173 个有源码的系统、16.9 万行生产代码，按「留着当能力 / 包住换内部 / 重写成 Lisp 协议 /
-冻结待删」分成 **65 / 103 / 5**，另有 30 个待核——**2026-11-06 已复核清零**（§4）。分类是可机器校验的，所以「某个包到底算什么」
+168 个有源码的系统、16.6 万行生产代码，按「留着当能力 / 包住换内部 / 重写成 Lisp 协议 /
+冻结待删」分成 **65 / 103 / 0**，另有 30 个待核——**2026-11-06 已复核清零**（§4）。分类是可机器校验的，所以「某个包到底算什么」
 不再靠记忆，也不再随每次讨论漂移。
 
 ## 1. 判据与口径
@@ -37,9 +37,9 @@
 | **KEEP** | 65 | 45,032 | 能力实现，保留；只在边界加 codec | 边界 codec 有名字、有测试 |
 | **WRAP** | 103 | 121,200 | 保留公共 API，内部逐步换 Lisp 协议 | 该切片出口（§6） |
 | **REWRITE** | 0（不占系统） | — | 插件 SDK，切现有系统的内部 | 六个切片各自出口 |
-| **RETIRE** | 5 | 2,825 | 先冻结：不改、不新增依赖 | 替代品通过测试后删 |
+| **RETIRE** | 0 | 0 | 先冻结：不改、不新增依赖 | 替代品通过测试后删 |
 
-合计 173 个系统 / 169,062 行。
+合计 168 个系统 / 166,237 行。
 
 ## 3. 分桶明细
 
@@ -73,13 +73,11 @@
 | `llm.llm`、`llm-retry`、`token-meter`（3） | 4990 + 619 + 1579 | 消息类、重试策略 |
 | 其它 | compaction 5、context 2、preset 4、interaction 5、goal 4、skill 4、schedule 3、jobs 3、workflow 3、subagent 5、web 2、fs 4、settings、plan、guard 2、deliverables 2、feedback、todo、workspace、test-support、extensions、host、computer-use、experimental 3、`spill.spill-policy` | 跟随所在切片 |
 
-### 3.3 RETIRE（5 个 / 2,825 行）
+### 3.3 RETIRE（0 个 / 0 行）
 
-先冻结、后删除。冻结的含义是**不改、不新增依赖**，不是「已经没人用」。
-
-| 族 | 系统（行数） | 依据 |
-|---|---|---|
-| 其它 | `lsp/*`(3)、`subagent.{subagent-acp,subagent-codex}` | 未接线的功能面；experimental 整组已于 2026-11-07 删除 |
+**已清零（2026-11-07）**：`lsp.lsp` / `lsp.lsp-stdio` / `lsp.tool-lsp` 与
+`subagent.{subagent-acp,subagent-codex}` 是最后 5 个，删除后 RETIRE 段为空。
+删除历史见 [`retire-candidates.md`](retire-candidates.md)。
 
 ### 3.4 REWRITE（不占系统）
 
@@ -111,12 +109,14 @@ RETIRE——这不是新判断，而是让 `.sexp` 回到本文 §3.3 已经写�
 插件市场 / 配置编辑器 7 个系统，以及外部客户端 6 个系统（见
 `retire-candidates.md`）：`:SYSTEMS` 190、`:RETIRE-LOC` 12,104（同批还删了
 `skill-badge` / `llm-deepseek-account`）。随后删除 experimental 整组 17 系统
-（9,279 行）：`:SYSTEMS` 173、`:RETIRE-LOC` 2,825。另外 3 个
+（9,279 行）：`:SYSTEMS` 173、`:RETIRE-LOC` 2,825；最后删除 `lsp/*` 3 个与
+`subagent-acp`/`subagent-codex`（2,825 行）：`:SYSTEMS` 168、RETIRE 清零。
+另外 3 个
 `experimental.*`（auto-review 1101、tool-session-query 272、tool-terminal 635）保持 WRAP：
 它们是端口携带的可选装挂面（§3.2 的「experimental 3」），复核只证明 eikonal 当前没装，
 不证明它该冻。
 
-RETIRE 冻结预算 `:RETIRE-LOC 2825` 已写进 `.sexp`（每次删除批次后下调；最近一次删除 experimental 17 系统后由 12,104 降至 2,825）；检查脚本同时拒绝两件事：行数反弹，
+RETIRE 冻结预算 `:RETIRE-LOC 0` 已写进 `.sexp`（每次删除批次后下调，最后一批 5 系统删除后降到 0）；检查脚本同时拒绝两件事：行数反弹，
 以及任何 KEEP/WRAP 生产系统的 `:depends-on` 指向 RETIRE。测试系统依赖 RETIRE 是合法的，
 不在检查范围内。
 
@@ -152,7 +152,7 @@ for d in */; do …; done   # 见 eikonal.harness 仓库 2026-11-06 的 log
 ## 6. 顺序
 
 1. **复核 30 个 PENDING**——已完成（2026-11-06，0 个装挂，见 §4）；
-2. **冻结 RETIRE**——已生效：切片期间不碰这 5 个系统的源码，`:RETIRE-LOC` 与
+2. **冻结 RETIRE**——已生效：RETIRE 已清零，本冻结条款不再有约束对象，`:RETIRE-LOC` 与
    `:depends-on` 两道检查由 `check-lisp-ification-buckets.py` 执行；
 3. **按 roadmap §4.4 的六个切片推进**，每片只动 WRAP 里该族的内部；
 4. **切片 4 之后**才允许删 RETIRE 的第一批（那时兼容层已有替代品）。
