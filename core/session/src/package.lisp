@@ -108,6 +108,21 @@
    #:tool-call-event-arguments
    #:make-tool-call-event
 
+   ;; the remaining typed payload views
+   #:agent-preset-selected-event-agent-preset
+   #:session-title-event-title
+   #:working-directory-change-event-cwd
+   #:delivery-accepted-event-session-format-version
+   #:inbox-spliced-event-inserted
+   #:inbox-spliced-event-outcome
+   #:inbox-spliced-event-removed-count
+   #:inbox-spliced-event-removed-count-present-p
+   #:request-header-event-header
+   #:approval-policy-event-policy
+   #:sandbox-mode-event-mode
+   #:todo-write-event-todos
+   #:model-selection-policy-event-allowed-models
+
    ;; the surface operation
    #:make-replace-surface-op
    #:replace-surface-op-p

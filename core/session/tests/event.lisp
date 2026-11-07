@@ -226,3 +226,48 @@ answers the same value through its slot method."
     (is (equal "m2" (message-id (message-event-message assistant))))
     (is (equal "m2" (message-id (message-event-message (decode-event assistant)))))
     (is (vectorp (message-event-stream (decode-event assistant))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The secondary payload views
+;;; ---------------------------------------------------------------------------
+
+(test decodes-the-secondary-payload-views
+  "Every secondary event type decodes to its class and re-encodes byte-for-byte.
+
+The slot is a view of one payload member; ENCODE-EVENT still answers the source
+plist, so declaring the member changes no wire byte."
+  (let ((cases
+          (list (list :agent-preset/selected (list :agent-preset "p") "p"
+                      #'agent-preset-selected-event-agent-preset)
+                (list :session/title
+                      (list :title "t" :message-seqs (vector 1)
+                            :source (list :kind :user))
+                      "t" #'session-title-event-title)
+                (list :working-directory/change (list :cwd "/w") "/w"
+                      #'working-directory-change-event-cwd)
+                (list :session-log-deepseek/delivery-accepted
+                      (list :session-id "s" :session-format-version 4
+                            :through-seq 3)
+                      4 #'delivery-accepted-event-session-format-version)
+                (list :agent/inbox/spliced
+                      (list :target :next-step :start 0 :inserted (vector)
+                            :outcome :canceled)
+                      :canceled #'inbox-spliced-event-outcome)
+                (list :request/header (list :header (list :a 1) :reason :series)
+                      (list :a 1) #'request-header-event-header)
+                (list :approval/policy (list :policy (list :mode :ask))
+                      (list :mode :ask) #'approval-policy-event-policy)
+                (list :sandbox/mode (list :mode :workspace-write)
+                      :workspace-write #'sandbox-mode-event-mode)
+                (list :todo/write (list :todos (vector (list :id "1")))
+                      (vector (list :id "1")) #'todo-write-event-todos)
+                (list :subagent/model-selection-policy
+                      (list :allowed-models (vector)) (vector)
+                      #'model-selection-policy-event-allowed-models))))
+    (dolist (case cases)
+      (destructuring-bind (type data expected reader) case
+        (let* ((plist (envelope-plist type 0 1 data))
+               (event (decode-event plist)))
+          (is (not (typep event 'raw-session-event)))
+          (is (equalp expected (funcall reader event)))
+          (is (equalp plist (encode-event event))))))))

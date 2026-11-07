@@ -241,7 +241,7 @@ leaves no half-mounted service behind: construction signals and the fiber fails.
               nil)
       :apply (lambda (state event)
                (if (eq (event-type event) :sandbox/mode)
-                   (getf (event-data event) :mode)
+                   (sandbox-mode-event-mode event)
                    state))
       :state-version 1)))
     (cordis:context-inject

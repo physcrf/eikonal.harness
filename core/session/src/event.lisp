@@ -461,6 +461,54 @@ into the typed slot and re-encoded on the way out."
                (name string :required t)
                (arguments string :required t)))
 
+;;; ---------------------------------------------------------------------------
+;;; The remaining payload views
+;;; ---------------------------------------------------------------------------
+;;; One or two projections read each of these types.  A slot is the member those
+;;; readers use; a decoded event still answers its source plist through
+;;; ENCODE-EVENT, so declaring a subset changes no wire byte.  Every slot is
+;;; optional: the projections treat an absent member as NIL, and no producer in
+;;; this tree constructs these event objects.
+
+(define-event agent-preset-selected :type :agent-preset/selected
+  :parameters ((agent-preset t)))
+
+(define-event session-title :type :session/title
+  :parameters ((title string)
+               (message-seqs t)
+               (source t)))
+
+(define-event working-directory-change :type :working-directory/change
+  :parameters ((cwd string)))
+
+(define-event delivery-accepted :type :session-log-deepseek/delivery-accepted
+  :parameters ((session-id string)
+               (session-format-version integer)
+               (through-seq integer)))
+
+(define-event inbox-spliced :type :agent/inbox/spliced
+  :parameters ((target t)
+               (start integer)
+               (removed-count integer)
+               (inserted t)
+               (outcome t)))
+
+(define-event request-header :type :request/header
+  :parameters ((header t)
+               (reason t)))
+
+(define-event approval-policy :type :approval/policy
+  :parameters ((policy t)))
+
+(define-event sandbox-mode :type :sandbox/mode
+  :parameters ((mode t)))
+
+(define-event todo-write :type :todo/write
+  :parameters ((todos t)))
+
+(define-event model-selection-policy :type :subagent/model-selection-policy
+  :parameters ((allowed-models t)))
+
 (defun %tree-has-message-p (value)
   "Whether a MESSAGE object occurs anywhere in VALUE's plist/vector tree.
 

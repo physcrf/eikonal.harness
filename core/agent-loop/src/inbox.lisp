@@ -291,7 +291,7 @@ a claim (which does not)."
               (loop for message across removed
                     do (agent-dispatch-emit (%inbox-dispatch box) :agent/inbox/discarded
                                             (list :message message))))
-            (loop for message across (getf (event-data event) :inserted)
+            (loop for message across (inbox-spliced-event-inserted event)
                   do (agent-dispatch-emit (%inbox-dispatch box) :agent/inbox/inserted
                                           (list :message message)))
             removed)))))

@@ -107,7 +107,7 @@ open would otherwise be able to do so after a reload."
            (terminals (cordis:context-get ctx +terminals-service-name+))
            (folded (and policy (sandbox-policy-override-of policy session)))
            (current (or folded (and policy (sandbox-policy-default-mode policy))))
-           (next (getf (event-data event) :mode)))
+           (next (sandbox-mode-event-mode event)))
       (when (and (not (eq next current))
                  terminals
                  (terminal-has-owner-activity terminals owner))

@@ -48,6 +48,7 @@
                 #:event-source-event-seqs
                 #:event-type
                 #:header-equals
+                #:inbox-spliced-event-inserted
                 #:interrupted-turn-closers
                 #:is-replacement-surface-event
                 #:assistant-message-event

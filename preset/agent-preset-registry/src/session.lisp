@@ -47,7 +47,7 @@ the same state reference for every other event."
            (session-header-agent-preset header))
    :apply (lambda (state event)
             (if (eq (event-type event) +agent-preset-selected-event+)
-                (getf (event-data event) :agent-preset)
+                (agent-preset-selected-event-agent-preset event)
                 state))
    :wire-view-schema #'agent-preset-or-null-p
    :wire-view #'identity

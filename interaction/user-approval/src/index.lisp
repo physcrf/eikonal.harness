@@ -179,7 +179,7 @@ repeats the current policy and a turn boundary that is already in the requested
 position both answer STATE itself."
   (case (event-type event)
     (:approval/policy
-     (let ((policy (policy-wire (getf (event-data event) :policy))))
+     (let ((policy (policy-wire (approval-policy-event-policy event))))
        (if (equal (getf state :policy) policy)
            state
            (list :policy policy :turn-open (getf state :turn-open)))))

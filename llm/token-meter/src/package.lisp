@@ -35,7 +35,9 @@
                 #:session-at
                 #:session-log-offset
                 #:session-next-seq
-                #:session-seq)
+                #:session-seq
+                #:message-event-stream
+                #:request-header-event-header)
   (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:projection-handle-state-of

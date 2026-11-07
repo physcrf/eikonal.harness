@@ -29,7 +29,8 @@
                 #:event-seq
                 #:event-type
                 #:session-append
-                #:session-events)
+                #:session-events
+                #:todo-write-event-todos)
   (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
   (:import-from #:eikonal.harness.core.tools

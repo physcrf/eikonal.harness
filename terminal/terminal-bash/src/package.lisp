@@ -88,7 +88,8 @@
                 #:session-projection-registry-state-of)
   (:import-from #:eikonal.harness.core.session
                 #:event-type
-                #:event-data)
+                #:event-data
+                #:sandbox-mode-event-mode)
   (:import-from #:eikonal.harness.core.agent
                 #:agent
                 #:agent-id

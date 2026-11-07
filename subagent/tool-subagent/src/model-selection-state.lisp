@@ -55,7 +55,7 @@ first answer the state unchanged."
   (if (or (not (eq policy 'cl:null))
           (not (eq (event-type event) :subagent/model-selection-policy)))
       policy
-      (let ((allowed (getf (event-data event) :allowed-models)))
+      (let ((allowed (model-selection-policy-event-allowed-models event)))
         (assert-allowed-model-routes allowed)
         (when (zerop (length allowed))
           (error "subagent/model-selection-policy requires at least one route"))

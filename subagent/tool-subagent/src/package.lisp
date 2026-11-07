@@ -47,7 +47,8 @@
                 #:session-header-parent-session
                 #:session-store-get
                 #:event-data
-                #:event-type)
+                #:event-type
+                #:model-selection-policy-event-allowed-models)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool

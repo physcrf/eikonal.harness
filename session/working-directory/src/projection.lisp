@@ -49,7 +49,7 @@ registry's no-op detection relies on."
            (session-header-cwd header))
    :apply (lambda (state event)
             (if (eq (event-type event) :working-directory/change)
-                (getf (event-data event) :cwd)
+                (working-directory-change-event-cwd event)
                 state))
    :wire-view-schema #'directory-or-null-p
    :wire-view #'identity

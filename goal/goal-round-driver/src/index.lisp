@@ -401,11 +401,12 @@ domain, and the session store, which are the three seams the driver fences."
                             (:user/message
                              (let ((attempt (driver-state-attempt state)))
                                (when (and attempt
-                                          (equal (getf (event-data event) :id)
+                                          (equal (message-id
+                                                  (user-message-event-message event))
                                                  (round-attempt-message-id attempt)))
                                  (setf (round-attempt-phase attempt) :admitted))))
                             (:turn/end
-                             (let ((reason (getf (event-data event) :reason))
+                             (let ((reason (turn-end-event-reason event))
                                    (attempt (driver-state-attempt state)))
                                (cond
                                  ((eq (getf reason :kind) :max-tokens) (disarm state))

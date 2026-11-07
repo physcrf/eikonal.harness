@@ -44,7 +44,8 @@
                 #:session-header-parent-session
                 #:session-id
                 #:session-request-header
-                #:session-store-get)
+                #:session-store-get
+                #:session-title-event-title)
   (:import-from #:eikonal.harness.session.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition

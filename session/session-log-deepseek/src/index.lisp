@@ -143,7 +143,7 @@ port's JSON reader keeps a literal like `5.0' a double."
 
 `sessionFormatVersion ?? 0' treats an absent member and JSON null alike, and JSON
 null is the symbol NULL here rather than NIL."
-  (let ((value (getf (event-data event) :session-format-version)))
+  (let ((value (delivery-accepted-event-session-format-version event)))
     (if (or (null value) (json-null-p value)) 0 value)))
 
 (defun %fold-acceptance (session event through-seq)

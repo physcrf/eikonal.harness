@@ -233,7 +233,7 @@ A `todo/write' carries the complete replacement list, so the fold is last-wins. 
 checklist visible.  Every other event answers the SAME state reference, which is
 what produces no downstream work."
   (let ((type (event-type event)))
-    (cond ((eq type :todo/write) (getf (event-data event) :todos))
+    (cond ((eq type :todo/write) (todo-write-event-todos event))
           ((eq type :turn/start) 'null)
           (t state))))
 

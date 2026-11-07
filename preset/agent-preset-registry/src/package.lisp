@@ -6,6 +6,7 @@
                 #:+agents-service-name+
                 #:agent-registry-turn-boundary-of)
   (:import-from #:eikonal.harness.core.session
+                #:agent-preset-selected-event-agent-preset
                 #:event-data
                 #:event-type
                 #:session-header-agent-preset)

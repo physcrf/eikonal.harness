@@ -80,13 +80,12 @@ plugin — reads the same."
                (:step/start
                 (setf (gethash (step-start-event-turn event) stepped) t))
                (:agent/inbox/spliced
-                (let* ((data (event-data event))
-                       (outcome (getf data :outcome))
-                       (inserted (getf data :inserted)))
+                (let ((outcome (inbox-spliced-event-outcome event))
+                      (inserted (inbox-spliced-event-inserted event)))
                   ;; A mutation that removed nothing claims nothing: the two
                   ;; reads the loop makes are the only ones that count, and both
                   ;; are stated as having removed something.
-                  (when (%stated-key-p data :removed-count)
+                  (when (inbox-spliced-event-removed-count-present-p event)
                     (if (eq outcome :canceled)
                         ;; A replacement keeps the work pending under a new
                         ;; identity, so only a cancellation that leaves nothing

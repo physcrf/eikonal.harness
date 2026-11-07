@@ -43,6 +43,7 @@
                 #:event-seq
                 #:event-time
                 #:event-data
+                #:delivery-accepted-event-session-format-version
                 #:event-ignorable
                 #:event-surface-op
                 #:event-source-event-seqs

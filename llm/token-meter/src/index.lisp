@@ -148,7 +148,7 @@ only the first."
 (defun %estimate-provider-assistant (event)
   "Reassemble the provider output from EVENT's exact embedded stream."
   (let ((blocks (assembler-blocks
-                 (assemble-assistant-stream (getf (event-data event) :stream)))))
+                 (assemble-assistant-stream (message-event-stream event)))))
     (if (zerop (length blocks))
         0
         (+ (estimate-content blocks) +role-overhead+))))

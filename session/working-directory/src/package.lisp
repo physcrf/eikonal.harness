@@ -7,7 +7,8 @@
                 #:event-type
                 #:session-append
                 #:session-header
-                #:session-header-cwd)
+                #:session-header-cwd
+                #:working-directory-change-event-cwd)
   (:import-from #:eikonal.harness.core.agent
                 #:agent-ctx
                 #:agent-inject

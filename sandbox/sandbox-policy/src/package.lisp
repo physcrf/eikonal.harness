@@ -25,6 +25,7 @@
   (:import-from #:eikonal.harness.core.session
                 #:event-data
                 #:event-type
+                #:sandbox-mode-event-mode
                 #:session-append
                 #:session-header
                 #:session-header-cwd

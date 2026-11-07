@@ -49,7 +49,7 @@ tokens; every other visible price is a message price."
   (cond
     ((eq (event-type event) :request/header)
      (let ((tools (estimate-tools-tokens
-                   (canonical-header (getf (event-data event) :header)))))
+                   (canonical-header (request-header-event-header event)))))
        (if (eql tools (getf (getf state :breakdown) :tools-tokens))
            state
            (list :nodes (getf state :nodes)

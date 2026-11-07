@@ -303,7 +303,7 @@ event past it."
 (defun %title-projection-apply (state event)
   "Fold one committed EVENT into the client-visible title string."
   (if (eq (event-type event) :session/title)
-      (getf (event-data event) :title)
+      (session-title-event-title event)
       state))
 
 (defparameter +title-projection-definition+

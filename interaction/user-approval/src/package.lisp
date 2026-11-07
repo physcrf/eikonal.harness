@@ -12,6 +12,7 @@
 (defpackage #:eikonal.harness.interaction.user-approval
   (:use #:cl)
   (:import-from #:eikonal.harness.core.session
+                #:approval-policy-event-policy
                 #:event-data
                 #:event-type
                 #:session-append)

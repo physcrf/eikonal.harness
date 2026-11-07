@@ -95,5 +95,5 @@ NIL until a header event appears.  This is the pure offline reconstruction path.
   (let ((state from))
     (loop for event across events
           when (eq (event-type event) :request/header)
-            do (setf state (canonical-header (getf (event-data event) :header))))
+            do (setf state (canonical-header (request-header-event-header event))))
     state))

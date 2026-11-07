@@ -18,6 +18,10 @@
                 #:event-data
                 #:event-seq
                 #:event-type
+                #:inbox-spliced-event-inserted
+                #:inbox-spliced-event-outcome
+                #:inbox-spliced-event-removed-count
+                #:inbox-spliced-event-removed-count-present-p
                 #:session-append
                 #:session-id
                 #:session-request-header
