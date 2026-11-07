@@ -413,7 +413,7 @@ Every listener runs and a throw is logged and contained, so a broken observer
 cannot make a teardown look failed nor starve a later one."
   (let* ((carrier (agent-entry-carrier entry))
          (payload (list :agent (agent-entry-agent entry)))
-         (callbacks (cordis::events-dispatch (cordis:context-events carrier)
+         (callbacks (cordis:events-dispatch (cordis:context-events carrier)
                                              :emit 'agent/disposed
                                              (list payload) carrier)))
     (dolist (callback callbacks)

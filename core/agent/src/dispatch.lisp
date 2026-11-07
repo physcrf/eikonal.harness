@@ -90,7 +90,7 @@ listener snapshot is resolved here rather than through `context-emit', because
 that function stops at the first throwing listener."
   (let* ((carrier (agent-event-dispatch-carrier dispatch))
          (fused (%fused-payload dispatch payload))
-         (callbacks (cordis::events-dispatch (cordis:context-events carrier)
+         (callbacks (cordis:events-dispatch (cordis:context-events carrier)
                                              :emit name (list fused) carrier)))
     (dolist (callback callbacks)
       (handler-case (funcall callback fused)

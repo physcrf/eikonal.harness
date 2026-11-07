@@ -372,7 +372,7 @@ The carrier is what makes the dispatch scope-filtered: a listener owned by an
 enclosing scope hears the event and one owned by a sibling scope does not.  This
 reaches the event bus's dispatch rather than CONTEXT-EMIT, because that function
 stops at the first throwing listener and would starve the ones behind it."
-  (cordis::events-dispatch (cordis:context-events carrier) :emit name args carrier))
+  (cordis:events-dispatch (cordis:context-events carrier) :emit name args carrier))
 
 (defun %invoke-contained-session-observers (entry name args callbacks)
   "Run an observe-only listener snapshot, containing every failure.

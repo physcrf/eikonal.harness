@@ -364,7 +364,7 @@ it, and a registry notification is non-vetoing, so each callback is contained
 independently.  The original's rejected-promise arm has no counterpart: a Common
 Lisp listener returns a value with no rejection channel."
   (let* ((ctx (cordis:service-ctx runtime))
-         (callbacks (cordis::events-dispatch
+         (callbacks (cordis:events-dispatch
                      (cordis:context-events ctx) :emit 'commands/change '() ctx)))
     (dolist (callback callbacks)
       (handler-case (funcall callback)

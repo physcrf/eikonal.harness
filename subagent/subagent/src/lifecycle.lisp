@@ -73,7 +73,7 @@ would have been in the original."
 A synchronous throw is logged through CTX's logger without starving a peer
 listener, changing the run, or — for provider removal, which fires from a
 disposer — breaking teardown."
-  (dolist (callback (cordis::events-dispatch
+  (dolist (callback (cordis:events-dispatch
                      (cordis:context-events dispatch-ctx) :emit name (list info)
                      dispatch-ctx))
     (handler-case (funcall callback info)

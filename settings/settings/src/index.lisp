@@ -273,7 +273,7 @@ the owner will."
 (defun emit-document-updated (provider ns revision)
   "Fan `settings/document-updated` out, containing every listener failure."
   (let ((ctx (cordis:service-ctx provider)))
-    (dolist (listener (cordis::events-dispatch (cordis:context-events ctx)
+    (dolist (listener (cordis:events-dispatch (cordis:context-events ctx)
                                                :emit 'settings/document-updated
                                                (list ns revision) ctx))
       (handler-case (funcall listener ns revision)
@@ -282,7 +282,7 @@ the owner will."
 (defun emit-updated (provider ns next prev source)
   "Fan `settings/updated` out, containing every listener failure."
   (let ((ctx (cordis:service-ctx provider)))
-    (dolist (listener (cordis::events-dispatch (cordis:context-events ctx)
+    (dolist (listener (cordis:events-dispatch (cordis:context-events ctx)
                                                :emit 'settings/updated
                                                (list ns next prev source) ctx))
       (handler-case (funcall listener ns next prev source)

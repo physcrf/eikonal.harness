@@ -36,6 +36,7 @@
 
    ;; events
    #:updating-fiber
+   #:events-dispatch
    #:context-on #:context-once
    #:context-emit #:context-parallel #:context-serial
    #:context-bail #:context-waterfall

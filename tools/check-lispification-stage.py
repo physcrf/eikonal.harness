@@ -15,7 +15,8 @@ the cheap, durable ones together so a later refactor cannot silently reopen them
 - no docstring is cut short by an unescaped quote (P0-1);
 - every `src/*.lisp` is a `(:file ...)` component of an `.asd` (P0-3);
 - no unbudgeted `(getf (event-data ...))` remains in production (P1);
-- no exported defun/defmacro takes a bare plist except named wire codecs (P1).
+- no exported defun/defmacro takes a bare plist except named wire codecs (P1);
+- production code does not reach into another own package's internals (P2).
 
 Exit codes: 0 all invariants hold; 1 one or more failed.
 """
@@ -87,7 +88,9 @@ def main() -> int:
               ("tools/check-docstrings.py", []),
               ("tools/check-asd-coverage.py", []),
               ("tools/check-event-data.py", []),
-              ("tools/check-exported-signatures.py", []))
+              ("tools/check-exported-signatures.py", []),
+              ("tools/check-package-internals.py", ["--production"]),
+              ("tools/check-package-internals.py", ["--tests"]))
     for script, extra in checks:
         proc = subprocess.run([sys.executable, str(ROOT / script), *extra],
                               cwd=ROOT, capture_output=True, text=True)

@@ -231,7 +231,7 @@ CONTEXT-EMIT, because that function stops at the first throwing listener and
 starves the ones behind it; EIKONAL.HARNESS.LLM.LLM's own notification does the same, and for
 the same reason."
   (let ((ctx (cordis:service-ctx provider)))
-    (dolist (listener (cordis::events-dispatch (cordis:context-events ctx)
+    (dolist (listener (cordis:events-dispatch (cordis:context-events ctx)
                                                :emit event (list subject) ctx))
       (handler-case (funcall listener subject)
         (error (condition) (%warn-listener-failure provider event subject condition))))))

@@ -428,7 +428,7 @@ Registry notifications are non-vetoing, so each listener is contained
 independently; an INVARIANT-coded failure is remembered and re-signalled once the
 rest have run.  See the file header for why this reaches past CONTEXT-EMIT."
   (let ((invariant nil))
-    (dolist (listener (cordis::events-dispatch (cordis:context-events ctx)
+    (dolist (listener (cordis:events-dispatch (cordis:context-events ctx)
                                                :emit 'llm/adapters-updated '() ctx))
       (handler-case (funcall listener)
         (error (condition)

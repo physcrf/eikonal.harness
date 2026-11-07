@@ -545,7 +545,7 @@ is logged rather than allowed to replace the failure being reported."
        (cordis:context-logger ctx) "~a"
        (format nil "agent ~s: config-driven ~a of ~s failed: ~a"
                config-id action session-id (error-chain error)))
-      (dolist (callback (cordis::events-dispatch (cordis:context-events ctx)
+      (dolist (callback (cordis:events-dispatch (cordis:context-events ctx)
                                                  :emit 'agent-loop/config-start-failed
                                                  (list payload) ctx))
         (handler-case (funcall callback payload)
