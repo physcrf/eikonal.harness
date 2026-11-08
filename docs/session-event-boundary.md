@@ -57,11 +57,14 @@ decoded event，它静默返回 NIL。这不是「双表示」的错，是**双�
 - **2026-11-08 已迁**：`context/time-context/src/fold.lisp`。它的 `apply-time-context`
   原来只吃 plist，projection 只好把 typed event 重新拼成 plist 再喂进去；改成 accessor
   后 projection 直接传事件，少一次分配，并新增一条 decoded-event 测试。
-- **下一步**：`schedule/schedule/src/fold.lisp`、`core/session/src/repair.lisp`、
-  `session/session-log-deepseek` 里的运行时读取；codec 模块维持原样。
-- **判据**：`session-format-*` / `session-persistence*` / `session-query` 之外，
-  生产代码里的 `(getf <event> :type|:seq|:time|:data|…)` = 0。目前 192 处里约 187 处在
-  codec/seam，剩余是上面列的 3 个文件（5 处）。
+- **不迁 `schedule/schedule`**：它是叶子，加 `core.session` 依赖会把方向反过来；
+  它的契约本来就是「EVENTS 是 `:type`/`:data` 的 plist 日志」，调用方传 wire。
+- **`repair.lisp` 是 seam 内部**（改的是自己刚拼的 plist），
+  **`session-log-deepseek` 是 codec**（往 JSON 写 `surfaceOp` 等）——两者都不迁。
+- **判据**：`session-format-*` / `session-persistence*` / `session-query` /
+  `session-log-deepseek` / `schedule/schedule` 以及 `core/session` 的 seam 之外，
+  生产代码里的 `(getf <event> :type|:seq|:time|:data|…)` = 0。目前 192 处全部落在
+  这些具名位置。
 
 ## 7. 不做什么
 

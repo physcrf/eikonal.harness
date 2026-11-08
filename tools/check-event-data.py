@@ -16,6 +16,13 @@ than a reader:
 Every other production file must use the typed accessor.  Tests are not counted:
 they may construct a raw event deliberately.
 
+A second rule (2026-11-08, docs/session-event-boundary.md) keeps the *envelope*
+out of dirty reads: `(getf event :type/:seq/:time/:data/...)` is only allowed in
+the seam (`core/session/src/types.lisp`, `event.lisp`, `repair.lisp`), the wire
+codecs (`session-format-*`, `session-persistence*`, `session-log-deepseek`,
+`session-query`), and the leaf that takes the log as plists by contract
+(`schedule/schedule`).  The storage stays wire; readers go through the accessors.
+
     tools/check-event-data.py
 
 Exit codes: 0 no unbudgeted site; 1 a new site or a budget overrun.
@@ -30,6 +37,20 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP = {".git", "tests", "docs", "vendor", "_reference", ".qlot",
         "deepseek-harness"}
 PATTERN = re.compile(r"\(getf\s+\(event-data\b")
+
+EVENT_GETF = re.compile(
+    r"\(getf\s+([a-z0-9-]*(?:event|ev))\s+"
+    r":(?:type|seq|time|data|surface-op|source-event-seqs|ignorable)\b")
+EVENT_READER_LOCATIONS = (
+    "core/session/src/types.lisp",
+    "core/session/src/event.lisp",
+    "core/session/src/repair.lisp",
+    "session/session-format-",
+    "session/session-persistence",
+    "session/session-log-deepseek/",
+    "session-query/",
+    "schedule/schedule/src/fold.lisp",
+)
 
 BOUNDARIES = {
     "core/session/src/envelope.lisp": (
@@ -68,6 +89,23 @@ def main() -> int:
                             % (path, count))
         elif count > allowed[0]:
             problems.append("%s: %d > budget %d" % (path, count, allowed[0]))
+    allowed_readers = 0
+    outside_readers = 0
+    for path in lisp_files():
+        text = open(path, encoding="utf-8", errors="replace").read()
+        count = len(EVENT_GETF.findall(text))
+        if not count:
+            continue
+        relative = os.path.relpath(path, ROOT)
+        if relative.startswith(EVENT_READER_LOCATIONS):
+            allowed_readers += count
+        else:
+            outside_readers += count
+            problems.append("%s: %d (getf event ...) outside the seam/codecs"
+                            % (relative, count))
+    print("event envelope readers: %d in seams/codecs, %d outside"
+          % (allowed_readers, outside_readers))
+
     for path, (budget, reason) in sorted(BOUNDARIES.items()):
         if measured.get(path, 0) < budget:
             print("note: %s is below its budget (%d < %d); lower it: %s"
