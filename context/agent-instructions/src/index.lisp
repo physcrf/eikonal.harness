@@ -61,7 +61,7 @@
         (return-from visible-baseline-source source))))
   (let ((nodes (surface-manager-nodes (session-surface (agent-session agent)))))
     (loop for index from (1- (length nodes)) downto 0
-          do (let ((event (session-at (agent-session agent) (aref nodes index))))
+          do (let ((event (session-at (agent-session agent) (aref nodes index) :decode t)))
                (when (and event (eq (event-type event) :user/message))
                  (let ((source (message-source (event-message event))))
                    (when (%baseline-source-p source)
@@ -253,7 +253,7 @@ the pending projection as a list."
                  (or (some (lambda (message) (%same-context-payload message desired))
                            (coerce claimed 'list))
                      (some (lambda (seq)
-                             (let ((event (session-at session seq)))
+                             (let ((event (session-at session seq :decode t)))
                                (and event
                                     (eq (event-type event) :user/message)
                                     (%same-context-payload (event-data event) desired))))

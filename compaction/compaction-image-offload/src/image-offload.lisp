@@ -80,7 +80,7 @@ which case nothing is appended."
   (let ((targets '()))
     (loop for seq across source-event-seqs
           while (plusp count)
-          do (let ((event (session-at session seq)))
+          do (let ((event (session-at session seq :decode nil)))
                (when (member (event-type event) '(:user/message :tool/result))
                  (let ((message (session-derive-event-message session event)))
                    (multiple-value-bind (indexes remaining)

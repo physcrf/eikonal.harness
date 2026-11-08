@@ -76,7 +76,7 @@ is what a NIL SIGNAL answers here."
 
 SESSION supplies the log behind the current surface and HEAD-SEQ the sequence at
 surface node 0 of a non-empty surface."
-  (let ((head (session-at session head-seq)))
+  (let ((head (session-at session head-seq :decode nil)))
     (and head (eq (event-type head) :system/message) head)))
 
 (defun select-compactable-range (session measurement retain-tokens)
@@ -127,7 +127,7 @@ Answers `(:OPEN-TURN N|NIL :UNMATCHED-COMPACTION-START EVENT|NIL
         (unmatched nil) (compaction-known nil)
         (latest-end-seed nil))
     (loop for seq from (1- (session-next-seq session)) downto 0
-          do (let ((event (session-at session seq)))
+          do (let ((event (session-at session seq :decode nil)))
                (when (and (null latest-end-seed) (eq (event-type event) :session/end-seed))
                  (setf latest-end-seed seq))
                (unless compaction-known
@@ -381,7 +381,7 @@ head projects to no message, contributes no leading system message."
          (region (coerce (remove nil
                                  (loop for seq across shadowed-seqs
                                        collect (session-derive-event-message
-                                                session (session-at session seq))))
+                                                session (session-at session seq :decode nil))))
                          'vector))
          (messages (if system (concatenate 'vector (vector system) region) region))
          (tools (getf header :tools)))

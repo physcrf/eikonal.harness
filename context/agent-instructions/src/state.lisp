@@ -106,7 +106,7 @@ scopes in first-seen order."
                        (setf order (append order (list scope))))
                      (setf (gethash scope visible) change))))))
       (loop for seq across (surface-manager-nodes (session-surface (agent-session agent)))
-            do (let ((event (session-at (agent-session agent) seq)))
+            do (let ((event (session-at (agent-session agent) seq :decode t)))
                  (when (and event (eq (event-type event) :user/message))
                    (record (message-source (event-message event))))))
       (dolist (message authority-messages)

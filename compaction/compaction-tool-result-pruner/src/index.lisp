@@ -211,7 +211,7 @@ committed earlier in the pass remain durable, which is the original's own
 contract."
   (let ((candidates '()))
     (loop for seq across (copy-seq (surface-manager-nodes (session-surface session)))
-          do (let ((event (session-at session seq)))
+          do (let ((event (session-at session seq :decode nil)))
                (when (and event (eq (event-type event) :tool/result))
                  (setf candidates (nconc candidates (list (cons seq event)))))))
     (let ((pruned '())

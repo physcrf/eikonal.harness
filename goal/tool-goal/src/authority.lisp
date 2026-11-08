@@ -60,7 +60,7 @@ OPEN-TURN-START-SEQ is the sequence number of the turn the call runs inside."
 
 A session with no `turnBoundary' state, or one whose boundary is closed, has no
 open model turn, so there is no authority cut to read."
-  (let ((events (session-events (agent-session agent)))
+  (let ((events (session-events (agent-session agent) 0 nil :decode t))
         ;; 0.2.1-rc.3: turn state belongs to the agent registry.
         (boundary (agent-registry-turn-boundary-of (%agents ctx) (agent-session agent))))
     (when (or (null boundary) (null (getf boundary :open-turn-start-seq)))

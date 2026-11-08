@@ -90,7 +90,8 @@ def main() -> int:
               ("tools/check-event-data.py", []),
               ("tools/check-exported-signatures.py", []),
               ("tools/check-package-internals.py", ["--production"]),
-              ("tools/check-package-internals.py", ["--tests"]))
+              ("tools/check-package-internals.py", ["--tests"]),
+              ("tools/check-session-readers.py", []))
     for script, extra in checks:
         proc = subprocess.run([sys.executable, str(ROOT / script), *extra],
                               cwd=ROOT, capture_output=True, text=True)

@@ -224,7 +224,7 @@ first announcement."
           do (setf (gethash seq visible) t))
     (loop for index from (1- (session-next-seq session)) downto 0
           while (null visible-digest)
-          do (let ((event (session-at session (session-seq index))))
+          do (let ((event (session-at session (session-seq index) :decode t)))
                (unless event
                  (error 'catalog-seq-error :seq index))
                ;; An event of another type, or a catalog record this build cannot

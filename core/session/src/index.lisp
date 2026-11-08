@@ -296,14 +296,22 @@ streams stay opaque until a stream consumer or a storage verifier reads them."
 ;;; Reading the log
 ;;; ---------------------------------------------------------------------------
 
-(defun session-at (session seq)
+(defun session-at (session seq &key decode)
   "The immutable event SESSION stores at one exact sequence number, or NIL.
+
+DECODE turns the wire plist into its typed SESSION-EVENT object, the same
+representation SESSION-EVENTS answers with `:decode t'.  A reader that states
+which shape it wants is what lets the default change without a flag day; the
+budget in tools/session-readers.budget tracks the call sites that still omit it.
 
 @deprecated Upstream keeps this reader for unmigrated logic and prohibits new
 calls: a durable log is read through the `session/event' feed and a storage
 backend, not by reaching into a live session.  The port keeps it because the fork
 path and every test of a log read one of these three readers."
-  (%events-at (%session-log session) seq))
+  (let ((event (%events-at (%session-log session) seq)))
+    (if (and decode event)
+        (decode-event event)
+        event)))
 
 (defun session-events (session &optional (from 0) (to-exclusive nil) &key decode)
   "A snapshot of a half-open range of SESSION's events.
