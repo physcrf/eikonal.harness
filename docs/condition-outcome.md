@@ -20,9 +20,10 @@
 - code 不是散落的字符串：**33 个 `defparameter` + 78 个 `:code` 字面量**（多数在
   `:default-initargs`），实测 **110 个唯一值**（`FS_*` 13 个、`GOAL_*` 16 个、`WEB_*` 13 个、
   `SESSION_*` 10 个…）。
-- `handler-case` 635 处生产代码，`restart-case` **2 处（共 5 条 restart）**，都在
-  `core/tools/src/index.lisp`：审批重试（`retry-approval` / `deny-approval`）与调用重试
-  （`retry-tool-call` / `continue-tool-call` / `abort-tool-call`）。`tool-call-failed` 与
+- `handler-case` 635 处生产代码，`restart-case` **3 处（共 6 条 restart）**：5 条在
+  `core/tools/src/index.lisp`——审批重试（`retry-approval` / `deny-approval`）与调用重试
+  （`retry-tool-call` / `continue-tool-call` / `abort-tool-call`）；1 条在
+  `cordis/src/registry.lisp`——`skip-plugin`（插件激活失败时禁用该插件、启动继续）。`tool-call-failed` 与
   `tool-approval-refused` 用 `signal` 而不是 `error` 抛出，正是为了让 restart 可见——
   这个先例要保住。**计数口径：按 restart 条目（clause）计，不按 `restart-case` 形式计**，
   因为一次 `restart-case` 可以给出多个互相独立的恢复选择；形式数只是容器数。
@@ -76,6 +77,7 @@ recovery 名是跨仓词汇（`platform-contract.md` 的 `:recoveries`），一�
 | `abort-tool-call` | `:cancel` | 以 `TOOL_RECOVERY_ABORTED` 收尾 |
 | `retry-approval` | `:retry-approval` | 重新问一次审批通道 |
 | `deny-approval` | `:deny` | 不再问，按拒绝收尾 |
+| `skip-plugin` | `:skip` | 禁用激活失败的插件，启动继续（与 eikonal 包加载失败同义） |
 
 **词表以 eikonal 已实现的那套为准**（`code/gui/clim-esa/command-outcome.lisp` 与
 `dev/audits/check-restarts.lisp`）：`:retry` / `:cancel` / `:allow-once` / `:overwrite` /
@@ -85,6 +87,8 @@ eikonal 侧过来的名字，`retry-approval` / `deny-approval` 只是它在 har
 实现。
 
 新增 restart 必须同时加本表一行，否则 `check-capability-parity`（跨仓）无法对齐。
+即使是启动期的 image 内 restart 也要有 recovery 名：调用方是 boot/host，它同样要把
+「跳过」这件事报给上层的启动报告，只是不经过工具结果那条通道。
 
 ## 6. outcome 形状
 
@@ -116,7 +120,7 @@ outcome 由另一个 codec `tool-outcome` 生成，两者同源、各自有测�
 - 生产代码里没有裸字符串 code 出现在 `defparameter` / `:default-initargs` 之外
   （`grep -rn ':code "'` 的命中必须落在声明处）。
 - restart 条目 ≥ 5，且代码里的名字集合与 §5 表逐项一致；`tools/check-restarts.py`
-  同时读本文件与源码，多一个（没有 recovery 映射）或少一个都红。当前 5 条 / 2 个
+  同时读本文件与源码，多一个（没有 recovery 映射）或少一个都红。当前 6 条 / 3 个
   `restart-case`。新增 restart 必须同时加 §5 一行。
 - 每个新增 code 同时加：声明、§4 的族归属、一条测试；三者缺一即视为未完成。
 

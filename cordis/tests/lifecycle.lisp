@@ -96,3 +96,43 @@
                'provided-lifecycle-plugin))
     (fiber-dispose (context-fiber ctx))
     (is (null (context-get ctx 'lifecycle-test-service)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Skipping a plugin that refuses to activate
+;;; ---------------------------------------------------------------------------
+
+(defvar *failing-activation-disposals* '())
+(defvar *failing-activation-provided* nil)
+
+(defplugin-class failing-lifecycle-plugin () ()
+  :provide 'failing-test-service)
+
+(defmethod activate ((plugin failing-lifecycle-plugin) scope)
+  (declare (ignore plugin))
+  (plugin-scope-add-disposer
+   scope (lambda () (push :disposed *failing-activation-disposals*)))
+  (error "failing-lifecycle-plugin: activation refused"))
+
+(test a-failing-activation-withdraws-what-it-registered
+  "A failed activation leaves no half-active plugin behind."
+  (let ((ctx (make-context))
+        (caught nil))
+    (setf *failing-activation-disposals* '())
+    (handler-case (activate-plugin-class 'failing-lifecycle-plugin ctx nil)
+      (error (condition) (setf caught condition)))
+    (is (not (null caught)))
+    (is (null (context-get ctx 'failing-test-service)))
+    (is (equal '(:disposed) *failing-activation-disposals*))))
+
+(test a-failing-activation-can-be-skipped-with-a-restart
+  "SKIP-PLUGIN disables the plugin, releases its scope, and answers NIL."
+  (let ((ctx (make-context))
+        (result :unset))
+    (setf *failing-activation-disposals* '())
+    (handler-bind ((error (lambda (condition)
+                            (when (find-restart 'cordis:skip-plugin condition)
+                              (invoke-restart 'cordis:skip-plugin)))))
+      (setf result (activate-plugin-class 'failing-lifecycle-plugin ctx nil)))
+    (is (null result))
+    (is (null (context-get ctx 'failing-test-service)))
+    (is (equal '(:disposed) *failing-activation-disposals*))))

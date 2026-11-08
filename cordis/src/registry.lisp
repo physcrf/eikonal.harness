@@ -412,7 +412,12 @@ first call, so a disposer that re-enters DISPOSE cannot run anything twice."
 This is the ASDF-style entry: a system has been loaded, so the caller holds the
 class and asks the lifecycle to run without the Cordis registry.  Ownership stays
 with CTX's fiber: disposing it deactivates the plugin, withdraws its provided
-service, and clears its scope."
+service, and clears its scope.
+
+A failing ACTIVATE offers the SKIP-PLUGIN restart: a handler that invokes it
+disables the plugin and continues, and both that path and the unhandled failure
+withdraw the service and dispose the scope before answering NIL or re-signalling,
+so no caller observes a half-active plugin."
   (let* ((class (if (symbolp class) (find-class class) class))
          (validator (and (not resolved-p) (plugin-config-for class)))
          (config (if validator
@@ -426,7 +431,23 @@ service, and clears its scope."
          (scope (make-instance 'plugin-scope :ctx ctx))
          (provide (plugin-provide-for class))
          (provided (when provide (context-provide ctx provide plugin))))
-    (activate plugin scope)
+    (let ((activated nil) (skipped nil))
+      (unwind-protect
+           (progn
+             (restart-case (activate plugin scope)
+               (skip-plugin ()
+                 :report "Disable this plugin and continue."
+                 (setf skipped t)
+                 nil))
+             (unless skipped (setf activated t)))
+        (unless activated
+          ;; A failed or skipped activation withdraws what it registered and
+          ;; releases its scope, so the caller never observes a half-active
+          ;; plugin.  Cleanup runs after the condition has been signalled.
+          (unwind-protect (when provided (funcall provided))
+            (plugin-scope-dispose scope))))
+      (unless activated
+        (return-from activate-plugin-class nil)))
     (context-effect
      ctx
      (lambda ()
