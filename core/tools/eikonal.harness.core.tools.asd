@@ -62,6 +62,7 @@ with the invariants service."
                              (:file "ts-types")
                              (:file "py-types")
                              (:file "index")
+                             (:file "scheduler")
                              (:file "dispatch-pool")
                              (:file "batch")
                              (:file "executor")
