@@ -1,4 +1,4 @@
-# 上游策略：冻结同步，Lisp 树成为唯一真源
+# 上游策略：冻结逐行移植，按 eikonal 模型重写更新
 
 > 状态：decided（2026-11-07）。回答 `eikonal/documentation/refoundation-roadmap.md`
 > §4.6 P2 的第一条：「冻结上游」还是「保留同步 + 差分测试」。
@@ -8,8 +8,10 @@
 
 ## 0. 决定
 
-**冻结上游。** 本仓的 Lisp 树是唯一真源；不再逐版跟随 `dsh`（TypeScript）的
-行为与文件结构。`dsh-0.2.2-alpha.2-351` 是最后一个被跟踪的上游版本。
+**冻结逐行移植，不冻结上游更新。** 本仓的 Lisp 树是唯一真源；上游（`dsh`，
+TypeScript）的变更不再逐文件对照或照抄，而是按 §5 提取语义、按 eikonal 的模型
+重写。`dsh-0.2.2-alpha.2-351` 是最后一个被**逐行移植**的版本，不是最后一个
+被参考的版本。
 
 ## 1. 为什么是现在
 
@@ -23,7 +25,7 @@
   请求/响应。这些由测试钉住（`run-tests.sh` 的 wire 套件、`core/session` 的
   encode/decode 往返），不需要靠 diff 清单维护。
 
-## 2. 冻结意味着什么
+## 2. 冻结逐行移植意味着什么
 
 保留：
 
@@ -67,3 +69,35 @@ python3 tools/check-lispification-stage.py   # 11 个静态守卫
 
 上游清单只作为历史记录保留：`upstream-drift-checklist.md` 与
 `upstream-upgrade-guides.md` 不再更新。
+
+## 5. 2026-11-08 修订：重写，而不是移植
+
+> 状态：supersedes §0 的「冻结」措辞；§2/§3 的 wire 与安全条款不变。
+
+以后收到上游更新，按这五步走，而不是打开 diff 逐文件抄：
+
+1. **先提取行为语义**：用户/agent 可见的变化、wire 变化、安全修复。不先看它的
+   模块拆分、命名和内部 plist 形状。
+2. **按 eikonal 的模型落地**：session-event 对象、tool/stage 协议、cordis 插件、
+   schemastery 配置。不为对齐上游新建系统、不引入第二套内部表示。
+3. **wire 兼容仍是硬契约**：改了工具结果 / 会话 JSONL / provider JSON，就走
+   `session-format-*` 迁移 codec + 往返测试，不整体同步。
+4. **测试写 eikonal 的行为**，不抄上游快照；上游测试只作参考。
+5. **每个采纳项在 `log.md` 记一行** `adopted` / `reimplemented` / `rejected` + 理由；
+   不再维护逐文件 drift 清单。
+
+判据：
+
+- 新文件不再写 `Port of …`，写
+  `Adopted from <upstream> <version>, reimplemented for the eikonal model`。
+- `Differences from the original` 头保留——它记录的是「为什么不一样」，比重写本身
+  更有价值。
+- **安全修复走快速通道**：先补回归测试，再按本仓模型修，不因「要重写」拖延。
+- **纯内部重构不跟**：没有行为差异的改名、拆文件、plist → 对象，不重写也不记录。
+
+代价与边界：
+
+- 小改动可能比机械移植贵；上游 diff 的可复用性下降。所以只对**有行为差异**的
+  更新做重写。
+- 判断「有行为差异」以 wire 测试、eikonal 的 `check-chat-harness` 和端到端套件
+  为准，不以「上游改了」为准。
