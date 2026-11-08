@@ -67,3 +67,12 @@
     (is (= 7 (execution-token execution)))
     (is (eq plist (execution-to-plist execution)))
     (is (eq execution (execution-from-plist execution)))))
+
+(test prints-an-execution-as-its-tool-and-call
+  "The printer names the tool and correlation; the arguments stay out."
+  (let ((execution (execution-from-plist
+                    (list :call-id "c1" :name "read"
+                          :arguments (list :file-path "/very/long/path.txt")))))
+    (is (search "read" (princ-to-string execution)))
+    (is (search "c1" (princ-to-string execution)))
+    (is (not (search "/very/long/path.txt" (princ-to-string execution))))))

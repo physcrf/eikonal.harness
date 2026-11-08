@@ -60,3 +60,32 @@ A view built by hand reconstructs the members in batch's own order."
                 :defer-context (execution-defer-context execution)
                 :conclude-turn (execution-conclude-turn execution)))
       execution))
+
+;;; ---------------------------------------------------------------------------
+;;; Inspection
+;;; ---------------------------------------------------------------------------
+;;; An execution is what a tool-call debugger reaches for first, and the default
+;;; printer showed only `#<EXECUTION {id}>'.  The arguments and the signal stay
+;;; out of the printer: one call can carry a whole file body.
+
+(defmethod print-object ((execution execution) stream)
+  "Print EXECUTION as the tool it names and the call it correlates."
+  (print-unreadable-object (execution stream :type t :identity t)
+    (format stream "~a call=~a~@[ agent=~a~]"
+            (execution-name execution)
+            (execution-call-id execution)
+            (execution-agent execution))))
+
+(defmethod describe-object ((execution execution) stream)
+  "Describe EXECUTION's facts, not its wire plist."
+  (format stream "~&~a~%  name: ~a~%  call-id: ~a~%  agent: ~a~%  parent: ~a~%  token: ~a~%"
+          execution
+          (execution-name execution)
+          (execution-call-id execution)
+          (execution-agent execution)
+          (execution-parent execution)
+          (execution-token execution))
+  (format stream "  conclude-turn: ~a~%  signal: ~a~%  raw: ~a~%"
+          (execution-conclude-turn execution)
+          (execution-signal execution)
+          (if (execution-raw execution) "source plist" "constructed")))
