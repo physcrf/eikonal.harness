@@ -1,7 +1,0 @@
-# tools/session-readers.budget --- session reader ratchet
-#
-# Every budget may only go down.  When both reach 0, the default can
-# flip to decoded without changing any call site's behaviour.
-
-production 0
-tests 0

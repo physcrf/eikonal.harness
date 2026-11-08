@@ -296,13 +296,11 @@ streams stay opaque until a stream consumer or a storage verifier reads them."
 ;;; Reading the log
 ;;; ---------------------------------------------------------------------------
 
-(defun session-at (session seq &key decode)
+(defun session-at (session seq &key (decode t))
   "The immutable event SESSION stores at one exact sequence number, or NIL.
 
-DECODE turns the wire plist into its typed SESSION-EVENT object, the same
-representation SESSION-EVENTS answers with `:decode t'.  A reader that states
-which shape it wants is what lets the default change without a flag day; the
-budget in tools/session-readers.budget tracks the call sites that still omit it.
+The default answer is the typed SESSION-EVENT.  Pass `:decode nil' for the wire
+plist a codec or a surface fold needs; the wire view is one keyword away.
 
 @deprecated Upstream keeps this reader for unmigrated logic and prohibits new
 calls: a durable log is read through the `session/event' feed and a storage
@@ -313,13 +311,13 @@ path and every test of a log read one of these three readers."
         (decode-event event)
         event)))
 
-(defun session-events (session &optional (from 0) (to-exclusive nil) &key decode)
+(defun session-events (session &optional (from 0) (to-exclusive nil) &key (decode t))
   "A snapshot of a half-open range of SESSION's events.
 
-DECODE turns each wire plist into its typed SESSION-EVENT object; the default is
-the wire plist, which is what a durable backend and the pre-slice-2 readers still
-expect.  A decoded event answers its source plist from ENCODE-EVENT, so the wire
-view is recoverable from either answer.
+The default answer is a vector of typed SESSION-EVENT objects.  Pass `:decode nil'
+for the wire plists a durable backend, a codec, or a surface fold needs; a decoded
+event answers its source plist from ENCODE-EVENT, so the wire view is recoverable
+from either answer.
 
 FROM is an inclusive sequence number and TO-EXCLUSIVE an exclusive one, which
 defaults to the current end.  A full current snapshot is reused until the next

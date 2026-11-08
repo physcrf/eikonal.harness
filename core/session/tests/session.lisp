@@ -514,3 +514,21 @@
                                          :message (encode-message (tool-text "c1" "bad" t))
                                          :error (list :name "ToolError" :code "FAILED"))
                                    :surface-op :append))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The object-first default
+;;; ---------------------------------------------------------------------------
+
+(test the-session-readers-default-to-typed-events
+  "Both readers answer an object unless the caller states `:decode nil'."
+  (let ((session (session-create "default-typed")))
+    (session-append session :turn/start (list :turn 1))
+    (let ((events (session-events session)))
+      (is (plusp (length events)))
+      (is (every #'session-event-p events)))
+    (let ((one (session-at session 0)))
+      (is (session-event-p one))
+      (is (eq :turn/start (event-type one))))
+    ;; The wire view is one keyword away, which is what codecs and folds ask for.
+    (is (listp (aref (session-events session 0 nil :decode nil) 0)))
+    (is (listp (session-at session 0 :decode nil)))))

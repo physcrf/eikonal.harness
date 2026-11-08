@@ -49,7 +49,8 @@ decoded event，它静默返回 NIL。这不是「双表示」的错，是**双�
 | S2 | 读者只经 `event-type` / `event-seq` / `event-time` / `event-data` / `event-surface-op` / `event-source-event-seqs` / `event-ignorable` 取 envelope |
 | S3 | `cons` 方法只允许出现在 `core/session/src/types.lisp` 与 `event.lisp`（唯一 seam）；其它模块不得新增 |
 | S4 | 需要 payload 时用 `event-data` + `json-object-field`，或 typed accessor（`user-message-event-message` 等）；不写 `(getf event :data)` |
-| S5 | `session-events` 的默认值不变（wire）；要对象就显式 `:decode t`。**不**把默认值翻成对象 |
+| S5 | `session-events` / `session-at` 默认返回对象；要 wire 就显式 `:decode nil`。翻转前预算（已退役）已把每个调用点逼到表态（production 0 / tests 0），所以翻转
+不改变行为；默认由 `core/session/tests` 的 default test 钉住 |
 | S6 | codec 模块（`session-format-*`、`session-persistence*`、`session-query`）可以直读 plist——它们就是 wire 层 |
 | S7 | `fold-surface` 与 `session-projection` 的 `:apply` 是 wire 层：前者按 key 存在性校验 `surface-op`，后者把 plist 直接交给投影定义。喂 typed event 会在 `surface-op-of` 报 `surface-marker-missing`；这些消费者显式 `:decode nil`，要迁得单独做一次 |
 
@@ -58,8 +59,8 @@ decoded event，它静默返回 NIL。这不是「双表示」的错，是**双�
 - **2026-11-08 已迁**：`context/time-context/src/fold.lisp`。它的 `apply-time-context`
   原来只吃 plist，projection 只好把 typed event 重新拼成 plist 再喂进去；改成 accessor
   后 projection 直接传事件，少一次分配，并新增一条 decoded-event 测试。
-- **2026-11-08 复核**：object-first 迁移把 production 的 reader 全部写成显式
-  `:decode`，并在 `session-projection` 上撞到 S7——`fold-surface` 收到 typed event
+- **2026-11-08 复核**：object-first 迁移把 production **与 tests** 的 reader 全部
+  写成显式 `:decode`（预算 0/0），并在 `session-projection` 上撞到 S7——`fold-surface` 收到 typed event
   后把 `surface-op` 读成缺失。结论：surface fold 与 projection 保持 wire，reader
   才取对象；`tools/session-readers.budget` 的 production 归零、tests 仍 270。
 - **不迁 `schedule/schedule`**：它是叶子，加 `core.session` 依赖会把方向反过来；
