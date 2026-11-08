@@ -358,6 +358,25 @@ states it, because only the session knows which node the event appends to."
                          :message message))))
 
 ;;; ---------------------------------------------------------------------------
+;;; The message protocol
+;;; ---------------------------------------------------------------------------
+;;; Two classes answer "the message this event carries" through different
+;;; accessors, and a raw wire plist answers it through neither.  One generic
+;;; lets a reader that walks arbitrary events ask the question without first
+;;; knowing the class.
+
+(defgeneric event-message (event)
+  (:documentation
+   "The typed MESSAGE EVENT carries, or NIL when it carries none.
+
+A USER-MESSAGE-EVENT's data is the message itself; a MESSAGE-ENVELOPE-EVENT
+wraps it beside turn metadata.  A raw wire plist answers the same decoded
+message, so a caller may ask before its own boundary decodes."))
+
+(defmethod event-message ((event session-event))
+  nil)
+
+;;; ---------------------------------------------------------------------------
 ;;; The remaining message-bearing events
 ;;; ---------------------------------------------------------------------------
 
@@ -391,6 +410,20 @@ envelope around it."))
 (defclass system-message-event (message-envelope-event) ())
 (defclass assistant-message-event (message-envelope-event) ())
 (defclass tool-result-event (message-envelope-event) ())
+
+(defmethod event-message ((event user-message-event))
+  (user-message-event-message event))
+
+(defmethod event-message ((event message-envelope-event))
+  (message-event-message event))
+
+(defmethod event-message ((event cons))
+  "The message a raw wire event carries, decoded on demand."
+  (case (event-type event)
+    (:user/message (user-message-event-message event))
+    ((:system/message :assistant/message :tool/result)
+     (message-event-message event))
+    (t nil)))
 
 (defun %with-encoded-message (data message)
   "DATA with its `:message' entry replaced by MESSAGE's wire plist.

@@ -131,7 +131,7 @@ them, which is what keeps a read of a damaged log side-effect free."
                (:assistant/message
                 ;; The assistant message carries the tool-call blocks; each stays
                 ;; pending until a tool/result with the same call id is logged.
-                (let ((message (message-event-message event)))
+                (let ((message (event-message event)))
                   (loop for block across (message-content message)
                         do (when (eq (getf block :type) :tool-call)
                              (setf pending (%pending-set pending
@@ -144,7 +144,7 @@ them, which is what keeps a read of a damaged log side-effect free."
                (:tool/result
                 (setf pending (%pending-delete
                                pending
-                               (getf (message-source (message-event-message event))
+                               (getf (message-source (event-message event))
                                      :call-id))))
                (t nil)))
     (let ((last (and (plusp (length events)) (aref events (1- (length events))))))

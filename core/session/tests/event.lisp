@@ -300,3 +300,26 @@ plist, so declaring the member changes no wire byte."
     (is (search "RAW-SESSION-EVENT" printed))
     (is (search "seq=7" printed))
     (is (search "decoded" printed))))
+
+;;; ---------------------------------------------------------------------------
+;;; The message protocol
+;;; ---------------------------------------------------------------------------
+
+(test event-message-answers-the-message-a-typed-or-raw-event-carries
+  "One generic answers both message-bearing event families and NIL for the rest."
+  (let* ((user-data (list :id "m1" :role :user
+                          :content (vector (list :type :text :text "hi"))
+                          :source (list :kind :user)))
+         (assistant-data (list :turn 1 :step 1
+                               :message (typed-assistant-message-plist)
+                               :stream (vector)))
+         (user-wire (envelope-plist :user/message 0 10 user-data))
+         (assistant-wire (envelope-plist :assistant/message 1 11 assistant-data))
+         (turn-wire (envelope-plist :turn/start 2 12 (list :turn 1))))
+    (is (equal "m1" (message-id (event-message (decode-event user-wire)))))
+    (is (equal "m2" (message-id (event-message (decode-event assistant-wire)))))
+    (is (null (event-message (decode-event turn-wire))))
+    ;; The same accessor reads a raw wire plist, which is what a caller holding
+    ;; the undecoded log has.
+    (is (equal "m1" (message-id (event-message user-wire))))
+    (is (null (event-message turn-wire)))))

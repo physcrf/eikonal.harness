@@ -46,7 +46,7 @@
                 #:event-time
                 #:event-data
                 #:turn-end-event-reason
-                #:message-event-message
+                #:event-message
                 #:message-event-stream
                 #:+empty-object+)
   (:import-from #:eikonal.harness.core.agent

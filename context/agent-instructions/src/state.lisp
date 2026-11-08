@@ -108,7 +108,7 @@ scopes in first-seen order."
       (loop for seq across (surface-manager-nodes (session-surface (agent-session agent)))
             do (let ((event (session-at (agent-session agent) seq)))
                  (when (and event (eq (event-type event) :user/message))
-                   (record (message-source (user-message-event-message event))))))
+                   (record (message-source (event-message event))))))
       (dolist (message authority-messages)
         (record (message-source message))))
     (list :map visible :order order)))

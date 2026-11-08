@@ -90,6 +90,7 @@
    #:session-end-seed-event-inherited-present-p
    #:user-message-event
    #:user-message-event-message
+   #:event-message
    #:make-user-message-event
    #:message-envelope-event
    #:message-event-message

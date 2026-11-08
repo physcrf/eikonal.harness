@@ -33,7 +33,7 @@ streamed text pieces in reverse order."
 
 (defun %event-message-content (event)
   "The content blocks EVENT's `assistant/message' payload carries."
-  (message-content (message-event-message event)))
+  (message-content (event-message event)))
 
 (defun %event-stream (event)
   "The assistant stream EVENT carries."
