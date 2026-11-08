@@ -303,6 +303,39 @@ matching the original's fallback."
         (format nil "Schema<~a>" (property-name (schema-type schema))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; Inspection
+;;; ---------------------------------------------------------------------------
+;;; A config error names a schema, and the default printer showed only
+;;; `#<SCHEMA {id}>'.  The type string is the name a user already sees in the
+;;; settings UI, so the printer answers that and the description adds the flags.
+
+(defmethod print-object ((schema schema) stream)
+  "Print SCHEMA as its type string."
+  (print-unreadable-object (schema stream :type t :identity t)
+    (format stream "~a" (schema-to-string schema))))
+
+(defun meta-entry (meta key)
+  "META's KEY entry as (VALUES VALUE PRESENT-P).
+
+Presence is the question META asks: NIL is both the empty object and an absent
+value here, so a GETF alone cannot tell a declared default from none.  Every
+reader of a meta plist goes through this one member lookup."
+  (let ((tail (member key meta :test #'eq)))
+    (values (second tail) (not (null tail)))))
+
+(defmethod describe-object ((schema schema) stream)
+  "Describe SCHEMA's type, required/loose flags, default, and badges."
+  (let ((meta (schema-meta schema)))
+    (format stream "~&~a~%  type: ~(~a~)~%  required: ~a~%  loose: ~a~%"
+            schema
+            (schema-type schema)
+            (nth-value 1 (meta-entry meta :required))
+            (nth-value 1 (meta-entry meta :loose)))
+    (multiple-value-bind (default default-p) (meta-entry meta :default)
+      (format stream "  default: ~:[none~;~s~]~%  badges: ~s~%"
+              default-p default (nth-value 0 (meta-entry meta :badges))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; Resolution
 ;;; ---------------------------------------------------------------------------
 
@@ -387,8 +420,7 @@ having no default at all.
 
 The original reads `schema.meta.default` and tests it for nullishness, which works
 there because its empty object is a value of its own rather than NIL."
-  (let ((tail (member :default meta :test #'eq)))
-    (values (second tail) (not (null tail)))))
+  (meta-entry meta :default))
 
 (defun %entry-present-p (data key)
   "Whether DATA holds KEY, which is what tells a value from an omission.

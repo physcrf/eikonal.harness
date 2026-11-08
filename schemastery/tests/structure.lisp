@@ -260,3 +260,12 @@
     (is (stringp (getf data :callback)))
     (is (eq :transform (getf data :type)))
     (is (eq t (getf data :preserve)))))
+
+(test prints-and-describes-a-schema
+  "The printer names the type a settings error would name; describe adds flags."
+  (let* ((schema (schema-string))
+         (printed (princ-to-string schema))
+         (described (with-output-to-string (stream) (describe schema stream))))
+    (is (search "string" (string-downcase printed)))
+    (is (search "type: string" described))
+    (is (search "required: NIL" described))))
