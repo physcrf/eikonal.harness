@@ -74,6 +74,8 @@ session 事件现在是一个 keyword plist；先给信封和 5 个最简单的�
    `session-request-header` 与 `session-tool-history` 的 fold 改为逐事件 `decode-event`
    后用 accessor 读；未知类型仍落 `raw-session-event`。日志本身仍是 plist。
    新增「整段日志 decode→encode 与原日志逐元素相同」的测试。
+   2026-11-08 复查：默认值已翻成对象（wire 显式 `:decode nil`），见
+   [`session-event-boundary.md`](session-event-boundary.md) S5/S7。
 4. **E3 agent loop 入口**——已完成（2026-11-07）：`runtime-context.lisp` 的
    `%events-newest-first`、`%system-nodes` 与 `session/event` listener 在入口
    `decode-event`；`inbox.lisp` 的 `%inbox-apply` 同样。分派仍是 `event-type`（5 类之外

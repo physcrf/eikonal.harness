@@ -1,13 +1,18 @@
-# harness Lisp 化：现状评估（2026-11-07）
+# harness Lisp 化：现状评估（2026-11-07；2026-11-08 收口）
 
 > 这是 `eikonal/documentation/refoundation-roadmap.md` §4 的收尾快照：
 > 六片迁移、错误/配置两条横切、以及 RETIRE 删除批次完成之后，仓库处于什么状态、
 > 剩余 getf 都是什么性质、下一步还值得做什么。
 > 数字口径：`**/*.lisp` 去掉 `tests/`、`docs/`，用
 > [`../tools/check-lisp-ification-buckets.py`](../tools/check-lisp-ification-buckets.py)
-> 与一段同口径的正则统计复跑（命令见 §5）。
+> 与一段同口径的正则统计复跑（命令见 §5）。§9 是 2026-11-08 的收口增量
+>（object-first 读者、restart、`core/tools` 拆分与「明确不做」）。
 
 ## 0. 一句话
+
+> 下面的总数是 2026-11-07 的快照；2026-11-08 收口后的当前值（同口径）：**818 个
+> 生产文件 / 166,179 行 / `getf` 6,749**，四桶仍为 65 KEEP / 103 WRAP / 0 RETIRE
+> （系统数 168 未变）。增量见 §9。
 
 六片迁移全部收口、RETIRE 清零；**168 个生产系统 / 165,949 行**，四桶
 **65 KEEP / 103 WRAP / 0 RETIRE**。剩下的 6,845 处 `getf` 里，约九成是

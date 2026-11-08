@@ -11,8 +11,8 @@
 
 ## 1. 问题
 
-`session-events` 默认返回 wire plist，`session-at` 同样；`session-append` 写入的也是
-plist。同时 `event-type`/`event-seq`/`event-time`/`event-data` 这些 accessor 对 plist 和
+这份决定写下时（2026-11-08 迁移前），`session-events` 默认返回 wire plist，
+`session-at` 同样；`session-append` 写入的也是 plist。同时 `event-type`/`event-seq`/`event-time`/`event-data` 这些 accessor 对 plist 和
 decoded event 都成立。于是同一层有两个入口：
 
 - 走 accessor：对两种表示都对，但读的是哪一种是隐式的；
@@ -62,7 +62,8 @@ decoded event，它静默返回 NIL。这不是「双表示」的错，是**双�
 - **2026-11-08 复核**：object-first 迁移把 production **与 tests** 的 reader 全部
   写成显式 `:decode`（预算 0/0），并在 `session-projection` 上撞到 S7——`fold-surface` 收到 typed event
   后把 `surface-op` 读成缺失。结论：surface fold 与 projection 保持 wire，reader
-  才取对象；`tools/session-readers.budget` 的 production 归零、tests 仍 270。
+  才取对象；`tools/session-readers.budget` 随后把 production 与 tests 都压到 0，
+  默认值已翻转，脚本与预算已退役。
 - **不迁 `schedule/schedule`**：它是叶子，加 `core.session` 依赖会把方向反过来；
   它的契约本来就是「EVENTS 是 `:type`/`:data` 的 plist 日志」，调用方传 wire。
 - **`repair.lisp` 是 seam 内部**（改的是自己刚拼的 plist），
