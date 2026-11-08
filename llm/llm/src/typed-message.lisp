@@ -202,3 +202,36 @@ unchanged."
                       :tool-call-id (%message-tool-call-id message)
                       :is-error (%message-is-error message)))
       (t message))))
+
+;;; ---------------------------------------------------------------------------
+;;; Inspection
+;;; ---------------------------------------------------------------------------
+;;; A message is the object a provider error and a REPL session both show first.
+;;; The printer names the role, id, and block count and never the content: one
+;;; message can hold the whole prompt or a tool result the user did not ask to
+;;; see twice.
+
+(defmethod print-object ((message message) stream)
+  "Print MESSAGE as its role, id, block count, and correlation, not its content."
+  (print-unreadable-object (message stream :type t :identity t)
+    (let ((content (%message-content message)))
+      (format stream "~(~a~)~@[ id=~a~] blocks=~d~@[ call=~a~]~@[ error~]"
+              (%message-role message)
+              (%message-id message)
+              (if (typep content 'sequence) (length content) 0)
+              (%message-tool-call-id message)
+              (%message-is-error message)))))
+
+(defmethod describe-object ((message message) stream)
+  "Describe MESSAGE's identity, source, and block count for the REPL."
+  (let ((content (%message-content message)))
+    (format stream "~&~a~%  role: ~(~a~)~%  id: ~a~%  source: ~a~%"
+            message
+            (%message-role message)
+            (or (%message-id message) "(none)")
+            (or (%message-source message) "(none)"))
+    (format stream "  blocks: ~d~%  tool-call-id: ~a~%  is-error: ~a~%  wire: ~a~%"
+            (if (typep content 'sequence) (length content) 0)
+            (or (%message-tool-call-id message) "(none)")
+            (not (null (%message-is-error message)))
+            (if (message-raw message) "source plist" "constructed"))))

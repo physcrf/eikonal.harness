@@ -559,3 +559,40 @@ handed in."
                                   append (list key (walk item)))))))
                  (t value))))
       (walk value))))
+
+;;; ---------------------------------------------------------------------------
+;;; Inspection
+;;; ---------------------------------------------------------------------------
+;;; An event is what a REPL user sees when a log is replayed, and the default
+;;; printer showed only `#<TURN-START-EVENT {id}>'.  These two methods name the
+;;; envelope and the decoded state, and keep the payload out: one assistant
+;;; event can carry a whole message plus a stream of chunks.
+
+(defmethod print-object ((event session-event) stream)
+  "Print EVENT as its type, sequence, and whether a log decoded it."
+  (print-unreadable-object (event stream :type t :identity t)
+    (format stream "~(~a~)~@[ seq=~a~]~@[ time=~a~] ~:[constructed~;decoded~]"
+            (%event-type event)
+            (%event-seq event)
+            (%event-time event)
+            (not (null (session-event-raw event))))))
+
+(defmethod describe-object ((event session-event) stream)
+  "Describe EVENT's envelope, payload shape, and typed message when it has one."
+  (format stream "~&~a~%  type: ~(~a~)~%  seq: ~a~%  time: ~a~%"
+          event (%event-type event) (%event-seq event) (%event-time event))
+  (format stream "  source: ~:[constructed~;decoded from a wire plist~]~%"
+          (not (null (session-event-raw event))))
+  (format stream "  surface-op: ~a~%  source-event-seqs: ~a~%  ignorable: ~a~%"
+          (or (%event-surface-op event) "(none)")
+          (or (%event-source-event-seqs event) "(none)")
+          (not (null (%event-ignorable event))))
+  (format stream "  data: ~a~%" (type-of (%event-data event)))
+  (when (typep event 'user-message-event)
+    (format stream "  message: ~a~%" (user-message-event-message event)))
+  (when (typep event 'message-envelope-event)
+    (format stream "  message: ~a~%  turn: ~a~%  step: ~a~%  stream: ~a~%"
+            (message-event-message event)
+            (message-event-turn event)
+            (message-event-step event)
+            (not (null (message-event-stream event))))))

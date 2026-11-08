@@ -271,3 +271,32 @@ plist, so declaring the member changes no wire byte."
           (is (not (typep event 'raw-session-event)))
           (is (equalp expected (funcall reader event)))
           (is (equalp plist (encode-event event))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Inspection
+;;; ---------------------------------------------------------------------------
+
+(test prints-an-event-without-its-payload
+  "The printer names the type, sequence, and decoded state; the message stays out."
+  (let* ((plist (envelope-plist :assistant/message 4 14
+                                (list :turn 3 :step 2
+                                      :message (typed-assistant-message-plist)
+                                      :stream (vector))))
+         (event (decode-event plist))
+         (printed (princ-to-string event))
+         (described (with-output-to-string (stream) (describe event stream))))
+    (is (search "ASSISTANT-MESSAGE-EVENT" printed))
+    (is (search "seq=4" printed))
+    (is (search "decoded" printed))
+    (is (not (search "answer" printed)))
+    (is (search "message:" described))
+    (is (search "step: 2" described))))
+
+(test prints-a-raw-event-as-a-decoded-event-with-its-type
+  "An unknown type survives as RAW-SESSION-EVENT and still prints its envelope."
+  (let* ((event (decode-event (envelope-plist :unknown/type 7 17 (list :x 1))))
+         (printed (princ-to-string event)))
+    (is (typep event 'raw-session-event))
+    (is (search "RAW-SESSION-EVENT" printed))
+    (is (search "seq=7" printed))
+    (is (search "decoded" printed))))

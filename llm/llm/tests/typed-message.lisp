@@ -93,3 +93,19 @@
                       :content (vector (list :type :text :text "changed"))
                       :source (list :kind :user))
                 (encode-message replaced)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Inspection
+;;; ---------------------------------------------------------------------------
+
+(test prints-a-message-without-its-content
+  "The printer names the role, id, and block count; the text stays out."
+  (let* ((message (decode-message (typed-user-plist)))
+         (printed (princ-to-string message))
+         (described (with-output-to-string (stream) (describe message stream))))
+    (is (search "USER-MESSAGE" printed))
+    (is (search "id=m1" printed))
+    (is (search "blocks=1" printed))
+    (is (not (search "hello" printed)))
+    (is (search "role: user" described))
+    (is (search "wire: source plist" described))))
