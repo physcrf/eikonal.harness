@@ -806,7 +806,7 @@ Pre-publication appends never re-emit through `session/event', so publication mu
 flush them through the handle before live events start routing into it."
   (when stored
     (let* ((cursor (getf stored :stored-count))
-           (suffix (session-events session cursor)))
+           (suffix (session-events session cursor nil :decode nil)))
       (when (plusp (length suffix))
         (session-handle-append (getf stored :handle) suffix))
       ;; Advance by what was stored, not to the session's next seq: an event

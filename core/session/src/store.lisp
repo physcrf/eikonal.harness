@@ -435,7 +435,7 @@ REQUESTED-BOUNDARY is an inclusive source sequence number; without one the
 source's last event is the boundary, and an empty source forks an empty child.
 The prefix may end with a between-turn event but must not end inside an open
 turn, which is what OPEN-TURN refuses."
-  (let* ((events (session-events session))
+  (let* ((events (session-events session 0 nil :decode nil))
          (last-event (and (plusp (length events)) (aref events (1- (length events)))))
          (boundary (or requested-boundary
                         (if last-event
@@ -452,13 +452,13 @@ turn, which is what OPEN-TURN refuses."
                               boundary (session-id session)
                               (if last-event (%seq-text (event-seq last-event)) "none"))
              :code "INVALID_BOUNDARY"))
-    (let ((boundary-event (session-at session boundary)))
+    (let ((boundary-event (session-at session boundary :decode nil)))
       (unless (and boundary-event (eql (event-seq boundary-event) boundary))
         (error 'session-fork-error
                :message (format nil "fork boundary ~d does not match a contiguous event seq in session ~s"
                                 boundary (session-id session))
                :code "INVALID_BOUNDARY")))
-    (let* ((slice (session-events session 0 (1+ boundary)))
+    (let* ((slice (session-events session 0 (1+ boundary) :decode nil))
            (last-turn-boundary (find-if (lambda (event)
                                           (member (event-type event)
                                                   '(:turn/start :turn/end)))

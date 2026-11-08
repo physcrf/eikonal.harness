@@ -791,7 +791,7 @@ is not zero; a resumed one may start at zero while carrying `session/end-seed'.
 That is the original's own test, including the event read it disables a lint for —
 which is why this port keeps SESSION-AT."
   (and (zerop (session-first-live-seq session))
-       (let ((first (session-at session 0)))
+       (let ((first (session-at session 0 :decode t)))
          (not (eq :session/end-seed (and first (event-type first)))))))
 
 (defun %selection-policy-for-session (ctx settings session)

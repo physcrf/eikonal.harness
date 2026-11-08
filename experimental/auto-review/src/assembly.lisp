@@ -157,7 +157,7 @@ string-keyed plist `(:provider … :model … :cwd … :history … :pending …
     (auto-review-input-error
      "auto-review: PTC inner calls are not assembled by this port"))
   (let* ((session (agent-session agent))
-         (events (session-events session))
+         (events (session-events session 0 nil :decode nil))
          (header (session-request-header session))
          (config (and header (getf header :config)))
          (provider (and config (getf config :provider)))
@@ -181,7 +181,7 @@ string-keyed plist `(:provider … :model … :cwd … :history … :pending …
              (history '())
              (passed-root nil))
         (loop for seq across nodes
-              for event = (session-at session seq)
+              for event = (session-at session seq :decode nil)
               when event
                 do (case (event-type event)
                      (:user/message

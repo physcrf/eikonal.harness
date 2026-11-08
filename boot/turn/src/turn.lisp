@@ -161,7 +161,7 @@ the transcript."
                   (create-user-message (vector (list :type :text :text prompt))
                                        (list :kind :user)))
   (let* ((session (agent-session agent))
-         (events (eikonal.harness.core.session:session-events session)))
+         (events (eikonal.harness.core.session:session-events session 0 nil :decode t)))
     (values session
             (loop for index from (1- (length events)) downto 0
                   for event = (aref events index)

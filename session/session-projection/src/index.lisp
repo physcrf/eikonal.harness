@@ -732,7 +732,7 @@ handle keeps reading without keeping the unit registered."
               (%build-cell definition
                            (session-header session)
                            (session-inherited-event-count session)
-                           (session-events session))))))
+                           (session-events session 0 nil :decode nil))))))
 
 (defun %shift-views (cell)
   "Slide CELL's view buffer one step: the current raw view becomes the previous one.
@@ -750,7 +750,7 @@ Signals when the log is not contiguous under the watermark, which a live session
 cannot be and a detached one can if it was built from a log with a gap."
   (when (< (unit-cell-observed-seq cell) through-seq)
     (loop for seq from (1+ (unit-cell-observed-seq cell)) to through-seq
-          do (let ((event (session-at session seq)))
+          do (let ((event (session-at session seq :decode nil)))
                (unless (and event (= (event-seq event) seq))
                  (error 'projection-advance-gap-error
                         :key (projection-definition-key definition) :seq seq))
@@ -781,7 +781,7 @@ mid-stream sees the whole log exactly once."
               (setf cell (%build-cell definition
                                       (session-header session)
                                       (session-inherited-event-count session)
-                                      (session-events session 0 seq))
+                                      (session-events session 0 seq :decode nil))
                     (gethash session cells) cell))
           (let* ((previous (unit-cell-state cell))
                  (next (funcall (projection-definition-apply definition)

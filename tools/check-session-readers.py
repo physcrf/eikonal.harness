@@ -104,6 +104,9 @@ def measure():
                 continue
             close = form_end(text, match.start())
             form = text[match.start():close]
+            if form.strip() in ("(session-events", "(session-at"):
+                # A lambda-list parameter named SESSION-EVENTS, not a call.
+                continue
             if ":decode" in form:
                 continue
             if "tests" in path.relative_to(ROOT).parts:

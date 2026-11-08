@@ -90,7 +90,7 @@ next query retry the same tail rather than read a half-folded balance."
          (in-progress (balance-cache-in-progress-tool-calls cache))
          (pending '()))
     (loop for seq across tail
-          do (let ((event (session-at session seq)))
+          do (let ((event (session-at session seq :decode t)))
                (when (or (null event) (/= (event-seq event) seq))
                  (error 'tool-pairing-error
                         :message (format nil

@@ -223,7 +223,7 @@ woke, or cold-resumed it.  Creation failure before residency emits no edge."
                 (setf boundary (session-next-seq (agent-session child)))
                 (lifecycle-emitter-emit emit 'subagent/start identity parent))
        :capture (lambda (child)
-                  (let* ((own (session-events (agent-session child) boundary))
+                  (let* ((own (session-events (agent-session child) boundary nil :decode nil))
                          (output (final-assistant-output own))
                          (reason (epoch-stop-reason own)))
                     ;; A synchronous teardown can run from inside the child's own

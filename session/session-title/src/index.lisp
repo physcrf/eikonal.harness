@@ -587,7 +587,7 @@ and OPTIONAL UPSTREAM; it is what a provider watches and what supersession abort
 
 (defun session-title-get (service session)
   "Read SESSION's latest folded title from its live or replayed log."
-  (fold-session-title (session-events session)))
+  (fold-session-title (session-events session 0 nil :decode t)))
 
 (defun %append-fallback (service session first)
   "Derive and append the deterministic fallback over whatever stands.
@@ -738,7 +738,7 @@ revision older than the newest."
   (%assert-current service session work)
   (%ensure-fallback service session)
   (%assert-current service session work)
-  (let* ((messages (%collect-session-title-messages (session-events session)
+  (let* ((messages (%collect-session-title-messages (session-events session 0 nil :decode t)
                                                     (getf work :through-seq)))
          (provider (getf (getf work :registration) :provider))
          (request (list :session session

@@ -100,7 +100,7 @@ otherwise."
   (let ((session (%projection-session projection))
         (nodes '()))
     (loop for seq across (surface-manager-nodes (session-surface session))
-          for event = (decode-event (session-at session seq))
+          for event = (session-at session seq :decode t)
           when (eq (event-type event) :system/message)
             do (let* ((message (event-message event))
                       (content (message-content message))

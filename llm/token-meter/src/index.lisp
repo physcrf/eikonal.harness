@@ -221,7 +221,7 @@ takes the same two arguments and no meter."
   "Catch SESSION's fold up to the current durable tail and answer the state."
   (let ((state (%state meter session)))
     (loop while (< (getf state :consumed) (session-next-seq session))
-          do (let ((event (session-at session (getf state :consumed))))
+          do (let ((event (session-at session (getf state :consumed) :decode t)))
                ;; The original reads `session.eventAt(seq)!': a sequence the tail
                ;; claims but the log does not hold is a gap, and folding NIL as an
                ;; unknown event would advance the cursor past it.

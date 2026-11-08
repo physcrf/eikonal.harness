@@ -240,7 +240,7 @@ Common Lisp default cannot."
             ((and seed-supplied-p (eq mode :snapshot) seeded)
              (session-append session :session/end-seed (list :inherited t)))
             ((and seed-supplied-p
-                  (not (eq (event-type (session-at session (1- (length log))))
+                  (not (eq (event-type (session-at session (1- (length log)) :decode nil))
                            :session/end-seed)))
              (session-append session :session/end-seed +empty-object+)))
           session)))))
@@ -357,7 +357,7 @@ observe a half-written event."
   "SESSION's events after its fork-inherited prefix, in log order.
 
 @deprecated As SESSION-AT: upstream prohibits new calls."
-  (session-events session (session-inherited-event-count session)))
+  (session-events session (session-inherited-event-count session) nil :decode nil))
 
 (defun session-is-own-seq (session seq)
   "Whether SEQ is an event position outside SESSION's fork-inherited prefix.

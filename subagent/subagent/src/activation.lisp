@@ -150,7 +150,7 @@ below.  A cancellation with no accounting turn therefore resolves through
 `TO-STOP-REASON' of an absent reason, which is `:error' — never an overstated
 success.  The output selection is the seam's own rule, so a partial answer
 survives cancellation and truncation."
-  (let* ((own (session-events (agent-session child) boundary))
+  (let* ((own (session-events (agent-session child) boundary nil :decode nil))
          (work (fold-consumed-work own))
          (end (consumed-work-end work))
          (reason (and end (turn-end-event-reason end)))

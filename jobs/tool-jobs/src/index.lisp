@@ -693,7 +693,7 @@ per settlement on an idle owner.  A session that cannot be read answers `nil':
 the caller then keeps the status-based lane, which is the pre-existing behavior."
   (ignore-errors
     (let* ((session (agent-session owner))
-           (events (session-events session))
+           (events (session-events session 0 nil :decode t))
            (last-start -1)
            (last-end -1))
       (loop for index from 0 below (length events)

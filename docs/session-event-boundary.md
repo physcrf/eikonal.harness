@@ -51,12 +51,17 @@ decoded event，它静默返回 NIL。这不是「双表示」的错，是**双�
 | S4 | 需要 payload 时用 `event-data` + `json-object-field`，或 typed accessor（`user-message-event-message` 等）；不写 `(getf event :data)` |
 | S5 | `session-events` 的默认值不变（wire）；要对象就显式 `:decode t`。**不**把默认值翻成对象 |
 | S6 | codec 模块（`session-format-*`、`session-persistence*`、`session-query`）可以直读 plist——它们就是 wire 层 |
+| S7 | `fold-surface` 与 `session-projection` 的 `:apply` 是 wire 层：前者按 key 存在性校验 `surface-op`，后者把 plist 直接交给投影定义。喂 typed event 会在 `surface-op-of` 报 `surface-marker-missing`；这些消费者显式 `:decode nil`，要迁得单独做一次 |
 
 ## 6. 迁移记录
 
 - **2026-11-08 已迁**：`context/time-context/src/fold.lisp`。它的 `apply-time-context`
   原来只吃 plist，projection 只好把 typed event 重新拼成 plist 再喂进去；改成 accessor
   后 projection 直接传事件，少一次分配，并新增一条 decoded-event 测试。
+- **2026-11-08 复核**：object-first 迁移把 production 的 reader 全部写成显式
+  `:decode`，并在 `session-projection` 上撞到 S7——`fold-surface` 收到 typed event
+  后把 `surface-op` 读成缺失。结论：surface fold 与 projection 保持 wire，reader
+  才取对象；`tools/session-readers.budget` 的 production 归零、tests 仍 270。
 - **不迁 `schedule/schedule`**：它是叶子，加 `core.session` 依赖会把方向反过来；
   它的契约本来就是「EVENTS 是 `:type`/`:data` 的 plist 日志」，调用方传 wire。
 - **`repair.lisp` 是 seam 内部**（改的是自己刚拼的 plist），

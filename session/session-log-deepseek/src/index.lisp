@@ -193,7 +193,7 @@ MALFORMED-ACCEPTANCE-WATERMARK-ERROR for a malformed watermark."
          (length (session-next-seq session))
          (start (if previous (getf previous :scanned-events) 0)))
     (loop for index from start below length
-          for event = (session-at session index)
+          for event = (session-at session index :decode nil)
           do (when (null event)
                (error (make-missing-event-error index length)))
              (when (eq (event-type event) +acceptance-event-type+)
@@ -298,12 +298,12 @@ either, because there is no watermark to state."
         (let ((session (session-store-get store session-id)))
           (if (null session)
               nil
-              (let ((snapshot (session-events session)))
+              (let ((snapshot (session-events session 0 nil :decode nil)))
                 (if (zerop (length snapshot))
                     nil
                     (let* ((after-seq (accepted-through session))
                            (through-seq (event-seq (aref snapshot (1- (length snapshot)))))
-                           (suffix (session-events session (1+ after-seq)))
+                           (suffix (session-events session (1+ after-seq) nil :decode nil))
                            (version (session-header-version (session-header session))))
                       (list
                        :value

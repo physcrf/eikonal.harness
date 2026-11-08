@@ -48,7 +48,7 @@ Every event up to and including the last `turn/end': the in-flight turn is
 excluded, and before any completed turn the answer is empty.  Because live
 sequence numbers equal append positions, the result is a valid seed beginning at
 sequence zero, which is what the factory's `:SEED' expects."
-  (let* ((events (session-events (agent-session parent)))
+  (let* ((events (session-events (agent-session parent) 0 nil :decode nil))
          (last-end (find :turn/end events :key #'event-type :from-end t)))
     (if (null last-end)
         #()
