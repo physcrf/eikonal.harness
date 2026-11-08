@@ -142,3 +142,36 @@ PY
 | typed event data | 5 个核心事件的生产 `getf` 归零；`user/system/assistant/tool-result` 与 `tool/call` 迁到 typed accessor；生产计数 50 → 4，`check-event-data.py` 守住这 4 处边界；`core/session` 1365 checks |
 | 生产 restart | registry 的 recovery policy 改成真正的 `handler-bind`（`tool-call-failed`）；eikonal 的 `call-with-approval-retry` 在 `tool-approval-refused` 为 `:unavailable` 时 `retry-approval`；`check-restarts.py` 检查两仓，当前 harness 1 + eikonal 1 |
 | 语义边界 | `check-plist-boundary.py` 先剥注释/字符串再计数，并把 `json-object-field` 作为第三条棘轮；`plist-boundary.budget` 按新口径重设。**导出签名检查已落地**：`check-exported-signatures.py` 用小型读取器扫 2742 个导出 defun/defmacro，裸 `plist` 参数 0 处未登记（3 处 wire 解码器进 allowlist，只降不升） |
+
+## 9. 2026-11-08 收口：边界对象化之后的四件事
+
+这一轮不再动 wire 出口，只动出口内部与读者 API：
+
+| 项 | 结果 |
+|---|---|
+| object-first 读者 | `session-events` / `session-at` 默认返回 typed event，wire 显式 `:decode nil`；翻转前 production 26 + tests 270 个调用点全部表态（`tools/session-readers.budget` 0/0，翻转后退役）；`core/session` 1386 checks |
+| 消息协议 | `event-message` 泛型（user / envelope / 无消息 / raw plist），15 处调用迁移；`core/session` + 4 个消费方套件全绿 |
+| restart | 生产 6 条（5 条工具恢复 + `skip-plugin`）；`activate-plugin-class` 失败/跳过走原子清理（撤回 service + dispose scope）；生产 `handler-bind` 1 处（tools recovery policy）+ eikonal 1 处 |
+| core/tools 拆分 | `index.lisp` 2,882 → **732**；拆出 `registry`(812)、`scheduler`(257)、`execution-pipeline`(486)、`result-plumbing`(108)、`run-code`(556)；加载顺序由依赖方向决定，两处 `declaim ftype` |
+
+**S7（新约束）**：`fold-surface` 与 `session-projection` 的 `:apply` 是 wire 层——
+前者按 key 存在性校验 `surface-op`，后者把 plist 交给投影定义。喂 typed event 会报
+`surface-marker-missing`；这些消费者显式 `:decode nil`。详见
+[`session-event-boundary.md`](session-event-boundary.md)。
+
+### 9.1 明确不做
+
+| 候选 | 不做的理由 |
+|---|---|
+| 值类型（`session-id` / `time` / `call-id`） | 字符串就是 wire 契约；包装类型要穿过 JSON、文件名、错误信息与所有 `equal` 比较，收益是类型安全，代价是全仓 API 迁移，行为不变 |
+| schemastery 的 CLOS 重写 | `*resolvers*` / `*formatters*` + `schema-extend` 是**开放类型集**；`defmethod` 化会与扩展点和 TS 行为对齐冲突 |
+| `payload-validation.lisp`（1,492）/ `fsio.lisp`（1,450）继续拆 | 前者是格式校验表，后者是 syscall 面；按行数硬切只会把表拆散，不给概念增加边界 |
+| 更多 restart | 没有生产 handler 会用它们；再加就是 shelf-ware，等有真实恢复策略再长 |
+
+### 9.2 验证
+
+- 全量 `run-tests.sh`：**166/167**（唯一红是 `fs-sandbox` 在只读 `HOME` 下的环境项；
+  给可写 `HOME` 时该套件 46/46）。
+- `check-lispification-stage`、`check-plist-boundary`、`check-event-data`、
+  `check-exported-signatures`、`check-package-internals`、`check-docstrings`、
+  `check-asd-coverage`、`check-restarts`、`check-warnings.sh` 全绿。
