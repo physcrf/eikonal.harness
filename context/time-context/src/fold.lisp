@@ -25,8 +25,14 @@
 (defparameter +plugin-name+ "time-context"
   "The source kind a reading carries.")
 
-(defun %event-type (event)
-  (getf event :type))
+(defun %event-source (event)
+  "EVENT's declared source, or NIL when its payload states none.
+
+The payload stays a wire plist even on a decoded event, so this one read is the
+module's only payload access; EVENT itself is read through CORE.SESSION's
+accessors, which answer both a decoded event and a raw wire plist."
+  (nth-value 0 (eikonal.harness.util.json:json-object-field
+                (eikonal.harness.core.session:event-data event) :source)))
 
 (defun apply-time-context (state event)
   "Fold EVENT into STATE, answering the next state.
@@ -34,8 +40,8 @@
 A turn boundary clears the turn's injection time; a user message records the
 message time, and one this plugin injected also records both injection times; an
 assistant message or tool result only moves the message time."
-  (let ((type (%event-type event))
-        (time (getf event :time)))
+  (let ((type (eikonal.harness.core.session:event-type event))
+        (time (eikonal.harness.core.session:event-time event)))
     (cond
       ((member type '(:turn/start :turn/end) :test #'equal)
        (if (null (time-context-state-last-turn-injection-time state))
@@ -44,7 +50,7 @@ assistant message or tool result only moves the message time."
              (setf (time-context-state-last-turn-injection-time copy) nil)
              copy)))
       ((equal type :user/message)
-       (let* ((source (getf (getf event :data) :source))
+       (let* ((source (%event-source event))
               (injected (and (consp source)
                              (equal (getf source :kind) +plugin-name+)))
               (copy (if (equal (time-context-state-last-message-time state) time)
@@ -138,12 +144,9 @@ conversion itself: a JSON object becomes a state, anything else the empty one."
            (declare (ignore header inherited))
            (state->json (make-time-context-state)))
    :apply (lambda (state event)
-            (state->json
-             (apply-time-context
-              (json->state state)
-              (list :type (eikonal.harness.core.session:event-type event)
-                    :time (eikonal.harness.core.session:event-time event)
-                    :data (eikonal.harness.core.session:event-data event)))))))
+            ;; The fold reads EVENT through the session accessors, so the
+            ;; projection no longer rebuilds a plist for it.
+            (state->json (apply-time-context (json->state state) event)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The installed plugin

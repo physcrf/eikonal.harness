@@ -175,3 +175,21 @@
     (is (not (null (cordis:context-get
                     ctx
                     eikonal.harness.session.session-projection:+session-projections-service-name+))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Typed events
+;;;
+
+(test the-fold-accepts-a-decoded-event-as-well-as-a-wire-plist
+  "The projection used to rebuild a plist because this fold read only wire
+plists; reading through the session accessors makes the typed event the input."
+  (let* ((wire (list :type :user/message :seq 1 :time 10
+                     :data (list :id "m" :role :user
+                                 :content (vector (list :type :text :text "hi"))
+                                 :source (list :kind "time-context"))))
+         (event (eikonal.harness.core.session:decode-event wire))
+         (state (apply-time-context (make-time-context-state) event)))
+    (is (typep event 'eikonal.harness.core.session:session-event))
+    (is (= 10 (time-context-state-last-message-time state)))
+    (is (= 10 (time-context-state-last-injection-time state)))
+    (is (= 10 (time-context-state-last-turn-injection-time state)))))
