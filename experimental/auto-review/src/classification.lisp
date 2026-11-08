@@ -53,7 +53,7 @@ that names a parent."
          (setf passed-boundary t))
         ((and passed-boundary
               (eq (event-type event) :user/message)
-              (let ((source (message-source (user-message-event-message event))))
+              (let ((source (message-source (event-message event))))
                 (and (eq (getf source :kind) :user)
                      (not (browser-prompt-p source)))))
          (setf (gethash (event-seq event) (review-creation-prompts-all prompts)) t)

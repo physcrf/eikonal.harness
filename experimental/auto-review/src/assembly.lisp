@@ -185,7 +185,7 @@ string-keyed plist `(:provider … :model … :cwd … :history … :pending …
               when event
                 do (case (event-type event)
                      (:user/message
-                      (let* ((message (user-message-event-message event))
+                      (let* ((message (event-message event))
                              (source (message-source message))
                              (kind (getf source :kind)))
                         (unless (eq kind :tool)
@@ -207,7 +207,7 @@ string-keyed plist `(:provider … :model … :cwd … :history … :pending …
                                               "content" (%jsonable (%field entry "content")))
                                         history)))))))
                      (:assistant/message
-                      (let* ((message (message-event-message event))
+                      (let* ((message (event-message event))
                              (current-p (%same-step-p (message-event-turn event)
                                                       (message-event-step event) step)))
                         (loop for block across (or (message-content message) #())

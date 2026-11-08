@@ -15,6 +15,16 @@
     (plugin-scope-dispose scope)
     (is (equal '(:second :first) order))))
 
+(test plugin-scope-prints-the-releases-it-still-holds
+  (let* ((ctx (make-context))
+         (scope (make-instance 'plugin-scope :ctx ctx)))
+    (is (search "0 disposers" (princ-to-string scope)))
+    (plugin-scope-add-disposer scope (lambda () nil))
+    (plugin-scope-add-disposer scope (lambda () nil))
+    (is (search "2 disposers" (princ-to-string scope)))
+    (plugin-scope-dispose scope)
+    (is (search "0 disposers" (princ-to-string scope)))))
+
 (test plugin-scope-keeps-running-after-a-disposer-error
   (let* ((ctx (make-context))
          (scope (make-instance 'plugin-scope :ctx ctx))

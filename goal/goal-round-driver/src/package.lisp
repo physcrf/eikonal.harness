@@ -45,7 +45,7 @@
                 #:session-id
                 #:session-store-flush
                 #:turn-end-event-reason
-                #:user-message-event-message)
+                #:event-message)
   (:import-from #:eikonal.harness.goal.goal
                 #:+goal-service-name+
                 #:goal-service-block

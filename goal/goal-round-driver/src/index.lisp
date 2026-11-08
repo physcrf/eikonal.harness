@@ -402,7 +402,7 @@ domain, and the session store, which are the three seams the driver fences."
                              (let ((attempt (driver-state-attempt state)))
                                (when (and attempt
                                           (equal (message-id
-                                                  (user-message-event-message event))
+                                                  (event-message event))
                                                  (round-attempt-message-id attempt)))
                                  (setf (round-attempt-phase attempt) :admitted))))
                             (:turn/end

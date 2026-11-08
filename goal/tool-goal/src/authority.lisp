@@ -114,7 +114,7 @@ runtime root can carry it, because a subagent's turn is never the user's."
    execution
    (lambda (event)
      (and (eq (event-type event) :user/message)
-          (eq (getf (message-source (user-message-event-message event)) :kind)
+          (eq (getf (message-source (event-message event)) :kind)
               :user)))))
 
 (defun %is-matching-goal-round-p (execution goal)
@@ -122,7 +122,7 @@ runtime root can carry it, because a subagent's turn is never the user's."
   (%some-open-turn-event-p
    execution
    (lambda (event)
-     (let ((source (message-source (user-message-event-message event))))
+     (let ((source (message-source (event-message event))))
        (and (eq (event-type event) :user/message)
             (eq (getf source :kind) :goal)
             (equal (getf source :goal-id) (getf goal :id))

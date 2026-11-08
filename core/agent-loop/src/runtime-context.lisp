@@ -102,7 +102,7 @@ otherwise."
     (loop for seq across (surface-manager-nodes (session-surface session))
           for event = (decode-event (session-at session seq))
           when (eq (event-type event) :system/message)
-            do (let* ((message (message-event-message event))
+            do (let* ((message (event-message event))
                       (content (message-content message))
                       (text (if (zerop (length content)) "" (%message-text message))))
                  (push (list :seq seq :text text) nodes)))

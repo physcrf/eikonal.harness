@@ -231,7 +231,7 @@ first announcement."
                ;; read, is passed over rather than treated as the end of the
                ;; walk: the publication may be further back still.
                (when (eq (event-type event) :user/message)
-                 (let* ((source (message-source (user-message-event-message event)))
+                 (let* ((source (message-source (event-message event)))
                         (entries (and (eq (getf source :kind) :skill-catalog)
                                       (read-catalog-entries source))))
                    (when entries

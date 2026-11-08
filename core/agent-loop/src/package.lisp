@@ -55,7 +55,7 @@
                 #:make-message-envelope-event
                 #:make-replace-surface-op
                 #:make-user-message-event
-                #:message-event-message
+                #:event-message
                 #:make-session-preparation
                 #:session-append
                 #:session-at

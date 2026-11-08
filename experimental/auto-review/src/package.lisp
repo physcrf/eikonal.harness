@@ -47,7 +47,7 @@
                 #:event-type
                 #:event-seq
                 #:event-data
-                #:message-event-message
+                #:event-message
                 #:message-event-step
                 #:message-event-turn
                 #:step-start-event-step
@@ -57,7 +57,7 @@
                 #:tool-call-event-name
                 #:tool-call-event-step
                 #:tool-call-event-turn
-                #:user-message-event-message)
+                #:event-message)
   (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
   (:export

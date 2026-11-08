@@ -30,7 +30,7 @@
                 #:event-data
                 #:event-type
                 #:session-events
-                #:user-message-event-message)
+                #:event-message)
   (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-registry-turn-boundary-of

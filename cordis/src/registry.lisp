@@ -369,6 +369,16 @@ shape until V4."))
 ACTIVATE adds its releases with PLUGIN-SCOPE-ADD-DISPOSER; PLUGIN-SCOPE-DISPOSE
 runs them newest-first, once, and clears the stack so a second call is a no-op."))
 
+(defmethod print-object ((scope plugin-scope) stream)
+  "Print SCOPE as the number of releases it still holds."
+  (print-unreadable-object (scope stream :type t :identity t)
+    (format stream "~d disposer~:p" (length (plugin-scope-disposers scope)))))
+
+(defmethod describe-object ((scope plugin-scope) stream)
+  "Describe SCOPE's context and the releases it still holds."
+  (format stream "~&~a~%  disposers: ~d~%"
+          scope (length (plugin-scope-disposers scope))))
+
 (defun plugin-scope-add-disposer (scope disposer)
   "Add DISPOSER to SCOPE's stack and answer DISPOSER."
   (push disposer (plugin-scope-disposers scope))
