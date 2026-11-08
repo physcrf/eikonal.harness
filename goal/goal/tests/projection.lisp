@@ -58,7 +58,7 @@
       (goal-service-clear (goals-of ctx) agent created)
       (append-injection session "unrelated pending context")
       (is (eq 'null (tail-goal ctx session)))
-      (is (null (getf (fold-goal (session-events session)) :goal))))))
+      (is (null (getf (fold-goal (session-events session 0 nil :decode nil)) :goal))))))
 
 (test retains-strict-replay-failures-without-throwing-from-the-projection-drive
   (let* ((plain-user (message "hi"))

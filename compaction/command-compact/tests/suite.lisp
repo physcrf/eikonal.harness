@@ -173,7 +173,7 @@ with."
   "The last `command/run' and `command/done' in SESSION's log, as a two-element list."
   (last (remove-if-not (lambda (event)
                          (member (event-type event) '(:command/run :command/done)))
-                       (coerce (session-events session) 'list))
+                       (coerce (session-events session 0 nil :decode nil) 'list))
         2))
 
 (defun expect-last-lifecycle (test args outcome)

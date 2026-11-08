@@ -479,7 +479,7 @@ rewrites the knob rather than remounting, because a context holds one runtime."
 
 (defun ptc-session-events (session)
   "SESSION's `run_code' sub-dispatch events, oldest first, as `(TYPE DATA)' pairs."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (member (event-type event) '(:tool/ptc-dispatch :tool/ptc-dispatch-start)
                      :test #'eq)
           collect (list (event-type event) (event-data event))))

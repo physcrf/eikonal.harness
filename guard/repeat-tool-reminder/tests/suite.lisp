@@ -177,7 +177,7 @@ them rather than take the `block-end' at face value, and the finish reason is
 
 A reminder is the only non-user user/message this guard injects; the filter is the
 original's `source.kind !== 'user''."
-  (loop for event across (session-events (agent-session agent))
+  (loop for event across (session-events (agent-session agent) 0 nil :decode nil)
         when (and (eq (event-type event) :user/message)
                   (not (eq (getf (getf (event-data event) :source) :kind) :user)))
           collect (list :text (format nil "~{~a~^|~}"
@@ -200,7 +200,7 @@ original's `source.kind !== 'user''."
 A tool result is a native V4 `:TOOL'-role message: the outcome is the message's
 own `:IS-ERROR', and its content blocks are the result itself rather than a
 `tool-result' wrapper (see log §7.15)."
-  (loop for event across (session-events (agent-session agent))
+  (loop for event across (session-events (agent-session agent) 0 nil :decode nil)
         when (eq (event-type event) :tool/result)
           collect (getf (event-data event) :message)))
 

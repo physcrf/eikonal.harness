@@ -246,7 +246,7 @@ rule permits."
     (session-append session :user/message (user-text "summary 2" :plugin "test")
                     :surface-op (make-replace-surface-op 2 1)
                     :source-event-seqs (vector 2 1))
-    (let* ((folded (fold-surface (session-events session)))
+    (let* ((folded (fold-surface (session-events session 0 nil :decode nil)))
            (nodes (surface-fold-nodes folded))
            (replacements (surface-fold-replacements folded)))
       (is (equalp nodes (surface-manager-nodes (session-surface session))))
@@ -257,9 +257,9 @@ rule permits."
       (setf (aref nodes 0) 99)
       (push 99 (getf (first replacements) :shadowed-seqs))
       (is (equalp (vector 3) (surface-manager-nodes (session-surface session))))
-      (is (equalp (vector 3) (fold-nodes (session-events session))))
+      (is (equalp (vector 3) (fold-nodes (session-events session 0 nil :decode nil))))
       (is (equal '(0) (getf (first (surface-fold-replacements
-                                    (fold-surface (session-events session))))
+                                    (fold-surface (session-events session 0 nil :decode nil))))
                             :shadowed-seqs))))))
 
 (test keeps-no-replacement-history-in-the-incremental-state
@@ -272,7 +272,7 @@ rule permits."
     ;; The manager answers the current nodes and the two generation counters and
     ;; nothing else; the replacement record exists only in a complete fold.
     (is (equal (list (list :seq 1 :start 0 :end 0 :shadowed-seqs '(0)))
-               (surface-fold-replacements (fold-surface (session-events session)))))))
+               (surface-fold-replacements (fold-surface (session-events session 0 nil :decode nil)))))))
 
 (test reports-the-same-invalid-replacement-as-the-complete-fold
   (let ((events (vector (user-event 0 "a")
@@ -414,7 +414,7 @@ rule permits."
     (session-append original :tool/result
                     (list :turn 1 :step 1 :message (encode-message (tool-text "c1" "ok")))
                     :surface-op :append)
-    (let ((replayed (session-create "replay" :seed (session-events original))))
+    (let ((replayed (session-create "replay" :seed (session-events original 0 nil :decode nil))))
       (is (equalp (vector 1 2 4) (surface-manager-nodes (session-surface replayed))))
       (is (equalp (session-derive-messages original)
                   (session-derive-messages replayed))))))
@@ -484,7 +484,7 @@ rule permits."
       ;; Mutate the caller's objects after the append.
       (setf (getf op :start-seq) 99)
       (setf (aref sources 0) 99)
-      (let ((logged (session-at session 1)))
+      (let ((logged (session-at session 1 :decode nil)))
         (is (equal (make-replace-surface-op 0 0) (event-surface-op logged)))
         (is (equalp (vector 0) (event-source-event-seqs logged)))))))
 

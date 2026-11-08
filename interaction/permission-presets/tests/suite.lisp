@@ -169,7 +169,7 @@ directly because these cases need no live registry entry."
 
 (defun events-of (session)
   "SESSION's events, oldest first, as a list."
-  (coerce (session-events session) 'list))
+  (coerce (session-events session 0 nil :decode nil) 'list))
 
 (defun event-pairs (session &optional types)
   "SESSION's `(TYPE DATA)' pairs, optionally restricted to TYPES."
@@ -491,7 +491,7 @@ directly because these cases need no live registry entry."
                 (signal-message
                  (lambda ()
                    (create-and-announce ctx "auto-without-integration"
-                                         (list :seed (session-events source)))))))
+                                         (list :seed (session-events source 0 nil :decode nil)))))))
     ;; The session itself is live by the time the agent edge runs; the refusal
     ;; happens before any permission fact is pinned onto it.
     (is (not (null (session-store-get (store-of ctx) "auto-without-integration"))))
@@ -511,7 +511,7 @@ directly because these cases need no live registry entry."
     (session-append source :sandbox/mode (list :mode :danger-full-access))
     (session-append source :approval/policy (list :policy :never))
     (let ((resumed (create-and-announce ctx "auto-with-integration"
-                                         (list :seed (session-events source)))))
+                                         (list :seed (session-events source 0 nil :decode nil)))))
       (is (= 1 admissions))
       (is (equal +auto-preset+ (permission-preset-service-current (service-of ctx) resumed)))
       (is (= 1 (length (event-pairs resumed (list :permission/preset))))))))
@@ -544,7 +544,7 @@ directly because these cases need no live registry entry."
       (session-append legacy :turn/start (list :turn 1))
       (session-append legacy :turn/end (list :turn 1 :reason (list :kind :completed)))
       (let ((resumed (create-and-announce ctx "legacy-resumed"
-                                           (list :seed (session-events legacy)))))
+                                           (list :seed (session-events legacy 0 nil :decode nil)))))
         (is (equal "workspace-write" (permission-preset-service-current (service-of ctx) resumed)))
         (is (equal (list :permission/preset :sandbox/mode :approval/policy)
                    (event-types resumed (list :permission/preset :sandbox/mode :approval/policy))))))))
@@ -597,13 +597,13 @@ directly because these cases need no live registry entry."
       (session-append partial :sandbox/mode (list :mode :workspace-write))
       (session-append partial :approval/policy (list :policy :ask))
       (let ((resumed (create-and-announce ctx "partial-resumed"
-                                           (list :seed (session-events partial)))))
+                                           (list :seed (session-events partial 0 nil :decode nil)))))
         (is (eq :permission/preset (event-type (car (last (events-of resumed))))))))
     (let ((custom (fresh-session "custom-source")))
       (session-append custom :sandbox/mode (list :mode :read-only))
       (session-append custom :approval/policy (list :policy :never))
       (let ((unmatched (create-and-announce ctx "custom-resumed"
-                                             (list :seed (session-events custom)))))
+                                             (list :seed (session-events custom 0 nil :decode nil)))))
         (is (equal +custom-preset+ (permission-preset-service-current service unmatched)))
         (is (eq :session/end-seed (event-type (car (last (events-of unmatched))))))))))
 
@@ -613,7 +613,7 @@ directly because these cases need no live registry entry."
     (let ((partial (fresh-session "approval-fallback-source")))
       (session-append partial :sandbox/mode (list :mode :workspace-write))
       (let ((resumed (create-and-announce ctx "approval-fallback-resumed"
-                                           (list :seed (session-events partial)))))
+                                           (list :seed (session-events partial 0 nil :decode nil)))))
         (declare (ignore service))
         (is (equal (list :approval/policy (list :policy :ask))
                    (car (last (event-pairs resumed)))))))))

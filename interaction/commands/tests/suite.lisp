@@ -141,13 +141,13 @@ agent's own layer."
 
 (defun lifecycle-of (agent)
   "The lifecycle slice of AGENT's log, boundary markers stripped."
-  (loop for event across (session-events (agent-session agent))
+  (loop for event across (session-events (agent-session agent) 0 nil :decode nil)
         when (member (event-type event) '(:command/run :command/done) :test #'eq)
           collect (list :type (event-type event) :data (event-data event))))
 
 (defun event-types (session)
   "The types of SESSION's events, in order."
-  (map 'list #'event-type (session-events session)))
+  (map 'list #'event-type (session-events session 0 nil :decode nil)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Warnings

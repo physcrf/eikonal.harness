@@ -58,13 +58,13 @@
                      :end2 5))
         (is (equal '(:create) seen))
         (is (equal '(:goal/change)
-                   (mapcar #'event-type (coerce (session-events session) 'list))))
-        (let ((change (decode-goal-change (event-data (aref (session-events session) 0)))))
+                   (mapcar #'event-type (coerce (session-events session 0 nil :decode nil) 'list))))
+        (let ((change (decode-goal-change (event-data (aref (session-events session 0 nil :decode nil) 0)))))
           (is (eq :create (getf change :operation)))
           (is (equal (getf goal :id) (getf (getf change :goal) :id))))
         (is (null (inbox-next-step (agent-inbox agent))))
         (is (zerop (length (session-derive-messages session))))
-        (is (matches (fold-goal (session-events session))
+        (is (matches (fold-goal (session-events session 0 nil :decode nil))
                      (list :goal (list :id (getf goal :id)) :rounds-started 0)))))))
 
 (test uses-256-rounds-by-default-and-validates-create-input-inside-create
@@ -117,7 +117,7 @@
       (append-round first-session created 1)
       (append-round first-session created 2)
       (multiple-value-bind (ctx agent) (detached-agent-harness "seeded-goal"
-                                                               (session-events first-session))
+                                                               (session-events first-session 0 nil :decode nil))
         (is (matches (goal-service-get (goals-of ctx) agent)
                      (list :id (getf created :id)
                            :rounds-started 2
@@ -173,19 +173,19 @@
           (is (equal (list (getf goal :id) (getf goal :id) (getf goal :id))
                      (mapcar (lambda (entry) (getf entry :id)) activations)))
           (is (equal '(1 1 2) (mapcar (lambda (entry) (getf entry :revision)) activations)))
-          (is (not (signals-p (lambda () (fold-goal (session-events session)))))))))))
+          (is (not (signals-p (lambda () (fold-goal (session-events session 0 nil :decode nil)))))))))))
 
 (test lets-a-lifecycle-owner-disarm-without-writing-a-durable-revision
   (multiple-value-bind (ctx agent session) (harness)
     (let* ((goal (goal-service-create (goals-of ctx) agent
                                       (list :objective "survive driver reload")))
-           (before (length (session-events session)))
+           (before (length (session-events session 0 nil :decode nil)))
            (disarmed (goal-service-disarm (goals-of ctx) agent)))
       (is (matches disarmed (list :id (getf goal :id)
                                   :revision (getf goal :revision)
                                   :phase :active
                                   :activation :disarmed)))
-      (is (= before (length (session-events session))))
+      (is (= before (length (session-events session 0 nil :decode nil))))
       (is (matches (goal-service-resume (goals-of ctx) agent goal)
                    (list :revision 2 :activation :armed))))))
 
@@ -371,7 +371,7 @@
       (is (equal (list :id (getf goal :id) :revision 2) tombstone))
       (is (null (goal-service-get (goals-of ctx) agent)))
       (is (equal (list :rounds-started 0 :last-ref tombstone)
-                 (fold-goal (session-events session))))
+                 (fold-goal (session-events session 0 nil :decode nil))))
       (is (equal "GOAL_NOT_FOUND"
                  (error-code-of (lambda () (goal-service-clear (goals-of ctx) agent goal)))))
       (is (not (equal (getf (goal-service-create (goals-of ctx) agent
@@ -405,11 +405,11 @@
         (is (= future (getf paused :updated-at)))
         (goal-service-clear (goals-of ctx) agent paused)
         (let* ((changes (remove-if-not (lambda (event) (eq :goal/change (event-type event)))
-                                       (coerce (session-events session) 'list)))
+                                       (coerce (session-events session 0 nil :decode nil) 'list)))
                (last (decode-goal-change (event-data (car (last changes))))))
           (is (eq :clear (getf last :operation)))
           (is (= future (getf last :cleared-at)))
-          (is (not (signals-p (lambda () (fold-goal (session-events session)))))))))))
+          (is (not (signals-p (lambda () (fold-goal (session-events session 0 nil :decode nil)))))))))))
 
 (test contains-goal-notification-failures-and-preserves-later-listeners
   (multiple-value-bind (ctx agent) (harness)
@@ -439,10 +439,10 @@
            (paused (goal-service-pause (goals-of ctx) agent edited)))
       (is (matches paused (list :revision 3 :phase :paused :activation :disarmed)))
       (is (equal '(:goal/change :goal/change :goal/change)
-                 (mapcar #'event-type (coerce (session-events session) 'list))))
+                 (mapcar #'event-type (coerce (session-events session 0 nil :decode nil) 'list))))
       (is (matches (goal-service-get (goals-of ctx) agent)
                    (list :revision 3 :phase :paused)))
-      (is (matches (fold-goal (session-events session))
+      (is (matches (fold-goal (session-events session 0 nil :decode nil))
                    (list :goal (list :revision 3 :phase :paused)))))))
 
 (test publishes-a-mutation-consistently-to-a-reentrant-session-observer
@@ -463,7 +463,7 @@
                                           (list :objective "publish once"))))
         (is (equal observed created))
         (is (equal (goal-service-get (goals-of ctx) agent) created))
-        (is (matches (fold-goal (session-events session))
+        (is (matches (fold-goal (session-events session 0 nil :decode nil))
                      (list :goal (list :id (getf created :id) :revision 1))))))))
 
 (test does-not-delegate-goal-persistence-to-agent-injection
@@ -479,7 +479,7 @@
                    (list :objective "persist directly" :revision 1)))
       (is (null (inbox-next-step (agent-inbox agent))))
       (is (equal '(:goal/change)
-                 (mapcar #'event-type (coerce (session-events session) 'list)))))))
+                 (mapcar #'event-type (coerce (session-events session 0 nil :decode nil) 'list)))))))
 
 (test observes-an-external-goal-change-and-disarms-local-activation
   (multiple-value-bind (ctx agent session) (harness)

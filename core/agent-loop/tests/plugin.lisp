@@ -140,7 +140,7 @@ and a case that does not, does not."
 
 (defun turn-end-reasons (session)
   "Every turn boundary SESSION closed, as the reason it closed with."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (eq (event-type event) :turn/end)
           collect (getf (event-data event) :reason)))
 

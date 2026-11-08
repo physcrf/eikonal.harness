@@ -126,7 +126,7 @@ defaults puts the overrides first, and GETF reads the first occurrence."
 
 The original records what its fake `append' received; a real log is read back
 instead, and the three approval types are what this module writes."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (member (event-type event) '(:approval/asked :approval/decided :approval/policy)
                      :test #'eq)
           collect event))
@@ -137,7 +137,7 @@ instead, and the three approval types are what this module writes."
 
 (defun last-event (session)
   "The newest event SESSION carries, or NIL for an empty log."
-  (let ((events (session-events session)))
+  (let ((events (session-events session 0 nil :decode nil)))
     (if (zerop (length events)) nil (aref events (1- (length events))))))
 
 ;;; ---------------------------------------------------------------------------

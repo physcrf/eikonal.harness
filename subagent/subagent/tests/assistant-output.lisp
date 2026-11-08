@@ -35,7 +35,7 @@
                                                        :model "probe")
                                          :content content))
                     :surface-op :append)
-    (aref (session-events session) 0)))
+    (aref (session-events session 0 nil :decode nil) 0)))
 
 (defun attempt-event (kind text)
   "One `assistant/attempt' event carrying one streamed text piece."
@@ -43,7 +43,7 @@
     (session-append session :assistant/attempt
                     (list :stream (vector (list :type kind :time0 0 :index 0
                                                 :dt (vector) :texts (vector text)))))
-    (aref (session-events session) 0)))
+    (aref (session-events session 0 nil :decode nil) 0)))
 
 (defun tool-result-event (text)
   "One `tool/result' event carrying a tool result whose text is TEXT."
@@ -56,7 +56,7 @@
                                               :content (vector (list :type :text :text text))
                                               :is-error nil))))
                     :surface-op :append)
-    (aref (session-events session) 0)))
+    (aref (session-events session 0 nil :decode nil) 0)))
 
 (defun text-blocks (text)
   "One text block vector carrying TEXT."

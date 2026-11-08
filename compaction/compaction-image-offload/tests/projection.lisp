@@ -50,7 +50,7 @@
       (is (eql 1 (surface-manager-content-generation (session-surface session))))
       ;; The decision event itself derives no message.
       (is (null (session-derive-event-message
-                 session (session-at session (1- (session-next-seq session))))))
+                 session (session-at session (1- (session-next-seq session)) :decode nil))))
       (session-append session :image/offload
                       (list :targets
                             (vector (make-image-offload-target (event-seq source) (vector 0 2)))))
@@ -65,11 +65,11 @@
 (test reconstructs-the-same-selections-through-fold-resume-restore-and-fork
   (let* ((session (offload-session "source"))
          (source (append-input session (vector (image-block) (image-block))))
-         (before (session-events session)))
+         (before (session-events session 0 nil :decode nil)))
     (session-append session :image/offload
                     (list :targets
                           (vector (make-image-offload-target (event-seq source) (vector 0)))))
-    (let* ((events (session-events session))
+    (let* ((events (session-events session 0 nil :decode nil))
            (fold (fold-surface events (list +image-offload-projection+))))
       (is (equalp (aref (session-derive-messages session) 0)
                   (derive-event-message source (surface-fold-projected-messages fold))))
@@ -123,7 +123,7 @@
   (dolist (entry +malformed-selections+)
     (let* ((session (offload-session "invalid"))
            (source (append-input session (vector (image-block) (image-block))))
-           (events (session-events session))
+           (events (session-events session 0 nil :decode nil))
            (candidate (list :type :image/offload
                             :seq (session-next-seq session)
                             :time 0
@@ -142,7 +142,7 @@
                             (fold-surface (concatenate 'vector events (vector candidate))
                                           (list +image-offload-projection+)))))
       ;; Nothing was committed, and a later valid decision still applies.
-      (is (equalp events (session-events session)))
+      (is (equalp events (session-events session 0 nil :decode nil)))
       (is (equal '(nil nil) (marked session)))
       (is (eql 0 (surface-manager-content-generation (session-surface session))))
       (session-append session :image/offload

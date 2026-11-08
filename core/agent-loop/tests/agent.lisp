@@ -36,7 +36,7 @@
          (ctx (driver-ctx))
          (agent (driver-agent ctx "a1" adapter)))
     (agent-inject agent (user-text "empty plugin source" :plugin ""))
-    (let ((injected (car (last (coerce (session-events (agent-session agent)) 'list)))))
+    (let ((injected (car (last (coerce (session-events (agent-session agent) 0 nil :decode nil) 'list)))))
       (is (eq (event-type injected) :agent/inbox/spliced))
       ;; An empty name is a name, not an absent one: it survives the append.
       (is (same (list :kind :plugin :plugin "")
@@ -94,7 +94,7 @@
            (agent-inject agent
                          (unchecked-user-message
                           (vector (list :type :text :text "x" :bad 1/2)))))))
-    (is (zerop (length (session-events (agent-session agent)))))))
+    (is (zerop (length (session-events (agent-session agent) 0 nil :decode nil))))))
 
 (test steer-while-idle-becomes-a-woken-prompt-turn
   (let* ((adapter (make-instance 'mock-adapter :script (list (text-response "ok"))))

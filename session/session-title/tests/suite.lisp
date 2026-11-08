@@ -186,7 +186,7 @@ the adapter's own failure is contained here because it is not what the cases tes
 (defun title-events (session)
   "SESSION's `session/title' events, in log order."
   (remove-if-not (lambda (event) (eq :session/title (event-type event)))
-                 (coerce (session-events session) 'list)))
+                 (coerce (session-events session 0 nil :decode nil) 'list)))
 
 (defun title-unit-state (ctx session)
   "The `title' host state the registry holds for SESSION."
@@ -322,7 +322,7 @@ the adapter's own failure is contained here because it is not what the cases tes
   (multiple-value-bind (ctx session) (harness)
     (declare (ignore ctx))
     (session-append session :turn/start (list :turn 1))
-    (is (null (fold-session-title (session-events session))))))
+    (is (null (fold-session-title (session-events session 0 nil :decode nil))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Projections

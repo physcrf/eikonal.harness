@@ -70,7 +70,7 @@
                             (list :resume-session-id id :agent-options +mock-route+)))
                   (agent (getf resumed :agent)))
              (is (not (null agent)))
-             (is (not (null (find :user/message (session-events (agent-session agent))
+             (is (not (null (find :user/message (session-events (agent-session agent) 0 nil :decode nil)
                                   :key #'event-type))))
              (dispose-handle resumed)))
       (ignore-errors (cordis:fiber-dispose (cordis:context-fiber ctx)))

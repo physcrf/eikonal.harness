@@ -199,7 +199,7 @@ so the stub is a subclass with everything but identity defaulted."))
 (defun turn-ends (session)
   "SESSION's `turn/end' events, in log order."
   (remove-if-not (lambda (event) (eq :turn/end (event-type event)))
-                 (coerce (session-events session) 'list)))
+                 (coerce (session-events session 0 nil :decode nil) 'list)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

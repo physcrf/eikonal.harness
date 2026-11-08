@@ -228,7 +228,7 @@ Answers the turn number.  The queued message is claimed through the stub inbox,
 which is what the driver's own claim would do, and then written to the session as
 a balanced `turn/start' plus its admitted messages."
   (let* ((session (stub-session stub))
-         (turn (1+ (loop for event across (session-events session)
+         (turn (1+ (loop for event across (session-events session 0 nil :decode nil)
                          when (eq (event-type event) :turn/start)
                            maximize (getf (event-data event) :turn) into highest
                          finally (return (or highest 0)))))

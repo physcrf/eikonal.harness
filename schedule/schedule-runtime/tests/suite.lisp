@@ -127,7 +127,7 @@
       (schedule-store-put store
                           (due-task :creator-session-id "creator"))
       (schedule-runtime-tick runtime (instant "2030-01-01T00:00:00.000Z"))
-      (let* ((events (coerce (session-events session) 'list))
+      (let* ((events (coerce (session-events session 0 nil :decode nil) 'list))
              (message (find :user/message events :key #'event-type)))
         (is (not (null message)))
         (let ((content (eikonal.harness.llm.llm:message-content

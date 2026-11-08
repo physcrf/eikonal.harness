@@ -209,6 +209,6 @@
       (record-subagent-model-selection projections session
                                        (vector (make-allowed-model-route "other" "other")))
       (is (= 1 (length (subagent-model-selection-policy projections session))))
-      (let ((event (aref (session-events session) (1- (length (session-events session))))))
+      (let ((event (aref (session-events session 0 nil :decode nil) (1- (length (session-events session 0 nil :decode nil))))))
         (is (eq :subagent/model-selection-policy (event-type event)))
         (is (= 1 (length (getf (event-data event) :allowed-models))))))))

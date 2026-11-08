@@ -201,7 +201,7 @@ DELIVERY is :QUEUE or :STEER.  Answers the `(:MESSAGE-ID …)' receipt."
 Answers plists of `(:SENDER … :SUMMARY … :TEXT …)', the original's
 `settlementNotices'."
   (let* ((inbox (agent-inbox agent))
-         (logged (loop for event across (session-events (agent-session agent))
+         (logged (loop for event across (session-events (agent-session agent) 0 nil :decode nil)
                        when (eq :user/message (event-type event))
                          collect (event-data event))))
     (loop for notice in (append logged
@@ -738,7 +738,7 @@ Entries are `(AGENT CAUSE OPTIONS)'.  A replacement for `vi.spyOn(agent,
                     (unless (eq agent parent)
                       (push (list :id (message-id (getf payload :message))
                                   :logged-yet
-                                  (has-user-text-p (coerce (session-events (agent-session agent))
+                                  (has-user-text-p (coerce (session-events (agent-session agent) 0 nil :decode nil)
                                                            'list)
                                                    "child task")
                                   :requests (length (scripted-adapter-requests adapter)))
@@ -907,7 +907,7 @@ Entries are `(AGENT CAUSE OPTIONS)'.  A replacement for `vi.spyOn(agent,
     ;; the time the catalog append runs, so the original's `disposal also failed'
     ;; arm is unreachable here; the released Activation is what is asserted.
     (is (eq t (settled-p ctx child-id)))
-    (is (null (event-of (session-events (agent-session parent)) :subagent/catalog)))))
+    (is (null (event-of (session-events (agent-session parent) 0 nil :decode nil) :subagent/catalog)))))
 
 (test preserves-prompt-admission-failure-when-activation-disposal-also-fails
   "The admission failure survives a failing cleanup, which is only logged."
@@ -2468,7 +2468,7 @@ consults this variable instead and stays inert outside a case that binds it.")
     (let* ((started (start-continuable ctx parent))
            (child-id (getf started :child-id))
            (child (child-agent-of ctx child-id))
-           (before (length (session-events (agent-session child))))
+           (before (length (session-events (agent-session child) 0 nil :decode nil)))
            (signal (make-abort-signal)))
       (is (not (null child)))
       (abort-signal-abort signal "caller gave up")
@@ -3070,7 +3070,7 @@ on.  The source is the case's own, because one sub-case pins a non-plugin kind."
 
 (defun agent-message-deliveries (session)
   "The `user/message' events SESSION records whose source is an adjacent Agent."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (and (eq :user/message (event-type event))
                   (eq +agent-message-source-kind+
                       (getf (message-source (event-data event)) :kind)))
@@ -3150,9 +3150,9 @@ on.  The source is the case's own, because one sub-case pins a non-plugin kind."
                           (list :type :text :text "an explicit message"))
                   (message-content delivered)))
       (is (eq t (settled-p ctx child-id)))
-      (is (eq t (has-assistant-text-p (coerce (session-events (agent-session parent)) 'list)
+      (is (eq t (has-assistant-text-p (coerce (session-events (agent-session parent) 0 nil :decode nil) 'list)
                                       "parent report ack")))
-      (is (eq t (has-assistant-text-p (coerce (session-events (agent-session parent)) 'list)
+      (is (eq t (has-assistant-text-p (coerce (session-events (agent-session parent) 0 nil :decode nil) 'list)
                                       "parent settlement ack"))))))
 
 (test rejects-child-to-parent-delivery-when-the-direct-parent-is-not-live
@@ -3487,7 +3487,7 @@ on.  The source is the case's own, because one sub-case pins a non-plugin kind."
 (defun session-has-event-type-p (session type)
   "Whether SESSION's live log records an event of TYPE."
   (not (null (some (lambda (event) (eq type (event-type event)))
-                   (coerce (session-events session) 'list)))))
+                   (coerce (session-events session 0 nil :decode nil) 'list)))))
 
 (defun release-parked-child (ctx child-id)
   "Withdraw CHILD-ID's parked context and ask its watcher to re-check now.

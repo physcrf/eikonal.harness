@@ -65,7 +65,7 @@
         (is (getf result :is-error))
         (is (equal "Error: exit_plan_mode requires a non-empty markdown plan starting with a # heading"
                    (result-text result)))))
-    (is (fold-plan-mode (session-events (agent-session agent))))))
+    (is (fold-plan-mode (session-events (agent-session agent) 0 nil :decode nil)))))
 
 (test degrades-to-the-manual-exit-when-no-user-questions-seam-is-composed
   (let* ((ctx (setup))
@@ -74,7 +74,7 @@
       (is (getf result :is-error))
       (is (equal "Error: no user-questions channel is available to review the plan; ask the user to switch the session mode instead"
                  (result-text result))))
-    (is (fold-plan-mode (session-events (agent-session agent))))))
+    (is (fold-plan-mode (session-events (agent-session agent) 0 nil :decode nil)))))
 
 (test presents-the-call-as-a-generic-card-titled-by-the-plan-first-heading
   (let* ((ctx (setup))

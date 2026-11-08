@@ -55,7 +55,7 @@
       (eikonal.harness.schedule.schedule-runtime:schedule-runtime-tick
        runtime
        (eikonal.harness.schedule.schedule:parse-offset-instant "2030-01-01T00:00:00.000Z"))
-      (let* ((events (coerce (eikonal.harness.core.session:session-events session) 'list))
+      (let* ((events (coerce (eikonal.harness.core.session:session-events session 0 nil :decode nil) 'list))
              (message (find :user/message events
                             :key #'eikonal.harness.core.session:event-type)))
         (is (not (null message)))

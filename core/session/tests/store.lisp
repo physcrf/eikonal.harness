@@ -28,7 +28,7 @@
       (is (signalled-with "already exists" (lambda () (create-session ctx "fixed"))))
       (session-append a :turn/start (list :turn 1))
       (append-user a "q")
-      (let ((forked (create-session ctx "fork" (list :seed (session-events a)))))
+      (let ((forked (create-session ctx "fork" (list :seed (session-events a 0 nil :decode nil)))))
         (is (equalp (session-derive-messages a) (session-derive-messages forked)))))))
 
 (test enter-rejects-a-stale-prepared-session
@@ -251,7 +251,7 @@
                     (push event heard)))
       (let ((appended (session-append session :turn/start (list :turn 1))))
         (is (eq t committed-before-notify))
-        (is (equalp (vector appended) (session-events session)))
+        (is (equalp (vector appended) (session-events session 0 nil :decode nil)))
         (is (equalp (vector appended) (coerce (reverse heard) 'vector)))
         (is (search "session/event listener threw: sync event observer"
                     (first (recorded-warnings))))))))
@@ -272,7 +272,7 @@
                     (declare (ignore session))
                     (push event heard)))
       (let ((appended (session-append session :turn/start (list :turn 1))))
-        (is (equalp (vector appended) (session-events session)))
+        (is (equalp (vector appended) (session-events session 0 nil :decode nil)))
         (is (equalp (vector appended) (coerce (reverse heard) 'vector)))
         (is (search "cannot reenter while another append is being published"
                     (first (recorded-warnings))))))))
@@ -314,7 +314,7 @@
           (bt:join-thread second)))
       (is (null other-error))
       (is (equal '(:turn/start :step/start)
-                 (map 'list #'event-type (session-events session)))))))
+                 (map 'list #'event-type (session-events session 0 nil :decode nil)))))))
 
 (test defers-detach-through-the-append-publication
   (multiple-value-bind (ctx store) (mount-store)
@@ -342,7 +342,7 @@
                             order)))
         (session-store-announce store session)
         (let ((appended (session-append session :turn/start (list :turn 1))))
-          (is (equalp (vector appended) (session-events session)))
+          (is (equalp (vector appended) (session-events session 0 nil :decode nil)))
           (is (equal '(:dispose-detached :observe-live :resolve-live) order))
           (is (null (session-store-get store "detach-during-append"))))))))
 

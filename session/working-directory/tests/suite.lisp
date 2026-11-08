@@ -155,7 +155,7 @@ cases create their Agents from."
 (defun change-events (session)
   "Every committed working-directory change of SESSION."
   (remove-if-not (lambda (event) (eq (event-type event) :working-directory/change))
-                 (coerce (session-events session) 'list)))
+                 (coerce (session-events session 0 nil :decode nil) 'list)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

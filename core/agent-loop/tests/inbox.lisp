@@ -100,7 +100,7 @@ without disturbing the identity a pending list is keyed by."
              (child-agent (stub-agent "inbox-fork-child" child))
              (child-inbox (make-react-loop-inbox (projections-of ctx) child
                                                  (agent-events ctx child-agent))))
-        (is (= (session-inherited-event-count child) (length (session-events parent))))
+        (is (= (session-inherited-event-count child) (length (session-events parent 0 nil :decode nil))))
         (is (same (vector inherited) (inbox-next-turn child-inbox)))
         (let ((own (user-text "child pending")))
           (inbox-append child-inbox :next-turn own)
@@ -185,13 +185,13 @@ without disturbing the identity a pending list is keyed by."
          (next-step (user-text "step")))
     (inbox-append inbox :next-turn next-turn)
     (inbox-append inbox :next-step next-step)
-    (let ((before-clear (length (session-events session))))
+    (let ((before-clear (length (session-events session 0 nil :decode nil))))
       (inbox-clear inbox)
       (is (same (vector) (inbox-next-turn inbox)))
       (is (same (vector) (inbox-next-step inbox)))
       ;; Next-step is cancelled before next-turn.
       (is (same (list next-step next-turn) (funcall discarded)))
-      (let ((after (subseq (session-events session) before-clear)))
+      (let ((after (subseq (session-events session 0 nil :decode nil) before-clear)))
         (is (= 2 (length after)))
         (is (same (list :target :next-step :start 0 :removed-count 1
                         :inserted (vector) :outcome :canceled)
@@ -201,4 +201,4 @@ without disturbing the identity a pending list is keyed by."
                   (splice-data (aref after 1)))))
       ;; Clearing an empty inbox records nothing.
       (inbox-clear inbox)
-      (is (= (+ before-clear 2) (length (session-events session)))))))
+      (is (= (+ before-clear 2) (length (session-events session 0 nil :decode nil)))))))

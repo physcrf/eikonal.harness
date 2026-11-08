@@ -147,14 +147,14 @@ the replacement `user/message' whose source is a checkpoint, and
                                  (and (eq (event-type event) :user/message)
                                       (is-compact-checkpoint-source
                                        (getf (event-data event) :source))))
-                               (session-events session))))
+                               (session-events session 0 nil :decode nil))))
       (is (not (null checkpoint)))
       (is (equal (compact-checkpoint-source (compaction-result-compaction-id result))
                  (getf (event-data checkpoint) :source))))
     (is (null (is-compact-checkpoint-source (list :kind :plugin :plugin "other"))))
     (is (null (is-compact-checkpoint-source (list :kind :user))))
     (is (equal '(:compaction/start :compaction/summary :compaction/end)
-               (loop for event across (session-events session)
+               (loop for event across (session-events session 0 nil :decode nil)
                      when (eql 0 (search "compaction/"
                                           (string-downcase (string (event-type event)))))
                        collect (event-type event))))))

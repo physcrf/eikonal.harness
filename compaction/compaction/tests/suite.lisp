@@ -71,7 +71,7 @@ passes one, the way the original's fixtures do."
 
 (defun events-of-type (session type)
   "Every event of TYPE in SESSION's log, in log order."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (eq (event-type event) type)
           collect event))
 

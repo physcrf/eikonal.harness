@@ -10,7 +10,7 @@
 
 (defun inherited-events (session)
   "A seeded child's fork-inherited prefix."
-  (session-events session 0 (session-inherited-event-count session)))
+  (session-events session 0 (session-inherited-event-count session) :decode nil))
 
 (test forks-an-empty-live-session-as-an-empty-child
   (multiple-value-bind (ctx store) (mount-store)
@@ -29,24 +29,24 @@
   (multiple-value-bind (ctx store) (mount-store)
     (let* ((source (create-session ctx "parent" (list :meta (list :cwd "/workspace")))))
       (append-closed-turn source 1 "hello")
-      (let* ((source-events (session-events source))
+      (let* ((source-events (session-events source 0 nil :decode nil))
              (child (session-store-fork store ctx "parent" nil "child")))
         (is (equalp source-events (inherited-events child)))
         ;; The seed is a detached copy, so neither side can reach the other.
-        (is (not (eq source-events (session-events child))))
-        (is (not (eq (aref source-events 1) (aref (session-events child) 1))))
-        (setf (getf (aref (getf (event-data (first-user-event (session-events child)))
+        (is (not (eq source-events (session-events child 0 nil :decode nil))))
+        (is (not (eq (aref source-events 1) (aref (session-events child 0 nil :decode nil) 1))))
+        (setf (getf (aref (getf (event-data (first-user-event (session-events child 0 nil :decode nil)))
                                :content)
                           0)
                     :text)
               "child mutation")
         (is (equal "hello"
-                   (getf (aref (getf (event-data (first-user-event (session-events source)))
+                   (getf (aref (getf (event-data (first-user-event (session-events source 0 nil :decode nil)))
                                      :content)
                                0)
                          :text)))
         (is (equal "child mutation"
-                   (getf (aref (getf (event-data (first-user-event (session-events child)))
+                   (getf (aref (getf (event-data (first-user-event (session-events child 0 nil :decode nil)))
                                      :content)
                                0)
                          :text)))
@@ -64,7 +64,7 @@
       (let* ((child (session-store-fork store ctx source nil "log-only-child"))
              (inherited (inherited-events child))
              (last-inherited (aref inherited (1- (length inherited)))))
-        (is (equalp (session-events source) inherited))
+        (is (equalp (session-events source 0 nil :decode nil) inherited))
         (is (eq :test/log-only (event-type last-inherited)))
         (is (equal (list :value "after execution") (event-data last-inherited)))))))
 
@@ -76,7 +76,7 @@
         (append-closed-turn source 2 "second")
         (append-open-turn source 3)
         (let ((child (session-store-fork store ctx source first-boundary "child-from-first")))
-          (is (equalp (session-events source 0 (1+ first-boundary)) (inherited-events child)))
+          (is (equalp (session-events source 0 (1+ first-boundary) :decode nil) (inherited-events child)))
           (is (eql (1+ first-boundary) (session-inherited-event-count child)))
           (let ((messages (session-derive-messages child)))
             (is (eql 1 (length messages)))
@@ -118,7 +118,7 @@
              (boundary (last-event child)))
         (is (eq open (last-event parent)))
         (is (not (some (lambda (event) (eq (event-type event) :session/end-seed))
-                       (coerce (session-events parent) 'list))))
+                       (coerce (session-events parent 0 nil :decode nil) 'list))))
         (is (eq :session/end-seed (event-type boundary)))
         (is (> (event-seq boundary) (event-seq open)))
         (is (eql (1+ (event-seq open)) (session-first-live-seq child)))

@@ -186,7 +186,7 @@ nothing streamed."
 
 (defun event-of (session type)
   "The first TYPE event SESSION committed, or NIL."
-  (find type (session-events session) :key #'event-type))
+  (find type (session-events session 0 nil :decode nil) :key #'event-type))
 
 (defun stream-chunks (stream)
   "STREAM expanded into the chunk sequence it delivered, oldest first."
@@ -217,7 +217,7 @@ The original's `Session.fromRestore(…)).not.toThrow()': a cancellation that ra
 the terminal chunk must still leave a log a fresh instance can fold."
   (not (signals-p (lambda ()
                     (session-from-restore (session-id session)
-                                          (session-events session)
+                                          (session-events session 0 nil :decode nil)
                                           (session-header session)
                                           0 :detached)))))
 
@@ -251,7 +251,7 @@ the terminal chunk must still leave a log a fresh instance can fold."
     (is (notany (lambda (event)
                   (and (eq (event-type event) :agent/inbox/spliced)
                        (eq (getf (event-data event) :outcome) :canceled)))
-                (session-events (agent-session agent))))
+                (session-events (agent-session agent) 0 nil :decode nil)))
     (is (zerop (length (inbox-next-turn (agent-inbox agent)))))
     (is (null (user-message-texts agent)))
     (is (zerop (length (mock-adapter-requests adapter))))
@@ -878,7 +878,7 @@ the terminal chunk must still leave a log a fresh instance can fold."
                   (list :kind :retry)))
     (agent-followup agent (user-text "go"))
     (let* ((session (agent-session agent))
-           (messages (loop for event across (session-events session)
+           (messages (loop for event across (session-events session 0 nil :decode nil)
                            when (eq (event-type event) :assistant/message)
                              collect event))
            (attempt (event-of session :assistant/attempt)))

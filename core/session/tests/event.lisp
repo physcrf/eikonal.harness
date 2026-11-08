@@ -82,7 +82,7 @@
     (is (equal (getf a :data) (getf b :data)))
     (is (eql 0 (getf b :seq)))
     (is (integerp (getf b :time)))
-    (is (equal b (aref (session-events typed) 0)))))
+    (is (equal b (aref (session-events typed 0 nil :decode nil) 0)))))
 
 (test a-typed-end-seed-with-no-optional-member-carries-the-empty-object
   (let* ((session (session-create "typed-seed"))
@@ -102,7 +102,7 @@
     (is (typep (aref objects 1) 'raw-session-event))
     (is (equalp (vector a b c)
                 (map 'vector #'encode-event objects)))
-    (is (equalp (vector a b c) (session-events session)))))
+    (is (equalp (vector a b c) (session-events session 0 nil :decode nil)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Message-bearing events (P3)

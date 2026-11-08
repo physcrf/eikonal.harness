@@ -223,7 +223,7 @@ into the same terminal error finish."
 
 (defun session-event-list (test)
   "TEST's session events, oldest first."
-  (coerce (session-events (session-of test)) 'list))
+  (coerce (session-events (session-of test) 0 nil :decode nil) 'list))
 
 (defun request-reasons (test)
   "The `request/header' reasons in TEST's session, oldest first."

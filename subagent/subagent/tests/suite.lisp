@@ -215,7 +215,7 @@ every listener in this port is: there is no `this' to carry the carrier."
   "One `subagent/descriptor' event carrying DATA, as the fold would replay it."
   (let ((session (session-create "descriptor-probe")))
     (session-append session :subagent/descriptor data)
-    (aref (session-events session) 0)))
+    (aref (session-events session 0 nil :decode nil) 0)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

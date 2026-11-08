@@ -188,7 +188,7 @@ which is what the loop does with them."
 
 (defun notice-texts (session)
   "The text of every plan-mode notice in SESSION's log, in order."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (and (eq (event-type event) :user/message)
                   (eq (getf (getf (event-data event) :source) :kind) :plan-mode))
           collect (format nil "~{~a~}"
@@ -197,7 +197,7 @@ which is what the loop does with them."
 
 (defun plan-mode-event-count (session)
   "How many `plan/mode' events SESSION's log holds."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         count (eq (event-type event) :plan/mode)))
 
 (defun fold-plan-mode (events &optional (end (length events)))

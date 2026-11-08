@@ -164,7 +164,7 @@ not the wire definition `tool-runtime-get' answers."
 
 (defun last-todo-event (session)
   "The most recent `todo/write' event in SESSION, or NIL."
-  (find :todo/write (session-events session) :key #'event-type :from-end t))
+  (find :todo/write (session-events session 0 nil :decode nil) :key #'event-type :from-end t))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Registration
@@ -304,7 +304,7 @@ not the wire definition `tool-runtime-get' answers."
     (is (getf result :is-error))
     (is (search "at most one task may be in_progress" (result-text result)))
     ;; A rejected call must not reach the durable log.
-    (is (not (find :todo/write (session-events (agent-session agent)) :key #'event-type)))))
+    (is (not (find :todo/write (session-events (agent-session agent) 0 nil :decode nil) :key #'event-type)))))
 
 (test false-still-accepts-one-active-item
   (let* ((ctx (mount :allow-parallel nil))
@@ -380,7 +380,7 @@ not the wire definition `tool-runtime-get' answers."
     (session-append original :todo/write (list :todos (todos (todo "only" "completed"))))
     (session-append original :turn/end (list :turn 1 :reason (list :kind :completed)))
     (let ((replayed (session-create (mint-session "t4-replay")
-                                    :seed (session-events original))))
+                                    :seed (session-events original 0 nil :decode nil))))
       (is (same (getf (event-data (last-todo-event replayed)) :todos)
                 (todos (todo "only" "completed")))))))
 

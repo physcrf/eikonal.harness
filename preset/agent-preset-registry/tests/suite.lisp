@@ -519,7 +519,7 @@
     (is (string= "a" (agent-preset-registry-select registry session "a"
                                                    :boundary (list :open-turn-start-seq nil
                                                                    :last-turn 0))))
-    (let ((selected (find :agent-preset/selected (session-events session)
+    (let ((selected (find :agent-preset/selected (session-events session 0 nil :decode nil)
                           :key #'event-type)))
       (is (not (null selected)))
       (is (string= "a" (getf (event-data selected) :agent-preset))))
@@ -707,7 +707,7 @@
       (is (string= "a" (agent-preset-registry-select
                         registry session "a" :projections projections :ctx agent-ctx)))
       ;; Nothing is appended twice.
-      (is (= 1 (count :agent-preset/selected (session-events session)
+      (is (= 1 (count :agent-preset/selected (session-events session 0 nil :decode nil)
                       :key #'event-type))))))
 
 (test a-committed-selection-is-announced-on-the-hosting-context

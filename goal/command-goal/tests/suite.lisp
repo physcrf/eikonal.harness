@@ -185,7 +185,7 @@ the bookkeeping this removes.  The original also strips the zero-step turn the
 executor wraps a lifecycle event in; this port's executor opens no turn."
   (remove-if (lambda (event)
                (member (event-type event) '(:command/run :command/done) :test #'eq))
-             (coerce (session-events session) 'list)))
+             (coerce (session-events session 0 nil :decode nil) 'list)))
 
 (defun domain-event-types (session)
   "The types of SESSION's domain events, in log order."

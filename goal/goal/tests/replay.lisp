@@ -65,14 +65,14 @@ phase carries the canonical test blocker reason, as the original spells it."
   "A fresh session's log holding exactly CHANGE."
   (let ((session (session-create (mint "validation"))))
     (session-append session :goal/change change)
-    (session-events session)))
+    (session-events session 0 nil :decode nil)))
 
 (defun fold-pair (first second)
   "The fold of FIRST followed by SECOND."
   (let ((session (session-create (mint "validation-pair"))))
     (session-append session :goal/change first)
     (session-append session :goal/change second)
-    (fold-goal (session-events session))))
+    (fold-goal (session-events session 0 nil :decode nil))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The cases
@@ -82,10 +82,10 @@ phase carries the canonical test blocker reason, as the original spells it."
   (let* ((change (snapshot-change))
          (session (session-create (mint "inbox-independent-change"))))
     (session-append session :goal/change change)
-    (is (matches (fold-goal (session-events session))
+    (is (matches (fold-goal (session-events session 0 nil :decode nil))
                  (list :goal (list :id (getf (getf change :goal) :id) :revision 1))))
     (append-injection session "unrelated pending context")
-    (is (matches (fold-goal (session-events session))
+    (is (matches (fold-goal (session-events session 0 nil :decode nil))
                  (list :goal (list :id (getf (getf change :goal) :id) :revision 1))))))
 
 (test ignores-unrelated-metadata-and-non-goal-round-sources
@@ -93,19 +93,19 @@ phase carries the canonical test blocker reason, as the original spells it."
   (is (null (decode-goal-change (list :kind "other"))))
   (let ((session (session-create (mint "unrelated"))))
     (append-injection session "other")
-    (is (equal (list :rounds-started 0) (fold-goal (session-events session))))
+    (is (equal (list :rounds-started 0) (fold-goal (session-events session 0 nil :decode nil))))
     (let ((turn (next-turn session)))
       (session-append session :turn/start (list :turn turn))
       (session-append session :user/message (plugin-message "ordinary") :surface-op :append)
       (session-append session :turn/end (list :turn turn :reason (list :kind :completed))))
-    (is (equal (list :rounds-started 0) (fold-goal (session-events session))))))
+    (is (equal (list :rounds-started 0) (fold-goal (session-events session 0 nil :decode nil))))))
 
 (test rejects-rounds-attributed-to-another-goal
   (let ((session (session-create (mint "other-goal-round"))))
     (session-append session :goal/change (snapshot-change))
     (append-round session (list :id "goal-other" :revision 1) 1)
     (is (signalled-with "not the next admitted round"
-                        (lambda () (fold-goal (session-events session)))))))
+                        (lambda () (fold-goal (session-events session 0 nil :decode nil)))))))
 
 (test rejects-unsupported-versions-operations-and-extra-top-level-fields
   (is (signalled-with "unsupported goal change version"
@@ -210,7 +210,7 @@ phase carries the canonical test blocker reason, as the original spells it."
     (session-append session :goal/change (%with paused :rounds-started 2))
     (session-append session :goal/change exhausted)
     (is (signalled-with "exhausted round budget"
-                        (lambda () (fold-goal (session-events session)))))))
+                        (lambda () (fold-goal (session-events session 0 nil :decode nil)))))))
 
 (test rejects-invalid-clear-continuity-and-goal-id-reuse
   (let ((base (snapshot-change)))
@@ -243,7 +243,7 @@ phase carries the canonical test blocker reason, as the original spells it."
     (session-append session :goal/change complete)
     (session-append session :goal/change same-current-id)
     (is (signalled-with "fresh active revision-one"
-                        (lambda () (fold-goal (session-events session))))))
+                        (lambda () (fold-goal (session-events session 0 nil :decode nil))))))
   (let* ((base (snapshot-change))
          (second (snapshot-change (list :goal (list :id "goal-second"
                                                     :revision 1
@@ -263,7 +263,7 @@ phase carries the canonical test blocker reason, as the original spells it."
     (session-append session :goal/change second-complete)
     (session-append session :goal/change same-current-id)
     (is (signalled-with "fresh active revision-one"
-                        (lambda () (fold-goal (session-events session))))))
+                        (lambda () (fold-goal (session-events session 0 nil :decode nil))))))
   (let* ((base (snapshot-change))
          (clear (list :kind :goal/change
                       :version 1
@@ -278,7 +278,7 @@ phase carries the canonical test blocker reason, as the original spells it."
     (session-append session :goal/change clear)
     (session-append session :goal/change same-current-id)
     (is (signalled-with "fresh active revision-one"
-                        (lambda () (fold-goal (session-events session)))))))
+                        (lambda () (fold-goal (session-events session 0 nil :decode nil)))))))
 
 (test rejects-non-positive-goal-round-sources
   (let ((session (session-create (mint "goal-source-without-meta"))))
@@ -289,7 +289,7 @@ phase carries the canonical test blocker reason, as the original spells it."
                       :surface-op :append)
       (session-append session :turn/end (list :turn turn :reason (list :kind :completed))))
     (is (signalled-with "goal message source is invalid"
-                        (lambda () (fold-goal (session-events session)))))))
+                        (lambda () (fold-goal (session-events session 0 nil :decode nil)))))))
 
 (test rejects-malformed-snapshots-refs-counters-and-timestamps
   (let* ((base (snapshot-change))
@@ -359,4 +359,4 @@ phase carries the canonical test blocker reason, as the original spells it."
                           :cleared-at 20))
     (is (equal (list :rounds-started 0
                      :last-ref (list :id (getf (getf change :goal) :id) :revision 2))
-               (fold-goal (session-events session))))))
+               (fold-goal (session-events session 0 nil :decode nil))))))

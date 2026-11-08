@@ -55,18 +55,18 @@
 
 (test folds-an-empty-log-to-inactive-and-takes-the-last-plan-mode-otherwise
   (let ((session (make-test-session "fold")))
-    (is (null (fold-plan-mode (session-events session))))
+    (is (null (fold-plan-mode (session-events session 0 nil :decode nil))))
     (session-append session :plan/mode (list :active t))
     (session-append session :plan/mode (list :active nil))
     (session-append session :plan/mode (list :active t))
-    (is (fold-plan-mode (session-events session)))))
+    (is (fold-plan-mode (session-events session 0 nil :decode nil)))))
 
 (test folds-a-prefix-when-end-is-given
   (let ((session (make-test-session "fold-prefix")))
     (session-append session :plan/mode (list :active t))
     (session-append session :plan/mode (list :active nil))
-    (is (fold-plan-mode (session-events session) 1))
-    (is (null (fold-plan-mode (session-events session) 0)))))
+    (is (fold-plan-mode (session-events session 0 nil :decode nil) 1))
+    (is (null (fold-plan-mode (session-events session 0 nil :decode nil) 0)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; get/set
@@ -142,11 +142,11 @@
          (controller (plan-mode-of ctx))
          (session (agent-session agent)))
     (is (eq :committed (plan-mode-controller-set controller agent t)))
-    (is (fold-plan-mode (session-events session)))
+    (is (fold-plan-mode (session-events session 0 nil :decode nil)))
     (is (same (list :active t) (plan-mode-controller-get controller agent)))
     ;; Immediately reversible, still without a boundary.
     (is (eq :committed (plan-mode-controller-set controller agent nil)))
-    (is (null (fold-plan-mode (session-events session))))
+    (is (null (fold-plan-mode (session-events session 0 nil :decode nil))))
     ;; A later boundary finds nothing pending — no double append.
     (boundary ctx agent :step-start)
     (is (= 2 (plan-mode-event-count session)))))
@@ -194,7 +194,7 @@
     (open-turn session)
     (plan-mode-controller-set controller agent t)
     (boundary ctx agent :pre-step)
-    (is (fold-plan-mode (session-events session)))
+    (is (fold-plan-mode (session-events session 0 nil :decode nil)))
     (is (same (list :active t) (plan-mode-controller-get controller agent)))))
 
 (test removes-the-pre-step-flush-when-the-plugin-fiber-is-disposed
@@ -219,7 +219,7 @@
          (session (agent-session agent)))
     (plan-mode-controller-set (plan-mode-of ctx) agent t)
     (boundary ctx agent :step-start)
-    (is (fold-plan-mode (session-events session)))))
+    (is (fold-plan-mode (session-events session 0 nil :decode nil)))))
 
 (test nets-out-a-flip-sequence-that-returns-to-the-folded-mode
   (let* ((ctx (setup))
@@ -274,7 +274,7 @@
     (session-append session :plan/mode (list :active nil))
     (plan-mode-controller-set (plan-mode-of ctx) agent t)
     (boundary ctx agent :step-start)
-    (is (fold-plan-mode (session-events session)))
+    (is (fold-plan-mode (session-events session 0 nil :decode nil)))
     (is (null (notice-texts session)))))
 
 (defmacro with-failing-plan-mode-append (&body body)
@@ -306,7 +306,7 @@
     ;; state instead of dropping the switch forever.
     (is (same (list :active nil :pending t) (plan-mode-controller-get controller agent)))
     (boundary ctx agent :step-start)
-    (is (fold-plan-mode (session-events session)))
+    (is (fold-plan-mode (session-events session 0 nil :decode nil)))
     (is (not (member :pending (plan-mode-controller-get controller agent))))))
 
 (test contains-a-pre-step-append-failure-and-keeps-the-intent-pending

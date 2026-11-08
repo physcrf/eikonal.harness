@@ -118,7 +118,7 @@ Answers a plist holding `:CTX', `:AGENT', `:CAPABLE', `:PLAIN', `:SELECTION', an
                                                         (getf request :session-id)))
                            (replay (session-create
                                     (session-id (agent-session subject))
-                                    :seed (session-events (agent-session subject)))))
+                                    :seed (session-events (agent-session subject) 0 nil :decode nil))))
                       (is (same (getf request :messages)
                                 (session-derive-messages replay)))
                       (is (null (getf request :system))))
@@ -219,7 +219,7 @@ for are both visible on the request's own derived messages."
           (is (= count (length (system-events session))))
           (is (same '() (request-system-texts (car (last (served-requests adapter))))))
           (let ((resumed (admission-resumed (getf h :ctx) "cleared-resume" provider
-                                            (session-events session))))
+                                            (session-events session 0 nil :decode nil))))
             (admission-send resumed "resume clear")
             (is (= count (length (system-events (agent-session resumed)))))
             (is (same '() (request-system-texts (car (last (served-requests adapter))))))
@@ -306,7 +306,7 @@ for are both visible on the request's own derived messages."
                       (let* ((nodes (surface-seqs session))
                              (latest (find-if (lambda (seq)
                                                 (eq :system/message
-                                                    (event-type (session-at session seq))))
+                                                    (event-type (session-at session seq :decode nil))))
                                               nodes :from-end t))
                              (start (if retain-older latest (second nodes)))
                              (from (position start nodes :test #'eql))
@@ -331,7 +331,7 @@ for are both visible on the request's own derived messages."
                 (getf (nth-request adapter 4) :messages)))
       (is (same (vector (list :type :text :text "third"))
                 (getf (car (last (request-messages (nth-request adapter 3)))) :content)))
-      (let ((events (session-events session)))
+      (let ((events (session-events session 0 nil :decode nil)))
         (is (= 3 (count :step/start (map 'list #'event-type events))))
         (is (= 3 (loop for event across events
                        when (and (eq :user/message (event-type event))
@@ -402,7 +402,7 @@ for are both visible on the request's own derived messages."
                     (lambda (event)
                       (let ((source (getf (event-data event) :source)))
                         (eq (message-source-kind source) :model-selection)))
-                    (loop for event across (session-events session)
+                    (loop for event across (session-events session 0 nil :decode nil)
                           when (eq :user/message (event-type event)) collect event))))
       (is (= 1 (length notices)))
       (let ((data (event-data (first notices))))
@@ -423,14 +423,14 @@ for are both visible on the request's own derived messages."
       (set-prompt h "prompt two")
       (admission-send agent "second")
       (let ((resumed (admission-resumed ctx "resumed-capable" "capable"
-                                        (session-events (agent-session agent)))))
+                                        (session-events (agent-session agent) 0 nil :decode nil))))
         (context-on ctx :agent/pre-step
                     (lambda (payload next)
                       (when (and (eq resumed (getf payload :agent)) replace)
                         (let* ((session (agent-session resumed))
                                (seq (find-if (lambda (node)
                                                (eq :user/message
-                                                   (event-type (session-at session node))))
+                                                   (event-type (session-at session node :decode nil))))
                                              (surface-seqs session))))
                           (session-append
                            session :user/message
@@ -456,7 +456,7 @@ for are both visible on the request's own derived messages."
     (set-prompt h "prompt two")
     (admission-send agent "second")
     (let ((resumed (admission-resumed (getf h :ctx) "resumed" "plain"
-                                      (session-events (agent-session agent)))))
+                                      (session-events (agent-session agent) 0 nil :decode nil))))
       (admission-send resumed "resume")
       (expect-plain (nth-request (getf h :plain) 0) "prompt two")
       (is (equal :resume

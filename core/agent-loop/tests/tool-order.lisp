@@ -39,7 +39,7 @@
 
 (defun header-of (agent)
   "The request/header AGENT's session last logged, or NIL."
-  (fold-request-header (session-events (agent-session agent))))
+  (fold-request-header (session-events (agent-session agent) 0 nil :decode nil)))
 
 (defun header-tool-names (agent)
   "The tool names AGENT's logged request/header carries, in order."

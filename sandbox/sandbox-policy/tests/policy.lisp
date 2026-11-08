@@ -215,7 +215,7 @@
     ;; the override is a logged event, so a replay of the same log reaches the
     ;; same mode under a deployment whose default is read-only
     (let* ((resumed (session-create (session-id active)
-                                    :seed (session-events active)
+                                    :seed (session-events active 0 nil :decode nil)
                                     :header (session-header active)))
            (ctx (prompt-mounted (list :mode :read-only)))
            (prompts (context-get ctx +system-prompt-service-name+)))
@@ -251,7 +251,7 @@
   (let* ((active (new-session "sess-write"))
          (logged (set-sandbox-mode active :danger-full-access))
          (mode-events (remove-if-not (lambda (event) (eq :sandbox/mode (event-type event)))
-                                     (coerce (session-events active) 'list))))
+                                     (coerce (session-events active 0 nil :decode nil) 'list))))
     (is (= 1 (length mode-events)))
     (is (equal '(:mode :danger-full-access) (event-data (first mode-events))))
     ;; the answer is the logged event, whose data is the snapshot that entered

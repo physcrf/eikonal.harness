@@ -42,7 +42,7 @@
       (eikonal.harness.core.session:session-append session (getf event :type)
                                        (getf event :data)
                                        :surface-op :append))
-    (values session (eikonal.harness.core.session:session-events session))))
+    (values session (eikonal.harness.core.session:session-events session 0 nil :decode nil))))
 
 (test a-records-project-every-event-with-its-surface
   (multiple-value-bind (session events) (bare-session (user-event 0 "hello"))

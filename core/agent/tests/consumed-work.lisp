@@ -8,7 +8,7 @@
 
 (defun consumed (session)
   "The consumed-work account of SESSION's whole log."
-  (fold-consumed-work (session-events session)))
+  (fold-consumed-work (session-events session 0 nil :decode nil)))
 
 (defun end-turn (work)
   "The turn number of WORK's accounting turn, or NIL when it has none."

@@ -145,7 +145,7 @@ makes the caller's post-stream check the one that refuses the call."))
 
 (defun request-event (session)
   "SESSION's last `session/title-llm-request' event, or NIL."
-  (find :session/title-llm-request (session-events session)
+  (find :session/title-llm-request (session-events session 0 nil :decode nil)
         :key #'event-type :from-end t))
 
 (defun success-chunks ()

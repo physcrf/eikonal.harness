@@ -25,7 +25,7 @@
 
 (defun request-header-reasons (session)
   "The reason every request/header SESSION logged was opened with, in order."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (eq (event-type event) :request/header)
           collect (getf (event-data event) :reason)))
 

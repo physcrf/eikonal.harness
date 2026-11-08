@@ -354,7 +354,7 @@ persistence contract requires."
           (session-append scratch (getf row :type) (getf row :data)
                           :surface-op (getf row :surface-op))
           (session-append scratch (getf row :type) (getf row :data))))
-    (session-events scratch)))
+    (session-events scratch 0 nil :decode nil)))
 
 (defun author-child (ctx id header rows &optional inherited-count)
   "Author one persisted child session directly against the backend.
@@ -501,7 +501,7 @@ READING is a preset keyword or a function of the session.  Answers the roster."
 Every event up to and including the last `turn/end', which is what the fork
 provider's `prepareContinuable' answers; an empty prefix is answered as NIL so the
 child is minted unseeded, exactly as upstream omits an empty seed."
-  (let* ((events (session-events (agent-session parent)))
+  (let* ((events (session-events (agent-session parent) 0 nil :decode nil))
          (last-end nil))
     (loop for index from 0 below (length events)
           when (eq :turn/end (event-type (aref events index)))

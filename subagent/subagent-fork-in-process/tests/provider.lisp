@@ -53,7 +53,7 @@
            (run (funcall (subagent-provider-start (fork-provider "fork"))
                          (request-for fixture)))
            (child (agent-session (child-of run)))
-           (events (session-events child)))
+           (events (session-events child 0 nil :decode nil)))
       (is (eq :completed (subagent-result-stop-reason (run-result run))))
       (is (= (length prefix) (session-inherited-event-count child)))
       ;; The child's log begins with that prefix, event for event.

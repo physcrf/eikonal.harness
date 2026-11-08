@@ -118,7 +118,7 @@ so a case can observe how the next step's boundary reads what this one injected.
 
 (defun catalog-messages (agent)
   "Every `skill-catalog' message in AGENT's session log, in order."
-  (loop for event across (session-events (agent-session agent))
+  (loop for event across (session-events (agent-session agent) 0 nil :decode nil)
         when (and (eq (event-type event) :user/message)
                   (eq (message-source-kind (getf (event-data event) :source))
                       :skill-catalog))

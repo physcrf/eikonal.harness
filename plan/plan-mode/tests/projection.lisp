@@ -164,7 +164,7 @@ executor's `command/run' writes it.  Answers the command id."
     ;; A second registry over the same log, the cold-read shape: no service
     ;; memory involved, the fold alone answers inactive/pending.
     (multiple-value-bind (cold cold-session) (projection-harness)
-      (loop for event across (session-events session)
+      (loop for event across (session-events session 0 nil :decode nil)
             when (member (event-type event) '(:command/run :command/done :plan/mode))
               do (session-append cold-session (event-type event) (event-data event)))
       (is (same (list :active nil :pending t) (plan-values cold cold-session))))))

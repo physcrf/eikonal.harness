@@ -70,7 +70,7 @@
                     (list :header (list :config (list :provider "mock" :model "other"))
                           :reason :change))
     (is (equal (list :config (list :provider "mock" :model "other"))
-               (fold-request-header (session-events session))))))
+               (fold-request-header (session-events session 0 nil :decode nil))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Session.requestContext
@@ -132,9 +132,9 @@
   ;; event's payload, detached from the log.
   (let* ((session (seeded-capacity-session "detached-capacity" +capacity+))
          (held (session-request-context session)))
-    (is (not (eq held (event-data (session-at session 1)))))
+    (is (not (eq held (event-data (session-at session 1 :decode nil)))))
     (setf (getf held :context-window) 1)
-    (is (eql 128000 (getf (event-data (session-at session 1)) :context-window)))))
+    (is (eql 128000 (getf (event-data (session-at session 1 :decode nil)) :context-window)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; An empty object where a record is optional

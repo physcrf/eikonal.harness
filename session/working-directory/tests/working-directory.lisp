@@ -40,7 +40,7 @@
                "restored"
                :header (list :version +session-format-version+
                              :id "restored" :created-at 0 :is-seeded nil :cwd root)
-               :seed (session-events (agent-session agent)))))
+               :seed (session-events (agent-session agent) 0 nil :decode nil))))
         (is (equal child (working-directory-service-get service restored)))))))
 
 (test exposes-the-directory-in-wire-observations-without-an-agent
@@ -72,7 +72,7 @@
                "wire-restored"
                :header (list :version +session-format-version+
                              :id "wire-restored" :created-at 0 :is-seeded nil :cwd root)
-               :seed (session-events (agent-session agent)))))
+               :seed (session-events (agent-session agent) 0 nil :decode nil))))
         (is (equal child
                    (nth-value 0
                               (json-object-field

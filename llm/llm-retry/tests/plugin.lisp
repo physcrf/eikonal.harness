@@ -101,7 +101,7 @@ with, which is the shape EIKONAL.HARNESS.CORE.AGENT's own dispatcher wraps."
 
 (defun retry-events (session)
   "SESSION's retry records, in log order, as (TYPE . DATA) conses."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (member (event-type event) (list +retry-event+ +retry-started-event+))
           collect (cons (event-type event) (event-data event))))
 

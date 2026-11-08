@@ -54,7 +54,7 @@ which is what a plugin owning a real event type does."
     (is (eql 0 (surface-manager-replace-generation (session-surface session))))
     (is (eql 1 (surface-manager-content-generation (session-surface session))))
     ;; The same decision replays through a detached fold.
-    (let* ((folded (fold-surface (session-events session) (list (test-projection))))
+    (let* ((folded (fold-surface (session-events session 0 nil :decode nil) (list (test-projection))))
            (projected (derive-event-message source (surface-fold-projected-messages folded))))
       (is (equalp (aref (session-derive-messages session) 0) projected)))
     ;; The durable event is untouched.
@@ -66,7 +66,7 @@ which is what a plugin owning a real event type does."
     (append-user session "first")
     (let ((source (append-user session "second")))
       (session-append session :test/project (list :seq (event-seq source) :text "window"))
-      (let* ((events (session-events session 1))
+      (let* ((events (session-events session 1 nil :decode nil))
              (surface (make-surface-manager
                        events 1 (make-projection-list (list (test-projection))))))
         (is (equalp (vector (event-seq source)) (surface-manager-nodes surface)))
@@ -78,7 +78,7 @@ which is what a plugin owning a real event type does."
          (source (append-user session "original"))
          (projection (test-projection))
          (definitions (make-projection-list (list projection)))
-         (surface (make-surface-manager (session-events session) 0 definitions)))
+         (surface (make-surface-manager (session-events session 0 nil :decode nil) 0 definitions)))
     (surface-manager-validate-next surface
                                    (list :type :test/project :seq 1 :time 0
                                          :data (list :seq (event-seq source) :text "unused")))
@@ -111,7 +111,7 @@ which is what a plugin owning a real event type does."
           (let ((meta (copy-list (session-header live))))
             (setf (getf meta :id) "restore")
             (push (session-store-prepare store "restore"
-                                         (list :seed (session-events live)
+                                         (list :seed (session-events live 0 nil :decode nil)
                                                :meta meta
                                                :inherited-event-count
                                                (session-inherited-event-count live)

@@ -126,6 +126,6 @@
                 (reverse claimed)))
       (is (same (list :agent/inbox/spliced :agent/inbox/spliced
                       :agent/inbox/spliced :agent/inbox/spliced)
-                (map 'list #'event-type (session-events (agent-session agent)))))
+                (map 'list #'event-type (session-events (agent-session agent) 0 nil :decode nil))))
 
       (fiber-dispose (context-fiber ctx)))))

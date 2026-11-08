@@ -40,7 +40,7 @@ migration, so an expected migrated event states the producer kind itself."
                     :surface-op :append)
     (let* ((header (append (copy-list (session-header session)) (list :delegation-depth 0)))
            (events (concatenate 'vector
-                                (session-events session)
+                                (session-events session 0 nil :decode nil)
                                 (vector (event :image/offload 1 0
                                                (list :targets
                                                      (vector (list :seq 0

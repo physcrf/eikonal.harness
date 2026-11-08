@@ -364,7 +364,7 @@ answering the result contexts the group accepted, oldest first."
 (defun event-call-ids (session type)
   "The call ids SESSION's events of TYPE carry, oldest first."
   (let ((ids '()))
-    (loop for event across (session-events session)
+    (loop for event across (session-events session 0 nil :decode nil)
           when (eq (event-type event) type)
             do (push (if (eq type :tool/call)
                          (getf (event-data event) :call-id)
@@ -374,7 +374,7 @@ answering the result contexts the group accepted, oldest first."
 
 (defun session-result (session call-id)
   "The `tool/result' event for CALL-ID, or NIL."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (and (eq (event-type event) :tool/result)
                   (equal call-id (getf (message-source (getf (event-data event) :message))
                                        :call-id)))
@@ -602,7 +602,7 @@ dependency lives."
 
 (defun event-types (session)
   "SESSION's committed event types, oldest first."
-  (map 'list #'event-type (session-events session)))
+  (map 'list #'event-type (session-events session 0 nil :decode nil)))
 
 (defun unchecked-user-message (content)
   "One user message carrying CONTENT with no check of its own.

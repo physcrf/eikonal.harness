@@ -106,7 +106,7 @@ harness creates one."
 
 (defun decisions (session)
   "The payloads of SESSION's `image/offload' events, in log order."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (eq (event-type event) :image/offload)
           collect (event-data event)))
 

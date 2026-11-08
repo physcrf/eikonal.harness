@@ -50,7 +50,7 @@ validation refuses."
 (defun seeded-child (id source &key (inherited (session-next-seq source)))
   "A child of SOURCE seeded with its whole log, cut at INHERITED."
   (session-create id
-                  :seed (session-events source)
+                  :seed (session-events source 0 nil :decode nil)
                   :header (header-for id :is-seeded t)
                   :inherited-event-count inherited))
 
@@ -222,12 +222,12 @@ validation refuses."
 
 (test accepts-the-one-ignorable-marker-value
   (let ((session (seed-with-envelope (append +base-envelope+ (list :ignorable t)))))
-    (is (eq t (event-ignorable (session-at session 0))))))
+    (is (eq t (event-ignorable (session-at session 0 :decode nil))))))
 
 (test accepts-a-null-payload-distinctly-from-a-missing-one
   ;; `data: null' is a valid JSON payload and an absent `data' key is not.
   (let ((session (seed-with-envelope (list :type :turn/start :seq 0 :time 1 :data nil))))
-    (is (eql 0 (event-seq (session-at session 0))))))
+    (is (eql 0 (event-seq (session-at session 0 :decode nil))))))
 
 (test rejects-a-non-contiguous-seed
   (is (signalled-with "contiguous from 0"
@@ -267,7 +267,7 @@ validation refuses."
                        (list :type :turn/end :seq 2 :time 3
                              :data (list :turn 1 :reason (list :kind :completed)))))
          (session (session-create "seed-ok" :seed seed)))
-    (is (equalp seed (subseq (session-events session) 0 3)))
+    (is (equalp seed (subseq (session-events session 0 nil :decode nil) 0 3)))
     (is (eql 3 (session-first-live-seq session)))))
 
 (test snapshots-the-seed-so-a-later-write-cannot-reach-the-log
@@ -279,21 +279,21 @@ validation refuses."
     ;; rewrite the forked log.
     (setf (getf (aref (getf message :content) 0) :text) "HACKED")
     (setf (getf message :injected) 1)
-    (let ((logged (event-data (session-at session 0))))
+    (let ((logged (event-data (session-at session 0 :decode nil))))
       (is (equal "original" (getf (aref (getf logged :content) 0) :text)))
       (is (not (member :injected (plist-keys-of logged)))))))
 
 (test marks-an-explicitly-empty-seed-without-marking-a-fresh-session
-  (is (equalp (vector) (session-events (session-create "fresh-empty"))))
+  (is (equalp (vector) (session-events (session-create "fresh-empty") 0 nil :decode nil)))
   (let ((resumed (session-create "resumed-empty" :seed (vector))))
     (is (eql 0 (session-first-live-seq resumed)))
-    (is (eql 0 (event-seq (session-at resumed 0))))
-    (is (eq :session/end-seed (event-type (session-at resumed 0))))
-    (is (eql +empty-object+ (event-data (session-at resumed 0))))
+    (is (eql 0 (event-seq (session-at resumed 0 :decode nil))))
+    (is (eq :session/end-seed (event-type (session-at resumed 0 :decode nil))))
+    (is (eql +empty-object+ (event-data (session-at resumed 0 :decode nil))))
     ;; Reopening a log that already ends in the marker does not re-mark it.
-    (let ((reopened (session-create "reopened-empty" :seed (session-events resumed))))
+    (let ((reopened (session-create "reopened-empty" :seed (session-events resumed 0 nil :decode nil))))
       (is (eql 1 (session-first-live-seq reopened)))
-      (is (equalp (session-events resumed) (session-events reopened))))))
+      (is (equalp (session-events resumed 0 nil :decode nil) (session-events reopened 0 nil :decode nil))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The seeded flag is a stated JSON boolean
@@ -375,8 +375,8 @@ validation refuses."
                                 :seed (vector (list :type :turn/start :seq 0 :time 1
                                                     :data (list :turn 1)
                                                     :ignorable t)))))
-    (is (eq t (event-ignorable (session-at marked 0))))
-    (is (eq :session/end-seed (event-type (session-at marked 1))))))
+    (is (eq t (event-ignorable (session-at marked 0 :decode nil))))
+    (is (eq :session/end-seed (event-type (session-at marked 1 :decode nil))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The action-space selection event
@@ -396,7 +396,7 @@ validation refuses."
                                  (list :action-space "runtime-read" :source :reopen)))
          (selected (remove-if-not (lambda (event)
                                     (eq :action-space/selected (event-type event)))
-                                  (session-events session))))
+                                  (session-events session 0 nil :decode nil))))
     ;; The event is log-only: it enters the log without a surface node and
     ;; without deriving a message, so it cannot disturb what the model sees.
     (is (eq :action-space/selected (event-type first)))

@@ -73,7 +73,7 @@ The adapter pushes each request as it serves it, so the oldest is last."
 
 (defun header-events (session)
   "SESSION's request/header events, oldest first."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (eq (event-type event) :request/header) collect event))
 
 (defun header-reasons (session)
@@ -107,12 +107,12 @@ The adapter pushes each request as it serves it, so the oldest is last."
 
 (defun system-events (session)
   "SESSION's system/message events, oldest first."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (eq (event-type event) :system/message) collect event))
 
 (defun context-records (session)
   "SESSION's request/context events, oldest first."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (eq (event-type event) :request/context) collect event))
 
 ;;; ---------------------------------------------------------------------------
@@ -403,7 +403,7 @@ which is what the case that clears a previous capacity turns on."))
                                              :reasoning reasoning))
              (resumed-ctx (reconstruction-harness resumed-adapter))
              (resumed (seeded-agent resumed-ctx (format nil "effort-~a" model)
-                                    (session-events (agent-session agent)) model)))
+                                    (session-events (agent-session agent) 0 nil :decode nil) model)))
         (agent-followup resumed (user-text "resumed"))
         (is (equal model (getf (nth-request resumed-adapter 0) :model)))
         (is (equal effort (getf (nth-request resumed-adapter 0) :reasoning-effort)))
@@ -758,7 +758,7 @@ which is what the case that clears a previous capacity turns on."))
     (is (some (lambda (event)
                 (and (eq (event-type event) :user/message)
                      (eq (getf (getf (event-data event) :source) :kind) :plugin)))
-              (coerce (session-events (agent-session agent)) 'list)))
+              (coerce (session-events (agent-session agent) 0 nil :decode nil) 'list)))
     (agent-followup agent (user-text "second"))
     ;; …but in the next one, at its logged position.
     (is (request-carries-text-p (nth-request adapter 1) "[late context]"))))
@@ -773,7 +773,7 @@ which is what the case that clears a previous capacity turns on."))
     (let* ((adapter2 (make-instance 'mock-adapter :script (list (text-response "two"))))
            (ctx2 (reconstruction-harness adapter2))
            (agent2 (seeded-agent ctx2 "gen2-session"
-                                 (session-events (agent-session agent)) "mock")))
+                                 (session-events (agent-session agent) 0 nil :decode nil) "mock")))
       (agent-followup agent2 (user-text "second"))
       (is (= 2 (length (header-events (agent-session agent2)))))
       (is (same '(:resume) (last (header-reasons (agent-session agent2)))))
@@ -802,7 +802,7 @@ which is what the case that clears a previous capacity turns on."))
                                  :temperature 0.5 :max-tokens 99 :stop (vector "<END>"))))
       (agent-followup agent (user-text "again"))
       (let* ((requests (served-requests adapter))
-             (events (session-events (agent-session agent)))
+             (events (session-events (agent-session agent) 0 nil :decode nil))
              (step-starts (loop for event across events
                                 when (eq (event-type event) :step/start) collect event)))
         (is (= 3 (length requests)))

@@ -55,7 +55,7 @@
 
 (defun user-messages (session)
   "SESSION's recorded user messages, oldest first."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (eq (event-type event) :user/message)
           collect (event-data event)))
 
@@ -443,7 +443,7 @@ RAN is a cons, because a tool body is a closure and a case reads what it set."
                                           (unchecked-user-message
                                            (vector (list :type :text :text "x"
                                                          :bad 1/2)))))))
-    (is (zerop (length (session-events (agent-session agent)))))
+    (is (zerop (length (session-events (agent-session agent) 0 nil :decode nil))))
     (is (zerop (length (inbox-next-turn (agent-inbox agent)))))
     (is (zerop (length (inbox-next-step (agent-inbox agent)))))
     (is (eq :idle (agent-status agent)))))
@@ -603,9 +603,9 @@ RAN is a cons, because a tool body is a closure and a case reads what it set."
         ;; Both contexts follow the last result, in model order.
         (let ((context-events
                 (remove-if-not (lambda (event) (eq (event-type event) :user/message))
-                               (coerce (session-events session) 'list))))
+                               (coerce (session-events session 0 nil :decode nil) 'list))))
           (is (> (event-seq (car (last context-events)))
-                 (event-seq (find :tool/result (session-events session)
+                 (event-seq (find :tool/result (session-events session 0 nil :decode nil)
                                   :key #'event-type :from-end t)))))
         (is (same '("ctx-c1" "ctx-c2") (message-texts injected)))))))
 
@@ -619,7 +619,7 @@ RAN is a cons, because a tool body is a closure and a case reads what it set."
     (let* ((agent (plugin-agent ctx "a1" adapter))
            (session (agent-session agent)))
       (agent-followup agent (user-text "go"))
-      (let* ((events (coerce (session-events session) 'list))
+      (let* ((events (coerce (session-events session 0 nil :decode nil) 'list))
              (result-index (position :tool/result events :key #'event-type))
              (context-events (remove-if-not
                               (lambda (event)
@@ -724,7 +724,7 @@ RAN is a cons, because a tool body is a closure and a case reads what it set."
                        (not (getf (aref (message-content (getf (event-data event) :message))
                                         0)
                                   :is-error))))
-                (coerce (session-events session) 'list)))
+                (coerce (session-events session 0 nil :decode nil) 'list)))
       (is (some (lambda (message) (equal "audited" (first-text message)))
                 (plugin-messages session)))
       ;; No `hook/*' events: a native plugin needs none.

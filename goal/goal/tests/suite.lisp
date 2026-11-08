@@ -270,7 +270,7 @@ The original goes through a test inbox stub; this port writes the durable
 
 (defun next-turn (session)
   "The next balanced test-fixture turn number."
-  (1+ (loop for event across (session-events session)
+  (1+ (loop for event across (session-events session 0 nil :decode nil)
             when (eq (event-type event) :turn/start)
               maximize (getf (event-data event) :turn) into highest
             finally (return (or highest 0)))))
@@ -289,7 +289,7 @@ The original goes through a test inbox stub; this port writes the durable
 (defun durable-changes (session)
   "SESSION's `goal/change' events, in log order."
   (remove-if-not (lambda (event) (eq :goal/change (event-type event)))
-                 (coerce (session-events session) 'list)))
+                 (coerce (session-events session 0 nil :decode nil) 'list)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

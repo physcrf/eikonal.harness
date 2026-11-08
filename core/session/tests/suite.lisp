@@ -70,7 +70,7 @@ context is spelled and how a test tells it apart from a human prompt."
 
 (defun last-event (session)
   "SESSION's last logged event, or NIL for an empty log."
-  (session-at session (1- (session-next-seq session))))
+  (session-at session (1- (session-next-seq session)) :decode nil))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Failures

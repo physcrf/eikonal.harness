@@ -125,7 +125,7 @@ case here drives exactly one."
 
 (defun first-call-arguments (session)
   "The raw arguments string SESSION's first `tool/call' recorded, or NIL."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (eq (event-type event) :tool/call)
           return (getf (event-data event) :arguments)))
 

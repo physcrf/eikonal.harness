@@ -58,7 +58,7 @@ all leaves NIL in the list, which this counts as its own value rather than hidin
 
 (defun logged-call-arguments (session call-id)
   "The raw argument text SESSION's `tool/call' row for CALL-ID carries, or NIL."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (and (eq (event-type event) :tool/call)
                   (equal call-id (getf (event-data event) :call-id)))
           return (getf (event-data event) :arguments)))

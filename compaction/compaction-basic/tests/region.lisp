@@ -71,7 +71,7 @@
          (nodes (surface-nodes session))
          (head (first nodes))
          (first-user (second nodes)))
-    (is (eq :system/message (event-type (session-at session head))))
+    (is (eq :system/message (event-type (session-at session head :decode nil))))
     (let ((range (select-compactable-range session (token-meter-measure (stub-meter) session) 180)))
       (is (eql first-user (getf range :start))))))
 
@@ -109,7 +109,7 @@
            (content (message-content head)))
       (is (search +summary-open-tag+ (getf (aref content 0) :text)))
       (is (equal +summary-close-tag+ (getf (aref content (1- (length content))) :text))))
-    (let ((replay (session-create "replay" :seed (session-events session))))
+    (let ((replay (session-create "replay" :seed (session-events session 0 nil :decode nil))))
       (is (deep-equal-json (session-derive-messages session)
                            (session-derive-messages replay))))))
 

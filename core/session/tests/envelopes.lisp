@@ -142,7 +142,7 @@ violated it is not a usable refusal."
         (let ((copy (snapshot-json-value event)))
           (is (progn (funcall (cdr entry) copy) t))
           (is (equalp event copy))))
-      (is (equalp event (session-at (session-create "canonical" :seed (vector event)) 0))))))
+      (is (equalp event (session-at (session-create "canonical" :seed (vector event)) 0 :decode nil))))))
 
 (test rejects-a-stated-header-system-even-when-it-holds-nil
   (let ((event (request-event (list :header (list :config (list :provider "mock" :model "m")
@@ -212,7 +212,7 @@ violated it is not a usable refusal."
       (dolist (entry (remove "append" +entry-paths+ :key #'car :test #'equal))
         (is (progn (funcall (cdr entry) (snapshot-json-value event)) t)))
       (let ((session (session-create "canonical" :seed (vector event))))
-        (is (equalp event (session-at session 0)))
+        (is (equalp event (session-at session 0 :decode nil)))
         (is (equalp (vector) (surface-manager-nodes (session-surface session))))
         (is (equalp (vector) (session-derive-messages session)))))))
 
@@ -290,7 +290,7 @@ violated it is not a usable refusal."
                                                      :inherited-event-count 0
                                                      :event-state event-state))))
           ;; The event is adopted, not copied.
-          (is (eq event (session-at prepared 0)))
+          (is (eq event (session-at prepared 0 :decode nil)))
           (is (equal (list :config (list :provider "mock" :model "m"))
                      (session-request-header prepared)))
           (is (null (session-store-get store "canonical")))
@@ -315,7 +315,7 @@ violated it is not a usable refusal."
     (let ((created '())
           (published '()))
       (let* ((session (create-session ctx "canonical"))
-             (events (session-events session))
+             (events (session-events session 0 nil :decode nil))
              (messages (session-derive-messages session)))
         ;; The listeners come after the one legitimate creation, so anything
         ;; they see below is a rejection that leaked.
@@ -332,7 +332,7 @@ violated it is not a usable refusal."
                                                      (list :seed (vector event))))))
             (is (null (session-store-get store "invalid-seed")))
             (is (eql 0 (session-next-seq session)))
-            (is (eq events (session-events session)))
+            (is (eq events (session-events session 0 nil :decode nil)))
             (is (equalp (vector) (surface-manager-nodes (session-surface session))))
             (is (eql 0 (surface-manager-replace-generation (session-surface session))))
             (is (equalp messages (session-derive-messages session)))

@@ -43,7 +43,7 @@
                     (list :targets (vector (make-image-offload-target seq (vector 0)))))
     (is (= 1 (length (prune-result-pruned
                       (tool-result-pruner-prune-session (pruner) session)))))
-    (let* ((events (session-events session))
+    (let* ((events (session-events session 0 nil :decode nil))
            (replacement (aref events (1- (length events)))))
       (is (eq :tool/result (event-type replacement)))
       (is (search "\"offloaded\":true"
@@ -53,9 +53,9 @@
       (is (search "\"offloaded\":true"
                   (json-stringify
                    (session-derive-messages
-                    (session-create "restored-offloaded" :seed (session-events session)
+                    (session-create "restored-offloaded" :seed (session-events session 0 nil :decode nil)
                                                           :projections (projection-list))))))
-      (is (not (search "offloaded" (json-stringify (session-at session seq))))))))
+      (is (not (search "offloaded" (json-stringify (session-at session seq :decode nil))))))))
 
 (test resolves-detached-immutable-defaults-and-partial-overrides
   (let* ((raw (list :threshold-chars 100 :head-chars 20 :tail-chars 10))
@@ -153,7 +153,7 @@
       (is (= 100 (pruned-entry-chars-before entry)))
       (is (<= (pruned-entry-chars-after entry) 50))
       ;; The original stays durable and unshortened.
-      (let* ((original (session-at session original-seq))
+      (let* ((original (session-at session original-seq :decode nil))
              (message (getf (event-data original) :message))
              (block (aref (getf message :content) 0)))
         (is (eq :tool/result (event-type original)))
@@ -162,7 +162,7 @@
         (is (eq t (getf message :is-error)))
         (is (eq :text (getf block :type)))
         (is (equal (repeat "x" 100) (getf block :text))))
-      (let* ((replacement (session-at session (pruned-entry-replacement-seq entry)))
+      (let* ((replacement (session-at session (pruned-entry-replacement-seq entry) :decode nil))
              (data (event-data replacement))
              (message (getf data :message))
              (block (aref (getf message :content) 0)))
@@ -184,8 +184,8 @@
       (is (null (find original-seq (surface-manager-nodes (session-surface session)))))
       ;; Shadow-price protocol: the metering event sits directly before the
       ;; replacement and prices the shadowed node with the injected estimator.
-      (let* ((original (session-at session original-seq))
-             (priced (session-at session (1- (pruned-entry-replacement-seq entry)))))
+      (let* ((original (session-at session original-seq :decode nil))
+             (priced (session-at session (1- (pruned-entry-replacement-seq entry)) :decode nil)))
         (is (eq :compaction/prune (event-type priced)))
         (is (equal (list :start original-seq :end original-seq)
                    (getf (event-data priced) :shadowed-range)))
@@ -216,7 +216,7 @@
     (append-tool-step session 1 "a" (vector (list :type :text :text (repeat "A" 100))))
     (session-append session :turn/start (list :turn 2))
     (tool-result-pruner-prune-session (pruner) session)
-    (let ((replay (session-create (session-id session) :seed (session-events session))))
+    (let ((replay (session-create (session-id session) :seed (session-events session 0 nil :decode nil))))
       (is (deep-equal-json (session-derive-messages session)
                            (session-derive-messages replay)))
       (is (= (surface-manager-replace-generation (session-surface session))

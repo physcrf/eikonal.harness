@@ -129,11 +129,11 @@ a fresh, open one, which is what a UI adapter dispatches with."
 
 (defun event-types (session)
   "The type of every event in SESSION's log, oldest first, as a list."
-  (loop for event across (session-events session) collect (event-type event)))
+  (loop for event across (session-events session 0 nil :decode nil) collect (event-type event)))
 
 (defun feedback-records (session)
   "The payload of every `feedback/record' event in SESSION's log, oldest first."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (eq (event-type event) :feedback/record)
           collect (event-data event)))
 
@@ -144,7 +144,7 @@ a fresh, open one, which is what a UI adapter dispatches with."
 
 (defun command-data (session type)
   "Every payload of a `command/…' event of TYPE in SESSION's log, oldest first."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (eq (event-type event) type) collect (event-data event)))
 
 ;;; ---------------------------------------------------------------------------
@@ -213,7 +213,7 @@ a fresh, open one, which is what a UI adapter dispatches with."
                      :error (list :code :session-not-found :session-id "no-such-session"))
                (session-feedback-record
                 service (list :session-id "no-such-session" :text "lost"))))
-    (is (equalp (vector) (session-events session)))))
+    (is (equalp (vector) (session-events session 0 nil :decode nil)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The command-independent producer
@@ -259,7 +259,7 @@ a fresh, open one, which is what a UI adapter dispatches with."
       ;; The command declares `recordInput' false, so its args are omitted.
       (is (not (field-stated-p run "args"))))
     (is (= 1 (count-occurrences "the diff view is unreadable"
-                                (json-stringify (session-events session)))))))
+                                (json-stringify (session-events session 0 nil :decode nil)))))))
 
 (test keeps-command-bookkeeping-around-the-authoritative-feedback-event
   (let* ((test (harness))
@@ -303,7 +303,7 @@ a fresh, open one, which is what a UI adapter dispatches with."
   (let* ((test (harness))
          (session (getf test :session)))
     (result-of test " invisible to the model")
-    (loop for event across (session-events session)
+    (loop for event across (session-events session 0 nil :decode nil)
           do (progn
                ;; A log-only event declares no surface operation.
                (is (not (nth-value 1 (json-object-field event "surfaceOp"))))
@@ -339,7 +339,7 @@ a fresh, open one, which is what a UI adapter dispatches with."
     (let ((signalled (handler-case (progn (execute test " too late" controller) nil)
                        (error (condition) condition))))
       (is (eq reason signalled)))
-    (is (equalp (vector) (session-events session)))))
+    (is (equalp (vector) (session-events session 0 nil :decode nil)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

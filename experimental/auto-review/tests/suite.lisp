@@ -105,7 +105,7 @@
 (test the-role-words-follow-the-source
   (let* ((session (review-session :parent "parent"))
          (agent (review-agent session))
-         (prompts (creation-prompts agent (coerce (session-events session) 'list))))
+         (prompts (creation-prompts agent (coerce (session-events session 0 nil :decode nil) 'list))))
     ;; A Session whose user text came from any transport is the current task.
     (is (equal "user-instruction"
                (text-role (list :kind :user) 0 prompts session)))
@@ -126,7 +126,7 @@
                     (create-user-message (vector (list :type :text :text "child task"))
                                          (list :kind :user))
                     :surface-op :append)
-    (let* ((events (coerce (session-events session) 'list))
+    (let* ((events (coerce (session-events session 0 nil :decode nil) 'list))
            (prompts (creation-prompts agent events))
            (seq (event-seq (second events))))
       (is (eql seq (review-creation-prompts-own prompts)))
@@ -396,7 +396,7 @@
          (session (assembly-session))
          (agent (review-agent session))
          (shown (make-hash-table :test #'equal))
-         (before (length (session-events session))))
+         (before (length (session-events session 0 nil :decode nil))))
     (eikonal.harness.llm.llm:llm-register-adapter ctx (list "mock") adapter)
     (let ((decision (classify-risk ctx agent (assembly-exec) nil shown :cwd "/work")))
       (is (equal "allow" (auto-review-decision-decision decision)))
@@ -408,7 +408,7 @@
       (is (equal +review-policy+ (getf request :system)))
       (is (equal "assembly" (getf request :session-id)))
       ;; The review request never enters the Session log.
-      (is (= before (length (session-events session)))))))
+      (is (= before (length (session-events session 0 nil :decode nil)))))))
 
 (test the-plugin-is-registered-with-the-services-it-injects
   (let ((spec (cordis:find-plugin-by-name "experimental-auto-review")))

@@ -171,7 +171,7 @@ selection, retention, and shrink decision the ported cases make."))
          (priced (map 'vector
                       (lambda (seq)
                         (make-token-measurement-node
-                         seq (%message-price (session-derive-event-message session (session-at session seq)))))
+                         seq (%message-price (session-derive-event-message session (session-at session seq :decode nil)))))
                       nodes)))
     (make-token-measurement priced
                             (reduce #'+ priced
@@ -213,7 +213,7 @@ selection, retention, and shrink decision the ported cases make."))
 
 (defun events-of-type (session type)
   "Every event of TYPE in SESSION's log, in log order."
-  (loop for event across (session-events session)
+  (loop for event across (session-events session 0 nil :decode nil)
         when (eq (event-type event) type)
           collect event))
 

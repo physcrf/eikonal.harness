@@ -212,7 +212,7 @@ Answers (VALUES CTX FS)."
                         (eq (message-source-kind (getf (event-data event) :source))
                             :agent-instructions)
                         (eq (getf (getf (event-data event) :source) :baseline) t)))
-                 (coerce (session-events (agent-session agent)) 'list)))
+                 (coerce (session-events (agent-session agent) 0 nil :decode nil) 'list)))
 
 (defun tool-call (ctx agent path &key signal)
   (tool-runtime-execute
@@ -665,7 +665,7 @@ Answers (VALUES CTX FS)."
     (write-file (concatenate 'string root "/pkg/deep/file.txt") "hello")
     (let ((first (tool-call ctx agent (join-path "pkg" "deep/file.txt"))))
       (append-additional-contexts ctx agent)
-      (let ((resumed (stub-agent root :seed (coerce (session-events (agent-session agent)) 'list))))
+      (let ((resumed (stub-agent root :seed (coerce (session-events (agent-session agent) 0 nil :decode nil) 'list))))
         (let ((after-resume (tool-call ctx resumed (join-path "pkg" "deep/file.txt"))))
           (is (null (getf first :additional-contexts)))
           (is (null (getf after-resume :additional-contexts)))

@@ -235,7 +235,7 @@ a shadowing tool or a second plugin mount in the agent's own scope."
 (defun deliveries (agent)
   "Every `deliverables/presented' event on AGENT's session, in order."
   (remove-if-not (lambda (event) (eq :deliverables/presented (event-type event)))
-                 (coerce (session-events (agent-session agent)) 'list)))
+                 (coerce (session-events (agent-session agent) 0 nil :decode nil) 'list)))
 
 (defun delivery-files (agent)
   "The files the first delivery on AGENT's session carries, or NIL.

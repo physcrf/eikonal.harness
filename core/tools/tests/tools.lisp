@@ -616,7 +616,7 @@ registry it sits on, so the seam mounts that first."
       (is (equal "c1" (getf seen :call-id)))
       (is (equal "why not" (getf seen :reason)))
       ;; The pair is logged to the requesting session, turn-enclosed.
-      (let ((types (map 'list #'event-type (session-events (agent-session agent)))))
+      (let ((types (map 'list #'event-type (session-events (agent-session agent) 0 nil :decode nil))))
         (is (equal '(:approval/asked :approval/decided) (last types 2)))))))
 
 (test denies-with-the-user-rejection-reason-on-rejected

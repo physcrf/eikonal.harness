@@ -1035,7 +1035,7 @@ schema subset keeps as the empty-object sentinel rather than as an empty list."
       (is (null statuses))
       (is (not (null observer-saw-live)))
       (is (not (null scope-disposed)))
-      (is (zerop (length (session-events (agent-session announced)))))
+      (is (zerop (length (session-events (agent-session announced) 0 nil :decode nil))))
       (is (null (agent-in ctx "agent/created-dispose-s")))
       (is (null (session-in ctx "agent/created-dispose-s"))))))
 

@@ -45,7 +45,7 @@
   (let ((session (session-create "max-tokens")))
     (session-append session :turn/start (list :turn 1))
     (session-append session :turn/end (list :turn 1 :reason (list :kind :max-tokens)))
-    (let ((turn-end (find :turn/end (session-events session) :key #'event-type)))
+    (let ((turn-end (find :turn/end (session-events session 0 nil :decode nil) :key #'event-type)))
       (is (equal (list :kind :max-tokens) (getf (event-data turn-end) :reason))))))
 
 (test round-trips-an-aborted-turn-with-its-cause
@@ -54,10 +54,10 @@
     (session-append session :turn/end (list :turn 1
                                             :reason (list :kind :aborted
                                                           :reason (list :kind :user))))
-    (multiple-value-bind (clone present) (snapshot-json-value (session-events session))
+    (multiple-value-bind (clone present) (snapshot-json-value (session-events session 0 nil :decode nil))
       (is (not (null present)))
       (let* ((replayed (session-create "aborted-replay" :seed clone))
-             (turn-end (find :turn/end (session-events replayed) :key #'event-type)))
+             (turn-end (find :turn/end (session-events replayed 0 nil :decode nil) :key #'event-type)))
         (is (equal (list :kind :aborted :reason (list :kind :user))
                    (getf (event-data turn-end) :reason)))))))
 
@@ -78,7 +78,7 @@
     (session-append session :user/message message :surface-op :append)
     (is (equalp (vector message) (session-derive-messages session)))
     (is (equal (list :kind :plugin :plugin "agent-instructions")
-               (getf (event-data (session-at session 0)) :source)))))
+               (getf (event-data (session-at session 0 :decode nil)) :source)))))
 
 (test replays-identically-from-a-seeded-log
   (let ((original (session-create "s3")))
@@ -86,10 +86,10 @@
     (append-user original "q")
     (append-assistant original "a")
     (session-append original :turn/end (list :turn 1 :reason (list :kind :completed)))
-    (let ((replayed (session-create "s3-replay" :seed (session-events original))))
+    (let ((replayed (session-create "s3-replay" :seed (session-events original 0 nil :decode nil))))
       (is (equalp (session-derive-messages original) (session-derive-messages replayed)))
-      (is (equalp (session-events original)
-                  (subseq (session-events replayed) 0 (session-next-seq original))))
+      (is (equalp (session-events original 0 nil :decode nil)
+                  (subseq (session-events replayed 0 nil :decode nil) 0 (session-next-seq original))))
       (is (eql (1+ (session-next-seq original)) (session-next-seq replayed)))
       (is (eql (session-next-seq original) (session-first-live-seq replayed))))))
 
@@ -115,7 +115,7 @@
   ;; arrives; only the envelope and the event-local rules are checked.
   (let* ((event (list :type :plugin/event :seq 0 :time 1 :data nil))
          (session (session-create "primitive-plugin-data" :seed (vector event))))
-    (is (equal event (session-at session 0)))))
+    (is (equal event (session-at session 0 :decode nil)))))
 
 (test validates-assistant-settlement-fields-without-replaying-streams
   (let ((header (header-for "invalid-restored-assistant-stream")))
@@ -144,7 +144,7 @@
                                          (vector event)
                                          (header-for "invalid-restored-assistant-stream")
                                          0 :detached)))
-    (is (eq event (session-at restored 0)))))
+    (is (eq event (session-at restored 0 :decode nil)))))
 
 (test rejects-historical-request-header-lifecycle-markers
   (dolist (reason (list :fallback :unknown nil))
@@ -290,7 +290,7 @@
                           (lambda () (session-append session :user/message
                                                      (append data (list :extra cyclic))
                                                      :surface-op :append)))))
-    (is (equalp (vector) (session-events session)))))
+    (is (equalp (vector) (session-events session 0 nil :decode nil)))))
 
 (test rejects-a-surface-eligible-append-without-a-marker
   (let ((session (session-create "s5b")))
@@ -312,7 +312,7 @@
                         (lambda () (session-append session :user/message data
                                                    :surface-op :append
                                                    :source-event-seqs (vector 0 -1)))))
-    (is (equalp (vector) (session-events session)))))
+    (is (equalp (vector) (session-events session 0 nil :decode nil)))))
 
 (test rejects-surface-metadata-on-a-non-surface-append
   (let ((session (session-create "non-surface-metadata")))
@@ -323,7 +323,7 @@
                         (lambda () (session-append session :user/message (user-text "hi")
                                                    :surface-op :append
                                                    :source-event-seqs (list (lambda () 0))))))
-    (is (equalp (vector) (session-events session)))))
+    (is (equalp (vector) (session-events session 0 nil :decode nil)))))
 
 (test snapshots-the-data-a-caller-passes-to-append
   (let* ((session (session-create "append-snapshot"))
@@ -333,7 +333,7 @@
     ;; the log diverge from the value that passed validation.
     (setf (getf (aref (getf data :content) 0) :text) "HACKED")
     (setf (getf data :injected) 1)
-    (let ((logged (event-data (session-at session 0))))
+    (let ((logged (event-data (session-at session 0 :decode nil))))
       (is (equal "original" (getf (aref (getf logged :content) 0) :text)))
       (is (not (member :injected (plist-keys-of logged)))))
     (is (equal "original" (getf (aref (getf (event-data event) :content) 0) :text)))))
@@ -345,23 +345,23 @@
 (test caches-the-full-event-snapshot-until-the-next-append
   (let ((session (session-create "events-snapshot")))
     (session-append session :turn/start (list :turn 1))
-    (let ((before (session-events session)))
-      (is (eq before (session-events session)))
+    (let ((before (session-events session 0 nil :decode nil)))
+      (is (eq before (session-events session 0 nil :decode nil)))
       (session-append session :turn/end (list :turn 1 :reason (list :kind :completed)))
-      (let ((after (session-events session)))
+      (let ((after (session-events session 0 nil :decode nil)))
         (is (eql 1 (length before)))
         (is (eql 2 (length after)))
         (is (not (eq after before)))
-        (is (eq after (session-events session)))))))
+        (is (eq after (session-events session 0 nil :decode nil)))))))
 
 (test reads-one-event-and-half-open-ranges
   (let ((session (session-create "event-reads")))
     (let ((start (session-append session :turn/start (list :turn 1)))
           (end (session-append session :turn/end (list :turn 1 :reason (list :kind :completed)))))
-      (is (eq start (session-at session 0)))
-      (is (eq end (session-at session 1)))
-      (is (null (session-at session 2)))
-      (let ((range (session-events session 1 2)))
+      (is (eq start (session-at session 0 :decode nil)))
+      (is (eq end (session-at session 1 :decode nil)))
+      (is (null (session-at session 2 :decode nil)))
+      (let ((range (session-events session 1 2 :decode nil)))
         (is (equalp (vector end) range))
         (session-append session :turn/start (list :turn 2))
         (is (equalp (vector end) range))))))
@@ -373,7 +373,7 @@
 (defun scratch-derivation (session)
   "A from-scratch replay of SESSION's log, derived independently."
   (session-derive-messages
-   (session-create "scratch" :seed (session-events session))))
+   (session-create "scratch" :seed (session-events session 0 nil :decode nil))))
 
 (test stays-value-equal-to-a-from-scratch-replay
   (let ((session (session-create "cache-grow")))
@@ -479,7 +479,7 @@
                                                                        :adapter-defaults
                                                                        +empty-object+)
                                                          :reason :initial)))))
-    (is (equalp (vector) (session-events session)))))
+    (is (equalp (vector) (session-events session 0 nil :decode nil)))))
 
 (test clamps-a-half-open-range-to-the-log-bounds
   ;; A reader asking for a window it has not measured is the ordinary case, and
@@ -488,17 +488,17 @@
   (let ((session (session-create "clamped-range")))
     (session-append session :turn/start (list :turn 1))
     (session-append session :turn/end (list :turn 1 :reason (list :kind :completed)))
-    (let* ((all (session-events session))
+    (let* ((all (session-events session 0 nil :decode nil))
            (first-event (aref all 0)))
       (is (eql 2 (length all)))
-      (is (equalp (vector) (session-events session 5)))
-      (is (equalp (vector) (session-events session 5 9)))
-      (is (equalp (vector) (session-events session 1 0)))
-      (is (equalp all (session-events session 0 99)))
-      (is (equalp (vector first-event) (session-events session 0 1)))
+      (is (equalp (vector) (session-events session 5 nil :decode nil)))
+      (is (equalp (vector) (session-events session 5 9 :decode nil)))
+      (is (equalp (vector) (session-events session 1 0 :decode nil)))
+      (is (equalp all (session-events session 0 99 :decode nil)))
+      (is (equalp (vector first-event) (session-events session 0 1 :decode nil)))
       ;; A read that asked for more than exists did not disturb the cached
       ;; full-log snapshot.
-      (is (eq all (session-events session))))))
+      (is (eq all (session-events session 0 nil :decode nil))))))
 
 (test rejects-tool-failure-metadata-that-contradicts-its-message
   (let ((session (session-create "tool-error")))
