@@ -65,7 +65,8 @@ with the invariants service."
                              (:file "dispatch-pool")
                              (:file "batch")
                              (:file "executor")
-                             (:file "testing"))))
+                             (:file "testing")
+                             (:file "run-code"))))
   :in-order-to ((test-op (test-op "eikonal.harness.core.tools/tests"))))
 
 (defsystem "eikonal.harness.core.tools/tests"
