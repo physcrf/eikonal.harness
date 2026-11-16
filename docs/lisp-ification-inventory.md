@@ -6,6 +6,13 @@
 > 分类真源：[`../tools/lisp-ification-buckets.sexp`](../tools/lisp-ification-buckets.sexp)；
 > 一致性检查：[`../tools/check-lisp-ification-buckets.py`](../tools/check-lisp-ification-buckets.py)。
 > 数字口径：2026-11-06 的 checkout，`**/*.lisp` 去掉 `/tests/`，按目录归属系统。
+>
+> **2026-11-16 收口**：`WRAP` 桶更名为 `PORTED`，含义改为「保留公共 API 与 wire；
+> 内部对象化到六片为止，不再全局推进」。本文保留 2026-11-06 的基线正文，正文里的
+> `WRAP` 即今 `PORTED`；当前口径与三条局部债见
+> [`lispification-status.md`](lispification-status.md) §10。
+> 2026-11-16 的 `defconfig` 下沉新增了 KEEP 系统 `settings.config`；当前为
+> **66 KEEP / 103 PORTED / 169 系统**，本文表格仍是 2026-11-06 基线。
 
 ## 0. 一句话
 
@@ -35,7 +42,7 @@
 | 桶 | 系统 | 行数（不含测试） | 处理 | 出口 |
 |---|---|---|---|---|
 | **KEEP** | 65 | 45,008 | 能力实现，保留；只在边界加 codec | 边界 codec 有名字、有测试 |
-| **WRAP** | 103 | 120,941 | 保留公共 API，内部逐步换 Lisp 协议 | 该切片出口（§6） |
+| **PORTED（原 WRAP）** | 103 | 120,941 | 保留公共 API 与 wire；内部对象化到六片为止，不再全局推进（2026-11-16） | 回归守卫 |
 | **REWRITE** | 0（不占系统） | — | 插件 SDK，切现有系统的内部 | 六个切片各自出口 |
 | **RETIRE** | 0 | 0 | 先冻结：不改、不新增依赖 | 替代品通过测试后删 |
 
@@ -50,8 +57,8 @@
 | 族 | 系统（行数） | 依据 |
 |---|---|---|
 | LLM wire | `llm.llm-deepseek`(7135)、`llm.deepseek-llm-api-extensions`(449)、`llm.llm-deepseek-api-key`(104) | 协议适配，JSON 就是它的语言；只在消息编解码处开边界 |
-| fs / sandbox | `fs.fs-local`(2029)、`fs.fs-sandbox`(308)、`fs.fs-patch`(487)、`fs.fs-observation-policy`(262)、`sandbox.*`(3) | 系统调用面，无会话语义；`fs.fs` 与三个 `tool-*` 属 WRAP（工具面） |
-| 进程面 | `subprocess.*`(2)、`terminal.*`(2)、`shell.{shell,shell-env,bash-local,bash-sandbox}`、`ssh.*`(4) | 能力实现；`tool-bash*` 属 WRAP（工具面） |
+| fs / sandbox | `fs.fs-local`(2029)、`fs.fs-sandbox`(308)、`fs.fs-patch`(487)、`fs.fs-observation-policy`(262)、`sandbox.*`(3) | 系统调用面，无会话语义；`fs.fs` 与三个 `tool-*` 属 PORTED（工具面） |
+| 进程面 | `subprocess.*`(2)、`terminal.*`(2)、`shell.{shell,shell-env,bash-local,bash-sandbox}`、`ssh.*`(4) | 能力实现；`tool-bash*` 属 PORTED（工具面） |
 | 存储与凭据 | `storage.*`(4)、`credentials.*`(4)、`attachment.*`(2) | 存取实现，格式在各自 codec 里 |
 | MCP / PTC / SDK | `mcp.mcp-client`、`mcp.mcp-resources`、`ptc-runtime.*`(2)、`sdk.protocol` | 外部协议客户端，本就要吐 JSON |
 | Web | `web.web-fetch-http`(674)、`web.web-search-deepseek`(700) | 传输实现 |
@@ -60,9 +67,10 @@
 `util/` 几乎整族在 KEEP，但 `util.json` 有特殊身份：它是 JSON ↔ Lisp 的唯一入口，
 `util/` 的 `getf` 只出现在那里和 HTTP 头解析里。
 
-### 3.2 WRAP（103 个 / 118,509 行）
+### 3.2 PORTED（原 WRAP，103 个 / 118,509 行）
 
-主链路骨架：公共 API 不动，内部换对象。这一桶就是 `docs/*-plan.md` 各切片的工作面。
+主链路骨架：公共 API 与 wire 契约不动，内部对象化只到六片到达的位置。2026-11-16 起
+不再把这一桶当作待迁移工作面；各切片文档保留为历史。
 
 | 族 | 系统 | 换什么 |
 |---|---|---|
@@ -81,7 +89,7 @@
 
 ### 3.4 REWRITE（不占系统）
 
-它不是第四个目录，而是六个切片对现有系统内部的替换（roadmap §4.4）。落点已经在 WRAP 里：
+它不是第四个目录，而是六个切片对现有系统内部的替换（roadmap §4.4）。落点已经在 PORTED 里：
 `core/tools` 的注册与 schema、`core/session` 的事件层、`llm` 的消息层、`core/agent-loop` 的回合对象、
 `cordis`+`boot` 的插件界面、`settings`+`schemastery` 的配置对象。**不新增系统**——
 `eikonal.agent-protocol` 是跨仓共享词汇用的，它不是 SDK。
@@ -112,12 +120,12 @@ RETIRE——这不是新判断，而是让 `.sexp` 回到本文 §3.3 已经写�
 （9,279 行）：`:SYSTEMS` 173、`:RETIRE-LOC` 2,825；最后删除 `lsp/*` 3 个与
 `subagent-acp`/`subagent-codex`（2,825 行）：`:SYSTEMS` 168、RETIRE 清零。
 另外 3 个
-`experimental.*`（auto-review 1101、tool-session-query 272、tool-terminal 635）保持 WRAP：
+`experimental.*`（auto-review 1101、tool-session-query 272、tool-terminal 635）保持 PORTED：
 它们是端口携带的可选装挂面（§3.2 的「experimental 3」），复核只证明 eikonal 当前没装，
 不证明它该冻。
 
 RETIRE 冻结预算 `:RETIRE-LOC 0` 已写进 `.sexp`（每次删除批次后下调，最后一批 5 系统删除后降到 0）；检查脚本同时拒绝两件事：行数反弹，
-以及任何 KEEP/WRAP 生产系统的 `:depends-on` 指向 RETIRE。测试系统依赖 RETIRE 是合法的，
+以及任何 KEEP/PORTED 生产系统的 `:depends-on` 指向 RETIRE。测试系统依赖 RETIRE 是合法的，
 不在检查范围内。
 
 ## 5. 基线（可复跑）
@@ -149,19 +157,23 @@ for d in */; do …; done   # 见 eikonal.harness 仓库 2026-11-06 的 log
 `RETIRE-LOC` 是冻结预算：`check-lisp-ification-buckets.py --loc` 打印实测与预算，超出即红；
 只允许在删除 RETIRE 代码后改小，不许为了容纳新代码改大。
 
-## 6. 顺序
+## 6. 顺序（历史）
 
 1. **复核 30 个 PENDING**——已完成（2026-11-06，0 个装挂，见 §4）；
 2. **冻结 RETIRE**——已生效：RETIRE 已清零，本冻结条款不再有约束对象，`:RETIRE-LOC` 与
    `:depends-on` 两道检查由 `check-lisp-ification-buckets.py` 执行；
-3. **按 roadmap §4.4 的六个切片推进**，每片只动 WRAP 里该族的内部；
-4. **切片 4 之后**才允许删 RETIRE 的第一批（那时兼容层已有替代品）。
+3. **（历史）按 roadmap §4.4 的六个切片推进**，每片只动 WRAP 里该族的内部；
+   2026-11-16 收口后不再作为工作顺序，见 `lispification-status.md` §10；
+4. **（历史）切片 4 之后**才允许删 RETIRE 的第一批；RETIRE 已于 2026-11-07 清零。
 
 ## 7. 判据
 
+> 2026-11-16 收口后，只有第 1、2、4 条仍作为回归守卫；切片出口不再追。
+
 - `check-lisp-ification-buckets.py` 全绿；改分类必须同时改 `.sexp`，不许在脚本里加特例。
-- `:RETIRE-LOC` 只降不升；KEEP / WRAP 的生产 `:depends-on` 不得指向 RETIRE。
-- 每个切片出口：`check-plist-boundary.py` 的预算只降不升，且该族 `getf` 下降 ≥ 30%。
+- `:RETIRE-LOC` 只降不升；KEEP / PORTED 的生产 `:depends-on` 不得指向 RETIRE。
+- （历史）每个切片出口：`check-plist-boundary.py` 的预算只降不升，且该族 `getf` 下降 ≥ 30%；
+  2026-11-16 后不再设新的切片出口。
 - RETIRE 冻结后行数只减不增；出现反向增长说明有人在偷偷接线。
 - 删除的 TS 形状代码 ≥ 新增协议代码（roadmap §7 原文）。
 

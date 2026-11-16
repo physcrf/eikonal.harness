@@ -16,6 +16,7 @@ belongs to, and `eikonal.harness.util.timeout' the bounded wait and its cancella
   :license "MIT"
   :depends-on ("cordis"
                "schemastery"
+               "eikonal.harness.settings.config"
                "cosmokit"
                "eikonal.harness.jobs.jobs"
                "eikonal.harness.core.scope"

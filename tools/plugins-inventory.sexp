@@ -1,5 +1,5 @@
-(:generated "2026-11-07"
- :counts (:systems 170 :plugins 47 :services 55 :libraries 66 :umbrellas 2 :test_systems 167)
+(:generated "2026-11-16"
+ :counts (:systems 171 :plugins 47 :services 55 :libraries 67 :umbrellas 2 :test_systems 167)
  :systems (
   (:name "cordis" :kind :library :path "cordis/cordis.asd"
    :depends-on ("alexandria" "serapeum" "cl-ppcre" "trivia" "closer-mop" "cosmokit" "eikonal.harness.util.threads")
@@ -143,7 +143,7 @@
    :depends-on ("uiop")
    )
   (:name "eikonal.harness.experimental.tool-terminal" :kind :plugin :path "experimental/tool-terminal/eikonal.harness.experimental.tool-terminal.asd"
-   :depends-on ("eikonal.harness.util.output-retention" "eikonal.harness.util.crypto" "eikonal.harness.util.json" "eikonal.harness.util.timeout" "eikonal.harness.terminal.terminal" "eikonal.harness.session.working-directory" "eikonal.harness.core.system-prompt" "eikonal.harness.core.tools")
+   :depends-on ("cordis" "eikonal.harness.util.output-retention" "eikonal.harness.util.crypto" "eikonal.harness.util.json" "eikonal.harness.util.timeout" "eikonal.harness.terminal.terminal" "eikonal.harness.session.working-directory" "eikonal.harness.core.system-prompt" "eikonal.harness.core.tools")
    :plugins ("tool-terminal")
    )
   (:name "eikonal.harness.extensions.tool-cordis" :kind :library :path "extensions/tool-cordis/eikonal.harness.extensions.tool-cordis.asd"
@@ -243,7 +243,7 @@
    :services ("job-registry")
    )
   (:name "eikonal.harness.jobs.jobs-local" :kind :service :path "jobs/jobs-local/eikonal.harness.jobs.jobs-local.asd"
-   :depends-on ("cordis" "schemastery" "cosmokit" "eikonal.harness.jobs.jobs" "eikonal.harness.core.scope" "eikonal.harness.core.agent" "eikonal.harness.session.session-projection" "eikonal.harness.util.timeout")
+   :depends-on ("cordis" "schemastery" "eikonal.harness.settings.config" "cosmokit" "eikonal.harness.jobs.jobs" "eikonal.harness.core.scope" "eikonal.harness.core.agent" "eikonal.harness.session.session-projection" "eikonal.harness.util.timeout")
    :services ("local-job-registry")
    )
   (:name "eikonal.harness.jobs.tool-jobs" :kind :plugin :path "jobs/tool-jobs/eikonal.harness.jobs.tool-jobs.asd"
@@ -397,8 +397,11 @@
    :depends-on ("eikonal.harness.core.session" "eikonal.harness.core.agent" "eikonal.harness.llm.llm" "eikonal.harness.fs.fs" "eikonal.harness.util.home-paths" "eikonal.harness.util.timeout" "eikonal.harness.session.session-projection" "eikonal.harness.core.system-prompt")
    :services ("working-directory-service")
    )
+  (:name "eikonal.harness.settings.config" :kind :library :path "settings/config/eikonal.harness.settings.config.asd"
+   :depends-on ("schemastery" "eikonal.harness.util.json")
+   )
   (:name "eikonal.harness.settings.settings" :kind :service :path "settings/settings/eikonal.harness.settings.settings.asd"
-   :depends-on ("cordis" "schemastery" "eikonal.harness.util.values" "eikonal.harness.util.json" "cl-ppcre" "eikonal.harness.util.atomic-write" "eikonal.harness.util.home-paths")
+   :depends-on ("cordis" "schemastery" "eikonal.harness.settings.config" "eikonal.harness.util.values" "eikonal.harness.util.json" "cl-ppcre" "eikonal.harness.util.atomic-write" "eikonal.harness.util.home-paths")
    :services ("settings" "settings-file")
    )
   (:name "eikonal.harness.shell.bash-local" :kind :service :path "shell/bash-local/eikonal.harness.shell.bash-local.asd"

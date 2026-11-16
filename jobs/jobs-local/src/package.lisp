@@ -64,6 +64,8 @@
                 #:scoped-layers-global
                 #:scoped-layers-chain-layers
                 #:scoped-layers-effect)
+  (:import-from #:eikonal.harness.settings.config
+                #:defconfig)
   (:import-from #:eikonal.harness.core.agent
                 #:agent-session
                 #:+agents-service-name+

@@ -111,7 +111,8 @@
   `search-error` / `rg-not-found-error` 与 core/tools 的三个预置 typed
   failure（`tool-not-found-error` / `tool-output-error` /
   `code-run-failed-error`）迁入注册表。
-- **C1.6 `defconfig`**——已落地（2026-11-07）：`settings` 新增 `defconfig` 宏，
+- **C1.6 `defconfig`**——已落地（2026-11-07）；2026-11-16 宏移到 `settings.config`，
+  `settings` 重新导出，旧调用点不变。原始落地记录：`settings` 新增 `defconfig` 宏，
   从槽表生成配置类、`<name>-p` 谓词与 `make-<name>` 构造器；构造器对 object/plist
   都走 `json-object-field`，槽可用 `:key` 改名、`:default` 给缺省回退。迁移
   7 个手写视图：跨模块的 `bash-local-config`、`selection-config`、

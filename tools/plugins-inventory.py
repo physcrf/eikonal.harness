@@ -107,7 +107,7 @@ def main():
         "test_systems": test_systems,
     }
 
-    sexp = ["(:generated \"2026-11-07\"",
+    sexp = ["(:generated \"2026-11-16\"",
             " :counts (%s)" % " ".join(":%s %d" % (k, v) for k, v in counts.items()),
             " :systems ("]
     for entry in entries:
@@ -124,7 +124,7 @@ def main():
         stream.write("\n".join(sexp) + "\n")
 
     lines = ["# 插件清单 V0（system → plugin / service / library）", "",
-             "> 生成：`tools/plugins-inventory.py`（2026-11-07）。不加载 ASDF；分类只按",
+             "> 生成：`tools/plugins-inventory.py`（2026-11-16）。不加载 ASDF；分类只按",
              "> 生产源码里是否出现 `defplugin` / `defservice`。", "",
              "## 计数", "",
              "| 类别 | 数量 |", "|---|---|"]

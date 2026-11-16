@@ -8,6 +8,8 @@
 
 (defpackage #:eikonal.harness.settings.settings
   (:use #:cl)
+  (:import-from #:eikonal.harness.settings.config
+                #:defconfig)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-null-p

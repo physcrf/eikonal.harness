@@ -2,11 +2,12 @@
 ;;;;
 ;;;; 判据与出口见 docs/lisp-ification-inventory.md；分类基准是 2026-11-06 的 checkout。
 ;;;; PENDING-REVIEW 已于 2026-11-06 复核完：30 个系统在 standard/minimal 两棵树、预设和
-;;;; eikonal 仓里都没有装挂点，列表清空；其中 5 个从 :WRAP 移入 :RETIRE（见 inventory §4）。
+;;;; eikonal 仓里都没有装挂点，列表清空；其中 5 个从 WRAP（今 PORTED）移入 :RETIRE（见 inventory §4）。
 ;;;; :RETIRE-LOC 是冻结预算（行数，不含测试），只允许下降；改了分类要同时改它。
+;;;; 2026-11-16 决策收口：:WRAP 更名为 :PORTED，含义见 docs/lispification-status.md §10。
 
 (:GENERATED "2026-11-06"
- :SYSTEMS 168
+ :SYSTEMS 169
  :RETIRE-LOC 0
  :KEEP
  ("attachment.attachment"
@@ -33,6 +34,7 @@
   "sdk.protocol"
   "session-query.session-query"
   "session-query.session-query-sqlite"
+  "settings.config"
   "shell.bash-local"
   "shell.bash-sandbox"
   "shell.shell"
@@ -74,7 +76,7 @@
   "util.workspace-path"
   "web.web-fetch-http"
   "web.web-search-deepseek")
- :WRAP
+ :PORTED
  ("boot.app-boot"
   "boot.minimal"
   "boot.standard-driver"

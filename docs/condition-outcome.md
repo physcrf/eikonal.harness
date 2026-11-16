@@ -4,6 +4,8 @@
 > 把「仓内给 condition + restarts，跨界给 outcome」写成一张投影表，避免长出第三套错误语义。
 > 相关：[`../RESTARTS-AND-TYPED-BOUNDARIES.md`](../RESTARTS-AND-TYPED-BOUNDARIES.md)（先例）、
 > [`../docs/platform-contract.md`](platform-contract.md)（跨仓词汇）。
+> 家族入口白名单（哪些家族允许带 `:info`）见
+> [`error-projection.md`](error-projection.md)。
 
 ## 0. 一句话
 

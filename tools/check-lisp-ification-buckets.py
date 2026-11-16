@@ -3,7 +3,7 @@
 
 `tools/lisp-ification-buckets.sexp` 是唯一真源；本检查保证它和 `.asd` 目录树不漂：
 
-  1. 每个有源码的系统恰好属于 KEEP / WRAP / RETIRE 之一；
+  1. 每个有源码的系统恰好属于 KEEP / PORTED / RETIRE 之一；
   2. PENDING-REVIEW 的每一项都已分桶（它是跨桶的待核标记，不是第四个桶）；
   3. :SYSTEMS 的声明值等于实际系统数。
 
@@ -24,7 +24,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUCKETS = os.path.join(ROOT, "tools", "lisp-ification-buckets.sexp")
-BUCKET_NAMES = ("KEEP", "WRAP", "RETIRE")
+# PORTED is the 2026-11-16 rename of WRAP: port-kept systems whose public API
+# and wire contract stay fixed; internal objectification stops where the six
+# slices left it. It is a regression bucket, not a migration work queue.
+BUCKET_NAMES = ("KEEP", "PORTED", "RETIRE")
 
 
 def system_definitions():
@@ -156,7 +159,7 @@ def main():
     for name, definition in definitions.items():
         if name in retire:
             continue
-        if name not in buckets["KEEP"] and name not in buckets["WRAP"]:
+        if name not in buckets["KEEP"] and name not in buckets["PORTED"]:
             continue
         for dependency in definition["depends"]:
             if dependency in retire:

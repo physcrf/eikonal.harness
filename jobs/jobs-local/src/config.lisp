@@ -38,25 +38,28 @@ check is actually about.")
 `random' is the original's `<kind>-<16 hex>' shape; `sequential' is this port's
 older `<kind>-N', kept for fixtures that name ids up front and for diagnostics.")
 
-(defparameter +config-schema+
-  (schemastery:schema-object
-   (list :id-mode
-         (schemastery:schema-default
-          (schemastery:schema-union
-           (mapcar #'schemastery:schema-const +id-modes+))
-          "random")
-         :max-concurrent-jobs-per-owner
-         (schemastery:schema-default
-          (schemastery:schema-max
-           (schemastery:schema-min
-            (schemastery:schema-step (schemastery:schema-number) 1)
-            1)
-           +max-safe-integer+)
-          +default-max-concurrent-jobs-per-owner+)))
-  "The plugin's configuration shape: the per-owner admission limit.
+(defconfig jobs-local-config
+    (:documentation "The resolved admission configuration for one local job registry."
+     :schema +config-schema+
+     :schema-documentation
+     "The plugin's configuration shape: the per-owner admission limit.
 
 `:MAX-CONCURRENT-JOBS-PER-OWNER' defaults to 10, is a whole number, and lies in
 `[1, MAX_SAFE_INTEGER]'.")
+  (id-mode
+   :default "random"
+   :schema (schemastery:schema-default
+            (schemastery:schema-union
+             (mapcar #'schemastery:schema-const +id-modes+))
+            "random"))
+  (max-concurrent-jobs-per-owner
+   :schema (schemastery:schema-default
+            (schemastery:schema-max
+             (schemastery:schema-min
+              (schemastery:schema-step (schemastery:schema-number) 1)
+              1)
+             +max-safe-integer+)
+            +default-max-concurrent-jobs-per-owner+)))
 
 (defun validate-config (config)
   "Validate CONFIG and answer `(VALUES RESOLVED NIL)', or `(VALUES NIL ISSUES)'.
@@ -76,8 +79,10 @@ described in the file header."
 
 (defun id-mode-of (registry)
   "The schema-resolved id scheme REGISTRY was configured with."
-  (or (getf (cordis:service-config registry) :id-mode) "random"))
+  (jobs-local-config-id-mode
+   (make-jobs-local-config (cordis:service-config registry))))
 
 (defun max-concurrent-jobs-per-owner (registry)
   "The schema-resolved per-owner active-job limit REGISTRY was configured with."
-  (getf (cordis:service-config registry) :max-concurrent-jobs-per-owner))
+  (jobs-local-config-max-concurrent-jobs-per-owner
+   (make-jobs-local-config (cordis:service-config registry))))

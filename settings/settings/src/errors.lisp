@@ -58,18 +58,6 @@ rendered before.")
   (:report (lambda (condition stream)
              (format stream "~(~a~)" (settings-error-code condition)))))
 
-(define-condition defconfig-error (settings-error)
-  ((message :initarg :message :reader defconfig-error-message))
-  (:default-initargs :code :defconfig)
-  (:documentation
-   "A DEFCONFIG form that cannot be expanded into a view and its schema.
-
-This is a programming error in a definition, not a runtime refusal, but it is
-still a condition with a code and a message so the macro's diagnostics read like
-the rest of this package.")
-  (:report (lambda (condition stream)
-             (write-string (defconfig-error-message condition) stream))))
-
 (define-condition settings-document-error (settings-error)
   ((filename :initarg :filename :reader settings-document-error-filename)
    (tail :initarg :tail :reader settings-document-error-tail))

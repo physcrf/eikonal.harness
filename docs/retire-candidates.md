@@ -8,8 +8,9 @@
 
 **RETIRE 已清零（2026-11-07）**：最后一个批次删除了 `lsp.lsp` / `lsp.lsp-stdio` /
 `lsp.tool-lsp` 与 `subagent.subagent-acp` / `subagent.subagent-codex`，共 5 个系统 /
-2,825 行。四桶当前是 **65 KEEP / 103 WRAP / 0 RETIRE**，共 168 个生产系统、
-165,949 行。
+2,825 行。**当时**四桶是 **65 KEEP / 103 PORTED / 0 RETIRE**，共 168 个生产系统、
+165,949 行；2026-11-16 局部债新增 `settings.config` 后为 66 / 103 / 169，见
+[`lispification-status.md`](lispification-status.md) §10。
 
 ## 1. 删除历史
 

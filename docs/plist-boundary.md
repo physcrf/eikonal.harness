@@ -40,7 +40,7 @@ R4 的例外只有 `tool-result` 的 `source` 槽：它存在的理由是上游�
 | **LLM wire** | `llm-deepseek` 的 messages / chat adapter | provider JSON | 请求与流式响应；provider 之间不共享 plist 形状 |
 | **配置** | `settings` / `boot` 的读入与 `--dump-config` | JSON / plist | host 与 UI 边界；仓内一律配置对象 |
 
-四个出口都在 WRAP 桶里，KEEP 桶只在被它们调用时间接接触 plist（例如 `fs.fs-local` 收一个
+四个出口都在 PORTED 桶里，KEEP 桶只在被它们调用时间接接触 plist（例如 `fs.fs-local` 收一个
 路径字符串，不收 plist）。
 
 ## 4. 检查

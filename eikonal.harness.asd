@@ -153,6 +153,7 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.session.tool-working-directory"
                "eikonal.harness.session.working-directory"
                ;; settings
+               "eikonal.harness.settings.config"
                "eikonal.harness.settings.settings"
                ;; shells and bash tools
                "eikonal.harness.shell.bash-local"

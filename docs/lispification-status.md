@@ -1,4 +1,4 @@
-# harness Lisp 化：现状评估（2026-11-07；2026-11-08 收口）
+# harness Lisp 化：现状评估（2026-11-07；2026-11-08 实现收口；2026-11-16 决策收口）
 
 > 这是 `eikonal/documentation/refoundation-roadmap.md` §4 的收尾快照：
 > 六片迁移、错误/配置两条横切、以及 RETIRE 删除批次完成之后，仓库处于什么状态、
@@ -7,17 +7,21 @@
 > [`../tools/check-lisp-ification-buckets.py`](../tools/check-lisp-ification-buckets.py)
 > 与一段同口径的正则统计复跑（命令见 §5）。§9 是 2026-11-08 的收口增量
 >（object-first 读者、restart、`core/tools` 拆分与「明确不做」）。
+>
+> **2026-11-16 决策收口**：停止全局 Lisp 化，`WRAP` 桶更名为 `PORTED`；
+> 剩余工作只保留三件局部事。见 §10。
 
 ## 0. 一句话
 
-> 下面的总数是 2026-11-07 的快照；2026-11-08 收口后的当前值（同口径）：**818 个
-> 生产文件 / 166,179 行 / `getf` 6,749**，四桶仍为 65 KEEP / 103 WRAP / 0 RETIRE
-> （系统数 168 未变）。增量见 §9。
+> 下面的总数是 2026-11-07 的快照；2026-11-08 收口后的值（同口径）：**818 个
+> 生产文件 / 166,179 行 / `getf` 6,749**，四桶仍为 65 KEEP / 103 PORTED / 0 RETIRE
+> （系统数 168 未变；`PORTED` 即原 `WRAP`，2026-11-16 改名；局部债后的当前
+> 计数见 §10）。增量见 §9，收口见 §10。
 
 六片迁移全部收口、RETIRE 清零；**168 个生产系统 / 165,949 行**，四桶
-**65 KEEP / 103 WRAP / 0 RETIRE**。剩下的 6,845 处 `getf` 里，约九成是
+**65 KEEP / 103 PORTED / 0 RETIRE**。剩下的 6,749 处 `getf`（2026-11-08 口径）里，约九成是
 **durable wire codec 或插件/waterfall 协议**，不是忘了对象化；要再降，得开新的
-协议切片，而不是继续机械替换。
+协议切片——2026-11-16 收口决定不再开（§10），而不是继续机械替换。
 
 ## 1. 与基线对比
 
@@ -50,7 +54,7 @@
 
 ## 3. 剩余 getf 的归属
 
-总量 6,845。按目录的前几名（生产代码）：
+总量 6,845（2026-11-07 快照；11-08 收口为 6,749）。按目录的前几名（生产代码）：
 
 | 目录 | 行数 | getf | 性质 |
 |---|---|---|---|
@@ -63,7 +67,7 @@
 | compaction | 4,911 | 278 | region/selection 的文档化内部 shape |
 | context | 2,339 | 276 | agent-instructions 的版本状态/变更记录 |
 
-几个可再对象化的候选（估算，不是承诺）：
+几个可再对象化的候选（估算，不是承诺；2026-11-16 收口后不排期）：
 
 - `session-title` 的 provider/request/result（约 25 处）——内存协议，snapshot 仍须是 wire；
 - `context/agent-instructions` 的 version/change 记录（约 100 处）——目前是文件头写明的 plist shape；
@@ -91,6 +95,8 @@
 > [`eikonal/documentation/refoundation-roadmap.md` §4.6](../../eikonal/documentation/refoundation-roadmap.md)。
 > 本节第 2 条由 P1 完成（生产 `getf` 50 → 4，余下 4 处是 snapshot/image-offload
 > 边界）；第 1 条（`defconfig` 位置）与第 3 条（error 家族例外）仍未排期。
+>
+> 2026-11-16 收口后：第 1、3 条降级为 §10.3 的局部项；第 2 条已完成。
 
 ## 5. 怎么复跑
 
@@ -119,11 +125,11 @@ PY
 
 ## 6. 判据
 
-- 11 个守卫全绿：阶段、四桶、错误 code、restart、config 边界、plist 棘轮、
+- 12 个守卫全绿：阶段、四桶、错误 code、错误投影、restart、config 边界、plist 棘轮、
   plugin-system、伞一致性，以及 2026-11-07 新增的 docstring 截断、
   `src/*.lisp` 的 asd 覆盖、生产 event-data `getf` 边界检查、导出签名裸 plist
   检查、跨包内部引用（生产 / 测试棘轮）；
-- 主伞（162 系统）与 host 伞（6 系统）都能 `quickload`；
+- 主伞（163 系统）与 host 伞（6 系统）都能 `quickload`；
 - `./check-warnings.sh` 从空缓存构建两把伞：项目 `WARNING` 为 0，项目
   `style-warning` 不超过 `tools/warning-budget.sexp` 的棘轮；
 - `./run-tests.sh` 遍历全部 167 个 `/tests` system，`TESTS-SUMMARY failed=0`；
@@ -179,4 +185,70 @@ PY
   给可写 `HOME` 时该套件 46/46）。
 - `check-lispification-stage`、`check-plist-boundary`、`check-event-data`、
   `check-exported-signatures`、`check-package-internals`、`check-docstrings`、
-  `check-asd-coverage`、`check-restarts`、`check-warnings.sh` 全绿。
+  `check-asd-coverage`、`check-restarts`、`check-error-projection`、
+  `check-warnings.sh` 全绿。
+
+## 10. 2026-11-16 决策收口：停止全局 Lisp 化
+
+> 状态：decided。执行 LP1 §6 的「不降就承认移植终态」：不是宣布代码完美，而是
+> 承认剩余长尾的边际收益低于继续重构的风险与冲突成本。
+
+### 10.1 改名与含义
+
+- 四桶的 `WRAP` 更名为 `PORTED`。真源
+  [`../tools/lisp-ification-buckets.sexp`](../tools/lisp-ification-buckets.sexp)
+  与检查脚本已改；旧文档里的 `WRAP` 均指今天的 `PORTED`。
+- `PORTED` 的含义从「保留公共 API，内部逐步换 Lisp 协议」改为「保留公共 API 与
+  wire 契约；内部对象化只到六个切片到达的位置，**不再做跨系统迁移**」。
+- 当前为 **66 KEEP / 103 PORTED / 0 RETIRE**，169 个生产系统；
+  `check-lisp-ification-buckets.py --loc` 实测 165,742 行（不含测试）。
+  新增的 KEEP 系统是 `settings.config`（`defconfig` 从 settings 下沉后的叶系统，见 §10.3）。
+
+### 10.2 不再追的指标
+
+以下数字保留为回归基线，不再作为工作目标：
+
+| 指标 | 当前值 | 口径 |
+| --- | --- | --- |
+| `getf` | 6,747 | 2026-11-16 实测；约九成是 wire codec / 插件协议 |
+| plist 字面量 | 2,587 | 2026-11-16 实测；2026-11-07 表为 2,642 |
+| `Port of` 文件头 | 580 / 821（约 71%） | 生产 `.lisp`，去 tests/docs |
+| 单文件 >800 行 | 3 个（`llm/llm/src/service.lisp` 1,233；`core/agent-loop/src/index.lisp` 1,038；`core/tools/src/registry.lisp` 812） | 生产源码 |
+| 生产 restart | 6 条（5 工具 + `skip-plugin`） | 按 clause 计；`handler-bind` 2 处（tools + eikonal） |
+| 测试 | 167 套件 / 26,097 checks | 历史基线；2026-11-16 全量 166/167（`terminal-bash` PTY 启动超时，单项重跑 984/984） |
+
+LP1 §3 的 `restart ≥10`、`Port of <50%`、单文件 `≤800` 三个出口不再追；它们建立在
+「继续全局迁移」的前提上，前提已撤销。理由：6.7k `getf` 里约九成是 durable wire
+codec 或插件/waterfall 协议；继续机械替换要么破坏逐字节兼容，要么把 `getf` 藏进宏。
+`Port of` 是来源标记，不是正确性指标；行数和 restart 数也不是越多/越少越好——没有
+真实 handler 的 restart 是 shelf-ware。
+
+### 10.3 三件局部事（2026-11-16 已完成）
+
+不做全局运动；下面三件各按单系统切片做，现已收口，不设全局 deadline：
+
+| 项 | 为什么留 | 判据 |
+| --- | --- | --- |
+| `defconfig` 下沉 | status §4.1 的依赖方向问题：leaf 服务想用配置视图就得拉整个 `settings` | 新系统只依赖 `schemastery` + `util.json`；leaf 的 `.asd` 不再依赖 `settings`；config 边界守卫绿 |
+| error 投影表 | status §4.3 的两类例外是协议决策，不是漏迁移 | 每个家族根保持、具体条件有 `code` 或显式 `:no-outcome`；没有第三套错误形状 |
+| 真实恢复策略 | 已有 `retry-tool-call` 的生产 handler + 自动 `:retryable` 策略，eikonal 侧有 `retry-approval` handler；补表钉住，不再加 restart | [`recovery-policies.md`](recovery-policies.md)；`core.tools` 套件；`check-restarts.py` |
+
+落点：`settings/config/src/defconfig.lisp`（宏）与 `settings/config/src/errors.lisp`
+（条件）；错误投影表落 `docs/error-projection.md`；恢复策略
+证据落 `docs/recovery-policies.md`，候选仍是 `session-log-corruption-error`
+（`session/session-persistence-jsonl/src/errors.lisp:119`），但当前没有产品决策要求它自动恢复。
+
+`defconfig` 已搬到 `settings.config`：宏与 `defconfig-error` 都只依赖
+`schemastery` + `util.json`。`defconfig-error` 旧类未导出，也没有外部 `typep`
+`settings-error` 依赖；`settings` 重新导出 `defconfig`，旧调用点不变。
+
+三件的落地证据：`settings.config` 系统、`jobs-local` 改用生成的配置视图（`.asd`
+不再依赖 `settings`）与 settings 265 checks；`check-error-projection.py` 与
+`docs/error-projection.md`；`docs/recovery-policies.md` 与 `core.tools` 套件。
+
+### 10.4 以后怎么改
+
+- 谁改哪个模块，谁顺手把该模块 Lisp 化到边界；不做跨模块运动。
+- 新增代码沿用四个 wire 出口；不为省一个 `defclass` 把 plist 当内部记录。
+- 守卫保留，语义从「推动迁移」改为「防止回退」；每季度只公布一次指标，不再驱动排期。
+- 如果某个模块因产品需求需要深度改，再单开切片，按该切片的判据收口。

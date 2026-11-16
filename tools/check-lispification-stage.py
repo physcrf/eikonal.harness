@@ -10,6 +10,8 @@ the cheap, durable ones together so a later refactor cannot silently reopen them
   agent-loop, or agent trees (typed messages are the seam);
 - the plist-boundary ratchet passes;
 - the slice-6 error-code audit passes (no harness.error subclass without a code);
+- the DEFCONFIG leaf system depends only on schemastery and util.json;
+- every error family keeps its declared root and :info projection;
 - the slice-6 restart vocabulary matches condition-outcome.md §5;
 - no config consumer reads a settings descriptor's schema object;
 - no docstring is cut short by an unescaped quote (P0-1);
@@ -32,6 +34,8 @@ SKIP = ("tests", "docs", ".git", ".qlot", "vendor")
 FUNCTION_PLUGIN = re.compile(r"^[ \t]*\((?:cordis:)?defplugin[ \t]", re.MULTILINE)
 CLASS_PLUGIN = re.compile(r"^[ \t]*\((?:cordis:)?defplugin-class[ \t]", re.MULTILINE)
 MESSAGE_GETF = re.compile(r"\(\s*getf\s+message\b")
+CONFIG_LEAF = ROOT / "settings" / "config" / "eikonal.harness.settings.config.asd"
+CONFIG_LEAF_ALLOWED = {"schemastery", "eikonal.harness.util.json"}
 MESSAGE_TREES = ("llm/llm/src", "core/agent-loop/src", "core/agent/src",
                   "boot/turn/src", "guard/repeat-tool-reminder/src")
 
@@ -66,6 +70,15 @@ def main() -> int:
                 line = path.read_text(encoding="utf-8", errors="replace")[: match.start()].count("\n") + 1
                 failures.append(f"{path.relative_to(ROOT)}:{line}: (getf message ...) in a typed-message tree")
 
+    if CONFIG_LEAF.exists():
+        leaf_text = CONFIG_LEAF.read_text(encoding="utf-8")
+        leaf_deps = re.search(r":depends-on\s*\(([^)]*)\)", leaf_text)
+        found = set(re.findall(r'"([^"]+)"', leaf_deps.group(1))) if leaf_deps else set()
+        unexpected = found - CONFIG_LEAF_ALLOWED
+        if unexpected:
+            failures.append(
+                "settings.config leaf depends on " + ", ".join(sorted(unexpected)))
+
     capability = subprocess.run(
         [sys.executable, str(ROOT / "tools" / "check-capability-manifest.py")],
         cwd=ROOT, capture_output=True, text=True)
@@ -83,6 +96,7 @@ def main() -> int:
     checks = (("tools/check-plugin-systems.py", ["--strict"]),
               ("tools/check-plist-boundary.py", []),
               ("tools/check-error-codes.py", ["--strict"]),
+              ("tools/check-error-projection.py", []),
               ("tools/check-restarts.py", []),
               ("tools/check-config-boundary.py", []),
               ("tools/check-docstrings.py", []),

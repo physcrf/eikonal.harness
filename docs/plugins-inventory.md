@@ -1,16 +1,16 @@
 # 插件清单 V0（system → plugin / service / library）
 
-> 生成：`tools/plugins-inventory.py`（2026-11-07）。不加载 ASDF；分类只按
+> 生成：`tools/plugins-inventory.py`（2026-11-16）。不加载 ASDF；分类只按
 > 生产源码里是否出现 `defplugin` / `defservice`。
 
 ## 计数
 
 | 类别 | 数量 |
 |---|---|
-| system | 170 |
+| system | 171 |
 | plugin | 47 |
 | service | 55 |
-| library | 66 |
+| library | 67 |
 | umbrella | 2 |
 | test system | 167 |
 
@@ -126,6 +126,7 @@
 | `eikonal.harness.session.session-title-llm` | library | `session/session-title-llm/eikonal.harness.session.session-title-llm.asd` | — | — |
 | `eikonal.harness.session.tool-working-directory` | plugin | `session/tool-working-directory/eikonal.harness.session.tool-working-directory.asd` | tool-working-directory | — |
 | `eikonal.harness.session.working-directory` | service | `session/working-directory/eikonal.harness.session.working-directory.asd` | — | working-directory-service |
+| `eikonal.harness.settings.config` | library | `settings/config/eikonal.harness.settings.config.asd` | — | — |
 | `eikonal.harness.settings.settings` | service | `settings/settings/eikonal.harness.settings.settings.asd` | — | settings, settings-file |
 | `eikonal.harness.shell.bash-local` | service | `shell/bash-local/eikonal.harness.shell.bash-local.asd` | — | local-bash-executor |
 | `eikonal.harness.shell.bash-sandbox` | service | `shell/bash-sandbox/eikonal.harness.shell.bash-sandbox.asd` | — | sandbox-bash-executor |
