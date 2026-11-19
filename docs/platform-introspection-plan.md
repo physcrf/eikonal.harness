@@ -70,7 +70,7 @@ E5 评测从 E1 起并行；E6（自举）按需再开。**目标 image 不在�
 
 | 能力 | 位置 | 现状 |
 |---|---|---|
-| 编辑器读工具 | `editor-buffers` / `editor-read`，`eikonal/code/chat/harness/harness.lisp:872-892` | 可用；对象缓冲区返回 `.eik` document form |
+| 编辑器读工具 | `editor-buffers` / `editor-read`，`eikonal/code/chat/harness/harness.lisp:872-892` | 可用；对象缓冲区返回 `.eikon` document form |
 | 编辑器写工具 | `editor-write`，同文件 `:894-914` | 可用；走 frame 线程 + 命令 undo 组；对象缓冲区拒绝整段替换 |
 | 编辑器桥 | `eikonal/code/chat/chat.lisp:684`（struct）、`chat.lisp:679-755`；装配在 `code/gui/clim-esa/gui.lisp:811-836` | 只读三函数 + 一个受限写；按会话选 frame |
 | 帧线程调度 | `code/gui/clim-esa/editor-tools.lisp:246-303` | pending 槽 + 轮询等待；同一时刻只允许一个改动；10 秒上限 |
