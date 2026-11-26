@@ -257,3 +257,37 @@
     ;; the answer is the logged event, whose data is the snapshot that entered
     ;; the log
     (is (equal '(:mode :danger-full-access) (event-data logged)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Extra writable roots (this port's addition)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; A host states standing working areas besides the session workspace — eikonal
+;;; keeps `~/.quicklisp/local-projects' there, so a session opened in any directory
+;;; can still build the editor it is talking to.  A deployment that states none
+;;; must resolve to exactly the plist it always did.
+
+(test a-stated-extra-write-root-travels-with-the-resolved-policy-and-its-text
+  (let* ((ctx (prompt-mounted (list :mode :workspace-write
+                                    :workspace-root "/ws"
+                                    :extra-roots '("/extra/one" "/extra/two"))))
+         (policy (policy-of ctx))
+         (active (new-session "sess-extra" "/ws")))
+    (is (equal '("/extra/one" "/extra/two") (sandbox-policy-extra-roots policy)))
+    (let ((resolved (sandbox-policy-resolve policy (list :session active))))
+      (is (eq :workspace-write (getf resolved :mode)))
+      (is (equal '("/extra/one" "/extra/two") (getf resolved :extra-roots))))
+    ;; The rendered policy names them: the model reads this text to know where it
+    ;; may write, and a root the fence allows but the text omits reads as a denial.
+    (let ((text (policy-context ctx active)))
+      (is (search "/extra/one" text))
+      (is (search "/extra/two" text))
+      (is (search "/ws" text)))))
+
+(test a-deployment-with-no-extra-roots-resolves-to-the-original-shape
+  (let* ((ctx (mounted (list :mode :workspace-write :workspace-root "/ws")))
+         (policy (policy-of ctx))
+         (resolved (sandbox-policy-resolve policy)))
+    (is (null (sandbox-policy-extra-roots policy)))
+    (is (not (member :extra-roots resolved)))
+    (is (equal '(:mode :workspace-write :workspace-root "/ws") resolved))))

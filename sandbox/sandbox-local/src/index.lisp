@@ -375,7 +375,11 @@ runner probe (seconds long on a cold machine)."
   ;; keeps the caller's plist intact.
   (let ((policy (copy-list policy)))
     (setf (getf policy :workspace-root)
-          (canonical-path (getf policy :workspace-root)))
+          (canonical-path (getf policy :workspace-root))
+          ;; 额外可写根和 workspace root 同样处理：bwrap 的 bind 两侧都按内核
+          ;; 解析后的真实路径给，符号链接拼写会 bind 到空目录。
+          (getf policy :extra-roots)
+          (mapcar #'canonical-path (getf policy :extra-roots)))
     (let ((runner-command (local-sandbox-provider-runner-command provider)))
       (if runner-command
           (list :argv (%concat-argv runner-command

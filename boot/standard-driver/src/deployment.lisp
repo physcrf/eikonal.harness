@@ -39,12 +39,18 @@ validates it.")
 (defstruct (driver-config
              (:constructor make-driver-config
                  (&key workspace home (permission-mode :workspace-write)
-                       provider model api-key-env base-url persona-prefix)))
+                       provider model api-key-env base-url persona-prefix
+                       extra-roots)))
   "One resolved driver configuration, read by the tree as an object.
 
 The plist remains the composition boundary (`RESOLVE-CONFIG' answers it); this
 view is what the rows read so a typo in a key fails at the accessor rather than
-silently yielding NIL."
+silently yielding NIL.
+
+EXTRA-ROOTS is an addition to the original: absolute directories the sandbox
+policy permits writes under besides the workspace root (see
+EIKONAL.HARNESS.SANDBOX.SANDBOX-POLICY).  `eikonal' passes its checkout directory
+so a session opened anywhere can still build the editor it is talking to."
   (workspace "")
   (home "")
   (permission-mode :workspace-write)
@@ -52,7 +58,8 @@ silently yielding NIL."
   (model "deepseek-flash")
   (api-key-env "DEEPSEEK_API_KEY")
   (base-url nil)
-  (persona-prefix nil))
+  (persona-prefix nil)
+  (extra-roots '()))
 
 (defun driver-config-from-plist (plist)
   "Read the wire PLIST into a DRIVER-CONFIG."
@@ -64,7 +71,8 @@ silently yielding NIL."
    :model (getf plist :model)
    :api-key-env (getf plist :api-key-env)
    :base-url (getf plist :base-url)
-   :persona-prefix (getf plist :persona-prefix)))
+   :persona-prefix (getf plist :persona-prefix)
+   :extra-roots (getf plist :extra-roots)))
 
 (defun ensure-driver-config (config)
   "CONFIG as a DRIVER-CONFIG, reading a wire plist when one is handed in."
@@ -102,6 +110,7 @@ there replaces the standard preset's persona text."
   (let* ((config (list :workspace (or (getf options :workspace) (%cwd-string))
                        :home (or (getf options :home) (resolve-dsh-home))
                        :permission-mode (%permission-mode options)
+                       :extra-roots (getf options :extra-roots)
                        :provider (or (getf options :provider) "deepseek-official")
                        :model (or (getf options :model) "deepseek-flash")
                        :api-key-env (or (getf options :api-key-env) "DEEPSEEK_API_KEY")
@@ -130,7 +139,11 @@ there replaces the standard preset's persona text."
           (error "standard-driver: :base-url must be a string when it is stated")))
       (when (driver-config-persona-prefix view)
         (unless (stringp (driver-config-persona-prefix view))
-          (error "standard-driver: :persona-prefix must be a string when it is stated"))))
+          (error "standard-driver: :persona-prefix must be a string when it is stated")))
+      (dolist (root (driver-config-extra-roots view))
+        (unless (and (stringp root) (plusp (length root)) (char= #\/ (char root 0)))
+          (error "standard-driver: :extra-roots members must be absolute paths; got ~s"
+                 root))))
     config))
 
 ;;; ---------------------------------------------------------------------------

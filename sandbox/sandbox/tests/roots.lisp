@@ -54,3 +54,19 @@
       ;; coincide).
       (is (= (length writable)
              (length (remove-duplicates writable :test #'equal)))))))
+
+(test workspace-write-also-grants-the-deployments-extra-roots
+  ;; A host states standing working areas besides the session workspace; the
+  ;; allow-list is the one place both the fs fence and the profiles read the
+  ;; mode's meaning, so the extra roots must appear here and nowhere else.
+  (let* ((workspace (make-scratch-dir-name))
+         (extra (make-scratch-dir-name))
+         (writable (writable-roots (list :mode :workspace-write
+                                         :workspace-root workspace
+                                         :extra-roots (list extra)))))
+    (is (find (canonical-path workspace) writable :test #'equal))
+    (is (find (canonical-path extra) writable :test #'equal))
+    ;; read-only still grants nothing, extras or not.
+    (is (zerop (length (writable-roots (list :mode :read-only
+                                             :workspace-root workspace
+                                             :extra-roots (list extra))))))))

@@ -184,7 +184,13 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; cannot run bwrap still fails closed rather than running unconfined.  See
      ;; log.md §4.8.
      (row "sandbox" "local-sandbox-provider")
-     (row "sandbox-policy" "sandbox-policy" (list :mode mode :workspace-root workspace))
+     ;; EXTRA-ROOTS 是这一行在原始版本之外的成员：`workspace-write' 时除工作区
+     ;; root 之外还允许写的绝对目录（eikonal 把 local-projects 放进来）。没有就
+     ;; 整格不写 —— 成员缺失与空数组是两件事，和 :WORKSPACE-ROOT 的理由一样。
+     (row "sandbox-policy" "sandbox-policy"
+          (append (list :mode mode :workspace-root workspace)
+                  (when (driver-config-extra-roots view)
+                    (list :extra-roots (driver-config-extra-roots view)))))
      ;; Upstream carries `timeoutMs: 60000' here (bundle/base/cordis.patch.yml);
      ;; without it the executor's own 120000 default applied, which is twice the
      ;; command budget the standard profile states.  log.md §4.7 lists this row

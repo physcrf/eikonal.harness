@@ -39,5 +39,9 @@ resolved it with CANONICAL-PATH, and bwrap resolves the bind's two sides."
     (when (eq (getf policy :mode) :workspace-write)
       (let ((root (getf policy :workspace-root)))
         (setf args (append args (list "--tmpfs" "/tmp"
-                                      "--bind" root root)))))
+                                      "--bind" root root)))
+        ;; 部署额外批准的常驻工作区（eikonal 的 `~/.quicklisp/local-projects'）：
+        ;; 和 fs 侧 WRITABLE-ROOTS 同一份策略，不然「写工具能写、bash 不能写」。
+        (dolist (extra (getf policy :extra-roots))
+          (setf args (append args (list "--bind" extra extra))))))
     args))

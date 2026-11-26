@@ -99,8 +99,13 @@ caller falls back to the deployment policy."
 ;;; ---------------------------------------------------------------------------
 
 (defun confined-policy (policy mode)
-  "POLICY with MODE stamped, carrying its root and session id through."
+  "POLICY with MODE stamped, carrying its root, extra roots, and session id through.
+
+A member the resolved policy does not carry stays absent here too, so a deployment
+with no extra writable roots produces exactly the plist it always did."
   (append (list :mode mode :workspace-root (getf policy :workspace-root))
+          (when (member :extra-roots policy)
+            (list :extra-roots (getf policy :extra-roots)))
           (when (member :session-id policy)
             (list :session-id (getf policy :session-id)))))
 

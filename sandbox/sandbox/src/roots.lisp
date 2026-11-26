@@ -74,15 +74,18 @@ inventing a fallback would grant a path the caller never named."
 canonical, deduplicated allow-list.
 
 POLICY is a resolved policy plist (see SANDBOX-CONFINE).  :READ-ONLY allows nothing.
-:WORKSPACE-WRITE allows the policy's workspace root, the host `/tmp', and the
-per-user platform temp dir — the real temp area for mkstemp-family tools, which the
-mode promises and omitting it would deny.
+:WORKSPACE-WRITE allows the policy's workspace root, the deployment's extra roots
+(the host's standing working areas, e.g. `~/.quicklisp/local-projects' for eikonal),
+the host `/tmp', and the per-user platform temp dir — the real temp area for
+mkstemp-family tools, which the mode promises and omitting it would deny.
 
 Answers a vector of canonical root strings, empty exactly under :READ-ONLY."
   (if (eq (getf policy :mode) :workspace-write)
       (coerce (remove-duplicates
                (mapcar #'canonical-path
-                       (list (getf policy :workspace-root) "/tmp" (%tmpdir)))
+                       (append (list (getf policy :workspace-root))
+                               (getf policy :extra-roots)
+                               (list "/tmp" (%tmpdir))))
                :test #'equal)
               'vector)
       #()))

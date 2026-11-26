@@ -50,6 +50,7 @@
    #:sandbox-policy
    #:sandbox-policy-default-mode
    #:sandbox-policy-workspace-root
+   #:sandbox-policy-extra-roots
    #:sandbox-policy-resolve
    #:sandbox-policy-override-of
 

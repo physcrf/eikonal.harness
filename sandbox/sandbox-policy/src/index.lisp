@@ -126,7 +126,10 @@ with the nullable tail the original appends.")
 (defparameter +config-schema+
   (schemastery:schema-object
    (list :mode (schemastery:schema-default +mode-schema+ :read-only)
-         :workspace-root (schemastery:schema-string)))
+         :workspace-root (schemastery:schema-string)
+         :extra-roots (schemastery:schema-default
+                       (schemastery:schema-array (schemastery:schema-string))
+                       #())))
   "The plugin's configuration shape: the deployment's sandbox default.
 
 `:MODE' defaults to `:READ-ONLY' — the fail-safe default, so a deployment that
@@ -136,12 +139,29 @@ constructor so the stored root is always absolute regardless of how it was
 supplied, and a member with no default is dropped when its key is absent, which is
 how the port tells an omitted root from an empty one.
 
+`:EXTRA-ROOTS' is an addition to the original: additional absolute directories
+that `workspace-write' also permits writes under, on top of the workspace root
+itself (and the platform temp areas WRITABLE-ROOTS already grants).  A host uses
+it for a checkout or asset directory that is a working area whichever directory a
+session was opened in — `eikonal' keeps `~/.quicklisp/local-projects' there.  It
+defaults to empty, so a deployment that never states it behaves exactly as before.
+
 The runner choice is NOT here (it is the `sandbox' provider's config), nor is any
 per-family knob: this is the one shared policy home.")
 
 (defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the service's CONFIG slot."
-  (schemastery:schema-validate +config-schema+ config))
+  "Validate CONFIG against the plugin's schema, for the service's CONFIG slot.
+
+`:EXTRA-ROOTS' is accepted as a list as well as a vector: a host builds its
+configuration as a plist, so a list is the natural spelling there, while the
+schema's array type is what the file-backed settings loader states.  The list is
+coerced before validation, so both spellings mean the same deployment."
+  (let ((config (copy-list config)))
+    (let ((extra (getf config :extra-roots)))
+      (when (and (consp extra)
+                 (every #'stringp extra))
+        (setf (getf config :extra-roots) (coerce extra 'vector))))
+    (schemastery:schema-validate +config-schema+ config)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Paths and the rendered policy
@@ -164,13 +184,22 @@ resolve filesystem identity on their host."
 (defun render-policy-context (policy)
   "Render POLICY without claiming which capabilities are mounted.
 
-POLICY is a resolved plist as SANDBOX-POLICY-RESOLVE answers it."
-  (let ((mode (getf policy :mode)))
+POLICY is a resolved plist as SANDBOX-POLICY-RESOLVE answers it.  Extra writable
+roots, when the deployment states any, are named after the workspace root: the
+model reads this text to know where it may write, so a root the fence allows but
+the text omits would read as a denial waiting to happen."
+  (let ((mode (getf policy :mode))
+        (extra (getf policy :extra-roots)))
     (cond ((eq mode :read-only) +read-only-policy-text+)
           ((eq mode :workspace-write)
            (concatenate 'string
                         +workspace-write-policy-prefix+
                         (json-stringify (getf policy :workspace-root))
+                        (if extra
+                            ;; 后面的 +…-SUFFIX+ 自带句点收尾，这里不要再加一个。
+                            (format nil " and also under: ~{~a~^, ~}"
+                                    (mapcar #'json-stringify extra))
+                            "")
                         +workspace-write-policy-suffix+))
           ((eq mode :danger-full-access) +danger-full-access-policy-text+)
           (t (error 'unreachable-mode-error :mode mode)))))
@@ -202,6 +231,9 @@ which is what the original's `?? \'\'' does."
 (cordis:defservice sandbox-policy (cordis:service)
     ((default-mode :initform :read-only :accessor sandbox-policy-default-mode)
      (workspace-root :initform nil :accessor sandbox-policy-workspace-root)
+     ;; 主机额外批准的可写根（`~/.quicklisp/local-projects' 这类常驻工作区）；
+     ;; 只有 :WORKSPACE-WRITE 才用得上，见 WRITABLE-ROOTS。
+     (extra-roots :initform nil :accessor sandbox-policy-extra-roots)
      ;; 0.2.1-rc.3: retain the registration's reader instead of asking the registry.
      (projection-handle :initform nil :accessor %projection-handle))
   :inject (list +session-projections-service-name+)
@@ -228,7 +260,10 @@ leaves no half-mounted service behind: construction signals and the fiber fails.
          (ctx (cordis:service-ctx policy)))
     (setf (sandbox-policy-default-mode policy) (getf config :mode)
           (sandbox-policy-workspace-root policy)
-          (%resolve-workspace-root (or (getf config :workspace-root) (%cwd))))
+          (%resolve-workspace-root (or (getf config :workspace-root) (%cwd)))
+          (sandbox-policy-extra-roots policy)
+          (map 'list #'%resolve-workspace-root
+               (or (getf config :extra-roots) '())))
     (setf (%projection-handle policy)
           (session-projection-registry-register
            (cordis:context-get ctx +session-projections-service-name+)
@@ -265,18 +300,22 @@ default; the configured root is the fallback for agentless calls and sessions
 without a cwd.
 
 Answers the fully resolved per-call plist: `:MODE' and `:WORKSPACE-ROOT', plus
-`:SESSION-ID' when a session was named — the original spreads that key in
-conditionally, so an agentless answer has no such member rather than a null one."
+`:EXTRA-ROOTS' when the deployment stated any (an addition to the original; it is
+absent otherwise, exactly as `:SESSION-ID' is), plus `:SESSION-ID' when a session
+was named — the original spreads that key in conditionally, so an agentless answer
+has no such member rather than a null one."
   (let* ((session (getf request :session))
          (mode (or (getf request :mode)
                    (and session (sandbox-policy-override-of policy session))
-                   (sandbox-policy-default-mode policy))))
+                   (sandbox-policy-default-mode policy)))
+         (extra (sandbox-policy-extra-roots policy)))
     (list* :mode mode
            :workspace-root
            (%resolve-workspace-root
             (or (and session (session-header-cwd (session-header session)))
                 (sandbox-policy-workspace-root policy)))
-           (when session (list :session-id (session-id session))))))
+           (append (when extra (list :extra-roots (copy-list extra)))
+                   (when session (list :session-id (session-id session)))))))
 
 (defun sandbox-policy-override-of (policy session)
   "Read SESSION's override without applying the deployment default.

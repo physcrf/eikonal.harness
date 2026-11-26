@@ -50,3 +50,14 @@
 
 (test the-host-platform-is-one-of-the-known-names
   (is (member (platform) '(:linux :darwin :win32 :unknown))))
+
+(test workspace-write-binds-extra-write-roots-read-write-after-the-workspace
+  (let ((args (bwrap-profile-args (list :mode :workspace-write
+                                        :workspace-root "/ws"
+                                        :extra-roots '("/extra/one" "/extra/two")))))
+    (is (equal (list "--bind" "/extra/one" "/extra/one"
+                     "--bind" "/extra/two" "/extra/two")
+               (last args 6)))
+    ;; the workspace bind still comes first, so a grant list stays readable.
+    (is (equal (list "--tmpfs" "/tmp" "--bind" "/ws" "/ws")
+               (subseq args (- (length args) 11) (- (length args) 6))))))

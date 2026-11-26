@@ -234,6 +234,12 @@ string    字符串                        number  整数或有限浮点
   Lisp 数据。
 - **平台与语义差异**：JSON/整值浮点、目录排序（码点序）、摘要用 MD5、`fs-local` 的
   秒级版本令牌、同步而非事件循环的回合——细节见 §4.4、§4.5 与各文件头。
+- **`sandbox-policy` 的 `:EXTRA-ROOTS` 是本地扩展**：`workspace-write` 除工作区 root
+  之外还允许写这些绝对目录；`boot/standard-driver` 把驱动配置的 `:extra-roots` 传给
+  `sandbox-policy` 行，fs 围栏并进 `WRITABLE-ROOTS`，bwrap 逐个 `--bind`（先
+  workspace，再 extra）。eikonal 用它把 `~/.quicklisp/local-projects` 与 fasl 缓存
+  变成常驻工作区（见 eikonal 的 CHANGELOG 2026-11-26）；不配它的部署解析结果与上游
+  逐字相同。
 - **已补齐、不再列缺口**：`mcp-client`、`session-persistence-jsonl`、`token-meter`、
   `lsp`/`ssh`/`acp`/`workflow`/`session-query`/`storage-sqlite` 都已落地；旧表把它们
   记成“未移植”，以本仓系统目录为准。
