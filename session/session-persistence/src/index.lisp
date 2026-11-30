@@ -101,12 +101,6 @@ still unbound there.  An explicit :NAME is left alone."
   (unless name
     (setf (cordis:service-name persistence) +session-persistence-service-name+)))
 
-(defun %unimplemented (persistence operation)
-  "Report that PERSISTENCE implements nothing for OPERATION."
-  (error 'unimplemented-operation-error
-         :object-class (class-name (class-of persistence))
-         :operation operation))
-
 ;;; ---------------------------------------------------------------------------
 ;;; The operations
 ;;; ---------------------------------------------------------------------------

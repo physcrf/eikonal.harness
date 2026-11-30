@@ -290,7 +290,9 @@ OPTIONS is a plist of:
                for top-level calls
   [:defer-loading T]           requests deferred loading of the definition's
                                schema; see EIKONAL.HARNESS.LLM.LLM's deferLoading contract
-  [:timeout-ms N]              a positive cooperative timeout budget
+  [:timeout-ms N]              a positive budget declared for wire parity; the
+                               runtime validates it but does not interrupt a
+                               running body, and no current tool reads it
   :execute     the body, called with arguments and the run context
   [:project-content FN]        the execution-prepared content transform, called once
                                for a normalized outcome entering post-execute, before

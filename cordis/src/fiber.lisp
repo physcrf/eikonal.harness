@@ -461,21 +461,26 @@ PLUGIN-APPLY, and a function plugin is called with (ctx config)."
                (fiber-config fiber)))))
 
 (defun fiber-reload (fiber)
-  "Bring FIBER into the active state."
+  "Bring FIBER into the active state.
+
+The original re-checks the epoch between the config resolution and the runtime
+call because those are `await' points.  Here the whole body runs without an
+interruption point that could invalidate the epoch, so the check this port used
+to carry was always true; the epoch is still re-read by FIBER-DRIVE around the
+transition."
   (fiber-update-state fiber (lambda () :loading))
-  (let ((old-epoch (fiber-epoch fiber)))
-    (setf (fiber-store fiber) (alexandria:copy-hash-table (fiber-impl-store fiber)))
-    (handler-case
-        (when (equal (fiber-epoch fiber) old-epoch)
-          (setf (fiber-config fiber)
-                (fiber-resolve-config fiber (fiber-raw-config fiber)))
-          (fiber-execute-runtime fiber)
-          (setf (fiber-error fiber) nil))
-      (error (condition)
-        (context-log-error (fiber-ctx fiber) condition)
-        (setf (fiber-error fiber) condition)
-        (setf (fiber-epoch fiber) :inactive)))
-    (fiber-update-state fiber (constantly nil)))
+  (setf (fiber-store fiber) (alexandria:copy-hash-table (fiber-impl-store fiber)))
+  (handler-case
+      (progn
+        (setf (fiber-config fiber)
+              (fiber-resolve-config fiber (fiber-raw-config fiber)))
+        (fiber-execute-runtime fiber)
+        (setf (fiber-error fiber) nil))
+    (error (condition)
+      (context-log-error (fiber-ctx fiber) condition)
+      (setf (fiber-error fiber) condition)
+      (setf (fiber-epoch fiber) :inactive)))
+  (fiber-update-state fiber (constantly nil))
   (fiber-store fiber))
 
 (defun fiber-unload (fiber)
