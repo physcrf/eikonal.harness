@@ -27,6 +27,7 @@
                 #:create-tool-result-message
                 #:create-user-message
                 #:error-chain
+                #:harness.error
                 #:harness.error.code
                 #:llm-error
                 #:llm-error-failure

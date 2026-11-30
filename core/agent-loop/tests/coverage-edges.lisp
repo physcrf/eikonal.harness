@@ -562,3 +562,25 @@ case here drives exactly one."
         (is (= 1 (count :step/end (event-types session))))
         (is (eq :error
                 (getf (car (last (turn-end-reasons session))) :kind)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The turn/end error projection
+;;; ---------------------------------------------------------------------------
+
+(test turn-end-keeps-a-harness-errors-code
+  "A HARNESS.ERROR that is neither an LLM failure nor an activation refusal still
+carries its stable code into turn/end; flattening it to UNKNOWN erased the one
+fact a durable reader routes on."
+  (let ((projection
+          (eikonal.harness.core.agent-loop::%turn-error
+           (make-condition 'eikonal.harness.llm.llm:harness.error
+                           :code "FS_EIO" :message "disk went away"))))
+    (is (equal "FS_EIO" (getf projection :code)))
+    (is (search "disk went away" (getf projection :message))))
+  (let ((projection
+          (eikonal.harness.core.agent-loop::%turn-error
+           (make-condition 'simple-error
+                           :format-control "plain failure"
+                           :format-arguments '()))))
+    (is (equal "UNKNOWN" (getf projection :code)))
+    (is (search "plain failure" (getf projection :message)))))

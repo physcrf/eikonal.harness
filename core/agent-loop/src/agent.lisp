@@ -81,6 +81,23 @@ tag as a keyword, so a cancellation may arrive either as the keyword itself or a
 the `(:KIND …)' record.  Reading both here is what keeps the disposal test total."
   (if (consp cause) (getf cause :kind) cause))
 
+(defun %turn-error (condition)
+  "Project CONDITION into the `:error' member of `turn/end'.
+
+An LLM-ERROR answers its own failure record, which carries provider facts the
+generic shape cannot.  Every other HARNESS.ERROR keeps its stable code: the
+durable turn/end row is what a later reader routes on, and flattening a
+dispatch timeout, an activation refusal, or an FS failure to UNKNOWN would
+erase the only programmatic fact there.  A foreign condition has no code, so it
+renders through ERROR-CHAIN under UNKNOWN."
+  (cond ((typep condition 'llm-error)
+         (llm-error-failure condition))
+        ((typep condition 'harness.error)
+         (list :message (error-chain condition)
+               :code (harness.error.code condition)))
+        (t (list :message (error-chain condition)
+                 :code "UNKNOWN"))))
+
 (defun %throw-if-aborted (signal)
   "Re-signal SIGNAL's abort reason when it has aborted."
   (when (abort-signal-aborted-p signal)
@@ -619,24 +636,11 @@ condition result must not revive a registration the step already approved."
                                             :reason (abort-signal-reason signal)))
                       (error condition))
                     ;; Every failure is structured: an LLM-ERROR keeps its
-                    ;; facts, a tool-admission failure keeps its code, and
-                    ;; anything else flattens to ERROR-CHAIN text under the
-                    ;; UNKNOWN code.
+                    ;; facts, and every other HARNESS.ERROR keeps its code.
                     (progn
                       (setf turn-ends
                             (list :kind :error
-                                  :error (cond ((typep condition 'llm-error)
-                                                (llm-error-failure condition))
-                                               ;; A step whose tool availability
-                                               ;; could not be resolved did not
-                                               ;; fail generically: TOOL_ACTIVATION
-                                               ;; _FAILED tells the reader the
-                                               ;; deployment could not decide.
-                                               ((typep condition 'tool-activation-error)
-                                                (list :message (error-chain condition)
-                                                      :code (harness.error.code condition)))
-                                               (t (list :message (error-chain condition)
-                                                        :code "UNKNOWN")))))
+                                  :error (%turn-error condition)))
                       (%throw-error agent condition)))))
             ;; A thread terminated while the turn was open (an image quit) is
             ;; unwound through here without a condition, so no branch above set
