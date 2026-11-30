@@ -497,12 +497,18 @@ The record must be exactly one newline-terminated JSON object."
 ;;; ---------------------------------------------------------------------------
 
 (defstruct (session-log-scan (:constructor %make-session-log-scan
-                              (meta inherited-event-count events committed-bytes)))
-  "One scanned session log: its header, preserved prefix, and safe append offset."
+                              (meta inherited-event-count events committed-bytes issue)))
+  "One scanned session log: its header, preserved prefix, and safe append offset.
+
+ISSUE is the first COMMITTED-EVENT-ERROR the scan met, or NIL when the prefix ends
+only because the final bytes are torn.  A caller uses it to tell a crash tail
+(no complete record was lost) from corruption in the middle of the log (every
+complete record after the bad line is being discarded)."
   (meta nil :read-only t)
   (inherited-event-count 0 :read-only t)
   (events #() :read-only t)
-  (committed-bytes 0 :read-only t))
+  (committed-bytes 0 :read-only t)
+  (issue nil :read-only t))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The incremental scanner
@@ -570,7 +576,8 @@ offset safe to append at."
      (session-log-scanner-meta scanner)
      (session-log-offset (getf artifact :inherited-event-count))
      (getf artifact :events)
-     (%scanner-committed-bytes scanner))))
+     (%scanner-committed-bytes scanner)
+     (%scanner-issue scanner))))
 
 (defun %scanner-error (scanner message)
   "Retain MESSAGE as the scanner's first/loudest issue, or signal it when strict."

@@ -475,6 +475,27 @@
                 (map 'vector (lambda (event) (getf event :seq)) (read-events-of backend "crash")))))
     (fixture-dispose f)))
 
+(test a-corrupt-committed-row-is-reported-as-corruption-not-a-torn-tail
+  (let* ((f (mount-jsonl)) (root (backend-fixture-root f)) (backend (backend-fixture-backend f))
+         (m (meta-header "corrupt-mid" "/proj")))
+    (write-log backend m (backend-log))
+    (let ((path (raw-path root "/proj" "corrupt-mid")))
+      ;; A complete, unparsable row after the committed prefix: the scan stops
+      ;; there, but the reason is corruption rather than a crash tail.
+      (write-text path (format nil "{not json~%") :append t)
+      (let ((writer (session-persistence-open backend "corrupt-mid" :write)))
+        (let ((reason (eikonal.harness.session.session-persistence-jsonl::%handle-truncate-reason
+                       writer)))
+          (is (not (null reason)))
+          (is (search "unparsable committed event" (princ-to-string reason))))
+        (session-handle-append writer (backend-second-turn 2))
+        (session-handle-close writer))
+      (is (not (search "{not json" (file-text path))))
+      (is (same #(0 1 2 3)
+                (map 'vector (lambda (event) (getf event :seq))
+                     (read-events-of backend "corrupt-mid")))))
+    (fixture-dispose f)))
+
 (test a-stored-open-turn-is-served-as-stored
   (let* ((f (mount-jsonl)) (backend (backend-fixture-backend f))
          (m (meta-header "open-turn" "/h")))

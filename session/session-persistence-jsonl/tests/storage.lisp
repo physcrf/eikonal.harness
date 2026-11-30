@@ -74,8 +74,9 @@
   (setf (mem-materialized-p storage) t)
   (values))
 
-(defmethod jsonl-storage-truncate-torn-tail ((storage memory-storage) header truncate-to)
-  (declare (ignore header truncate-to))
+(defmethod jsonl-storage-truncate-torn-tail ((storage memory-storage) header truncate-to
+                                            &optional reason)
+  (declare (ignore header truncate-to reason))
   (values))
 
 (defmethod jsonl-storage-resolve-current-log ((storage memory-storage) id &key signal)

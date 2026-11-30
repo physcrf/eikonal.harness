@@ -267,9 +267,13 @@
     (let ((result (session-log-scanner-finish scanner)))
       (is (same (vector (turn-start 0)) (session-log-scan-events result)))
       (is (eql (+ (length header) (length (octets event)) 1)
-               (session-log-scan-committed-bytes result))))
+               (session-log-scan-committed-bytes result)))
+      ;; A final record without its newline is torn, not corrupt.
+      (is (null (session-log-scan-issue result))))
     (is (signalled-with "finished"
-                        (lambda () (session-log-scanner-write scanner (octets (string #\Newline))))))))
+                        (lambda ()
+                          (session-log-scanner-write
+                           scanner (octets (string #\Newline))))))))
 
 (test scanner-keeps-scanning-after-a-tolerable-corrupt-suffix-until-a-committed-turn-end
   (let* ((header (json-line (to-header-line (meta-header "scanner-corrupt-suffix"))))
@@ -279,8 +283,12 @@
      (json-seq (list (turn-start 0)
                      "{not json"
                      (list :type :step/start :seq 1 :time 2 :data (list :turn 1 :step 1)))))
-    (is (same (vector (turn-start 0))
-              (session-log-scan-events (session-log-scanner-finish scanner))))
+    (let ((result (session-log-scanner-finish scanner)))
+      (is (same (vector (turn-start 0)) (session-log-scan-events result)))
+      ;; A complete bad row is corruption, not a crash tail: the repair report
+      ;; must be able to say which one stopped the prefix.
+      (is (typep (session-log-scan-issue result)
+                 'eikonal.harness.session.session-persistence-jsonl::committed-event-error)))
     (let ((committed (make-session-log-scanner header)))
       (is (signalled-with
            "seq gap"

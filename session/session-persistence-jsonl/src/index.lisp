@@ -290,6 +290,7 @@ the whole artifact, the same answer at the cost of the bytes."
                                                 :materialized t
                                                 :torn-truncate-to (getf stored :torn-truncate-to)
                                                 :recovered-tail (getf stored :recovered-tail)
+                                                :truncate-reason (getf stored :corruption)
                                                 :inherited-event-count (getf stored :inherited-event-count)
                                                 :primed stored
                                                 :lease lease))))
@@ -447,6 +448,7 @@ the whole artifact, the same answer at the cost of the bytes."
                             :events events
                             :torn-truncate-to nil
                             :recovered-tail #()
+                            :corruption nil
                             :inherited-event-count
                             (session-log-offset (getf artifact :inherited-event-count))
                             :revision (%file-revision (jsonl-prepared-migration-source-identity prepared))
@@ -511,7 +513,10 @@ the whole artifact, the same answer at the cost of the bytes."
                               (when (< committed (length buffer)) committed))
           ;; A torn raw tail is one incomplete JSONL line; it holds
           ;; no complete record to recover.
-          :recovered-tail #())))
+          :recovered-tail #()
+          ;; Non-NIL means the prefix stopped at a corrupt committed row rather
+          ;; than at a torn final byte.  The repair warning says which.
+          :corruption (session-log-scan-issue scan))))
 
 (defun %read-zstd-prefix (buffer)
   "Decode complete Zstandard frames, keeping records from a torn final frame.
@@ -542,7 +547,8 @@ Answers `(:meta :inherited-event-count :events :torn-truncate-to :recovered-tail
                              :inherited-event-count (session-log-scan-inherited-event-count prefix)
                              :events (session-log-scan-events prefix)
                              :torn-truncate-to nil
-                             :recovered-tail #()))
+                             :recovered-tail #()
+                             :corruption nil))
                      ;; A torn final frame's append never resolved, but complete
                      ;; JSONL records already flushed into it are real emitted
                      ;; events: recover them and let the write path truncate and
@@ -556,6 +562,7 @@ Answers `(:meta :inherited-event-count :events :torn-truncate-to :recovered-tail
                                :inherited-event-count (session-log-scan-inherited-event-count prefix)
                                :events (session-log-scan-events prefix)
                                :torn-truncate-to torn-start
+                               :corruption (session-log-scan-issue prefix)
                                :recovered-tail (subseq (session-log-scan-events prefix)
                                                        complete-event-count))))))))
         (zstd-frame-decoder-close decoder)))))
@@ -587,6 +594,7 @@ Answers `(:meta :inherited-event-count :events :torn-truncate-to :recovered-tail
                           :events (getf parsed :events)
                           :torn-truncate-to (getf parsed :torn-truncate-to)
                           :recovered-tail (getf parsed :recovered-tail)
+                          :corruption (getf parsed :corruption)
                           :inherited-event-count (getf parsed :inherited-event-count)
                           :revision revision)))
         (%memoize-stored-log backend expected-id stored)
@@ -636,17 +644,23 @@ Answers `(:meta :inherited-event-count :events :torn-truncate-to :recovered-tail
     (jsonl-backend-tracker-materialized (%backend-tracker backend) id))
   (values))
 
-(defmethod jsonl-storage-truncate-torn-tail ((backend jsonl-session-persistence) header truncate-to)
+(defmethod jsonl-storage-truncate-torn-tail ((backend jsonl-session-persistence) header truncate-to
+                                              &optional reason)
   (let ((id (getf header :id)))
     (remhash id (%cold-log-memo backend))
     ;; Table and order move together: an order entry without its table entry is a
     ;; ghost that spends the cache's budget and evicts a live log early.
     (setf (%cold-log-order backend) (delete id (%cold-log-order backend) :test #'equal))
     (%repair backend header truncate-to)
-    (cordis:logger-warn
-     (cordis:context-logger (cordis:service-ctx backend))
-     "session-persistence-jsonl: session \"~a\" recovered from a torn tail; incomplete tail bytes were discarded"
-     id))
+    (if reason
+        (cordis:logger-warn
+         (cordis:context-logger (cordis:service-ctx backend))
+         "session-persistence-jsonl: session \"~a\" has a corrupt committed event (~a); kept the complete prefix before it and discarded every later byte"
+         id reason)
+        (cordis:logger-warn
+         (cordis:context-logger (cordis:service-ctx backend))
+         "session-persistence-jsonl: session \"~a\" recovered from a torn tail; incomplete tail bytes were discarded"
+         id)))
   (values))
 
 (defmethod jsonl-storage-resolve-current-log ((backend jsonl-session-persistence) id &key signal)

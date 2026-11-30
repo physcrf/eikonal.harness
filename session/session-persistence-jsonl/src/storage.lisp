@@ -76,11 +76,14 @@ barrier rather than on a timer.")
     (declare (ignore header inherited-event-count))
     (%unimplemented storage 'jsonl-storage-persist-header)))
 
-(defgeneric jsonl-storage-truncate-torn-tail (storage header truncate-to)
+(defgeneric jsonl-storage-truncate-torn-tail (storage header truncate-to &optional reason)
   (:documentation
-   "Truncate a torn physical tail before the first new append lands.")
-  (:method ((storage t) header truncate-to)
-    (declare (ignore header truncate-to))
+   "Truncate the unrecovered tail before the first new append lands.
+
+REASON is the COMMITTED-EVENT-ERROR that stopped the scan, or NIL for a torn
+crash tail.  It is for the repair report only.")
+  (:method ((storage t) header truncate-to &optional reason)
+    (declare (ignore header truncate-to reason))
     (%unimplemented storage 'jsonl-storage-truncate-torn-tail)))
 
 (defgeneric jsonl-storage-resolve-current-log (storage id &key signal)
@@ -131,6 +134,11 @@ barrier rather than on a timer.")
    (materialized :initarg :materialized :initform nil :accessor %handle-materialized-p)
    (torn-truncate-to :initarg :torn-truncate-to :initform nil :accessor %handle-torn-truncate-to)
    (recovered-tail :initarg :recovered-tail :initform nil :accessor %handle-recovered-tail)
+   ;; The COMMITTED-EVENT-ERROR the scan stopped at, when the pending truncation
+   ;; is repairing a corrupt row rather than a torn crash tail.  Carried to the
+   ;; repair warning so the operator sees which of the two happened.
+   (truncate-reason :initarg :truncate-reason :initform nil
+                    :accessor %handle-truncate-reason)
    (primed :initarg :primed :initform nil :accessor %handle-primed)
    (lease :initarg :lease :initform nil :accessor %handle-lease)
    (closed :initform nil :accessor %handle-closed-p)
@@ -162,8 +170,8 @@ mutation of that state; see its slot comment."))
 
 (defun make-jsonl-session-handle (storage id header access
                                   &key cursor materialized torn-truncate-to
-                                       recovered-tail inherited-event-count
-                                       primed lease)
+                                       recovered-tail truncate-reason
+                                       inherited-event-count primed lease)
   "One JSONL session handle over STORAGE."
   (make-instance 'jsonl-session-handle
                  :storage storage
@@ -175,6 +183,7 @@ mutation of that state; see its slot comment."))
                  :materialized materialized
                  :torn-truncate-to torn-truncate-to
                  :recovered-tail recovered-tail
+                 :truncate-reason truncate-reason
                  :primed primed
                  :lease lease))
 
@@ -406,8 +415,10 @@ next mutation."
   (when (%handle-torn-truncate-to handle)
     (jsonl-storage-truncate-torn-tail (%handle-storage handle)
                                       (session-handle-header handle)
-                                      (%handle-torn-truncate-to handle))
-    (setf (%handle-torn-truncate-to handle) nil))
+                                      (%handle-torn-truncate-to handle)
+                                      (%handle-truncate-reason handle))
+    (setf (%handle-torn-truncate-to handle) nil
+          (%handle-truncate-reason handle) nil))
   (let ((recovered (%handle-recovered-tail handle)))
     (when recovered
       (when (plusp (length recovered))

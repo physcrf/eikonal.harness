@@ -126,6 +126,7 @@
    #:session-log-scan-inherited-event-count
    #:session-log-scan-events
    #:session-log-scan-committed-bytes
+   #:session-log-scan-issue
    #:scan-log
 
    ;; ---------------------------------------------------------------------
