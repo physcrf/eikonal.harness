@@ -6,7 +6,7 @@
 The sandbox-enforcing implementation of the `fs' service.  It extends the local
 backend so every text-storage mechanic — resolve, stat, read, list, the atomic
 write, and the read-match-write edit — stays the local implementation's, and adds
-only the per-call policy fence on the two mutations: `read-only` denies every
+only the per-call policy fence on the three mutations: `read-only` denies every
 mutation, `workspace-write` contains it to the workspace and the platform temp
 areas, and `danger-full-access` delegates unfenced.  Reads pass through
 untouched.  A denial is the structured FS_SANDBOX_DENIED.

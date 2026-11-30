@@ -4,7 +4,7 @@
 ;;;; extends the local backend so every text-storage mechanic — resolve, stat,
 ;;;; read, list, the atomic write, and the read-match-write edit critical section
 ;;;; — stays the local implementation's, verbatim; this module adds only the
-;;;; per-call POLICY fence on the two mutations.  Reads pass through untouched:
+;;;; per-call POLICY fence on the three mutations.  Reads pass through untouched:
 ;;;; every mode permits reading.
 ;;;;
 ;;;; The fence is a policy check in trusted code over a model-controlled path, not
@@ -147,3 +147,14 @@ target rather than the stale one."
   "Fence the edit by the per-call policy, then delegate to the inherited edit."
   (call-next-method filesystem (checked-target filesystem target sandbox-policy)
                     edit expected signal sandbox-policy))
+
+(defmethod file-system-delete ((filesystem sandboxed-file-system) target
+                               &optional expected signal sandbox-policy)
+  "Fence the delete by the per-call policy, then delegate to the inherited delete.
+
+Deletion is a mutation like the write and the edit: `read-only' refuses it, and
+`workspace-write' allows it only under a writable root.  `APPLY-PATCH' removes
+the file it replaces through this method, so a patch is fenced by the same mode
+its writes are."
+  (call-next-method filesystem (checked-target filesystem target sandbox-policy)
+                    expected signal sandbox-policy))

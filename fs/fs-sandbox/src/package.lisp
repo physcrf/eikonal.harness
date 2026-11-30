@@ -23,6 +23,7 @@
                 #:file-system-resolve
                 #:file-system-write-text
                 #:file-system-edit-text
+                #:file-system-delete
                 #:file-system-sandbox-mode)
   (:import-from #:eikonal.harness.fs.fs-local
                 #:local-file-system)

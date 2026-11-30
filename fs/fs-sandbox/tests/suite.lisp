@@ -36,7 +36,7 @@
 (in-package #:eikonal.harness.fs.fs-sandbox/tests)
 
 (def-suite fs-sandbox-suite
-  :description "The sandbox-enforcing filesystem backend: the per-call policy fence on write and edit, reads passing through, and path containment.")
+  :description "The sandbox-enforcing filesystem backend: the per-call policy fence on write, edit, and delete, reads passing through, and path containment.")
 
 (in-suite fs-sandbox-suite)
 
@@ -224,6 +224,10 @@ injects it."
                                :replace-all replace-all)
                          expected signal policy))
 
+(defun delete-through (fs path &optional expected signal policy)
+  "Delete PATH through FS, with the optional guard, signal, and policy."
+  (file-system-delete fs (target fs path) expected signal policy))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The capability fact
 ;;; ---------------------------------------------------------------------------
@@ -257,6 +261,18 @@ injects it."
     (is (equal +fs-sandbox-denied-code+
                (fs-code-of (lambda () (edit-through fs path "original" "changed")))))
     (is (string= "original" (read-file path)))))
+
+(test read-only-denies-a-delete-leaving-the-file
+  "Deletion is a mutation: a read-only backend must not remove a file."
+  (let* ((base (make-scratch-base))
+         (workspace (join-path base "ws"))
+         (ctx (mounted :read-only workspace))
+         (fs (fs-of ctx))
+         (path (join-path workspace "keep.txt")))
+    (write-file path "keep")
+    (is (equal +fs-sandbox-denied-code+
+               (fs-code-of (lambda () (delete-through fs path)))))
+    (is (string= "keep" (read-file path)))))
 
 (test read-only-allows-reads
   "Every mode permits reading."
@@ -299,6 +315,17 @@ that limit: it must land and report an update."
       (is (eq :update (fs-write-outcome-operation outcome)))
       (is (string= "second" (read-file path))))))
 
+(test a-delete-under-the-workspace-lands
+  "A workspace-write backend may remove a file it could have written."
+  (let* ((base (make-scratch-base))
+         (workspace (join-path base "ws"))
+         (ctx (mounted :workspace-write workspace))
+         (fs (fs-of ctx))
+         (path (join-path workspace "gone.txt")))
+    (write-file path "gone")
+    (delete-through fs path)
+    (is (not (exists-p path)))))
+
 (test a-write-to-the-platform-temp-area-lands
   "Parity with the bash runner grant: the mode promises the temp area."
   (let* ((base (make-scratch-base))
@@ -323,6 +350,19 @@ that limit: it must land and report an update."
     (is (equal +fs-sandbox-denied-code+
                (fs-code-of (lambda () (write-through fs path "x")))))
     (is (not (exists-p path)))))
+
+(test a-delete-outside-the-workspace-is-denied
+  "A file on the other side of the fence must survive a delete attempt."
+  (let* ((base (make-scratch-base))
+         (workspace (join-path base "ws"))
+         (outside (join-path base "out"))
+         (ctx (mounted :workspace-write workspace))
+         (fs (fs-of ctx))
+         (path (join-path outside "survivor.txt")))
+    (write-file path "keep")
+    (is (equal +fs-sandbox-denied-code+
+               (fs-code-of (lambda () (delete-through fs path)))))
+    (is (string= "keep" (read-file path)))))
 
 (test a-parent-traversal-out-of-the-workspace-is-denied
   (let* ((base (make-scratch-base))
