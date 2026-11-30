@@ -542,13 +542,31 @@
                    (eikonal.harness.util.json:json-stringify
                     (field (aref (field (aref (field request "messages") 0) "content") 0)
                            "input")))))
-    ;; An unanswered call is refused.
-    (let ((history (vector (message :assistant call))))
-      (is (string= "INVALID_REQUEST"
-                   (condition-code (lambda () (messages-serialize
-                                               (messages-options :messages history) connection history
-                                               (make-hash-table :test 'equal)
-                                               (lambda (ref) (declare (ignore ref)) nil)))))))
+    ;; An unanswered call is closed with an error result.  An interrupted run can
+    ;; leave one in the middle of the history, where refusing the request would
+    ;; make every later turn fail; the provider still needs the pairing.
+    (let* ((history (vector (message :assistant call)
+                            (message :user #((:type :text :text "next")))))
+           (request (messages-serialize (messages-options :messages history) connection history
+                                        (make-hash-table :test 'equal)
+                                        (lambda (ref) (declare (ignore ref)) nil)))
+           (blocks (field (aref (field request "messages") 1) "content")))
+      (is (= 2 (length blocks)))
+      (is (string= "tool_result" (field (aref blocks 0) "type")))
+      (is (string= "c1" (field (aref blocks 0) "tool_use_id")))
+      (is (eq t (field (aref blocks 0) "is_error")))
+      (is (string= "next" (field (aref blocks 1) "text"))))
+    ;; A history that ends on the call grows a user turn to answer it.
+    (let* ((history (vector (message :assistant call)))
+           (request (messages-serialize (messages-options :messages history) connection history
+                                        (make-hash-table :test 'equal)
+                                        (lambda (ref) (declare (ignore ref)) nil)))
+           (messages (field request "messages"))
+           (blocks (field (aref messages (1- (length messages))) "content")))
+      (is (= 2 (length messages)))
+      (is (string= "user" (field (aref messages 1) "role")))
+      (is (string= "tool_result" (field (aref blocks 0) "type")))
+      (is (string= "c1" (field (aref blocks 0) "tool_use_id"))))
     ;; A result with no call is refused too.
     (let ((history (vector (message :user result))))
       (is (string= "INVALID_REQUEST"

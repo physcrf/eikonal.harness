@@ -584,6 +584,20 @@ condition result must not revive a registration the step already approved."
                              (when (or (null turn-ends)
                                        (not (eq (getf turn-ends :kind) :max-tokens)))
                                (setf turn-ends step-end)))
+                        ;; Whatever ended the step — an abort, an internal
+                        ;; failure, or the thread termination an image quit
+                        ;; performs — the boundary must not leave an assistant
+                        ;; tool call unanswered.  The batch settles its own calls
+                        ;; on the abort path, but a termination unwinds past that
+                        ;; settlement and still runs this cleanup; without the
+                        ;; closers the closed turn is rejected by every provider
+                        ;; on the next request (2026-11-30: image quit during a
+                        ;; tool body left the whole chat session unusable).
+                        (handler-case
+                            (close-unanswered-tool-calls session
+                                                         (turn-number turn)
+                                                         (step-number step))
+                          (error () nil))
                         (session-append session :step/end
                                         (list :turn (turn-number turn)
                                               :step (step-number step)))))
@@ -624,6 +638,14 @@ condition result must not revive a registration the step already approved."
                                                (t (list :message (error-chain condition)
                                                         :code "UNKNOWN")))))
                       (%throw-error agent condition)))))
+            ;; A thread terminated while the turn was open (an image quit) is
+            ;; unwound through here without a condition, so no branch above set
+            ;; a reason.  A turn closed as if it completed would hide the
+            ;; interruption from the host, so state that it was interrupted.
+            (unless turn-ends
+              ;; `:interrupted' is the reason a crash tail's synthetic
+              ;; `turn/end' carries; it is the shape later reads accept.
+              (setf turn-ends (list :kind :interrupted)))
             (setf (turn-reason turn) turn-ends)
             (handler-case (session-append session :turn/end
                                           (list :turn (turn-number turn)

@@ -169,12 +169,38 @@ reference, so the model reads a description of what follows."
             do (unless first (format out "~c~c" #\Newline #\Newline))
                (write-string part out)))))
 
-(defun %check-tool-pairing (messages)
-  "Refuse a conversation whose tool calls and results do not pair up.
+(defparameter +interrupted-tool-result-text+
+  (concatenate
+   'string
+   "The tool call was interrupted before its result was recorded. Its outcome is"
+   " unknown. Decide whether to retry from the tool semantics: retry only if the"
+   " operation is read-only or idempotent; if it may have side effects, first"
+   " verify external state or ask the user. Do not retry blindly.")
+  "What the model is told about a call nothing recorded an outcome for.")
 
-Every call must be answered by the turn that follows it and no result may appear
-without one, which is what the provider requires.  A user turn's results are moved
-ahead of its other blocks, which is the order the protocol reads them in."
+(defun %synthetic-tool-result (call-id)
+  "The wire tool_result that closes an unanswered CALL-ID."
+  (list "type" "tool_result"
+        "tool_use_id" call-id
+        "content" (vector (list "type" "text" "text" +interrupted-tool-result-text+))
+        "is_error" t))
+
+(defun %check-tool-pairing (messages)
+  "Pair every assistant tool call with a result, closing the ones nothing answered.
+
+The provider requires each call to be answered by the user turn that follows it
+and refuses a result without a call outright.  A run that died while a tool body
+was executing can leave a call unanswered — the durable log keeps the assistant
+message and the `tool/call' row, and the turn can even be closed by the image's
+termination unwind — and that gap sits in the middle of the history, where it
+cannot be appended away.  Refusing the whole request would make every later turn
+fail, so the missing answers are synthesized here as error results; the text
+says the outcome is unknown, which is what keeps the model from blindly
+repeating a side-effecting call.
+
+A user turn's real results are moved ahead of its other blocks, which is the
+order the protocol reads them in.  Answers the message list, extended by a final
+user turn when the history itself ends with an unanswered call."
   (let ((pending '()))
     (dolist (message messages)
       (let ((content (%wire-field message "content")))
@@ -199,17 +225,22 @@ ahead of its other blocks, which is the order the protocol reads them in."
                                "DeepSeek Messages tool result has no matching call"
                                "INVALID_REQUEST")))
                      (setf pending (remove id pending :test #'equal :count 1))))
-                 (when pending
-                   (error (eikonal.harness.llm.llm:make-llm-error
-                           "DeepSeek Messages tool calls need immediate results"
-                           "INVALID_REQUEST")))
-                 (let ((kept (remove-if (lambda (block)
-                                          (equal (%wire-field block "type") "tool_result"))
-                                        content)))
-                   (setf message (%set-wire-field message "content" (append results kept)))))))))
-    (when pending
-      (error (eikonal.harness.llm.llm:make-llm-error
-              "DeepSeek Messages history ends with unresolved tools" "INVALID_REQUEST")))))
+                 ;; The calls this turn did not answer were interrupted; close
+                 ;; them in declaration order, ahead of the turn's other blocks.
+                 (let ((synthetic (loop for id in pending
+                                        collect (%synthetic-tool-result id))))
+                   (setf pending '())
+                   (let ((kept (remove-if (lambda (block)
+                                            (equal (%wire-field block "type") "tool_result"))
+                                          content)))
+                     (setf message (%set-wire-field message "content"
+                                                    (append results synthetic kept))))))))))
+    (if (null pending)
+        messages
+        (append messages
+                (list (list "role" "user"
+                            "content" (loop for id in pending
+                                            collect (%synthetic-tool-result id))))))))
 
 (defun messages-serialize (options connection history images access
                            &optional on-replay-degrade file-ids)
@@ -285,8 +316,7 @@ instead of inline bytes, and every retained image must have one."
                                                          content)))
                            (add (list "role" role "content" content)))))))
       (flush-system-updates))
-    (let ((messages head))
-      (%check-tool-pairing messages)
+    (let ((messages (%check-tool-pairing head)))
       (dolist (message messages)
         (setf message (%set-wire-field message "content"
                                        (coerce (%wire-field message "content") 'vector))))

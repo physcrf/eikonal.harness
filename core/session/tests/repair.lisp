@@ -171,3 +171,55 @@ block; there is no wrapping `tool-result' block to descend into."
                   (vector (list :type :turn/start :seq 7 :time 4242 :data (list :turn 1))))))
     (is (eql 8 (event-seq (first closers))))
     (is (eql 4242 (event-time (first closers))))))
+
+(test close-unanswered-tool-calls-appends-an-error-result
+  ;; The step cleanup runs even when the image terminates the running thread, so
+  ;; it — not the tool batch — is what guarantees the boundary is answerable.
+  (let* ((session (session-create "unanswered-step"))
+         (call-id "call-1"))
+    (session-append session :turn/start (list :turn 1))
+    (session-append session :step/start (list :turn 1 :step 1))
+    (session-append session :assistant/message
+                    (list :turn 1 :step 1 :stream (vector)
+                          :message (encode-message
+                                    (create-assistant-message
+                                     (vector (list :type :tool-call :id call-id
+                                                   :name "bash" :arguments "{}"))
+                                     "mock" "mock")))
+                    :surface-op :append)
+    (session-append session :tool/call
+                    (list :turn 1 :step 1 :call-id call-id
+                          :name "bash" :arguments "{}"))
+    (is (eql 1 (close-unanswered-tool-calls session 1 1)))
+    (let* ((events (session-events session 0 nil :decode t))
+           (last (aref events (1- (length events))))
+           (message (event-message last)))
+      (is (eq :tool/result (event-type last)))
+      (is (equal call-id (message-tool-call-id message)))
+      (is (message-is-error message))
+      (is (search "outcome is unknown"
+                  (getf (aref (message-content message) 0) :text))))
+    ;; A second cleanup of the same answered step has nothing left to close.
+    (is (eql 0 (close-unanswered-tool-calls session 1 1)))))
+
+(test close-unanswered-tool-calls-leaves-answered-calls-alone
+  (let* ((session (session-create "answered-step"))
+         (call-id "call-2"))
+    (session-append session :turn/start (list :turn 1))
+    (session-append session :step/start (list :turn 1 :step 1))
+    (session-append session :assistant/message
+                    (list :turn 1 :step 1 :stream (vector)
+                          :message (encode-message
+                                    (create-assistant-message
+                                     (vector (list :type :tool-call :id call-id
+                                                   :name "bash" :arguments "{}"))
+                                     "mock" "mock")))
+                    :surface-op :append)
+    (session-append session :tool/call
+                    (list :turn 1 :step 1 :call-id call-id
+                          :name "bash" :arguments "{}"))
+    (session-append session :tool/result
+                    (list :turn 1 :step 1
+                          :message (encode-message (tool-text call-id "ok")))
+                    :surface-op :append)
+    (is (eql 0 (close-unanswered-tool-calls session 1 1)))))

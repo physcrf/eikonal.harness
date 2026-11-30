@@ -190,3 +190,67 @@ them, which is what keeps a read of a damaged log side-effect free."
                     :data (list :turn open-turn :reason (list :kind :interrupted)))
               closers)
         (nreverse closers)))))
+
+(defun close-unanswered-tool-calls (session turn step)
+  "Append an interrupted result for every TURN/STEP call still unanswered.
+
+Called from the step's cleanup, which runs on every way out of the step.  A
+thread the image terminates on quit unwinds through that cleanup without running
+the tool batch's own abort settlement, so the assistant `tool/call' rows can
+otherwise reach `step/end' with no `tool/result' at all.  A provider rejects
+such a transcript, and the gap is in the middle of the log by then, so it cannot
+be repaired by appending a closer later.
+
+Every unmatched `tool/call' row means the body started, so its outcome is
+unknown; a call the batch never started is reported as not started.  Answers the
+number of results appended."
+  (let* ((events (session-events session))
+         (pending '()))
+    (labels ((in-step-p (event)
+               (and (eq (event-type event) :step/start)
+                    (eql (step-start-event-turn event) turn)
+                    (eql (step-start-event-step event) step)))
+             (settle (event)
+               (case (event-type event)
+                 (:assistant/message
+                  (loop for block across (message-content (event-message event))
+                        do (when (eq (getf block :type) :tool-call)
+                             (setf pending (%pending-set pending
+                                                         (getf block :id)
+                                                         (message-event-step event))))))
+                 (:tool/call
+                  (setf pending (%pending-cite pending
+                                               (tool-call-event-call-id event)
+                                               (event-seq event))))
+                 (:tool/result
+                  (let ((call-id (getf (message-source (event-message event)) :call-id)))
+                    (when call-id
+                      (setf pending (%pending-delete pending call-id)))))
+                 (t nil))))
+      (let ((inside nil))
+        (loop for event across events
+              do (cond
+                   ((in-step-p event) (setf inside t pending '()))
+                   (inside (settle event)))))
+      (if (and pending (plusp (length events)))
+          (let ((seq (1+ (event-seq (aref events (1- (length events)))))))
+            (loop for entry in pending
+                  for call-id = (car entry)
+                  for call-seq = (cddr entry)
+                  for started = (not (null call-seq))
+                  do (session-append
+                      session
+                      (make-message-envelope-event
+                       'tool-result-event :tool/result
+                       (list :turn turn :step step
+                             :message (%interrupted-tool-result call-id seq started)
+                             :error (if started
+                                        (list :name "ToolOutcomeUnknownError"
+                                              :code +tool-outcome-unknown+)
+                                        (list :name "ToolNotStartedError"
+                                              :code +tool-not-started+)))
+                       :surface-op :append
+                       :source-event-seqs (when started (vector call-seq))))
+                     (incf seq))
+            (length pending))
+          0))))

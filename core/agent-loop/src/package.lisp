@@ -50,6 +50,7 @@
                 #:header-equals
                 #:inbox-spliced-event-inserted
                 #:interrupted-turn-closers
+                #:close-unanswered-tool-calls
                 #:is-replacement-surface-event
                 #:assistant-message-event
                 #:make-message-envelope-event

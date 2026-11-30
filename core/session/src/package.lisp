@@ -205,6 +205,7 @@
 
    ;; crash-recovery repair
    #:interrupted-turn-closers
+   #:close-unanswered-tool-calls
    #:+tool-not-started+
    #:+tool-outcome-unknown+
 
