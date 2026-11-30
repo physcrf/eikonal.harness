@@ -56,6 +56,11 @@ test."))
 (defclass registry-service ()
   ((ctx :initarg :ctx :accessor registry-ctx)
    (counter :initform 0 :accessor registry-counter)
+   ;; A plugin fiber can be created from two agents' first activation at once,
+   ;; so the uid allocator is the registry's one shared counter that must not
+   ;; hand the same number twice.
+   (counter-lock :initform (sb-thread:make-mutex :name "cordis registry counter")
+                 :reader registry-counter-lock)
    (internal :initform (make-hash-table :test 'eq) :accessor registry-internal))
   (:documentation
    "Plugin registry installed as `ctx.registry`.
@@ -212,7 +217,8 @@ construction; the original rejects async validators too."
 
 (defun registry-next-uid (registry)
   "Allocate the next fiber uid."
-  (incf (registry-counter registry)))
+  (sb-thread:with-mutex ((registry-counter-lock registry))
+    (incf (registry-counter registry))))
 
 (defun registry-size (registry)
   "Number of registered plugin runtimes."

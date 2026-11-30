@@ -35,6 +35,20 @@
       (is (= 1 (registry-next-uid registry)))
       (is (= 2 (registry-next-uid registry))))))
 
+(test registry-allocates-unique-uids-under-contention
+  ;; The counter is shared by agents that activate their first plugin at the same
+  ;; time; a lost increment hands two fibers the same uid.
+  (with-root (root)
+    (let* ((registry (context-registry root))
+           (threads (loop repeat 8
+                          collect (sb-thread:make-thread
+                                   (lambda ()
+                                     (loop repeat 100
+                                           collect (registry-next-uid registry))))))
+           (uids (mapcan #'sb-thread:join-thread threads)))
+      (is (= 800 (length uids)))
+      (is (= 800 (length (remove-duplicates uids)))))))
+
 (test registry-tracks-plugin-runtimes
   (with-root (root)
     (let ((registry (context-registry root)))

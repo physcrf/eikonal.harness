@@ -241,3 +241,20 @@ cannot assign the caller's variable."
     (is (search "x" coloured)))
   ;; an exporter without colours prints the value unchanged
   (is (equal "x" (logger-color (make-exporter) 6 "x"))))
+
+(test logger-serializes-concurrent-pushes
+  ;; Tool workers log from lparallel threads; the buffer's NCONC and the message
+  ;; sequence number were both read-modify-write without a lock.
+  (with-root (root)
+    (let* ((service (context-logger-service root))
+           (logger (logger-for root "concurrent"))
+           (threads (loop for worker below 8
+                          collect (sb-thread:make-thread
+                                   (lambda ()
+                                     (dotimes (index 50)
+                                       (logger-info logger "~d/~d" worker index)))))))
+      (dolist (thread threads) (sb-thread:join-thread thread))
+      (let ((buffer (logger-service-buffer service)))
+        (is (= 400 (length buffer)))
+        (is (= 400 (length (remove-duplicates
+                            (mapcar #'message-sn buffer)))))))))

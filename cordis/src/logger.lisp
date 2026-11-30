@@ -244,7 +244,8 @@ Resolution order is the original's: the exporter's per-name level, then its
 Thresholds are resolved per exporter, so one call can reach some exporters and
 not others."
   (let* ((service (logger-service logger))
-         (sn (incf (logger-service-sn-message service)))
+         (sn (sb-thread:with-mutex ((logger-service-counter-lock service))
+               (incf (logger-service-sn-message service))))
          ;; The original stamps `Date.now()' (milliseconds).  A whole-second stamp
          ;; here made the console exporter's `show-diff' subtract seconds from
          ;; milliseconds.
@@ -297,6 +298,15 @@ case is portable and that is all this port reproduces."
    (buffer :initform '() :accessor logger-service-buffer)
    (sn-message :initform 0 :accessor logger-service-sn-message)
    (sn-exporter :initform 0 :accessor logger-service-sn-exporter)
+   ;; Tool bodies run on lparallel workers and log through this service, so the
+   ;; sequence counters and the buffer are shared by more than the driver
+   ;; thread.  Two locks rather than one: a message push must not nest inside
+   ;; the counter held across the exporter calls, or the default buffering
+   ;; exporter would deadlock on its own service.
+   (counter-lock :initform (sb-thread:make-mutex :name "cordis logger counters")
+                 :reader logger-service-counter-lock)
+   (buffer-lock :initform (sb-thread:make-mutex :name "cordis logger buffer")
+                :reader logger-service-buffer-lock)
    (exporters :initform (make-hash-table) :accessor logger-service-exporters))
   (:documentation
    "Built-in logging service.
@@ -312,12 +322,17 @@ last BUFFER-SIZE messages."))
             (length (logger-service-buffer service)))))
 
 (defun logger-service-push-message (service message)
-  "Append MESSAGE to SERVICE's buffer, dropping the oldest beyond its size."
-  (let ((buffer (nconc (logger-service-buffer service) (list message))))
-    (when (> (length buffer) (logger-service-buffer-size service))
-      (setf buffer (last buffer (logger-service-buffer-size service))))
-    (setf (logger-service-buffer service) buffer)
-    nil))
+  "Append MESSAGE to SERVICE's buffer, dropping the oldest beyond its size.
+
+The read-modify-write of the list is why the lock exists: two workers that both
+read the same buffer and nconc their own message would otherwise lose one of
+them."
+  (sb-thread:with-mutex ((logger-service-buffer-lock service))
+    (let ((buffer (nconc (logger-service-buffer service) (list message))))
+      (when (> (length buffer) (logger-service-buffer-size service))
+        (setf buffer (last buffer (logger-service-buffer-size service))))
+      (setf (logger-service-buffer service) buffer)
+      nil)))
 
 (defun logger-service-add-exporter (ctx exporter)
   "Register EXPORTER for CTX's logging service.
@@ -329,7 +344,8 @@ CTX is explicit because the original relies on the traceable proxy to rebind
    (context-fiber ctx)
    (lambda ()
      (let* ((service (context-logger-service ctx))
-            (id (incf (logger-service-sn-exporter service))))
+            (id (sb-thread:with-mutex ((logger-service-counter-lock service))
+             (incf (logger-service-sn-exporter service)))))
        (setf (gethash id (logger-service-exporters service)) exporter)
        (lambda ()
          (remhash id (logger-service-exporters service))
