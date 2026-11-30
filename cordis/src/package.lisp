@@ -26,7 +26,7 @@
    #:make-context #:context #:context-p
    #:context-root #:context-parent #:context-fiber
    #:context-events #:context-registry #:context-logger-service
-   #:context-shadow #:context-filter #:context-receiver
+   #:context-filter #:context-receiver
    #:context-isolate-table #:context-intercept-table
    #:context-auto-isolate-p
    #:context-extend #:context-isolate #:context-intercept #:context-reparent

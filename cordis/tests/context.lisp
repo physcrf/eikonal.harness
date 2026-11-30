@@ -176,7 +176,7 @@
 
 (test inherited-slots-cover-the-shared-context-state
   (let ((inherited (cordis::context-inherited-slots)))
-    (dolist (slot '(cordis::root cordis::fiber cordis::shadow cordis::filter
+    (dolist (slot '(cordis::root cordis::fiber cordis::filter
                     cordis::receiver cordis::events cordis::logger-service
                     cordis::reflect cordis::registry))
       (is (member slot inherited :test #'eq)))

@@ -20,10 +20,9 @@
    ;; in *CONTEXT-NON-INHERITED-SLOTS*.  The inherited ones deliberately have no
    ;; initform, so a child can tell "the caller passed NIL" from "the caller
    ;; passed nothing" with SLOT-BOUNDP: that is what lets a caller clear a
-   ;; shadow or receiver on a child while an omitted keyword still inherits.
+   ;; receiver on a child while an omitted keyword still inherits.
    (root :initarg :root :accessor context-root)
    (fiber :initarg :fiber :accessor context-fiber)
-   (shadow :initarg :shadow :accessor context-shadow)
    (filter :initarg :filter :accessor context-filter)
    (receiver :initarg :receiver :accessor context-receiver)
    (events :initarg :events :accessor context-events)
@@ -80,7 +79,7 @@ is what reports an unknown override in CONTEXT-EXTEND."
 (defun make-context ()
   "Create the root context and install the built-in services."
   (let ((ctx (make-instance 'context :parent nil
-                                     :shadow nil :filter nil :receiver nil)))
+                                     :filter nil :receiver nil)))
     (setf (context-root ctx) ctx)
     ;; The root fiber comes first: the events and logger services register
     ;; their own hooks as effects on it.
@@ -130,7 +129,7 @@ initform, so both reads are guarded."
 (defun context-extend (ctx &rest overrides)
   "Create a child context inheriting from CTX, with OVERRIDES applied.
 
-OVERRIDES is a plist of context initargs (:FIBER, :SHADOW, :FILTER, :RECEIVER,
+OVERRIDES is a plist of context initargs (:FIBER, :FILTER, :RECEIVER,
 :ISOLATE, :INTERCEPT, :ROOT, :EVENTS, :LOGGER, :REFLECT, :REGISTRY).  An
 unknown key is a program error, which MAKE-INSTANCE already reports.  The
 parent is never mutated.
@@ -233,9 +232,7 @@ store instead (`if (ctx.fiber.runtime) ... else ctx.reflect.get(prop, false)').
 That is what lets a stale holder of a service still reach a dependency some other
 fiber keeps providing, so one such read is attempted before the refusal."
   (let ((key (context-isolate-label ctx name))
-        (fiber (if (context-shadow ctx)
-                   (context-fiber (context-shadow ctx))
-                   (context-fiber ctx))))
+        (fiber (context-fiber ctx)))
     (loop
       (let ((impl (and (fiber-store fiber) (gethash name (fiber-store fiber)))))
         (when impl
