@@ -130,6 +130,13 @@ in this one boundary."
                                       append (list
                                               (intern (symbol-name slot) :keyword)
                                               (if default
-                                                  `(or (json-object-field config ,key)
-                                                       ,default)
+                                                  ;; Presence, not truth: a
+                                                  ;; stated NIL is JSON null or
+                                                  ;; false and must win over the
+                                                  ;; default, which is what
+                                                  ;; JSON-OBJECT-FIELD's second
+                                                  ;; value is for.
+                                                  `(multiple-value-bind (value present)
+                                                       (json-object-field config ,key)
+                                                     (if present value ,default))
                                                   `(json-object-field config ,key)))))))))))

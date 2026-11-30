@@ -15,6 +15,11 @@
     (:documentation "A test-only view whose wire key differs from its slot.")
   (display-name :key :name))
 
+(defconfig defaulted-view
+    (:documentation "A test-only view with defaults on both slot kinds.")
+  (flag :type :boolean :default t)
+  (label :type :string :default "fallback"))
+
 (test defconfig-remaps-a-wire-key
   (let ((view (make-keyed-view (list :name "shown"))))
     (is (equal "shown" (keyed-view-display-name view)))))
@@ -52,3 +57,14 @@
         (schemastery:schema-validate schema (list :name "n" :count 20))
       (is (null value))
       (is (not (null issues))))))
+
+(test defconfig-keeps-a-stated-false-over-the-default
+  ;; The constructor used to answer `(or value default)', so an explicit JSON
+  ;; false (NIL here) took the default and a boolean could never be turned off.
+  (let ((view (make-defaulted-view (list :flag nil :label "stated"))))
+    (is (null (defaulted-view-flag view)))
+    (is (equal "stated" (defaulted-view-label view))))
+  ;; An absent field still takes the default.
+  (let ((view (make-defaulted-view nil)))
+    (is (eq t (defaulted-view-flag view)))
+    (is (equal "fallback" (defaulted-view-label view)))))
