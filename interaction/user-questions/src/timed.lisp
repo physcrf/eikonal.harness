@@ -18,8 +18,9 @@
 
 (in-package #:eikonal.harness.interaction.user-questions)
 
-(defparameter +max-timer-delay-ms+ 2147483647
-  "The largest wait a platform timer represents.")
+(alexandria:define-constant +max-timer-delay-ms+ 2147483647
+  :test #'equalp
+  :documentation "The largest wait a platform timer represents.")
 
 (defstruct (timed-question-wait (:constructor %make-timed-question-wait
                                   (&key call-id deadline timeout-ms)))

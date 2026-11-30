@@ -67,42 +67,47 @@ Upstream spells the binding `permissionPresets'; a service is resolved by the ke
 it was provided under, and EQUAL keeps a symbol and a string apart, so the name is
 one exported symbol rather than one string each caller spells.")
 
-(defparameter +permission-presets-inject+
-  (list +shell-service-name+
+(alexandria:define-constant +permission-presets-inject+ (list +shell-service-name+
         +approval-service-name+
         +sessions-service-name+
         +session-projections-service-name+)
-  "The services the plugin requires, in the original's own order.
+  :test #'equalp
+  :documentation "The services the plugin requires, in the original's own order.
 
 A list rather than a vector: the inject resolver reads a list as service names and
 refuses anything else.  The settings provider and the command registry are NOT
 here — both are optional children the constructor waits for through
 CONTEXT-INJECT.")
 
-(defparameter +custom-preset+ "custom"
-  "The derived value returned when the effective knobs match no available preset.
+(alexandria:define-constant +custom-preset+ "custom"
+  :test #'equalp
+  :documentation "The derived value returned when the effective knobs match no available preset.
 
 A client may show it as the current value, but it is never a switch target and
 never an event payload.")
 
-(defparameter +auto-preset+ "auto"
-  "The canonical identity of the experimental per-call review preset.")
+(alexandria:define-constant +auto-preset+ "auto"
+  :test #'equalp
+  :documentation "The canonical identity of the experimental per-call review preset.")
 
-(defparameter +auto-preset-spec+
-  (list :sandbox :danger-full-access :approval :never)
-  "The fixed execution bundle the live Auto integration publishes.")
+(alexandria:define-constant +auto-preset-spec+ (list :sandbox :danger-full-access :approval :never)
+  :test #'equalp
+  :documentation "The fixed execution bundle the live Auto integration publishes.")
 
-(defparameter +permission-settings-namespace+ "permission"
-  "The settings namespace carrying the default for future sessions.")
+(alexandria:define-constant +permission-settings-namespace+ "permission"
+  :test #'equalp
+  :documentation "The settings namespace carrying the default for future sessions.")
 
-(defparameter +permissions-projection-key+ "permissions"
-  "The session-projection key the permission overrides fold into.
+(alexandria:define-constant +permissions-projection-key+ "permissions"
+  :test #'equalp
+  :documentation "The session-projection key the permission overrides fold into.
 
 A string, because it is the key this unit's served value and its checkpoint row
 carry on the wire and in the durable projection cache.")
 
-(defparameter +permissions-state-version+ 2
-  "The persisted-cache invalidation version of the `permissions' unit.")
+(alexandria:define-constant +permissions-state-version+ 2
+  :test #'equalp
+  :documentation "The persisted-cache invalidation version of the `permissions' unit.")
 
 (defconstant +catalog-changed-event+ 'permission-presets/catalog-changed
   "The payload-free event a client subscribes to before re-reading the catalog.
@@ -110,8 +115,9 @@ carry on the wire and in the durable projection cache.")
 A constant rather than a spelling each side writes, because a Common Lisp event
 name is one symbol: two packages spelling it intern two different symbols.")
 
-(defparameter +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
-  "The characters the command trims off its raw input.")
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
+  :test #'equalp
+  :documentation "The characters the command trims off its raw input.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; One preset's bundle
@@ -192,14 +198,14 @@ rather than looked up by keyword."))
          :description (schemastery:schema-string)))
   "One preset's configured shape: both knobs required, both labels optional.")
 
-(defparameter +default-presets+
-  (list "workspace-write"
+(alexandria:define-constant +default-presets+ (list "workspace-write"
         (list :sandbox :workspace-write :approval :ask :name "workspace-write"
               :description "Write inside the workspace and permitted temporary directories; wider retries require approval.")
         "danger-full-access"
         (list :sandbox :danger-full-access :approval :never :name "danger-full-access"
               :description "Full file access without approval prompts."))
-  "The shipped preset table: `workspace-write' (`workspace-write' + `ask') and
+  :test #'equalp
+  :documentation "The shipped preset table: `workspace-write' (`workspace-write' + `ask') and
 `danger-full-access' (`danger-full-access' + `never').
 
 The names `custom' and `auto' are reserved for derived state and the Auto review
@@ -251,9 +257,9 @@ an override, plus whether the log contains a constructor-seed boundary.
 All four members are required, as the original's `.strict()' object is: a state
 built by this unit always states every knob.")
 
-(defparameter +empty-knobs+
-  (list :preset nil :sandbox nil :approval nil)
-  "The knob state for the empty log: every knob at its composition default.")
+(alexandria:define-constant +empty-knobs+ (list :preset nil :sandbox nil :approval nil)
+  :test #'equalp
+  :documentation "The knob state for the empty log: every knob at its composition default.")
 
 (defparameter +permission-selection-schema+
   (schemastery:schema-object

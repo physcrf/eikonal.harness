@@ -22,8 +22,9 @@
 
 (in-package #:eikonal.harness.interaction.tool-ask-user)
 
-(defparameter +timed-wait-parameter+ "timeout"
-  "The parameter whose presence marks the timed `ask_user_question' schema.
+(alexandria:define-constant +timed-wait-parameter+ "timeout"
+  :test #'equalp
+  :documentation "The parameter whose presence marks the timed `ask_user_question' schema.
 
 The `userQuestions' projection reads this out of the logged request header to
 tell a timed call from a legacy one, so the spelling is a wire contract.")

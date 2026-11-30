@@ -17,7 +17,8 @@ code the seam does not already carry, so the module has none.
 See src/index.lisp for the deviations."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria"
+               "cordis"
                "eikonal.harness.core.tools"
                "eikonal.harness.interaction.user-questions"
                "eikonal.harness.util.json")

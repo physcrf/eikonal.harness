@@ -85,11 +85,13 @@
 See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
 than the original's string.")
 
-(defparameter +approval-outcomes+ '(:allowed-once :rejected :cancelled :unavailable)
-  "Every outcome, for runtime normalization of answerer returns.")
+(alexandria:define-constant +approval-outcomes+ '(:allowed-once :rejected :cancelled :unavailable)
+  :test #'equalp
+  :documentation "Every outcome, for runtime normalization of answerer returns.")
 
-(defparameter +approval-policies+ '(:ask :never)
-  "Every policy, for option advertisement and runtime validation of untrusted input.")
+(alexandria:define-constant +approval-policies+ '(:ask :never)
+  :test #'equalp
+  :documentation "Every policy, for option advertisement and runtime validation of untrusted input.")
 
 (defparameter +never-sentence+
   (concatenate 'string
@@ -105,8 +107,9 @@ than the original's string.")
                "the request fails closed.")
   "The model-facing statement for an interactive policy that may still fail closed.")
 
-(defparameter +policy-context-name+ "approval:policy"
-  "The runtime-context entry the current policy is rendered into.
+(alexandria:define-constant +policy-context-name+ "approval:policy"
+  :test #'equalp
+  :documentation "The runtime-context entry the current policy is rendered into.
 
 A string, because it is the name a model-facing snapshot shows and the name a
 composition would shadow.")

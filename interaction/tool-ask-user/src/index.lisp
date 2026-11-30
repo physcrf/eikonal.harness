@@ -64,10 +64,12 @@
 ;;; Names and the description
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +tool-name+ "ask_user_question"
-  "The model-facing tool name.
-A parameter rather than a constant because SBCL compares a constant's new value
-with the old one by EQL when it reloads a fasl, and two equal strings are never EQL.")
+(alexandria:define-constant +tool-name+ "ask_user_question"
+  :test #'equalp
+  :documentation "The model-facing tool name.
+
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces an equal string on
+reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defparameter +description+
   (concatenate 'string
@@ -77,37 +79,37 @@ with the old one by EQL when it reloads a fasl, and two equal strings are never 
                "in the answer.")
   "The tool description the model reads, the original's two-part string verbatim.")
 
-(defparameter +questions-description+
-  "Questions to ask the user before continuing."
-  "What the `questions' parameter is described as, verbatim.")
+(alexandria:define-constant +questions-description+ "Questions to ask the user before continuing."
+  :test #'equalp
+  :documentation "What the `questions' parameter is described as, verbatim.")
 
-(defparameter +id-description+
-  "Stable id for this question; echoed in the answer."
-  "What the `id' property is described as, verbatim.")
+(alexandria:define-constant +id-description+ "Stable id for this question; echoed in the answer."
+  :test #'equalp
+  :documentation "What the `id' property is described as, verbatim.")
 
-(defparameter +question-description+
-  "The specific question to ask the user."
-  "What the `question' property is described as, verbatim.")
+(alexandria:define-constant +question-description+ "The specific question to ask the user."
+  :test #'equalp
+  :documentation "What the `question' property is described as, verbatim.")
 
-(defparameter +header-description+
-  "Optional short heading for the question, such as \"Confirm\" or \"Choose Mode\"."
-  "What the `header' property is described as, verbatim.")
+(alexandria:define-constant +header-description+ "Optional short heading for the question, such as \"Confirm\" or \"Choose Mode\"."
+  :test #'equalp
+  :documentation "What the `header' property is described as, verbatim.")
 
-(defparameter +options-description+
-  "Optional choices to show the user. If you recommend one, put it first and append \"(Recommended)\" to that label."
-  "What the `options' property is described as, verbatim.")
+(alexandria:define-constant +options-description+ "Optional choices to show the user. If you recommend one, put it first and append \"(Recommended)\" to that label."
+  :test #'equalp
+  :documentation "What the `options' property is described as, verbatim.")
 
-(defparameter +label-description+
-  "Short user-facing option label."
-  "What an option's `label' is described as, verbatim.")
+(alexandria:define-constant +label-description+ "Short user-facing option label."
+  :test #'equalp
+  :documentation "What an option's `label' is described as, verbatim.")
 
-(defparameter +option-description-description+
-  "One sentence explaining the tradeoff or impact."
-  "What an option's `description' is described as, verbatim.")
+(alexandria:define-constant +option-description-description+ "One sentence explaining the tradeoff or impact."
+  :test #'equalp
+  :documentation "What an option's `description' is described as, verbatim.")
 
-(defparameter +multi-select-description+
-  "Whether the user may select more than one option. Defaults to false."
-  "What the `multi_select' property is described as, verbatim.")
+(alexandria:define-constant +multi-select-description+ "Whether the user may select more than one option. Defaults to false."
+  :test #'equalp
+  :documentation "What the `multi_select' property is described as, verbatim.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the model's arguments

@@ -95,18 +95,21 @@
 See EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+ for why this is a symbol rather
 than the original's string.")
 
-(defparameter +command-name-pattern+ "^[a-z][a-z0-9_-]*$"
-  "The command name vocabulary, the original's COMMAND_NAME without its `/u'.")
+(alexandria:define-constant +command-name-pattern+ "^[a-z][a-z0-9_-]*$"
+  :test #'equalp
+  :documentation "The command name vocabulary, the original's COMMAND_NAME without its `/u'.")
 
-(defparameter +command-line-pattern+ "^/([a-z][a-z0-9_-]*)(?=$|[\\t\\n\\r ])"
-  "The accepted slash-command boundary, the original's `exec' regular expression.
+(alexandria:define-constant +command-line-pattern+ "^/([a-z][a-z0-9_-]*)(?=$|[\\t\\n\\r ])"
+  :test #'equalp
+  :documentation "The accepted slash-command boundary, the original's `exec' regular expression.
 
 The name is the first capture group and the match's end is where the verbatim
 raw input begins, so the lookahead admits a whole line or a separator that
 `parseCommand' keeps.")
 
-(defparameter +empty-attachments+ (vector)
-  "The shared attachment answer for an attachment-free invocation.
+(alexandria:define-constant +empty-attachments+ (vector)
+  :test #'equalp
+  :documentation "The shared attachment answer for an attachment-free invocation.
 
 A fresh empty vector stands in for the original's frozen NO_ATTACHMENTS: a
 Common Lisp vector cannot be frozen, and no caller mutates the registry's
