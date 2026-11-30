@@ -25,8 +25,7 @@
 ;;; What a discovered file may not set
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +bootstrap-names+
-  '("PATH" "HOME" "USERPROFILE" "SHELL"
+(alexandria:define-constant +bootstrap-names+ '("PATH" "HOME" "USERPROFILE" "SHELL"
     "NODE_OPTIONS" "NODE_PATH" "NODE_EXTRA_CA_CERTS"
     "LD_PRELOAD" "LD_LIBRARY_PATH" "LD_AUDIT"
     ;; interpreter startup hooks
@@ -45,13 +44,16 @@
     "HTTP_PROXY" "HTTPS_PROXY" "ALL_PROXY" "NO_PROXY"
     "REQUESTS_CA_BUNDLE" "CURL_CA_BUNDLE"
     "NODE_TLS_REJECT_UNAUTHORIZED")
-  "Exact names no discovered file may set.")
+  :test #'equalp
+  :documentation "Exact names no discovered file may set.")
 
-(defparameter +bootstrap-prefixes+ '("DSH_" "XDG_" "DYLD_" "BASH_FUNC_")
-  "Name prefixes no discovered file may set.")
+(alexandria:define-constant +bootstrap-prefixes+ '("DSH_" "XDG_" "DYLD_" "BASH_FUNC_")
+  :test #'equalp
+  :documentation "Name prefixes no discovered file may set.")
 
-(defparameter +home-layer-proxy-names+ '("HTTP_PROXY" "HTTPS_PROXY" "ALL_PROXY" "NO_PROXY")
-  "The bootstrap names the harness home's own `.env` may still set.
+(alexandria:define-constant +home-layer-proxy-names+ '("HTTP_PROXY" "HTTPS_PROXY" "ALL_PROXY" "NO_PROXY")
+  :test #'equalp
+  :documentation "The bootstrap names the harness home's own `.env` may still set.
 
 A proxy chooses the route every request takes, so the invoking directory's file --
 which arrives with a clone -- keeps refusing them.  The home file is the user's

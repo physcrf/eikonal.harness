@@ -17,8 +17,9 @@
 
 (in-package #:eikonal.harness.boot.app-boot)
 
-(defparameter +telemetry-row-id+ "session-telemetry-otel"
-  "The row the telemetry opt-out switch disables.")
+(alexandria:define-constant +telemetry-row-id+ "session-telemetry-otel"
+  :test #'equalp
+  :documentation "The row the telemetry opt-out switch disables.")
 
 (defstruct (profile-context
             (:constructor make-profile-context

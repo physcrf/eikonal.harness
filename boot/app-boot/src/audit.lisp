@@ -85,14 +85,14 @@ by identity across a profile reload and a fresh id would not survive that."
   (fiber-state nil :read-only t)
   (outcome nil :read-only t))
 
-(defparameter +required-startup-entry-ids+
-  '("agent-loop" "webserver" "modules" "connection" "headless-runner" "acp"
+(alexandria:define-constant +required-startup-entry-ids+ '("agent-loop" "webserver" "modules" "connection" "headless-runner" "acp"
     "sdk-jsonrpc-server"
     ;; 0.2.1-rc.3 states the execution form as a composition decision: an enabled
     ;; executor row that fails to activate leaves a deployment that cannot run a
     ;; tool at all, so it is a startup failure rather than a warning.
     "tool-executor-native" "tool-executor-ptc")
-  "Entry ids whose presence defines a usable application.
+  :test #'equalp
+  :documentation "Entry ids whose presence defines a usable application.
 
 The list is global rather than profile metadata: a missing or disabled id does not
 affect startup, but an enabled listed entry must activate.  It covers shared agent

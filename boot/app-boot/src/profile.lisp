@@ -56,27 +56,30 @@
 ;;; Where profiles live and what they are called
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +profiles-dir+ "profiles"
-  "Directory under the harness home holding every profile.
+(alexandria:define-constant +profiles-dir+ "profiles"
+  :test #'equalp
+  :documentation "Directory under the harness home holding every profile.
 
 A DEFPARAMETER rather than a DEFCONSTANT because the value is a string; SBCL
 compares a redefined constant by EQL and two equal strings never are.")
 
-(defparameter +profile-patch-filename+ "cordis.patch.lisp"
-  "The user patch layer inside a profile directory.
+(alexandria:define-constant +profile-patch-filename+ "cordis.patch.lisp"
+  :test #'equalp
+  :documentation "The user patch layer inside a profile directory.
 
 Hot-reloaded on long-lived surfaces, which is why the loader is handed its
 patches rather than reading the file itself.")
 
-(defparameter +profile-manifest-filename+ "manifest.lisp"
-  "The manifest inside a profile directory, and inside every bundle.
+(alexandria:define-constant +profile-manifest-filename+ "manifest.lisp"
+  :test #'equalp
+  :documentation "The manifest inside a profile directory, and inside every bundle.
 
 One name for both, as the original uses one `package.json` for both.")
 
-(defparameter +installation-owned-profile-tuples+
-  '(("headless" "@deepseek-ai/dsh-base" "@deepseek-ai/dsh-web-app"
+(alexandria:define-constant +installation-owned-profile-tuples+ '(("headless" "@deepseek-ai/dsh-base" "@deepseek-ai/dsh-web-app"
      "@deepseek-ai/dsh-headless"))
-  "Installation-owned bundle tuples normalized to the shipped template.
+  :test #'equalp
+  :documentation "Installation-owned bundle tuples normalized to the shipped template.
 
 A tuple that a shipped installation wrote once and has since retired: a profile
 still holding exactly it is migrated on load, and any other list is left alone.")

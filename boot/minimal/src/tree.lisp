@@ -47,39 +47,47 @@
 
 (in-package #:eikonal.harness.boot.minimal)
 
-(defparameter +default-provider+ "deepseek-official"
-  "The provider route a deployment's agent uses when the driver config names none.
+(alexandria:define-constant +default-provider+ "deepseek-official"
+  :test #'equalp
+  :documentation "The provider route a deployment's agent uses when the driver config names none.
 
 It is the route llm-deepseek registers; that package keeps the name in an
 unexported constant, so the string is stated here rather than imported.")
 
-(defparameter +default-model+ "deepseek-flash"
-  "The model a deployment's agent uses when the driver config names none.")
+(alexandria:define-constant +default-model+ "deepseek-flash"
+  :test #'equalp
+  :documentation "The model a deployment's agent uses when the driver config names none.")
 
-(defparameter +default-api-key-env+ "DEEPSEEK_API_KEY"
-  "The credential reference llm-deepseek resolves when the driver config names none.")
+(alexandria:define-constant +default-api-key-env+ "DEEPSEEK_API_KEY"
+  :test #'equalp
+  :documentation "The credential reference llm-deepseek resolves when the driver config names none.")
 
-(defparameter +base-url-env+ "DEEPSEEK_BASE_URL"
-  "The environment variable naming the endpoint when the driver config names none.")
+(alexandria:define-constant +base-url-env+ "DEEPSEEK_BASE_URL"
+  :test #'equalp
+  :documentation "The environment variable naming the endpoint when the driver config names none.")
 
-(defparameter +system-prompt-env+ "DSH_SYSTEM_PROMPT"
-  "The environment variable naming the deployment persona the upstream row states.")
+(alexandria:define-constant +system-prompt-env+ "DSH_SYSTEM_PROMPT"
+  :test #'equalp
+  :documentation "The environment variable naming the deployment persona the upstream row states.")
 
-(defparameter +context-window-env+ "DSH_CONTEXT_WINDOW"
-  "The environment variable overriding the model's context capacity.")
+(alexandria:define-constant +context-window-env+ "DSH_CONTEXT_WINDOW"
+  :test #'equalp
+  :documentation "The environment variable overriding the model's context capacity.")
 
-(defparameter +default-context-window+ 1000000
-  "The context capacity `sdk-minimal' gives the model when the environment states none.")
+(alexandria:define-constant +default-context-window+ 1000000
+  :test #'equalp
+  :documentation "The context capacity `sdk-minimal' gives the model when the environment states none.")
 
-(defparameter +default-persona-prefix+ "You are a helpful software engineer assistant."
-  "The persona `sdk-minimal' gives the model when the environment states none.")
+(alexandria:define-constant +default-persona-prefix+ "You are a helpful software engineer assistant."
+  :test #'equalp
+  :documentation "The persona `sdk-minimal' gives the model when the environment states none.")
 
-(defparameter +omitted-upstream-rows+
-  '("session-log-deepseek" "plugin-package-inventory-deepseek" "session-title"
+(alexandria:define-constant +omitted-upstream-rows+ '("session-log-deepseek" "plugin-package-inventory-deepseek" "session-title"
     "mcp-resources" "jobs-local" "invariants" "session-invariant"
     "agent-invariant" "scope-invariant" "agent-loop-invariant" "terminal-pwsh"
     "persistent-pwsh" "sessions" "sandbox")
-  "Upstream bundle rows this tree does not mount, and why.
+  :test #'equalp
+  :documentation "Upstream bundle rows this tree does not mount, and why.
 
 The first thirteen are optional producers, Windows-only variants, or persistence
 backends a one-turn driver does not use.  `sandbox' is unnecessary under

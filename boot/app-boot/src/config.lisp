@@ -13,11 +13,13 @@
 
 (in-package #:eikonal.harness.boot.app-boot)
 
-(defparameter +replay-suffix+ "cordis.lisp"
-  "Basename suffix a replay run replaces.")
+(alexandria:define-constant +replay-suffix+ "cordis.lisp"
+  :test #'equalp
+  :documentation "Basename suffix a replay run replaces.")
 
-(defparameter +replay-name+ "cordis.snapshot.lisp"
-  "What a replay run replaces that suffix with.")
+(alexandria:define-constant +replay-name+ "cordis.snapshot.lisp"
+  :test #'equalp
+  :documentation "What a replay run replaces that suffix with.")
 
 (defun resolve-config-path (config-path snapshot-mode &optional (cwd (%cwd)))
   "Resolve the configuration to boot to an absolute path.

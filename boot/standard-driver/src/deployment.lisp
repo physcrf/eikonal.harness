@@ -19,18 +19,19 @@
 
 (in-package #:eikonal.harness.boot.standard-driver)
 
-(defparameter +bin-name+ "eikonal.harness.boot.standard-driver"
-  "The diagnostic prefix every boot failure from this driver carries.")
+(alexandria:define-constant +bin-name+ "eikonal.harness.boot.standard-driver"
+  :test #'equalp
+  :documentation "The diagnostic prefix every boot failure from this driver carries.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +permission-modes+
-  '(("read-only" . :read-only)
+(alexandria:define-constant +permission-modes+ '(("read-only" . :read-only)
     ("workspace-write" . :workspace-write)
     ("danger-full-access" . :danger-full-access))
-  "The three permission modes, as `DSH_PERMISSION_MODE' spells them.
+  :test #'equalp
+  :documentation "The three permission modes, as `DSH_PERMISSION_MODE' spells them.
 
 The keyword is what the sandbox policy and the approval row take, so an
 unrecognized value is refused where it is read rather than at the row that

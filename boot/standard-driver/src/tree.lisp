@@ -69,9 +69,9 @@ into, which is what keeps two mounted presets from colliding on those names."
           (when isolate (list :isolate isolate))
           (list :config children)))
 
-(defparameter +default-persona-prefix+
-  "You are a coding agent powered by the {{model}} model."
-  "The persona text a tree states when its configuration names none.")
+(alexandria:define-constant +default-persona-prefix+ "You are a coding agent powered by the {{model}} model."
+  :test #'equalp
+  :documentation "The persona text a tree states when its configuration names none.")
 
 (defun persona-prefix (config)
   "The persona text for CONFIG: its `:PERSONA-PREFIX', else the default.
@@ -86,8 +86,7 @@ cannot drift apart."
 ;;; The host face
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +omitted-host-rows+
-  '(("tool-plugin-manager" . "disabled: true in the base tree, the web-app bundle, and the agent face; only the web UI's plugin manager enables it")
+(alexandria:define-constant +omitted-host-rows+ '(("tool-plugin-manager" . "disabled: true in the base tree, the web-app bundle, and the agent face; only the web UI's plugin manager enables it")
     ("plugin-manager" . "no Cordis plugin in this port (the service library was retired on 2026-11-07), and upstream's row is disabled without profileContext")
     ("hmr" . "no file watcher in this port; a development-time tool")
     ("typert" . "the typed-RPC chain has no client after the webui cut")
@@ -126,14 +125,14 @@ cannot drift apart."
     ("tool-subagent-fork" . "cut with the delegation family")
     ("workflow-ptc" . "cut by the standard profile; mountable as a row together with tool-workflow and the delegation family")
     ("tool-workflow" . "cut with the workflow family; mountable beside workflow-ptc"))
-  "Base-tree rows this driver does not mount, each with its reason.
+  :test #'equalp
+  :documentation "Base-tree rows this driver does not mount, each with its reason.
 
 The first group is unported or inapplicable here, the second belongs to the agent
 face instead (the mode bundle disables the host row), and the third is cut by the
 standard profile's reduction.")
 
-(defparameter +host-face-ids+
-  '("timer" "llm" "deepseek-llm-api-extensions" "agent" "session" "session-projection"
+(alexandria:define-constant +host-face-ids+ '("timer" "llm" "deepseek-llm-api-extensions" "agent" "session" "session-projection"
     "storage" "storage-json" "storage-domain" "subprocess" "sandbox" "sandbox-policy"
     "bash-sandbox" "approval" "permission" "shell-env" "settings" "credentials"
     "session-persistence-jsonl" "attachment-local" "session-log-deepseek"
@@ -146,7 +145,8 @@ standard profile's reduction.")
     "ptc-runtime" "web" "web-search-deepseek" "web-fetch-http" "mcp-resources"
     "agent-presets" "tools" "tool-executor-native"
     "system-prompt" "llm-deepseek" "agent-loop")
-  "The host-face row ids, in mount order.
+  :test #'equalp
+  :documentation "The host-face row ids, in mount order.
 
 Providers precede the consumers that inject them, which is also the order the
 minimal driver's tree records: the registries and stores first, then the services
@@ -322,8 +322,7 @@ so flattening counts the container and its children alike."
 ;;; The agent face
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +omitted-agent-rows+
-  '(("persona" . "the deployment persona section is owned by the host `system-prompt' row, which carries the same text; the preset's row shadows it per scope, and this driver mounts one preset at the root")
+(alexandria:define-constant +omitted-agent-rows+ '(("persona" . "the deployment persona section is owned by the host `system-prompt' row, which carries the same text; the preset's row shadows it per scope, and this driver mounts one preset at the root")
     ("delegation" . "cut: the standard profile does not compose delegation, and the workflow family mounts on its seam")
     ("tool-subagent-control" . "cut with the delegation group")
     ("tool-subagent-list-agents" . "cut with the delegation group")
@@ -336,13 +335,14 @@ so flattening counts the container and its children alike."
     ("tool-ralph" . "cut with the delegation group")
     ("tool-plugin-manager" . "disabled: true in the preset itself")
     ("tool-pwsh" . "Windows only; this port does not target Windows"))
-  "Agent-face rows this driver does not mount, each with its reason.")
+  :test #'equalp
+  :documentation "Agent-face rows this driver does not mount, each with its reason.")
 
-(defparameter +agent-face-ids+
-  '("agent-instructions" "tool-bash" "tool-fs" "tool-fs-search" "tool-jobs"
+(alexandria:define-constant +agent-face-ids+ '("agent-instructions" "tool-bash" "tool-fs" "tool-fs-search" "tool-jobs"
     "skill-filesystem" "tool-skill" "command-goal" "tool-goal" "planning" "compaction"
     "tool-ask-user" "tool-todo" "tool-web" "present")
-  "The agent-face row ids, in mount order; `planning' and `compaction' are groups.")
+  :test #'equalp
+  :documentation "The agent-face row ids, in mount order; `planning' and `compaction' are groups.")
 
 (defparameter +persona-prefix+ +default-persona-prefix+
   "The default persona text the standard preset states for its own scope.

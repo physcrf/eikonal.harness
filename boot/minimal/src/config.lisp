@@ -12,8 +12,9 @@
 
 (in-package #:eikonal.harness.boot.minimal)
 
-(defparameter +bin-name+ "eikonal.harness.boot.minimal"
-  "The diagnostic prefix every boot failure from the minimal profile carries.")
+(alexandria:define-constant +bin-name+ "eikonal.harness.boot.minimal"
+  :test #'equalp
+  :documentation "The diagnostic prefix every boot failure from the minimal profile carries.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The driver configuration

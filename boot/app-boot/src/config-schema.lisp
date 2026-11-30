@@ -24,16 +24,17 @@
 
 (in-package #:eikonal.harness.boot.app-boot)
 
-(defparameter +loader-expression-schema+
-  (list :x-cordis-loader (list :expression t)
+(alexandria:define-constant +loader-expression-schema+ (list :x-cordis-loader (list :expression t)
         :description "An unevaluated !!js expression, kept whole rather than projected field by field."
         :type "object"
         :required (vector "__jsExpr")
         :properties (list "__jsExpr" (list :type "string")))
-  "The schema of a literal loader expression value.")
+  :test #'equalp
+  :documentation "The schema of a literal loader expression value.")
 
-(defparameter +config-schema-uri+ "https://json-schema.org/draft/2020-12/schema"
-  "The dialect every generated document states.")
+(alexandria:define-constant +config-schema-uri+ "https://json-schema.org/draft/2020-12/schema"
+  :test #'equalp
+  :documentation "The dialect every generated document states.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Projection
@@ -491,8 +492,7 @@ document is self-consistent."
 ;;; The document's vocabulary check
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +config-schema-keywords+
-  '("$schema" "$defs" "$ref" "$comment" "title" "description" "type" "properties"
+(alexandria:define-constant +config-schema-keywords+ '("$schema" "$defs" "$ref" "$comment" "title" "description" "type" "properties"
     "required" "additionalProperties" "items" "prefixItems" "minItems" "maxItems"
     "anyOf" "allOf" "not" "const" "enum" "pattern" "minimum" "maximum" "if" "then"
     "else" "default" "examples" "deprecated" "readOnly" "writeOnly" "x-cordis"
@@ -500,7 +500,8 @@ document is self-consistent."
     "patternProperties" "dependentRequired" "dependentSchemas" "oneOf" "minProperties"
     "maxProperties" "minLength" "maxLength" "multipleOf" "exclusiveMinimum"
     "exclusiveMaximum" "$id" "$anchor" "$dynamicRef" "$dynamicAnchor" "false")
-  "The JSON Schema 2020-12 keywords this port's projection may emit.
+  :test #'equalp
+  :documentation "The JSON Schema 2020-12 keywords this port's projection may emit.
 
 The original validates the document with Ajv, which knows the vocabulary and refuses an
 unknown keyword under strict mode.  This port has no Ajv, so the equivalent compile-time
