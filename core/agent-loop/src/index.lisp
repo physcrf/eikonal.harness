@@ -574,6 +574,247 @@ memoized reverse teardown."
   publish-agent
   dispose)
 
+;;; ---------------------------------------------------------------------------
+;;; The prepared lifecycle
+;;; ---------------------------------------------------------------------------
+;;;
+;;; A prepared agent is not just a struct of answers: its teardown can run at any
+;;; point between "the factory accepted this id" and "the agent is published",
+;;; including from inside the publication dispatch.  The lifecycle object owns
+;;; every resource and every fuse, so the rollback, the owner effect, and the
+;;; factory tracker all call the same DISPOSE method instead of closing over a
+;;; dozen mutable locals.
+
+(defclass agent-lifecycle ()
+  ((service :initarg :service :reader lifecycle-service)
+   (owner-ctx :initarg :owner-ctx :reader lifecycle-owner-ctx)
+   (id :initarg :id :reader lifecycle-id)
+   (options :initarg :options :reader lifecycle-options)
+   (session :initarg :session :reader lifecycle-session)
+   (caller-signal :initarg :caller-signal :initform nil :reader lifecycle-caller-signal)
+   (handle :initarg :handle :initform nil :reader lifecycle-handle)
+   (parent-agent :initarg :parent-agent :initform nil :reader lifecycle-parent-agent)
+   (loop-ctx :initarg :loop-ctx :reader lifecycle-loop-ctx)
+   (ownership :initarg :ownership :reader lifecycle-ownership)
+   (agents :initarg :agents :reader lifecycle-agents)
+   ;; The three fuse sources and everything they can tear down.
+   (abort :initarg :abort :reader lifecycle-abort)
+   (machine :initform nil :accessor lifecycle-machine)
+   (detach-session :initform nil :accessor lifecycle-detach-session)
+   (detach-agent :initform nil :accessor lifecycle-detach-agent)
+   (disposing :initform nil :accessor lifecycle-disposing)
+   (untrack :initform nil :accessor lifecycle-untrack)
+   (unfollow-owner :initform nil :accessor lifecycle-unfollow-owner)
+   (publishing :initform nil :accessor lifecycle-publishing)
+   (dispose-deferred :initform nil :accessor lifecycle-dispose-deferred)
+   (unlisten-caller :initform nil :accessor lifecycle-unlisten-caller)
+   (unlisten-factory :initform nil :accessor lifecycle-unlisten-factory)
+   (prepared :initform nil :accessor lifecycle-prepared))
+  (:documentation
+   "One agent's in-flight setup and its memoized reverse teardown.
+
+The immutable slots are the factory's arguments; the mutable ones are resources
+as they come into existence.  Every teardown path — caller abort, factory
+unload, owner fiber disposal, publish-time disposal, setup rollback — runs
+LIFECYCLE-DISPOSE on this same object, so a failure halfway through setup leaves
+exactly the resources that exist torn down."))
+
+(defmethod lifecycle-on-caller-abort ((lifecycle agent-lifecycle) reason)
+  "Fuse a caller cancellation into LIFECYCLE's teardown signal.
+
+The reason is the signal's own, which %CREATION-ABORT-REASON spells with this
+lifecycle's identity; the platform's abort argument is ignored."
+  (declare (ignore reason))
+  (abort-signal-abort (lifecycle-abort lifecycle)
+                      (%creation-abort-reason (lifecycle-caller-signal lifecycle)
+                                              (lifecycle-id lifecycle))))
+
+(defmethod lifecycle-on-factory-teardown ((lifecycle agent-lifecycle) reason)
+  "Fuse the factory's teardown into LIFECYCLE's signal."
+  (declare (ignore reason))
+  (abort-signal-abort
+   (lifecycle-abort lifecycle)
+   (abort-signal-reason (factory-ownership-signal (lifecycle-ownership lifecycle)))))
+
+(defmethod lifecycle-assert-live ((lifecycle agent-lifecycle))
+  "Refuse to continue once LIFECYCLE has been aborted."
+  (when (abort-signal-aborted-p (lifecycle-abort lifecycle))
+    (error (%creation-abort-reason (lifecycle-abort lifecycle)
+                                   (lifecycle-id lifecycle)))))
+
+(defmethod lifecycle-finish ((lifecycle agent-lifecycle) owner-triggered)
+  "Close the handle, detach the registrations, and answer the failures.
+
+OWNER-TRIGGERED suppresses the unfollow call: the owner effect is already
+running, and unregistering it from inside itself is the case the original skips
+too."
+  (let ((failures '()))
+    ;; The handle close drains the closing events durably before releasing the
+    ;; write path; its error is retained.
+    (when (lifecycle-handle lifecycle)
+      (handler-case (session-handle-close (lifecycle-handle lifecycle))
+        (error (condition) (push condition failures))))
+    (unwind-protect
+         (progn
+           (when (lifecycle-detach-agent lifecycle)
+             (funcall (lifecycle-detach-agent lifecycle)))
+           (when (lifecycle-detach-session lifecycle)
+             (funcall (lifecycle-detach-session lifecycle))))
+      (when (lifecycle-untrack lifecycle)
+        (funcall (lifecycle-untrack lifecycle)))
+      (when (and (lifecycle-unfollow-owner lifecycle) (not owner-triggered))
+        (funcall (lifecycle-unfollow-owner lifecycle))))
+    failures))
+
+(defmethod lifecycle-dispose ((lifecycle agent-lifecycle) &optional owner-triggered)
+  "Reverse teardown: stop the machine, close the handle, unwind.
+
+Idempotent.  A disposal that lands while publication is dispatching is deferred
+to the publication's own unwind, the port's reading of `await
+publication.promise'; a disposal that lands while a turn is still running parks
+on the agent and runs when the phase returns to idle."
+  (cond
+    ((lifecycle-disposing lifecycle) nil)
+    ((lifecycle-publishing lifecycle)
+     (setf (lifecycle-dispose-deferred lifecycle) t)
+     nil)
+    (t
+     (setf (lifecycle-disposing lifecycle) t)
+     (abort-signal-abort
+      (lifecycle-abort lifecycle)
+      (make-condition 'simple-error
+                      :format-control "agent ~s lifecycle disposed"
+                      :format-arguments (list (lifecycle-id lifecycle))))
+     (when (lifecycle-unlisten-caller lifecycle)
+       (funcall (lifecycle-unlisten-caller lifecycle)))
+     (when (lifecycle-unlisten-factory lifecycle)
+       (funcall (lifecycle-unlisten-factory lifecycle)))
+     ;; Teardown failures are collected, never swallowed: registry, scope, and
+     ;; ownership cleanup always run to quiescence, then the memoized disposal
+     ;; signals what failed.
+     (let ((failures '()))
+       (handler-case
+           ;; Disposal IS a disposed-cause cancel.  New work sent after this
+           ;; point is the sender's bug — the registries are about to drop the
+           ;; agent, so nothing should still hold it.
+           (when (lifecycle-machine lifecycle)
+             (agent-cancel (lifecycle-machine lifecycle) (list :kind :disposed))
+             (scope-dispose (%agent-scope (lifecycle-machine lifecycle))))
+         (error (condition) (push condition failures)))
+       ;; A disposal that lands while the turn is still unwinding cannot close
+       ;; the session yet: the turn's closing events are still to come.  The
+       ;; teardown parks on the agent and runs when the phase returns to idle.
+       (let ((finish (lambda () (lifecycle-finish lifecycle owner-triggered))))
+         (if (and (lifecycle-machine lifecycle)
+                  (not (agent-when-idle (lifecycle-machine lifecycle))))
+             (progn
+               (setf (%agent-pending-teardown (lifecycle-machine lifecycle))
+                     (lambda ()
+                       (let ((failures (funcall finish)))
+                         (when failures
+                           (let ((ctx (%agent-context (lifecycle-machine lifecycle))))
+                             (when ctx
+                               (cordis:logger-warn
+                                (cordis:context-logger ctx) "~a"
+                                (format nil "agent ~s disposal failed: ~a"
+                                        (lifecycle-id lifecycle)
+                                        (princ-to-string (car failures))))))))))
+               nil)
+             (let ((failures (funcall finish)))
+               (cond ((null failures) nil)
+                     ((null (cdr failures)) (error (car failures)))
+                     (t (error 'cordis:aggregate-error
+                               :errors (nreverse failures)))))))))))
+
+(defmethod lifecycle-publish ((lifecycle agent-lifecycle) source)
+  "Phase one: record SOURCE, enter the session store, and announce the session.
+
+Setup runs after the creation dispatch.  A disposal raised from a creation
+listener is deferred to this method's unwind, which is the port's reading of
+`await publication.promise'."
+  (setf (lifecycle-publishing lifecycle) t
+        (prepared-agent-source (lifecycle-prepared lifecycle)) source)
+  (unwind-protect
+       (progn
+         (lifecycle-assert-live lifecycle)
+         (setf (lifecycle-detach-session lifecycle)
+               (session-store-enter
+                (cordis:context-get (agent-ctx (lifecycle-machine lifecycle))
+                                    +sessions-service-name+)
+                (agent-ctx (lifecycle-machine lifecycle))
+                (lifecycle-session lifecycle)))
+         (session-store-announce
+          (cordis:context-get (agent-ctx (lifecycle-machine lifecycle))
+                              +sessions-service-name+)
+          (lifecycle-session lifecycle))
+         (lifecycle-assert-live lifecycle))
+    (setf (lifecycle-publishing lifecycle) nil)
+    (when (lifecycle-dispose-deferred lifecycle)
+      (setf (lifecycle-dispose-deferred lifecycle) nil)
+      (lifecycle-dispose lifecycle))))
+
+(defmethod lifecycle-publish-agent ((lifecycle agent-lifecycle))
+  "Phase two: enter the agent registry, announce, and answer the published handle.
+
+A teardown that lands during setup must keep the agent out of the registry
+entirely, so every entry is followed by an ASSERT-LIVE."
+  (setf (lifecycle-publishing lifecycle) t)
+  (unwind-protect
+       (progn
+         (lifecycle-assert-live lifecycle)
+         (setf (lifecycle-detach-agent lifecycle)
+               (agent-registry-enter (lifecycle-agents lifecycle)
+                                     (lifecycle-machine lifecycle)
+                                     (lifecycle-parent-agent lifecycle)))
+         (lifecycle-assert-live lifecycle)
+         (agent-registry-announce (lifecycle-agents lifecycle)
+                                  (lifecycle-machine lifecycle)
+                                  (prepared-agent-source (lifecycle-prepared lifecycle))
+                                  (lifecycle-abort lifecycle))
+         (lifecycle-assert-live lifecycle)
+         (list :agent (lifecycle-machine lifecycle)
+               :dispose (lambda () (lifecycle-dispose lifecycle))))
+    (setf (lifecycle-publishing lifecycle) nil)
+    (when (lifecycle-dispose-deferred lifecycle)
+      (setf (lifecycle-dispose-deferred lifecycle) nil)
+      (lifecycle-dispose lifecycle))))
+
+(defmethod lifecycle-install-owner-effect ((lifecycle agent-lifecycle))
+  "Create the driver and answer the owner fiber's two disposers.
+
+The original yields this after the owner-disposal arm, and a generator effect
+runs its disposers newest first.  That arm suspends on the publication promise,
+so this one runs only once the disposal that arm began has finished — and by
+then the disposal has already disposed the scope.  A synchronous port cannot
+suspend, so the same ordering is stated in the first disposer: an in-flight or
+already-deferred disposal owns the scope and this position is spent."
+  (setf (lifecycle-machine lifecycle)
+        (make-react-loop-agent (lifecycle-loop-ctx lifecycle)
+                               (lifecycle-id lifecycle)
+                               (lifecycle-options lifecycle)
+                               (lifecycle-session lifecycle)
+                               :pool (%dispatch-pool (lifecycle-service lifecycle))))
+  (list
+   (lambda ()
+     (unless (or (lifecycle-disposing lifecycle)
+                 (lifecycle-dispose-deferred lifecycle))
+       (scope-raw-dispose (%agent-scope (lifecycle-machine lifecycle)))))
+   (lambda ()
+     ;; Owner disposal owns the same quiescence boundary.  Its teardown skips
+     ;; unregistering this already-running owner effect from inside itself.
+     (unless (lifecycle-disposing lifecycle)
+       (abort-signal-abort
+        (lifecycle-abort lifecycle)
+        (make-condition 'simple-error
+                        :format-control
+                        "agent ~s setup aborted: owner disposed during setup"
+                        :format-arguments (list (lifecycle-id lifecycle))))
+       (lifecycle-dispose lifecycle t)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Preparing
+;;; ---------------------------------------------------------------------------
+
 (defun %prepare (service owner-ctx id options session
                  &optional caller-signal handle parent-agent)
   "Construct the driver, scope, and one memoized teardown for a new agent.
@@ -590,195 +831,61 @@ cancellation with lifecycle teardown for the work in between."
   (let* ((loop-ctx (%runtime-ctx service))
          (ownership (%ownership service))
          (agents (cordis:context-get loop-ctx +agents-service-name+))
-         ;; Deactivation fuses three owners, each with its own reason: the
-         ;; caller's cancellation signal, the owner fiber's unload, and factory
-         ;; teardown.  It is registered BEFORE any resource exists, over mutable
-         ;; slots, so an unload arriving while the scope is still minting finds a
-         ;; working disposer instead of a leak.
-         (abort (make-abort-signal))
-         (machine nil)
-         (detach-session nil)
-         (detach-agent nil)
-         (disposing nil)
-         (untrack nil)
-         (unfollow-owner nil)
-         (publishing nil)
-         (dispose-deferred nil)
-         (unlisten-caller nil)
-         (unlisten-factory nil))
-    (labels ((on-caller-abort (reason)
-               ;; The reason is the signal's own, which `%creation-abort-reason'
-               ;; spells with this lifecycle's identity; the platform's abort
-               ;; argument is likewise ignored.
-               (declare (ignore reason))
-               (abort-signal-abort abort (%creation-abort-reason caller-signal id)))
-             (on-factory-teardown (reason)
-               (declare (ignore reason))
-               (abort-signal-abort abort
-                                   (abort-signal-reason (factory-ownership-signal ownership))))
-             (assert-live ()
-               (when (abort-signal-aborted-p abort)
-                 (error (%creation-abort-reason abort id))))
-             (dispose (&optional owner-triggered)
-               "Reverse teardown: stop the machine, close the handle, unwind."
-               (cond
-                 (disposing nil)
-                 ;; Creation listeners retain the session and scope through their
-                 ;; awaits, so a disposal they trigger runs when their dispatch
-                 ;; unwinds — the port's reading of `await publication.promise'.
-                 (publishing (setf dispose-deferred t) nil)
-                 (t
-                  (setf disposing t)
-                  (abort-signal-abort abort
-                                      (make-condition 'simple-error
-                                                      :format-control
-                                                      "agent ~s lifecycle disposed"
-                                                      :format-arguments (list id)))
-                  (when unlisten-caller (funcall unlisten-caller))
-                  (when unlisten-factory (funcall unlisten-factory))
-                  ;; Teardown failures are collected, never swallowed: registry,
-                  ;; scope, and ownership cleanup always run to quiescence, then
-                  ;; the memoized disposal signals what failed.
-                  (let ((failures '()))
-                    (handler-case
-                        ;; Disposal IS a disposed-cause cancel.  New work sent
-                        ;; after this point is the sender's bug — the registries
-                        ;; are about to drop the agent, so nothing should still
-                        ;; hold it.
-                        (when machine
-                          (agent-cancel machine (list :kind :disposed))
-                          (scope-dispose (%agent-scope machine)))
-                      (error (condition) (push condition failures)))
-                    ;; A disposal that lands while the turn is still unwinding
-                    ;; cannot close the session yet: the turn's closing events
-                    ;; are still to come.  The teardown parks on the agent and
-                    ;; runs when the phase returns to idle.
-                    (let ((finish (lambda ()
-                                    (let ((failures '()))
-                                      ;; The handle close drains the closing
-                                      ;; events durably before releasing the write
-                                      ;; path; its error is retained.
-                                      (when handle
-                                        (handler-case (session-handle-close handle)
-                                          (error (condition) (push condition failures))))
-                                      (unwind-protect
-                                           (progn
-                                             (when detach-agent (funcall detach-agent))
-                                             (when detach-session (funcall detach-session)))
-                                        (when untrack (funcall untrack))
-                                        (when (and unfollow-owner (not owner-triggered))
-                                          (funcall unfollow-owner)))
-                                      failures))))
-                      (if (and machine (not (agent-when-idle machine)))
-                          (progn
-                            (setf (%agent-pending-teardown machine)
-                                  (lambda ()
-                                    (let ((failures (funcall finish)))
-                                      (when failures
-                                        (let ((ctx (%agent-context machine)))
-                                          (when ctx
-                                            (cordis:logger-warn
-                                             (cordis:context-logger ctx) "~a"
-                                             (format nil "agent ~s disposal failed: ~a"
-                                                     id (princ-to-string (car failures))))))))))
-                            nil)
-                          (let ((failures (funcall finish)))
-                            (cond ((null failures) nil)
-                                  ((null (cdr failures)) (error (car failures)))
-                                  (t (error 'cordis:aggregate-error
-                                            :errors (nreverse failures))))))))))))
-      (setf unlisten-caller (and caller-signal
-                                 (abort-signal-listen caller-signal #'on-caller-abort))
-            unlisten-factory
-            (abort-signal-listen (factory-ownership-signal ownership) #'on-factory-teardown))
-      (let ((prepared (%make-prepared-agent :id id :signal abort :dispose #'dispose)))
-        (setf untrack (factory-ownership-track ownership #'dispose)
-              unfollow-owner
-              (cordis:context-effect
-               owner-ctx
-               (lambda ()
-                 (setf machine (make-react-loop-agent loop-ctx id options session
-                                                      :pool (%dispatch-pool service)))
-                 (list
-                  (lambda ()
-                    ;; The original yields this after the owner-disposal arm below,
-                    ;; and a generator effect runs its disposers newest first.  That
-                    ;; arm suspends on the publication promise, so this one runs only
-                    ;; once the disposal that arm began has finished — and by then
-                    ;; `dispose' has already disposed the scope.  A synchronous port
-                    ;; cannot suspend, so the same ordering is stated here: an
-                    ;; in-flight or already-deferred disposal owns the scope and
-                    ;; this position is spent.
-                    (unless (or disposing dispose-deferred)
-                      (scope-raw-dispose (%agent-scope machine))))
-                  (lambda ()
-                    ;; Owner disposal owns the same quiescence boundary.  Its
-                    ;; teardown skips unregistering this already-running owner
-                    ;; effect from inside itself.
-                    (unless disposing
-                      (abort-signal-abort
-                       abort
-                       (make-condition 'simple-error
-                                       :format-control
-                                       "agent ~s setup aborted: owner disposed during setup"
-                                       :format-arguments (list id)))
-                      (funcall #'dispose t)))))
-               (format nil "agentLoop.lifecycle(~a)" id)))
-        (handler-case
-            (progn
-              (unless machine
-                (error 'missing-agent-driver-error :id id))
-              (assert-live)
-              (setf (prepared-agent-agent prepared) machine
-                    (prepared-agent-publish prepared)
-                    (lambda (source)
-                      ;; Phase one publishes the session; setup runs after its
-                      ;; creation dispatch, and the agent enters the registry only
-                      ;; in phase two.
-                      (setf publishing t
-                            (prepared-agent-source prepared) source)
-                      (unwind-protect
-                           (progn
-                             (assert-live)
-                             (setf detach-session
-                                   (session-store-enter
-                                    (cordis:context-get (agent-ctx machine)
-                                                        +sessions-service-name+)
-                                    (agent-ctx machine) session))
-                             (session-store-announce
-                              (cordis:context-get (agent-ctx machine) +sessions-service-name+)
-                              session)
-                             (assert-live))
-                        (setf publishing nil)
-                        (when dispose-deferred
-                          (setf dispose-deferred nil)
-                          (funcall #'dispose))))
-                    (prepared-agent-publish-agent prepared)
-                    (lambda ()
-                      (setf publishing t)
-                      (unwind-protect
-                           (progn
-                             ;; A teardown that lands during setup must keep the
-                             ;; agent out of the registry entirely.
-                             (assert-live)
-                             (setf detach-agent
-                                   (agent-registry-enter agents machine parent-agent))
-                             (assert-live)
-                             (agent-registry-announce agents machine
-                                                      (prepared-agent-source prepared)
-                                                      (prepared-agent-signal prepared))
-                             (assert-live)
-                             (list :agent machine :dispose #'dispose))
-                        (setf publishing nil)
-                        (when dispose-deferred
-                          (setf dispose-deferred nil)
-                          (funcall #'dispose)))))
-              prepared)
-          (error (condition)
-            ;; Rollback swallows a disposal failure: the setup failure is primary.
-            (handler-case (funcall #'dispose)
-              (error () nil))
-            (error condition)))))))
+         (lifecycle (make-instance 'agent-lifecycle
+                                   :service service
+                                   :owner-ctx owner-ctx
+                                   :id id
+                                   :options options
+                                   :session session
+                                   :caller-signal caller-signal
+                                   :handle handle
+                                   :parent-agent parent-agent
+                                   :loop-ctx loop-ctx
+                                   :ownership ownership
+                                   :agents agents
+                                   :abort (make-abort-signal)))
+         (dispose (lambda () (lifecycle-dispose lifecycle))))
+    ;; Deactivation fuses three owners, each with its own reason: the caller's
+    ;; cancellation signal, the owner fiber's unload, and factory teardown.  The
+    ;; listeners are registered BEFORE any resource exists, over the lifecycle
+    ;; object, so an unload arriving while the scope is still minting finds a
+    ;; working disposer instead of a leak.
+    (setf (lifecycle-unlisten-caller lifecycle)
+          (and caller-signal
+               (abort-signal-listen
+                caller-signal
+                (lambda (reason) (lifecycle-on-caller-abort lifecycle reason))))
+          (lifecycle-unlisten-factory lifecycle)
+          (abort-signal-listen
+           (factory-ownership-signal ownership)
+           (lambda (reason) (lifecycle-on-factory-teardown lifecycle reason))))
+    (let ((prepared (%make-prepared-agent :id id
+                                          :signal (lifecycle-abort lifecycle)
+                                          :dispose dispose)))
+      (setf (lifecycle-prepared lifecycle) prepared
+            (lifecycle-untrack lifecycle)
+            (factory-ownership-track ownership dispose)
+            (lifecycle-unfollow-owner lifecycle)
+            (cordis:context-effect
+             owner-ctx
+             (lambda () (lifecycle-install-owner-effect lifecycle))
+             (format nil "agentLoop.lifecycle(~a)" id)))
+      (handler-case
+          (progn
+            (unless (lifecycle-machine lifecycle)
+              (error 'missing-agent-driver-error :id id))
+            (lifecycle-assert-live lifecycle)
+            (setf (prepared-agent-agent prepared) (lifecycle-machine lifecycle)
+                  (prepared-agent-publish prepared)
+                  (lambda (source) (lifecycle-publish lifecycle source))
+                  (prepared-agent-publish-agent prepared)
+                  (lambda () (lifecycle-publish-agent lifecycle)))
+            prepared)
+        (error (condition)
+          ;; Rollback swallows a disposal failure: the setup failure is primary.
+          (handler-case (funcall dispose)
+            (error () nil))
+          (error condition))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Creating and publishing
