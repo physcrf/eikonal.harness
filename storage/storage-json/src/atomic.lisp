@@ -11,13 +11,12 @@
 ;;;;
 ;;;; Differences from the original:
 ;;;;
-;;;;   This file exists; the repo's EIKONAL.HARNESS.UTIL.ATOMIC-WRITE is deliberately not used
-;;;;     That package states "Crash durability (fsync) is out of scope": it writes
-;;;;     a temp sibling and renames it, which is atomic but not durable.  This
-;;;;     backend's contract is stronger — "each single call is atomic on the medium
-;;;;     and durable once it answers" (`eikonal.harness.storage.storage' backend.lisp) — so the
-;;;;     fsync calls are the reason this port cannot reuse that one.  `atomic.ts'
-;;;;     is ported as this system's own file for exactly that difference.
+;;;;   The protocol is EIKONAL.HARNESS.UTIL.ATOMIC-WRITE's
+;;;;     This file used to carry its own copy, because that package documented
+;;;;     crash durability as out of scope.  It now fsyncs the temp file before
+;;;;     the rename and the parent directory after it, so the two callers share
+;;;;     one implementation: this wrapper states the unit-file mode (#o600) and
+;;;;     the storage contract, and the util package owns the syscall sequence.
 ;;;;   The rename's Windows retry is not ported
 ;;;;     The original notes libuv maps `rename' to a replacing move on Windows;
 ;;;;     this port's platform is POSIX, where the rename replaces directly.
@@ -30,56 +29,15 @@
 
 (in-package #:eikonal.harness.storage.storage-json)
 
-(defun %temp-path (target)
-  "A fresh same-directory temp path for TARGET.
-
-The temp file is a sibling so the rename never crosses a filesystem, which is
-what makes it atomic; the random suffix is unguessable so a contender cannot
-win by creating it first."
-  (%join-path (%parent-directory target)
-              (format nil ".~a.tmp" (%random-hex 16))))
-
-(defun %write-exclusive (path data)
-  "Create PATH exclusively at #o600 and write DATA, fsyncing it before close.
-
-The exclusive create means a symlink planted at PATH is refused rather than
-followed, and the fresh inode carries its private mode from its first moment."
-  (let ((descriptor (sb-posix:open path
-                                   (logior sb-posix:o-wronly sb-posix:o-creat sb-posix:o-excl)
-                                   #o600))
-        (stream nil))
-    ;; One close per path, as the original's `finally' has: the stream owns the
-    ;; descriptor once it exists, so closing the raw number as well could take out
-    ;; an unrelated fd another thread opened in between.
-    (unwind-protect
-         (progn
-           (setf stream (sb-sys:make-fd-stream descriptor :output t
-                                                          :element-type 'character
-                                                          :external-format :utf-8
-                                                          :name path))
-           (write-string data stream)
-           ;; The stream's own buffer must reach the descriptor before the fsync
-           ;; covers it.
-           (force-output stream)
-           (sb-posix:fsync descriptor))
-      (if stream
-          (close stream)
-          (ignore-errors (sb-posix:close descriptor))))))
-
 (defun write-atomic (path data)
   "Durably replace PATH with DATA, or leave PATH exactly as it was.
 
 PATH is a path string and DATA the full new content.  A reader observes either
 the old or the new complete content, never a partial write, and the replacement
-is on stable storage once this returns."
-  (let ((temp (%temp-path path))
-        (committed nil))
-    (unwind-protect
-         (progn
-           (%write-exclusive temp data)
-           (%rename temp path)
-           (%fsync-directory (%parent-directory path))
-           (setf committed t))
-      (unless committed
-        (%delete-file temp))))
+is on stable storage once this returns.
+
+The mode is #o600 because a unit file is private to its writer, which is the
+mode the original's temp file carries.  The util package creates missing parent
+directories; this backend also creates them before its callers reach here."
+  (eikonal.harness.util.atomic-write:write-file-atomic path data :mode #o600)
   (values))

@@ -7,12 +7,16 @@
 ;;;; permission bits, and a rename commits it.  A reader therefore observes
 ;;;; either the old or the new complete content, and the replacement inode
 ;;;; carries the stated mode from its first moment rather than being chmodded
-;;;; into it afterwards.
+;;;; into it afterwards.  The temp file is fsynced before the rename and the
+;;;; parent directory after it, so the replacement is on stable storage once
+;;;; the call answers.
 ;;;;
 ;;;; WITH-FILE-LOCK serializes writers of one file through an exclusively
 ;;;; created `<file>.lock` sibling, so a read-modify-commit cycle cannot
 ;;;; resurrect a state another writer just replaced.  Readers stay lock-free,
-;;;; because the rename commit is atomic on its own.
+;;;; because the rename commit is atomic on its own.  A lock left by a holder
+;;;; that died is reclaimed from the pid it names; a live holder, or one whose
+;;;; token cannot be read and whose file is still young, is left alone.
 ;;;;
 ;;;; The kernel calls go through SBCL's POSIX layer.  The standard cannot create
 ;;;; a file exclusively and state its permission bits in the same call: OPEN with
@@ -56,6 +60,14 @@
 (defconstant +default-lock-wait-seconds+ 2.0
   "How long a contender waits for a holder when the caller states no limit.")
 
+(defconstant +orphan-lock-grace-seconds+ 300
+  "How long a lock file with no readable pid is left alone.
+
+The window between the exclusive create and the pid write is nanoseconds, so a
+file with no token is either that window or a truncated write.  The grace is
+generous because wrongly reclaiming a live lock is worse than waiting: the same
+trade the session log's write lease makes.")
+
 ;;; ---------------------------------------------------------------------------
 ;;; Failure
 ;;; ---------------------------------------------------------------------------
@@ -66,9 +78,9 @@
    "The writer lock of a file stayed held past the caller's limit.
 
    Expiry fails the contender rather than guessing whether the lock still has an
-   owner.  The age of a lock file cannot prove that its owner stopped, so
-   recovering an orphan is an operator action, not a decision this protocol
-   makes on its own.")
+   owner.  A lock whose pid is gone is reclaimed before the wait; one whose pid
+   is unreadable is reclaimed only after the orphan grace, and one whose pid is
+   alive is never touched.")
   (:report
    (lambda (condition stream)
      (format stream "timed out waiting for the writer lock at ~a"
@@ -116,6 +128,42 @@ not a directory rather than waiting out a lock that was never taken."
           nil
           (error condition)))))
 
+(defun %fsync-directory (directory)
+  "Flush DIRECTORY's entry changes to stable storage."
+  (let ((descriptor (sb-posix:open (namestring directory) sb-posix:o-rdonly)))
+    (unwind-protect (sb-posix:fsync descriptor)
+      (sb-posix:close descriptor))))
+
+(defun %write-temp-file (pathname content mode)
+  "Create PATHNAME exclusively at MODE, write CONTENT, and fsync it.
+
+The descriptor is fsynced before the close, so the bytes the rename will publish
+are already on the medium when the rename happens."
+  (let ((descriptor
+          (handler-case
+              (sb-posix:open (namestring pathname)
+                             (logior sb-posix:o-wronly sb-posix:o-creat sb-posix:o-excl)
+                             mode)
+            (sb-posix:syscall-error (condition)
+              (if (= (sb-posix:syscall-errno condition) sb-posix:eexist)
+                  (error 'temp-file-exists-error :path pathname)
+                  (error condition)))))
+        (stream nil))
+    (unwind-protect
+         (progn
+           (setf stream (sb-sys:make-fd-stream descriptor :output t
+                                                          :element-type 'character
+                                                          :external-format :utf-8
+                                                          :name (namestring pathname)))
+           (write-string content stream)
+           ;; The stream's buffer must reach the descriptor before the fsync
+           ;; covers it.
+           (force-output stream)
+           (sb-posix:fsync descriptor))
+      (if stream
+          (close stream)
+          (ignore-errors (sb-posix:close descriptor))))))
+
 (defun ensure-directories (directory mode)
   "Create DIRECTORY and its missing ancestors, each with permission bits MODE.
 
@@ -157,15 +205,14 @@ was, and the temp file is removed so a retry cannot trip over it."
         (committed nil))
     (unwind-protect
          (progn
-           (let ((stream (%create-exclusive temp mode)))
-             (unless stream
-               (error 'temp-file-exists-error :path temp))
-             (unwind-protect
-                  (write-string content stream)
-               (close stream)))
+           (%write-temp-file temp content mode)
            ;; The rename is the commit.  It replaces a symlinked TARGET itself
            ;; rather than writing through to whatever it points at.
            (sb-posix:rename temp (namestring target))
+           ;; The rename's directory entry is not durable until the directory
+           ;; itself is fsynced, which is what makes a crash after this call
+           ;; answer lose nothing.
+           (%fsync-directory (%parent-directory target))
            (setf committed t))
       (unless committed
         (ignore-errors (delete-file temp))))))
@@ -215,6 +262,51 @@ writer."
         (close stream))
       t)))
 
+(defun %lock-pid (pathname)
+  "The pid the lock file PATHNAME names, or NIL when it names none.
+
+A token this reader cannot parse is treated as no token, which is why the
+caller's grace exists: a lock caught between its create and its pid write must
+not be stolen from a holder that is still running."
+  (handler-case
+      (with-open-file (stream pathname :direction :input :if-does-not-exist nil)
+        (when stream
+          (let ((line (read-line stream nil nil)))
+            (and line (ignore-errors (parse-integer line))))))
+    (error () nil)))
+
+(defun %lock-holder-alive-p (pid)
+  "Whether PID names a process that must be left alone.
+
+Signal 0 asks the kernel without delivering anything: success and EPERM both
+mean the pid exists, ESRCH is the only answer that proves it does not.  Any
+other failure is treated as alive, because refusing to reclaim is recoverable
+and stealing a live lock is not."
+  (handler-case (progn (sb-posix:kill pid 0) t)
+    (sb-posix:syscall-error (condition)
+      (not (= (sb-posix:syscall-errno condition) sb-posix:esrch)))))
+
+(defun %reclaim-stale-lock (pathname)
+  "Remove PATHNAME when its holder is provably gone; answer whether it did.
+
+A pid that answers ESRCH is the crash case the exclusive-create protocol
+otherwise turns into a permanent wedge.  A file with no readable pid is removed
+only after +ORPHAN-LOCK-GRACE-SECONDS+, so the create-to-write window of a live
+holder is never stolen."
+  (let ((pid (%lock-pid pathname)))
+    (cond
+      ((and pid (not (%lock-holder-alive-p pid)))
+       (ignore-errors (delete-file pathname))
+       t)
+      ((null pid)
+       (let ((written (ignore-errors (file-write-date pathname))))
+         (when (and written
+                    (> (- (get-universal-time) written)
+                       +orphan-lock-grace-seconds+))
+           (ignore-errors (delete-file pathname))
+           t)))
+      (t nil))))
+
 (defun %call-with-file-lock (filename thunk wait-seconds)
   "Call THUNK while holding the writer lock of FILENAME.
 
@@ -233,6 +325,10 @@ a failed commit still lets the next writer in."
           ;; never does, because the age of a lock file cannot prove that its
           ;; owner stopped.
           (ignore-errors (delete-file lock))))
+      ;; A lock that provably names a dead holder is reclaimed, so one crash
+      ;; does not wedge every later writer.  A live holder, or a young lock with
+      ;; no readable token, is left where it is.
+      (%reclaim-stale-lock lock)
       (when (>= (get-internal-real-time) deadline)
         (error 'file-lock-timeout :path lock))
       (sleep delay)

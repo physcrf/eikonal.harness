@@ -152,3 +152,26 @@
         (with-file-lock (target :wait-seconds 0.05) :never))
       (is (probe-file lock))
       (is (string= (format nil "holder~%") (read-file lock))))))
+
+(test a-lock-left-by-a-dead-process-is-reclaimed
+  ;; A crash after the exclusive create used to wedge the file forever.  The
+  ;; token names the holder, so a successor can ask the kernel and reclaim it.
+  (with-scratch (directory)
+    (let ((target (merge-pathnames "document" directory))
+          (lock (merge-pathnames "document.lock" directory)))
+      ;; 9999999 is above Linux's pid_max, so the kernel answers ESRCH.
+      (write-file lock (format nil "~a~%" 9999999))
+      (is (eq :acquired (with-file-lock (target :wait-seconds 1) :acquired)))
+      (is (null (probe-file lock))))))
+
+(test a-live-holders-lock-is-not-reclaimed
+  ;; Recovery must not steal a lock whose pid still exists; a slow holder would
+  ;; otherwise lose it while still working.
+  (with-scratch (directory)
+    (let ((target (merge-pathnames "document" directory))
+          (lock (merge-pathnames "document.lock" directory)))
+      (write-file lock (format nil "~a~%" (sb-posix:getpid)))
+      (signals file-lock-timeout
+        (with-file-lock (target :wait-seconds 0.05) :never))
+      (is (probe-file lock))
+      (is (string= (format nil "~a~%" (sb-posix:getpid)) (read-file lock))))))
