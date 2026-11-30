@@ -104,3 +104,56 @@
       (write-string "someone-else" stream))
     (session-write-lease-release lease)
     (is (exists-p path))))
+
+;;; ---------------------------------------------------------------------------
+;;; Orphaned locks: a holder that never ran close
+;;; ---------------------------------------------------------------------------
+
+(defun write-lock-file (dir text)
+  "Write a lock file holding TEXT into DIR, as a crashed holder would leave it."
+  (let ((path (make-path dir +lease-filename+)))
+    (with-open-file (stream path :direction :output :if-exists :supersede
+                                 :if-does-not-exist :create
+                                 :element-type 'character :external-format :utf-8)
+      (write-string text stream))
+    path))
+
+(defun find-dead-pid ()
+  "A pid this host does not have."
+  (loop for pid from 200000 below 200200
+        when (not (eikonal.harness.session.session-persistence-jsonl::%pid-live-p pid))
+          return pid
+        finally (error "no dead pid found in 200000..200199")))
+
+(test lease-reclaims-a-lock-a-crashed-holder-left-behind
+  (let* ((dir (make-scratch-dir "dsh-jsonl-lease-"))
+         (path (write-lock-file dir (format nil "~d-deadbeef" (find-dead-pid)))))
+    (is (exists-p path))
+    (let ((lease (session-write-lease-acquire dir "crashed")))
+      ;; The stale file did not refuse the write-open, and the new holder owns it.
+      (is (session-write-lease-p lease))
+      (is (search (format nil "~d-" (sb-posix:getpid))
+                  (eikonal.harness.session.session-persistence-jsonl::%read-token path)))
+      (session-write-lease-release lease)
+      (is (not (exists-p path))))))
+
+(test lease-refuses-a-lock-whose-holder-is-alive
+  (let ((dir (make-scratch-dir "dsh-jsonl-lease-")))
+    ;; The test process is the live holder.
+    (write-lock-file dir (format nil "~d-live" (sb-posix:getpid)))
+    (is (typep (signalled-condition (lambda () (session-write-lease-acquire dir "live")))
+               'session-already-owned-error))))
+
+(test lease-keeps-a-token-less-lock-it-cannot-judge
+  (let* ((dir (make-scratch-dir "dsh-jsonl-lease-"))
+         (path (write-lock-file dir "")))
+    ;; A holder caught between creating the file and writing its token: the file
+    ;; has no pid, so it is left alone inside the grace period ...
+    (is (typep (signalled-condition (lambda () (session-write-lease-acquire dir "half")))
+               'session-already-owned-error))
+    ;; ... and reclaimed once it is older than that.
+    (is (exists-p path))
+    (let ((eikonal.harness.session.session-persistence-jsonl::+orphan-lock-grace-seconds+ -1))
+      (let ((lease (session-write-lease-acquire dir "half")))
+        (is (session-write-lease-p lease))
+        (session-write-lease-release lease)))))

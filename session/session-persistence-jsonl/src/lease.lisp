@@ -29,14 +29,22 @@
 ;;;;     this substitution exists because it lacks) or a deletion by descriptor;
 ;;;;     the exposure is the same manual-deletion escape hatch the next bullet
 ;;;;     documents.  Both operations are idempotent.
-;;;;   A stale file can outlive a crash
-;;;;     This is the honest cost of the substitution: a holder that dies without
-;;;;     running close leaves `session.lock' behind, and a successor sees
-;;;;     SESSION-ALREADY-OWNED-ERROR until the file is removed.  A kernel lock
-;;;;     would have been dropped by the kernel on the holder's exit.  There is
-;;;;     deliberately no expiry, matching upstream's own refusal to expropriate a
-;;;;     wedged writer; the escape hatch is the same documented one — deleting the
-;;;;     lock file.
+;;;;   A stale file can outlive a crash, and its successor reclaims it
+;;;;     A holder that dies without running close leaves `session.lock' behind.
+;;;;     The file records its holder's pid, so SESSION-WRITE-LEASE-ACQUIRE asks the
+;;;;     kernel whether that pid still exists (signal 0) and removes the file when
+;;;;     it does not: a crash costs the next write-open one syscall, not the
+;;;;     session.  That recovers, from the token, the property a kernel lock would
+;;;;     have given for free on the holder's exit.  Without it a single abnormal
+;;;;     exit poisons the conversation permanently — the model log is intact and
+;;;;     every later resume is refused — which is how this bit its first user.
+;;;;   Nothing else is expropriated
+;;;;     A live holder — in this process, in another process, or one that answers
+;;;;     EPERM — still yields SESSION-ALREADY-OWNED-ERROR, so upstream's refusal to
+;;;;     evict a wedged writer stands, and deleting the lock file remains the
+;;;;     documented escape hatch.  A file with no readable pid (a holder caught
+;;;;     between the create and the token write) is left alone until it is older
+;;;;     than +ORPHAN-LOCK-GRACE-SECONDS+.
 ;;;;   The inode-verification retry is gone
 ;;;;     It existed because a POSIX lock names an inode, not a path, and an
 ;;;;     unlinked-and-recreated lock file could be locked on an orphaned inode.  An
@@ -124,11 +132,94 @@ lock contentious: EEXIST means another holder owns the path."
     (error () nil)))
 
 (defun %random-token ()
-  "A fresh, unguessable token naming one lock holder."
+  "A fresh, unguessable token naming one lock holder.
+
+The leading field is this process's pid, which is what lets a successor tell a
+lock held by a live writer from one orphaned by a crash (see %ORPHAN-LOCK-P)."
   (with-open-file (stream "/dev/urandom" :element-type '(unsigned-byte 8))
     (let ((bytes (make-array 16 :element-type '(unsigned-byte 8))))
       (read-sequence bytes stream)
       (format nil "~d-~(~{~2,'0x~}~)" (sb-posix:getpid) (coerce bytes 'list)))))
+
+(defun %lease-identity (path)
+  "PATH's `(DEV . INO)', or NIL when it does not exist."
+  (handler-case
+      (let ((stat (sb-posix:stat path)))
+        (cons (sb-posix:stat-dev stat) (sb-posix:stat-ino stat)))
+    (sb-posix:syscall-error () nil)))
+
+;;; ---------------------------------------------------------------------------
+;;; Orphaned locks
+;;; ---------------------------------------------------------------------------
+;;;
+;;; A holder that dies without running close leaves its lock file behind, and an
+;;; `O_EXCL' lock cannot be taken while that file exists.  The token names the
+;;; holder's pid, so the next write-open can ask the kernel whether the holder is
+;;; still there and reclaim the file when it is not.
+
+(defparameter +orphan-lock-grace-seconds+ 300
+  "How long a lock file without a readable holder pid must sit before it is reclaimed.
+
+A holder creates the file and then writes its token; a file caught between the two
+carries no pid yet.  Reclaiming that immediately would hand a live holder's lock to
+a second writer, so the sweep waits this long first.  A token that does name a pid
+is judged at once: the process is either there or it is not.")
+
+(defun %lock-holder-pid (path)
+  "The pid the lock file at PATH records, or NIL when it carries none.
+
+The token's first field is the holder's pid (see %RANDOM-TOKEN).  A pid of zero is
+not a holder — signal 0 to pid 0 probes the caller's own process group — so that
+too answers NIL and falls to the age rule."
+  (let ((token (%read-token path)))
+    (when token
+      (let ((end (position-if-not #'digit-char-p token)))
+        (when (and end (plusp end))
+          (let ((pid (parse-integer token :end end)))
+            (and (plusp pid) pid)))))))
+
+(defun %pid-live-p (pid)
+  "Whether PID still names a process on this host.
+
+Signal 0 asks the kernel without delivering anything.  ESRCH is the only answer
+that proves the holder is gone; EPERM says the process exists and belongs to
+someone else, which still counts as a live writer."
+  (handler-case
+      (progn (sb-posix:kill pid 0) t)
+    (sb-posix:syscall-error (condition)
+      (not (= (sb-posix:syscall-errno condition) sb-posix:esrch)))))
+
+(defun %lock-age-seconds (path)
+  "Seconds since PATH was last modified, or NIL when it cannot be statted."
+  (handler-case
+      (let ((stat (sb-posix:stat path)))
+        (- (get-universal-time) (+ 2208988800 (sb-posix:stat-mtime stat))))
+    (sb-posix:syscall-error () nil)))
+
+(defun %orphan-lock-p (path)
+  "Whether the lock file at PATH provably has no live holder."
+  (let ((pid (%lock-holder-pid path)))
+    (cond
+      (pid (not (%pid-live-p pid)))
+      (t (let ((age (%lock-age-seconds path)))
+           (and age (> age +orphan-lock-grace-seconds+)))))))
+
+(defun %reclaim-orphan-lock (path)
+  "Remove PATH when it is an orphaned lock; answers T when PATH is gone afterwards.
+
+The file is removed only while it still carries the token that was judged and
+still names the same inode — the same best-effort check RELEASE makes — so a
+successor that replaced the file in between keeps its own lock."
+  (let ((stored (%read-token path))
+        (identity (%lease-identity path)))
+    (when (and stored identity (%orphan-lock-p path))
+      (when (and (equal stored (%read-token path))
+                 (equal identity (%lease-identity path)))
+        (handler-case (sb-posix:unlink path)
+          (sb-posix:syscall-error (condition)
+            (unless (= (sb-posix:syscall-errno condition) sb-posix:enoent)
+              (error condition)))))))
+  (null (%lease-identity path)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The lease
@@ -156,22 +247,22 @@ while the token still matches."))
   "Acquire the session directory's exclusive write lock.
 
 DIR is the session's artifact directory, created if absent, and ID the session
-the lock guards.  Signals the seam's SESSION-ALREADY-OWNED-ERROR while another
-holder keeps the lock."
+the lock guards.  Signals the seam's SESSION-ALREADY-OWNED-ERROR while a live
+holder keeps the lock; a file left behind by a holder that no longer exists is
+reclaimed first (see %ORPHAN-LOCK-P), so one crash does not refuse every later
+write-open of the same session."
   (ensure-directory-tree dir #o700)
   (let* ((path (%join-path dir +lease-filename+))
          (token (%random-token)))
     (when (%write-exclusive path token)
       (return-from session-write-lease-acquire
         (make-instance 'session-write-lease :path path :token token)))
+    ;; EEXIST: either a live writer, or a lock file a dead one left behind.
+    (%reclaim-orphan-lock path)
+    (when (%write-exclusive path token)
+      (return-from session-write-lease-acquire
+        (make-instance 'session-write-lease :path path :token token)))
     (error 'session-already-owned-error :session-id id)))
-
-(defun %lease-identity (path)
-  "PATH's `(DEV . INO)', or NIL when it does not exist."
-  (handler-case
-      (let ((stat (sb-posix:stat path)))
-        (cons (sb-posix:stat-dev stat) (sb-posix:stat-ino stat)))
-    (sb-posix:syscall-error () nil)))
 
 (defun session-write-lease-release (lease)
   "Release the lock by removing its file while this holder's token still matches.
