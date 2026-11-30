@@ -41,16 +41,18 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +goal-round-driver-name+ "goal-round-driver"
-  "The plugin's registered name.
+(alexandria:define-constant +goal-round-driver-name+ "goal-round-driver"
+  :test #'equalp
+  :documentation "The plugin's registered name.
 
-A parameter rather than a constant: SBCL compares a string constant's new value
-with the old one by EQL when it reloads a fasl, and two strings built from the
-same text are never EQL, so a string constant cannot be reloaded.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test answers the old value when
+the new one is equal, so a reload replaces the equal string without the EQL
+mismatch DEFCONSTANT would signal.")
 
-(defparameter +goal-round-driver-inject+
-  (list +agents-service-name+ +goal-service-name+ +sessions-service-name+)
-  "The services the plugin reads: the live agents it drives, the goal domain it
+(alexandria:define-constant +goal-round-driver-inject+
+    (list +agents-service-name+ +goal-service-name+ +sessions-service-name+)
+  :test #'equalp
+  :documentation "The services the plugin reads: the live agents it drives, the goal domain it
 reserves rounds through, and the session store whose durability it checkpoints.
 
 A list rather than a vector: the inject resolver reads a list as service names

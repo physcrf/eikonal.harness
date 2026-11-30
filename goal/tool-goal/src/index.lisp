@@ -33,25 +33,27 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +tool-goal-name+ "tool-goal"
-  "The plugin's registered name.
+(alexandria:define-constant +tool-goal-name+ "tool-goal"
+  :test #'equalp
+  :documentation "The plugin's registered name.
 
-A parameter rather than a constant: SBCL compares a string constant's new value
-with the old one by EQL when it reloads a fasl, and two strings built from the
-same text are never EQL, so a string constant cannot be reloaded.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test answers the old value when
+the new one is equal, so a reload replaces the equal string without the EQL
+mismatch DEFCONSTANT would signal.")
 
-(defparameter +tool-goal-inject+
-  (list +agents-service-name+ +goal-service-name+
+(alexandria:define-constant +tool-goal-inject+ (list +agents-service-name+ +goal-service-name+
         +tool-runtime-service-name+ +system-prompt-service-name+
         +session-projections-service-name+)
-  "The services the plugin reads: the live agents, the goal service, the tool
+  :test #'equalp
+  :documentation "The services the plugin reads: the live agents, the goal service, the tool
 registry, the prompt registry, and the projection registry.
 
 A list rather than a vector: the inject resolver reads a list as service names
 and refuses anything else.")
 
-(defparameter +default-blocked-after-consecutive-rounds+ 3
-  "The minimum admitted goal rounds before the model may self-report `blocked'.")
+(alexandria:define-constant +default-blocked-after-consecutive-rounds+ 3
+  :test #'equalp
+  :documentation "The minimum admitted goal rounds before the model may self-report `blocked'.")
 
 (defparameter +tool-goal-config-schema+
   (schemastery:schema-object
@@ -80,9 +82,9 @@ A member that is JSON false arrives NIL here, so presence is a separate question
 from value — which is what `!== undefined' asks upstream."
   (nth-value 1 (json-object-field object name)))
 
-(defparameter +whitespace+
-  '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
-  "The characters `String.prototype.trim' strips on the ASCII side.")
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
+  :test #'equalp
+  :documentation "The characters `String.prototype.trim' strips on the ASCII side.")
 
 (defun %trim (text)
   "TEXT without leading or trailing whitespace, the original's `.trim()'."
@@ -276,9 +278,9 @@ collapsing into an absent one."
                "responsible for judging that the same condition persisted across those rounds and must explain it in blocked_reason.")
   "The `update_goal' description, verbatim.")
 
-(defparameter +update-actions+
-  (vector "edit" "pause" "resume" "complete" "blocked")
-  "Every action `update_goal' accepts, in enum order.")
+(alexandria:define-constant +update-actions+ (vector "edit" "pause" "resume" "complete" "blocked")
+  :test #'equalp
+  :documentation "Every action `update_goal' accepts, in enum order.")
 
 (defun %get-goal-tool (ctx)
   "Build the registry-ready `get_goal' tool bound to CTX."

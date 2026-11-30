@@ -16,9 +16,9 @@
 
 (in-package #:eikonal.harness.goal.goal-round-driver)
 
-(defparameter +goal-round-continuation-instruction+
-  "Continue working toward the objective in this same session. Treat the current workspace, tool results, and durable session state as authoritative; inspect them instead of assuming earlier narration is still current. Make concrete progress and verify the result. Before claiming completion, gather evidence that the whole objective is achieved, read the current goal, and mark it complete. If work remains, leave the goal active for the next round. Follow the configured goal-tool policy before reporting a blocker."
-  "The fixed instruction every goal round carries after its header line.
+(alexandria:define-constant +goal-round-continuation-instruction+ "Continue working toward the objective in this same session. Treat the current workspace, tool results, and durable session state as authoritative; inspect them instead of assuming earlier narration is still current. Make concrete progress and verify the result. Before claiming completion, gather evidence that the whole objective is achieved, read the current goal, and mark it complete. If work remains, leave the goal active for the next round. Follow the configured goal-tool policy before reporting a blocker."
+  :test #'equalp
+  :documentation "The fixed instruction every goal round carries after its header line.
 
 One paragraph rather than the original's six adjacent string literals: JavaScript
 splits them only for source width, and the value is the concatenation.")

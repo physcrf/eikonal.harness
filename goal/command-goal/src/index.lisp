@@ -44,29 +44,33 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +command-goal-name+ "command-goal"
-  "The plugin's registered name.
+(alexandria:define-constant +command-goal-name+ "command-goal"
+  :test #'equalp
+  :documentation "The plugin's registered name.
 
-A parameter rather than a constant: SBCL compares a string constant's new value
-with the old one by EQL when it reloads a fasl, and two strings built from the
-same text are never EQL, so a string constant cannot be reloaded.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test answers the old value when
+the new one is equal, so a reload replaces the equal string without the EQL
+mismatch DEFCONSTANT would signal.")
 
-(defparameter +command-goal-inject+ (list +commands-service-name+ +goal-service-name+)
-  "The services the plugin reads: the command registry it registers into and the
+(alexandria:define-constant +command-goal-inject+
+    (list +commands-service-name+ +goal-service-name+)
+  :test #'equalp
+  :documentation "The services the plugin reads: the command registry it registers into and the
 goal domain it drives.
 
 A list rather than a vector: the inject resolver reads a list as service names
 and refuses anything else.  The order is the original's `['commands', 'goals']'.
-A parameter rather than a constant, because SBCL compares a list constant's new
-value with the old one by EQL when it reloads a fasl, and two lists built from the
-same two symbols are never EQL.")
+A constant: the EQUALP test makes a reload safe here for the same reason it does
+for the plugin name — the new equal list replaces the old one without an EQL
+mismatch.")
 
-(defparameter +goal-usage+ "Usage: /goal [<objective>|clear|edit <objective>|pause|resume]"
-  "The usage line the empty and invalid-edit results append.")
+(alexandria:define-constant +goal-usage+ "Usage: /goal [<objective>|clear|edit <objective>|pause|resume]"
+  :test #'equalp
+  :documentation "The usage line the empty and invalid-edit results append.")
 
-(defparameter +whitespace+
-  '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
-  "The characters `String.prototype.trim' strips on the ASCII side.")
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
+  :test #'equalp
+  :documentation "The characters `String.prototype.trim' strips on the ASCII side.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the goal view

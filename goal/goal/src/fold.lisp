@@ -46,32 +46,41 @@
 ;;; The durable spellings
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +goal-change-version+ 1
-  "The only durable goal-change version this fold accepts.")
+(alexandria:define-constant +goal-change-version+ 1
+  :test #'equalp
+  :documentation "The only durable goal-change version this fold accepts.")
 
-(defparameter +goal-projection-key+ "goal"
-  "The projection key the goal unit registers under.")
+(alexandria:define-constant +goal-projection-key+ "goal"
+  :test #'equalp
+  :documentation "The projection key the goal unit registers under.")
 
-(defparameter +goal-operations+ '(:create :edit :pause :resume :complete :block :clear)
-  "Every state-changing verb a durable goal change records.")
+(alexandria:define-constant +goal-operations+
+    '(:create :edit :pause :resume :complete :block :clear)
+  :test #'equalp
+  :documentation "Every state-changing verb a durable goal change records.")
 
-(defparameter +snapshot-operations+ '(:create :edit :pause :resume :complete :block)
-  "Every operation that writes a whole goal snapshot.
+(alexandria:define-constant +snapshot-operations+
+    '(:create :edit :pause :resume :complete :block)
+  :test #'equalp
+  :documentation "Every operation that writes a whole goal snapshot.
 
 `clear' is the other operation, and writes a tombstone instead.")
 
-(defparameter +goal-phases+ '(:active :paused :blocked :complete)
-  "Every durable lifecycle phase.")
+(alexandria:define-constant +goal-phases+ '(:active :paused :blocked :complete)
+  :test #'equalp
+  :documentation "Every durable lifecycle phase.")
 
-(defparameter +max-safe-integer+ 9007199254740991
-  "The largest integer JavaScript represents exactly, 2^53 - 1.")
+(alexandria:define-constant +max-safe-integer+ 9007199254740991
+  :test #'equalp
+  :documentation "The largest integer JavaScript represents exactly, 2^53 - 1.")
 
-(defparameter +min-safe-integer+ -9007199254740991
-  "The smallest integer JavaScript represents exactly, -(2^53 - 1).")
+(alexandria:define-constant +min-safe-integer+ -9007199254740991
+  :test #'equalp
+  :documentation "The smallest integer JavaScript represents exactly, -(2^53 - 1).")
 
-(defparameter +whitespace+
-  '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
-  "The characters `String.prototype.trim' strips on the ASCII side.
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
+  :test #'equalp
+  :documentation "The characters `String.prototype.trim' strips on the ASCII side.
 
 `normalized' upstream means trimmed, and the wider Unicode set the original also
 strips cannot appear in an objective or a blocker explanation this module writes.")

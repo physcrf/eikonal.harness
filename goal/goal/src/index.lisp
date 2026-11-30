@@ -57,8 +57,9 @@ Upstream spells it `goals'; a context resolves a service by whatever key it was
 provided under, and EQUAL keeps a symbol and a string apart, so the name is one
 exported symbol every consumer imports rather than one string each spells.")
 
-(defparameter +default-max-goal-rounds+ 256
-  "The round cap a create request that omits its own gets.")
+(alexandria:define-constant +default-max-goal-rounds+ 256
+  :test #'equalp
+  :documentation "The round cap a create request that omits its own gets.")
 
 (defparameter +goal-config-schema+
   (schemastery:schema-object
