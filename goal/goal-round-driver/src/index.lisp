@@ -125,6 +125,411 @@ identity but different text is still told apart."
 (defplugin-class goal-round-driver () ()
   :inject +goal-round-driver-inject+)
 
+;;; ---------------------------------------------------------------------------
+;;; The driver object
+;;; ---------------------------------------------------------------------------
+;;;
+;;; Activation used to be one 398-line method whose LABELS closures captured a
+;;; dozen locals.  The services and the per-agent table are now a GOAL-DRIVER,
+;;; and each scheduling decision is a named function over it, so a REPL can call
+;;; one transition without activating the whole plugin.
+
+(defclass goal-driver ()
+  ((ctx :initarg :ctx :reader driver-ctx)
+   ;; AGENT -> DRIVER-STATE, eq because the exact lifecycle object is the key.
+   (states :initarg :states :reader driver-states)
+   (agents :initarg :agents :reader driver-agents)
+   (goals :initarg :goals :reader driver-goals)
+   (sessions :initarg :sessions :reader driver-sessions))
+  (:documentation
+   "The live scheduling state of one goal-round-driver plugin activation.
+
+STATES holds one DRIVER-STATE per exact agent lifecycle.  The services are
+resolved once at activation, which is what the closures used to capture."))
+
+(defun driver-warn (driver text)
+  "Report TEXT through the plugin's logger."
+  (logger-warn (context-logger (driver-ctx driver)) "~a" text))
+
+(defun driver-state-for (driver agent)
+  "DRIVER's scheduling state for AGENT, created on first touch."
+  (or (gethash agent (driver-states driver))
+      (setf (gethash agent (driver-states driver))
+            (make-driver-state agent))))
+
+(defun driver-current-goal (driver state)
+  "AGENT's goal, read only while the exact agent remains live."
+  (let ((agent (driver-state-agent state)))
+    (when (eq (agent-registry-get (driver-agents driver) (agent-id agent)) agent)
+      (goal-service-get (driver-goals driver) agent))))
+
+(defun driver-ready-p (driver state)
+  "Whether this exact lifecycle is quiescent with no competing prompt."
+  (let ((agent (driver-state-agent state)))
+    (and (eq (fiber-state (context-fiber (driver-ctx driver))) :active)
+         (not (driver-state-stopping state))
+         (eq (agent-registry-get (driver-agents driver) (agent-id agent)) agent)
+         (eq (agent-status agent) :idle)
+         (not (driver-state-competing-queued state)))))
+
+(defun driver-ready-after-checkpoint-p (driver state)
+  "Recheck every condition an awaited checkpoint may have changed."
+  (and (driver-ready-p driver state)
+       (not (driver-state-needs-checkpoint state))))
+
+(defun driver-disarm (driver state)
+  "Remove automatic authority while preserving the durable phase."
+  (let ((agent (driver-state-agent state)))
+    (handler-case
+        (let ((goal (driver-current-goal driver state)))
+          (when (and goal (eq (getf goal :activation) :armed))
+            (goal-service-disarm (driver-goals driver) agent)))
+      (error (condition)
+        (driver-warn driver
+                     (format nil "goal-round-driver: could not disarm agent \"~a\": ~a"
+                             (agent-id agent) (%render-thrown condition)))))))
+
+(defun driver-restore-other-claimed (driver agent messages message-id)
+  "Preserve claimed step context when this driver drops only its own round."
+  (declare (ignore driver))
+  (let ((inbox (agent-inbox agent)))
+    (dolist (message (reverse (coerce messages 'list)))
+      (let ((source (message-source message)))
+        (when (and (not (equal (message-id message) message-id))
+                   (not (and (eq (getf source :kind) :goal)
+                             (eql (getf source :round) 0))))
+          (let ((id (message-id message)))
+            (unless (or (find id (inbox-next-step inbox)
+                              :key #'message-id :test #'equal)
+                        (find id (inbox-next-turn inbox)
+                              :key #'message-id :test #'equal))
+              (inbox-prepend inbox :next-step message))))))))
+
+(defun driver-drive (driver state)
+  "Process admitted work at quiescence, then reserve at most one next round."
+  (block drive
+    (let ((agent (driver-state-agent state)))
+      (unless (driver-ready-p driver state) (return-from drive nil))
+      (when (driver-state-needs-checkpoint state)
+        (setf (driver-state-needs-checkpoint state) nil)
+        (handler-case (session-store-flush (driver-sessions driver)
+                                          (agent-session agent))
+          (error (condition)
+            (driver-warn driver
+                         (format nil "goal-round-driver: durability checkpoint failed for agent \"~a\": ~a"
+                                 (agent-id agent) (%render-thrown condition)))
+            (driver-disarm driver state)
+            (return-from drive nil)))
+        (unless (driver-ready-after-checkpoint-p driver state)
+          (return-from drive nil)))
+      (let ((attempt (driver-state-attempt state)))
+        (when attempt
+          (setf (driver-state-attempt state) nil
+                (driver-state-needs-checkpoint state) t
+                (driver-state-requested state) t)
+          (return-from drive nil)))
+      (let ((goal (driver-current-goal driver state)))
+        (when (or (null goal)
+                  (not (eq (getf goal :phase) :active))
+                  (not (eq (getf goal :activation) :armed)))
+          (return-from drive nil))
+        (when (>= (getf goal :rounds-started) (getf goal :max-goal-rounds))
+          (goal-service-block
+           (driver-goals driver) agent (goal-ref goal)
+           (list :code "round-limit"
+                 :message (format nil "Goal reached its configured limit of ~a rounds."
+                                  (getf goal :max-goal-rounds))))
+          (return-from drive nil))
+        (let* ((round (1+ (getf goal :rounds-started)))
+               (content (render-goal-round-prompt goal round))
+               (message (create-user-message
+                         content
+                         (list :kind :goal
+                               :goal-id (getf goal :id)
+                               :revision (getf goal :revision)
+                               :round round))))
+          (setf (driver-state-attempt state)
+                (make-round-attempt
+                 :goal-id (getf goal :id)
+                 :revision (getf goal :revision)
+                 :round round
+                 :message-id (message-id message)
+                 :content content
+                 :phase :queued))
+          (handler-case (agent-followup agent message)
+            (error (condition)
+              (setf (driver-state-attempt state) nil)
+              (driver-warn driver
+                           (format nil "goal-round-driver: could not queue round ~a for agent \"~a\": ~a"
+                                   round (agent-id agent) (%render-thrown condition)))
+              (let ((latest (driver-current-goal driver state)))
+                (when (and latest
+                           (equal (getf latest :id) (getf goal :id))
+                           (eql (getf latest :revision) (getf goal :revision))
+                           (eq (getf latest :phase) :active)
+                           (eq (getf latest :activation) :armed))
+                  (goal-service-block
+                   (driver-goals driver) agent (goal-ref latest)
+                   (list :code "queue-failed"
+                         :message (format nil "Could not queue goal round ~a: ~a"
+                                          round (%render-thrown condition)))))))))))))
+
+(defun driver-request (driver state)
+  "Coalesce triggers onto one agent-local serialized driver."
+  (block request-drive
+    (when (driver-state-stopping state) (return-from request-drive nil))
+    (setf (driver-state-requested state) t)
+    (when (driver-state-running state) (return-from request-drive nil))
+    (setf (driver-state-running state) t)
+    (handler-case
+        (agent-registry-without-initiator
+         (driver-agents driver)
+         (lambda ()
+           (loop while (and (driver-state-requested state)
+                            (not (driver-state-stopping state)))
+                 do (setf (driver-state-requested state) nil)
+                    (handler-case (driver-drive driver state)
+                      (error (condition)
+                        (driver-warn driver
+                                     (format nil "goal-round-driver: driver failed for agent \"~a\": ~a"
+                                             (agent-id (driver-state-agent state))
+                                             (%render-thrown condition)))
+                        (driver-disarm driver state))))))
+      (error (condition)
+        (setf (driver-state-running state) nil)
+        (driver-warn driver
+                     (format nil "goal-round-driver: could not start driver for agent \"~a\": ~a"
+                             (agent-id (driver-state-agent state))
+                             (%render-thrown condition)))
+        (driver-disarm driver state)
+        (return-from request-drive nil)))
+    (setf (driver-state-running state) nil)
+    (when (and (driver-state-requested state)
+               (not (driver-state-stopping state)))
+      (driver-request driver state))))
+
+(defun driver-valid-reservation-p (driver state content source)
+  "Fail closed unless the queued prompt still owns the exact live revision."
+  (let ((attempt (driver-state-attempt state))
+        (goal (driver-current-goal driver state)))
+    (and (eq (fiber-state (context-fiber (driver-ctx driver))) :active)
+         (not (driver-state-stopping state))
+         attempt
+         (eq (round-attempt-phase attempt) :claimed)
+         (not (round-attempt-stale attempt))
+         (%same-queued-p content source attempt)
+         goal
+         (equal (getf goal :id) (getf source :goal-id))
+         (eql (getf goal :revision) (getf source :revision))
+         (eq (getf goal :phase) :active)
+         (eq (getf goal :activation) :armed)
+         (eql (getf source :round) (1+ (getf goal :rounds-started))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The listeners
+;;; ---------------------------------------------------------------------------
+
+(defun driver-on-agent-error (driver payload)
+  (driver-disarm driver (driver-state-for driver (getf payload :agent))))
+
+(defun driver-on-agent-disposed (driver payload)
+  (remhash (getf payload :agent) (driver-states driver)))
+
+(defun driver-on-agent-created (driver payload)
+  (let ((state (driver-state-for driver (getf payload :agent))))
+    (setf (driver-state-attempt state) nil
+          (driver-state-competing-queued state) nil
+          (driver-state-needs-checkpoint state) nil)))
+
+(defun driver-on-agent-status (driver payload)
+  (let* ((agent (getf payload :agent))
+         (state (driver-state-for driver agent)))
+    (when (eq (getf payload :status) :idle)
+      (setf (driver-state-competing-queued state) nil)
+      (let ((attempt (driver-state-attempt state))
+            (goal (driver-current-goal driver state)))
+        ;; Fence the pause to the exact dropped attempt's ref.  A resume bumps the
+        ;; revision, so a host pause followed by an immediate resume (before the
+        ;; aborted turn converges to idle) must not re-pause the resumed goal.
+        (when (and attempt
+                   (or (member (round-attempt-phase attempt)
+                               '(:queued :claimed))
+                       (round-attempt-cancelled attempt))
+                   goal
+                   (eq (getf goal :phase) :active)
+                   (eq (getf goal :activation) :armed)
+                   (equal (round-attempt-goal-id attempt) (getf goal :id))
+                   (eql (round-attempt-revision attempt) (getf goal :revision)))
+          (setf (driver-state-attempt state) nil)
+          (handler-case (goal-service-pause (driver-goals driver) agent (goal-ref goal))
+            (error (condition)
+              (driver-warn driver
+                           (format nil "goal-round-driver: could not pause cancelled goal for agent \"~a\": ~a"
+                                   (agent-id agent) (%render-thrown condition)))
+              (driver-disarm driver state)))))
+      (driver-request driver state))))
+
+(defun driver-on-goal-changed (driver payload)
+  (let* ((agent (getf payload :agent))
+         (change (getf payload :change))
+         (state (driver-state-for driver agent)))
+    (setf (driver-state-needs-checkpoint state) t)
+    ;; A host-initiated pause stops goal execution: abort the live turn so the
+    ;; model cannot keep acting or resume in the same turn.  A model-initiated
+    ;; pause (update_goal inside its own turn) finishes normally.
+    (when (and (eq (getf change :operation) :pause)
+               (eq (agent-status agent) :running)
+               (not (eq (agent-registry-current-initiator (driver-agents driver))
+                        agent)))
+      (agent-cancel agent (list :kind :user) (list :keep-inbox t)))
+    (driver-request driver state)))
+
+(defun driver-on-inbox-inserted (driver payload)
+  (let* ((agent (getf payload :agent))
+         (message (getf payload :message)))
+    (when (find (message-id message)
+                (inbox-next-turn (agent-inbox agent))
+                :key #'message-id :test #'equal)
+      (let* ((state (driver-state-for driver agent))
+             (attempt (driver-state-attempt state)))
+        (unless (and attempt
+                     (%same-queued-p (message-content message)
+                                     (message-source message)
+                                     attempt))
+          (setf (driver-state-competing-queued state) t)
+          (when (and attempt
+                     (eq (round-attempt-phase attempt) :queued))
+            (setf (round-attempt-stale attempt) t)))))))
+
+(defun driver-on-inbox-claimed (driver payload)
+  (let* ((agent (getf payload :agent))
+         (message (getf payload :message))
+         (state (driver-state-for driver agent))
+         (attempt (driver-state-attempt state)))
+    (when (and attempt
+               (%same-queued-p (message-content message)
+                               (message-source message)
+                               attempt))
+      (setf (round-attempt-phase attempt) :claimed))))
+
+(defun driver-on-inbox-discarded (driver payload)
+  (let* ((agent (getf payload :agent))
+         (message (getf payload :message))
+         (state (driver-state-for driver agent))
+         (attempt (driver-state-attempt state)))
+    (when (and attempt
+               (%same-queued-p (message-content message)
+                               (message-source message)
+                               attempt))
+      (setf (round-attempt-cancelled attempt) t))))
+
+(defun driver-on-session-event (driver session event)
+  (let ((agent (agent-registry-get (driver-agents driver) (session-id session))))
+    (when (and agent (eq (agent-session agent) session))
+      (let ((state (driver-state-for driver agent)))
+        (case (event-type event)
+          (:user/message
+           (let ((attempt (driver-state-attempt state)))
+             (when (and attempt
+                        (equal (message-id (event-message event))
+                               (round-attempt-message-id attempt)))
+               (setf (round-attempt-phase attempt) :admitted))))
+          (:turn/end
+           (let ((reason (turn-end-event-reason event))
+                 (attempt (driver-state-attempt state)))
+             (cond
+               ((eq (getf reason :kind) :max-tokens) (driver-disarm driver state))
+               ((not (eq (getf reason :kind) :aborted)) nil)
+               ((and attempt
+                     (member (round-attempt-phase attempt)
+                             '(:claimed :admitted)))
+                (setf (round-attempt-cancelled attempt) t))
+               (t (driver-disarm driver state)))))
+          (t nil))))))
+
+(defun driver-pre-step (driver payload next)
+  (let* ((agent (getf payload :agent))
+         (messages (getf payload :messages))
+         (signal (getf payload :signal))
+         (submitted (find-if (lambda (message)
+                               (%is-goal-round-source-p (message-source message)))
+                             (coerce messages 'list))))
+    (if (null submitted)
+        (funcall next)
+        (let ((content (message-content submitted))
+              (source (message-source submitted))
+              (state (driver-state-for driver agent))
+              (valid nil))
+          (handler-case (setf valid (driver-valid-reservation-p driver state content source))
+            (error (condition)
+              (driver-warn driver
+                           (format nil "goal-round-driver: pre-step check failed for agent \"~a\": ~a"
+                                   (agent-id agent) (%render-thrown condition)))
+              (driver-disarm driver state)))
+          (if (not valid)
+              (progn
+                (let ((attempt (driver-state-attempt state)))
+                  (when (and attempt (%same-round-p source attempt))
+                    (setf (round-attempt-stale attempt) t)
+                    (setf (driver-state-attempt state) nil)))
+                (driver-restore-other-claimed driver agent messages (message-id submitted))
+                (driver-request driver state)
+                (list :kind :reject))
+              (let ((decision nil))
+                (handler-case (setf decision (funcall next))
+                  (error (condition)
+                    (if (abort-signal-aborted-p signal)
+                        (error condition)
+                        ;; A throwing downstream hook drops the whole step
+                        ;; proposal.  Clear the reservation before the balanced
+                        ;; no-step turn returns to idle so the next drive pass can
+                        ;; reschedule.
+                        (progn
+                          (setf (driver-state-attempt state) nil)
+                          (driver-request driver state)
+                          (error condition)))))
+                (cond
+                  ((abort-signal-aborted-p signal)
+                   (when (eq (getf decision :kind) :enter)
+                     (driver-restore-other-claimed
+                      driver agent (getf decision :messages) (message-id submitted)))
+                   decision)
+                  ((eq (getf decision :kind) :reject)
+                   (setf (driver-state-attempt state) nil)
+                   (let ((goal (driver-current-goal driver state)))
+                     (when (and goal
+                                (equal (getf goal :id) (getf source :goal-id))
+                                (eql (getf goal :revision) (getf source :revision))
+                                (eq (getf goal :phase) :active)
+                                (eq (getf goal :activation) :armed))
+                       (goal-service-block
+                        (driver-goals driver) agent (goal-ref goal)
+                        (list :code "prompt-rejected"
+                              :message "Goal round was rejected before entering its step."))))
+                   decision)
+                  (t
+                   (handler-case
+                       (setf valid (driver-valid-reservation-p driver state content source))
+                     (error (condition)
+                       (driver-warn driver
+                                    (format nil "goal-round-driver: post-decision check failed for agent \"~a\": ~a"
+                                            (agent-id agent) (%render-thrown condition)))
+                       (driver-disarm driver state)
+                       (setf valid nil)))
+                   (if (not valid)
+                       (progn
+                         (setf (driver-state-attempt state) nil)
+                         (driver-restore-other-claimed
+                          driver agent (getf decision :messages) (message-id submitted))
+                         (driver-request driver state)
+                         (list :kind :reject))
+                       (append decision
+                               (list :starts-request-series t)))))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Activation
+;;; ---------------------------------------------------------------------------
+
 (defmethod cordis:activate ((plugin goal-round-driver) scope)
   "Install automatic same-session continuation and its race fences.
 
@@ -132,394 +537,58 @@ The inject list makes activation conditional on the live agent registry, the goa
 domain, and the session store, which are the three seams the driver fences."
   (declare (ignore scope))
   (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
-         (states (make-hash-table :test #'eq))
-        (agents (context-get ctx +agents-service-name+))
-        (goals (context-get ctx +goal-service-name+))
-        (sessions (context-get ctx +sessions-service-name+)))
-    (labels ((%warn (text)
-               "Report one line through the plugin's logger."
-               (logger-warn (context-logger ctx) "~a" text))
-             (state-for (agent)
-               "The scheduling state for AGENT, created on first touch."
-               (or (gethash agent states)
-                   (setf (gethash agent states) (make-driver-state agent))))
-             (current-goal (state)
-               "AGENT's goal, read only while the exact agent remains live."
-               (let ((agent (driver-state-agent state)))
-                 (when (eq (agent-registry-get agents (agent-id agent)) agent)
-                   (goal-service-get goals agent))))
-             (ready-to-drive (state)
-               "Whether this exact lifecycle is quiescent with no competing prompt."
-               (let ((agent (driver-state-agent state)))
-                 (and (eq (fiber-state (context-fiber ctx)) :active)
-                      (not (driver-state-stopping state))
-                      (eq (agent-registry-get agents (agent-id agent)) agent)
-                      (eq (agent-status agent) :idle)
-                      (not (driver-state-competing-queued state)))))
-             (ready-after-checkpoint (state)
-               "Recheck every condition an awaited checkpoint may have changed."
-               (and (ready-to-drive state)
-                    (not (driver-state-needs-checkpoint state))))
-             (disarm (state)
-               "Remove automatic authority while preserving the durable phase."
-               (let ((agent (driver-state-agent state)))
-                 (handler-case
-                     (let ((goal (current-goal state)))
-                       (when (and goal (eq (getf goal :activation) :armed))
-                         (goal-service-disarm goals agent)))
-                   (error (condition)
-                     (%warn (format nil "goal-round-driver: could not disarm agent \"~a\": ~a"
-                                   (agent-id agent) (%render-thrown condition)))))))
-             (restore-other-claimed (agent messages message-id)
-               "Preserve claimed step context when this driver drops only its own round."
-               (let ((inbox (agent-inbox agent)))
-                 (dolist (message (reverse (coerce messages 'list)))
-                   (let ((source (message-source message)))
-                     (when (and (not (equal (message-id message) message-id))
-                                (not (and (eq (getf source :kind) :goal)
-                                          (eql (getf source :round) 0))))
-                       (let ((id (message-id message)))
-                         (unless (or (find id (inbox-next-step inbox)
-                                           :key #'message-id :test #'equal)
-                                     (find id (inbox-next-turn inbox)
-                                           :key #'message-id :test #'equal))
-                           (inbox-prepend inbox :next-step message))))))))
-             (drive (state)
-               "Process admitted work at quiescence, then reserve at most one next round."
-               (let ((agent (driver-state-agent state)))
-                 (unless (ready-to-drive state) (return-from drive nil))
-                 (when (driver-state-needs-checkpoint state)
-                   (setf (driver-state-needs-checkpoint state) nil)
-                   (handler-case (session-store-flush sessions (agent-session agent))
-                     (error (condition)
-                       (%warn (format nil "goal-round-driver: durability checkpoint failed for agent \"~a\": ~a"
-                                     (agent-id agent) (%render-thrown condition)))
-                       (disarm state)
-                       (return-from drive nil)))
-                   (unless (ready-after-checkpoint state) (return-from drive nil)))
-                 (let ((attempt (driver-state-attempt state)))
-                   (when attempt
-                     (setf (driver-state-attempt state) nil
-                           (driver-state-needs-checkpoint state) t
-                           (driver-state-requested state) t)
-                     (return-from drive nil)))
-                 (let ((goal (current-goal state)))
-                   (when (or (null goal)
-                             (not (eq (getf goal :phase) :active))
-                             (not (eq (getf goal :activation) :armed)))
-                     (return-from drive nil))
-                   (when (>= (getf goal :rounds-started) (getf goal :max-goal-rounds))
-                     (goal-service-block
-                      goals agent (goal-ref goal)
-                      (list :code "round-limit"
-                            :message (format nil "Goal reached its configured limit of ~a rounds."
-                                             (getf goal :max-goal-rounds))))
-                     (return-from drive nil))
-                   (let* ((round (1+ (getf goal :rounds-started)))
-                          (content (render-goal-round-prompt goal round))
-                          (message (create-user-message
-                                    content
-                                    (list :kind :goal
-                                          :goal-id (getf goal :id)
-                                          :revision (getf goal :revision)
-                                          :round round))))
-                     (setf (driver-state-attempt state)
-                           (make-round-attempt
-                            :goal-id (getf goal :id)
-                            :revision (getf goal :revision)
-                            :round round
-                            :message-id (message-id message)
-                            :content content
-                            :phase :queued))
-                     (handler-case (agent-followup agent message)
-                       (error (condition)
-                         (setf (driver-state-attempt state) nil)
-                         (%warn (format nil "goal-round-driver: could not queue round ~a for agent \"~a\": ~a"
-                                       round (agent-id agent) (%render-thrown condition)))
-                         (let ((latest (current-goal state)))
-                           (when (and latest
-                                      (equal (getf latest :id) (getf goal :id))
-                                      (eql (getf latest :revision) (getf goal :revision))
-                                      (eq (getf latest :phase) :active)
-                                      (eq (getf latest :activation) :armed))
-                             (goal-service-block
-                              goals agent (goal-ref latest)
-                              (list :code "queue-failed"
-                                    :message (format nil "Could not queue goal round ~a: ~a"
-                                                     round (%render-thrown condition))))))))))))
-             (request-drive (state)
-               "Coalesce triggers onto one agent-local serialized driver."
-               (when (driver-state-stopping state) (return-from request-drive nil))
-               (setf (driver-state-requested state) t)
-               (when (driver-state-running state) (return-from request-drive nil))
-               (setf (driver-state-running state) t)
-               (handler-case
-                   (agent-registry-without-initiator
-                    agents
-                    (lambda ()
-                      (loop while (and (driver-state-requested state)
-                                       (not (driver-state-stopping state)))
-                            do (setf (driver-state-requested state) nil)
-                               (handler-case (drive state)
-                                 (error (condition)
-                                   (%warn (format nil "goal-round-driver: driver failed for agent \"~a\": ~a"
-                                                 (agent-id (driver-state-agent state))
-                                                 (%render-thrown condition)))
-                                   (disarm state))))))
-                 (error (condition)
-                   (setf (driver-state-running state) nil)
-                   (%warn (format nil "goal-round-driver: could not start driver for agent \"~a\": ~a"
-                                 (agent-id (driver-state-agent state))
-                                 (%render-thrown condition)))
-                   (disarm state)
-                   (return-from request-drive nil)))
-               (setf (driver-state-running state) nil)
-               (when (and (driver-state-requested state)
-                          (not (driver-state-stopping state)))
-                 (request-drive state)))
-             (valid-reservation (state content source)
-               "Fail closed unless the queued prompt still owns the exact live revision."
-               (let ((attempt (driver-state-attempt state))
-                     (goal (current-goal state)))
-                 (and (eq (fiber-state (context-fiber ctx)) :active)
-                      (not (driver-state-stopping state))
-                      attempt
-                      (eq (round-attempt-phase attempt) :claimed)
-                      (not (round-attempt-stale attempt))
-                      (%same-queued-p content source attempt)
-                      goal
-                      (equal (getf goal :id) (getf source :goal-id))
-                      (eql (getf goal :revision) (getf source :revision))
-                      (eq (getf goal :phase) :active)
-                      (eq (getf goal :activation) :armed)
-                      (eql (getf source :round) (1+ (getf goal :rounds-started)))))))
-      ;; One composite effect keeps the step fence installed until this plugin's
-      ;; own scheduling tasks settle.  It is registered after its listeners so the
-      ;; fiber runs this close before withdrawing them.
-      (context-on ctx 'agent/error
-                  (lambda (payload)
-                    (disarm (state-for (getf payload :agent)))))
-      (context-on ctx 'agent/disposed
-                  (lambda (payload)
-                    (remhash (getf payload :agent) states)))
-      (context-on ctx 'agent/created
-                  (lambda (payload)
-                    (let ((state (state-for (getf payload :agent))))
-                      (setf (driver-state-attempt state) nil
-                            (driver-state-competing-queued state) nil
-                            (driver-state-needs-checkpoint state) nil))))
-      (context-on ctx 'agent/status
-                  (lambda (payload)
-                    (let* ((agent (getf payload :agent))
-                           (state (state-for agent)))
-                      (when (eq (getf payload :status) :idle)
-                        (setf (driver-state-competing-queued state) nil)
-                        (let ((attempt (driver-state-attempt state))
-                              (goal (current-goal state)))
-                          ;; Fence the pause to the exact dropped attempt's ref.  A
-                          ;; resume bumps the revision, so a host pause followed by
-                          ;; an immediate resume (before the aborted turn converges
-                          ;; to idle) must not re-pause the resumed goal.
-                          (when (and attempt
-                                     (or (member (round-attempt-phase attempt)
-                                                 '(:queued :claimed))
-                                         (round-attempt-cancelled attempt))
-                                     goal
-                                     (eq (getf goal :phase) :active)
-                                     (eq (getf goal :activation) :armed)
-                                     (equal (round-attempt-goal-id attempt)
-                                            (getf goal :id))
-                                     (eql (round-attempt-revision attempt)
-                                          (getf goal :revision)))
-                            (setf (driver-state-attempt state) nil)
-                            (handler-case (goal-service-pause goals agent (goal-ref goal))
-                              (error (condition)
-                                (%warn (format nil "goal-round-driver: could not pause cancelled goal for agent \"~a\": ~a"
-                                              (agent-id agent) (%render-thrown condition)))
-                                (disarm state)))))
-                        (request-drive state)))))
-      (context-on ctx 'goal/changed
-                  (lambda (payload)
-                    (let* ((agent (getf payload :agent))
-                           (change (getf payload :change))
-                           (state (state-for agent)))
-                      (setf (driver-state-needs-checkpoint state) t)
-                      ;; A host-initiated pause stops goal execution: abort the live
-                      ;; turn so the model cannot keep acting or resume in the same
-                      ;; turn.  A model-initiated pause (update_goal inside its own
-                      ;; turn) finishes normally.
-                      (when (and (eq (getf change :operation) :pause)
-                                 (eq (agent-status agent) :running)
-                                 (not (eq (agent-registry-current-initiator agents) agent)))
-                        (agent-cancel agent (list :kind :user) (list :keep-inbox t)))
-                      (request-drive state))))
-      (context-on ctx 'agent/inbox/inserted
-                  (lambda (payload)
-                    (let* ((agent (getf payload :agent))
-                           (message (getf payload :message)))
-                      (when (find (message-id message)
-                                  (inbox-next-turn (agent-inbox agent))
-                                  :key #'message-id :test #'equal)
-                        (let* ((state (state-for agent))
-                               (attempt (driver-state-attempt state)))
-                          (unless (and attempt
-                                       (%same-queued-p (message-content message)
-                                                       (message-source message)
-                                                       attempt))
-                            (setf (driver-state-competing-queued state) t)
-                            (when (and attempt
-                                       (eq (round-attempt-phase attempt) :queued))
-                              (setf (round-attempt-stale attempt) t))))))))
-      (context-on ctx 'agent/inbox/claimed
-                  (lambda (payload)
-                    (let* ((agent (getf payload :agent))
-                           (message (getf payload :message))
-                           (state (state-for agent))
-                           (attempt (driver-state-attempt state)))
-                      (when (and attempt
-                                 (%same-queued-p (message-content message)
-                                                 (message-source message)
-                                                 attempt))
-                        (setf (round-attempt-phase attempt) :claimed)))))
-      (context-on ctx 'agent/inbox/discarded
-                  (lambda (payload)
-                    (let* ((agent (getf payload :agent))
-                           (message (getf payload :message))
-                           (state (state-for agent))
-                           (attempt (driver-state-attempt state)))
-                      (when (and attempt
-                                 (%same-queued-p (message-content message)
-                                                 (message-source message)
-                                                 attempt))
-                        (setf (round-attempt-cancelled attempt) t)))))
-      (context-on ctx 'session/event
-                  (lambda (session event)
-                    (let ((agent (agent-registry-get agents (session-id session))))
-                      (when (and agent (eq (agent-session agent) session))
-                        (let ((state (state-for agent)))
-                          (case (event-type event)
-                            (:user/message
-                             (let ((attempt (driver-state-attempt state)))
-                               (when (and attempt
-                                          (equal (message-id
-                                                  (event-message event))
-                                                 (round-attempt-message-id attempt)))
-                                 (setf (round-attempt-phase attempt) :admitted))))
-                            (:turn/end
-                             (let ((reason (turn-end-event-reason event))
-                                   (attempt (driver-state-attempt state)))
-                               (cond
-                                 ((eq (getf reason :kind) :max-tokens) (disarm state))
-                                 ((not (eq (getf reason :kind) :aborted)) nil)
-                                 ((and attempt
-                                       (member (round-attempt-phase attempt)
-                                               '(:claimed :admitted)))
-                                  (setf (round-attempt-cancelled attempt) t))
-                                 (t (disarm state)))))
-                            (t nil)))))))
-      (context-on ctx 'agent/pre-step
-                  (lambda (payload next)
-                    (let* ((agent (getf payload :agent))
-                           (messages (getf payload :messages))
-                           (signal (getf payload :signal))
-                           (submitted (find-if (lambda (message)
-                                                 (%is-goal-round-source-p
-                                                  (message-source message)))
-                                               (coerce messages 'list))))
-                      (if (null submitted)
-                          (funcall next)
-                          (let ((content (message-content submitted))
-                                (source (message-source submitted))
-                                (state (state-for agent))
-                                (valid nil))
-                            (handler-case (setf valid (valid-reservation state content source))
-                              (error (condition)
-                                (%warn (format nil "goal-round-driver: pre-step check failed for agent \"~a\": ~a"
-                                              (agent-id agent) (%render-thrown condition)))
-                                (disarm state)))
-                            (if (not valid)
-                                (progn
-                                  (let ((attempt (driver-state-attempt state)))
-                                    (when (and attempt (%same-round-p source attempt))
-                                      (setf (round-attempt-stale attempt) t)
-                                      (setf (driver-state-attempt state) nil)))
-                                  (restore-other-claimed agent messages (message-id submitted))
-                                  (request-drive state)
-                                  (list :kind :reject))
-                                (let ((decision nil))
-                                  (handler-case (setf decision (funcall next))
-                                    (error (condition)
-                                      (if (abort-signal-aborted-p signal)
-                                          (error condition)
-                                          ;; A throwing downstream hook drops the
-                                          ;; whole step proposal.  Clear the
-                                          ;; reservation before the balanced
-                                          ;; no-step turn returns to idle so the
-                                          ;; next drive pass can reschedule.
-                                          (progn
-                                            (setf (driver-state-attempt state) nil)
-                                            (request-drive state)
-                                            (error condition)))))
-                                  (cond
-                                    ((abort-signal-aborted-p signal)
-                                     (when (eq (getf decision :kind) :enter)
-                                       (restore-other-claimed
-                                        agent (getf decision :messages)
-                                        (message-id submitted)))
-                                     decision)
-                                    ((eq (getf decision :kind) :reject)
-                                     (setf (driver-state-attempt state) nil)
-                                     (let ((goal (current-goal state)))
-                                       (when (and goal
-                                                  (equal (getf goal :id)
-                                                         (getf source :goal-id))
-                                                  (eql (getf goal :revision)
-                                                       (getf source :revision))
-                                                  (eq (getf goal :phase) :active)
-                                                  (eq (getf goal :activation) :armed))
-                                         (goal-service-block
-                                          goals agent (goal-ref goal)
-                                          (list :code "prompt-rejected"
-                                                :message "Goal round was rejected before entering its step."))))
-                                     decision)
-                                    (t
-                                     (handler-case
-                                         (setf valid (valid-reservation state content source))
-                                       (error (condition)
-                                         (%warn (format nil "goal-round-driver: post-decision check failed for agent \"~a\": ~a"
-                                                       (agent-id agent)
-                                                       (%render-thrown condition)))
-                                         (disarm state)
-                                         (setf valid nil)))
-                                     (if (not valid)
-                                         (progn
-                                           (setf (driver-state-attempt state) nil)
-                                           (restore-other-claimed
-                                            agent (getf decision :messages)
-                                            (message-id submitted))
-                                           (request-drive state)
-                                           (list :kind :reject))
-                                         (append decision
-                                                 (list :starts-request-series t))))))))))))
-      (context-effect
-       ctx
-       (lambda ()
-         ;; Yielded after listener registration, so this close runs first.
-         (maphash
-          (lambda (agent state)
-            (setf (driver-state-stopping state) t)
-            (disarm state)
-            (let ((attempt (driver-state-attempt state)))
-              (when attempt
-                (setf (round-attempt-stale attempt) t)
-                (when (eq (agent-status agent) :running)
-                  (agent-cancel agent (list :kind :parent))))))
-          states)
-         (clrhash states)
-         nil)
-       "goal-round-driver lifecycle")
-      ;; Loading a lifecycle driver over existing agents never inherits hidden
-      ;; automatic authority from an earlier producer instance.
-      (dolist (agent (agent-registry-list agents))
-        (disarm (state-for agent)))
-      nil)))
+         (agents (context-get ctx +agents-service-name+))
+         (goals (context-get ctx +goal-service-name+))
+         (sessions (context-get ctx +sessions-service-name+))
+         (driver (make-instance 'goal-driver
+                                :ctx ctx
+                                :states (make-hash-table :test #'eq)
+                                :agents agents
+                                :goals goals
+                                :sessions sessions)))
+    ;; One composite effect keeps the step fence installed until this plugin's
+    ;; own scheduling tasks settle.  It is registered after its listeners so the
+    ;; fiber runs this close before withdrawing them.
+    (context-on ctx 'agent/error
+                (lambda (payload) (driver-on-agent-error driver payload)))
+    (context-on ctx 'agent/disposed
+                (lambda (payload) (driver-on-agent-disposed driver payload)))
+    (context-on ctx 'agent/created
+                (lambda (payload) (driver-on-agent-created driver payload)))
+    (context-on ctx 'agent/status
+                (lambda (payload) (driver-on-agent-status driver payload)))
+    (context-on ctx 'goal/changed
+                (lambda (payload) (driver-on-goal-changed driver payload)))
+    (context-on ctx 'agent/inbox/inserted
+                (lambda (payload) (driver-on-inbox-inserted driver payload)))
+    (context-on ctx 'agent/inbox/claimed
+                (lambda (payload) (driver-on-inbox-claimed driver payload)))
+    (context-on ctx 'agent/inbox/discarded
+                (lambda (payload) (driver-on-inbox-discarded driver payload)))
+    (context-on ctx 'session/event
+                (lambda (session event)
+                  (driver-on-session-event driver session event)))
+    (context-on ctx 'agent/pre-step
+                (lambda (payload next) (driver-pre-step driver payload next)))
+    (context-effect
+     ctx
+     (lambda ()
+       ;; Yielded after listener registration, so this close runs first.
+       (maphash
+        (lambda (agent state)
+          (setf (driver-state-stopping state) t)
+          (driver-disarm driver state)
+          (let ((attempt (driver-state-attempt state)))
+            (when attempt
+              (setf (round-attempt-stale attempt) t)
+              (when (eq (agent-status agent) :running)
+                (agent-cancel agent (list :kind :parent))))))
+        (driver-states driver))
+       (clrhash (driver-states driver))
+       nil)
+     "goal-round-driver lifecycle")
+    ;; Loading a lifecycle driver over existing agents never inherits hidden
+    ;; automatic authority from an earlier producer instance.
+    (dolist (agent (agent-registry-list agents))
+      (driver-disarm driver (driver-state-for driver agent)))
+    nil))
