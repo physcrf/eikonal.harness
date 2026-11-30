@@ -144,6 +144,33 @@
     (is (typep (signalled-condition (lambda () (session-write-lease-acquire dir "live")))
                'session-already-owned-error))))
 
+(test lease-never-reclaims-a-lock-named-by-another-host
+  ;; A shared/NFS session directory: this host cannot see the other host's
+  ;; process table, so reclaiming its lock could truncate events it committed.
+  (let ((dir (make-scratch-dir "dsh-jsonl-lease-")))
+    (write-lock-file dir (format nil "other-host/~d-foreign" (find-dead-pid)))
+    (is (typep (signalled-condition (lambda () (session-write-lease-acquire dir "foreign")))
+               'session-already-owned-error))
+    (is (exists-p (make-path dir +lease-filename+)))))
+
+(test lease-reclaims-a-local-host-token-with-a-dead-pid
+  (let* ((dir (make-scratch-dir "dsh-jsonl-lease-"))
+         (local (eikonal.harness.session.session-persistence-jsonl::%host-name))
+         (path (write-lock-file dir (format nil "~a/~d-dead" local (find-dead-pid)))))
+    (let ((lease (session-write-lease-acquire dir "local-crash")))
+      (is (session-write-lease-p lease))
+      (session-write-lease-release lease))))
+
+(test lease-token-names-the-local-host
+  (let* ((dir (make-scratch-dir "dsh-jsonl-lease-"))
+         (lease (session-write-lease-acquire dir "token-host"))
+         (token (eikonal.harness.session.session-persistence-jsonl::%read-token
+                 (make-path dir +lease-filename+))))
+    (is (search (format nil "~a/"
+                         (eikonal.harness.session.session-persistence-jsonl::%host-name))
+                token))
+    (session-write-lease-release lease)))
+
 (test lease-keeps-a-token-less-lock-it-cannot-judge
   (let* ((dir (make-scratch-dir "dsh-jsonl-lease-"))
          (path (write-lock-file dir "")))

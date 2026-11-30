@@ -31,13 +31,18 @@
 ;;;;     documents.  Both operations are idempotent.
 ;;;;   A stale file can outlive a crash, and its successor reclaims it
 ;;;;     A holder that dies without running close leaves `session.lock' behind.
-;;;;     The file records its holder's pid, so SESSION-WRITE-LEASE-ACQUIRE asks the
-;;;;     kernel whether that pid still exists (signal 0) and removes the file when
-;;;;     it does not: a crash costs the next write-open one syscall, not the
-;;;;     session.  That recovers, from the token, the property a kernel lock would
-;;;;     have given for free on the holder's exit.  Without it a single abnormal
-;;;;     exit poisons the conversation permanently — the model log is intact and
-;;;;     every later resume is refused — which is how this bit its first user.
+;;;;     The file records its holder's host and pid, so SESSION-WRITE-LEASE-ACQUIRE
+;;;;     asks the kernel whether that pid still exists (signal 0) and removes the
+;;;;     file when it does not: a crash costs the next write-open one syscall, not
+;;;;     the session.  That recovers, from the token, the property a kernel lock
+;;;;     would have given for free on the holder's exit.  Without it a single
+;;;;     abnormal exit poisons the conversation permanently — the model log is
+;;;;     intact and every later resume is refused — which is how this bit its first
+;;;;     user.  A pid is only meaningful on its own host: a token naming another
+;;;;     host is never reclaimed, because a shared/NFS session directory would
+;;;;     otherwise let one host truncate another's committed events.  Tokens
+;;;;     written before the host field existed are judged as this host's, the
+;;;;     behaviour they had when they were written.
 ;;;;   Nothing else is expropriated
 ;;;;     A live holder — in this process, in another process, or one that answers
 ;;;;     EPERM — still yields SESSION-ALREADY-OWNED-ERROR, so upstream's refusal to
@@ -131,15 +136,24 @@ lock contentious: EEXIST means another holder owns the path."
           (get-output-stream-string out)))
     (error () nil)))
 
+(defun %host-name ()
+  "This host's name as a lock token spells it.
+
+A slash would make the host field ambiguous with the pid separator, so it is
+replaced; the name is otherwise opaque to the protocol."
+  (substitute #\_ #\/ (machine-instance)))
+
 (defun %random-token ()
   "A fresh, unguessable token naming one lock holder.
 
-The leading field is this process's pid, which is what lets a successor tell a
-lock held by a live writer from one orphaned by a crash (see %ORPHAN-LOCK-P)."
+The token is `<host>/<pid>-<random hex>`.  The pid lets a successor tell a lock
+held by a live writer from one orphaned by a crash, and the host keeps a pid
+meaningful only where it was allocated."
   (with-open-file (stream "/dev/urandom" :element-type '(unsigned-byte 8))
     (let ((bytes (make-array 16 :element-type '(unsigned-byte 8))))
       (read-sequence bytes stream)
-      (format nil "~d-~(~{~2,'0x~}~)" (sb-posix:getpid) (coerce bytes 'list)))))
+      (format nil "~a/~d-~(~{~2,'0x~}~)"
+              (%host-name) (sb-posix:getpid) (coerce bytes 'list)))))
 
 (defun %lease-identity (path)
   "PATH's `(DEV . INO)', or NIL when it does not exist."
@@ -165,18 +179,28 @@ carries no pid yet.  Reclaiming that immediately would hand a live holder's lock
 a second writer, so the sweep waits this long first.  A token that does name a pid
 is judged at once: the process is either there or it is not.")
 
-(defun %lock-holder-pid (path)
-  "The pid the lock file at PATH records, or NIL when it carries none.
+(defun %token-host (token)
+  "The host a lock TOKEN names, or NIL for a token written before the host field."
+  (when token
+    (let ((slash (position #\/ token)))
+      (and slash (subseq token 0 slash)))))
 
-The token's first field is the holder's pid (see %RANDOM-TOKEN).  A pid of zero is
-not a holder — signal 0 to pid 0 probes the caller's own process group — so that
-too answers NIL and falls to the age rule."
-  (let ((token (%read-token path)))
-    (when token
-      (let ((end (position-if-not #'digit-char-p token)))
-        (when (and end (plusp end))
-          (let ((pid (parse-integer token :end end)))
-            (and (plusp pid) pid)))))))
+(defun %token-pid (token)
+  "The pid a lock TOKEN records, or NIL when it carries none.
+
+A pid of zero is not a holder — signal 0 to pid 0 probes the caller's own
+process group — so that too answers NIL and falls to the age rule."
+  (when token
+    (let* ((slash (position #\/ token))
+           (start (if slash (1+ slash) 0))
+           (end (position-if-not #'digit-char-p token :start start)))
+      (when (and end (> end start))
+        (let ((pid (parse-integer token :start start :end end)))
+          (and (plusp pid) pid))))))
+
+(defun %lock-holder-pid (path)
+  "The pid the lock file at PATH records, or NIL when it carries none."
+  (%token-pid (%read-token path)))
 
 (defun %pid-live-p (pid)
   "Whether PID still names a process on this host.
@@ -197,12 +221,21 @@ someone else, which still counts as a live writer."
     (sb-posix:syscall-error () nil)))
 
 (defun %orphan-lock-p (path)
-  "Whether the lock file at PATH provably has no live holder."
-  (let ((pid (%lock-holder-pid path)))
-    (cond
-      (pid (not (%pid-live-p pid)))
-      (t (let ((age (%lock-age-seconds path)))
-           (and age (> age +orphan-lock-grace-seconds+)))))))
+  "Whether the lock file at PATH provably has no live holder.
+
+A token naming a different host is never an orphan: this process cannot see that
+host's process table, and a shared session directory must not let it truncate
+another host's committed events.  A token with no host field is pre-host-format
+and is judged as local, which is the behaviour it had when written."
+  (let ((token (%read-token path)))
+    (let ((host (%token-host token)))
+      (if (and host (not (string= host (%host-name))))
+          nil
+          (let ((pid (%token-pid token)))
+            (cond
+              (pid (not (%pid-live-p pid)))
+              (t (let ((age (%lock-age-seconds path)))
+                   (and age (> age +orphan-lock-grace-seconds+))))))))))
 
 (defun %reclaim-orphan-lock (path)
   "Remove PATH when it is an orphaned lock; answers T when PATH is gone afterwards.
