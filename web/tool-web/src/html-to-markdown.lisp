@@ -64,23 +64,29 @@
 ;;; Fixed converter options
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +fence+ "```"
-  "The fenced-code-block fence, turndown's `fence' default fixed by the original.")
+(alexandria:define-constant +fence+ "```"
+  :test #'equalp
+  :documentation "The fenced-code-block fence, turndown's `fence' default fixed by the original.")
 
-(defparameter +bullet-list-marker+ "-"
-  "The bullet marker, the original's `bulletListMarker'.")
+(alexandria:define-constant +bullet-list-marker+ "-"
+  :test #'equalp
+  :documentation "The bullet marker, the original's `bulletListMarker'.")
 
-(defparameter +em-delimiter+ "_"
-  "The emphasis delimiter, turndown's `emDelimiter' default.")
+(alexandria:define-constant +em-delimiter+ "_"
+  :test #'equalp
+  :documentation "The emphasis delimiter, turndown's `emDelimiter' default.")
 
-(defparameter +strong-delimiter+ "**"
-  "The strong delimiter, turndown's `strongDelimiter' default.")
+(alexandria:define-constant +strong-delimiter+ "**"
+  :test #'equalp
+  :documentation "The strong delimiter, turndown's `strongDelimiter' default.")
 
-(defparameter +line-break+ "  "
-  "The `br' replacement, turndown's `br' default (two spaces then a newline).")
+(alexandria:define-constant +line-break+ "  "
+  :test #'equalp
+  :documentation "The `br' replacement, turndown's `br' default (two spaces then a newline).")
 
-(defparameter +horizontal-rule+ "* * *"
-  "The horizontal-rule text, turndown's `hr' default.")
+(alexandria:define-constant +horizontal-rule+ "* * *"
+  :test #'equalp
+  :documentation "The horizontal-rule text, turndown's `hr' default.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Element vocabularies
@@ -88,28 +94,30 @@
 ;;; Lower-case, because PLUMP lower-cases a tag name where the original compares
 ;;; an upper-case `nodeName'.
 
-(defparameter +block-elements+
-  '("address" "article" "aside" "audio" "blockquote" "body" "canvas" "center"
+(alexandria:define-constant +block-elements+ '("address" "article" "aside" "audio" "blockquote" "body" "canvas" "center"
     "dd" "dir" "div" "dl" "dt" "fieldset" "figcaption" "figure" "footer" "form"
     "frameset" "h1" "h2" "h3" "h4" "h5" "h6" "header" "hgroup" "hr" "html"
     "isindex" "li" "main" "menu" "nav" "noframes" "noscript" "ol" "output" "p"
     "pre" "section" "table" "tbody" "td" "tfoot" "th" "thead" "tr" "ul")
-  "turndown's block elements, which decide the blank and default replacements.")
+  :test #'equalp
+  :documentation "turndown's block elements, which decide the blank and default replacements.")
 
-(defparameter +void-elements+
-  '("area" "base" "br" "col" "command" "embed" "hr" "img" "input" "keygen"
+(alexandria:define-constant +void-elements+ '("area" "base" "br" "col" "command" "embed" "hr" "img" "input" "keygen"
     "link" "meta" "param" "source" "track" "wbr")
-  "turndown's void elements.")
+  :test #'equalp
+  :documentation "turndown's void elements.")
 
-(defparameter +meaningful-when-blank-elements+
-  '("a" "table" "thead" "tbody" "tfoot" "th" "td" "iframe" "script" "audio" "video")
-  "turndown's elements that stay meaningful when blank.")
+(alexandria:define-constant +meaningful-when-blank-elements+ '("a" "table" "thead" "tbody" "tfoot" "th" "td" "iframe" "script" "audio" "video")
+  :test #'equalp
+  :documentation "turndown's elements that stay meaningful when blank.")
 
-(defparameter +raw-text-elements+ '("script" "style" "noscript")
-  "Elements whose contents HTML parses as text until their matching end tag.")
+(alexandria:define-constant +raw-text-elements+ '("script" "style" "noscript")
+  :test #'equalp
+  :documentation "Elements whose contents HTML parses as text until their matching end tag.")
 
-(defparameter +max-conversion-depth+ 512
-  "Nesting-depth ceiling above which HTML skips conversion and passes through raw.
+(alexandria:define-constant +max-conversion-depth+ 512
+  :test #'equalp
+  :documentation "Nesting-depth ceiling above which HTML skips conversion and passes through raw.
 
 Conversion runs synchronously, and unclosed-tag nesting makes a DOM tree (and the
 walk over it) superlinear, during which the cooperative timeout cannot fire;
@@ -119,12 +127,13 @@ walk over it) superlinear, during which the cooperative timeout cannot fire;
 ;;; Characters
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +collapse-whitespace+ '(#\Space #\Tab #\Newline #\Return)
-  "The characters `/[ \\r\\n\\t]+/' collapses, which is ASCII whitespace minus FF/VT.")
+(alexandria:define-constant +collapse-whitespace+ '(#\Space #\Tab #\Newline #\Return)
+  :test #'equalp
+  :documentation "The characters `/[ \\r\\n\\t]+/' collapses, which is ASCII whitespace minus FF/VT.")
 
-(defparameter +js-whitespace+
-  (list #\Space #\Tab #\Newline #\Return #\Page #\Vt (code-char 160))
-  "The characters the port treats as `\\s': the ASCII set plus the no-break space.")
+(alexandria:define-constant +js-whitespace+ (list #\Space #\Tab #\Newline #\Return #\Page #\Vt (code-char 160))
+  :test #'equalp
+  :documentation "The characters the port treats as `\\s': the ASCII set plus the no-break space.")
 
 (defun %ascii-ws-p (character)
   "Whether CHARACTER is `[ \\t\\r\\n]'."

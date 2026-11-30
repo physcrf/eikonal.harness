@@ -15,7 +15,8 @@ and results, a shared provider base class, and an environment read through the
 launch-environment seam rather than `process.env'."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria"
+               "cordis"
                "schemastery"
                "eikonal.harness.llm.llm"
                "eikonal.harness.util.launch-environment")

@@ -36,8 +36,9 @@
 ;;; The URL vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +web-fetch-max-url-length+ 2048
-  "Maximum accepted request URL length, in characters.")
+(alexandria:define-constant +web-fetch-max-url-length+ 2048
+  :test #'equalp
+  :documentation "Maximum accepted request URL length, in characters.")
 
 (defstruct (fetch-url
             (:constructor %make-fetch-url

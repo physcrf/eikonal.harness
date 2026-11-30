@@ -31,21 +31,22 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +tool-web-name+ "tool-web"
-  "The plugin's registered name, as the original's `name' export spells it.
+(alexandria:define-constant +tool-web-name+ "tool-web"
+  :test #'equalp
+  :documentation "The plugin's registered name, as the original's `name' export spells it.
 
-A parameter rather than a constant: SBCL compares a string constant's new value
-with the old one by EQL when it reloads a fasl, and two strings built from the
-same text are never EQL, so a string constant cannot be reloaded.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal string
+on reload without the EQL mismatch DEFCONSTANT would signal.")
 
-(defparameter +tool-web-inject+
-  (list +tool-runtime-service-name+
+(alexandria:define-constant +tool-web-inject+ (list +tool-runtime-service-name+
         +web-service-name+
         +system-prompt-service-name+)
-  "The services the web tool suite requires, in the original's order.")
+  :test #'equalp
+  :documentation "The services the web tool suite requires, in the original's order.")
 
-(defparameter +default-web-tool-timeout-ms+ 30000
-  "Default cooperative tool-call timeout budget (ms) for the web tools.")
+(alexandria:define-constant +default-web-tool-timeout-ms+ 30000
+  :test #'equalp
+  :documentation "Default cooperative tool-call timeout budget (ms) for the web tools.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration

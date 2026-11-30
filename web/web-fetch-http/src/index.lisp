@@ -35,24 +35,29 @@
 ;;; Defaults
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +default-user-agent+
-  "deepseek-harness/0.0.1 (+https://github.com/deepseek-ai)"
-  "Default `User-Agent': an explicit product agent, never a browser disguise.")
+(alexandria:define-constant +default-user-agent+ "deepseek-harness/0.0.1 (+https://github.com/deepseek-ai)"
+  :test #'equalp
+  :documentation "Default `User-Agent': an explicit product agent, never a browser disguise.")
 
-(defparameter +default-max-response-bytes+ 5000000
-  "Default maximum response body size in bytes.")
+(alexandria:define-constant +default-max-response-bytes+ 5000000
+  :test #'equalp
+  :documentation "Default maximum response body size in bytes.")
 
-(defparameter +default-max-body-chars+ 100000
-  "Default maximum decoded body length in characters.")
+(alexandria:define-constant +default-max-body-chars+ 100000
+  :test #'equalp
+  :documentation "Default maximum decoded body length in characters.")
 
-(defparameter +default-timeout-ms+ 30000
-  "Default fetch timeout in milliseconds, within the platform's timer range.")
+(alexandria:define-constant +default-timeout-ms+ 30000
+  :test #'equalp
+  :documentation "Default fetch timeout in milliseconds, within the platform's timer range.")
 
-(defparameter +default-max-redirects+ 5
-  "Default maximum number of same-origin redirect hops to follow.")
+(alexandria:define-constant +default-max-redirects+ 5
+  :test #'equalp
+  :documentation "Default maximum number of same-origin redirect hops to follow.")
 
-(defparameter +max-node-timer-delay-ms+ 2147483647
-  "The largest timer delay the platform honors, beyond which it coerces to 1 ms.")
+(alexandria:define-constant +max-node-timer-delay-ms+ 2147483647
+  :test #'equalp
+  :documentation "The largest timer delay the platform honors, beyond which it coerces to 1 ms.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration

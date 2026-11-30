@@ -53,41 +53,51 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +deepseek-provider-id+ "deepseek-official"
-  "The stable id this provider registers under.")
+(alexandria:define-constant +deepseek-provider-id+ "deepseek-official"
+  :test #'equalp
+  :documentation "The stable id this provider registers under.")
 
-(defparameter +deepseek-default-base-url+ "https://api.deepseek.com/anthropic/v1"
-  "Default auxiliary-search endpoint, including `/v1'; `/messages' is appended.
+(alexandria:define-constant +deepseek-default-base-url+ "https://api.deepseek.com/anthropic/v1"
+  :test #'equalp
+  :documentation "Default auxiliary-search endpoint, including `/v1'; `/messages' is appended.
 
 `$DEEPSEEK_SEARCH_BASE_URL' overrides it independently of the conversation
 adapter's endpoint.  Both share the API key.")
 
-(defparameter +deepseek-default-model+ "deepseek-v4-flash"
-  "Default Anthropic-format model name, aligned with the repository's vocabulary.")
+(alexandria:define-constant +deepseek-default-model+ "deepseek-v4-flash"
+  :test #'equalp
+  :documentation "Default Anthropic-format model name, aligned with the repository's vocabulary.")
 
-(defparameter +deepseek-default-api-version+ "2023-06-01"
-  "Default `anthropic-version' header value.")
+(alexandria:define-constant +deepseek-default-api-version+ "2023-06-01"
+  :test #'equalp
+  :documentation "Default `anthropic-version' header value.")
 
-(defparameter +deepseek-default-max-tokens+ 4096
-  "Default upper bound on generated tokens for the Messages request.")
+(alexandria:define-constant +deepseek-default-max-tokens+ 4096
+  :test #'equalp
+  :documentation "Default upper bound on generated tokens for the Messages request.")
 
-(defparameter +deepseek-default-max-uses+ 5
-  "Default maximum `web_search' server-tool uses per request.")
+(alexandria:define-constant +deepseek-default-max-uses+ 5
+  :test #'equalp
+  :documentation "Default maximum `web_search' server-tool uses per request.")
 
-(defparameter +user-agent+ "deepseek-harness/0.0.1"
-  "Attribution header sent on every request.  Bump with the package version.")
+(alexandria:define-constant +user-agent+ "deepseek-harness/0.0.1"
+  :test #'equalp
+  :documentation "Attribution header sent on every request.  Bump with the package version.")
 
-(defparameter +messages-suffix+ "/messages"
-  "Appended to the configured base URL, which already carries `/v1'.")
+(alexandria:define-constant +messages-suffix+ "/messages"
+  :test #'equalp
+  :documentation "Appended to the configured base URL, which already carries `/v1'.")
 
-(defparameter +search-base-url-env+ "DEEPSEEK_SEARCH_BASE_URL"
-  "Auxiliary-search endpoint override, read through the launch environment.
+(alexandria:define-constant +search-base-url-env+ "DEEPSEEK_SEARCH_BASE_URL"
+  :test #'equalp
+  :documentation "Auxiliary-search endpoint override, read through the launch environment.
 
 Independent of the conversation adapter's `$DEEPSEEK_BASE_URL' and of the
 protocol it selected.")
 
-(defparameter +default-api-key-env+ "DEEPSEEK_API_KEY"
-  "Credential reference named when the configuration states none.")
+(alexandria:define-constant +default-api-key-env+ "DEEPSEEK_API_KEY"
+  :test #'equalp
+  :documentation "Credential reference named when the configuration states none.")
 
 (defparameter +search-endpoint-guidance+
   (concatenate 'string

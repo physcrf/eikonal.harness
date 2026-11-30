@@ -50,15 +50,17 @@
 
 (in-package #:eikonal.harness.web.web-fetch-http)
 
-(defparameter +local-fetch-provider-id+ "http"
-  "Stable id this provider registers under.")
+(alexandria:define-constant +local-fetch-provider-id+ "http"
+  :test #'equalp
+  :documentation "Stable id this provider registers under.")
 
-(defparameter +accept+
-  "text/html,application/xhtml+xml,text/*;q=0.9,application/json;q=0.8"
-  "The `accept' header sent on every request.")
+(alexandria:define-constant +accept+ "text/html,application/xhtml+xml,text/*;q=0.9,application/json;q=0.8"
+  :test #'equalp
+  :documentation "The `accept' header sent on every request.")
 
-(defparameter +redirect-statuses+ '(301 302 303 307 308)
-  "HTTP redirect status codes; the transport answers them and this layer refuses.")
+(alexandria:define-constant +redirect-statuses+ '(301 302 303 307 308)
+  :test #'equalp
+  :documentation "HTTP redirect status codes; the transport answers them and this layer refuses.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The provider

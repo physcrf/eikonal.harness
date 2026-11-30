@@ -32,8 +32,9 @@
 ;;; Configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +default-fetch-max-output-chars+ 200000
-  "Default cap on one `web_fetch' output and on source characters converted.
+(alexandria:define-constant +default-fetch-max-output-chars+ 200000
+  :test #'equalp
+  :documentation "Default cap on one `web_fetch' output and on source characters converted.
 
 This leaves headroom above the local provider's default 100,000-character body cap
 while bounding custom providers and rendered output.")

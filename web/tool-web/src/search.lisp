@@ -41,14 +41,17 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +web-search-max-results+ 8
-  "Default upper bound on returned sources (the `searchMaxResults' config).")
+(alexandria:define-constant +web-search-max-results+ 8
+  :test #'equalp
+  :documentation "Default upper bound on returned sources (the `searchMaxResults' config).")
 
-(defparameter +web-search-max-queries+ 4
-  "Default upper bound on concurrent searches in one tool call.")
+(alexandria:define-constant +web-search-max-queries+ 4
+  :test #'equalp
+  :documentation "Default upper bound on concurrent searches in one tool call.")
 
-(defparameter +web-search-summary-max-chars+ 800
-  "Default cap on each source summary in `web_search' output, in characters.
+(alexandria:define-constant +web-search-summary-max-chars+ 800
+  :test #'equalp
+  :documentation "Default cap on each source summary in `web_search' output, in characters.
 
 The cap includes the `…' that marks a cut, so a capped summary is never longer than
 the configured number.  `0' means no cap, which is the only value the original

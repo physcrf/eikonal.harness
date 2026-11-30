@@ -54,17 +54,20 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +web-service-name+ 'web
-  "The service name this seam provides.
+(alexandria:define-constant +web-service-name+ 'web
+  :test #'equalp
+  :documentation "The service name this seam provides.
 
 A symbol rather than the original's string, on the pattern the sibling service
 packages set: see EIKONAL.HARNESS.SKILL.SKILL's +SKILLS-SERVICE-NAME+.")
 
-(defparameter +search-provider-env+ "DSH_WEB_SEARCH_PROVIDER"
-  "Environment override for the configured search provider id.")
+(alexandria:define-constant +search-provider-env+ "DSH_WEB_SEARCH_PROVIDER"
+  :test #'equalp
+  :documentation "Environment override for the configured search provider id.")
 
-(defparameter +fetch-provider-env+ "DSH_WEB_FETCH_PROVIDER"
-  "Environment override for the configured fetch provider id.")
+(alexandria:define-constant +fetch-provider-env+ "DSH_WEB_FETCH_PROVIDER"
+  :test #'equalp
+  :documentation "Environment override for the configured fetch provider id.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Request, result, and source vocabulary

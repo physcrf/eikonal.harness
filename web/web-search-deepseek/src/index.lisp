@@ -40,8 +40,9 @@
 ;;; The settings namespace
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +settings-namespace+ "web-search-deepseek"
-  "Settings namespace carrying this provider's endpoint, model, and key reference.")
+(alexandria:define-constant +settings-namespace+ "web-search-deepseek"
+  :test #'equalp
+  :documentation "Settings namespace carrying this provider's endpoint, model, and key reference.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration
