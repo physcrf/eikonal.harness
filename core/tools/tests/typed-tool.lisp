@@ -88,6 +88,24 @@
          (execute (field (tool-definition-plist tool) "execute")))
     (is (equal "a/b" (funcall execute (list "file_path" "a/b") nil)))))
 
+(test typed-execute-validates-against-the-parameter-schema
+  "A declared parameter type is enforced before the body runs.
+
+The generated decoder checks presence, not type, so without this the INTEGER
+`times' and the STRING `text' would reach the body holding whatever the model
+sent.  The wrapper validates the wire arguments against the same schema the
+model was shown."
+  (let* ((tool (make-typed-echo-tool :output (%echo-output) :label "L"))
+         (execute (field (tool-definition-plist tool) "execute")))
+    (dolist (arguments (list (list "text" 42)
+                             (list "text" "hi" "times" "many")))
+      (let ((condition (signalled-condition
+                        (lambda () (funcall execute arguments nil)))))
+        (is (typep condition 'tool-args-error))
+        (is (string= "INVALID_ARGS" (harness.error.code condition)))))
+    (is (equal '(:echo "hi" :times 2 :times-present t :label "L")
+               (funcall execute (list "text" "hi" "times" 2) nil)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; The boundary stays a plist
 ;;; ---------------------------------------------------------------------------

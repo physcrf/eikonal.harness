@@ -389,6 +389,22 @@ JSON, `(ARRAY TYPE)', or `(ENUM VALUE ...)'; OPTIONS are `:required', `:default'
                                 :description description
                                 :parameters (%typed-tool-parameters tool)
                                 :execute (lambda (arguments execution)
+                                           ;; The parameter specs are the same
+                                           ;; author map the legacy definition
+                                           ;; validates against, so a typed tool
+                                           ;; rejects a wrong-typed argument here
+                                           ;; instead of handing it to its body.
+                                           ;; Without this, `(read :file-path 42)'
+                                           ;; reached the body and failed later
+                                           ;; with whatever the body's first use
+                                           ;; of the value happened to signal.
+                                           (let ((violations
+                                                   (validate-args
+                                                    (%typed-tool-parameters tool)
+                                                    arguments)))
+                                             (when violations
+                                               (error (make-tool-args-error
+                                                       violations))))
                                            (execute-tool tool
                                                          (funcall (%typed-tool-args-decoder tool)
                                                                   arguments)
