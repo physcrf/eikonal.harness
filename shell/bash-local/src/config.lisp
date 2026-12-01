@@ -26,20 +26,21 @@
 ;;; The model-friendly environment
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +env-overrides+
-  '(("NO_COLOR" . "1")
+(alexandria:define-constant +env-overrides+ '(("NO_COLOR" . "1")
     ("TERM" . "dumb")
     ("PAGER" . "cat")
     ("GIT_PAGER" . "cat"))
-  "Model-friendly environment overrides: disable colors, pagers, and interactive
+  :test #'equalp
+  :documentation "Model-friendly environment overrides: disable colors, pagers, and interactive
 terminal features that would garble tool output.
 
 The same set Codex hardcodes; Claude Code achieves it via TERM=dumb.  Merged first
 into the spawn's explicit env, so a trusted caller's own entry still wins, and the
 subprocess service applies its credential scrub independently.")
 
-(defparameter +default-grace-ms+ 3000
-  "The default SIGTERM→SIGKILL grace period, matching OpenCode's 3s.")
+(alexandria:define-constant +default-grace-ms+ 3000
+  :test #'equalp
+  :documentation "The default SIGTERM→SIGKILL grace period, matching OpenCode's 3s.")
 
 (defparameter +default-max-spill-bytes+ (* 64 1024 1024)
   "The default per-stream spill-file cap.")

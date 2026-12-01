@@ -41,8 +41,9 @@ The original names it with the string \"shell\", which is the property a consume
 reaches.  See EIKONAL.HARNESS.TERMINAL.TERMINAL's +TERMINALS-SERVICE-NAME+ for why this port's
 service names are symbols a consumer imports rather than strings it spells.")
 
-(defparameter +shell-settings-namespace+ "shell"
-  "Settings namespace of this capability, owned here rather than by either executor
+(alexandria:define-constant +shell-settings-namespace+ "shell"
+  :test #'equalp
+  :documentation "Settings namespace of this capability, owned here rather than by either executor
 family because it names the capability, not an implementation.
 
 A host composes exactly one provider of `ctx.shell', so the providers share one

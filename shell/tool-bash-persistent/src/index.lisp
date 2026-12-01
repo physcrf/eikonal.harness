@@ -74,30 +74,35 @@ command output need not come from a searchable file; the wording is kept.")
                "from the workspace with a fresh current directory and environment.")
   "What a result says when its shell is gone and the next call starts a new one.")
 
-(defparameter +timeout-status-marker+ "[Command timed out or OOM]"
-  "Status trailer for a command that never reported an exit code.
+(alexandria:define-constant +timeout-status-marker+ "[Command timed out or OOM]"
+  :test #'equalp
+  :documentation "Status trailer for a command that never reported an exit code.
 
 A settled command appends `[Command finished with exit code N]' instead; see
 RENDER-CAPTURED.  The OOM wording is upstream's own, with its TODO recording that
 this signal does not establish an OOM.")
 
-(defparameter +timeout-code+ "PERSISTENT_BASH_TIMEOUT"
-  "The deadline's code, which is what classifies a timeout among aborts.")
+(alexandria:define-constant +timeout-code+ "PERSISTENT_BASH_TIMEOUT"
+  :test #'equalp
+  :documentation "The deadline's code, which is what classifies a timeout among aborts.")
 
-(defparameter +scrollback-page-lines+ 1000
-  "Lines per scrollback page.
+(alexandria:define-constant +scrollback-page-lines+ 1000
+  :test #'equalp
+  :documentation "Lines per scrollback page.
 
 One page is enough to find a just-emitted completion marker; the whole scrollback
 is assembled only when a command settles or needs partial output.")
 
-(defparameter +poll-interval-seconds+ 0.025
-  "How long one execution iteration sleeps between readiness observations.
+(alexandria:define-constant +poll-interval-seconds+ 0.025
+  :test #'equalp
+  :documentation "How long one execution iteration sleeps between readiness observations.
 
 The original's 25 ms, as seconds, because this port sleeps rather than awaiting a
 timer.")
 
-(defparameter +tool-name+ "bash"
-  "The model-facing tool name.")
+(alexandria:define-constant +tool-name+ "bash"
+  :test #'equalp
+  :documentation "The model-facing tool name.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Markers and the wrapped command
@@ -645,9 +650,9 @@ the previous send while its exit event is still in flight."
 ;;; The tool
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +command-parameter-description+
-  "The bash command to run. Relative path is preferred in the command."
-  "What the `command' parameter is described as, verbatim.")
+(alexandria:define-constant +command-parameter-description+ "The bash command to run. Relative path is preferred in the command."
+  :test #'equalp
+  :documentation "What the `command' parameter is described as, verbatim.")
 
 (defun bash-tool-definition (shells config)
   "The registry-ready `bash' definition over SHELLS and CONFIG.

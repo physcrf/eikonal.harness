@@ -195,8 +195,9 @@
 ;;; A background process
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +shell-process-statuses+ '(:running :completed :killed)
-  "Every lifecycle state a background process passes through.
+(alexandria:define-constant +shell-process-statuses+ '(:running :completed :killed)
+  :test #'equalp
+  :documentation "Every lifecycle state a background process passes through.
 
 A parameter rather than a constant because SBCL compares a constant's new value
 with the old one by EQL when it reloads a fasl, and a list built by the reader is a

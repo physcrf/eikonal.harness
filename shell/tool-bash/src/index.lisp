@@ -67,18 +67,20 @@
 ;;; Names and the configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +tool-name+ "bash"
-  "The model-facing tool name.
+(alexandria:define-constant +tool-name+ "bash"
+  :test #'equalp
+  :documentation "The model-facing tool name.
 
 A parameter rather than a constant because SBCL compares a constant's new value
 with the old one by EQL when it reloads a fasl, and two equal strings are never EQL.")
 
-(defparameter +tool-section-name+ "tool:bash"
-  "The prompt section this tool contributes.")
+(alexandria:define-constant +tool-section-name+ "tool:bash"
+  :test #'equalp
+  :documentation "The prompt section this tool contributes.")
 
-(defparameter +tool-section-text+
-  "Check the [exit code: N] marker on every bash result; investigate failures before moving on."
-  "Cross-call guidance that belongs in the prompt rather than one call's schema prose.")
+(alexandria:define-constant +tool-section-text+ "Check the [exit code: N] marker on every bash result; investigate failures before moving on."
+  :test #'equalp
+  :documentation "Cross-call guidance that belongs in the prompt rather than one call's schema prose.")
 
 (defparameter +config-schema+
   (schemastery:schema-object
@@ -153,8 +155,9 @@ ESCALATION-MODES shape it."
 ;;; Reading the model's arguments
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
-  "The characters a blank command or description is trimmed of, the original's
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
+  :test #'equalp
+  :documentation "The characters a blank command or description is trimmed of, the original's
 `trim()'.")
 
 (defun %stated-p (object key)
@@ -430,9 +433,9 @@ exit pill, so it leaves the output body."
 ;;; The definition
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +command-parameter-description+
-  "The bash command to execute."
-  "What the `command' parameter is described as, verbatim.")
+(alexandria:define-constant +command-parameter-description+ "The bash command to execute."
+  :test #'equalp
+  :documentation "What the `command' parameter is described as, verbatim.")
 
 (defparameter +description-parameter-description+
   (concatenate 'string

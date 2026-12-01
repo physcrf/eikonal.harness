@@ -33,8 +33,9 @@
                "across calls for this agent.")
   "What the model is told the tool does, verbatim.")
 
-(defparameter +numeric-config-fields+ '(:timeout-ms :max-output-chars)
-  "Every resolved field the positive-safe-integer rule covers, in schema order.")
+(alexandria:define-constant +numeric-config-fields+ '(:timeout-ms :max-output-chars)
+  :test #'equalp
+  :documentation "Every resolved field the positive-safe-integer rule covers, in schema order.")
 
 (defparameter +config-schema+
   (schemastery:schema-object
@@ -49,9 +50,9 @@
 Every default is the original's.  `:DESCRIPTION' is what a deployment overrides to
 describe its own environment to the model.")
 
-(defparameter +whitespace-characters+
-  '(#\Space #\Tab #\Newline #\Return #\Page #\Linefeed)
-  "The characters TRIMMED-vs-blank reads as whitespace.
+(alexandria:define-constant +whitespace-characters+ '(#\Space #\Tab #\Newline #\Return #\Page #\Linefeed)
+  :test #'equalp
+  :documentation "The characters TRIMMED-vs-blank reads as whitespace.
 
 The original asks `value.trim().length === 0' in JavaScript, whose `trim' strips
 the Unicode space separators plus the line terminators.  These six are the ones a

@@ -67,9 +67,9 @@ service names are symbols a consumer imports rather than strings it spells.")
   (list +eikonal.harness.home-env+ +dsh-shell-key+ +dsh-session-id-key+)
   "The keys the registry itself owns, which no contributor may claim.
 
-A parameter rather than a constant because SBCL compares a constant's new value
-with the old one by EQL when it reloads a fasl, and a list built by the reader is a
-fresh cons each time.")
+A parameter rather than a constant: its value is built from two strings this file
+computes at load time, so it is not a compile-time constant.  The two keys are
+still named +...+ because they are fixed once the prefix is known.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The configuration
@@ -92,9 +92,9 @@ precedence.")
 ;;; The contributor vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +whitespace-characters+
-  '(#\Space #\Tab #\Newline #\Return #\Page #\Linefeed)
-  "The characters a blank name or description is trimmed of.
+(alexandria:define-constant +whitespace-characters+ '(#\Space #\Tab #\Newline #\Return #\Page #\Linefeed)
+  :test #'equalp
+  :documentation "The characters a blank name or description is trimmed of.
 
 The original asks `value.trim().length === 0' in JavaScript, whose `trim' strips
 the Unicode space separators plus the line terminators.  These six are the ones a

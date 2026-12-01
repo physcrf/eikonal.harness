@@ -21,7 +21,8 @@ EIKONAL.HARNESS.UTIL.TIMEOUT:ABORT-SIGNAL, named in docstrings only: nothing her
 which keeps that dependency off this package."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "eikonal.harness.subprocess.subprocess")
+  :depends-on ("alexandria"
+               "cordis" "eikonal.harness.subprocess.subprocess")
   :serial t
   :components ((:module "src"
                 :serial t
