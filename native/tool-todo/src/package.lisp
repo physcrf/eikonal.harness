@@ -24,5 +24,6 @@
    #:todo-tool #:make-todo-tool
    #:todo-tool-registry #:todo-tool-configuration #:todo-tool-todos
    #:todo-tool-disposer #:todo-tool-recorder
+   #:todo-tool-projections #:todo-tool-projection-handle
    #:todos-projection-definition #:todos-state-schema #:todos-fold
    #:+todo-write-tool-name+ #:+todo-statuses+))

@@ -106,7 +106,10 @@ persistence 五层。
 - 适配器只做两件事：解析配置、转发生命周期；不承载业务逻辑。
 - 需要宿主服务的原生服务用 `define-hosted-service` 声明构造规则；规则里必须从
   `(cordis:context-root host)` 读兄弟服务——插件自己的子 context 在激活期看不到
-  它们（这是实测出来的坑，不是理论）。
+  它们（这是实测出来的坑，不是理论）。规则的第二个参数是 row 的 `:config`，
+  服务的设置以数据形式写在树里，不要硬编码。
+- 有投影的服务把投影注册表也作为可选依赖注入，激活时注册、撤销时 dispose；
+  `todo-tool` 是样板（投影 handle 的生命周期有测试）。
 - 判据：`./run-tests.sh` 全绿；被迁移的服务不再出现在 `defplugin-class`
   注册表里；两个方向各至少一条行为测试（`native.compat/tests` 是范例）。
 

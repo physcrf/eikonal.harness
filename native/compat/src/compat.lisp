@@ -29,19 +29,19 @@
 ;;; Native services inside a cordis tree
 ;;; ---------------------------------------------------------------------------
 
-(defgeneric instantiate-hosted-service (class host)
+(defgeneric instantiate-hosted-service (class host config)
   (:documentation
-   "Construct the native service CLASS against HOST, a cordis context.
+   "Construct the native service CLASS against HOST, a cordis context, from CONFIG.
 
-The adapter cannot know how a service wants its dependencies wired, so a service
-that needs host services states the rule once, next to the composition that mounts
-it.  HOST is the context the adapter is activating in, which is what makes
-`context-get' answer the services the row ordered before this one.")
-  (:method ((class symbol) host)
-    (declare (ignore host))
+CONFIG is the row's own configuration plist, so a tree can state the service's
+settings as data.  The adapter cannot know how a service wants its dependencies
+wired, so a service that needs host services states the rule once, next to the
+composition that mounts it.  HOST is the context the adapter is activating in.")
+  (:method ((class symbol) host config)
+    (declare (ignore host config))
     (error "no hosted instantiation rule for native service ~s" class)))
 
-(defmacro define-hosted-service (class (host) &body initargs)
+(defmacro define-hosted-service (class (host config) &body initargs)
   "State how CLASS is constructed against HOST.
 
     (define-hosted-service todo-tool (host)
@@ -51,11 +51,12 @@ it.  HOST is the context the adapter is activating in, which is what makes
 
 The adapter activates in the plugin's own child context, where sibling services
 are not readable, so a rule reads them from `(cordis:context-root host)'.  That is
-the one rule a composition author has to know.
+the one rule a composition author has to know.  CONFIG is the row's `:config', and
+a rule that states no `:configuration' gets a service with its own defaults.
 
 The macro lives beside INSTANTIATE-HOSTED-SERVICE because a rule that does not
 match the service's constructor is a load-time error, not a runtime surprise."
-  `(defmethod instantiate-hosted-service ((class (eql ',class)) ,host)
+  `(defmethod instantiate-hosted-service ((class (eql ',class)) ,host ,config)
      (declare (ignore class))
      (make-instance ',class ,@initargs)))
 
@@ -82,7 +83,8 @@ the native side holds."
                    :services (mapcar (lambda (entry)
                                        (if (service-p entry)
                                            entry
-                                           (instantiate-hosted-service entry ctx)))
+                                           (instantiate-hosted-service
+                                            entry ctx (getf config :config))))
                                      services))))
       (setf (native-context-plugin-native plugin) native)
       (context-start native)

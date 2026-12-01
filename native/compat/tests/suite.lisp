@@ -120,11 +120,14 @@ of the continuation: the listener vetoes an unobserved write."
 ;;; Direction A with a real native service: the hosted instantiation rule
 ;;; ---------------------------------------------------------------------------
 
-(define-hosted-service eikonal.harness.native.tool-todo:todo-tool (host)
+(define-hosted-service eikonal.harness.native.tool-todo:todo-tool (host config)
   :registry (cordis:context-get (cordis:context-root host)
-                                 eikonal.harness.core.tools:+tool-runtime-service-name+)
+                                eikonal.harness.core.tools:+tool-runtime-service-name+)
+  :projections (cordis:context-get (cordis:context-root host)
+                                   eikonal.harness.session.session-projection:+session-projections-service-name+)
   :context host
-  :configuration (eikonal.harness.native.tool-todo:make-todo-config '(:max-items 5))
+  :configuration (eikonal.harness.native.tool-todo:make-todo-config
+                  (getf config :config))
   :recorder (lambda (exec todos)
               (declare (ignore exec))
               todos))
@@ -136,9 +139,11 @@ instance, and the tool it registers is live in the surrounding registry."
   (let ((ctx (cordis:make-context)))
     (cordis:context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
     (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime '())
+    (cordis:context-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry '())
     (let* ((fiber (cordis:context-plugin ctx 'native-context-plugin
                                          (list :services
-                                               (list 'eikonal.harness.native.tool-todo:todo-tool))))
+                                               (list 'eikonal.harness.native.tool-todo:todo-tool)
+                                               :config (list :max-items 5))))
            (service (cordis:context-get ctx :todo-tool))
            (registry (cordis:context-get
                       ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
@@ -160,8 +165,13 @@ instance, and the tool it registers is live in the surrounding registry."
                       :result-form :plist)))
         (is (not (getf result :is-error)))
         (is (= 1 (length (eikonal.harness.native.tool-todo:todo-tool-todos service)))))
-      (cordis:fiber-dispose fiber)
-      (is (not (service-active-p service))))))
+      (let ((handle (eikonal.harness.native.tool-todo:todo-tool-projection-handle service)))
+        (is (not (eikonal.harness.session.session-projection:projection-handle-released-p handle)))
+        (cordis:fiber-dispose fiber)
+        (is (not (service-active-p service)))
+        ;; DEACTIVATE disposes the handle and clears the slot; the retained handle
+        ;; is what a reader keeps, which is why the answer is taken before dispose.
+        (is (eikonal.harness.session.session-projection:projection-handle-released-p handle))))))
 
 (test an-entry-without-a-rule-is-refused-with-the-class-named
   (let ((ctx (cordis:make-context)))

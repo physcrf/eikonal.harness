@@ -72,7 +72,9 @@
 > 投影，9 checks；差异（无窗口/流式/图片/observation emit）写在源码头。
 > P3 前置：`native.compat` 增加托管实例化（`define-hosted-service`），真实
 > `todo-tool` 可由现有树按类名挂载、注册工具、执行、dispose 撤销（compat 20 checks）；
-> 规则须从 `(cordis:context-root host)` 读兄弟服务，已写进迁移手册。
+> 规则须从 `(cordis:context-root host)` 读兄弟服务，已写进迁移手册。随后规则
+> 拿到 row 的 `:config`，原生 `todo-tool` 也接上投影注册（激活注册、撤销 dispose，
+> handle 生命周期有测试），compat 22 checks。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

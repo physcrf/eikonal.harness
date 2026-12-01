@@ -130,7 +130,9 @@ the tool lands, the context is the layer that owns the registration (an opaque
 object to this system).  DEACTIVATE calls the disposer REGISTER answered.")
   ((registry :initarg :registry :reader todo-tool-registry)
    (registration-context :initarg :context :reader todo-tool-registration-context)
+   (projections :initarg :projections :initform nil :reader todo-tool-projections)
    (configuration :initarg :configuration :reader todo-tool-configuration)
+   (projection-handle :initform nil :accessor todo-tool-projection-handle)
    (recorder :initarg :recorder :initform #'%record-snapshot
              :reader todo-tool-recorder)
    (todos :initform #() :accessor todo-tool-todos)
@@ -158,6 +160,12 @@ object to this system).  DEACTIVATE calls the disposer REGISTER answered.")
                   :output (list :schema (%output-schema) :render #'%render)
                   :execute (lambda (arguments exec)
                              (%execute service arguments exec))))))
+    (setf (todo-tool-projection-handle service)
+          (when (todo-tool-projections service)
+            (eikonal.harness.session.session-projection:session-projection-registry-register
+             (todo-tool-projections service)
+             (todo-tool-registration-context service)
+             (todos-projection-definition))))
     (setf (todo-tool-disposer service)
           (tool-runtime-register (todo-tool-registry service)
                                  (todo-tool-registration-context service)
@@ -165,10 +173,14 @@ object to this system).  DEACTIVATE calls the disposer REGISTER answered.")
     service))
 
 (defmethod deactivate ((service todo-tool))
-  (let ((disposer (todo-tool-disposer service)))
+  (let ((disposer (todo-tool-disposer service))
+        (handle (todo-tool-projection-handle service)))
     (when disposer
       (funcall disposer)
       (setf (todo-tool-disposer service) nil))
+    (when handle
+      (eikonal.harness.session.session-projection:projection-handle-dispose handle)
+      (setf (todo-tool-projection-handle service) nil))
     (values)))
 
 (defmethod print-object ((service todo-tool) stream)
