@@ -84,6 +84,17 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第一个 service 型行（2026-12-01）**：`storage` hub 的 row 换成原生
+`native/storage`——普通 CLOS 类实现四个协议泛函，经 `:provide` 映射挂在消费者
+可见的 `storage` 符号下。启动后的真实树里 `(context-get 'storage)` 返回
+`NATIVE.STORAGE:STORAGE-HUB`，`inactive=0`。移植的 `storage` 系统仍保留协议词汇
+（条件/backend registry/泛函）；它的插件注册已不被树使用，删除要等
+storage-json/storage-domain 的测试挂载一起迁移。
+
+踩坑记录：曾让原生 hub 继承移植的 `storage` 类，结果 `context-provide` 把
+`cordis:service` 子类当服务重新激活（`CONTEXT-REFLECT NIL`）；service 型行的
+原生类必须是**框架之外**的类。
+
 **P3 service 型行前置（2026-12-01）**：适配器的 `:provide` 支持
 `(:native-name . cordis-key)` 映射——service 型行的消费者按包符号解析服务，
 原生类的 keyword 不是那个符号。新增用例证明服务可以挂在外来 key 下并被

@@ -105,6 +105,9 @@
 > 21 个行为用例改挂原生后全绿，driver 136 checks，移植系统删除。
 > 随后补 service 型行的前置：适配器 `:provide` 支持 `(:native-name . cordis-key)`
 > 映射（消费者按包符号解析服务），compat 27 checks。
+> 随后第一个 service 型行落地：`storage` hub → `native/storage`（普通类实现协议
+> 泛函，`:provide` 映射到 `storage` 符号），启动后 `context-get` 返回原生类、
+> `inactive=0`；移植系统暂留协议词汇，插件注册待消费者测试迁移后再删。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

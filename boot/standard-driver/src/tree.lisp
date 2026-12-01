@@ -176,7 +176,10 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "agent" "agent-registry")
      (row "session" "session-store")
      (row "session-projection" "session-projection-registry")
-     (row "storage" "storage")
+     (row "storage" "native-context-plugin"
+          (list :services (vector :storage-hub)
+                :provide (list (cons :storage-hub
+                                     'eikonal.harness.storage.storage:storage))))
      (row "storage-json" "storage-json" (list :root (join-path home "storages")))
      (row "storage-domain" "storage-domain" (list :backend "json"))
      (row "subprocess" "local-subprocess-runtime")
@@ -390,6 +393,9 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.storage:storage-hub (host config))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.checkpoint-policy:checkpoint-policy (host config)

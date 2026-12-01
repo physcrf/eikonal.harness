@@ -114,6 +114,9 @@ persistence 五层。
   会经过克隆/序列化，奇数长度的 list 会被当成 plist 补 `NIL`（实测坑）。
 - 需要宿主服务的行在 row 上声明 `:inject`（不是 config 里）：适配器没有 inject，
   否则会在服务就绪前激活；规则里用 `host-service`（先 host 再 root）解析服务。
+- service 型行的原生类**不能**继承框架的 `cordis:service`：经 `context-provide`
+  提供它会让框架把它当服务再激活一次（`CONTEXT-REFLECT NIL`）。要么用普通类实现
+  协议泛函，要么先把它变成纯协议类。
 - service 型行用 `:provide ((:native-name . cordis-key) ...)`：移植服务的消费者按
   它所在包导出的符号解析，和原生类的 keyword 不同名，必须显式映射。
 - 纯工具型原生服务用 `:provide nil`：它自己注册到 registry，不向树发布服务；
