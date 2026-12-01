@@ -26,4 +26,7 @@
    #:duplicate-service #:duplicate-service-name
    #:dependency-cycle #:dependency-cycle-services
    #:context-already-started #:service-not-active
+   #:service-activation-failed #:service-activation-failed-service
+   #:service-activation-failed-cause
+   #:retry-service #:skip-service #:abort-start
    #:unknown-service #:unknown-service-name))

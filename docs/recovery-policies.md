@@ -28,6 +28,9 @@ handler 在 `core/tools/src/execution-pipeline.lisp`，默认策略只重试
 | `skip-compaction` | 压缩 summarizer 失败 | 无默认 policy | 否，宿主显式跳过本次压缩 | 同文件的 restart 可用性由 `retry-compaction` 用例覆盖 |
 | `retry-checkpoint` | durable flush 失败 | `session/session-checkpoint-policy/src/index.lisp` 的 `handler-bind` 自动重试一次 | **是**，一次；第二次失败按原错误抛出 | `session-checkpoint-policy/tests/suite.lisp` 的 `retries-a-transient-checkpoint-failure-once` |
 | `skip-checkpoint` | durable flush 失败 | 无默认 policy | 否，宿主显式跳过本次检查点 | 同文件的 retry 用例覆盖重新抛出路径 |
+| `retry-service` | 原生服务 `activate` 失败 | 无默认 policy；**测试里有 handler**（`native/service/tests`） | 否，组合决定 | `retry-service-re-enters-activation` |
+| `skip-service` | 原生服务 `activate` 失败 | 无默认 policy；测试里有 handler | 否，可选服务用降级 | `skip-service-lets-the-start-continue` |
+| `abort-start` | 原生服务 `activate` 失败 | 无默认 policy；测试里有 handler | 否，显式中止 | `abort-start-rolls-back-what-started` |
 | `skip-plugin` | 插件 `activate` 失败 | `cordis/src/registry.lisp` 的 `handler-bind` 先 signal `plugin-activation-failed`；没有默认 skip | 否，宿主显式 `invoke-restart` 才禁用插件 | `cordis/tests/lifecycle.lisp` 的 `the-activation-failure-is-signalled-before-the-error`、`a-failing-activation-can-be-skipped-with-a-restart` |
 
 ## 2. 为什么只有 `retry-tool-call` 自动

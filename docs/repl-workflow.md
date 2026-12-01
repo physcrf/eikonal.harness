@@ -165,6 +165,31 @@ invoke restart，turn 继续到下一个 step：
   (eikonal.harness.boot.turn:run-turn *agent* "call flaky once"))
 ```
 
+## 4.1 原生服务：在 debugger 里恢复一次启动失败
+
+原生上下文把启动失败变成可恢复的：`context-start` 在 `service-activation-failed`
+外面提供 `retry-service` / `skip-service` / `abort-start`。交互时不用改代码，
+在 debugger 里选 restart 即可：
+
+```lisp
+(handler-bind
+    ((eikonal.harness.native.service:service-activation-failed
+       (lambda (condition)
+         ;; 交互时这里是 (invoke-debugger condition)，然后在 debugger 里选
+         ;; RETRY-SERVICE / SKIP-SERVICE / ABORT-START。
+         (invoke-restart 'eikonal.harness.native.service:retry-service))))
+  (eikonal.harness.native.service:context-start *native-context*))
+```
+
+本次实测输出：
+
+```text
+attempts=2 active=T started=T
+```
+
+没有 handler 时行为不变：已启动的服务按逆序回滚，条件原样抛给调用者——
+`native/service/tests` 的 `a-failed-start-rolls-back` 钉住这一点。
+
 ## 5. 收尾
 
 ```lisp

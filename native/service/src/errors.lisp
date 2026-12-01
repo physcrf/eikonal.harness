@@ -39,6 +39,11 @@
   (:default-initargs
    :message "the service is not active"))
 
+(define-condition service-activation-failed (service-error)
+  ((service :initarg :service :reader service-activation-failed-service)
+   (cause :initarg :cause :initform nil :reader service-activation-failed-cause))
+  (:default-initargs :message "a service failed to activate"))
+
 (define-condition unknown-service (service-error)
   ((name :initarg :name :reader unknown-service-name))
   (:default-initargs
@@ -61,6 +66,13 @@
 (defmethod initialize-instance :after ((condition service-not-active) &key service)
   (setf (slot-value condition 'message)
         (format nil "service ~s is not active" service)))
+
+(defmethod initialize-instance :after ((condition service-activation-failed)
+                                       &key service cause)
+  (setf (slot-value condition 'message)
+        (if cause
+            (format nil "service ~s failed to activate: ~a" service cause)
+            (format nil "service ~s failed to activate" service))))
 
 (defmethod initialize-instance :after ((condition unknown-service) &key name)
   (setf (slot-value condition 'message)

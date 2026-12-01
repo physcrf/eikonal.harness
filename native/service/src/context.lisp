@@ -85,6 +85,33 @@ rebind this frame's ORDER.  SEEN maps a name to :VISITING or :DONE; meeting
              (context-table context))
     (nreverse order)))
 
+(defun %activate-service (service)
+  "Activate SERVICE, offering the three recovery restarts when it fails.
+
+RETRY-SERVICE re-enters activation (the service's DEACTIVATE contract is what makes
+a partial attempt safe to retry).  SKIP-SERVICE leaves the service inactive and
+lets the start continue, which an optional service uses to degrade.  ABORT-START
+re-signals the original failure; the enclosing CONTEXT-START has already rolled
+back what started.  Without a handler the condition propagates, so the no-handler
+answer is exactly the rollback-and-error behaviour this function replaced."
+  (let ((failure nil))
+    (restart-case
+        (handler-case (progn (activate service) :ok)
+          (error (cause)
+            (setf failure cause)
+            (error 'service-activation-failed
+                   :service (service-name service)
+                   :cause cause)))
+      (retry-service ()
+        :report "Retry activating the service."
+        (%activate-service service))
+      (skip-service ()
+        :report "Leave the service inactive and continue starting the rest."
+        :skipped)
+      (abort-start ()
+        :report "Abort the start; already-started services are rolled back."
+        (error failure)))))
+
 (defun context-start (context)
   "Activate every service in dependency order.
 
@@ -98,9 +125,9 @@ a half-started tree is never left running."
     (unwind-protect
          (progn
            (dolist (service order)
-             (activate service)
-             (setf (service-active-p service) t)
-             (push service started))
+             (unless (eq :skipped (%activate-service service))
+               (setf (service-active-p service) t)
+               (push service started)))
            (setf (context-order context) order
                  (context-started-p context) t)
            (setf success t)

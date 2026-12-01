@@ -40,6 +40,11 @@
 (define-service cycle-a (:dependencies :cycle-b) ())
 (define-service cycle-b (:dependencies :cycle-a) ())
 
+(define-service flaky (:dependencies :plain)
+  ((attempts :initform 0 :accessor flaky-attempts)))
+
+(define-service after-flaky (:dependencies :flaky) ())
+
 (define-service migrator ()
   ((migrations :initform 0 :accessor migrator-migrations)))
 
@@ -57,6 +62,14 @@
   (error "the failing service refuses to start"))
 
 (defmethod deactivate ((service failing)) (log-event :deactivate service))
+
+(defmethod activate ((service flaky))
+  (incf (flaky-attempts service))
+  (log-event :activate service)
+  (when (= 1 (flaky-attempts service))
+    (error "transient activation failure")))
+
+(defmethod activate ((service after-flaky)) (log-event :activate service))
 
 (defmethod activate ((service migrator)) (log-event :activate service))
 (defmethod deactivate ((service migrator)) (log-event :deactivate service))
@@ -145,6 +158,45 @@
                    (:migrate . :migrator)
                    (:activate . :migrator))
                  (log-order))))))
+
+(test retry-service-re-enters-activation
+  (let* ((plain (make-plain))
+         (flaky (make-flaky))
+         (context (make-service-context :services (list plain flaky))))
+    (handler-bind ((service-activation-failed
+                     (lambda (condition)
+                       (declare (ignore condition))
+                       (invoke-restart 'retry-service))))
+      (context-start context))
+    (is (= 2 (flaky-attempts flaky)))
+    (is (service-active-p flaky))
+    (is (context-started-p context))))
+
+(test skip-service-lets-the-start-continue
+  (let* ((plain (make-plain))
+         (flaky (make-flaky))
+         (after (make-after-flaky))
+         (context (make-service-context :services (list plain flaky after))))
+    (handler-bind ((service-activation-failed
+                     (lambda (condition)
+                       (declare (ignore condition))
+                       (invoke-restart 'skip-service))))
+      (context-start context))
+    (is (not (service-active-p flaky)))
+    (is (service-active-p after))
+    (is (context-started-p context))))
+
+(test abort-start-rolls-back-what-started
+  (let* ((plain (make-plain))
+         (flaky (make-flaky))
+         (context (make-service-context :services (list plain flaky))))
+    (handler-bind ((service-activation-failed
+                     (lambda (condition)
+                       (declare (ignore condition))
+                       (invoke-restart 'abort-start))))
+      (signals error (context-start context)))
+    (is (not (service-active-p plain)))
+    (is (not (context-started-p context)))))
 
 (test start-twice-is-refused
   (let ((context (a-tree)))

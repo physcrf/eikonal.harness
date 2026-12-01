@@ -71,6 +71,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `turn/start` 清零）。投影的**注册**留给 boot 接线（P3），本切片不接。`native.wire`
 随 provider 切片出现。
 
+原生运行时的恢复语义同时收口：`context-start` 在 `service-activation-failed`
+上提供 `retry-service` / `skip-service` / `abort-start` 三个 restart，无 handler
+时仍是“回滚 + 原样抛出”；`native/service` 33 checks，REPL 演示写进
+[`repl-workflow.md`](repl-workflow.md) §4.1，策略表补进
+[`recovery-policies.md`](recovery-policies.md)。
+
 **出口**：切片内零 `cordis:`；golden 回放一致；REPL 恢复演示；每 1000 行的
 迁移成本有实测。
 
