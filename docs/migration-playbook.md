@@ -179,6 +179,27 @@ persistence 五层。
 - 适配器提供的服务类不能继承 `cordis:service`（`CONTEXT-REFLECT NIL`）；
 - 提交时用 `git add -A`，手写路径清单已三次漏掉 `boot/` 或 `native/compat`。
 
+## 2.8 协议换根波次（一个服务被几十个系统消费时）
+
+`session-projection`、`commands` 这类 seam 有 30+ 消费者，逐文件迁移不可行；固定流程：
+
+1. **先做原生实现 + 桥接**：native 类实现同一组协议函数；legacy 包里的泛函/访问器
+   若被消费者读取，在 native 包给原生类加方法，并让 native 包 import/再导出 legacy
+   的服务名常量（保证 key 是同一个符号）。
+2. **全局改包引用**：把所有消费者文件里的 legacy 包名替换成 native 包名
+   （源文件、测试包、asd 依赖）。
+3. **跑全量拿到失败清单**：失败通常全是"测试直接挂载旧插件"的调用点。
+4. **做一个共享挂载 helper**（`test-support/<name>-testkit`），通过适配器挂原生
+   实例并 provide 回消费者 key；把失败清单里的挂载点替换成 helper，并给对应
+   `/tests` 系统加依赖。
+5. **再删 legacy 系统之前**：`rg` 确认没有 asd 依赖它；**注意 native 系统自身可能
+   依赖 legacy 的协议类/常量**（桥接锚点）——这种情况 legacy 必须保留，只换行。
+6. **验证**：全量 + check-warnings + 必要时 eikonal 受限 registry 加载。
+
+两类错误会反复出现，已踩过：全局改名会误伤前缀相同的名字（把
+`#:command-runtime` 改掉时 `#:command-runtime-execute` 也被误改）；删除 legacy前
+没查 native 对它的依赖。
+
 ## 3. 命名与形态约定
 
 - 包名 `eikonal.harness.<域>`；内部函数 `%` 前缀；导出面只放协议。
