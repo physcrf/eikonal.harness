@@ -1,7 +1,5 @@
 # eikonal.harness
 
-[![CI](https://github.com/physcrf/eikonal.harness/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/physcrf/eikonal.harness/actions/workflows/ci.yml)
-
 DeepSeek Harness 无宿主核心的 Common Lisp 重写：agent loop、工具注册与执行、会话与
 JSONL 持久化、LLM 适配、cordis 插件、schemastery 配置、沙箱与权限。它是 eikonal
 编辑器的 agent 内核；上游是 TypeScript 的 `deepseek-harness`（分叉点
@@ -32,10 +30,11 @@ python3 tools/stats.py                      # 系统数 / 行数 / getf / 大文
 ```
 
 2026-12-01 起本仓没有静态门禁：不设预算、不跑 12 个守卫。验证就是上面四条，
-外加 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：SBCL 2.6.0、pinned
-Quicklisp（[`tools/quicklisp-dist.txt`](tools/quicklisp-dist.txt)）、全量测试、
-零 warning 与伞表检查。`tools/ci-test.sh` 只对已知的 `terminal-bash` PTY flake
-做一次重试，不掩盖其它失败。决定与理由见
+不依赖托管 CI。本地可复跑的全量包装器是
+[`tools/ci-test.sh`](tools/ci-test.sh)：先跑全量，只对已知的 `terminal-bash` PTY
+flake 重试一次，不掩盖其它失败；`tools/ci-install-quicklisp.sh`、
+[`tools/quicklisp-dist.txt`](tools/quicklisp-dist.txt) 与
+[`tools/ci-setup.lisp`](tools/ci-setup.lisp) 固定本地 Quicklisp 与依赖。决定与理由见
 [`docs/lispification-status.md`](docs/lispification-status.md) §11。
 
 ## 非目标

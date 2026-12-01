@@ -117,9 +117,9 @@ python3 tools/generate-umbrellas.py --check # 伞表是否过期
 python3 tools/stats.py                      # 只打印规模与协议面
 ```
 
-CI 在 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)：SBCL 2.6.0 +
-pinned Quicklisp（`tools/quicklisp-dist.txt`）+ 全量测试 + 零 warning + 伞表检查。
-`tools/ci-test.sh` 只对已知的 `terminal-bash` PTY flake 做一次重试，不掩盖其它失败。
+验证不依赖托管 CI。本地全量包装器是 `tools/ci-test.sh`：先跑全量，只对已知的
+`terminal-bash` PTY flake 做一次重试，不掩盖其它失败；`tools/ci-install-quicklisp.sh`
+与 `tools/quicklisp-dist.txt` 固定 Quicklisp，`tools/ci-setup.lisp` 安装依赖。
 
 ## 8. 从哪里开始读
 

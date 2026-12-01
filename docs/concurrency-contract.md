@@ -49,7 +49,7 @@ harness 是**单写者**模型：注册表与插件状态只由拥有上下文�
 - **并发压力（模型样例）**：eikonal 侧的 `check-chat-log` 用 8 线程 × 50 条追加，
   断言消息一条不丢、事件序号连续；同一形状可以搬到 harness 的服务注册表上
   （当前未做，列为后续项）。
-- **运行**：`./run-tests.sh` 的全部 168 个 `/tests` system 必须绿；CI 见 `.github/workflows/ci.yml`。
+- **运行**：`./run-tests.sh` 的全部 168 个 `/tests` system 必须绿；本地重试入口见 `tools/ci-test.sh`。
 
 ## 5. 压力测试与后续
 
