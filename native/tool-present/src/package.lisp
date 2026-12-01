@@ -19,8 +19,8 @@
 ;;;; and the JSON model stay qualified in the source files, as the sibling
 ;;;; service packages keep the first two.
 
-(defpackage #:eikonal.harness.deliverables.tool-present
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.tool-present
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.llm.llm
                 #:define-harness-error
                 #:harness.error
@@ -60,6 +60,9 @@
    ;; the Cordis plugin
    #:tool-present
    #:apply-tool-present
+   #:present-tool-service #:make-present-tool-service
+   #:present-tool-service-registry #:present-tool-service-services
+   #:present-tool-service-configuration #:present-tool-service-disposers
    #:validate-config
 
    ;; the plugin's names, inject list, and configuration

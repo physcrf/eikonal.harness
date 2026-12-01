@@ -7,8 +7,8 @@
 ;;;; and its local backend, and the scope layer are imported, because each
 ;;;; fixture mounts one of them; FIVEAM is used for the suite itself.
 
-(defpackage #:eikonal.harness.deliverables.tool-present/tests
-  (:use #:cl #:fiveam #:eikonal.harness.deliverables.tool-present)
+(defpackage #:eikonal.harness.native.tool-present/tests
+  (:use #:cl #:fiveam #:eikonal.harness.native.tool-present)
   (:import-from #:cordis
                 #:make-context
                 #:context-plugin

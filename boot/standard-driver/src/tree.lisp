@@ -398,6 +398,17 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; and the projection registry, and the native service deliberately does not.
 
 (eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-present:present-tool-service (host config)
+  :context host
+  :services (list :tools (eikonal.harness.native.compat:host-service
+                          host eikonal.harness.core.tools:+tool-runtime-service-name+)
+                  :fs (eikonal.harness.native.compat:host-service
+                       host eikonal.harness.fs.fs:+fs-service-name+)
+                  :agents (eikonal.harness.native.compat:host-service
+                           host eikonal.harness.core.agent:+agents-service-name+))
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-goal:goal-tool-service (host config)
   :context host
   :services (list :agents (eikonal.harness.native.compat:host-service
@@ -534,4 +545,7 @@ one; every row of the standard preset is the same for every deployment."
                       eikonal.harness.interaction.user-questions:+user-questions-service-name+))
    (native-todo-row)
    (row "tool-web" "tool-web" (list :fetch t :search-timeout-ms 60000))
-   (row "present" "tool-present")))
+   (row "present" "native-context-plugin"
+        (list :services (vector :present-tool-service) :provide nil)
+        :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
+                      eikonal.harness.core.agent:+agents-service-name+))))

@@ -110,7 +110,7 @@ stops."
                "eikonal.harness.native.tool-todo"
                "eikonal.harness.session.session-projection"
                "eikonal.harness.web.tool-web"
-               "eikonal.harness.deliverables.tool-present")
+               "eikonal.harness.native.tool-present")
   :serial t
   :components ((:module "src"
                 :serial t

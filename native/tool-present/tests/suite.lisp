@@ -37,7 +37,7 @@
 ;;;;     registry's lazy cell build folds that log on the first read, so no
 ;;;;     session store is needed to observe the boundary.
 
-(in-package #:eikonal.harness.deliverables.tool-present/tests)
+(in-package #:eikonal.harness.native.tool-present/tests)
 
 (def-suite tool-present-suite
   :description "The present delivery tool: file validation, delivery recording, scope shadowing, and configuration.")
@@ -171,6 +171,10 @@ probe; READ-BYTES-COUNT proves a declared file's contents were never read.")
   "The projection registry mounted on CTX."
   (context-get ctx +session-projections-service-name+))
 
+(defun agents-of (ctx)
+  "The agent registry CTX provides, read by the name a consumer would use."
+  (context-get ctx eikonal.harness.core.agent:+agents-service-name+))
+
 (defun fs-of (ctx)
   "The filesystem backend mounted on CTX."
   (context-get ctx +fs-service-name+))
@@ -198,6 +202,23 @@ a shadowing tool or a second plugin mount in the agent's own scope."
   "Open the first model turn on AGENT's session."
   (session-append (agent-session agent) :turn/start (list :turn 1)))
 
+
+(defun mount-present (ctx config)
+  "Mount the native present service over the mounted seams, as the tree's row does."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.tool-present:make-present-tool-service
+                :context ctx
+                :services (list :tools (eikonal.harness.native.compat:host-service
+                                        ctx +tool-runtime-service-name+)
+                                :fs (eikonal.harness.native.compat:host-service
+                                     ctx eikonal.harness.fs.fs:+fs-service-name+)
+                                :agents (eikonal.harness.native.compat:host-service
+                                         ctx eikonal.harness.core.agent:+agents-service-name+))
+                :configuration config))
+         :provide nil)))
+
 (defun boot (&key stat-override)
   "Mount the composition, plug present, and answer a (:CTX :ROOT :FIBER :AGENT :SCOPE) list."
   (let* ((root (make-scratch-dir))
@@ -209,7 +230,7 @@ a shadowing tool or a second plugin mount in the agent's own scope."
     (plug ctx 'session-projection-registry)
     ;; The agent registry owns the turn-boundary unit and registers it itself.
     (plug ctx 'agent-registry)
-    (let ((fiber (plug ctx 'tool-present (list :max-files 2))))
+    (let ((fiber (mount-present ctx (list :max-files 2))))
       (multiple-value-bind (agent scope) (make-agent ctx root)
         (open-turn agent)
         (list :ctx ctx :root root :fiber fiber :agent agent :scope scope)))))
@@ -301,7 +322,7 @@ value model."
          (root (getf mounted :root))
          (agent (getf mounted :agent))
          (scope (getf mounted :scope)))
-    (plug (scope-ctx scope) 'tool-present (list :max-files 2))
+    (mount-present (scope-ctx scope) (list :max-files 2))
     (write-text (concatenate 'string root "a") "a")
     (is (not (getf (execute ctx agent (list (list "path" "a"))) :is-error)))
     (let* ((deliveries (deliveries agent))
@@ -348,7 +369,11 @@ value model."
                         (list :max-files 1.5)
                         (list :max-files sb-ext:double-float-positive-infinity)))
     (is (signals-with "positive integer maxFiles"
-                      (lambda () (apply-tool-present (make-context) config))))))
+                      (lambda ()
+                        (apply-tool-present (make-context)
+                                            (list :tools nil :fs nil :agents nil)
+                                            (make-hash-table :test #'eq)
+                                            config))))))
 
 (test requires-an-agent-an-open-turn-and-a-workspace
   (let* ((mounted (boot))
@@ -403,14 +428,6 @@ value model."
 ;;; The plugin's shape and configuration
 ;;; ---------------------------------------------------------------------------
 
-(test keeps-its-name-and-inject-list
-  (let ((spec (find-plugin-by-name "tool-present")))
-    (is (equal "tool-present" (plugin-spec-name spec)))
-    (is (equal +tool-present-inject+ (plugin-spec-inject spec)))
-    (is (or (functionp (plugin-spec-callback spec))
-            (typep (plugin-spec-callback spec) 'class)))
-    (is (equal "tool-present" +tool-present-name+))))
-
 (test rejects-an-invalid-max-files-at-load
   (dolist (value (list 0 -1 1.5))
     (let ((ctx (make-context)))
@@ -419,7 +436,7 @@ value model."
       (plug ctx 'local-file-system (list :cwd (make-scratch-dir)))
       (plug ctx 'session-projection-registry)
       (plug ctx 'agent-registry)
-      (let ((fiber (context-plugin ctx 'tool-present (list :max-files value))))
+      (let ((fiber (mount-present ctx (list :max-files value))))
         (is (eq :failed (fiber-state fiber)))
         (is (search "present requires a positive integer maxFiles"
                     (princ-to-string (fiber-error fiber))))))))

@@ -123,6 +123,8 @@
 > 次日完成：五个服务改为实例注入，row 的 `:inject` 只留 tools/system-prompt；
 > 182 个移植用例全绿，启动树注册出三个 goal 工具、`inactive=0`，移植系统删除。
 > 教训：preset 内的原生行靠实例注入，不靠 context 查找。
+> 第十一个行 `present` → 原生服务：同一配方（三服务实例注入、pending 按实例），
+> 39 个移植用例全绿，移植系统删除。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

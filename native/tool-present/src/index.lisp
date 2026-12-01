@@ -56,7 +56,7 @@
 ;;;;     MAKE-FS-ERROR with +FS-NOT-FOUND-CODE+, which is the class and code the
 ;;;;     original's `FsError' names.
 
-(in-package #:eikonal.harness.deliverables.tool-present)
+(in-package #:eikonal.harness.native.tool-present)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -208,7 +208,7 @@ TOOL-PRESENT-ABORTED-ERROR, the sibling tool-skill's reading."
 ;;; The tool's body
 ;;; ---------------------------------------------------------------------------
 
-(defun %execute-present (ctx pending max-files args exec)
+(defun %execute-present (services pending max-files args exec)
   "Validate the declared files and stage one delivery for EXEC.
 
 Nothing is read: each path is probed for existence and type through the filesystem
@@ -222,7 +222,7 @@ sees the committed outcome."
     (let* ((session (agent-session agent))
            ;; 0.2.1-rc.3: the agent registry owns turn state; the tool asks it
            ;; instead of reading a projection key another plugin owns.
-           (agents (cordis:context-get ctx +agents-service-name+))
+           (agents (getf services :agents))
            (boundary (agent-registry-turn-boundary-of agents session)))
       ;; An unregistered projection answers no boundary; an open turn is a
       ;; recorded start sequence, and a closed or unopened one is NIL.
@@ -239,7 +239,7 @@ sees the committed outcome."
           (unless cwd
             (error 'tool-present-invalid-argument-error
                    :message "present requires a workspace"))
-          (let ((fs (cordis:context-get ctx +fs-service-name+))
+          (let ((fs (getf services :fs))
                 (accepted '()))
             (loop for file across files
                   do (let ((path (%field file "path")))
@@ -276,19 +276,19 @@ sees the committed outcome."
 
 (define-tool present
     (:name +present-tool-name+
-     :slots ((ctx) (pending) (max-files)))
+     :slots ((services) (pending) (max-files)))
   ()
-  (%execute-present (present-tool-ctx tool)
+  (%execute-present (present-tool-services tool)
                     (present-tool-pending tool)
                     (present-tool-max-files tool)
                     (tool-argument-raw args)
                     exec))
 
-(defun present-tool-definition (ctx pending max-files)
+(defun present-tool-definition (services pending max-files)
   "Build the registry-ready `present' definition bound to CTX and PENDING."
   (tool-definition-plist
    (make-present-tool
-    :ctx ctx
+    :services services
     :pending pending
     :max-files max-files
     :name +present-tool-name+
@@ -325,34 +325,46 @@ behind even though the body staged a delivery before the pipeline decided."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(defun apply-tool-present (ctx config)
-  "Register the `present' tool and its delivery recorder through CTX.
+(defun apply-tool-present (ctx services pending config)
+  "Register the `present' tool and its delivery recorder; answer the disposers.
 
-The configuration is validated first, so a deployment with an unusable bound
-registers nothing at all.  The pending table and the `tools/result' observer are
-per plugin instance, so an ancestor mount and an agent-scoped mount each stage
-and commit their own calls."
+PENDING is the instance's staging table and the `tools/result' observer is an
+effect of CTX, so both are per service instance: an ancestor mount and an
+agent-scoped mount each stage and commit their own calls."
   (let ((max-files (%config-field config :max-files +default-max-files+)))
     (unless (and (integerp max-files) (plusp max-files))
       (error 'tool-present-config-error
              :message "present requires a positive integer maxFiles"))
-    (let ((pending (make-hash-table :test #'eq))
-          (tools (cordis:context-get ctx +tool-runtime-service-name+)))
-      (tool-runtime-register tools ctx (present-tool-definition ctx pending max-files))
-      (cordis:context-on ctx 'tools/result
-                         (lambda (exec result) (%record-delivery pending exec result)))
-      nil)))
+    (list
+     (tool-runtime-register (getf services :tools) ctx
+                            (present-tool-definition services pending max-files))
+     (cordis:context-on ctx 'tools/result
+                        (lambda (exec result)
+                          (%record-delivery pending exec result))))))
 
-(cordis:defplugin-class tool-present () ()
-  :inject +tool-present-inject+
-  :config #'validate-config)
+(define-service present-tool-service
+    (:documentation
+     "The model-facing `present' tool and its delivery recorder.
 
-(defmethod cordis:activate ((plugin tool-present) scope)
-  "Register the model-facing `present' tool and its delivery recorder.
+CONTEXT is the registration context; SERVICES is a plist of the tool registry,
+filesystem, and agent registry instances the body reads; PENDING is this
+instance's staging table.")
+  ((context :initarg :context :reader present-tool-service-context)
+   (services :initarg :services :reader present-tool-service-services)
+   (configuration :initarg :configuration :reader present-tool-service-configuration)
+   (pending :initform (make-hash-table :test #'eq) :reader present-tool-service-pending)
+   (disposers :initform '() :accessor present-tool-service-disposers)))
 
-The inject list makes activation conditional on the tool registry, the filesystem
-seam, and the projection registry; the config schema states the per-call bound a
-deployment supplies."
-  (declare (ignore scope))
-  (apply-tool-present (cordis:lifecycle-plugin-ctx plugin)
-                      (cordis:lifecycle-plugin-config plugin)))
+(defmethod activate ((service present-tool-service))
+  (setf (present-tool-service-disposers service)
+        (apply-tool-present (present-tool-service-context service)
+                            (present-tool-service-services service)
+                            (present-tool-service-pending service)
+                            (present-tool-service-configuration service)))
+  service)
+
+(defmethod deactivate ((service present-tool-service))
+  (dolist (dispose (reverse (present-tool-service-disposers service)))
+    (funcall dispose))
+  (setf (present-tool-service-disposers service) '())
+  (values))

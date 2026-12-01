@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第十一个行迁移（2026-12-01）**：`present` → `native/tool-present`。沿用实例
+注入：tool registry、filesystem、agent registry 作为构造参数，pending 表与
+`tools/result` 观察者按 service 实例；39 个移植用例改挂后全绿，row 换适配器
+（preset 内、`:provide nil`、两个门禁 `tools`/`agents`），移植系统删除。
+
 **P3 第十个行迁移（2026-12-01）**：`tool-goal` → `native/tool-goal`。第一版换行
 失败（`cannot get property NIL as a required service`）——原因是模块在 preset 内
 从适配器 context `context-get` 宿主服务。修正：五个服务（registry、prompts、

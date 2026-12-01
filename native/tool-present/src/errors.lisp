@@ -27,7 +27,7 @@
 ;;;;     condition reason is re-signalled whole; any other reason is carried by
 ;;;;     TOOL-PRESENT-ABORTED-ERROR, which is the sibling tool-skill's reading.
 
-(in-package #:eikonal.harness.deliverables.tool-present)
+(in-package #:eikonal.harness.native.tool-present)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base refusal

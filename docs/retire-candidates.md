@@ -37,6 +37,7 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `deliverables/tool-present` | `native/tool-present`（工具定义、文件校验、staged delivery 记录器原样；tools/fs/agents 实例注入，pending 表按实例） | **已退役（2026-12-01）**：39 个移植用例改挂后全绿；row 换适配器（preset 内，`:provide nil`），driver 136 checks |
 | `goal/tool-goal` | `native/tool-goal`（三个工具定义、presentation、共享策略段原样；registry/prompts/agents/goal/projections 全部实例注入） | **已退役（2026-12-01）**：182 个移植用例改挂后全绿；row 换适配器，启动后 registry 注册出 `get_goal`/`create_goal`/`update_goal`，`inactive=0`。注意 row 级 `:inject` 只保留 `tools`/`system-prompt` 两个门禁——5 个名字在 preset 内会解析出尾部 NIL（原因未定位，记为教训） |
 | `goal/command-goal` | `native/command-goal`（语法/渲染/执行器原样；命令 registry 注入） | **已退役（2026-12-01）**：row 换适配器（agent face 内、`:provide nil`），移植的 71 个行为用例改挂后全绿，仅删掉 cordis 插件元数据断言 |
 | `interaction/tool-ask-user` | `native/tool-ask-user`（工具定义与 timed 变体原样；registry/context/seam 注入） | **已退役（2026-12-01）**：row 换适配器，移植的 64 个行为用例改挂后全绿；移植系统删除 |
