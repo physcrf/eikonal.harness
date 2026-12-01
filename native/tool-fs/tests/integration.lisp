@@ -15,7 +15,7 @@
 ;;;;     The stat budget is observed through the same fixture SUITE.LISP mounts
 ;;;;     for the other cases.
 
-(in-package #:eikonal.harness.fs.tool-fs/tests)
+(in-package #:eikonal.harness.native.tool-fs/tests)
 
 (in-suite fs-suite)
 

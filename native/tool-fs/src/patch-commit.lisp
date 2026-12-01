@@ -16,7 +16,7 @@
 ;;;;     not signalled out, because the caller reports a partially applied patch
 ;;;;     to the model.
 
-(in-package #:eikonal.harness.fs.tool-fs)
+(in-package #:eikonal.harness.native.tool-fs)
 
 (defun %patch-intent (ctx event target exec fallback)
   "The intent a guarded mutation uses, from the EVENT waterfall or FALLBACK."

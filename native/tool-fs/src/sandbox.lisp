@@ -4,26 +4,27 @@
 ;;;; advertised escalation fields, and the denial-marker mapping all delegate the
 ;;;; vocabulary and the fail-closed approval sequence to the sandbox seam (the
 ;;;; same pieces the bash tool uses), so bash and the filesystem tools escalate
-;;;; identically.  Built ONCE per plugin from the mounted filesystem's sandbox
-;;;; mode and shared by both mutating tools.
+;;;; identically.  Built ONCE per service from the injected filesystem's sandbox
+;;;; mode and shared by every mutating tool.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
 ;;;;   The controller is an instance of one class
-;;;;     `FsSandboxController' is a Cordis-free product of the plugin context; a
-;;;;     Common Lisp class with a constructor is what carries the two resolved
-;;;;     facts without re-reading the context per call.
-;;;;   `ctx.get("approval")' is CONTEXT-GET under the seam's own name
+;;;;     `FsSandboxController' is a Cordis-free product of the injected instances;
+;;;;     a Common Lisp class with a constructor is what carries the resolved facts
+;;;;     without re-reading the context per call.
+;;;;   `ctx.get("approval")' is an injected instance
 ;;;;     The escalation choreography needs the approval service structurally; the
 ;;;;     seam's abstract ESCALATION-APPROVER is what an approval service satisfies
 ;;;;     by subclassing, so this file defines that subclass and forwards each
 ;;;;     request to APPROVAL-SERVICE-REQUEST — the reading EIKONAL.HARNESS.SHELL.TOOL-BASH
-;;;;     settled on.
+;;;;     settled on.  The native service receives the approval service as a
+;;;;     constructor argument and hands it to the controller.
 ;;;;   A sandbox policy is a plist
 ;;;;     `SandboxExecutionPolicy' is `(:mode :workspace-root [:session-id])', and
 ;;;;     its `mode' is replaced through one helper rather than an object spread.
 
-(in-package #:eikonal.harness.fs.tool-fs)
+(in-package #:eikonal.harness.native.tool-fs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The escalation choreography's approval channel
@@ -47,10 +48,10 @@ stay in one owner."))
 ;;; ---------------------------------------------------------------------------
 
 (defclass fs-sandbox-controller ()
-  ((ctx :initarg :ctx :reader %ctx)
-   (escalation-modes :initarg :escalation-modes
+  ((escalation-modes :initarg :escalation-modes
                      :reader fs-sandbox-controller-escalation-modes)
-   (policy :initarg :policy :reader %policy))
+   (policy :initarg :policy :reader %policy)
+   (approval :initarg :approval :initform nil :reader %approval))
   (:documentation
    "The filesystem escalation API: advertisement gating, per-call policy
 resolution, the one-approved wider retry, and denial-marker mapping.
@@ -59,23 +60,22 @@ ESCALATION-MODES is empty when no confining backend is mounted; a confining
 backend without the shared policy service fails the load, because every mutation
 would have to guess the per-call policy."))
 
-(defun make-fs-sandbox-controller (ctx)
-  "Build the escalation API the mounted filesystem requires.
+(defun make-fs-sandbox-controller (filesystem policy approval)
+  "Build the escalation API the injected FILESYSTEM requires.
 
 A filesystem that confines but has no shared sandbox-policy resolver fails the
-load."
-  (let* ((fs (cordis:context-get ctx +fs-service-name+))
-         (default-mode (file-system-sandbox-mode fs))
-         (policy (and default-mode
-                      (cordis:context-get (cordis:context-root ctx) +sandbox-policy-service-name+))))
+load.  APPROVAL, when supplied, is the instance the escalation adapter forwards
+to; NIL means this composition composes no approval service, which the shared
+choreography refuses fail-closed."
+  (let ((default-mode (file-system-sandbox-mode filesystem)))
     (when (and default-mode (null policy))
       (error 'sandbox-policy-missing-composition-error))
     (make-instance 'fs-sandbox-controller
-                   :ctx ctx
                    :escalation-modes (if default-mode
                                          (coerce +escalation-targets+ 'list)
                                          '())
-                   :policy policy)))
+                   :policy policy
+                   :approval approval)))
 
 (defun fs-sandbox-controller-schema-fields (controller)
   "The escalation schema fields for a mutating tool's parameters.
@@ -134,8 +134,7 @@ first, and a non-grant fails closed inside the shared choreography."
             :justification justification
             :effective-mode (getf standing :mode)
             :subject "operation")
-      (list :approver (let ((approval (cordis:context-get (cordis:context-root (%ctx controller))
-                                                          +approval-service-name+)))
+      (list :approver (let ((approval (%approval controller)))
                         (and approval
                              (make-instance '%approval-adapter :service approval)))
             :agent (execution-agent exec)

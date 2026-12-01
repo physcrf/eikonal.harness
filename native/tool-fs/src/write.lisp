@@ -17,7 +17,7 @@
 ;;;;     projects an empty hunk list, which the `operation' member distinguishes
 ;;;;     from an unchanged overwrite.
 
-(in-package #:eikonal.harness.fs.tool-fs)
+(in-package #:eikonal.harness.native.tool-fs)
 
 (alexandria:define-constant +write-section-name+ "tool:write"
   :test #'equalp
@@ -102,7 +102,7 @@ for a create, an unchanged overwrite, or malformed replay metadata."
 
 (define-tool write
     (:name "write"
-     :slots ((ctx) (sandbox)))
+     :slots ((ctx) (sandbox) (filesystem)))
   ((file-path string :required t :wire "file_path"
               :description "Path to write, resolved by the filesystem backend.")
    (content string :required t
@@ -128,7 +128,7 @@ for a create, an unchanged overwrite, or malformed replay metadata."
          (ctx (write-tool-ctx tool))
          (sandbox-policy
            (fs-sandbox-controller-resolve-policy sandbox "write" wire exec))
-         (fs (cordis:context-get (cordis:context-root ctx) +fs-service-name+))
+         (fs (write-tool-filesystem tool))
          (target (file-system-resolve
                   fs (getf input :file-path)
                   :cwd (or (getf sandbox-policy :workspace-root)
@@ -160,23 +160,31 @@ for a create, an unchanged overwrite, or malformed replay metadata."
             "before" (or (fs-write-outcome-before outcome) 'null)
             "after" (fs-write-outcome-after outcome)))))
 
-(defun register-write-tool (ctx sandbox)
-  "Register the `write' tool and its scope-aware system-prompt guidance."
-  (let ((registry (cordis:context-get ctx +tool-runtime-service-name+))
-        (prompts (cordis:context-get ctx +system-prompt-service-name+)))
-    (system-prompt-section
-     prompts ctx
-     (list :name +write-section-name+
-           :order (system-prompt-get-section-order prompts :tool-write)
-           :text (lambda (context)
-                   (let ((scope (getf context :scope)))
-                     (if (null (tool-runtime-get registry "write" scope))
-                         ""
-                         (%write-guidance registry scope))))))
+(defun register-write-tool (ctx services sandbox)
+  "Register the `write' tool and its scope-aware system-prompt guidance.
+
+CTX is the registration context; SERVICES is the plist of the tool registry, the
+prompt registry, and the filesystem instance the tool writes through; SANDBOX is
+the shared mutation controller.  Answers the disposers, in registration order."
+  (let ((registry (getf services :tools))
+        (prompts (getf services :prompts))
+        (fs (getf services :fs))
+        (disposers '()))
+    (push (system-prompt-section
+           prompts ctx
+           (list :name +write-section-name+
+                 :order (system-prompt-get-section-order prompts :tool-write)
+                 :text (lambda (context)
+                         (let ((scope (getf context :scope)))
+                           (if (null (tool-runtime-get registry "write" scope))
+                               ""
+                               (%write-guidance registry scope))))))
+          disposers)
     (let ((tool
             (make-write-tool
              :ctx ctx
              :sandbox sandbox
+             :filesystem fs
              :description "Create or fully replace a UTF-8 text file."
              :parameters (%write-parameters sandbox)
              :output
@@ -208,5 +216,6 @@ for a create, an unchanged overwrite, or malformed replay metadata."
                                                         :new-text (%wire args "content")))
                                    :locations (vector (list :path (%wire args "file_path")))))
              :present-result #'%present-write-result)))
-      (tool-runtime-register registry ctx (tool-definition-plist tool))
-      tool)))
+      (push (tool-runtime-register registry ctx (tool-definition-plist tool))
+            disposers)
+      (nreverse disposers))))

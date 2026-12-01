@@ -5,7 +5,7 @@
 ;;;; through `FsError' stay that seam's (`MAKE-FS-ERROR' and its code set), and
 ;;;; the guarded-mutation diagnostics keep reusing it, so only the untagged
 ;;;; refusals are classes here.  One family reaches the model as a tool error (a
-;;;; malformed argument or an unreadable image) and the rest fail the plugin load
+;;;; malformed argument or an unreadable image) and the rest fail the service load
 ;;;; or an escalating call before anything executes.
 ;;;;
 ;;;; Differences from the original:
@@ -26,7 +26,7 @@
 ;;;;     interpolating the resolved path and the image limits; a message slot is
 ;;;;     what lets each keep its exact upstream wording without seventeen classes.
 
-(in-package #:eikonal.harness.fs.tool-fs)
+(in-package #:eikonal.harness.native.tool-fs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition
@@ -50,7 +50,7 @@ class name through the shared error vocabulary.")
   ((name :initarg :name :reader invalid-tool-fs-config-error-name))
   (:default-initargs :code :invalid-tool-fs-config)
   (:documentation
-   "A read cap in the plugin configuration is not a positive integer.
+   "A read cap in the service configuration is not a positive integer.
 
 Upstream's `assertPositiveInteger' throws this at load, because windowing
 arithmetic on a zero or fractional cap misbehaves silently.")

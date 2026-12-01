@@ -1,6 +1,6 @@
 ;;;; patch-plan.lisp --- the preflight an apply_patch body runs before any change
 
-(in-package #:eikonal.harness.fs.tool-fs/tests)
+(in-package #:eikonal.harness.native.tool-fs/tests)
 
 (in-suite fs-suite)
 

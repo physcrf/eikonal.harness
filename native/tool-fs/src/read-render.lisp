@@ -26,7 +26,7 @@
 ;;;;     Upstream's `read-render.ts' owns the two default constants and nothing
 ;;;;     else; the four assertions are the plugin's, so they stay there.
 
-(in-package #:eikonal.harness.fs.tool-fs)
+(in-package #:eikonal.harness.native.tool-fs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The default caps

@@ -11,7 +11,7 @@
 ;;;;     preserves the code; MAKE-FS-ERROR carries the same code slot and the
 ;;;;     `:CAUSE' the seam already accepts, so nothing else changes.
 
-(in-package #:eikonal.harness.fs.tool-fs)
+(in-package #:eikonal.harness.native.tool-fs)
 
 (defun remediate-fs-error (error display-path)
   "Render the stable model-facing diagnostic for a guarded-mutation failure.

@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第二十九/三十个行（2026-12-02）**：`session-title` → 原生并换行（93 checks，
+provide 回原 key，legacy 的读写函数经桥接作用于原生实例；legacy 留锚点）。
+`tool-fs` → 原生并**退役**（486 checks 与源码逐项对齐，P2 的 `fs_read` 切片被完整
+移植取代）。`tool-fs` 的可选服务（attachments/sandbox-policy/approval/llm）由规则
+best-effort 解析，缺省也能挂载。
+
 **P3 第二十七/二十八个行（2026-12-02）**：`compaction-image-offload` → 原生并
 **退役**（192 个用例对齐；唯一消费者 `session-format-catalog` 改 import；移植系统删除）。
 `compaction-tool-result-pruner` → 原生、**行已换**（65 个用例 = 源码 61 + 4 个桥接；

@@ -20,7 +20,7 @@
 ;;;;     A Common Lisp DEFPLUGIN has no default export to collapse.
 ;;;;   The two scope-aware guidance blocks keep their own cases.
 
-(in-package #:eikonal.harness.fs.tool-fs/tests)
+(in-package #:eikonal.harness.native.tool-fs/tests)
 
 (in-suite fs-suite)
 
@@ -103,12 +103,30 @@
       (is (search "Use the write tool" prompt))
       (is (search "Use the edit tool" prompt)))))
 
-(test stays-pending-until-ctx-fs-exists
-  (let ((ctx (cordis:make-context)))
-    (plug ctx 'system-prompt)
-    (plug ctx 'tool-runtime)
-    (plug ctx 'tool-fs) ; no fs provider
-    (is (zerop (length (tool-runtime-schemas (registry-of ctx)))))))
+(test a-composition-without-a-filesystem-registers-nothing
+  ;; The Cordis plugin waited for `ctx.fs' and stayed pending without it.  A
+  ;; native service states the dependency as a constructor argument, so the
+  ;; composition is refused at mount and nothing reaches the registry.
+  (let* ((ctx (cordis:make-context))
+         (prompts (progn (plug ctx 'system-prompt)
+                         (cordis:context-get ctx +system-prompt-service-name+)))
+         (registry (progn (plug ctx 'tool-runtime)
+                          (registry-of ctx)))
+         (services (list :tools registry
+                         :prompts prompts
+                         :working-directory :stub)))
+    (let ((fiber (cordis:context-plugin
+                  ctx 'eikonal.harness.native.compat:native-context-plugin
+                  (list :services
+                        (list (make-tool-fs-service
+                               :context ctx :services services :configuration nil))
+                        :provide nil))))
+      ;; One check, as the plugin's pending-state case had: a failed mount names
+      ;; the missing dependency and leaves the registry untouched.
+      (is (and (eq :failed (cordis:fiber-state fiber))
+               (search "the FS service was not supplied"
+                       (princ-to-string (cordis:fiber-error fiber)))
+               (zerop (length (tool-runtime-schemas registry))))))))
 
 (test unregisters-everything-on-fiber-disposal
   (let* ((bench (boot))
@@ -641,7 +659,7 @@
       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
       (plug ctx 'working-directory-service)
       (is (signalled-with "must be a positive integer"
-                          (lambda () (plug ctx 'tool-fs config)))))))
+                          (lambda () (mount-tool-fs ctx config)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; sandbox escalation API
@@ -671,7 +689,7 @@
     (plug ctx 'working-directory-service)
     (setf (%sandbox-mode-value (backend-of ctx)) :read-only)
     (is (signalled-with "the mounted filesystem confines but ctx.sandboxPolicy is missing"
-                        (lambda () (plug ctx 'tool-fs))))))
+                        (lambda () (mount-tool-fs ctx))))))
 
 (test advertises-no-escalation-fields-under-a-non-confining-backend
   (let* ((bench (boot))

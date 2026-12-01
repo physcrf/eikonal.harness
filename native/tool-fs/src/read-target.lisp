@@ -15,7 +15,7 @@
 ;;;;   `stat(target, exec.signal)' is positional
 ;;;;     The filesystem seam keeps the original's bare optional signal.
 
-(in-package #:eikonal.harness.fs.tool-fs)
+(in-package #:eikonal.harness.native.tool-fs)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading the model's arguments
@@ -120,14 +120,15 @@ therefore the session plist, and every other execution member stays as it is."
       (let ((header (session-request-header session)))
         (when header (getf header :config))))))
 
-(defun resolve-regular-read-target (ctx exec requested-path)
+(defun resolve-regular-read-target (ctx fs exec requested-path)
   "Resolve a model-supplied path, observe absence, and require a regular file.
 
-Answers two values: the resolved target plist and its single stat result.  Records
-an absence observation and signals FS_NOT_FOUND for a missing file, and
-FS_NOT_REGULAR_FILE for anything that is not a regular file."
-  (let* ((fs (cordis:context-get (cordis:context-root ctx) +fs-service-name+))
-         (target (file-system-resolve fs requested-path
+CTX is the registration context the `fs/observed' event is emitted through, and
+FS the injected filesystem the path resolves on.  Answers two values: the
+resolved target plist and its single stat result.  Records an absence observation
+and signals FS_NOT_FOUND for a missing file, and FS_NOT_REGULAR_FILE for anything
+that is not a regular file."
+  (let* ((target (file-system-resolve fs requested-path
                                       :cwd (session-cwd exec)
                                       :signal (execution-signal (execution-from-plist exec))))
          (info (file-system-stat fs target (execution-signal (execution-from-plist exec)))))

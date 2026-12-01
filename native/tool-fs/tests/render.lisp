@@ -22,7 +22,7 @@
 ;;;;     stands for both — INTEGERP is false for either, which is the property
 ;;;;     under test.
 
-(in-package #:eikonal.harness.fs.tool-fs/tests)
+(in-package #:eikonal.harness.native.tool-fs/tests)
 
 (in-suite fs-suite)
 

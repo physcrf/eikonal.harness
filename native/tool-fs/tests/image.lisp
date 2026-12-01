@@ -21,7 +21,7 @@
 ;;;;     An extension-less attachment object path needs a provider that owns host
 ;;;;     files (`imageHostPath'); the fixture store is in-memory, so it has none.
 
-(in-package #:eikonal.harness.fs.tool-fs/tests)
+(in-package #:eikonal.harness.native.tool-fs/tests)
 
 (in-suite fs-suite)
 
@@ -147,7 +147,7 @@ Its policy and geometry ride the plugin config, as every ported service's do.")
                                           "input-modalities" #(:text))
                                     (list "provider" "visual" "id" "legacy-model"
                                           "name" "Legacy")))))
-    (list :ctx ctx :root root :fiber (plug ctx 'tool-fs))))
+    (list :ctx ctx :root root :fiber (mount-tool-fs ctx))))
 
 (defun image-owner (root &key (model "vision-model"))
   "A structural calling agent whose fallback route names MODEL.
@@ -233,27 +233,33 @@ The route comes from the agent's own options, which is the original's
 ;;; ---------------------------------------------------------------------------
 
 (test read-image-is-absent-without-a-mounted-store-and-appears-with-one
-  (let* ((bench (boot-image :attachments nil))
-         (ctx (getf bench :ctx))
-         (fiber (getf bench :fiber))
-         (names (lambda ()
-                  (sort (copy-list (schema-names ctx)) #'string<))))
-    (is (same '("edit" "read" "write") (funcall names)))
-    (is (null (schema-of ctx "read_image")))
-    (let ((result (call ctx "read_image" (list "file_path" "a.png"))))
+  ;; The Cordis plugin registered `read_image' inside a `context-inject' child, so
+  ;; the tool appeared when a store mounted afterwards.  A native service reads
+  ;; the store as a constructor argument, so the gate is the composition: no store
+  ;; at mount means no tool, a supplied store means the tool is present.
+  (let* ((without (boot-image :attachments nil))
+         (absence-ctx (getf without :ctx))
+         (absence-names (lambda ()
+                          (sort (copy-list (schema-names absence-ctx)) #'string<))))
+    (is (same '("edit" "read" "write") (funcall absence-names)))
+    (is (null (schema-of absence-ctx "read_image")))
+    (let ((result (call absence-ctx "read_image" (list "file_path" "a.png"))))
       (is (getf result :is-error))
       (is (search "unknown tool \"read_image\"" (text result))))
-    ;; Mounting the store afterwards activates the scoped inject child.
-    (plug ctx 'fake-image-store (list :media-types nil))
-    (is (same '("edit" "read" "read_image" "write") (funcall names)))
-    ;; Disposing the whole plugin withdraws every tool, read_image included.
-    (cordis:fiber-dispose fiber)
-    (is (same '() (funcall names)))))
+    ;; A composition that supplies the store mounts the tool.
+    (let* ((with (boot-image))
+           (ctx (getf with :ctx))
+           (fiber (getf with :fiber)))
+      (is (same '("edit" "read" "read_image" "write")
+                (sort (copy-list (schema-names ctx)) #'string<)))
+      ;; Disposing the whole plugin withdraws every tool, read_image included.
+      (cordis:fiber-dispose fiber)
+      (is (same '() (sort (copy-list (schema-names ctx)) #'string<))))))
 
 (test read-image-defensively-refuses-execution-without-a-store
   (let* ((bench (boot-image :attachments nil))
          (ctx (getf bench :ctx)))
-    (register-read-image-tool ctx)
+    (register-read-image-tool ctx (tool-fs-services ctx))
     (let ((result (call ctx "read_image" (list "file_path" "a.png"))))
       (is (getf result :is-error))
       (is (search "no attachment service is mounted" (text result))))))

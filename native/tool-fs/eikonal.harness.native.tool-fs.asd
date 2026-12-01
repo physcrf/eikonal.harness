@@ -1,42 +1,98 @@
 (defsystem "eikonal.harness.native.tool-fs"
-  :description "The native fs_read tool: an injected filesystem capability"
+  :description "The model-facing filesystem tool suite as a native service"
   :long-description
-  "P2's second slice (docs/native-roadmap.md): a filesystem capability behind a
-native tool.  The capability is the port's own `file-system' object, injected as a
-constructor argument; failures are the FS conditions that object raises, so the
-registry's outcome projection decides the model-visible failure shape.
+  "P3 migration of fs/tool-fs.  The `read', `read_image', `write', `edit', and
+`apply_patch' tool definitions, their schemas, argument validation, bounded read
+windows, the line-numbered read envelope, the result-time contextual diff, the
+observation events, and the guarded-mutation diagnostics are unchanged; the tool
+registry, the prompt registry, the filesystem, the working-directory service, the
+attachment store, the sandbox-policy resolver, the approval service, and the llm
+runtime are constructor-injected instead of resolved from the context, and the
+plugin tail becomes a native service whose activate keeps every disposer and whose
+deactivate withdraws them in reverse.
 
-Whole-file text only (no line windowing, streaming threshold, image reads, or
-`fs/observed' emit), registered under the native name `fs_read'.  The differences
-are stated in src/index.lisp so the slice is not mistaken for parity with `read'."
+The components load in the order PACKAGE, ERRORS, READ-RENDER, DIFF,
+READ-TARGET, SANDBOX, READ-IMAGE, READ, WRITE, EDIT, ERROR, PATCH-PLAN,
+PATCH-COMMIT, APPLY-PATCH-TOOL, INDEX."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
+               "cordis"
+               "schemastery"
                "eikonal.harness.native.service"
-               "eikonal.harness.native.config"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.llm.llm"
                "eikonal.harness.core.tools"
+               "eikonal.harness.core.agent"
+               "eikonal.harness.core.session"
+               "eikonal.harness.core.system-prompt"
+               "eikonal.harness.session.working-directory"
                "eikonal.harness.fs.fs"
-               "eikonal.harness.util.json")
+               "eikonal.harness.fs.fs-patch"
+               "eikonal.harness.sandbox.sandbox"
+               "eikonal.harness.sandbox.sandbox-policy"
+               "eikonal.harness.interaction.user-approval"
+               "eikonal.harness.attachment.attachment")
   :serial t
   :components ((:module "src"
                 :serial t
                 :components ((:file "package")
+                             (:file "errors")
+                             (:file "read-render")
+                             (:file "diff")
+                             (:file "read-target")
+                             (:file "sandbox")
+                             (:file "read-image")
+                             (:file "read")
+                             (:file "write")
+                             (:file "edit")
+                             (:file "error")
+                             (:file "patch-plan")
+                             (:file "patch-commit")
+                             (:file "apply-patch-tool")
                              (:file "index"))))
   :in-order-to ((test-op (test-op "eikonal.harness.native.tool-fs/tests"))))
 
 (defsystem "eikonal.harness.native.tool-fs/tests"
-  :description "FiveAM suite for the native fs_read tool"
+  :description "FiveAM test suite for the native model-facing filesystem tools"
   :depends-on ("eikonal.harness.native.tool-fs"
-               "eikonal.harness.fs.fs-local"
+               "eikonal.harness.native.compat"
+               "eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.test-support.agent-loop-testkit"
+               "eikonal.harness.native.tool-executor"
+               "eikonal.harness.native.fs-observation"
+               "eikonal.harness.native.session-projection"
+               "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"
-               "eikonal.harness.util.test-support"
+               "eikonal.harness.core.agent"
+               "eikonal.harness.core.session"
+               "eikonal.harness.core.scope"
+               "eikonal.harness.fs.fs"
+               "eikonal.harness.fs.fs-patch"
+               "eikonal.harness.fs.fs-local"
+               "eikonal.harness.sandbox.sandbox"
+               "eikonal.harness.sandbox.sandbox-policy"
+               "eikonal.harness.interaction.user-approval"
+               "eikonal.harness.attachment.attachment"
+               "eikonal.harness.session.working-directory"
+               "eikonal.harness.llm.llm"
+               "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "cordis"
+               "schemastery"
                "fiveam")
   :serial t
   :components ((:module "tests"
                 :serial t
                 :components ((:file "package")
-                             (:file "suite"))))
+                             (:file "suite")
+                             (:file "patch-plan")
+                             (:file "render")
+                             (:file "diff")
+                             (:file "error")
+                             (:file "tools")
+                             (:file "image")
+                             (:file "integration"))))
   :perform (test-op (operation component)
              (symbol-call '#:eikonal.harness.native.tool-fs/tests '#:run-tests)))

@@ -22,7 +22,7 @@
 ;;;;     `args.offset ?? 1' treats `null' and an absent key alike, which `%NULLISH'
 ;;;;     reproduces for the pure presenter that runs on replayed arguments.
 
-(in-package #:eikonal.harness.fs.tool-fs)
+(in-package #:eikonal.harness.native.tool-fs)
 
 (alexandria:define-constant +read-limit+ 2000
   :test #'equalp
@@ -193,7 +193,8 @@ The window reflects the raw arguments, so an omitted limit keeps the title bare.
 (define-tool read
     (:name "read"
      :description "Read a UTF-8 text file and return line-numbered content."
-     :slots ((ctx) (max-limit) (max-line-length) (max-bytes) (stream-min-size)))
+     :slots ((ctx) (filesystem) (max-limit) (max-line-length) (max-bytes)
+             (stream-min-size)))
   ((file-path string :required t :wire "file_path"
               :description "Path to read, resolved by the filesystem backend.")
    (offset number
@@ -208,9 +209,9 @@ The window reflects the raw arguments, so an omitted limit keeps the title bare.
                       (read-args-limit args)
                       (read-args-limit-present-p args)
                       (read-tool-max-limit tool))
-      (let ((fs (cordis:context-get (cordis:context-root ctx) +fs-service-name+)))
+      (let ((fs (read-tool-filesystem tool)))
         (multiple-value-bind (target info)
-            (resolve-regular-read-target ctx exec file-path)
+            (resolve-regular-read-target ctx fs exec file-path)
           (let* ((size (fs-info-size info))
                  (chunks (if (or (null size)
                                  (>= size (read-tool-stream-min-size tool)))
@@ -233,25 +234,32 @@ The window reflects the raw arguments, so an omitted limit keeps the title bare.
                   "lines" (getf window :lines)
                   "totalLines" (getf window :total-lines))))))))
 
-(defun register-read-tool (ctx caps)
+(defun register-read-tool (ctx services caps)
   "Register the `read' tool and its scope-aware system-prompt guidance.
 
-CAPS is the deployment's resolved read caps, a plist of `:limit',
-`:max-line-length', `:max-bytes', and `:stream-min-size'.  Answers the tool
-instance, which the plugin's fiber owns."
+CTX is the registration context; SERVICES is the plist of the tool registry, the
+prompt registry, and the filesystem instance the tool reads through.  CAPS is the
+deployment's resolved read caps, a plist of `:limit', `:max-line-length',
+`:max-bytes', and `:stream-min-size'.  Answers the disposers, in registration
+order."
   (destructuring-bind (&key limit max-line-length max-bytes stream-min-size) caps
-    (let ((registry (cordis:context-get ctx +tool-runtime-service-name+))
-          (prompts (cordis:context-get ctx +system-prompt-service-name+)))
-      (system-prompt-section
-       prompts ctx
-       (list :name +read-section-name+
-             :order (system-prompt-get-section-order prompts :tool-read)
-             :text (lambda (context)
-                     (if (null (tool-runtime-get registry "read" (getf context :scope)))
-                         ""
-                         +read-guidance+))))
+    (let ((registry (getf services :tools))
+          (prompts (getf services :prompts))
+          (fs (getf services :fs))
+          (disposers '()))
+      (push (system-prompt-section
+             prompts ctx
+             (list :name +read-section-name+
+                   :order (system-prompt-get-section-order prompts :tool-read)
+                   :text (lambda (context)
+                           (if (null (tool-runtime-get registry "read"
+                                                       (getf context :scope)))
+                               ""
+                               +read-guidance+))))
+            disposers)
       (let ((tool (make-read-tool
                    :ctx ctx
+                   :filesystem fs
                    :max-limit limit
                    :max-line-length max-line-length
                    :max-bytes max-bytes
@@ -289,5 +297,6 @@ instance, which the plugin's fiber owns."
                    :is-concurrency-safe (lambda (args) (declare (ignore args)) t)
                    :present-result #'%present-read-result
                    :present-call #'%present-read-call)))
-        (tool-runtime-register registry ctx (tool-definition-plist tool))
-        tool))))
+        (push (tool-runtime-register registry ctx (tool-definition-plist tool))
+              disposers)
+        (nreverse disposers)))))

@@ -14,7 +14,7 @@
 ;;;;     The original also derives diff hints for the client; this port's value
 ;;;;     omits them, so a stopped commit renders its text summary only.
 
-(in-package #:eikonal.harness.fs.tool-fs)
+(in-package #:eikonal.harness.native.tool-fs)
 
 (defparameter +apply-patch-description+
   (concatenate 'string
@@ -150,7 +150,7 @@
 
 (define-tool apply-patch
     (:name "apply_patch"
-     :slots ((ctx) (sandbox)))
+     :slots ((ctx) (sandbox) (filesystem)))
   ((input string :required t
           :description +apply-patch-parameter-description+))
   (let* ((wire (list "input" (apply-patch-args-input args)))
@@ -159,7 +159,7 @@
          (sandbox (apply-patch-tool-sandbox tool))
          (sandbox-policy
            (fs-sandbox-controller-resolve-policy sandbox "apply_patch" wire exec))
-         (fs (cordis:context-get (cordis:context-root ctx) +fs-service-name+))
+         (fs (apply-patch-tool-filesystem tool))
          (cwd (session-cwd exec))
          (plan (plan-patch fs (or (getf sandbox-policy :workspace-root) cwd)
                            patch
@@ -168,27 +168,34 @@
                                :sandbox-policy sandbox-policy)))
     (%apply-patch-value plan report)))
 
-(defun register-apply-patch-tool (ctx sandbox)
-  "Register `apply_patch' over CTX's filesystem, gated by the observation policy.
+(defun register-apply-patch-tool (ctx services sandbox)
+  "Register `apply_patch' over the injected filesystem, gated by the observation policy.
 
-SANDBOX is the shared mutation controller the write and edit tools use."
-  (let* ((registry (cordis:context-get ctx +tool-runtime-service-name+))
-         (prompts (cordis:context-get ctx +system-prompt-service-name+)))
+CTX is the registration context; SERVICES is the plist of the tool registry, the
+prompt registry, and the filesystem instance the patch commits through; SANDBOX
+is the shared mutation controller the write and edit tools use.  Answers the
+disposers, in registration order."
+  (let ((registry (getf services :tools))
+        (prompts (getf services :prompts))
+        (fs (getf services :fs))
+        (disposers '()))
     ;; The guidance follows the tool's visibility: a scope that cannot see
     ;; `apply_patch' renders an empty section, exactly as the write tool's does.
-    (system-prompt-section
-     prompts ctx
-     (list :name +apply-patch-section-name+
-           :order (system-prompt-get-section-order prompts :tool-apply-patch)
-           :text (lambda (context)
-                   (if (null (tool-runtime-get registry "apply_patch"
-                                               (getf context :scope)))
-                       ""
-                       +apply-patch-guidance+))))
+    (push (system-prompt-section
+           prompts ctx
+           (list :name +apply-patch-section-name+
+                 :order (system-prompt-get-section-order prompts :tool-apply-patch)
+                 :text (lambda (context)
+                         (if (null (tool-runtime-get registry "apply_patch"
+                                                     (getf context :scope)))
+                             ""
+                             +apply-patch-guidance+))))
+          disposers)
     (let ((tool
             (make-apply-patch-tool
              :ctx ctx
              :sandbox sandbox
+             :filesystem fs
              :description +apply-patch-description+
              :parameters
              (list "input" (list "type" "string" "required" t
@@ -204,5 +211,6 @@ SANDBOX is the shared mutation controller the write and edit tools use."
              (lambda (args)
                (list :card "generic" :title "Apply patch"
                      :raw-input args)))))
-      (tool-runtime-register registry ctx (tool-definition-plist tool))
-      tool)))
+      (push (tool-runtime-register registry ctx (tool-definition-plist tool))
+            disposers)
+      (nreverse disposers))))

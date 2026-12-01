@@ -20,15 +20,15 @@
 ;;;;     The attachment seam's ATTACHMENT-ERROR carries a keyword code; the
 ;;;;     seventeen message arms keep their exact upstream wording and the codes
 ;;;;     they route on.
-;;;;   `ctx.get("llm")' is CONTEXT-GET under the llm service's own name
-;;;;     The exact-model gate reads LLM-RESOLVE-MODEL-INFO, which resolves the
-;;;;     route's declared input modalities without this package depending on the
-;;;;     adapter registry.
+;;;;   `ctx.get("llm")' is an injected llm runtime instance
+;;;;     The exact-model gate reads LLM-RESOLVE-MODEL-INFO through the runtime's
+;;;;     own context, which resolves the route's declared input modalities without
+;;;;     this package depending on the adapter registry.
 ;;;;   `toFixed(2)' is a fixed-format number
 ;;;;     The coordinate multiplier is rendered with two decimals as upstream's
 ;;;;     `toFixed(2)' does.
 
-(in-package #:eikonal.harness.fs.tool-fs)
+(in-package #:eikonal.harness.native.tool-fs)
 
 (defparameter +image-extensions+
   (let ((table (make-hash-table :test #'equal)))
@@ -114,20 +114,22 @@ A dotfile's leading dot is not an extension; a trailing dot is."
 ;;; The gates
 ;;; ---------------------------------------------------------------------------
 
-(defun assert-image-capable-route (ctx exec requested-path)
+(defun assert-image-capable-route (exec requested-path llm)
   "Enforce the strict image-capability gate for the calling route.
 
 Resolves the session's latest routed provider/model and requires the exact
-resolved route to declare `image' input explicitly."
+resolved route to declare `image' input explicitly.  LLM is the injected llm
+runtime instance (or NIL when this composition mounts none); LLM-RESOLVE-MODEL-INFO
+is a context-taking function, so the runtime's own context is the
+constructor-injected equivalent of the plugin's `ctx.get("llm")'."
   (let* ((routed (%routed-config exec))
          (options (%agent-options exec))
          (provider (or (and routed (getf routed :provider)) (getf options :provider)))
-         (model (or (and routed (getf routed :model)) (getf options :model)))
-         (llm-service (cordis:context-get (cordis:context-root ctx) 'llm)))
-    (when (or (null provider) (null model) (null llm-service))
+         (model (or (and routed (getf routed :model)) (getf options :model))))
+    (when (or (null provider) (null model) (null llm))
       (image-refusal "cannot read \"~a\" as an image: the current model route could not be resolved"
                      requested-path))
-    (let* ((active (llm-resolve-model-info (cordis:context-root ctx) provider model
+    (let* ((active (llm-resolve-model-info (cordis:service-ctx llm) provider model
                                            (execution-signal exec)))
            (modalities (getf active :input-modalities)))
       ;; MODALITIES is the LLM seam's keyword vector (`#(:text :image)'), not a
@@ -213,10 +215,6 @@ coordinates measured on the attached image back onto the original file."
 ;;; ---------------------------------------------------------------------------
 ;;; The service gate
 ;;; ---------------------------------------------------------------------------
-
-(defun %attachments (ctx)
-  "The mounted attachment store, or NIL when none is mounted."
-  (cordis:context-get (cordis:context-root ctx) +attachments-service-name+))
 
 (defun %rethrow-image-failure (condition display-path extension declared media-type limits)
   "Map one attachment failure to its model-facing refusal, or re-signal it."
@@ -344,14 +342,17 @@ coordinates measured on the attached image back onto the original file."
               "image" +image-value-schema+))
   "The `read_image' output contract, as the author value-schema DSL spells it.")
 
-(defun %read-image-execute (ctx args exec)
-  "The `read_image' body: every pre-read gate, then the read, commit, and value."
+(defun %read-image-execute (ctx args exec services)
+  "The `read_image' body: every pre-read gate, then the read, commit, and value.
+
+SERVICES is the plist of the injected filesystem, attachment store, and llm
+runtime; a missing store still refuses defensively for a direct caller."
   (let ((file-path (%wire args "file_path")))
     (when (%blank-p file-path)
       (image-refusal "file_path must be a non-empty string"))
     (let ((extension (%extension-for-path file-path))
           (declared (image-media-type-for-path file-path))
-          (attachments (%attachments ctx)))
+          (attachments (getf services :attachments)))
       (when (and (null declared) (plusp (length extension)))
         (image-refusal
          "cannot read \"~a\": the ~a extension does not declare a supported image format; read_image accepts PNG/JPEG/WebP/GIF files, including extension-less files in those formats"
@@ -362,10 +363,10 @@ coordinates measured on the attached image back onto the original file."
          file-path))
       (when declared
         (%assert-deployment-accepts attachments declared file-path))
-      (assert-image-capable-route ctx exec file-path)
+      (assert-image-capable-route exec file-path (getf services :llm))
       (multiple-value-bind (target info)
-          (resolve-regular-read-target ctx exec file-path)
-        (let* ((fs (cordis:context-get (cordis:context-root ctx) +fs-service-name+))
+          (resolve-regular-read-target ctx (getf services :fs) exec file-path)
+        (let* ((fs (getf services :fs))
                (limits (attachment-store-image-limits attachments))
                (byte-cap (min (image-attachment-limits-max-image-bytes limits)
                               (image-attachment-limits-max-message-image-bytes limits)))
@@ -394,18 +395,25 @@ coordinates measured on the attached image back onto the original file."
 
 (define-tool read-image
     (:name "read_image"
-     :slots ((ctx)))
+     :slots ((ctx) (filesystem) (attachments) (llm)))
   ((file-path string :required t :wire "file_path"
               :description "Path to the image file, resolved by the filesystem backend."))
-  (%read-image-execute (read-image-tool-ctx tool)
-                       (list "file_path" (read-image-args-file-path args))
-                       exec))
+  (%read-image-execute
+   (read-image-tool-ctx tool)
+   (list "file_path" (read-image-args-file-path args))
+   exec
+   (list :fs (read-image-tool-filesystem tool)
+         :attachments (read-image-tool-attachments tool)
+         :llm (read-image-tool-llm tool))))
 
-(defun read-image-tool-definition (ctx)
-  "Build the registry-ready `read_image' definition for CTX."
+(defun read-image-tool-definition (ctx services)
+  "Build the registry-ready `read_image' definition from CTX and SERVICES."
   (tool-definition-plist
    (make-read-image-tool
     :ctx ctx
+    :filesystem (getf services :fs)
+    :attachments (getf services :attachments)
+    :llm (getf services :llm)
     :description +image-description+
     :parameters (list "file_path"
                       (list "type" "string" "required" t
@@ -421,16 +429,15 @@ coordinates measured on the attached image back onto the original file."
     :is-concurrency-safe (lambda (args) (declare (ignore args)) t)
     :present-call #'%present-read-image-call)))
 
-(defun register-read-image-tool (ctx)
-  "Register the `read_image' tool into CTX.
+(defun register-read-image-tool (ctx services)
+  "Register the `read_image' tool into the injected tool registry.
 
-The composing plugin owns the attachments gate: the plugin calls this inside a
-`context-inject' child, so the tool exists only while a durable store is mounted.
-Execution still re-checks the service for a direct caller and gates on the
-calling route's declared image input."
+The composing service owns the attachments gate: it calls this only when an
+attachment store instance was supplied, so the tool exists only while a durable
+store is composed.  Execution still re-checks the store for a direct caller and
+gates on the calling route's declared image input.  Answers the registration
+disposer."
   (tool-runtime-register
-   ;; The registry is read from the root: the registration context is the
-   ;; attachment-injection child, whose inject list declares only the store.
-   (cordis:context-get (cordis:context-root ctx) +tool-runtime-service-name+)
+   (getf services :tools)
    ctx
-   (read-image-tool-definition ctx)))
+   (read-image-tool-definition ctx services)))

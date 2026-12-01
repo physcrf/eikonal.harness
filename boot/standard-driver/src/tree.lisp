@@ -242,8 +242,13 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :session-log-deepseek-service) :provide nil)
           :inject (list 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions
                         eikonal.harness.core.session:+sessions-service-name+))
-     (row "session-title" "session-title"
-          (list :fallback-max-words 5 :fallback-max-bytes 40 :max-title-bytes 80))
+     (row "session-title" "native-context-plugin"
+          (list :services (vector :session-title-service)
+                :provide (list (cons :session-title-service
+                                     eikonal.harness.session.session-title:+session-title-service-name+))
+                :config (list :fallback-max-words 5 :fallback-max-bytes 40 :max-title-bytes 80))
+          :inject (list eikonal.harness.core.session:+sessions-service-name+
+                        eikonal.harness.native.session-projection:+session-projections-service-name+))
      (row "session-title-llm" "native-context-plugin"
           (list :services (vector :first-prompt-service) :provide nil
                 :config (list :target-words 5 :target-cjk-characters 10
@@ -432,6 +437,49 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-fs:tool-fs-service (host config)
+  :context host
+  :services
+  (list :tools (eikonal.harness.native.compat:host-service
+                host eikonal.harness.core.tools:+tool-runtime-service-name+)
+        :prompts (eikonal.harness.native.compat:host-service
+                  host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+        :fs (eikonal.harness.native.compat:host-service
+             host eikonal.harness.fs.fs:+fs-service-name+)
+        :working-directory (eikonal.harness.native.compat:host-service
+                            host eikonal.harness.session.working-directory:+working-directory-service-name+)
+        :attachments (handler-case (eikonal.harness.native.compat:host-service
+                                    host eikonal.harness.attachment.attachment:+attachments-service-name+)
+                       (error () nil))
+        :sandbox-policy (handler-case (eikonal.harness.native.compat:host-service
+                                       host eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+)
+                          (error () nil))
+        :approval (handler-case (eikonal.harness.native.compat:host-service
+                                 host eikonal.harness.interaction.user-approval:+approval-service-name+)
+                    (error () nil))
+        :llm (handler-case (eikonal.harness.native.compat:host-service
+                            host 'eikonal.harness.llm.llm:llm)
+               (error () nil)))
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.session-title:session-title-service (host config)
+  :context host
+  :store (eikonal.harness.native.compat:host-service
+          host eikonal.harness.core.session:+sessions-service-name+)
+  :projections (eikonal.harness.native.compat:host-service
+                host eikonal.harness.native.session-projection:+session-projections-service-name+)
+  :agents (eikonal.harness.native.compat:host-service
+           host eikonal.harness.core.agent:+agents-service-name+)
+  :on (eikonal.harness.native.compat:listener-capability host)
+  :on-prepend (lambda (name handler)
+                (cordis:context-on host name handler :prepend t :global t))
+  :warn (let ((logger (cordis:context-logger host)))
+          (lambda (control &rest arguments)
+            (apply #'cordis:logger-warn logger control arguments)))
+  :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.compaction-image-offload:compaction-image-offload-service (host config)
@@ -701,7 +749,9 @@ one; every row of the standard preset is the same for every deployment."
   (list
    (row "agent-instructions" "agent-instructions" (list :max-bytes 65536))
    (row "tool-bash" "tool-bash")
-   (row "tool-fs" "tool-fs")
+   (row "tool-fs" "native-context-plugin"
+        (list :services (vector :tool-fs-service) :provide nil)
+        :inject eikonal.harness.native.tool-fs:+tool-fs-inject+)
    (row "tool-fs-search" "tool-fs-search" (list :sample-over-cap-glob-results nil))
    (row "tool-jobs" "native-context-plugin"
         (list :services (vector :tool-jobs-service) :provide nil)

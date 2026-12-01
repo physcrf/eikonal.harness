@@ -22,7 +22,7 @@
 ;;;;     `FileDiff' is persisted JSON, so its keys stay the wire spellings
 ;;;;     (`"path"', `"oldText"', `"newText"').
 
-(in-package #:eikonal.harness.fs.tool-fs)
+(in-package #:eikonal.harness.native.tool-fs)
 
 (declaim (inline %diff-plain-array-p))
 (defun %diff-plain-array-p (value)

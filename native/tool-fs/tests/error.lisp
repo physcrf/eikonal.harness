@@ -10,7 +10,7 @@
 ;;;;     returned condition's message and code, which `FsError' keeps in its own
 ;;;;     slots, and its cause through the shared harness.error reader.
 
-(in-package #:eikonal.harness.fs.tool-fs/tests)
+(in-package #:eikonal.harness.native.tool-fs/tests)
 
 (in-suite fs-suite)
 

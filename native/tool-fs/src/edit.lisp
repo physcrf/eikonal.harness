@@ -26,7 +26,7 @@
 ;;;;     the guard exists to stop.  `write' quotes nothing and keeps its own
 ;;;;     read requirement.
 
-(in-package #:eikonal.harness.fs.tool-fs)
+(in-package #:eikonal.harness.native.tool-fs)
 
 (alexandria:define-constant +edit-section-name+ "tool:edit"
   :test #'equalp
@@ -151,7 +151,7 @@ check, and still needs its own read."
 
 (define-tool edit
     (:name "edit"
-     :slots ((ctx) (sandbox)))
+     :slots ((ctx) (sandbox) (filesystem)))
   ((file-path string :required t :wire "file_path"
               :description "Path to edit, resolved by the filesystem backend.")
    (old-string string :required t :wire "old_string"
@@ -186,7 +186,7 @@ check, and still needs its own read."
          (ctx (edit-tool-ctx tool))
          (sandbox-policy
            (fs-sandbox-controller-resolve-policy sandbox "edit" wire exec))
-         (fs (cordis:context-get (cordis:context-root ctx) +fs-service-name+))
+         (fs (edit-tool-filesystem tool))
          (target (file-system-resolve
                   fs (getf input :file-path)
                   :cwd (or (getf sandbox-policy :workspace-root)
@@ -247,23 +247,31 @@ check, and still needs its own read."
               "before" (fs-edit-outcome-before outcome)
               "after" (fs-edit-outcome-after outcome))))))
 
-(defun register-edit-tool (ctx sandbox)
-  "Register the `edit' tool and its scope-aware system-prompt guidance."
-  (let ((registry (cordis:context-get ctx +tool-runtime-service-name+))
-        (prompts (cordis:context-get ctx +system-prompt-service-name+)))
-    (system-prompt-section
-     prompts ctx
-     (list :name +edit-section-name+
-           :order (system-prompt-get-section-order prompts :tool-edit)
-           :text (lambda (context)
-                   (let ((scope (getf context :scope)))
-                     (if (null (tool-runtime-get registry "edit" scope))
-                         ""
-                         +edit-guidance+)))))
+(defun register-edit-tool (ctx services sandbox)
+  "Register the `edit' tool and its scope-aware system-prompt guidance.
+
+CTX is the registration context; SERVICES is the plist of the tool registry, the
+prompt registry, and the filesystem instance the tool edits through; SANDBOX is
+the shared mutation controller.  Answers the disposers, in registration order."
+  (let ((registry (getf services :tools))
+        (prompts (getf services :prompts))
+        (fs (getf services :fs))
+        (disposers '()))
+    (push (system-prompt-section
+           prompts ctx
+           (list :name +edit-section-name+
+                 :order (system-prompt-get-section-order prompts :tool-edit)
+                 :text (lambda (context)
+                         (let ((scope (getf context :scope)))
+                           (if (null (tool-runtime-get registry "edit" scope))
+                               ""
+                               +edit-guidance+)))))
+          disposers)
     (let ((tool
             (make-edit-tool
              :ctx ctx
              :sandbox sandbox
+             :filesystem fs
              :description "Edit an existing UTF-8 text file by replacing literal text."
              :parameters (%edit-parameters sandbox)
              :output
@@ -294,5 +302,6 @@ check, and still needs its own read."
                                                    :new-text (%wire args "new_string")))
                                      :locations (vector (list :path (%wire args "file_path"))))))
              :present-result #'%present-edit-result)))
-      (tool-runtime-register registry ctx (tool-definition-plist tool))
-      tool)))
+      (push (tool-runtime-register registry ctx (tool-definition-plist tool))
+            disposers)
+      (nreverse disposers))))

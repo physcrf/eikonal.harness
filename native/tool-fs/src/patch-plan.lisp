@@ -18,7 +18,7 @@
 ;;;;     `moveFile' is not ported yet, so a `*** Move to:' operation is refused
 ;;;;     with PATCH_MOVE_UNSUPPORTED instead of being planned and failing later.
 
-(in-package #:eikonal.harness.fs.tool-fs)
+(in-package #:eikonal.harness.native.tool-fs)
 
 (define-condition patch-tool-error (error)
   ((code :initarg :code :reader patch-tool-error-code)
