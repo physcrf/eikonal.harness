@@ -129,7 +129,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.preset.agent-preset"
                "eikonal.harness.preset.agent-preset-integration"
                "eikonal.harness.preset.agent-preset-registry"
-               "eikonal.harness.preset.persona"
                ;; PTC runtimes
                "eikonal.harness.ptc-runtime.ptc-runtime"
                "eikonal.harness.ptc-runtime.ptc-runtime-node"

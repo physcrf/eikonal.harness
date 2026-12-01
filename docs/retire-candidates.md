@@ -37,7 +37,7 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
-| `preset/persona` | `native/persona`（两个 prompt section 与 runtime-context 抑制原样；prompt registry 注入；27 个移植用例全绿） | **未挂载（阻塞）**：preset 内适配器激活期报 `cannot get property NIL as a required service`。2026-12-02 的插桩进一步排除：错误不在 `mount-preset`、行审计或规则内（适配器的 activate 打印从未出现，`register-persona` 也未被调用），失败发生在 persona 行的适配器激活之前；同形状的 `tool-goal`/`present` 行能挂。下一步：在 `native.compat` 里做一个"preset 形状的 scope 挂载"最小复现，定位是行构建、entry 列表还是 scope 激活顺序的问题 |
+| `preset/persona` | `native/persona`（两个 prompt section 与 runtime-context 抑制原样；prompt registry 注入） | **已退役（2026-12-02）**：27 个移植用例改挂后全绿；根因是 loader 的 `interpolate` 把单名/奇数长度的 `:inject` 列表当成 plist 补成 `(name nil)`，审计随后解析 NIL 服务名。已在 `interpolate` 修掉并加回归用例，row 换适配器、`:inject` 只留 `system-prompt`，移植系统删除 | |
 | `deliverables/tool-present` | `native/tool-present`（工具定义、文件校验、staged delivery 记录器原样；tools/fs/agents 实例注入，pending 表按实例） | **已退役（2026-12-01）**：39 个移植用例改挂后全绿；row 换适配器（preset 内，`:provide nil`），driver 136 checks |
 | `goal/tool-goal` | `native/tool-goal`（三个工具定义、presentation、共享策略段原样；registry/prompts/agents/goal/projections 全部实例注入） | **已退役（2026-12-01）**：182 个移植用例改挂后全绿；row 换适配器，启动后 registry 注册出 `get_goal`/`create_goal`/`update_goal`，`inactive=0`。注意 row 级 `:inject` 只保留 `tools`/`system-prompt` 两个门禁——5 个名字在 preset 内会解析出尾部 NIL（原因未定位，记为教训） |
 | `goal/command-goal` | `native/command-goal`（语法/渲染/执行器原样；命令 registry 注入） | **已退役（2026-12-01）**：row 换适配器（agent face 内、`:provide nil`），移植的 71 个行为用例改挂后全绿，仅删掉 cordis 插件元数据断言 |

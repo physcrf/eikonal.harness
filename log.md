@@ -130,6 +130,9 @@
 > 次日插桩排查：persona 行的适配器 activate 从未执行，错误早于 mount-preset 的行
 > 审计/泄漏检查；goal/present 同形状可行，因此排除"preset 不能用适配器"。下一步是
 > 用最小 scope 复现定位，行仍用移植插件。
+> 随后定位并修掉根因：loader 的 `interpolate` 把单名/奇数 `:inject` 列表当 plist 补
+> NIL（报 `required service NIL` 的真凶）。修复 + 回归用例后 persona 行以单名
+> `:inject` 挂上，27 个移植用例全绿，移植系统删除。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

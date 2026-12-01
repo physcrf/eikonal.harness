@@ -102,9 +102,19 @@ elements an expression could hide in."
         ((or (stringp value) (typep value 'cosmokit:octet-vector)) value)
         ((vectorp value)
          (map 'vector (lambda (item) (interpolate ctx item)) value))
-        ((cosmokit:is-plain-object value)
-         (cosmokit:value-map value
-                             (lambda (item key)
-                               (declare (ignore key))
-                               (interpolate ctx item))))
+        ((and (alexandria:proper-list-p value) (not (null value))
+              (evenp (length value))
+              (every #'keywordp (loop for (key nil) on value by #'cddr collect key)))
+         ;; A plist: walk its values, keeping the keys.  An inject list is a list
+         ;; of service NAMES and must not be read as a plist: one or an odd number
+         ;; of names would be rounded to a key/value pair and gain a NIL, which the
+         ;; loader then treats as a service name (the persona row's `(system-prompt
+         ;; NIL)` came from exactly that).
+         (loop for (key item) on value by #'cddr
+               append (list key (interpolate ctx item))))
+        ((and (consp value) (not (alexandria:proper-list-p value)))
+         ;; A dotted pair, as an inject map's `(name . config)' entry is.
+         (cons (interpolate ctx (car value)) (interpolate ctx (cdr value))))
+        ((consp value)
+         (mapcar (lambda (item) (interpolate ctx item)) value))
         (t value)))

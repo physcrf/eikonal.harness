@@ -84,6 +84,15 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第十二个行迁移（2026-12-02）**：`persona` → `native/persona`。27 个移植用例
+全绿；row 在 preset 内挂载（`:inject` 仅 `system-prompt`），移植系统删除。
+
+**根因是框架 bug**：loader 的 `interpolate` 把配置里的**名字列表**当 plist 遍历——
+`:inject (system-prompt)` 被补成 `(system-prompt nil)`，5 个名字补成 6 个，行审计
+随后解析 NIL 服务名并报 `cannot get property NIL as a required service`。这正是此前
+"奇数 inject 列表"所有怪象的来源。已修：只有偶数长度、全 keyword 键的**真 plist**
+才按键遍历，点对保留，名字列表逐元素遍历；回归用例覆盖单名/三名/点对三种形态。
+
 **P3 persona 排查（2026-12-02）**：把 persona 行重新插回 preset 后复现失败，并做了
 插桩：适配器的 activate 打印序列里**没有 persona**，`register-persona` 未被调用，
 `mount-preset` 的 `entry-group-update`/审计/泄漏检查都没有记录错误——失败发生在

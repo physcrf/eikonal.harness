@@ -91,7 +91,7 @@ stops."
                ;; reads it must be registered in the loader's table.
                "eikonal.harness.preset.agent-preset"
                ;; the agent face's systems
-               "eikonal.harness.preset.persona"
+               "eikonal.harness.native.persona"
                "eikonal.harness.context.agent-instructions"
                "eikonal.harness.shell.tool-bash"
                "eikonal.harness.fs.tool-fs"

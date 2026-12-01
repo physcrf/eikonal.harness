@@ -384,8 +384,11 @@ row, which is what shadows the deployment default inside the preset's scope."
    (row "preset-standard" "agent-preset-plugin"
         (list :id "standard"
               :order 1
-              :plugins (coerce (append (list (row "persona" "persona"
-                                                  (list :prefix (persona-prefix config))))
+              :plugins (coerce (append (list (row "persona" "native-context-plugin"
+                                                  (list :services (vector :persona-service)
+                                                        :provide nil
+                                                        :config (list :prefix (persona-prefix config)))
+                                                  :inject (list eikonal.harness.core.system-prompt:+system-prompt-service-name+)))
                                        (agent-rows config))
                                'vector)))))
 
@@ -396,6 +399,13 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.persona:persona-service (host config)
+  :context host
+  :prompts (eikonal.harness.native.compat:host-service
+            host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+  :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-present:present-tool-service (host config)

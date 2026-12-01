@@ -53,6 +53,18 @@
                 (interpolate root (vector (list :expr (read-expr "(env \"CORDIS_EXPR_PROBE\")"))
                                           :plain))))))
 
+(test interpolation-keeps-a-list-of-service-names-intact
+  ;; A row's `:inject' is a list of service names.  Treating it as a plist rounded
+  ;; one name to `(name nil)' and handed the loader a NIL service name; the same
+  ;; happened to any odd number of names.
+  (let ((root (cordis:make-context)))
+    (is (equal '(a) (interpolate root '(a))))
+    (is (equal '(a b c) (interpolate root '(a b c))))
+    (is (equal '(:id "row" :inject (system-prompt))
+               (interpolate root (list :id "row" :inject (list 'system-prompt)))))
+    ;; a dotted pair, as an inject map entry, keeps its shape
+    (is (equal '((tools . nil)) (interpolate root '((tools . nil)))))))
+
 (test interpolation-leaves-plain-data-alone
   (let ((root (cordis:make-context)))
     (is (equal '(:s "text" :n 7) (interpolate root '(:s "text" :n 7))))
