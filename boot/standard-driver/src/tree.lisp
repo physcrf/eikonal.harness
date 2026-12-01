@@ -266,7 +266,9 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; local users).  Pinning it under the home directory kept possibly-content
      ;; bearing spills there for the whole retention window instead.
      (row "spill-local" "local-spill-store")
-     (row "timeout-policy" "timeout-policy")
+     (row "timeout-policy" "native-context-plugin"
+          (list :services (vector :timeout-policy)
+                :provide nil))
      (row "repeat-tool-reminder" "repeat-tool-reminder")
      (row "ptc-runtime" "ptc-runtime")
      (row "web" "web-runtime"
@@ -376,6 +378,13 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.timeout-policy:timeout-policy (host config)
+  :registry (cordis:context-get
+             (cordis:context-root host)
+             eikonal.harness.core.tools:+tool-runtime-service-name+)
+  :on (eikonal.harness.native.compat:listener-capability host))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.fs-observation:fs-observation (host config)

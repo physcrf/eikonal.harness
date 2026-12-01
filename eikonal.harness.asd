@@ -91,7 +91,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.goal.tool-goal"
                ;; guards
                "eikonal.harness.guard.repeat-tool-reminder"
-               "eikonal.harness.guard.timeout-policy"
                ;; credentials and identity
                "eikonal.harness.identity.anonymous-user-id"
                ;; human interaction
@@ -119,6 +118,7 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.native.config"
                "eikonal.harness.native.fs-observation"
                "eikonal.harness.native.service"
+               "eikonal.harness.native.timeout-policy"
                "eikonal.harness.native.tool-fs"
                "eikonal.harness.native.tool-todo"
                "eikonal.harness.native.wire"

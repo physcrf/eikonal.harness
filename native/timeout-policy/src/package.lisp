@@ -1,0 +1,20 @@
+;;;; package.lisp --- the cooperative tool-call timeout enforcer as a native service
+
+(defpackage #:eikonal.harness.native.timeout-policy
+  (:use #:cl #:eikonal.harness.native.service)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-name
+                #:execution-signal
+                #:tool-runtime-get)
+  (:import-from #:eikonal.harness.util.json
+                #:json-object-field)
+  (:import-from #:eikonal.harness.util.timeout
+                #:deadline-dispose
+                #:deadline-signal
+                #:make-deadline
+                #:timeout-of)
+  (:export
+   #:timeout-policy #:make-timeout-policy
+   #:timeout-policy-registry #:timeout-policy-on
+   #:+tool-timeout+))

@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第三个行迁移（2026-12-01）**：`guard/timeout-policy` → `native/timeout-policy`。
+enforcement 原样（协作超时、`TOOL_TIMEOUT` 分类、结果替换），注册改成原生服务：
+registry 与监听能力从构造参数进来。row 换适配器，`standard-driver` 136 checks、
+原生 9 checks 全绿；移植系统已删除。
+
 **P3 第二个行迁移（2026-12-01）**：`fs-observation-policy` row 换成原生
 `native/fs-observation`。gate 与 owner seam 原样搬过去，owner 泛函下沉到 `fs.fs`
 供两个工具族的测试共用；tool-fs（486 checks）与 str-replace-editor（113 checks）
