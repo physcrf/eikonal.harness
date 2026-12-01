@@ -632,7 +632,8 @@ function of the session)."
         (context-provide ctx +session-query-service-name+
                          (make-instance 'stub-session-query :ctx ctx)))
       (when sandbox-options
-        (load-plugin ctx 'sandbox-policy sandbox-options))
+        (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
+         ctx sandbox-options))
       (when approval-p
         (load-plugin ctx 'approval-service))
       (when permission-presets

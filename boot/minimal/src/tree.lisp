@@ -168,8 +168,12 @@ agent-loop injects all precede it."
            :config (list :services (vector :llm-retry-service) :provide nil)
            :inject (list eikonal.harness.core.agent:+agents-service-name+
                          eikonal.harness.native.session-projection:+session-projections-service-name+))
-     (list :id "sandbox-policy" :name "sandbox-policy"
-           :config (list :mode :danger-full-access :workspace-root workspace))
+     (list :id "sandbox-policy" :name "native-context-plugin"
+           :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+)
+           :config (list :services (vector :sandbox-policy)
+                         :provide (list (cons :sandbox-policy
+                                              eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+))
+                         :config (list :mode :danger-full-access :workspace-root workspace)))
      (list :id "subprocess-local" :name "native-context-plugin"
            :config (list :services (vector :local-subprocess-runtime)
                          :provide (list (cons :local-subprocess-runtime

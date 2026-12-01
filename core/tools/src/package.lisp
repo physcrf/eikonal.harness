@@ -100,10 +100,10 @@
                 #:sandbox-outcome-runner-failed
                 #:sandbox-outcome-from-plist
                 #:sandbox-outcome-to-plist)
-  (:import-from #:eikonal.harness.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-resolve)
-  (:import-from #:eikonal.harness.ptc-runtime.ptc-runtime
+  (:import-from #:eikonal.harness.native.ptc-runtime
                 #:+ptc-runtime-service-name+
                 #:ptc-runtime-language
                 #:ptc-runtime-program-format

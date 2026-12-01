@@ -94,7 +94,7 @@
                 #:subprocess-runtime
                 #:subprocess-spawn-terminal
                 #:spawn-terminal-spec-env)
-  (:import-from #:eikonal.harness.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy)
   (:import-from #:eikonal.harness.native.session-projection

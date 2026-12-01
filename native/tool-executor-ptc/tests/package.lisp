@@ -2,6 +2,10 @@
 
 (defpackage #:eikonal.harness.native.tool-executor-ptc/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.tool-executor-ptc)
+  (:import-from #:eikonal.harness.native.ptc-runtime
+                #:ptc-runtime
+                #:ptc-runtime-language
+                #:ptc-runtime-isolation)
   (:import-from #:eikonal.harness.core.tools
                 #:+run-code-name+
                 #:+tool-runtime-service-name+

@@ -20,17 +20,19 @@
   "The tool registry CTX provides, read the way a hosted rule reads it."
   (eikonal.harness.native.compat:host-service ctx +tool-runtime-service-name+))
 
-;;; The mounted provider is the seam's base class, which leaves the two
-;;; descriptors unimplemented; the transport schema the executor advertises reads
-;;; them, so the fixture supplies what a real backend would.
+;;; The mounted provider is the seam's concrete stub, because the native base class
+;;; is abstract and a plain native service rather than a mountable Cordis plugin.
+;;; The transport schema the executor advertises reads the two descriptors, so the
+;;; fixture supplies what a real backend would.
 
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-language
-    ((runtime eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime))
+(defclass stub-runtime (ptc-runtime) ()
+  (:documentation "A concrete PTC runtime the executor can present a transport over."))
+
+(defmethod ptc-runtime-language ((runtime stub-runtime))
   (declare (ignore runtime))
   "typescript")
 
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-isolation
-    ((runtime eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime))
+(defmethod ptc-runtime-isolation ((runtime stub-runtime))
   (declare (ignore runtime))
   "worker-thread")
 
@@ -39,7 +41,8 @@
   (let ((ctx (cordis:make-context)))
     (cordis:context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
     (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime '())
-    (cordis:context-plugin ctx 'eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime)
+    (eikonal.harness.test-support.ptc-runtime-testkit:mount-native-ptc-runtime
+     ctx (make-instance 'stub-runtime))
     ctx))
 
 (defun mount (ctx &key max-parallel-sub-calls)

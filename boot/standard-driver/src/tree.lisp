@@ -213,10 +213,14 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; EXTRA-ROOTS 是这一行在原始版本之外的成员：`workspace-write' 时除工作区
      ;; root 之外还允许写的绝对目录（eikonal 把 local-projects 放进来）。没有就
      ;; 整格不写 —— 成员缺失与空数组是两件事，和 :WORKSPACE-ROOT 的理由一样。
-     (row "sandbox-policy" "sandbox-policy"
-          (append (list :mode mode :workspace-root workspace)
-                  (when (driver-config-extra-roots view)
-                    (list :extra-roots (driver-config-extra-roots view)))))
+     (row "sandbox-policy" "native-context-plugin"
+          (list :services (vector :sandbox-policy)
+                :provide (list (cons :sandbox-policy
+                                     eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+))
+                :config (append (list :mode mode :workspace-root workspace)
+                                (when (driver-config-extra-roots view)
+                                  (list :extra-roots (driver-config-extra-roots view)))))
+          :inject (list eikonal.harness.native.session-projection:+session-projections-service-name+))
      ;; Upstream carries `timeoutMs: 60000' here (bundle/base/cordis.patch.yml);
      ;; without it the executor's own 120000 default applied, which is twice the
      ;; command budget the standard profile states.  log.md §4.7 lists this row
@@ -400,7 +404,10 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "repeat-tool-reminder" "native-context-plugin"
           (list :services (vector :repeat-tool-reminder)
                 :provide nil))
-     (row "ptc-runtime" "ptc-runtime")
+     (row "ptc-runtime" "native-context-plugin"
+          (list :services (vector :ptc-runtime)
+                :provide (list (cons :ptc-runtime
+                                     eikonal.harness.native.ptc-runtime:+ptc-runtime-service-name+))))
      (row "web" "native-context-plugin"
           (list :services (vector :web-runtime)
                 :provide (list (cons :web-runtime
@@ -557,6 +564,23 @@ row, which is what shadows the deployment default inside the preset's scope."
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
   :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.sandbox-policy:sandbox-policy (host config)
+  :context host
+  :projections (eikonal.harness.native.compat:host-service
+                host eikonal.harness.native.session-projection:+session-projections-service-name+)
+  :system-prompt (handler-case
+                     (eikonal.harness.native.compat:host-service
+                      host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+                   (error () nil))
+  :configuration config)
+
+(defmethod eikonal.harness.native.compat:instantiate-hosted-service
+    ((name (eql :ptc-runtime)) host config)
+  "The PTC runtime seam has no construction dependencies."
+  (declare (ignore name host config))
+  (eikonal.harness.native.ptc-runtime:make-ptc-runtime))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.goal:goal-service (host config)

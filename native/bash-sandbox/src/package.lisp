@@ -13,14 +13,15 @@
 ;;;; the way SANDBOX-LOCAL implements SANDBOX-CONFINE without inheriting the
 ;;;; sandbox seam's provider.
 ;;;;
-;;;; The sandbox seam and the sandbox-policy seam are still legacy Cordis systems,
-;;;; so their protocol names are imported, not re-authored.  Their identity is what
-;;;; makes the transition work: the composition provides a legacy provider under
+;;;; The sandbox seam is still a legacy Cordis system, so its protocol names are
+;;;; imported, not re-authored; the composition provides a legacy provider under
 ;;;; +SANDBOX-SERVICE-NAME+, and this executor calls the one SANDBOX-CONFINE generic
-;;;; every provider implements.  The subprocess seam is in the same position: this
-;;;; executor spawns through the one SUBPROCESS-SPAWN generic, and its typed
-;;;; executable-lookup refusal is the condition the runner-failure classifier
-;;;; reads.
+;;;; every provider implements.  The sandbox-policy seam has migrated: its protocol
+;;;; names are imported from the native service, which re-exports the legacy
+;;;; module's own symbols, so both spellings still resolve one object.  The
+;;;; subprocess seam is in the sandbox's position: this executor spawns through the
+;;;; one SUBPROCESS-SPAWN generic, and its typed executable-lookup refusal is the
+;;;; condition the runner-failure classifier reads.
 ;;;;
 ;;;; The local spawn mechanics are copied here from `shell/bash-local' rather than
 ;;;; inherited, because the source executor extends that module's Cordis service
@@ -75,7 +76,7 @@
                 #:is-runner-spawn-failure
                 #:classify-runner-failure
                 #:matches-signature)
-  (:import-from #:eikonal.harness.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.native.sandbox-policy
                 #:sandbox-policy-default-mode
                 #:sandbox-policy-resolve)
   (:import-from #:eikonal.harness.subprocess.subprocess

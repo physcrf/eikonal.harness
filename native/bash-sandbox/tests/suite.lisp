@@ -183,7 +183,8 @@ Answers (VALUES CTX BASH PROVIDER)."
   (let ((ctx (cordis:make-context)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'fake-sandbox-provider (list :behavior behavior))
-    (plug ctx 'sandbox-policy (list :mode mode :workspace-root workspace-root))
+    (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
+     ctx (list :mode mode :workspace-root workspace-root))
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess
      ctx :spill-dir *spill-dir*)
     (let* ((provider (host-service ctx +sandbox-service-name+))

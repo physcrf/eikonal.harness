@@ -115,7 +115,7 @@ registry and a controller."
     (when jobs
       (mount-local-jobs ctx)
       (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller"))
-    (plug ctx 'sandbox-policy '())
+    (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy ctx)
     (mount-recording-sandbox-executor ctx)
     (when approval (plug ctx 'approval-service))
     (mount-shell-env ctx)

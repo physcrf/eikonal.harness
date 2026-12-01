@@ -78,7 +78,7 @@
   (:import-from #:eikonal.harness.sandbox.sandbox
                 #:+sandbox-service-name+
                 #:sandbox-confine)
-  (:import-from #:eikonal.harness.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-override-of
                 #:sandbox-policy-resolve

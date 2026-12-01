@@ -201,7 +201,7 @@
                 #:+sandbox-service-name+
                 #:sandbox-provider
                 #:sandbox-confine)
-  (:import-from #:eikonal.harness.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:+sandbox-modes+
                 #:sandbox-mode-p

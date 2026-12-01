@@ -288,8 +288,8 @@ Answers a plist of `:CTX', `:FIBER', and `:ROOT'."
     (when working-directory
       (plug ctx 'working-directory-service))
     (when sandbox-mode
-      (plug ctx 'sandbox-policy (list :mode sandbox-mode
-                                      :workspace-root (or workspace-root root))))
+      (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
+       ctx (list :mode sandbox-mode :workspace-root (or workspace-root root))))
     (when approval
       (plug ctx 'approval-service))
     (when fs-policy

@@ -40,12 +40,16 @@
                 #:agent-id
                 #:agent-session
                 #:agent-inject)
-  (:import-from #:eikonal.harness.ptc-runtime.ptc-runtime
+  (:import-from #:eikonal.harness.native.ptc-runtime
                 #:+ptc-runtime-service-name+
                 #:ptc-runtime
                 #:ptc-runtime-language
                 #:ptc-runtime-isolation
-                #:ptc-runtime-run)
+                #:ptc-runtime-program-format
+                #:ptc-runtime-resolve
+                #:ptc-runtime-run
+                #:ptc-runtime-sandbox-mode
+                #:ptc-runtime-timeout)
   (:import-from #:eikonal.harness.sandbox.sandbox
                 #:validate-escalation-args)
   (:export #:run-tests))

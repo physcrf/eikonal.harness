@@ -38,6 +38,8 @@
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
 | `fs/fs` | `native/fs`（37 个用例与源码逐项对齐；16 个协议泛函双向桥接，条件/代码/服务名与 legacy 同一对象） | **行已生效（2026-12-02）**：`fs-sandbox` 行已换成原生 provider，`fs` key 由它 provide 映射到原生 seam；消费者 wave 完成；base backend 仍是 legacy `fs-local`（下一步） |
+| `sandbox/sandbox-policy` | `native/sandbox-policy`（62 个用例 = 源码 52 + 桥接/身份 10；key/模式/条件/`%projection-handle` 共享） | **行已换、系统保留（2026-12-02）**：standard + minimal 的 row 都换适配器；10 个消费者 + `sandbox-policy-testkit` 切原生；legacy 暂留锚点（顺带修掉 legacy suite 的 scratch 目录 pid 复用碰撞） |
+| `ptc-runtime/ptc-runtime` | `native/ptc-runtime`（64 个用例 = 源码 46 + 生命周期/桥接/身份 18；九条协议泛函双向桥接） | **行已换、系统保留（2026-12-02）**：`ptc-runtime` 行换适配器；`tool-executor-ptc` 与 `core.tools` 测试改用原生 + `ptc-runtime-testkit`；legacy 暂留锚点 |
 | `goal/goal` | `native/goal`（242 个用例 = 源码 233 + 桥接 9；服务/常量/拒绝条件共享） | **行已换、系统保留（2026-12-02）**：`goal` 行换适配器并 provide 回原 key；消费者（tool-goal/command-goal/goal-round-driver）+ `goal-testkit` 切原生；legacy 暂留桥接锚点 |
 | `skill/skill` | `native/skill`（155 个用例与源码逐项对齐；记录结构/条件/常量共享，双向 provider 桥接） | **行已换、系统保留（2026-12-02）**：`skill` 行换适配器；消费者（tool-skill/skill-filesystem）+ `skill-testkit` 切原生；legacy 暂留桥接锚点 |
 | `llm/llm` | `native/llm`（786 个用例 = 源码 780 + 桥接 6；key/条件共享，双向 adapter 桥接） | **行已换、系统保留（2026-12-02）**：`llm` 行换成原生 runtime 并 provide 回原 key；消费者 wave 224 个文件切 import + `llm-testkit`；legacy 暂留作桥接锚点 |

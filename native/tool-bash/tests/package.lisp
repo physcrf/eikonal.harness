@@ -106,7 +106,7 @@
                 #:scope-ctx)
   (:import-from #:eikonal.harness.sandbox.sandbox
                 #:+escalation-targets+)
-  (:import-from #:eikonal.harness.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy)
   (:import-from #:eikonal.harness.interaction.user-approval

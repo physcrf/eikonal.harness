@@ -23,9 +23,11 @@ The source executor extended `eikonal.harness.shell.bash-local' and inherited it
 Cordis class.  A native service may not inherit that class, so the local mechanics
 the sandbox wrap needs — the configuration schema, the resolved configuration, the
 spawn spec, the foreground/background lifecycle, and the background process handle
-— are carried here in CONFIG.LISP, PROCESS.LISP, and INDEX.LISP.  The sandbox and
-sandbox-policy seams are still legacy Cordis systems, so they remain the protocol
-anchors this service consumes until those seams migrate.
+— are carried here in CONFIG.LISP, PROCESS.LISP, and INDEX.LISP.  The sandbox
+seam is still a legacy Cordis system, so it remains the protocol anchor this
+service consumes until it migrates.  The sandbox-policy seam is now the native
+EIKONAL.HARNESS.NATIVE.SANDBOX-POLICY service; this system imports its re-exported
+protocol symbols, which are the legacy module's own.
 
 The components load in the order PACKAGE, ERRORS, CONFIG, HELPERS, PROCESS, INDEX."
   :version "0.1.0"
@@ -37,7 +39,7 @@ The components load in the order PACKAGE, ERRORS, CONFIG, HELPERS, PROCESS, INDE
                "eikonal.harness.native.service"
                "eikonal.harness.native.shell"
                "eikonal.harness.sandbox.sandbox"
-               "eikonal.harness.sandbox.sandbox-policy"
+               "eikonal.harness.native.sandbox-policy"
                "eikonal.harness.subprocess.subprocess"
                "eikonal.harness.util.threads"
                "eikonal.harness.util.timeout")
@@ -64,7 +66,8 @@ The components load in the order PACKAGE, ERRORS, CONFIG, HELPERS, PROCESS, INDE
                "eikonal.harness.native.subprocess-local"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.sandbox.sandbox"
-               "eikonal.harness.sandbox.sandbox-policy"
+               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.test-support.sandbox-policy-testkit"
                "eikonal.harness.subprocess.subprocess"
                "eikonal.harness.native.llm"
                "eikonal.harness.util.timeout"

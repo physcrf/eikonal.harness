@@ -198,7 +198,7 @@
    #:structured-attachment-captured
    #:structured-attachment-accepts-input
    #:attach-structured-runtime)
-  (:import-from #:eikonal.harness.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-override-of)
   (:import-from #:eikonal.harness.interaction.user-approval

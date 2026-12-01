@@ -64,7 +64,7 @@
                 #:validate-config)
   (:import-from #:eikonal.harness.sandbox.sandbox
                 #:writable-roots)
-  (:import-from #:eikonal.harness.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.native.sandbox-policy
                 #:sandbox-policy-default-mode
                 #:sandbox-policy-resolve)
   (:export

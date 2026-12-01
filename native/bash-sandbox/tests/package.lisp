@@ -48,7 +48,7 @@
                 #:sandbox-confine
                 #:make-sandbox-unavailable-error
                 #:sandbox-unavailable-error)
-  (:import-from #:eikonal.harness.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy)
   (:import-from #:eikonal.harness.native.llm

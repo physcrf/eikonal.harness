@@ -120,7 +120,7 @@
                 #:session-persistence-snapshot-header)
   (:import-from #:eikonal.harness.native.session-persistence-jsonl
                 #:jsonl-session-persistence)
-  (:import-from #:eikonal.harness.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy
                 #:sandbox-policy-override-of

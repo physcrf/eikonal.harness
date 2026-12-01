@@ -111,7 +111,7 @@
                 #:sandbox-denial-marker
                 #:escalation-approver
                 #:escalation-approver-request)
-  (:import-from #:eikonal.harness.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-resolve)
   (:import-from #:eikonal.harness.interaction.user-approval

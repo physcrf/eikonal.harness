@@ -159,8 +159,9 @@ HOME — because an interactive shell reads an inputrc and writes a history file
   "Mount the services the tool runs inside, and answer the root context.
 
 The order is the dependency order: the tool registry injects the prompt registry,
-the sandbox policy injects the projection registry, and the shell backend resolves
-the subprocess provider and the policy owner at spawn time.
+the policy service takes the projection registry instance as a constructor
+argument and registers its mode fold when activated, and the shell backend
+resolves the subprocess provider and the policy owner at spawn time.
 
 HOME, when stated, registers a real shell backend under the `shell' type with that
 scratch directory as the child's home.  A deployment that only inspects the tool
@@ -170,8 +171,8 @@ needs no backend at all."
     (plug ctx 'session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess ctx)
-    (plug ctx 'sandbox-policy (list :mode :danger-full-access
-                                    :workspace-root "/tmp"))
+    (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
+     ctx (list :mode :danger-full-access :workspace-root "/tmp"))
     (plug ctx 'terminal-session-service)
     (when home
       (terminal-register-backend

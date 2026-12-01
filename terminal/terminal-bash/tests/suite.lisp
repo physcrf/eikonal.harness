@@ -452,9 +452,9 @@ load, so a case that means to observe the failure calls FIBER-AWAIT."
                              (sandbox t) (subprocess nil))
   "Mount the services a backend spawns inside, and answer the root context.
 
-The projection registry comes first because the policy service injects it, and the
-policy service comes last because it reads the registry at construction.  The
-session store is mounted by default: a session that is not entered into it
+The projection registry comes first because the policy service takes the registry
+instance as a constructor argument and registers its mode fold when activated.
+The session store is mounted by default: a session that is not entered into it
 publishes no events at all, and the sandbox-mode fence watches exactly those."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'agent-registry)
@@ -463,7 +463,8 @@ publishes no events at all, and the sandbox-mode fence watches exactly those."
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (when sandbox (plug ctx 'recording-sandbox))
     (when subprocess (plug ctx 'stub-subprocess))
-    (plug ctx 'sandbox-policy (list :mode mode :workspace-root workspace-root))
+    (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
+     ctx (list :mode mode :workspace-root workspace-root))
     ctx))
 
 (defun terminals (ctx)

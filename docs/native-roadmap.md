@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第七十三/七十四个行（2026-12-02）**：`sandbox-policy` → 原生并**换行**（62 个用例；
+standard + minimal 都换，10 个消费者 + testkit）。`ptc-runtime` → 原生并**换行**（64 个
+用例；`tool-executor-ptc` 与 `core.tools` 测试改原生）。两者 legacy 留锚点。全量
+**192/192 全绿**。
+
 **P3 第七十一/七十二个行（2026-12-02）**：`goal` seam → 原生并**换行**（242 个用例；
 常量/拒绝条件共享，双向桥接）。`skill` seam → 原生并**换行**（155 个用例；记录结构/条件
 共享，双向 provider 桥接）。两者 legacy 都留作锚点。全量 **190/190 全绿**。

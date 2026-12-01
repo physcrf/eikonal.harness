@@ -200,6 +200,8 @@
 > （756，退役）。全量 188/188 绿。
 > 第七十一/七十二个行：`goal` seam（242，换行）与 `skill` seam（155，换行），legacy
 > 留桥接锚点。全量 190/190 绿。
+> 第七十三/七十四个行：`sandbox-policy`（62，两个 driver 都换）与 `ptc-runtime`（64，
+> 换行）。全量 192/192 绿（顺带修 legacy scratch 目录碰撞）。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

@@ -54,7 +54,7 @@ that can confine; a case about an unconfining runtime says so."
       ;; policy seam — which itself needs the projection registry that drives its
       ;; mode fold.
       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-      (load-plugin ctx 'eikonal.harness.sandbox.sandbox-policy:sandbox-policy '()))
+      (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy ctx))
     (scripted-run ctx program :sandbox sandbox :budget budget :language language
                  :program-format program-format)
     ctx))

@@ -395,21 +395,25 @@ through the MINTING plugin's dependency chain."
 ;;; ---------------------------------------------------------------------------
 ;;; No backend is ported, so every `run_code' case supplies its own runtime: the
 ;;; seam is a class with two abstract methods, and a backend answers the run's
-;;; outcome as a field rather than by signalling.  The stand-in's knobs ride in
-;;; its plugin config, which keeps one class covering the presentable and the
-;;; unpresentable cases alike.
+;;; outcome as a field rather than by signalling.  The stand-in's knobs ride in a
+;;; constructor argument, which keeps one class covering the presentable and the
+;;; unpresentable cases alike.  It is a plain native service, so the shared testkit
+;;; mounts it through the adapter and provides it under the consumer-visible key
+;;; the tree's row uses.
 
-(cordis:defservice scripted-runtime (ptc-runtime)
-    ((spec :initform nil :accessor scripted-runtime-spec))
-  :provide +ptc-runtime-service-name+
-  :documentation
-  "A PTC runtime whose `run' is the function the mounting case passed.
+(defclass scripted-runtime (ptc-runtime)
+  ((spec :initform nil :accessor scripted-runtime-spec)
+   (config :initarg :config :initform '() :accessor scripted-runtime-config))
+  (:documentation
+   "A PTC runtime whose `run' is the function the mounting case passed.
 
-The resolved spec is kept so a case can assert on what the transport asked for.")
+The resolved spec is kept so a case can assert on what the transport asked for.
+CONFIG carries the knobs the source read from the plugin config; it arrives as a
+constructor argument because a native service has no framework config object."))
 
 (defun scripted-option (runtime key)
   "One knob RUNTIME was mounted with."
-  (getf (service-config runtime) key))
+  (getf (scripted-runtime-config runtime) key))
 
 (defmethod ptc-runtime-language ((runtime scripted-runtime))
   "The language this stand-in reports, for the schema-flavor cases."
@@ -419,11 +423,11 @@ The resolved spec is kept so a case can assert on what the transport asked for."
   "The substrate descriptor, which nothing in the transport reads."
   "worker-thread")
 
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-sandbox-mode ((runtime scripted-runtime))
+(defmethod ptc-runtime-sandbox-mode ((runtime scripted-runtime))
   "The file-policy mode RUNTIME confines with, or NIL when it confines nothing."
   (scripted-option runtime :sandbox))
 
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-timeout ((runtime scripted-runtime))
+(defmethod ptc-runtime-timeout ((runtime scripted-runtime))
   "The budget descriptor RUNTIME supports, or NIL when it supports none."
   (scripted-option runtime :budget))
 
@@ -435,7 +439,7 @@ The resolved spec is kept so a case can assert on what the transport asked for."
         (funcall program runtime spec)
         (or (scripted-option runtime :outcome) (list :logs (vector))))))
 
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-resolve ((runtime scripted-runtime) request)
+(defmethod ptc-runtime-resolve ((runtime scripted-runtime) request)
   "Answer the spec RUNTIME's `run' takes.
 
 A real backend resolves a working directory and caps the budget here.  The
@@ -444,23 +448,35 @@ keeps every case about what the TRANSPORT asked for honest."
   (declare (ignore runtime))
   request)
 
-(defmethod eikonal.harness.ptc-runtime.ptc-runtime:ptc-runtime-program-format
-    ((runtime scripted-runtime))
+(defmethod ptc-runtime-program-format ((runtime scripted-runtime))
   "The program syntax RUNTIME reports, or the base class's function body."
   (or (scripted-option runtime :program-format) :function-body))
 
+(defun mount-scripted-runtime (ctx runtime)
+  "Mount RUNTIME through the shared testkit, re-signalling a failed load."
+  (let ((fiber
+          (nth-value
+           1
+           (eikonal.harness.test-support.ptc-runtime-testkit:mount-native-ptc-runtime
+            ctx runtime))))
+    (when (eq :failed (fiber-state fiber))
+      (fiber-await fiber))
+    runtime))
+
 (defun scripted-run (ctx program &key (sandbox :workspace-write) budget language
                                     program-format)
-  "Load a stand-in under CTX whose `run' is PROGRAM, answering the instance.
+  "Mount a stand-in under CTX whose `run' is PROGRAM, answering the instance.
 
 SANDBOX, when non-NIL, is the file-policy mode the runtime confines with, which is
 what makes the escalation controls and the sandbox guidance appear; BUDGET, when
 non-NIL, is the timeout descriptor a `timeoutMs' case needs.  Both default to the
 capability being ABSENT, because a case that wants a control has to say so."
-  (load-plugin ctx 'scripted-runtime
-               (list :program program :sandbox sandbox
-                     :budget budget :language language
-                     :program-format program-format)))
+  (mount-scripted-runtime
+   ctx
+   (make-instance 'scripted-runtime
+                  :config (list :program program :sandbox sandbox
+                                :budget budget :language language
+                                :program-format program-format))))
 
 (defun bound-spec (runtime key)
   "One entry of the resolved spec RUNTIME's run received, or NIL."
@@ -475,7 +491,7 @@ capability being ABSENT, because a case that wants a control has to say so."
 
 A case that needs the same mounting to run a different program per assertion
 rewrites the knob rather than remounting, because a context holds one runtime."
-  (setf (getf (service-config runtime) :program) program))
+  (setf (getf (scripted-runtime-config runtime) :program) program))
 
 (defun ptc-session-events (session)
   "SESSION's `run_code' sub-dispatch events, oldest first, as `(TYPE DATA)' pairs."

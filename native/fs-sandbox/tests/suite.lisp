@@ -273,14 +273,14 @@ Answers the number of scratch roots that could not be removed."
     fiber))
 
 (defun mount-policy (ctx mode workspace)
-  "Mount the projection registry and the policy service, answering the policy.
+  "Mount the projection registry and the native policy service, answering the policy.
 
 The registry is mounted first because the policy service registers its mode fold
-at construction; the policy instance is what the native sandbox constructor
-takes."
+when the adapter activates it; the policy instance is what the native sandbox
+constructor takes."
   (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-  (load-plugin ctx 'eikonal.harness.sandbox.sandbox-policy:sandbox-policy
-               (list :mode mode :workspace-root workspace))
+  (eikonal.harness.test-support.sandbox-policy-testkit:mount-native-sandbox-policy
+   ctx (list :mode mode :workspace-root workspace))
   (eikonal.harness.native.compat:host-service ctx +sandbox-policy-service-name+))
 
 (defun mount-base (workspace)

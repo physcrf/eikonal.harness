@@ -62,8 +62,10 @@ in and the one the byte-stability case has to restore."
 The name ends in a separator so the pathname is a directory one, which is what
 makes MERGE-PATHNAMES place the probe INSIDE it rather than beside it."
   (let ((directory (merge-pathnames
-                    (format nil "dsh-policy-~d-~d/" (sb-posix:getpid)
-                            (incf *scratch-counter*))
+                    ;; A random component keeps a rerun from colliding with a
+                    ;; root a crashed earlier run left behind under the same pid.
+                    (format nil "dsh-policy-~d-~d-~6,'0x/" (sb-posix:getpid)
+                            (incf *scratch-counter*) (random #x1000000))
                     (uiop:temporary-directory))))
     (ensure-directories-exist (merge-pathnames "probe" directory))
     (push directory *scratch-roots*)

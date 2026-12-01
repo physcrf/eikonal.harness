@@ -27,6 +27,6 @@
   (:import-from #:eikonal.harness.sandbox.sandbox
                 #:canonical-path
                 #:writable-roots)
-  (:import-from #:eikonal.harness.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-policy-service-name+)
   (:export #:run-tests))

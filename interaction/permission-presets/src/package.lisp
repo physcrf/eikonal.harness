@@ -27,7 +27,7 @@
                 #:event-data)
   (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
-  (:import-from #:eikonal.harness.sandbox.sandbox-policy
+  (:import-from #:eikonal.harness.native.sandbox-policy
                 #:+sandbox-modes+
                 #:set-sandbox-mode)
   (:import-from #:eikonal.harness.interaction.user-approval

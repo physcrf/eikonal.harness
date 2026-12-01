@@ -25,7 +25,7 @@ The components load in the order PACKAGE, CONTAINMENT, INDEX."
                "eikonal.harness.fs.fs"
                "eikonal.harness.native.fs-local"
                "eikonal.harness.sandbox.sandbox"
-               "eikonal.harness.sandbox.sandbox-policy")
+               "eikonal.harness.native.sandbox-policy")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -45,7 +45,8 @@ The components load in the order PACKAGE, CONTAINMENT, INDEX."
                "eikonal.harness.native.llm"
                "eikonal.harness.native.fs-local"
                "eikonal.harness.sandbox.sandbox"
-               "eikonal.harness.sandbox.sandbox-policy"
+               "eikonal.harness.native.sandbox-policy"
+               "eikonal.harness.test-support.sandbox-policy-testkit"
                "cordis"
                "fiveam")
   :serial t
