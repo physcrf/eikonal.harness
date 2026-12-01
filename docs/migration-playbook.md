@@ -112,6 +112,8 @@ persistence 五层。
   `todo-tool` 是样板（投影 handle 的生命周期有测试）。
 - 树数据里只写 keyword（`#(:todo-tool)`），不要写需要 package 前缀的符号：配置
   会经过克隆/序列化，奇数长度的 list 会被当成 plist 补 `NIL`（实测坑）。
+- 移植模块可能已有与 `define-service` 自然命名冲突的类/构造器（如 `ask-user-tool`）；
+  原生服务类命名前先查，必要时加 `-service`。
 - 适配器交给托管规则的 `config` **已经是 row 的 `:config` 负载**，规则里直接用
   `config`，不要再 `(getf config :config)`（这一层多解了一次，曾让 todo 的
   `:allow-parallel-in-progress` 与 working-directory 的工具名静默失效）。

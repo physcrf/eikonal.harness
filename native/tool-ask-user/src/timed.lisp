@@ -20,7 +20,7 @@
 ;;;;     keyword-keyed plist so a test can compare its members without rendering
 ;;;;     it.
 
-(in-package #:eikonal.harness.interaction.tool-ask-user)
+(in-package #:eikonal.harness.native.tool-ask-user)
 
 (alexandria:define-constant +timed-wait-parameter+ "timeout"
   :test #'equalp

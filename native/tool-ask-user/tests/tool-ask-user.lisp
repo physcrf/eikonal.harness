@@ -26,7 +26,7 @@
 ;;;;     `equal' would keep two vectors apart — while the structured `info' plist
 ;;;;     compares with EQUAL, whose string comparison is by value.
 
-(in-package #:eikonal.harness.interaction.tool-ask-user/tests)
+(in-package #:eikonal.harness.native.tool-ask-user/tests)
 
 (in-suite tool-ask-user-suite)
 
@@ -232,7 +232,7 @@
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (plug ctx 'user-question-service)
-    (let ((fiber (plug ctx 'tool-ask-user)))
+    (let ((fiber (mount-ask-user ctx)))
       (is (not (null (tool-runtime-get (registry-of ctx) "ask_user_question"))))
       (cordis:fiber-dispose fiber)
       (is (null (tool-runtime-get (registry-of ctx) "ask_user_question"))))))

@@ -398,6 +398,14 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; and the projection registry, and the native service deliberately does not.
 
 (eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-ask-user:ask-user-tool-service (host config)
+  :registry (eikonal.harness.native.compat:host-service
+             host eikonal.harness.core.tools:+tool-runtime-service-name+)
+  :context host
+  :questions (eikonal.harness.native.compat:host-service
+              host eikonal.harness.interaction.user-questions:+user-questions-service-name+))
+
+(eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-working-directory:working-directory-tool (host config)
   :registry (eikonal.harness.native.compat:host-service
              host eikonal.harness.core.tools:+tool-runtime-service-name+)
@@ -493,7 +501,10 @@ one; every row of the standard preset is the same for every deployment."
                 (row "tool-result-pruner" "tool-result-pruner"))
           (list (cons +compaction-service-name+ t)
                 (cons +tool-result-pruner-service-name+ t)))
-   (row "tool-ask-user" "tool-ask-user")
+   (row "tool-ask-user" "native-context-plugin"
+        (list :services (vector :ask-user-tool-service) :provide nil)
+        :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
+                      eikonal.harness.interaction.user-questions:+user-questions-service-name+))
    (native-todo-row)
    (row "tool-web" "tool-web" (list :fetch t :search-timeout-ms 60000))
    (row "present" "tool-present")))

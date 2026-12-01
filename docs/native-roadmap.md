@@ -84,6 +84,14 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第八个行迁移（2026-12-01）**：`tool-ask-user` → `native/tool-ask-user`。
+工具定义、timed 变体、wire 输出原样；registry/context/user-questions seam 注入。
+移植的 64 个行为用例改挂原生服务后全绿；row 换适配器，移植系统删除。
+
+踩坑：移植模块里**已经有一个 `ask-user-tool` 类**（工具定义对象），原生服务沿用
+同名的会把类重定义并让 `make-ask-user-tool` 撞车。迁移时先扫一遍原模块的类/构造器
+命名，service 类加 `-service` 后缀。
+
 **P3 第七个行迁移（2026-12-01）**：`tool-working-directory` → 原生服务。工具体与
 wire 合同原样，移植的 11 个行为用例（真实 agent loop + 本地 fs）改挂后全绿；
 eikonal 里按 id 打的改名补丁改成适配器配置形状，并实测"打完补丁的树"能注册出

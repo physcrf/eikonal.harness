@@ -9,13 +9,14 @@
 ;;;; does, so the scope-chain vocabulary the module itself never mentions stays
 ;;;; out of scope.
 
-(defpackage #:eikonal.harness.interaction.tool-ask-user/tests
+(defpackage #:eikonal.harness.native.tool-ask-user/tests
   (:use #:cl #:fiveam)
-  (:import-from #:eikonal.harness.interaction.tool-ask-user
-                #:tool-ask-user
+  (:import-from #:eikonal.harness.native.tool-ask-user
                 #:+tool-name+
                 #:ask-user-tool-definition
-                #:register-tool-ask-user
+                #:ask-user-tool-service #:make-ask-user-tool-service
+                #:ask-user-tool-registry #:ask-user-tool-context
+                #:ask-user-tool-questions #:ask-user-tool-disposer
                 #:+timed-wait-parameter+
                 #:+timed-ask-user-description+
                 #:+pending-notice+

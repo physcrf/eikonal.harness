@@ -18,7 +18,7 @@
 ;;;;     property access — the single-field difference being `multi-select' for
 ;;;;     the wire's `multi_select'.
 
-(in-package #:eikonal.harness.interaction.tool-ask-user/tests)
+(in-package #:eikonal.harness.native.tool-ask-user/tests)
 
 (def-suite tool-ask-user-suite
   :description "The model-facing ask_user_question tool: its schema, its projection of the seam's answers, and its failure pass-through.")
@@ -38,6 +38,19 @@
       (cordis:fiber-await fiber))
     fiber))
 
+
+(defun mount-ask-user (ctx)
+  "Mount the native ask_user_question tool over the mounted seam."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.tool-ask-user:make-ask-user-tool-service
+                :registry (cordis:context-get ctx +tool-runtime-service-name+)
+                :context ctx
+                :questions (cordis:context-get
+                            ctx eikonal.harness.interaction.user-questions:+user-questions-service-name+)))
+         :provide nil)))
+
 (defun mounted ()
   "Mount the deployment the tool runs inside, answering the root context.
 
@@ -50,7 +63,7 @@ tool itself (which injects the tool registry and the seam)."
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (plug ctx 'user-question-service)
-    (plug ctx 'tool-ask-user)
+    (mount-ask-user ctx)
     ctx))
 
 (defun registry-of (ctx)

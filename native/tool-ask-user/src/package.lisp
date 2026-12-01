@@ -10,8 +10,8 @@
 ;;;; user-questions seam, and reads its arguments and writes its value with the
 ;;;; shared JSON model, and `use' would adopt the whole of each.
 
-(defpackage #:eikonal.harness.interaction.tool-ask-user
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.tool-ask-user
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool
@@ -36,7 +36,9 @@
    ;; the tool
    #:+tool-name+
    #:ask-user-tool-definition
-   #:register-tool-ask-user
+   #:ask-user-tool-service #:make-ask-user-tool-service
+   #:ask-user-tool-registry #:ask-user-tool-context
+   #:ask-user-tool-questions #:ask-user-tool-disposer
 
    ;; the plugin
    #:tool-ask-user)

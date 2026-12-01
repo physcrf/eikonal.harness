@@ -58,7 +58,7 @@
 ;;;;     `isError' result, so there is no package-local condition to declare; see
 ;;;;     the .asd's long-description.
 
-(in-package #:eikonal.harness.interaction.tool-ask-user)
+(in-package #:eikonal.harness.native.tool-ask-user)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names and the description
@@ -282,25 +282,29 @@ it is present when the definition is built."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(defun register-tool-ask-user (ctx)
-  "Register the `ask_user_question' tool through CTX.
+(define-service ask-user-tool-service
+    (:documentation
+     "The model-facing ask_user_question tool as a native service.
 
-Answers the definition, which the plugin's fiber owns."
-  (let ((definition (ask-user-tool-definition
-                     ctx
-                     (cordis:context-get ctx +user-questions-service-name+))))
-    (tool-runtime-register (cordis:context-get ctx +tool-runtime-service-name+)
-                           ctx definition)
-    definition))
+REGISTRY, CONTEXT, and the user-questions seam are injected by the composition
+root; ACTIVATE registers the definition and DEACTIVATE withdraws it.")
+  ((registry :initarg :registry :reader ask-user-tool-registry)
+   (context :initarg :context :reader ask-user-tool-context)
+   (questions :initarg :questions :reader ask-user-tool-questions)
+   (disposer :initform nil :accessor ask-user-tool-disposer)))
 
-(cordis:defplugin-class tool-ask-user () ()
-  :inject (list +tool-runtime-service-name+ +user-questions-service-name+))
+(defmethod activate ((service ask-user-tool-service))
+  (setf (ask-user-tool-disposer service)
+        (tool-runtime-register
+         (ask-user-tool-registry service)
+         (ask-user-tool-context service)
+         (ask-user-tool-definition (ask-user-tool-context service)
+                                   (ask-user-tool-questions service))))
+  service)
 
-(defmethod cordis:activate ((plugin tool-ask-user) scope)
-  "Load the ask_user_question tool plugin: register the `ctx.tools' tool.
-
-CONFIG is unused: this plugin reads no configuration, and the two names it
-injects are the tool runtime it registers against and the user-questions seam it
-asks through."
-  (declare (ignore scope))
-  (register-tool-ask-user (cordis:lifecycle-plugin-ctx plugin)))
+(defmethod deactivate ((service ask-user-tool-service))
+  (let ((disposer (ask-user-tool-disposer service)))
+    (when disposer
+      (funcall disposer)
+      (setf (ask-user-tool-disposer service) nil))
+    (values)))
