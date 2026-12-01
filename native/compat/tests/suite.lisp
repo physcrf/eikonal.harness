@@ -87,6 +87,22 @@ native class's keyword, so the row states a (service . key) pair."
     (is (equal '("compat-store") (list (string-downcase (string :compat-store)))))
     (cordis:fiber-dispose fiber)))
 
+(test host-service-reaches-a-root-service-from-a-scope
+  "The contract every hosted rule relies on: a scope context cannot see a root
+service directly, so HOST-SERVICE falls back to the root and finds it."
+  (let* ((ctx (cordis:make-context))
+         (service (make-compat-store))
+         (fiber (cordis:context-plugin
+                 ctx 'native-context-plugin
+                 (list :services (list service)
+                       :provide (list (cons :compat-store 'storage))))))
+    (unwind-protect
+         (let* ((scope (eikonal.harness.core.scope:create-scope ctx 'probe))
+                (scope-ctx (eikonal.harness.core.scope:scope-ctx scope)))
+           (is (eq service (host-service scope-ctx 'storage)))
+           (eikonal.harness.core.scope:scope-dispose scope))
+      (cordis:fiber-dispose fiber))))
+
 (test an-empty-service-list-is-refused
   ;; Cordis records a plugin's activation error on its fiber; awaiting the fiber
   ;; is what re-signals it.

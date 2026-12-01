@@ -27,6 +27,7 @@ half-started."
                "eikonal.harness.native.fs-observation"
                "eikonal.harness.util.test-support"
                "cordis"
+               "eikonal.harness.core.scope"
                "fiveam")
   :serial t
   :components ((:module "tests"
