@@ -30,7 +30,7 @@ stops."
                "eikonal.harness.util.home-paths"
                ;; the host face's systems
                "eikonal.harness.llm.llm"
-               "eikonal.harness.llm.llm-retry"
+               "eikonal.harness.native.llm-retry"
                "eikonal.harness.llm.deepseek-llm-api-extensions"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"

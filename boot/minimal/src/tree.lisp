@@ -52,6 +52,14 @@
   :registry (eikonal.harness.native.compat:host-service
              host eikonal.harness.core.tools:+tool-runtime-service-name+))
 
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.llm-retry:llm-retry-service (host config)
+  :context host
+  :registry (eikonal.harness.native.compat:host-service
+             host eikonal.harness.session.session-projection:+session-projections-service-name+)
+  :logger (cordis:context-logger host)
+  :configuration config)
+
 (alexandria:define-constant +default-provider+ "deepseek-official"
   :test #'equalp
   :documentation "The provider route a deployment's agent uses when the driver config names none.
@@ -126,7 +134,10 @@ agent-loop injects all precede it."
      ;; after the projection registry it injects rather than at upstream's own
      ;; position, which is after `agent' and before a `jobs-local' row this tree
      ;; does not carry; see the file header.
-     (list :id "llm-retry" :name "llm-retry")
+     (list :id "llm-retry" :name "native-context-plugin"
+           :config (list :services (vector :llm-retry-service) :provide nil)
+           :inject (list eikonal.harness.core.agent:+agents-service-name+
+                         eikonal.harness.session.session-projection:+session-projections-service-name+))
      (list :id "sandbox-policy" :name "sandbox-policy"
            :config (list :mode :danger-full-access :workspace-root workspace))
      (list :id "subprocess-local" :name "local-subprocess-runtime")

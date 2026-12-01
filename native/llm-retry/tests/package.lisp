@@ -6,8 +6,8 @@
 ;;;; own symbols: the session log, the agent class the payload carries, and the
 ;;;; abort signal a request cancels with.
 
-(defpackage #:eikonal.harness.llm.llm-retry/tests
-  (:use #:cl #:fiveam #:eikonal.harness.llm.llm #:eikonal.harness.llm.llm-retry)
+(defpackage #:eikonal.harness.native.llm-retry/tests
+  (:use #:cl #:fiveam #:eikonal.harness.llm.llm #:eikonal.harness.native.llm-retry)
   (:import-from #:cordis
                 #:context-get
                 #:context-on

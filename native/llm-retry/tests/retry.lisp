@@ -1,6 +1,6 @@
 ;;;; retry.lisp --- provider-routed request retry decisions
 
-(in-package #:eikonal.harness.llm.llm-retry/tests)
+(in-package #:eikonal.harness.native.llm-retry/tests)
 
 (in-suite retry-suite)
 

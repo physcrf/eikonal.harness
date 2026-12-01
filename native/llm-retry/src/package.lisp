@@ -11,8 +11,8 @@
 ;;;; The abort signal stays package-qualified in RETRY.LISP and PLUGIN.LISP, which
 ;;;; is the same reading EIKONAL.HARNESS.UTIL.TIMEOUT's other callers take.
 
-(defpackage #:eikonal.harness.llm.llm-retry
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.llm-retry
+  (:use #:eikonal.harness.native.service #:cl)
   (:import-from #:eikonal.harness.llm.llm
                 #:retry-policy-mode
                 #:retry-policy-max-retries
@@ -62,4 +62,8 @@
    #:llm-retry
    #:+llm-retry-projection-key+
    #:+llm-retry-projection-definition+
-   #:apply-llm-retry-projection))
+   #:apply-llm-retry-projection
+   #:llm-retry-service #:make-llm-retry-service
+   #:llm-retry-service-context #:llm-retry-service-registry
+   #:llm-retry-service-logger #:llm-retry-service-configuration
+   #:llm-retry-service-disposers))

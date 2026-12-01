@@ -246,7 +246,10 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; the driver's dependency order puts `settings' earlier, so the row keeps the
      ;; one neighbour it can.  It injects the agent registry and the projection
      ;; registry, both of which precede it here.
-     (row "llm-retry" "llm-retry")
+     (row "llm-retry" "native-context-plugin"
+          (list :services (vector :llm-retry-service) :provide nil)
+          :inject (list eikonal.harness.core.agent:+agents-service-name+
+                        eikonal.harness.session.session-projection:+session-projections-service-name+))
      (row "session-projection-cache" "session-projection-cache"
           (list :write-every-events 200 :write-interval-ms 5000))
      (row "fs-observation-policy" "native-context-plugin"
@@ -399,6 +402,14 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.llm-retry:llm-retry-service (host config)
+  :context host
+  :registry (eikonal.harness.native.compat:host-service
+             host eikonal.harness.session.session-projection:+session-projections-service-name+)
+  :logger (cordis:context-logger host)
+  :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.command-compact:command-compact-service (host config)

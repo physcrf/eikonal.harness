@@ -86,7 +86,7 @@
 ;;;;     PLUGIN.LISP declares it as the plugin's validator, so the loader refuses a
 ;;;;     `retryPolicy` stated at the executor's own top level before the body runs.
 
-(in-package #:eikonal.harness.llm.llm-retry)
+(in-package #:eikonal.harness.native.llm-retry)
 
 (alexandria:define-constant +retry-event+ :llm/retry
   :test #'equalp

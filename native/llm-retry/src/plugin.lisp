@@ -56,7 +56,7 @@
 ;;;;     `step/start` and `turn/end` answer a fresh NIL rather than a mutated one,
 ;;;;     which is the reference change the registry publishes on.
 
-(in-package #:eikonal.harness.llm.llm-retry)
+(in-package #:eikonal.harness.native.llm-retry)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The cancellable wait
@@ -177,7 +177,7 @@ checkpoint still does.")
 ;;; The decision environment
 ;;; ---------------------------------------------------------------------------
 
-(defun %environment (ctx handle session lifetime)
+(defun %environment (logger handle session lifetime)
   "The ENVIRONMENT RECOVER-REQUEST-ERROR reads, over one request's own SESSION.
 
 HANDLE is the retained projection reader the retry count is read through, CTX the plugin
@@ -191,10 +191,10 @@ is what the append and the state read are bound to."
         :append (lambda (name data) (session-append session name data))
         :delay #'%cancellable-delay
         :warn (lambda (control &rest arguments)
-                (apply #'logger-warn (context-logger ctx) control arguments))
+                (apply #'logger-warn logger control arguments))
         :lifetime lifetime))
 
-(defun %recover (ctx handle lifetime payload next)
+(defun %recover (logger handle lifetime payload next)
   "Recover one failed request attempt, or answer NIL when the plugin is gone.
 
 Answers what RECOVER-REQUEST-ERROR answers: NIL when a wait did not complete, the
@@ -205,7 +205,7 @@ is upstream's guard against a callback captured before disposal."
   (if (eikonal.harness.util.timeout:abort-signal-aborted-p lifetime)
       nil
       (recover-request-error
-       (%environment ctx handle (agent-session (getf payload :agent)) lifetime)
+       (%environment logger handle (agent-session (getf payload :agent)) lifetime)
        payload next)))
 
 ;;; ---------------------------------------------------------------------------
@@ -245,30 +245,51 @@ RESOLVE-CONFIG runs."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin-class llm-retry () ()
-  :inject (list +agents-service-name+ +session-projections-service-name+)
-  :config #'%validate-config)
+(define-service llm-retry-service
+    (:documentation
+     "Provider-routed model-request recovery.
 
-(defmethod cordis:activate ((plugin llm-retry) scope)
-  "Install provider-routed model-request recovery on the agent loop.
+CONTEXT owns the projection registration and the listener; REGISTRY is the
+projection registry; LOGGER carries the delegated-recovery warning.")
+  ((context :initarg :context :reader llm-retry-service-context)
+   (registry :initarg :registry :reader llm-retry-service-registry)
+   (logger :initarg :logger :reader llm-retry-service-logger)
+   (configuration :initarg :configuration :initform nil
+                  :reader llm-retry-service-configuration)
+   (lifetime :initform (eikonal.harness.util.timeout:make-abort-signal)
+             :reader llm-retry-service-lifetime)
+   (handle :initform nil :accessor llm-retry-service-handle)
+   (disposers :initform '() :accessor llm-retry-service-disposers)))
 
-The projection and the listener are effects on this plugin's fiber, so unloading
-it withdraws both, and the lifetime signal it aborts is what stops a wait that is
-running or a callback the waterfall captured before disposal."
-  (declare (ignore scope))
-  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
-         (registry (context-get ctx +session-projections-service-name+))
-        (lifetime (eikonal.harness.util.timeout:make-abort-signal))
-        (handle nil))
-    (setf handle
-          (session-projection-registry-register registry ctx +llm-retry-projection-definition+))
-    (context-on ctx 'agent/request-error
-                (lambda (payload next)
-                  (%recover ctx handle lifetime payload next)))
-    (context-effect ctx
-                    (lambda ()
-                      (lambda ()
-                        (eikonal.harness.util.timeout:abort-signal-abort lifetime "llm-retry plugin disposed")
-                        nil))
-                    "llm-retry: abort active recovery")
-    nil))
+(defmethod activate ((service llm-retry-service))
+  ;; The executor takes no configuration of its own: a non-empty one names either
+  ;; a field that must move under a provider or an unknown key, and both refuse.
+  (multiple-value-bind (value issues)
+      (%validate-config (llm-retry-service-configuration service))
+    (declare (ignore value))
+    (when issues
+      (error "~{~a~^; ~}" (mapcar #'first issues))))
+  (let ((ctx (llm-retry-service-context service))
+        (lifetime (llm-retry-service-lifetime service)))
+    (setf (llm-retry-service-handle service)
+          (session-projection-registry-register
+           (llm-retry-service-registry service) ctx +llm-retry-projection-definition+))
+    (setf (llm-retry-service-disposers service)
+          (list
+           (cordis:context-on
+            ctx 'agent/request-error
+            (lambda (payload next)
+              (%recover (llm-retry-service-logger service)
+                        (llm-retry-service-handle service)
+                        lifetime payload next)))
+           (lambda ()
+             (eikonal.harness.util.timeout:abort-signal-abort
+              lifetime "llm-retry service disposed")
+             nil))))
+  service)
+
+(defmethod deactivate ((service llm-retry-service))
+  (dolist (dispose (reverse (llm-retry-service-disposers service)))
+    (funcall dispose))
+  (setf (llm-retry-service-disposers service) '())
+  (values))

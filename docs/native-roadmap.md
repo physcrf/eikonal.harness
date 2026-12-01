@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第十四个行迁移（2026-12-02）**：`llm-retry` → `native/llm-retry`。重试策略、
+投影单元与恢复环境原样；projection registry 与 logger 注入，projection handle 和
+abort lifetime 属于服务实例。96 个移植用例全绿；**standard 与 minimal 两个驱动**
+都换成适配器行，移植系统删除。
+
 **P3 第十三个行迁移（2026-12-02）**：`command-compact` → `native/command-compact`。
 105 个移植用例改挂后全绿（仅删插件元数据断言）；row 位于 compaction **隔离组**内，
 规则里的 `host-service` 仍能解析 commands（根）与 compaction（本域），说明适配器

@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite and its entry point
 
-(in-package #:eikonal.harness.llm.llm-retry/tests)
+(in-package #:eikonal.harness.native.llm-retry/tests)
 
 (def-suite retry-suite
   :description "Provider-routed request retry decisions.")

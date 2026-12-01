@@ -135,6 +135,8 @@
 > `:inject` 挂上，27 个移植用例全绿，移植系统删除。
 > 第十三个行 `command-compact` → 原生服务（隔离组内同样可挂），105 个移植用例
 > 全绿，移植系统删除。
+> 第十四个行 `llm-retry` → 原生服务（registry/logger 注入、handle/lifetime 归实例），
+> 96 个移植用例全绿，两个驱动的 row 都换掉，移植系统删除。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

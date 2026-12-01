@@ -20,7 +20,7 @@
 ;;;; themselves stay in `retry.lisp': every case below states a policy and reads
 ;;;; what the mounted plugin did with it.
 
-(in-package #:eikonal.harness.llm.llm-retry/tests)
+(in-package #:eikonal.harness.native.llm-retry/tests)
 
 (in-suite retry-suite)
 
@@ -36,6 +36,19 @@
     (when (eq :failed (fiber-state fiber))
       (fiber-await fiber))
     fiber))
+
+
+(defun mount-llm-retry (ctx &optional config)
+  "Mount the native retry service over CTX, as the tree's row does."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (make-llm-retry-service
+                :context ctx
+                :registry (context-get ctx +session-projections-service-name+)
+                :logger (cordis:context-logger ctx)
+                :configuration config))
+         :provide nil)))
 
 (defun plugin-context ()
   "A context carrying the three services the plugin composes with."
@@ -56,7 +69,7 @@ and before the session, which is the order a driver mounts them in: the store
 publishes `session/created' to the projection registry the plugin has already
 registered its unit with."
   (let* ((ctx (plugin-context))
-         (fiber (plug ctx 'llm-retry))
+         (fiber (mount-llm-retry ctx))
          (session (session-store-create
                    (context-get ctx +sessions-service-name+)
                    ctx
@@ -270,8 +283,7 @@ with, which is the shape EIKONAL.HARNESS.CORE.AGENT's own dispatcher wraps."
                 (error-text
                  (lambda ()
                    (fiber-await
-                    (context-plugin ctx 'llm-retry
-                                    (list :retry-policy (list :mode :always))))))))))
+                    (mount-llm-retry ctx (list :retry-policy (list :mode :always))))))))))
 
 (test refuses-an-unknown-executor-key
   (let ((ctx (plugin-context)))
@@ -279,4 +291,4 @@ with, which is the shape EIKONAL.HARNESS.CORE.AGENT's own dispatcher wraps."
                 (error-text
                  (lambda ()
                    (fiber-await
-                    (context-plugin ctx 'llm-retry (list :retry-polciy nil)))))))))
+                    (mount-llm-retry ctx (list :retry-polciy nil)))))))))
