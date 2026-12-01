@@ -115,8 +115,9 @@
   (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry)
-  (:import-from #:eikonal.harness.shell.bash-local
-                #:local-bash-executor)
+  (:import-from #:eikonal.harness.native.bash-local
+                #:local-bash-executor
+                #:make-local-bash-executor)
   (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+)
   (:import-from #:eikonal.harness.native.jobs

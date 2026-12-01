@@ -13,7 +13,7 @@ hooks with a live LLM registry), which is a composition over these functions.
 Components load in the order PACKAGE, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria" "eikonal.harness.llm.llm" "eikonal.harness.llm.llm-deepseek" "eikonal.harness.credentials.credentials")
+  :depends-on ("alexandria" "eikonal.harness.llm.llm" "eikonal.harness.native.llm-deepseek" "eikonal.harness.credentials.credentials")
   :serial t
   :components ((:module "src"
                 :serial t

@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第六十七/六十八个行（2026-12-02）**：`llm-deepseek` → 原生并**退役**（631 个用例；
+仓库里最大的 provider，28 个源文件逐字节对齐；两个 driver 的 row 都换，inject `llm`
+seam）。`bash-local` → 原生并**退役**（100 个用例；无行，测试挂载改原生）。全量
+**187/187 全绿**。
+
 **P3 第六十五/六十六个行（2026-12-02）**：`storage` 协议 → `native/storage-protocol`
 （24 个用例；backend/registry/unit/facet/条件；四个原生消费者切 import；legacy 留桥接
 锚点，boot 与原生 key 的符号统一留到退役时做）。`compaction` seam → 原生（72 个用例 =

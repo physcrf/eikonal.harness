@@ -424,17 +424,17 @@ and route the upstream bundle computes with an expression is read from it here."
           ;; the model as required runtime context from the service above, and the
           ;; `cwd' prompt variable no longer exists.
           (list :persona-prefix (persona-prefix config)))
-     (row "llm-deepseek" "llm-deepseek"
-          (append (list :api-key-env api-key-env
-                        ;; The transport seam.  LLM-DEEPSEEK's FETCH defaults to
-                        ;; NO-HTTP-TRANSPORT, so a row without this fails every
-                        ;; request instantly (the failure surfaces as a bare
-                        ;; TRANSPORT error, which is how this was found: the
-                        ;; minimal driver's tree carries the symbol and this one
-                        ;; did not).  A package-qualified symbol, not a function:
-                        ;; the tree is read back from a data file.
-                        :fetch 'eikonal.harness.util.http:http-request)
-                  (when base-url (list :base-url base-url))))
+     (row "llm-deepseek" "native-context-plugin"
+          (list :services (vector :llm-deepseek-service)
+                :provide nil
+                :config
+                (append (list :api-key-env api-key-env
+                              ;; The transport seam.  A package-qualified symbol,
+                              ;; not a function: the tree is read back from a data
+                              ;; file.
+                              :fetch 'eikonal.harness.util.http:http-request)
+                        (when base-url (list :base-url base-url))))
+          :inject (list 'eikonal.harness.llm.llm:llm))
      (row "agent-loop" "agent-loop-service" (list :agents #())))))
 
 (defun flatten-rows (rows)
@@ -543,6 +543,32 @@ row, which is what shadows the deployment default inside the preset's scope."
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
   :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.llm-deepseek:llm-deepseek-service (host config)
+  :context host
+  :configuration config
+  :fetch (getf config :fetch)
+  :settings (handler-case
+                (eikonal.harness.native.compat:host-service
+                 host 'eikonal.harness.native.settings:settings)
+              (error () nil))
+  :credentials (handler-case
+                   (eikonal.harness.native.compat:host-service
+                    host 'eikonal.harness.credentials.credentials:credentials)
+                 (error () nil))
+  :extensions (handler-case
+                  (eikonal.harness.native.compat:host-service
+                   host 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions)
+                (error () nil))
+  :attachments (handler-case
+                   (eikonal.harness.native.compat:host-service
+                    host eikonal.harness.attachment.attachment:+attachments-service-name+)
+                 (error () nil))
+  :fs (handler-case
+          (eikonal.harness.native.compat:host-service
+           host eikonal.harness.fs.fs:+fs-service-name+)
+        (error () nil)))
 
 (defmethod eikonal.harness.native.compat:instantiate-hosted-service
     ((name (eql :sandboxed-file-system)) host config)

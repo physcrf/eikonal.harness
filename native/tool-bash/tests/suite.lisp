@@ -27,6 +27,19 @@
                            ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
          :provide nil)))
 
+(defun mount-bash-local (ctx &optional config)
+  "Mount the native unconfined bash executor over CTX, provided under the shell key.
+
+The fixture hands the executor the subprocess provider through its constructor,
+which is the wiring the tree's hosted rule performs, and MOUNT-NATIVE-SHELL maps
+the executor's native service key onto the shell seam's own key, so this suite's
+HOST-SERVICE read meets the instance a consumer would."
+  (let ((executor (make-local-bash-executor
+                   :subprocess (eikonal.harness.native.compat:host-service
+                                ctx +subprocess-service-name+)
+                   :configuration config)))
+    (eikonal.harness.test-support.shell-testkit:mount-native-shell ctx executor)))
+
 
 ;;; ---------------------------------------------------------------------------
 ;;; Assertions
@@ -298,7 +311,7 @@ directory seam.  DSH-HOME, when supplied, is the shell-env registry's home."
     (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess
      ctx :spill-dir spill-dir)
     (mount-shell-env ctx (when dsh-home (list :dsh-home dsh-home)))
-    (plug ctx 'local-bash-executor (or executor-config (list :timeout-ms 10000 :grace-ms 200)))
+    (mount-bash-local ctx (or executor-config (list :timeout-ms 10000 :grace-ms 200)))
     (when register-tool
       (mount-tool-bash ctx config))
     ctx))

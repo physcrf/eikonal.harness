@@ -2,7 +2,7 @@
 
 (defpackage #:eikonal.harness.llm.llm-deepseek-api-key
   (:use #:cl)
-  (:import-from #:eikonal.harness.llm.llm-deepseek
+  (:import-from #:eikonal.harness.native.llm-deepseek
                 #:resolve-adapter-options
                 #:+default-api-key-env+
                 #:connection-api-key-env)

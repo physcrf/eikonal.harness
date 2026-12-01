@@ -52,6 +52,16 @@
   :registry (eikonal.harness.native.compat:host-service
              host eikonal.harness.core.tools:+tool-runtime-service-name+))
 
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.llm-deepseek:llm-deepseek-service (host config)
+  :context host
+  :configuration config
+  :fetch (getf config :fetch)
+  :extensions (handler-case
+                  (eikonal.harness.native.compat:host-service
+                   host 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions)
+                (error () nil)))
+
 (defmethod eikonal.harness.native.compat:instantiate-hosted-service
     ((name (eql :local-subprocess-runtime)) host config)
   "The local subprocess backend has no configuration."
@@ -199,8 +209,12 @@ agent-loop injects all precede it."
      ;; does; with no provider registered it answers the same empty field set the
      ;; adapter falls back to when the service is absent.
      (list :id "deepseek-llm-api-extensions" :name "deepseek-llm-api-extensions")
-     (list :id "llm-deepseek" :name "llm-deepseek"
-           :config (append (list :api-key-env api-key-env
+     (list :id "llm-deepseek" :name "native-context-plugin"
+           :inject (list 'eikonal.harness.llm.llm:llm)
+           :config (list :services (vector :llm-deepseek-service)
+                         :provide nil
+                         :config
+                   (append (list :api-key-env api-key-env
                                  ;; The transport seam, carried as the symbol a
                                  ;; host's fetch has: the tree is read from a
                                  ;; data file, so a function cannot be printed,
@@ -213,7 +227,7 @@ agent-loop injects all precede it."
                            ;; .DSH_CONTEXT_WINDOW ?? 1000000)'.
                            (list :default-context-window
                                  (or (minimal-config-context-window view)
-                                     +default-context-window+))))
+                                     +default-context-window+)))))
      (list :id "agent-loop" :name "agent-loop-service"
            :config (list :agents #())))))
 
