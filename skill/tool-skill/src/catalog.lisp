@@ -37,16 +37,17 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +default-catalog-description-max-length+ 500
-  "How long a normalized description may be before the catalog truncates it.")
+(alexandria:define-constant +default-catalog-description-max-length+ 500
+  :test #'equalp
+  :documentation "How long a normalized description may be before the catalog truncates it.")
 
-(defparameter +whitespace+
-  (list #\Space #\Tab #\Newline #\Return #\Page (code-char 11))
-  "Every character `string-trim' strips from a normalized description.")
+(alexandria:define-constant +whitespace+ (list #\Space #\Tab #\Newline #\Return #\Page (code-char 11))
+  :test #'equalp
+  :documentation "Every character `string-trim' strips from a normalized description.")
 
-(defparameter +skill-gesture+
-  "(?:^|\\s)/([a-z0-9]+(?:-[a-z0-9]+)*)(?=\\s|$)"
-  "A whitespace-bounded `/name' token anywhere in the text, its name in group 1.
+(alexandria:define-constant +skill-gesture+ "(?:^|\\s)/([a-z0-9]+(?:-[a-z0-9]+)*)(?=\\s|$)"
+  :test #'equalp
+  :documentation "A whitespace-bounded `/name' token anywhere in the text, its name in group 1.
 
 The same word-boundary shape the transcript chip decoration uses, so a gesture
 reads as one wherever it sits in the sentence.  A second `/' or any

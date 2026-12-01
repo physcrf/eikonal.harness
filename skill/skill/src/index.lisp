@@ -61,37 +61,44 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +skill-name-pattern+ "\\A[a-z0-9]+(?:-[a-z0-9]+)*\\z"
-  "The public skill-name grammar: kebab-case, no leading or trailing hyphen.
+(alexandria:define-constant +skill-name-pattern+ "\\A[a-z0-9]+(?:-[a-z0-9]+)*\\z"
+  :test #'equalp
+  :documentation "The public skill-name grammar: kebab-case, no leading or trailing hyphen.
 
 The anchors are CL-PPCRE's modeless `\\A' and `\\z', not `^' and `$': a bare `$'
 also matches before a trailing newline, so `\"demo\n\"' would pass a check the
 original's RegExp refuses.")
 
-(defparameter +default-collect-cache-entries+ 128
-  "How many completed catalogs one registry keeps when the config names none.")
+(alexandria:define-constant +default-collect-cache-entries+ 128
+  :test #'equalp
+  :documentation "How many completed catalogs one registry keeps when the config names none.")
 
-(defparameter +max-collect-attempts+ 2
-  "How many times one `collect' retries a catalog invalidated while it ran.
+(alexandria:define-constant +max-collect-attempts+ 2
+  :test #'equalp
+  :documentation "How many times one `collect' retries a catalog invalidated while it ran.
 
 Two, so a busy registry that mutates under every read still answers rather than
 retrying forever; the second result is returned uncached when it too raced.")
 
-(defparameter +runtime-provider+ "runtime"
-  "The provider name runtime contributions are addressed by, and the one name a
+(alexandria:define-constant +runtime-provider+ "runtime"
+  :test #'equalp
+  :documentation "The provider name runtime contributions are addressed by, and the one name a
 provider registration may not claim.")
 
-(defparameter +runtime-rank+ 250
-  "The rank a runtime contribution carries.
+(alexandria:define-constant +runtime-rank+ 250
+  :test #'equalp
+  :documentation "The rank a runtime contribution carries.
 
 Lower than +BUNDLED-SKILL-RANK+, so a packaged provider's skill outranks a
 runtime registration of the same name within one layer.")
 
-(defparameter +bundled-skill-rank+ 600
-  "Standard precedence rank for packaged skill providers and local bundled roots.")
+(alexandria:define-constant +bundled-skill-rank+ 600
+  :test #'equalp
+  :documentation "Standard precedence rank for packaged skill providers and local bundled roots.")
 
-(defparameter +skills-service-name+ 'skills
-  "The service name this registry provides.
+(alexandria:define-constant +skills-service-name+ 'skills
+  :test #'equalp
+  :documentation "The service name this registry provides.
 
 A symbol rather than the original's string, on the pattern the sibling service
 packages set: see EIKONAL.HARNESS.CORE.SESSION's +SESSIONS-SERVICE-NAME+.")

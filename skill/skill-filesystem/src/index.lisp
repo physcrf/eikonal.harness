@@ -50,38 +50,49 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +plugin-name+ "skill-filesystem"
-  "The plugin's name, as the original's `name' export spells it.")
+(alexandria:define-constant +plugin-name+ "skill-filesystem"
+  :test #'equalp
+  :documentation "The plugin's name, as the original's `name' export spells it.")
 
-(defparameter +injects+ (list +skills-service-name+)
-  "The services this plugin declares it needs, in the original's order.")
+(alexandria:define-constant +injects+ (list +skills-service-name+)
+  :test #'equalp
+  :documentation "The services this plugin declares it needs, in the original's order.")
 
-(defparameter +default-provider-name+ "filesystem"
-  "The provider name a configuration that states none gets.")
+(alexandria:define-constant +default-provider-name+ "filesystem"
+  :test #'equalp
+  :documentation "The provider name a configuration that states none gets.")
 
-(defparameter +default-agents-home-dir+ ".agents"
-  "The shared agent-config directory under the operating-system home.")
+(alexandria:define-constant +default-agents-home-dir+ ".agents"
+  :test #'equalp
+  :documentation "The shared agent-config directory under the operating-system home.")
 
-(defparameter +agents-home-env+ "DSH_AGENTS_HOME"
-  "The environment variable that overrides the shared agent-config root.")
+(alexandria:define-constant +agents-home-env+ "DSH_AGENTS_HOME"
+  :test #'equalp
+  :documentation "The environment variable that overrides the shared agent-config root.")
 
-(defparameter +bundled-skill-dir-env+ "DSH_BUNDLED_SKILL_DIR"
-  "The environment variable that supplies the default bundled skill root.")
+(alexandria:define-constant +bundled-skill-dir-env+ "DSH_BUNDLED_SKILL_DIR"
+  :test #'equalp
+  :documentation "The environment variable that supplies the default bundled skill root.")
 
-(defparameter +project-dsh-rank+ 100
-  "Rank of `<projectRoot>/.dsh/skills'.")
+(alexandria:define-constant +project-dsh-rank+ 100
+  :test #'equalp
+  :documentation "Rank of `<projectRoot>/.dsh/skills'.")
 
-(defparameter +project-agents-rank+ 200
-  "Rank of `<projectRoot>/.agents/skills'.")
+(alexandria:define-constant +project-agents-rank+ 200
+  :test #'equalp
+  :documentation "Rank of `<projectRoot>/.agents/skills'.")
 
-(defparameter +custom-rank+ 300
-  "Rank of every `customSkillDirs' root.")
+(alexandria:define-constant +custom-rank+ 300
+  :test #'equalp
+  :documentation "Rank of every `customSkillDirs' root.")
 
-(defparameter +user-dsh-rank+ 400
-  "Rank of `<dshHome>/skills'.")
+(alexandria:define-constant +user-dsh-rank+ 400
+  :test #'equalp
+  :documentation "Rank of `<dshHome>/skills'.")
 
-(defparameter +user-agents-rank+ 500
-  "Rank of `<agentsHome>/skills'.")
+(alexandria:define-constant +user-agents-rank+ 500
+  :test #'equalp
+  :documentation "Rank of `<agentsHome>/skills'.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration

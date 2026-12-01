@@ -29,16 +29,19 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +plugin-name+ "tool-skill"
-  "The plugin's name, as the original's `name' export spells it.")
+(alexandria:define-constant +plugin-name+ "tool-skill"
+  :test #'equalp
+  :documentation "The plugin's name, as the original's `name' export spells it.")
 
-(defparameter +injects+ (list +agents-service-name+
+(alexandria:define-constant +injects+ (list +agents-service-name+
                               +tool-runtime-service-name+
                               +skills-service-name+)
-  "The services this plugin declares it needs, in the original's order.")
+  :test #'equalp
+  :documentation "The services this plugin declares it needs, in the original's order.")
 
-(defparameter +tool-name+ "skill"
-  "The model-facing tool this plugin registers.")
+(alexandria:define-constant +tool-name+ "skill"
+  :test #'equalp
+  :documentation "The model-facing tool this plugin registers.")
 
 (defparameter +tool-description+
   (concatenate 'string
@@ -47,9 +50,9 @@
                " or clearly matches that skill.")
   "What the tool tells the model it does.")
 
-(defparameter +name-parameter-description+
-  "The exact skill name from the available skills list."
-  "What the tool's one parameter tells the model to supply.")
+(alexandria:define-constant +name-parameter-description+ "The exact skill name from the available skills list."
+  :test #'equalp
+  :documentation "What the tool's one parameter tells the model to supply.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration

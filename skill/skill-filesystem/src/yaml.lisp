@@ -40,27 +40,33 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +yaml-space+ '(#\Space #\Tab)
-  "The characters YAML treats as separation inside one line.")
+(alexandria:define-constant +yaml-space+ '(#\Space #\Tab)
+  :test #'equalp
+  :documentation "The characters YAML treats as separation inside one line.")
 
-(defparameter +yaml-whitespace+
-  (list #\Space #\Tab #\Newline #\Return #\Page (code-char 11))
-  "Every character a skill body is trimmed of, which is what `String.trim' strips.")
+(alexandria:define-constant +yaml-whitespace+ (list #\Space #\Tab #\Newline #\Return #\Page (code-char 11))
+  :test #'equalp
+  :documentation "Every character a skill body is trimmed of, which is what `String.trim' strips.")
 
-(defparameter +yaml-flow-space+ '(#\Space #\Tab #\Newline #\Return)
-  "The separation a flow collection may end with, which can span lines.")
+(alexandria:define-constant +yaml-flow-space+ '(#\Space #\Tab #\Newline #\Return)
+  :test #'equalp
+  :documentation "The separation a flow collection may end with, which can span lines.")
 
-(defparameter +yaml-null-spellings+ '("null" "Null" "NULL" "~")
-  "Plain scalars the core schema resolves to null.")
+(alexandria:define-constant +yaml-null-spellings+ '("null" "Null" "NULL" "~")
+  :test #'equalp
+  :documentation "Plain scalars the core schema resolves to null.")
 
-(defparameter +yaml-true-spellings+ '("true" "True" "TRUE")
-  "Plain scalars the core schema resolves to true.")
+(alexandria:define-constant +yaml-true-spellings+ '("true" "True" "TRUE")
+  :test #'equalp
+  :documentation "Plain scalars the core schema resolves to true.")
 
-(defparameter +yaml-false-spellings+ '("false" "False" "FALSE")
-  "Plain scalars the core schema resolves to false.")
+(alexandria:define-constant +yaml-false-spellings+ '("false" "False" "FALSE")
+  :test #'equalp
+  :documentation "Plain scalars the core schema resolves to false.")
 
-(defparameter +yaml-integer-pattern+ "\\A[-+]?[0-9]+\\z"
-  "The core schema's decimal-integer spelling.")
+(alexandria:define-constant +yaml-integer-pattern+ "\\A[-+]?[0-9]+\\z"
+  :test #'equalp
+  :documentation "The core schema's decimal-integer spelling.")
 
 (defun %yaml-fail (format-control &rest arguments)
   "Signal a FRONTMATTER-ERROR describing FORMAT-CONTROL and ARGUMENTS."
