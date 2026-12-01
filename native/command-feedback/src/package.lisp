@@ -13,15 +13,21 @@
 ;;;; lookup the Remote resolves a session through; the anonymous identity the
 ;;;; acknowledgement reports; and the JSON model's empty-object sentinel, which
 ;;;; is what a submission carrying neither text nor category records.
+;;;;
+;;;; The Host Remote's consumer key is defined here rather than imported from the
+;;;; legacy package: a consumer resolves the service by the symbol it imports,
+;;;; the provider and the consumer must share the exact symbol, and the row's
+;;;; `:provide' alist maps this module's native key to it.  Keeping the key here
+;;;; is also what lets the source system be retired without leaving a dependency
+;;;; on the plugin class the migration replaces.
 
-(defpackage #:eikonal.harness.feedback.command-feedback
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.command-feedback
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.native.commands
                 #:+commands-service-name+
                 #:command-definition-id
                 #:command-runtime-register)
   (:import-from #:eikonal.harness.core.session
-                #:+sessions-service-name+
                 #:session-append
                 #:session-id
                 #:session-store-get)
@@ -43,8 +49,16 @@
    #:record-feedback
    #:execute-feedback-command
 
-   ;; the Host Remote and the plugin entry point
-   #:session-feedback-record
+   ;; the Host Remote as a native service
    #:session-feedback-service
+   #:make-session-feedback-service
+   #:session-feedback-service-store
+   #:session-feedback-record
+
+   ;; the command as a native service
    #:register-command-feedback
-   #:command-feedback))
+   #:command-feedback-service
+   #:make-command-feedback-service
+   #:command-feedback-service-context
+   #:command-feedback-service-runtime
+   #:command-feedback-service-disposers))

@@ -84,6 +84,10 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第四十一/四十二个行（2026-12-02）**：`command-feedback` → 原生并**退役**（56 个
+用例；row provide `session-feedback` key）。`tool-workflow` → 原生并**退役**（42 个
+用例）；标准树裁掉 workflow family，eikonal 的 extra-row 与 driver 的 hosted rule 同步。
+
 **P3 第三十九/四十个行（2026-12-02）**：`storage-json` → 原生并**退役**（94 个用例；
 后端仍是 `storage-backend` 子类，生命周期 key 仍被 provide；消费者测试改用原生挂载）。
 `shell-env` → 原生、**行已换**（30 个用例；native tool-bash 的 import 与测试挂载切到

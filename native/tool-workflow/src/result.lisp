@@ -13,7 +13,7 @@
 ;;;;   An outcome is a plist
 ;;;;     `(:status :completed|:killed|:failed :detail … [:result TEXT])' is the job vocabulary.
 
-(in-package #:eikonal.harness.workflow.tool-workflow)
+(in-package #:eikonal.harness.native.tool-workflow)
 
 (alexandria:define-constant +workflow-stop-reasons+ '(:completed :cancelled :error)
   :test #'equalp

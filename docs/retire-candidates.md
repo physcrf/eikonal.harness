@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `feedback/command-feedback` | `native/command-feedback`（两个原生服务：session-feedback store 与 command-feedback 命令；56 个用例与源码逐项对齐） | **已退役（2026-12-02）**：row 换适配器并 provide `session-feedback` key；移植系统删除 |
+| `workflow/tool-workflow` | `native/tool-workflow`（42 个用例 = 源码 35 + 生命周期/配置 7；engine/tools/prompts 注入） | **已退役（2026-12-02）**：标准树裁掉 workflow family，eikonal 的 extra-row 改原生并在 driver 补 hosted rule；移植系统删除 |
 | `storage/storage-json` | `native/storage-json`（94 个用例与源码逐项对齐；hub/provide 注入，后端仍是 `storage-backend` 子类） | **已退役（2026-12-02）**：row 换适配器（provide 生命周期 key），唯一消费者 `session-projection-cache` 的测试改用原生挂载；移植系统删除 |
 | `shell/shell-env` | `native/shell-env`（30 个用例与源码逐项对齐；环境层注册表协议保留） | **行已换、系统保留（2026-12-02）**：row provide 回原 key；native tool-bash 的 import 改到 native 包并改用原生挂载；legacy 暂留作桥接锚点 |
 | `shell/tool-bash-persistent` | `native/tool-bash-persistent`（PTY 池、清理、工具注册原样；tools/terminals 注入） | **已退役（2026-12-02）**：118 个用例与源码逐项对齐；minimal 驱动的 row 换适配器，移植系统删除 |

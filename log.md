@@ -172,6 +172,7 @@
 > `tool-str-replace-editor`（原生就绪但无行，移植系统删除）。
 > 第三十九/四十个行 `storage-json`（退役）与 `shell-env`（行换、legacy 桥接锚点）。
 > 全量第二次跑 178/179，terminal-bash 一次偶发失败（单跑与复跑均绿），记作 flake。
+> 第四十一/四十二个行 `command-feedback`（退役）与 `tool-workflow`（退役，eikonal 行）。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

@@ -1,10 +1,10 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 ;;;;
 ;;;; Port of `command-feedback/tests/command-feedback.spec.ts'.  One fixture
-;;;; mounts the composition every case drives — the command registry, the live
-;;;; session store, and the `/feedback' plugin (which itself mounts the
-;;;; `sessionFeedback' service) — and builds one live agent over a store-owned
-;;;; session, which is what the original's `harness' assembles.
+;;;; mounts the composition every case drives — the native command registry, the
+;;;; live session store, and the two native services the row composes (`/feedback'
+;;;; and its `sessionFeedback' Host Remote) — and builds one live agent over a
+;;;; store-owned session, which is what the original's `harness' assembles.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -12,11 +12,18 @@
 ;;;;     The original's `publishes the exact Gateway namespace and Remote method
 ;;;;     name' reads `ctx.sessionFeedback.typertRemote' and `remoteMethods(...)'.
 ;;;;     This repository does not port typert's protocol, so the port has no
-;;;;     binding, no namespace, and no method table; PUBLISHES-THE-SERVICE-UNDER-
-;;;;     ITS-CONTEXT-NAME checks instead that the service is provided under the
-;;;;     context key every consumer resolves, and the two recording cases drive
-;;;;     SESSION-FEEDBACK-RECORD directly, which is the plain entry point the
-;;;;     `record' operation becomes.
+;;;;     binding, no namespace, and no method table; the service case checks
+;;;;     instead that the Host Remote instance is mounted and is withdrawn with
+;;;;     the fiber, and the two recording cases drive SESSION-FEEDBACK-RECORD
+;;;;     directly, which is the plain entry point the `record' operation becomes.
+;;;;
+;;;;   The services are mounted through the native bridge, with `:provide nil'
+;;;;     The fixture constructs SESSION-FEEDBACK-SERVICE and
+;;;;     COMMAND-FEEDBACK-SERVICE and mounts both through NATIVE-CONTEXT-PLUGIN,
+;;;;     resolving the store and the command registry with HOST-SERVICE.  The
+;;;;     mount publishes nothing back to the tree, so the fixture holds the
+;;;;     instances it constructed; disposing the fiber runs both DEACTIVATE
+;;;;     methods, which is the original plugin fiber's scope.
 ;;;;
 ;;;;   The anonymous identity is pinned through `$DSH_HOME', not a module mock
 ;;;;     `vi.mock('@deepseek-ai/dsh-anonymous-user-id', ...)' replaces the module.
@@ -38,7 +45,7 @@
 ;;;;     `cordis-loader', which this checkout tests at its own level; the module
 ;;;;     here publishes one package and no default.
 
-(in-package #:eikonal.harness.feedback.command-feedback/tests)
+(in-package #:eikonal.harness.native.command-feedback/tests)
 
 (def-suite command-feedback-suite
   :description "Session feedback: command registration and disposal, the Host Remote's recording rules, the command-independent producer, and the human command's lifecycle and normalization.")
@@ -48,11 +55,6 @@
 ;;; ---------------------------------------------------------------------------
 ;;; Small readers
 ;;; ---------------------------------------------------------------------------
-
-(defun service-or-nil (ctx name)
-  "The service CTX provides under NAME, or NIL when none is composed."
-  (handler-case (context-get ctx name)
-    (cannot-get-error () nil)))
 
 (defun count-occurrences (fragment text)
   "How many non-overlapping times FRAGMENT appears in TEXT."
@@ -82,29 +84,48 @@ top-level `nth-value' as one of its own predicates and reaches the wrong verdict
 
 (defun runtime-of (ctx)
   "The command registry mounted on CTX."
-  (context-get ctx +commands-service-name+))
+  (host-service ctx +commands-service-name+))
 
 (defvar *session-counter* 0
   "Makes every session id this run mints distinct.")
 
+(defun mount-command-feedback (ctx)
+  "Construct and mount the two native services over CTX.
+
+Answers `(VALUES FIBER FEEDBACK COMMAND)'.  The session store and the command
+registry are the instances HOST-SERVICE resolves; the mount publishes nothing back
+to the tree (`:provide nil'), so the fixture holds the instances it constructed.
+Disposing FIBER stops the native context, which runs both services' DEACTIVATE."
+  (let* ((store (host-service ctx +sessions-service-name+))
+         (runtime (host-service ctx +commands-service-name+))
+         (feedback (make-session-feedback-service :store store))
+         (command (make-command-feedback-service :context ctx :runtime runtime)))
+    (let ((fiber (context-plugin
+                  ctx 'eikonal.harness.native.compat:native-context-plugin
+                  (list :services (list feedback command) :provide nil))))
+      (when (eq :failed (fiber-state fiber))
+        (fiber-await fiber))
+      (values fiber feedback command))))
+
 (defun harness ()
-  "Mount the command registry, the live session store, and the `/feedback' plugin.
+  "Mount the native command registry, the live session store, and the two services.
 
 Answers a plist holding the context, the store, the live session, the agent over
-it, and the plugin's fiber.  The session is store-owned, because the Host Remote
-resolves a live session through the store and a detached one would answer
-`session-not-found'."
-  (let* ((ctx (make-context))
-         (plugin (progn (eikonal.harness.test-support.commands-testkit:mount-native-commands ctx)
-                        (plug ctx 'session-store)
-                        (plug ctx 'command-feedback)))
-         (store (context-get ctx +sessions-service-name+))
-         (session (session-store-create store ctx
-                                        (format nil "command-feedback-~d"
-                                                (incf *session-counter*))))
-         (agent (make-instance 'agent :id (session-id session) :session session
-                                      :inbox nil :ctx ctx)))
-    (list :ctx ctx :store store :session session :agent agent :plugin plugin)))
+it, the mount fiber, and the two constructed service instances.  The session is
+store-owned, because the Host Remote resolves a live session through the store and
+a detached one would answer `session-not-found'."
+  (let ((ctx (make-context)))
+    (eikonal.harness.test-support.commands-testkit:mount-native-commands ctx)
+    (plug ctx 'session-store)
+    (multiple-value-bind (plugin feedback command) (mount-command-feedback ctx)
+      (let* ((store (host-service ctx +sessions-service-name+))
+             (session (session-store-create store ctx
+                                            (format nil "command-feedback-~d"
+                                                    (incf *session-counter*))))
+             (agent (make-instance 'agent :id (session-id session) :session session
+                                          :inbox nil :ctx ctx)))
+        (list :ctx ctx :store store :session session :agent agent
+              :plugin plugin :feedback feedback :command command)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Execution and the log
@@ -155,7 +176,10 @@ a fresh, open one, which is what a UI adapter dispatches with."
   (let* ((test (harness))
          (runtime (runtime-of (getf test :ctx)))
          (agent (getf test :agent)))
-    (is (eq 'command-feedback +command-feedback-name+))
+    ;; The original asserts its exported plugin `name' equals `command-feedback'.
+    ;; A native service is named by its key, so the same metadata check reads the
+    ;; instance the row composed.
+    (is (eq :command-feedback-service (service-name (getf test :command))))
     (is (equal (list +commands-service-name+) +command-feedback-inject+))
     (let ((descriptor (find "feedback" (command-runtime-list runtime agent)
                             :key (lambda (one) (json-object-field one "name"))
@@ -179,19 +203,18 @@ a fresh, open one, which is what a UI adapter dispatches with."
 ;;; The Host Remote
 ;;; ---------------------------------------------------------------------------
 
-(test publishes-the-service-under-its-context-name
+(test mounts-the-host-remote-and-withdraws-it-with-the-fiber
   (let* ((test (harness))
-         (ctx (getf test :ctx)))
-    (let ((service (service-or-nil ctx +session-feedback-service-name+)))
-      (is (not (null service)))
-      (is (typep service 'session-feedback-service)))
+         (service (getf test :feedback)))
+    (is (not (null service)))
+    (is (typep service 'session-feedback-service))
     (fiber-dispose (getf test :plugin))
-    (is (null (service-or-nil ctx +session-feedback-service-name+)))))
+    (is (not (service-active-p service)))))
 
 (test records-a-remark-on-the-live-session-without-command-bookkeeping
   (let* ((test (harness))
          (session (getf test :session))
-         (service (service-or-nil (getf test :ctx) +session-feedback-service-name+)))
+         (service (getf test :feedback)))
     (is (equal (list :ok t :value (list :recorded t))
                (session-feedback-record
                 service (list :session-id (session-id session)
@@ -208,7 +231,7 @@ a fresh, open one, which is what a UI adapter dispatches with."
 (test reports-session-not-found-for-a-session-no-live-owner-carries
   (let* ((test (harness))
          (session (getf test :session))
-         (service (service-or-nil (getf test :ctx) +session-feedback-service-name+)))
+         (service (getf test :feedback)))
     (is (equal (list :ok nil
                      :error (list :code :session-not-found :session-id "no-such-session"))
                (session-feedback-record

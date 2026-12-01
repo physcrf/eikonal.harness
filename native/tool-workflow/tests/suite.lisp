@@ -1,10 +1,24 @@
 ;;;; suite.lisp --- the workflow tool's outcomes
 
-(in-package #:eikonal.harness.workflow.tool-workflow/tests)
+(in-package #:eikonal.harness.native.tool-workflow/tests)
 
 (def-suite tool-workflow-suite :description "The workflow tool's result text and status.")
 
 (in-suite tool-workflow-suite)
+
+;;; ---------------------------------------------------------------------------
+;;; Assertions
+;;; ---------------------------------------------------------------------------
+;;; FiveAM's own SIGNALS macro is not used: it expands to HANDLER-BIND, whose type
+;;; specifier SBCL evaluates, so a case that writes a bare condition name there
+;;; compiles a variable reference and fails as an unbound variable.
+
+(defun signalled-with (fragment thunk)
+  "Call THUNK and answer whether it signalled an error naming FRAGMENT."
+  (handler-case (progn (funcall thunk) nil)
+    (error (condition)
+      (let ((message (princ-to-string condition)))
+        (and (search fragment message) message)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The result text

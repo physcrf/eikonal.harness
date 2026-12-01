@@ -14,10 +14,21 @@
 ;;;;
 ;;;;     `SessionFeedbackService extends TypertRemoteService' and marks `record'
 ;;;;     with `@Remote'.  This repository does not port typert's Remote (see
-;;;;     EIKONAL.HARNESS.INTERACTION.COMMANDS and EIKONAL.HARNESS.GOAL.GOAL, which record the same), so
-;;;;     the class is an ordinary CORDIS:DEFSERVICE and `record' is the plain
+;;;;     EIKONAL.HARNESS.NATIVE.COMMANDS and EIKONAL.HARNESS.GOAL.GOAL, which record the same), so
+;;;;     the class is an ordinary native service and `record' is the plain
 ;;;;     function SESSION-FEEDBACK-RECORD.  The published namespace and the
 ;;;;     Remote method name have no counterpart.
+;;;;
+;;;;   The plugin tail is two native services
+;;;;
+;;;;     `cordis:defplugin-class command-feedback' with `:inject' and a
+;;;;     fiber-scoped ACTIVATE becomes COMMAND-FEEDBACK-SERVICE, a plain native
+;;;;     service whose command registry and registration context are constructor
+;;;;     arguments.  The `sessionFeedback' sub-plugin its ACTIVATE mounted becomes
+;;;;     SESSION-FEEDBACK-SERVICE, whose live session store is a constructor
+;;;;     argument.  Both are composed by the row's `native-context-plugin', so
+;;;;     ACTIVATE keeps every disposer and DEACTIVATE runs them in reverse, and
+;;;;     no body resolves a service through `cordis:context-get'.
 ;;;;
 ;;;;   A promise is its value, so every path is synchronous
 ;;;;
@@ -48,7 +59,7 @@
 ;;;;     reads have the same answer through DERIVE-EVENT-MESSAGE, which is NIL for
 ;;;;     a `feedback/record' event.
 
-(in-package #:eikonal.harness.feedback.command-feedback)
+(in-package #:eikonal.harness.native.command-feedback)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -57,22 +68,25 @@
 (defconstant +command-feedback-name+ 'command-feedback
   "The plugin's name, as the symbol it is defined with.
 
-Upstream exports `name = \'command-feedback''; a plugin here is named by the
-symbol it is defined with and a string name would only be a label to drift from.")
+Upstream exports `name = \'command-feedback''; a service here is named by its
+native key, and this constant keeps the original's own spelling.")
 
 (defparameter +command-feedback-inject+ (list +commands-service-name+)
-  "The one service the plugin's activation waits for: the command registry it
-registers the `/feedback' command into.
+  "The one service the original plugin's activation waited for: the command
+registry it registers the `/feedback' command into.
 
 A DEFPARAMETER rather than a constant because the value is a list, and SBCL
-compares a constant's new value with the old one by EQL when it reloads a fasl.")
+compares a constant's new value with the old one by EQL when it reloads a fasl.
+The native service takes the registry as its RUNTIME constructor argument.")
 
-(defconstant +session-feedback-service-name+ 'session-feedback
-  "The name the Host Remote service registers under, as a context key.
+(alexandria:define-constant +session-feedback-service-name+ 'session-feedback
+  :test #'eq
+  :documentation "The context key the Host Remote is provided under for its consumers.
 
-Upstream spells the binding `sessionFeedback'; a service is resolved by the key
-it was provided under, and EQUAL keeps a symbol and a string apart, so the name
-is one exported symbol rather than one string each caller spells.")
+A symbol, not the native service's keyword: a product surface resolves the service
+by the symbol it imports, so the provider and the consumer must share the exact
+symbol.  The row maps the native service name :SESSION-FEEDBACK-SERVICE to this
+key.")
 
 (alexandria:define-constant +feedback-usage+ "Usage: /feedback <text>"
   :test #'equalp
@@ -157,17 +171,16 @@ whitespace, and nothing here parses command-like content."
 ;;; The Host Remote
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice session-feedback-service (cordis:service)
-    ()
-  :inject (list +sessions-service-name+)
-  :provide +session-feedback-service-name+
-  :documentation
-  "The Host Remote a product surface records a session-level remark through.
+(define-service session-feedback-service
+    (:documentation
+     "The Host Remote a product surface records a session-level remark through.
 
-The live session store is a mandatory injection: a request names a session by id
-and there is nothing to append to without the store.  Upstream's `record' is a
-`@Remote' operation over typert's protocol; this port publishes no wire
-namespace, so the entry point is SESSION-FEEDBACK-RECORD.")
+STORE is the live session store a request's `:SESSION-ID' resolves through; it is
+a constructor argument because a request names a session by id and there is
+nothing to append to without the store.  Upstream's `record' is a `@Remote'
+operation over typert's protocol; this port publishes no wire namespace, so the
+entry point is SESSION-FEEDBACK-RECORD.")
+  ((store :initarg :store :reader session-feedback-service-store)))
 
 (defun session-feedback-record (service request)
   "Record one session-level remark through SERVICE.
@@ -178,8 +191,7 @@ REQUEST is a plist holding the target `:SESSION-ID' plus the optional `:TEXT' an
 :SESSION-ID ID))' when no live session carries the id — and then nothing is
 recorded."
   (let* ((id (getf request :session-id))
-         (store (cordis:context-get (cordis:service-ctx service)
-                                    +sessions-service-name+))
+         (store (session-feedback-service-store service))
          (session (session-store-get store id)))
     (if (null session)
         (list :ok nil
@@ -189,19 +201,21 @@ recorded."
           (list :ok t :value (list :recorded t))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; The plugin
+;;; The command service
 ;;; ---------------------------------------------------------------------------
 
-(defun register-command-feedback (ctx)
+(defun register-command-feedback (ctx runtime)
   "Register the global `/feedback' command for every composed command adapter.
 
 CTX is the registering context, which decides the command's layer and owns the
-registration: disposing that fiber unregisters the command.  The definition takes
-input — a submission is a remark — and declares `recordInput' false, so the
-`command/run' lifecycle event omits its `args' and the remark reaches the log
-only through the authoritative `feedback/record' payload."
+registration: disposing that fiber unregisters the command.  RUNTIME is the
+command registry the definition registers into, injected by the service's
+constructor rather than resolved through CTX.  The definition takes input — a
+submission is a remark — and declares `recordInput' false, so the `command/run'
+lifecycle event omits its `args' and the remark reaches the log only through the
+authoritative `feedback/record' payload."
   (command-runtime-register
-   (cordis:context-get ctx +commands-service-name+)
+   runtime
    ctx
    (list "definitionId" (command-definition-id "@deepseek-ai/dsh-command-feedback")
          "name" "feedback"
@@ -210,17 +224,30 @@ only through the authoritative `feedback/record' payload."
          "recordInput" nil
          "handler" #'execute-feedback-command)))
 
-(cordis:defplugin-class command-feedback () ()
-  :inject +command-feedback-inject+)
+(define-service command-feedback-service
+    (:documentation
+     "The human-facing `/feedback' command as a native service.
 
-(defmethod cordis:activate ((plugin command-feedback) scope)
-  "Register the `/feedback' command and mount the `sessionFeedback' service.
+CONTEXT is the registration context, which decides the command's layer and owns
+the registration; RUNTIME is the command registry the definition registers into.
+The `sessionFeedback' Host Remote is the sibling SESSION-FEEDBACK-SERVICE the
+same row composes, exactly as the original plugin mounted it through
+`ctx.plugin(SessionFeedbackService)'.")
+  ((context :initarg :context :reader command-feedback-service-context)
+   (runtime :initarg :runtime :reader command-feedback-service-runtime)
+   (disposers :initform '() :accessor command-feedback-service-disposers)))
 
-The inject list makes activation conditional on the command registry.  The
-service is mounted as a sub-plugin, so disposing this fiber withdraws both the
-registration and the service together, exactly as the original's
-`ctx.plugin(SessionFeedbackService)' does."
-  (declare (ignore scope))
-  (let ((ctx (cordis:lifecycle-plugin-ctx plugin)))
-    (cordis:context-plugin ctx 'session-feedback-service)
-    (register-command-feedback ctx)))
+(defmethod activate ((service command-feedback-service))
+  "Register the `/feedback' command and keep the registration's disposer."
+  (setf (command-feedback-service-disposers service)
+        (list (register-command-feedback (command-feedback-service-context service)
+                                         (command-feedback-service-runtime service))))
+  service)
+
+(defmethod deactivate ((service command-feedback-service))
+  "Run every registration disposer in reverse and forget the stack."
+  (dolist (dispose (reverse (command-feedback-service-disposers service)))
+    (funcall dispose))
+  (setf (command-feedback-service-disposers service) '())
+  (values))
+

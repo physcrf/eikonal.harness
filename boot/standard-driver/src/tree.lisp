@@ -307,7 +307,12 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :command-runtime-service)
                 :provide (list (cons :command-runtime-service
                                      eikonal.harness.native.commands:+commands-service-name+))))
-     (row "command-feedback" "command-feedback")
+     (row "command-feedback" "native-context-plugin"
+          (list :services (vector :session-feedback-service :command-feedback-service)
+                :provide (list (cons :session-feedback-service
+                                     eikonal.harness.native.command-feedback:+session-feedback-service-name+)))
+          :inject (list eikonal.harness.native.commands:+commands-service-name+
+                        eikonal.harness.core.session:+sessions-service-name+))
      (row "goal" "goal-service")
      (row "goal-round-driver" "goal-round-driver")
      (row "token-meter" "token-meter-runtime")
@@ -484,6 +489,30 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.subagent-spawn-in-process:subagent-spawn-in-process-service (host config)
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.command-feedback:session-feedback-service (host config)
+  :store (eikonal.harness.native.compat:host-service
+          host eikonal.harness.core.session:+sessions-service-name+))
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.command-feedback:command-feedback-service (host config)
+  :context host
+  :runtime (eikonal.harness.native.compat:host-service
+            host eikonal.harness.native.commands:+commands-service-name+))
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-workflow:tool-workflow-service (host config)
+  :context host
+  :services (list
+             :tools (eikonal.harness.native.compat:host-service
+                     host eikonal.harness.core.tools:+tool-runtime-service-name+)
+             :prompts (eikonal.harness.native.compat:host-service
+                       host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
+             ;; The provided key is the WORKFLOW-ENGINE symbol, so it must be quoted.
+             :engine (eikonal.harness.native.compat:host-service
+                      host 'eikonal.harness.workflow.workflow:workflow-engine))
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
