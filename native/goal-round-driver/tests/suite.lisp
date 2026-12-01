@@ -112,7 +112,7 @@ and the driver's own fiber."
   (let* ((ctx (active-context))
          (driver (progn
                    (mount-agent-loop-test-dependencies ctx)
-                   (plug ctx 'goal-service)
+                   (eikonal.harness.test-support.goal-testkit:mount-native-goal ctx)
                    (mount-goal-round-driver ctx)))
          (loop-harness (mount-agent-loop-test-harness ctx))
          (adapter (make-instance 'scripted-adapter :script script))

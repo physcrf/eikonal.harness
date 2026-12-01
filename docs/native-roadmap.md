@@ -84,6 +84,10 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第七十一/七十二个行（2026-12-02）**：`goal` seam → 原生并**换行**（242 个用例；
+常量/拒绝条件共享，双向桥接）。`skill` seam → 原生并**换行**（155 个用例；记录结构/条件
+共享，双向 provider 桥接）。两者 legacy 都留作锚点。全量 **190/190 全绿**。
+
 **P3 第六十九/七十个行（2026-12-02）**：`llm` seam → 原生并**换行**（786 个用例；
 仓库最大的一次消费者 wave：224 个文件切 import + `llm-testkit`；legacy 留桥接锚点）。
 `session-persistence-jsonl` → 原生并**退役**（756 个用例；row 换适配器）。全量

@@ -38,6 +38,16 @@
       (cordis:fiber-await fiber))
     fiber))
 
+(defun mount-skill-registry (ctx &optional config)
+  "Mount the native skill registry over CTX, as the tree's row does.
+
+The registry's record vocabulary and provider protocol are shared with the legacy
+package, so the loader under test reads the same catalog a consumer resolves
+under +SKILLS-SERVICE-NAME+."
+  (values
+   (eikonal.harness.test-support.skill-testkit:mount-native-skill
+    ctx :configuration config)))
+
 (defun skill-services (ctx)
   "The service instances the native skill loader is constructed from.
 
@@ -82,7 +92,7 @@ tool itself, which the native mount constructs from all three services it names.
     (plug ctx 'agent-registry)
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'skill-registry)
+    (mount-skill-registry ctx)
     ;; Re-signal a refused configuration the way PLUG does for a failed plugin
     ;; load, so a bad deployment surfaces where the caller mounted it.
     (let ((fiber (mount-tool-skill ctx config)))

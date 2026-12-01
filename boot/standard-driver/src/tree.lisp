@@ -343,7 +343,10 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :working-directory-tool) :provide nil)
           :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
                         eikonal.harness.session.working-directory:+working-directory-service-name+))
-     (row "skill" "skill-registry")
+     (row "skill" "native-context-plugin"
+          (list :services (vector :skill-registry)
+                :provide (list (cons :skill-registry
+                                     eikonal.harness.native.skill:+skills-service-name+))))
      (row "commands" "native-context-plugin"
           (list :services (vector :command-runtime-service)
                 :provide (list (cons :command-runtime-service
@@ -354,7 +357,12 @@ and route the upstream bundle computes with an expression is read from it here."
                                      eikonal.harness.native.command-feedback:+session-feedback-service-name+)))
           :inject (list eikonal.harness.native.commands:+commands-service-name+
                         eikonal.harness.core.session:+sessions-service-name+))
-     (row "goal" "goal-service")
+     (row "goal" "native-context-plugin"
+          (list :services (vector :goal-service)
+                :provide (list (cons :goal-service
+                                     eikonal.harness.native.goal:+goal-service-name+)))
+          :inject (list eikonal.harness.core.agent:+agents-service-name+
+                        eikonal.harness.native.session-projection:+session-projections-service-name+))
      (row "goal-round-driver" "native-context-plugin"
         (list :services (vector :goal-round-driver-service) :provide nil)
         :inject (list eikonal.harness.core.agent:+agents-service-name+
@@ -548,6 +556,22 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.subagent-spawn-in-process:subagent-spawn-in-process-service (host config)
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.goal:goal-service (host config)
+  :context host
+  :agents (eikonal.harness.native.compat:host-service
+           host eikonal.harness.core.agent:+agents-service-name+)
+  :projections (eikonal.harness.native.compat:host-service
+                host eikonal.harness.native.session-projection:+session-projections-service-name+)
+  :on (eikonal.harness.native.compat:listener-capability host)
+  :emit (eikonal.harness.native.compat:emitter-capability host)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.skill:skill-registry (host config)
+  :context host
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service

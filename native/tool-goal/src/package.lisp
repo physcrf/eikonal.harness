@@ -50,7 +50,7 @@
                 #:+system-prompt-service-name+
                 #:system-prompt-get-section-order
                 #:system-prompt-section)
-  (:import-from #:eikonal.harness.goal.goal
+  (:import-from #:eikonal.harness.native.goal
                 #:+goal-service-name+
                 #:+max-safe-integer+
                 #:goal-service-block

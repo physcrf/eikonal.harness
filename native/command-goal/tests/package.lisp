@@ -49,7 +49,7 @@
                 #:agent-session
                 #:agent-followup
                 #:agent-registry-register)
-  (:import-from #:eikonal.harness.goal.goal
+  (:import-from #:eikonal.harness.native.goal
                 #:+goal-service-name+
                 #:goal-service
                 #:goal-service-get

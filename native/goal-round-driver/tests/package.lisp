@@ -75,7 +75,7 @@
                 #:agent-loop-service
                 #:agent-loop-create
                 #:inbox-claim)
-  (:import-from #:eikonal.harness.goal.goal
+  (:import-from #:eikonal.harness.native.goal
                 #:+goal-service-name+
                 #:goal-service
                 #:goal-service-get

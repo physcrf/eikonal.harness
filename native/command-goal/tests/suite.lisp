@@ -132,7 +132,7 @@ publication; a detached session would reach neither."
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (eikonal.harness.test-support.commands-testkit:mount-native-commands ctx)
     (plug ctx 'agent-registry)
-    (plug ctx 'goal-service)
+    (eikonal.harness.test-support.goal-testkit:mount-native-goal ctx)
     (let* ((fiber (mount-command-goal ctx))
            (session (session-store-create (store-of ctx) ctx (mint "command-goal")))
            (agent (make-instance 'stub-agent

@@ -31,6 +31,8 @@ stops."
                ;; the host face's systems
                "eikonal.harness.llm.llm"
                "eikonal.harness.native.llm"
+               "eikonal.harness.native.skill"
+               "eikonal.harness.native.goal"
                "eikonal.harness.native.session-persistence-jsonl"
                "eikonal.harness.native.llm-retry"
                "eikonal.harness.llm.deepseek-llm-api-extensions"

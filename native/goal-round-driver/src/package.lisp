@@ -42,7 +42,7 @@
                 #:session-store-flush
                 #:turn-end-event-reason
                 #:event-message)
-  (:import-from #:eikonal.harness.goal.goal
+  (:import-from #:eikonal.harness.native.goal
                 #:+goal-service-name+
                 #:goal-service-block
                 #:goal-service-disarm

@@ -112,7 +112,7 @@
 (test never-adopts-activation-from-an-already-live-driver
   (let* ((ctx (active-context)))
     (mount-agent-loop-test-dependencies ctx)
-    (plug ctx 'goal-service)
+    (eikonal.harness.test-support.goal-testkit:mount-native-goal ctx)
     (let* ((loop-harness (mount-agent-loop-test-harness ctx))
            (adapter (make-instance 'scripted-adapter
                                    :script (list (text-response "after resume"))))

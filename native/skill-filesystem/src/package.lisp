@@ -19,7 +19,7 @@
 
 (defpackage #:eikonal.harness.native.skill-filesystem
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.skill.skill
+  (:import-from #:eikonal.harness.native.skill
                 #:+skills-service-name+
                 #:+bundled-skill-rank+
                 #:skill-provider

@@ -46,7 +46,7 @@
 
 (defun loaded-definition (ctx name agent)
   "NAME's loaded definition as AGENT's lookup resolves it, or NIL."
-  (eikonal.harness.skill.skill:skill-registry-get (skills-of ctx) name
+  (eikonal.harness.native.skill:skill-registry-get (skills-of ctx) name
                                       (list :scope agent :signal (make-abort-signal))))
 
 ;;; ---------------------------------------------------------------------------
@@ -59,7 +59,7 @@
     (plug ctx 'agent-registry)
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'skill-registry)
+    (mount-skill-registry ctx)
     (let ((fiber (mount-tool-skill ctx)))
       (is (not (null (tool-runtime-get (registry-of ctx) +tool-name+))))
       ;; The service's fiber owns the registration, so disposing it runs the
@@ -124,7 +124,7 @@
          (agent (test-agent "layered"))
          (preset (create-scope ctx (list :preset "tool-skill"))))
     (global-provider ctx (vector (memory-skill "global-skill" "Global")))
-    (eikonal.harness.skill.skill:skill-registry-register-provider
+    (eikonal.harness.native.skill:skill-registry-register-provider
      (skills-of ctx) (scope-ctx preset)
      (lambda (control)
        (declare (ignore control))

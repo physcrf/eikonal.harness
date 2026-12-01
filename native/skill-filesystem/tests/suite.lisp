@@ -128,6 +128,16 @@ a multi-line format string."
       (fiber-await fiber))
     fiber))
 
+(defun mount-skill-registry (ctx &optional config)
+  "Mount the native skill registry over CTX, as the tree's row does.
+
+The record vocabulary and the provider protocol are shared with the legacy
+package, so this fixture and the provider under test meet the same native
+registry a consumer resolves under +SKILLS-SERVICE-NAME+."
+  (values
+   (eikonal.harness.test-support.skill-testkit:mount-native-skill
+    ctx :configuration config)))
+
 (defun skills-of (ctx)
   "The skill registry CTX provides, read by the name a consumer would use."
   (context-get ctx +skills-service-name+))
@@ -195,7 +205,7 @@ here, as PLUG does for a failed plugin load."
 CONFIG's members take precedence over the two home roots this fixture states, so
 a case can override either."
   (let ((ctx (make-context)))
-    (plug ctx 'skill-registry)
+    (mount-skill-registry ctx)
     (mount-skill-filesystem
      ctx
      (append config

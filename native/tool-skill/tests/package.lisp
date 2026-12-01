@@ -54,7 +54,7 @@
                 #:message-source-kind)
   (:import-from #:eikonal.harness.core.system-prompt
                 #:system-prompt)
-  (:import-from #:eikonal.harness.skill.skill
+  (:import-from #:eikonal.harness.native.skill
                 #:+skills-service-name+
                 #:skill-registry
                 #:make-skill-candidate

@@ -25,7 +25,7 @@
 
 (defun make-skill-summary-for (name description)
   "One winning summary built the way the catalog reads it."
-  (eikonal.harness.skill.skill:make-skill-summary
+  (eikonal.harness.native.skill:make-skill-summary
    :name name
    :description description
    :invocation (make-skill-invocation-policy)

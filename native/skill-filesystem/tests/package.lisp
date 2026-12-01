@@ -4,7 +4,7 @@
 ;;;; frontmatter reader, and the condition family are resolved by the names a
 ;;;; consumer would read.
 ;;;;
-;;;; EIKONAL.HARNESS.SKILL.SKILL is imported from rather than used: the cases mount the real
+;;;; EIKONAL.HARNESS.NATIVE.SKILL is imported from rather than used: the cases mount the real
 ;;;; registry, read its snapshots, and register runtime skills, and USE would
 ;;;; adopt the whole registry vocabulary into this namespace.  EIKONAL.HARNESS.FS.FS is
 ;;;; imported from for the same reason — the fixture subclasses the abstract
@@ -14,7 +14,7 @@
 
 (defpackage #:eikonal.harness.native.skill-filesystem/tests
   (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.skill-filesystem)
-  (:import-from #:eikonal.harness.skill.skill
+  (:import-from #:eikonal.harness.native.skill
                 #:+skills-service-name+
                 #:skill-registry
                 #:skill-registry-list

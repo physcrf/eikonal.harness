@@ -17,7 +17,7 @@
                 #:+commands-service-name+
                 #:command-definition-id
                 #:command-runtime-register)
-  (:import-from #:eikonal.harness.goal.goal
+  (:import-from #:eikonal.harness.native.goal
                 #:+goal-service-name+
                 #:goal-service-clear
                 #:goal-service-create

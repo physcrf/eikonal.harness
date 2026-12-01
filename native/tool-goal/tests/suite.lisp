@@ -224,7 +224,7 @@ default is materialized by the plugin."
     (mount-native-executor ctx)
     (session-projection-registry-register (registry-of ctx) ctx
                                           +turn-boundary-projection-definition+)
-    (plug ctx 'goal-service)
+    (eikonal.harness.test-support.goal-testkit:mount-native-goal ctx)
     (let* ((fiber (mount-tool-goal ctx config))
            (root (spawn-stub ctx (mint "goal-tool-root")
                              (session-store-create (store-of ctx) ctx
@@ -240,7 +240,7 @@ default is materialized by the plugin."
     (plug ctx 'agent-registry)
     (plug ctx 'tool-runtime)
     (mount-native-executor ctx)
-    (plug ctx 'goal-service)
+    (eikonal.harness.test-support.goal-testkit:mount-native-goal ctx)
     ctx))
 
 ;;; ---------------------------------------------------------------------------

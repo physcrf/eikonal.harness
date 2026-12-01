@@ -198,6 +198,8 @@
 > （退役，无行）。全量 187/187 绿。
 > 第六十九/七十个行：`llm` seam（786，换行 + 224 文件 wave）与 `session-persistence-jsonl`
 > （756，退役）。全量 188/188 绿。
+> 第七十一/七十二个行：`goal` seam（242，换行）与 `skill` seam（155，换行），legacy
+> 留桥接锚点。全量 190/190 绿。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。
