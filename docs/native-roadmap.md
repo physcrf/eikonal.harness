@@ -78,6 +78,10 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 与移植版 `read` 的差异（无行窗口、无流式阈值、无图片、不发 `fs/observed`）写在
 `native/tool-fs/src/index.lisp` 头部，工具名用 `fs_read`，避免被误认为已对齐。
 
+P3 的前置也开了一个口子：`native.compat` 现在支持**托管实例化**
+（`define-hosted-service`），真实的 `todo-tool` 可以由现有树按类名挂载、
+在周围 registry 里注册工具并执行、dispose 时撤销（compat 20 checks）。
+
 `native.wire` 也已落地：四个出口第一次成为具名对象（名称、encoder、可选
 decoder、文档），注册表拒绝重名、替换必须显式；`:event` 与 `:tool-result` 两个
 exit 用现有 codec 注册后，**逐字节重放 `fixtures/wire/` 的冻结样本**（17 checks）。

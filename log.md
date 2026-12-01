@@ -70,6 +70,9 @@
 > P2 第二条纵切 `eikonal.harness.native.tool-fs` 落地：真实 `file-system` 注入原生
 > 工具，`fs_read` 的读取/`FS_NOT_FOUND`/`FS_TOO_LARGE` 全走 registry 的 outcome
 > 投影，9 checks；差异（无窗口/流式/图片/observation emit）写在源码头。
+> P3 前置：`native.compat` 增加托管实例化（`define-hosted-service`），真实
+> `todo-tool` 可由现有树按类名挂载、注册工具、执行、dispose 撤销（compat 20 checks）；
+> 规则须从 `(cordis:context-root host)` 读兄弟服务，已写进迁移手册。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

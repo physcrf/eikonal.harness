@@ -116,5 +116,58 @@ of the continuation: the listener vetoes an unobserved write."
     (context-stop context)
     (is (null (cordis-context-service-context service)))))
 
+;;; ---------------------------------------------------------------------------
+;;; Direction A with a real native service: the hosted instantiation rule
+;;; ---------------------------------------------------------------------------
+
+(define-hosted-service eikonal.harness.native.tool-todo:todo-tool (host)
+  :registry (cordis:context-get (cordis:context-root host)
+                                 eikonal.harness.core.tools:+tool-runtime-service-name+)
+  :context host
+  :configuration (eikonal.harness.native.tool-todo:make-todo-config '(:max-items 5))
+  :recorder (lambda (exec todos)
+              (declare (ignore exec))
+              todos))
+
+(test a-hosted-native-service-is-constructed-against-the-surrounding-tree
+  "The adapter cannot know how a service wants its dependencies wired, so the
+service states the rule; mounting the class then behaves like mounting an
+instance, and the tool it registers is live in the surrounding registry."
+  (let ((ctx (cordis:make-context)))
+    (cordis:context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
+    (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime '())
+    (let* ((fiber (cordis:context-plugin ctx 'native-context-plugin
+                                         (list :services
+                                               (list 'eikonal.harness.native.tool-todo:todo-tool))))
+           (service (cordis:context-get ctx :todo-tool))
+           (registry (cordis:context-get
+                      ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
+      (is (typep service 'eikonal.harness.native.tool-todo:todo-tool))
+      (is (service-active-p service))
+      (is (member "todo_write"
+                  (loop for schema across
+                        (eikonal.harness.core.tools:tool-runtime-schemas registry)
+                        collect (getf schema :name))
+                  :test #'equal))
+      (let* ((result (eikonal.harness.core.tools:tool-runtime-execute
+                      registry
+                      (list :call-id "c1"
+                            :name eikonal.harness.native.tool-todo:+todo-write-tool-name+
+                            :arguments (list "todos"
+                                             (vector (list "content" "ship"
+                                                           "status" "pending")))
+                            :signal (make-abort-signal))
+                      :result-form :plist)))
+        (is (not (getf result :is-error)))
+        (is (= 1 (length (eikonal.harness.native.tool-todo:todo-tool-todos service)))))
+      (cordis:fiber-dispose fiber)
+      (is (not (service-active-p service))))))
+
+(test an-entry-without-a-rule-is-refused-with-the-class-named
+  (let ((ctx (cordis:make-context)))
+    (let ((fiber (cordis:context-plugin ctx 'native-context-plugin
+                                        (list :services (list 'unregistered-service)))))
+      (signals error (cordis:fiber-await fiber)))))
+
 (eikonal.harness.util.test-support:define-test-runner
     run-tests compat-suite "Native/cordis bridge")

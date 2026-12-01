@@ -6,6 +6,8 @@
    ;; native services inside a cordis tree
    #:native-context-plugin
    #:native-context-plugin-native
+   #:instantiate-hosted-service
+   #:define-hosted-service
    ;; cordis plugins inside a native tree
    #:cordis-context-service
    #:make-cordis-context-service

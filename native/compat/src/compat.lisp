@@ -29,6 +29,36 @@
 ;;; Native services inside a cordis tree
 ;;; ---------------------------------------------------------------------------
 
+(defgeneric instantiate-hosted-service (class host)
+  (:documentation
+   "Construct the native service CLASS against HOST, a cordis context.
+
+The adapter cannot know how a service wants its dependencies wired, so a service
+that needs host services states the rule once, next to the composition that mounts
+it.  HOST is the context the adapter is activating in, which is what makes
+`context-get' answer the services the row ordered before this one.")
+  (:method ((class symbol) host)
+    (declare (ignore host))
+    (error "no hosted instantiation rule for native service ~s" class)))
+
+(defmacro define-hosted-service (class (host) &body initargs)
+  "State how CLASS is constructed against HOST.
+
+    (define-hosted-service todo-tool (host)
+      :registry (cordis:context-get host +tool-runtime-service-name+)
+      :context host
+      :configuration (make-todo-config '(:max-items 50)))
+
+The adapter activates in the plugin's own child context, where sibling services
+are not readable, so a rule reads them from `(cordis:context-root host)'.  That is
+the one rule a composition author has to know.
+
+The macro lives beside INSTANTIATE-HOSTED-SERVICE because a rule that does not
+match the service's constructor is a load-time error, not a runtime surprise."
+  `(defmethod instantiate-hosted-service ((class (eql ',class)) ,host)
+     (declare (ignore class))
+     (make-instance ',class ,@initargs)))
+
 (cordis:defplugin-class native-context-plugin ()
   ((native :initform nil :accessor native-context-plugin-native))
   :inject nil)
@@ -36,17 +66,24 @@
 (defmethod cordis:activate ((plugin native-context-plugin) scope)
   "Mount the configured native services as cordis services.
 
-The plugin's config is a plist `(:services (list of instances))'.  Activation
-builds and starts a native service context in dependency order and provides each
-service under its name, so `context-get' in the surrounding tree answers the same
-object the native side holds."
+The plugin's config is a plist `(:services (list))'.  Each entry is a native
+service instance, or a class name to construct through
+INSTANTIATE-HOSTED-SERVICE against the surrounding context.  Activation builds and
+starts a native service context in dependency order and provides each service
+under its name, so `context-get' in the surrounding tree answers the same object
+the native side holds."
   (declare (ignore scope))
   (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
          (config (cordis:lifecycle-plugin-config plugin))
          (services (getf config :services)))
     (unless (and (listp services) services)
       (error "native-context-plugin needs a non-empty :services list"))
-    (let ((native (make-service-context :services services)))
+    (let ((native (make-service-context
+                   :services (mapcar (lambda (entry)
+                                       (if (service-p entry)
+                                           entry
+                                           (instantiate-hosted-service entry ctx)))
+                                     services))))
       (setf (native-context-plugin-native plugin) native)
       (context-start native)
       (dolist (name (context-service-names native))
