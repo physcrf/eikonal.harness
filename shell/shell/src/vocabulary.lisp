@@ -199,9 +199,7 @@
   :test #'equalp
   :documentation "Every lifecycle state a background process passes through.
 
-A parameter rather than a constant because SBCL compares a constant's new value
-with the old one by EQL when it reloads a fasl, and a list built by the reader is a
-fresh cons each time.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defun shell-process-status-p (status)
   "Whether STATUS is one of +SHELL-PROCESS-STATUSES+."

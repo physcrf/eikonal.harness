@@ -17,15 +17,17 @@
 
 (in-package #:eikonal.harness.ssh.ssh-helper-runtime)
 
-(defparameter +ptc-entry-variable+ "DSH_PTC_RUNTIME_NODE"
-  "Set to `1' to dispatch the PTC runtime's process entry.")
+(alexandria:define-constant +ptc-entry-variable+ "DSH_PTC_RUNTIME_NODE"
+  :test #'equalp
+  :documentation "Set to `1' to dispatch the PTC runtime's process entry.")
 
-(defparameter +runner-entry-variable+ "DSH_SUBPROCESS_RUNNER"
-  "Set to a runner name to dispatch the subprocess runner.")
+(alexandria:define-constant +runner-entry-variable+ "DSH_SUBPROCESS_RUNNER"
+  :test #'equalp
+  :documentation "Set to a runner name to dispatch the subprocess runner.")
 
-(defparameter +helper-not-packaged-message+
-  "SSH helper runtime must run from its packaged executable"
-  "The refusal an unpackaged bootstrap answers.")
+(alexandria:define-constant +helper-not-packaged-message+ "SSH helper runtime must run from its packaged executable"
+  :test #'equalp
+  :documentation "The refusal an unpackaged bootstrap answers.")
 
 (defun %env (environment name)
   (let ((entry (assoc name environment :test #'equal)))

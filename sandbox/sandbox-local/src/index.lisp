@@ -55,9 +55,9 @@
 ;;; Shared spellings
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +whitespace+
-  '(#\Space #\Tab #\Newline #\Return #\Page)
-  "The characters STRING-TRIM strips where the original calls `trim()'.
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
+  :test #'equalp
+  :documentation "The characters STRING-TRIM strips where the original calls `trim()'.
 
 JavaScript trims a wider class, including `\\v', `\\f', and Unicode spaces.  A
 signature made only of those characters is blank under this set only when it is
@@ -68,9 +68,9 @@ records the same reading.")
 ;;; The runner vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +platform-chains+
-  '((:linux :bwrap))
-  "The runner chain per platform, in preference order.
+(alexandria:define-constant +platform-chains+ '((:linux :bwrap))
+  :test #'equalp
+  :documentation "The runner chain per platform, in preference order.
 
 Upstream maps linux to `bwrap' then `landlock', darwin to `seatbelt', and win32 to
 `windows-acl'; only the Linux rung is ported (see the file header), so only it is
@@ -84,9 +84,9 @@ header for the same reading of the mode union).  The chain's runners are the key
 of +STATIC-ENFORCEMENT+, +DENIAL-SIGNATURES+, and +RUNNER-FAILURE-RULES+, and
 %PROBE-RUNNER / %RUNNER-ARGV dispatch on them.")
 
-(defparameter +static-enforcement+
-  '((:bwrap . :full))
-  "The enforcement table upstream consults for a candidate selected WITHOUT a probe.
+(alexandria:define-constant +static-enforcement+ '((:bwrap . :full))
+  :test #'equalp
+  :documentation "The enforcement table upstream consults for a candidate selected WITHOUT a probe.
 
 bubblewrap governs every promised file effect by construction — the whole host is
 read-only and a mode's writes are exactly the mounts it adds — so the claim is a
@@ -96,26 +96,27 @@ SOLE CANDIDATE (see the file header), so the run-time claim comes from
 The table is kept for the vocabulary's totality — every chained runner must appear
 here, which the suite asserts — rather than read on the wrap path.")
 
-(defparameter +denial-signatures+
-  '((:bwrap . #("read-only file system"))
+(alexandria:define-constant +denial-signatures+ '((:bwrap . #("read-only file system"))
     (:runner-command . #("read-only file system" "permission denied")))
-  "The denial dialect each runner's kernel speaks.
+  :test #'equalp
+  :documentation "The denial dialect each runner's kernel speaks.
 
 The case-insensitive stderr substrings a file effect denied by this backend
 produces: EROFS text under bubblewrap's read-only binds, and both that and EACCES
 for a custom runner, whose own kernel is unknown to this provider.")
 
-(defparameter +runner-failure-rules+
-  '((:bwrap . #((:fatal-signatures #("bwrap: ")))))
-  "Runner-owned fatal diagnostics, per rung.
+(alexandria:define-constant +runner-failure-rules+ '((:bwrap . #((:fatal-signatures #("bwrap: ")))))
+  :test #'equalp
+  :documentation "Runner-owned fatal diagnostics, per rung.
 
 Bubblewrap's current fatal paths exit 1, but its public contract does not reserve
 that status, so the rule is signature-only.  A custom runner's rule is built from
 its configured signatures instead, which is why `:runner-command' has no entry
 here.")
 
-(defparameter +default-probe-timeout-ms+ 5000
-  "The default bound on each functional probe, matching upstream's 5s.")
+(alexandria:define-constant +default-probe-timeout-ms+ 5000
+  :test #'equalp
+  :documentation "The default bound on each functional probe, matching upstream's 5s.")
 
 (defun platform ()
   "This host's platform keyword, the counterpart of Node's `process.platform'.

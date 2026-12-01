@@ -167,7 +167,7 @@ the write."
                            (setf relayed t)
                            (credential-set provider (credential-ref "DSH_INNER") "relayed"))))
     ;; A regression fails in a second rather than waiting out the production bound.
-    (let ((eikonal.harness.credentials.credentials-local::+document-lock-wait-seconds+ 1))
+    (let ((eikonal.harness.credentials.credentials-local::*document-lock-wait-seconds* 1))
       (credential-set provider (credential-ref "DSH_OUTER") "outer"))
     (is (eq t relayed))
     (is (same (list :value "outer" :source "file")

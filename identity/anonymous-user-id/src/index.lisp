@@ -49,8 +49,9 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +anonymous-user-id-file-name+ ".anonymous-user-id"
-  "File inside the harness home storing the id: a bare UUID line, no wrapper.
+(alexandria:define-constant +anonymous-user-id-file-name+ ".anonymous-user-id"
+  :test #'equalp
+  :documentation "File inside the harness home storing the id: a bare UUID line, no wrapper.
 
 A DEFPARAMETER rather than a DEFCONSTANT because the value is a string, and SBCL
 compares a redefined constant by EQL while two equal strings never are.")

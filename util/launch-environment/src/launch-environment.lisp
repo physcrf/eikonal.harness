@@ -23,8 +23,9 @@
 ;;; Layers
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +source-order+ '(:process :project-env :user-env)
-  "Which layer supplied a value, most trusted first.
+(alexandria:define-constant +source-order+ '(:process :project-env :user-env)
+  :test #'equalp
+  :documentation "Which layer supplied a value, most trusted first.
 
 The environment this process inherited outranks the invoking directory's `.env`,
 which outranks the harness home's `.env`.")
@@ -119,8 +120,9 @@ when no reachable layer supplies NAME."
 ;;; The launcher's snapshot
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +dsh-launch-environment-key+ 'launch-environment
-  "Context name the launcher fills with this run's snapshot.
+(alexandria:define-constant +dsh-launch-environment-key+ 'launch-environment
+  :test #'equalp
+  :documentation "Context name the launcher fills with this run's snapshot.
 
 A symbol rather than the original's string, because this port's context store
 is keyed by identity: a string key would only be found by the same string

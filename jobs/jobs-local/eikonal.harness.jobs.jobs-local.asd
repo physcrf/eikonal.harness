@@ -14,7 +14,7 @@ supplies the owner-relative layer store, `eikonal.harness.core.agent' the live o
 belongs to, and `eikonal.harness.util.timeout' the bounded wait and its cancellation."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.settings.config"
                "cosmokit"

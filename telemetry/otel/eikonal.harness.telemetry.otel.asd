@@ -9,7 +9,7 @@ Not ported: the OTel SDK integration, the batch processors, and the HTTP exporte
 Components load in the order PACKAGE, TRANSPORT, EVENTS."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop")
+  :depends-on ("alexandria" "uiop")
   :serial t
   :components ((:module "src"
                 :serial t

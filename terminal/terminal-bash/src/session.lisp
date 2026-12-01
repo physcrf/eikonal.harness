@@ -58,8 +58,9 @@
 (defparameter +reader-chunk-bytes+ (* 64 1024)
   "The largest read the session's reader thread makes from the terminal at once.")
 
-(defparameter +reader-poll-seconds+ 0.01
-  "How long the reader sleeps when the terminal's descriptor has nothing ready.")
+(alexandria:define-constant +reader-poll-seconds+ 0.01
+  :test #'equalp
+  :documentation "How long the reader sleeps when the terminal's descriptor has nothing ready.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The incremental UTF-8 decoder

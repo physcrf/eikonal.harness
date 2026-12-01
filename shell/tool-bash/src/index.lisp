@@ -71,8 +71,7 @@
   :test #'equalp
   :documentation "The model-facing tool name.
 
-A parameter rather than a constant because SBCL compares a constant's new value
-with the old one by EQL when it reloads a fasl, and two equal strings are never EQL.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (alexandria:define-constant +tool-section-name+ "tool:bash"
   :test #'equalp

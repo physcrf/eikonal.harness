@@ -74,23 +74,23 @@ Upstream spells it `planMode'; a context resolves a service by whatever key it w
 provided under, and EQUAL keeps a symbol and a string apart, so the name is one
 exported symbol every consumer imports rather than one string each spells.")
 
-(defparameter +exit-plan-mode-name+ "exit_plan_mode"
-  "The model-facing exit tool's name.  It stays registered while plan mode is
+(alexandria:define-constant +exit-plan-mode-name+ "exit_plan_mode"
+  :test #'equalp
+  :documentation "The model-facing exit tool's name.  It stays registered while plan mode is
 inactive so the request tool catalog is stable across transitions.
 
-A parameter rather than a constant: SBCL compares a constant's new value with the
-old one by EQL when it reloads a fasl, and two strings built from the same text are
-never EQL, so a string constant cannot be reloaded.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
-(defparameter +plan-policy-section-name+ "plan:policy"
-  "The prompt section the deployment's plan guidance renders into.
+(alexandria:define-constant +plan-policy-section-name+ "plan:policy"
+  :test #'equalp
+  :documentation "The prompt section the deployment's plan guidance renders into.
 
 A string, because it is the name a model-facing prompt shows and the name a
 composition would shadow.")
 
-(defparameter +whitespace+
-  '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
-  "The characters `String.prototype.trim' strips on the ASCII side.
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
+  :test #'equalp
+  :documentation "The characters `String.prototype.trim' strips on the ASCII side.
 
 The Unicode spaces it also strips never appear in a plan or a mode argument, and a
 char bag is what STRING-TRIM takes.")
@@ -529,9 +529,9 @@ cleared; the logged state already matches), or `:NOOP' (already in that state)."
                "planning — their feedback comes back in the tool result; revise and present again.")
   "The exit tool's model-facing description, verbatim.")
 
-(defparameter +exit-plan-mode-approval-text+
-  "Plan approved — plan mode exited; carry out the plan starting with your next step."
-  "The one text block an approved plan renders.")
+(alexandria:define-constant +exit-plan-mode-approval-text+ "Plan approved — plan mode exited; carry out the plan starting with your next step."
+  :test #'equalp
+  :documentation "The one text block an approved plan renders.")
 
 (defparameter +exit-plan-mode-output-schema+
   (list "type" "object" "additionalProperties" nil

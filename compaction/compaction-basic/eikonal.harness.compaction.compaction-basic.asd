@@ -29,7 +29,7 @@ package's own name, which this system depends on so that the symbol and the
 being a diagnostics service this checkout lacks."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
                "eikonal.harness.llm.llm"

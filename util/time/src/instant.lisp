@@ -41,13 +41,16 @@
 ;;; Epochs and calendar arithmetic
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +min-four-digit-year-ms+ -62135596800000
-  "`0001-01-01T00:00:00.000Z' in epoch milliseconds.")
+(alexandria:define-constant +min-four-digit-year-ms+ -62135596800000
+  :test #'equalp
+  :documentation "`0001-01-01T00:00:00.000Z' in epoch milliseconds.")
 
-(defparameter +max-four-digit-year-ms+ 253402300799999
-  "`9999-12-31T23:59:59.999Z' in epoch milliseconds.")
+(alexandria:define-constant +max-four-digit-year-ms+ 253402300799999
+  :test #'equalp
+  :documentation "`9999-12-31T23:59:59.999Z' in epoch milliseconds.")
 
-(defparameter +ms-per-day+ 86400000)
+(alexandria:define-constant +ms-per-day+ 86400000
+  :test #'equalp)
 
 (defun %days-from-civil (year month day)
   "Days between 1970-01-01 and YEAR-MONTH-DAY in the proleptic Gregorian calendar.

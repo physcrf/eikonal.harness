@@ -20,17 +20,21 @@
 
 (in-package #:eikonal.harness.preset.agent-preset-registry)
 
-(defparameter +agent-preset-selected-event+ :agent-preset/selected
-  "The durable event a committed selection appends; log-only and replayable.")
+(alexandria:define-constant +agent-preset-selected-event+ :agent-preset/selected
+  :test #'equalp
+  :documentation "The durable event a committed selection appends; log-only and replayable.")
 
-(defparameter +agent-preset-not-found-code+ "agent-preset/not-found"
-  "Remote error detail code: no declaration supplies the requested identity.")
+(alexandria:define-constant +agent-preset-not-found-code+ "agent-preset/not-found"
+  :test #'equalp
+  :documentation "Remote error detail code: no declaration supplies the requested identity.")
 
-(defparameter +agent-preset-invalid-code+ "agent-preset/invalid"
-  "Remote error detail code: the id is unusable, taken, or cannot be installed.")
+(alexandria:define-constant +agent-preset-invalid-code+ "agent-preset/invalid"
+  :test #'equalp
+  :documentation "Remote error detail code: the id is unusable, taken, or cannot be installed.")
 
-(defparameter +agent-preset-locked-code+ "agent-preset/locked"
-  "Remote error detail code: the conversation started, so its composition is fixed.")
+(alexandria:define-constant +agent-preset-locked-code+ "agent-preset/locked"
+  :test #'equalp
+  :documentation "Remote error detail code: the conversation started, so its composition is fixed.")
 
 (defun %agent-preset-id (value)
   "VALUE admitted as a preset identity: one nonempty string."

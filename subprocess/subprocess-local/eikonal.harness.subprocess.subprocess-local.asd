@@ -27,7 +27,7 @@ group and activity facts the runner family would otherwise supply, and manages
 the shell's own session as its termination range."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "eikonal.harness.subprocess.subprocess" "eikonal.harness.util.timeout" "eikonal.harness.util.crypto"
+  :depends-on ("alexandria" "cordis" "eikonal.harness.subprocess.subprocess" "eikonal.harness.util.timeout" "eikonal.harness.util.crypto"
                "eikonal.harness.util.threads")
   :serial t
   :components ((:module "src"

@@ -62,18 +62,19 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +tool-present-name+ "tool-present"
-  "The plugin's registered name, as the original's `name' export spells it.
+(alexandria:define-constant +tool-present-name+ "tool-present"
+  :test #'equalp
+  :documentation "The plugin's registered name, as the original's `name' export spells it.
 
-A parameter rather than a constant: SBCL compares a string constant's new value
-with the old one by EQL when it reloads a fasl, and two strings built from the
-same text are never EQL, so a string constant cannot be reloaded.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
-(defparameter +present-tool-name+ "present"
-  "The model-facing tool this plugin registers.")
+(alexandria:define-constant +present-tool-name+ "present"
+  :test #'equalp
+  :documentation "The model-facing tool this plugin registers.")
 
-(defparameter +default-max-files+ 8
-  "Default cap on the files one `present' call may declare.")
+(alexandria:define-constant +default-max-files+ 8
+  :test #'equalp
+  :documentation "Default cap on the files one `present' call may declare.")
 
 (defparameter +tool-present-inject+
   (list +tool-runtime-service-name+
@@ -92,17 +93,17 @@ The filesystem seam's name is a string because EIKONAL.HARNESS.FS.FS registers i
                "The user opens the current source files; their contents are not copied or preserved.")
   "The `present' description, verbatim from the original.")
 
-(defparameter +path-parameter-description+
-  "Path of an existing regular file. Relative paths use the Session working directory."
-  "The `path' parameter's model-facing text, verbatim.")
+(alexandria:define-constant +path-parameter-description+ "Path of an existing regular file. Relative paths use the Session working directory."
+  :test #'equalp
+  :documentation "The `path' parameter's model-facing text, verbatim.")
 
-(defparameter +description-parameter-description+
-  "Brief description for the user."
-  "The `description' parameter's model-facing text, verbatim.")
+(alexandria:define-constant +description-parameter-description+ "Brief description for the user."
+  :test #'equalp
+  :documentation "The `description' parameter's model-facing text, verbatim.")
 
-(defparameter +whitespace+
-  '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
-  "The characters `String.prototype.trim' strips on the ASCII side.")
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
+  :test #'equalp
+  :documentation "The characters `String.prototype.trim' strips on the ASCII side.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration

@@ -11,7 +11,7 @@ Cordis bridge.
 Components load in the order PACKAGE, TOOLS, CONTENT, CONNECTION, CONFIG, PROTOCOL, TOOL-CALL."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop" "cl-ppcre" "eikonal.harness.util.crypto" "eikonal.harness.util.json")
+  :depends-on ("alexandria" "uiop" "cl-ppcre" "eikonal.harness.util.crypto" "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"
                 :serial t

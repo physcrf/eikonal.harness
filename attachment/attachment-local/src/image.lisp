@@ -32,8 +32,9 @@
 ;;; The vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +image-media-types+ '("image/png" "image/jpeg" "image/webp" "image/gif")
-  "The four media types this backend admits, as the deployment default.
+(alexandria:define-constant +image-media-types+ '("image/png" "image/jpeg" "image/webp" "image/gif")
+  :test #'equalp
+  :documentation "The four media types this backend admits, as the deployment default.
 
 A list rather than a vector because the service freezes the accepted set as a
 vector in the limits it publishes; a caller that wants the shape a JSON array is
@@ -136,8 +137,9 @@ guess, which is what the read path needs to refuse a mismatched object."
              always (= (aref data (+ start index))
                        (char-code (char text index))))))
 
-(defparameter +png-metadata-chunks+ '("tEXt" "iTXt" "zTXt" "eXIf" "iCCP" "gAMA")
-  "PNG chunks that make a source carry metadata, so it cannot pass through.")
+(alexandria:define-constant +png-metadata-chunks+ '("tEXt" "iTXt" "zTXt" "eXIf" "iCCP" "gAMA")
+  :test #'equalp
+  :documentation "PNG chunks that make a source carry metadata, so it cannot pass through.")
 
 (defun %png-facts (data)
   "PNG facts from DATA's signature and chunks, or NIL when DATA is not PNG."

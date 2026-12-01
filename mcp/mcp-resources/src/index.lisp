@@ -66,12 +66,11 @@ than the original's `mcpResources' string: a context resolves a service by
 whatever key it was provided under, and EQUAL keeps a symbol and a string apart,
 so the name is one exported symbol every consumer imports.")
 
-(defparameter +mcp-resource-servers-section+ "mcp-resource-servers"
-  "The prompt section this service contributes, named as the original spells it.
+(alexandria:define-constant +mcp-resource-servers-section+ "mcp-resource-servers"
+  :test #'equalp
+  :documentation "The prompt section this service contributes, named as the original spells it.
 
-A parameter rather than a constant: SBCL compares a string constant's new value
-with the old one by EQL when it reloads a fasl, and two strings built from the
-same text are never EQL, so a string constant cannot be reloaded.  A string
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.  A string
 rather than a symbol because it is a prompt section's own key, compared with
 EQUAL against whatever a later registration spells.")
 

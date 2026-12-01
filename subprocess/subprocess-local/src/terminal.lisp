@@ -117,23 +117,27 @@ which a terminal this port allocates has none of; they stay zero."
 ;;; Constants
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +setsid-program+ "setsid"
-  "The program that gives the shell its own session and controlling terminal.")
+(alexandria:define-constant +setsid-program+ "setsid"
+  :test #'equalp
+  :documentation "The program that gives the shell its own session and controlling terminal.")
 (defparameter +terminal-chunk-bytes+ (* 64 1024)
   "The largest read the terminal's reader thread makes at a time.")
 
-(defparameter +terminal-shell-poll-seconds+ 0.01
-  "How long the shell-pid scan sleeps between attempts.")
+(alexandria:define-constant +terminal-shell-poll-seconds+ 0.01
+  :test #'equalp
+  :documentation "How long the shell-pid scan sleeps between attempts.")
 
-(defparameter +terminal-shell-attempts+ 300
-  "How many times the shell-pid scan retries before giving up.
+(alexandria:define-constant +terminal-shell-attempts+ 300
+  :test #'equalp
+  :documentation "How many times the shell-pid scan retries before giving up.
 
 The wrapper forks and execs immediately, so the shell exists within a few
 milliseconds; the bound is what keeps a launch that never produced one from hanging
 the spawn.")
 
-(defparameter +terminal-member-poll-seconds+ 0.025
-  "How long a teardown tier sleeps between liveness readings.
+(alexandria:define-constant +terminal-member-poll-seconds+ 0.025
+  :test #'equalp
+  :documentation "How long a teardown tier sleeps between liveness readings.
 
 The original's `delay(Math.min(25, …))' cadence, without its remaining-time
 arithmetic: this port reads the whole process table each round, so the round itself

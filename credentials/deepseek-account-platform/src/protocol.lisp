@@ -116,10 +116,10 @@ a different path, user information, or a fragment is refused with `:protocol'."
         (format nil "~a~a~@[?~a~]~@[#~a~]"
                 (%url-origin url) (url-path url) (url-query url) (url-fragment url)))))
 
-(defparameter +reserved-header-names+
-  '("authorization" "x-dsh-auth-token" "host" "content-length"
+(alexandria:define-constant +reserved-header-names+ '("authorization" "x-dsh-auth-token" "host" "content-length"
     "transfer-encoding" "connection" "content-type")
-  "Header names a deployment may not set: the provider owns them.")
+  :test #'equalp
+  :documentation "Header names a deployment may not set: the provider owns them.")
 
 (defun platform-headers (values)
   "VALUES, an alist of header name to value, normalized and validated.

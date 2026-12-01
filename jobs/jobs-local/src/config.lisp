@@ -23,8 +23,9 @@
 
 (in-package #:eikonal.harness.jobs.jobs-local)
 
-(defparameter +default-max-concurrent-jobs-per-owner+ 10
-  "Default maximum number of active jobs in one exact-owner bucket.")
+(alexandria:define-constant +default-max-concurrent-jobs-per-owner+ 10
+  :test #'equalp
+  :documentation "Default maximum number of active jobs in one exact-owner bucket.")
 
 (defparameter +max-safe-integer+ (1- (ash 1 53))
   "The largest integer a double-float carries without loss, `Number.MAX_SAFE_INTEGER'.
@@ -32,8 +33,9 @@
 A Common Lisp integer is arbitrary precision, so the bound is what the original's
 check is actually about.")
 
-(defparameter +id-modes+ '("random" "sequential")
-  "The id schemes the registry can mint: 16 random hex characters, or a per-kind counter.
+(alexandria:define-constant +id-modes+ '("random" "sequential")
+  :test #'equalp
+  :documentation "The id schemes the registry can mint: 16 random hex characters, or a per-kind counter.
 
 `random' is the original's `<kind>-<16 hex>' shape; `sequential' is this port's
 older `<kind>-N', kept for fixtures that name ids up front and for diagnostics.")

@@ -27,8 +27,9 @@
 ;;; Reading the plan
 ;;;;
 
-(defparameter +plan-step-kinds+ '("agent" "parallel" "pipeline" "phase" "log")
-  "The step kinds a plan may state, one per step object.")
+(alexandria:define-constant +plan-step-kinds+ '("agent" "parallel" "pipeline" "phase" "log")
+  :test #'equalp
+  :documentation "The step kinds a plan may state, one per step object.")
 
 (defun %plan-fail (control &rest arguments)
   (apply #'workflow-fail "INVALID_ARGUMENT" control arguments))

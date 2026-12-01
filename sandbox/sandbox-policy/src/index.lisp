@@ -69,14 +69,16 @@ than the original's string: a context resolves a service by whatever key it was
 provided under, and EQUAL keeps a symbol and a string apart, so the name is one
 exported symbol every consumer imports rather than one string each spells.")
 
-(defparameter +policy-context-name+ "sandbox:policy"
-  "The runtime-context entry the resolved policy is rendered into.
+(alexandria:define-constant +policy-context-name+ "sandbox:policy"
+  :test #'equalp
+  :documentation "The runtime-context entry the resolved policy is rendered into.
 
 A string, because it is the name a model-facing snapshot shows and the name a
 composition would shadow.")
 
-(defparameter +mode-projection-key+ "sandboxMode"
-  "The session-projection key the mode override folds into.
+(alexandria:define-constant +mode-projection-key+ "sandboxMode"
+  :test #'equalp
+  :documentation "The session-projection key the mode override folds into.
 
 A string, because it is the key this unit's value and its checkpoint row carry on
 the wire and in the durable projection cache.")
@@ -98,9 +100,9 @@ the wire and in the durable projection cache.")
                "modify files under the session workspace: ")
   "The workspace-write text up to the quoted root.")
 
-(defparameter +workspace-write-policy-suffix+
-  ". Some platform temporary areas may also be writable."
-  "The workspace-write text after the quoted root.")
+(alexandria:define-constant +workspace-write-policy-suffix+ ". Some platform temporary areas may also be writable."
+  :test #'equalp
+  :documentation "The workspace-write text after the quoted root.")
 
 (defparameter +danger-full-access-policy-text+
   (concatenate 'string

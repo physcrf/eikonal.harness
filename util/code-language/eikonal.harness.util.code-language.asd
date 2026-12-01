@@ -13,7 +13,7 @@ tool.  This checkout has no Client, so the read-card projection is the consumer
 this port keeps; the table is identical so a future surface can use it unchanged."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ()
+  :depends-on ("alexandria")
   :serial t
   :components ((:module "src"
                 :serial t

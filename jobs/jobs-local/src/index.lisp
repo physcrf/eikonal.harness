@@ -49,12 +49,11 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +task-wait-timeout+ "TASK_WAIT_TIMEOUT"
-  "Timeout code that distinguishes a bounded wait from caller cancellation.
+(alexandria:define-constant +task-wait-timeout+ "TASK_WAIT_TIMEOUT"
+  :test #'equalp
+  :documentation "Timeout code that distinguishes a bounded wait from caller cancellation.
 
-A parameter rather than a constant because SBCL compares a constant's new value
-with the old one by EQL when it reloads a fasl, and two equal strings are never
-EQL.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; One tracked record and one scope layer

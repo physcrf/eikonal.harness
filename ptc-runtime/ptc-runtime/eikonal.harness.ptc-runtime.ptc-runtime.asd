@@ -20,7 +20,7 @@ No provider ships upstream and none ships here: the contract is exercised throug
 the smallest subclass that honors it.  See src/index.lisp for the deviations."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "cl-ppcre")
+  :depends-on ("alexandria" "cordis" "cl-ppcre")
   :serial t
   :components ((:module "src"
                 :serial t

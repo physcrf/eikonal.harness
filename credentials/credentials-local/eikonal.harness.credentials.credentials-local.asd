@@ -22,7 +22,7 @@ port has no YAML library; the document is JSON, and a section entry is patched
 as a value in the parsed document.  See src/index.lisp for the rest."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.credentials.credentials" "eikonal.harness.util.json" "eikonal.harness.util.values"
+  :depends-on ("alexandria" "eikonal.harness.credentials.credentials" "eikonal.harness.util.json" "eikonal.harness.util.values"
                "eikonal.harness.util.atomic-write" "eikonal.harness.util.home-paths"
                "eikonal.harness.util.launch-environment" "schemastery" "cordis")
   :serial t

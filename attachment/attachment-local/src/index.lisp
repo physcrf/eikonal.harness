@@ -46,17 +46,20 @@
   "Maximum encoded bytes accepted for one submitted image; larger sources are
 refused rather than shrunk.")
 
-(defparameter +default-max-images-per-message+ 20
-  "Maximum images accepted in one submitted message.")
+(alexandria:define-constant +default-max-images-per-message+ 20
+  :test #'equalp
+  :documentation "Maximum images accepted in one submitted message.")
 
 (defparameter +default-max-message-image-bytes+ (* 200 1024 1024)
   "Maximum aggregate encoded image bytes accepted in one submitted message.")
 
-(defparameter +default-max-image-pixels+ 64000000
-  "Maximum intrinsic pixels accepted for one submitted image.")
+(alexandria:define-constant +default-max-image-pixels+ 64000000
+  :test #'equalp
+  :documentation "Maximum intrinsic pixels accepted for one submitted image.")
 
-(defparameter +default-max-image-dimension+ 8192
-  "Maximum intrinsic width and height accepted for one submitted image.")
+(alexandria:define-constant +default-max-image-dimension+ 8192
+  :test #'equalp
+  :documentation "Maximum intrinsic width and height accepted for one submitted image.")
 
 (defparameter +default-normalized-image-max-pixels+ (* 2048 2048)
   "Total-pixel budget of the stored normalized image.
@@ -64,17 +67,20 @@ refused rather than shrunk.")
 A larger source is admitted and downscaled proportionally, so admission bounds
 what rides every later model request without refusing ordinary large sources.")
 
-(defparameter +default-normalized-image-max-dimension+ 8192
-  "Long-edge cap of the stored normalized image, applied after the pixel budget.")
+(alexandria:define-constant +default-normalized-image-max-dimension+ 8192
+  :test #'equalp
+  :documentation "Long-edge cap of the stored normalized image, applied after the pixel budget.")
 
 (defparameter +default-normalized-image-max-bytes+ (* 4 1024 1024)
   "Encoded-byte target of the stored normalized image.")
 
-(defparameter +default-image-compression-concurrency+ 2
-  "Conservative default number of simultaneous native transformations per store.")
+(alexandria:define-constant +default-image-compression-concurrency+ 2
+  :test #'equalp
+  :documentation "Conservative default number of simultaneous native transformations per store.")
 
-(defparameter +max-image-compression-concurrency+ 8
-  "Maximum configurable native transformations per store.")
+(alexandria:define-constant +max-image-compression-concurrency+ 8
+  :test #'equalp
+  :documentation "Maximum configurable native transformations per store.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration

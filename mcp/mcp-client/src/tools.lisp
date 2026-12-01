@@ -16,11 +16,13 @@
 
 (in-package #:eikonal.harness.mcp.mcp-client)
 
-(defparameter +max-public-name-length+ 64
-  "The DeepSeek function-name limit; a wire constant, not configuration.")
+(alexandria:define-constant +max-public-name-length+ 64
+  :test #'equalp
+  :documentation "The DeepSeek function-name limit; a wire constant, not configuration.")
 
-(defparameter +public-name-hash-length+ 12
-  "Hex characters of the identity hash appended when normalization is lossy.")
+(alexandria:define-constant +public-name-hash-length+ 12
+  :test #'equalp
+  :documentation "Hex characters of the identity hash appended when normalization is lossy.")
 
 (define-condition duplicate-tool-list-error (error)
   ((server :initarg :server :reader duplicate-tool-list-error-server)

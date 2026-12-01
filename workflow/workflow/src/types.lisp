@@ -17,11 +17,11 @@ A constant, and owned here rather than by an implementation, because a context r
 service name by identity: a spelling interned in another package would never reach the
 registration.")
 
-(defparameter +workflow-error-codes+
-  '("SCRIPT_PARSE" "META_INVALID" "INVALID_ARGUMENT" "UNSUPPORTED_OPTION"
+(alexandria:define-constant +workflow-error-codes+ '("SCRIPT_PARSE" "META_INVALID" "INVALID_ARGUMENT" "UNSUPPORTED_OPTION"
     "UNSUPPORTED_SCHEMA" "AGENT_CAP" "ITEM_CAP" "AGENT_START" "AGENT_RESULT"
     "RESULT_UNSERIALIZABLE" "CANCELLED")
-  "Every machine-routable fatal code a workflow failure may carry.
+  :test #'equalp
+  :documentation "Every machine-routable fatal code a workflow failure may carry.
 
 An ordinary child failure is not one of these: it resolves its plan item to null and lets the
 run continue.  Every code here is fatal, so a combinator propagates it instead of nulling the

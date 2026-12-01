@@ -56,8 +56,9 @@
 ;;; The credential scrub
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +sensitive-env-fragments+ '("KEY" "PASSWORD" "SECRET" "TOKEN")
-  "The fragments whose presence in an environment name makes it credential-shaped.
+(alexandria:define-constant +sensitive-env-fragments+ '("KEY" "PASSWORD" "SECRET" "TOKEN")
+  :test #'equalp
+  :documentation "The fragments whose presence in an environment name makes it credential-shaped.
 
 The original tests `/KEY|PASSWORD|SECRET|TOKEN/i' against the whole name, so the
 match is a substring one and ignores case.  A name is dropped when it contains

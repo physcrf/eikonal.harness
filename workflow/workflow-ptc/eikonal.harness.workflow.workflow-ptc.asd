@@ -14,7 +14,7 @@ reasoning and the two semantic differences (sequential execution, item-as-contex
 Components load in the order PACKAGE, RUNTIME, COMBINATORS, PLAN, ENGINE."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop" "cl-ppcre" "cordis" "schemastery"
+  :depends-on ("alexandria" "uiop" "cl-ppcre" "cordis" "schemastery"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.crypto"

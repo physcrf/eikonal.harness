@@ -21,7 +21,7 @@ written YAML config and an injected module map; that machinery belongs to
 assembled command plane is exercised here by mounting the plugin in-context."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "eikonal.harness.interaction.commands"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"

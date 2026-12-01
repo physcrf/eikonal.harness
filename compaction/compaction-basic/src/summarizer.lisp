@@ -45,15 +45,17 @@
 ;;; The durable checkpoint framing
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +summary-open-tag+ "<compacted-summary>"
-  "The tag opening the structured summary inside the landed checkpoint node.")
+(alexandria:define-constant +summary-open-tag+ "<compacted-summary>"
+  :test #'equalp
+  :documentation "The tag opening the structured summary inside the landed checkpoint node.")
 
-(defparameter +summary-close-tag+ "</compacted-summary>"
-  "The tag closing the structured summary inside the landed checkpoint node.")
+(alexandria:define-constant +summary-close-tag+ "</compacted-summary>"
+  :test #'equalp
+  :documentation "The tag closing the structured summary inside the landed checkpoint node.")
 
-(defparameter +checkpoint-preamble+
-  "This is an automatically generated checkpoint condensing an earlier span of the conversation to free up context. Treat the captured context as established background and build on it without restating it. Continue the task directly from the messages that follow, without acknowledging this checkpoint."
-  "Framing that makes the replacement user message established context.")
+(alexandria:define-constant +checkpoint-preamble+ "This is an automatically generated checkpoint condensing an earlier span of the conversation to free up context. Treat the captured context as established background and build on it without restating it. Continue the task directly from the messages that follow, without acknowledging this checkpoint."
+  :test #'equalp
+  :documentation "Framing that makes the replacement user message established context.")
 
 (defparameter +compaction-instruction+
   (format nil "~{~a~^~%~}"

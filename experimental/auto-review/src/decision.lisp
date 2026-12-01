@@ -17,11 +17,13 @@
 
 (in-package #:eikonal.harness.experimental.auto-review)
 
-(defparameter +auto-review-denied-error-name+ "AutoReviewDeniedError"
-  "The structured error name a final reviewer denial persists.")
+(alexandria:define-constant +auto-review-denied-error-name+ "AutoReviewDeniedError"
+  :test #'equalp
+  :documentation "The structured error name a final reviewer denial persists.")
 
-(defparameter +auto-review-denied-code+ "AUTO_REVIEW_DENIED"
-  "The structured error code a final reviewer denial persists.")
+(alexandria:define-constant +auto-review-denied-code+ "AUTO_REVIEW_DENIED"
+  :test #'equalp
+  :documentation "The structured error code a final reviewer denial persists.")
 
 (defstruct (auto-review-decision (:constructor make-auto-review-decision
                                    (&key risk decision reason)))

@@ -24,12 +24,13 @@
 
 (in-package #:eikonal.harness.util.workspace-path)
 
-(defparameter +file-address-prefix+ "dsh-resource://file/"
-  "The scheme and type every file address opens with.")
+(alexandria:define-constant +file-address-prefix+ "dsh-resource://file/"
+  :test #'equalp
+  :documentation "The scheme and type every file address opens with.")
 
-(defparameter +unreserved-characters+
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()"
-  "The characters `encodeURIComponent` leaves alone, `:` excepted.
+(alexandria:define-constant +unreserved-characters+ "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()"
+  :test #'equalp
+  :documentation "The characters `encodeURIComponent` leaves alone, `:` excepted.
 
 The colon is in this set rather than encoded and then replaced, which is what
 the original does: `%3A` can only ever come from a colon here, because a literal

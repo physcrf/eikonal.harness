@@ -14,7 +14,7 @@ runs synchronously.
 Components load in the order PACKAGE, RESULT, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "schemastery"
+  :depends-on ("alexandria" "cordis" "schemastery"
                "eikonal.harness.util.json"
                "eikonal.harness.util.values"
                "eikonal.harness.workflow.workflow"

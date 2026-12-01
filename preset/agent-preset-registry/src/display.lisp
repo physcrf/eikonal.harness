@@ -19,12 +19,12 @@
 
 (in-package #:eikonal.harness.preset.agent-preset-registry)
 
-(defparameter +built-in-preset-keys+
-  '(("standard" . (:preset-standard-name :preset-standard-description))
+(alexandria:define-constant +built-in-preset-keys+ '(("standard" . (:preset-standard-name :preset-standard-description))
     ("ptc" . (:preset-ptc-name :preset-ptc-description))
     ("minimal" . (:preset-minimal-name :preset-minimal-description))
     ("cordis" . (:preset-cordis-name :preset-cordis-description)))
-  "The shipped presets and the dictionary keys carrying their copy.
+  :test #'equalp
+  :documentation "The shipped presets and the dictionary keys carrying their copy.
 
 A shipped preset publishes no name; a declaration that names itself owns its
 copy, which is why detection also requires an absent name.")

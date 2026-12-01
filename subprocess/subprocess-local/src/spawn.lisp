@@ -86,16 +86,18 @@
 
 (in-package #:eikonal.harness.subprocess.subprocess-local)
 
-(defparameter +read-poll-seconds+ 0.005
-  "How long a collected reader sleeps after an empty non-blocking read.
+(alexandria:define-constant +read-poll-seconds+ 0.005
+  :test #'equalp
+  :documentation "How long a collected reader sleeps after an empty non-blocking read.
 
 The original's stream events arrive without polling; a descriptor does not, so the
 loop polls.  The cost is bounded by one sleep per empty read on a stream that is
 being collected, and the benefit is that a stop request ends the reader within one
 interval rather than waiting for an end-of-file a survivor may never produce.")
 
-(defparameter +tick-seconds+ 0.015
-  "The liveness-poll cadence of the managed-range wait, which is upstream's
+(alexandria:define-constant +tick-seconds+ 0.015
+  :test #'equalp
+  :documentation "The liveness-poll cadence of the managed-range wait, which is upstream's
 `sleepMs(15)'.")
 
 (defconstant +collect-chunk-bytes+ (* 64 1024)
@@ -253,9 +255,9 @@ codes.  A NIL PID is never alive."
          (sb-posix:syscall-error (condition)
            (not (eql (sb-posix:syscall-errno condition) sb-posix:esrch))))))
 
-(defparameter +signal-keywords+
-  '((1 . :sighup) (2 . :sigint) (9 . :sigkill) (15 . :sigterm) (20 . :sigtstp))
-  "The five signals the seam's vocabulary names, by number.
+(alexandria:define-constant +signal-keywords+ '((1 . :sighup) (2 . :sigint) (9 . :sigkill) (15 . :sigterm) (20 . :sigtstp))
+  :test #'equalp
+  :documentation "The five signals the seam's vocabulary names, by number.
 
 +TERMINAL-SIGNALS+ in the seam holds exactly these; a process killed by any other
 signal answers NIL, which the vocabulary admits and which keeps this port from

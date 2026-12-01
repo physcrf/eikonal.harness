@@ -16,16 +16,17 @@
 
 (in-package #:eikonal.harness.mcp.mcp-client)
 
-(defparameter +mcp-protocol-versions+
-  '("2025-06-18" "2025-03-26" "2024-11-05")
-  "The protocol versions this bridge accepts, newest first.
+(alexandria:define-constant +mcp-protocol-versions+ '("2025-06-18" "2025-03-26" "2024-11-05")
+  :test #'equalp
+  :documentation "The protocol versions this bridge accepts, newest first.
 
 The SDK's latest is offered; the older ones stay acceptable because a server choosing one is
 speaking a protocol this bridge still understands, and refusing it would drop a working
 server for a cosmetic reason.")
 
-(defparameter +mcp-client-name+ "dsh"
-  "The client name reported in the handshake.")
+(alexandria:define-constant +mcp-client-name+ "dsh"
+  :test #'equalp
+  :documentation "The client name reported in the handshake.")
 
 (defun initialize-request (client-version &key (protocol-version (first +mcp-protocol-versions+))
                                         (capabilities '()))

@@ -27,13 +27,13 @@
 
 (in-package #:eikonal.harness.preset.agent-preset-registry)
 
-(defparameter +yaml-reserved-scalars+
-  '("true" "false" "null" "yes" "no" "on" "off" "~")
-  "Words a YAML parser may read as a non-string scalar, so they are always quoted.")
+(alexandria:define-constant +yaml-reserved-scalars+ '("true" "false" "null" "yes" "no" "on" "off" "~")
+  :test #'equalp
+  :documentation "Words a YAML parser may read as a non-string scalar, so they are always quoted.")
 
-(defparameter +yaml-safe-characters+
-  "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./@-+"
-  "Characters that may appear unquoted in a plain scalar.")
+(alexandria:define-constant +yaml-safe-characters+ "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./@-+"
+  :test #'equalp
+  :documentation "Characters that may appear unquoted in a plain scalar.")
 
 (defun %yaml-plain-p (string)
   "Whether STRING may be emitted without quotes.

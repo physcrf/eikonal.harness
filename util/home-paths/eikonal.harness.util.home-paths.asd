@@ -14,7 +14,7 @@ watcher one spelling of a path through realpath, and this port has no watcher.
 See src/home-paths.lisp for the other differences."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ()
+  :depends-on ("alexandria")
   :serial t
   :components ((:module "src"
                 :serial t

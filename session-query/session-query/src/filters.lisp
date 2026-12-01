@@ -24,17 +24,21 @@
   (:report (lambda (condition stream)
              (write-string (session-query-error-message condition) stream))))
 
-(defparameter +session-filter-kinds+ '(:id :cwd :created-at :parent :availability)
-  "The clauses a logical-session query accepts.")
+(alexandria:define-constant +session-filter-kinds+ '(:id :cwd :created-at :parent :availability)
+  :test #'equalp
+  :documentation "The clauses a logical-session query accepts.")
 
-(defparameter +event-filter-kinds+ '(:seq :time :type :surface :text)
-  "The clauses an event query accepts.")
+(alexandria:define-constant +event-filter-kinds+ '(:seq :time :type :surface :text)
+  :test #'equalp
+  :documentation "The clauses an event query accepts.")
 
-(defparameter +availability-values+ '(:live :persisted)
-  "The availability values a filter may name.")
+(alexandria:define-constant +availability-values+ '(:live :persisted)
+  :test #'equalp
+  :documentation "The availability values a filter may name.")
 
-(defparameter +surface-values+ '(:current :shadowed :log-only)
-  "The surfaces an event filter may name.")
+(alexandria:define-constant +surface-values+ '(:current :shadowed :log-only)
+  :test #'equalp
+  :documentation "The surfaces an event filter may name.")
 
 (defun %invalid (format-control &rest arguments)
   (error 'session-query-error

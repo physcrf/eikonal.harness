@@ -20,8 +20,9 @@
 
 (in-package #:eikonal.harness.context.agent-instructions)
 
-(defparameter +plugin-name+ "agent-instructions"
-  "The plugin name attributed to a baseline message's source.")
+(alexandria:define-constant +plugin-name+ "agent-instructions"
+  :test #'equalp
+  :documentation "The plugin name attributed to a baseline message's source.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Messages

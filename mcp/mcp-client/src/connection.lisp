@@ -5,9 +5,9 @@
 
 (in-package #:eikonal.harness.mcp.mcp-client)
 
-(defparameter +reconnect-defaults+
-  '(:max-attempts 5 :initial-delay-ms 500 :max-delay-ms 10000 :jitter-p nil)
-  "The policy a connection uses when its configuration states none.")
+(alexandria:define-constant +reconnect-defaults+ '(:max-attempts 5 :initial-delay-ms 500 :max-delay-ms 10000 :jitter-p nil)
+  :test #'equalp
+  :documentation "The policy a connection uses when its configuration states none.")
 
 (defun resolve-reconnect-policy (config path)
   "CONFIG's reconnect policy, refusing values a reconnect loop cannot honour.

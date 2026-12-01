@@ -4,8 +4,9 @@
 
 (in-package #:eikonal.harness.context.time-context)
 
-(defparameter +default-refresh-interval-ms+ 600000
-  "Minimum milliseconds between durable injections in one session.")
+(alexandria:define-constant +default-refresh-interval-ms+ 600000
+  :test #'equalp
+  :documentation "Minimum milliseconds between durable injections in one session.")
 
 (defun validate-refresh-interval (refresh-interval-ms)
   "Signals unless REFRESH-INTERVAL-MS is a non-negative integer."

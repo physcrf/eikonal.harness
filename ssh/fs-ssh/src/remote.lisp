@@ -13,11 +13,11 @@
 
 (in-package #:eikonal.harness.ssh.fs-ssh)
 
-(defparameter +fs-error-codes+
-  '("FS_NOT_FOUND" "FS_NOT_DIRECTORY" "FS_NOT_TEXT" "FS_NOT_REGULAR_FILE" "FS_TOO_LARGE"
+(alexandria:define-constant +fs-error-codes+ '("FS_NOT_FOUND" "FS_NOT_DIRECTORY" "FS_NOT_TEXT" "FS_NOT_REGULAR_FILE" "FS_TOO_LARGE"
     "FS_PERMISSION_DENIED" "FS_SANDBOX_DENIED" "FS_IO_ERROR" "FS_STALE_VERSION"
     "FS_NOT_OBSERVED" "FS_AMBIGUOUS_EDIT" "FS_EDIT_NOT_FOUND" "FS_ABORTED")
-  "The filesystem failures a provider may report.
+  :test #'equalp
+  :documentation "The filesystem failures a provider may report.
 
 The set is closed on purpose: a remote helper that invents a code would reach a caller that cannot
 decide what to do with it.")

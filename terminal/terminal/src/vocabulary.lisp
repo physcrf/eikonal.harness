@@ -220,8 +220,9 @@ signals."))
   "Whether READ dropped unread operation output at the backend's bound."
   (getf read :truncated))
 
-(defparameter +terminal-wait-reasons+ '(:stdin-read :inferred-idle :timeout :session-exit)
-  "Why one interactive send returned control to its caller.
+(alexandria:define-constant +terminal-wait-reasons+ '(:stdin-read :inferred-idle :timeout :session-exit)
+  :test #'equalp
+  :documentation "Why one interactive send returned control to its caller.
 
 Kept member-identical to the original's `TerminalWaitReason'.  A wait reason says
 nothing about arbitrary child processes: only that the backend could no longer
@@ -357,8 +358,9 @@ and a failure is signalled."))
 ;;; The allowed signals
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +terminal-signals+ '(:sigint :sigterm :sigkill :sigtstp :sighup)
-  "The signals the model-facing PTY surface permits.
+(alexandria:define-constant +terminal-signals+ '(:sigint :sigterm :sigkill :sigtstp :sighup)
+  :test #'equalp
+  :documentation "The signals the model-facing PTY surface permits.
 
 Kept member-identical to `SubprocessTerminalSignal' in
 EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS without a cross-seam dependency, as upstream keeps it

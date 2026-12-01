@@ -48,8 +48,9 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +tool-timeout+ "TOOL_TIMEOUT"
-  "The code this plugin owns.
+(alexandria:define-constant +tool-timeout+ "TOOL_TIMEOUT"
+  :test #'equalp
+  :documentation "The code this plugin owns.
 
 Used BOTH to classify its own deadline through TIMEOUT-OF and as the structured
 `code' on the replacement result.  Scoping the classification to it keeps a nested
@@ -57,9 +58,7 @@ outer deadline — another `tools/execute' wrapper's timer that fired first — 
 being misread as this plugin's own timeout, because that cancellation carries the
 outer code instead.
 
-A parameter rather than a constant: SBCL compares a string constant's new value
-with the old one by EQL when it reloads a fasl, and two strings built from the
-same text are never EQL, so a string constant cannot be reloaded.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading a definition

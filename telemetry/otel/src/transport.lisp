@@ -15,14 +15,17 @@
 
 (in-package #:eikonal.harness.telemetry.otel)
 
-(defparameter +default-timeout-millis+ 10000
-  "The SDK's default export timeout, in milliseconds.")
+(alexandria:define-constant +default-timeout-millis+ 10000
+  :test #'equalp
+  :documentation "The SDK's default export timeout, in milliseconds.")
 
-(defparameter +compressions+ '("none" "gzip")
-  "The compressions an OTLP/HTTP exporter accepts.")
+(alexandria:define-constant +compressions+ '("none" "gzip")
+  :test #'equalp
+  :documentation "The compressions an OTLP/HTTP exporter accepts.")
 
-(defparameter +default-compression+ "none"
-  "The SDK's default compression.")
+(alexandria:define-constant +default-compression+ "none"
+  :test #'equalp
+  :documentation "The SDK's default compression.")
 
 (defun %env (environment name)
   "ENVIRONMENT's value for NAME, or NIL."

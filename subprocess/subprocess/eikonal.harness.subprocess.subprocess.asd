@@ -24,7 +24,7 @@ nothing is imported for it.  See src/index.lisp for the deviation and for why th
 rest of the scrub is unchanged."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis")
+  :depends-on ("alexandria" "cordis")
   :serial t
   :components ((:module "src"
                 :serial t

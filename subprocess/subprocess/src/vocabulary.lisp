@@ -79,12 +79,11 @@
 ;;; The managed environment namespace
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +dsh-env-prefix+ "DSH_"
-  "Namespace prefix reserved for harness-managed child environment facts.
+(alexandria:define-constant +dsh-env-prefix+ "DSH_"
+  :test #'equalp
+  :documentation "Namespace prefix reserved for harness-managed child environment facts.
 
-A parameter rather than a constant because SBCL compares a constant's new value
-with the old one by EQL when it reloads a fasl, and two equal strings are never
-EQL.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defun eikonal.harness.environment-name-p (name)
   "Whether NAME is a harness-managed fact in the +DSH-ENV-PREFIX+ namespace.
@@ -298,8 +297,9 @@ file.  :SPILL-PATH is present when a spill file was created and remains intact."
 ;;; The terminal-process primitive
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +terminal-signals+ '(:sigint :sigterm :sigkill :sigtstp :sighup)
-  "The signals the terminal-process primitive may deliver.
+(alexandria:define-constant +terminal-signals+ '(:sigint :sigterm :sigkill :sigtstp :sighup)
+  :test #'equalp
+  :documentation "The signals the terminal-process primitive may deliver.
 
 Kept member-identical to the terminal seam's own signal vocabulary without a
 cross-seam dependency; change both together.  The original spells them

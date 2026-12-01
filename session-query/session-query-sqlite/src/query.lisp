@@ -26,17 +26,21 @@
   (error 'session-query-sqlite-error :code code
          :message-text (apply #'format nil format-control arguments)))
 
-(defparameter +session-query-sqlite-path-key+ "launcherSessionQueryPath"
-  "The launcher configuration key naming the index file.")
+(alexandria:define-constant +session-query-sqlite-path-key+ "launcherSessionQueryPath"
+  :test #'equalp
+  :documentation "The launcher configuration key naming the index file.")
 
-(defparameter +default-limit+ 20
-  "The page size a request gets when it names none.")
+(alexandria:define-constant +default-limit+ 20
+  :test #'equalp
+  :documentation "The page size a request gets when it names none.")
 
-(defparameter +max-limit+ 100
-  "The largest page a deployment accepts.")
+(alexandria:define-constant +max-limit+ 100
+  :test #'equalp
+  :documentation "The largest page a deployment accepts.")
 
-(defparameter +snippet-chars+ 240
-  "The longest excerpt a search result carries.")
+(alexandria:define-constant +snippet-chars+ 240
+  :test #'equalp
+  :documentation "The longest excerpt a search result carries.")
 
 (defparameter +fts-highlight-start+ (string (code-char #xFDD0))
   "The reserved noncharacter FTS5 `highlight()' marks a match's start with.
@@ -50,11 +54,13 @@ collision detectable rather than silent.")
 (defparameter +sqlite-max-page-limit+ (- (expt 2 53) 2)
   "The largest page offset SQLite can address with a safe integer.")
 
-(defparameter +sqlite-portable-variable-limit+ 32766
-  "The binding count every SQLite build accepts.")
+(alexandria:define-constant +sqlite-portable-variable-limit+ 32766
+  :test #'equalp
+  :documentation "The binding count every SQLite build accepts.")
 
-(defparameter +sqlite-fts5-outer-predicate-limit+ 14
-  "The outer predicates FTS5's planner budget allows.")
+(alexandria:define-constant +sqlite-fts5-outer-predicate-limit+ 14
+  :test #'equalp
+  :documentation "The outer predicates FTS5's planner budget allows.")
 
 (defun assert-portable-binding-count (count)
   "Refuse COUNT bindings beyond SQLite's portable ceiling.

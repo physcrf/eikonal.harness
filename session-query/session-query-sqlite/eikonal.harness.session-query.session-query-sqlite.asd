@@ -11,7 +11,7 @@ service.
 Components load in the order PACKAGE, QUERY, WHERE, SNIPPET."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop" "eikonal.harness.util.closed-set")
+  :depends-on ("alexandria" "uiop" "eikonal.harness.util.closed-set")
   :serial t
   :components ((:module "src"
                 :serial t

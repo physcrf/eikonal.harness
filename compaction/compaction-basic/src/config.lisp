@@ -44,24 +44,27 @@
 ;;; Defaults and the public key sets
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +default-threshold-ratio+ 0.8
-  "Default request-pressure fraction for every routed model.")
+(alexandria:define-constant +default-threshold-ratio+ 0.8
+  :test #'equalp
+  :documentation "Default request-pressure fraction for every routed model.")
 
-(defparameter +default-retain-ratio+ 0.16
-  "Default verbatim-tail fraction for every routed model.")
+(alexandria:define-constant +default-retain-ratio+ 0.16
+  :test #'equalp
+  :documentation "Default verbatim-tail fraction for every routed model.")
 
-(defparameter +default-headroom-tokens+ 65536
-  "Default headroom reserved above the pressure threshold.
+(alexandria:define-constant +default-headroom-tokens+ 65536
+  :test #'equalp
+  :documentation "Default headroom reserved above the pressure threshold.
 
 It is also the default request `maxTokens' when nothing states one, which is why
 the old `maxTokens' default (8192) is gone: upstream 0.2.1 made the two the same
 number and treats the retention budget as the message budget's fraction.")
 
-(defparameter +policy-config-keys+
-  '(:threshold-ratio :headroom-tokens :retain-ratio :retain-tokens
+(alexandria:define-constant +policy-config-keys+ '(:threshold-ratio :headroom-tokens :retain-ratio :retain-tokens
     :summarization-provider :summarization-model :max-tokens
     :compaction-retries :max-overflow-retries)
-  "Fields shared by top-level defaults and exact-target overrides.")
+  :test #'equalp
+  :documentation "Fields shared by top-level defaults and exact-target overrides.")
 
 (defparameter +basic-compact-config-keys+
   (append +policy-config-keys+ '(:model-policies :auto))

@@ -54,8 +54,9 @@ A parameter rather than a constant because SBCL compares a constant's new value
 with the old one by EQL when it reloads a fasl, and this plist is a fresh cons each
 time.")
 
-(defparameter +config-keys+ '(:threshold-chars :head-chars :tail-chars)
-  "The complete public configuration key set, as this port spells it.")
+(alexandria:define-constant +config-keys+ '(:threshold-chars :head-chars :tail-chars)
+  :test #'equalp
+  :documentation "The complete public configuration key set, as this port spells it.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The measure

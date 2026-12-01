@@ -24,11 +24,13 @@
 ;;; The vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +system-reminder-open+ "<system-reminder>"
-  "The frame opening every rendered instruction message.")
+(alexandria:define-constant +system-reminder-open+ "<system-reminder>"
+  :test #'equalp
+  :documentation "The frame opening every rendered instruction message.")
 
-(defparameter +system-reminder-close+ "</system-reminder>"
-  "The frame closing every rendered instruction message.")
+(alexandria:define-constant +system-reminder-close+ "</system-reminder>"
+  :test #'equalp
+  :documentation "The frame closing every rendered instruction message.")
 
 (defparameter +agent-instructions-intro+
   (concatenate 'string
@@ -49,15 +51,17 @@
                "No workspace instructions are currently active.")
   "The introduction an empty replacing baseline renders with.")
 
-(defparameter +compact-agent-instructions-intro+
-  "Workspace instructions were omitted or truncated to fit the configured byte budget."
-  "The shorter introduction a compact truncation renders with.")
+(alexandria:define-constant +compact-agent-instructions-intro+ "Workspace instructions were omitted or truncated to fit the configured byte budget."
+  :test #'equalp
+  :documentation "The shorter introduction a compact truncation renders with.")
 
-(defparameter +user-global-directory+ "user-global"
-  "The directory component that identifies the single user-global instruction scope.")
+(alexandria:define-constant +user-global-directory+ "user-global"
+  :test #'equalp
+  :documentation "The directory component that identifies the single user-global instruction scope.")
 
-(defparameter +user-global-file+ "AGENTS.md"
-  "The file name of the single user-global instruction file under `$DSH_HOME'.")
+(alexandria:define-constant +user-global-file+ "AGENTS.md"
+  :test #'equalp
+  :documentation "The file name of the single user-global instruction file under `$DSH_HOME'.")
 
 (defparameter +scope-separator+ (string (code-char 0))
   "The NUL separator pairing a directory with a candidate file name in a scope key.")

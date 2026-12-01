@@ -16,10 +16,10 @@
 
 (in-package #:eikonal.harness.settings.settings)
 
-(defparameter +legacy-section-entries+
-  '(("ui-developer-tools" . "ui-settings")
+(alexandria:define-constant +legacy-section-entries+ '(("ui-developer-tools" . "ui-settings")
     ("ui-onboarding" . "ui-settings-general"))
-  "The legacy sections whose entry is not the section name itself.")
+  :test #'equalp
+  :documentation "The legacy sections whose entry is not the section name itself.")
 
 (defun legacy-section-entry (section platform)
   "The profile entry SECTION's values belong to on PLATFORM.
@@ -55,9 +55,9 @@ neither a second import nor a lost document."
   "Where the legacy document at PATH is kept after one import."
   (concatenate 'string path ".imported"))
 
-(defparameter +legacy-document-names+
-  '("settings.json" "settings.yaml" "settings.yml")
-  "The document names an older deployment may have written, in preference order.
+(alexandria:define-constant +legacy-document-names+ '("settings.json" "settings.yaml" "settings.yml")
+  :test #'equalp
+  :documentation "The document names an older deployment may have written, in preference order.
 
 Only the JSON spelling is readable here: this port has no YAML library, so a
 `settings.yaml' is reported as unimportable rather than parsed as something it is not.")

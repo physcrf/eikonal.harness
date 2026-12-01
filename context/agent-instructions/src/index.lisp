@@ -68,8 +68,9 @@
                      (return-from visible-baseline-source source)))))))
   nil)
 
-(defparameter +file-touch-tool-names+ '("read" "write" "edit")
-  "The tool names a file touch is projected from.")
+(alexandria:define-constant +file-touch-tool-names+ '("read" "write" "edit")
+  :test #'equalp
+  :documentation "The tool names a file touch is projected from.")
 
 (defun %file-path-from-execution (exec)
   "The trimmed absolute file path EXEC names, or NIL."

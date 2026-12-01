@@ -22,7 +22,7 @@ cancellation signal rather than merely naming its type.  The original's
 `TerminalSessionId', which a Common Lisp string does not need."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "eikonal.harness.core.agent" "eikonal.harness.util.timeout")
+  :depends-on ("alexandria" "cordis" "eikonal.harness.core.agent" "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"
                 :serial t

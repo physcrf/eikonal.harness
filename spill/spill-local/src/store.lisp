@@ -42,8 +42,9 @@
 
 (in-package #:eikonal.harness.spill.spill-local)
 
-(defparameter +default-root-prefix+ "dsh-spill-"
-  "The prefix shared by private-root creation and startup discovery.")
+(alexandria:define-constant +default-root-prefix+ "dsh-spill-"
+  :test #'equalp
+  :documentation "The prefix shared by private-root creation and startup discovery.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Paths
@@ -97,8 +98,9 @@ the same operation: it answers NIL for a relative path and folds nothing away."
    (namestring (merge-pathnames (uiop:parse-native-namestring path)
                                 (uiop:getcwd)))))
 
-(defparameter +unix-epoch-offset+ 2208988800
-  "The seconds between 1900, where GET-UNIVERSAL-TIME counts from, and the Unix epoch.")
+(alexandria:define-constant +unix-epoch-offset+ 2208988800
+  :test #'equalp
+  :documentation "The seconds between 1900, where GET-UNIVERSAL-TIME counts from, and the Unix epoch.")
 
 (defun unix-now ()
   "The current time as Unix epoch seconds, the unit SB-POSIX counts in.
@@ -189,9 +191,9 @@ traverse, and the empty string encodes to `~` rather than to an empty segment."
 ;;; The private root
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +root-suffix-alphabet+
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
-  "The characters MKDIR-TEMP draws its six-character suffix from.")
+(alexandria:define-constant +root-suffix-alphabet+ "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+  :test #'equalp
+  :documentation "The characters MKDIR-TEMP draws its six-character suffix from.")
 
 (defun %root-suffix ()
   "Six characters from the alphabet MKDIR-TEMP uses."

@@ -68,10 +68,10 @@
 ;;; The ladder and the target vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +wider-modes+
-  '((:read-only . #(:workspace-write :danger-full-access))
+(alexandria:define-constant +wider-modes+ '((:read-only . #(:workspace-write :danger-full-access))
     (:workspace-write . #(:danger-full-access)))
-  "The strictly-wider table: what a call whose effective mode is the key may
+  :test #'equalp
+  :documentation "The strictly-wider table: what a call whose effective mode is the key may
 escalate TO.
 
 An alist keyed by keyword, and a mode with no row — :DANGER-FULL-ACCESS — is the
@@ -82,9 +82,7 @@ Checked at EXECUTION, never baked into a tool schema: the schema's enum is
 +ESCALATION-TARGETS+, because schemas are registry-global while the effective mode
 is per-call truth.
 
-A parameter rather than a constant: SBCL compares a constant's new value with the
-old one by EQL when it reloads a fasl, and a list built by the reader is a fresh
-cons each time.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defparameter +escalation-targets+ #(:workspace-write :danger-full-access)
   "The closed escalation-target vocabulary: every mode a call could ever escalate

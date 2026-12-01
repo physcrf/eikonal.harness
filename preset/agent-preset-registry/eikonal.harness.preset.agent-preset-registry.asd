@@ -20,7 +20,7 @@ TYPES precedes SESSION because the projection reads the event name declared ther
 DEFINITION has no dependency on the rest."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.core.session"
+  :depends-on ("alexandria" "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
                "eikonal.harness.session.session-projection"
                "eikonal.harness.util.json"

@@ -11,7 +11,7 @@ tool surface.
 Components load in the order PACKAGE, FILTERS, EXTRACTION, CONFIG, DOCUMENTS, CORPUS."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cl-ppcre" "uiop" "eikonal.harness.core.session")
+  :depends-on ("alexandria" "cl-ppcre" "uiop" "eikonal.harness.core.session")
   :serial t
   :components ((:module "src"
                 :serial t

@@ -14,19 +14,20 @@
 
 (in-package #:eikonal.harness.host.open-in-app)
 
-(defparameter +path-token+ "{path}"
-  "The placeholder a catalog entry's argument template carries for the file.")
+(alexandria:define-constant +path-token+ "{path}"
+  :test #'equalp
+  :documentation "The placeholder a catalog entry's argument template carries for the file.")
 
-(defparameter +app-paths-roots+
-  '("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths"
+(alexandria:define-constant +app-paths-roots+ '("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths"
     "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths")
-  "The `App Paths' roots, user hive first: a per-user install shadows a machine one.")
+  :test #'equalp
+  :documentation "The `App Paths' roots, user hive first: a per-user install shadows a machine one.")
 
-(defparameter +uninstall-roots+
-  '("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
+(alexandria:define-constant +uninstall-roots+ '("HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
     "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall"
     "HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall")
-  "The Uninstall roots: user hive, 64-bit machine hive, then the 32-bit view.")
+  :test #'equalp
+  :documentation "The Uninstall roots: user hive, 64-bit machine hive, then the 32-bit view.")
 
 (defun expand-candidate (template environment home)
   "TEMPLATE with `${VAR}' replaced from ENVIRONMENT and a leading `~/' joined with HOME.

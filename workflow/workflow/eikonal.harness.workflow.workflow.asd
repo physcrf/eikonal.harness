@@ -12,7 +12,7 @@ model-facing surface in WORKFLOW/TOOL-WORKFLOW.
 Components load in the order PACKAGE, TYPES, ENGINE."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop" "cl-ppcre" "cordis"
+  :depends-on ("alexandria" "uiop" "cl-ppcre" "cordis"
                "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"

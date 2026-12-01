@@ -43,8 +43,9 @@
 ;;; The namespace grammar
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +namespace-pattern-source+ "^[a-z][a-z0-9-]*$"
-  "What a settings namespace may look like.
+(alexandria:define-constant +namespace-pattern-source+ "^[a-z][a-z0-9-]*$"
+  :test #'equalp
+  :documentation "What a settings namespace may look like.
 
 A regular expression rather than a character walk because it is the original's
 own named pattern, and because SETTINGS-NAMESPACE-P asks the same question of a
@@ -79,8 +80,9 @@ string; the brand itself is a compile-time cast and is not ported."
 ;;; A refused write
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +settings-conflict-code+ "SETTINGS_CONFLICT"
-  "Stable machine code for a write refused because the namespace moved.
+(alexandria:define-constant +settings-conflict-code+ "SETTINGS_CONFLICT"
+  :test #'equalp
+  :documentation "Stable machine code for a write refused because the namespace moved.
 
 A wire layer maps this to its own taxonomy, which is why it is a code rather than
 a condition type alone.")

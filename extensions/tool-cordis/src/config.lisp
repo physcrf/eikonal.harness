@@ -14,15 +14,17 @@
 
 (in-package #:eikonal.harness.extensions.tool-cordis)
 
-(defparameter +default-config-limit+ 25
-  "The page size a query gets without stating one.")
+(alexandria:define-constant +default-config-limit+ 25
+  :test #'equalp
+  :documentation "The page size a query gets without stating one.")
 
-(defparameter +max-config-limit+ 100
-  "The largest page a query may ask for.")
+(alexandria:define-constant +max-config-limit+ 100
+  :test #'equalp
+  :documentation "The largest page a query may ask for.")
 
-(defparameter +config-statuses+
-  '(:schema :absent :unsupported :tree :inactive)
-  "Every status an entry reports.
+(alexandria:define-constant +config-statuses+ '(:schema :absent :unsupported :tree :inactive)
+  :test #'equalp
+  :documentation "Every status an entry reports.
 
 `:schema' is a native Schemastery Config; `:absent' runs without one; `:unsupported' has a
 non-native Config; `:tree' is a Loader carrier whose config is a child list; `:inactive'

@@ -33,8 +33,9 @@
 ;;; The transform version
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +request-image-transform-version+ "request-image-v6"
-  "The transform version included in every cache and upload-index identity.
+(alexandria:define-constant +request-image-transform-version+ "request-image-v6"
+  :test #'equalp
+  :documentation "The transform version included in every cache and upload-index identity.
 
 A DEFPARAMETER rather than a DEFCONSTANT because the value is a string, and SBCL
 compares a redefined constant by EQL while two equal strings never are.")

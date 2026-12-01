@@ -16,11 +16,13 @@
 
 (in-package #:eikonal.harness.experimental.auto-review)
 
-(defparameter +auto-review-failed-error-name+ "AutoReviewFailedError"
-  "The name of the structured error a reviewer failure carries.")
+(alexandria:define-constant +auto-review-failed-error-name+ "AutoReviewFailedError"
+  :test #'equalp
+  :documentation "The name of the structured error a reviewer failure carries.")
 
-(defparameter +auto-review-failed-code+ "AUTO_REVIEW_FAILED"
-  "The structured code a reviewer failure carries.")
+(alexandria:define-constant +auto-review-failed-code+ "AUTO_REVIEW_FAILED"
+  :test #'equalp
+  :documentation "The structured code a reviewer failure carries.")
 
 (defun %auto-review-error (format-string &rest arguments)
   (error 'simple-error

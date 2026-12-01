@@ -41,12 +41,11 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +tool-jobs-name+ "tool-jobs"
-  "The plugin's registered name, and the job controller's diagnostic label.
+(alexandria:define-constant +tool-jobs-name+ "tool-jobs"
+  :test #'equalp
+  :documentation "The plugin's registered name, and the job controller's diagnostic label.
 
-A parameter rather than a constant because SBCL compares a string constant's new
-value with the old one by EQL when it reloads a fasl, and two strings built from
-the same text are never EQL.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defparameter +tool-jobs-inject+
   (list +tool-runtime-service-name+ +jobs-service-name+ +system-prompt-service-name+)
@@ -56,27 +55,32 @@ prompt registry.
 A list rather than a vector: the inject resolver reads a list as service names and
 refuses anything else.")
 
-(defparameter +default-wait-timeout+ 30000
-  "Wait duration applied when `job_output' sets `wait' without `timeout_ms'.")
+(alexandria:define-constant +default-wait-timeout+ 30000
+  :test #'equalp
+  :documentation "Wait duration applied when `job_output' sets `wait' without `timeout_ms'.")
 
-(defparameter +default-max-wait-timeout+ 600000
-  "Hard cap on any single wait, in milliseconds.")
+(alexandria:define-constant +default-max-wait-timeout+ 600000
+  :test #'equalp
+  :documentation "Hard cap on any single wait, in milliseconds.")
 
-(defparameter +default-max-consecutive-wakes+ 3
-  "Turns one owner may have opened by completion wakes before the next notice
+(alexandria:define-constant +default-max-consecutive-wakes+ 3
+  :test #'equalp
+  :documentation "Turns one owner may have opened by completion wakes before the next notice
 degrades to injection, reset by any user-authored input.")
 
 (defparameter +public-job-statuses+ (vector "running" "stopping" "completed" "killed" "failed")
   "Every lifecycle status a public job may report, in enum order.")
 
-(defparameter +default-inline-output-bytes+ 2048
-  "Default cap on the unread output a completion notice carries inline.
+(alexandria:define-constant +default-inline-output-bytes+ 2048
+  :test #'equalp
+  :documentation "Default cap on the unread output a completion notice carries inline.
 
 `0' turns inlining off, which is also what a producer whose own output limit is
 smaller than the text achieves: the notice then keeps the collection line.")
 
-(defparameter +max-notice-label-chars+ 120
-  "Cap on the label a completion notice repeats, in characters.
+(alexandria:define-constant +max-notice-label-chars+ 120
+  :test #'equalp
+  :documentation "Cap on the label a completion notice repeats, in characters.
 
 The label is caller text — a command line, a task title — and a notice is delivered
 whether or not anyone was expecting it, so its first line stands in for the whole.")
@@ -161,9 +165,9 @@ deployment the same way.  A bare `()' materializes the schema's defaults."
   "NAME's value in the string-keyed OBJECT, or NIL.  NAME is a wire field name."
   (json-object-field object name))
 
-(defparameter +whitespace+
-  '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
-  "The characters `String.prototype.trim' strips on the ASCII side.")
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
+  :test #'equalp
+  :documentation "The characters `String.prototype.trim' strips on the ASCII side.")
 
 (defun %status-line (name detail detail-p)
   "A bracketed status line from NAME and an optional DETAIL.
@@ -395,8 +399,9 @@ means the notice carries no output."
                                            (concatenate 'string (string #\Newline)
                                                         "[result truncated]")))))))
 
-(defparameter +steer-poll-interval-ms+ 100
-  "How long one wait slice sleeps before re-checking for a user steer.
+(alexandria:define-constant +steer-poll-interval-ms+ 100
+  :test #'equalp
+  :documentation "How long one wait slice sleeps before re-checking for a user steer.
 
 A wait ends on settlement, on its deadline, or when a user-authored message is
 queued for the current step.  The port has no event to hang that third wake on — the
@@ -404,8 +409,9 @@ inbox is projection state, not a channel — so the wait slices its deadline and
 between slices.  A slice is short enough to feel immediate and long enough that a
 long wait does not spin.")
 
-(defparameter +terminal-job-statuses+ '(:completed :failed :killed)
-  "The statuses a job never leaves, `job-terminal-status-p' in the local registry.")
+(alexandria:define-constant +terminal-job-statuses+ '(:completed :failed :killed)
+  :test #'equalp
+  :documentation "The statuses a job never leaves, `job-terminal-status-p' in the local registry.")
 
 (defun %terminal-status-p (status)
   "Whether STATUS is one a job never leaves."
@@ -502,9 +508,9 @@ RAW-INPUT-P keeps a stated empty raw input from collapsing into an absent one."
                "`[status: ...]`. Reads are non-blocking unless `wait: true`, which waits up to the configured cap.")
   "The `job_output' description, verbatim.")
 
-(defparameter +job-list-description+
-  "List your background jobs (running and finished) with their ids, kinds, and statuses."
-  "The `job_list' description, verbatim.")
+(alexandria:define-constant +job-list-description+ "List your background jobs (running and finished) with their ids, kinds, and statuses."
+  :test #'equalp
+  :documentation "The `job_list' description, verbatim.")
 
 (defparameter +job-kill-description+
   (concatenate 'string
@@ -668,9 +674,9 @@ RAW-INPUT-P keeps a stated empty raw input from collapsing into an absent one."
 ;;; The prompt section
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +tool-jobs-section+
-  "Track every background job id you start. You are notified in-session when a job finishes — do not busy-poll or sleep on one; keep working on independent steps and do not duplicate a running job's work. Before giving a final answer, collect every still-relevant job with job_output (set wait: true only when you are genuinely blocked on it), and job_kill jobs that stopped mattering."
-  "Cross-call guidance that belongs in the prompt rather than one call's schema prose.")
+(alexandria:define-constant +tool-jobs-section+ "Track every background job id you start. You are notified in-session when a job finishes — do not busy-poll or sleep on one; keep working on independent steps and do not duplicate a running job's work. Before giving a final answer, collect every still-relevant job with job_output (set wait: true only when you are genuinely blocked on it), and job_kill jobs that stopped mattering."
+  :test #'equalp
+  :documentation "Cross-call guidance that belongs in the prompt rather than one call's schema prose.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Delivery-lane decision

@@ -46,13 +46,12 @@
 ;;; Spawn attribution
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +executable-spawn-codes+ '("EACCES" "ENOENT")
-  "Node-local spawn codes proven to identify executable resolution or permission
+(alexandria:define-constant +executable-spawn-codes+ '("EACCES" "ENOENT")
+  :test #'equalp
+  :documentation "Node-local spawn codes proven to identify executable resolution or permission
 failure.
 
-A parameter rather than a constant: SBCL compares a constant's new value with the
-old one by EQL when it reloads a fasl, and a list built by the reader is a fresh
-cons each time.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defun %usable-workdir-p (path)
   "Whether the caller-owned spawn cwd can be entered."

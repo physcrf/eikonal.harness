@@ -35,8 +35,9 @@
     #x748f82ee #x78a5636f #x84c87814 #x8cc70208 #x90befffa #xa4506ceb #xbef9a3f7 #xc67178f2)
   "The sixty-four round constants, as the standard lists them.")
 
-(defparameter +sha256-block-bytes+ 64
-  "Bytes in one compression block.")
+(alexandria:define-constant +sha256-block-bytes+ 64
+  :test #'equalp
+  :documentation "Bytes in one compression block.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The streaming state

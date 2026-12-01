@@ -14,7 +14,7 @@ are the composition over these validators.
 Components load in the order PACKAGE, PROTOCOL, PKCE, DETAILS."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cl-ppcre" "uiop" "eikonal.harness.util.json")
+  :depends-on ("alexandria" "cl-ppcre" "uiop" "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"
                 :serial t

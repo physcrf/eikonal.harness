@@ -89,17 +89,21 @@ The original names it with the string \"terminals\", which is the property a
 consumer reaches.  See EIKONAL.HARNESS.CORE.AGENT's +AGENTS-SERVICE-NAME+ for why this port's
 service names are symbols a consumer imports rather than strings it spells.")
 
-(defparameter +default-kill-reason+ "model request"
-  "What KILL records when its caller states no reason.")
+(alexandria:define-constant +default-kill-reason+ "model request"
+  :test #'equalp
+  :documentation "What KILL records when its caller states no reason.")
 
-(defparameter +spawn-rollback-reason+ "PTY spawn rolled back"
-  "What an unpublished session is closed with when its spawn does not publish.")
+(alexandria:define-constant +spawn-rollback-reason+ "PTY spawn rolled back"
+  :test #'equalp
+  :documentation "What an unpublished session is closed with when its spawn does not publish.")
 
-(defparameter +owner-disposed-reason+ "PTY owner disposed"
-  "What an owner's sessions are closed with when that owner's scope unwinds.")
+(alexandria:define-constant +owner-disposed-reason+ "PTY owner disposed"
+  :test #'equalp
+  :documentation "What an owner's sessions are closed with when that owner's scope unwinds.")
 
-(defparameter +service-disposed-reason+ "PTY service disposed"
-  "What every remaining session is closed with when the service is disposed.")
+(alexandria:define-constant +service-disposed-reason+ "PTY service disposed"
+  :test #'equalp
+  :documentation "What every remaining session is closed with when the service is disposed.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The service

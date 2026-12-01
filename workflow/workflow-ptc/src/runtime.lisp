@@ -14,13 +14,13 @@
 
 (in-package #:eikonal.harness.workflow.workflow-ptc)
 
-(defparameter +supported-agent-options+
-  '("label" "phase" "schema" "provider" "model")
-  "The members `agent()` accepts.")
+(alexandria:define-constant +supported-agent-options+ '("label" "phase" "schema" "provider" "model")
+  :test #'equalp
+  :documentation "The members `agent()` accepts.")
 
-(defparameter +deferred-agent-options+
-  '("effort" "isolation" "agentType")
-  "The members this engine names explicitly as deferred when a script passes them.")
+(alexandria:define-constant +deferred-agent-options+ '("effort" "isolation" "agentType")
+  :test #'equalp
+  :documentation "The members this engine names explicitly as deferred when a script passes them.")
 
 (defun %error (code control &rest arguments)
   (error 'workflow-error :code code :message-text (apply #'format nil control arguments)))

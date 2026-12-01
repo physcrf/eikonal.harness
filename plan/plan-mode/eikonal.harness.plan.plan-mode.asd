@@ -18,7 +18,7 @@ exit tool degrades through upstream's own absence refusal; see `src/index.lisp'
 and the test file headers for the cases that follow from that."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "cl-ppcre"
                "schemastery"
                "eikonal.harness.util.json"

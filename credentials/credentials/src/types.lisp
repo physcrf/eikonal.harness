@@ -45,8 +45,9 @@
 ;;; The two grammars
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +ref-pattern-source+ "^[A-Za-z_][A-Za-z0-9_]*$"
-  "What a reference may look like: a POSIX shell identifier.")
+(alexandria:define-constant +ref-pattern-source+ "^[A-Za-z_][A-Za-z0-9_]*$"
+  :test #'equalp
+  :documentation "What a reference may look like: a POSIX shell identifier.")
 
 (defparameter +ref-pattern+ (cl-ppcre:create-scanner +ref-pattern-source+)
   "The compiled `+REF-PATTERN-SOURCE+`.
@@ -54,8 +55,9 @@
 A DEFPARAMETER rather than a DEFCONSTANT because a compiled scanner is a
 structure, which cannot be re-established by an EQL comparison on reload.")
 
-(defparameter +key-segment-pattern-source+ "^[a-z][a-z0-9-]*$"
-  "What either half of a record key may look like: a lowercase hyphenated word.
+(alexandria:define-constant +key-segment-pattern-source+ "^[a-z][a-z0-9-]*$"
+  :test #'equalp
+  :documentation "What either half of a record key may look like: a lowercase hyphenated word.
 
 The `/` that joins the two halves is what keeps this grammar disjoint from
 `+REF-PATTERN-SOURCE+`, so the two key spaces can never collide.")

@@ -10,7 +10,7 @@ lifecycle reads use the optional `ctx.fs' provider, so a providerless product
 mounts it as a no-op."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.util.json"
                "eikonal.harness.util.values"

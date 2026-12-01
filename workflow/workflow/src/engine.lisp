@@ -16,10 +16,10 @@
 
 (in-package #:eikonal.harness.workflow.workflow)
 
-(defparameter +workflow-event-names+
-  '("workflow/start" "workflow/phase" "workflow/log"
+(alexandria:define-constant +workflow-event-names+ '("workflow/start" "workflow/phase" "workflow/log"
     "workflow/agent-start" "workflow/agent-end" "workflow/end")
-  "Every event a workflow engine emits.")
+  :test #'equalp
+  :documentation "Every event a workflow engine emits.")
 
 (defstruct (workflow-engine (:constructor make-workflow-engine))
   "The engine's listeners and disposal state."

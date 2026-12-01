@@ -22,7 +22,7 @@ belongs to `cordis-loader', which this checkout tests at its own level, and the
 same assembled command plane is exercised here by mounting the plugin in-context."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "eikonal.harness.interaction.commands"
                "eikonal.harness.compaction.compaction"
                "eikonal.harness.util.timeout"

@@ -12,7 +12,7 @@ Not ported: the authorization session, the token exchange, and the credential co
 Components load in the order PACKAGE, ATTEMPT."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop")
+  :depends-on ("alexandria" "uiop")
   :serial t
   :components ((:module "src"
                 :serial t

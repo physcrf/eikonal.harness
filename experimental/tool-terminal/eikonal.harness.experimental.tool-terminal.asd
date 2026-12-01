@@ -15,7 +15,7 @@ service it needs is not part of this module.
 Components load in the order PACKAGE, RENDER, TOOLS."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "eikonal.harness.util.output-retention"
                "eikonal.harness.util.crypto"
                "eikonal.harness.util.json"

@@ -12,11 +12,13 @@
 
 (in-package #:eikonal.harness.ptc-runtime.ptc-runtime-node)
 
-(defparameter +max-timer-delay-ms+ 2147483647
-  "The largest delay a timer accepts; a longer deadline would overflow it.")
+(alexandria:define-constant +max-timer-delay-ms+ 2147483647
+  :test #'equalp
+  :documentation "The largest delay a timer accepts; a longer deadline would overflow it.")
 
-(defparameter +max-frame-length+ 4294967295
-  "The largest length an unsigned 32-bit frame can carry.")
+(alexandria:define-constant +max-frame-length+ 4294967295
+  :test #'equalp
+  :documentation "The largest length an unsigned 32-bit frame can carry.")
 
 (defparameter +node-config-defaults+
   (list :execution-mode :per-call

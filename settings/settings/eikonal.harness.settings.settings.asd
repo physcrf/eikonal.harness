@@ -23,7 +23,7 @@ serialization with it.  And `deepFreeze` has no counterpart, which
 EIKONAL.HARNESS.UTIL.VALUES already records.  See src/index.lisp for the rest."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "schemastery" "eikonal.harness.settings.config" "eikonal.harness.util.values" "eikonal.harness.util.json" "cl-ppcre"
+  :depends-on ("alexandria" "cordis" "schemastery" "eikonal.harness.settings.config" "eikonal.harness.util.values" "eikonal.harness.util.json" "cl-ppcre"
                "eikonal.harness.util.atomic-write" "eikonal.harness.util.home-paths")
   :serial t
   :components ((:module "src"

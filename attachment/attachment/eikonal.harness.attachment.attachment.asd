@@ -26,7 +26,7 @@ because the seam reads the caller's cancellation, as the original's
 `signal?.throwIfAborted()' does."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "cosmokit" "eikonal.harness.util.timeout")
+  :depends-on ("alexandria" "cordis" "cosmokit" "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"
                 :serial t

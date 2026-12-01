@@ -21,7 +21,7 @@ and its spec have no counterpart.  `@deepseek-ai/dsh-brand' is likewise not
 ported: COMPACTIONID is a plain string."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "eikonal.harness.core.session")
   :serial t
   :components ((:module "src"

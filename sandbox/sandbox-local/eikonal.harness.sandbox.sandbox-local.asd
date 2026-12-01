@@ -25,7 +25,7 @@ upstream's `profiles.ts', the per-runner profile arguments; INDEX mirrors
 `index.ts', the provider itself, and re-exports what PROFILES publishes."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.sandbox.sandbox"
                "eikonal.harness.util.values"

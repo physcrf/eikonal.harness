@@ -66,9 +66,9 @@
 ;;; the first component loaded, and because the mode vocabulary they serve is
 ;;; declared in this file upstream.
 
-(defparameter +whitespace+
-  '(#\Space #\Tab #\Newline #\Return #\Page)
-  "The characters STRING-TRIM strips where the original calls `trim()'.
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
+  :test #'equalp
+  :documentation "The characters STRING-TRIM strips where the original calls `trim()'.
 
 JavaScript trims a wider class, including `\\v', `\\f', and Unicode spaces.  A
 justification or a fatal signature made only of those characters is treated the
@@ -89,14 +89,13 @@ it."
 ;;; The fail-closed error
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +sandbox-unavailable-code+ "SANDBOX_UNAVAILABLE"
-  "Error code for a requested confined mode when no backend is usable.
+(alexandria:define-constant +sandbox-unavailable-code+ "SANDBOX_UNAVAILABLE"
+  :test #'equalp
+  :documentation "Error code for a requested confined mode when no backend is usable.
 
 The provider fails closed, and the code travels on a HARNESS.ERROR through the
 tool-result channel so callers can distinguish missing confinement from command
-failure.  A parameter rather than a constant because SBCL compares a constant's
-new value with the old one by EQL when it reloads a fasl, and two equal strings are
-never EQL.")
+failure.  A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (define-condition sandbox-unavailable-error (eikonal.harness.llm.llm:harness.error) ()
   (:documentation

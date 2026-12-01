@@ -40,8 +40,9 @@
 ;;; Identifiers and paths
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +digest-hex-length+ 64
-  "Hex digits in one SHA-256 digest.")
+(alexandria:define-constant +digest-hex-length+ 64
+  :test #'equalp
+  :documentation "Hex digits in one SHA-256 digest.")
 
 (defun %digest-string-p (value)
   "Whether VALUE is a lowercase 64-digit hexadecimal digest."

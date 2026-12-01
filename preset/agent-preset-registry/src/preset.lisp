@@ -18,8 +18,9 @@
 
 (in-package #:eikonal.harness.preset.agent-preset-registry)
 
-(defparameter +agent-presets-service-name+ 'agent-presets
-  "The service name the preset registry registers under.
+(alexandria:define-constant +agent-presets-service-name+ 'agent-presets
+  :test #'equalp
+  :documentation "The service name the preset registry registers under.
 
 A symbol like the port's other service names; the child-composition glue in
 EIKONAL.HARNESS.SUBAGENT.SUBAGENT already looks it up by this spelling.")

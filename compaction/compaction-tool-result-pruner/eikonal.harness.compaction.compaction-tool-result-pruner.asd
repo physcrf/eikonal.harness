@@ -27,7 +27,7 @@ refuses at the pricing site when none was given.  See the index header.
 no counterpart."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.core.session"
                "eikonal.harness.llm.llm")

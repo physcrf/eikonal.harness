@@ -76,9 +76,9 @@ and the second cannot appear in a JSON string's meaningful content."
       (handler-case (parse-integer text :start start :end end)
         (error () nil)))))
 
-(defparameter +days-in-month+
-  '(31 28 31 30 31 30 31 31 30 31 30 31)
-  "Days per month in a common year.")
+(alexandria:define-constant +days-in-month+ '(31 28 31 30 31 30 31 31 30 31 30 31)
+  :test #'equalp
+  :documentation "Days per month in a common year.")
 
 (defun %leap-year-p (year)
   (and (zerop (mod year 4))

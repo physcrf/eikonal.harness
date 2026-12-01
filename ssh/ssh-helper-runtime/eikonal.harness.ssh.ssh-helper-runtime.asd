@@ -13,7 +13,7 @@ themselves; the port's image does not run as a single-executable application.
 Components load in the order PACKAGE, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop")
+  :depends-on ("alexandria" "uiop")
   :serial t
   :components ((:module "src"
                 :serial t

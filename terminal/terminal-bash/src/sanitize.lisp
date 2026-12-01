@@ -29,13 +29,15 @@
 
 (in-package #:eikonal.harness.terminal.terminal-bash)
 
-(defparameter +prompt-marker-prefix+ "133;D;"
-  "The OSC marker bash emits before each controlled prompt.
+(alexandria:define-constant +prompt-marker-prefix+ "133;D;"
+  :test #'equalp
+  :documentation "The OSC marker bash emits before each controlled prompt.
 
 Bash's own `133;D;<status>' sequence, whose content is matched by prefix.")
 
-(defparameter +controlled-prompt+ "dsh> "
-  "The exact printable prompt emitted after the private marker.")
+(alexandria:define-constant +controlled-prompt+ "dsh> "
+  :test #'equalp
+  :documentation "The exact printable prompt emitted after the private marker.")
 
 (defstruct (sanitized-chunk
             (:constructor make-sanitized-chunk (text prompt prompt-tail prompt-tail-p)))

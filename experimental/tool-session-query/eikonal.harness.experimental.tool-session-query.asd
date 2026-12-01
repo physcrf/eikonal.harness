@@ -10,7 +10,7 @@ and the presentation of results.
 Components load in the order PACKAGE, INPUT."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop")
+  :depends-on ("alexandria" "uiop")
   :serial t
   :components ((:module "src"
                 :serial t

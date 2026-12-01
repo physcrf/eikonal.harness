@@ -13,7 +13,7 @@ owner.
 The components load in the order PACKAGE, ERRORS, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.util.json"
                "eikonal.harness.util.output-retention"

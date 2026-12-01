@@ -15,7 +15,7 @@ unported `dsh-invariants'; see src/index.lisp's header for each omission.
 The components load in the order PACKAGE, ERRORS, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.llm.llm"
                "eikonal.harness.core.session"

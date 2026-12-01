@@ -18,7 +18,7 @@ The original's `AnonymousUserId` brand has no counterpart, being a compile-time
 cast over a string.  See src/index.lisp for the rest."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.util.home-paths" "eikonal.harness.util.crypto")
+  :depends-on ("alexandria" "eikonal.harness.util.home-paths" "eikonal.harness.util.crypto")
   :serial t
   :components ((:module "src"
                 :serial t

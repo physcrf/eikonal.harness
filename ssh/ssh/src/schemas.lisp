@@ -14,8 +14,9 @@
 
 (in-package #:eikonal.harness.ssh.ssh)
 
-(defparameter +ssh-protocol-version+ 2
-  "The helper protocol version a handshake must state.")
+(alexandria:define-constant +ssh-protocol-version+ 2
+  :test #'equalp
+  :documentation "The helper protocol version a handshake must state.")
 
 (define-condition ssh-validation-error (error)
   ((message-text :initarg :message-text :reader ssh-validation-error-message))

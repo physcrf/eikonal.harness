@@ -63,10 +63,10 @@
 ;;; makes the portability promise real, so that a namespace list valid on one
 ;;; backend is valid on all.
 
-(defparameter +reserved-binding-globals+
-  '("console"
+(alexandria:define-constant +reserved-binding-globals+ '("console"
     "__dsh_main__" "__builtins__" "__name__" "__debug__")
-  "Binding globals EVERY backend refuses, because SOME backend owns the slot.
+  :test #'equalp
+  :documentation "Binding globals EVERY backend refuses, because SOME backend owns the slot.
 
 `console' is Node's log capture, and `__dsh_main__' is the Python backend's
 bootstrap wrapper; `__builtins__' and `__name__' are its seeded module globals.
@@ -89,10 +89,10 @@ is exactly the split the shared set exists to prevent.")
   "Whether NAME is a binding global every backend refuses."
   (and (member name +reserved-binding-globals+ :test #'string=) t))
 
-(defparameter +reserved-error-members+
-  '("name" "message" "stack"
+(alexandria:define-constant +reserved-error-members+ '("name" "message" "stack"
     "args" "with_traceback" "add_note")
-  "Error-class member names EVERY backend refuses, as one shared contract.
+  :test #'equalp
+  :documentation "Error-class member names EVERY backend refuses, as one shared contract.
 
 The JavaScript `Error' exclusions (`name', `message', `stack') and Python's
 exception-protocol members (`args', `with_traceback', `add_note') are listed by
@@ -119,8 +119,7 @@ The anchor is `\\z' rather than `$' — see this file's header for why.")
   "Whether NAME is a dunder-form name."
   (and (cl-ppcre:scan +dunder-member+ name) t))
 
-(defparameter +portable-reserved-words+
-  '(
+(alexandria:define-constant +portable-reserved-words+ '(
     ;; ECMAScript reserved words and reserved-in-strict-mode names.
     "await" "break" "case" "catch" "class" "const" "continue" "debugger"
     "default" "delete" "do" "else" "enum" "export" "extends" "false" "finally"
@@ -133,7 +132,8 @@ The anchor is `\\z' rather than `$' — see this file's header for why.")
     "False" "None" "True" "and" "as" "assert" "async" "def" "del" "elif"
     "except" "from" "global" "is" "lambda" "nonlocal" "not" "or" "pass"
     "raise" "match" "type" "_")
-  "Reserved words of every portable target language, as one union.
+  :test #'equalp
+  :documentation "Reserved words of every portable target language, as one union.
 
 ECMAScript ∪ Python, refused as a binding namespace's global and as an error-class
 name by all backends, one per language: the released TypeScript Node process and

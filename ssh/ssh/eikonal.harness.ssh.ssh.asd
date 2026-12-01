@@ -11,7 +11,7 @@ streams, and the provider.
 Components load in the order PACKAGE, SCHEMAS, STREAM-SECURITY."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop" "eikonal.harness.util.json")
+  :depends-on ("alexandria" "uiop" "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"
                 :serial t

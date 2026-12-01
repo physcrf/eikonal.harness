@@ -26,7 +26,7 @@ port records as not ported, so the port would have to invent a condition type
 for the check to narrow to.  See src/index.lisp for the rest."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "cl-ppcre")
+  :depends-on ("alexandria" "cordis" "cl-ppcre")
   :serial t
   :components ((:module "src"
                 :serial t

@@ -24,17 +24,20 @@
 
 (in-package #:eikonal.harness.util.home-paths)
 
-(defparameter +dsh-home-dir-name+ ".dsh"
-  "Directory name for the default harness home under the operating-system home.
+(alexandria:define-constant +dsh-home-dir-name+ ".dsh"
+  :test #'equalp
+  :documentation "Directory name for the default harness home under the operating-system home.
 
 A DEFPARAMETER rather than a DEFCONSTANT because the value is a string; SBCL
 compares a redefined constant by EQL and two equal strings never are.")
 
-(defparameter +default-dsh-home-display+ "~/.dsh"
-  "Stable user-facing display form for the default harness home.")
+(alexandria:define-constant +default-dsh-home-display+ "~/.dsh"
+  :test #'equalp
+  :documentation "Stable user-facing display form for the default harness home.")
 
-(defparameter +eikonal.harness.home-env+ "DSH_HOME"
-  "Environment variable that overrides the default harness home.")
+(alexandria:define-constant +eikonal.harness.home-env+ "DSH_HOME"
+  :test #'equalp
+  :documentation "Environment variable that overrides the default harness home.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The operating-system home

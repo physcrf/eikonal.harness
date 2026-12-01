@@ -27,9 +27,9 @@
   "The number of UTF-8 octets STRING occupies, the original's `Buffer.byteLength'."
   (length (%utf8-encode string)))
 
-(defparameter +trim-whitespace+
-  '(#\Space #\Tab #\Newline #\Return #\Page)
-  "The whitespace `trim()' removes at either end of instruction text.")
+(alexandria:define-constant +trim-whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page)
+  :test #'equalp
+  :documentation "The whitespace `trim()' removes at either end of instruction text.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; SHA-1

@@ -10,7 +10,7 @@ Not ported (yet): the driver, the KV unit implementation, and the migration runn
 Components load in the order PACKAGE, SCHEMA."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop")
+  :depends-on ("alexandria" "uiop")
   :serial t
   :components ((:module "src"
                 :serial t

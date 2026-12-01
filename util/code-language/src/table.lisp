@@ -6,8 +6,7 @@
 
 (in-package #:eikonal.harness.util.code-language)
 
-(defparameter +language-extensions+
-  '(
+(alexandria:define-constant +language-extensions+ '(
     ("typescript" "ts" "tsx" "mts" "cts")
     ("javascript" "js" "jsx" "mjs" "cjs")
     ("shellscript" "sh" "bash" "zsh")
@@ -70,7 +69,8 @@
     ("cmake" "cmake")
     ("groovy" "gradle" "groovy")
   )
-  "Recognized extensions per canonical language id, in the original's order.
+  :test #'equalp
+  :documentation "Recognized extensions per canonical language id, in the original's order.
 
 Each entry is (LANGUAGE EXTENSION...): the id names the grammar rather than a
 display label, and the extensions are lowercase and carry no dot.  The set is
@@ -101,8 +101,7 @@ EQUAL table is this port's spelling of the same guarantee.")
 Read-only: the same vector answers every call, so a caller that mutates it changes
 the shared table.")
 
-(defparameter +short-by-language+
-  '(
+(alexandria:define-constant +short-by-language+ '(
     ("typescript" . "ts")
     ("javascript" . "js")
     ("shellscript" . "sh")
@@ -165,15 +164,16 @@ the shared table.")
     ("cmake" . "cmake")
     ("groovy" . "groovy")
   )
-  "The short `lang` id the read card persists, keyed by canonical language id.")
+  :test #'equalp
+  :documentation "The short `lang` id the read card persists, keyed by canonical language id.")
 
-(defparameter +read-lang-by-extension+
-  '(
+(alexandria:define-constant +read-lang-by-extension+ '(
     ("tsx" . "tsx")
     ("jsx" . "jsx")
     ("tf" . "tf")
     ("tfvars" . "tfvars")
     ("gradle" . "gradle")
   )
-  "Suffixes whose persisted value is neither their language's short name nor
+  :test #'equalp
+  :documentation "Suffixes whose persisted value is neither their language's short name nor
 their extension spelling another way, keyed by suffix.")

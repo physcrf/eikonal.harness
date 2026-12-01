@@ -31,27 +31,32 @@
 
 (in-package #:eikonal.harness.subprocess.subprocess-local)
 
-(defparameter +shell-activity-directory-prefix+ "dsh-shell-"
-  "The name prefix of one shell's private integration directory.
+(alexandria:define-constant +shell-activity-directory-prefix+ "dsh-shell-"
+  :test #'equalp
+  :documentation "The name prefix of one shell's private integration directory.
 
 The original asks the platform for `dsh-shell-XXXXXX'; the random part is this
 port's own, so the prefix is the only fixed part.")
 
-(defparameter +shell-activity-state-file+ "state"
-  "The file the shell's hooks write and this side reads.")
+(alexandria:define-constant +shell-activity-state-file+ "state"
+  :test #'equalp
+  :documentation "The file the shell's hooks write and this side reads.")
 
-(defparameter +shell-activity-guards-file+ "guards"
-  "The file the Bash prompt hook dumps `trap -p' into.
+(alexandria:define-constant +shell-activity-guards-file+ "guards"
+  :test #'equalp
+  :documentation "The file the Bash prompt hook dumps `trap -p' into.
 
 It is what distinguishes an ordinary prompt from one where the user's own
 environment installed a trap: a shell with traps has an untrustworthy prompt
 timestamp, so the hook reports `unknown' rather than `idle'.")
 
-(defparameter +shell-activity-bash-rc-file+ "bashrc"
-  "The `--rcfile' the Bash launch reads instead of `~/.bashrc'.")
+(alexandria:define-constant +shell-activity-bash-rc-file+ "bashrc"
+  :test #'equalp
+  :documentation "The `--rcfile' the Bash launch reads instead of `~/.bashrc'.")
 
-(defparameter +shell-activity-zsh-env-file+ ".zshenv"
-  "The `ZDOTDIR' file the Zsh launch reads before anything else.")
+(alexandria:define-constant +shell-activity-zsh-env-file+ ".zshenv"
+  :test #'equalp
+  :documentation "The `ZDOTDIR' file the Zsh launch reads before anything else.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; One shell's private integration

@@ -49,8 +49,9 @@
 ;;; The service name
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +attachments-service-name+ "attachments"
-  "The name the attachment store registers under, as a context key.
+(alexandria:define-constant +attachments-service-name+ "attachments"
+  :test #'equalp
+  :documentation "The name the attachment store registers under, as a context key.
 
 A string, not a symbol, because EIKONAL.HARNESS.LLM.LLM's attachment seam resolves it as the
 string \"attachments\" through the reflection store.  A DEFPARAMETER rather than

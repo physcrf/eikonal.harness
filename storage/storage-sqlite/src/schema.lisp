@@ -13,18 +13,20 @@
 
 (in-package #:eikonal.harness.storage.storage-sqlite)
 
-(defparameter +storage-sqlite-schema-version+ 1
-  "The schema version this build writes and accepts.")
+(alexandria:define-constant +storage-sqlite-schema-version+ 1
+  :test #'equalp
+  :documentation "The schema version this build writes and accepts.")
 
-(defparameter +journal-modes+ '(:wal :delete :truncate :persist)
-  "The journal modes the backend will run under.
+(alexandria:define-constant +journal-modes+ '(:wal :delete :truncate :persist)
+  :test #'equalp
+  :documentation "The journal modes the backend will run under.
 
 `memory' and `off' are excluded: dropping journal durability silently contradicts the KV backend's
 durability clause, and a deployment that wants that must not get it by accident.")
 
-(defparameter +unit-name-pattern+
-  "^(?:[a-z][a-z0-9_]*)$"
-  "The pattern a unit and table name must match.  Both become SQL identifier segments.")
+(alexandria:define-constant +unit-name-pattern+ "^(?:[a-z][a-z0-9_]*)$"
+  :test #'equalp
+  :documentation "The pattern a unit and table name must match.  Both become SQL identifier segments.")
 
 (defun unit-name-p (name)
   "Whether NAME is a safe unit or table segment.

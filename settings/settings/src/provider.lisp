@@ -21,8 +21,9 @@
 
 (in-package #:eikonal.harness.settings.settings)
 
-(defparameter +default-file-document-name+ "settings.json"
-  "The document name the provider reads when the configuration states no path.")
+(alexandria:define-constant +default-file-document-name+ "settings.json"
+  :test #'equalp
+  :documentation "The document name the provider reads when the configuration states no path.")
 
 (defconfig provider-config
     (:documentation

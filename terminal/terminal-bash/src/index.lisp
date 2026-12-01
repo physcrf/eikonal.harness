@@ -39,20 +39,23 @@
 
 (in-package #:eikonal.harness.terminal.terminal-bash)
 
-(defparameter +subprocess-backend-type+ "shell"
-  "The backend type a spawn request selects unless the config says otherwise.
+(alexandria:define-constant +subprocess-backend-type+ "shell"
+  :test #'equalp
+  :documentation "The backend type a spawn request selects unless the config says otherwise.
 Unused by name because the config carries it; recorded here so the default is
 greppable beside the schema that applies it: see CONFIG.LISP's `:BACKEND-TYPE'.")
 
-(defparameter +sandbox-mode-projection-key+ "sandboxMode"
-  "The session-projection key the effective sandbox mode folds into.
+(alexandria:define-constant +sandbox-mode-projection-key+ "sandboxMode"
+  :test #'equalp
+  :documentation "The session-projection key the effective sandbox mode folds into.
 
 Spelled here rather than imported because EIKONAL.HARNESS.SANDBOX.SANDBOX-POLICY keeps its own
 `+MODE-PROJECTION-KEY+' private; the two strings are the same key and must change
 together.")
 
-(defparameter +terminal-type+ "dumb"
-  "The TERM the spawned shell and the terminal primitive are told to use.
+(alexandria:define-constant +terminal-type+ "dumb"
+  :test #'equalp
+  :documentation "The TERM the spawned shell and the terminal primitive are told to use.
 
 A controlled prompt needs no screen, and the terminal seam's own child environment
 sets TERM the same way.")

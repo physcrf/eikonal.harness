@@ -73,11 +73,13 @@
 A list rather than a keyword because the replacement character has to travel with
 it; see the file header for how this differs from the original's decoder.")
 
-(defparameter +default-spill-prefix+ "dsh-subprocess-"
-  "The temporary-directory name prefix of the per-process private spill directory.")
+(alexandria:define-constant +default-spill-prefix+ "dsh-subprocess-"
+  :test #'equalp
+  :documentation "The temporary-directory name prefix of the per-process private spill directory.")
 
-(defparameter +spill-template-suffix+ "XXXXXX"
-  "The placeholder MKDTEMP replaces, which is six characters by definition.")
+(alexandria:define-constant +spill-template-suffix+ "XXXXXX"
+  :test #'equalp
+  :documentation "The placeholder MKDTEMP replaces, which is six characters by definition.")
 
 (defconstant +spill-random-bytes+ 6
   "Random bytes in one spill file's name, which the original draws with

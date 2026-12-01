@@ -22,8 +22,9 @@
   (last-injection-time nil)
   (last-turn-injection-time nil))
 
-(defparameter +plugin-name+ "time-context"
-  "The source kind a reading carries.")
+(alexandria:define-constant +plugin-name+ "time-context"
+  :test #'equalp
+  :documentation "The source kind a reading carries.")
 
 (defun %event-source (event)
   "EVENT's declared source, or NIL when its payload states none.

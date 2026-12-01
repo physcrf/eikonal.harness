@@ -10,7 +10,7 @@ Not ported: the registry service, the storage domain binding, and the archive/pi
 Components load in the order PACKAGE, PATHS, ENTITY, SPEC."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop" "eikonal.harness.util.json")
+  :depends-on ("alexandria" "uiop" "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"
                 :serial t

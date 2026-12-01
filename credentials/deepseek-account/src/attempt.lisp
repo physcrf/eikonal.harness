@@ -16,20 +16,21 @@
 
 (in-package #:eikonal.harness.credentials.deepseek-account)
 
-(defparameter +attempt-phases+
-  '(:initializing :waiting-browser :exchanging :committing
+(alexandria:define-constant +attempt-phases+ '(:initializing :waiting-browser :exchanging :committing
     :succeeded :cancelled :expired :failed)
-  "Every phase a sign-in attempt passes through or ends in.")
+  :test #'equalp
+  :documentation "Every phase a sign-in attempt passes through or ends in.")
 
-(defparameter +active-attempt-phases+
-  '(:initializing :waiting-browser :exchanging :committing)
-  "The phases in which an attempt still holds the provider.
+(alexandria:define-constant +active-attempt-phases+ '(:initializing :waiting-browser :exchanging :committing)
+  :test #'equalp
+  :documentation "The phases in which an attempt still holds the provider.
 
 A second start while one of these is current answers the running attempt instead of
 beginning another.")
 
-(defparameter +account-credential-key+ "deepseek-account"
-  "The credential record this provider owns.")
+(alexandria:define-constant +account-credential-key+ "deepseek-account"
+  :test #'equalp
+  :documentation "The credential record this provider owns.")
 
 (defun attempt-active-p (phase)
   "Whether PHASE is one an attempt still runs in."

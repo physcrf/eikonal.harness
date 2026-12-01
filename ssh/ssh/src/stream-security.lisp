@@ -16,19 +16,21 @@
 
 (in-package #:eikonal.harness.ssh.ssh)
 
-(defparameter +ssh-max-process-handles+ 128
-  "One helper's process table ceiling.")
+(alexandria:define-constant +ssh-max-process-handles+ 128
+  :test #'equalp
+  :documentation "One helper's process table ceiling.")
 
-(defparameter +ssh-max-text-streams+ 128
-  "One helper's text stream table ceiling.")
+(alexandria:define-constant +ssh-max-text-streams+ 128
+  :test #'equalp
+  :documentation "One helper's text stream table ceiling.")
 
-(defparameter +ssh-stream-tls-options+
-  '(:ciphers "PSK-AES256-GCM-SHA384"
+(alexandria:define-constant +ssh-stream-tls-options+ '(:ciphers "PSK-AES256-GCM-SHA384"
     :min-version "TLSv1.2"
     :max-version "TLSv1.2"
     :reject-unauthorized t
     :identity "dsh-stream")
-  "The TLS profile a forwarded stream authenticates under.
+  :test #'equalp
+  :documentation "The TLS profile a forwarded stream authenticates under.
 
 The cipher list is a **single PSK suite**: there is no certificate or anonymous suite to fall back
 to, so a peer that cannot prove knowledge of the per-stream key cannot connect at all.")
@@ -61,10 +63,10 @@ the descriptor for as long as the connection lives."
         :timeout-ms timeout-ms
         :identity (getf +ssh-stream-tls-options+ :identity)))
 
-(defparameter +ssh-stream-authentication-failures+
-  '(("closed" . "SSH stream closed during authentication")
+(alexandria:define-constant +ssh-stream-authentication-failures+ '(("closed" . "SSH stream closed during authentication")
     ("timeout" . "SSH stream authentication timed out"))
-  "The failure texts an authentication may report, by kind.")
+  :test #'equalp
+  :documentation "The failure texts an authentication may report, by kind.")
 
 (defun stream-authentication-failure (kind)
   "The text a failed authentication reports for KIND."

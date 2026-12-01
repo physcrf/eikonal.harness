@@ -25,7 +25,7 @@ Differences from the original:
     approximated — see CANONICALIZE-TIME-ZONE below for what a caller had."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cl-ppcre")
+  :depends-on ("alexandria" "cl-ppcre")
   :serial t
   :components ((:module "src"
                 :serial t

@@ -45,11 +45,13 @@
 
 (in-package #:eikonal.harness.spill.spill-local)
 
-(defparameter +session-dir-length+ 20
-  "How long a backend-generated session directory name is: `session-` plus 12 hex.")
+(alexandria:define-constant +session-dir-length+ 20
+  :test #'equalp
+  :documentation "How long a backend-generated session directory name is: `session-` plus 12 hex.")
 
-(defparameter +default-root-name-length+ 16
-  "How long a backend-generated default root name is: the prefix plus 6 characters.")
+(alexandria:define-constant +default-root-name-length+ 16
+  :test #'equalp
+  :documentation "How long a backend-generated default root name is: the prefix plus 6 characters.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Name shapes

@@ -64,17 +64,18 @@
 ;;; Closed vocabularies
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +compaction-triggers+ '(:pressure :context-overflow)
-  "Every reason automatic policy asks a backend to consider compaction.
+(alexandria:define-constant +compaction-triggers+ '(:pressure :context-overflow)
+  :test #'equalp
+  :documentation "Every reason automatic policy asks a backend to consider compaction.
 
 `:pressure' is the normal threshold and `:context-overflow' a provider-confirmed
 overflow, which may force a useful balanced reduction even below the threshold.
-A parameter rather than a constant for the reason EIKONAL.HARNESS.JOBS.JOBS's vocabularies
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.HARNESS.JOBS.JOBS's vocabularies
 are.")
 
-(defparameter +manual-compaction-error-codes+
-  '(:busy :cancelled :changed :summary :commit :persistence)
-  "Every expected failure class of an explicit idle-session compaction.
+(alexandria:define-constant +manual-compaction-error-codes+ '(:busy :cancelled :changed :summary :commit :persistence)
+  :test #'equalp
+  :documentation "Every expected failure class of an explicit idle-session compaction.
 
 `:busy' may originate from any compaction entry path, because the shared durable
 lock assertions throw it from automatic compaction too; the rest are specific to

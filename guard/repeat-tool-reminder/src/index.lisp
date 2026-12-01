@@ -52,23 +52,23 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +plugin-source-name+ "repeat-tool-reminder"
-  "The plugin name stamped on every reminder this guard injects.
+(alexandria:define-constant +plugin-source-name+ "repeat-tool-reminder"
+  :test #'equalp
+  :documentation "The plugin name stamped on every reminder this guard injects.
 
 The label is load-bearing: an unlabeled context would render as a user prompt in
-derived history.  A parameter rather than a constant, because SBCL compares a
-string constant's new value with the old one by EQL when it reloads a fasl, and
-two strings built from the same text are never EQL.")
+derived history.  A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defparameter +default-thresholds+ #(3 5 8)
   "Consecutive-repeat counts that trigger a reminder, unless configured.")
 
-(defparameter +default-arguments-preview-chars+ 500
-  "Maximum characters of canonical arguments quoted in the detailed reminder.")
+(alexandria:define-constant +default-arguments-preview-chars+ 500
+  :test #'equalp
+  :documentation "Maximum characters of canonical arguments quoted in the detailed reminder.")
 
-(defparameter +gentle-reminder+
-  "You are repeating the exact same tool call with identical arguments. Carefully analyze the previous result before calling again: if the task is not complete, try a different approach or different arguments instead of repeating the call."
-  "The gentle first-threshold reminder, keyed to `thresholds[0]' rather than a
+(alexandria:define-constant +gentle-reminder+ "You are repeating the exact same tool call with identical arguments. Carefully analyze the previous result before calling again: if the task is not complete, try a different approach or different arguments instead of repeating the call."
+  :test #'equalp
+  :documentation "The gentle first-threshold reminder, keyed to `thresholds[0]' rather than a
 literal count, so a custom first threshold keeps the gentle-then-detailed
 escalation.")
 

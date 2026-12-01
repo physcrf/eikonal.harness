@@ -28,8 +28,9 @@
   (ppcre:create-scanner "^[-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$")
   "Platform's decimal grammar: an omitted fraction or integer part and an exponent.")
 
-(defparameter +wallet-currencies+ '("CNY" "USD")
-  "The currencies a wallet may be denominated in.")
+(alexandria:define-constant +wallet-currencies+ '("CNY" "USD")
+  :test #'equalp
+  :documentation "The currencies a wallet may be denominated in.")
 
 (defun project-profile (user)
   "USER projected as the UI's account profile.

@@ -31,7 +31,7 @@ three queries an interactive bash actually issues and tracks a line-oriented
 cursor itself, which is recorded in PROTOCOL.LISP and LOG.MD's §六."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.terminal.terminal"
                "eikonal.harness.subprocess.subprocess"

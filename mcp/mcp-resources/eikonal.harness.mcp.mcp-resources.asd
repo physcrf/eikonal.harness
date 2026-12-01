@@ -22,7 +22,7 @@ original's `resources.spec.ts' drives three presentation modes through a PTC
 runtime stand-in; the PTC cases are not ported (see tests/suite.lisp's header)."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "eikonal.harness.core.scope"
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.core.tools"

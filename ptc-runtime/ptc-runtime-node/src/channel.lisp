@@ -14,8 +14,9 @@
 
 (in-package #:eikonal.harness.ptc-runtime.ptc-runtime-node)
 
-(defparameter +channel-header-bytes+ 4
-  "The big-endian length preamble every control frame carries.")
+(alexandria:define-constant +channel-header-bytes+ 4
+  :test #'equalp
+  :documentation "The big-endian length preamble every control frame carries.")
 
 (defun encode-channel-message (message max-bytes)
   "MESSAGE framed as `(length . body)' octets.

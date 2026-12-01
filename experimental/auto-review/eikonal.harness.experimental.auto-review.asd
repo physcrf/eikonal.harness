@@ -13,7 +13,7 @@ history, and the approval-policy wiring.  See log.md.
 Components load in the order PACKAGE, POLICY, DECISION."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "cl-ppcre"

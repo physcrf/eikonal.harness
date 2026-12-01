@@ -28,12 +28,11 @@
 
 (in-package #:eikonal.harness.sandbox.sandbox-policy)
 
-(defparameter +sandbox-modes+ '(:read-only :workspace-write :danger-full-access)
-  "Every sandbox mode, for option advertisement and validation of untrusted input.
+(alexandria:define-constant +sandbox-modes+ '(:read-only :workspace-write :danger-full-access)
+  :test #'equalp
+  :documentation "Every sandbox mode, for option advertisement and validation of untrusted input.
 
-A parameter rather than a constant: SBCL compares a constant's new value with the
-old one by EQL when it reloads a fasl, and a list built by the reader is a fresh
-cons each time, so a list constant cannot be reloaded.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defun sandbox-mode-p (mode)
   "Whether MODE is one of +SANDBOX-MODES+."

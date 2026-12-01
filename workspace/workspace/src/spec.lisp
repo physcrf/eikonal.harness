@@ -14,14 +14,17 @@
 
 (in-package #:eikonal.harness.workspace.workspace)
 
-(defparameter +workspace-domain-name+ "workspace"
-  "The domain's identity in the storage composition.")
+(alexandria:define-constant +workspace-domain-name+ "workspace"
+  :test #'equalp
+  :documentation "The domain's identity in the storage composition.")
 
-(defparameter +workspace-domain-version+ 2
-  "The domain's version: the second generation added the archive and pin sets.")
+(alexandria:define-constant +workspace-domain-version+ 2
+  :test #'equalp
+  :documentation "The domain's version: the second generation added the archive and pin sets.")
 
-(defparameter +workspace-table-name+ "workspaces"
-  "The one table the domain owns.")
+(alexandria:define-constant +workspace-table-name+ "workspaces"
+  :test #'equalp
+  :documentation "The one table the domain owns.")
 
 (defun workspace-id (value)
   "VALUE as a workspace id (branding has no runtime representation)."

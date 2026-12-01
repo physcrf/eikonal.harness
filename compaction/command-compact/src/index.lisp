@@ -49,21 +49,20 @@
   "The services the plugin's activation waits for: the command registry it
 registers into and the compaction engine it drives.")
 
-(defparameter +compact-usage+ "Usage: /compact (no arguments)"
-  "The one-line rejection of any argument, which the command takes none of.
+(alexandria:define-constant +compact-usage+ "Usage: /compact (no arguments)"
+  :test #'equalp
+  :documentation "The one-line rejection of any argument, which the command takes none of.
 
-A parameter rather than a constant because SBCL compares a constant's new value
-with the old one by EQL when it reloads a fasl, and a string read from source is a
-fresh object each time.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
-(defparameter +manual-failure-texts+
-  '((:busy . "Compaction is unavailable because this process has an active compaction, or the agent is not idle.")
+(alexandria:define-constant +manual-failure-texts+ '((:busy . "Compaction is unavailable because this process has an active compaction, or the agent is not idle.")
     (:cancelled . "Compaction cancelled.")
     (:changed . "The history selected for compaction changed before it could be replaced. The attempt is recorded in the session log.")
     (:summary . "Compaction could not produce a useful summary. The attempt is recorded in the session log.")
     (:commit . "Compaction did not finish cleanly; some session history may have changed. Inspect the current session state before retrying.")
     (:persistence . "Compaction finished, but the session could not be saved."))
-  "One human-only result text per expected manual-compaction failure class.
+  :test #'equalp
+  :documentation "One human-only result text per expected manual-compaction failure class.
 
 The keys are exactly +EIKONAL.HARNESS.COMPACTION.COMPACTION:+MANUAL-COMPACTION-ERROR-CODES+;
 ASSERT-NEVER in EXPECTED-FAILURE is what keeps the two in step if the union ever

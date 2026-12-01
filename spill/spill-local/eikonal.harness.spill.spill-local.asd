@@ -17,7 +17,7 @@ milliseconds.  The startup sweep is synchronous, because there is no promise to
 launch it without awaiting; see INDEX.LISP."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "eikonal.harness.spill.spill" "eikonal.harness.util.crypto" "eikonal.harness.fs.fs-local"
+  :depends-on ("alexandria" "cordis" "eikonal.harness.spill.spill" "eikonal.harness.util.crypto" "eikonal.harness.fs.fs-local"
                "schemastery")
   :serial t
   :components ((:module "src"

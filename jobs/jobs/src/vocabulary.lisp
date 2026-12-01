@@ -54,20 +54,21 @@
 ;;; Closed vocabularies
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +job-statuses+ '(:running :stopping :completed :killed :failed)
-  "Every task lifecycle state: running, optionally stopping, then exactly one
+(alexandria:define-constant +job-statuses+ '(:running :stopping :completed :killed :failed)
+  :test #'equalp
+  :documentation "Every task lifecycle state: running, optionally stopping, then exactly one
 terminal status.
 
-A parameter rather than a constant because SBCL compares a constant's new value
-with the old one by EQL when it reloads a fasl, and a list built by the reader is a
-fresh cons each time.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
-(defparameter +terminal-job-statuses+ '(:completed :killed :failed)
-  "The three terminal states, computed once so `member' and the settlement
+(alexandria:define-constant +terminal-job-statuses+ '(:completed :killed :failed)
+  :test #'equalp
+  :documentation "The three terminal states, computed once so `member' and the settlement
 predicate cannot drift apart.")
 
-(defparameter +job-outcome-statuses+ '(:completed :killed :failed)
-  "How a producer may end work: finished, cancelled, or broke.
+(alexandria:define-constant +job-outcome-statuses+ '(:completed :killed :failed)
+  :test #'equalp
+  :documentation "How a producer may end work: finished, cancelled, or broke.
 
 Member-identical to +TERMINAL-JOB-STATUSES+ by construction — an outcome can only
 name a terminal state — but a separate name because the two describe different

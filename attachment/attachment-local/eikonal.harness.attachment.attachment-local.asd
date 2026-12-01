@@ -21,7 +21,7 @@ ladder's judgement, the request-image identity, and the deployment limits.  See
 src/index.lisp for the rest."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.attachment.attachment" "eikonal.harness.util.atomic-write" "eikonal.harness.util.crypto"
+  :depends-on ("alexandria" "eikonal.harness.attachment.attachment" "eikonal.harness.util.atomic-write" "eikonal.harness.util.crypto"
                "eikonal.harness.util.home-paths" "eikonal.harness.util.json" "eikonal.harness.util.timeout"
                "schemastery" "cordis")
   :serial t

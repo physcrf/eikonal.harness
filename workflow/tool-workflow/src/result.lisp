@@ -15,8 +15,9 @@
 
 (in-package #:eikonal.harness.workflow.tool-workflow)
 
-(defparameter +workflow-stop-reasons+ '(:completed :cancelled :error)
-  "The stop reasons a settled run reports.")
+(alexandria:define-constant +workflow-stop-reasons+ '(:completed :cancelled :error)
+  :test #'equalp
+  :documentation "The stop reasons a settled run reports.")
 
 (defun %plural-agents (count)
   "COUNT with the noun agreeing: `1 agent', `0 agents'."

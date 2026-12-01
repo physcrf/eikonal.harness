@@ -48,20 +48,24 @@
 ;;; The spelling
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +open+ "("
-  "The notice opens with this character.")
+(alexandria:define-constant +open+ "("
+  :test #'equalp
+  :documentation "The notice opens with this character.")
 
-(defparameter +close+ ")"
-  "The notice closes with this character.")
+(alexandria:define-constant +close+ ")"
+  :test #'equalp
+  :documentation "The notice closes with this character.")
 
-(defparameter +location+ " Full formatted result stored at: "
-  "What stands between the omission clause and the locator.
+(alexandria:define-constant +location+ " Full formatted result stored at: "
+  :test #'equalp
+  :documentation "What stands between the omission clause and the locator.
 
 The leading space is part of it, which is why the scan looks for it from the
 second character of a candidate rather than from the first.")
 
-(defparameter +guidance-separator+ ". "
-  "What stands between the locator and the retrieval hint.")
+(alexandria:define-constant +guidance-separator+ ". "
+  :test #'equalp
+  :documentation "What stands between the locator and the retrieval hint.")
 
 (defparameter +separator+ (make-string 2 :initial-element #\Newline)
   "What stands between a preview and the notice appended to it.")

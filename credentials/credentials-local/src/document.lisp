@@ -41,8 +41,9 @@
 ;;; The layout
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +credentials-document-name+ ".credentials.json"
-  "Basename of the credentials document inside the harness home.
+(alexandria:define-constant +credentials-document-name+ ".credentials.json"
+  :test #'equalp
+  :documentation "Basename of the credentials document inside the harness home.
 
 `settings.json' is the sibling provider's default and this is the same choice for
 the same reason: the port reads JSON, so the name says so.  A DEFPARAMETER rather
@@ -56,7 +57,7 @@ A document carrying no version at all is the pre-release flat layout, which the
 boot migration upgrades in place; a document carrying another version is refused,
 because reading a later layout as this one would silently misread it.")
 
-(defparameter +document-lock-wait-seconds+ 30
+(defparameter *document-lock-wait-seconds* 30
   "How long a writer of the document waits for the cross-process writer lock.
 
 A record mutation runs its caller's decision while holding the lock, and for the
@@ -64,7 +65,8 @@ operation the record half exists to serve — an owner refreshing an expired tok
 — that decision includes a network round trip.  The file-work default would fail
 every other writer of this document for its duration.  Like the retry cadence in
 EIKONAL.HARNESS.UTIL.ATOMIC-WRITE this is a robustness bound of the write protocol rather
-than a deployment choice, which is why it is not a configuration key.")
+than a configuration key, but the tests rebind it to exercise the lock bound, so it
+is a special variable rather than a constant.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The JSON object model this document is one of

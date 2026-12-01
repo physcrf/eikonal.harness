@@ -11,7 +11,7 @@ output ledger.
 Components load in the order PACKAGE, CONFIG, POLICY, OUTPUT, CHANNEL."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("uiop" "eikonal.harness.util.json" "eikonal.harness.util.buffer")
+  :depends-on ("alexandria" "uiop" "eikonal.harness.util.json" "eikonal.harness.util.buffer")
   :serial t
   :components ((:module "src"
                 :serial t

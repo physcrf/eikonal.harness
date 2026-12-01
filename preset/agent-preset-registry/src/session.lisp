@@ -20,8 +20,9 @@
 
 (in-package #:eikonal.harness.preset.agent-preset-registry)
 
-(defparameter +agent-preset-projection-key+ "agentPreset"
-  "The projection key the session's preset is served under.
+(alexandria:define-constant +agent-preset-projection-key+ "agentPreset"
+  :test #'equalp
+  :documentation "The projection key the session's preset is served under.
 
 A string, because it is an object key on the wire and a column in the durable
 projection cache; the port keeps the original's spelling.")

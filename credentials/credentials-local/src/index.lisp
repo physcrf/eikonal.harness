@@ -200,7 +200,7 @@ concurrent boot may have migrated already — and whatever the re-read finds tha
 is not the flat layout is returned untouched for the ordinary parse.  Answers the
 document text this boot should parse."
   (let ((filename (credentials-local-filename provider)))
-    (with-file-lock (filename :wait-seconds +document-lock-wait-seconds+)
+    (with-file-lock (filename :wait-seconds *document-lock-wait-seconds*)
       (multiple-value-bind (current present) (%read-document-text filename)
         (unless present
           ;; The document vanished between the recognizer's read and this one.  The
@@ -364,7 +364,7 @@ over."
       (error 'disposed-error :subject ref :verb verb))
     (%assert-unshadowed provider ref verb)
     (ensure-directories (uiop:pathname-directory-pathname filename) #o700)
-    (with-file-lock (filename :wait-seconds +document-lock-wait-seconds+)
+    (with-file-lock (filename :wait-seconds *document-lock-wait-seconds*)
       ;; Re-judged under the lock: the environment may have changed while this
       ;; caller waited for it.
       (%assert-unshadowed provider ref verb)
@@ -440,7 +440,7 @@ credential since."
         (result nil)
         (committed nil))
     (ensure-directories (uiop:pathname-directory-pathname filename) #o700)
-    (with-file-lock (filename :wait-seconds +document-lock-wait-seconds+)
+    (with-file-lock (filename :wait-seconds *document-lock-wait-seconds*)
       (multiple-value-setq (folded-refs folded-records) (%reconcile-from-disk provider))
       (let* ((current (%stored-record provider key))
              (candidate (funcall mutate current)))
@@ -471,7 +471,7 @@ credential since."
         (folded-records '())
         (deleted nil))
     (ensure-directories (uiop:pathname-directory-pathname filename) #o700)
-    (with-file-lock (filename :wait-seconds +document-lock-wait-seconds+)
+    (with-file-lock (filename :wait-seconds *document-lock-wait-seconds*)
       (multiple-value-setq (folded-refs folded-records) (%reconcile-from-disk provider))
       (when (%stored-record provider key)
         (let ((text (render-record (credentials-local-text provider) key nil filename)))

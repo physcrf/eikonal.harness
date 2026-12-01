@@ -104,9 +104,9 @@
 ;;; base64url
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +base64url-alphabet+
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
-  "The URL-safe base64 alphabet, without padding.")
+(alexandria:define-constant +base64url-alphabet+ "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+  :test #'equalp
+  :documentation "The URL-safe base64 alphabet, without padding.")
 
 (defun base64url (bytes)
   "BYTES encoded as unpadded URL-safe base64."
@@ -162,8 +162,9 @@ cannot learn the expected state from how long a wrong value takes to compare."
 ;;; The browser callback
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +callback-path+ "/oauth/callback"
-  "The one path the browser callback is registered on.")
+(alexandria:define-constant +callback-path+ "/oauth/callback"
+  :test #'equalp
+  :documentation "The one path the browser callback is registered on.")
 
 (defun parse-query (query)
   "QUERY (`a=1&b=2') as an alist of decoded names to values, duplicates kept."

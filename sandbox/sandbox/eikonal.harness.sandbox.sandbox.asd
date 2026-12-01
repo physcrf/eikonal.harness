@@ -23,7 +23,7 @@ is a string here, so nothing is imported from EIKONAL.HARNESS.CORE.SESSION.  See
 for the deviations."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis" "eikonal.harness.llm.llm" "eikonal.harness.util.values" "uiop")
+  :depends-on ("alexandria" "cordis" "eikonal.harness.llm.llm" "eikonal.harness.util.values" "uiop")
   :serial t
   :components ((:module "src"
                 :serial t

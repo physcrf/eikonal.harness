@@ -39,11 +39,13 @@
   (vector "AGENTS.local.md" "CLAUDE.local.md")
   "The default same-directory local-overlay candidates, loaded after the base files.")
 
-(defparameter +default-max-source-bytes+ 1048576
-  "The default UTF-8 byte cap for one instruction file.")
+(alexandria:define-constant +default-max-source-bytes+ 1048576
+  :test #'equalp
+  :documentation "The default UTF-8 byte cap for one instruction file.")
 
-(defparameter +reserved-path-segments+ '("" "." "..")
-  "Directory spellings a same-directory candidate may not be.")
+(alexandria:define-constant +reserved-path-segments+ '("" "." "..")
+  :test #'equalp
+  :documentation "Directory spellings a same-directory candidate may not be.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The schema

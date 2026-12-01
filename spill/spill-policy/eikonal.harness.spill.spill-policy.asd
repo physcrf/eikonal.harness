@@ -19,7 +19,7 @@ locator and the retrieval hint through this port's accessors and formats the
 omission through this port's DESCRIBE-OMITTED."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.util.output-retention"
+  :depends-on ("alexandria" "eikonal.harness.util.output-retention"
                "eikonal.harness.spill.spill"
                "eikonal.harness.llm.llm"
                "eikonal.harness.llm.token-meter"

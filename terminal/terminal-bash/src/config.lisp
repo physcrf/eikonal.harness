@@ -35,14 +35,16 @@
 
 (in-package #:eikonal.harness.terminal.terminal-bash)
 
-(defparameter +bash-dialect+ :bash
-  "The one interactive shell dialect this port supports.
+(alexandria:define-constant +bash-dialect+ :bash
+  :test #'equalp
+  :documentation "The one interactive shell dialect this port supports.
 
 Upstream's `ShellDialect' also has `pwsh'; see this file's header for why it is
 not ported and why the key remains.")
 
-(defparameter +default-bash-shell+ "/bin/bash"
-  "The bash dialect's default executable.")
+(alexandria:define-constant +default-bash-shell+ "/bin/bash"
+  :test #'equalp
+  :documentation "The bash dialect's default executable.")
 
 (defparameter +default-bash-args+ #("--noprofile" "--norc" "-i")
   "The bash dialect's default arguments: interactive and profile-free.
@@ -50,11 +52,11 @@ not ported and why the key remains.")
 A vector, because the spawn seam's argv is a vector of strings and these splice
 straight into it.")
 
-(defparameter +numeric-config-fields+
-  '(:rows :cols :scrollback-lines :scrollback-max-bytes :max-read-bytes
+(alexandria:define-constant +numeric-config-fields+ '(:rows :cols :scrollback-lines :scrollback-max-bytes :max-read-bytes
     :poll-interval-ms :exact-probe-after-ms :idle-silence-ms :handoff-grace-ms
     :timeout-ms :dispose-grace-ms)
-  "Every resolved field the positive-safe-integer rule covers, in schema order.")
+  :test #'equalp
+  :documentation "Every resolved field the positive-safe-integer rule covers, in schema order.")
 
 (defconfig terminal-bash-config
     (:documentation

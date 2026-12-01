@@ -42,12 +42,11 @@
 
 A constant because it is a number, which SBCL compares by EQL on a reload.")
 
-(defparameter +subprocess-control-env+ "DSH_SUBPROCESS_CONTROL"
-  "The launch marker the child consumes before it opens the control channel.
+(alexandria:define-constant +subprocess-control-env+ "DSH_SUBPROCESS_CONTROL"
+  :test #'equalp
+  :documentation "The launch marker the child consumes before it opens the control channel.
 
-A parameter rather than a constant because it is a string, which SBCL refuses to
-redefine on reload: the literal read from the fasl is never EQL to the one
-compile-time evaluation installed.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defun open-inherited-control-channel ()
   "Consume the launch marker and open the inherited control descriptor.

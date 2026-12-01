@@ -17,7 +17,7 @@ the original's promises, and the `FsError' mapped onto EIKONAL.HARNESS.FS.FS's F
 The components load in the order PACKAGE, ERRORS, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.llm.llm"
                "eikonal.harness.util.json"

@@ -74,15 +74,17 @@ Upstream spells the binding `sessionFeedback'; a service is resolved by the key
 it was provided under, and EQUAL keeps a symbol and a string apart, so the name
 is one exported symbol rather than one string each caller spells.")
 
-(defparameter +feedback-usage+ "Usage: /feedback <text>"
-  "The one-line usage appended to a rejected submission.
+(alexandria:define-constant +feedback-usage+ "Usage: /feedback <text>"
+  :test #'equalp
+  :documentation "The one-line usage appended to a rejected submission.
 
-A DEFPARAMETER rather than a constant because the value is a string.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal string on
+reload without the EQL mismatch DEFCONSTANT would signal.")
 
-(defparameter +feedback-categories+
-  '(:task-result :instruction-following :product-interaction
+(alexandria:define-constant +feedback-categories+ '(:task-result :instruction-following :product-interaction
     :service-stability :resource-cost :security-privacy-permission :other)
-  "Every feedback category, in the order product surfaces present them.
+  :test #'equalp
+  :documentation "Every feedback category, in the order product surfaces present them.
 
 Each surface owns its localized labels; the ids are durable log vocabulary, so
 they are keywords here, as every closed vocabulary in this port is, and each

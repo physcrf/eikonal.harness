@@ -39,8 +39,9 @@
 
 (in-package #:eikonal.harness.terminal.terminal-bash)
 
-(defparameter +response-primary-device-attributes+ "?1;2c"
-  "What this port answers to a primary device-attributes request.
+(alexandria:define-constant +response-primary-device-attributes+ "?1;2c"
+  :test #'equalp
+  :documentation "What this port answers to a primary device-attributes request.
 
 `?1;2' is the original's own emulator identity — a VT100 with advanced video —
 and is what an interactive shell is asking for when it probes the terminal.")

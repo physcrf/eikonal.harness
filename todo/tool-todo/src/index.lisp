@@ -61,12 +61,11 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +tool-todo-name+ "tool-todo"
-  "The plugin's registered name, as the original's `name' export spells it.
+(alexandria:define-constant +tool-todo-name+ "tool-todo"
+  :test #'equalp
+  :documentation "The plugin's registered name, as the original's `name' export spells it.
 
-A parameter rather than a constant: SBCL compares a string constant's new value
-with the old one by EQL when it reloads a fasl, and two strings built from the
-same text are never EQL, so a string constant cannot be reloaded.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defparameter +tool-todo-inject+
   (list +tool-runtime-service-name+
@@ -77,8 +76,9 @@ registers into and the projection registry it contributes the `todos' unit to.
 A list rather than a vector: the inject resolver reads a list as service names and
 refuses anything else.")
 
-(defparameter +todo-write-tool-name+ "todo_write"
-  "The model-facing tool this plugin registers.")
+(alexandria:define-constant +todo-write-tool-name+ "todo_write"
+  :test #'equalp
+  :documentation "The model-facing tool this plugin registers.")
 
 (defparameter +todo-statuses+
   (vector "pending" "in_progress" "completed")
@@ -88,9 +88,9 @@ A vector because it is an `enum' list on the wire and is copied into two schema
 positions; the same three strings are the accepted input, the declared output, and
 the values the fold serves.")
 
-(defparameter +whitespace+
-  '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
-  "The characters `String.prototype.trim' strips on the ASCII side.")
+(alexandria:define-constant +whitespace+ '(#\Space #\Tab #\Newline #\Return #\Page #\Vt)
+  :test #'equalp
+  :documentation "The characters `String.prototype.trim' strips on the ASCII side.")
 
 (defun %trim (text)
   "TEXT without leading or trailing whitespace, the original's `.trim()'."

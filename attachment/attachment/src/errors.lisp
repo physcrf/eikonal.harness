@@ -54,8 +54,7 @@ never on the class name or the wording.")
 ;;; The closed code sets
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +image-admission-error-codes+
-  '(:too-many-images
+(alexandria:define-constant +image-admission-error-codes+ '(:too-many-images
     :images-too-large
     :unsupported-image-type
     :invalid-image-base64
@@ -64,14 +63,12 @@ never on the class name or the wording.")
     :image-too-large
     :image-too-many-pixels
     :image-dimension-too-large)
-  "Caller-correctable image-admission codes, raised while validating image input.
+  :test #'equalp
+  :documentation "Caller-correctable image-admission codes, raised while validating image input.
 
-A parameter rather than a constant because SBCL compares a constant's new value
-with the old one by EQL when it reloads a fasl, and a list built by the reader is
-a fresh cons each time.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
-(defparameter +attachment-error-codes+
-  '(:too-many-images
+(alexandria:define-constant +attachment-error-codes+ '(:too-many-images
     :images-too-large
     :unsupported-image-type
     :invalid-image-base64
@@ -88,7 +85,8 @@ a fresh cons each time.")
     :attachment-read-failed
     :attachment-projection-unsupported
     :attachment-files-unsupported)
-  "Every stable attachment failure code used for protocol error routing.
+  :test #'equalp
+  :documentation "Every stable attachment failure code used for protocol error routing.
 
 The image-admission codes come first, then the storage and read faults; the
 order is the original's and carries no meaning.")

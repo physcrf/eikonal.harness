@@ -12,18 +12,21 @@
 
 (in-package #:eikonal.harness.mcp.mcp-client)
 
-(defparameter +default-tool-call-timeout-ms+ 60000
-  "The per-call timeout a server gets when its configuration states none.")
+(alexandria:define-constant +default-tool-call-timeout-ms+ 60000
+  :test #'equalp
+  :documentation "The per-call timeout a server gets when its configuration states none.")
 
-(defparameter +default-max-instruction-bytes+ 32768
-  "The instruction budget an MCP server's prompt may spend when none is stated.
+(alexandria:define-constant +default-max-instruction-bytes+ 32768
+  :test #'equalp
+  :documentation "The instruction budget an MCP server's prompt may spend when none is stated.
 
 Declared here rather than in CONNECTION.LISP, which loads later: this file is the
 first reader, and a forward reference would make the compiler warn about an
 undefined variable.")
 
-(defparameter +server-name-pattern+ "^[A-Za-z0-9_-]{1,32}$"
-  "The `serverName' namespace rule: it must also stay inside the public tool-name budget.")
+(alexandria:define-constant +server-name-pattern+ "^[A-Za-z0-9_-]{1,32}$"
+  :test #'equalp
+  :documentation "The `serverName' namespace rule: it must also stay inside the public tool-name budget.")
 
 (defparameter +server-name-scanner+ (ppcre:create-scanner +server-name-pattern+)
   "The compiled namespace rule.")
