@@ -92,6 +92,9 @@
 > 移植系统删除。
 > 同日迁第三个行：`guard/timeout-policy` → `native/timeout-policy`（enforcement 原样，
 > registry/监听能力注入），row 换适配器，driver 136 + 原生 9 checks 绿，移植系统删除。
+> 第四个行 `guard/repeat-tool-reminder` 也迁完：整份行为套件改挂原生服务后全绿，
+> 移植系统删除；途中修掉 `make-condition` 不走 `initialize-instance :after` 导致的
+> 条件报告退化（改为从槽位计算 report）。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

@@ -12,8 +12,8 @@
 ;;;; CORDIS stays qualified in index.lisp, as the sibling guard package keeps it,
 ;;;; so the framework's shadowed names never reach this namespace.
 
-(defpackage #:eikonal.harness.guard.repeat-tool-reminder
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.repeat-tool-reminder
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message
                 #:message-source
@@ -22,9 +22,9 @@
                 #:json-stringify
                 #:+empty-object+)
   (:export
-   ;; the Cordis plugin
-   #:repeat-tool-reminder
-   #:apply-repeat-tool-reminder
+   ;; the native service
+   #:repeat-tool-reminder #:make-repeat-tool-reminder
+   #:repeat-tool-reminder-on #:repeat-tool-reminder-disposers
 
    ;; configuration resolution, in the shape the plugin's CONFIG slot expects
    #:resolve-config

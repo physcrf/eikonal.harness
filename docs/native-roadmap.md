@@ -84,6 +84,14 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第四个行迁移（2026-12-01）**：`guard/repeat-tool-reminder` →
+`native/repeat-tool-reminder`。链计数、参数规范化、通配跟踪、两档提醒全部原样；
+注册换成原生服务（监听能力注入）。移植的完整行为套件（含脚本化模型驱动整个
+agent loop）改为挂原生服务后全绿；row 换适配器，`standard-driver` 136 checks，
+移植系统删除。迁移途中修掉一个真 bug：SBCL 的 `make-condition` 不跑
+`initialize-instance :after`，条件经 `error` 抛出时报告退化成默认句子——所有
+native.service 条件改为从槽位计算 report。
+
 **P3 第三个行迁移（2026-12-01）**：`guard/timeout-policy` → `native/timeout-policy`。
 enforcement 原样（协作超时、`TOOL_TIMEOUT` 分类、结果替换），注册改成原生服务：
 registry 与监听能力从构造参数进来。row 换适配器，`standard-driver` 136 checks、

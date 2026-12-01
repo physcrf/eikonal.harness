@@ -30,7 +30,7 @@
 ;;;;     re-signals it, so each config case catches that condition and asserts the
 ;;;;     substring its validator wrote.
 
-(in-package #:eikonal.harness.guard.repeat-tool-reminder/tests)
+(in-package #:eikonal.harness.native.repeat-tool-reminder/tests)
 
 (def-suite repeat-tool-reminder-suite
   :description "The advisory repeat-call guard: chain semantics, threshold escalation, canonicalization, folding onto a downstream decision, and fail-loud config validation.")
@@ -42,10 +42,18 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
-  "Load PLUGIN under CTX, re-signalling a failed load, and answer its fiber."
-  (let ((fiber (if config
-                   (context-plugin ctx plugin config)
-                   (context-plugin ctx plugin))))
+  "Mount the native guard under CTX, re-signalling a failed load, and answer its fiber.
+
+PLUGIN is ignored: the cases still name the row they mean, while the fixture mounts
+the native service through the adapter, exactly as the standard tree does."
+  (declare (ignore plugin))
+  (let ((fiber (context-plugin
+                ctx 'eikonal.harness.native.compat:native-context-plugin
+                (list :services
+                      (list (make-repeat-tool-reminder
+                             :config (or config '())
+                             :on (eikonal.harness.native.compat:listener-capability ctx)))
+                      :provide nil))))
     (when (eq :failed (fiber-state fiber))
       (fiber-await fiber))
     fiber))

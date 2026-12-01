@@ -269,7 +269,9 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "timeout-policy" "native-context-plugin"
           (list :services (vector :timeout-policy)
                 :provide nil))
-     (row "repeat-tool-reminder" "repeat-tool-reminder")
+     (row "repeat-tool-reminder" "native-context-plugin"
+          (list :services (vector :repeat-tool-reminder)
+                :provide nil))
      (row "ptc-runtime" "ptc-runtime")
      (row "web" "web-runtime"
           (list :search-provider "deepseek-official" :fetch-provider "http"))
@@ -378,6 +380,11 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.repeat-tool-reminder:repeat-tool-reminder (host config)
+  :on (eikonal.harness.native.compat:listener-capability host)
+  :config (getf config :config))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.timeout-policy:timeout-policy (host config)

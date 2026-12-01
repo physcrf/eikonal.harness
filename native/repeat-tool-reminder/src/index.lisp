@@ -46,7 +46,7 @@
 ;;;;     resolves again, as the original's own `validateThresholds' re-checks
 ;;;;     `thresholds' at `apply' time.
 
-(in-package #:eikonal.harness.guard.repeat-tool-reminder)
+(in-package #:eikonal.harness.native.repeat-tool-reminder)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -323,64 +323,66 @@ a list, or a vector; the port's decision plumbing normalizes a vector."
           (list :additional-contexts contexts)))
 
 ;;; ---------------------------------------------------------------------------
-;;; The plugin body
+;;; The native service
 ;;; ---------------------------------------------------------------------------
 
-(defun apply-repeat-tool-reminder (ctx config)
-  "Install the guard's two listeners through CTX and answer NIL.
+(defun %install (resolved on)
+  "Register the two listeners through ON and answer their disposers.
 
 The post-execute listener observes and enriches, never vetoes: it counts first
 (state advances regardless of the downstream outcome), delegates so a later
 listener can still block or replace, then folds its reminder onto whatever came
-back — `additionalContexts' rides both decision variants, so a blocked call still
-gets the nudge.  The pre-step listener is a pure reset hook: a user interjection
-changes the context, and repetition across it is not a loop."
-  (let* ((resolved (resolve-config config))
-         (thresholds (getf resolved :thresholds))
-         (include (%compile-patterns (getf resolved :include)))
-         (exclude (%compile-patterns (getf resolved :exclude)))
-         (preview-chars (getf resolved :arguments-preview-chars))
-         (threshold-set (let ((table (make-hash-table :test #'eql)))
-                          (loop for threshold across thresholds
-                                do (setf (gethash threshold table) t))
-                          table))
-         (chains (make-hash-table :test #'eq :weakness :key)))
-    (cordis:context-on
-     ctx 'tools/post-execute
-     (lambda (exec result next)
-       (declare (ignore result))
-       (let ((reminder (%observe exec chains thresholds threshold-set
-                                 include exclude preview-chars)))
-         (let ((downstream (funcall next)))
-           (if (null reminder)
-               downstream
-               (%with-contexts downstream
-                               (%prepend-contexts
-                                reminder
-                                (getf downstream :additional-contexts))))))))
-    (cordis:context-on
-     ctx 'agent/pre-step
-     (lambda (payload next)
-       (let ((agent (getf payload :agent))
-             (messages (getf payload :messages)))
-         (when (%any-user-message-p messages)
-           (remhash agent chains)))
-       (funcall next)))
-    nil))
+back — the reminder rides both decision variants, so a blocked call still gets the
+nudge.  The pre-step listener is a pure reset hook: a user interjection changes the
+context, and repetition across it is not a loop."
+  (let* ((thresholds (getf resolved :thresholds))
+        (include (%compile-patterns (getf resolved :include)))
+        (exclude (%compile-patterns (getf resolved :exclude)))
+        (preview-chars (getf resolved :arguments-preview-chars))
+        (threshold-set (let ((table (make-hash-table :test #'eql)))
+                         (loop for threshold across thresholds
+                               do (setf (gethash threshold table) t))
+                         table))
+        (chains (make-hash-table :test #'eq :weakness :key)))
+    (list
+     (funcall on 'tools/post-execute
+              (lambda (exec result next)
+                (declare (ignore result))
+                (let ((reminder (%observe exec chains thresholds threshold-set
+                                          include exclude preview-chars)))
+                  (let ((downstream (funcall next)))
+                    (if (null reminder)
+                        downstream
+                        (%with-contexts downstream
+                                        (%prepend-contexts
+                                         reminder
+                                         (getf downstream :additional-contexts))))))))
+     (funcall on 'agent/pre-step
+              (lambda (payload next)
+                (let ((agent (getf payload :agent))
+                      (messages (getf payload :messages)))
+                  (when (%any-user-message-p messages)
+                    (remhash agent chains)))
+                (funcall next))))))
 
-;;; ---------------------------------------------------------------------------
-;;; The plugin
-;;; ---------------------------------------------------------------------------
+(define-service repeat-tool-reminder
+    (:documentation
+     "The advisory repeat-call guard: two listeners over one per-agent chain table.
 
-(cordis:defplugin-class repeat-tool-reminder () ()
-  :config #'validate-config)
+ON is the host listener capability, so this system names no cordis symbol; the
+service withdraws both listeners in DEACTIVATE.")
+  ((config :initarg :config :initform '() :reader repeat-tool-reminder-config)
+   (on :initarg :on :reader repeat-tool-reminder-on)
+   (disposers :initform '() :accessor repeat-tool-reminder-disposers)))
 
-(defmethod cordis:activate ((plugin repeat-tool-reminder) scope)
-  "Register the advisory per-agent repeat-call detector.
+(defmethod activate ((service repeat-tool-reminder))
+  (setf (repeat-tool-reminder-disposers service)
+        (%install (resolve-config (repeat-tool-reminder-config service))
+                  (repeat-tool-reminder-on service)))
+  service)
 
-The inject list is empty: the guard reads the tool runtime only through the
-`tools/post-execute' and `agent/pre-step' events it listens on, so it activates
-as soon as it is loaded and withdraws both listeners with its fiber."
-  (declare (ignore scope))
-  (apply-repeat-tool-reminder (cordis:lifecycle-plugin-ctx plugin)
-                              (cordis:lifecycle-plugin-config plugin)))
+(defmethod deactivate ((service repeat-tool-reminder))
+  (dolist (dispose (repeat-tool-reminder-disposers service))
+    (funcall dispose))
+  (setf (repeat-tool-reminder-disposers service) '())
+  (values))

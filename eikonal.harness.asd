@@ -89,8 +89,6 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.goal.goal"
                "eikonal.harness.goal.goal-round-driver"
                "eikonal.harness.goal.tool-goal"
-               ;; guards
-               "eikonal.harness.guard.repeat-tool-reminder"
                ;; credentials and identity
                "eikonal.harness.identity.anonymous-user-id"
                ;; human interaction
@@ -117,6 +115,7 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.native.compat"
                "eikonal.harness.native.config"
                "eikonal.harness.native.fs-observation"
+               "eikonal.harness.native.repeat-tool-reminder"
                "eikonal.harness.native.service"
                "eikonal.harness.native.timeout-policy"
                "eikonal.harness.native.tool-fs"

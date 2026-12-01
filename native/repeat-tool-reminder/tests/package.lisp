@@ -7,8 +7,8 @@
 ;;;; because each fixture mounts or reads one of them; FIVEAM is used for the
 ;;;; suite itself.
 
-(defpackage #:eikonal.harness.guard.repeat-tool-reminder/tests
-  (:use #:cl #:fiveam #:eikonal.harness.guard.repeat-tool-reminder)
+(defpackage #:eikonal.harness.native.repeat-tool-reminder/tests
+  (:use #:cl #:fiveam #:eikonal.harness.native.repeat-tool-reminder)
   (:import-from #:cordis
                 #:make-context
                 #:context-plugin
