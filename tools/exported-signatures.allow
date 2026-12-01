@@ -1,8 +1,0 @@
-# tools/exported-signatures.allow --- 已登记的「导出签名收裸 plist」例外
-#
-# 每行：相对路径: 函数名   # 理由（只收编；函数不再是导出/不再收 plist 就删行）。
-# 这些是 wire → 对象的解码器：裸 plist 正是它们的输入契约。
-
-core/session/src/event.lisp: DECODE-EVENT   # session 事件 wire plist → typed event
-llm/llm/src/typed-message.lisp: DECODE-MESSAGE   # provider wire plist → typed message
-llm/llm/src/typed-stream.lisp: DECODE-STREAM-CHUNK   # stream chunk wire plist → typed chunk

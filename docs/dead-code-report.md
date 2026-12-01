@@ -1,5 +1,7 @@
 # 死代码扫描（2026-11-07）
 
+> 2026-12-01：本文所述静态门禁 / 预算已撤销（见 [lispification-status.md](lispification-status.md) §11），以下内容作为迁移期历史记录。
+
 > 工具：[`../tools/dead-code-scan.py`](../tools/dead-code-scan.py)，可复跑：
 > `python3 tools/dead-code-scan.py`（摘要）或 `--all`（全部候选）。
 > 范围：`eikonal.harness` + `eikonal` 两仓的生产 `.lisp`，口径见 §1。

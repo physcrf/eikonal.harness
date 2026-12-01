@@ -1,7 +1,7 @@
 # 会话事件边界：wire 存储 + typed reader
 
-> 状态：decided（2026-11-08）。回答 LP1 slice 1a（见
-> [`eikonal/documentation/tasks/LP1-deep-lispification.md`](../../eikonal/documentation/tasks/LP1-deep-lispification.md) §1.1）。
+> 状态：decided（2026-11-08）。回答 LP1 slice 1a（`LP1-deep-lispification.md` §1.1；
+> 该文档已不在 eikonal 树中，保留为历史引用）。
 > 相关：[`plist-boundary.md`](plist-boundary.md)、[`lispification-status.md`](lispification-status.md)。
 
 ## 0. 一句话

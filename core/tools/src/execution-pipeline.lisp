@@ -99,7 +99,7 @@ success carries the one the body produced rather than a copy of it."
 
 (defun create-success-result (registry exec tool candidate)
   "Snapshot, validate, render, and optionally project one successful body value."
-  (let ((name (%tool-name tool))
+  (let ((name (%definition-name tool))
         (output (%tool-output tool)))
     (let ((detached (%snapshot-tool-value name candidate)))
       (let ((violations (validate-json-schema-value (%output-schema output) detached "value")))

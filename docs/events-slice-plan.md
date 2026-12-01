@@ -2,7 +2,7 @@
 
 > 状态：2026-11-06 建立；E0–E3 已落地，切片 2 的信封层收口。消息/工具 payload 的类型化
 > 留给切片 3/4。对应
-> [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 2 与
+> [`refoundation-roadmap.md`](../../eikonal/documentation/archive/2026-11-refoundation-roadmap.md) §4.4 切片 2 与
 > §4.1「事件」一段；数值出口见 [`plist-boundary.md`](plist-boundary.md) §5。
 > 前置：切片 1 的 authoring 层已完成（M0–M3），registry 内部对象化 B1 已落地；
 > B2–B4 与切片 2 文件所有权不重叠，可并行。
@@ -118,4 +118,4 @@ P1 的 typed event data 已越过本片「只做 5 个核心信封」的边界�
 `agent-preset/selected`、`delivery-accepted`、`subagent/model-selection-policy`）
 也立了类；所有 typed accessor 带 `cons` 回退，生产 `(getf (event-data …))`
 只剩 4 处 snapshot / image-offload 边界。见
-[`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.6 P1。
+[`refoundation-roadmap.md`](../../eikonal/documentation/archive/2026-11-refoundation-roadmap.md) §4.6 P1。

@@ -83,12 +83,12 @@ recovery 名是跨仓词汇（`platform-contract.md` 的 `:recoveries`），一�
 
 **词表以 eikonal 已实现的那套为准**（`code/gui/clim-esa/command-outcome.lisp` 与
 `dev/audits/check-restarts.lisp`）：`:retry` / `:cancel` / `:allow-once` / `:overwrite` /
-`:save-as`。所以「放弃」在 harness 侧也叫 `:cancel`，不叫 `:abort`——两边不同名，
-`check-capability-parity` 从第一天就红。审批的三态同理：`:allow-once`（本次允许）是从
-eikonal 侧过来的名字，`retry-approval` / `deny-approval` 只是它在 harness 内的两个 restart
-实现。
+`:save-as`。所以「放弃」在 harness 侧也叫 `:cancel`，不叫 `:abort`。审批的三态同理：
+`:allow-once`（本次允许）是从 eikonal 侧过来的名字，`retry-approval` / `deny-approval`
+只是它在 harness 内的两个 restart 实现。
 
-新增 restart 必须同时加本表一行，否则 `check-capability-parity`（跨仓）无法对齐。
+新增 restart 必须同时加本表一行；跨仓词表靠人工核对（`check-restarts.py` /
+`check-capability-parity.py` 已随静态门禁撤销）。
 即使是启动期的 image 内 restart 也要有 recovery 名：调用方是 boot/host，它同样要把
 「跳过」这件事报给上层的启动报告，只是不经过工具结果那条通道。
 
@@ -115,15 +115,15 @@ outcome 由另一个 codec `tool-outcome` 生成，两者同源、各自有测�
 ## 7. 判据
 
 - 每个 `harness.error` 子类要么有 code，要么在类定义处显式写 `:no-outcome`；
-  两者都没有 = 红。静态面由 `check-error-codes.py`（已进阶段守卫）覆盖；
+  两者都没有 = 红。静态检查（`check-error-codes.py`）已随门禁撤销，改为评审项；
   运行时面由 `define-harness-error` 的注册表覆盖：宏定义的类必须带 `:code`
   或 `:abstract`/`:no-outcome`/`:dynamic-code`（code 在构造期给定），`goal`
   套件遍历 `goal-error` 子类断言每个类都注册且 code 是 SCREAMING_SNAKE。
 - 生产代码里没有裸字符串 code 出现在 `defparameter` / `:default-initargs` 之外
   （`grep -rn ':code "'` 的命中必须落在声明处）。
-- restart 条目 ≥ 5，且代码里的名字集合与 §5 表逐项一致；`tools/check-restarts.py`
-  同时读本文件与源码，多一个（没有 recovery 映射）或少一个都红。当前 6 条 / 3 个
-  `restart-case`。新增 restart 必须同时加 §5 一行。
+- restart 条目 ≥ 5，且代码里的名字集合与 §5 表逐项一致（人工核对）；原
+  `check-restarts.py` 已随门禁撤销。当前 6 条 / 3 个 `restart-case`。新增 restart
+  必须同时加 §5 一行。
 - 每个新增 code 同时加：声明、§4 的族归属、一条测试；三者缺一即视为未完成。
 
 ## 8. 不做什么

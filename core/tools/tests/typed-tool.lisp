@@ -139,7 +139,7 @@ activation (the subagent delegation tool's provider and preset decide it)."
   (let* ((tool (make-typed-echo-tool :output (%echo-output) :label "L"
                                      :name "renamed_echo"))
          (definition (tool-definition-plist tool)))
-    (is (equal "renamed_echo" (eikonal.harness.core.tools::tool-name tool)))
+    (is (equal "renamed_echo" (eikonal.harness.core.tools:tool-name tool)))
     (is (equal "renamed_echo" (field definition "name")))))
 
 (test typed-tool-constructor-can-override-a-parameter-description

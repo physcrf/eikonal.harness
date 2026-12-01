@@ -1,6 +1,0 @@
-# tools/package-internals.allow --- 生产代码里允许的跨包内部引用（只减不增）
-#
-# 每行：相对路径: token   # 理由
-# 新增条目等于承认「这个符号还不该跨包」；能导出就导出，别登记。
-
-boot/app-boot/src/boot.lisp: cordis-loader/config::eikonal.harness.home-path   # context-provide 的属性键（与测试共用同一个键符号）

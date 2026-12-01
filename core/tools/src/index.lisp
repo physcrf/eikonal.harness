@@ -663,9 +663,13 @@ shadows a farther scope's value."
 ;;; two members that may be lazily resolved carry a function under their own key
 ;;; instead of a literal (see the file header).
 
-(defun %tool-name (tool)
-  "TOOL's model-facing name."
-  (%field tool "name"))
+(defun %definition-name (definition)
+  "DEFINITION's model-facing name.
+
+DEFINITION is the wire plist the registry stores, not a TOOL instance; a TOOL
+reads its own name through TOOL-NAME.  Keeping the two readers separately named
+is what stops a call from assuming the wrong representation."
+  (%field definition "name"))
 
 (defun %tool-description (tool)
   "TOOL's model-facing description, through its source function when it has one."

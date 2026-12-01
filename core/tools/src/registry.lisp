@@ -537,7 +537,7 @@ in its `:TOOLS' — one shape, as upstream has one interface.
 
 DETACH decides whether the parameter object is snapshotted, which is what keeps
 one assembly's mutations from reaching the next one's."
-  (let ((name (%tool-name definition))
+  (let ((name (%definition-name definition))
         (parameters (%tool-parameters definition)))
     (multiple-value-bind (detached present)
         (if detach (snapshot-json-value parameters) (values parameters t))
@@ -598,7 +598,7 @@ The SDK projection is the one consumer that keeps the upstream spelling: its
 renderers read `name'/`description'/`parameters'/`output' by those names, because
 what they emit is a typed stub of the WIRE schema rather than this port's own
 tool-schema record."
-  (let ((name (%tool-name definition)))
+  (let ((name (%definition-name definition)))
     (multiple-value-bind (parameters present) (snapshot-json-value (%tool-parameters definition))
       (unless present
         (error 'not-lossless-before-projection-error
@@ -626,7 +626,7 @@ a binding the generated program may call.
 The reserved transport is excluded: it is the entry point, not a binding, and the
 SDK section is what a program calls the rest through."
   (map 'list #'%sdk-schema-of
-       (remove-if (lambda (definition) (equal +run-code-name+ (%tool-name definition)))
+       (remove-if (lambda (definition) (equal +run-code-name+ (%definition-name definition)))
                   (mapcar #'cdr (if tool-set
                                     (resolved-tool-set-view tool-set scope)
                                     (tool-view-visible (view registry scope)))))))
@@ -697,7 +697,7 @@ visible to that scope alone; a scoped tool shadows a global of the same name.
 
 A duplicate within one layer and the reserved `run_code' name are refused here
 rather than at dispatch."
-  (let* ((name (%tool-name definition))
+  (let* ((name (%definition-name definition))
          (output (%tool-output definition)))
     (unless (and (json-object-p output)
                  (functionp (%field output "render"))

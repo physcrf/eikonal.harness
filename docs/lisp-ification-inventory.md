@@ -1,10 +1,12 @@
 # harness 的 Lisp 化：四桶清单与基线
 
+> 2026-12-01：本文所述静态门禁 / 预算已撤销（见 [lispification-status.md](lispification-status.md) §11），以下内容作为迁移期历史记录。
+
 > 状态：2026-11-06 建立。这是 `eikonal/documentation/refoundation-roadmap.md` §10 第 2 项
 > （baseline + inventory + 四桶）的交付。
 > 四桶的定义与判据在 roadmap §4.3；本文只落**分类结果、基线与出口**。
-> 分类真源：[`../tools/lisp-ification-buckets.sexp`](../tools/lisp-ification-buckets.sexp)；
-> 一致性检查：[`../tools/check-lisp-ification-buckets.py`](../tools/check-lisp-ification-buckets.py)。
+> 分类真源 `lisp-ification-buckets.sexp` 与一致性检查脚本已随静态门禁删除
+> （2026-12-01）；本文的分类结果是迁移期快照。
 > 数字口径：2026-11-06 的 checkout，`**/*.lisp` 去掉 `/tests/`，按目录归属系统。
 >
 > **2026-11-16 收口**：`WRAP` 桶更名为 `PORTED`，含义改为「保留公共 API 与 wire；

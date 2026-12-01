@@ -1,5 +1,15 @@
 # Deepseek Harness 核心的 Common Lisp 移植
 
+> **2026-12-01 当前口径**：169 个生产系统 / 167 个测试系统 / 813 个生产文件 /
+> 167,126 行；这些数字以 [`tools/stats.py`](tools/stats.py) 为准，下面带日期的
+> 数字都是当时快照，不要再引用为现状。
+>
+> **平台**：只支持 SBCL + Linux（见 [`README.md`](README.md)）。**上游**：不再
+> 考虑与 dsh 的 wire 兼容（[`docs/upstream-strategy.md`](docs/upstream-strategy.md) §6）。
+> **验证**：没有静态门禁，只有 tests + 编译零 warning + asd coverage（见
+> [`docs/lispification-status.md`](docs/lispification-status.md) §11）。**下一步**：
+> [`docs/deepening-roadmap.md`](docs/deepening-roadmap.md)。
+>
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。
 >
@@ -36,7 +46,7 @@
    在 CHAT-BACKEND 与 STORE 的文档里写明是**显示缓存**，模型上下文的真源是后端自己的日志
    （harness standard 档的 JSONL），两者不是重复真源。
 
-当前数字：208 个有源码系统 = 186 核心 + 22 宿主；207 个 `/tests`；210 个 `.asd`。
+当时数字（2026-10-20）：208 个有源码系统 = 186 核心 + 22 宿主；207 个 `/tests`；210 个 `.asd`。
 下面第一～七节按当前口径维护；逐批细节见 §七 的历史索引。
 
 ## 一、项目定位与上游锚点
@@ -63,7 +73,7 @@
   的套件依赖（随机性质测试），不进程运行时依赖图。
 
 
-## 二、当前结构（208 个系统）
+## 二、结构（2026-10-20 快照，208 个系统）
 
 系统名与包名同形；每个系统目录一份 `.asd`，源系统在前、`.../tests` 在后。两个伞**由目录树生成**
 （`tools/generate-umbrellas.py`；新增/删除系统后重跑，`--check` 在过期时失败）：
@@ -262,7 +272,8 @@ string    字符串                        number  整数或有限浮点
   在发起它的那次调用里跑完，两次写入不可能交错，故链与屏障无事可做；它们保证的「按调用序落地、
   失败不留残渣」由构造保证。`disposing` 与 `closed` 两个标志也因此并成一个。
 - SSE 分帧自写（上游用 `eventsource-parser`）；流式与空闲看门狗整体缺席，两个协议适配器因此
-  只剩一次同步调用。
+  只剩一次同步调用。**2026-12-01 定为 non-goal**：界面若要逐字输出，需在
+  `llm-deepseek` 另开 chunk 回调切片（见 README「非目标」）。
 - 未挂持久化后端时 disposal 不关写路径，这与上游「恒有 handle」的差异是一处挂载差异而非缺陷。
 
 ### 4.5 摘要算法与格式偏差
@@ -291,6 +302,11 @@ string    字符串                        number  整数或有限浮点
 
 ## 五、验证
 
+> 2026-12-01：本仓的静态门禁（12 个守卫与全部预算）已撤销，验证只剩伞表、
+> 编译零 warning、全部测试与 asd coverage；见
+> [`docs/lispification-status.md`](docs/lispification-status.md) §11。
+
+- 规模：`python3 tools/stats.py`（只打印）
 - 伞：`python3 tools/generate-umbrellas.py --check`
 - 全仓编译：`(asdf:load-system "eikonal.harness")` / `(asdf:load-system "eikonal.harness.host")`
 - 单系统：`(asdf:test-system "…")`（失败以非零退出）

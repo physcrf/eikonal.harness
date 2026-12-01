@@ -2,7 +2,7 @@
 
 > 状态：2026-11-06 建立；P0（phase）、P1（turn/step）、P2（tool-call）、P3a/P3b/P3c
 > （message payload）已落地。对应
-> [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 4；
+> [`refoundation-roadmap.md`](../../eikonal/documentation/archive/2026-11-refoundation-roadmap.md) §4.4 切片 4；
 > 数值出口见 [`plist-boundary.md`](plist-boundary.md) §5。
 > 前置：切片 2 的事件信封（E0–E3）与切片 3 的 message 协议（M0/M1/M2a/M2c）已落地。
 

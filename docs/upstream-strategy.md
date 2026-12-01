@@ -8,6 +8,8 @@
 
 ## 0. 决定
 
+> 2026-12-01：§6 取代本文与「上游兼容」相关的条款；§0–§5 保留为历史。
+
 **冻结逐行移植，不冻结上游更新。** 本仓的 Lisp 树是唯一真源；上游（`dsh`，
 TypeScript）的变更不再逐文件对照或照抄，而是按 §5 提取语义、按 eikonal 的模型
 重写。`dsh-0.2.2-alpha.2-351` 是最后一个被**逐行移植**的版本，不是最后一个
@@ -29,8 +31,9 @@ TypeScript）的变更不再逐文件对照或照抄，而是按 §5 提取语�
 
 保留：
 
-- **wire 兼容**：上游格式的读写、`*-from-wire` / `*-to-wire` 编解码器、回放逐字节
-  一致。这是与外部世界（旧会话文件、provider、宿主）的契约，不随上游代码变。
+- **本仓自己的 wire 格式**：`*-from-wire` / `*-to-wire` 编解码器与回放往返仍然
+  要稳，但服务的是本仓的 durable 格式与 DeepSeek provider API，**不是 dsh 的格式**
+  （见 §6）。
 - **`Differences from the original` 文件头**：每个文件头记录「与上游不同在哪」，
   这是移植期最有价值的资产，继续保留。
 - **上游版本号**：`log.md` 与 `README` 里记的 `dsh-0.2.2-alpha.2-351` 是「分叉点」，
@@ -52,19 +55,19 @@ TypeScript）的变更不再逐文件对照或照抄，而是按 §5 提取语�
 
 | 变化 | 跟不跟 | 做法 |
 | --- | --- | --- |
-| wire 格式（JSON 键、JSONL 行、provider 响应） | 跟 | 新格式版本 + 迁移 codec + 往返测试 |
+| dsh 的 wire 格式（JSON 键、JSONL 行） | 不跟（2026-12-01 起） | 本仓格式只按自己的迁移走，见 §6 |
 | 安全修复（路径穿越、注入、权限） | 跟 | 手工移植 + 针对性测试 |
 | 内部重构、命名、模块拆分、plist → 对象 | 不跟 | 本仓已按 Lisp 习惯重写 |
 | 新 provider / 新工具 | 按需 | 作为本仓的新能力写，不照抄上游 |
 
 ## 4. 复跑与证据
 
-冻结之后，「一致性」由本仓自己的门禁保证，不再有跨仓 diff：
+静态门禁已于 2026-12-01 撤销（见 [`lispification-status.md`](lispification-status.md) §11）。
+「一致性」现在只由构建与测试保证，不再有跨仓 diff：
 
 ```sh
-python3 tools/check-lispification-stage.py   # 11 个静态守卫
-./check-warnings.sh                          # 空缓存全伞构建
-./run-tests.sh                               # 全部 /tests system
+./check-warnings.sh   # 空缓存全伞构建，生产 WARNING 为 0
+./run-tests.sh        # 全部 /tests system（脚本内含 asd-coverage 预检）
 ```
 
 上游清单只作为历史记录保留：`upstream-drift-checklist.md` 与
@@ -80,8 +83,9 @@ python3 tools/check-lispification-stage.py   # 11 个静态守卫
    模块拆分、命名和内部 plist 形状。
 2. **按 eikonal 的模型落地**：session-event 对象、tool/stage 协议、cordis 插件、
    schemastery 配置。不为对齐上游新建系统、不引入第二套内部表示。
-3. **wire 兼容仍是硬契约**：改了工具结果 / 会话 JSONL / provider JSON，就走
-   `session-format-*` 迁移 codec + 往返测试，不整体同步。
+3. **本仓格式仍是硬契约**：改了工具结果 / 会话 JSONL / provider JSON，就走
+   `session-format-*` 迁移 codec + 往返测试；但只保本仓自己的旧日志与 DeepSeek API，
+   不保 dsh 的日志。
 4. **测试写 eikonal 的行为**，不抄上游快照；上游测试只作参考。
 5. **每个采纳项在 `log.md` 记一行** `adopted` / `reimplemented` / `rejected` + 理由；
    不再维护逐文件 drift 清单。
@@ -101,3 +105,18 @@ python3 tools/check-lispification-stage.py   # 11 个静态守卫
   更新做重写。
 - 判断「有行为差异」以 wire 测试、eikonal 的 `check-chat-harness` 和端到端套件
   为准，不以「上游改了」为准。
+
+## 6. 2026-12-01 修订：不再考虑与上游兼容
+
+本仓不再把「与 dsh 的 wire 兼容」当作目标，以下四条同时生效：
+
+- **不读旧 dsh 会话**：`session-format-*` 只服务本仓自己的历史格式；dsh 的
+  `session.v3/v4` 能否解码不在验收范围内。
+- **不做逐字节对比**：工具结果、事件行、provider 适配层只钉本仓的
+  decode → encode 往返，不再拿 dsh 的输出做 golden fixture。
+- **provider 以 DeepSeek API 为准**：请求/响应形状跟随真实 API，不跟随 dsh 的
+  适配层；dsh 改了 provider 包装不影响本仓。
+- **`Port of` / `Differences from the original` 只是来源记录**，不再是兼容承诺；
+  新文件按 §5 写 `Adopted from …` 或不写。
+
+上游代码仍可作为语义与缺陷修复的参考，但不做兼容性验证、不补跨仓 fixture。

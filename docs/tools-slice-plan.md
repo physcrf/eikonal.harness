@@ -1,9 +1,11 @@
 # 切片 1（tools）：typed tool / typed args / `define-tool` 宏
 
+> 2026-12-01：本文所述静态门禁 / 预算已撤销（见 [lispification-status.md](lispification-status.md) §11），以下内容作为迁移期历史记录。
+
 > 状态：2026-11-06 建立；M0（协议）、M1（`web_fetch`）、M2（`read`）、M3（`bash`）已落地；
 > Stage B 已收口（B1–B4，当前棘轮 171/134，见
 > [`registry-objectification-plan.md`](registry-objectification-plan.md)）。对应
-> [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 1，
+> [`refoundation-roadmap.md`](../../eikonal/documentation/archive/2026-11-refoundation-roadmap.md) §4.4 切片 1，
 > 判据见 [`plist-boundary.md`](plist-boundary.md) §5，分类见
 > [`lisp-ification-inventory.md`](lisp-ification-inventory.md)。
 > 本文只钉这一片的**协议、文件所有权、迁移顺序与出口**，不改四桶分类。

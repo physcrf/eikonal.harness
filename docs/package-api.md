@@ -2,9 +2,8 @@
 
 > 状态：measured（2026-11-07）。回答 `eikonal/documentation/refoundation-roadmap.md`
 > §4.6 P2 的第二条（「168 个包导出 6,025 个符号，测试直接驱动内部名字」）。
-> 配套：[`../tools/check-package-internals.py`](../tools/check-package-internals.py)、
-> [`../tools/package-internals.allow`](../tools/package-internals.allow)、
-> [`../tools/package-internals.budget`](../tools/package-internals.budget)。
+> 2026-12-01：`check-package-internals.py` 与 allow / budget 已随静态门禁撤销；
+> 本文的测量与规则保留为历史与评审准则。
 
 ## 0. 结论
 
@@ -19,25 +18,22 @@
 ## 1. 怎么量的
 
 ```sh
-python3 tools/check-package-internals.py --report      # 生产违规逐条
-python3 tools/check-package-internals.py --production  # 门禁：生产必须为 0（除 allowlist）
-python3 tools/check-package-internals.py --tests       # 门禁：测试计数 ≤ 预算
+grep -rn 'eikonal\.harness\.[a-z.-]*::' --include='*.lisp' .   # 人工抽查
 ```
 
-脚本按文件里的 `(in-package ...)` 跟踪当前包，抓 `PKG::SYM`，只统计**自家包**
-之间（`eikonal.*`、`cordis`、`schemastery`、`cordis-loader/*`）的引用；
-`sb-posix::`、`chunga::` 这类第三方内部符号不算——它们没有可导出的替代。
+`PKG::SYM` 只统计**自家包**之间（`eikonal.*`、`cordis`、`schemastery`、
+`cordis-loader/*`）的引用；`sb-posix::`、`chunga::` 这类第三方内部符号不算——
+它们没有可导出的替代。脚本已删除，规则仍在评审时执行。
 
 ## 2. 规则
 
 - **R1 生产只用导出符号**：跨包引用写 `pkg:sym`；写 `pkg::sym` 前先问「它该不该
   导出」，该导出就加 `:export`。
-- **R2 例外要登记**：确有理由（属性键、与第三方结构绑定）时进
-  `package-internals.allow`，写清理由；条目 stale 也判失败。
-- **R3 测试可以白盒**：测试直接驱动内部函数是允许的，但总数进
-  `package-internals.budget`，只降不升。
-- **R4 导出即承诺**：`check-exported-signatures.py` 同时要求导出签名不收裸
-  plist；两者一起构成「什么算公共面」。
+- **R2 例外要登记**：确有理由（属性键、与第三方结构绑定）时在评审记录里写明，
+  不要顺手复制到新文件。
+- **R3 测试可以白盒**：测试直接驱动内部函数是允许的；白盒范围靠评审，不再计预算。
+- **R4 导出即承诺**：导出签名不收裸 plist（原 `check-exported-signatures.py`
+  的规则；脚本已随静态门禁撤销）。
 
 ## 3. 为什么不做 `-internal` 包拆分
 

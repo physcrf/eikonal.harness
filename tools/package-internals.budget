@@ -1,3 +1,0 @@
-# tools/package-internals.budget --- 测试里跨包内部引用的棘轮
-# 只允许下降；--update 只在确实删减后使用。
-tests 126

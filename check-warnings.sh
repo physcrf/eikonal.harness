@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # check-warnings.sh --- build both umbrellas and fail on a project warning.
 #
-#   ./check-warnings.sh          clean build (matches a fresh CI checkout)
+#   ./check-warnings.sh          empty-cache build
 #   ./check-warnings.sh --reuse  keep the cache for a quicker local rerun
 #
-# Vendored third-party systems (`cordis', `schemastery', and companions) are
-# reported but do not fail; the report ends with a `WARNINGS-OK' or
-# `WARNINGS-FAILED' line and the exit status.
+# A project WARNING (or a load-time WARNING) fails; project STYLE-WARNINGs are
+# printed but never fail, because the style budget was retired with the static
+# gates on 2026-12-01.  Vendored third-party systems (`cordis', `schemastery',
+# and companions) are reported and ignored.  The report ends with a
+# `WARNINGS-OK' or `WARNINGS-FAILED' line and the exit status.
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)

@@ -3,7 +3,7 @@
 > 状态：**完成（2026-11-07）**。M0 协议、M1 DeepSeek 入口、M2a 生产调用点、
 > M2b 构造器对象化、M2c 流式 chunk 全部落地；五个 create-* 都答 typed message，
 > `create-message` / `create-tool-message` 保留为 wire 内部构造器。对应
-> [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 3；
+> [`refoundation-roadmap.md`](../../eikonal/documentation/archive/2026-11-refoundation-roadmap.md) §4.4 切片 3；
 > 数值出口见 [`plist-boundary.md`](plist-boundary.md) §5。
 > 消息 payload 的类型化是切片 2 events 之后的第一步；工具值与事件信封已经在 M0–M3/E0–E3 完成。
 

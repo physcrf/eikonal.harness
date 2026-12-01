@@ -1,5 +1,8 @@
 # Stage B：registry 内部对象化（把 core/tools 的 getf 收到 ≤129）
 
+> 2026-12-01：本文所述静态门禁 / 预算已撤销（见 [lispification-status.md](lispification-status.md) §11），以下内容作为迁移期历史记录。
+> 2026-12-01 决定：registry 保持 wire plist 边界，**不再做 Stage B/C**；typed 类是生产工具的唯一编写路径。详见 `core/tools/src/tool.lisp` 文件头。
+
 > 状态：2026-11-06 建立；B1–B4 已落地（B2 的入口/出口段收口，B3 读取路径
 > 完成，B4 审计结论为保留边界）；当前 `core/tools` 棘轮 171/134。对应
 > [`tools-slice-plan.md`](tools-slice-plan.md) 的 Stage B 与

@@ -1,7 +1,9 @@
 # 切片 5（plugins）：Cordis → ASDF + scope
 
+> 2026-12-01：本文所述静态门禁 / 预算已撤销（见 [lispification-status.md](lispification-status.md) §11），以下内容作为迁移期历史记录。
+
 > 状态：2026-11-07 建立。V0 清单、V1 协议、V2 ASDF 映射、V3 scope 基础、V4 迁移全部完成。
-> 对应 [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.2 / §4.4 切片 5；
+> 对应 [`refoundation-roadmap.md`](../../eikonal/documentation/archive/2026-11-refoundation-roadmap.md) §4.2 / §4.4 切片 5；
 > 生命周期与并发的规则见 [`plugin-lifecycle-concurrency.md`](plugin-lifecycle-concurrency.md)，
 > 不在这里重复。
 

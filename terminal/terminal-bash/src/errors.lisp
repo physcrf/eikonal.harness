@@ -231,13 +231,20 @@ was written.")
              (format stream "PTY shell exited during startup"))))
 
 (define-condition pty-startup-timeout-error (terminal-bash-error)
-  ()
+  ((text :initarg :text :initform nil :reader pty-startup-timeout-error-text))
   (:default-initargs :code :startup-timeout)
   (:documentation
-   "The shell did not reach readiness inside the absolute startup bound.")
+   "The shell did not reach readiness inside the absolute startup bound.
+
+TEXT is what the session captured before the deadline: an empty string means the
+shell printed nothing at all, which points at the spawn rather than the
+readiness contract, and an error line here is the shell's own complaint.")
   (:report (lambda (condition stream)
-             (declare (ignore condition))
-             (format stream "PTY shell did not reach readiness before startup timeout"))))
+             (format stream "PTY shell did not reach readiness before startup timeout")
+             (let ((text (pty-startup-timeout-error-text condition)))
+               (when (and text (plusp (length text)))
+                 (format stream "~%captured: ~s"
+                         (subseq text (max 0 (- (length text) 400)))))))))
 
 (define-condition pty-cleanup-error (terminal-bash-error)
   ((reason :initarg :reason :reader pty-cleanup-error-reason)

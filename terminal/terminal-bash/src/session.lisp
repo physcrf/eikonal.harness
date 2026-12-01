@@ -614,7 +614,15 @@ not what the caller should be told, and the original's `??=' says the same."
                                       (make-bounded-text-buffer
                                        :max-bytes (terminal-bash-config-max-read-bytes (pty-session-config session))))))
         (setf (pty-session-active session) operation)
-        (%reset-readiness-evidence session)
+        ;; A request that writes nothing (the startup probe) must not forget a
+        ;; prompt the shell already printed: the prompt can arrive between the
+        ;; spawn and this call, and resetting would then wait for output an idle
+        ;; shell never produces until the absolute bound expires.  A request that
+        ;; writes something does reset, because the readiness it waits for is the
+        ;; prompt *after* that write.
+        (when (or (terminal-send-request-submit request)
+                  (plusp (length (or (terminal-send-request-text request) ""))))
+          (%reset-readiness-evidence session))
         (eikonal.harness.threads:make-thread (lambda () (pty-session-run-send session operation request))
                                :name "terminal-bash send")
         operation))))
@@ -959,7 +967,9 @@ never does, and the caller's own cancellation reason when that is what happened.
              (let ((result (terminal-send-operation-done operation)))
                (case (terminal-send-result-wait-reason result)
                  (:session-exit (error 'pty-startup-exit-error))
-                 (:timeout (error 'pty-startup-timeout-error)))
+                 (:timeout (error 'pty-startup-timeout-error
+                                  :text (bounded-text-buffer-snapshot
+                                         (pty-session-scrollback session)))))
                (setf (%session-motd-text session)
                      (terminal-send-result-viewport result)))
            (error (condition)

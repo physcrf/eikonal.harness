@@ -64,7 +64,7 @@ composition states, not a branch inside the registry."))
   "One projected schema per definition, in the order the registry resolved them."
   (declare (ignore executor))
   (list :schemas (map 'vector (lambda (definition) (schema-of definition nil)) definitions)
-        :known-names (map 'list (lambda (definition) (%tool-name definition)) definitions)))
+        :known-names (map 'list (lambda (definition) (%definition-name definition)) definitions)))
 
 (defmethod tool-executor-execute ((executor native-tool-executor) input)
   "Run INPUT's calls through the shared batch scheduler."

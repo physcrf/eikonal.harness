@@ -5,10 +5,12 @@
 #   ./run-tests.sh chat-* goal     only systems whose name contains a filter
 #   ./run-tests.sh --list          print the selected system names
 #
-# A suite that fails is reported by name and the run continues, so one red
-# suite does not hide the rest.  The final `TESTS-SUMMARY' line and the exit
-# status are what CI reads.  Compilation output goes to
-# `_harness-fasl/' inside this checkout unless HARNESS_FASL_DIR says otherwise.
+# A `src/*.lisp' that no `.asd' lists is checked first, because such a file is
+# never compiled and the suites would pass over it.  A suite that fails is
+# reported by name and the run continues, so one red suite does not hide the
+# rest; the final `TESTS-SUMMARY' line and the exit status are the answer.
+# Compilation output goes to `_harness-fasl/' inside this checkout unless
+# HARNESS_FASL_DIR says otherwise.
 #
 # Environment:
 #   HARNESS_FASL_DIR   compilation cache (default: <checkout>/_harness-fasl/)
@@ -51,6 +53,14 @@ if [ "${#filters[@]}" -gt 0 ]; then
 fi
 if [ "$list" = 1 ]; then
     export HARNESS_TEST_LIST=1
+fi
+
+# Preflight: a `src/*.lisp' that no `.asd' lists is never compiled, so the
+# suites would pass over a dead copy.  Skipped for `--list', whose stdout is
+# meant to be just the names.
+if [ "$list" = 0 ] && ! python3 "$here/tools/check-asd-coverage.py"; then
+    echo "run-tests.sh: asd coverage failed" >&2
+    exit 1
 fi
 
 exec sbcl --non-interactive --load "$here/tools/run-tests.lisp"

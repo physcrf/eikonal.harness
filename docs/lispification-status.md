@@ -3,13 +3,16 @@
 > 这是 `eikonal/documentation/refoundation-roadmap.md` §4 的收尾快照：
 > 六片迁移、错误/配置两条横切、以及 RETIRE 删除批次完成之后，仓库处于什么状态、
 > 剩余 getf 都是什么性质、下一步还值得做什么。
-> 数字口径：`**/*.lisp` 去掉 `tests/`、`docs/`，用
-> [`../tools/check-lisp-ification-buckets.py`](../tools/check-lisp-ification-buckets.py)
-> 与一段同口径的正则统计复跑（命令见 §5）。§9 是 2026-11-08 的收口增量
+> 数字口径：`**/*.lisp` 去掉 `tests/`、`docs/`；当时用四桶脚本与一段同口径的
+> 正则统计复跑（脚本已随门禁删除，见 §11）。§9 是 2026-11-08 的收口增量
 >（object-first 读者、restart、`core/tools` 拆分与「明确不做」）。
 >
 > **2026-11-16 决策收口**：停止全局 Lisp 化，`WRAP` 桶更名为 `PORTED`；
 > 剩余工作只保留三件局部事。见 §10。
+>
+> **2026-12-01 门禁撤销**：全部静态守卫、四桶分类与预算表已删除，本文的
+> 「判据 / 怎么复跑」自本节起只作历史。验证改为 tests + 编译零 warning +
+> asd coverage，见 §11。
 
 ## 0. 一句话
 
@@ -92,7 +95,7 @@
 
 > 2026-11-07 收尾评估：P0（读者安全 / 警告门禁 / 死代码 / 聚合测试）与 P1（事件数据
 > 对象化 / 生产 restart / 语义化边界）已收口，见
-> [`eikonal/documentation/refoundation-roadmap.md` §4.6](../../eikonal/documentation/refoundation-roadmap.md)。
+> [`eikonal/documentation/refoundation-roadmap.md` §4.6](../../eikonal/documentation/archive/2026-11-refoundation-roadmap.md)。
 > 本节第 2 条由 P1 完成（生产 `getf` 50 → 4，余下 4 处是 snapshot/image-offload
 > 边界）；第 1 条（`defconfig` 位置）与第 3 条（error 家族例外）仍未排期。
 >
@@ -100,40 +103,28 @@
 
 ## 5. 怎么复跑
 
+门禁撤销后，能复跑的只剩三件事（2026-12-01）：
+
 ```sh
-# 四桶与行数
-python3 tools/check-lisp-ification-buckets.py --loc
-
-# 全部守卫（阶段守卫内含 error/restart/config 边界）
-python3 tools/check-lispification-stage.py
-
-# 本文件的指标（同口径）
-python3 - <<'PY'
-import glob, os, re
-skip = {"tests", "docs", ".git", ".qlot", "vendor", "_reference", "tools"}
-files = [p for p in glob.glob("**/*.lisp", recursive=True)
-         if not any(part in skip for part in p.split(os.sep))]
-texts = [open(p, errors="ignore").read() for p in files]
-print("files", len(files))
-for name, pattern in (("getf", r"\(getf "), ("plist", r"\(list :[a-z]"),
-                      ("handler-case", r"\(handler-case\b"),
-                      ("condition", r"\(define-condition\b"),
-                      ("restart-case", r"\(restart-case\b")):
-    print(name, sum(len(re.findall(pattern, t)) for t in texts))
-PY
+./run-tests.sh                              # 全部 /tests system；先跑 asd-coverage 预检
+./check-warnings.sh                         # 两把伞，生产 WARNING 为 0（style 只报告）
+python3 tools/generate-umbrellas.py --check # 伞表是否过期
 ```
 
-## 6. 判据
+§1–§3 的 getf / 四桶 / 行数是当时用一次性脚本量出来的快照；脚本已随门禁删除，
+需要新数字时按同样口径临时统计，不要再把它们当基线。
 
-- 12 个守卫全绿：阶段、四桶、错误 code、错误投影、restart、config 边界、plist 棘轮、
-  plugin-system、伞一致性，以及 2026-11-07 新增的 docstring 截断、
-  `src/*.lisp` 的 asd 覆盖、生产 event-data `getf` 边界检查、导出签名裸 plist
-  检查、跨包内部引用（生产 / 测试棘轮）；
-- 主伞（163 系统）与 host 伞（6 系统）都能 `quickload`；
-- `./check-warnings.sh` 从空缓存构建两把伞：项目 `WARNING` 为 0，项目
-  `style-warning` 不超过 `tools/warning-budget.sexp` 的棘轮；
-- `./run-tests.sh` 遍历全部 167 个 `/tests` system，`TESTS-SUMMARY failed=0`；
-- eikonal 的 `dev/check-workspace.lisp` 10 项全过。
+## 6. 判据（2026-12-01 起）
+
+- `./check-warnings.sh` 从空缓存构建两把伞：生产 `WARNING` 为 0
+  （`style-warning` 只报告，不再设预算）；
+- `./run-tests.sh` 全绿；脚本先跑 `tools/check-asd-coverage.py`，没有 `.asd`
+  收编的 `src/*.lisp` 直接失败；
+- `python3 tools/generate-umbrellas.py --check` 通过；
+- eikonal 的 `dev/check-workspace.lisp` 10 项全过（属于 eikonal 侧，不是本仓门禁）。
+
+十二个静态守卫、四桶脚本、plist 预算与 package-internals 棘轮已于 2026-12-01 撤销，
+理由见 §11。
 
 ## 7. P0 收尾（2026-11-07）
 
@@ -195,9 +186,8 @@ PY
 
 ### 10.1 改名与含义
 
-- 四桶的 `WRAP` 更名为 `PORTED`。真源
-  [`../tools/lisp-ification-buckets.sexp`](../tools/lisp-ification-buckets.sexp)
-  与检查脚本已改；旧文档里的 `WRAP` 均指今天的 `PORTED`。
+- 四桶的 `WRAP` 更名为 `PORTED`。四桶分类文件与检查脚本已于 2026-12-01 随门禁
+  删除（见 §11）；旧文档里的 `WRAP` 均指当时的 `PORTED`。
 - `PORTED` 的含义从「保留公共 API，内部逐步换 Lisp 协议」改为「保留公共 API 与
   wire 契约；内部对象化只到六个切片到达的位置，**不再做跨系统迁移**」。
 - 当前为 **66 KEEP / 103 PORTED / 0 RETIRE**，169 个生产系统；
@@ -206,14 +196,16 @@ PY
 
 ### 10.2 不再追的指标
 
-以下数字保留为回归基线，不再作为工作目标：
+下表是 2026-11-16 的快照；当前值用 [`tools/stats.py`](../tools/stats.py) 打印
+（2026-12-01：169 系统 / 167,126 行 / `getf` 6,758 / 单文件 >800 行 19 个）。
+以下数字保留为历史基线，不再作为工作目标：
 
 | 指标 | 当前值 | 口径 |
 | --- | --- | --- |
 | `getf` | 6,747 | 2026-11-16 实测；约九成是 wire codec / 插件协议 |
 | plist 字面量 | 2,587 | 2026-11-16 实测；2026-11-07 表为 2,642 |
 | `Port of` 文件头 | 580 / 821（约 71%） | 生产 `.lisp`，去 tests/docs |
-| 单文件 >800 行 | 3 个（`llm/llm/src/service.lisp` 1,233；`core/agent-loop/src/index.lisp` 1,038；`core/tools/src/registry.lisp` 812） | 生产源码 |
+| 单文件 >800 行 | 19 个（2026-12-01 实测；此处原记的 3 个已失准） | 生产源码，`tools/stats.py` |
 | 生产 restart | 6 条（5 工具 + `skip-plugin`） | 按 clause 计；`handler-bind` 2 处（tools + eikonal） |
 | 测试 | 167 套件 / 26,097 checks | 历史基线；2026-11-16 全量 166/167（`terminal-bash` PTY 启动超时，单项重跑 984/984） |
 
@@ -251,4 +243,32 @@ codec 或插件/waterfall 协议；继续机械替换要么破坏逐字节兼容
 - 谁改哪个模块，谁顺手把该模块 Lisp 化到边界；不做跨模块运动。
 - 新增代码沿用四个 wire 出口；不为省一个 `defclass` 把 plist 当内部记录。
 - 守卫保留，语义从「推动迁移」改为「防止回退」；每季度只公布一次指标，不再驱动排期。
+  （2026-12-01 起守卫整体撤销，见 §11。）
 - 如果某个模块因产品需求需要深度改，再单开切片，按该切片的判据收口。
+
+## 11. 2026-12-01 门禁撤销
+
+**决定**：删除全部静态门禁——14 个检查脚本、2 个清单/报告生成器、8 个预算与数据
+文件，以及四桶分类。保留测试、生产编译零 warning、asd coverage 与伞表检查。
+
+**理由**：这些棘轮是六片迁移的推进工具。11-16 决定停止 Lisp 化之后，它们的判据
+（只降不升、目录级预算）已经与正常功能增长对立；实际运行记录也说明了问题：
+
+- 两个预算文件自 11-07 未再改动，红了三周没人发现；
+- 超预算全部是 +1～+3 的噪声，没有一条指向缺陷；
+- 11-16 的文档仍写着「守卫全绿」——**假绿比没有门禁更贵**，它把「已验证」写进了文档。
+
+**保留**：
+- `tools/check-asd-coverage.py`：源文件没被任何 system 收编就静默不编译，无预算、毫秒级；
+- `tools/check-warnings.lisp` 的生产 `WARNING` = 0：抓 undefined function / unbound
+  variable 这类真错；
+- 全部 `/tests` 套件与 `tools/run-tests.lisp`；
+- `tools/generate-umbrellas.py --check`；
+- `tools/stats.py`：打印系统数 / 行数 / `getf` / 大文件，只报告不判定；
+- `tools/export-capabilities.lisp` 与 `docs/capabilities.sexp`：手动导出，不再是门禁。
+
+**文档**：迁移期的切片计划与决策记录原样保留，作为历史；其中「判据 / 守卫 / 怎么复跑」
+的描述不再执行。
+
+**下一步**：协议对象化、框架探针、条件恢复与 REPL 可调试性见
+[`deepening-roadmap.md`](deepening-roadmap.md)（planned，2026-12-01）。

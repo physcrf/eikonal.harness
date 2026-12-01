@@ -1,7 +1,9 @@
 # 切片 6（config / errors）：配置对象与错误投影
 
+> 2026-12-01：本文所述静态门禁 / 预算已撤销（见 [lispification-status.md](lispification-status.md) §11），以下内容作为迁移期历史记录。
+
 > 状态：2026-11-07 建立，**2026-11-07 收口**。对应
-> [`refoundation-roadmap.md`](../../eikonal/documentation/refoundation-roadmap.md) §4.4 切片 6；
+> [`refoundation-roadmap.md`](../../eikonal/documentation/archive/2026-11-refoundation-roadmap.md) §4.4 切片 6；
 > 数值出口见 [`plist-boundary.md`](plist-boundary.md) §5，错误三层的规则见
 > [`condition-outcome.md`](condition-outcome.md)。
 > 前置：切片 1–4 的 message/tool/event 对象化已经落地；本片只动

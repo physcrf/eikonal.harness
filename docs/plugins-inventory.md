@@ -1,5 +1,7 @@
 # 插件清单 V0（system → plugin / service / library）
 
+> 2026-12-01：本文所述静态门禁 / 预算已撤销（见 [lispification-status.md](lispification-status.md) §11），以下内容作为迁移期历史记录。
+
 > 生成：`tools/plugins-inventory.py`（2026-11-16）。不加载 ASDF；分类只按
 > 生产源码里是否出现 `defplugin` / `defservice`。
 

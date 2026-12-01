@@ -1,8 +1,9 @@
 # RETIRE 删除候选（2026-11-07）
 
-> 四桶真源是 [`../tools/lisp-ification-buckets.sexp`](../tools/lisp-ification-buckets.sexp)；
-> 候选清单由 [`../tools/retire-report.py`](../tools/retire-report.py) 生成，可复跑：
-> `python3 tools/retire-report.py --markdown`。
+> 2026-12-01：本文所述静态门禁 / 预算已撤销（见 [lispification-status.md](lispification-status.md) §11），以下内容作为迁移期历史记录。
+
+> 四桶分类文件与 retire 报告脚本已随静态门禁删除（2026-12-01）；下表为当时的
+> 快照，不再可复跑。
 
 ## 0. 一句话
 

@@ -3,17 +3,26 @@
 ;;;; The registry's authoring entry point used to be a function that built a
 ;;;; definition plist from an options plist at activation time: a tool's schema,
 ;;;; its argument reads, and its body were three hand-kept copies of one shape.
-;;;; This unit is the first half of the slice-1 replacement (see
-;;;; docs/tools-slice-plan.md): DEFINE-TOOL is now a top-level macro that emits a
-;;;; tool class, an argument class, an EXECUTE-TOOL method, a decoder, and a
-;;;; constructor; the plugin's apply creates an instance and asks
-;;;; TOOL-DEFINITION-PLIST for the same wire definition the registry already
-;;;; reads.  Nothing at the registry boundary changes yet -- stage B moves the
-;;;; registry onto TOOL objects after the first tools migrate.
+;;;; DEFINE-TOOL is now a top-level macro that emits a tool class, an argument
+;;;; class, an EXECUTE-TOOL method, a decoder, and a constructor; the plugin's
+;;;; apply creates an instance and asks TOOL-DEFINITION-PLIST for the same wire
+;;;; definition the registry reads.
 ;;;;
-;;;; The old shape `(define-tool (list ...))' still expands to
-;;;; MAKE-TOOL-DEFINITION, so the 45 existing call sites keep working while the
-;;;; slices migrate one tool at a time.
+;;;; Two representations, frozen (2026-12-01)
+;;;;   A TOOL instance is the authoring object: name, description, parameters,
+;;;;   output and body live in slots and are read through TOOL-NAME and friends.
+;;;;   The registry still stores the wire definition plist -- the same shape the
+;;;;   SDK projections and the model-facing schema consume -- and reads it
+;;;;   through %DEFINITION-NAME.  That is the boundary, not a half-finished
+;;;;   migration: stage B (registry onto TOOL objects) is not planned, because
+;;;;   the plist already is the contract every consumer outside this package
+;;;;   reads.  The two readers stay separately named so a call site cannot
+;;;;   confuse the object with its wire projection.
+;;;;
+;;;; The raw shape `(define-tool (list ...))' still expands to
+;;;; MAKE-TOOL-DEFINITION for a caller that already holds a definition plist
+;;;; (tests and raw registrations).  No production tool uses it; all production
+;;;; tools are typed.
 
 (in-package #:eikonal.harness.core.tools)
 

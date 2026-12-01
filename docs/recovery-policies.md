@@ -43,6 +43,6 @@ handler 在 `core/tools/src/execution-pipeline.lisp`，默认策略只重试
 cd ../eikonal && ./dev/check-all.sh --changed
 ```
 
-`tools/check-restarts.py` 保证代码里的 restart 名与
-[`condition-outcome.md`](condition-outcome.md) §5 表一致；本文只记录**谁真的用了**
-它们。新增 restart 时，先想清楚生产 handler 是谁；没有 handler 的就不要加。
+`check-restarts.py` 已随静态门禁撤销；restart 名与
+[`condition-outcome.md`](condition-outcome.md) §5 表的一致性靠评审。本文只记录
+**谁真的用了**它们。新增 restart 时，先想清楚生产 handler 是谁；没有 handler 的就不要加。

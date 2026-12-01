@@ -2,14 +2,13 @@
 
 > 状态：2026-11-06 建立。对应 roadmap §4.1「四个 plist → 对象」与 §4.4 的切片出口，
 > 把「内部跨模块 plist → 0」从口号变成可判定的规则。
-> 配套：[`lisp-ification-inventory.md`](lisp-ification-inventory.md)（四桶）、
-> [`../tools/check-plist-boundary.py`](../tools/check-plist-boundary.py)、
-> [`../tools/plist-boundary.budget`](../tools/plist-boundary.budget)。
+> 2026-12-01：`check-plist-boundary.py` 与预算表已随静态门禁撤销。R1–R5 仍是
+> 评审准则，但不再有脚本统计与阻断。
 
 ## 0. 一句话
 
-模块之间传**对象**；`plist` 与 JSON 只允许在四个具名出口出现，其余位置由棘轮预算和
-注册表一致性检查挡住——不解析 Lisp，也能判「这处 plist 是边界还是漏网」。
+模块之间传**对象**；`plist` 与 JSON 只允许在四个具名出口出现，其余位置由评审挡住。
+原棘轮预算与注册表一致性检查已于 2026-12-01 撤销（§11），R1–R5 仍是评审准则。
 
 ## 1. 现状
 
@@ -45,29 +44,19 @@ R4 的例外只有 `tool-result` 的 `source` 槽：它存在的理由是上游�
 
 ## 4. 检查
 
-### 4.1 静态棘轮（现在就能跑）
+### 4.1 静态棘轮（已撤销，2026-12-01）
 
-```sh
-tools/check-plist-boundary.py          # 超预算退出 1
-tools/check-plist-boundary.py --update # 只在删减后重设基线
-```
-
-它只对**六个切片拥有的十个路径前缀**计数（`core/tools`、`core/session`、`session`、`llm`、
-`core/agent-loop`、`core/agent`、`cordis`、`boot`、`settings`、`schemastery`），三项指标：
-`getf`、plist 字面量、`json-object-field`。预算等于切片开工时的实测值，**只允许下降**。
+预算表与脚本已删除，理由见
+[`lispification-status.md`](lispification-status.md) §11。原脚本对六个切片的十个路径
+前缀统计 `getf` / plist 字面量 / `json-object-field`，预算只降不升；这套机制在
+「停止 Lisp 化」之后与正常功能增长对立，故撤掉。
 
 计数前先剥掉注释与字符串：写进注释里的 `(getf …)` 不是可迁移的代码，旧口径把它算进去
 只会让「在注释里躲计数」变成一种减少预算的假象。`json-object-field` 是同一查找的换名
 （wire 对象读取），2026-11-07 P1 起作为第三项计入，所以把 `getf` 改成它不会再让预算
-凭空下降。**导出签名检查（2026-11-07 已落地）**：
-[`../tools/check-exported-signatures.py`](../tools/check-exported-signatures.py)
-自带一个小型读取器（字符串/注释/quote/`#:`/feature 表达式），按 `in-package`
-跟踪包，只检查**导出**的 `defun`/`defmacro`：lambda list 里出现名为 `PLIST`
-的参数即失败。函数名本身承担编解码时允许（含 `PLIST`，或以 `-FROM-WIRE` /
-`-TO-WIRE` / `-FROM-PLIST` / `-TO-PLIST` 结尾）；其余走
-[`../tools/exported-signatures.allow`](../tools/exported-signatures.allow)
-登记（当前 3 条，全是 wire → 对象的解码器），登记表只降不升——函数不再收
-plist 时条目会变成 stale 并让守卫失败。实测 2742 个导出 defun/defmacro、3 处已登记。
+凭空下降。**导出签名检查（2026-11-07 落地，2026-12-01 撤销）**：原脚本检查导出的
+`defun`/`defmacro` 的 lambda list 不收裸 `plist`，wire 解码器走 allowlist。脚本与
+allowlist 已随静态门禁删除；规则保留为评审准则。
 
 为什么只管这十个前缀：KEEP 桶有合法的 plist 用途（JSON 对象读取、协议栈），对它们做棘轮
 只会逼出「把 getf 藏进宏」这种更糟的写法。
@@ -85,23 +74,16 @@ plist 时条目会变成 stale 并让守卫失败。实测 2742 个导出 defun/
 切片 2、3、6 各加一条同形状的断言（`encode-event`/`decode-event`、`encode-message`/`decode-message`、
 `validate-config`）。
 
-### 4.3 接线
+### 4.3 接线（历史）
 
-- 每个切片的提交信息里附 `check-plist-boundary.py` 的表格（切片名 + 两项数值）；
-- `--changed` 时只跑受影响前缀的判定，不跑全量；
-- 预算文件与代码同一个提交改，**不许先改预算再写代码**。
+原接线规则（提交信息附预算表、`--changed` 只跑受影响前缀、预算与代码同提交）
+随脚本一并撤销；保留为迁移期的记录。
 
-## 5. 判据
+## 5. 判据（已撤销）
 
-- 预算单调不增；任一前缀反弹即红。唯一例外是新增/扩写**已登记的出口 codec**：
-  必须在预算文件与提交信息里写明数值、出口名和理由。2026-11-06 的 `encode-event`
-  （会话日志出口）是第一次：`core/session/` plist 36 → 40，getf 不变；
-  `encode-message`（LLM wire 出口）是第二次：`llm/` plist 395 → 401，getf 不变。
-2026-11-07 的 `execution-to-plist`（工具执行 wire 出口）是第三次：`core/tools/`
-plist 133 → 134，getf 221 → 204。
-- 切片 1 出口：`core/tools` 的 `getf` 从 258 降到 ≤ 129（≥ 50%），且 §4.2 的四条断言全绿。
-- 切片 4 出口：`core/agent-loop` + `core/agent` 合计 `getf` 从 230 降到 ≤ 115。
-- 全仓 `getf` 不设总目标——KEEP 桶的合法用途会让它停在四位数，这是对的。
+预算与切片出口的数值判据（`getf` 只降不升、`core/tools` ≤ 129、
+`core/agent-loop` + `core/agent` ≤ 115 等）随脚本一并于 2026-12-01 撤销；保留下来的
+规则是 §2 的 R1–R5。本文的数值只作迁移期记录。
 
 ## 6. 不做什么
 
