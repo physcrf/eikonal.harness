@@ -13,12 +13,12 @@
 ;;;; EIKONAL.HARNESS.CORE.AGENT imports what it reads: this module consumes the tool
 ;;;; registry, the live agent, the session log and its surface, the message
 ;;;; constructors, and the skill registry, and `use' would adopt the whole of
-;;;; each.  CORDIS stays qualified at each site, as the sibling plugin packages
-;;;; keep it, so the framework's shadowed `provide' never reaches this
-;;;; namespace.
+;;;; each.  CORDIS stays qualified at each listener site, as the sibling native
+;;;; packages keep it, and the native service protocol is USEd because this
+;;;; module defines one service whose ACTIVATE/DEACTIVATE are specializations.
 
-(defpackage #:eikonal.harness.skill.tool-skill
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.tool-skill
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.skill.skill
                 #:+skills-service-name+
                 #:skill-name-p
@@ -80,10 +80,9 @@
                 #:abort-signal-aborted-p
                 #:abort-signal-reason)
   (:export
-   ;; the plugin and the tool it publishes
-   #:+plugin-name+
-   #:+injects+
-   #:tool-skill
+   ;; the module's names and the tool it publishes
+   #:+tool-skill-name+
+   #:+tool-skill-inject+
    #:+tool-name+
    #:register-tool-skill
 
@@ -91,6 +90,7 @@
    #:+config-schema+
    #:+default-catalog-description-max-length+
    #:validate-config
+   #:resolve-tool-skill-config
 
    ;; the durable catalog vocabulary
    #:catalog-source-entries
@@ -101,6 +101,11 @@
    #:render-catalog-update
    #:invoked-skill-names
    #:skill-gesture-name
+
+   ;; the native service
+   #:tool-skill-service #:make-tool-skill-service
+   #:tool-skill-service-context #:tool-skill-service-services
+   #:tool-skill-service-configuration #:tool-skill-service-disposers
 
    ;; conditions
    #:tool-skill-error

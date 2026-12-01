@@ -10,8 +10,8 @@
 ;;;; plugin suites use it, because the fixtures mount plugins and drive the
 ;;;; agent boundary through it.
 
-(defpackage #:eikonal.harness.skill.tool-skill/tests
-  (:use #:cl #:fiveam #:cordis #:eikonal.harness.skill.tool-skill)
+(defpackage #:eikonal.harness.native.tool-skill/tests
+  (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.tool-skill)
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:define-tool

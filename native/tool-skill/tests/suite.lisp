@@ -11,8 +11,14 @@
 ;;;;   A provider is a class, and its catalog is replaced in place
 ;;;;     The original's `MemoryProvider' is a class too; the port's is the same
 ;;;;     shape, with `replace' spelled as a plain function over the slot.
+;;;;   The module is mounted as a native service
+;;;;     The original loads the Cordis plugin `tool-skill'.  Here MOUNT-TOOL-SKILL
+;;;;     constructs TOOL-SKILL-SERVICE from the instances the mount resolves with
+;;;;     the compat bridge's HOST-SERVICE and provides nothing back to the tree:
+;;;;     the tool registers itself into the tool registry and the two listeners
+;;;;     into the context, so a scoped mount behaves like the plugin's.
 
-(in-package #:eikonal.harness.skill.tool-skill/tests)
+(in-package #:eikonal.harness.native.tool-skill/tests)
 
 (def-suite tool-skill-suite
   :description "The model-facing skill loader, its durable session catalog, and the `/name' invocation gesture.")
@@ -32,21 +38,56 @@
       (cordis:fiber-await fiber))
     fiber))
 
+(defun skill-services (ctx)
+  "The service instances the native skill loader is constructed from.
+
+CTX is the context the registrations land in: the root for a deployment mount, or
+the preset's standing scope for a scoped one.  The agent registry, the tool
+registry, and the skill registry are read once here, which is what keeps every
+tool body and listener free of a context lookup.
+
+HOST-SERVICE asks CTX and falls back to its root, because a preset row activates
+in a scope where a root-provided sibling is not visible without an inject
+declaration — the same read the tree's hosted rule performs."
+  (flet ((service (name)
+           (eikonal.harness.native.compat:host-service ctx name)))
+    (list :agents (service +agents-service-name+)
+          :tools (service +tool-runtime-service-name+)
+          :skills (service +skills-service-name+))))
+
+(defun mount-tool-skill (ctx &optional config)
+  "Mount the native skill loader over CTX's services, as the tree's row does.
+
+The bridge constructs the service from the instances SKILL-SERVICES reads and
+provides nothing to the surrounding tree: the tool registers itself into the tool
+registry, and the two step listeners into the context.  Answers the plugin's
+fiber, whose disposal stops the service and withdraws the registrations."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (make-tool-skill-service
+                :context ctx
+                :services (skill-services ctx)
+                :configuration config))
+         :provide nil)))
+
 (defun mounted (&optional config)
   "Mount the deployment the tool runs inside, answering the root context.
 
 The order is the spec's: the agent registry, the prompt registry, the tool
 registry (which injects the prompt registry), the skill registry, and finally the
-tool itself, which injects all three services it names."
+tool itself, which the native mount constructs from all three services it names."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (plug ctx 'skill-registry)
-    (if config
-        (plug ctx 'tool-skill config)
-        (plug ctx 'tool-skill))
+    ;; Re-signal a refused configuration the way PLUG does for a failed plugin
+    ;; load, so a bad deployment surfaces where the caller mounted it.
+    (let ((fiber (mount-tool-skill ctx config)))
+      (when (eq :failed (cordis:fiber-state fiber))
+        (cordis:fiber-await fiber)))
     ctx))
 
 (defun registry-of (ctx)

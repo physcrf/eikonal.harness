@@ -31,7 +31,7 @@
 ;;;;     a malformed one is — as not this plugin's catalog.  The posture and the
 ;;;;     test that reaches it are the same; only the vocabulary is narrower.
 
-(in-package #:eikonal.harness.skill.tool-skill)
+(in-package #:eikonal.harness.native.tool-skill)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary

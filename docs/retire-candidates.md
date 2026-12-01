@@ -37,6 +37,7 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `skill/tool-skill` | `native/tool-skill`（工具、catalog、错误原样；agents/tools/skills 实例注入） | **已退役（2026-12-02）**：98 个移植用例与源码套件逐项对齐；row 换适配器，移植系统删除 |
 | `jobs/tool-jobs` | `native/tool-jobs`（工具、prompt section、delivery 原样；job/prompt/tool 三个注册表实例注入，disposer 列表按注册顺序保存） | **已退役（2026-12-02）**：172 个移植用例改挂后全绿（与源码套件逐项对齐，无断言丢失）；row 换适配器；`tool-subagent` 的测试夹具改用原生服务挂载 |
 | `session/session-title-first-prompt-llm` | `native/session-title-first-prompt-llm`（provider 与消息选择器原样；注册 disposer 由服务持有） | **已退役（2026-12-02）**：19 个移植用例全绿（元数据断言换成配置校验）；row 换适配器，移植系统删除 |
 | `llm/llm-retry` | `native/llm-retry`（重试策略、投影单元、恢复环境原样；registry/logger 注入，projection handle 与 abort lifetime 归实例） | **已退役（2026-12-02）**：96 个移植用例改挂后全绿；standard 与 minimal 两个驱动都换 row（minimal 编译通过） |

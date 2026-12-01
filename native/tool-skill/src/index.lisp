@@ -22,26 +22,44 @@
 ;;;;     port compares the definition object `define-tool' answered against the
 ;;;;     one `tool-runtime-get' resolves, which is the same identity test — see
 ;;;;     EIKONAL.HARNESS.FS.TOOL-FS-SEARCH's direct-call seam, which relies on it too.
+;;;;   The plugin tail is a native service
+;;;;     `defplugin-class' with an `:inject' list and a `CONFIG' validator becomes
+;;;;     TOOL-SKILL-SERVICE: the tool registry, the skill registry, and the agent
+;;;;     registry are constructor arguments, and the registration context is the
+;;;;     instance's own slot, so no body or listener resolves a service through
+;;;;     `cordis:context-get'.  ACTIVATE resolves the configuration and keeps every
+;;;;     disposer; DEACTIVATE withdraws them in reverse.
+;;;;   The configuration is resolved by the service, not by the plugin channel
+;;;;     `defplugin-class :config' ran VALIDATE-CONFIG before activation.  Here
+;;;;     RESOLVE-TOOL-SKILL-CONFIG is that validation, called from
+;;;;     REGISTER-TOOL-SKILL so an unusable description bound registers nothing.
 
-(in-package #:eikonal.harness.skill.tool-skill)
+(in-package #:eikonal.harness.native.tool-skill)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(alexandria:define-constant +plugin-name+ "tool-skill"
+(alexandria:define-constant +tool-skill-name+ "tool-skill"
   :test #'equalp
-  :documentation "The plugin's name, as the original's `name' export spells it.")
+  :documentation "The module's diagnostic name, as the original's `name' export spells it.
 
-(alexandria:define-constant +injects+ (list +agents-service-name+
-                              +tool-runtime-service-name+
-                              +skills-service-name+)
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
+
+(alexandria:define-constant +tool-skill-inject+ (list +agents-service-name+
+                                                 +tool-runtime-service-name+
+                                                 +skills-service-name+)
   :test #'equalp
-  :documentation "The services this plugin declares it needs, in the original's order.")
+  :documentation "The services the original plugin declared, in its own order.
+
+The native service takes the three instances as constructor arguments; this
+constant is the row's dependency spelling.  The tool and the two step listeners
+read the tool and skill registries directly, and the composition supplies the
+declared agent registry alongside them.")
 
 (alexandria:define-constant +tool-name+ "skill"
   :test #'equalp
-  :documentation "The model-facing tool this plugin registers.")
+  :documentation "The model-facing tool this module registers.")
 
 (defparameter +tool-description+
   (concatenate 'string
@@ -63,10 +81,14 @@
    (list :catalog-description-max-length
          (schemastery:schema-default (schemastery:schema-number)
                                      +default-catalog-description-max-length+)))
-  "The plugin's configuration shape: the catalog description bound.")
+  "The module's configuration shape: the catalog description bound.")
 
 (defun validate-config (config)
-  "Validate CONFIG against the plugin's schema, for the plugin's CONFIG slot."
+  "Validate CONFIG against the module's schema.
+
+Answers `(VALUES OUTPUT NIL)' or `(VALUES NIL ISSUES)', the shape the original's
+exported validator answers and the shape a Cordis configuration channel consumes;
+RESOLVE-TOOL-SKILL-CONFIG is the native service's entry point."
   (schemastery:schema-validate +config-schema+ config))
 
 (defun %assert-positive-integer (name value &optional (minimum 1))
@@ -74,6 +96,21 @@
   (unless (and (integerp value) (>= value minimum))
     (error 'tool-skill-config-error :name name :minimum minimum :value value))
   value)
+
+(defun resolve-tool-skill-config (config)
+  "Validate CONFIG and answer the deployment plist the module registers under.
+
+A missing `catalog-description-max-length' takes the schema's default, and the
+cross-field check the schema cannot state — the bound must leave room for the
+ellipsis — refuses anything below three.  Configuration is resolved before a
+single registration, so a refused bound leaves the registries untouched."
+  (multiple-value-bind (value issues) (validate-config config)
+    (when issues
+      (error 'cordis:validation-error :issues issues))
+    (let ((max-length (or (getf value :catalog-description-max-length)
+                          +default-catalog-description-max-length+)))
+      (%assert-positive-integer "catalogDescriptionMaxLength" max-length 3)
+      (list :catalog-description-max-length max-length))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading what a tool call and a tool result carry
@@ -372,34 +409,70 @@ registers for that agent alone and an unscoped lookup correctly finds nothing."
                                       (digest-catalog-entries entries))))))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; The plugin
+;;; Registration
 ;;; ---------------------------------------------------------------------------
 
-(defun register-tool-skill (ctx &optional config)
-  "Register the `skill' tool and its two step listeners through CTX.
+(defun register-tool-skill (ctx services config)
+  "Register the `skill' tool and its two step listeners in CTX.
 
-Answers the tool definition, which the plugin's fiber owns."
-  (let ((max-length (or (getf config :catalog-description-max-length)
-                        +default-catalog-description-max-length+)))
-    (%assert-positive-integer "catalogDescriptionMaxLength" max-length 3)
-    (let* ((tools (cordis:context-get ctx +tool-runtime-service-name+))
-           (registry (cordis:context-get ctx +skills-service-name+))
-           (tool (skill-tool-definition registry)))
-      (tool-runtime-register tools ctx tool)
-      ;; The gesture listener first, so the waterfall hands it the
-      ;; catalog-bearing list to extend.
-      (cordis:context-on ctx 'agent/pre-step (%gesture-listener registry))
-      (cordis:context-on ctx 'agent/pre-step
-                         (%catalog-listener tools registry tool max-length))
-      tool)))
+CTX is the registration context; SERVICES is the plist of the agent registry,
+the tool registry, and the skill registry instances the composition supplies, so
+the module never looks a service up.  Answers the disposers, in registration
+order, that withdraw everything this call started.
 
-(cordis:defplugin-class tool-skill () ()
-  :inject +injects+
-  :config #'validate-config)
+The configuration is resolved first, so a deployment with an unusable catalog
+description bound registers nothing at all."
+  (dolist (key '(:agents :tools :skills))
+    (unless (getf services key)
+      (error "tool-skill: the ~a service was not supplied" key)))
+  (let* ((resolved (resolve-tool-skill-config config))
+         (max-length (getf resolved :catalog-description-max-length))
+         (tools (getf services :tools))
+         (registry (getf services :skills))
+         (tool (skill-tool-definition registry)))
+    ;; The tool registers first, so reverse teardown removes the catalog and
+    ;; gesture listeners before the registration they name.
+    (list
+     (tool-runtime-register tools ctx tool)
+     ;; The gesture listener next, so the waterfall hands it the
+     ;; catalog-bearing list to extend.
+     (cordis:context-on ctx 'agent/pre-step (%gesture-listener registry))
+     (cordis:context-on ctx 'agent/pre-step
+                        (%catalog-listener tools registry tool max-length)))))
 
-(defmethod cordis:activate ((plugin tool-skill) scope)
-  "Load the skill tool plugin: register the `skill' tool, its session catalog,
-and the user-explicit invocation gesture."
-  (declare (ignore scope))
-  (register-tool-skill (cordis:lifecycle-plugin-ctx plugin)
-                       (cordis:lifecycle-plugin-config plugin)))
+;;; ---------------------------------------------------------------------------
+;;; The native service
+;;; ---------------------------------------------------------------------------
+
+(define-service tool-skill-service
+    (:documentation
+     "The model-facing skill loader, its durable session catalog, and the `/name'
+invocation gesture.
+
+CONTEXT is the registration context; SERVICES is the plist of the agent registry,
+the tool registry, and the skill registry instances the composition supplies, so
+the module never looks a service up.  ACTIVATE resolves the configuration and
+keeps every registration's disposer; DEACTIVATE withdraws them in reverse
+order.")
+  ((context :initarg :context :reader tool-skill-service-context)
+   (services :initarg :services :reader tool-skill-service-services)
+   (configuration :initarg :configuration :initform nil
+                  :reader tool-skill-service-configuration)
+   (disposers :initform '() :accessor tool-skill-service-disposers)))
+
+(defmethod activate ((service tool-skill-service))
+  "Register the `skill' tool, its session catalog, and the invocation gesture.
+
+The configuration is resolved first, so a deployment with an unusable
+description bound registers nothing at all."
+  (setf (tool-skill-service-disposers service)
+        (register-tool-skill (tool-skill-service-context service)
+                             (tool-skill-service-services service)
+                             (tool-skill-service-configuration service)))
+  service)
+
+(defmethod deactivate ((service tool-skill-service))
+  (dolist (dispose (reverse (tool-skill-service-disposers service)))
+    (funcall dispose))
+  (setf (tool-skill-service-disposers service) '())
+  (values))

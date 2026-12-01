@@ -19,7 +19,7 @@
 ;;;;     writer's string keys lands on the same arm here, because the port reads
 ;;;;     its own keyword keys — recorded in src/catalog.lisp.
 
-(in-package #:eikonal.harness.skill.tool-skill/tests)
+(in-package #:eikonal.harness.native.tool-skill/tests)
 
 (in-suite tool-skill-suite)
 

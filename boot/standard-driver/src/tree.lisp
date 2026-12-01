@@ -409,6 +409,17 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; and the projection registry, and the native service deliberately does not.
 
 (eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-skill:tool-skill-service (host config)
+  :context host
+  :services (list :agents (eikonal.harness.native.compat:host-service
+                           host eikonal.harness.core.agent:+agents-service-name+)
+                  :tools (eikonal.harness.native.compat:host-service
+                          host eikonal.harness.core.tools:+tool-runtime-service-name+)
+                  :skills (eikonal.harness.native.compat:host-service
+                           host eikonal.harness.skill.skill:+skills-service-name+))
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-jobs:tool-jobs-service (host config)
   :context host
   :services (list :jobs (eikonal.harness.native.compat:host-service
@@ -570,7 +581,11 @@ one; every row of the standard preset is the same for every deployment."
                       eikonal.harness.jobs.jobs:+jobs-service-name+
                       eikonal.harness.core.system-prompt:+system-prompt-service-name+))
    (row "skill-filesystem" "skill-filesystem")
-   (row "tool-skill" "tool-skill")
+   (row "tool-skill" "native-context-plugin"
+        (list :services (vector :tool-skill-service) :provide nil)
+        :inject (list eikonal.harness.core.agent:+agents-service-name+
+                      eikonal.harness.core.tools:+tool-runtime-service-name+
+                      eikonal.harness.skill.skill:+skills-service-name+))
    (row "command-goal" "native-context-plugin"
         (list :services (vector :command-goal-service) :provide nil)
         :inject (list eikonal.harness.interaction.commands:+commands-service-name+

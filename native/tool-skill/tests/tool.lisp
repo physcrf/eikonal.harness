@@ -22,7 +22,7 @@
 ;;;;     the step and asserts the reason comes back, which is what the original
 ;;;;     proves by racing a controller against a pending promise.
 
-(in-package #:eikonal.harness.skill.tool-skill/tests)
+(in-package #:eikonal.harness.native.tool-skill/tests)
 
 (in-suite tool-skill-suite)
 
@@ -60,10 +60,10 @@
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (plug ctx 'skill-registry)
-    (let ((fiber (plug ctx 'tool-skill)))
+    (let ((fiber (mount-tool-skill ctx)))
       (is (not (null (tool-runtime-get (registry-of ctx) +tool-name+))))
-      ;; The plugin's fiber owns the registration, so disposing it removes the
-      ;; tool and both step listeners with it.
+      ;; The service's fiber owns the registration, so disposing it runs the
+      ;; service's DEACTIVATE and removes the tool and both step listeners.
       (cordis:fiber-dispose fiber)
       (is (null (tool-runtime-get (registry-of ctx) +tool-name+))))))
 
