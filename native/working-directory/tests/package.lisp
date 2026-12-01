@@ -19,7 +19,7 @@
                 #:session-id)
   (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
-  (:import-from #:eikonal.harness.fs.fs
+  (:import-from #:eikonal.harness.native.fs
                 #:+fs-service-name+)
   (:import-from #:eikonal.harness.fs.fs-local
                 #:local-file-system)

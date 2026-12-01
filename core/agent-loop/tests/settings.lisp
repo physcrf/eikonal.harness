@@ -31,14 +31,16 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun boot (&optional (max-parallel-tool-calls 4))
-  "An in-memory settings provider and the plugin over the six deployments.
+  "The shared in-memory settings provider and the plugin over the six deployments.
 
 Answers `(VALUES CTX SETTINGS-FIBER LOOP-FIBER)' so a case that detaches one of
 the two fibers can do so.  The provider is mounted before the plugin, which is the
 order the section needs: `settings' is the optional service the plugin injects, and
 an injection resolves the moment its provider exists."
   (let ((ctx (make-context)))
-    (let ((settings-fiber (load-plugin ctx 'memory-settings '())))
+    (multiple-value-bind (provider settings-fiber)
+        (eikonal.harness.test-support.settings-testkit:mount-native-settings ctx)
+      (declare (ignore provider))
       (mount-deployments ctx)
       (let ((loop-fiber (load-plugin ctx 'agent-loop-service
                                      (list :max-parallel-tool-calls max-parallel-tool-calls

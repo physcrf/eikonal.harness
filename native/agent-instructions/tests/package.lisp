@@ -88,7 +88,7 @@
                 #:service-active-p)
   (:import-from #:eikonal.harness.fs.fs-local
                 #:local-file-system)
-  (:import-from #:eikonal.harness.fs.fs
+  (:import-from #:eikonal.harness.native.fs
                 #:+fs-service-name+
                 #:file-system
                 #:file-system-sandbox-mode

@@ -31,7 +31,7 @@ lives in the docstrings of the functions that carry it; `invariant.ts' installs 
                "eikonal.harness.interaction.user-approval"
                "eikonal.harness.shell.shell"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.settings.settings"
+               "eikonal.harness.native.settings"
                "eikonal.harness.native.commands")
   :serial t
   :components ((:module "src"
@@ -43,7 +43,8 @@ lives in the docstrings of the functions that carry it; `invariant.ts' installs 
 
 (defsystem "eikonal.harness.interaction.permission-presets/tests"
   :description "FiveAM test suite for the permission-presets port"
-  :depends-on ("eikonal.harness.test-support.commands-testkit"
+  :depends-on ("eikonal.harness.test-support.settings-testkit"
+               "eikonal.harness.test-support.commands-testkit"
                "eikonal.harness.test-support.session-projection-testkit"
                "eikonal.harness.util.test-support"
                "eikonal.harness.interaction.permission-presets"
@@ -55,7 +56,7 @@ lives in the docstrings of the functions that carry it; `invariant.ts' installs 
                "eikonal.harness.sandbox.sandbox-policy"
                "eikonal.harness.interaction.user-approval"
                "eikonal.harness.shell.shell"
-               "eikonal.harness.settings.settings"
+               "eikonal.harness.native.settings"
                "eikonal.harness.native.commands"
                "eikonal.harness.util.timeout"
                "fiveam")

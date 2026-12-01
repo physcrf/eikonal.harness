@@ -7,5 +7,5 @@
 ;;;; consumer in the harness would spell them.
 
 (defpackage #:eikonal.harness.core.agent-default-model/tests
-  (:use #:cl #:fiveam #:cordis #:eikonal.harness.settings.settings #:eikonal.harness.core.agent-default-model)
+  (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.settings #:eikonal.harness.core.agent-default-model)
   (:export #:run-tests))

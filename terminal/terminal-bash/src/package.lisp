@@ -15,7 +15,7 @@
 
 (defpackage #:eikonal.harness.terminal.terminal-bash
   (:use #:cl)
-  (:import-from #:eikonal.harness.settings.settings
+  (:import-from #:eikonal.harness.native.settings
                 #:defconfig)
   (:import-from #:eikonal.harness.terminal.terminal
                 #:+terminals-service-name+

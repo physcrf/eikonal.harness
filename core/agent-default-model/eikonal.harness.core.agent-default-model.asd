@@ -13,7 +13,7 @@ constructor builds."
   :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.core.agent"
-               "eikonal.harness.settings.settings"
+               "eikonal.harness.native.settings"
                "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"
@@ -24,10 +24,11 @@ constructor builds."
 
 (defsystem "eikonal.harness.core.agent-default-model/tests"
   :description "FiveAM test suite for the default agent model selection port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.test-support.settings-testkit"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.core.agent-default-model"
                "eikonal.harness.core.agent"
-               "eikonal.harness.settings.settings"
+               "eikonal.harness.native.settings"
                "schemastery"
                "fiveam")
   :serial t

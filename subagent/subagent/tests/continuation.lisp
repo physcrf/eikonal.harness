@@ -70,33 +70,6 @@
 
 (in-suite subagent-suite)
 
-;;; ---------------------------------------------------------------------------
-;;; The in-memory settings provider
-;;; ---------------------------------------------------------------------------
-
-(cordis:defservice memory-settings (settings)
-    ((persisted :initform '() :accessor memory-settings-persisted))
-  :documentation
-  "In-memory settings provider: one document, always writable.
-
-The original's `MemorySettings' subclass of `SettingsProvider'.  PERSISTED records
-every write so a case can read back what was stored.")
-
-(defmethod settings-provider-writable-p ((provider memory-settings))
-  (declare (ignore provider))
-  t)
-
-(defmethod settings-provider-load ((provider memory-settings))
-  "The configured document, detached so the caller cannot reach into the cache."
-  (eikonal.harness.settings.settings::detach (getf (cordis:service-config provider) :doc)))
-
-(defmethod settings-provider-persist ((provider memory-settings) ns section)
-  "Record the write; the base class has already cached the section."
-  (setf (memory-settings-persisted provider)
-        (append (memory-settings-persisted provider)
-                (list (list :ns ns :section section))))
-  (values))
-
 (defun settings-of (ctx)
   "CTX's mounted settings provider."
   (context-get ctx 'settings))
@@ -442,7 +415,7 @@ Entries are `(AGENT CAUSE OPTIONS)'.  A replacement for `vi.spyOn(agent,
   (let ((ctx (make-context)))
     (unwind-protect
          (progn
-           (load-plugin ctx 'memory-settings)
+           (eikonal.harness.test-support.settings-testkit:mount-native-settings ctx)
            (let ((fiber (load-plugin ctx 'subagent-runtime (list :max-depth 4))))
              (is (= 4 (subagent-runtime-resolve-max-depth (subagents-of ctx))))
              (settings-update (settings-of ctx)

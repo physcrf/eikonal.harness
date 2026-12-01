@@ -180,6 +180,8 @@
 > 第四十九/五十个行 `mcp-resources`（退役）与 `skill-filesystem`（退役）。
 > 第五十一/五十二个行 `agent-instructions`（退役）与 `web` seam（行换、消费者 wave、
 > 双向桥接锚点）。
+> 第五十三/五十四个行 `fs` seam（原生 + wave，未换行）与 `settings` seam（原生 + 换行，
+> 9 个消费者 wave）。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

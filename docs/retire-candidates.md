@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `fs/fs` | `native/fs`（37 个用例与源码逐项对齐；16 个协议泛函双向桥接，条件/代码/服务名与 legacy 同一对象） | **未换行**：树上的 `fs` 行仍挂 `fs-local`（legacy provider）；原生 seam 与消费者 wave（tool-fs、working-directory、agent-instructions + `fs-testkit`）已就绪，等 `fs-local` 原生后换行 |
+| `settings/settings` | `native/settings`（273 个用例 = 源码 269 + 桥接 4；settings-service 与 settings-file 两个原生服务） | **行已换（2026-12-02）**：`settings` 行换适配器挂 `settings-file-service`（注册名 `:settings-service`）；9 个消费者的 import/asd/测试挂载切到原生 + `settings-testkit`；legacy 暂留作桥接锚点 |
 | `context/agent-instructions` | `native/agent-instructions`（266 个用例与源码逐项对齐；agents 必需，fs/on/warn 注入） | **已退役（2026-12-02）**：row 换适配器（`:provide nil`），移植系统删除 |
 | `web/web` | `native/web`（33 个用例与源码逐项对齐；context/config/environment 注入，provide 回原 `web` key） | **行已换、系统保留（2026-12-02）**：消费者（tool-web、fetch/search provider）改 import；新增 `test-support/web-testkit` 挂载原生 seam；legacy 暂留作双向桥接锚点 |
 | `mcp/mcp-resources` | `native/mcp-resources`（91 个用例与源码逐项对齐；tools 必需，prompts 可选） | **已退役（2026-12-02）**：row 换适配器（`:provide nil`；源码没有 in-tree 消费者用该 key）；移植系统删除 |

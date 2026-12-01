@@ -31,7 +31,7 @@
                 #:agent-session)
   (:import-from #:eikonal.harness.llm.llm
                 #:make-user-message)
-  (:import-from #:eikonal.harness.fs.fs
+  (:import-from #:eikonal.harness.native.fs
                 #:+fs-service-name+
                 #:file-system-process-path
                 #:file-system-resolve

@@ -61,7 +61,7 @@
                 #:session-header
                 #:session-header-cwd
                 #:session-request-header)
-  (:import-from #:eikonal.harness.fs.fs
+  (:import-from #:eikonal.harness.native.fs
                 #:+fs-service-name+
                 #:file-system
                 #:file-system-sandbox-mode

@@ -28,31 +28,6 @@
 ;;; Fixtures
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice llm-deepseek-memory-settings (eikonal.harness.settings.settings:settings)
-    ()
-  :documentation
-  "In-memory settings provider: one document, seeded from the plugin config.
-
-The base class's own document cache is the storage.  LOAD seeds it and PERSIST is
-a no-op, because the write path caches the committed section itself; the original
-boots the file provider instead, and what the plugin reads is the same seam
-either way.")
-
-(defmethod eikonal.harness.settings.settings:settings-provider-writable-p
-    ((provider llm-deepseek-memory-settings))
-  (declare (ignore provider))
-  t)
-
-(defmethod eikonal.harness.settings.settings:settings-provider-load
-    ((provider llm-deepseek-memory-settings))
-  "The configured document, copied so a caller cannot reach into the cache."
-  (copy-tree (getf (cordis:service-config provider) :doc)))
-
-(defmethod eikonal.harness.settings.settings:settings-provider-persist
-    ((provider llm-deepseek-memory-settings) ns section)
-  (declare (ignore provider ns section))
-  (values))
-
 (cordis:defservice llm-deepseek-memory-credentials
     (eikonal.harness.credentials.credentials:credentials)
     ((store :initform (make-hash-table :test #'equal) :accessor %credentials-store))
@@ -150,9 +125,12 @@ the original's `settingsFiber.dispose()` does."
     (cordis:context-plugin ctx 'llm-runtime)
     (when credentials
       (cordis:context-plugin ctx 'llm-deepseek-memory-credentials credentials))
-    (let ((settings (and settings-p
-                          (cordis:context-plugin ctx 'llm-deepseek-memory-settings
-                                                 (list :doc document)))))
+    (multiple-value-bind (provider settings)
+        (if settings-p
+            (eikonal.harness.test-support.settings-testkit:mount-native-settings
+             ctx :document document)
+            (values nil nil))
+      (declare (ignore provider))
       (cordis:context-plugin ctx 'llm-deepseek
                              (or config (list :protocol :chat-completions
                                               :base-url "http://127.0.0.1:1")))
@@ -184,11 +162,11 @@ hook reaches the registry directly."
 
 (defun settings-service (ctx)
   "The settings provider CTX carries."
-  (cordis:context-get ctx 'eikonal.harness.settings.settings:settings))
+  (cordis:context-get ctx 'eikonal.harness.native.settings:settings))
 
 (defun update-settings (ctx patch)
   "Merge PATCH into the plugin's settings section."
-  (eikonal.harness.settings.settings:settings-update (settings-service ctx) "llm-deepseek" patch))
+  (eikonal.harness.native.settings:settings-update (settings-service ctx) "llm-deepseek" patch))
 
 (defun provider-ids (ctx)
   "The registered route ids, in declaration order."

@@ -58,7 +58,7 @@
                 #:inbox-remove
                 #:inbox-prepend
                 #:inbox-replace)
-  (:import-from #:eikonal.harness.fs.fs
+  (:import-from #:eikonal.harness.native.fs
                 #:file-system-resolve
                 #:file-system-stat
                 #:file-system-stream-text

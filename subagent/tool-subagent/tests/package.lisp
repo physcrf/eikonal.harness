@@ -52,10 +52,6 @@
                 #:llm-list-models
                 #:llm-list-providers
                 #:llm-resolve-model-info)
-  (:import-from #:eikonal.harness.settings.settings
-                #:settings
-                #:settings-provider-load
-                #:settings-provider-writable-p)
   (:import-from #:eikonal.harness.jobs.jobs-local
                 #:local-job-registry)
   (:import-from #:eikonal.harness.jobs.jobs

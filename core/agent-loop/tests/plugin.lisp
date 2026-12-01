@@ -18,34 +18,9 @@
 ;;; ---------------------------------------------------------------------------
 ;;; The settings provider
 ;;; ---------------------------------------------------------------------------
-;;; The plugin installs its cap as a settings section, so a case that means to
-;;; observe the section needs a provider.  This is the same in-memory one the
-;;; default-model suite keeps, for the same reason: production providers live in
-;;; their own packages.
-
-(cordis:defservice memory-settings (settings)
-    ((persisted :initform '() :accessor memory-settings-persisted))
-  :documentation
-  "In-memory settings provider: one document, seeded from the plugin config.
-
-The configuration's `:doc' is the raw document — a plist of namespace to section
-— and the base class caches it.  PERSIST records the write so a case can read back
-what was stored.")
-
-(defmethod settings-provider-writable-p ((provider memory-settings))
-  (declare (ignore provider))
-  t)
-
-(defmethod settings-provider-load ((provider memory-settings))
-  "The configured document, detached so the caller cannot reach into the cache."
-  (eikonal.harness.settings.settings::detach (getf (cordis:service-config provider) :doc)))
-
-(defmethod settings-provider-persist ((provider memory-settings) ns section)
-  "Record the write; the base class has already cached the section."
-  (setf (memory-settings-persisted provider)
-        (append (memory-settings-persisted provider)
-                (list (list :ns ns :section (eikonal.harness.settings.settings::detach section)))))
-  (values))
+;;; The shared in-memory provider the settings testkit carries.  A case that
+;;; means to observe the section mounts it through the adapter; a case that does
+;;; not, does not.
 
 ;;; ---------------------------------------------------------------------------
 ;;; The persistence backend
@@ -107,7 +82,8 @@ PROVIDER, when supplied, is mounted before the plugin: `settings' is an
 opportunistic dependency, so a case that means to observe the section mounts one
 and a case that does not, does not."
   (let ((ctx (make-context)))
-    (when provider (load-plugin ctx provider '()))
+    (when provider
+      (eikonal.harness.test-support.settings-testkit:mount-native-settings ctx))
     (mount-deployments ctx system-prompt-config)
     (load-plugin ctx 'agent-loop-service (or config (list :agents #())))
     ctx))
@@ -215,10 +191,10 @@ and a case that does not, does not."
 (test reports-the-live-cap-from-its-settings-section
   ;; The composition entry is the base layer; a stored section is read live.
   (let* ((ctx (plugin-ctx :config (list :max-parallel-tool-calls 4 :agents #())
-                          :provider 'memory-settings))
+                          :provider t))
          (provider (context-get ctx 'settings)))
     (is (eql 4 (getf (agent-loop-config (loop-service ctx)) :max-parallel-tool-calls)))
-    (eikonal.harness.settings.settings:settings-update provider +agent-loop-settings-namespace+
+    (eikonal.harness.native.settings:settings-update provider +agent-loop-settings-namespace+
                                            (list :max-parallel-tool-calls 3))
     (is (eql 3 (getf (agent-loop-config (loop-service ctx)) :max-parallel-tool-calls)))))
 

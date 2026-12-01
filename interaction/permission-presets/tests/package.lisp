@@ -58,7 +58,7 @@
   (:import-from #:eikonal.harness.shell.shell
                 #:shell-executor
                 #:shell-sandbox-mode)
-  (:import-from #:eikonal.harness.settings.settings
+  (:import-from #:eikonal.harness.native.settings
                 #:settings
                 #:settings-update
                 #:settings-provider-writable-p

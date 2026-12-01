@@ -242,7 +242,7 @@ back."
                ctx (list 'settings)
                (lambda (settings-ctx settings-config)
                  (declare (ignore settings-config))
-                 (eikonal.harness.settings.settings:settings-install-section
+                 (eikonal.harness.native.settings:settings-install-section
                   (cordis:context-get settings-ctx 'settings)
                   settings-ctx +settings-ns+ +config-schema+ config
                   (list :set-source (lambda (source) (setf current source))

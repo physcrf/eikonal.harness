@@ -45,7 +45,7 @@
                 #:session-projection-registry-register
                 #:projection-handle-state-of
                 #:session-projection-registry-state-of)
-  (:import-from #:eikonal.harness.settings.settings
+  (:import-from #:eikonal.harness.native.settings
                 #:settings
                 #:settings-install-section)
   (:import-from #:eikonal.harness.native.commands

@@ -96,7 +96,7 @@
                 #:create-scope
                 #:scope-ctx
                 #:scope-dispose)
-  (:import-from #:eikonal.harness.fs.fs
+  (:import-from #:eikonal.harness.native.fs
                 #:+fs-service-name+
                 #:file-system
                 #:file-system-sandbox-mode

@@ -1,9 +1,8 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 ;;;;
-;;;; The smallest real settings provider — one in-memory document, always
-;;;; writable — and a boot that mounts it under the service.  A provider lives in
-;;;; tests/ for the same reason the settings seam's own suite keeps one there:
-;;;; production providers live in their own packages.
+;;;; The shared in-memory provider the settings testkit carries, mounted through
+;;;; the adapter under the consumer-visible service key.  The seam's own suite
+;;;; keeps the production providers; this one is only for the composition.
 
 (in-package #:eikonal.harness.core.agent-default-model/tests)
 
@@ -11,35 +10,6 @@
   :description "The default model selection: a composition entry layered under a live settings section, and the fallback when that provider detaches.")
 
 (in-suite default-model-suite)
-
-;;; ---------------------------------------------------------------------------
-;;; The settings provider
-;;; ---------------------------------------------------------------------------
-;;; The base class pins the name every provider registers under, so a subclass is
-;;; reachable as the `settings' seam without saying so.
-
-(cordis:defservice memory-settings (settings)
-    ((persisted :initform '() :accessor memory-settings-persisted))
-  :documentation
-  "In-memory settings provider: one document, seeded from the plugin config.
-
-The configuration's `:doc' is the raw document; the base class caches it, and
-PERSIST records the write so a case can read back what was stored.")
-
-(defmethod settings-provider-writable-p ((provider memory-settings))
-  (declare (ignore provider))
-  t)
-
-(defmethod settings-provider-load ((provider memory-settings))
-  "The configured document, detached so the caller cannot reach into the cache."
-  (eikonal.harness.settings.settings::detach (getf (cordis:service-config provider) :doc)))
-
-(defmethod settings-provider-persist ((provider memory-settings) ns section)
-  "Record the write; the base class has already cached the section."
-  (setf (memory-settings-persisted provider)
-        (append (memory-settings-persisted provider)
-                (list (list :ns ns :section section))))
-  (values))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Mounting
@@ -63,13 +33,15 @@ PERSIST records the write so a case can read back what was stored.")
 The provider is mounted first because the service installs its section from the
 injection that reaches it.  Answers the context, the provider's fiber, and the
 live service, read by the name a consumer would use."
-  (let* ((ctx (make-context))
-         (settings-fiber (load-plugin ctx 'memory-settings '())))
-    (load-plugin ctx 'agent-default-model-config
-                 (list :provider "deepseek-official" :model "deepseek-v4-flash"))
-    (list :ctx ctx
-          :settings-fiber settings-fiber
-          :default-model (context-get ctx +default-model-service-name+))))
+  (let ((ctx (make-context)))
+    (multiple-value-bind (provider settings-fiber)
+        (eikonal.harness.test-support.settings-testkit:mount-native-settings ctx)
+      (declare (ignore provider))
+      (load-plugin ctx 'agent-default-model-config
+                   (list :provider "deepseek-official" :model "deepseek-v4-flash"))
+      (list :ctx ctx
+            :settings-fiber settings-fiber
+            :default-model (context-get ctx +default-model-service-name+)))))
 
 (defun shutdown (bench)
   "Dispose BENCH's whole context, as a case's last act."

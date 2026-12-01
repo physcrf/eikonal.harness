@@ -15,9 +15,9 @@
 ;;;;     its config — the reading EIKONAL.HARNESS.CORE.TOOLS' own suite takes for its PTC
 ;;;;     runtime.
 ;;;;
-;;;;   The settings provider is the in-memory fixture, not a JS class
-;;;;     `MemorySettings' becomes a `SETTINGS' subclass implementing the three
-;;;;     provider hooks, as EIKONAL.HARNESS.SETTINGS.SETTINGS' own suite does.
+;;;;   The settings provider is the shared in-memory fixture
+;;;;     `MemorySettings' becomes the native provider the settings testkit
+;;;;     carries, mounted through the adapter under the consumer-visible key.
 ;;;;
 ;;;;   A promise is its value
 ;;;;     Every `await' is simply the value, so the cases are sequential calls.
@@ -54,25 +54,6 @@ class, which refuses them — the fixture exists for the CAPABILITY FACT alone."
 (defmethod shell-sandbox-mode ((shell scripted-shell))
   "The mode the fixture was configured with, or NIL when it confines nothing."
   (getf (cordis:service-config shell) :mode))
-
-(cordis:defservice memory-settings (settings)
-    ()
-  :documentation
-  "In-memory settings provider: one document, held by the base class's cache.
-
-`load' answers the empty document and `persist' is a no-op, so the base class's own
-cache is the whole storage and `settings-update' is enough to move the value.")
-
-(defmethod settings-provider-writable-p ((provider memory-settings))
-  t)
-
-(defmethod settings-provider-load ((provider memory-settings))
-  (declare (ignore provider))
-  '())
-
-(defmethod settings-provider-persist ((provider memory-settings) ns section)
-  (declare (ignore provider ns section))
-  (values))
 
 (defclass recording-agent (agent)
   ((injected :initform '() :accessor recording-agent-injected))
@@ -117,7 +98,8 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
     (load-plugin ctx 'scripted-shell (list :mode shell-mode))
     (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service
                  (if approval-policy (list :policy approval-policy) '()))
-    (when settings (load-plugin ctx 'memory-settings '()))
+    (when settings
+      (eikonal.harness.test-support.settings-testkit:mount-native-settings ctx))
     (when config
       (load-plugin ctx 'permission-preset-service config))
     (unless config

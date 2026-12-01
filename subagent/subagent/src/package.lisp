@@ -169,7 +169,7 @@
                 #:abort-signal-aborted-p
                 #:abort-signal-reason
                 #:abort-signal-abort)
-  (:import-from #:eikonal.harness.settings.settings
+  (:import-from #:eikonal.harness.native.settings
                 #:defconfig
                 #:settings
                 #:settings-install-section)

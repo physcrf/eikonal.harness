@@ -59,7 +59,7 @@
                 #:deadline-dispose
                 #:timeout-of
                 #:abort-signal-aborted-p)
-  (:import-from #:eikonal.harness.settings.settings
+  (:import-from #:eikonal.harness.native.settings
                 #:defconfig
                 #:settings
                 #:settings-install-section)

@@ -18,7 +18,7 @@
   (let* ((original (make-fs-error "cannot edit \"x\": file changed since it was read"
                                   +fs-stale-version-code+))
          (remedied (remediate-fs-error original "x")))
-    (is (typep remedied 'eikonal.harness.fs.fs:fs-error))
+    (is (typep remedied 'eikonal.harness.native.fs:fs-error))
     (is (string= "cannot edit \"x\": file changed since it was read — re-read the file, then retry"
                  (harness.error.message remedied)))
     (is (string= "FS_STALE_VERSION" (harness.error.code remedied)))

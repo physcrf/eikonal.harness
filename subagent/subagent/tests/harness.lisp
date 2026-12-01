@@ -615,7 +615,8 @@ function of the session)."
                               (load-plugin ctx 'jsonl-session-persistence (list :root root))))
          (adapter (make-instance 'scripted-adapter :script (copy-list script))))
     (mount-agent-loop-test-dependencies ctx)
-    (when settings (load-plugin ctx 'memory-settings))
+    (when settings
+      (eikonal.harness.test-support.settings-testkit:mount-native-settings ctx))
     (let ((harness (mount-agent-loop-test-harness ctx)))
       (when session-query
         (context-provide ctx +session-query-service-name+

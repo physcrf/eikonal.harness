@@ -33,7 +33,7 @@ EIKONAL.HARNESS.IDENTITY.ANONYMOUS-USER-ID."
                "eikonal.harness.util.http"
                "eikonal.harness.util.atomic-write" "eikonal.harness.util.home-paths"
                "eikonal.harness.util.launch-environment" "eikonal.harness.llm.llm"
-               "eikonal.harness.llm.deepseek-llm-api-extensions" "eikonal.harness.settings.settings"
+               "eikonal.harness.llm.deepseek-llm-api-extensions" "eikonal.harness.native.settings"
                "eikonal.harness.credentials.credentials" "eikonal.harness.identity.anonymous-user-id"
                "cosmokit" "schemastery" "cl-ppcre")
   :serial t
@@ -71,7 +71,8 @@ EIKONAL.HARNESS.IDENTITY.ANONYMOUS-USER-ID."
 
 (defsystem "eikonal.harness.llm.llm-deepseek/tests"
   :description "FiveAM test suite for the DeepSeek LLM adapter Common Lisp port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.test-support.settings-testkit"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.llm.llm-deepseek" "fiveam")
   :serial t
   :components ((:module "tests"

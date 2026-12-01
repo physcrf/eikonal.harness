@@ -46,15 +46,20 @@
 (defun fresh-call-id ()
   (format nil "nested-call-~d" (incf *call-counter*)))
 
-(cordis:defservice recording-file-system (file-system)
-    ((entries :initform (make-hash-table :test #'equal) :accessor recording-entries)
-     (throw-on-stat :initform (make-hash-table :test #'equal) :accessor recording-throw-on-stat)
-     (throw-on-read :initform (make-hash-table :test #'equal) :accessor recording-throw-on-read)
-     (omit-sizes :initform (make-hash-table :test #'equal) :accessor recording-omit-sizes)
-     (read-targets :initform '() :accessor recording-read-targets)
-     (signals :initform '() :accessor recording-signals))
-  :documentation
-  "The spec's RecordingFileSystem: a seeded virtual tree with stubbable failures.")
+(defclass recording-file-system (file-system)
+  ((entries :initform (make-hash-table :test 'equal) :accessor recording-entries)
+   (throw-on-stat :initform (make-hash-table :test 'equal) :accessor recording-throw-on-stat)
+   (throw-on-read :initform (make-hash-table :test 'equal) :accessor recording-throw-on-read)
+   (omit-sizes :initform (make-hash-table :test 'equal) :accessor recording-omit-sizes)
+   (read-targets :initform '() :accessor recording-read-targets)
+   (signals :initform '() :accessor recording-signals))
+  (:documentation
+   "The spec's RecordingFileSystem: a seeded virtual tree with stubbable failures.
+
+The source mounted this as a Cordis plugin that registered itself under the
+seam's pinned \"fs\" name.  It is a native service here: the fixture constructs it
+with :NAME and the shared testkit mounts it through the compat adapter, which
+maps that name onto +FS-SERVICE-NAME+."))
 
 (defun recording-put (fs path type &key content version)
   "Seed PATH in FS's virtual tree."
@@ -132,11 +137,16 @@
                            ctx (read-fixture ctx))
     harness))
 
+(defun mount-recording-filesystem (ctx)
+  "Mount the in-memory recording filesystem over CTX, under the `fs` key."
+  (eikonal.harness.test-support.fs-testkit:mount-native-fs
+   ctx (make-instance 'recording-file-system :name :recording-file-system)))
+
 (defun boot-recording (config)
   "Mount the recording filesystem, the harness, and the loader.
 Answers (VALUES CTX FS)."
   (let ((ctx (make-context)))
-    (plug ctx 'recording-file-system)
+    (mount-recording-filesystem ctx)
     (setf *harness* (boot-base ctx))
     (mount-agent-instructions ctx config)
     (values ctx (cordis:context-get ctx +fs-service-name+))))

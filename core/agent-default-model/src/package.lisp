@@ -13,7 +13,7 @@
                 #:make-model-selection)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:eikonal.harness.settings.settings
+  (:import-from #:eikonal.harness.native.settings
                 #:defconfig
                 #:settings
                 #:settings-install-section

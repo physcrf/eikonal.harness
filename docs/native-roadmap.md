@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第五十三/五十四个行（2026-12-02）**：`fs` seam → 原生（37 个用例；双向桥接 +
+消费者 wave + `fs-testkit`），但**未换行**——树上的 `fs` 行仍是 legacy `fs-local`
+provider，等 `fs-local` 原生后再换。`settings` seam → 原生并**换行**（273 个用例；
+file provider 注册为 `:settings-service`，row 用该 key，9 个消费者 + `settings-testkit`
+同步）。
+
 **P3 第五十一/五十二个行（2026-12-02）**：`agent-instructions` → 原生并**退役**（266 个
 用例；`:provide nil`）。`web` seam → 原生、**行已换**（33 个用例；消费者 import 与测试
 挂载切到原生，新增 `web-testkit`；legacy 留双向桥接锚点，未换行时 boot 仍可运行）。

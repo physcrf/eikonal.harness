@@ -9,30 +9,6 @@
 (in-suite bash-local-suite)
 
 ;;; ---------------------------------------------------------------------------
-;;; The smallest real provider: one in-memory document, always writable
-;;; ---------------------------------------------------------------------------
-
-(cordis:defservice bash-memory-settings (settings)
-    ()
-  :documentation
-  "In-memory settings provider whose document is the plugin's `:doc' config.
-
-The base class's document cache IS the storage: LOAD reads the configured document
-into it and PERSIST is a no-op, so there is one place a section can be.")
-
-(defmethod settings-provider-writable-p ((provider bash-memory-settings))
-  (declare (ignore provider))
-  t)
-
-(defmethod settings-provider-load ((provider bash-memory-settings))
-  "The configured document."
-  (getf (cordis:service-config provider) :doc))
-
-(defmethod settings-provider-persist ((provider bash-memory-settings) ns section)
-  (declare (ignore provider ns section))
-  (values))
-
-;;; ---------------------------------------------------------------------------
 ;;; Booting
 ;;; ---------------------------------------------------------------------------
 
@@ -42,14 +18,17 @@ into it and PERSIST is a no-op, so there is one place a section can be.")
 Answers (VALUES CTX SETTINGS BASH SETTINGS-FIBER EXECUTOR-FIBER)."
   (let* ((ctx (cordis:make-context)))
     (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
-    (let* ((settings-fiber (when with-settings
-                             (plug ctx 'bash-memory-settings (list :doc '()))))
-           (executor (plug ctx 'local-bash-executor config)))
-      (values ctx
-              (cordis:context-get ctx 'settings)
-              (shell-of ctx)
-              settings-fiber
-              executor))))
+    (multiple-value-bind (provider settings-fiber)
+        (if with-settings
+            (eikonal.harness.test-support.settings-testkit:mount-native-settings ctx)
+            (values nil nil))
+      (declare (ignore provider))
+      (let ((executor (plug ctx 'local-bash-executor config)))
+        (values ctx
+                (cordis:context-get ctx 'settings)
+                (shell-of ctx)
+                settings-fiber
+                executor)))))
 
 (defmacro with-settings-deployment ((ctx settings bash settings-fiber executor
                                      &key (with-settings t) (config nil)) &body body)

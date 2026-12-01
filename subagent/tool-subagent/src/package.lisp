@@ -75,7 +75,7 @@
                 #:job-completion-settle
                 #:job-registry-start
                 #:make-job-completion)
-  (:import-from #:eikonal.harness.settings.settings
+  (:import-from #:eikonal.harness.native.settings
                 #:settings
                 #:settings-install-section)
   (:import-from #:eikonal.harness.native.session-projection

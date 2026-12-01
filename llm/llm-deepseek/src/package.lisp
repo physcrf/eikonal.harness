@@ -28,7 +28,7 @@
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
   (:import-from #:eikonal.harness.llm.llm #:llm)
-  (:import-from #:eikonal.harness.settings.settings #:settings)
+  (:import-from #:eikonal.harness.native.settings #:settings)
   (:import-from #:eikonal.harness.credentials.credentials #:credentials)
   (:import-from #:eikonal.harness.llm.deepseek-llm-api-extensions #:deepseek-llm-api-extensions)
   (:export

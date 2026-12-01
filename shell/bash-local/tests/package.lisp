@@ -75,7 +75,7 @@
   (:import-from #:eikonal.harness.subprocess.subprocess-local
                 #:local-subprocess-runtime
                 #:local-subprocess-runtime-internals)
-  (:import-from #:eikonal.harness.settings.settings
+  (:import-from #:eikonal.harness.native.settings
                 #:settings
                 #:settings-provider-writable-p
                 #:settings-provider-load

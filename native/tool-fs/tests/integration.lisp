@@ -330,7 +330,7 @@
     (write-text-file path "hello world")
     ;; Reach AROUND the tool: the read did not emit fs/observed.
     (let ((fs (backend-of ctx)))
-      (file-system-read-text fs (eikonal.harness.fs.fs:file-system-resolve fs path)))
+      (file-system-read-text fs (eikonal.harness.native.fs:file-system-resolve fs path)))
     ;; An anchored `edit' no longer needs the prior observation (the tool reads the
     ;; target and retries once — see the anchored-edit tests), so the unobserved
     ;; state is pinned with a full overwrite: `write' quotes nothing, so it has no

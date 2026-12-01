@@ -89,24 +89,6 @@ replaced."
    :prepare-continuable (when continuable-capability
                           (lambda (request) (declare (ignore request)) '()))))
 
-(cordis:defservice stub-settings-provider (settings)
-    ((document :initform '() :accessor stub-settings-document))
-  :provide 'settings
-  :documentation
-  "A read-only settings provider over the document its configuration states.
-
-The port's settings seam is a service a provider implements; a case that wants the
-user layer resolved states the raw section here instead of writing a file.")
-
-(defmethod settings-provider-writable-p ((provider stub-settings-provider))
-  "Read-only, which is all a preference the case states needs to be."
-  (declare (ignore provider))
-  nil)
-
-(defmethod settings-provider-load ((provider stub-settings-provider))
-  "The document the provider's configuration states, or the empty document."
-  (getf (cordis:service-config provider) :document))
-
 (defmacro with-tool-fixture ((fixture &key config
                                         (capabilities '(:agent-options :output-schema
                                                         :depth-limit :tool-filter :persona))
@@ -168,10 +150,11 @@ it."
                                 :configuration nil))
                          :provide nil))))
             ,@(when selection-document
-                `((cordis:context-plugin
-                   (tool-fixture-ctx ,fixture) 'stub-settings-provider
-                   (list :document (list +subagent-model-selection-namespace+
-                                         ,selection-document)))))
+                `((eikonal.harness.test-support.settings-testkit:mount-native-settings
+                   (tool-fixture-ctx ,fixture)
+                   :document (list +subagent-model-selection-namespace+
+                                   ,selection-document)
+                   :writable nil)))
             ,@(when selection
                 `((cordis:context-plugin (tool-fixture-ctx ,fixture)
                                          'subagent-model-selection-config

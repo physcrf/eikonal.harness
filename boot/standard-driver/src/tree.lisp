@@ -241,7 +241,10 @@ and route the upstream bundle computes with an expression is read from it here."
                                      eikonal.harness.shell.shell-env:+shell-env-service-name+))))
      ;; The file-backed provider now lives in `eikonal.harness.settings.settings' under its own
      ;; plugin name; the old package registered the same service under another name.
-     (row "settings" "settings-file")
+     (row "settings" "native-context-plugin"
+          (list :services (vector :settings-service)
+                :provide (list (cons :settings-service
+                                     'eikonal.harness.native.settings:settings))))
      (row "credentials" "credentials-local-provider")
      (row "session-persistence-jsonl" "jsonl-session-persistence"
           (list :root (join-path home "sessions")))
@@ -516,6 +519,15 @@ row, which is what shadows the deployment default inside the preset's scope."
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
   :configuration config)
+
+(defmethod eikonal.harness.native.compat:instantiate-hosted-service
+    ((name (eql :settings-service)) host config)
+  "The file-backed settings provider registers itself as `settings-service`, so
+the row's service entry and the rule name are that key while the class is the file
+provider."
+  (declare (ignore name))
+  (eikonal.harness.native.settings:make-settings-file-service
+   :context host :configuration config))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.web:web-runtime (host config)

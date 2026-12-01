@@ -133,7 +133,7 @@
                 #:+agent-loop-service-name+
                 #:agent-loop-create
                 #:agent-loop-service)
-  (:import-from #:eikonal.harness.settings.settings
+  (:import-from #:eikonal.harness.native.settings
                 #:settings
                 #:settings-describe
                 #:settings-provider-load

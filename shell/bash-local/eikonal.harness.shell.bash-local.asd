@@ -16,7 +16,7 @@ settlement; INDEX is the executor service and its run/start paths.
 
 `eikonal.harness.subprocess.subprocess' is the seam this executor spawns through,
 `eikonal.harness.util.timeout' supplies the deadline and the cause classification,
-`eikonal.harness.settings.settings' the optional `bash' settings section, and `schemastery' the
+`eikonal.harness.native.settings' the optional `bash' settings section, and `schemastery' the
 configuration schema.  SBCL's threads are used to mirror the original's
 `done.then(...)' settlement continuation on a background handle."
   :version "0.1.0"
@@ -26,7 +26,7 @@ configuration schema.  SBCL's threads are used to mirror the original's
                "schemastery"
                "eikonal.harness.shell.shell"
                "eikonal.harness.subprocess.subprocess"
-               "eikonal.harness.settings.settings"
+               "eikonal.harness.native.settings"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.threads")
@@ -42,11 +42,12 @@ configuration schema.  SBCL's threads are used to mirror the original's
 
 (defsystem "eikonal.harness.shell.bash-local/tests"
   :description "FiveAM test suite for the local bash executor port"
-  :depends-on ("eikonal.harness.shell.bash-local"
+  :depends-on ("eikonal.harness.test-support.settings-testkit"
+               "eikonal.harness.shell.bash-local"
                "eikonal.harness.shell.shell"
                "eikonal.harness.subprocess.subprocess"
                "eikonal.harness.subprocess.subprocess-local"
-               "eikonal.harness.settings.settings"
+               "eikonal.harness.native.settings"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "cordis"
