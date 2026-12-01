@@ -20,7 +20,7 @@
 ;;;;     implementation's own table, so a drifted text is a failure and not a
 ;;;;     tautology.
 
-(in-package #:eikonal.harness.compaction.command-compact/tests)
+(in-package #:eikonal.harness.native.command-compact/tests)
 
 (in-suite command-compact-suite)
 
@@ -45,9 +45,6 @@
   (let* ((test (harness))
          (runtime (runtime-of (getf test :ctx)))
          (agent (getf test :agent)))
-    (is (eq 'command-compact +command-compact-name+))
-    (is (equal (list +commands-service-name+ +compaction-service-name+)
-               +command-compact-inject+))
     (let ((descriptor (find "compact" (command-runtime-list runtime agent)
                             :key (lambda (one) (json-object-field one "name"))
                             :test #'equal)))

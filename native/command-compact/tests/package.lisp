@@ -11,7 +11,7 @@
 ;;;; executes the suite with, so the fixture's execution helper is named `EXECUTE'
 ;;;; after the registry's own entry point instead.
 
-(defpackage #:eikonal.harness.compaction.command-compact/tests
+(defpackage #:eikonal.harness.native.command-compact/tests
   (:use #:cl)
   (:import-from #:fiveam
                 #:def-suite
@@ -28,11 +28,13 @@
                 #:fiber-state
                 #:fiber-await
                 #:fiber-dispose)
-  (:import-from #:eikonal.harness.compaction.command-compact
+  (:import-from #:eikonal.harness.native.command-compact
                 #:+command-compact-name+
                 #:+command-compact-inject+
                 #:+compact-usage+
-                #:command-compact)
+                #:command-compact-service #:make-command-compact-service
+                #:command-compact-service-context #:command-compact-service-runtime
+                #:command-compact-service-compaction #:command-compact-service-disposers)
   (:import-from #:eikonal.harness.compaction.compaction
                 #:+compaction-service-name+
                 #:compaction-engine

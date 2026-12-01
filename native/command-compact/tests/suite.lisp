@@ -8,7 +8,7 @@
 ;;;; made to fail or to answer a custom operation, and appends the three log-only
 ;;;; events a real manual compaction leaves behind.
 
-(in-package #:eikonal.harness.compaction.command-compact/tests)
+(in-package #:eikonal.harness.native.command-compact/tests)
 
 (def-suite command-compact-suite
   :description "The human-facing /compact command: registration and disposal, the lifecycle pair, the accounting, and the failure mapping.")
@@ -130,6 +130,18 @@ is named on each of them exactly when one was given."
 (defvar *session-counter* 0
   "Makes every session id this run mints distinct.")
 
+
+(defun mount-command-compact (ctx engine)
+  "Mount the native /compact service over CTX and ENGINE."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (make-command-compact-service
+                :context ctx
+                :runtime (cordis:context-get ctx +commands-service-name+)
+                :compaction engine))
+         :provide nil)))
+
 (defun harness (&key (result +result+) failure operation)
   "Mount the composition, plug the command, and answer a fixture list.
 
@@ -142,7 +154,7 @@ the original's harness creates a detached session too."
          (engine (make-instance 'stub-compaction-engine
                                 :ctx ctx :result result :failure failure
                                 :operation operation))
-         (fiber (plug ctx 'command-compact))
+         (fiber (mount-command-compact ctx engine))
          (session (session-create (format nil "command-compact-~d" (incf *session-counter*))))
          (agent (make-instance 'agent :id (session-id session) :session session
                                       :inbox nil :ctx ctx)))

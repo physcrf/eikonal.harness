@@ -35,7 +35,7 @@
 ;;;;   `CommandDefinitionId' is a string and its brand is not ported
 ;;;;     An identity is the plain string COMMAND-DEFINITION-ID answers unchanged.
 
-(in-package #:eikonal.harness.compaction.command-compact)
+(in-package #:eikonal.harness.native.command-compact)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
@@ -87,7 +87,7 @@ result, which is what the original's `assertNever' backstop buys."
 ;;; The executor
 ;;; ---------------------------------------------------------------------------
 
-(defun execute-compact (ctx invocation)
+(defun execute-compact (ctx compaction invocation)
   "Execute one argument-free manual compaction request.
 
 CTX carries the compaction engine; INVOCATION is the command registry's own
@@ -104,7 +104,7 @@ other condition is re-signalled."
       (list :kind :error :text +compact-usage+)
       (handler-case
           (let ((result (compaction-engine-compact-now
-                         (cordis:context-get ctx +compaction-service-name+)
+                         compaction
                          (getf invocation :agent)
                          (getf invocation :signal)
                          (getf invocation :command-id))))
@@ -128,7 +128,7 @@ other condition is re-signalled."
 ;;; The plugin
 ;;; ---------------------------------------------------------------------------
 
-(defun register-command-compact (ctx)
+(defun register-command-compact (ctx runtime compaction)
   "Register the argument-free `/compact' command for every composed adapter.
 
 CTX is the registering context, which decides the command's layer and owns the
@@ -137,20 +137,32 @@ declares no `input', so a request that submits attachments is refused by the
 registry before this command runs — the original's shape, which takes no
 arguments at all."
   (command-runtime-register
-   (cordis:context-get ctx +commands-service-name+)
+   runtime
    ctx
    (list "definitionId" (command-definition-id "@deepseek-ai/dsh-command-compact")
          "name" "compact"
          "description" "Compact older conversation history"
-         "handler" (lambda (invocation) (execute-compact ctx invocation)))))
+         "handler" (lambda (invocation) (execute-compact ctx compaction invocation)))))
 
-(cordis:defplugin-class command-compact () ()
-  :inject +command-compact-inject+)
+(define-service command-compact-service
+    (:documentation
+     "The `/compact` command: the registry it registers into and the engine it drives.
 
-(defmethod cordis:activate ((plugin command-compact) scope)
-  "Register the human-facing `/compact' command over the compaction seam.
+CONTEXT is the registration context (it decides the command's layer).")
+  ((context :initarg :context :reader command-compact-service-context)
+   (runtime :initarg :runtime :reader command-compact-service-runtime)
+   (compaction :initarg :compaction :reader command-compact-service-compaction)
+   (disposers :initform '() :accessor command-compact-service-disposers)))
 
-The inject list makes activation conditional on the command registry and a
-registered compaction engine, the two seams the command drives."
-  (declare (ignore scope))
-  (register-command-compact (cordis:lifecycle-plugin-ctx plugin)))
+(defmethod activate ((service command-compact-service))
+  (setf (command-compact-service-disposers service)
+        (list (register-command-compact (command-compact-service-context service)
+                                        (command-compact-service-runtime service)
+                                        (command-compact-service-compaction service))))
+  service)
+
+(defmethod deactivate ((service command-compact-service))
+  (dolist (dispose (command-compact-service-disposers service))
+    (funcall dispose))
+  (setf (command-compact-service-disposers service) '())
+  (values))

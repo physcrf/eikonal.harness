@@ -401,6 +401,14 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; and the projection registry, and the native service deliberately does not.
 
 (eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.command-compact:command-compact-service (host config)
+  :context host
+  :runtime (eikonal.harness.native.compat:host-service
+            host eikonal.harness.interaction.commands:+commands-service-name+)
+  :compaction (eikonal.harness.native.compat:host-service
+               host eikonal.harness.compaction.compaction:+compaction-service-name+))
+
+(eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.persona:persona-service (host config)
   :context host
   :prompts (eikonal.harness.native.compat:host-service
@@ -545,7 +553,10 @@ one; every row of the standard preset is the same for every deployment."
    ;; second mounted preset (or a host row) from colliding on these names.
    (group "compaction"
           (list (row "compaction-basic" "basic-compaction-engine")
-                (row "command-compact" "command-compact")
+                (row "command-compact" "native-context-plugin"
+                     (list :services (vector :command-compact-service) :provide nil)
+                     :inject (list eikonal.harness.interaction.commands:+commands-service-name+
+                                   eikonal.harness.compaction.compaction:+compaction-service-name+))
                 (row "tool-result-pruner" "tool-result-pruner"))
           (list (cons +compaction-service-name+ t)
                 (cons +tool-result-pruner-service-name+ t)))

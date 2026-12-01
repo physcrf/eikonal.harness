@@ -11,8 +11,8 @@
 ;;;; point, and the result readers the accounting needs; and the two utilities —
 ;;;; the abort-signal predicate and the closed-union backstop.
 
-(defpackage #:eikonal.harness.compaction.command-compact
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.command-compact
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.interaction.commands
                 #:+commands-service-name+
                 #:command-definition-id
@@ -42,4 +42,7 @@
 
    ;; the plugin entry point and the plugin symbol
    #:register-command-compact
+   #:command-compact-service #:make-command-compact-service
+   #:command-compact-service-context #:command-compact-service-runtime
+   #:command-compact-service-compaction #:command-compact-service-disposers
    #:command-compact))

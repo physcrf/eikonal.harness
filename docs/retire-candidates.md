@@ -37,6 +37,7 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `compaction/command-compact` | `native/command-compact`（命令定义与错误映射原样；commands/compaction 实例注入） | **已退役（2026-12-02）**：105 个移植用例改挂后全绿（仅删插件元数据断言）；row 在 compaction 隔离组内换适配器，host-service 解析正常 |
 | `preset/persona` | `native/persona`（两个 prompt section 与 runtime-context 抑制原样；prompt registry 注入） | **已退役（2026-12-02）**：27 个移植用例改挂后全绿；根因是 loader 的 `interpolate` 把单名/奇数长度的 `:inject` 列表当成 plist 补成 `(name nil)`，审计随后解析 NIL 服务名。已在 `interpolate` 修掉并加回归用例，row 换适配器、`:inject` 只留 `system-prompt`，移植系统删除 | |
 | `deliverables/tool-present` | `native/tool-present`（工具定义、文件校验、staged delivery 记录器原样；tools/fs/agents 实例注入，pending 表按实例） | **已退役（2026-12-01）**：39 个移植用例改挂后全绿；row 换适配器（preset 内，`:provide nil`），driver 136 checks |
 | `goal/tool-goal` | `native/tool-goal`（三个工具定义、presentation、共享策略段原样；registry/prompts/agents/goal/projections 全部实例注入） | **已退役（2026-12-01）**：182 个移植用例改挂后全绿；row 换适配器，启动后 registry 注册出 `get_goal`/`create_goal`/`update_goal`，`inactive=0`。注意 row 级 `:inject` 只保留 `tools`/`system-prompt` 两个门禁——5 个名字在 preset 内会解析出尾部 NIL（原因未定位，记为教训） |
