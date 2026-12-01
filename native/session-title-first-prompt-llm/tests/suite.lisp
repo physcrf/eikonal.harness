@@ -89,7 +89,7 @@
   (let ((ctx (make-context)))
     (plug ctx 'llm-runtime)
     (plug ctx 'session-store)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (session-projection-registry-register
      (registry-of ctx) ctx +turn-boundary-projection-definition+)
     (plug ctx 'session-title (title-config))

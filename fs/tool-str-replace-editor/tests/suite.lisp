@@ -178,7 +178,7 @@ is mounted."
     (unless (eq backend 'test-file-system)
       (plug ctx backend (list :cwd root)))
     (when sandbox-mode
-      (plug ctx 'session-projection-registry)
+      (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
       (plug ctx 'sandbox-policy (list :mode sandbox-mode :workspace-root root)))
     (when fs-policy
       (mount-native-gate ctx))

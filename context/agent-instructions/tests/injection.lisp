@@ -73,7 +73,7 @@
          (home (scratch-dir))
          (ctx (make-context)))
     (plug ctx 'local-file-system (list :cwd "/"))
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (let* ((fiber (plug ctx 'agent-instructions (list :max-bytes 65536 :dsh-home home)))
            (agent (make-agent root)))

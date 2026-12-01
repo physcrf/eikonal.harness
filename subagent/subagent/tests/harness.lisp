@@ -578,7 +578,7 @@ The original's `setup' is the production stack; these two are its
 collaborator is the condition under test."
   (let ((ctx (make-context)))
     (when store (load-plugin ctx 'session-store))
-    (when projections (load-plugin ctx 'session-projection-registry))
+    (when projections (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
     (when persistence
       (load-plugin ctx 'jsonl-session-persistence (list :root (make-scratch-dir))))
     (when session-query

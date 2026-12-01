@@ -67,7 +67,7 @@
                 #:sandbox-policy)
   (:import-from #:eikonal.harness.core.system-prompt
                 #:system-prompt)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:session-projection-registry)
   (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)

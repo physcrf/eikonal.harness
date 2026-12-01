@@ -40,7 +40,7 @@ that can confine; a case about an unconfining runtime says so."
       ;; before a program runs, so the deployment it stands in for composes the
       ;; policy seam — which itself needs the projection registry that drives its
       ;; mode fold.
-      (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+      (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
       (load-plugin ctx 'eikonal.harness.sandbox.sandbox-policy:sandbox-policy '()))
     (scripted-run ctx program :sandbox sandbox :budget budget :language language
                  :program-format program-format)
@@ -472,7 +472,7 @@ PROJECTION, so that is what a case about a flavor reads."
          (progn
            (ensure-directories-exist (concatenate 'string child "/"))
            (load-plugin ctx 'eikonal.harness.core.tool-executor-ptc:ptc-tool-executor)
-           (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+           (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
            (load-plugin ctx 'eikonal.harness.fs.fs-local:local-file-system (list :cwd root))
            (load-plugin ctx 'eikonal.harness.session.working-directory:working-directory-service)
            (scripted-run ctx nil :sandbox nil)

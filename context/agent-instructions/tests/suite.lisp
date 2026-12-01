@@ -129,7 +129,7 @@ FS, when true, also mounts the local filesystem backend rooted at `/`."
   (let ((ctx (make-context)))
     (when fs
       (plug ctx 'local-file-system (list :cwd "/")))
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     ;; The agent registry owns the turn-boundary unit and registers it itself.
     (plug ctx 'agent-registry)
     (plug ctx 'agent-instructions config)

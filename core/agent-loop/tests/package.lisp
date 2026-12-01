@@ -11,7 +11,7 @@
   (:use #:cl #:fiveam #:cordis
         #:eikonal.harness.core.session
         #:eikonal.harness.core.agent
-        #:eikonal.harness.session.session-projection
+        #:eikonal.harness.native.session-projection
         #:eikonal.harness.core.agent-loop)
   (:import-from #:eikonal.harness.llm.llm
                 #:adapter-resolve-model

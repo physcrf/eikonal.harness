@@ -23,7 +23,7 @@ from its own text function instead of a separate assemble listener."
                "eikonal.harness.fs.fs"
                "eikonal.harness.util.home-paths"
                "eikonal.harness.util.timeout"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "eikonal.harness.core.system-prompt")
   :serial t
   :components ((:module "src"

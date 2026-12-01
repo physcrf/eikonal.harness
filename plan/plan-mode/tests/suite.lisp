@@ -88,7 +88,7 @@ falls back to EQUAL for atoms."
 
 The open-turn signal the selection logic reads comes from that fold, which the
 loop contributes upstream and this seam reproduces here."
-  (load-plugin ctx 'session-projection-registry)
+  (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
   ;; The agent registry owns the turn-boundary unit and registers it itself.
   (load-plugin ctx 'agent-registry))
 

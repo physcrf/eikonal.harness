@@ -78,7 +78,7 @@
   (:import-from #:eikonal.harness.settings.settings
                 #:settings
                 #:settings-install-section)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register

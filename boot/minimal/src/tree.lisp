@@ -56,7 +56,7 @@
     eikonal.harness.native.llm-retry:llm-retry-service (host config)
   :context host
   :registry (eikonal.harness.native.compat:host-service
-             host eikonal.harness.session.session-projection:+session-projections-service-name+)
+             host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :logger (cordis:context-logger host)
   :configuration config)
 
@@ -137,7 +137,7 @@ agent-loop injects all precede it."
      (list :id "llm-retry" :name "native-context-plugin"
            :config (list :services (vector :llm-retry-service) :provide nil)
            :inject (list eikonal.harness.core.agent:+agents-service-name+
-                         eikonal.harness.session.session-projection:+session-projections-service-name+))
+                         eikonal.harness.native.session-projection:+session-projections-service-name+))
      (list :id "sandbox-policy" :name "sandbox-policy"
            :config (list :mode :danger-full-access :workspace-root workspace))
      (list :id "subprocess-local" :name "local-subprocess-runtime")

@@ -25,7 +25,7 @@ the deviations."
                "eikonal.harness.llm.llm"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.crypto"
-               "eikonal.harness.session.session-projection")
+               "eikonal.harness.native.session-projection")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -36,7 +36,8 @@ the deviations."
 
 (defsystem "eikonal.harness.interaction.user-approval/tests"
   :description "FiveAM test suite for the approval capability seam port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.interaction.user-approval"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
@@ -44,7 +45,7 @@ the deviations."
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.llm.llm"
                "eikonal.harness.util.timeout"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "cordis"
                "fiveam")
   :serial t

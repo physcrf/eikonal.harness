@@ -51,7 +51,7 @@
                 #:inbox-remove
                 #:inbox-prepend
                 #:inbox-replace)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry-state-of)
   (:import-from #:eikonal.harness.fs.fs

@@ -88,10 +88,10 @@
 
 (test the-projection-seeds-from-the-header-and-folds-its-one-event
   (let* ((definition (agent-preset-projection-definition))
-         (init (eikonal.harness.session.session-projection:projection-definition-init definition))
-         (apply-fn (eikonal.harness.session.session-projection:projection-definition-apply definition)))
+         (init (eikonal.harness.native.session-projection:projection-definition-init definition))
+         (apply-fn (eikonal.harness.native.session-projection:projection-definition-apply definition)))
     (is (string= "agentPreset"
-                 (eikonal.harness.session.session-projection:projection-definition-key definition)))
+                 (eikonal.harness.native.session-projection:projection-definition-key definition)))
     (is (string= "custom" (funcall init (list :id "s" :agent-preset "custom") 0)))
     (is (null (funcall init (list :id "s") 0)))
     (is (string= "next"
@@ -537,7 +537,7 @@
 
 (test the-registry-registers-the-agent-preset-projection
   (let* ((owner (cordis:make-context)))
-    (cordis:context-plugin owner 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection owner)
     (let* ((registry (make-agent-preset-registry
                       owner (make-agent-preset-policy :default "standard")))
            (projections (cordis:context-get owner +session-projections-service-name+))
@@ -619,7 +619,7 @@
 
 (test the-registry-mounts-as-the-agent-presets-service
   (let* ((owner (cordis:make-context)))
-    (cordis:context-plugin owner 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection owner)
     (let ((fiber (cordis:context-plugin owner 'agent-presets-service
                                         (list :default "standard"))))
       (is (not (null fiber)))
@@ -671,7 +671,7 @@
   ;; A committed turn fixes the composition; select reads that through the
   ;; projection registry, not through a caller-threaded boundary.
   (let* ((owner (cordis:make-context)))
-    (cordis:context-plugin owner 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection owner)
     (let* ((registry (make-agent-preset-registry
                       owner (make-agent-preset-policy :default "a")))
            (projections (cordis:context-get owner +session-projections-service-name+))
@@ -693,7 +693,7 @@
 
 (test a-selection-identical-to-the-running-revision-is-not-reappended
   (let* ((owner (cordis:make-context)))
-    (cordis:context-plugin owner 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection owner)
     (let* ((registry (make-agent-preset-registry
                       owner (make-agent-preset-policy :default "a")))
            (projections (cordis:context-get owner +session-projections-service-name+))
@@ -712,7 +712,7 @@
 
 (test a-committed-selection-is-announced-on-the-hosting-context
   (let* ((owner (cordis:make-context)))
-    (cordis:context-plugin owner 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection owner)
     (let* ((service (cordis:context-plugin owner 'agent-presets-service (list :default "a")))
            (session (session-create "preset-announced"))
            (announced '()))

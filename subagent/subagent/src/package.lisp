@@ -125,7 +125,7 @@
                 #:job-completion-listen
                 #:job-completion-await
                 #:job-completion-p)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:projection-definition-key

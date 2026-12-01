@@ -77,7 +77,7 @@
   (:import-from #:eikonal.harness.core.agent
                 #:+turn-boundary-projection-definition+
                 #:agent-registry)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-register

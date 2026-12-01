@@ -15,7 +15,7 @@
                 #:event-type
                 #:session-append
                 #:todo-write-event-todos)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:make-projection-definition)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)

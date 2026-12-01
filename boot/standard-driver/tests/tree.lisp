@@ -104,7 +104,7 @@ whole face from 0.2.1.")
                           (eikonal.harness.preset.agent-preset-registry:agent-preset-default-id
                            (eikonal.harness.preset.agent-preset-registry:agent-preset-registry-policy presets))))
              (is (not (null (cordis:context-get
-                             ctx eikonal.harness.session.session-projection:+session-projections-service-name+))))))
+                             ctx eikonal.harness.native.session-projection:+session-projections-service-name+))))))
       (funcall (getf driver :stop)))))
 
 (test a-read-only-deployment-activates-every-row-too

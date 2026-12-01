@@ -40,7 +40,7 @@
 (test releases-its-catalog-projection-binding-with-the-service-fiber
   "The three units register through the injected context, so they leave with it."
   (let* ((ctx (make-context))
-         (registry-plugin (load-plugin ctx 'session-projection-registry))
+         (registry-plugin (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
          (fiber (load-plugin ctx 'subagent-runtime))
          (registry (context-get ctx +session-projections-service-name+))
          (parent (session-create "catalog-parent")))

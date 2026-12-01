@@ -164,12 +164,12 @@ mocking framework."
   "The native projection registry, resolved under the OLD consumer-visible key.
 
 The row below provides the native service under
-EIKONAL.HARNESS.SESSION.SESSION-PROJECTION:+SESSION-PROJECTIONS-SERVICE-NAME+, which is the
-symbol every existing consumer resolves it by; the native class's own keyword is
-only how the native context names it."
+EIKONAL.HARNESS.NATIVE.SESSION-PROJECTION:+SESSION-PROJECTIONS-SERVICE-NAME+, the
+symbol every consumer resolves it by; the native class's own keyword is only how
+the native context names it."
   (host-service
    ctx
-   eikonal.harness.session.session-projection:+session-projections-service-name+))
+   eikonal.harness.native.session-projection:+session-projections-service-name+))
 
 (defun store-of (ctx)
   "The session store mounted on CTX."
@@ -185,7 +185,7 @@ Answers (VALUES CTX REGISTRY)."
      (list :services (list :session-projection-registry)
            :provide
            (list (cons :session-projection-registry
-                       eikonal.harness.session.session-projection:+session-projections-service-name+))))
+                       eikonal.harness.native.session-projection:+session-projections-service-name+))))
     (let ((registry (registry-of ctx)))
       (unless registry (error "the projection registry did not mount"))
       (values ctx registry))))

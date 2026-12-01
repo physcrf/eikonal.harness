@@ -92,7 +92,7 @@ failure is signalled out of the mount that produced it; services activated earli
 remain context-owned and unwind with CTX."
   (%mount ctx 'llm-runtime)
   (%mount ctx 'session-store)
-  (%mount ctx 'session-projection-registry)
+  (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
   ;; An absent option is a stated empty configuration: `%MOUNT' resolves a
   ;; NIL config through the plugin's own schema defaults, which is the original's
   ;; `options.systemPrompt ?? {}' and `options.tools ?? {}' exactly.

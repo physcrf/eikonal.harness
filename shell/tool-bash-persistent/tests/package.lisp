@@ -89,7 +89,7 @@
   (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry)
   (:import-from #:eikonal.harness.core.system-prompt

@@ -99,7 +99,7 @@ from the module could not catch a change to it.")
 
 (defun with-projections (ctx)
   "CTX with a projection registry mounted as well."
-  (context-plugin ctx 'session-projection-registry)
+  (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
   ctx)
 
 (defun full-ctx ()
@@ -210,7 +210,7 @@ the agent registry — everything the scheduler reaches, and nothing more."
     ;; fixture mounts the native one, as a shipped composition does.
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)
                                (make-native-tool-executor))
-    (context-plugin ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (context-plugin ctx 'agent-registry)
     ctx))
 
@@ -577,7 +577,7 @@ driver runs in: the agent scope is minted under this one, and a scope's reads
 walk from its own fiber up through the loop's, which is where an injected
 dependency lives."
   (let ((ctx (loop-ctx)))
-    (context-plugin ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (context-plugin ctx 'eikonal.harness.llm.llm:llm-runtime)
     (register-inbox ctx)
     (cordis:fiber-ctx

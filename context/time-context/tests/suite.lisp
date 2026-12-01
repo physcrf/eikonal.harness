@@ -152,10 +152,10 @@
 (test the-definition-states-its-key-and-version
   (let ((definition (time-context-projection-definition)))
     (is (equal "timeContext"
-               (eikonal.harness.session.session-projection:projection-definition-key definition)))
-    (is (= 2 (eikonal.harness.session.session-projection:projection-definition-state-version definition)))
+               (eikonal.harness.native.session-projection:projection-definition-key definition)))
+    (is (= 2 (eikonal.harness.native.session-projection:projection-definition-state-version definition)))
     ;; The init answers the persisted empty shape.
-    (let ((initial (funcall (eikonal.harness.session.session-projection:projection-definition-init definition)
+    (let ((initial (funcall (eikonal.harness.native.session-projection:projection-definition-init definition)
                             nil 0)))
       (is (consp initial))
       (is (null (eikonal.harness.util.json:json-object-field initial "last-injection-time"))))))
@@ -168,13 +168,13 @@
   (let ((ctx (cordis:make-context)))
     ;; The registry is the service the plugin consumes; mounting it is what the
     ;; composition does before this plugin loads.
-    (cordis:context-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (install-time-context ctx (list :time-zone "+02:00"))
     ;; The projection's key is registered, which is what the pre-step listener
     ;; reads.
     (is (not (null (cordis:context-get
                     ctx
-                    eikonal.harness.session.session-projection:+session-projections-service-name+))))))
+                    eikonal.harness.native.session-projection:+session-projections-service-name+))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Typed events

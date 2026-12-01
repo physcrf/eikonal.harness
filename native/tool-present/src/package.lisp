@@ -49,7 +49,7 @@
                 #:file-system-lstat
                 #:file-system-resolve
                 #:file-system-stat)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:session-projection-registry-state-of)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)

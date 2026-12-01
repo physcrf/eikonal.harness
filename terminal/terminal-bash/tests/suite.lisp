@@ -460,7 +460,7 @@ publishes no events at all, and the sandbox-mode fence watches exactly those."
     (plug ctx 'agent-registry)
     (plug ctx 'session-store)
     (plug ctx 'terminal-session-service)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (when sandbox (plug ctx 'recording-sandbox))
     (when subprocess (plug ctx 'stub-subprocess))
     (plug ctx 'sandbox-policy (list :mode mode :workspace-root workspace-root))

@@ -164,7 +164,7 @@ local subprocess provider, and the executor under test.
 
 Answers (VALUES CTX BASH PROVIDER)."
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'fake-sandbox-provider (list :behavior behavior))
     (plug ctx 'sandbox-policy (list :mode mode :workspace-root workspace-root))
     (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)

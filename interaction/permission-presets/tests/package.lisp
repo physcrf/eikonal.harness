@@ -46,7 +46,7 @@
                 #:create-scope)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-state-of

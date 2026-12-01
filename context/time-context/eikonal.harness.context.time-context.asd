@@ -15,7 +15,7 @@ Components load in the order PACKAGE, TIMESTAMP, RENDER, FOLD."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria" "uiop" "eikonal.harness.util.json" "eikonal.harness.core.session" "eikonal.harness.core.agent"
-               "eikonal.harness.session.session-projection" "eikonal.harness.util.timeout")
+               "eikonal.harness.native.session-projection" "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -27,7 +27,8 @@ Components load in the order PACKAGE, TIMESTAMP, RENDER, FOLD."
 
 (defsystem "eikonal.harness.context.time-context/tests"
   :description "FiveAM test suite for the time-context port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.context.time-context" "fiveam")
   :serial t
   :components ((:module "tests"

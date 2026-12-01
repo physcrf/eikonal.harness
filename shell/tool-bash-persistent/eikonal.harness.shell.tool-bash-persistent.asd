@@ -44,7 +44,8 @@ whose cwd seeds a spawned shell, `eikonal.harness.util.timeout' the per-command 
 
 (defsystem "eikonal.harness.shell.tool-bash-persistent/tests"
   :description "FiveAM test suite for the persistent-bash tool port"
-  :depends-on ("eikonal.harness.shell.tool-bash-persistent"
+  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.shell.tool-bash-persistent"
                "eikonal.harness.terminal.terminal"
                "eikonal.harness.terminal.terminal-bash"
                "eikonal.harness.subprocess.subprocess"
@@ -52,7 +53,7 @@ whose cwd seeds a spawned shell, `eikonal.harness.util.timeout' the per-command 
                "eikonal.harness.util.json"
                "eikonal.harness.sandbox.sandbox"
                "eikonal.harness.sandbox.sandbox-policy"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"
                "eikonal.harness.core.tools"

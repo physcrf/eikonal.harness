@@ -12,7 +12,7 @@ the projection handle plus the abort lifetime belong to the service instance."
                "eikonal.harness.llm.llm"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"
@@ -24,7 +24,8 @@ the projection handle plus the abort lifetime belong to the service instance."
 
 (defsystem "eikonal.harness.native.llm-retry/tests"
   :description "FiveAM suite for the native llm-retry service"
-  :depends-on ("eikonal.harness.native.llm-retry"
+  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.native.llm-retry"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
                "eikonal.harness.core.system-prompt"

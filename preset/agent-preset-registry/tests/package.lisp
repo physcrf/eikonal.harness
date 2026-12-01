@@ -11,7 +11,7 @@
                 #:scope-dispose)
   (:import-from #:eikonal.harness.core.agent
                 #:+turn-boundary-projection-definition+)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:session-projection-registry
                 #:session-projection-registry-state-of
                 #:session-projection-registry-register

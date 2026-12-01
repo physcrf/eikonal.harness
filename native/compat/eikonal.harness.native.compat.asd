@@ -28,6 +28,7 @@ half-started."
                "eikonal.harness.util.test-support"
                "cordis"
                "eikonal.harness.core.scope"
+               "eikonal.harness.test-support.session-projection-testkit"
                "fiveam")
   :serial t
   :components ((:module "tests"

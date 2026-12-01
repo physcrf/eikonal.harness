@@ -8,7 +8,7 @@
 ;;;; spec and for a caller naming an undeclared member.  A Common Lisp caller
 ;;;; routes on the condition's type, which the framework compares for it, so
 ;;;; each code is also a class here on one base that keeps the code readable —
-;;;; the reading eikonal.harness.storage.storage and eikonal.harness.session.session-projection record
+;;;; the reading eikonal.harness.storage.storage and eikonal.harness.native.session-projection record
 ;;;; for theirs.
 ;;;;
 ;;;; Differences from the original:

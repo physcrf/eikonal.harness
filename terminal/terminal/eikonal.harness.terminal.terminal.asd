@@ -34,11 +34,12 @@ cancellation signal rather than merely naming its type.  The original's
 
 (defsystem "eikonal.harness.terminal.terminal/tests"
   :description "FiveAM test suite for the PTY session seam port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.terminal.terminal"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "cordis"
                "fiveam")
   :serial t

@@ -93,7 +93,7 @@
 (test also-resolves-the-default-when-constructed-directly
   (let ((ctx (make-context)))
     (plug ctx 'agent-registry)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (let* ((session (session-create (mint "goal-direct-construction")))
            (agent (live-agent ctx session))
            ;; No Cordis config normalization: the service resolves its own
@@ -105,7 +105,7 @@
 (test rejects-invalid-direct-configuration
   (let ((ctx (make-context)))
     (plug ctx 'agent-registry)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (is (equal "GOAL_INVALID_MAX_ROUNDS"
                (error-code-of (lambda ()
                                 (plug ctx 'goal-service (list :default-max-goal-rounds -1))))))))
@@ -126,7 +126,7 @@
 (test inherits-the-completed-turn-goal-prefix-through-fork
   (let ((ctx (make-context)))
     (plug ctx 'session-store)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'goal-service)
     (let* ((parent-session (session-store-create (store-of ctx) ctx (mint "goal-fork-parent")))
@@ -192,7 +192,7 @@
 (test removes-the-service-and-projection-with-the-providing-fiber
   (let ((ctx (make-context)))
     (plug ctx 'agent-registry)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (let* ((fiber (plug ctx 'goal-service))
            (first (goals-of ctx))
            (session (session-create (mint "goal-hmr")))
@@ -448,7 +448,7 @@
 (test publishes-a-mutation-consistently-to-a-reentrant-session-observer
   (let ((ctx (make-context)))
     (plug ctx 'session-store)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'goal-service)
     (let* ((session (session-store-create (store-of ctx) ctx (mint "goal-reentrant-observer")))
@@ -469,7 +469,7 @@
 (test does-not-delegate-goal-persistence-to-agent-injection
   (let ((ctx (make-context)))
     (plug ctx 'agent-registry)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'goal-service)
     (let* ((session (session-create (mint "goal-independent-injection")))
            (agent (live-agent ctx session)))

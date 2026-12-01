@@ -60,7 +60,7 @@
 (test the-timing-and-identity-units-register-with-the-optional-registry
   (let ((ctx (make-context)))
     (load-plugin ctx 'session-store)
-    (load-plugin ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (let* ((fiber (load-plugin ctx 'subagent-runtime))
            (registry (context-get ctx +session-projections-service-name+))
            (before (session-projection-registry-snapshot

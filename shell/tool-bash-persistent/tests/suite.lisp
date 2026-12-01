@@ -166,7 +166,7 @@ needs no backend at all."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'agent-registry)
     (plug ctx 'session-store)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
     (plug ctx 'sandbox-policy (list :mode :danger-full-access
                                     :workspace-root "/tmp"))

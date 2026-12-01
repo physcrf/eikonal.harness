@@ -21,7 +21,7 @@ belongs to, and `eikonal.harness.util.timeout' the bounded wait and its cancella
                "eikonal.harness.jobs.jobs"
                "eikonal.harness.core.scope"
                "eikonal.harness.core.agent"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"
@@ -35,7 +35,8 @@ belongs to, and `eikonal.harness.util.timeout' the bounded wait and its cancella
 
 (defsystem "eikonal.harness.jobs.jobs-local/tests"
   :description "FiveAM test suite for the process-local job-registry port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.jobs.jobs-local"
                "eikonal.harness.jobs.jobs"
                "eikonal.harness.core.agent"

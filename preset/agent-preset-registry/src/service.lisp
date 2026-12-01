@@ -76,10 +76,10 @@ so a resumed or forked session reconstructs the preset it actually ran."
     (when owner
       (let ((projections (ignore-errors
                            (cordis:context-get owner
-                                               eikonal.harness.session.session-projection:+session-projections-service-name+))))
+                                               eikonal.harness.native.session-projection:+session-projections-service-name+))))
         (when projections
           (setf (agent-preset-registry-projection-handle registry)
-                (eikonal.harness.session.session-projection:session-projection-registry-register
+                (eikonal.harness.native.session-projection:session-projection-registry-register
                  projections owner (agent-preset-projection-definition))))))
     registry))
 
@@ -127,11 +127,11 @@ every construction path — a mounted service and a cold reader alike — agrees
       (let ((projections (ignore-errors
                            (cordis:context-get
                             (cordis:context-root ctx)
-                            eikonal.harness.session.session-projection:+session-projections-service-name+
+                            eikonal.harness.native.session-projection:+session-projections-service-name+
                             :strict nil))))
         (when projections
           (setf (agent-preset-registry-projection-handle service)
-                (eikonal.harness.session.session-projection:session-projection-registry-register
+                (eikonal.harness.native.session-projection:session-projection-registry-register
                  projections ctx (agent-preset-projection-definition)))))
       ;; A committed selection is announced on the hosting context, which is what
       ;; a client watching the roster listens to.  The request is the service's own
@@ -463,7 +463,7 @@ which plugin registered it — the retained handle folds on demand.
 This is the port's `ctx.agentPresets.presetForSession(session)'."
   (let ((handle (agent-preset-registry-projection-handle registry)))
     (and handle
-         (eikonal.harness.session.session-projection:projection-handle-state-of
+         (eikonal.harness.native.session-projection:projection-handle-state-of
           handle session))))
 
 (defun selection-locked-p (boundary)
@@ -500,7 +500,7 @@ identity."
                        (and agents
                             (agent-registry-turn-boundary-of agents session))
                        (and projections
-                            (nth-value 0 (eikonal.harness.session.session-projection:session-projection-registry-state-of
+                            (nth-value 0 (eikonal.harness.native.session-projection:session-projection-registry-state-of
                                           projections session "turnBoundary"))))))
     (when (selection-locked-p boundary)
       (error 'agent-preset-error
@@ -516,7 +516,7 @@ identity."
           (agent-preset-invalid id (or broken "preset is not active")))
         (let* ((handle (agent-preset-registry-projection-handle registry))
                (projected (and handle
-                               (eikonal.harness.session.session-projection:projection-handle-state-of
+                               (eikonal.harness.native.session-projection:projection-handle-state-of
                                 handle session))))
           (when (and ctx
                      (eq (agent-preset-registry-generation-for registry ctx) generation)

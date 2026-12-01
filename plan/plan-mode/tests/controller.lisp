@@ -95,7 +95,7 @@
 
 (test registers-plan-state-directly-but-requires-turn-boundary-state
   (let ((ctx (make-context)))
-    (load-plugin ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (load-plugin ctx 'system-prompt)
     (load-plugin ctx 'tool-runtime)
     (tool-runtime-set-executor (context-get ctx +tool-runtime-service-name+)

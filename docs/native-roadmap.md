@@ -84,6 +84,15 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第二十六个行（2026-12-02）**：`session-projection` 的**消费者迁移波次**完成。
+119 个文件的包引用改到 `native.session-projection`；52 处"挂载旧插件"的测试改用新的
+`test-support/session-projection-testkit`（通过适配器挂原生 registry 并 provide 回消费者
+key）；row 换原生，旧系统删除。全量从 46 个失败收敛到只剩 fs-sandbox 的已知红。
+
+方法：先全局改包引用 → 跑全量得到失败清单 → 对"挂载旧插件"的测试补一个共享 helper，
+逐个系统加依赖 → 再删旧系统。这条波次是 P3 里第一个跨 30+ 系统的替换，后续
+`session-title`、`session-persistence` 可以复用同一流程。
+
 **P3 第二十五个行（2026-12-02 修正）**：`compaction-basic` 的 row 已换成原生——
 之前记的"隔离组内 provide 不可见"是**误诊**：真正原因是规则里 `:llm` 写成
 `eikonal.harness.llm.llm:llm`（未加引号），激活时报 "variable LLM is unbound"，

@@ -40,14 +40,15 @@ helper does, preferring a temp sibling and falling back to the home directory."
 
 (defsystem "eikonal.harness.fs.fs-sandbox/tests"
   :description "FiveAM test suite for the sandbox-enforcing filesystem backend"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.fs.fs-sandbox"
                "cordis"
                "eikonal.harness.fs.fs"
                "eikonal.harness.fs.fs-local"
                "eikonal.harness.sandbox.sandbox"
                "eikonal.harness.sandbox.sandbox-policy"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "fiveam")
   :serial t
   :components ((:module "tests"

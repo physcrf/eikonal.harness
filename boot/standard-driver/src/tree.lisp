@@ -175,7 +175,10 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "deepseek-llm-api-extensions" "deepseek-llm-api-extensions")
      (row "agent" "agent-registry")
      (row "session" "session-store")
-     (row "session-projection" "session-projection-registry")
+     (row "session-projection" "native-context-plugin"
+          (list :services (vector :session-projection-registry)
+                :provide (list (cons :session-projection-registry
+                                     eikonal.harness.native.session-projection:+session-projections-service-name+))))
      (row "storage" "native-context-plugin"
           (list :services (vector :storage-hub)
                 :provide (list (cons :storage-hub
@@ -260,14 +263,14 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "llm-retry" "native-context-plugin"
           (list :services (vector :llm-retry-service) :provide nil)
           :inject (list eikonal.harness.core.agent:+agents-service-name+
-                        eikonal.harness.session.session-projection:+session-projections-service-name+))
+                        eikonal.harness.native.session-projection:+session-projections-service-name+))
      (row "session-projection-cache" "native-context-plugin"
           (list :services (vector :session-projection-cache-service)
                 :provide (list (cons :session-projection-cache-service
                                      eikonal.harness.native.session-projection-cache:+session-projection-cache-service-name+))
                 :config (list :write-every-events 200 :write-interval-ms 5000))
           :inject (list eikonal.harness.storage.storage-domain:+storage-domain-service-name+
-                        eikonal.harness.session.session-projection:+session-projections-service-name+
+                        eikonal.harness.native.session-projection:+session-projections-service-name+
                         eikonal.harness.core.session:+sessions-service-name+))
      (row "fs-observation-policy" "native-context-plugin"
           (list :services (vector :fs-observation)
@@ -281,7 +284,7 @@ and route the upstream bundle computes with an expression is read from it here."
                 :provide (list (cons :working-directory-service
                                      eikonal.harness.session.working-directory:+working-directory-service-name+)))
           :inject (list eikonal.harness.fs.fs:+fs-service-name+
-                        eikonal.harness.session.session-projection:+session-projections-service-name+
+                        eikonal.harness.native.session-projection:+session-projections-service-name+
                         eikonal.harness.core.system-prompt:+system-prompt-service-name+))
      (row "tool-working-directory" "native-context-plugin"
           (list :services (vector :working-directory-tool) :provide nil)
@@ -427,6 +430,10 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; and the projection registry, and the native service deliberately does not.
 
 (eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.session-projection:session-projection-registry (host config)
+  :on (eikonal.harness.native.compat:listener-capability host))
+
+(eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.compaction-basic:basic-compaction-engine (host config)
   :llm (eikonal.harness.native.compat:host-service
         host 'eikonal.harness.llm.llm:llm)
@@ -466,7 +473,7 @@ row, which is what shadows the deployment default inside the preset's scope."
   :filesystem (eikonal.harness.native.compat:host-service
                host eikonal.harness.fs.fs:+fs-service-name+)
   :projections (eikonal.harness.native.compat:host-service
-                host eikonal.harness.session.session-projection:+session-projections-service-name+)
+                host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :prompts (eikonal.harness.native.compat:host-service
             host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
   :warn (let ((logger (cordis:context-logger host)))
@@ -479,7 +486,7 @@ row, which is what shadows the deployment default inside the preset's scope."
   :store (eikonal.harness.native.compat:host-service
           host eikonal.harness.core.session:+sessions-service-name+)
   :projections (eikonal.harness.native.compat:host-service
-                host eikonal.harness.session.session-projection:+session-projections-service-name+)
+                host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :facility (eikonal.harness.native.compat:host-service
              host eikonal.harness.storage.storage-domain:+storage-domain-service-name+)
   :on (eikonal.harness.native.compat:listener-capability host)
@@ -537,7 +544,7 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.llm-retry:llm-retry-service (host config)
   :context host
   :registry (eikonal.harness.native.compat:host-service
-             host eikonal.harness.session.session-projection:+session-projections-service-name+)
+             host eikonal.harness.native.session-projection:+session-projections-service-name+)
   :logger (cordis:context-logger host)
   :configuration config)
 
@@ -575,7 +582,7 @@ row, which is what shadows the deployment default inside the preset's scope."
                   :goal (eikonal.harness.native.compat:host-service
                          host eikonal.harness.goal.goal:+goal-service-name+)
                   :projections (eikonal.harness.native.compat:host-service
-                                host eikonal.harness.session.session-projection:+session-projections-service-name+)
+                                host eikonal.harness.native.session-projection:+session-projections-service-name+)
                   :prompts (eikonal.harness.native.compat:host-service
                             host eikonal.harness.core.system-prompt:+system-prompt-service-name+)
                   :tools (eikonal.harness.native.compat:host-service
@@ -641,7 +648,7 @@ row, which is what shadows the deployment default inside the preset's scope."
              host eikonal.harness.core.tools:+tool-runtime-service-name+)
   :projections (cordis:context-get
                 (cordis:context-root host)
-                eikonal.harness.session.session-projection:+session-projections-service-name+)
+                eikonal.harness.native.session-projection:+session-projections-service-name+)
   :context host
   :configuration (eikonal.harness.native.tool-todo:make-todo-config config))
 
@@ -660,7 +667,7 @@ service's configuration object."
              :config (list :max-items 100
                            :allow-parallel-in-progress t))
        :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
-                     eikonal.harness.session.session-projection:+session-projections-service-name+)))
+                     eikonal.harness.native.session-projection:+session-projections-service-name+)))
 
 (defun agent-rows (config)
   "The agent face's rows for CONFIG.

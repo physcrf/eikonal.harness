@@ -156,7 +156,7 @@ removes it."
   :registry (cordis:context-get (cordis:context-root host)
                                 eikonal.harness.core.tools:+tool-runtime-service-name+)
   :projections (cordis:context-get (cordis:context-root host)
-                                   eikonal.harness.session.session-projection:+session-projections-service-name+)
+                                   eikonal.harness.native.session-projection:+session-projections-service-name+)
   :context host
   :configuration (eikonal.harness.native.tool-todo:make-todo-config config)
   :recorder (lambda (exec todos)
@@ -170,7 +170,7 @@ instance, and the tool it registers is live in the surrounding registry."
   (let ((ctx (cordis:make-context)))
     (cordis:context-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt '())
     (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime '())
-    (cordis:context-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry '())
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (let* ((fiber (cordis:context-plugin ctx 'native-context-plugin
                                          (list :services
                                                (list :todo-tool)
@@ -197,12 +197,12 @@ instance, and the tool it registers is live in the surrounding registry."
         (is (not (getf result :is-error)))
         (is (= 1 (length (eikonal.harness.native.tool-todo:todo-tool-todos service)))))
       (let ((handle (eikonal.harness.native.tool-todo:todo-tool-projection-handle service)))
-        (is (not (eikonal.harness.session.session-projection:projection-handle-released-p handle)))
+        (is (not (eikonal.harness.native.session-projection:projection-handle-released-p handle)))
         (cordis:fiber-dispose fiber)
         (is (not (service-active-p service)))
         ;; DEACTIVATE disposes the handle and clears the slot; the retained handle
         ;; is what a reader keeps, which is why the answer is taken before dispose.
-        (is (eikonal.harness.session.session-projection:projection-handle-released-p handle))))))
+        (is (eikonal.harness.native.session-projection:projection-handle-released-p handle))))))
 
 (test an-entry-without-a-rule-is-refused-with-the-class-named
   (let ((ctx (cordis:make-context)))

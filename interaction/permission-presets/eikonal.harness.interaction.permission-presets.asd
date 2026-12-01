@@ -30,7 +30,7 @@ lives in the docstrings of the functions that carry it; `invariant.ts' installs 
                "eikonal.harness.sandbox.sandbox-policy"
                "eikonal.harness.interaction.user-approval"
                "eikonal.harness.shell.shell"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "eikonal.harness.settings.settings"
                "eikonal.harness.interaction.commands")
   :serial t
@@ -43,13 +43,14 @@ lives in the docstrings of the functions that carry it; `invariant.ts' installs 
 
 (defsystem "eikonal.harness.interaction.permission-presets/tests"
   :description "FiveAM test suite for the permission-presets port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.interaction.permission-presets"
                "cordis"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.scope"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "eikonal.harness.sandbox.sandbox-policy"
                "eikonal.harness.interaction.user-approval"
                "eikonal.harness.shell.shell"

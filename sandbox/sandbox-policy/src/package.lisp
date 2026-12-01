@@ -12,7 +12,7 @@
 
 (defpackage #:eikonal.harness.sandbox.sandbox-policy
   (:use #:cl)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register

@@ -50,7 +50,7 @@
                 #:create-user-message)
   (:import-from #:eikonal.harness.util.json
                 #:json-stringify)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:projection-definition-apply
                 #:projection-definition-init
                 #:projection-definition-wire-view

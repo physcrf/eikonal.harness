@@ -54,7 +54,7 @@
                 #:sandbox-policy
                 #:sandbox-policy-default-mode
                 #:sandbox-policy-resolve)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:session-projection-registry)
   (:import-from #:eikonal.harness.llm.llm
                 #:harness.error.code)

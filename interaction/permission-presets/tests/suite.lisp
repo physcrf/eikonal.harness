@@ -112,7 +112,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
   (let ((ctx (make-context)))
     (load-plugin ctx 'eikonal.harness.core.session:session-store)
     (when projection
-      (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry))
+      (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
     (load-plugin ctx 'eikonal.harness.interaction.commands:command-runtime)
     (load-plugin ctx 'scripted-shell (list :mode shell-mode))
     (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service
@@ -563,7 +563,7 @@ directly because these cases need no live registry entry."
 (test pins-sessions-that-already-exist-when-the-service-remounts
   (let ((ctx (make-context)))
     (load-plugin ctx 'eikonal.harness.core.session:session-store)
-    (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (load-plugin ctx 'scripted-shell (list :mode :workspace-write))
     (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service (list :policy :ask))
     (let ((existing (create-and-announce ctx "existing-before-permission")))
@@ -578,7 +578,7 @@ directly because these cases need no live registry entry."
 (test preserves-existing-knob-overrides-when-remounting-over-a-knob-bearing-session
   (let ((ctx (make-context)))
     (load-plugin ctx 'eikonal.harness.core.session:session-store)
-    (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (load-plugin ctx 'scripted-shell (list :mode :workspace-write))
     (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service (list :policy :ask))
     (let ((existing (create-and-announce ctx "existing-knobs")))

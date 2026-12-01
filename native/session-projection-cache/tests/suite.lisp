@@ -329,7 +329,7 @@ whose disposal runs the service's DEACTIVATE."
     (plug ctx 'storage-json (list :root root))
     (plug ctx 'storage-domain-plugin (list :backend "json"))
     (plug ctx 'session-store)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (when units
       (session-projection-registry-register (registry-of ctx) ctx
                                             (marks-unit state-version)))

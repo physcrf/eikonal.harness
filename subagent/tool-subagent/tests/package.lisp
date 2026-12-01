@@ -66,7 +66,7 @@
                 #:job-registry-wait
                 #:job-snapshot-status
                 #:make-job-completion)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:projection-definition-apply
                 #:projection-definition-init

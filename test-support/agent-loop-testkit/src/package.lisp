@@ -23,7 +23,7 @@
                 #:message-id)
   (:import-from #:eikonal.harness.core.session
                 #:session-store)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:session-projection-registry)
   (:import-from #:eikonal.harness.core.system-prompt
                 #:system-prompt)

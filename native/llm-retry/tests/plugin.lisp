@@ -54,7 +54,7 @@
   "A context carrying the three services the plugin composes with."
   (let ((ctx (make-context)))
     (plug ctx 'session-store)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     ctx))
 

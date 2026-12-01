@@ -128,7 +128,7 @@
   (let ((ctx (make-context)))
     (when with-llm (plug ctx 'llm-runtime))
     (plug ctx 'session-store)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (when turn-boundary
       (session-projection-registry-register
        (registry-of ctx) ctx +turn-boundary-projection-definition+))

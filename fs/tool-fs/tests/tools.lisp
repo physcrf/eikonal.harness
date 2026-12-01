@@ -638,7 +638,7 @@
       (plug ctx 'system-prompt)
       (plug ctx 'tool-runtime)
       (plug ctx 'local-file-system (list :cwd (make-scratch-dir)))
-      (plug ctx 'session-projection-registry)
+      (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
       (plug ctx 'working-directory-service)
       (is (signalled-with "must be a positive integer"
                           (lambda () (plug ctx 'tool-fs config)))))))
@@ -667,7 +667,7 @@
     (plug ctx 'tool-runtime)
     (plug ctx 'recording-file-system (list :cwd (make-scratch-dir)))
     ;; The row requires the working-directory service, so it is mounted here too.
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'working-directory-service)
     (setf (%sandbox-mode-value (backend-of ctx)) :read-only)
     (is (signalled-with "the mounted filesystem confines but ctx.sandboxPolicy is missing"

@@ -100,8 +100,7 @@ says is an exporter whose threshold admits WARN."
 The agent registry requires `session-projections', because it owns the
 `turnBoundary' unit: a composition that mounts only the registry stays inactive."
   (let ((ctx (cordis:make-context)))
-    (cordis:context-plugin
-     ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (values ctx (cordis:context-plugin ctx 'agent-registry))))
 
 (defun booted ()

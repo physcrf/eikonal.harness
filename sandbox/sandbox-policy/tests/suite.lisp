@@ -94,7 +94,7 @@ rethrows it."
 
 (defun mount-registry (ctx)
   "Mount the projection registry the policy service requires to activate."
-  (load-plugin ctx 'session-projection-registry))
+  (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
 
 (defun mounted (&optional config)
   "Mount a projection registry and the policy service, answering CTX.

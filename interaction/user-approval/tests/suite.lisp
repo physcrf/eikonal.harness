@@ -36,10 +36,9 @@ The approval service owns the `approvalState' unit, so it requires the registry;
 composing that implicitly keeps every case here about approval rather than about
 the registry it sits on."
   (unless (cordis:context-get ctx
-                              eikonal.harness.session.session-projection:+session-projections-service-name+
+                              eikonal.harness.native.session-projection:+session-projections-service-name+
                               :strict nil)
-    (cordis:context-plugin
-     ctx 'eikonal.harness.session.session-projection:session-projection-registry))
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
   ctx)
 
 (defun load-plugin (ctx plugin &optional config)

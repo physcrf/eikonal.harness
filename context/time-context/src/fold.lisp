@@ -138,7 +138,7 @@ what the projection recognises as an injection."
 
 The state schema is absent because the persisted shape is validated by the
 conversion itself: a JSON object becomes a state, anything else the empty one."
-  (eikonal.harness.session.session-projection:make-projection-definition
+  (eikonal.harness.native.session-projection:make-projection-definition
    :key "timeContext"
    :state-version 2
    :init (lambda (header inherited)
@@ -180,7 +180,7 @@ conversion itself: a JSON object becomes a state, anything else the empty one."
         (let* ((session (and agent (eikonal.harness.core.agent:agent-session agent)))
                (state (if session
                           (json->state
-                           (eikonal.harness.session.session-projection:projection-handle-state-of
+                           (eikonal.harness.native.session-projection:projection-handle-state-of
                             handle session))
                           (make-time-context-state)))
                (now (%now-ms)))
@@ -204,9 +204,9 @@ CONFIG is `(:time-zone NAME :refresh-interval-ms N)'; an omitted zone is UTC."
         ;; under the string it names.
         (projections (cordis:context-get
                       ctx
-                      eikonal.harness.session.session-projection:+session-projections-service-name+)))
+                      eikonal.harness.native.session-projection:+session-projections-service-name+)))
     (let ((handle
-            (eikonal.harness.session.session-projection:session-projection-registry-register
+            (eikonal.harness.native.session-projection:session-projection-registry-register
              projections ctx (time-context-projection-definition))))
       (cordis:context-on
        ctx 'agent/pre-step

@@ -199,7 +199,7 @@ The registry is mounted first because the policy service registers its mode fold
 at construction; the policy is mounted before the backend because the backend
 injects it."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (load-plugin ctx 'eikonal.harness.sandbox.sandbox-policy:sandbox-policy
                  (list :mode mode :workspace-root workspace))
     (load-plugin ctx 'sandboxed-file-system (list :cwd workspace))
@@ -514,7 +514,7 @@ fails only on file type."
   (let* ((base (make-scratch-base))
          (workspace (join-path base "ws"))
          (ctx (make-context)))
-    (load-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (load-plugin ctx 'eikonal.harness.sandbox.sandbox-policy:sandbox-policy
                  (list :mode :workspace-write :workspace-root workspace))
     (let ((fiber (load-plugin ctx 'sandboxed-file-system (list :cwd workspace))))

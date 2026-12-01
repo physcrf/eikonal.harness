@@ -17,7 +17,7 @@ and the registration's disposers are withdrawn on deactivate."
                "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.goal.goal"
-               "eikonal.harness.session.session-projection")
+               "eikonal.harness.native.session-projection")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -30,7 +30,8 @@ and the registration's disposers are withdrawn on deactivate."
 
 (defsystem "eikonal.harness.native.tool-goal/tests"
   :description "FiveAM suite for the native goal tools"
-  :depends-on ("eikonal.harness.native.tool-goal"
+  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.native.tool-goal"
                "eikonal.harness.native.compat"
                "eikonal.harness.native.tool-executor"
                "eikonal.harness.util.test-support"

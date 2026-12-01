@@ -157,6 +157,8 @@
 > 未换、系统暂存。
 > 修正：compaction-basic 换行失败的真因是规则里 llm 符号漏引号（误诊为隔离组问题）；
 > 修复后 row 换原生，legacy 暂留作 token-meter 锚点。
+> 第二十六个行 `session-projection`：消费者迁移波次完成（119 文件改包引用、52 处旧插件
+> 挂载换 testkit helper），row 换原生、旧系统删除，全量回到只剩 fs-sandbox 已知红。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

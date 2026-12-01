@@ -236,7 +236,7 @@ object to this system).  DEACTIVATE calls the disposer REGISTER answered.")
                              (%execute service arguments exec))))))
     (setf (todo-tool-projection-handle service)
           (when (todo-tool-projections service)
-            (eikonal.harness.session.session-projection:session-projection-registry-register
+            (eikonal.harness.native.session-projection:session-projection-registry-register
              (todo-tool-projections service)
              (todo-tool-registration-context service)
              (todos-projection-definition))))
@@ -253,7 +253,7 @@ object to this system).  DEACTIVATE calls the disposer REGISTER answered.")
       (funcall disposer)
       (setf (todo-tool-disposer service) nil))
     (when handle
-      (eikonal.harness.session.session-projection:projection-handle-dispose handle)
+      (eikonal.harness.native.session-projection:projection-handle-dispose handle)
       (setf (todo-tool-projection-handle service) nil))
     (values)))
 

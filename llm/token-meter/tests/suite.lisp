@@ -317,7 +317,7 @@
   "A mounted meter prices the session's surface and registers its three units."
   (let* ((ctx (make-context))
          (meter (progn (plug ctx 'session-store)
-                       (plug ctx 'session-projection-registry)
+                       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
                        (plug ctx 'token-meter-runtime)
                        (context-get ctx +token-meter-service-name+)))
          (session (session-store-create (store-of ctx) ctx "meter")))
@@ -340,7 +340,7 @@ reading it from the meter's own context answers NIL forever, and route image and
 file pricing would never apply while the fixed heuristic was reported as the price."
   (let* ((ctx (make-context))
          (meter (progn (plug ctx 'session-store)
-                       (plug ctx 'session-projection-registry)
+                       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
                        (plug ctx 'token-meter-runtime)
                        (context-get ctx +token-meter-service-name+))))
     (is (null (eikonal.harness.llm.token-meter::%llm-service (eikonal.harness.llm.token-meter::%ctx meter))))
@@ -359,7 +359,7 @@ what was reported nor what the next call measures.  It also exercises the stream
 chunk and request-header branches, which is where an anchored usage comes from."
   (let* ((ctx (make-context))
          (meter (progn (plug ctx 'session-store)
-                       (plug ctx 'session-projection-registry)
+                       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
                        (plug ctx 'token-meter-runtime)
                        (context-get ctx +token-meter-service-name+)))
          (session (session-store-create (store-of ctx) ctx "detach")))
@@ -395,7 +395,7 @@ inside the helper, and the gate that decides to price at all has to read the sam
 store the helper does."
   (let* ((ctx (make-context))
          (meter (progn (plug ctx 'session-store)
-                       (plug ctx 'session-projection-registry)
+                       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
                        (plug ctx 'eikonal.harness.llm.llm:llm-runtime)
                        (plug ctx 'token-meter-runtime)
                        (context-get ctx +token-meter-service-name+)))

@@ -71,7 +71,7 @@
 Answers (VALUES CTX RUNTIME).  The registry is a required injection of the
 runtime: its three projection units register in the constructor."
   (let ((ctx (make-context)))
-    (load-plugin ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (load-plugin ctx 'subagent-runtime)
     (values ctx (subagents-of ctx))))
 

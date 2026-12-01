@@ -87,7 +87,7 @@
                 #:goal-service-block
                 #:goal-service-complete
                 #:goal-service-clear)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry)
   (:import-from #:eikonal.harness.llm.llm

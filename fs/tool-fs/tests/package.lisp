@@ -145,7 +145,7 @@
                 #:stored-image-attachment-ref
                 #:stored-image-attachment-data
                 #:attachment-error)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:session-projection-registry)
   (:import-from #:eikonal.harness.llm.llm
                 #:llm-runtime

@@ -65,7 +65,7 @@
 
 (test refuses-an-owner-whose-own-composition-attaches-no-controller
   (let* ((ctx (cordis:make-context)))
-    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)
     ;; Two standing preset mounts over one registry; only the first loads the job
@@ -97,7 +97,7 @@
 
 (test lets-a-controller-attached-without-a-scope-serve-every-owner
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)
     (attach-controller-in ctx)
@@ -851,7 +851,7 @@
 
 (test registers-owner-cleanup-on-the-agent-scope-rather-than-the-jobs-fiber
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (let ((tasks-fiber (plug ctx 'local-job-registry)))
       (job-registry-attach-controller (registry-of ctx) ctx "test-controller")
@@ -904,7 +904,7 @@
 
 (test disposal-cancels-live-jobs-awaits-settlement-and-silences-listeners
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (let* ((fiber (plug ctx 'local-job-registry))
            (controller (attach-controller-in ctx))
@@ -930,7 +930,7 @@
 
 (test disposal-force-fails-a-throwing-cancel
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (let* ((fiber (plug ctx 'local-job-registry))
            (seen '()))
@@ -953,7 +953,7 @@
 
 (test detaches-owner-effects-from-still-live-agent-scopes-when-the-service-unloads
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (let* ((tasks-fiber (plug ctx 'local-job-registry)))
       (job-registry-attach-controller (registry-of ctx) ctx "test-controller")
@@ -975,7 +975,7 @@
 
 (test drops-a-scoped-layer-when-its-registrations-dispose
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)
     (let* ((standing (create-scope ctx (gensym "STANDING-")))
@@ -1157,7 +1157,7 @@
 
 (test announces-the-emptied-set-to-a-listener-registered-outside-this-service
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (let* ((fiber (plug ctx 'local-job-registry))
            (seen '()))

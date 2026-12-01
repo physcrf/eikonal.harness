@@ -28,7 +28,7 @@ and the test file headers for the cases that follow from that."
                "eikonal.harness.core.agent"
                "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"
-               "eikonal.harness.session.session-projection")
+               "eikonal.harness.native.session-projection")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -39,7 +39,8 @@ and the test file headers for the cases that follow from that."
 
 (defsystem "eikonal.harness.plan.plan-mode/tests"
   :description "FiveAM test suite for the plan-mode port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.plan.plan-mode"
                "cordis"
                "cl-ppcre"
@@ -51,7 +52,7 @@ and the test file headers for the cases that follow from that."
                "eikonal.harness.core.agent"
                "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "eikonal.harness.core.agent-loop"
                "fiveam")
   :serial t

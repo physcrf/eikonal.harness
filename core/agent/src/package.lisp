@@ -35,7 +35,7 @@
                 #:encode-message)
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:projection-handle-state-of

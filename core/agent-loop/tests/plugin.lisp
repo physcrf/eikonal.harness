@@ -90,7 +90,7 @@ SYSTEM-PROMPT-CONFIG is the prompt registry's own configuration, for the case th
 means to observe the assembly's tool order."
   (load-plugin ctx 'eikonal.harness.llm.llm:llm-runtime)
   (load-plugin ctx 'session-store)
-  (load-plugin ctx 'session-projection-registry)
+  (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
   (load-plugin ctx 'eikonal.harness.core.system-prompt:system-prompt system-prompt-config)
   (load-plugin ctx 'tool-runtime '())
   ;; The execution form is a composition decision: the fixture mounts the native

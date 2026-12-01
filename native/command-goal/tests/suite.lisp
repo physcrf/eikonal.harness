@@ -129,7 +129,7 @@ lifecycle pair on it and the goal service observes the store's `session/event'
 publication; a detached session would reach neither."
   (let ((ctx (make-context)))
     (plug ctx 'session-store)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'command-runtime)
     (plug ctx 'agent-registry)
     (plug ctx 'goal-service)

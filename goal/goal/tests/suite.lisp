@@ -179,7 +179,7 @@ throws is the honest default; a case that needs a recording agent subclasses it.
   "Mount the composition and answer (VALUES CTX AGENT SESSION)."
   (let ((ctx (make-context)))
     (plug ctx 'session-store)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (when with-goal
       (plug ctx 'goal-service config))
@@ -194,7 +194,7 @@ throws is the honest default; a case that needs a recording agent subclasses it.
 The session is detached, so it publishes no `session/event'; this is the shape a
 seeded resume has, where the fold alone reconstructs the goal."
   (let ((ctx (make-context)))
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (plug ctx 'goal-service)
     (let* ((session (if seed

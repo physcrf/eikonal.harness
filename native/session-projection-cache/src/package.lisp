@@ -37,7 +37,7 @@
                 #:session-inherited-event-count
                 #:session-store-flush
                 #:session-store-get)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-checkpoint

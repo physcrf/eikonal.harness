@@ -217,7 +217,7 @@ CONFIG is the tool-goal deployment configuration; omitted means the schema's own
 default is materialized by the plugin."
   (let ((ctx (make-context)))
     (plug ctx 'session-store)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'system-prompt)
     (plug ctx 'agent-registry)
     (plug ctx 'tool-runtime)
@@ -235,7 +235,7 @@ default is materialized by the plugin."
 (defun config-ctx ()
   "Mount the four services the direct-configuration cases register against."
   (let ((ctx (make-context)))
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'system-prompt)
     (plug ctx 'agent-registry)
     (plug ctx 'tool-runtime)

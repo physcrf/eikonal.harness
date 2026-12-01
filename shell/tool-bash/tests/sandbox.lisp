@@ -105,7 +105,7 @@ registry and a controller."
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (plug ctx 'session-store)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
     (when jobs
       (plug ctx 'local-job-registry)

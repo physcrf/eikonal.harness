@@ -33,7 +33,7 @@
                 #:session-store-create
                 #:session-append
                 #:session-id)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-register)

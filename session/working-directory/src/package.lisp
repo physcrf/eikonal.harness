@@ -20,7 +20,7 @@
                 #:file-system-process-path
                 #:file-system-resolve
                 #:file-system-stat)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:make-projection-definition
                 #:session-projection-registry-register

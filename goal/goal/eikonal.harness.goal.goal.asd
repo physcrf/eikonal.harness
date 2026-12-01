@@ -27,7 +27,7 @@ wire shapes.  The components load in the order PACKAGE, ERRORS, FOLD, INDEX."
                "eikonal.harness.llm.llm"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
-               "eikonal.harness.session.session-projection")
+               "eikonal.harness.native.session-projection")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -39,7 +39,8 @@ wire shapes.  The components load in the order PACKAGE, ERRORS, FOLD, INDEX."
 
 (defsystem "eikonal.harness.goal.goal/tests"
   :description "FiveAM test suite for the durable goal port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.goal.goal"
                "cordis"
                "cl-ppcre"
@@ -50,7 +51,7 @@ wire shapes.  The components load in the order PACKAGE, ERRORS, FOLD, INDEX."
                "eikonal.harness.llm.llm"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "fiveam")
   :serial t
   :components ((:module "tests"

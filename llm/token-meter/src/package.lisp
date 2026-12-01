@@ -38,7 +38,7 @@
                 #:session-seq
                 #:message-event-stream
                 #:request-header-event-header)
-  (:import-from #:eikonal.harness.session.session-projection
+  (:import-from #:eikonal.harness.native.session-projection
                 #:+session-projections-service-name+
                 #:projection-handle-state-of
                 #:make-projection-definition

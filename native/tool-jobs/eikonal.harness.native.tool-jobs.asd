@@ -33,7 +33,8 @@ The components load in the order PACKAGE, ERRORS, INDEX."
 
 (defsystem "eikonal.harness.native.tool-jobs/tests"
   :description "FiveAM suite for the native model-facing background-job tools"
-  :depends-on ("eikonal.harness.native.tool-jobs"
+  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.native.tool-jobs"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
                "cordis"
@@ -49,7 +50,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.jobs.jobs"
                "eikonal.harness.jobs.jobs-local"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "eikonal.harness.test-support.agent-loop-testkit"
                "fiveam")
   :serial t

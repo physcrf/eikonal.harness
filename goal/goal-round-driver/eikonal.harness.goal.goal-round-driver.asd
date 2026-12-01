@@ -40,7 +40,7 @@ The components load in the order PACKAGE, PROMPT, INDEX."
                "eikonal.harness.core.agent"
                "eikonal.harness.core.agent-loop"
                "eikonal.harness.goal.goal"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "eikonal.harness.test-support.agent-loop-testkit"
                "fiveam")
   :serial t

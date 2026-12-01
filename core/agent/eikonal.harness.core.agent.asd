@@ -24,7 +24,7 @@ the test system rather than of this one: the agent only names that package's
                "eikonal.harness.llm.llm"
                "eikonal.harness.core.scope"
                "eikonal.harness.core.session"
-               "eikonal.harness.session.session-projection")
+               "eikonal.harness.native.session-projection")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -40,9 +40,10 @@ the test system rather than of this one: the agent only names that package's
 
 (defsystem "eikonal.harness.core.agent/tests"
   :description "FiveAM test suite for the agent registry port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.core.agent"
-               "eikonal.harness.session.session-projection"
+               "eikonal.harness.native.session-projection"
                "eikonal.harness.core.session"
                "eikonal.harness.core.scope"
                "eikonal.harness.core.system-prompt"

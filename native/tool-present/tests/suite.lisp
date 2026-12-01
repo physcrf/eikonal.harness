@@ -227,7 +227,7 @@ a shadowing tool or a second plugin mount in the agent's own scope."
     (plug ctx 'tool-runtime)
     (plug ctx 'recording-file-system (list :cwd root))
     (setf (recording-stat-override (fs-of ctx)) stat-override)
-    (plug ctx 'session-projection-registry)
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     ;; The agent registry owns the turn-boundary unit and registers it itself.
     (plug ctx 'agent-registry)
     (let ((fiber (mount-present ctx (list :max-files 2))))
@@ -434,7 +434,7 @@ value model."
       (plug ctx 'system-prompt)
       (plug ctx 'tool-runtime)
       (plug ctx 'local-file-system (list :cwd (make-scratch-dir)))
-      (plug ctx 'session-projection-registry)
+      (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
       (plug ctx 'agent-registry)
       (let ((fiber (mount-present ctx (list :max-files value))))
         (is (eq :failed (fiber-state fiber)))

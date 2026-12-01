@@ -294,7 +294,7 @@ session starts from."
             (%agent-inbox agent)
             (make-react-loop-inbox
              (cordis:context-get
-              ctx eikonal.harness.session.session-projection:+session-projections-service-name+)
+              ctx eikonal.harness.native.session-projection:+session-projections-service-name+)
              session dispatch))
       (setf (%agent-runtime-context agent) (make-runtime-context-projection ctx session)
             (%agent-system-prompt agent) (make-system-prompt-projection session)))

@@ -249,7 +249,7 @@ Answers a plist of `:CTX', `:FIBER', and `:ROOT'."
               (%deny-writes fs) deny-writes
               (%sandbox-mode-value fs) backend-sandbox-mode)))
     (when (or working-directory sandbox-mode)
-      (plug ctx 'session-projection-registry))
+      (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
     (when working-directory
       (plug ctx 'working-directory-service))
     (when sandbox-mode
