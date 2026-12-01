@@ -37,6 +37,7 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `goal/tool-goal` | `native/tool-goal`（三个工具定义、presentation、共享策略段原样；182 个移植用例可跑） | **未挂载（阻塞）**：在 preset 内适配器激活时解析不到宿主服务，`mount-preset` 报 `cannot get property NIL as a required service in an inactive context`；同一服务在扁平 context 下 182 checks 全绿。下一步把五个服务改成实例注入（tool bodies 不再 `context-get`）后再换行 |
 | `goal/command-goal` | `native/command-goal`（语法/渲染/执行器原样；命令 registry 注入） | **已退役（2026-12-01）**：row 换适配器（agent face 内、`:provide nil`），移植的 71 个行为用例改挂后全绿，仅删掉 cordis 插件元数据断言 |
 | `interaction/tool-ask-user` | `native/tool-ask-user`（工具定义与 timed 变体原样；registry/context/seam 注入） | **已退役（2026-12-01）**：row 换适配器，移植的 64 个行为用例改挂后全绿；移植系统删除 |
 | `session/tool-working-directory` | `native/tool-working-directory`（工具体与 wire 合同原样；registry/context/服务注入） | **已退役（2026-12-01）**：row 换适配器，移植的 11 个行为用例原样改挂后全绿；eikonal 的按 id patch 同步改成适配器配置形状 |

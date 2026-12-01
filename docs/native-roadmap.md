@@ -84,6 +84,13 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 tool-goal 探索（2026-12-01，未完成）**：`native/tool-goal` 已写出并让移植的
+182 个用例在扁平 context 下全绿，但**换行失败**：preset 内适配器激活时
+`mount-preset` 报 `cannot get property NIL as a required service in an inactive
+context`——宿主服务在 preset 的隔离域里解析不到。行已回退到移植插件，原生系统
+保留；下一步改成**实例注入**（registry、prompt、agents、goal、projections 都作为
+构造参数，tool body 不再 `context-get`）后重试。这条记录保留，避免下次重新踩。
+
 **P3 第九个行迁移（2026-12-01）**：`command-goal` → `native/command-goal`。
 这是**第一个 agent face（preset 内）的服务型行**：命令 registry 由 row 级 `:inject`
 把关，服务本身 `:provide nil`，因此不触发 preset 的隔离域检查。语法、渲染、执行器

@@ -117,6 +117,9 @@
 > 系统删除。命名冲突（移植模块已有 `ask-user-tool` 类）记进手册。
 > 第九个行 `command-goal` → 原生服务：第一个 preset 内的服务型行，`:provide nil`
 > 绕开隔离域检查；71 个移植用例改挂全绿，移植系统删除。
+> 同日尝试 `tool-goal`：原生服务与 182 个移植用例完成，但 preset 内换行失败
+> （宿主服务解析为 NIL，`mount-preset` 报 required service NIL），行已回退、系统
+> 保留，阻塞与下一步（实例注入）写进 roadmap/retire-candidates。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。
