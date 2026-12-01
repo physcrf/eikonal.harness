@@ -75,7 +75,8 @@ with the invariants service."
 
 (defsystem "eikonal.harness.core.tools/tests"
   :description "FiveAM test suite for the tool schema layer and the tool registry"
-  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+  :depends-on ("eikonal.harness.native.compat"
+               "eikonal.harness.test-support.session-projection-testkit"
                "eikonal.harness.util.test-support"
                "eikonal.harness.core.tools"
                "eikonal.harness.util.values"
@@ -91,7 +92,7 @@ with the invariants service."
                "eikonal.harness.interaction.user-approval"
                "eikonal.harness.ptc-runtime.ptc-runtime"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.core.tool-executor-ptc"
+               "eikonal.harness.native.tool-executor-ptc"
                "fiveam")
   :serial t
   :components ((:module "tests"

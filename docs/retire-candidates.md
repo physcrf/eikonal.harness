@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `core/tool-executor-ptc` | `native/tool-executor-ptc`（PTC executor 与三个方法原样；registry/max-parallel 注入） | **已退役（2026-12-02）**：13 个用例（源码 8 + 生命周期/上限 5）；core/tools 的 PTC 测试改用原生挂载；一处行为差异：原生行无条件选择 executor、缺 runtime 在首次使用时拒绝（源码靠 inject 挂起），测试已改写 |
+| `interaction/user-questions` | `native/user-questions`（68 个用例与源码逐项对齐；agents/context 注入） | **行已换、系统保留（2026-12-02）**：row provide 回原 key；legacy 的 ask/waits 经桥接在原生实例上验证；legacy 暂留作桥接锚点 |
 | `spill/spill-policy` | `native/spill-policy`（65 个用例与源码逐项对齐；tools 必需，spill-store/llm/attachments/fs 可选） | **已退役（2026-12-02）**：该行此前在"未移植"表里；原生移植完成后从表中移除并真正挂载（`max-inline-tokens 200`），driver 的宿主行清单与计数同步；移植系统删除 |
 | `goal/goal-round-driver` | `native/goal-round-driver`（91 个用例与源码逐项对齐；十个监听 + shutdown 顺序保留） | **已退役（2026-12-02）**：row 换适配器，移植系统删除 |
 | `feedback/command-feedback` | `native/command-feedback`（两个原生服务：session-feedback store 与 command-feedback 命令；56 个用例与源码逐项对齐） | **已退役（2026-12-02）**：row 换适配器并 provide `session-feedback` key；移植系统删除 |

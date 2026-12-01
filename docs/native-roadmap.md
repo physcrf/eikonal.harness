@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第四十五/四十六个行（2026-12-02）**：`user-questions` → 原生、**行已换**（68 个
+用例；provide 回原 key，legacy 留桥接锚点）。`tool-executor-ptc` → 原生并**退役**（13 个
+用例）；与源码的一处差异：原生行无条件选择 executor，缺 PTC runtime 在首次组装时拒绝
+（源码靠 inject 挂起），相应测试已改写为行为等价的断言。
+
 **P3 第四十三/四十四个行（2026-12-02）**：`spill-policy` → 原生并**退役**（65 个用例）；
 它此前被列在"未移植"表里，移植完成后从表中移除并**首次真正挂载**（`max-inline-tokens
 200`），driver 的宿主行清单与计数同步更新。`goal-round-driver` → 原生并**退役**（91 个

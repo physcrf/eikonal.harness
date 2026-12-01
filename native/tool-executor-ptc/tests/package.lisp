@@ -1,8 +1,7 @@
 ;;;; package.lisp --- test package
 
-(defpackage #:eikonal.harness.core.tool-executor-ptc/tests
-  (:use #:cl #:fiveam #:cordis
-        #:eikonal.harness.core.tool-executor-ptc)
+(defpackage #:eikonal.harness.native.tool-executor-ptc/tests
+  (:use #:cl #:fiveam #:eikonal.harness.native.tool-executor-ptc)
   (:import-from #:eikonal.harness.core.tools
                 #:+run-code-name+
                 #:+tool-runtime-service-name+
@@ -11,5 +10,6 @@
                 #:tool-executor-mode
                 #:tool-runtime-executor
                 #:tool-runtime-get
+                #:tool-runtime-max-parallel-sub-calls
                 #:tool-runtime-set-executor)
   (:export #:run-tests))

@@ -174,6 +174,8 @@
 > 全量第二次跑 178/179，terminal-bash 一次偶发失败（单跑与复跑均绿），记作 flake。
 > 第四十一/四十二个行 `command-feedback`（退役）与 `tool-workflow`（退役，eikonal 行）。
 > 第四十三/四十四个行 `spill-policy`（退役并首次挂载）与 `goal-round-driver`（退役）。
+> 第四十五/四十六个行 `user-questions`（行换、桥接锚点）与 `tool-executor-ptc`（退役，
+> 缺 runtime 的拒绝时机改为首次使用）。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

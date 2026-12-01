@@ -17,6 +17,21 @@
 (in-package #:eikonal.harness.core.tools/tests)
 
 (in-suite tools-suite)
+(defun mount-ptc-executor (ctx &optional max-parallel-sub-calls)
+  "Mount the native PTC executor over CTX's tool registry."
+  (let ((fiber
+          (cordis:context-plugin
+           ctx 'eikonal.harness.native.compat:native-context-plugin
+           (list :services
+                 (list (eikonal.harness.native.tool-executor-ptc:make-ptc-tool-executor-service
+                        :registry (cordis:context-get
+                                   ctx eikonal.harness.core.tools:+tool-runtime-service-name+)
+                        :max-parallel-sub-calls max-parallel-sub-calls))
+                 :provide nil))))
+    (when (eq :failed (cordis:fiber-state fiber))
+      (cordis:fiber-await fiber))
+    fiber))
+
 
 ;;; ---------------------------------------------------------------------------
 ;;; Fixtures
@@ -32,9 +47,7 @@ that can confine; a case about an unconfining runtime says so."
     ;; The execution form is the executor a composition mounts, as 0.2.1-rc.3
     ;; states it; the tool registry's own `:mode' field is gone.
     (when (eq mode :ptc)
-      (load-plugin ctx 'eikonal.harness.core.tool-executor-ptc:ptc-tool-executor
-                   (when max-parallel-sub-calls
-                     (list :max-parallel-sub-calls max-parallel-sub-calls))))
+      (mount-ptc-executor ctx max-parallel-sub-calls))
     (when sandbox
       ;; A runtime that enforces file policy reads standing Session authority
       ;; before a program runs, so the deployment it stands in for composes the
@@ -128,7 +141,7 @@ PROJECTION, so that is what a case about a flavor reads."
   (let ((ctx (ptc-mounted)))
     (is (signalled-with "already selected"
                         (lambda ()
-                          (load-plugin ctx 'eikonal.harness.core.tool-executor-ptc:ptc-tool-executor))))))
+                          (mount-ptc-executor ctx))))))
 
 (test the-overlap-cap-belongs-to-the-executor-row
   ;; 0.2.1-rc.3 moved `maxParallelSubCalls' from the tools row to the PTC executor
@@ -238,14 +251,15 @@ PROJECTION, so that is what a case about a flavor reads."
 ;;; Misconfiguration
 ;;; ---------------------------------------------------------------------------
 
-(test a-ptc-deployment-without-a-runtime-selects-nothing
-  ;; The runtime is a required injection now: the row waits for a provider instead
-  ;; of selecting a transport no backend can run, so no executor is chosen and the
-  ;; first assembly says so.
+(test a-ptc-deployment-without-a-runtime-refuses-at-use
+  ;; A native executor cannot wait on a cordis provider, so the service selects the
+  ;; transport unconditionally and the missing runtime is refused at first assembly
+  ;; with the same actionable sentence.
   (let ((ctx (mounted nil :executor nil)))
-    (load-plugin ctx 'eikonal.harness.core.tool-executor-ptc:ptc-tool-executor)
-    (is (null (tool-runtime-executor (registry-of ctx))))
-    (is (signalled-with "Load an executor"
+    (mount-ptc-executor ctx)
+    (is (typep (tool-runtime-executor (registry-of ctx))
+               'eikonal.harness.native.tool-executor-ptc:ptc-executor))
+    (is (signalled-with "requires a PTC runtime"
                         (lambda () (rendered ctx))))))
 
 (test an-unknown-runtime-language-is-refused-rather-than-guessed
@@ -471,7 +485,7 @@ PROJECTION, so that is what a case about a flavor reads."
     (unwind-protect
          (progn
            (ensure-directories-exist (concatenate 'string child "/"))
-           (load-plugin ctx 'eikonal.harness.core.tool-executor-ptc:ptc-tool-executor)
+           (mount-ptc-executor ctx)
            (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
            (load-plugin ctx 'eikonal.harness.fs.fs-local:local-file-system (list :cwd root))
            (load-plugin ctx 'eikonal.harness.session.working-directory:working-directory-service)

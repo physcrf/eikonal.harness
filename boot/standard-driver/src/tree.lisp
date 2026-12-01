@@ -263,7 +263,11 @@ and route the upstream bundle computes with an expression is read from it here."
           :inject (list eikonal.harness.session.session-title:+session-title-service-name+
                         'eikonal.harness.llm.llm:llm
                         eikonal.harness.core.session:+sessions-service-name+))
-     (row "user-questions" "user-question-service")
+     (row "user-questions" "native-context-plugin"
+          (list :services (vector :user-question-service)
+                :provide (list (cons :user-question-service
+                                     eikonal.harness.native.user-questions:+user-questions-service-name+)))
+          :inject (list eikonal.harness.core.agent:+agents-service-name+))
      (row "agent-default-model" "agent-default-model-config"
           (list :provider provider :model model))
      (row "jobs" "local-job-registry")
@@ -498,6 +502,12 @@ row, which is what shadows the deployment default inside the preset's scope."
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
   :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.user-questions:user-question-service (host config)
+  :context host
+  :agents (eikonal.harness.native.compat:host-service
+           host eikonal.harness.core.agent:+agents-service-name+))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.spill-policy:spill-policy-service (host config)
