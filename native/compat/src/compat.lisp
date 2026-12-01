@@ -125,6 +125,15 @@ the native side holds."
 ;;; which the service calls from DEACTIVATE — the same contract a plugin's
 ;;; context effect has.
 
+(defun host-service (host name)
+  "The service NAME as HOST sees it, falling back to the root context.
+
+A preset's rows activate in a scope where a sibling is visible only through the
+root, while a host row's plugin context sees its siblings directly; asking HOST
+first and the root second is what covers both compositions."
+  (handler-case (cordis:context-get host name)
+    (error () (cordis:context-get (cordis:context-root host) name))))
+
 (defun listener-capability (host)
   "A function (NAME HANDLER) registering HANDLER on HOST for event NAME.
 

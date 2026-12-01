@@ -8,7 +8,7 @@
    #:native-context-plugin-native
    #:instantiate-hosted-service
    #:define-hosted-service
-   #:listener-capability #:emitter-capability
+   #:listener-capability #:emitter-capability #:host-service
    ;; cordis plugins inside a native tree
    #:cordis-context-service
    #:make-cordis-context-service
