@@ -63,7 +63,7 @@
                 #:shell-process-read-output
                 #:shell-process-kill
                 #:parse-exit-status)
-  (:import-from #:eikonal.harness.shell.shell-env
+  (:import-from #:eikonal.harness.native.shell-env
                 #:+shell-env-service-name+
                 #:shell-env-registry-collect)
   (:import-from #:eikonal.harness.core.tools

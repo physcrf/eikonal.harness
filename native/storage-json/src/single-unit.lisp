@@ -25,7 +25,7 @@
 ;;;;     The original's method guards every entry point; the port has the same
 ;;;;     guard as `SINGLE-UNIT-ASSERT-OPEN'.
 
-(in-package #:eikonal.harness.storage.storage-json)
+(in-package #:eikonal.harness.native.storage-json)
 
 (defclass single-json-unit (kv-unit)
   ((descriptor :initarg :descriptor :reader single-json-unit-descriptor)

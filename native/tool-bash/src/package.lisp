@@ -77,7 +77,7 @@
                 #:parsed-exit-status-body
                 #:parsed-exit-status-exit-code
                 #:parsed-exit-status-signal)
-  (:import-from #:eikonal.harness.shell.shell-env
+  (:import-from #:eikonal.harness.native.shell-env
                 #:+shell-env-service-name+
                 #:shell-env-registry-collect)
   (:import-from #:eikonal.harness.sandbox.sandbox

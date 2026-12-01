@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第三十九/四十个行（2026-12-02）**：`storage-json` → 原生并**退役**（94 个用例；
+后端仍是 `storage-backend` 子类，生命周期 key 仍被 provide；消费者测试改用原生挂载）。
+`shell-env` → 原生、**行已换**（30 个用例；native tool-bash 的 import 与测试挂载切到
+原生；legacy 留桥接锚点）。
+
 **P3 第三十七/三十八个行（2026-12-02）**：`tool-bash-persistent` → 原生并**退役**
 （118 个用例；minimal 驱动的 row 换适配器）。`tool-str-replace-editor` → 原生移植完成
 （113 个用例）但**没有行**——本仓与 eikonal 都不挂载它，移植系统删除、原生系统保留

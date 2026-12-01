@@ -79,8 +79,7 @@
                 #:session-projection-registry-register)
   (:import-from #:eikonal.harness.storage.storage
                 #:storage)
-  (:import-from #:eikonal.harness.storage.storage-json
-                #:storage-json)
+
   (:import-from #:eikonal.harness.storage.storage-domain
                 #:+storage-domain-service-name+
                 #:domain-table

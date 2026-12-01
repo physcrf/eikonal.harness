@@ -6,6 +6,13 @@
 ;;;; and it uses EIKONAL.HARNESS.UTIL.JSON because the medium is JSON text and the value model
 ;;;; it parses into is that package's.
 ;;;;
+;;;; The native service protocol is USEd because this module defines one service
+;;;; whose ACTIVATE and DEACTIVATE are specializations.  The storage hub instance
+;;;; and the row's configuration arrive as constructor arguments, so no body
+;;;; resolves a service through `cordis:context-get'; the lifecycle-only service
+;;;; key is provided through the host's provide capability, which arrives the same
+;;;; way.
+;;;;
 ;;;; SBCL's POSIX layer is loaded here rather than assumed: the standard cannot
 ;;;; create a file exclusively at stated permission bits in the same call, cannot
 ;;;; fsync a directory, and cannot list a directory's entries, and this backend
@@ -14,11 +21,24 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:eikonal.harness.storage.storage-json
-  (:use #:cl #:eikonal.harness.storage.storage #:eikonal.harness.util.json)
+(defpackage #:eikonal.harness.native.storage-json
+  (:use #:cl
+        #:eikonal.harness.storage.storage
+        #:eikonal.harness.util.json
+        #:eikonal.harness.native.service)
   (:export
-   ;; the plugin a configuration row loads
-   #:storage-json
+   ;; the native service a configuration row mounts
+   #:storage-json-service
+   #:make-storage-json-service
+   #:storage-json-service-hub
+   #:storage-json-service-configuration
+   #:storage-json-service-provide
+   #:storage-json-service-backend
+   #:storage-json-service-disposers
+   ;; its configuration shape
+   #:+config-schema+
+   #:validate-config
+   #:resolve-configuration
    ;; the backend and its constructor
    #:json-storage-backend
    #:make-json-storage-backend

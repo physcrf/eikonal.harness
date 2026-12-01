@@ -48,7 +48,7 @@
 ;;;;     of the shared reader, not of this file, and it is recorded rather than
 ;;;;     worked around by re-implementing the parse.
 
-(in-package #:eikonal.harness.storage.storage-json)
+(in-package #:eikonal.harness.native.storage-json)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The in-memory state

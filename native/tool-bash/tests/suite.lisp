@@ -249,6 +249,16 @@ session cwd the tool reads."
 (defvar *call-counter* 0
   "Makes every call id this run mints distinct.")
 
+(defun mount-shell-env (ctx &optional config)
+  "Mount the native shell-env service, provided under the consumer key."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.shell-env:make-shell-env-service
+                :context ctx :configuration config))
+         :provide (list (cons :shell-env-service
+                              eikonal.harness.native.shell-env:+shell-env-service-name+)))))
+
 (defun boot (&key jobs (spill-dir nil) (executor-config nil) (config nil)
                   (dsh-home nil) (register-tool t))
   "Mount the services the tool runs inside, and answer the root context.
@@ -272,8 +282,7 @@ directory seam.  DSH-HOME, when supplied, is the shell-env registry's home."
     (when spill-dir
       (setf (local-subprocess-runtime-internals (root-get ctx +subprocess-service-name+))
             (list :spill-dir spill-dir)))
-    (plug ctx 'eikonal.harness.shell.shell-env:shell-env
-          (when dsh-home (list :dsh-home dsh-home)))
+    (mount-shell-env ctx (when dsh-home (list :dsh-home dsh-home)))
     (plug ctx 'local-bash-executor (or executor-config (list :timeout-ms 10000 :grace-ms 200)))
     (when register-tool
       (mount-tool-bash ctx config))

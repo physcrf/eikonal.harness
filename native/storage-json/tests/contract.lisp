@@ -25,7 +25,7 @@
 ;;;;     The original matches `{code: 'version-mismatch'}' and `{code: 'closed'}';
 ;;;;     `SIGNALLED-WITH-CODE' is the port's equivalent.
 
-(in-package #:eikonal.harness.storage.storage-json/tests)
+(in-package #:eikonal.harness.native.storage-json/tests)
 
 (in-suite json-storage-suite)
 

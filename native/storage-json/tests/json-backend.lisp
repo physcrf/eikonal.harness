@@ -5,7 +5,7 @@
 ;;;; The shared conformance suite runs first, against the JSON backend over a
 ;;;; scratch directory, so every contract clause actually executes.  Then this
 ;;;; backend's specifics: the two layouts' medium shape, the rollback discipline,
-;;;; the legacy bootstrap, and the plugin's registration on the hub.
+;;;; the legacy bootstrap, and the native service's registration on the hub.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -32,8 +32,17 @@
 ;;;;     reader carries jzon's default one-mebibyte cap on a single string, so the
 ;;;;     payload is 64 KiB; the assertion — the record landed on disk whole — is
 ;;;;     unchanged.
+;;;;   The plugin is mounted as a native service
+;;;;     The original mounts the Cordis plugin `storage-json' with its config and
+;;;;     disposes its fiber.  Here the fixture mounts the native storage hub and
+;;;;     constructs STORAGE-JSON-SERVICE from the hub instance, the row's
+;;;;     configuration, and the host's provide capability, then mounts it through
+;;;;     the compat bridge with `:provide nil' because the service itself owns the
+;;;;     lifecycle-only service key.  Disposal is still the mounted fiber's, whose
+;;;;     DEACTIVATE withdraws the key, unregisters the backend, and closes it, so
+;;;;     the case drives exactly the lifecycle a deployment does.
 
-(in-package #:eikonal.harness.storage.storage-json/tests)
+(in-package #:eikonal.harness.native.storage-json/tests)
 
 (in-suite json-storage-suite)
 
@@ -574,9 +583,8 @@ to a root that must be prepended by the caller."
     root))
 
 ;;; ---------------------------------------------------------------------------
-;;; The plugin
+;;; The native service
 ;;; ---------------------------------------------------------------------------
-
 
 (defun mount-native-hub (ctx)
   "Mount the native storage hub under the consumer-visible `storage' symbol."
@@ -586,22 +594,43 @@ to a root that must be prepended by the caller."
          :provide (list (cons :storage-hub
                               'eikonal.harness.storage.storage:storage)))))
 
-(test registers-on-the-hub-via-the-plugin-and-closes-on-dispose
+(defun mount-json-service (ctx root)
+  "Mount the native JSON backend service over the hub already mounted on CTX.
+
+The service takes the hub instance and the row's configuration as constructor
+arguments, and the host's provide capability as a function, so the lifecycle-only
+service key is registered on the tree exactly as the plugin registered it.  The
+adapter mounts the instance with `:provide nil' because the service owns that key
+itself.  Answers (VALUES FIBER SERVICE)."
+  (let ((service (make-storage-json-service
+                  :hub (cordis:context-get
+                        ctx 'eikonal.harness.storage.storage:storage)
+                  :configuration (list :root root)
+                  :provide (lambda (key value)
+                             (cordis:context-provide ctx key value)))))
+    (values
+     (cordis:context-plugin
+      ctx 'eikonal.harness.native.compat:native-context-plugin
+      (list :services (list service) :provide nil))
+     service)))
+
+(test registers-on-the-hub-via-the-service-and-closes-on-dispose
   (let* ((ctx (cordis:make-context))
          (root (json-root)))
     (mount-native-hub ctx)
-    (let* ((fiber (cordis:context-plugin ctx 'storage-json (list :root root)))
-           (hub (cordis:context-get ctx 'storage))
-           (backend (backend-registry-get (storage-backend-registry hub) "json")))
-      (is (eq backend (cordis:context-get ctx (storage-backend-service-key "json"))))
-      (let ((unit (open-unit-on backend (shape-descriptor))))
-        (unit-put-record unit "t" "k" '("v" 1))
-        (cordis:fiber-dispose fiber)
-        (is (signalled-with-code
-             :backend-not-found
-             (lambda () (backend-registry-get (storage-backend-registry hub) "json"))))
-        (is (null (cordis:context-get ctx (storage-backend-service-key "json"))))
-        (is (signalled-with-code
-             :closed
-             (lambda () (unit-put-record unit "t" "x" +empty-object+))))))
+    (multiple-value-bind (fiber service) (mount-json-service ctx root)
+      (declare (ignore service))
+      (let* ((hub (cordis:context-get ctx 'eikonal.harness.storage.storage:storage))
+             (backend (backend-registry-get (storage-backend-registry hub) "json")))
+        (is (eq backend (cordis:context-get ctx (storage-backend-service-key "json"))))
+        (let ((unit (open-unit-on backend (shape-descriptor))))
+          (unit-put-record unit "t" "k" '("v" 1))
+          (cordis:fiber-dispose fiber)
+          (is (signalled-with-code
+               :backend-not-found
+               (lambda () (backend-registry-get (storage-backend-registry hub) "json"))))
+          (is (null (cordis:context-get ctx (storage-backend-service-key "json"))))
+          (is (signalled-with-code
+               :closed
+               (lambda () (unit-put-record unit "t" "x" +empty-object+)))))))
     root))

@@ -183,7 +183,11 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :storage-hub)
                 :provide (list (cons :storage-hub
                                      'eikonal.harness.storage.storage:storage))))
-     (row "storage-json" "storage-json" (list :root (join-path home "storages")))
+     (row "storage-json" "native-context-plugin"
+          (list :services (vector :storage-json-service)
+                :provide nil
+                :config (list :root (join-path home "storages")))
+          :inject (list 'eikonal.harness.storage.storage:storage))
      (row "storage-domain" "storage-domain" (list :backend "json"))
      (row "subprocess" "local-subprocess-runtime")
      ;; Upstream's `@deepseek-ai/dsh-sandbox-local' row.  The Linux/bwrap rung is
@@ -227,7 +231,10 @@ and route the upstream bundle computes with an expression is read from it here."
                       (list :sandbox :danger-full-access :approval :never
                             :name "danger-full-access"
                             :description "Full file access without approval prompts."))))
-     (row "shell-env" "shell-env")
+     (row "shell-env" "native-context-plugin"
+          (list :services (vector :shell-env-service)
+                :provide (list (cons :shell-env-service
+                                     eikonal.harness.shell.shell-env:+shell-env-service-name+))))
      ;; The file-backed provider now lives in `eikonal.harness.settings.settings' under its own
      ;; plugin name; the old package registered the same service under another name.
      (row "settings" "settings-file")
@@ -477,6 +484,18 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.subagent-spawn-in-process:subagent-spawn-in-process-service (host config)
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.storage-json:storage-json-service (host config)
+  :hub (eikonal.harness.native.compat:host-service
+        host 'eikonal.harness.storage.storage:storage)
+  :provide (lambda (key value) (cordis:context-provide host key value))
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.shell-env:shell-env-service (host config)
+  :context host
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service

@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `storage/storage-json` | `native/storage-json`（94 个用例与源码逐项对齐；hub/provide 注入，后端仍是 `storage-backend` 子类） | **已退役（2026-12-02）**：row 换适配器（provide 生命周期 key），唯一消费者 `session-projection-cache` 的测试改用原生挂载；移植系统删除 |
+| `shell/shell-env` | `native/shell-env`（30 个用例与源码逐项对齐；环境层注册表协议保留） | **行已换、系统保留（2026-12-02）**：row provide 回原 key；native tool-bash 的 import 改到 native 包并改用原生挂载；legacy 暂留作桥接锚点 |
 | `shell/tool-bash-persistent` | `native/tool-bash-persistent`（PTY 池、清理、工具注册原样；tools/terminals 注入） | **已退役（2026-12-02）**：118 个用例与源码逐项对齐；minimal 驱动的 row 换适配器，移植系统删除 |
 | `fs/tool-str-replace-editor` | `native/tool-str-replace-editor`（113 个用例与源码逐项对齐；tools/fs 注入，sandbox-policy 可选） | **移植完成但无行**：本仓与 eikonal 都不挂载它（upstream 行的省略是有意的）；原生系统保留作行就绪的移植，**移植系统删除** |
 | `fs/tool-fs-search` | `native/tool-fs-search`（glob/grep 工具、presentation、spill、argv/解析原样；tools/prompts/subprocess 注入，spill 可选） | **已退役（2026-12-02）**：369 个用例与源码逐项对齐；row 换适配器，移植系统删除 |

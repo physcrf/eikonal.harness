@@ -26,7 +26,7 @@
 ;;;;     the table, and the key are slots and the report is computed from them,
 ;;;;     so a report cannot disagree with its own data.
 
-(in-package #:eikonal.harness.storage.storage-json)
+(in-package #:eikonal.harness.native.storage-json)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

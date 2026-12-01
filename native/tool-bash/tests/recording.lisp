@@ -66,7 +66,7 @@
     (plug ctx 'local-job-registry)
     (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller")
     (plug ctx 'recording-bash-executor)
-    (plug ctx 'eikonal.harness.shell.shell-env:shell-env (list :dsh-home home))
+    (mount-shell-env ctx (list :dsh-home home))
     (mount-tool-bash ctx)
     ctx))
 

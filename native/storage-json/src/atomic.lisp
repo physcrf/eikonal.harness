@@ -27,7 +27,7 @@
 ;;;;     Same as the original's `catch' around the whole sequence, which removes
 ;;;;     the temp file with `force' and rethrows.
 
-(in-package #:eikonal.harness.storage.storage-json)
+(in-package #:eikonal.harness.native.storage-json)
 
 (defun write-atomic (path data)
   "Durably replace PATH with DATA, or leave PATH exactly as it was.

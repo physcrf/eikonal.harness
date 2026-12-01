@@ -113,7 +113,7 @@ registry and a controller."
     (plug ctx 'sandbox-policy '())
     (plug ctx 'recording-sandbox-executor)
     (when approval (plug ctx 'approval-service))
-    (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
+    (mount-shell-env ctx)
     (mount-tool-bash ctx)
     ctx))
 
@@ -135,7 +135,7 @@ registry and a controller."
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (plug ctx 'recording-sandbox-executor)
-    (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
+    (mount-shell-env ctx)
     ;; The executor is a constructor argument, so the native service is
     ;; constructed; its ACTIVATE then refuses the composition before registering.
     (is (signalled-with

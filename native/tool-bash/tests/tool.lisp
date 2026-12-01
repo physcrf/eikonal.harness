@@ -223,7 +223,7 @@
     (mount-native-executor ctx)
     (plug ctx 'local-subprocess-runtime)
     (plug ctx 'local-bash-executor '())
-    (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
+    (mount-shell-env ctx)
     (let ((fiber (mount-tool-bash ctx)))
       (is (= 1 (length (tool-runtime-schemas (registry-of ctx)))))
       (let* ((prompts (cordis:context-get ctx +system-prompt-service-name+))
@@ -246,7 +246,7 @@
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (mount-native-executor ctx)
-    (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
+    (mount-shell-env ctx)
     ;; The native service takes the executor as a constructor argument, so a
     ;; composition without one cannot construct it at all — the source plugin
     ;; instead stayed pending on its inject list until `shell' appeared.
@@ -261,7 +261,7 @@
     (mount-native-executor ctx)
     (plug ctx 'local-subprocess-runtime)
     (plug ctx 'local-bash-executor '())
-    (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
+    (mount-shell-env ctx)
     (register-bash ctx (tool-bash-services ctx) '())
     (let* ((schema (schema-of ctx "bash"))
            (properties (json-object-field (getf schema :parameters) "properties")))
@@ -479,7 +479,7 @@ mounted either way, so the preflight-refusal case can reach `jobs.start'."
     (when controller
       (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller"))
     (plug ctx 'counting-start-executor)
-    (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
+    (mount-shell-env ctx)
     (mount-tool-bash ctx)
     ctx))
 

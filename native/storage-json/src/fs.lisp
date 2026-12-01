@@ -30,7 +30,7 @@
 ;;;;     opened for reading.  This port's platform is POSIX, so it fsyncs the
 ;;;;     parent after a rename without a guard.
 
-(in-package #:eikonal.harness.storage.storage-json)
+(in-package #:eikonal.harness.native.storage-json)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Paths
