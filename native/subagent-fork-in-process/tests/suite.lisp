@@ -3,14 +3,35 @@
 ;;;; A provider's subject is the provider plist it registers and the run its
 ;;;; starter answers, so the fixtures are the shared agent-loop test kit (a
 ;;;; production loop and factory), a scripted adapter for the child's one call,
-;;;; and one published parent agent whose log the backend reads.
+;;;; one published parent agent whose log the backend reads, and the subagent
+;;;; runtime the native service registers its provider on.
+;;;;
+;;;; The module is mounted as a native service
+;;;;     The original loads the Cordis plugin `subagent-fork-in-process'.  Here
+;;;;     MOUNT-FORK-IN-PROCESS constructs SUBAGENT-FORK-IN-PROCESS-SERVICE from
+;;;;     the runtime instance the compat bridge's HOST-SERVICE resolves, and
+;;;;     provides nothing back to the tree: the service registers its provider
+;;;;     into the runtime and withdraws it on disposal.
 
-(in-package #:eikonal.harness.subagent.subagent-fork-in-process/tests)
+(in-package #:eikonal.harness.native.subagent-fork-in-process/tests)
 
 (def-suite fork-suite
-  :description "The in-process fork subagent backend: its provider contract, its fresh children, and its continuable contribution.")
+  :description "The in-process fork subagent backend: its provider contract, its fresh children, its continuable contribution, and its native service lifecycle.")
 
 (in-suite fork-suite)
+
+;;; ---------------------------------------------------------------------------
+;;; Assertions
+;;; ---------------------------------------------------------------------------
+
+(defun signals-condition (thunk)
+  "Call THUNK and answer the condition it signalled, or NIL when it returned."
+  (handler-case (progn (funcall thunk) nil)
+    (error (condition) condition)))
+
+;;; ---------------------------------------------------------------------------
+;;; The scripted adapter
+;;; ---------------------------------------------------------------------------
 
 (defclass scripted-adapter (llm-adapter)
   ((script :initarg :script :accessor scripted-adapter-script))
@@ -39,19 +60,49 @@
                 :block (list :type :text :text text))
           (list :type :finish :reason (list :kind :stop))))
 
+;;; ---------------------------------------------------------------------------
+;;; Fixtures
+;;; ---------------------------------------------------------------------------
+
 (defstruct provider-fixture ctx harness parent adapter)
 
 (defun provider-fixture-for (&key script)
-  "A mounted agent loop, a scripted adapter, and one published parent agent."
+  "A mounted agent loop, a scripted adapter, a runtime, and one published parent agent."
   (let* ((ctx (cordis:make-context))
          (harness (progn (mount-agent-loop-test-dependencies ctx)
                          (mount-agent-loop-test-harness ctx)))
          (adapter (make-instance 'scripted-adapter :script script)))
+    ;; The backend's row depends on the subagent runtime; mounting it here is
+    ;; what lets the native service's mount resolve the instance it registers on.
+    (cordis:context-plugin ctx 'subagent-runtime)
     (llm-register-adapter ctx (list "route") adapter)
     (make-provider-fixture
      :ctx ctx :harness harness :adapter adapter
      :parent (harness.create harness "fork-parent-session"
                              (list :provider "route" :model "model")))))
+
+(defun runtime-of (ctx)
+  "The subagent runtime CTX provides, read by the name a consumer would use.
+
+HOST-SERVICE asks CTX and falls back to its root, because a preset row activates
+in a scope where a root-provided sibling is not visible without an inject
+declaration — the same read the tree's hosted rule performs."
+  (eikonal.harness.native.compat:host-service ctx +subagents-service-name+))
+
+(defun mount-fork-in-process (ctx &optional config)
+  "Mount the native fork backend over CTX's subagent runtime, as the tree's row does.
+
+The bridge constructs the service from the runtime instance RUNTIME-OF resolves
+and provides nothing to the surrounding tree: the service registers its provider
+into the runtime itself.  Answers the plugin's fiber, whose disposal stops the
+service and withdraws the registration."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (make-subagent-fork-in-process-service
+                :runtime (runtime-of ctx)
+                :configuration config))
+         :provide nil)))
 
 (defun seed-turn (parent &key (turn 1) (kind :completed))
   "Author one turn on PARENT's live session, completed by default.

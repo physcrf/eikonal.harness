@@ -4,14 +4,23 @@
 ;;;; fork half: the completed-turn prefix rule, the seeded child it starts, the
 ;;;; fresh child a parent without a completed turn gets, and the continuable
 ;;;; contribution that captures its prefix once.
+;;;;
+;;;; The plugin's metadata assertions are replaced by the native service's
+;;;; behavioural ones: mounting registers the provider the runtime serves, a
+;;;; configured name replaces the default, disposal withdraws the registration,
+;;;; and an unusable configuration is refused before anything registers.
 
-(in-package #:eikonal.harness.subagent.subagent-fork-in-process/tests)
+(in-package #:eikonal.harness.native.subagent-fork-in-process/tests)
 
 (in-suite fork-suite)
 
 (test the-config-defaults-the-provider-name-to-fork
   (is (string= +fork-provider-name+ "fork"))
   (is (string= "fork" (getf (validate-config '()) :provider-name))))
+
+(test validate-config-refuses-a-non-string-provider-name
+  (is (null (nth-value 1 (validate-config '()))))
+  (is (not (null (nth-value 1 (validate-config (list :provider-name 5)))))))
 
 (test the-provider-declares-every-capability-and-inheritance
   (let ((provider (fork-provider "fork")))
@@ -88,3 +97,44 @@
       (seed-turn parent :turn 2)
       (is (> (length (completed-turn-prefix parent)) captured))
       (is (= captured (length (getf spec :seed)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The native service
+;;; ---------------------------------------------------------------------------
+
+(test the-service-registers-and-withdraws-the-provider
+  "Mounting the native service makes the runtime serve the fork provider."
+  (let* ((fixture (provider-fixture-for :script '()))
+         (ctx (provider-fixture-ctx fixture))
+         (runtime (runtime-of ctx)))
+    (is (null (subagent-runtime-get-provider runtime +fork-provider-name+)))
+    (let ((fiber (mount-fork-in-process ctx)))
+      (let ((provider (subagent-runtime-get-provider runtime +fork-provider-name+)))
+        (is (subagent-provider-p provider))
+        (is (string= +fork-provider-name+ (subagent-provider-name provider)))
+        (is (subagent-provider-inherits-parent-context-p provider)))
+      ;; Disposing the mounting plugin stops the service, and the registration's
+      ;; disposer withdraws the provider the runtime was serving.
+      (cordis:fiber-dispose fiber)
+      (is (null (subagent-runtime-get-provider runtime +fork-provider-name+))))))
+
+(test the-service-registers-under-the-configured-name
+  (let* ((fixture (provider-fixture-for :script '()))
+         (ctx (provider-fixture-ctx fixture))
+         (runtime (runtime-of ctx)))
+    (let ((fiber (mount-fork-in-process ctx (list :provider-name "in-process-fork"))))
+      (is (not (null (subagent-runtime-get-provider runtime "in-process-fork"))))
+      (is (null (subagent-runtime-get-provider runtime +fork-provider-name+)))
+      (cordis:fiber-dispose fiber))))
+
+(test activate-refuses-an-unusable-configuration
+  "An unusable configuration is refused before a provider registers."
+  (let* ((fixture (provider-fixture-for :script '()))
+         (ctx (provider-fixture-ctx fixture))
+         (runtime (runtime-of ctx))
+         (service (make-subagent-fork-in-process-service
+                   :runtime runtime
+                   :configuration (list :provider-name 5))))
+    (is (typep (signals-condition (lambda () (activate service)))
+               'cordis:validation-error))
+    (is (null (subagent-runtime-get-provider runtime +fork-provider-name+)))))

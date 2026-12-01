@@ -1,6 +1,6 @@
 ;;;; package.lisp --- the test package
 
-(defpackage #:eikonal.harness.subagent.subagent-fork-in-process/tests
+(defpackage #:eikonal.harness.native.subagent-fork-in-process/tests
   (:use #:cl #:fiveam)
   (:import-from #:eikonal.harness.llm.llm
                 #:llm-adapter
@@ -13,17 +13,29 @@
                 #:session-events
                 #:session-inherited-event-count)
   (:import-from #:eikonal.harness.subagent.subagent
+                #:+subagents-service-name+
+                #:subagent-provider-p
                 #:subagent-provider-name
                 #:subagent-provider-capabilities
                 #:subagent-provider-inherits-parent-context-p
                 #:subagent-provider-start
                 #:subagent-provider-prepare-continuable
-                #:subagent-result-stop-reason)
-  (:import-from #:eikonal.harness.subagent.subagent-fork-in-process
+                #:subagent-result-stop-reason
+                #:subagent-runtime
+                #:subagent-runtime-get-provider)
+  (:import-from #:eikonal.harness.native.subagent-fork-in-process
                 #:+fork-provider-name+
                 #:completed-turn-prefix
                 #:fork-provider
-                #:validate-config)
+                #:validate-config
+                #:apply-subagent-fork-in-process
+                #:subagent-fork-in-process-service
+                #:make-subagent-fork-in-process-service
+                #:subagent-fork-in-process-service-runtime
+                #:subagent-fork-in-process-service-configuration
+                #:subagent-fork-in-process-service-disposers)
+  (:import-from #:eikonal.harness.native.service
+                #:activate)
   (:import-from #:eikonal.harness.jobs.jobs
                 #:job-completion-await)
   (:import-from #:eikonal.harness.test-support.agent-loop-testkit

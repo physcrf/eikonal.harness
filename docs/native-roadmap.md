@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第二十个行迁移（2026-12-02）**：`subagent-fork-in-process` →
+`native/subagent-fork-in-process`。provider 行为原样、subagent-runtime 注入；31 个
+用例（源码 20 + 生命周期/配置 11）。该行不在标准树里（delegation family 被裁），
+但 **eikonal 的 `+delegation-rows+` 会挂它**，所以 eikonal 的 asd 依赖与 extra-row
+同步改成原生行；用受限 source-registry 实测 eikonal 可加载。
+
 **P3 第十八/十九个行迁移（2026-12-02）**：`tool-web` → `native/tool-web`
 （236 个用例与源码逐项对齐）与 `session-log-deepseek` →
 `native/session-log-deepseek`（148 个用例，源码 143 + 配置校验 5）。两个都由子代理
