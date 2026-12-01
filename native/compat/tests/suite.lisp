@@ -96,25 +96,28 @@
     (context-stop context)
     (is (member :deactivate *log*))))
 
-(test a-real-leaf-plugin-registers-its-listener
-  "FS-OBSERVATION-POLICY injects nothing, so it is the smallest real plugin in
-this tree.  Once mounted, the unchanged waterfall must meet its decision instead
-of the continuation: the listener vetoes an unobserved write."
-  (let* ((service (make-cordis-context-service
-                   :plugins (list 'eikonal.harness.fs.fs-observation-policy:fs-observation-policy)))
-         (context (make-service-context :services (list service))))
-    (context-start context)
-    (let* ((ctx (cordis-context-service-context service))
-           (answer (handler-case
-                       (cordis:context-waterfall
-                        ctx 'fs/write-intent "target" nil
-                        (lambda (&rest arguments)
-                          (declare (ignore arguments))
-                          :continuation))
-                     (error () :refused))))
-      (is (not (eq :continuation answer))))
-    (context-stop context)
-    (is (null (cordis-context-service-context service)))))
+(test a-real-native-service-registers-its-listener
+  "The gate is a real service in this tree, not a fixture: mounted through the
+adapter it answers the unchanged waterfall, and disposing the adapter's fiber
+removes it."
+  (let* ((ctx (cordis:make-context))
+         (target (list :target-key "a" :display-path "a"))
+         (actor (list :agent (list :session "s")))
+         (dispatch (lambda ()
+                     (cordis:context-waterfall
+                      ctx 'fs/write-intent target actor
+                      (lambda (target actor next)
+                        (declare (ignore target actor next))
+                        :continuation))))
+         (gate (eikonal.harness.native.fs-observation:make-fs-observation
+                :on (listener-capability ctx)))
+         (fiber (cordis:context-plugin ctx 'native-context-plugin
+                                       (list :services (list gate) :provide nil))))
+    (is (equal '(:kind :create-if-absent) (funcall dispatch)))
+    (cordis:context-emit ctx 'fs/observed target (list :kind :present :version 2) actor)
+    (is (equal '(:kind :replace-if-version :version 2) (funcall dispatch)))
+    (cordis:fiber-dispose fiber)
+    (is (eq :continuation (funcall dispatch)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Direction A with a real native service: the hosted instantiation rule

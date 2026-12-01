@@ -149,7 +149,7 @@
   ;; apply_patch runs through the same intent waterfalls as the single-file tools:
   ;; without a prior read the policy refuses the update and nothing is written.
   (multiple-value-bind (fs root ctx) (plan-context)
-    (plug ctx 'eikonal.harness.fs.fs-observation-policy:fs-observation-policy)
+    (mount-native-gate ctx)
     (write-text-file (join root "a.txt") (format nil "one~%two~%"))
     (let* ((plan (plan-patch fs root (patch-lines
                                       "*** Begin Patch"

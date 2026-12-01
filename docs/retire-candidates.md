@@ -37,4 +37,5 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `fs/fs-observation-policy` | `native/fs-observation`（gate 逻辑与 owner seam 移入原生服务；owner seam 下沉到 `fs.fs`，tool-fs/str-replace-editor 的测试改挂原生 gate） | **已退役（2026-12-01）**：row 已换 `native-context-plugin`，启动后的树里 `fs/write-intent` 返回 gate 决策（实测 `(:KIND :CREATE-IF-ABSENT)`） |
 | `todo/tool-todo` | `native/tool-todo`（描述变体、trim/唯一/并行校验、present-call、会话记录、`todos` 投影） | **已退役（2026-12-01）**：eikonal 的依赖已先摘除并验证 `eikonal.chat.harness` 可加载；harness 侧删除系统与测试（−2 生产/测试系统），`todo/write` 事件的字节先由 `fixtures/wire/event-todo-write.json` 钉住 |

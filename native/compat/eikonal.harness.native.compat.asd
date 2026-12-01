@@ -24,7 +24,7 @@ half-started."
   :description "FiveAM suite for the native/cordis bridge"
   :depends-on ("eikonal.harness.native.compat"
                "eikonal.harness.native.tool-todo"
-               "eikonal.harness.fs.fs-observation-policy"
+               "eikonal.harness.native.fs-observation"
                "eikonal.harness.util.test-support"
                "cordis"
                "fiveam")

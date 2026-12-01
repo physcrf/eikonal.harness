@@ -243,7 +243,9 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "llm-retry" "llm-retry")
      (row "session-projection-cache" "session-projection-cache"
           (list :write-every-events 200 :write-interval-ms 5000))
-     (row "fs-observation-policy" "fs-observation-policy")
+     (row "fs-observation-policy" "native-context-plugin"
+          (list :services (vector :fs-observation)
+                :provide nil))
      (row "fs-sandbox" "sandboxed-file-system")
      ;; Upstream 0.2.x mounts the session working directory and its tool in the
      ;; shared base tree, ahead of the projections that fold it and the tools that
@@ -374,6 +376,10 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.fs-observation:fs-observation (host config)
+  :on (eikonal.harness.native.compat:listener-capability host))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-todo:todo-tool (host config)

@@ -181,9 +181,18 @@ is mounted."
       (plug ctx 'session-projection-registry)
       (plug ctx 'sandbox-policy (list :mode sandbox-mode :workspace-root root)))
     (when fs-policy
-      (plug ctx 'fs-observation-policy))
+      (mount-native-gate ctx))
     (let ((fiber (plug ctx 'tool-str-replace-editor config)))
       (list :ctx ctx :root root :fiber fiber :owner (make-owner root)))))
+
+(defun mount-native-gate (ctx)
+  "Mount the observed-state gate as the native service (see TOOL-FS's tests)."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.fs-observation:make-fs-observation
+                :on (eikonal.harness.native.compat:listener-capability ctx)))
+         :provide nil)))
 
 (defun owner-of (bench)
   (getf bench :owner))

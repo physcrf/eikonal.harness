@@ -86,6 +86,10 @@
 > 随后 P3 基础设施补宿主能力：`listener-capability`/`emitter-capability`，让只注册
 > 监听器的原生服务以构造参数拿到 disposer；`listener-service` 断言 dispose fiber
 > 后监听器不再触发（compat 24 checks）。
+> 随后迁第二个真实行：`fs-observation-policy` → `native/fs-observation`（gate 原样、
+> owner 泛函下沉 `fs.fs`），row 换适配器，启动后 `fs/write-intent` 返回
+> `(:KIND :CREATE-IF-ABSENT)`；tool-fs 486 / str-replace-editor 113 checks 全绿，
+> 移植系统删除。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

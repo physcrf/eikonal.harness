@@ -309,3 +309,26 @@ a caller might route on; the original enforces the same set at compile time only
     (error 'fs-error-code-outside-vocabulary-error
            :count (length +fs-error-codes+)))
   (make-condition 'fs-error :message message :code code :cause cause))
+
+;;; ---------------------------------------------------------------------------
+;;; The observation actor seam
+;;; ---------------------------------------------------------------------------
+;;; The observed-state policy needs one thing from the agent layer: which owner a
+;;; tool call acts for.  The narrowing lives in the vocabulary package rather than
+;;; in the policy plugin, so a native policy and the ported tool layer can share
+;;; one definition while the plugin container is replaced.
+
+(defgeneric fs-observation-owner (actor)
+  (:documentation
+   "The observed-state owner ACTOR names, or NIL when none can be derived.
+
+The owner is normally the active agent session, held as an opaque identity: the
+policy never reads its fields.  The default method reads the port's structural
+view of a tool execution, a plist `(:agent (:session OWNER))'; an actor of another
+shape is a tool layer that writes a method.")
+  (:method ((actor t))
+    (declare (ignore actor))
+    nil)
+  (:method ((actor list))
+    (let ((agent (getf actor :agent)))
+      (and (consp agent) (getf agent :session)))))

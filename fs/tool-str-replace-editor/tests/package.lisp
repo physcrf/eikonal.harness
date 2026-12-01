@@ -60,8 +60,6 @@
                 #:+fs-sandbox-denied-code+)
   (:import-from #:eikonal.harness.fs.fs-local
                 #:local-file-system)
-  (:import-from #:eikonal.harness.fs.fs-observation-policy
-                #:fs-observation-policy)
   (:import-from #:eikonal.harness.sandbox.sandbox
                 #:sandbox-denial-marker)
   (:import-from #:eikonal.harness.sandbox.sandbox-policy

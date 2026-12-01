@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第二个行迁移（2026-12-01）**：`fs-observation-policy` row 换成原生
+`native/fs-observation`。gate 与 owner seam 原样搬过去，owner 泛函下沉到 `fs.fs`
+供两个工具族的测试共用；tool-fs（486 checks）与 str-replace-editor（113 checks）
+改挂原生 gate 后全绿。启动后的真实树里 `fs/write-intent` 返回
+`(:KIND :CREATE-IF-ABSENT)`，证明监听器确实在树上。移植系统已删除。
+
 **P3 基础设施（2026-12-01）**：适配器补了宿主能力——`listener-capability` /
 `emitter-capability`。只注册监听器的插件（无 inject、无 provide）可以把
 `(name handler) -> disposer` 作为构造参数注入，activate 注册、deactivate 撤销，

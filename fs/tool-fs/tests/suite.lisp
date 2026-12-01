@@ -258,12 +258,24 @@ Answers a plist of `:CTX', `:FIBER', and `:ROOT'."
     (when approval
       (plug ctx 'approval-service))
     (when fs-policy
-      (plug ctx 'fs-observation-policy))
+      (mount-native-gate ctx))
     (list :ctx ctx :root root :fiber (plug ctx 'tool-fs config))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Calling and reading a result
 ;;; ---------------------------------------------------------------------------
+
+(defun mount-native-gate (ctx)
+  "Mount the observed-state gate as the native service.
+
+FS-POLICY used to name the ported plugin; the gate now arrives as a service whose
+listener capability is the host's, and its decisions are the same four events."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.fs-observation:make-fs-observation
+                :on (eikonal.harness.native.compat:listener-capability ctx)))
+         :provide nil)))
 
 (defvar *call-counter* 0
   "Makes every call id this run mints distinct.")

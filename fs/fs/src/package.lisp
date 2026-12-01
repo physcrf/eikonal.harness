@@ -34,6 +34,7 @@
    #:fs-dir-entry-version
    #:fs-dir-entry-size
    ;; an authoritative observation
+   #:fs-observation-owner
    #:fs-observation-kind
    #:fs-observation-version
    ;; a guarded write intent
