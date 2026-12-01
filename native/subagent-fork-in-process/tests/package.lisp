@@ -2,7 +2,7 @@
 
 (defpackage #:eikonal.harness.native.subagent-fork-in-process/tests
   (:use #:cl #:fiveam)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:llm-adapter
                 #:llm-register-adapter
                 #:adapter-stream

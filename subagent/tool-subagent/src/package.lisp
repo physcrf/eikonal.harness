@@ -61,7 +61,7 @@
                 #:+system-prompt-service-name+
                 #:system-prompt-get-section-order
                 #:system-prompt-section)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:content-block-text
                 #:content-block-type
                 #:llm

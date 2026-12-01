@@ -18,7 +18,7 @@
                 #:context-plugin
                 #:fiber-await
                 #:fiber-state)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:llm-runtime
                 #:message-id)
   (:import-from #:eikonal.harness.core.session

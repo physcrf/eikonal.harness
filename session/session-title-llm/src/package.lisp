@@ -23,7 +23,7 @@
                 #:session-title-request-route
                 #:session-title-request-session
                 #:session-title-request-signal)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:assembler-blocks
                 #:assembler-finish
                 #:assembler-push

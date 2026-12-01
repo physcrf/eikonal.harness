@@ -26,7 +26,7 @@
                 #:+system-prompt-service-name+
                 #:system-prompt-context
                 #:system-prompt-get-context-order)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message)
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)

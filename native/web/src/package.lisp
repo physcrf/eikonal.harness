@@ -23,7 +23,7 @@
 
 (defpackage #:eikonal.harness.native.web
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:harness.error
                 #:harness.error.code
                 #:harness.error.message

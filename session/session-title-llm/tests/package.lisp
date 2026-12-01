@@ -30,7 +30,7 @@
                 #:event-type
                 #:event-data
                 #:event-seq)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:adapter-resolve-model
                 #:adapter-stream
                 #:content-block-type

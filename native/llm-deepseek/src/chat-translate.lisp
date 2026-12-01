@@ -44,7 +44,7 @@ future addition — becomes an :ERROR finish whose code is the value uppercased.
 See the file header for why a missing count is a failure rather than a NaN."
   (let ((value (funcall reader usage)))
     (unless (and (integerp value) (<= 0 value))
-      (error (eikonal.harness.llm.llm:make-llm-error
+      (error (eikonal.harness.native.llm:make-llm-error
               (format nil "DeepSeek stream: invalid ~a" field)
               "MALFORMED_RESPONSE")))
     value))
@@ -151,12 +151,12 @@ the same way."
                                                (null order))
                                           (list :kind :error
                                                 :failure (list :message "model returned a completed response with no content"
-                                                               :code eikonal.harness.llm.llm:+empty-response-code+))
+                                                               :code eikonal.harness.native.llm:+empty-response-code+))
                                           reason))))
                 (setf (chat-translator-finished translator) t))
               (let ((chunk (handler-case (eikonal.harness.util.json:json-parse payload)
                              (error ()
-                               (error (eikonal.harness.llm.llm:make-llm-error
+                               (error (eikonal.harness.native.llm:make-llm-error
                                        (format nil "malformed SSE payload: ~a"
                                                (subseq payload 0 (min 120 (length payload))))
                                        "MALFORMED_RESPONSE"))))))
@@ -245,6 +245,6 @@ translator per frame instead, so the two cannot disagree."
     (unless (chat-translator-finished translator)
       ;; `%chat-sse-payloads` guarantees the sentinel or signals, so reaching here
       ;; means the payload source violated that contract.
-      (error (eikonal.harness.llm.llm:make-llm-error "SSE payload stream ended without [DONE]"
+      (error (eikonal.harness.native.llm:make-llm-error "SSE payload stream ended without [DONE]"
                                          "STREAM_CLOSED")))
     (coerce (nreverse chunks) 'vector)))

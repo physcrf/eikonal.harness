@@ -217,7 +217,7 @@ local backend."
                            (progn (file-system-read-bytes fs target 1) nil)
                          (fs-error (caught) caught))))
         (is (typep condition 'fs-error))
-        (is (string= +fs-too-large-code+ (eikonal.harness.llm.llm:harness.error.code condition)))))))
+        (is (string= +fs-too-large-code+ (eikonal.harness.native.llm:harness.error.code condition)))))))
 
 (test listing-answers-child-targets-without-reading-content
   (multiple-value-bind (ctx fiber) (mount-fake)
@@ -259,14 +259,14 @@ local backend."
   (let ((condition (make-fs-error "nope" +fs-not-found-code+)))
     (is (typep condition 'fs-error))
     (is (typep condition 'error))
-    (is (typep condition 'eikonal.harness.llm.llm:harness.error))
-    (is (string= "FS_NOT_FOUND" (eikonal.harness.llm.llm:harness.error.code condition)))))
+    (is (typep condition 'eikonal.harness.native.llm:harness.error))
+    (is (string= "FS_NOT_FOUND" (eikonal.harness.native.llm:harness.error.code condition)))))
 
 (test the-typed-error-chains-an-underlying-cause
   (let* ((root (make-condition 'simple-error :format-control "EACCES"))
          (condition (make-fs-error "cannot read" +fs-aborted-code+ :cause root)))
-    (is (eq root (eikonal.harness.llm.llm:harness.error.cause condition)))
-    (is (string= "FS_ABORTED" (eikonal.harness.llm.llm:harness.error.code condition)))))
+    (is (eq root (eikonal.harness.native.llm:harness.error.cause condition)))
+    (is (string= "FS_ABORTED" (eikonal.harness.native.llm:harness.error.code condition)))))
 
 (test a-code-outside-the-closed-set-is-a-programming-error
   ;; The original's `FsErrorCode` union is a compile-time constraint with no

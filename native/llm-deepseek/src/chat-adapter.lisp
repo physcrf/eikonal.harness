@@ -62,7 +62,7 @@ trusted."
                    (push data payloads)
                    (when (equal data +done+)
                      (return-from done (coerce (nreverse payloads) 'vector))))))
-      (error (eikonal.harness.llm.llm:make-llm-error "SSE stream ended without [DONE]"
+      (error (eikonal.harness.native.llm:make-llm-error "SSE stream ended without [DONE]"
                                          "STREAM_CLOSED")))))
 
 ;;; ---------------------------------------------------------------------------
@@ -76,16 +76,16 @@ REFS is an ordered alist from attachment id to the occurrence, so a repeated
 attachment keeps its first position and its last reference, which is what a
 JavaScript Map does when the same key is set twice."
   (loop for block across content
-        do (cond ((and (eq (eikonal.harness.llm.llm:content-block-type block) :image)
-                       (not (eikonal.harness.llm.llm:content-block-offloaded-p block)))
-                  (let* ((ref (eikonal.harness.llm.llm:content-block-attachment block))
-                         (id (eikonal.harness.llm.llm:attachment-ref-attachment-id ref))
+        do (cond ((and (eq (eikonal.harness.native.llm:content-block-type block) :image)
+                       (not (eikonal.harness.native.llm:content-block-offloaded-p block)))
+                  (let* ((ref (eikonal.harness.native.llm:content-block-attachment block))
+                         (id (eikonal.harness.native.llm:attachment-ref-attachment-id ref))
                          (cell (assoc id refs :test #'equal)))
                     (if cell
                         (setf (cdr cell) ref)
                         (setf refs (nconc refs (list (cons id ref)))))))
-                 ((eq (eikonal.harness.llm.llm:content-block-type block) :tool-result)
-                  (setf refs (%collect-image-refs (eikonal.harness.llm.llm:content-block-content block)
+                 ((eq (eikonal.harness.native.llm:content-block-type block) :tool-result)
+                  (setf refs (%collect-image-refs (eikonal.harness.native.llm:content-block-content block)
                                                   refs)))))
   refs)
 
@@ -96,7 +96,7 @@ Every retained occurrence is normalized at the target this route chose, once per
 attachment."
   (let ((refs '()))
     (loop for message across (getf options :messages)
-          do (setf refs (%collect-image-refs (eikonal.harness.llm.llm:message-content message) refs)))
+          do (setf refs (%collect-image-refs (eikonal.harness.native.llm:message-content message) refs)))
     (let ((table (make-hash-table :test 'equal)))
       (dolist (cell refs table)
         (setf (gethash (car cell) table)
@@ -153,12 +153,12 @@ an upload and re-send."
   (cond ((or (= status 401) (= status 403)) "AUTH")
         ((= status 413) "INVALID_REQUEST")
         (t (let ((detail (%error-detail error)))
-             (cond ((eikonal.harness.llm.llm:is-quota-exceeded-error detail)
-                    eikonal.harness.llm.llm:+quota-exceeded-code+)
+             (cond ((eikonal.harness.native.llm:is-quota-exceeded-error detail)
+                    eikonal.harness.native.llm:+quota-exceeded-code+)
                    ((= status 429) "RATE_LIMIT")
                    ((= status 400)
-                    (if (eikonal.harness.llm.llm:is-context-window-exceeded-error detail)
-                        eikonal.harness.llm.llm:+context-window-exceeded-code+
+                    (if (eikonal.harness.native.llm:is-context-window-exceeded-error detail)
+                        eikonal.harness.native.llm:+context-window-exceeded-code+
                         "INVALID_REQUEST"))
                    ((>= status 500) "SERVER")
                    (t (format nil "HTTP_~a" status)))))))
@@ -171,7 +171,7 @@ an upload and re-send."
 ;;; The adapter
 ;;; ---------------------------------------------------------------------------
 
-(defclass chat-completions-adapter (eikonal.harness.llm.llm:llm-adapter)
+(defclass chat-completions-adapter (eikonal.harness.native.llm:llm-adapter)
   ((config :initarg :config :reader %chat-config)
    (files :initarg :files :reader %chat-files))
   (:documentation
@@ -187,14 +187,14 @@ COMMON-TYPES.LISP documents, and FILES the process-wide upload reuse store."))
                  :files (let ((resolve (adapter-options-resolve-files config)))
                           (if resolve (funcall resolve) (make-deepseek-file-store)))))
 
-(defmethod eikonal.harness.llm.llm:adapter-provider-info ((adapter chat-completions-adapter) provider)
+(defmethod eikonal.harness.native.llm:adapter-provider-info ((adapter chat-completions-adapter) provider)
   (list :id provider :name "DeepSeek"))
 
-(defmethod eikonal.harness.llm.llm:adapter-provider-retry-policy ((adapter chat-completions-adapter) provider)
+(defmethod eikonal.harness.native.llm:adapter-provider-retry-policy ((adapter chat-completions-adapter) provider)
   (declare (ignore provider))
   (connection-retry-policy (funcall (adapter-options-options (%chat-config adapter)))))
 
-(defmethod eikonal.harness.llm.llm:adapter-image-request-pricing ((adapter chat-completions-adapter) provider model)
+(defmethod eikonal.harness.native.llm:adapter-image-request-pricing ((adapter chat-completions-adapter) provider model)
   (declare (ignore provider))
   ;; The same access resolution the serializer uses, so priced handle and
   ;; placeholder text matches what the request actually sends.
@@ -209,17 +209,17 @@ COMMON-TYPES.LISP documents, and FILES the process-wide upload reuse store."))
          (let ((bridge (adapter-options-resolve-image-access config)))
            (and bridge (funcall bridge attachments ref))))))))
 
-(defmethod eikonal.harness.llm.llm:adapter-list-models ((adapter chat-completions-adapter) provider)
+(defmethod eikonal.harness.native.llm:adapter-list-models ((adapter chat-completions-adapter) provider)
   (map 'vector
        (lambda (model) (catalog-model-info provider model))
        (connection-models (funcall (adapter-options-options (%chat-config adapter))))))
 
-(defmethod eikonal.harness.llm.llm:adapter-resolve-model ((adapter chat-completions-adapter) provider model
+(defmethod eikonal.harness.native.llm:adapter-resolve-model ((adapter chat-completions-adapter) provider model
                                               &optional signal)
   (declare (ignore signal))
   (model-info (funcall (adapter-options-options (%chat-config adapter))) provider model))
 
-(defmethod eikonal.harness.llm.llm:adapter-prepare-call ((adapter chat-completions-adapter) provider model
+(defmethod eikonal.harness.native.llm:adapter-prepare-call ((adapter chat-completions-adapter) provider model
                                              &optional signal)
   (declare (ignore signal))
   (let ((connection (funcall (adapter-options-options (%chat-config adapter)))))
@@ -227,7 +227,7 @@ COMMON-TYPES.LISP documents, and FILES the process-wide upload reuse store."))
           :stream (lambda (options &key on-chunk)
                     (%chat-stream adapter options connection :on-chunk on-chunk)))))
 
-(defmethod eikonal.harness.llm.llm:adapter-stream ((adapter chat-completions-adapter) options
+(defmethod eikonal.harness.native.llm:adapter-stream ((adapter chat-completions-adapter) options
                                         &key on-chunk)
   (%chat-stream adapter options
                 (funcall (adapter-options-options (%chat-config adapter)))
@@ -247,22 +247,22 @@ and the secret sent to it can never come from different generations."
   (let* ((config (%chat-config adapter))
          (messages (getf options :messages))
          (has-images (some (lambda (message)
-                             (eikonal.harness.llm.llm:content-has-image
-                              (eikonal.harness.llm.llm:message-content message)))
+                             (eikonal.harness.native.llm:content-has-image
+                              (eikonal.harness.native.llm:message-content message)))
                            messages))
          (attachments nil))
     (when has-images
       (let ((model (find (getf options :model) (connection-models connection)
                          :key #'catalog-model-id :test #'equal)))
         (unless (and model (find :image (catalog-model-input-modalities model)))
-          (error (eikonal.harness.llm.llm:make-llm-error
+          (error (eikonal.harness.native.llm:make-llm-error
                   (format nil "DeepSeek model ~s does not accept image input."
                           (getf options :model))
                   "UNSUPPORTED_CONTENT")))
         (let ((resolve (adapter-options-resolve-attachments config)))
           (setf attachments (and resolve (funcall resolve))))
         (unless attachments
-          (error (eikonal.harness.llm.llm:make-llm-error
+          (error (eikonal.harness.native.llm:make-llm-error
                   "DeepSeek image conversion requires the durable attachment service."
                   "UNSUPPORTED_CONTENT")))))
     (handler-case
@@ -271,9 +271,9 @@ and the secret sent to it can never come from different generations."
                        (funcall (adapter-options-resolve-user-id config))
                        attachments
                        :on-chunk on-chunk)
-      (eikonal.harness.llm.llm:llm-error (condition) (error condition))
+      (eikonal.harness.native.llm:llm-error (condition) (error condition))
       (error (condition)
-        (error (eikonal.harness.llm.llm:make-llm-error
+        (error (eikonal.harness.native.llm:make-llm-error
                 (format nil "DeepSeek API stream from ~a failed: ~a"
                         (connection-base-url connection)
                         (transport-failure-text condition))
@@ -284,7 +284,7 @@ and the secret sent to it can never come from different generations."
   (append (list "authorization" (format nil "Bearer ~a" api-key)
                 "content-type" "application/json"
                 "accept" "text/event-stream")
-          (%header-plist (eikonal.harness.llm.llm:attribution-headers))
+          (%header-plist (eikonal.harness.native.llm:attribution-headers))
           (list "x-deepseek-harness-user-id" (princ-to-string user-id))
           (when (getf options :session-id)
             (list "x-deepseek-harness-session-id"
@@ -448,7 +448,7 @@ to raise."
                      (eikonal.harness.util.http:http-stream-idle-timeout-error (condition)
                        ;; Upstream's own wording for this arm, which names the
                        ;; bound it waited out; a timeout, not a transport failure.
-                       (error (eikonal.harness.llm.llm:make-llm-error
+                       (error (eikonal.harness.native.llm:make-llm-error
                                (format nil "DeepSeek stream idle timeout after ~ams"
                                        (connection-stream-idle-timeout-ms connection))
                                "TIMEOUT" :cause condition)))
@@ -456,13 +456,13 @@ to raise."
                        ;; The request body write / response head never completed;
                        ;; report it as the same retryable timeout instead of a
                        ;; transport failure that waited out the whole idle bound.
-                       (error (eikonal.harness.llm.llm:make-llm-error
+                       (error (eikonal.harness.native.llm:make-llm-error
                                (format nil "DeepSeek request did not start within ~a seconds"
                                        (eikonal.harness.util.http:http-request-timeout-error-seconds
                                         condition))
                                "TIMEOUT" :cause condition)))
                      (error (condition)
-                       (error (eikonal.harness.llm.llm:make-llm-error
+                       (error (eikonal.harness.native.llm:make-llm-error
                                (format nil "DeepSeek API request to ~a failed: ~a"
                                        (connection-base-url connection)
                                        (transport-failure-text condition))
@@ -479,7 +479,7 @@ to raise."
                            (format nil "DeepSeek API error (HTTP ~a)" status)))
               (delay (%provider-retry-after-ms (http-response-header response "retry-after")))
               (id (%request-id response)))
-          (error (eikonal.harness.llm.llm:make-llm-error
+          (error (eikonal.harness.native.llm:make-llm-error
                   (request-files-error-message request-files status message detail)
                   (http-error-code status error)
                   :cause (%response-error (if (plusp (length text))
@@ -491,7 +491,7 @@ to raise."
     (funcall (getf extensions :accept))
     (let ((text (http-response-body response)))
       (unless (and text (plusp (length text)))
-        (error (eikonal.harness.llm.llm:make-llm-error "DeepSeek API returned no response body"
+        (error (eikonal.harness.native.llm:make-llm-error "DeepSeek API returned no response body"
                                            "EMPTY_RESPONSE")))
       (if (null on-chunk)
           (chat-translate (%chat-sse-payloads text))
@@ -503,6 +503,6 @@ to raise."
             (unless fed (sse-scanner-write scanner text deliver-frame))
             (sse-scanner-finish scanner deliver-frame)
             (unless (chat-translator-finished translator)
-              (error (eikonal.harness.llm.llm:make-llm-error "SSE stream ended without [DONE]"
+              (error (eikonal.harness.native.llm:make-llm-error "SSE stream ended without [DONE]"
                                                  "STREAM_CLOSED")))
             #())))))

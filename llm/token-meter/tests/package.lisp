@@ -44,7 +44,7 @@
                 #:session-append
                 #:session-store
                 #:session-store-create)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-assistant-message
                 #:create-system-message
                 #:create-user-message)

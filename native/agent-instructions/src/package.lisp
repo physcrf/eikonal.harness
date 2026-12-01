@@ -32,7 +32,7 @@
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field
                 #:+empty-object+)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:message-id
                 #:message-content

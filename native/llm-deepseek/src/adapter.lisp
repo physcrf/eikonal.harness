@@ -27,7 +27,7 @@
 
 (in-package #:eikonal.harness.native.llm-deepseek)
 
-(defclass deepseek-adapter (eikonal.harness.llm.llm:llm-adapter)
+(defclass deepseek-adapter (eikonal.harness.native.llm:llm-adapter)
   ((dependencies :initarg :dependencies :reader %deepseek-dependencies)
    (files :initarg :files :reader %deepseek-files))
   (:documentation
@@ -89,26 +89,26 @@ request that switches protocol mid-life reuses what the other one uploaded."
       (t (eikonal.harness.util.values:assert-never (connection-protocol connection)
                                        "DeepSeek protocol")))))
 
-(defmethod eikonal.harness.llm.llm:adapter-provider-info ((adapter deepseek-adapter) provider)
-  (eikonal.harness.llm.llm:adapter-provider-info (%deepseek-implementation adapter) provider))
+(defmethod eikonal.harness.native.llm:adapter-provider-info ((adapter deepseek-adapter) provider)
+  (eikonal.harness.native.llm:adapter-provider-info (%deepseek-implementation adapter) provider))
 
-(defmethod eikonal.harness.llm.llm:adapter-provider-retry-policy ((adapter deepseek-adapter) provider)
-  (eikonal.harness.llm.llm:adapter-provider-retry-policy (%deepseek-implementation adapter) provider))
+(defmethod eikonal.harness.native.llm:adapter-provider-retry-policy ((adapter deepseek-adapter) provider)
+  (eikonal.harness.native.llm:adapter-provider-retry-policy (%deepseek-implementation adapter) provider))
 
-(defmethod eikonal.harness.llm.llm:adapter-image-request-pricing ((adapter deepseek-adapter) provider model)
-  (eikonal.harness.llm.llm:adapter-image-request-pricing (%deepseek-implementation adapter) provider model))
+(defmethod eikonal.harness.native.llm:adapter-image-request-pricing ((adapter deepseek-adapter) provider model)
+  (eikonal.harness.native.llm:adapter-image-request-pricing (%deepseek-implementation adapter) provider model))
 
-(defmethod eikonal.harness.llm.llm:adapter-list-models ((adapter deepseek-adapter) provider)
-  (eikonal.harness.llm.llm:adapter-list-models (%deepseek-implementation adapter) provider))
+(defmethod eikonal.harness.native.llm:adapter-list-models ((adapter deepseek-adapter) provider)
+  (eikonal.harness.native.llm:adapter-list-models (%deepseek-implementation adapter) provider))
 
-(defmethod eikonal.harness.llm.llm:adapter-resolve-model ((adapter deepseek-adapter) provider model
+(defmethod eikonal.harness.native.llm:adapter-resolve-model ((adapter deepseek-adapter) provider model
                                               &optional signal)
-  (eikonal.harness.llm.llm:adapter-resolve-model (%deepseek-implementation adapter) provider model signal))
+  (eikonal.harness.native.llm:adapter-resolve-model (%deepseek-implementation adapter) provider model signal))
 
-(defmethod eikonal.harness.llm.llm:adapter-prepare-call ((adapter deepseek-adapter) provider model
+(defmethod eikonal.harness.native.llm:adapter-prepare-call ((adapter deepseek-adapter) provider model
                                              &optional signal)
-  (eikonal.harness.llm.llm:adapter-prepare-call (%deepseek-implementation adapter) provider model signal))
+  (eikonal.harness.native.llm:adapter-prepare-call (%deepseek-implementation adapter) provider model signal))
 
-(defmethod eikonal.harness.llm.llm:adapter-stream ((adapter deepseek-adapter) options
+(defmethod eikonal.harness.native.llm:adapter-stream ((adapter deepseek-adapter) options
                                        &key on-chunk)
-  (eikonal.harness.llm.llm:adapter-stream (%deepseek-implementation adapter) options))
+  (eikonal.harness.native.llm:adapter-stream (%deepseek-implementation adapter) options))

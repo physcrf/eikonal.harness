@@ -8,7 +8,7 @@
 
 (defpackage #:eikonal.harness.test-support.agent-loop-testkit/tests
   (:use #:cl #:fiveam #:cordis)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:message-id)
   (:import-from #:eikonal.harness.core.session

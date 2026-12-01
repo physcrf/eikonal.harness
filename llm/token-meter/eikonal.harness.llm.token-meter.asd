@@ -18,13 +18,14 @@ ROUTE-PRICING, SURFACE-PROJECTION, USAGE-PROJECTION, BREAKDOWN-PROJECTION,
 TURN-USAGE, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria" "cordis"
+  :depends-on (
+               "alexandria" "cordis"
                "schemastery"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
                "eikonal.harness.core.session"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.compaction.compaction-basic")
   :serial t
   :components ((:module "src"
@@ -43,14 +44,15 @@ TURN-USAGE, INDEX."
 
 (defsystem "eikonal.harness.llm.token-meter/tests"
   :description "FiveAM test suite for the token-meter port"
-  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+  :depends-on (
+               "eikonal.harness.test-support.llm-testkit" "eikonal.harness.test-support.session-projection-testkit"
                "eikonal.harness.util.test-support"
                "eikonal.harness.llm.token-meter"
                "cordis"
                "schemastery"
                "eikonal.harness.core.session"
                "eikonal.harness.native.session-projection"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.compaction.compaction-basic"
                "eikonal.harness.util.json"
                "fiveam")

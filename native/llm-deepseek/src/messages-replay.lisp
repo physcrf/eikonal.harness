@@ -51,7 +51,7 @@ an object belongs has stated something this reader cannot use, and the durable
 reader has to refuse the same shapes."
   (if (eikonal.harness.util.json:json-object-p value)
       value
-      (error (eikonal.harness.llm.llm:make-llm-error
+      (error (eikonal.harness.native.llm:make-llm-error
               "DeepSeek Messages expected a JSON object" code))))
 
 (defun replay-block-type (block)
@@ -82,7 +82,7 @@ order.  The result is the versioned envelope the harness assembler persists."
 
 (defun %replay-failure (detail)
   "The INVALID_REPLAY_STATE failure one degraded replay is reported as."
-  (error (eikonal.harness.llm.llm:make-llm-error
+  (error (eikonal.harness.native.llm:make-llm-error
           (format nil "DeepSeek Messages replay: ~a" detail)
           "INVALID_REPLAY_STATE")))
 
@@ -91,19 +91,19 @@ order.  The result is the versioned envelope the harness assembler persists."
 
 A message whose source is not a model turn, or which carries no replay state, is
 a foreign or a plain history message rather than a degraded one."
-  (let ((source (eikonal.harness.llm.llm:message-source message)))
-    (when (or (not (eq (eikonal.harness.llm.llm:message-source-kind source) :model))
-              (null (eikonal.harness.llm.llm:message-source-replay-state source)))
+  (let ((source (eikonal.harness.native.llm:message-source message)))
+    (when (or (not (eq (eikonal.harness.native.llm:message-source-kind source) :model))
+              (null (eikonal.harness.native.llm:message-source-replay-state source)))
       (return-from %validate-replay nil))
-    (let* ((envelope (messages-object (eikonal.harness.llm.llm:message-source-replay-state source)
+    (let* ((envelope (messages-object (eikonal.harness.native.llm:message-source-replay-state source)
                                       "INVALID_REPLAY_STATE"))
            (response (messages-object (getf envelope :response) "INVALID_REPLAY_STATE"))
-           (content (eikonal.harness.llm.llm:message-content message))
+           (content (eikonal.harness.native.llm:message-content message))
            (blocks (getf envelope :blocks)))
       (unless (and (equal (getf response :kind) "deepseek-messages")
                    (eql (getf response :version) 1))
         (%replay-failure "unsupported kind or version"))
-      (unless (equal (getf response :model) (eikonal.harness.llm.llm:message-source-model source))
+      (unless (equal (getf response :model) (eikonal.harness.native.llm:message-source-model source))
         (%replay-failure "model does not match assistant source model"))
       (unless (and (vectorp blocks) (= (length blocks) (length content)))
         (%replay-failure "block count mismatch"))
@@ -112,7 +112,7 @@ a foreign or a plain history message rather than a degraded one."
               for index from 0
               do (let* ((block (messages-object value "INVALID_REPLAY_STATE"))
                         (type (getf block :type))
-                        (durable (eikonal.harness.llm.llm:content-block-type (aref content index)))
+                        (durable (eikonal.harness.native.llm:content-block-type (aref content index)))
                         (signature (getf block :signature)))
                    (unless (and (%replay-kind-p type)
                                 (equal (%replay-type-spelling type)
@@ -137,9 +137,9 @@ ON-DEGRADE receives the diagnostic text of metadata that had to be discarded and
 never any message content or signature.  The answer is index-aligned metadata, or
 NIL for foreign, cross-model, or degraded history."
   (handler-case (%validate-replay message model)
-    (eikonal.harness.llm.llm:llm-error (condition)
-      (unless (equal (eikonal.harness.llm.llm:harness.error.code condition) "INVALID_REPLAY_STATE")
+    (eikonal.harness.native.llm:llm-error (condition)
+      (unless (equal (eikonal.harness.native.llm:harness.error.code condition) "INVALID_REPLAY_STATE")
         (error condition))
       (when on-degrade
-        (funcall on-degrade (eikonal.harness.llm.llm:harness.error.message condition)))
+        (funcall on-degrade (eikonal.harness.native.llm:harness.error.message condition)))
       nil)))

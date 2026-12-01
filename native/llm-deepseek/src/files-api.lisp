@@ -74,7 +74,7 @@ reload without the EQL mismatch DEFCONSTANT would signal.")
 ;;; Failure
 ;;; ---------------------------------------------------------------------------
 
-(define-condition deepseek-files-error (eikonal.harness.llm.llm:llm-error)
+(define-condition deepseek-files-error (eikonal.harness.native.llm:llm-error)
   ((detail :initarg :detail :reader deepseek-files-error-detail))
   (:documentation
    "A Files API operation failure with its HTTP status retained for recovery.
@@ -158,7 +158,7 @@ from the upload's creation time and the requested lifetime."
 
 (defun %invalid-response (operation)
   "The failure a malformed OPERATION response is reported as."
-  (eikonal.harness.llm.llm:make-llm-error
+  (eikonal.harness.native.llm:make-llm-error
    (format nil "DeepSeek Files API returned an invalid ~a response." operation)
    "INVALID_RESPONSE"))
 
@@ -468,12 +468,12 @@ DEEPSEEK-FILES-ERROR carrying the provider's classification text, which is what
 quota recovery reads."
   (let ((request (list :url (%client-path client path)
                        :method method
-                       :headers (append (%header-plist (eikonal.harness.llm.llm:attribution-headers))
+                       :headers (append (%header-plist (eikonal.harness.native.llm:attribution-headers))
                                         headers)
                        :body body)))
     (let ((response (handler-case (funcall (%client-fetch client) request)
                       (error (condition)
-                        (error (eikonal.harness.llm.llm:make-llm-error
+                        (error (eikonal.harness.native.llm:make-llm-error
                                 (format nil "DeepSeek Files API request to ~a failed"
                                         (%client-base-url client))
                                 "TRANSPORT"
@@ -540,11 +540,11 @@ wire metadata, and EXPIRES-AFTER-SECONDS the requested lifetime.  Messages omits
 expiry metadata, so its deadline is the upload's creation time plus that
 lifetime; Chat Completions reports one and it is validated instead."
   (when (> (length data) +max-file-upload-bytes+)
-    (error (eikonal.harness.llm.llm:make-llm-error "DeepSeek Files API upload exceeds 128 MiB."
+    (error (eikonal.harness.native.llm:make-llm-error "DeepSeek Files API upload exceeds 128 MiB."
                                        "INVALID_REQUEST")))
   (unless (and (integerp expires-after-seconds)
                (<= +min-file-expiry-seconds+ expires-after-seconds +max-file-expiry-seconds+))
-    (error (eikonal.harness.llm.llm:make-llm-error
+    (error (eikonal.harness.native.llm:make-llm-error
             "DeepSeek file expiry must be between 3600 and 2592000 seconds."
             "INVALID_REQUEST")))
   (let* ((boundary (%multipart-boundary))

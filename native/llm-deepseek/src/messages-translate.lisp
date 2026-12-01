@@ -30,13 +30,13 @@
 (defun %string-field (value)
   "VALUE as a required string field."
   (unless (stringp value)
-    (error (eikonal.harness.llm.llm:make-llm-error
+    (error (eikonal.harness.native.llm:make-llm-error
             "DeepSeek Messages expected a string field" "MALFORMED_RESPONSE")))
   value)
 
 (defun %messages-malformed (detail)
   "The MALFORMED_RESPONSE failure one stream detail is reported as."
-  (error (eikonal.harness.llm.llm:make-llm-error
+  (error (eikonal.harness.native.llm:make-llm-error
           (format nil "DeepSeek Messages stream: ~a" detail)
           "MALFORMED_RESPONSE")))
 
@@ -97,7 +97,7 @@ rather than the provider's own index; the two differ when a provider skips one."
                    :replay (list :type :tool-call)
                    :closed nil
                    :json "")))
-          (t (error (eikonal.harness.llm.llm:make-llm-error
+          (t (error (eikonal.harness.native.llm:make-llm-error
                      (format nil "DeepSeek Messages does not support response block ~a"
                              type)
                      "UNSUPPORTED_CONTENT"))))))
@@ -251,7 +251,7 @@ the same way."
                      (%messages-malformed
                       "message_stop without settled blocks and stop reason"))
                    (when (and (null order) (eq (getf reason :kind) :stop))
-                     (error (eikonal.harness.llm.llm:make-llm-error
+                     (error (eikonal.harness.native.llm:make-llm-error
                              "DeepSeek Messages returned no content" "EMPTY_RESPONSE")))
                    ;; Truncated tool JSON is retained in the stream and pruned by
                    ;; the shared assembler.
@@ -302,6 +302,6 @@ translator per frame instead, so the two cannot disagree."
              (when (messages-translator-finished translator)
                (return)))
     (unless (messages-translator-finished translator)
-      (error (eikonal.harness.llm.llm:make-llm-error
+      (error (eikonal.harness.native.llm:make-llm-error
               "DeepSeek Messages stream ended before message_stop" "STREAM_CLOSED")))
     (coerce (nreverse chunks) 'vector)))

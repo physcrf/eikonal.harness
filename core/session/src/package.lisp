@@ -27,7 +27,7 @@
   (:import-from #:eikonal.harness.util.threads
                 #:make-recursive-lock
                 #:with-recursive-lock)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:call-config-equals
                 #:decode-message
                 #:encode-message

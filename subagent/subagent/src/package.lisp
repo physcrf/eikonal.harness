@@ -83,7 +83,7 @@
                 #:unimplemented-operation-error
                 #:unimplemented-operation-error-object-class
                 #:unimplemented-operation-error-operation)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:content-block-type
                 #:content-block-text
                 #:content-has-image

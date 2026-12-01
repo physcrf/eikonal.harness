@@ -4,7 +4,7 @@
   (:use #:cl #:fiveam
         #:eikonal.harness.native.service
         #:eikonal.harness.native.fs-observation)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:harness.error.code)
   (:import-from #:eikonal.harness.native.compat
                 #:listener-capability)

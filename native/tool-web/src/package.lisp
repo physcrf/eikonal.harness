@@ -21,7 +21,7 @@
 
 (defpackage #:eikonal.harness.native.tool-web
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:define-harness-error
                 #:harness.error
                 #:harness.error.code

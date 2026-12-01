@@ -218,7 +218,7 @@ SERVICES is a plist:
 
 (cordis:defplugin-class experimental-auto-review () ()
   :inject (list +approval-service-name+
-                'eikonal.harness.llm.llm:llm
+                'eikonal.harness.native.llm:llm
                 +permission-presets-service-name+
                 +sessions-service-name+
                 +tool-runtime-service-name+

@@ -65,7 +65,7 @@
 ;;;;
 ;;;;     `RetryId` is a branded string whose constructor is an identity cast; the
 ;;;;     port mints the uuid directly, as it does for the five branded ids of
-;;;;     eikonal.harness.llm.llm.
+;;;;     eikonal.harness.native.llm.
 ;;;;
 ;;;;   The open-step route lookup is not ported
 ;;;;     `history.ts`'s `providerForOpenStep` has one production caller, the
@@ -73,7 +73,7 @@
 ;;;;
 ;;;;   The invariant companion is not ported
 ;;;;     `invariant.ts` validates retry records through `ctx.invariants` and
-;;;;     `ctx.sessions`; this port has neither service.  eikonal.harness.llm.llm's
+;;;;     `ctx.sessions`; this port has neither service.  eikonal.harness.native.llm's
 ;;;;     `invariant.ts` was left behind for the same reason.
 ;;;;
 ;;;;   The session-projection unit lives with the plugin

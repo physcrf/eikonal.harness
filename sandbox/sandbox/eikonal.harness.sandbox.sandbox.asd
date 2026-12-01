@@ -23,7 +23,7 @@ is a string here, so nothing is imported from EIKONAL.HARNESS.CORE.SESSION.  See
 for the deviations."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria" "cordis" "eikonal.harness.llm.llm" "eikonal.harness.util.values" "uiop")
+  :depends-on ("alexandria" "cordis" "eikonal.harness.native.llm" "eikonal.harness.util.values" "uiop")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -39,7 +39,7 @@ for the deviations."
   :description "FiveAM test suite for the process-sandbox seam port"
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.sandbox.sandbox"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "uiop"
                "fiveam")
   :serial t

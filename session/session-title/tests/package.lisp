@@ -85,7 +85,7 @@
                 #:json-object-field)
   (:import-from #:eikonal.harness.core.agent
                 #:+turn-boundary-projection-definition+)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:llm-runtime
                 #:llm-stream

@@ -51,7 +51,7 @@
 
 (defun %unsupported (description)
   "Refuse one shape the Messages protocol cannot represent."
-  (error (eikonal.harness.llm.llm:make-llm-error
+  (error (eikonal.harness.native.llm:make-llm-error
           (format nil "DeepSeek Messages cannot represent ~a" description)
           "UNSUPPORTED_CONTENT")))
 
@@ -70,24 +70,24 @@ represent it and the durable content stays unchanged."
 MODEL is the target model, because a thinking signature is not portable across
 models, and ON-REPLAY-DEGRADE reports metadata that had to be discarded."
   (let ((replay (messages-read-replay message model on-replay-degrade)))
-    (loop for block across (eikonal.harness.llm.llm:message-content message)
+    (loop for block across (eikonal.harness.native.llm:message-content message)
           for index from 0
-          collect (case (eikonal.harness.llm.llm:content-block-type block)
+          collect (case (eikonal.harness.native.llm:content-block-type block)
                     (:text (list "type" "text"
-                                 "text" (eikonal.harness.llm.llm:content-block-text block)))
+                                 "text" (eikonal.harness.native.llm:content-block-text block)))
                     (:reasoning
                      (list* "type" "thinking"
-                            "thinking" (eikonal.harness.llm.llm:content-block-text block)
+                            "thinking" (eikonal.harness.native.llm:content-block-text block)
                             (let ((signature (and replay
                                                   (replay-block-signature (aref replay index)))))
                               (when signature (list "signature" signature)))))
                     (:tool-call (list "type" "tool_use"
-                                      "id" (eikonal.harness.llm.llm:content-block-id block)
-                                      "name" (eikonal.harness.llm.llm:content-block-name block)
+                                      "id" (eikonal.harness.native.llm:content-block-id block)
+                                      "name" (eikonal.harness.native.llm:content-block-name block)
                                       "input" (%tool-input
-                                               (eikonal.harness.llm.llm:content-block-arguments block))))
+                                               (eikonal.harness.native.llm:content-block-arguments block))))
                     (t (%unsupported (format nil "assistant content ~(~a~)"
-                                             (eikonal.harness.llm.llm:content-block-type block))))))))
+                                             (eikonal.harness.native.llm:content-block-type block))))))))
 
 (defun %input-parts (blocks images access file-ids)
   "The wire input parts BLOCKS contributes, in order.
@@ -96,23 +96,23 @@ An image contributes its handle text first and then its own bytes or file
 reference, so the model reads a description of what follows."
   (let ((parts '()))
     (loop for block across blocks
-          do (cond ((eq (eikonal.harness.llm.llm:content-block-type block) :text)
-                    (let ((text (eikonal.harness.llm.llm:content-block-text block)))
+          do (cond ((eq (eikonal.harness.native.llm:content-block-type block) :text)
+                    (let ((text (eikonal.harness.native.llm:content-block-text block)))
                       (when (plusp (length text))
                         (push (list "type" "text" "text" text) parts))))
-                   ((eq (eikonal.harness.llm.llm:content-block-type block) :image)
-                    (let* ((ref (eikonal.harness.llm.llm:content-block-attachment block))
-                           (id (eikonal.harness.llm.llm:attachment-ref-attachment-id ref))
+                   ((eq (eikonal.harness.native.llm:content-block-type block) :image)
+                    (let* ((ref (eikonal.harness.native.llm:content-block-attachment block))
+                           (id (eikonal.harness.native.llm:attachment-ref-attachment-id ref))
                            (version (gethash id images))
                            (file-id (and file-ids (gethash id file-ids))))
                       (unless version
-                        (error (eikonal.harness.llm.llm:make-llm-error
+                        (error (eikonal.harness.native.llm:make-llm-error
                                 "DeepSeek Messages request image is missing" "INVALID_REQUEST")))
                       (when (and file-ids (null file-id))
-                        (error (eikonal.harness.llm.llm:make-llm-error
+                        (error (eikonal.harness.native.llm:make-llm-error
                                 "DeepSeek Messages request file id is missing" "INVALID_REQUEST")))
                       (push (list "type" "text"
-                                  "text" (eikonal.harness.llm.llm:request-image-handle-text
+                                  "text" (eikonal.harness.native.llm:request-image-handle-text
                                           ref version (funcall access ref)))
                             parts)
                       (push (if file-id
@@ -125,38 +125,38 @@ reference, so the model reads a description of what follows."
                                                              (getf version :data)))))
                             parts)))
                    (t (%unsupported (format nil "user/tool-result content ~(~a~)"
-                                            (eikonal.harness.llm.llm:content-block-type block))))))
+                                            (eikonal.harness.native.llm:content-block-type block))))))
     (coerce (nreverse parts) 'vector)))
 
 (defun %message-blocks (message images access file-ids model on-replay-degrade)
   "The wire blocks one non-system MESSAGE contributes."
   (cond
-    ((eq (eikonal.harness.llm.llm:message-role message) :assistant)
+    ((eq (eikonal.harness.native.llm:message-role message) :assistant)
      (%assistant-blocks message model on-replay-degrade))
-    ((and (eq (eikonal.harness.llm.llm:message-role message) :tool)
-          (eikonal.harness.llm.llm:message-tool-call-id message))
+    ((and (eq (eikonal.harness.native.llm:message-role message) :tool)
+          (eikonal.harness.native.llm:message-tool-call-id message))
      ;; A native V4 tool message states the call on the message itself and
      ;; carries the result blocks directly; the wrapper form below is the
      ;; released V3 shape.
      (list (list* "type" "tool_result"
-                  "tool_use_id" (eikonal.harness.llm.llm:message-tool-call-id message)
-                  "content" (%input-parts (eikonal.harness.llm.llm:message-content message)
+                  "tool_use_id" (eikonal.harness.native.llm:message-tool-call-id message)
+                  "content" (%input-parts (eikonal.harness.native.llm:message-content message)
                                           images access file-ids)
-                  (when (eikonal.harness.llm.llm:message-is-error message)
+                  (when (eikonal.harness.native.llm:message-is-error message)
                     (list "is_error" t)))))
     (t
-     (loop for block across (eikonal.harness.llm.llm:message-content message)
+     (loop for block across (eikonal.harness.native.llm:message-content message)
            ;; A tool result contributes one block, which is why it is wrapped:
            ;; an APPEND of a bare plist would splice its entries into the block
            ;; list and lose the block boundary.
-           append (if (eq (eikonal.harness.llm.llm:content-block-type block) :tool-result)
+           append (if (eq (eikonal.harness.native.llm:content-block-type block) :tool-result)
                       (list (list* "type" "tool_result"
                                    "tool_use_id"
-                                   (eikonal.harness.llm.llm:content-block-tool-call-id block)
+                                   (eikonal.harness.native.llm:content-block-tool-call-id block)
                                    "content" (%input-parts
-                                              (eikonal.harness.llm.llm:content-block-content block)
+                                              (eikonal.harness.native.llm:content-block-content block)
                                               images access file-ids)
-                                   (when (eikonal.harness.llm.llm:content-block-error-p block)
+                                   (when (eikonal.harness.native.llm:content-block-error-p block)
                                      (list "is_error" t))))
                       (coerce (%input-parts (vector block) images access file-ids) 'list))))))
 
@@ -211,7 +211,7 @@ user turn when the history itself ends with an unanswered call."
                  (when (/= (length (remove-duplicates calls :key (lambda (b) (%wire-field b "id"))
                                                         :test #'equal))
                            (length calls))
-                   (error (eikonal.harness.llm.llm:make-llm-error
+                   (error (eikonal.harness.native.llm:make-llm-error
                            "DeepSeek Messages duplicate tool call id" "INVALID_REQUEST")))
                  (setf pending (mapcar (lambda (block) (%wire-field block "id")) calls))))
               ((equal (%wire-field message "role") "user")
@@ -221,7 +221,7 @@ user turn when the history itself ends with an unanswered call."
                  (dolist (result results)
                    (let ((id (%wire-field result "tool_use_id")))
                      (unless (member id pending :test #'equal)
-                       (error (eikonal.harness.llm.llm:make-llm-error
+                       (error (eikonal.harness.native.llm:make-llm-error
                                "DeepSeek Messages tool result has no matching call"
                                "INVALID_REQUEST")))
                      (setf pending (remove id pending :test #'equal :count 1))))
@@ -275,11 +275,11 @@ instead of inline bytes, and every retained image must have one."
                    (add update))
                  (setf system-updates '()))))
       (loop for wire-message across history
-            for message = (eikonal.harness.llm.llm:decode-message wire-message)
-            do (if (eq (eikonal.harness.llm.llm:message-role message) :system)
-                   (let* ((content (eikonal.harness.llm.llm:message-content message))
+            for message = (eikonal.harness.native.llm:decode-message wire-message)
+            do (if (eq (eikonal.harness.native.llm:message-role message) :system)
+                   (let* ((content (eikonal.harness.native.llm:message-content message))
                           (texts (remove-if-not (lambda (block)
-                                                  (eq (eikonal.harness.llm.llm:content-block-type block)
+                                                  (eq (eikonal.harness.native.llm:content-block-type block)
                                                       :text))
                                                 content)))
                      (unless (= (length texts) (length content))
@@ -287,7 +287,7 @@ instead of inline bytes, and every retained image must have one."
                      (let ((text (with-output-to-string (out)
                                    (loop for block across content
                                          do (write-string
-                                             (eikonal.harness.llm.llm:content-block-text block) out)))))
+                                             (eikonal.harness.native.llm:content-block-text block) out)))))
                        (if (and in-history head)
                            (progn
                              (when (zerop (length text))
@@ -297,7 +297,7 @@ instead of inline bytes, and every retained image must have one."
                                    system-updates))
                            (setf history-system text))))
                    (progn
-                     (when (eq (eikonal.harness.llm.llm:message-role message) :assistant)
+                     (when (eq (eikonal.harness.native.llm:message-role message) :assistant)
                        (flush-system-updates))
                      (let ((content (%message-blocks message images access file-ids
                                                      (getf options :model)
@@ -305,10 +305,10 @@ instead of inline bytes, and every retained image must have one."
                            ;; A native V4 tool message is a user turn on this
                            ;; wire: its blocks are tool_result blocks, which the
                            ;; protocol carries in a user message.
-                           (role (if (eq (eikonal.harness.llm.llm:message-role message) :tool)
+                           (role (if (eq (eikonal.harness.native.llm:message-role message) :tool)
                                      "user"
                                      (string-downcase
-                                      (symbol-name (eikonal.harness.llm.llm:message-role message))))))
+                                      (symbol-name (eikonal.harness.native.llm:message-role message))))))
                        (if (and last-message (equal (%wire-field last-message "role") role))
                            (setf last-message
                                  (%set-wire-field last-message "content"
@@ -334,7 +334,7 @@ instead of inline bytes, and every retained image must have one."
         (unless (and (find effort +reasoning-efforts+ :test #'equal)
                      (not (and (eq (request-defaults-thinking defaults) :disabled)
                                (not (equal effort "off")))))
-          (error (eikonal.harness.llm.llm:make-llm-error
+          (error (eikonal.harness.native.llm:make-llm-error
                   (format nil "DeepSeek Messages does not support reasoning effort ~a" effort)
                   "UNSUPPORTED_REASONING_EFFORT")))
         (append (list "model" (getf options :model)

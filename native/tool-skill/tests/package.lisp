@@ -46,7 +46,7 @@
                 #:create-scope
                 #:scope-ctx
                 #:scope-dispose)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:message-content
                 #:message-id

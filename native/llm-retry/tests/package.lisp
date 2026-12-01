@@ -7,7 +7,7 @@
 ;;;; abort signal a request cancels with.
 
 (defpackage #:eikonal.harness.native.llm-retry/tests
-  (:use #:cl #:fiveam #:eikonal.harness.llm.llm #:eikonal.harness.native.llm-retry)
+  (:use #:cl #:fiveam #:eikonal.harness.native.llm #:eikonal.harness.native.llm-retry)
   (:import-from #:cordis
                 #:context-get
                 #:context-on

@@ -70,7 +70,7 @@
                 #:session-projection-registry-state-of)
   (:import-from #:eikonal.harness.util.values
                 #:snapshot-json-value)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:adapter-resolve-model
                 #:adapter-stream
                 #:content-block-text
@@ -118,7 +118,7 @@
                 #:session-persistence-list
                 #:session-persistence-open
                 #:session-persistence-snapshot-header)
-  (:import-from #:eikonal.harness.session.session-persistence-jsonl
+  (:import-from #:eikonal.harness.native.session-persistence-jsonl
                 #:jsonl-session-persistence)
   (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+

@@ -397,7 +397,7 @@
          (agent (review-agent session))
          (shown (make-hash-table :test #'equal))
          (before (length (session-events session 0 nil :decode nil))))
-    (eikonal.harness.llm.llm:llm-register-adapter ctx (list "mock") adapter)
+    (eikonal.harness.native.llm:llm-register-adapter ctx (list "mock") adapter)
     (let ((decision (classify-risk ctx agent (assembly-exec) nil shown :cwd "/work")))
       (is (equal "allow" (auto-review-decision-decision decision)))
       (is (equal "low" (auto-review-decision-risk decision))))
@@ -414,7 +414,7 @@
   (let ((spec (cordis:find-plugin-by-name "experimental-auto-review")))
     (is (cordis:plugin-spec-p spec))
     (is (equal (list eikonal.harness.interaction.user-approval:+approval-service-name+
-                     'eikonal.harness.llm.llm:llm
+                     'eikonal.harness.native.llm:llm
                      eikonal.harness.interaction.permission-presets:+permission-presets-service-name+
                      eikonal.harness.core.session:+sessions-service-name+
                      eikonal.harness.core.tools:+tool-runtime-service-name+

@@ -45,7 +45,7 @@
                                 :data nil
                                 ;; A fixed ID keeps the fixture byte-stable;
                                 ;; MAKE-USER-MESSAGE mints a fresh one.
-                                :message (eikonal.harness.llm.llm:decode-message
+                                :message (eikonal.harness.native.llm:decode-message
                                           (list :id "fixture-message-1"
                                                 :role "user"
                                                 :content (%text-block "list the files")
@@ -140,7 +140,7 @@
   (let ((value (funcall (getf sample :make))))
     (ecase (getf sample :kind)
       (:event
-       (eikonal.harness.session.session-persistence-jsonl:event-line
+       (eikonal.harness.native.session-persistence-jsonl:event-line
         (eikonal.harness.core.session:encode-event value)))
       (:tool-result
        (eikonal.harness.util.json:json-stringify value)))))
@@ -161,7 +161,7 @@ makes the re-encoded text comparable byte for byte."
   (let* ((plist (eikonal.harness.util.json:json-parse text)))
     (ecase kind
       (:event
-       (eikonal.harness.session.session-persistence-jsonl:event-line
+       (eikonal.harness.native.session-persistence-jsonl:event-line
         (eikonal.harness.core.session:encode-event
          (eikonal.harness.core.session:decode-event (%keyword-keys plist)))))
       (:tool-result

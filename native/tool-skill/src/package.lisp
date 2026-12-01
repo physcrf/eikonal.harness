@@ -67,7 +67,7 @@
                 #:session-header
                 #:session-header-cwd
                 #:event-message)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:message-content
                 #:create-user-message
                 #:message-id

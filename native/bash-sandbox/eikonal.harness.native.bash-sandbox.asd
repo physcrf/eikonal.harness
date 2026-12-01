@@ -66,7 +66,7 @@ The components load in the order PACKAGE, ERRORS, CONFIG, HELPERS, PROCESS, INDE
                "eikonal.harness.sandbox.sandbox"
                "eikonal.harness.sandbox.sandbox-policy"
                "eikonal.harness.subprocess.subprocess"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.util.timeout"
                "cordis"
                "fiveam")

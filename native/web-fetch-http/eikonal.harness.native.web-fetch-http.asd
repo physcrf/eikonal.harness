@@ -45,7 +45,7 @@ The components load in the order PACKAGE, ERRORS, POLICY, PROVIDER, INDEX."
                "eikonal.harness.native.compat"
                "eikonal.harness.native.web"
                "eikonal.harness.util.timeout"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "cordis"
                "fiveam")
   :serial t

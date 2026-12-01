@@ -210,7 +210,7 @@ step's usage."
     (:user/message (event-data event))
     ((:system/message :assistant/message)
      (let ((message (getf (event-data event) :message)))
-       (if (zerop (length (eikonal.harness.llm.llm:message-content message))) nil message)))
+       (if (zerop (length (eikonal.harness.native.llm:message-content message))) nil message)))
     (:tool/result (getf (event-data event) :message))
     (t nil)))
 
@@ -247,7 +247,7 @@ differently, or make a failure look like a success."
        (when (%stated-key-p data :error)
          (let ((message (getf data :message)))
            ;; The native answer states the failure on the message itself.
-           (unless (and (%record-p message) (eq (eikonal.harness.llm.llm:message-is-error message) t))
+           (unless (and (%record-p message) (eq (eikonal.harness.native.llm:message-is-error message) t))
              (error 'tool-result-error-block-error :subject subject))))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -434,7 +434,7 @@ the same ground without signalling: the durable schema permits a `tool/result'
 whose message carries no block — only the failure-metadata rule constrains its
 content — so a reader comparing two such events has to compare them rather than
 fail on them."
-  (let ((content (eikonal.harness.llm.llm:message-content message)))
+  (let ((content (eikonal.harness.native.llm:message-content message)))
     (and (%array-p content) (plusp (length content)) (aref content 0))))
 
 (defun assert-tool-result-rewrite (event shadowed-seqs events base-seq)

@@ -39,7 +39,7 @@
                 #:agent
                 #:agent-events
                 #:agent-dispatch-waterfall)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:llm-adapter
                 #:llm-runtime
                 #:adapter-stream

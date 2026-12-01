@@ -59,6 +59,6 @@
              (message (find :user/message events
                             :key #'eikonal.harness.core.session:event-type)))
         (is (not (null message)))
-        (let ((content (eikonal.harness.llm.llm:message-content
+        (let ((content (eikonal.harness.native.llm:message-content
                         (eikonal.harness.core.session:event-data message))))
           (is (equal "deliver me" (getf (aref content 0) :text))))))))

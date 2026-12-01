@@ -48,7 +48,7 @@
                 #:goal-service-disarm
                 #:goal-service-get
                 #:goal-service-pause)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:message-content
                 #:message-id

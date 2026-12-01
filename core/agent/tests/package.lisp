@@ -9,7 +9,7 @@
                 #:session-append
                 #:session-create
                 #:session-events)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:encode-message)
   (:import-from #:eikonal.harness.core.system-prompt

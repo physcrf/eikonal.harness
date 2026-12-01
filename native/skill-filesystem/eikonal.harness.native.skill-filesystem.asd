@@ -21,7 +21,7 @@ The components load in the order PACKAGE, ERRORS, YAML, INDEX."
                "eikonal.harness.skill.skill"
                "eikonal.harness.fs.fs"
                "eikonal.harness.native.fs-local"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.util.home-paths"
                "eikonal.harness.util.timeout")
   :serial t

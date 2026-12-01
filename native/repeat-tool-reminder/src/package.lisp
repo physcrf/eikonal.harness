@@ -14,7 +14,7 @@
 
 (defpackage #:eikonal.harness.native.repeat-tool-reminder
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:message-source
                 #:message-source-kind)

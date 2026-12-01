@@ -27,7 +27,7 @@
                 #:+system-prompt-service-name+
                 #:system-prompt
                 #:system-prompt-assemble)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:message-content
                 #:message-source)
   (:import-from #:eikonal.harness.util.timeout

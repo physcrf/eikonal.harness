@@ -26,7 +26,7 @@
 
 (defun %extension-failure (message cause)
   "One REQUEST_EXTENSION failure carrying CAUSE."
-  (eikonal.harness.llm.llm:make-llm-error message "REQUEST_EXTENSION" :cause cause))
+  (eikonal.harness.native.llm:make-llm-error message "REQUEST_EXTENSION" :cause cause))
 
 (defun %extension-field-names (fields)
   "The top-level names FIELDS states, in order."
@@ -58,7 +58,7 @@ a caller routes on one code across both DeepSeek protocols."
          (fields (eikonal.harness.llm.deepseek-llm-api-extensions:api-extensions-fields extensions)))
     (dolist (field (%extension-field-names fields))
       (when (%base-states-field-p body field)
-        (error (eikonal.harness.llm.llm:make-llm-error
+        (error (eikonal.harness.native.llm:make-llm-error
                 (format nil "DeepSeek request extension field ~a collides with the base request"
                         (eikonal.harness.util.json:json-stringify field))
                 "REQUEST_EXTENSION"))))

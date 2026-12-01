@@ -10,7 +10,7 @@
   (:import-from #:eikonal.harness.core.tools
                 #:+run-code-name+
                 #:+tool-runtime-service-name+)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:llm-stream
                 #:message-content
                 #:message-source)

@@ -356,7 +356,7 @@ is the configuration rather than a live occupant."
   :provide +agent-loop-service-name+
   :inject (list +agents-service-name+
                 +sessions-service-name+
-                'eikonal.harness.llm.llm:llm
+                'eikonal.harness.native.llm:llm
                 +tool-runtime-service-name+
                 +system-prompt-service-name+
                 +session-projections-service-name+)

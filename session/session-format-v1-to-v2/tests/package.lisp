@@ -28,7 +28,7 @@
   (:import-from #:eikonal.harness.session.session-format-v0-to-v1
                 #:assert-released-surface-metadata
                 #:assert-released-payload-semantics)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:make-block-assembler
                 #:assembler-push
                 #:assembler-blocks

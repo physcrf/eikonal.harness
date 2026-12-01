@@ -22,7 +22,7 @@
                 #:event-type
                 #:event-data
                 #:make-replace-surface-op)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:freeze-message)
   (:export
    ;; config.ts: the fixed marker, the defaults, and the measure

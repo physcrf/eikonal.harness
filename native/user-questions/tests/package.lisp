@@ -27,7 +27,7 @@
                 #:+agents-service-name+
                 #:agent-registry
                 #:agent-registry-enter)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:harness.error.message
                 #:harness.error.cause)
   (:import-from #:eikonal.harness.native.compat

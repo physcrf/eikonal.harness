@@ -87,7 +87,7 @@ what keeps an identifier shorter than the prefix rendering as itself."
 The name identifies ownership rather than content: the digest prefix of the
 attachment and of the request variant are what make it unique, and the prefix is
 what quota recovery looks for."
-  (let ((attachment (eikonal.harness.llm.llm:attachment-ref-attachment-id (getf version :attachment)))
+  (let ((attachment (eikonal.harness.native.llm:attachment-ref-attachment-id (getf version :attachment)))
         (variant (getf version :variant-id)))
     (format nil "~a~a-~a.~a"
             +owned-file-prefix+
@@ -152,7 +152,7 @@ milliseconds, and FETCH to NO-HTTP-TRANSPORT through the client it builds."
 Unix times are milliseconds here, which is why the provider's whole seconds are
 scaled; the index is read by JavaScript consumers, whose clock is milliseconds."
   (list :scope scope
-        :attachment-id (eikonal.harness.llm.llm:attachment-ref-attachment-id (getf version :attachment))
+        :attachment-id (eikonal.harness.native.llm:attachment-ref-attachment-id (getf version :attachment))
         :variant-id (getf version :variant-id)
         :file-id (file-object-id remote)
         :bytes (file-object-bytes remote)
@@ -172,7 +172,7 @@ harness owns and one retry; a quota that reclaiming cannot relieve is reported a
 it arrived."
   (let ((bytes (getf version :bytes)))
     (when (> bytes +max-image-bytes+)
-      (error (eikonal.harness.llm.llm:make-llm-error
+      (error (eikonal.harness.native.llm:make-llm-error
               "DeepSeek image exceeds the 32 MiB per-image limit."
               "INVALID_REQUEST"))))
   (let* ((index (%store-index-of store))
@@ -192,7 +192,7 @@ it arrived."
                                     (%upload-filename version)
                                     (file-policy-expires-after-seconds policy))))
                        (unless (= (file-object-bytes remote) (length (getf version :data)))
-                         (error (eikonal.harness.llm.llm:make-llm-error
+                         (error (eikonal.harness.native.llm:make-llm-error
                                  "DeepSeek Files API upload response does not match the submitted image."
                                  "INVALID_RESPONSE")))
                        (%upload-record scope version remote))))

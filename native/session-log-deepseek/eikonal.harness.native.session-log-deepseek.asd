@@ -31,7 +31,7 @@ DEACTIVATE withdraws it."
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
                "eikonal.harness.core.session"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.llm.deepseek-llm-api-extensions"
                "cordis"
                "fiveam")

@@ -30,7 +30,7 @@
                 #:agent-session
                 #:agent-followup
                 #:agent-when-idle)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:llm-adapter
                 #:adapter-stream
                 #:llm-register-adapter

@@ -254,7 +254,7 @@ Answers the number of scratch roots that could not be removed."
   "The FS-ERROR code THUNK signalled, or NIL when it signalled nothing typed."
   (let ((condition (signalled thunk)))
     (and (typep condition 'fs-error)
-         (eikonal.harness.llm.llm:harness.error.code condition))))
+         (eikonal.harness.native.llm:harness.error.code condition))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Mounting
@@ -661,7 +661,7 @@ fails only on file type."
                      (lambda () (write-through fs (join-path workspace "x.txt") "x")))))
     (is (typep condition 'fs-error))
     (is (string= +fs-sandbox-denied-code+
-                 (eikonal.harness.llm.llm:harness.error.code condition)))))
+                 (eikonal.harness.native.llm:harness.error.code condition)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Containment

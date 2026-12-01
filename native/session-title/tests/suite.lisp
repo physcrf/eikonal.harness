@@ -182,7 +182,7 @@ whose disposal runs the service's DEACTIVATE."
 (defun harness (&key config (turn-boundary t) (with-llm t) id)
   "Mount the composition and answer (VALUES CTX SESSION)."
   (let ((ctx (make-context)))
-    (when with-llm (plug ctx 'llm-runtime))
+    (when with-llm (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx))
     (plug ctx 'session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (when turn-boundary

@@ -159,19 +159,19 @@ that refuses it."
            (record (and (%record-p data) data))
            (message (if (eq type :user/message) record (getf record :message))))
       (unless (and (%record-p message)
-                   (let ((id (eikonal.harness.llm.llm:message-id message)))
+                   (let ((id (eikonal.harness.native.llm:message-id message)))
                      (and (stringp id) (plusp (length id)))))
         (error 'message-missing-id-error :subject subject))
       (let ((expected (cdr (assoc type +message-role-by-type+))))
-        (unless (eq (eikonal.harness.llm.llm:message-role message) expected)
+        (unless (eq (eikonal.harness.native.llm:message-role message) expected)
           (error 'message-role-error :subject subject
                                      :role (%type-name expected))))
-      (let ((source (eikonal.harness.llm.llm:message-source message)))
+      (let ((source (eikonal.harness.native.llm:message-source message)))
         (unless (and (%record-p source)
                      (keywordp (getf source :kind))
                      (plusp (length (string (getf source :kind)))))
           (error 'message-source-error :subject subject))
-        (unless (%array-p (eikonal.harness.llm.llm:message-content message))
+        (unless (%array-p (eikonal.harness.native.llm:message-content message))
           (error 'message-content-error :subject subject))
         (case type
           (:system/message
@@ -189,10 +189,10 @@ that refuses it."
              ;; A native-v4 answer keeps its result blocks directly and names the
              ;; call on the message itself; the released-v3 shape wraps exactly
              ;; one tool-result block that names the call.
-             (if (eq (eikonal.harness.llm.llm:message-role message) :tool)
-                 (unless (equal (eikonal.harness.llm.llm:message-tool-call-id message) call-id)
+             (if (eq (eikonal.harness.native.llm:message-role message) :tool)
+                 (unless (equal (eikonal.harness.native.llm:message-tool-call-id message) call-id)
                    (error 'message-tool-call-id-error :subject subject))
-                 (let* ((content (eikonal.harness.llm.llm:message-content message))
+                 (let* ((content (eikonal.harness.native.llm:message-content message))
                         (block (and (= (length content) 1) (aref content 0))))
                    (unless (and (%record-p block)
                                 (eq (getf block :type) :tool-result)

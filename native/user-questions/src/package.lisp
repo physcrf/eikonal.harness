@@ -39,7 +39,7 @@
                 #:agent-registry-roots)
   (:import-from #:eikonal.harness.core.scope
                 #:scope-target)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:harness.error
                 #:harness.error.code)
   (:import-from #:eikonal.harness.util.timeout

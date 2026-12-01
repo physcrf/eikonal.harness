@@ -39,7 +39,7 @@ The components load in the order PACKAGE, ERRORS, TYPES, SERVICE."
                "eikonal.harness.test-support.fs-testkit"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "cordis"
                "fiveam")
   :serial t

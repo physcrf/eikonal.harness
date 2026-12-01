@@ -25,7 +25,7 @@
                 #:text-retainer-push
                 #:text-retainer-finish
                 #:retained-text-text)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:define-harness-error
                 #:bound-context-summary
                 #:content-block-text

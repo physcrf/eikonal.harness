@@ -105,7 +105,7 @@ makes the caller's post-stream check the one that refuses the call."))
 (defun llm-context (&key chunks sleep probe (providers '("current-route")))
   "Mount the LLM seam and the session store, and register one scripted adapter."
   (let ((ctx (make-context)))
-    (plug ctx 'llm-runtime)
+    (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (plug ctx 'session-store)
     (let ((adapter (make-instance 'scripted-adapter
                                   :chunks (or chunks (vector))
@@ -378,7 +378,7 @@ makes the caller's post-stream check the one that refuses the call."))
 (test a-cooperative-stream-is-aborted-at-the-configured-deadline
   "The deadline aborts the request signal a cooperative adapter waits on."
   (let ((ctx (make-context)))
-    (plug ctx 'llm-runtime)
+    (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (plug ctx 'session-store)
     (llm-register-adapter ctx '("current-route") (make-instance 'cooperative-adapter))
     (let ((request (make-request ctx :route (list :provider "current-route"

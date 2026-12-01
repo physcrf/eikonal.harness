@@ -19,7 +19,7 @@ constants, the migration, and the two logical validators."
   :depends-on ("alexandria" "eikonal.harness.session.session-format"
                "eikonal.harness.session.session-format-v0-to-v1"
                "eikonal.harness.util.home-paths"
-               "eikonal.harness.llm.llm")
+               "eikonal.harness.native.llm")
   :serial t
   :components ((:module "src"
                 :serial t

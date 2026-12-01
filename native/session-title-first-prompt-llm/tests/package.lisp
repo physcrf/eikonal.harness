@@ -50,7 +50,7 @@
                 #:session-title-source-provider)
   (:import-from #:eikonal.harness.core.agent
                 #:+turn-boundary-projection-definition+)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:adapter-resolve-model
                 #:adapter-stream
                 #:create-user-message

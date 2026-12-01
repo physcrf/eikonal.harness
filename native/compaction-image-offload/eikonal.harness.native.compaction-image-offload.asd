@@ -38,7 +38,7 @@ IMAGE-OFFLOAD, INDEX, which is upstream's order: PROJECTION owns the value
                "eikonal.harness.native.service"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.util.values"
                "eikonal.harness.util.timeout")
   :serial t
@@ -61,7 +61,7 @@ IMAGE-OFFLOAD, INDEX, which is upstream's order: PROJECTION owns the value
                "cordis"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.util.timeout"
                "fiveam")
   :serial t

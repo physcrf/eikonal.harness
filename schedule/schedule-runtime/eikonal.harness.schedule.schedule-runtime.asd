@@ -15,7 +15,7 @@ and the llm message constructor."
                "eikonal.harness.util.json"
                "eikonal.harness.util.crypto"
                "eikonal.harness.core.session"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.schedule.schedule"
                "cosmokit")
   :serial t

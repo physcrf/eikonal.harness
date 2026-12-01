@@ -36,7 +36,7 @@
 (defun engine-context (&key (window 1000))
   "A context carrying the LLM seam and one routed adapter for the fixtures."
   (let ((ctx (cordis:make-context)))
-    (cordis:context-plugin ctx 'eikonal.harness.llm.llm:llm-runtime)
+    (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (llm-register-adapter ctx (list +model+ "unlisted-provider" "unknown-context")
                           (make-instance 'scripted-adapter
                                          :window window
@@ -134,7 +134,7 @@ outright.  A case that asserts the headroom itself passes its own value."
                        unless (eq key :engine-class)
                          append (list key value)))
     (let ((engine (make-instance class
-                                 :llm (host-service ctx 'eikonal.harness.llm.llm:llm)
+                                 :llm (host-service ctx 'eikonal.harness.native.llm:llm)
                                  :meter (stub-meter)
                                  :on (listener-capability ctx)
                                  :on-prepend (prepend-listener-capability ctx)
@@ -371,11 +371,11 @@ listeners themselves were registered on CTX by its ACTIVATE."
              (declare (ignore ignored))
              (list :provider "missing-provider" :model +model+)))
           (fail "expected the switch to be refused"))
-      (eikonal.harness.llm.llm:llm-error (condition)
+      (eikonal.harness.native.llm:llm-error (condition)
         (is (equal "MODEL_SWITCH_COMPACTION_FAILED"
-                   (eikonal.harness.llm.llm:harness.error.code condition)))
+                   (eikonal.harness.native.llm:harness.error.code condition)))
         (is (search "previous request model is preserved"
-                    (eikonal.harness.llm.llm:harness.error.message condition))))
+                    (eikonal.harness.native.llm:harness.error.message condition))))
       (error (condition)
         (fail (format nil "expected an llm-error, got ~a" condition))))
     (is (eq before (session-request-header session)))))

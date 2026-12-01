@@ -8,7 +8,7 @@
 
 (defpackage #:eikonal.harness.native.command-goal/tests
   (:use #:cl)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:message-content #:message-source)
   (:import-from #:fiveam
                 #:def-suite

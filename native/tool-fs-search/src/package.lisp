@@ -48,7 +48,7 @@
                 #:absolute-path-p)
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:define-harness-error
                 #:harness.error
                 #:harness.error.code

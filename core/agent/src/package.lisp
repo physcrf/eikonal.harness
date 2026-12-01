@@ -29,7 +29,7 @@
                 #:turn-end-event-reason
                 #:turn-end-event-turn
                 #:turn-start-event-turn)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:bound-context-summary
                 #:create-user-message
                 #:encode-message)

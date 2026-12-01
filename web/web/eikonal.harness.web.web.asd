@@ -18,7 +18,7 @@ launch-environment seam rather than `process.env'."
   :depends-on ("alexandria"
                "cordis"
                "schemastery"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.util.launch-environment")
   :serial t
   :components ((:module "src"
@@ -32,7 +32,7 @@ launch-environment seam rather than `process.env'."
   :description "FiveAM test suite for the web capability seam port"
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.web.web"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.util.timeout"
                "cordis"
                "fiveam")

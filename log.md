@@ -196,6 +196,8 @@
 > seam（72，未换行）。全量 187/187 绿。
 > 第六十七/六十八个行：`llm-deepseek`（退役，两个 driver 的 row 都换）与 `bash-local`
 > （退役，无行）。全量 187/187 绿。
+> 第六十九/七十个行：`llm` seam（786，换行 + 224 文件 wave）与 `session-persistence-jsonl`
+> （756，退役）。全量 188/188 绿。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

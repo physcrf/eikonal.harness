@@ -81,7 +81,7 @@
   (setf *requests* '())
   (let* ((transport (fake-transport :body (chat-stream-body)))
          (adapter (make-chat-completions-adapter (chat-options-for transport)))
-         (chunks (eikonal.harness.llm.llm:adapter-stream adapter
+         (chunks (eikonal.harness.native.llm:adapter-stream adapter
                                  (call-options :messages (vector (message :user #((:type :text :text "hi"))))
                                                :session-id "s1"))))
     (is (same (list :type :block-start :index 0 :block-type :text) (aref chunks 0)))
@@ -108,7 +108,7 @@
   (setf *requests* '())
   (let ((adapter (make-chat-completions-adapter
                   (chat-options-for (fake-transport :body (chat-stream-body))))))
-    (eikonal.harness.llm.llm:adapter-stream adapter (call-options :purpose :compaction))
+    (eikonal.harness.native.llm:adapter-stream adapter (call-options :purpose :compaction))
     (is (string= "1" (http-header-value (getf (last-request) :headers)
                                         "x-deepseek-harness-compact")))))
 
@@ -118,7 +118,7 @@
   (setf *requests* '())
   (let ((adapter (make-chat-completions-adapter
                   (chat-options-for (fake-transport :body (chat-stream-body))))))
-    (eikonal.harness.llm.llm:adapter-stream adapter (call-options :purpose "compaction"))
+    (eikonal.harness.native.llm:adapter-stream adapter (call-options :purpose "compaction"))
     (is (string= "1" (http-header-value (getf (last-request) :headers)
                                         "x-deepseek-harness-compact")))))
 
@@ -129,8 +129,8 @@
                                    :body (eikonal.harness.util.json:json-stringify
                                           (list "error" (list "message" "too long"
                                                               "code" "context_length_exceeded"))))))))
-    (is (string= eikonal.harness.llm.llm:+context-window-exceeded-code+
-                 (condition-code (lambda () (eikonal.harness.llm.llm:adapter-stream adapter (call-options))))))))
+    (is (string= eikonal.harness.native.llm:+context-window-exceeded-code+
+                 (condition-code (lambda () (eikonal.harness.native.llm:adapter-stream adapter (call-options))))))))
 
 (test chat-adapter-reports-a-provider-retry-hint
   (let ((adapter (make-chat-completions-adapter
@@ -138,11 +138,11 @@
                    (fake-transport :status 429 :headers (list "retry-after" "3")
                                    :body (eikonal.harness.util.json:json-stringify
                                           (list "error" (list "message" "slow down"))))))))
-    (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options)) (fail "expected a failure"))
-      (eikonal.harness.llm.llm:llm-error (condition)
-        (is (string= "RATE_LIMIT" (eikonal.harness.llm.llm:harness.error.code condition)))
-        (is (= 3000 (getf (eikonal.harness.llm.llm:llm-error-failure condition) :provider-retry-after-ms)))
-        (is (= 429 (getf (eikonal.harness.llm.llm:llm-error-failure condition) :status)))))))
+    (handler-case (progn (eikonal.harness.native.llm:adapter-stream adapter (call-options)) (fail "expected a failure"))
+      (eikonal.harness.native.llm:llm-error (condition)
+        (is (string= "RATE_LIMIT" (eikonal.harness.native.llm:harness.error.code condition)))
+        (is (= 3000 (getf (eikonal.harness.native.llm:llm-error-failure condition) :provider-retry-after-ms)))
+        (is (= 429 (getf (eikonal.harness.native.llm:llm-error-failure condition) :status)))))))
 
 (test chat-adapter-refuses-image-input-without-a-model-that-takes-it
   (let ((adapter (make-chat-completions-adapter
@@ -150,7 +150,7 @@
         (content (vector (list :type :image :attachment (image-ref)))))
     (is (string= "UNSUPPORTED_CONTENT"
                  (condition-code
-                  (lambda () (eikonal.harness.llm.llm:adapter-stream
+                  (lambda () (eikonal.harness.native.llm:adapter-stream
                               adapter
                               (call-options :messages (vector (message :user content))))))))))
 
@@ -158,21 +158,21 @@
   (let ((adapter (make-chat-completions-adapter
                   (chat-options-for (fake-transport)))))
     (is (same (list :id "deepseek-official" :name "DeepSeek")
-              (eikonal.harness.llm.llm:adapter-provider-info adapter "deepseek-official")))
-    (is (= 2 (length (eikonal.harness.llm.llm:adapter-list-models adapter "deepseek-official"))))
+              (eikonal.harness.native.llm:adapter-provider-info adapter "deepseek-official")))
+    (is (= 2 (length (eikonal.harness.native.llm:adapter-list-models adapter "deepseek-official"))))
     (is (string= "DeepSeek-V41-Flash"
-                 (getf (eikonal.harness.llm.llm:adapter-resolve-model adapter "deepseek-official"
+                 (getf (eikonal.harness.native.llm:adapter-resolve-model adapter "deepseek-official"
                                                           "deepseek-flash")
                        :name)))
-    (is (eq :normal (eikonal.harness.llm.llm:retry-policy-mode
-                     (eikonal.harness.llm.llm:adapter-provider-retry-policy adapter "deepseek-official"))))
-    (let ((prepared (eikonal.harness.llm.llm:adapter-prepare-call adapter "deepseek-official" "deepseek-flash")))
+    (is (eq :normal (eikonal.harness.native.llm:retry-policy-mode
+                     (eikonal.harness.native.llm:adapter-provider-retry-policy adapter "deepseek-official"))))
+    (let ((prepared (eikonal.harness.native.llm:adapter-prepare-call adapter "deepseek-official" "deepseek-flash")))
       (is (functionp (getf prepared :stream)))
       (is (string= "deepseek-flash" (getf (getf prepared :model) :id))))))
 
 (test chat-adapter-prices-images
   (let ((adapter (make-chat-completions-adapter (chat-options-for (fake-transport)))))
-    (let* ((pricing (eikonal.harness.llm.llm:adapter-image-request-pricing adapter "deepseek-official"
+    (let* ((pricing (eikonal.harness.native.llm:adapter-image-request-pricing adapter "deepseek-official"
                                                                "deepseek-flash"))
            (prices (funcall (getf pricing :price-images) (vector (image-block)))))
       (is (= (deepseek-image-tokens 100 100) (getf (aref prices 0) :visual-tokens))))))
@@ -197,12 +197,12 @@
 (test messages-adapter-streams-one-call
   (setf *requests* '())
   (let* ((adapter (messages-adapter-for (fake-transport :body (messages-stream-body))))
-         (chunks (eikonal.harness.llm.llm:adapter-stream adapter
+         (chunks (eikonal.harness.native.llm:adapter-stream adapter
                                  (call-options :messages (vector (message :user #((:type :text :text "hi"))))
                                                :session-id "s1")))
          (headers (getf (last-request) :headers)))
     (is (same (list :type :text-delta :index 0 :text "hi") (aref chunks 1)))
-    (is (eq :finish (eikonal.harness.llm.llm:stream-chunk-type (aref chunks (1- (length chunks))))))
+    (is (eq :finish (eikonal.harness.native.llm:stream-chunk-type (aref chunks (1- (length chunks))))))
     ;; The endpoint is the versioned Messages root, and the beta header is absent
     ;; because the request references no uploaded file.
     (is (string= "https://api.deepseek.com/anthropic/v1/messages" (getf (last-request) :url)))
@@ -219,7 +219,7 @@
                                                                   "message" "busy"))))))
          (adapter (messages-adapter-for (fake-transport :body body))))
     (is (string= "SERVER"
-                 (condition-code (lambda () (eikonal.harness.llm.llm:adapter-stream adapter (call-options))))))))
+                 (condition-code (lambda () (eikonal.harness.native.llm:adapter-stream adapter (call-options))))))))
 
 (test messages-adapter-maps-a-non-success-response
   (let ((adapter (messages-adapter-for
@@ -227,7 +227,7 @@
                                   :body (eikonal.harness.util.json:json-stringify
                                          (list "error" (list "message" "bad key")))))))
     (is (string= "AUTH"
-                 (condition-code (lambda () (eikonal.harness.llm.llm:adapter-stream adapter (call-options))))))))
+                 (condition-code (lambda () (eikonal.harness.native.llm:adapter-stream adapter (call-options))))))))
 
 (test messages-adapter-refuses-a-mismatched-event-name
   (let* ((body (named-sse-body (cons "content_block_stop"
@@ -235,14 +235,14 @@
                                       (list "type" "message_stop")))))
          (adapter (messages-adapter-for (fake-transport :body body))))
     (is (string= "MALFORMED_RESPONSE"
-                 (condition-code (lambda () (eikonal.harness.llm.llm:adapter-stream adapter (call-options))))))))
+                 (condition-code (lambda () (eikonal.harness.native.llm:adapter-stream adapter (call-options))))))))
 
 (test messages-adapter-metadata
   (let ((adapter (messages-adapter-for (fake-transport))))
     (is (same (list :id "deepseek-official" :name "DeepSeek")
-              (eikonal.harness.llm.llm:adapter-provider-info adapter "deepseek-official")))
+              (eikonal.harness.native.llm:adapter-provider-info adapter "deepseek-official")))
     (is (string= "DeepSeek-V4-Pro"
-                 (getf (eikonal.harness.llm.llm:adapter-resolve-model adapter "deepseek-official"
+                 (getf (eikonal.harness.native.llm:adapter-resolve-model adapter "deepseek-official"
                                                           "deepseek-v4-pro")
                        :name)))))
 
@@ -254,14 +254,14 @@
   (setf *requests* '())
   (let* ((transport (fake-transport :body (chat-stream-body)))
          (adapter (make-deepseek-adapter (chat-options-for transport)))
-         (chunks (eikonal.harness.llm.llm:adapter-stream adapter (call-options))))
+         (chunks (eikonal.harness.native.llm:adapter-stream adapter (call-options))))
     (is (same (list :type :text-delta :index 0 :text "hi") (aref chunks 1))))
   (setf *requests* '())
   (let* ((transport (fake-transport :body (messages-stream-body)))
          (options (plist-replace (chat-options-for transport)
                                  :options (lambda () (resolve-default :protocol :messages))))
          (adapter (make-deepseek-adapter options))
-         (chunks (eikonal.harness.llm.llm:adapter-stream adapter (call-options))))
+         (chunks (eikonal.harness.native.llm:adapter-stream adapter (call-options))))
     (is (string= "https://api.deepseek.com/anthropic/v1/messages" (getf (last-request) :url)))
     (is (same (list :type :text-delta :index 0 :text "hi") (aref chunks 1)))))
 
@@ -300,7 +300,7 @@
                                       (lambda () (list :protocol :responses
                                                        :base-url "x"
                                                        :models #())))
-                                (eikonal.harness.llm.llm:adapter-stream (make-deepseek-adapter options)
+                                (eikonal.harness.native.llm:adapter-stream (make-deepseek-adapter options)
                                                 (call-options)))))))
     (is (not (null adapter)))))
 
@@ -325,7 +325,7 @@
   (setf *requests* '())
   (let ((adapter (make-chat-completions-adapter
                   (chat-options-for (fake-transport :body (chat-stream-body))))))
-    (eikonal.harness.llm.llm:adapter-stream adapter
+    (eikonal.harness.native.llm:adapter-stream adapter
                                 (call-options :messages (vector (message :user #((:type :text :text "hi"))))))
     (is (= 300 (getf (last-request) :idle-timeout-seconds))
         "the request carries the provider's own bound, in seconds")))
@@ -333,28 +333,28 @@
 (test a-messages-request-states-the-connection-s-idle-bound
   (setf *requests* '())
   (let ((adapter (messages-adapter-for (fake-transport :body (messages-stream-body)))))
-    (eikonal.harness.llm.llm:adapter-stream adapter
+    (eikonal.harness.native.llm:adapter-stream adapter
                                 (call-options :messages (vector (message :user #((:type :text :text "hi"))))))
     (is (= 300 (getf (last-request) :idle-timeout-seconds)))))
 
 (test a-chat-stream-that-goes-idle-fails-as-the-provider-s-timeout
   (let ((adapter (make-chat-completions-adapter (chat-options-for (idle-transport)))))
-    (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options))
+    (handler-case (progn (eikonal.harness.native.llm:adapter-stream adapter (call-options))
                          (fail "expected the idle bound to refuse the call"))
-      (eikonal.harness.llm.llm:llm-error (condition)
-        (is (string= "TIMEOUT" (eikonal.harness.llm.llm:harness.error.code condition)))
+      (eikonal.harness.native.llm:llm-error (condition)
+        (is (string= "TIMEOUT" (eikonal.harness.native.llm:harness.error.code condition)))
         (is (string= "DeepSeek stream idle timeout after 300000ms"
-                     (getf (eikonal.harness.llm.llm:llm-error-failure condition) :message))
+                     (getf (eikonal.harness.native.llm:llm-error-failure condition) :message))
             "the provider's own wording, which names the bound it waited out")))))
 
 (test a-messages-stream-that-goes-idle-fails-as-the-provider-s-timeout
   (let ((adapter (messages-adapter-for (idle-transport))))
-    (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options))
+    (handler-case (progn (eikonal.harness.native.llm:adapter-stream adapter (call-options))
                          (fail "expected the idle bound to refuse the call"))
-      (eikonal.harness.llm.llm:llm-error (condition)
-        (is (string= "TIMEOUT" (eikonal.harness.llm.llm:harness.error.code condition)))
+      (eikonal.harness.native.llm:llm-error (condition)
+        (is (string= "TIMEOUT" (eikonal.harness.native.llm:harness.error.code condition)))
         (is (string= "DeepSeek Messages stream idle timeout"
-                     (getf (eikonal.harness.llm.llm:llm-error-failure condition) :message)))))))
+                     (getf (eikonal.harness.native.llm:llm-error-failure condition) :message)))))))
 
 ;;; The phase before the response head has its own bound at the transport
 ;;; (`*STREAM-RESPONSE-START-TIMEOUT-SECONDS*').  Both adapters map that transport
@@ -369,21 +369,21 @@
 
 (test a-chat-request-that-never-starts-fails-as-a-timeout
   (let ((adapter (make-chat-completions-adapter (chat-options-for (start-timeout-transport)))))
-    (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options))
+    (handler-case (progn (eikonal.harness.native.llm:adapter-stream adapter (call-options))
                          (fail "expected the start bound to refuse the call"))
-      (eikonal.harness.llm.llm:llm-error (condition)
-        (is (string= "TIMEOUT" (eikonal.harness.llm.llm:harness.error.code condition)))
+      (eikonal.harness.native.llm:llm-error (condition)
+        (is (string= "TIMEOUT" (eikonal.harness.native.llm:harness.error.code condition)))
         (is (string= "DeepSeek request did not start within 0.5 seconds"
-                     (getf (eikonal.harness.llm.llm:llm-error-failure condition) :message)))))))
+                     (getf (eikonal.harness.native.llm:llm-error-failure condition) :message)))))))
 
 (test a-messages-request-that-never-starts-fails-as-a-timeout
   (let ((adapter (messages-adapter-for (start-timeout-transport))))
-    (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options))
+    (handler-case (progn (eikonal.harness.native.llm:adapter-stream adapter (call-options))
                          (fail "expected the start bound to refuse the call"))
-      (eikonal.harness.llm.llm:llm-error (condition)
-        (is (string= "TIMEOUT" (eikonal.harness.llm.llm:harness.error.code condition)))
+      (eikonal.harness.native.llm:llm-error (condition)
+        (is (string= "TIMEOUT" (eikonal.harness.native.llm:harness.error.code condition)))
         (is (string= "DeepSeek Messages request did not start within 0.5 seconds"
-                     (getf (eikonal.harness.llm.llm:llm-error-failure condition) :message)))))))
+                     (getf (eikonal.harness.native.llm:llm-error-failure condition) :message)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Streaming the chunks out
@@ -420,12 +420,12 @@ body, which is what the transport's own contract says it does."
 
 (test a-chat-stream-delivers-every-chunk-through-on-chunk
   (let* ((body (chat-stream-body))
-         (whole (eikonal.harness.llm.llm:adapter-stream
+         (whole (eikonal.harness.native.llm:adapter-stream
                  (make-chat-completions-adapter
                   (chat-options-for (fake-transport :body body)))
                  (call-options :messages (vector (message :user #((:type :text :text "hi")))))))
          (delivered '())
-         (returned (eikonal.harness.llm.llm:adapter-stream
+         (returned (eikonal.harness.native.llm:adapter-stream
                     (make-chat-completions-adapter
                      (chat-options-for (streaming-transport :pieces (pieces-of body))))
                     (call-options :messages (vector (message :user #((:type :text :text "hi")))))
@@ -436,11 +436,11 @@ body, which is what the transport's own contract says it does."
 
 (test a-messages-stream-delivers-every-chunk-through-on-chunk
   (let* ((body (messages-stream-body))
-         (whole (eikonal.harness.llm.llm:adapter-stream
+         (whole (eikonal.harness.native.llm:adapter-stream
                  (messages-adapter-for (fake-transport :body body))
                  (call-options :messages (vector (message :user #((:type :text :text "hi")))))))
          (delivered '())
-         (returned (eikonal.harness.llm.llm:adapter-stream
+         (returned (eikonal.harness.native.llm:adapter-stream
                     (messages-adapter-for (streaming-transport :pieces (pieces-of body)))
                     (call-options :messages (vector (message :user #((:type :text :text "hi")))))
                     :on-chunk (lambda (chunk) (push chunk delivered)))))
@@ -454,11 +454,11 @@ body, which is what the transport's own contract says it does."
   ;; way and never twice.
   (let* ((body (chat-stream-body))
          (delivered '())
-         (whole (eikonal.harness.llm.llm:adapter-stream
+         (whole (eikonal.harness.native.llm:adapter-stream
                  (make-chat-completions-adapter
                   (chat-options-for (fake-transport :body body)))
                  (call-options :messages (vector (message :user #((:type :text :text "hi")))))))
-         (returned (eikonal.harness.llm.llm:adapter-stream
+         (returned (eikonal.harness.native.llm:adapter-stream
                     (make-chat-completions-adapter
                      (chat-options-for (fake-transport :body body)))
                     (call-options :messages (vector (message :user #((:type :text :text "hi")))))
@@ -478,14 +478,14 @@ body, which is what the transport's own contract says it does."
                     :headers (list "retry-after" "3")
                     :pieces (list (eikonal.harness.util.json:json-stringify
                                    (list "error" (list "message" "slow down")))))))))
-    (handler-case (progn (eikonal.harness.llm.llm:adapter-stream
+    (handler-case (progn (eikonal.harness.native.llm:adapter-stream
                           adapter
                           (call-options :messages (vector (message :user #((:type :text :text "hi")))))
                           :on-chunk (lambda (chunk) (push chunk delivered)))
                          (fail "expected the provider error"))
-      (eikonal.harness.llm.llm:llm-error (condition)
-        (is (string= "RATE_LIMIT" (eikonal.harness.llm.llm:harness.error.code condition)))
-        (is (= 3000 (getf (eikonal.harness.llm.llm:llm-error-failure condition)
+      (eikonal.harness.native.llm:llm-error (condition)
+        (is (string= "RATE_LIMIT" (eikonal.harness.native.llm:harness.error.code condition)))
+        (is (= 3000 (getf (eikonal.harness.native.llm:llm-error-failure condition)
                           :provider-retry-after-ms)))
         (is (null delivered) "a rejection's body was not streamed as events")))))
 
@@ -496,7 +496,7 @@ body, which is what the transport's own contract says it does."
                    (chat-options-for (streaming-transport :pieces (pieces-of body))))))
     (is (string= "STREAM_CLOSED"
                  (condition-code
-                  (lambda () (eikonal.harness.llm.llm:adapter-stream
+                  (lambda () (eikonal.harness.native.llm:adapter-stream
                               adapter
                               (call-options :messages (vector (message :user #((:type :text :text "hi")))))
                               :on-chunk (lambda (chunk) (declare (ignore chunk))))))))))
@@ -514,7 +514,7 @@ body, which is what the transport's own contract says it does."
          (adapter (messages-adapter-for (streaming-transport :pieces (pieces-of body)))))
     (is (string= "STREAM_CLOSED"
                  (condition-code
-                  (lambda () (eikonal.harness.llm.llm:adapter-stream
+                  (lambda () (eikonal.harness.native.llm:adapter-stream
                               adapter
                               (call-options :messages (vector (message :user #((:type :text :text "hi")))))
                               :on-chunk (lambda (chunk) (declare (ignore chunk))))))))))
@@ -541,24 +541,24 @@ body, which is what the transport's own contract says it does."
                   (chat-options-for
                    (failing-transport (make-condition 'simple-error
                                                       :format-control "connection reset by peer"))))))
-    (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options))
+    (handler-case (progn (eikonal.harness.native.llm:adapter-stream adapter (call-options))
                          (fail "expected a transport failure"))
-      (eikonal.harness.llm.llm:llm-error (condition)
-        (is (string= "TRANSPORT" (eikonal.harness.llm.llm:harness.error.code condition)))
+      (eikonal.harness.native.llm:llm-error (condition)
+        (is (string= "TRANSPORT" (eikonal.harness.native.llm:harness.error.code condition)))
         (is (search "connection reset by peer"
-                    (getf (eikonal.harness.llm.llm:llm-error-failure condition) :message))
+                    (getf (eikonal.harness.native.llm:llm-error-failure condition) :message))
             "the message names what the transport met")))))
 
 (test a-messages-transport-failure-names-its-cause
   (let ((adapter (messages-adapter-for
                   (failing-transport (make-condition 'simple-error
                                                      :format-control "Connection refused")))))
-    (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options))
+    (handler-case (progn (eikonal.harness.native.llm:adapter-stream adapter (call-options))
                          (fail "expected a transport failure"))
-      (eikonal.harness.llm.llm:llm-error (condition)
-        (is (string= "TRANSPORT" (eikonal.harness.llm.llm:harness.error.code condition)))
+      (eikonal.harness.native.llm:llm-error (condition)
+        (is (string= "TRANSPORT" (eikonal.harness.native.llm:harness.error.code condition)))
         (is (search "Connection refused"
-                    (getf (eikonal.harness.llm.llm:llm-error-failure condition) :message)))))))
+                    (getf (eikonal.harness.native.llm:llm-error-failure condition) :message)))))))
 
 (test a-multiline-transport-cause-arrives-on-one-line
   ;; These messages travel into a session log and into the panel's one-line process
@@ -567,10 +567,10 @@ body, which is what the transport's own contract says it does."
                   (chat-options-for
                    (failing-transport (make-condition 'simple-error
                                                       :format-control "openssl: handshake failed~%  at depth 1"))))))
-    (handler-case (progn (eikonal.harness.llm.llm:adapter-stream adapter (call-options))
+    (handler-case (progn (eikonal.harness.native.llm:adapter-stream adapter (call-options))
                          (fail "expected a transport failure"))
-      (eikonal.harness.llm.llm:llm-error (condition)
-        (let ((message (getf (eikonal.harness.llm.llm:llm-error-failure condition) :message)))
+      (eikonal.harness.native.llm:llm-error (condition)
+        (let ((message (getf (eikonal.harness.native.llm:llm-error-failure condition) :message)))
           (is (search "openssl: handshake failed" message))
           (is (search "at depth 1" message))
           (is (not (find #\Newline message))))))))

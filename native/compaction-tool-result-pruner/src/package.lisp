@@ -43,7 +43,7 @@
                 #:event-type
                 #:event-data
                 #:make-replace-surface-op)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:freeze-message)
   (:import-from #:eikonal.harness.compaction.compaction-tool-result-pruner
                 #:+tool-result-pruner-service-name+)

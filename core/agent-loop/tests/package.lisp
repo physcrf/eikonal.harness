@@ -13,7 +13,7 @@
         #:eikonal.harness.core.agent
         #:eikonal.harness.native.session-projection
         #:eikonal.harness.core.agent-loop)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:adapter-resolve-model
                 #:adapter-stream
                 #:content-block-text

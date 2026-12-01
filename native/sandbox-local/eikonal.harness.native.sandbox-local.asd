@@ -49,7 +49,7 @@ The components load in the order PACKAGE, ERRORS, PROFILES, INDEX."
                "eikonal.harness.native.compat"
                "eikonal.harness.native.service"
                "eikonal.harness.sandbox.sandbox"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "cordis"
                "fiveam")
   :serial t

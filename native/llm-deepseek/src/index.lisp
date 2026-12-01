@@ -78,7 +78,7 @@ The service's own name, which is also the section key a user's settings document
 shows.  A DEFCONSTANT rather than a DEFPARAMETER because the value is a string.")
 
 (alexandria:define-constant +llm-deepseek-inject+
-    (list 'eikonal.harness.llm.llm:llm)
+    (list 'eikonal.harness.native.llm:llm)
   :test #'equalp
   :documentation "The services this module requires, in the original's order.
 
@@ -202,7 +202,7 @@ never any part of the secret."
                              credentials ref)))
                    (when hit
                      (return-from resolve-api-key
-                       (eikonal.harness.llm.llm:assert-usable-api-key
+                       (eikonal.harness.native.llm:assert-usable-api-key
                         (eikonal.harness.credentials.credentials:resolved-credential-value hit)
                         "llm-deepseek" ref))))
                  (let* ((entry (eikonal.harness.util.launch-environment:launch-environment-get
@@ -212,8 +212,8 @@ never any part of the secret."
                                      entry))))
                    (when (and value (plusp (length value)))
                      (return-from resolve-api-key
-                       (eikonal.harness.llm.llm:assert-usable-api-key value "llm-deepseek" ref)))))
-             (error (eikonal.harness.llm.llm:make-llm-error
+                       (eikonal.harness.native.llm:assert-usable-api-key value "llm-deepseek" ref)))))
+             (error (eikonal.harness.native.llm:make-llm-error
                      (format nil
                              "llm-deepseek: no API key for provider route ~s; store ~a through the credentials service (the web Models page writes it), or export ~a in the launching environment"
                              +provider-id+ ref ref)
@@ -228,11 +228,11 @@ never any part of the secret."
 Both mappings must be present: a missing filesystem is a missing path, and the
 image operation is read rather than the file one, exactly as upstream."
            (when (and store fs)
-             (eikonal.harness.llm.llm:resolve-image-attachment-access
+             (eikonal.harness.native.llm:resolve-image-attachment-access
               (lambda (ref)
-                (eikonal.harness.llm.llm:attachment-store-image-host-path store ref))
+                (eikonal.harness.native.llm:attachment-store-image-host-path store ref))
               (lambda (host-path)
-                (eikonal.harness.llm.llm:filesystem-process-path-from-host-path
+                (eikonal.harness.native.llm:filesystem-process-path-from-host-path
                  fs host-path))
               ref)))
          (prepare-extensions (request)
@@ -268,11 +268,11 @@ image operation is read rather than the file one, exactly as upstream."
                  (setf disposers (append disposers (list disposer)))
                  (setf (llm-deepseek-service-disposers service) disposers)))
           (register-disposer
-           (eikonal.harness.llm.llm:llm-register-configurable-providers
+           (eikonal.harness.native.llm:llm-register-configurable-providers
             ctx (list (list :provider +provider-id+ :display-name "DeepSeek"
                             :settings-ns +settings-ns+ :settings-path '()))))
           (multiple-value-bind (dispose replace)
-              (eikonal.harness.llm.llm:llm-register-adapter ctx (list +provider-id+) adapter)
+              (eikonal.harness.native.llm:llm-register-adapter ctx (list +provider-id+) adapter)
             (register-disposer dispose)
             (let ((registered-policy (connection-retry-policy (options))))
               (labels

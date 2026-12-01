@@ -567,7 +567,7 @@
       (settle-tasks ctx owner 2)
       (is (= 1 (length (fake-followups owner))))
       (emit-agent-event ctx owner 'agent/inbox/claimed
-                        (list :message (eikonal.harness.llm.llm:create-user-message
+                        (list :message (eikonal.harness.native.llm:create-user-message
                                         (vector (list :type :text :text "carry on"))
                                         (list :kind :user))
                               :turn 1))
@@ -626,7 +626,7 @@
       (register-owner ctx owner)
       (settle-tasks ctx owner 1)
       (emit-agent-event ctx owner 'agent/inbox/claimed
-                        (list :message (eikonal.harness.llm.llm:create-user-message
+                        (list :message (eikonal.harness.native.llm:create-user-message
                                         (vector (list :type :text
                                                       :text "background job bash-1 finished"))
                                         (list :kind :tool-jobs

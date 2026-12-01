@@ -283,10 +283,10 @@
                                               :max-bytes 1 :byte-quantum 1)
                                '())
                               nil)
-                     (eikonal.harness.llm.llm:llm-error (condition) condition))))
-    (is (string= eikonal.harness.llm.llm:+image-offload-required-code+
-                 (eikonal.harness.llm.llm:harness.error.code condition)))
-    (is (plusp (getf (eikonal.harness.llm.llm:llm-error-failure condition) :offload-images)))))
+                     (eikonal.harness.native.llm:llm-error (condition) condition))))
+    (is (string= eikonal.harness.native.llm:+image-offload-required-code+
+                 (eikonal.harness.native.llm:harness.error.code condition)))
+    (is (plusp (getf (eikonal.harness.native.llm:llm-error-failure condition) :offload-images)))))
 
 (test chat-refuses-an-unprepared-image
   (is (string= "INVALID_REQUEST"
@@ -330,13 +330,13 @@
                                   :usage "{\"prompt_tokens\":10,\"completion_tokens\":5}")
                       +done+))))
     ;; Nothing follows the terminal finish, and both facts arrive just before it.
-    (is (eq :usage (eikonal.harness.llm.llm:stream-chunk-type (aref chunks (- (length chunks) 2)))))
+    (is (eq :usage (eikonal.harness.native.llm:stream-chunk-type (aref chunks (- (length chunks) 2)))))
     (is (same (list :type :finish :reason (list :kind :tool-calls))
               (aref chunks (1- (length chunks)))))
-    (let ((usage (eikonal.harness.llm.llm:stream-chunk-usage (aref chunks (- (length chunks) 2)))))
-      (is (= 10 (eikonal.harness.llm.llm:token-usage-input-tokens usage)))
-      (is (= 5 (eikonal.harness.llm.llm:token-usage-output-tokens usage)))
-      (is (= 15 (eikonal.harness.llm.llm:token-usage-total-tokens usage))))))
+    (let ((usage (eikonal.harness.native.llm:stream-chunk-usage (aref chunks (- (length chunks) 2)))))
+      (is (= 10 (eikonal.harness.native.llm:token-usage-input-tokens usage)))
+      (is (= 5 (eikonal.harness.native.llm:token-usage-output-tokens usage)))
+      (is (= 15 (eikonal.harness.native.llm:token-usage-total-tokens usage))))))
 
 (test chat-empty-initial-reasoning-does-not-open-a-block
   ;; The first chunk of a thinking stream carries an empty string.
@@ -366,12 +366,12 @@
 (test chat-degenerate-completion-is-an-error-finish
   (let ((chunks (chat-translate (sse +done+))))
     (is (= 1 (length chunks)))
-    (is (eq :error (eikonal.harness.llm.llm:finish-reason-kind (eikonal.harness.llm.llm:stream-chunk-reason
+    (is (eq :error (eikonal.harness.native.llm:finish-reason-kind (eikonal.harness.native.llm:stream-chunk-reason
                                                     (aref chunks 0)))))
-    (is (string= eikonal.harness.llm.llm:+empty-response-code+
-                 (eikonal.harness.llm.llm:llm-failure-code
-                  (eikonal.harness.llm.llm:finish-reason-failure
-                   (eikonal.harness.llm.llm:stream-chunk-reason (aref chunks 0))))))))
+    (is (string= eikonal.harness.native.llm:+empty-response-code+
+                 (eikonal.harness.native.llm:llm-failure-code
+                  (eikonal.harness.native.llm:finish-reason-failure
+                   (eikonal.harness.native.llm:stream-chunk-reason (aref chunks 0))))))))
 
 (test chat-stream-failures
   (is (string= "STREAM_CLOSED"
@@ -392,13 +392,13 @@
   ;; counts.
   (let ((usage (map-usage (eikonal.harness.util.json:json-parse
                            "{\"prompt_tokens\":10,\"completion_tokens\":5,\"prompt_cache_hit_tokens\":4}"))))
-    (is (= 6 (eikonal.harness.llm.llm:token-usage-input-tokens usage)))
-    (is (= 4 (eikonal.harness.llm.llm:token-usage-cache-read-tokens usage)))
-    (is (= 15 (eikonal.harness.llm.llm:token-usage-total-tokens usage))))
+    (is (= 6 (eikonal.harness.native.llm:token-usage-input-tokens usage)))
+    (is (= 4 (eikonal.harness.native.llm:token-usage-cache-read-tokens usage)))
+    (is (= 15 (eikonal.harness.native.llm:token-usage-total-tokens usage))))
   ;; A stated total that disagrees with the counters suppresses the exact total.
   (let ((usage (map-usage (eikonal.harness.util.json:json-parse
                            "{\"prompt_tokens\":10,\"completion_tokens\":5,\"total_tokens\":99}"))))
-    (is (null (eikonal.harness.llm.llm:token-usage-total-tokens usage))))
+    (is (null (eikonal.harness.native.llm:token-usage-total-tokens usage))))
   ;; A missing counter has no usable answer, so it is malformed rather than NaN.
   (is (string= "MALFORMED_RESPONSE"
                (condition-code (lambda () (map-usage (eikonal.harness.util.json:json-parse "{}")))))))
@@ -669,13 +669,13 @@
     (is (same (list :type :text-delta :index 0 :text "hello") (aref chunks 1)))
     (is (same (list :type :block-end :index 0 :block (list :type :text :text "hello"))
               (aref chunks 2)))
-    (is (eq :usage (eikonal.harness.llm.llm:stream-chunk-type (aref chunks 3))))
-    (is (same (list :kind :stop) (eikonal.harness.llm.llm:stream-chunk-reason (aref chunks 4))))
+    (is (eq :usage (eikonal.harness.native.llm:stream-chunk-type (aref chunks 3))))
+    (is (same (list :kind :stop) (eikonal.harness.native.llm:stream-chunk-reason (aref chunks 4))))
     ;; The replay state is index-aligned metadata in emitted block order.
-    (let ((replay (eikonal.harness.llm.llm:stream-chunk-replay-state (aref chunks 4))))
-      (is (same (list :type :text) (aref (eikonal.harness.llm.llm:replay-envelope-blocks replay) 0)))
+    (let ((replay (eikonal.harness.native.llm:stream-chunk-replay-state (aref chunks 4))))
+      (is (same (list :type :text) (aref (eikonal.harness.native.llm:replay-envelope-blocks replay) 0)))
       (is (string= "deepseek-messages"
-                   (getf (eikonal.harness.llm.llm:replay-envelope-response replay) :kind))))))
+                   (getf (eikonal.harness.native.llm:replay-envelope-response replay) :kind))))))
 
 (test messages-tool-use-arguments-come-from-the-json-deltas
   (let ((chunks (messages-translate
@@ -710,10 +710,10 @@
                          (event "type" "message_stop"))
                  "deepseek-flash")))
     ;; A signature delta yields no chunk, because it is not model-visible.
-    (is (eq :block-end (eikonal.harness.llm.llm:stream-chunk-type (aref chunks 2))))
-    (let ((replay (eikonal.harness.llm.llm:stream-chunk-replay-state (aref chunks 4))))
+    (is (eq :block-end (eikonal.harness.native.llm:stream-chunk-type (aref chunks 2))))
+    (let ((replay (eikonal.harness.native.llm:stream-chunk-replay-state (aref chunks 4))))
       (is (string= "sig" (replay-block-signature
-                          (aref (eikonal.harness.llm.llm:replay-envelope-blocks replay) 0)))))))
+                          (aref (eikonal.harness.native.llm:replay-envelope-blocks replay) 0)))))))
 
 (test messages-usage-is-cumulative-and-total
   (let* ((chunks (messages-translate
@@ -727,10 +727,10 @@
                                 "usage" (event "output_tokens" 3))
                          (event "type" "message_stop"))
                  "deepseek-flash"))
-        (usage (eikonal.harness.llm.llm:stream-chunk-usage (aref chunks (- (length chunks) 2)))))
-    (is (= 10 (eikonal.harness.llm.llm:token-usage-input-tokens usage)))
-    (is (= 4 (eikonal.harness.llm.llm:token-usage-cache-read-tokens usage)))
-    (is (= 17 (eikonal.harness.llm.llm:token-usage-total-tokens usage)))))
+        (usage (eikonal.harness.native.llm:stream-chunk-usage (aref chunks (- (length chunks) 2)))))
+    (is (= 10 (eikonal.harness.native.llm:token-usage-input-tokens usage)))
+    (is (= 4 (eikonal.harness.native.llm:token-usage-cache-read-tokens usage)))
+    (is (= 17 (eikonal.harness.native.llm:token-usage-total-tokens usage)))))
 
 (test messages-stream-failures
   (flet ((code (items)

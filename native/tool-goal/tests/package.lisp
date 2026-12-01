@@ -91,7 +91,7 @@
                 #:goal-service-create
                 #:goal-service-resume
                 #:goal-service-disarm)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:message-content
                 #:message-source)

@@ -10,7 +10,7 @@
   (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.core.session
                 #:+sessions-service-name+)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:llm)
   (:import-from #:eikonal.harness.session.session-title
                 #:+session-title-service-name+)

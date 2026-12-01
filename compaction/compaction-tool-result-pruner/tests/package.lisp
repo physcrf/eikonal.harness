@@ -37,7 +37,7 @@
                 #:json-stringify)
   (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-assistant-message
                 #:create-tool-result-message)
   (:import-from #:eikonal.harness.native.compaction-image-offload

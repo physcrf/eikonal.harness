@@ -14,7 +14,7 @@
   (:use #:cl)
   (:import-from #:eikonal.harness.util.json
                 #:json-object-field)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:content-block-arguments
                 #:content-block-id
                 #:content-block-name

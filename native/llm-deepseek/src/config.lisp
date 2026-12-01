@@ -198,7 +198,7 @@ above stays a keyword, because no other package names it.")
            (schemastery:schema-min (schemastery:schema-step (schemastery:schema-number) 1) 1)
            1000)
           +default-file-quota-cleanup-batch+)
-         :retry-policy eikonal.harness.llm.llm:+retry-policy-schema+))
+         :retry-policy eikonal.harness.native.llm:+retry-policy-schema+))
   "Plugin config, validated by this schema and doubling as the settings section.
 
 Every field is optional in a configuration file: a missing API key resolves
@@ -457,6 +457,6 @@ and a request can never pair a stale endpoint with a newer key."
                                :quota-cleanup-batch
                                (or (json-object-field config :file-quota-cleanup-batch)
                                    +default-file-quota-cleanup-batch+))
-            :retry-policy (eikonal.harness.llm.llm:resolve-retry-policy
+            :retry-policy (eikonal.harness.native.llm:resolve-retry-policy
                            (json-object-field config :retry-policy)
                            "llm-deepseek: retryPolicy")))))

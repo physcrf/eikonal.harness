@@ -150,7 +150,7 @@
                 #:attachment-error)
   (:import-from #:eikonal.harness.native.session-projection
                 #:session-projection-registry)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:llm
                 #:llm-runtime
                 #:llm-adapter

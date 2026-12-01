@@ -51,7 +51,7 @@
                 #:session-id)
   (:import-from #:eikonal.harness.core.agent-loop
                 #:inbox-append)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:encode-message
                 #:create-user-message)
   (:import-from #:eikonal.harness.core.agent

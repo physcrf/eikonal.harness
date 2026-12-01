@@ -62,7 +62,7 @@ neither, signals the MISSING_CREDENTIAL refusal."
        ;; The original asserts usability here; this port's resolver already answers
        ;; only usable values, so the assertion is the type check below.
        (unless (and (stringp from-credentials) (plusp (length from-credentials)))
-         (error 'eikonal.harness.llm.llm:llm-error
+         (error 'eikonal.harness.native.llm:llm-error
                 :code "MISSING_CREDENTIAL"
                 :message (missing-credential-message ref)))
        from-credentials)
@@ -70,7 +70,7 @@ neither, signals the MISSING_CREDENTIAL refusal."
        (let ((ambient (and environment (funcall environment ref))))
          (if (and (stringp ambient) (plusp (length ambient)))
              ambient
-             (error 'eikonal.harness.llm.llm:llm-error
+             (error 'eikonal.harness.native.llm:llm-error
                     :code "MISSING_CREDENTIAL"
                     :message (missing-credential-message ref))))))))
 

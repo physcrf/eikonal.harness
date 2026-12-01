@@ -21,7 +21,7 @@
                 #:session-store-create
                 #:session-append
                 #:session-id)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message)
   (:import-from #:eikonal.harness.util.crypto
                 #:random-uuid)

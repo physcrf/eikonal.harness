@@ -488,7 +488,7 @@ the schema defaults."
                                       fs target "ours" (list :kind :create-if-absent)))))
           (is (string= (format nil "cannot overwrite existing \"~a\" without reading it first"
                                (join linked-directory "a.txt"))
-                       (eikonal.harness.llm.llm:harness.error.message condition))))
+                       (eikonal.harness.native.llm:harness.error.message condition))))
         (is (string= "competitor" (read-file (join real-directory "a.txt"))))))))
 
 (test create-if-absent-rejects-a-competing-directory-as-not-a-regular-file

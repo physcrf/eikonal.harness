@@ -103,7 +103,7 @@
                 #:agent
                 #:agent-session
                 #:agent-options)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:create-assistant-message
                 #:create-system-message

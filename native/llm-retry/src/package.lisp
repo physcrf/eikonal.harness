@@ -13,7 +13,7 @@
 
 (defpackage #:eikonal.harness.native.llm-retry
   (:use #:eikonal.harness.native.service #:cl)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:retry-policy-mode
                 #:retry-policy-max-retries
                 #:retry-policy-retryable-codes

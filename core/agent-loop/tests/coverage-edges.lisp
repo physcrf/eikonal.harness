@@ -314,7 +314,7 @@ case here drives exactly one."
              :parameters +empty-object+
              :execute (lambda (args exec)
                         (declare (ignore args exec))
-                        (error (make-condition 'eikonal.harness.llm.llm:harness.error
+                        (error (make-condition 'eikonal.harness.native.llm:harness.error
                                                :message "exploded" :code "BOOM"))))))
     (let* ((agent (plugin-agent ctx "a1" adapter))
            (session (agent-session agent)))
@@ -573,7 +573,7 @@ carries its stable code into turn/end; flattening it to UNKNOWN erased the one
 fact a durable reader routes on."
   (let ((projection
           (eikonal.harness.core.agent-loop::%turn-error
-           (make-condition 'eikonal.harness.llm.llm:harness.error
+           (make-condition 'eikonal.harness.native.llm:harness.error
                            :code "FS_EIO" :message "disk went away"))))
     (is (equal "FS_EIO" (getf projection :code)))
     (is (search "disk went away" (getf projection :message))))

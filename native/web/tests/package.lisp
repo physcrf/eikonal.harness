@@ -14,7 +14,7 @@
 
 (defpackage #:eikonal.harness.native.web/tests
   (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.web)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:harness.error.code)
   (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)

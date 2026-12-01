@@ -29,7 +29,7 @@ enforce it.  The generator effect that `create()` uses to roll a throwing
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
                "eikonal.harness.util.home-paths"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.core.scope")
   :serial t
   :components ((:module "src"

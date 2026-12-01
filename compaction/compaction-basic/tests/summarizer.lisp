@@ -90,7 +90,7 @@
 (defun summarizer-context (&key blocks finish usage (provider +model+) (window 1000))
   "Mount the LLM seam and register one scripted adapter for PROVIDER."
   (let ((ctx (cordis:make-context)))
-    (cordis:context-plugin ctx 'eikonal.harness.llm.llm:llm-runtime)
+    (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (let ((adapter (make-instance 'scripted-adapter
                                   :blocks (or blocks (vector))
                                   :finish (or finish (list :kind :stop))

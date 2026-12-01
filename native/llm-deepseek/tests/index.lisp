@@ -67,11 +67,11 @@ a normalized image object and a verbatim stored file object are different things
 and a backend may be host-file-backed for one and not the other.  Keeping them
 apart is what lets a case prove which operation one caller reads."))
 
-(defmethod eikonal.harness.llm.llm:attachment-store-image-host-path ((store test-attachment-store) ref)
+(defmethod eikonal.harness.native.llm:attachment-store-image-host-path ((store test-attachment-store) ref)
   (declare (ignore ref))
   (test-attachment-store-image-host-path store))
 
-(defmethod eikonal.harness.llm.llm:attachment-store-file-host-path ((store test-attachment-store) ref)
+(defmethod eikonal.harness.native.llm:attachment-store-file-host-path ((store test-attachment-store) ref)
   (declare (ignore ref))
   (test-attachment-store-file-host-path store))
 
@@ -79,7 +79,7 @@ apart is what lets a case prove which operation one caller reads."))
   ((path :initarg :path :reader test-filesystem-path))
   (:documentation "The filesystem provider's seam, answering one fixed mapping."))
 
-(defmethod eikonal.harness.llm.llm:filesystem-process-path-from-host-path ((filesystem test-filesystem)
+(defmethod eikonal.harness.native.llm:filesystem-process-path-from-host-path ((filesystem test-filesystem)
                                                                host-path)
   (declare (ignore host-path))
   (test-filesystem-path filesystem))
@@ -157,7 +157,7 @@ the original's `settingsFiber.dispose()` does."
                   :values (or environment '(("DEEPSEEK_API_KEY" . "")))))))
     (when attachments (cordis:context-provide ctx "attachments" attachments))
     (when fs (cordis:context-provide ctx "fs" fs))
-    (cordis:context-plugin ctx 'llm-runtime)
+    (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (when credentials
       (cordis:context-plugin ctx 'llm-deepseek-memory-credentials credentials))
     (when extensions-p
@@ -189,7 +189,7 @@ EIKONAL.HARNESS.LLM.LLM has no public accessor for an adapter — a consumer is 
 through the service's own operations — so a case that has to read a resolution
 hook reaches the registry directly."
   (getf (gethash "deepseek-official"
-                 (eikonal.harness.llm.llm::llm-runtime-adapters (eikonal.harness.llm.llm::%llm ctx)))
+                 (eikonal.harness.native.llm::llm-runtime-adapters (eikonal.harness.native.llm::%llm ctx)))
         :adapter))
 
 (defun dependencies (ctx)
@@ -285,7 +285,7 @@ cannot land the registration, and no route is published."
 An activation failure is recorded on the adapter's fiber rather than
 re-signalled, so the refusal is read from there."
   (let ((ctx (cordis:make-context)))
-    (cordis:context-plugin ctx 'llm-runtime)
+    (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (let ((fiber (mount-llm-deepseek ctx :configuration (list :max-tokens -1))))
       (is (eq :failed (cordis:fiber-state fiber)))
       (is (typep (eikonal.harness.native.service:service-activation-failed-cause
@@ -423,16 +423,16 @@ generation is rejected, so neither fact reaches the next resolution."
   "A variable that is set but blank is not a credential."
   (multiple-value-bind (ctx) (boot :environment '(("DEEPSEEK_API_KEY" . "")))
     (is (equal "MISSING_CREDENTIAL"
-               (eikonal.harness.llm.llm:harness.error.code (condition-of (lambda ()
+               (eikonal.harness.native.llm:harness.error.code (condition-of (lambda ()
                                                                (resolved-api-key ctx))))))))
 
 (test a-missing-key-names-the-setting-to-change
   "The refusal names the credential reference and never a secret."
   (multiple-value-bind (ctx) (boot :environment '(("OTHER" . "x")))
     (let ((condition (condition-of (lambda () (resolved-api-key ctx)))))
-      (is (typep condition 'eikonal.harness.llm.llm:llm-error))
-      (is (equal "MISSING_CREDENTIAL" (eikonal.harness.llm.llm:harness.error.code condition)))
-      (let ((text (eikonal.harness.llm.llm:harness.error.message condition)))
+      (is (typep condition 'eikonal.harness.native.llm:llm-error))
+      (is (equal "MISSING_CREDENTIAL" (eikonal.harness.native.llm:harness.error.code condition)))
+      (let ((text (eikonal.harness.native.llm:harness.error.message condition)))
         (is (search "DEEPSEEK_API_KEY" text))
         (is (search "deepseek-official" text))))))
 
@@ -441,8 +441,8 @@ generation is rejected, so neither fact reaches the next resolution."
   (let ((secret (format nil "sk-~c-supersecret" (code-char #x1F600))))
     (multiple-value-bind (ctx) (boot :credentials (list "DEEPSEEK_API_KEY" secret))
       (let ((condition (condition-of (lambda () (resolved-api-key ctx)))))
-        (is (equal eikonal.harness.llm.llm:+invalid-credential-code+
-                   (eikonal.harness.llm.llm:harness.error.code condition)))
+        (is (equal eikonal.harness.native.llm:+invalid-credential-code+
+                   (eikonal.harness.native.llm:harness.error.code condition)))
         (let ((text (princ-to-string condition)))
           (is (not (search "supersecret" text)))
           (is (not (search secret text))))))))

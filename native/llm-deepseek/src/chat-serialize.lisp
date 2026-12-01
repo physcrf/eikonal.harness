@@ -60,7 +60,7 @@ clamped, because a caller that asked for an effort this route cannot express
 should hear about it."
   (if (and (stringp effort) (find effort +reasoning-efforts+ :test #'equal))
       effort
-      (error (eikonal.harness.llm.llm:make-llm-error
+      (error (eikonal.harness.native.llm:make-llm-error
               (format nil "DeepSeek does not support reasoning effort ~s" effort)
               "UNSUPPORTED_REASONING_EFFORT"))))
 
@@ -78,7 +78,7 @@ of the three enabled levels, :REASONING-EFFORT."
                      (%reasoning-effort requested)))
          (thinking (request-defaults-thinking defaults)))
     (when (and (eq thinking :disabled) effort (not (equal effort "off")))
-      (error (eikonal.harness.llm.llm:make-llm-error
+      (error (eikonal.harness.native.llm:make-llm-error
               (format nil "DeepSeek deployment does not support reasoning effort ~s" effort)
               "UNSUPPORTED_REASONING_EFFORT")))
     (cond ((equal effort "off") (list :thinking "disabled"))
@@ -95,25 +95,25 @@ of the three enabled levels, :REASONING-EFFORT."
   "The text blocks of BLOCKS joined, which is what a user or tool message carries."
   (with-output-to-string (out)
     (loop for block across blocks
-          when (eq (eikonal.harness.llm.llm:content-block-type block) :text)
-            do (write-string (eikonal.harness.llm.llm:content-block-text block) out))))
+          when (eq (eikonal.harness.native.llm:content-block-type block) :text)
+            do (write-string (eikonal.harness.native.llm:content-block-text block) out))))
 
 (defun %assert-text-only (blocks)
   "Reject image content before any text-flattening path can silently erase it."
-  (when (eikonal.harness.llm.llm:content-has-image blocks)
-    (error (eikonal.harness.llm.llm:make-llm-error
+  (when (eikonal.harness.native.llm:content-has-image blocks)
+    (error (eikonal.harness.native.llm:make-llm-error
             "The DeepSeek chat-completions adapter does not support image content."
             "UNSUPPORTED_CONTENT"))))
 
 (defun %assert-supported-image-roles (messages)
   "Reject roles whose DeepSeek history format cannot carry image input."
   (loop for message across messages
-        do (when (and (not (member (eikonal.harness.llm.llm:message-role message)
+        do (when (and (not (member (eikonal.harness.native.llm:message-role message)
                                    '(:user :tool) :test #'eq))
-                      (eikonal.harness.llm.llm:content-has-image (eikonal.harness.llm.llm:message-content message)))
-             (error (eikonal.harness.llm.llm:make-llm-error
+                      (eikonal.harness.native.llm:content-has-image (eikonal.harness.native.llm:message-content message)))
+             (error (eikonal.harness.native.llm:make-llm-error
                      (format nil "The DeepSeek chat-completions adapter cannot represent image content in a ~(~a~) message."
-                             (eikonal.harness.llm.llm:message-role message))
+                             (eikonal.harness.native.llm:message-role message))
                      "UNSUPPORTED_CONTENT")))))
 
 ;;; ---------------------------------------------------------------------------
@@ -141,7 +141,7 @@ MAX-REQUEST-IMAGE-BYTES the positive bound on accumulated represented bytes."
   "The prepared request version IMAGES holds for ATTACHMENT-ID, or a refusal."
   (let ((version (gethash attachment-id (getf images :request-images))))
     (unless version
-      (error (eikonal.harness.llm.llm:make-llm-error
+      (error (eikonal.harness.native.llm:make-llm-error
               (format nil "DeepSeek request image ~a was not prepared." attachment-id)
               "INVALID_REQUEST")))
     version))
@@ -151,14 +151,14 @@ MAX-REQUEST-IMAGE-BYTES the positive bound on accumulated represented bytes."
   (list "type" "text"
         "text" (concatenate 'string
                             (if preceded-by-content-p (string #\Newline) "")
-                            (eikonal.harness.llm.llm:request-image-handle-text
+                            (eikonal.harness.native.llm:request-image-handle-text
                              ref version
                              (and resolve-access (funcall resolve-access ref))))))
 
 (defun %image-parts (block images location preceded-by-content-p)
   "Return two values: one image's descriptor text part and its wire image part."
-  (let* ((ref (eikonal.harness.llm.llm:content-block-attachment block))
-         (version (%request-image-version images (eikonal.harness.llm.llm:attachment-ref-attachment-id ref)))
+  (let* ((ref (eikonal.harness.native.llm:content-block-attachment block))
+         (version (%request-image-version images (eikonal.harness.native.llm:attachment-ref-attachment-id ref)))
          (representation (getf images :representation))
          (image (if (eq (getf representation :kind) :file)
                     (list "type" "file"
@@ -181,11 +181,11 @@ tool-result image and a top-level one are numbered in the order the provider
 reads them."
   (let ((parts '()))
     (loop for block across blocks
-          do (cond ((eq (eikonal.harness.llm.llm:content-block-type block) :text)
-                    (let ((text (eikonal.harness.llm.llm:content-block-text block)))
+          do (cond ((eq (eikonal.harness.native.llm:content-block-type block) :text)
+                    (let ((text (eikonal.harness.native.llm:content-block-text block)))
                       (when (plusp (length text))
                         (push (list "type" "text" "text" text) parts))))
-                   ((eq (eikonal.harness.llm.llm:content-block-type block) :image)
+                   ((eq (eikonal.harness.native.llm:content-block-type block) :image)
                     (incf (car next-image))
                     (multiple-value-bind (handle image)
                         (%image-parts block images
@@ -195,11 +195,11 @@ reads them."
                       ;; the handle that must precede it.
                       (push handle parts)
                       (push image parts)))
-                   ((eq (eikonal.harness.llm.llm:content-block-type block) :tool-result)
+                   ((eq (eikonal.harness.native.llm:content-block-type block) :tool-result)
                     ;; CONTENT-PARTS is already in forward order, and PARTS is
                     ;; built in reverse, so the nested parts are pushed in
                     ;; forward order rather than reversed again.
-                    (dolist (nested (%content-parts (eikonal.harness.llm.llm:content-block-content block)
+                    (dolist (nested (%content-parts (eikonal.harness.native.llm:content-block-content block)
                                                     images message next-image))
                       (push nested parts)))))
     (nreverse parts)))
@@ -222,18 +222,18 @@ Text-less turns send `\"\"` and never null.  The official samples replay
 `message.content` verbatim, and some gateways reject null outright; a
 reasoning-only turn is worse, because the message sits durably in the session log
 and a null there would brick every later turn of that session."
-  (let ((text (%flatten-text (eikonal.harness.llm.llm:message-content message)))
+  (let ((text (%flatten-text (eikonal.harness.native.llm:message-content message)))
         (reasoning (with-output-to-string (out)
-                     (loop for block across (eikonal.harness.llm.llm:message-content message)
-                           when (eq (eikonal.harness.llm.llm:content-block-type block) :reasoning)
-                             do (write-string (eikonal.harness.llm.llm:content-block-text block) out))))
+                     (loop for block across (eikonal.harness.native.llm:message-content message)
+                           when (eq (eikonal.harness.native.llm:content-block-type block) :reasoning)
+                             do (write-string (eikonal.harness.native.llm:content-block-text block) out))))
         (calls '()))
-    (loop for block across (eikonal.harness.llm.llm:message-content message)
-          when (eq (eikonal.harness.llm.llm:content-block-type block) :tool-call)
-            do (push (list "id" (eikonal.harness.llm.llm:content-block-id block)
+    (loop for block across (eikonal.harness.native.llm:message-content message)
+          when (eq (eikonal.harness.native.llm:content-block-type block) :tool-call)
+            do (push (list "id" (eikonal.harness.native.llm:content-block-id block)
                            "type" "function"
-                           "function" (list "name" (eikonal.harness.llm.llm:content-block-name block)
-                                            "arguments" (eikonal.harness.llm.llm:content-block-arguments block)))
+                           "function" (list "name" (eikonal.harness.native.llm:content-block-name block)
+                                            "arguments" (eikonal.harness.native.llm:content-block-arguments block)))
                      calls))
     (setf calls (nreverse calls))
     (append (list "role" "assistant" "content" text)
@@ -260,17 +260,17 @@ contributes its text first and its tool results as separate wire messages after.
 Order is preserved, each tool result expanded into its own entry."
   (let ((wire '()))
     (loop for wire-message across messages
-          for message = (eikonal.harness.llm.llm:decode-message wire-message)
-          do (%assert-text-only (eikonal.harness.llm.llm:message-content message))
-             (cond ((eq (eikonal.harness.llm.llm:message-role message) :system)
+          for message = (eikonal.harness.native.llm:decode-message wire-message)
+          do (%assert-text-only (eikonal.harness.native.llm:message-content message))
+             (cond ((eq (eikonal.harness.native.llm:message-role message) :system)
                     (push (list "role" "system"
-                                "content" (%flatten-text (eikonal.harness.llm.llm:message-content message)))
+                                "content" (%flatten-text (eikonal.harness.native.llm:message-content message)))
                           wire))
-                   ((eq (eikonal.harness.llm.llm:message-role message) :assistant)
+                   ((eq (eikonal.harness.native.llm:message-role message) :assistant)
                     (push (%serialize-assistant message) wire))
-                   (t (let* ((content (eikonal.harness.llm.llm:message-content message))
+                   (t (let* ((content (eikonal.harness.native.llm:message-content message))
                              (results (remove-if-not (lambda (block)
-                                                       (eq (eikonal.harness.llm.llm:content-block-type block)
+                                                       (eq (eikonal.harness.native.llm:content-block-type block)
                                                            :tool-result))
                                                      content))
                              (text (%flatten-text content)))
@@ -279,10 +279,10 @@ Order is preserved, each tool result expanded into its own entry."
                         (loop for result across results
                               ;; Empty tool output still needs SOME content on the wire.
                               do (let ((result-text
-                                        (%flatten-text (eikonal.harness.llm.llm:content-block-content result))))
+                                        (%flatten-text (eikonal.harness.native.llm:content-block-content result))))
                                    (push (list "role" "tool"
                                                "tool_call_id"
-                                               (eikonal.harness.llm.llm:content-block-tool-call-id result)
+                                               (eikonal.harness.native.llm:content-block-tool-call-id result)
                                                "content" (if (plusp (length result-text))
                                                              result-text
                                                              "(no output)"))
@@ -308,24 +308,24 @@ offloaded occurrences are already placeholder text."
                        wire)
                  (setf pending '()))))
       (loop for wire-message across messages
-            for message = (eikonal.harness.llm.llm:decode-message wire-message)
+            for message = (eikonal.harness.native.llm:decode-message wire-message)
             for index from 1
             do (let ((next-image (cons 0 nil)))
-                 (cond ((eq (eikonal.harness.llm.llm:message-role message) :system)
+                 (cond ((eq (eikonal.harness.native.llm:message-role message) :system)
                         (flush)
                         (push (list "role" "system"
-                                    "content" (%flatten-text (eikonal.harness.llm.llm:message-content message)))
+                                    "content" (%flatten-text (eikonal.harness.native.llm:message-content message)))
                               wire))
-                       ((eq (eikonal.harness.llm.llm:message-role message) :assistant)
+                       ((eq (eikonal.harness.native.llm:message-role message) :assistant)
                         (flush)
                         (push (%serialize-assistant message) wire))
-                       (t (let* ((content (eikonal.harness.llm.llm:message-content message))
+                       (t (let* ((content (eikonal.harness.native.llm:message-content message))
                                  (regular (remove-if (lambda (block)
-                                                       (eq (eikonal.harness.llm.llm:content-block-type block)
+                                                       (eq (eikonal.harness.native.llm:content-block-type block)
                                                            :tool-result))
                                                      content))
                                  (results (remove-if-not (lambda (block)
-                                                           (eq (eikonal.harness.llm.llm:content-block-type block)
+                                                           (eq (eikonal.harness.native.llm:content-block-type block)
                                                                :tool-result))
                                                          content))
                                  (parts (%user-content (%content-parts regular images index next-image))))
@@ -334,14 +334,14 @@ offloaded occurrences are already placeholder text."
                               (push (list "role" "user" "content" parts) wire))
                             (loop for result across results
                               do (let* ((result-parts (%content-parts
-                                                    (eikonal.harness.llm.llm:content-block-content result)
+                                                    (eikonal.harness.native.llm:content-block-content result)
                                                     images index next-image))
                                      (text (with-output-to-string (out)
                                              (loop for part in result-parts
                                                    when (equal (getf part "type") "text")
                                                      do (write-string (getf part "text") out)))))
                                 (push (list "role" "tool"
-                                            "tool_call_id" (eikonal.harness.llm.llm:content-block-tool-call-id result)
+                                            "tool_call_id" (eikonal.harness.native.llm:content-block-tool-call-id result)
                                             "content" (if (plusp (length text)) text "(no output)"))
                                       wire)
                                 (dolist (part result-parts)
@@ -406,7 +406,7 @@ before the request can be retried."
                              "raw"
                              "base64"))
          (offload-images
-           (eikonal.harness.llm.llm:required-image-offload
+           (eikonal.harness.native.llm:required-image-offload
             messages
             (list :representation (if (equal representation "raw") :raw :base64)
                   :max-bytes (getf images :max-request-image-bytes)
@@ -416,14 +416,14 @@ before the request can be retried."
             (lambda (block)
               (getf (%request-image-version
                      images
-                     (eikonal.harness.llm.llm:attachment-ref-attachment-id
-                      (eikonal.harness.llm.llm:content-block-attachment block)))
+                     (eikonal.harness.native.llm:attachment-ref-attachment-id
+                      (eikonal.harness.native.llm:content-block-attachment block)))
                     :bytes)))))
     (when (plusp offload-images)
-      (error (eikonal.harness.llm.llm:make-llm-error
+      (error (eikonal.harness.native.llm:make-llm-error
               (format nil "DeepSeek ~a request images exceed the route budget; ~a more oldest occurrence(s) must be offloaded."
                       representation offload-images)
-              eikonal.harness.llm.llm:+image-offload-required-code+
+              eikonal.harness.native.llm:+image-offload-required-code+
               :offload-images offload-images)))))
 
 (defun serialize-request-with-images (options images &optional defaults)
@@ -434,10 +434,10 @@ the route budget at their exact request-version byte lengths."
   (%assert-supported-image-roles (getf options :messages))
   (%assert-retained-images-fit (getf options :messages) images)
   (let* ((resolve-access (getf images :resolve-image-access))
-         (request-messages (eikonal.harness.llm.llm:project-offloaded-images
+         (request-messages (eikonal.harness.native.llm:project-offloaded-images
                             (getf options :messages)
                             (lambda (ref)
-                              (eikonal.harness.llm.llm:offloaded-image-text
+                              (eikonal.harness.native.llm:offloaded-image-text
                                ref (and resolve-access (funcall resolve-access ref))))))
          (messages '()))
     (when (getf options :system)

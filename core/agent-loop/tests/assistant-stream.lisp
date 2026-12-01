@@ -91,7 +91,7 @@ and `:REVISIONS' a thunk answering the revision counter's last value."
       ;; The durable stream expands back to those same chunks.
       (is (equal chunks
                  (map 'list (lambda (member) (getf member :chunk))
-                      (eikonal.harness.llm.llm:expand-assistant-stream (attempt-stream attempt)))))
+                      (eikonal.harness.native.llm:expand-assistant-stream (attempt-stream attempt)))))
       (is (attempt-ended-p attempt)))))
 
 (test abandons-the-live-row-when-durable-settlement-is-rejected
@@ -180,7 +180,7 @@ and `:REVISIONS' a thunk answering the revision counter's last value."
   ((watch :initarg :watch :initform nil :reader live-mock-adapter-watch)
    (delivered-at :initform '() :accessor live-mock-adapter-delivered-at)))
 
-(defmethod eikonal.harness.llm.llm:adapter-stream ((adapter live-mock-adapter) options &key on-chunk)
+(defmethod eikonal.harness.native.llm:adapter-stream ((adapter live-mock-adapter) options &key on-chunk)
   (push options (mock-adapter-requests adapter))
   (let* ((entry (pop (mock-adapter-script adapter)))
          (chunks (if (functionp entry) (funcall entry options) entry)))

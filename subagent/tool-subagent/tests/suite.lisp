@@ -118,7 +118,7 @@ it."
             (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-get-provider))
           (depth-original
             (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-resolve-max-depth))
-          (llm-original (symbol-function 'eikonal.harness.llm.llm:llm-resolve-call-config))
+          (llm-original (symbol-function 'eikonal.harness.native.llm:llm-resolve-call-config))
           (,fixture (make-tool-fixture :ctx (cordis:make-context)
                                        :provider-name ,provider-name
                                        :config (or ,config (list :provider ,provider-name)))))
@@ -199,7 +199,7 @@ it."
                (declare (ignore runtime))
                (push spec (tool-fixture-continuable-calls ,fixture))
                (list :child-id "child-1" :message-id "message-1"))
-             (symbol-function 'eikonal.harness.llm.llm:llm-resolve-call-config)
+             (symbol-function 'eikonal.harness.native.llm:llm-resolve-call-config)
              (lambda (ctx config &optional signal)
                (declare (ignore ctx))
                (push (list config signal) (tool-fixture-preflights ,fixture))
@@ -213,30 +213,30 @@ it."
              provider-original
              (symbol-function 'eikonal.harness.subagent.subagent:subagent-runtime-resolve-max-depth)
              depth-original
-             (symbol-function 'eikonal.harness.llm.llm:llm-resolve-call-config) llm-original))))
+             (symbol-function 'eikonal.harness.native.llm:llm-resolve-call-config) llm-original))))
 
 (defmacro with-llm-catalog ((&key providers models model-info) &body body)
   "Run BODY with the LLM discovery operations replaced by a canned catalog.
 
 PROVIDERS, MODELS, and MODEL-INFO are the values the three answer; the LLM service
 itself is the one the shared test kit mounted."
-  `(let ((providers-original (symbol-function 'eikonal.harness.llm.llm:llm-list-providers))
-         (models-original (symbol-function 'eikonal.harness.llm.llm:llm-list-models))
-         (info-original (symbol-function 'eikonal.harness.llm.llm:llm-resolve-model-info)))
+  `(let ((providers-original (symbol-function 'eikonal.harness.native.llm:llm-list-providers))
+         (models-original (symbol-function 'eikonal.harness.native.llm:llm-list-models))
+         (info-original (symbol-function 'eikonal.harness.native.llm:llm-resolve-model-info)))
      (unwind-protect
           (progn
-            (setf (symbol-function 'eikonal.harness.llm.llm:llm-list-providers)
+            (setf (symbol-function 'eikonal.harness.native.llm:llm-list-providers)
                   (lambda (ctx) (declare (ignore ctx)) ,providers)
-                  (symbol-function 'eikonal.harness.llm.llm:llm-list-models)
+                  (symbol-function 'eikonal.harness.native.llm:llm-list-models)
                   (lambda (ctx provider) (declare (ignore ctx provider)) ,models)
-                  (symbol-function 'eikonal.harness.llm.llm:llm-resolve-model-info)
+                  (symbol-function 'eikonal.harness.native.llm:llm-resolve-model-info)
                   (lambda (ctx provider model &optional signal)
                     (declare (ignore ctx provider model signal))
                     ,model-info))
             ,@body)
-       (setf (symbol-function 'eikonal.harness.llm.llm:llm-list-providers) providers-original
-             (symbol-function 'eikonal.harness.llm.llm:llm-list-models) models-original
-             (symbol-function 'eikonal.harness.llm.llm:llm-resolve-model-info) info-original))))
+       (setf (symbol-function 'eikonal.harness.native.llm:llm-list-providers) providers-original
+             (symbol-function 'eikonal.harness.native.llm:llm-list-models) models-original
+             (symbol-function 'eikonal.harness.native.llm:llm-resolve-model-info) info-original))))
 
 (defun test-policy (&rest routes)
   "One captured route policy over ROUTES, each `(provider model)'."

@@ -59,7 +59,7 @@
                 #:resolve-local-target
                 #:read-whole-text
                 #:local-target-target-key)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:harness.error.code)
   (:import-from #:eikonal.harness.util.home-paths
                 #:resolve-dsh-home

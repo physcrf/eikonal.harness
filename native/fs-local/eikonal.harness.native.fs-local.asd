@@ -57,7 +57,7 @@ The components load in the order PACKAGE, ERRORS, FSIO, INDEX."
                "eikonal.harness.native.compat"
                "eikonal.harness.test-support.fs-testkit"
                "eikonal.harness.util.test-support"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "cordis"
                "fiveam")
   :serial t

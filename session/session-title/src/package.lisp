@@ -52,7 +52,7 @@
                 #:session-projection-registry-register
                 #:session-projection-registry-state-of
                 #:projection-handle-state-of)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:is-agent-loop-request)
   (:export
    ;; protocol constants

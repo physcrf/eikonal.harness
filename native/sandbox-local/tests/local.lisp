@@ -93,7 +93,7 @@
     (let ((condition (signalled-condition (lambda () (confine provider)))))
       (is (typep condition 'sandbox-unavailable-error))
       (is (string= +sandbox-unavailable-code+
-                   (eikonal.harness.llm.llm:harness.error.code condition))))
+                   (eikonal.harness.native.llm:harness.error.code condition))))
     ;; The cached verdict must not soften into a wrap on the next call.
     (is (typep (signalled-condition (lambda () (confine provider)))
                'sandbox-unavailable-error))

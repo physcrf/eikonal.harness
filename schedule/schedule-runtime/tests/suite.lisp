@@ -130,7 +130,7 @@
       (let* ((events (coerce (session-events session 0 nil :decode nil) 'list))
              (message (find :user/message events :key #'event-type)))
         (is (not (null message)))
-        (let ((content (eikonal.harness.llm.llm:message-content
+        (let ((content (eikonal.harness.native.llm:message-content
                         (event-data message))))
           (is (equal "run the task" (getf (aref content 0) :text))))))))
 

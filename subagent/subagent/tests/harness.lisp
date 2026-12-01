@@ -41,6 +41,16 @@
 
 (in-package #:eikonal.harness.subagent.subagent/tests)
 
+(defun mount-native-jsonl-persistence (ctx root)
+  "Mount the native JSONL persistence backend under the seam key."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.session-persistence-jsonl:make-jsonl-session-persistence
+                :context ctx :configuration (list :root root)))
+         :provide (list (cons :jsonl-session-persistence
+                              eikonal.harness.session.session-persistence:+session-persistence-service-name+)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Scratch directories
 ;;; ---------------------------------------------------------------------------
@@ -580,7 +590,7 @@ collaborator is the condition under test."
     (when store (load-plugin ctx 'session-store))
     (when projections (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
     (when persistence
-      (load-plugin ctx 'jsonl-session-persistence (list :root (make-scratch-dir))))
+      (mount-native-jsonl-persistence ctx (make-scratch-dir)))
     (when session-query
       (context-provide ctx +session-query-service-name+
                        (make-instance 'stub-session-query :ctx ctx)))
@@ -612,7 +622,7 @@ function of the session)."
   (let* ((ctx (make-context))
          (root (when persistence (make-scratch-dir)))
          (persistence-fiber (when persistence
-                              (load-plugin ctx 'jsonl-session-persistence (list :root root))))
+                              (mount-native-jsonl-persistence ctx root)))
          (adapter (make-instance 'scripted-adapter :script (copy-list script))))
     (mount-agent-loop-test-dependencies ctx)
     (when settings

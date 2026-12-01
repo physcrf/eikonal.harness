@@ -43,7 +43,7 @@ why a test that overrides one resolution hook needs this."
 (defun condition-code (thunk)
   "The stable code the condition THUNK signals carries, or NIL."
   (handler-case (progn (funcall thunk) nil)
-    (eikonal.harness.llm.llm:harness.error (condition) (eikonal.harness.llm.llm:harness.error.code condition))))
+    (eikonal.harness.native.llm:harness.error (condition) (eikonal.harness.native.llm:harness.error.code condition))))
 
 (eikonal.harness.util.test-support:define-test-runner
     run-tests deepseek-suite "DeepSeek LLM adapter Common Lisp port")

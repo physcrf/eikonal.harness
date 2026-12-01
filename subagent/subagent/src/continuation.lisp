@@ -53,7 +53,7 @@
 
 (in-package #:eikonal.harness.subagent.subagent)
 
-(defconstant +llm-service-name+ (intern "LLM" :eikonal.harness.llm.llm)
+(defconstant +llm-service-name+ (intern "LLM" :eikonal.harness.native.llm)
   "The service name the LLM registry registers under.
 
 The image-capability preflight reads the registry through the root context, so

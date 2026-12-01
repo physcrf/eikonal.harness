@@ -44,7 +44,7 @@ current-artifact validators pass through."
                "eikonal.harness.session.session-format"
                "eikonal.harness.core.session"
                "eikonal.harness.native.compaction-image-offload"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
                "fiveam")

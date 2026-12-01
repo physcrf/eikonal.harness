@@ -59,7 +59,7 @@
                 #:agent-options-model
                 #:agent-run-maintenance
                 #:+agents-service-name+)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 ;; The service name the `llm' registration is provided under.  A
                 ;; symbol of this package's own spelling would never match it: a
                 ;; context resolves a name by identity, so the constant below has

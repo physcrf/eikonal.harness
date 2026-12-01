@@ -26,7 +26,7 @@
                 #:goal-service-pause
                 #:goal-service-resume
                 #:goal-error)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message)
   (:import-from #:eikonal.harness.core.agent
                 #:agent-followup)

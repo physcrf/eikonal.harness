@@ -15,11 +15,12 @@ and the deadline being this port's abort signal in seconds.
 The components load in the order PACKAGE, ERRORS, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria" "cordis"
+  :depends-on (
+               "alexandria" "cordis"
                "schemastery"
                "eikonal.harness.core.session"
                "eikonal.harness.session.session-title"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout")
   :serial t
@@ -32,12 +33,13 @@ The components load in the order PACKAGE, ERRORS, INDEX."
 
 (defsystem "eikonal.harness.session.session-title-llm/tests"
   :description "FiveAM test suite for the shared model-backed title policy port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on (
+               "eikonal.harness.test-support.llm-testkit" "eikonal.harness.util.test-support"
                "eikonal.harness.session.session-title-llm"
                "cordis"
                "eikonal.harness.core.session"
                "eikonal.harness.session.session-title"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "fiveam")

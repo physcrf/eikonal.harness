@@ -578,7 +578,7 @@ walk from its own fiber up through the loop's, which is where an injected
 dependency lives."
   (let ((ctx (loop-ctx)))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (context-plugin ctx 'eikonal.harness.llm.llm:llm-runtime)
+    (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (register-inbox ctx)
     (cordis:fiber-ctx
      (context-inject ctx (list +agents-service-name+
@@ -586,7 +586,7 @@ dependency lives."
                                ;; The LLM runtime's service is named `llm', and
                                ;; the symbol is the provider's own: an inject
                                ;; entry is matched by name identity.
-                               'eikonal.harness.llm.llm:llm
+                               'eikonal.harness.native.llm:llm
                                +session-projections-service-name+
                                +system-prompt-service-name+
                                +tool-runtime-service-name+)

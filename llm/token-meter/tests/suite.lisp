@@ -344,7 +344,7 @@ file pricing would never apply while the fixed heuristic was reported as the pri
                        (plug ctx 'token-meter-runtime)
                        (context-get ctx +token-meter-service-name+))))
     (is (null (eikonal.harness.llm.token-meter::%llm-service (eikonal.harness.llm.token-meter::%ctx meter))))
-    (cordis:context-provide ctx 'eikonal.harness.llm.llm:llm (list :stub-llm))
+    (cordis:context-provide ctx 'eikonal.harness.native.llm:llm (list :stub-llm))
     (is (equal (list :stub-llm)
                (eikonal.harness.llm.token-meter::%llm-service (eikonal.harness.llm.token-meter::%ctx meter))))))
 
@@ -396,7 +396,7 @@ store the helper does."
   (let* ((ctx (make-context))
          (meter (progn (plug ctx 'session-store)
                        (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-                       (plug ctx 'eikonal.harness.llm.llm:llm-runtime)
+                       (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
                        (plug ctx 'token-meter-runtime)
                        (context-get ctx +token-meter-service-name+)))
          (session (session-store-create (store-of ctx) ctx "route")))

@@ -118,7 +118,7 @@
                 #:define-content-tool-fixture)
   (:import-from #:eikonal.harness.util.home-paths
                 #:join-path)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:message-content
                 #:message-source

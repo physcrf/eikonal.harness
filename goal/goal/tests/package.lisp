@@ -108,7 +108,7 @@
                 #:projection-definition-init
                 #:projection-definition-apply
                 #:json-object-field)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:harness-error-registrations
                 #:harness-error-registration-name

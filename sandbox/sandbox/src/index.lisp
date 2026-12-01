@@ -97,7 +97,7 @@ The provider fails closed, and the code travels on a HARNESS.ERROR through the
 tool-result channel so callers can distinguish missing confinement from command
 failure.  A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on reload without the EQL mismatch DEFCONSTANT would signal.")
 
-(define-condition sandbox-unavailable-error (eikonal.harness.llm.llm:harness.error) ()
+(define-condition sandbox-unavailable-error (eikonal.harness.native.llm:harness.error) ()
   (:documentation
    "Signalled when SANDBOX-CONFINE cannot enforce the requested mode.
 

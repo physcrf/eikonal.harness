@@ -81,7 +81,7 @@
                 #:projection-handle-state-of
                 #:session-projection-registry-register
                 #:session-projection-registry-state-of)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:is-agent-loop-request)
   (:import-from #:eikonal.harness.session.session-title
                 #:+session-title-service-name+)

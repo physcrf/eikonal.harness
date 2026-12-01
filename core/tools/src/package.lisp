@@ -16,7 +16,7 @@
 
 (defpackage #:eikonal.harness.core.tools
   (:use #:cl)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:define-harness-error
                 #:harness.error
                 #:harness.error.code

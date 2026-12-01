@@ -29,10 +29,11 @@ package's own name, which this system depends on so that the symbol and the
 being a diagnostics service this checkout lacks."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria" "cordis"
+  :depends-on (
+               "alexandria" "cordis"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.compaction.compaction"
                ;; The optional pruner seam's service name and entry point are
                ;; imported, not spelled locally: a context resolves a name by
@@ -58,12 +59,13 @@ being a diagnostics service this checkout lacks."
 
 (defsystem "eikonal.harness.compaction.compaction-basic/tests"
   :description "FiveAM test suite for the basic compaction backend port"
-  :depends-on ("eikonal.harness.util.test-support"
+  :depends-on (
+               "eikonal.harness.test-support.llm-testkit" "eikonal.harness.util.test-support"
                "eikonal.harness.compaction.compaction-basic"
                "cordis"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.compaction.compaction"
                "eikonal.harness.util.values"
                "eikonal.harness.util.timeout"

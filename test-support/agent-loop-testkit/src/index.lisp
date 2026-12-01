@@ -90,7 +90,7 @@ tool registry); each defaults to that service's own empty configuration.
 CTX owns every mounted service and is responsible for its disposal.  A plugin-load
 failure is signalled out of the mount that produced it; services activated earlier
 remain context-owned and unwind with CTX."
-  (%mount ctx 'llm-runtime)
+  (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
   (%mount ctx 'session-store)
   (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
   ;; An absent option is a stated empty configuration: `%MOUNT' resolves a

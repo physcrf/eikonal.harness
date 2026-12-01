@@ -24,7 +24,7 @@
                 #:json-object-field)
   (:import-from #:eikonal.harness.util.timeout
                 #:abort-signal-aborted-p)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message)
   (:import-from #:eikonal.harness.core.session
                 #:event-data

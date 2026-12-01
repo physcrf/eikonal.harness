@@ -90,7 +90,7 @@ until it measures something before the real run is sized."
              :signal (eikonal.harness.util.timeout:make-abort-signal))))))
 
 (defun %event-bench ()
-  (let* ((message (eikonal.harness.llm.llm:make-user-message
+  (let* ((message (eikonal.harness.native.llm:make-user-message
                    (vector (list :type :text :text "benchmark event"))
                    (list :kind :user)))
          (event (eikonal.harness.core.session:make-user-message-event message)))

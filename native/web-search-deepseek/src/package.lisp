@@ -31,7 +31,7 @@
                 #:web-search-request-query
                 #:+web-service-name+
                 #:web-runtime-register-search-provider)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:harness.error.message)
   (:import-from #:eikonal.harness.util.json
                 #:json-parse

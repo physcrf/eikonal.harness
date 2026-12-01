@@ -16,7 +16,7 @@
 
 (defpackage #:eikonal.harness.web.web
   (:use #:cl)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:harness.error
                 #:harness.error.code
                 #:harness.error.message

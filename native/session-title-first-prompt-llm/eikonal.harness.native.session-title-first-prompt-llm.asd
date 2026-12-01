@@ -6,7 +6,8 @@ message selector are unchanged; the shared registration's disposer is retained b
 the service and withdrawn on deactivate."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("alexandria"
+  :depends-on (
+               "alexandria"
                "cordis"
                "schemastery"
                "eikonal.harness.native.service"
@@ -20,7 +21,8 @@ the service and withdrawn on deactivate."
 
 (defsystem "eikonal.harness.native.session-title-first-prompt-llm/tests"
   :description "FiveAM suite for the native first-prompt title provider"
-  :depends-on ("eikonal.harness.test-support.session-projection-testkit"
+  :depends-on (
+               "eikonal.harness.test-support.llm-testkit" "eikonal.harness.test-support.session-projection-testkit"
                "eikonal.harness.native.session-title-first-prompt-llm"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"

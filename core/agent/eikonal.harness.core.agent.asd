@@ -21,7 +21,7 @@ the test system rather than of this one: the agent only names that package's
   :license "MIT"
   :depends-on ("cordis"
                "eikonal.harness.util.timeout"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.core.scope"
                "eikonal.harness.core.session"
                "eikonal.harness.native.session-projection")
@@ -47,7 +47,7 @@ the test system rather than of this one: the agent only names that package's
                "eikonal.harness.core.session"
                "eikonal.harness.core.scope"
                "eikonal.harness.core.system-prompt"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.util.timeout"
                "cordis"
                "fiveam")

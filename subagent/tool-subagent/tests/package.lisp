@@ -47,7 +47,7 @@
                 #:create-scope
                 #:scope-ctx
                 #:scope-of)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:llm
                 #:llm-list-models
                 #:llm-list-providers

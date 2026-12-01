@@ -51,7 +51,7 @@
   (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:harness.error.code)
   (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal

@@ -27,7 +27,7 @@
                 #:spill-ref-retrieval-hint
                 #:spill-store
                 #:save-text)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:attachment-store-image-host-path
                 #:create-user-message
                 #:filesystem-process-path-from-host-path

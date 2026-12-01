@@ -85,7 +85,7 @@
                 #:session-projection-registry-snapshot
                 #:projection-definition-init
                 #:projection-definition-apply)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+

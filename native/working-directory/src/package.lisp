@@ -29,7 +29,7 @@
                 #:agent-ctx
                 #:agent-inject
                 #:agent-session)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:make-user-message)
   (:import-from #:eikonal.harness.native.fs
                 #:+fs-service-name+

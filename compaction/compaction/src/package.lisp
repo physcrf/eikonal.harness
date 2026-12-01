@@ -22,7 +22,7 @@
                 #:surface-manager-nodes
                 #:surface-manager-replace-generation
                 #:event-message)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:message-content)
   (:export
    ;; the service and its contract

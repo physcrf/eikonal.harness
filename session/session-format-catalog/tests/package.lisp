@@ -21,7 +21,7 @@
                 #:session-header
                 #:session-id
                 #:session-log-offset)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message)
   (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)

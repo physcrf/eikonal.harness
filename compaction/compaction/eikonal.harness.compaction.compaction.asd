@@ -41,7 +41,7 @@ ported: COMPACTIONID is a plain string."
                "eikonal.harness.compaction.compaction"
                "cordis"
                "eikonal.harness.core.session"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.util.values"
                "fiveam")
   :serial t

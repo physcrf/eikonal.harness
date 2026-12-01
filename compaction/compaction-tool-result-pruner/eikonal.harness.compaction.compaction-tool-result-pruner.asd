@@ -30,7 +30,7 @@ no counterpart."
   :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.core.session"
-               "eikonal.harness.llm.llm")
+               "eikonal.harness.native.llm")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -46,7 +46,7 @@ no counterpart."
                "eikonal.harness.compaction.compaction-tool-result-pruner"
                "cordis"
                "eikonal.harness.core.session"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.native.compaction-image-offload"
                "eikonal.harness.util.json"
                "eikonal.harness.util.values"

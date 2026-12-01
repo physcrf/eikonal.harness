@@ -53,6 +53,10 @@
              host eikonal.harness.core.tools:+tool-runtime-service-name+))
 
 (eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.llm:llm-runtime (host config)
+  :context host)
+
+(eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.llm-deepseek:llm-deepseek-service (host config)
   :context host
   :configuration config
@@ -203,7 +207,10 @@ agent-loop injects all precede it."
            :config (list :services (vector :tool-bash-persistent-service)
                          :provide nil)
            :inject eikonal.harness.native.tool-bash-persistent:+tool-bash-persistent-inject+)
-     (list :id "llm-runtime" :name "llm-runtime")
+     (list :id "llm-runtime" :name "native-context-plugin"
+           :config (list :services (vector :llm-runtime)
+                         :provide (list (cons :llm-runtime
+                                              'eikonal.harness.native.llm:llm))))
      ;; Upstream's `deepseek-llm-api-extensions' row.  Carried because
      ;; llm-deepseek reads the registry when it is present, as upstream's adapter
      ;; does; with no provider registered it answers the same empty field set the

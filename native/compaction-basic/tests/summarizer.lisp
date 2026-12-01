@@ -94,14 +94,14 @@
 Answers the injected LLM runtime (what the native summarizer takes as its
 constructor-injected argument) and the adapter the case reads."
   (let ((ctx (cordis:make-context)))
-    (cordis:context-plugin ctx 'eikonal.harness.llm.llm:llm-runtime)
+    (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (let ((adapter (make-instance 'scripted-adapter
                                   :blocks (or blocks (vector))
                                   :finish (or finish (list :kind :stop))
                                   :usage usage
                                   :window window)))
       (llm-register-adapter ctx (list provider) adapter)
-      (values (host-service ctx 'eikonal.harness.llm.llm:llm) adapter))))
+      (values (host-service ctx 'eikonal.harness.native.llm:llm) adapter))))
 
 (defun prompt-input (text)
   "A minimal replayed prefix carrying one user message of TEXT."

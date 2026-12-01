@@ -81,7 +81,7 @@ never enlarged."
 This reproduces the substitution EIKONAL.HARNESS.LLM.LLM's PROJECT-IMAGES-FOR-TEXT-MODEL
 applies before dispatching to a route without the :IMAGE modality."
   (list :visual-tokens 0
-        :text (eikonal.harness.llm.llm:text-only-image-text (eikonal.harness.llm.llm:content-block-attachment block))))
+        :text (eikonal.harness.native.llm:text-only-image-text (eikonal.harness.native.llm:content-block-attachment block))))
 
 (defun deepseek-image-request-pricing (connection model &optional resolve-access)
   "The request-image pricing one DeepSeek route applies, as a pricing plist.
@@ -104,15 +104,15 @@ changes before the request only shifts the text price by its own length."
               (lambda (images)
                 (map 'vector
                      (lambda (block)
-                       (let ((ref (eikonal.harness.llm.llm:content-block-attachment block)))
-                         (if (eikonal.harness.llm.llm:content-block-offloaded-p block)
+                       (let ((ref (eikonal.harness.native.llm:content-block-attachment block)))
+                         (if (eikonal.harness.native.llm:content-block-offloaded-p block)
                              (list :visual-tokens 0
-                                   :text (eikonal.harness.llm.llm:offloaded-image-text
+                                   :text (eikonal.harness.native.llm:offloaded-image-text
                                           ref (and resolve-access (funcall resolve-access ref))))
                              (let ((target (resolve-request-image-target catalog-model ref)))
                                (list :visual-tokens (deepseek-image-tokens
                                                      (getf target :width) (getf target :height))
-                                     :text (eikonal.harness.llm.llm:request-image-handle-text
+                                     :text (eikonal.harness.native.llm:request-image-handle-text
                                             ref target
                                             (and resolve-access (funcall resolve-access ref))))))))
                      images)))

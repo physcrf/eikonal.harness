@@ -108,7 +108,7 @@
 (defun %missing-provider-path-error-p (condition)
   "Whether CONDITION is an FS_NOT_FOUND filesystem failure."
   (and (typep condition 'fs-error)
-       (string= (eikonal.harness.llm.llm:harness.error.code condition) +fs-not-found-code+)))
+       (string= (eikonal.harness.native.llm:harness.error.code condition) +fs-not-found-code+)))
 
 (defun %exists-as-marker (path file-system signal)
   "Whether PATH exists as a project-root marker, following a symlink."

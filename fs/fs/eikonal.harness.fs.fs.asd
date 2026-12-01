@@ -26,7 +26,7 @@ because this batch has no sandboxing backend.  See src/service.lisp for the rest
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
-               "cordis" "eikonal.harness.llm.llm")
+               "cordis" "eikonal.harness.native.llm")
   :serial t
   :components ((:module "src"
                 :serial t

@@ -18,7 +18,7 @@
                 #:make-abort-signal
                 #:abort-signal-abort
                 #:abort-signal-aborted-p)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:harness.error
                 #:harness.error.cause
                 #:harness.error.code

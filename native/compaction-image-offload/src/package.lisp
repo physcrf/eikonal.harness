@@ -44,7 +44,7 @@
   (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
                 #:agent-session)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:+image-offload-required-code+
                 #:llm-error
                 #:llm-error-failure

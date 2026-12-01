@@ -1,0 +1,84 @@
+(defsystem "eikonal.harness.native.session-persistence-jsonl"
+  :description "The JSONL durable Session-persistence backend as a native service"
+  :long-description
+  "P3 migration of session/session-persistence-jsonl.  The on-disk format, the
+single-writer lease, the JSONL storage runtime, the whole-generation publication
+layer, and the migration verifier are unchanged.  The plugin tail becomes
+JSONL-SESSION-PERSISTENCE-SERVICE, a plain EIKONAL.HARNESS.NATIVE.SERVICE service
+rather than a `cordis:service': the row's configuration and the host context the
+persistence listeners file into are constructor arguments, ACTIVATE installs the
+live session routing and keeps every disposer, and DEACTIVATE withdraws them in
+reverse.  The class implements the seam's five operations directly, so a consumer
+that still spells
+EIKONAL.HARNESS.SESSION.SESSION-PERSISTENCE:SESSION-PERSISTENCE reaches it through
+the same generic functions; the composition provides the instance under
++SESSION-PERSISTENCE-SERVICE-NAME+ through the compat adapter's `:provide' alist,
+which is what keeps one implementation per context a property of the tree's
+provide step.
+
+Three platform substitutions are unchanged from the source port: the `flock(2)'
+advisory lock is an exclusive `session.lock' file, the compression layer calls
+libzstd through CFFI and refuses `:zstd' only when the shared library is absent,
+and `win32.ts' is not ported.  Every operation remains synchronous.
+
+The components load in the order PACKAGE, ERRORS, ZSTD, FORMAT, LEASE, STORAGE,
+GENERATION, MIGRATION-VERIFIER, INDEX."
+  :version "0.1.0"
+  :license "MIT"
+  :depends-on ("alexandria"
+               "cffi"
+               "cordis"
+               "schemastery"
+               "eikonal.harness.native.service"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.values"
+               "eikonal.harness.util.home-paths"
+               "eikonal.harness.native.llm"
+               "eikonal.harness.core.session"
+               "eikonal.harness.session.session-format"
+               "eikonal.harness.session.session-format-catalog"
+               "eikonal.harness.session.session-format-v2-to-v3"
+               "eikonal.harness.session.session-format-v3-to-v4"
+               "eikonal.harness.session.session-persistence"
+               "eikonal.harness.util.threads")
+  :serial t
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "errors")
+                             (:file "zstd")
+                             (:file "format")
+                             (:file "lease")
+                             (:file "storage")
+                             (:file "generation")
+                             (:file "migration-verifier")
+                             (:file "index"))))
+  :in-order-to ((test-op (test-op "eikonal.harness.native.session-persistence-jsonl/tests"))))
+
+(defsystem "eikonal.harness.native.session-persistence-jsonl/tests"
+  :description "FiveAM test suite for the native JSONL persistence backend"
+  :depends-on ("eikonal.harness.native.session-persistence-jsonl"
+               "eikonal.harness.native.compat"
+               "eikonal.harness.native.service"
+               "eikonal.harness.core.session"
+               "eikonal.harness.session.session-format-catalog"
+               "eikonal.harness.util.json"
+               "eikonal.harness.util.values"
+               "cordis"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "package")
+                             (:file "suite")
+                             (:file "format")
+                             (:file "lease")
+                             (:file "storage")
+                             (:file "backend")
+                             (:file "zstd")
+                             (:file "generation")
+                             (:file "migration")
+                             (:file "lease-backend")
+                             (:file "released-migration"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.session-persistence-jsonl/tests '#:run-tests)))

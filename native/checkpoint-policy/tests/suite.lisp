@@ -76,7 +76,7 @@ none opens a handle through it."
     (load-plugin ctx 'session-store)
     (load-plugin ctx 'session-persistence)
     (load-plugin ctx 'tool-runtime)
-    (load-plugin ctx 'llm-runtime)
+    (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     ctx))
 
 (defun mounted ()

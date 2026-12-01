@@ -78,11 +78,11 @@ constants the adapter needs to reach the point where it makes a request."
                                       (chat-sse-body)))
     (let* ((adapter (eikonal.harness.native.llm-deepseek:make-deepseek-adapter
                      (seam-options (mock-server-url server))))
-           (chunks (eikonal.harness.llm.llm:adapter-stream adapter (one-call))))
+           (chunks (eikonal.harness.native.llm:adapter-stream adapter (one-call))))
       (is (null (mock-server-errors server)) "the server answered without failing")
       (is (< 1 (length chunks)) "the stream produced chunks")
       (is (equal (list :type :text-delta :index 0 :text "hi") (aref chunks 1)))
-      (is (eq :finish (eikonal.harness.llm.llm:stream-chunk-type
+      (is (eq :finish (eikonal.harness.native.llm:stream-chunk-type
                        (aref chunks (1- (length chunks)))))))
     (let* ((received (first (mock-server-requests server)))
            (headers (getf received :headers)))

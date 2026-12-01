@@ -43,7 +43,7 @@
                 #:projection-handle-state-of
                 #:make-projection-definition
                 #:session-projection-registry-register)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:assemble-assistant-stream
                 #:assembler-blocks
                 #:content-block-type

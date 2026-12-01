@@ -18,7 +18,7 @@
                 #:+empty-object+
                 #:json-object-field
                 #:json-stringify)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:define-harness-error
                 #:bound-context-summary
                 #:create-user-message

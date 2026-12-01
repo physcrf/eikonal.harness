@@ -9,7 +9,7 @@ service whose listener capability arrives as a constructor argument."
   :depends-on ("alexandria"
                "eikonal.harness.native.service"
                "eikonal.harness.core.tools"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"

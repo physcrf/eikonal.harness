@@ -135,7 +135,7 @@ Its policy and geometry ride the plugin config, as every ported service's do.")
     (when attachments
       (plug ctx 'fake-image-store store-config))
     (when llm
-      (plug ctx 'llm-runtime)
+      (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
       (llm-register-adapter
        ctx (list "visual")
        (make-instance 'catalog-adapter

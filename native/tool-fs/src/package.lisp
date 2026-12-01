@@ -34,7 +34,7 @@
                 #:json-null-p
                 #:json-object-p
                 #:json-object-field)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:llm
                 #:llm-resolve-model-info
                 #:harness.error.code

@@ -28,7 +28,7 @@
                 #:json-null-p)
   (:import-from #:eikonal.harness.util.home-paths
                 #:absolute-path-p)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:make-assistant-stream-accumulator
                 #:accumulator-push
                 #:accumulator-snapshot)

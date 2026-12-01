@@ -191,7 +191,7 @@ nothing streamed."
 (defun stream-chunks (stream)
   "STREAM expanded into the chunk sequence it delivered, oldest first."
   (map 'list (lambda (member) (getf member :chunk))
-       (eikonal.harness.llm.llm:expand-assistant-stream stream)))
+       (eikonal.harness.native.llm:expand-assistant-stream stream)))
 
 (defun content-blocks (request)
   "Every content block REQUEST's messages carry, in order."
@@ -765,7 +765,7 @@ the terminal chunk must still leave a log a fresh instance can fold."
            (event (event-of session :assistant/message))
            (message (getf (event-data event) :message)))
       (is (same replay-state
-                (eikonal.harness.llm.llm:message-source-replay-state (message-source message))))
+                (eikonal.harness.native.llm:message-source-replay-state (message-source message))))
       (is (eq t (getf (event-data event) :interrupted)))
       ;; And the log still restores: a cancellation that raced the final chunk left
       ;; a replayable account of what the user saw.

@@ -93,11 +93,11 @@ NIL.  The answer is the stable error the runtime and the retry plugin route on."
                           (member type '("authentication_error" "permission_error")
                                   :test #'equal))
                       "AUTH")
-                     ((or (eikonal.harness.llm.llm:is-quota-exceeded-error detail) (eql status 402))
-                      eikonal.harness.llm.llm:+quota-exceeded-code+)
+                     ((or (eikonal.harness.native.llm:is-quota-exceeded-error detail) (eql status 402))
+                      eikonal.harness.native.llm:+quota-exceeded-code+)
                      ((or (eql status 429) (equal type "rate_limit_error")) "RATE_LIMIT")
-                     ((eikonal.harness.llm.llm:is-context-window-exceeded-error detail)
-                      eikonal.harness.llm.llm:+context-window-exceeded-code+)
+                     ((eikonal.harness.native.llm:is-context-window-exceeded-error detail)
+                      eikonal.harness.native.llm:+context-window-exceeded-code+)
                      ((or (eql status 400) (eql status 413) (equal type "invalid_request_error"))
                       "INVALID_REQUEST")
                      ((or (and status (>= status 500))
@@ -107,7 +107,7 @@ NIL.  The answer is the stable error the runtime and the retry plugin route on."
          (id (and headers (or (http-header-value headers "request-id")
                               (http-header-value headers "x-request-id")
                               (http-header-value headers "x-deepseek-request-id")))))
-    (eikonal.harness.llm.llm:make-llm-error message code
+    (eikonal.harness.native.llm:make-llm-error message code
                                 :status status
                                 :request-id (and id (plusp (length id)) id)
                                 :provider-retry-after-ms

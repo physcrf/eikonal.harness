@@ -170,7 +170,10 @@ and route the upstream bundle computes with an expression is read from it here."
          (base-url (driver-config-base-url view)))
     (list
      (row "timer" "timer")
-     (row "llm" "llm-runtime")
+     (row "llm" "native-context-plugin"
+          (list :services (vector :llm-runtime)
+                :provide (list (cons :llm-runtime
+                                     'eikonal.harness.native.llm:llm))))
      (row "deepseek-llm-api-extensions" "deepseek-llm-api-extensions")
      (row "agent" "agent-registry")
      (row "session" "session-store")
@@ -262,8 +265,11 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :credentials-local-service)
                 :provide (list (cons :credentials-local-service
                                      'eikonal.harness.native.credentials-local:+credentials-service-name+))))
-     (row "session-persistence-jsonl" "jsonl-session-persistence"
-          (list :root (join-path home "sessions")))
+     (row "session-persistence-jsonl" "native-context-plugin"
+          (list :services (vector :jsonl-session-persistence)
+                :provide (list (cons :jsonl-session-persistence
+                                     eikonal.harness.session.session-persistence:+session-persistence-service-name+))
+                :config (list :root (join-path home "sessions"))))
      (row "attachment-local" "native-context-plugin"
           (list :services (vector :local-attachment-store)
                 :provide (list (cons :local-attachment-store
@@ -542,6 +548,23 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.subagent-spawn-in-process:subagent-spawn-in-process-service (host config)
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.llm:llm-runtime (host config)
+  :context host
+  :attachments (handler-case
+                   (eikonal.harness.native.compat:host-service
+                    host 'eikonal.harness.attachment.attachment:+attachments-service-name+)
+                 (error () nil))
+  :filesystem (handler-case
+                  (eikonal.harness.native.compat:host-service
+                   host 'eikonal.harness.fs.fs:+fs-service-name+)
+                (error () nil)))
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.session-persistence-jsonl:jsonl-session-persistence (host config)
+  :context host
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service

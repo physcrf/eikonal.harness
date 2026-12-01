@@ -29,7 +29,7 @@
     (is (= +default-files-api-timeout-ms+ (connection-files-api-timeout-ms connection)))
     (is (null (request-defaults-thinking (connection-defaults connection))))
     (is (null (request-defaults-reasoning-effort (connection-defaults connection))))
-    (is (eq :normal (eikonal.harness.llm.llm:retry-policy-mode (connection-retry-policy connection))))))
+    (is (eq :normal (eikonal.harness.native.llm:retry-policy-mode (connection-retry-policy connection))))))
 
 (test chat-completions-defaults-to-the-public-root
   (let ((connection (resolve-default :protocol :chat-completions)))

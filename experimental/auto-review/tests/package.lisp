@@ -42,13 +42,13 @@
                 #:event-seq)
   (:import-from #:eikonal.harness.core.agent
                 #:agent)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:llm-adapter
                 #:adapter-stream)
   (:import-from #:eikonal.harness.util.json
                 #:json-parse
                 #:json-object-field)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:create-assistant-message)
   (:export #:run-tests #:auto-review-suite)

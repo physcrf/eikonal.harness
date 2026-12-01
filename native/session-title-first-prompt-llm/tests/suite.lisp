@@ -87,7 +87,7 @@
 (defun harness ()
   "Mount the composition and answer (VALUES CTX ADAPTER SESSION)."
   (let ((ctx (make-context)))
-    (plug ctx 'llm-runtime)
+    (eikonal.harness.test-support.llm-testkit:mount-native-llm ctx)
     (plug ctx 'session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (session-projection-registry-register

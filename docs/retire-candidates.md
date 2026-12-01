@@ -38,6 +38,8 @@
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
 | `fs/fs` | `native/fs`（37 个用例与源码逐项对齐；16 个协议泛函双向桥接，条件/代码/服务名与 legacy 同一对象） | **行已生效（2026-12-02）**：`fs-sandbox` 行已换成原生 provider，`fs` key 由它 provide 映射到原生 seam；消费者 wave 完成；base backend 仍是 legacy `fs-local`（下一步） |
+| `llm/llm` | `native/llm`（786 个用例 = 源码 780 + 桥接 6；key/条件共享，双向 adapter 桥接） | **行已换、系统保留（2026-12-02）**：`llm` 行换成原生 runtime 并 provide 回原 key；消费者 wave 224 个文件切 import + `llm-testkit`；legacy 暂留作桥接锚点 |
+| `session/session-persistence-jsonl` | `native/session-persistence-jsonl`（756 个用例与源码逐项对齐；context/config 注入，config 构造期校验） | **已退役（2026-12-02）**：row 换适配器，provide 回 persistence seam key；`agent-loop`/`subagent` 的测试挂载改原生；移植系统删除 |
 | `llm/llm-deepseek` | `native/llm-deepseek`（631 个用例 = 源码 630 + 1；28 个源文件逐字节对齐；context/config/fetch + settings/credentials/extensions/attachments/fs 注入） | **已退役（2026-12-02）**：standard + minimal 两个 driver 的 row 都换适配器（`:provide nil`，inject `llm` seam）；移植系统删除 |
 | `shell/bash-local` | `native/bash-local`（100 个用例与源码逐项对齐；subprocess/config/settings/context 注入） | **已退役（2026-12-02）**：无行；`tool-bash` 测试挂载改原生；移植系统删除 |
 | `storage/storage` | `native/storage-protocol`（24 个用例与源码逐项对齐；协议类/泛函/条件/注册表；四个原生消费者已切 import） | **协议已原生、legacy 留桥接锚点（2026-12-02）**：hub 插件早已不再挂载；`+storage-service-name+` 现在是原生符号，而 boot 仍 provide/注入 legacy 符号——两侧各自自洽，等 legacy 系统退役时统一到原生 key |

@@ -214,7 +214,7 @@ AFTER, and falls back to a whole-file diff when it is NIL."
 ;;; The typed error
 ;;; ---------------------------------------------------------------------------
 
-(define-condition fs-error (eikonal.harness.llm.llm:harness.error) ()
+(define-condition fs-error (eikonal.harness.native.llm:harness.error) ()
   (:documentation
    "Typed filesystem failure, carrying a stable machine-routable code.
 

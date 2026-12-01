@@ -24,7 +24,7 @@
                 #:random-uuid)
   (:import-from #:cosmokit
                 #:now-milliseconds)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:harness.error
                 #:harness.error.code
                 #:harness.error.message

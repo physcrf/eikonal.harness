@@ -6,7 +6,7 @@
 
 (defpackage #:eikonal.harness.native.llm-deepseek/tests
   (:use #:cl #:fiveam #:eikonal.harness.native.llm-deepseek)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:llm-runtime
                 #:llm-list-providers
                 #:llm-list-models

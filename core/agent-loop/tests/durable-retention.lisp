@@ -4,6 +4,16 @@
 
 (in-suite agent-loop-suite)
 
+(defun mount-native-jsonl-persistence (ctx root)
+  "Mount the native JSONL persistence backend under the seam key."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.session-persistence-jsonl:make-jsonl-session-persistence
+                :context ctx :configuration (list :root root)))
+         :provide (list (cons :jsonl-session-persistence
+                              eikonal.harness.session.session-persistence:+session-persistence-service-name+)))))
+
 (defvar *retention-counter* 0
   "Makes every scratch root this run mints distinct.")
 
@@ -29,9 +39,7 @@
          (persistence nil))
     (unwind-protect
          (progn
-           (load-plugin ctx
-                        'eikonal.harness.session.session-persistence-jsonl:jsonl-session-persistence
-                        (list :root root))
+           (mount-native-jsonl-persistence ctx root)
            (setf persistence (context-get ctx +session-persistence-service-name+))
            (is (not (null persistence)))
            (llm-register-adapter ctx (list "mock") (make-instance 'mock-adapter))

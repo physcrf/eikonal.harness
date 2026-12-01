@@ -43,7 +43,7 @@
                 #:event-seq
                 #:event-data
                 #:event-time)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:create-user-message
                 #:create-assistant-message)
   (:import-from #:eikonal.harness.llm.deepseek-llm-api-extensions

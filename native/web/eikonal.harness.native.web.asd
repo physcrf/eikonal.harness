@@ -26,7 +26,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "cordis"
                "schemastery"
                "eikonal.harness.native.service"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.util.launch-environment"
                "eikonal.harness.web.web")
   :serial t
@@ -42,7 +42,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
   :depends-on ("eikonal.harness.native.web"
                "eikonal.harness.native.compat"
                "eikonal.harness.util.test-support"
-               "eikonal.harness.llm.llm"
+               "eikonal.harness.native.llm"
                "eikonal.harness.util.timeout"
                "cordis"
                "fiveam")

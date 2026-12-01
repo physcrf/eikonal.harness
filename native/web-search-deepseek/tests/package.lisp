@@ -19,7 +19,7 @@
 (defpackage #:eikonal.harness.native.web-search-deepseek/tests
   (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.web
         #:eikonal.harness.native.web-search-deepseek)
-  (:import-from #:eikonal.harness.llm.llm
+  (:import-from #:eikonal.harness.native.llm
                 #:harness.error.code
                 #:harness.error.message)
   (:import-from #:eikonal.harness.util.timeout
