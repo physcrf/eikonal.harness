@@ -401,3 +401,23 @@ reaches this.")
              (declare (ignore condition))
              (write-string "compaction-basic: no `token-meter' service is available to price the conversation"
                            stream))))
+
+;;; ---------------------------------------------------------------------------
+;;; The recoverable summarization failure
+;;; ---------------------------------------------------------------------------
+;;; A provider failure during summarization is signalled, not thrown, so a handler
+;;; can invoke the RETRY-COMPACTION restart before the original error propagates.
+;;; The default handler retries once; SKIP-COMPACTION is the other exit.
+
+(define-condition compaction-failed (condition)
+  ((cause :initarg :cause :reader compaction-failed-cause))
+  (:documentation
+   "One summarization attempt failed; RETRY-COMPACTION and SKIP-COMPACTION are
+available from inside the handler.
+
+This is signalled from the dynamic extent of COMPACTION-ENGINE-SUMMARIZE's
+restart-case.  An unhandled signal returns and the original CAUSE is re-signalled,
+which is the pre-recovery behavior.")
+  (:report (lambda (condition stream)
+             (format stream "compaction attempt failed: ~a"
+                     (compaction-failed-cause condition)))))

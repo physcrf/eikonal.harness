@@ -57,6 +57,25 @@ so the retention loop exhausts its attempts and reports the bound."))
                          'vector)
         :provider "p" :model "m"))
 
+(defclass flaky-summary-engine (basic-compaction-engine)
+  ((remaining-failures :initarg :failures :initform 1
+                       :accessor flaky-summary-engine-remaining-failures)
+   (attempts :initform 0 :accessor flaky-summary-engine-attempts))
+  (:documentation
+   "A backend whose one-attempt hook fails a stated number of times, so the base
+recovery wrapper has something to retry."))
+
+(defmethod eikonal.harness.compaction.compaction-basic::%summarize-once
+    ((engine flaky-summary-engine) input agent signal)
+  (declare (ignore input agent signal))
+  (incf (flaky-summary-engine-attempts engine))
+  (if (plusp (flaky-summary-engine-remaining-failures engine))
+      (progn
+        (decf (flaky-summary-engine-remaining-failures engine))
+        (error "transient summarizer failure"))
+      (list :summary (vector (text-block "recovered checkpoint"))
+            :provider "p" :model "m")))
+
 (defun make-engine (ctx &rest config)
   "Construct one backend over CTX with a stub meter and CONFIG.
 
@@ -334,3 +353,30 @@ the headroom itself passes its own value."
   (is (eq eikonal.harness.compaction.compaction-basic:+tool-result-pruner-service-name+
           eikonal.harness.compaction.compaction-tool-result-pruner:+tool-result-pruner-service-name+))
   (is (fboundp 'eikonal.harness.compaction.compaction-basic:tool-result-pruner-prune-session)))
+
+
+;;; ---------------------------------------------------------------------------
+;;; Summarization recovery
+;;; ---------------------------------------------------------------------------
+
+(test retries-a-transient-summarization-failure-once
+  (let* ((engine (make-engine (engine-context) :auto nil
+                              :engine-class 'flaky-summary-engine))
+         (session (conversation 1))
+         (result (compaction-engine-summarize engine nil (stub-agent session) nil)))
+    (is (not (null result)))
+    (is (equal 2 (flaky-summary-engine-attempts engine)))
+    (is (equal "recovered checkpoint"
+               (getf (aref (getf result :summary) 0) :text)))))
+
+(test re-signals-when-the-retry-also-fails
+  (let* ((engine (make-engine (engine-context) :auto nil
+                              :engine-class 'flaky-summary-engine))
+         (session (conversation 1)))
+    (setf (flaky-summary-engine-remaining-failures engine) 2)
+    (is (equal "transient summarizer failure"
+               (princ-to-string
+                (signalled-condition
+                 (lambda ()
+                   (compaction-engine-summarize engine nil (stub-agent session) nil))))))
+    (is (equal 2 (flaky-summary-engine-attempts engine)))))

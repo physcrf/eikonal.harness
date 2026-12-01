@@ -98,3 +98,18 @@
     (is (eq :allow (tool-decision-kind allow)))
     (is (null (tool-decision-reason allow)))
     (is (equal '(:kind :allow) (tool-decision-to-plist allow)))))
+
+(test prints-a-tool-and-a-decision-for-the-repl
+  (let ((tool (make-instance 'tool
+                             :name "demo"
+                             :description "a demo"
+                             :parameters nil
+                             :output nil
+                             :args-class nil
+                             :args-decoder nil)))
+    (is (search "demo" (princ-to-string tool))))
+  (let ((decision (tool-decision-from-plist
+                   (list :kind :deny :reason "no" :source :listener))))
+    (is (search "deny" (princ-to-string decision)))
+    (is (search "no" (princ-to-string decision)))
+    (is (search "listener" (princ-to-string decision)))))

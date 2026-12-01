@@ -198,6 +198,14 @@ approval channel."
              (last-outcome nil))
          (labels ((ask (attempt)
                     (restart-case
+                        (handler-bind
+                          ((tool-approval-refused
+                             (lambda (condition)
+                               (declare (ignore condition))
+                               (cordis:logger-warn
+                                (cordis:context-logger (cordis:service-ctx registry))
+                                "tools: approval for ~s refused; RECOVERY restarts are available"
+                                name))))
                         (let ((outcome (approval-service-request approval request)))
                           (setf last-outcome outcome)
                           (when (member outcome '(:rejected :cancelled :unavailable))
@@ -206,7 +214,10 @@ approval channel."
                                     :tool-name name
                                     :call-id (execution-call-id exec)
                                     :attempt attempt))
-                          outcome)
+                          outcome))
+                      (request-approval (&optional (decision :allowed-once))
+                        :report "Answer this approval request directly"
+                        decision)
                       (retry-approval ()
                         :report "Ask the approval channel again"
                         (if (>= attempt *max-approval-retries*)

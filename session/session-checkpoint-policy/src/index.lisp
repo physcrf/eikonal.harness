@@ -78,6 +78,43 @@ actually flushes through.")
 ;;; The three checkpoints
 ;;; ---------------------------------------------------------------------------
 
+(define-condition checkpoint-failed (condition)
+  ((cause :initarg :cause :reader checkpoint-failed-cause))
+  (:documentation
+   "One durable checkpoint flush failed; RETRY-CHECKPOINT is available to a handler.
+
+SIGNALLED from inside %FLUSH-CHECKPOINT's restart-case, before the original CAUSE
+is re-signalled.  The base wrapper retries once, because a transient durability
+failure should not abort a turn; a second failure propagates exactly as before.")
+  (:report (lambda (condition stream)
+             (format stream "durable checkpoint failed: ~a"
+                     (checkpoint-failed-cause condition)))))
+
+(defun %flush-checkpoint (store session &optional (state (list nil)))
+  "Flush SESSION through STORE, offering RETRY-CHECKPOINT and retrying once.
+
+STATE is a one-element mutable list shared with the retry, so the outer
+HANDLER-BIND sees that the budget is spent and does not retry again when the
+retry's own condition unwinds back through it."
+  (handler-bind
+      ((checkpoint-failed
+         (lambda (condition)
+           (declare (ignore condition))
+           (unless (car state)
+             (setf (car state) t)
+             (invoke-restart 'retry-checkpoint)))))
+    (restart-case
+        (handler-case (session-store-flush store session)
+          (error (condition)
+            (signal 'checkpoint-failed :cause condition)
+            (error condition)))
+      (retry-checkpoint ()
+        :report "Retry the checkpoint flush once."
+        (%flush-checkpoint store session state))
+      (skip-checkpoint ()
+        :report "Continue without completing this checkpoint."
+        nil))))
+
 (defun %checkpoint-model-request (store options next)
   "Make the request's logged prefix durable, then construct the downstream stream.
 
@@ -89,7 +126,7 @@ session to flush."
         (let ((session (session-store-get store id)))
           (if (null session)
               (funcall next)
-              (progn (session-store-flush store session)
+              (progn (%flush-checkpoint store session)
                      (funcall next)))))))
 
 (defun %checkpoint-tool-dispatch (store exec next)
@@ -103,7 +140,7 @@ result instead of running its body."
     (if (or (null agent) (execution-parent exec))
         (funcall next)
         (progn
-          (session-store-flush store (agent-session agent))
+          (%flush-checkpoint store (agent-session agent))
           (if (abort-signal-aborted-p (execution-signal exec))
               (tool-aborted-before-dispatch-result)
               (funcall next))))))
@@ -113,7 +150,7 @@ result instead of running its body."
 
 The first step has nothing behind it beyond any prompt intake, so the flush is an
 intentional no-op there."
-  (session-store-flush store (agent-session (getf payload :agent)))
+  (%flush-checkpoint store (agent-session (getf payload :agent)))
   (funcall next))
 
 ;;; ---------------------------------------------------------------------------

@@ -532,3 +532,17 @@
     ;; The wire view is one keyword away, which is what codecs and folds ask for.
     (is (listp (aref (session-events session 0 nil :decode nil) 0)))
     (is (listp (session-at session 0 :decode nil)))))
+
+(test inspects-a-session-and-its-most-recent-turn
+  (let ((session (session-create "repl-inspect")))
+    (session-append session :turn/start (list :turn 1))
+    (append-user session "hello")
+    (session-append session :turn/end (list :turn 1 :reason (list :kind :completed)))
+    (let ((session-text (with-output-to-string (out)
+                          (inspect-session session out 4)))
+          (turn-text (with-output-to-string (out)
+                       (inspect-turn session out))))
+      (is (search "Session" session-text))
+      (is (search "turn/start" session-text))
+      (is (search "turn 1" turn-text))
+      (is (search "turn/end" turn-text)))))

@@ -218,3 +218,20 @@ plist of an ask decision."
                 (list :info (tool-decision-info decision)))
               (when (tool-decision-source decision)
                 (list :source (tool-decision-source decision))))))
+
+(defmethod print-object ((decision tool-decision) stream)
+  "Print DECISION as its kind and, for a refusal, its reason."
+  (print-unreadable-object (decision stream :type t :identity t)
+    (format stream "~(~a~)~@[ ~a~]~@[ from ~(~a~)~]"
+            (tool-decision-kind decision)
+            (tool-decision-reason decision)
+            (tool-decision-source decision))))
+
+(defmethod describe-object ((decision tool-decision) stream)
+  "Describe DECISION's closed fields for the REPL."
+  (format stream "~&~a~%  kind: ~(~a~)~%  reason: ~a~%  source: ~a~%  info: ~a~%"
+          decision
+          (tool-decision-kind decision)
+          (tool-decision-reason decision)
+          (tool-decision-source decision)
+          (tool-decision-info decision)))

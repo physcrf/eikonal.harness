@@ -214,6 +214,8 @@
    #:session-p
    #:session-create
    #:session-from-restore
+   #:inspect-session
+   #:inspect-turn
    #:session-id
    #:session-header
    #:session-surface

@@ -1,6 +1,6 @@
 # 深入路线图：从「移植终态」到「Lisp 系统」
 
-> 状态：D1、D2 完成（2026-12-01）；D3、D4 planned。本文接在
+> 状态：D1–D4 全部完成（2026-12-01）。本文接在
 > [`lispification-status.md`](lispification-status.md) §11 之后，是门禁撤销、上游兼容
 > 取消之后的第一份主动计划；不恢复全局 Lisp 化运动，也不设 deadline。
 > 前置决定：[`upstream-strategy.md`](upstream-strategy.md) §6（不再兼容上游）、
@@ -50,7 +50,7 @@ service 与 48 个插件类绑住，只能先用一个垂直切片量出「框�
 
 ## 4. 阶段
 
-状态：D1、D2 已完成；D3、D4 仍为 planned。D4 不依赖 D2。
+状态：D1–D4 全部完成（2026-12-01）。D4 不依赖 D2。
 
 ### D1 内部协议对象化（已完成 2026-12-01）
 
@@ -75,7 +75,7 @@ definition 对象化）按 2026-12-01 的决定不做。
 **判据**：`exec` 的生产 `getf` 为 0（已达成）；审批 `decision` 为对象（已达成）。
 `tools/stats.py` 的 `decision getf` 仍计 44，来自 `agent/pre-step` 与
 `tools/post-execute` 两套**另外的** decision 形状，不是 D1.3 的审批决定；它们留给
-D3 的错误/恢复收口统一处理。工具作者看不到 execution plist；167 个套件全绿。
+D3 的错误/恢复收口统一处理。工具作者看不到 execution plist；168 个套件全绿。
 
 ### D2 探针：一个 500 行的垂直切片（已完成 2026-12-01）
 
@@ -91,7 +91,7 @@ D3 的错误/恢复收口统一处理。工具作者看不到 execution plist；
 **为什么是探针**：框架本身只有约 7.7k 行，但被 61 个 service、48 个插件类使用；
 成本在用法面，不在代码量。探针只碰一个新文件，不替换现有系统，风险为零。
 
-### D3 条件与恢复（1 周，可与 D1 并行）
+### D3 条件与恢复（已完成 2026-12-01，可与 D1 并行）
 
 | 任务 | 内容 | 出口 |
 | --- | --- | --- |
@@ -102,7 +102,16 @@ D3 的错误/恢复收口统一处理。工具作者看不到 execution plist；
 
 **判据**：新工具作者写 `restart-case` 而不是记 error code；`handler-case` 总数不要求下降。
 
-### D4 REPL / 镜像（1 周，贯穿）
+**实施记录**：生产 `handler-bind` 6 处、`restart-case` 5 个形式 / 11 条 restart。
+新增 `request-approval`（审批拒绝时宿主直接给决定）、`retry-compaction` /
+`skip-compaction`（压缩摘要失败自动重试一次）、`retry-checkpoint` /
+`skip-checkpoint`（durable flush 失败自动重试一次），以及
+`plugin-activation-failed` 条件把 `skip-plugin` 的恢复点显式化。D3.4 选择
+「内部 code 即投影」：plan-mode / jobs 的关键字 code 保留在条件类型上，并写明它们
+只服务本进程路由，不是 wire code（见 [`condition-outcome.md`](condition-outcome.md) §8）。
+证据表在 [`recovery-policies.md`](recovery-policies.md) §1。
+
+### D4 REPL / 镜像（已完成 2026-12-01，贯穿）
 
 | 任务 | 内容 | 出口 |
 | --- | --- | --- |
@@ -113,6 +122,12 @@ D3 的错误/恢复收口统一处理。工具作者看不到 execution plist；
 
 **判据**：D4.4 能复现。如果做不到，说明单写者 + 线程 + 锁的契约把系统做成了
 「只能通过测试观察」的黑盒——这比 plist 更远离 Lisp，应优先解决。
+
+**实施记录**：`PRINT-OBJECT` / `DESCRIBE-OBJECT` 覆盖 session、agent、tool、
+execution、decision（结果、stage、registry、event 也已有）；`BOOT.STANDARD-DRIVER:START`
+不写脚本即可起树；`INSPECT-SESSION` / `INSPECT-TURN` 打印事件流与最近 turn。
+D4.4 的可复现会话写在 [`repl-workflow.md`](repl-workflow.md)：故意让一个工具第一次
+失败，在 debugger/`handler-bind` 里选 `RETRY-TOOL-CALL`，第二次成功继续。
 
 ## 5. 决策门（D2 之后）
 

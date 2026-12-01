@@ -178,6 +178,23 @@ which is what lets a case keep its `order' in a lexical variable."))
                           :session-id "detached"))
     (is (equal '("adapter") (reverse order)))))
 
+(test retries-a-transient-checkpoint-failure-once
+  (let* ((ctx (mounted))
+         (session (create-session ctx "request-retry"))
+         (attempts 0))
+    (context-on ctx 'session/flush
+                (lambda (current)
+                  (declare (ignore current))
+                  (incf attempts)
+                  (when (= 1 attempts)
+                    (error "transient disk hiccup"))))
+    (llm-register-adapter ctx (list "mock")
+                          (make-instance 'recording-adapter
+                                         :record (lambda (entry) (declare (ignore entry)) nil)))
+    (llm-stream ctx (list :provider "mock" :model "mock" :messages #()
+                          :session-id (session-id session)))
+    (is (eql 2 attempts))))
+
 (test does-not-dispatch-the-adapter-when-the-checkpoint-rejects
   (let* ((ctx (mounted))
          (session (create-session ctx "request-failure"))

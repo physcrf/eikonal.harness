@@ -450,11 +450,15 @@ so no caller observes a half-active plugin."
     (let ((activated nil) (skipped nil))
       (unwind-protect
            (progn
-             (restart-case (activate plugin scope)
-               (skip-plugin ()
-                 :report "Disable this plugin and continue."
-                 (setf skipped t)
-                 nil))
+             (handler-bind
+                 ((error (lambda (condition)
+                           (signal 'plugin-activation-failed
+                                   :plugin plugin :cause condition))))
+               (restart-case (activate plugin scope)
+                 (skip-plugin ()
+                   :report "Disable this plugin and continue."
+                   (setf skipped t)
+                   nil)))
              (unless skipped (setf activated t)))
         (unless activated
           ;; A failed or skipped activation withdraws what it registered and

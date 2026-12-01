@@ -134,6 +134,19 @@
     (is (null (context-get ctx 'failing-test-service)))
     (is (equal '(:disposed) *failing-activation-disposals*))))
 
+(test the-activation-failure-is-signalled-before-the-error
+  "A handler can see the recoverable condition and invoke SKIP-PLUGIN from it."
+  (let ((ctx (make-context))
+        (cause nil))
+    (setf *failing-activation-disposals* '())
+    (handler-bind ((plugin-activation-failed
+                     (lambda (condition)
+                       (setf cause (plugin-activation-failed-cause condition))
+                       (invoke-restart 'skip-plugin))))
+      (is (null (activate-plugin-class 'failing-lifecycle-plugin ctx nil))))
+    (is (typep cause 'error))
+    (is (equal '(:disposed) *failing-activation-disposals*))))
+
 (test a-failing-activation-can-be-skipped-with-a-restart
   "SKIP-PLUGIN disables the plugin, releases its scope, and answers NIL."
   (let ((ctx (make-context))

@@ -173,6 +173,8 @@
    #:tool-result-pruner-prune-session
 
    ;; the refusals this package authors itself
+   #:compaction-failed
+   #:compaction-failed-cause
    #:compaction-basic-error
    #:compaction-basic-error-code
    #:config-unknown-key-error

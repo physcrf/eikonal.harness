@@ -196,6 +196,19 @@ envelope omits one.  No declared cap means no reservation."
 ;;; The summarizer hook
 ;;; ---------------------------------------------------------------------------
 
+(defgeneric %summarize-once (engine input agent signal)
+  (:documentation
+   "Run one summarization attempt, without the recovery wrapper.
+
+A subclass that wants a different provider overrides this rather than
+COMPACTION-ENGINE-SUMMARIZE, so the retry/skip policy stays the base class's.")
+  (:method ((engine basic-compaction-engine) input agent signal)
+    (let* ((target (%conversation-target agent))
+           (config (if target
+                       (resolve-target-policy (%engine-config engine) target)
+                       (%engine-config engine))))
+      (summarize-with-llm (%engine-ctx engine) config input agent signal))))
+
 (defgeneric compaction-engine-summarize (engine input agent &optional signal)
   (:documentation
    "Summarize the replayed conversation region INPUT for AGENT.
@@ -203,13 +216,34 @@ envelope omits one.  No declared cap means no reservation."
 The sole subclass customization hook, `summarize' upstream.  The default replays
 the region through a one-shot LLM call whose prefix reuses the conversation's own
 system prompt, tools, and messages, so the provider's KV cache is not invalidated.
-Override it for a template or remote summarizer.")
+Override %SUMMARIZE-ONCE for a template or remote summarizer; override this method
+only when the recovery policy itself must change.
+
+A failed attempt signals COMPACTION-FAILED from inside RETRY-COMPACTION and
+SKIP-COMPACTION.  The base handler retries once, so a transient provider failure
+does not abort the turn; a second failure re-signals the original condition and
+the caller's existing error path runs.")
   (:method ((engine basic-compaction-engine) input agent &optional signal)
-    (let* ((target (%conversation-target agent))
-           (config (if target
-                       (resolve-target-policy (%engine-config engine) target)
-                       (%engine-config engine))))
-      (summarize-with-llm (%engine-ctx engine) config input agent signal))))
+    (let ((retried nil))
+      (handler-bind
+          ((compaction-failed
+             (lambda (condition)
+               (declare (ignore condition))
+               (unless retried
+                 (setf retried t)
+                 (invoke-restart 'retry-compaction)))))
+        (labels ((attempt ()
+                   (handler-case (%summarize-once engine input agent signal)
+                     (error (condition)
+                       (signal 'compaction-failed :cause condition)
+                       (error condition)))))
+          (restart-case (attempt)
+            (retry-compaction ()
+              :report "Retry the summarization call once."
+              (attempt))
+            (skip-compaction ()
+              :report "Skip this compaction and continue without a summary."
+              nil)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; compactIfNeeded

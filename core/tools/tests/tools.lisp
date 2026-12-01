@@ -947,6 +947,21 @@ registry it sits on, so the seam mounts that first."
       (is (equal "hi" (tool-result-value result)))
       (is (not (tool-result-is-error-p result))))))
 
+(test a-handler-can-answer-the-approval-request-directly
+  ;; REQUEST-APPROVAL is the restart form of "the host decides here": the
+  ;; refusal condition is signalled first, so a handler can grant the call
+  ;; without another answerer round trip.
+  (let ((ctx (mounted)))
+    (asking ctx :rejected)
+    (let ((result (handler-bind
+                      ((tool-approval-refused
+                         (lambda (condition)
+                           (declare (ignore condition))
+                           (invoke-restart 'request-approval :allowed-once))))
+                    (call ctx "asked" :agent (agent-key "a")))))
+      (is (not (getf result :is-error)))
+      (is (equal "ran:asked" (text-of result))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Post-execute listeners and deferred context
 ;;; ---------------------------------------------------------------------------

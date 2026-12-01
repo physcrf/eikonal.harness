@@ -634,3 +634,54 @@ should hold SEQ, not an index into SESSION-DERIVE-MESSAGES.
             (length (%session-log session))
             (session-inherited-event-count session)
             messages)))
+
+
+;;; ---------------------------------------------------------------------------
+;;; REPL inspection
+;;; ---------------------------------------------------------------------------
+;;; D4 asks for a live session and its current turn to be readable from the REPL
+;;; without reaching into the event vector by hand.  These two functions print;
+;;; they do not replace INSPECT or DESCRIBE-OBJECT, which remain CL's generic
+;;; entry points.
+
+(defun inspect-session (session &optional (stream *standard-output*) (limit 20))
+  "Print SESSION's header, event count, and the last LIMIT events.
+
+Answers SESSION, so a REPL caller can keep working with it.  LIMIT NIL prints
+every event."
+  (let* ((header (session-header session))
+         (events (session-events session 0 nil :decode t))
+         (count (length events))
+         (start (if (and limit (> count limit)) (- count limit) 0)))
+    (format stream "~&Session ~a~%  cwd: ~a~%  created: ~a~%  events: ~d~%"
+            (session-header-id header)
+            (session-header-cwd header)
+            (session-header-created-at header)
+            count)
+    (loop for index from start below count
+          for event = (aref events index)
+          do (format stream "  ~5d ~(~a~)~%" (event-seq event) (event-type event)))
+    session))
+
+(defun inspect-turn (session &optional (stream *standard-output*))
+  "Print SESSION's most recent turn/start and the events that follow it.
+
+Answers the turn number, or NIL when the log has no turn/start."
+  (let* ((events (session-events session 0 nil :decode t))
+         (count (length events))
+         (start nil))
+    (loop for index downfrom (1- count) to 0
+          when (eq :turn/start (event-type (aref events index)))
+            do (setf start index)
+               (return))
+    (if (null start)
+        (progn (format stream "~&Session ~a has no turn yet.~%"
+                       (session-id session))
+               nil)
+        (let* ((event (aref events start))
+               (turn (getf (event-data event) :turn)))
+          (format stream "~&Session ~a, turn ~a~%" (session-id session) turn)
+          (loop for index from start below count
+                for row = (aref events index)
+                do (format stream "  ~5d ~(~a~)~%" (event-seq row) (event-type row)))
+          turn))))

@@ -1,9 +1,10 @@
 # 恢复策略：哪些 restart 真的有生产用户
 
-> 状态：measured（2026-11-16）。回答 `docs/lispification-status.md` §10.3 的第三件
-> 局部债。结论：**不需要再加 restart**；`retry-tool-call` 已经是带生产 handler 和
-> 自动策略的真实恢复路径，审批重试在 eikonal 侧也有生产 handler。本文把证据钉住，
-> 其余 restart 保持“宿主可选”，不假装它们会自动发生。
+> 状态：D3 收口（2026-12-01）；起点是 2026-11-16 的 measured 快照。D3 新增
+> `request-approval`、`retry-compaction`/`skip-compaction`、
+> `retry-checkpoint`/`skip-checkpoint` 三组恢复点，并给插件激活失败加了
+> `plugin-activation-failed` 条件。本文继续记录**谁真的用了**它们；没有生产
+> handler 的 restart 仍然明确标成宿主可选。
 > 条件与投影见 [`condition-outcome.md`](condition-outcome.md)、
 > [`error-projection.md`](error-projection.md)。
 
@@ -22,7 +23,12 @@ handler 在 `core/tools/src/execution-pipeline.lisp`，默认策略只重试
 | `abort-tool-call` | 工具体失败 | 无默认 policy | 否，宿主给结构化失败 | `aborts-a-failed-body…` |
 | `retry-approval` | 审批通道 `:unavailable` | eikonal `code/chat/harness/harness-interaction.lisp` 的 `handler-bind` | **是**，仅 `:unavailable`；`:rejected`/`:cancelled` 不重问 | eikonal `harness-interaction.lisp`；harness `retries-a-refused-approval…` |
 | `deny-approval` | 审批拒绝 | 无默认 policy | 否，按拒绝收尾 | `core/tools/tests/tools.lisp` |
-| `skip-plugin` | 插件 `activate` 失败 | 无默认 policy | 否，宿主显式 `invoke-restart` 才禁用插件 | `cordis/tests/lifecycle.lisp` |
+| `request-approval` | 审批通道拒绝/取消/不可用 | `core/tools/src/execution-pipeline.lisp` 的 `handler-bind` 记录拒绝并暴露 restart | 否；宿主用重启给出决定 | `core/tools/tests/tools.lisp` 的 `a-handler-can-answer-the-approval-request-directly` |
+| `retry-compaction` | 压缩 summarizer 失败 | `compaction/compaction-basic/src/index.lisp` 的 `handler-bind` 自动重试一次 | **是**，一次；第二次失败按原错误抛出 | `compaction/.../tests/engine.lisp` 的两条 retry/re-signal 用例 |
+| `skip-compaction` | 压缩 summarizer 失败 | 无默认 policy | 否，宿主显式跳过本次压缩 | 同文件的 restart 可用性由 `retry-compaction` 用例覆盖 |
+| `retry-checkpoint` | durable flush 失败 | `session/session-checkpoint-policy/src/index.lisp` 的 `handler-bind` 自动重试一次 | **是**，一次；第二次失败按原错误抛出 | `session-checkpoint-policy/tests/suite.lisp` 的 `retries-a-transient-checkpoint-failure-once` |
+| `skip-checkpoint` | durable flush 失败 | 无默认 policy | 否，宿主显式跳过本次检查点 | 同文件的 retry 用例覆盖重新抛出路径 |
+| `skip-plugin` | 插件 `activate` 失败 | `cordis/src/registry.lisp` 的 `handler-bind` 先 signal `plugin-activation-failed`；没有默认 skip | 否，宿主显式 `invoke-restart` 才禁用插件 | `cordis/tests/lifecycle.lisp` 的 `the-activation-failure-is-signalled-before-the-error`、`a-failing-activation-can-be-skipped-with-a-restart` |
 
 ## 2. 为什么只有 `retry-tool-call` 自动
 

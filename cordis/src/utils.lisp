@@ -362,3 +362,20 @@ Anything else signals INVALID-EFFECT-ERROR."
                (t (invalid-effect))))
        (nreverse items)))
     (t (invalid-effect))))
+
+;;; ---------------------------------------------------------------------------
+;;; A recoverable plugin activation failure
+;;; ---------------------------------------------------------------------------
+
+(define-condition plugin-activation-failed (condition)
+  ((plugin :initarg :plugin :reader plugin-activation-failed-plugin)
+   (cause :initarg :cause :reader plugin-activation-failed-cause))
+  (:documentation
+   "A lifecycle plugin's ACTIVATE threw; SKIP-PLUGIN is available to a handler.
+
+This is SIGNALLED from inside the activation's restart-case, before the original
+CAUSE is re-signalled.  A handler that invokes SKIP-PLUGIN disables the plugin and
+continues; an unhandled signal returns, and the error propagates exactly as before.")
+  (:report (lambda (condition stream)
+             (format stream "plugin activation failed: ~a"
+                     (plugin-activation-failed-cause condition)))))

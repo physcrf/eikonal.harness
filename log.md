@@ -1,7 +1,7 @@
 # Deepseek Harness 核心的 Common Lisp 移植
 
 > **2026-12-01 当前口径**：170 个生产系统 / 168 个测试系统 / 815 个生产文件 /
-> 167,731 行；这些数字以 [`tools/stats.py`](tools/stats.py) 为准，下面带日期的
+> 167,948 行；这些数字以 [`tools/stats.py`](tools/stats.py) 为准，下面带日期的
 > 数字都是当时快照，不要再引用为现状。
 >
 > **平台**：只支持 SBCL + Linux（见 [`README.md`](README.md)）。**上游**：不再
@@ -18,6 +18,16 @@
 > 宏展开期 schema/predicate 重写 `todo_write`，生产源行数 −58%、测试行数 −85%。
 > 决策门落在 **20–40% 档：只换 schema/authoring 层，保留 service 容器**；见
 > [`docs/native-probe.md`](docs/native-probe.md)。
+>
+> 2026-12-01 D3 完成：生产 `handler-bind` 6 处、`restart-case` 5 形式 / 11 条；
+> 新增 `request-approval`、`retry-compaction`/`skip-compaction`、
+> `retry-checkpoint`/`skip-checkpoint` 与 `plugin-activation-failed`。D3.4 定调
+> plan-mode/jobs 的关键字 code 是内部投影。见
+> [`docs/recovery-policies.md`](docs/recovery-policies.md)。
+>
+> 2026-12-01 D4 完成：`inspect-session`/`inspect-turn`、tool/decision 的
+> `print-object`，以及可复现的
+> [`docs/repl-workflow.md`](docs/repl-workflow.md)（起树 → inspect → restart 恢复）。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

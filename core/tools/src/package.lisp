@@ -204,6 +204,7 @@
    #:+invalid-args-code+
    #:validate-args
    #:define-tool
+   #:tool
    #:tool-p
    #:tool-definition-plist
    ;; ts-types.lisp --- the TypeScript SDK projection
@@ -236,6 +237,7 @@
    #:retry-tool-call
    #:continue-tool-call
    #:abort-tool-call
+   #:request-approval
    #:retry-approval
    #:deny-approval
    ;; result.lisp --- the typed consumer-side view of one result

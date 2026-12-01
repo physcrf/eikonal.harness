@@ -75,6 +75,23 @@ the session -- so the body can read them instead of closing over them at
 definition-build time.  DEFINITION caches the wire plist TOOL-DEFINITION-PLIST
 answers, so a call to it is idempotent."))
 
+(defmethod print-object ((tool tool) stream)
+  "Print TOOL as its model-facing name, not as a closure bag."
+  (print-unreadable-object (tool stream :type t :identity t)
+    (format stream "~a" (tool-name tool))))
+
+(defmethod describe-object ((tool tool) stream)
+  "Describe TOOL's contract and its declared context slots for the REPL."
+  (format stream "~&~a~%  name: ~a~%  description: ~a~%  parameters: ~a~%"
+          tool
+          (tool-name tool)
+          (tool-description tool)
+          (%typed-tool-parameters tool))
+  (format stream "  execute: ~a~%  timeout-ms: ~a~%  retryable: ~a~%"
+          (if (%typed-tool-definition tool) "definition built" "lazy")
+          (%typed-tool-timeout-ms tool)
+          (%typed-tool-retryable tool)))
+
 (defun tool-p (value)
   "Whether VALUE is a TOOL."
   (typep value 'tool))

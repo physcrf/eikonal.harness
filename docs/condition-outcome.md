@@ -22,13 +22,18 @@
 - code 不是散落的字符串：**33 个 `defparameter` + 78 个 `:code` 字面量**（多数在
   `:default-initargs`），实测 **110 个唯一值**（`FS_*` 13 个、`GOAL_*` 16 个、`WEB_*` 13 个、
   `SESSION_*` 10 个…）。
-- `handler-case` 635 处生产代码，`restart-case` **3 处（共 6 条 restart）**：5 条在
-  `core/tools/src/index.lisp`——审批重试（`retry-approval` / `deny-approval`）与调用重试
-  （`retry-tool-call` / `continue-tool-call` / `abort-tool-call`）；1 条在
-  `cordis/src/registry.lisp`——`skip-plugin`（插件激活失败时禁用该插件、启动继续）。`tool-call-failed` 与
-  `tool-approval-refused` 用 `signal` 而不是 `error` 抛出，正是为了让 restart 可见——
-  这个先例要保住。**计数口径：按 restart 条目（clause）计，不按 `restart-case` 形式计**，
-  因为一次 `restart-case` 可以给出多个互相独立的恢复选择；形式数只是容器数。
+- `handler-case` 仍是边界投影的主力；2026-12-01 D3 之后生产代码有 **5 个
+  `restart-case` 形式、11 条 restart**：工具体重试三件套在
+  `core/tools/src/execution-pipeline.lisp`，审批三件套（`request-approval` /
+  `retry-approval` / `deny-approval`）在同文件的 `service-ask`，
+  `retry-compaction`/`skip-compaction` 在 `compaction-basic`，
+  `retry-checkpoint`/`skip-checkpoint` 在 `session-checkpoint-policy`，
+  `skip-plugin` 在 `cordis/src/registry.lisp`。生产 `handler-bind` 6 处。
+  `tool-call-failed`、`tool-approval-refused`、`compaction-failed`、
+  `checkpoint-failed`、`plugin-activation-failed` 都用 `signal` 而不是 `error`
+  抛出，正是为了让 restart 可见——这个先例要保住。**计数口径：按 restart 条目
+  （clause）计，不按 `restart-case` 形式计**，因为一次 `restart-case` 可以给出
+  多个互相独立的恢复选择；形式数只是容器数。
 
 ## 2. 三层
 
@@ -77,9 +82,14 @@ recovery 名是跨仓词汇（`platform-contract.md` 的 `:recoveries`），一�
 | `retry-tool-call` | `:retry` | 重跑本次调用（预算内） |
 | `continue-tool-call` | `:use-value` | 用给定值当作本次结果 |
 | `abort-tool-call` | `:cancel` | 以 `TOOL_RECOVERY_ABORTED` 收尾 |
+| `request-approval` | `:allow-once` | 宿主直接给出本次审批决定，不再往返通道 |
 | `retry-approval` | `:retry-approval` | 重新问一次审批通道 |
 | `deny-approval` | `:deny` | 不再问，按拒绝收尾 |
 | `skip-plugin` | `:skip` | 禁用激活失败的插件，启动继续（与 eikonal 包加载失败同义） |
+| `retry-compaction` | `:retry` | 重跑一次压缩摘要 |
+| `skip-compaction` | `:cancel` | 跳过本次压缩，保留原历史 |
+| `retry-checkpoint` | `:retry` | 重跑一次 durable flush |
+| `skip-checkpoint` | `:cancel` | 跳过本次检查点 |
 
 **词表以 eikonal 已实现的那套为准**（`code/gui/clim-esa/command-outcome.lisp` 与
 `dev/audits/check-restarts.lisp`）：`:retry` / `:cancel` / `:allow-once` / `:overwrite` /
@@ -122,11 +132,30 @@ outcome 由另一个 codec `tool-outcome` 生成，两者同源、各自有测�
 - 生产代码里没有裸字符串 code 出现在 `defparameter` / `:default-initargs` 之外
   （`grep -rn ':code "'` 的命中必须落在声明处）。
 - restart 条目 ≥ 5，且代码里的名字集合与 §5 表逐项一致（人工核对）；原
-  `check-restarts.py` 已随门禁撤销。当前 6 条 / 3 个 `restart-case`。新增 restart
+  `check-restarts.py` 已随门禁撤销。当前 11 条 / 5 个 `restart-case`。新增 restart
   必须同时加 §5 一行。
 - 每个新增 code 同时加：声明、§4 的族归属、一条测试；三者缺一即视为未完成。
 
-## 8. 不做什么
+## 8. 两套关键字 code 的归属（D3.4，2026-12-01）
+
+`plan/plan-mode` 与 `jobs/tool-jobs` 的条件类把 `:code` 声明成关键字（例如
+`:plan-mode-config-string`、`:unknown-job`），而不是 `harness.error` 的
+SCREAMING_SNAKE 字符串。D3.4 的二选一结论是**保留现状，并写明语义**：
+
+- 这些 code 是**内部投影**，只给同一进程内的调用方路由（plan-mode 的调用方是命令/
+  工具层，jobs 的调用方是 `jobs-local` 与工具层），不进入 `tool-result` 的 wire
+  `error.code`，也不被模型或 eikonal 读取；
+- 它们已经是**条件类型上的槽**，不是散落的字符串；真正跨界的失败仍在工具边界被
+  `%error-info` 投影成稳定字符串 code（`UNKNOWN_JOB` 等），所以不需要再把它们并回
+  `harness.error` 家族；
+- 新增同类 code 的规则：如果它可能到达模型或跨仓，必须用 `harness.error` 的字符串
+  code；如果只服务本进程的 `case`/`handler-case`，关键字 code 允许，并在声明处写
+  “internal projection”。
+
+因此 §4 的家族表不增加“plan-mode/jobs”两行：它们不是第四套 wire 语义，只是内部
+控制流词汇。
+
+## 9. 不做什么
 
 - 不给 code 分级（error/warning）：现在没有消费者，分级会变成第二套语义。
 - 不把 `message` 纳入协议：它会被翻译、会被改文案。

@@ -12,6 +12,9 @@
   (:shadow #:provide)
   (:export
    ;; conditions
+   #:plugin-activation-failed
+   #:plugin-activation-failed-plugin
+   #:plugin-activation-failed-cause
    #:cordis-error #:cordis-error-code
    #:inactive-effect-error #:invalid-effect-error #:invalid-plugin-error
    #:invalid-inject-error #:invalid-inject-error-inject

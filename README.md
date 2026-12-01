@@ -23,7 +23,7 @@ JSONL 持久化、LLM 适配、cordis 插件、schemastery 配置、沙箱与权
 ```
 
 ```sh
-./run-tests.sh                              # 167 个 /tests 套件；先跑 asd coverage 预检
+./run-tests.sh                              # 168 个 /tests 套件；先跑 asd coverage 预检
 ./check-warnings.sh                         # 空缓存构建两把伞，生产 WARNING 必须为 0
 python3 tools/generate-umbrellas.py --check # 伞表是否过期
 python3 tools/stats.py                      # 系统数 / 行数 / getf / 大文件（只是打印）
@@ -55,6 +55,8 @@ python3 tools/stats.py                      # 系统数 / 行数 / getf / 大文
 - [`docs/deepening-roadmap.md`](docs/deepening-roadmap.md)：协议对象化 → 框架探针 → 恢复 → REPL
 - [`docs/concurrency-contract.md`](docs/concurrency-contract.md)：单写者与锁规则
 - [`docs/upstream-strategy.md`](docs/upstream-strategy.md)：与上游的关系
+- [`docs/repl-workflow.md`](docs/repl-workflow.md)：起树、inspect、用 restart 恢复
+- [`docs/native-probe.md`](docs/native-probe.md)：D2 探针与决策门
 - 其它切片计划多数已是历史，顶部有 banner。
 
 ## License
