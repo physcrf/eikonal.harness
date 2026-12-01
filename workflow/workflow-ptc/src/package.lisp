@@ -13,7 +13,7 @@
                 #:subagent-result-structured-p
                 #:subagent-result-structured
                 #:subagent-result-output)
-  (:import-from #:eikonal.harness.jobs.jobs
+  (:import-from #:eikonal.harness.native.jobs
                 #:job-completion-await)
   ;; The failure vocabulary and the engine seam belong to the seam package: a
   ;; composition observes one class and resolves one service name, not one per

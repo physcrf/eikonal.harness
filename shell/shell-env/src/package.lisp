@@ -13,7 +13,7 @@
 
 (defpackage #:eikonal.harness.shell.shell-env
   (:use #:cl)
-  (:import-from #:eikonal.harness.shell.shell
+  (:import-from #:eikonal.harness.native.shell
                 #:+dsh-env-prefix+)
   (:import-from #:eikonal.harness.util.home-paths
                 #:+eikonal.harness.home-env+

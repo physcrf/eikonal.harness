@@ -54,7 +54,7 @@
                 #:llm-resolve-model-info)
   (:import-from #:eikonal.harness.jobs.jobs-local
                 #:local-job-registry)
-  (:import-from #:eikonal.harness.jobs.jobs
+  (:import-from #:eikonal.harness.native.jobs
                 #:+jobs-service-name+
                 #:job-completion-fail
                 #:job-completion-settle

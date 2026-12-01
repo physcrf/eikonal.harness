@@ -36,7 +36,7 @@
                 #:subagent-fork-in-process-service-disposers)
   (:import-from #:eikonal.harness.native.service
                 #:activate)
-  (:import-from #:eikonal.harness.jobs.jobs
+  (:import-from #:eikonal.harness.native.jobs
                 #:job-completion-await)
   (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:mount-agent-loop-test-dependencies

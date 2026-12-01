@@ -69,7 +69,7 @@
                 #:llm-list-providers
                 #:llm-resolve-call-config
                 #:llm-resolve-model-info)
-  (:import-from #:eikonal.harness.jobs.jobs
+  (:import-from #:eikonal.harness.native.jobs
                 #:+jobs-service-name+
                 #:job-completion-await
                 #:job-completion-settle

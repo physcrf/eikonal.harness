@@ -38,7 +38,7 @@
                 #:+system-prompt-service-name+
                 #:system-prompt-section
                 #:system-prompt-get-section-order)
-  (:import-from #:eikonal.harness.shell.shell
+  (:import-from #:eikonal.harness.native.shell
                 #:+shell-service-name+
                 #:+dsh-env-prefix+
                 #:shell-executor
@@ -94,7 +94,7 @@
   (:import-from #:eikonal.harness.interaction.user-approval
                 #:+approval-service-name+
                 #:approval-service-request)
-  (:import-from #:eikonal.harness.jobs.jobs
+  (:import-from #:eikonal.harness.native.jobs
                 #:+jobs-service-name+
                 #:job-registry-start
                 #:make-job-completion

@@ -33,7 +33,7 @@ deactivate withdraws it."
                "eikonal.harness.core.session"
                "eikonal.harness.subagent.subagent"
                "eikonal.harness.llm.llm"
-               "eikonal.harness.jobs.jobs"
+               "eikonal.harness.native.jobs"
                "eikonal.harness.util.timeout"
                "cordis"
                "fiveam")

@@ -6,7 +6,7 @@
 ;;;;
 ;;;; EIKONAL.HARNESS.CORE.AGENT is imported from rather than used: these cases need the live
 ;;;; agent class, its identity, and its session, and USE would adopt the whole
-;;;; agent vocabulary into this namespace.  EIKONAL.HARNESS.JOBS.JOBS supplies the completion
+;;;; agent vocabulary into this namespace.  EIKONAL.HARNESS.NATIVE.JOBS supplies the completion
 ;;;; that stands in for the original's promise, EIKONAL.HARNESS.SESSION.SESSION-PROJECTION
 ;;;; the registry the runtime registers its units with, and EIKONAL.HARNESS.UTIL.TIMEOUT the
 ;;;; abort signal the platform would have given the original.
@@ -50,7 +50,7 @@
                 #:create-scope
                 #:scope-ctx
                 #:scope-dispose)
-  (:import-from #:eikonal.harness.jobs.jobs
+  (:import-from #:eikonal.harness.native.jobs
                 #:make-job-completion
                 #:job-completion-settle
                 #:job-completion-fail

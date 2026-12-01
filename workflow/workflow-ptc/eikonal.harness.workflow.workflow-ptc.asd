@@ -18,7 +18,7 @@ Components load in the order PACKAGE, RUNTIME, COMBINATORS, PLAN, ENGINE."
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.crypto"
-               "eikonal.harness.jobs.jobs"
+               "eikonal.harness.native.jobs"
                "eikonal.harness.subagent.subagent"
                "eikonal.harness.workflow.workflow")
   :serial t

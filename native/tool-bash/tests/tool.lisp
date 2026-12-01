@@ -439,10 +439,15 @@
 ;;; The two background-composition guards
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice counting-start-executor (shell-executor)
-    ((starts :initform 0 :accessor counting-starts))
-  :documentation
-  "An executor that records whether a background start boundary was crossed.")
+(defclass counting-start-executor (shell-executor)
+  ((starts :initform 0 :accessor counting-starts))
+  (:documentation
+   "An executor that records whether a background start boundary was crossed."))
+
+(defun mount-counting-start-executor (ctx)
+  "Mount a fresh counting executor over CTX, as the tree's row would."
+  (eikonal.harness.test-support.shell-testkit:mount-native-shell
+   ctx (make-instance 'counting-start-executor)))
 
 (defmethod shell-sandbox-mode ((executor counting-start-executor)) nil)
 
@@ -478,7 +483,7 @@ mounted either way, so the preflight-refusal case can reach `jobs.start'."
     (plug ctx 'local-job-registry)
     (when controller
       (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller"))
-    (plug ctx 'counting-start-executor)
+    (mount-counting-start-executor ctx)
     (mount-shell-env ctx)
     (mount-tool-bash ctx)
     ctx))

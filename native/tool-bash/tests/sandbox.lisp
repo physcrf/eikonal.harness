@@ -27,10 +27,15 @@
 ;;; A confining executor that records the modes it ran under
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice recording-sandbox-executor (shell-executor)
-    ((modes :initform '() :accessor recording-modes))
-  :documentation
-  "A confining executor whose canned foreground run records the mode it saw.")
+(defclass recording-sandbox-executor (shell-executor)
+  ((modes :initform '() :accessor recording-modes))
+  (:documentation
+   "A confining executor whose canned foreground run records the mode it saw."))
+
+(defun mount-recording-sandbox-executor (ctx)
+  "Mount a fresh confining executor over CTX, as the tree's row would."
+  (eikonal.harness.test-support.shell-testkit:mount-native-shell
+   ctx (make-instance 'recording-sandbox-executor)))
 
 (defmethod shell-sandbox-mode ((executor recording-sandbox-executor))
   :read-only)
@@ -111,7 +116,7 @@ registry and a controller."
       (plug ctx 'local-job-registry)
       (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller"))
     (plug ctx 'sandbox-policy '())
-    (plug ctx 'recording-sandbox-executor)
+    (mount-recording-sandbox-executor ctx)
     (when approval (plug ctx 'approval-service))
     (mount-shell-env ctx)
     (mount-tool-bash ctx)
@@ -134,7 +139,7 @@ registry and a controller."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'recording-sandbox-executor)
+    (mount-recording-sandbox-executor ctx)
     (mount-shell-env ctx)
     ;; The executor is a constructor argument, so the native service is
     ;; constructed; its ACTIVATE then refuses the composition before registering.

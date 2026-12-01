@@ -30,7 +30,7 @@ drives continuable creation synchronously."
                "eikonal.harness.subagent.subagent-spawn-in-process"
                "eikonal.harness.test-support.agent-loop-testkit"
                "eikonal.harness.core.agent-loop"
-               "eikonal.harness.jobs.jobs"
+               "eikonal.harness.native.jobs"
                "eikonal.harness.util.timeout"
                "fiveam")
   :serial t

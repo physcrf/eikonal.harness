@@ -117,7 +117,7 @@
   (:import-from #:eikonal.harness.session.session-persistence
                 #:+session-persistence-service-name+
                 #:session-persistence-stat)
-  (:import-from #:eikonal.harness.jobs.jobs
+  (:import-from #:eikonal.harness.native.jobs
                 #:+job-outcome-statuses+
                 #:make-job-completion
                 #:job-completion-settle

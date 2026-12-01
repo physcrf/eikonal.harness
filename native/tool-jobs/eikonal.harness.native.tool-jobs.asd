@@ -22,7 +22,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.core.agent-loop"
                "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"
-               "eikonal.harness.jobs.jobs")
+               "eikonal.harness.native.jobs")
   :serial t
   :components ((:module "src"
                 :serial t
@@ -48,7 +48,7 @@ The components load in the order PACKAGE, ERRORS, INDEX."
                "eikonal.harness.core.scope"
                "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"
-               "eikonal.harness.jobs.jobs"
+               "eikonal.harness.native.jobs"
                "eikonal.harness.jobs.jobs-local"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.test-support.agent-loop-testkit"

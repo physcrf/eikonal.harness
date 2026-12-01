@@ -30,7 +30,7 @@
 
 (defpackage #:eikonal.harness.native.shell-env
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.shell.shell
+  (:import-from #:eikonal.harness.native.shell
                 #:+dsh-env-prefix+)
   (:import-from #:eikonal.harness.util.home-paths
                 #:+eikonal.harness.home-env+

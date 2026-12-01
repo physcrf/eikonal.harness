@@ -76,7 +76,7 @@
   (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:system-prompt)
-  (:import-from #:eikonal.harness.jobs.jobs
+  (:import-from #:eikonal.harness.native.jobs
                 #:+jobs-service-name+
                 #:job-registry-start
                 #:job-registry-list

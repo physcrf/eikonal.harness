@@ -12,7 +12,7 @@ The components load in the order PACKAGE, ERRORS, INDEX.  The original is one
 source file, so INDEX carries the configuration, the contributor vocabulary, the
 registry service, and the plugin.
 
-`eikonal.harness.shell.shell' is a dependency because the managed-environment prefix and
+`eikonal.harness.native.shell' is a dependency because the managed-environment prefix and
 vocabulary belong to that seam and are re-exported here.  `eikonal.harness.util.home-paths'
 supplies the harness-home resolution the built-in `DSH_HOME' fact is built from,
 `eikonal.harness.core.agent' and `eikonal.harness.core.session' the calling session whose id becomes
@@ -22,7 +22,7 @@ supplies the harness-home resolution the built-in `DSH_HOME' fact is built from,
   :depends-on ("alexandria"
                "cordis"
                "schemastery"
-               "eikonal.harness.shell.shell"
+               "eikonal.harness.native.shell"
                "eikonal.harness.util.home-paths"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session")
@@ -38,7 +38,7 @@ supplies the harness-home resolution the built-in `DSH_HOME' fact is built from,
   :description "FiveAM test suite for the shell environment registry port"
   :depends-on ("eikonal.harness.util.test-support"
                "eikonal.harness.shell.shell-env"
-               "eikonal.harness.shell.shell"
+               "eikonal.harness.native.shell"
                "eikonal.harness.util.home-paths"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"

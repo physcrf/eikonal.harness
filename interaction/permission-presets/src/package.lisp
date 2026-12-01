@@ -35,7 +35,7 @@
                 #:+approval-service-name+
                 #:set-approval-policy
                 #:approval-service-set-policy)
-  (:import-from #:eikonal.harness.shell.shell
+  (:import-from #:eikonal.harness.native.shell
                 #:+shell-service-name+
                 #:shell-executor
                 #:shell-sandbox-mode)

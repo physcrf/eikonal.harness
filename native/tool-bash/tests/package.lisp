@@ -34,7 +34,7 @@
                 #:run-in-background-disabled-error
                 #:jobs-unavailable-error
                 #:escalation-unavailable-error)
-  (:import-from #:eikonal.harness.shell.shell
+  (:import-from #:eikonal.harness.native.shell
                 #:+shell-service-name+
                 #:+dsh-env-prefix+
                 #:shell-executor
@@ -119,7 +119,7 @@
                 #:local-bash-executor)
   (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+)
-  (:import-from #:eikonal.harness.jobs.jobs
+  (:import-from #:eikonal.harness.native.jobs
                 #:+jobs-service-name+
                 #:job-registry-attach-controller
                 #:job-hooks-cancel

@@ -31,7 +31,7 @@
 
 (defpackage #:eikonal.harness.sdk.protocol
   (:use #:cl)
-  (:import-from #:eikonal.harness.jobs.jobs
+  (:import-from #:eikonal.harness.native.jobs
                 #:job-completion-await
                 #:job-completion-fail
                 #:job-completion-settle

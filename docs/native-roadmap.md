@@ -84,6 +84,13 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第六十一/六十二个行（2026-12-02）**：`shell` seam → 原生（19 个用例，双向桥接 +
+`shell-testkit`；消费者 tool-bash / permission-presets / shell-env 切 import），**未换行**
+——树上仍由 legacy `bash-local`/`bash-sandbox` 提供。`jobs` seam → 原生（27 个用例，
+双向桥接 + `jobs-testkit`；`job-completion` 结构跨包共享避免 41 个消费者失败），**未换行**
+——树上仍是 legacy `local-job-registry`。两个下一次都只需移植 provider 即可换行。
+全量 **185/185 全绿**。
+
 **P3 第五十九/六十个行（2026-12-02）**：`fs-local` 的 legacy 包**删除**（423 个用例的
 原生实现；其余测试挂载点已迁移；同时删除未被任何组合使用的 `native/tool-str-replace-editor`）。
 `subprocess-local` → 原生并**退役**（226 个用例；standard + minimal 两个 driver 的 row 都换，

@@ -43,17 +43,27 @@
 ;;; Fixtures
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice scripted-shell (shell-executor)
-    ()
-  :documentation
-  "A shell executor whose sandbox mode is its configured `:mode'.
+(defclass scripted-shell (shell-executor)
+  ((mode :initarg :mode :initform nil :reader scripted-shell-mode))
+  (:documentation
+   "A shell executor whose sandbox mode is its configured `:mode'.
 
 Nothing executes: the three execution generic functions are left to the base
-class, which refuses them — the fixture exists for the CAPABILITY FACT alone.")
+class, which refuses them — the fixture exists for the CAPABILITY FACT alone.
+The class is a native service through its SHELL-EXECUTOR parent, so the fixture
+is constructed with :MODE and mounted through the compat adapter's testkit."))
 
 (defmethod shell-sandbox-mode ((shell scripted-shell))
   "The mode the fixture was configured with, or NIL when it confines nothing."
-  (getf (cordis:service-config shell) :mode))
+  (scripted-shell-mode shell))
+
+(defun mount-scripted-shell (ctx mode)
+  "Mount a fresh shell stand-in over CTX, confined to MODE.
+
+The adapter provides it under +SHELL-SERVICE-NAME+, the key the service resolves,
+which is what the source got from the fixture's own `shell' registration."
+  (eikonal.harness.test-support.shell-testkit:mount-native-shell
+   ctx (make-instance 'scripted-shell :mode mode)))
 
 (defclass recording-agent (agent)
   ((injected :initform '() :accessor recording-agent-injected))
@@ -95,7 +105,7 @@ activate; `:SETTINGS' and `:COMMANDS' control the two optional children."
     (when projection
       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx))
     (eikonal.harness.test-support.commands-testkit:mount-native-commands ctx)
-    (load-plugin ctx 'scripted-shell (list :mode shell-mode))
+    (mount-scripted-shell ctx shell-mode)
     (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service
                  (if approval-policy (list :policy approval-policy) '()))
     (when settings
@@ -546,7 +556,7 @@ directly because these cases need no live registry entry."
   (let ((ctx (make-context)))
     (load-plugin ctx 'eikonal.harness.core.session:session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (load-plugin ctx 'scripted-shell (list :mode :workspace-write))
+    (mount-scripted-shell ctx :workspace-write)
     (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service (list :policy :ask))
     (let ((existing (create-and-announce ctx "existing-before-permission")))
       (is (null (events-of existing)))
@@ -561,7 +571,7 @@ directly because these cases need no live registry entry."
   (let ((ctx (make-context)))
     (load-plugin ctx 'eikonal.harness.core.session:session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (load-plugin ctx 'scripted-shell (list :mode :workspace-write))
+    (mount-scripted-shell ctx :workspace-write)
     (load-plugin ctx 'eikonal.harness.interaction.user-approval:approval-service (list :policy :ask))
     (let ((existing (create-and-announce ctx "existing-knobs")))
       (session-append existing :sandbox/mode (list :mode :read-only))

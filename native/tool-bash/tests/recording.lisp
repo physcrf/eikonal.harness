@@ -16,10 +16,15 @@
 ;;; The recording executor
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice recording-bash-executor (shell-executor)
-    ((requests :initform '() :accessor recording-requests))
-  :documentation
-  "An executor that records every request it is asked to resolve and answers canned.")
+(defclass recording-bash-executor (shell-executor)
+  ((requests :initform '() :accessor recording-requests))
+  (:documentation
+   "An executor that records every request it is asked to resolve and answers canned."))
+
+(defun mount-recording-executor (ctx)
+  "Mount a fresh recording executor over CTX, as the tree's row would."
+  (eikonal.harness.test-support.shell-testkit:mount-native-shell
+   ctx (make-instance 'recording-bash-executor)))
 
 (defmethod shell-resolve ((executor recording-bash-executor) request)
   (setf (recording-requests executor) (append (recording-requests executor) (list request)))
@@ -65,7 +70,7 @@
     (plug ctx 'session-store)
     (plug ctx 'local-job-registry)
     (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller")
-    (plug ctx 'recording-bash-executor)
+    (mount-recording-executor ctx)
     (mount-shell-env ctx (list :dsh-home home))
     (mount-tool-bash ctx)
     ctx))

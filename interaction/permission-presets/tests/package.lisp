@@ -55,7 +55,7 @@
   (:import-from #:eikonal.harness.interaction.user-approval
                 #:+approval-service-name+
                 #:approval-service)
-  (:import-from #:eikonal.harness.shell.shell
+  (:import-from #:eikonal.harness.native.shell
                 #:shell-executor
                 #:shell-sandbox-mode)
   (:import-from #:eikonal.harness.native.settings
