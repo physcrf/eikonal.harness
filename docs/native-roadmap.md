@@ -84,6 +84,14 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第五个行迁移（2026-12-01）**：`core/tool-executor-native` →
+`native/tool-executor`。standard 与 minimal 两个驱动都换 row；testkit 与四个工具族
+测试统一走 `mount-native-executor`。这一步逼出两个机制：
+1. **row 级 `:inject`**：适配器没有 inject，需要宿主服务的原生行必须在行上声明
+   `:inject`，否则会在服务就绪前激活（`%EXECUTOR-EXPLICIT NIL` 就是这么来的）。
+2. **`host-service`**：规则先问插件 context、再退回 root——宿主行与 preset 行的可见性
+   不同，两者都要覆盖。
+
 **P3 第四个行迁移（2026-12-01）**：`guard/repeat-tool-reminder` →
 `native/repeat-tool-reminder`。链计数、参数规范化、通配跟踪、两档提醒全部原样；
 注册换成原生服务（监听能力注入）。移植的完整行为套件（含脚本化模型驱动整个

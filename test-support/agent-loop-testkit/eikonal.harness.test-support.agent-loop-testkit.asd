@@ -24,7 +24,8 @@ second system here either."
                "eikonal.harness.session.session-projection"
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.core.tools"
-               "eikonal.harness.core.tool-executor-native")
+               "eikonal.harness.native.tool-executor"
+               "eikonal.harness.native.compat")
   :serial t
   :components ((:module "src"
                 :serial t

@@ -47,6 +47,11 @@
 
 (in-package #:eikonal.harness.boot.minimal)
 
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-executor:native-executor (host config)
+  :registry (eikonal.harness.native.compat:host-service
+             host eikonal.harness.core.tools:+tool-runtime-service-name+))
+
 (alexandria:define-constant +default-provider+ "deepseek-official"
   :test #'equalp
   :documentation "The provider route a deployment's agent uses when the driver config names none.
@@ -147,7 +152,9 @@ agent-loop injects all precede it."
                          :persona-prefix (or (minimal-config-system-prompt view)
                                              +default-persona-prefix+)))
      (list :id "tool-runtime" :name "tool-runtime")
-     (list :id "tool-executor-native" :name "native-tool-executor")
+     (list :id "tool-executor-native" :name "native-context-plugin"
+           :config (list :services (vector :native-executor) :provide nil)
+           :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+))
      ;; Upstream's `persistent-bash' row (`@deepseek-ai/dsh-tool-bash-persistent'),
      ;; carried here because the one turn a driver runs reaches the shell through
      ;; the `bash' tool; it is a consumer of the `tools' and `terminals' services

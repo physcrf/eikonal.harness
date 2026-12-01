@@ -66,6 +66,19 @@ state first."
       (fiber-await fiber))
     fiber))
 
+(defun mount-native-executor (ctx)
+  "Select native execution through the native service.
+
+CTX must already provide the tool registry; the service is mounted through the
+adapter exactly as a composition row mounts it."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.tool-executor:make-native-executor
+                :registry (cordis:context-get
+                           ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
+         :provide nil)))
+
 (defun mount-agent-loop-test-dependencies (ctx &optional options)
   "Mount the standard prerequisite services for an AgentLoop test on CTX.
 
@@ -86,8 +99,9 @@ remain context-owned and unwind with CTX."
   (%mount ctx 'system-prompt (getf options :system-prompt))
   (%mount ctx 'tool-runtime (getf options :tools))
   ;; The execution form is a composition decision; the kit supplies the native
-  ;; executor a shipped composition loads.
-  (%mount ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
+  ;; executor a shipped composition loads, through the native service the trees
+  ;; now mount.
+  (mount-native-executor ctx)
   (%mount ctx 'agent-registry)
   (values))
 

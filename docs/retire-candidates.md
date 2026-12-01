@@ -37,6 +37,7 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `core/tool-executor-native` | `native/tool-executor`（选择 native executor，dispose 恢复“未选择”） | **已退役（2026-12-01）**：standard 与 minimal 两个驱动的 row 都换成适配器；testkit 与四个工具族的测试改用 `mount-native-executor`；移植系统删除 |
 | `guard/repeat-tool-reminder` | `native/repeat-tool-reminder`（链计数、canonicalize、通配、两档提醒原样；监听能力注入） | **已退役（2026-12-01）**：row 换适配器，移植的整份行为套件（含 agent-loop 脚本化模型）改为挂原生服务后全绿；`standard-driver` 136 checks |
 | `guard/timeout-policy` | `native/timeout-policy`（enforcement 原样；registry 与监听能力作为构造参数注入） | **已退役（2026-12-01）**：row 换适配器，`standard-driver` 136 checks 全绿，原生 suite 9 checks（无预算委派、快预算保留结果、协作超时替换为 `TOOL_TIMEOUT`、dispose 撤销包装） |
 | `fs/fs-observation-policy` | `native/fs-observation`（gate 逻辑与 owner seam 移入原生服务；owner seam 下沉到 `fs.fs`，tool-fs/str-replace-editor 的测试改挂原生 gate） | **已退役（2026-12-01）**：row 已换 `native-context-plugin`，启动后的树里 `fs/write-intent` 返回 gate 决策（实测 `(:KIND :CREATE-IF-ABSENT)`） |

@@ -13,6 +13,16 @@
   :description "The filesystem discovery tools: the search core, the presentation layer, the two tool definitions, and the plugin.")
 
 (in-suite fs-search-suite)
+(defun mount-native-executor (ctx)
+  "Select native execution through the native service, as the tree's row does."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.tool-executor:make-native-executor
+                :registry (cordis:context-get
+                           ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
+         :provide nil)))
+
 
 ;;; ---------------------------------------------------------------------------
 ;;; Assertions
@@ -291,7 +301,7 @@ Answers (VALUES CTX SUBPROCESS SPILL FIBER)."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
+    (mount-native-executor ctx)
     (plug ctx 'fake-subprocess-runtime)
     (when spill
       (plug ctx 'fake-spill-store))

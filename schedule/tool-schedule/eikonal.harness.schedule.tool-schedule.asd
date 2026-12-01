@@ -22,10 +22,11 @@ HOST-TOOLS.LISP defines the four tools and their registration."
   :in-order-to ((test-op (test-op "eikonal.harness.schedule.tool-schedule/tests"))))
 (defsystem "eikonal.harness.schedule.tool-schedule/tests"
   :description "FiveAM test suite for the Schedule tools' decision layer"
-  :depends-on ("alexandria"
+  :depends-on ("eikonal.harness.test-support.agent-loop-testkit"
+               "alexandria"
                "eikonal.harness.util.test-support"
                "eikonal.harness.schedule.tool-schedule" "fiveam" "eikonal.harness.util.json"
-               "eikonal.harness.core.tool-executor-native")
+               "eikonal.harness.native.tool-executor")
   :serial t
   :components ((:module "tests"
                 :serial t

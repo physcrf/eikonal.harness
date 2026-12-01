@@ -27,8 +27,6 @@
                 #:session-projection-registry)
   (:import-from #:eikonal.harness.core.system-prompt
                 #:system-prompt)
-  (:import-from #:eikonal.harness.core.tool-executor-native
-                #:native-tool-executor)
   (:import-from #:eikonal.harness.core.tools
                 #:tool-runtime)
   (:import-from #:eikonal.harness.core.agent
@@ -49,6 +47,7 @@
                 #:agent-loop-service
                 #:inbox-claim)
   (:export
+   #:mount-native-executor
    ;; errors.lisp --- the refusal the fail-fast Inbox stub signals
    #:agent-loop-testkit-error
    #:agent-loop-testkit-error-code

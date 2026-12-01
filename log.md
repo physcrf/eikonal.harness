@@ -95,6 +95,9 @@
 > 第四个行 `guard/repeat-tool-reminder` 也迁完：整份行为套件改挂原生服务后全绿，
 > 移植系统删除；途中修掉 `make-condition` 不走 `initialize-instance :after` 导致的
 > 条件报告退化（改为从槽位计算 report）。
+> 第五个行 `core/tool-executor-native` → `native/tool-executor`：standard/minimal
+> 两个驱动都换 row，testkit 与四个工具族改用 `mount-native-executor`；由此定下
+> row 级 `:inject` 与 `host-service` 两个机制，写进迁移手册。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

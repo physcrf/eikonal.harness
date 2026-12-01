@@ -26,6 +26,16 @@
 (in-package #:eikonal.harness.shell.tool-bash/tests)
 
 (in-suite tool-bash-suite)
+(defun mount-native-executor (ctx)
+  "Select native execution through the native service, as the tree's row does."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.tool-executor:make-native-executor
+                :registry (cordis:context-get
+                           ctx eikonal.harness.core.tools:+tool-runtime-service-name+)))
+         :provide nil)))
+
 
 (defun keys-of (plist)
   "The wire keys of PLIST, as strings."
@@ -210,7 +220,7 @@
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
+    (mount-native-executor ctx)
     (plug ctx 'local-subprocess-runtime)
     (plug ctx 'local-bash-executor '())
     (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
@@ -235,7 +245,7 @@
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
+    (mount-native-executor ctx)
     (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
     ;; inject: ['tools', 'shell', 'systemPrompt', 'shellEnv'] keeps the plugin
     ;; pending until shell exists.
@@ -251,7 +261,7 @@
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
+    (mount-native-executor ctx)
     (plug ctx 'local-subprocess-runtime)
     (plug ctx 'local-bash-executor '())
     (plug ctx 'eikonal.harness.shell.shell-env:shell-env)
@@ -465,7 +475,7 @@ mounted either way, so the preflight-refusal case can reach `jobs.start'."
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
+    (mount-native-executor ctx)
     (plug ctx 'eikonal.harness.session.session-projection:session-projection-registry)
     (plug ctx 'agent-registry)
     (plug ctx 'local-job-registry)

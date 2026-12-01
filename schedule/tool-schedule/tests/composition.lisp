@@ -12,7 +12,7 @@
     (cordis:context-plugin ctx 'eikonal.harness.core.tools:tool-runtime)
     ;; The execution form is a composition decision; the fixture mounts the
     ;; native executor a shipped composition loads.
-    (cordis:context-plugin ctx 'eikonal.harness.core.tool-executor-native:native-tool-executor)
+    (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
     ctx))
 
 (test the-composition-registers-the-four-tools-and-the-guidance

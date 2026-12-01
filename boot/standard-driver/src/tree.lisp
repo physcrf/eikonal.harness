@@ -50,13 +50,16 @@
 ;;; Row construction
 ;;; ---------------------------------------------------------------------------
 
-(defun row (id name &optional config)
+(defun row (id name &optional config &key inject)
   "One loader entry option plist.
 
 CONFIG is omitted when absent, so a row without configuration is exactly what the
-upstream bundle's bare `- id:' line is."
+upstream bundle's bare `- id:' line is.  INJECT names the services the row's
+activation must wait for; a native service reads host services from its rule, so
+it states them here the way a plugin stated its own inject list."
   (append (list :id id :name name)
-          (when config (list :config config))))
+          (when config (list :config config))
+          (when inject (list :inject inject))))
 
 (defun group (id children &optional isolate)
   "One nested group entry holding CHILDREN, with ISOLATE as its realm map.
@@ -267,8 +270,8 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; bearing spills there for the whole retention window instead.
      (row "spill-local" "local-spill-store")
      (row "timeout-policy" "native-context-plugin"
-          (list :services (vector :timeout-policy)
-                :provide nil))
+          (list :services (vector :timeout-policy) :provide nil)
+          :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+))
      (row "repeat-tool-reminder" "native-context-plugin"
           (list :services (vector :repeat-tool-reminder)
                 :provide nil))
@@ -284,7 +287,9 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "agent-presets" "agent-presets-service" (list :default "standard"))
      (row "tools" "tool-runtime")
      ;; Execution form as a composition decision, as upstream's bundle states it.
-     (row "tool-executor-native" "native-tool-executor")
+     (row "tool-executor-native" "native-context-plugin"
+          (list :services (vector :native-executor) :provide nil)
+          :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+))
      ;; The persona text travels here rather than on the agent face's `persona'
      ;; row: `persona' registers the `deployment:persona-prefix' prompt section,
      ;; which this row owns, and the preset comment says the row exists to
@@ -382,15 +387,19 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; and the projection registry, and the native service deliberately does not.
 
 (eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-executor:native-executor (host config)
+  :registry (eikonal.harness.native.compat:host-service
+             host eikonal.harness.core.tools:+tool-runtime-service-name+))
+
+(eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.repeat-tool-reminder:repeat-tool-reminder (host config)
   :on (eikonal.harness.native.compat:listener-capability host)
   :config (getf config :config))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.timeout-policy:timeout-policy (host config)
-  :registry (cordis:context-get
-             (cordis:context-root host)
-             eikonal.harness.core.tools:+tool-runtime-service-name+)
+  :registry (eikonal.harness.native.compat:host-service
+             host eikonal.harness.core.tools:+tool-runtime-service-name+)
   :on (eikonal.harness.native.compat:listener-capability host))
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -399,9 +408,8 @@ row, which is what shadows the deployment default inside the preset's scope."
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-todo:todo-tool (host config)
-  :registry (cordis:context-get
-             (cordis:context-root host)
-             eikonal.harness.core.tools:+tool-runtime-service-name+)
+  :registry (eikonal.harness.native.compat:host-service
+             host eikonal.harness.core.tools:+tool-runtime-service-name+)
   :projections (cordis:context-get
                 (cordis:context-root host)
                 eikonal.harness.session.session-projection:+session-projections-service-name+)
@@ -422,7 +430,9 @@ service's configuration object."
              ;; services that are not in an isolate realm.
              :provide nil
              :config (list :max-items 100
-                           :allow-parallel-in-progress t))))
+                           :allow-parallel-in-progress t))
+       :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
+                     eikonal.harness.session.session-projection:+session-projections-service-name+)))
 
 (defun agent-rows (config)
   "The agent face's rows for CONFIG.
