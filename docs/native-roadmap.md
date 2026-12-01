@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 persona 排查（2026-12-02）**：把 persona 行重新插回 preset 后复现失败，并做了
+插桩：适配器的 activate 打印序列里**没有 persona**，`register-persona` 未被调用，
+`mount-preset` 的 `entry-group-update`/审计/泄漏检查都没有记录错误——失败发生在
+这些之前。已排除"preset 不能用适配器"（goal/present 同形状可行）。下一步用
+`native.compat` 的最小 scope 复现钉死位置；行保持移植插件，原生系统保留。
+
 **P3 persona 探索（2026-12-01，未完成）**：`native/persona` 连同 27 个移植用例已
 完成（扁平/scope context 下全绿），但换行失败：preset 内适配器激活期
 `cannot get property NIL as a required service`，且 `register-persona` 根本没被调用。

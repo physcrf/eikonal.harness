@@ -127,6 +127,9 @@
 > 39 个移植用例全绿，移植系统删除。
 > 同日尝试 `persona`：原生服务与 27 个移植用例完成，但 preset 内换行仍在激活期报
 > `required service NIL`（register-persona 未被调用），行回退、系统保留，阻塞记录。
+> 次日插桩排查：persona 行的适配器 activate 从未执行，错误早于 mount-preset 的行
+> 审计/泄漏检查；goal/present 同形状可行，因此排除"preset 不能用适配器"。下一步是
+> 用最小 scope 复现定位，行仍用移植插件。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。
