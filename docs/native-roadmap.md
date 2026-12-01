@@ -54,7 +54,10 @@ cordis 插件在原生上下文里跑（`cordis-context-service`）；真实叶�
 `fs-observation-policy` 已在原生核上挂载并通过行为检查；13 checks 全绿。
 `native.config` 与 `native.wire` 仍待做。
 
-**出口**：一个叶子插件在原生核上跑通（经适配器）；168 套件全绿。
+**出口**：一个叶子插件在原生核上跑通（经适配器）；全量套件绿。
+**状态：完成（2026-12-01）**。`native.config` 与 `native.wire` 移入 P2 的第一条
+纵切：没有消费者的抽象不先建，config 由 todo 的配置需求驱动，wire 由 provider
+切片的字节需求驱动。
 
 ### P2 三条代表性纵切（约 6 周）
 
