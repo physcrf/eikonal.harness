@@ -84,6 +84,13 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 persona 探索（2026-12-01，未完成）**：`native/persona` 连同 27 个移植用例已
+完成（扁平/scope context 下全绿），但换行失败：preset 内适配器激活期
+`cannot get property NIL as a required service`，且 `register-persona` 根本没被调用。
+同样形状的 `tool-goal`/`present` 行可以挂，所以这不是"preset 不能用适配器"；
+下一步把 prompt registry 作为 row 配置里的**实例**（而不是规则里的 `host-service`）
+再试。行已回退，原生系统保留。
+
 **P3 第十一个行迁移（2026-12-01）**：`present` → `native/tool-present`。沿用实例
 注入：tool registry、filesystem、agent registry 作为构造参数，pending 表与
 `tools/result` 观察者按 service 实例；39 个移植用例改挂后全绿，row 换适配器

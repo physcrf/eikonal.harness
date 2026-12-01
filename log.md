@@ -125,6 +125,8 @@
 > 教训：preset 内的原生行靠实例注入，不靠 context 查找。
 > 第十一个行 `present` → 原生服务：同一配方（三服务实例注入、pending 按实例），
 > 39 个移植用例全绿，移植系统删除。
+> 同日尝试 `persona`：原生服务与 27 个移植用例完成，但 preset 内换行仍在激活期报
+> `required service NIL`（register-persona 未被调用），行回退、系统保留，阻塞记录。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。
