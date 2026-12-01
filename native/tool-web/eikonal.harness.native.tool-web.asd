@@ -1,22 +1,22 @@
-(defsystem "eikonal.harness.web.tool-web"
-  :description "Common Lisp port of the harness model-facing web_search and web_fetch tools"
+(defsystem "eikonal.harness.native.tool-web"
+  :description "The model-facing web_search and web_fetch tools as a native service"
   :long-description
-  "Port of @deepseek-ai/dsh-tool-web from TypeScript to Common Lisp.
+  "P3 migration of web/tool-web.  The two tool definitions, their argument
+validation, prompt guidance, limits, presentation, and the HTML-to-Markdown
+conversion are unchanged; the tool registry, the web seam, and the prompt
+registry are constructor-injected instead of resolved from the context, and the
+plugin tail becomes a native service whose activate keeps every disposer and
+whose deactivate withdraws them in reverse.
 
-Registers the model-facing `web_search' and `web_fetch' tools over the `ctx.web'
-seam, with their argument schemas, validation, prompt guidance, limits,
-presentation, and the HTML-to-Markdown conversion `web_fetch' applies.
-
-See src/html-to-markdown.lisp for the deviations, chief among them the PLUMP
-DOM standing in for turndown's bundled domino, and src/search.lisp and
-src/fetch.lisp for the synchronous execution standing in for the original's
-promises."
+The components load in the order PACKAGE, ERRORS, TRUST, HTML-TO-MARKDOWN,
+SEARCH, FETCH, INDEX."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
                "cordis"
                "schemastery"
                "plump"
+               "eikonal.harness.native.service"
                "eikonal.harness.llm.llm"
                "eikonal.harness.core.tools"
                "eikonal.harness.core.system-prompt"
@@ -34,13 +34,15 @@ promises."
                              (:file "search")
                              (:file "fetch")
                              (:file "index"))))
-  :in-order-to ((test-op (test-op "eikonal.harness.web.tool-web/tests"))))
+  :in-order-to ((test-op (test-op "eikonal.harness.native.tool-web/tests"))))
 
-(defsystem "eikonal.harness.web.tool-web/tests"
-  :description "FiveAM test suite for the model-facing web tools port"
-  :depends-on ("eikonal.harness.test-support.agent-loop-testkit"
-               "eikonal.harness.native.tool-executor" "eikonal.harness.util.test-support"
-               "eikonal.harness.web.tool-web"
+(defsystem "eikonal.harness.native.tool-web/tests"
+  :description "FiveAM test suite for the native model-facing web tools"
+  :depends-on ("eikonal.harness.native.tool-web"
+               "eikonal.harness.native.compat"
+               "eikonal.harness.test-support.agent-loop-testkit"
+               "eikonal.harness.native.tool-executor"
+               "eikonal.harness.util.test-support"
                "eikonal.harness.web.web"
                "eikonal.harness.web.web-fetch-http"
                "eikonal.harness.web.web-search-deepseek"
@@ -48,8 +50,8 @@ promises."
                "eikonal.harness.core.system-prompt"
                "eikonal.harness.core.scope"
                "eikonal.harness.util.json"
-               "eikonal.harness.util.timeout"
                "eikonal.harness.util.values"
+               "eikonal.harness.util.timeout"
                "cordis"
                "fiveam")
   :serial t
@@ -58,4 +60,4 @@ promises."
                 :components ((:file "package")
                              (:file "suite"))))
   :perform (test-op (operation component)
-             (symbol-call '#:eikonal.harness.web.tool-web/tests '#:run-tests)))
+             (symbol-call '#:eikonal.harness.native.tool-web/tests '#:run-tests)))

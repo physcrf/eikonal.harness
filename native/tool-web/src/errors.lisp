@@ -20,7 +20,7 @@
 ;;;;     value constraints the schema cannot express are given the same code so
 ;;;;     every refused call is routable one way.
 
-(in-package #:eikonal.harness.web.tool-web)
+(in-package #:eikonal.harness.native.tool-web)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base refusal

@@ -15,10 +15,12 @@
 ;;;;
 ;;;; CORDIS, SCHEMASTERY, and PLUMP stay qualified in the source files, as the
 ;;;; sibling service packages keep the first two, so the framework's shadowed
-;;;; names never reach this namespace.
+;;;; names never reach this namespace.  The native service protocol is USEd
+;;;; because this module defines one service whose ACTIVATE/DEACTIVATE are
+;;;; specializations.
 
-(defpackage #:eikonal.harness.web.tool-web
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.tool-web
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.llm.llm
                 #:define-harness-error
                 #:harness.error
@@ -67,12 +69,17 @@
                 #:fuse-abort-signals
                 #:make-abort-signal)
   (:export
-   ;; the Cordis plugin
-   #:tool-web
-   #:apply-tool-web
+   ;; the native service
+   #:tool-web-service
+   #:make-tool-web-service
+   #:tool-web-service-context
+   #:tool-web-service-services
+   #:tool-web-service-configuration
+   #:tool-web-service-disposers
+   #:register-tool-web
    #:validate-config
 
-   ;; the plugin's names and defaults
+   ;; the module's names and defaults
    #:+tool-web-name+
    #:+tool-web-inject+
    #:+default-web-tool-timeout-ms+

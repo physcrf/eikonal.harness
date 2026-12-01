@@ -36,13 +36,23 @@
 ;;;;     no spy here, so the same properties are asserted through their
 ;;;;     observable effect: the cap bounds the output, and the meta agrees with
 ;;;;     the render text the same frozen value produced.
+;;;;   The module is mounted as a native service
+;;;;     The original loads the Cordis plugin `tool-web'.  Here MOUNT-TOOL-WEB
+;;;;     constructs TOOL-WEB-SERVICE from the instances the mount resolves with
+;;;;     the compat bridge's HOST-SERVICE and provides nothing back to the tree:
+;;;;     the tools register themselves into the tool registry and their guidance
+;;;;     into the prompt registry, so a scoped mount behaves like the plugin's.
+;;;;   The plugin-metadata case is behavioral
+;;;;     The original asserts the plugin spec's name, inject list, and callback.
+;;;;     A native service states no such spec, so the case replaces those
+;;;;     assertions with the registration mount and disposal perform.
 ;;;;   The conversion cases that pin converter internals
 ;;;;     `renderHtml' pins turndown's own behaviour, so the cases that call the
 ;;;;     converter directly stay, and the two that assert what DOM a malformed
 ;;;;     document produced (a turndown throw, a `turndown' argument prefix) are
 ;;;;     replaced by the outcomes they stood for.
 
-(in-package #:eikonal.harness.web.tool-web/tests)
+(in-package #:eikonal.harness.native.tool-web/tests)
 
 (def-suite tool-web-suite
   :description "The model-facing web_search and web_fetch tools: formatting, presentation, registration, execution, and configuration.")
@@ -221,9 +231,42 @@
       (fiber-error fiber))
     fiber))
 
+(defun web-services (ctx)
+  "The service instances the native web tools are constructed from.
+
+CTX is the context the registrations land in.  The tool registry, the web seam,
+and the prompt registry are read once here, which is what keeps every tool body
+and prompt projection free of a context lookup.
+
+HOST-SERVICE asks CTX and falls back to its root, because a preset row activates
+in a scope where a root-provided sibling is not visible without an inject
+declaration — the same read the tree's hosted rule performs."
+  (flet ((service (name)
+           (eikonal.harness.native.compat:host-service ctx name)))
+    (list :tools (service +tool-runtime-service-name+)
+          :web (service +web-service-name+)
+          :prompts (service +system-prompt-service-name+))))
+
+(defun mount-tool-web (ctx &optional config)
+  "Mount the native web tools over CTX's services, as the tree's row does.
+
+The bridge constructs the service from the instances WEB-SERVICES reads and
+provides nothing to the surrounding tree: the tools register themselves into the
+tool registry and their guidance into the prompt registry.  Answers the plugin's
+fiber, whose disposal stops the service and withdraws the registrations.  A
+refused configuration leaves the fiber failed, which is what a caller inspects."
+  (context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (make-tool-web-service
+                :context ctx
+                :services (web-services ctx)
+                :configuration config))
+         :provide nil)))
+
 (defun mount-tools (&key config web-config search fetch-provider)
   "Mount the prompt registry, the tool registry, the web seam, the scripted
-providers, and the web tools; answer a (:CTX :FIBER) list."
+providers, and the native web tools; answer a (:CTX :FIBER) list."
   (let* ((ctx (make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
@@ -232,7 +275,11 @@ providers, and the web tools; answer a (:CTX :FIBER) list."
     (when search (web-runtime-register-search-provider (web-of ctx) ctx search))
     (when fetch-provider
       (web-runtime-register-fetch-provider (web-of ctx) ctx fetch-provider))
-    (let ((fiber (plug ctx 'tool-web config)))
+    (let ((fiber (mount-tool-web ctx config)))
+      ;; Re-signal a refused configuration the way PLUG does for a failed plugin
+      ;; load, so a bad deployment surfaces where the caller mounted it.
+      (when (eq :failed (fiber-state fiber))
+        (fiber-error fiber))
       (list :ctx ctx :fiber fiber))))
 
 (defun call-tool (ctx name args)
@@ -318,7 +365,7 @@ can find one; `getf' would compare two distinct string objects by identity."
     (plug ctx 'tool-runtime)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
     (plug ctx 'web-runtime)
-    (let ((fiber (context-plugin ctx 'tool-web (list :search-summary-max-chars -1))))
+    (let ((fiber (mount-tool-web ctx (list :search-summary-max-chars -1))))
       (is (eq :failed (fiber-state fiber)))
       (is (search "searchSummaryMaxChars"
                   (princ-to-string (fiber-error fiber)))))))
@@ -331,7 +378,7 @@ can find one; `getf' would compare two distinct string objects by identity."
     (plug ctx 'web-runtime)
     ;; Zero is a count, not a refusal: it means "do not cap".
     (is (not (eq :failed
-                 (fiber-state (context-plugin ctx 'tool-web
+                 (fiber-state (mount-tool-web ctx
                                               (list :search-summary-max-chars 0))))))))
 
 (test notes-truncation
@@ -976,18 +1023,18 @@ answer two"
       (is (equal "INVALID_ARGS" (result-code out)))
       (fiber-dispose (getf mounted :fiber)))))
 
-(test has-no-default-export-and-keeps-name-inject-and-the-callback
-  ;; The original guards against a default export collapsing the namespace
-  ;; module, which drops `inject'.  A DEFPLUGIN registers its metadata on the
-  ;; name symbol instead, so the same facts are read from the plugin spec.
-  (let ((spec (find-plugin-by-name "tool-web")))
-    (is (equal "tool-web" (plugin-spec-name spec)))
-    (is (same (plugin-spec-inject spec)
-              (list +tool-runtime-service-name+ +web-service-name+
-                    +system-prompt-service-name+)))
-    (is (or (functionp (plugin-spec-callback spec))
-            (typep (plugin-spec-callback spec) 'class)))
-    (is (equal "tool-web" +tool-web-name+))))
+(test mounting-the-native-service-registers-tools-and-guidance-until-dispose
+  ;; The original's plugin-metadata assertions become the behavior they stood
+  ;; for: mounting the service registers both tools and their guidance, and
+  ;; disposing the mount withdraws both.
+  (let* ((mounted (mount-tools))
+         (ctx (getf mounted :ctx))
+         (fiber (getf mounted :fiber)))
+    (is (member "web_search" (schema-names ctx) :test #'equal))
+    (is (search "Use the web_search tool" (assembled-text ctx)))
+    (fiber-dispose fiber)
+    (is (not (member "web_search" (schema-names ctx) :test #'equal)))
+    (is (not (search "Use the web_search tool" (assembled-text ctx))))))
 
 (test executes-web-fetch-forwarding-the-url-and-the-abort-signal-to-the-seam
   (let* ((seen (list :request nil :signal nil))
@@ -1132,7 +1179,7 @@ answer two"
       (plug ctx 'tool-runtime)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
       (plug ctx 'web-runtime)
-      (let ((fiber (context-plugin ctx 'tool-web (list :search-max-results value))))
+      (let ((fiber (mount-tool-web ctx (list :search-max-results value))))
         (is (eq :failed (fiber-state fiber)))
         (is (search "tool-web: searchMaxResults must be a positive integer"
                     (princ-to-string (fiber-error fiber))))))))
@@ -1169,7 +1216,7 @@ answer two"
       (plug ctx 'tool-runtime)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
       (plug ctx 'web-runtime)
-      (let ((fiber (context-plugin ctx 'tool-web (list :search-max-queries value))))
+      (let ((fiber (mount-tool-web ctx (list :search-max-queries value))))
         (is (eq :failed (fiber-state fiber)))
         (is (search "tool-web: searchMaxQueries must be a positive integer"
                     (princ-to-string (fiber-error fiber))))))))
@@ -1199,7 +1246,7 @@ answer two"
       (plug ctx 'tool-runtime)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
       (plug ctx 'web-runtime)
-      (let ((fiber (context-plugin ctx 'tool-web (list (first case) (second case)))))
+      (let ((fiber (mount-tool-web ctx (list (first case) (second case)))))
         (is (eq :failed (fiber-state fiber)))
         (is (search (format nil "tool-web: ~a must be a positive integer" (third case))
                     (princ-to-string (fiber-error fiber))))))))
@@ -1233,7 +1280,7 @@ answer two"
       (plug ctx 'tool-runtime)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
       (plug ctx 'web-runtime)
-      (let ((fiber (context-plugin ctx 'tool-web (list :fetch-max-output-chars value))))
+      (let ((fiber (mount-tool-web ctx (list :fetch-max-output-chars value))))
         (is (eq :failed (fiber-state fiber)))
         (is (search "tool-web: fetchMaxOutputChars must be a positive integer"
                     (princ-to-string (fiber-error fiber))))))))
@@ -1306,7 +1353,10 @@ server up for upstream."
       (web-runtime-register-fetch-provider (web-of ctx) ctx fetch-provider))
     (when search-provider
       (web-runtime-register-search-provider (web-of ctx) ctx search-provider))
-    (list :ctx ctx :fiber (plug ctx 'tool-web config))))
+    (let ((fiber (mount-tool-web ctx config)))
+      (when (eq :failed (fiber-state fiber))
+        (fiber-error fiber))
+      (list :ctx ctx :fiber fiber))))
 
 (defun local-provider (response)
   "The real local HTTP fetch provider over a fixture transport answering RESPONSE.

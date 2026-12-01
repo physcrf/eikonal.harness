@@ -26,7 +26,7 @@
 ;;;;     `fetchMaxOutputChars' caps the source converted synchronously and then
 ;;;;     the complete output, exactly as upstream applies it.
 
-(in-package #:eikonal.harness.web.tool-web)
+(in-package #:eikonal.harness.native.tool-web)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration
@@ -296,14 +296,14 @@ Answers the view plist, or NIL (generic card) on failure or malformed meta."
         "body" (tool-value->json (fetch-value-body value))
         "truncated" (fetch-value-truncated value)))
 
-(defun %fetch-tool (ctx timeout-ms max-output-chars)
-  "Build the live `web_fetch' tool bound to CTX.
+(defun %fetch-tool (runtime timeout-ms max-output-chars)
+  "Build the live `web_fetch' tool bound to RUNTIME, the web seam.
 
 The static contract and the body belong to the top-level DEFINE-TOOL above; this
 function supplies what only an activation knows: the web seam, the cooperative
 budget, and the output projections closed over the configured cap."
   (make-web-fetch-tool
-   :runtime (cordis:context-get ctx +web-service-name+)
+   :runtime runtime
    :timeout-ms timeout-ms
    :output (list :schema (%fetch-output-schema)
                  :render (lambda (args value)
@@ -324,32 +324,35 @@ budget, and the output projections closed over the configured cap."
    :present-call #'present-fetch-call
    :present-result (lambda (args result) (present-fetch-result args result))))
 
-(defun apply-web-fetch-tool (ctx timeout-ms max-output-chars)
+(defun apply-web-fetch-tool (ctx services timeout-ms max-output-chars)
   "Register the `web_fetch' tool and its scope-aware system-prompt guidance.
 
 CTX's `tools' and `systemPrompt' registries receive the registrations; both are
-effect-scoped and unregister on plugin dispose."
-  (let ((prompts (cordis:context-get ctx +system-prompt-service-name+))
-        (tools (cordis:context-get ctx +tool-runtime-service-name+)))
-    (system-prompt-section
-     prompts ctx
-     (list :name "tool:web_fetch"
-           :order (system-prompt-get-section-order prompts :tool-web-fetch)
-           :text (lambda (context)
-                   (let ((scope (getf context :scope)))
-                     (if (null (tool-runtime-get tools "web_fetch" scope))
-                         ""
-                         (%fetch-prompt-guidance
-                          (not (null (tool-runtime-get tools "web_search" scope)))))))))
-    ;; Admitted per step by the selected provider's readiness, so a step that
-    ;; cannot authenticate a fetch does not see the tool at all: the declaration,
-    ;; the guidance, and the PTC binding all follow from admission, and a direct
-    ;; call is refused as an unknown tool rather than failing at the provider.
-    (tool-runtime-register tools ctx
-                           (tool-definition-plist
-                            (%fetch-tool ctx timeout-ms max-output-chars))
-                           (list :when (lambda (context)
-                                         (web-runtime-fetch-ready-p
-                                          (cordis:context-get ctx +web-service-name+)
-                                          (getf (getf context :model-selection) :provider)))))
-    nil))
+effect-scoped and unregister on dispose.  SERVICES is the plist of the prompt
+registry, the tool registry, and the web seam instances, which the composition
+supplies.  Answers the disposers, in registration order."
+  (let ((prompts (getf services :prompts))
+        (tools (getf services :tools))
+        (web (getf services :web)))
+    (list
+     (system-prompt-section
+      prompts ctx
+      (list :name "tool:web_fetch"
+            :order (system-prompt-get-section-order prompts :tool-web-fetch)
+            :text (lambda (context)
+                    (let ((scope (getf context :scope)))
+                      (if (null (tool-runtime-get tools "web_fetch" scope))
+                          ""
+                          (%fetch-prompt-guidance
+                           (not (null (tool-runtime-get tools "web_search" scope)))))))))
+     ;; Admitted per step by the selected provider's readiness, so a step that
+     ;; cannot authenticate a fetch does not see the tool at all: the declaration,
+     ;; the guidance, and the PTC binding all follow from admission, and a direct
+     ;; call is refused as an unknown tool rather than failing at the provider.
+     (tool-runtime-register tools ctx
+                            (tool-definition-plist
+                             (%fetch-tool web timeout-ms max-output-chars))
+                            (list :when (lambda (context)
+                                          (web-runtime-fetch-ready-p
+                                           web
+                                           (getf (getf context :model-selection) :provider))))))))

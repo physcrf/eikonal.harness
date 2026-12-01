@@ -35,7 +35,7 @@
 ;;;;     objects throughout.  Here the renderer is handed the canonical value the
 ;;;;     registry validated, so it reads the wire plist.
 
-(in-package #:eikonal.harness.web.tool-web)
+(in-package #:eikonal.harness.native.tool-web)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Vocabulary
@@ -384,11 +384,10 @@ batch signal and re-signals the first failure."
                                 "publishedAt" (list "type" "string"))))
               "truncated" (list "type" "boolean" "required" t))))
 
-(defun %search-tool (ctx max-results max-queries timeout-ms summary-max-chars)
-  "Build the registry-ready `web_search' definition bound to CTX."
-  (let ((runtime (cordis:context-get ctx +web-service-name+)))
-    (define-tool
-     (list
+(defun %search-tool (runtime max-results max-queries timeout-ms summary-max-chars)
+  "Build the registry-ready `web_search' definition bound to RUNTIME, the web seam."
+  (define-tool
+   (list
       :name "web_search"
       :description (format nil "Search the web for current information. Provide 1–~d queries in the required queries array. Returns an optional summary answer and a list of source URLs."
                            max-queries)
@@ -421,31 +420,34 @@ batch signal and re-signals the first failure."
                                                 (web-search-result-sources result))
                                  "truncated" (and (web-search-result-truncated result) t)))))
       :present-call #'present-search-call
-      :present-result (lambda (args result) (present-search-result args result))))))
+      :present-result (lambda (args result) (present-search-result args result)))))
 
-(defun apply-web-search-tool (ctx max-results max-queries timeout-ms fetch-enabled
-                              summary-max-chars)
+(defun apply-web-search-tool (ctx services max-results max-queries timeout-ms
+                              fetch-enabled summary-max-chars)
   "Register the `web_search' tool and its scope-aware system-prompt guidance.
 
 CTX's `tools' and `systemPrompt' registries receive the registrations; both are
-effect-scoped and unregister on plugin dispose.  FETCH-ENABLED decides whether the
-guidance may recommend `web_fetch', and the visibility check keeps a tool that a
-scope's restriction hides from being described to that scope."
-  (let ((prompts (cordis:context-get ctx +system-prompt-service-name+))
-        (tools (cordis:context-get ctx +tool-runtime-service-name+)))
-    (system-prompt-section
-     prompts ctx
-     (list :name "tool:web_search"
-           :order (system-prompt-get-section-order prompts :tool-web-search)
-           :text (lambda (context)
-                   (let ((scope (getf context :scope)))
-                     (if (null (tool-runtime-get tools "web_search" scope))
-                         ""
-                         (%search-prompt-guidance
-                          max-queries
-                          (and fetch-enabled
-                               (not (null (tool-runtime-get tools "web_fetch" scope))))))))))
-    (tool-runtime-register tools ctx
-                           (%search-tool ctx max-results max-queries timeout-ms
-                                         summary-max-chars))
-    nil))
+effect-scoped and unregister on dispose.  SERVICES is the plist of the prompt
+registry, the tool registry, and the web seam instances, which the composition
+supplies.  FETCH-ENABLED decides whether the guidance may recommend `web_fetch',
+and the visibility check keeps a tool that a scope's restriction hides from being
+described to that scope.  Answers the disposers, in registration order."
+  (let ((prompts (getf services :prompts))
+        (tools (getf services :tools))
+        (web (getf services :web)))
+    (list
+     (system-prompt-section
+      prompts ctx
+      (list :name "tool:web_search"
+            :order (system-prompt-get-section-order prompts :tool-web-search)
+            :text (lambda (context)
+                    (let ((scope (getf context :scope)))
+                      (if (null (tool-runtime-get tools "web_search" scope))
+                          ""
+                          (%search-prompt-guidance
+                           max-queries
+                           (and fetch-enabled
+                                (not (null (tool-runtime-get tools "web_fetch" scope))))))))))
+     (tool-runtime-register tools ctx
+                            (%search-tool web max-results max-queries timeout-ms
+                                          summary-max-chars)))))

@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第十八/十九个行迁移（2026-12-02）**：`tool-web` → `native/tool-web`
+（236 个用例与源码逐项对齐）与 `session-log-deepseek` →
+`native/session-log-deepseek`（148 个用例，源码 143 + 配置校验 5）。两个都由子代理
+并行移植，主代理做行切换、退役与全量验证。`tool-web` 的请求构造闭包改为捕获注入的
+web 实例；`session-log` 的字段注册 disposer 由服务持有。
+
 **P3 第十七个行迁移（2026-12-02）**：`tool-skill` → `native/tool-skill`（同样由
 子代理并行移植）。工具、catalog、错误与配置校验原样；agents/tools/skills 实例注入，
 98 个用例与源码套件逐项对齐，row 换适配器、移植系统删除。
