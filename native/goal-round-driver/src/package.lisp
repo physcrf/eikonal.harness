@@ -10,18 +10,14 @@
 ;;;; log's readers and its durability checkpoint, the goal domain's service
 ;;;; methods, the llm seam's message builders and readers, and the value walk the
 ;;;; queued-record comparison uses.
+;;;;
+;;;; The Cordis import is the logger's writer, not the composition: the service
+;;;; takes its logger and its listener capability as constructor arguments, so no
+;;;; body resolves a service out of the surrounding context.
 
-(defpackage #:eikonal.harness.goal.goal-round-driver
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.goal-round-driver
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:cordis
-                #:context-effect
-                #:context-fiber
-                #:context-get
-                #:context-logger
-                #:context-on
-                #:defplugin
-                #:defplugin-class
-                #:fiber-state
                 #:logger-warn)
   (:import-from #:eikonal.harness.core.agent
                 #:+agents-service-name+
@@ -64,12 +60,13 @@
   (:import-from #:eikonal.harness.util.values
                 #:deep-equal-json)
   (:export
-   ;; the module's own names
-   #:+goal-round-driver-name+
-   #:+goal-round-driver-inject+
-
    ;; the model-visible continuation prompt
    #:render-goal-round-prompt
 
-   ;; the plugin symbol
-   #:goal-round-driver))
+   ;; the native service: its constructor, its injected dependencies, and the
+   ;; disposers ACTIVATE retains
+   #:goal-round-driver-service #:make-goal-round-driver-service
+   #:goal-round-driver-service-agents #:goal-round-driver-service-goals
+   #:goal-round-driver-service-sessions #:goal-round-driver-service-on
+   #:goal-round-driver-service-logger #:goal-round-driver-service-configuration
+   #:goal-round-driver-service-disposers))

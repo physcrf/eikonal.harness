@@ -42,7 +42,7 @@
 ;;;;     the text up to the final close paren — is the SUBSEQ that stops one
 ;;;;     character short of the end.
 
-(in-package #:eikonal.harness.spill.spill-policy)
+(in-package #:eikonal.harness.native.spill-policy)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The spelling

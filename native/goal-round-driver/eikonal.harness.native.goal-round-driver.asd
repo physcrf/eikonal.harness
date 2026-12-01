@@ -1,18 +1,16 @@
-(defsystem "eikonal.harness.goal.goal-round-driver"
-  :description "Common Lisp port of the harness same-session goal-round driver"
+(defsystem "eikonal.harness.native.goal-round-driver"
+  :description "The same-session goal-round lifecycle driver as a native service"
   :long-description
-  "Port of @deepseek-ai/dsh-goal-round-driver from TypeScript to Common Lisp.
-
-One lifecycle driver over the public agent, session, and goal services: after an
-admitted goal round converges it reserves at most one next round, and it fences
-every race a competing prompt, a host pause, a cancellation, or a durability
-checkpoint can open.
-
-The components load in the order PACKAGE, PROMPT, INDEX."
+  "P3 migration of goal/goal-round-driver.  The scheduling, the race fences, and
+the model-visible continuation prompt are unchanged; the agent registry, the goal
+service, the session store, the listener capability, and the logger are injected,
+and the listeners plus the teardown are the service instance's retained
+disposers."
   :version "0.1.0"
   :license "MIT"
   :depends-on ("alexandria"
                "cordis"
+               "eikonal.harness.native.service"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "eikonal.harness.util.values"
@@ -26,12 +24,12 @@ The components load in the order PACKAGE, PROMPT, INDEX."
                 :components ((:file "package")
                              (:file "prompt")
                              (:file "index"))))
-  :in-order-to ((test-op (test-op "eikonal.harness.goal.goal-round-driver/tests"))))
+  :in-order-to ((test-op (test-op "eikonal.harness.native.goal-round-driver/tests"))))
 
-(defsystem "eikonal.harness.goal.goal-round-driver/tests"
-  :description "FiveAM test suite for the same-session goal-round driver port"
-  :depends-on ("eikonal.harness.goal.goal-round-driver"
-               "cordis"
+(defsystem "eikonal.harness.native.goal-round-driver/tests"
+  :description "FiveAM suite for the native goal-round driver service"
+  :depends-on ("eikonal.harness.native.goal-round-driver"
+               "eikonal.harness.native.compat"
                "eikonal.harness.util.json"
                "eikonal.harness.util.values"
                "eikonal.harness.util.timeout"
@@ -42,6 +40,7 @@ The components load in the order PACKAGE, PROMPT, INDEX."
                "eikonal.harness.goal.goal"
                "eikonal.harness.native.session-projection"
                "eikonal.harness.test-support.agent-loop-testkit"
+               "cordis"
                "fiveam")
   :serial t
   :components ((:module "tests"
@@ -50,4 +49,4 @@ The components load in the order PACKAGE, PROMPT, INDEX."
                              (:file "suite")
                              (:file "goal-round-driver"))))
   :perform (test-op (operation component)
-             (symbol-call '#:eikonal.harness.goal.goal-round-driver/tests '#:run-tests)))
+             (symbol-call '#:eikonal.harness.native.goal-round-driver/tests '#:run-tests)))

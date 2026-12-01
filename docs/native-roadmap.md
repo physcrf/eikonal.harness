@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第四十三/四十四个行（2026-12-02）**：`spill-policy` → 原生并**退役**（65 个用例）；
+它此前被列在"未移植"表里，移植完成后从表中移除并**首次真正挂载**（`max-inline-tokens
+200`），driver 的宿主行清单与计数同步更新。`goal-round-driver` → 原生并**退役**（91 个
+用例；十个监听与 shutdown 顺序保留）。
+
 **P3 第四十一/四十二个行（2026-12-02）**：`command-feedback` → 原生并**退役**（56 个
 用例；row provide `session-feedback` key）。`tool-workflow` → 原生并**退役**（42 个
 用例）；标准树裁掉 workflow family，eikonal 的 extra-row 与 driver 的 hosted rule 同步。

@@ -99,7 +99,6 @@ cannot drift apart."
     ("session-telemetry-otel" . "its seam is not ported and the OTel SDK has no counterpart here")
     ("plugin-package-inventory-deepseek" . "the contribution enumerates an npm package graph this port does not have")
     ("llm-pi-ai" . "an adapter for a provider SDK this port does not carry; llm-deepseek is the shipped route")
-    ("spill-policy" . "only the notice spelling and scan are ported, not the automatic-retention plugin")
     ("skill-badge" . "disabled: true in the base tree")
     ("tool-bash" . "owned by the agent face (the web-app bundle disables the host row)")
     ("tool-jobs" . "owned by the agent face")
@@ -144,7 +143,7 @@ standard profile's reduction.")
     "session-projection-cache" "fs-observation-policy" "fs-sandbox"
     "working-directory" "tool-working-directory" "skill" "commands"
     "command-feedback" "goal" "goal-round-driver" "token-meter" "image-offload"
-    "session-checkpoint-policy" "spill-local" "timeout-policy" "repeat-tool-reminder"
+    "session-checkpoint-policy" "spill-local" "spill-policy" "timeout-policy" "repeat-tool-reminder"
     "ptc-runtime" "web" "web-search-deepseek" "web-fetch-http" "mcp-resources"
     "agent-presets" "tools" "tool-executor-native"
     "system-prompt" "llm-deepseek" "agent-loop")
@@ -314,7 +313,11 @@ and route the upstream bundle computes with an expression is read from it here."
           :inject (list eikonal.harness.native.commands:+commands-service-name+
                         eikonal.harness.core.session:+sessions-service-name+))
      (row "goal" "goal-service")
-     (row "goal-round-driver" "goal-round-driver")
+     (row "goal-round-driver" "native-context-plugin"
+        (list :services (vector :goal-round-driver-service) :provide nil)
+        :inject (list eikonal.harness.core.agent:+agents-service-name+
+                      eikonal.harness.goal.goal:+goal-service-name+
+                      eikonal.harness.core.session:+sessions-service-name+))
      (row "token-meter" "token-meter-runtime")
      (row "image-offload" "native-context-plugin"
           (list :services (vector :compaction-image-offload-service)
@@ -333,6 +336,11 @@ and route the upstream bundle computes with an expression is read from it here."
      ;; local users).  Pinning it under the home directory kept possibly-content
      ;; bearing spills there for the whole retention window instead.
      (row "spill-local" "local-spill-store")
+     (row "spill-policy" "native-context-plugin"
+          (list :services (vector :spill-policy-service)
+                :provide nil
+                :config (list :max-inline-tokens 200))
+          :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+))
      (row "timeout-policy" "native-context-plugin"
           (list :services (vector :timeout-policy) :provide nil)
           :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+))
@@ -489,6 +497,47 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.subagent-spawn-in-process:subagent-spawn-in-process-service (host config)
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.spill-policy:spill-policy-service (host config)
+  :services
+  (list :tools (eikonal.harness.native.compat:host-service
+                host eikonal.harness.core.tools:+tool-runtime-service-name+)
+        :spill-store (handler-case
+                         (eikonal.harness.native.compat:host-service
+                          host 'eikonal.harness.spill.spill:spill-store)
+                       (error () nil))
+        :llm (handler-case
+                 (eikonal.harness.native.compat:host-service
+                  host 'eikonal.harness.llm.llm:llm)
+               (error () nil))
+        :attachments (handler-case
+                         (eikonal.harness.native.compat:host-service
+                          host eikonal.harness.attachment.attachment:+attachments-service-name+)
+                       (error () nil))
+        :fs (handler-case
+                (eikonal.harness.native.compat:host-service
+                 host eikonal.harness.fs.fs:+fs-service-name+)
+              (error () nil))
+        :on (eikonal.harness.native.compat:listener-capability host)
+        :on-prepend (lambda (name handler)
+                      (cordis:context-on host name handler :prepend t))
+        :warn (let ((logger (cordis:context-logger host)))
+                (lambda (control &rest arguments)
+                  (apply #'cordis:logger-warn logger control arguments))))
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.goal-round-driver:goal-round-driver-service (host config)
+  :agents (eikonal.harness.native.compat:host-service
+           host eikonal.harness.core.agent:+agents-service-name+)
+  :goals (eikonal.harness.native.compat:host-service
+          host eikonal.harness.goal.goal:+goal-service-name+)
+  :sessions (eikonal.harness.native.compat:host-service
+             host eikonal.harness.core.session:+sessions-service-name+)
+  :on (eikonal.harness.native.compat:listener-capability host)
+  :logger (cordis:context-logger host)
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service

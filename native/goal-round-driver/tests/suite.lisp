@@ -1,12 +1,12 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 ;;;;
 ;;;; One fixture carries this file.  HARNESS mounts the composition every case
-;;;; drives — the loop's prerequisite services, the goal service, the goal-round
-;;;; driver, the production loop, and one scripted adapter — then creates one live
-;;;; agent over a store-published session, which is what the original's `harness'
-;;;; does.  The scripted adapter is the original's `ScriptedAdapter': a written-down
-;;;; list of chunk vectors, one entry consumed per model call, and every call
-;;;; remembered for the case to inspect.
+;;;; drives — the loop's prerequisite services, the goal service, the native
+;;;; goal-round driver, the production loop, and one scripted adapter — then
+;;;; creates one live agent over a store-published session, which is what the
+;;;; original's `harness' does.  The scripted adapter is the original's
+;;;; `ScriptedAdapter': a written-down list of chunk vectors, one entry consumed
+;;;; per model call, and every call remembered for the case to inspect.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -25,7 +25,7 @@
 ;;;;     driver tasks; neither has a synchronous counterpart.  The cases that need
 ;;;;     them are recorded as skipped in the test file's header.
 
-(in-package #:eikonal.harness.goal.goal-round-driver/tests)
+(in-package #:eikonal.harness.native.goal-round-driver/tests)
 
 (def-suite goal-round-driver-suite
   :description "The same-session goal-round driver: reservation, race fences, cancellation, and durability checkpoints.")
@@ -62,13 +62,32 @@
       (fiber-await fiber))
     fiber))
 
+(defun mount-goal-round-driver (ctx)
+  "Mount the native goal-round driver over CTX, as the tree's row does.
+
+The bridge mounts the service with `:provide nil', because the driver provides
+nothing to the surrounding tree: it only observes it.  Every dependency is a
+constructor argument resolved from that tree — HOST-SERVICE reads the agent
+registry, the goal service, and the session store, while LISTENER-CAPABILITY
+hands over the event registration the service retains a disposer for."
+  (cordis:context-plugin
+   ctx 'native-context-plugin
+   (list :services
+         (list (make-goal-round-driver-service
+                :agents (host-service ctx +agents-service-name+)
+                :goals (host-service ctx +goal-service-name+)
+                :sessions (host-service ctx +sessions-service-name+)
+                :on (listener-capability ctx)
+                :logger (context-logger ctx)))
+         :provide nil)))
+
 (defun goals-of (ctx)
   "The goal service CTX provides."
-  (context-get ctx +goal-service-name+))
+  (host-service ctx +goal-service-name+))
 
 (defun agents-of (ctx)
   "The agent registry CTX provides."
-  (context-get ctx +agents-service-name+))
+  (host-service ctx +agents-service-name+))
 
 (defvar *session-counter* 0
   "Makes every session id this run mints distinct.")
@@ -94,7 +113,7 @@ and the driver's own fiber."
          (driver (progn
                    (mount-agent-loop-test-dependencies ctx)
                    (plug ctx 'goal-service)
-                   (plug ctx 'goal-round-driver)))
+                   (mount-goal-round-driver ctx)))
          (loop-harness (mount-agent-loop-test-harness ctx))
          (adapter (make-instance 'scripted-adapter :script script))
          (agent (progn

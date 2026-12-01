@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `spill/spill-policy` | `native/spill-policy`（65 个用例与源码逐项对齐；tools 必需，spill-store/llm/attachments/fs 可选） | **已退役（2026-12-02）**：该行此前在"未移植"表里；原生移植完成后从表中移除并真正挂载（`max-inline-tokens 200`），driver 的宿主行清单与计数同步；移植系统删除 |
+| `goal/goal-round-driver` | `native/goal-round-driver`（91 个用例与源码逐项对齐；十个监听 + shutdown 顺序保留） | **已退役（2026-12-02）**：row 换适配器，移植系统删除 |
 | `feedback/command-feedback` | `native/command-feedback`（两个原生服务：session-feedback store 与 command-feedback 命令；56 个用例与源码逐项对齐） | **已退役（2026-12-02）**：row 换适配器并 provide `session-feedback` key；移植系统删除 |
 | `workflow/tool-workflow` | `native/tool-workflow`（42 个用例 = 源码 35 + 生命周期/配置 7；engine/tools/prompts 注入） | **已退役（2026-12-02）**：标准树裁掉 workflow family，eikonal 的 extra-row 改原生并在 driver 补 hosted rule；移植系统删除 |
 | `storage/storage-json` | `native/storage-json`（94 个用例与源码逐项对齐；hub/provide 注入，后端仍是 `storage-backend` 子类） | **已退役（2026-12-02）**：row 换适配器（provide 生命周期 key），唯一消费者 `session-projection-cache` 的测试改用原生挂载；移植系统删除 |

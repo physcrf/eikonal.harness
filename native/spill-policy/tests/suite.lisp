@@ -1,9 +1,15 @@
 ;;;; suite.lisp --- the suite and its entry point
+;;;;
+;;;; The fixtures are the source suite's: the historical notice, the artifact it
+;;;; formats against, and the first-replacement helper its malformed-notice cases
+;;;; build with.  Only the mount moved — the plugin cases in INDEX.LISP construct
+;;;; the native service through the compat bridge instead of loading a Cordis
+;;;; plugin.
 
-(in-package #:eikonal.harness.spill.spill-policy/tests)
+(in-package #:eikonal.harness.native.spill-policy/tests)
 
 (def-suite spill-policy-suite
-  :description "Persisted spill notice: spelling, omission forms, recognition.")
+  :description "Persisted spill notice: spelling, omission forms, recognition, and the native retention service.")
 
 (in-suite spill-policy-suite)
 

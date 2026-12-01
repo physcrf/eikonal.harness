@@ -1,9 +1,14 @@
-;;;; package.lisp --- package definition
+;;;; package.lisp --- test package definition
+;;;;
+;;;; The cases reach the ported module through its exports.  The plugin cases
+;;;; mount the native service through the compat bridge, so they also name the
+;;;; registry the source injected, the spill seam's store and save generic, and
+;;;; the session constructor the fake agent's session comes from.
 
-(defpackage #:eikonal.harness.spill.spill-policy/tests
+(defpackage #:eikonal.harness.native.spill-policy/tests
   (:use #:cl #:fiveam)
-  (:import-from #:eikonal.harness.spill.spill-policy
-                #:spill-policy
+  (:import-from #:eikonal.harness.native.spill-policy
+                #:make-spill-policy-service
                 #:retain-content
                 #:retained-content-head
                 #:retained-content-tail

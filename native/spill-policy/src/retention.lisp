@@ -27,7 +27,7 @@
 ;;;;     :OMITTED-IMAGES M)', whose ends are general vectors like every other
 ;;;;     JSON array in this port.
 
-(in-package #:eikonal.harness.spill.spill-policy)
+(in-package #:eikonal.harness.native.spill-policy)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Blocks

@@ -45,7 +45,7 @@
 ;;;;     attempt, competing, and checkpoint fields, and the case's second half needs
 ;;;;     the asynchronous window again.
 
-(in-package #:eikonal.harness.goal.goal-round-driver/tests)
+(in-package #:eikonal.harness.native.goal-round-driver/tests)
 
 (in-suite goal-round-driver-suite)
 
@@ -123,7 +123,7 @@
            (created (goal-service-create (goals-of ctx) agent
                                          (list :objective "wait for a human"
                                                :max-goal-rounds 1))))
-      (plug ctx 'goal-round-driver)
+      (mount-goal-round-driver ctx)
       (let ((goal (goal-service-get (goals-of ctx) agent)))
         (is (eq (getf goal :phase) :active))
         (is (eq (getf goal :activation) :disarmed))

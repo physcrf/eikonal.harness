@@ -1,6 +1,6 @@
 ;;;; retention.lisp --- ordered head/tail retention
 
-(in-package #:eikonal.harness.spill.spill-policy/tests)
+(in-package #:eikonal.harness.native.spill-policy/tests)
 
 (in-suite spill-policy-suite)
 

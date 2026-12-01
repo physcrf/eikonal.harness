@@ -6,11 +6,14 @@
 ;;;; the loop, the goal service, the llm seam's adapter and message builders, the
 ;;;; JSON value walk, and the shared mounting harness.
 ;;;;
-;;;; Two names come from CORDIS because the cases stub a generic function or
-;;;; observe a logger: FIBER-DISPOSE for teardown and SERVICE-ARG-less mounting,
-;;;; and the logger's exporter machinery for the one case that reads a warning.
+;;;; Three names come from the native bridge because the fixture mounts the
+;;;; native service through it: NATIVE-CONTEXT-PLUGIN, the LISTENER-CAPABILITY
+;;;; the service is constructed with, and HOST-SERVICE, which resolves the
+;;;; dependencies the surrounding cordis tree provides.  The remaining Cordis
+;;;; imports are observers the cases install beside the driver and the logger's
+;;;; exporter machinery for the one case that reads a warning.
 
-(defpackage #:eikonal.harness.goal.goal-round-driver/tests
+(defpackage #:eikonal.harness.native.goal-round-driver/tests
   (:use #:cl)
   (:import-from #:fiveam
                 #:def-suite
@@ -19,22 +22,19 @@
                 #:is
                 #:results-status
                 #:explain!)
-  (:import-from #:eikonal.harness.goal.goal-round-driver
-                #:+goal-round-driver-name+
-                #:+goal-round-driver-inject+
+  (:import-from #:eikonal.harness.native.goal-round-driver
                 #:render-goal-round-prompt
-                #:goal-round-driver)
+                #:make-goal-round-driver-service)
+  (:import-from #:eikonal.harness.native.compat
+                #:host-service
+                #:listener-capability
+                #:native-context-plugin)
   (:import-from #:cordis
                 #:make-context
                 #:context-plugin
-                #:context-get
                 #:context-on
-                #:context-inject
-                #:fiber-ctx
                 #:fiber-state
                 #:fiber-await
-                #:fiber-dispose
-                #:logger-warn
                 #:context-logger
                 #:logger-service-add-exporter
                 #:make-exporter

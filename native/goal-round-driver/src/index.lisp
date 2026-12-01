@@ -1,9 +1,15 @@
 ;;;; index.lisp --- the same-session goal-round lifecycle driver
 ;;;;
-;;;; Port of `goal/goal-round-driver/src/index.ts'.  One plugin over the public
-;;;; agent, session, and goal services: after an admitted goal round converges it
-;;;; reserves at most one next round, and it fences every race a competing prompt,
-;;;; a host pause, a cancellation, or a durability checkpoint can open.
+;;;; Port of `goal/goal-round-driver/src/index.ts'.  One native service over the
+;;;; public agent, session, and goal services: after an admitted goal round
+;;;; converges it reserves at most one next round, and it fences every race a
+;;;; competing prompt, a host pause, a cancellation, or a durability checkpoint
+;;;; can open.
+;;;;
+;;;; The P3 migration moved the composition out of the body: the agent registry,
+;;;; the goal service, the session store, the listener capability, and the logger
+;;;; are constructor arguments, and ACTIVATE retains every disposer so DEACTIVATE
+;;;; can withdraw them in reverse.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -16,10 +22,10 @@
 ;;;;     same loop instead of starting a second task, which is the observable
 ;;;;     behaviour the original's `state.run !== undefined' guard produces for a
 ;;;;     trigger that lands after the synchronous prefix of its async body.
-;;;;   The generator effect is a composite effect
-;;;;     `ctx.effect(function*(){ …; yield cleanup })' is a plain execute function
-;;;;     returning the cleanup disposer.  The listeners are registered first and
-;;;;     the effect last, so the fiber runs the close before withdrawing the
+;;;;   The generator effect is a retained teardown disposer
+;;;;     `ctx.effect(function*(){ …; yield cleanup })' is the service's last
+;;;;     retained disposer.  The listeners are registered first and the teardown
+;;;;     last, so DEACTIVATE's reverse walk runs the close before withdrawing the
 ;;;;     listeners — the order the original's yielded-after-registration close has.
 ;;;;   `Promise.allSettled' has no counterpart
 ;;;;     The teardown awaits the outstanding runs so a close cannot race a live
@@ -35,29 +41,7 @@
 ;;;;     must be an integer before the comparison, so a source that omits it is
 ;;;;     merely not a goal-round source rather than an error.
 
-(in-package #:eikonal.harness.goal.goal-round-driver)
-
-;;; ---------------------------------------------------------------------------
-;;; Names this module owns
-;;; ---------------------------------------------------------------------------
-
-(alexandria:define-constant +goal-round-driver-name+ "goal-round-driver"
-  :test #'equalp
-  :documentation "The plugin's registered name.
-
-A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test answers the old value when
-the new one is equal, so a reload replaces the equal string without the EQL
-mismatch DEFCONSTANT would signal.")
-
-(alexandria:define-constant +goal-round-driver-inject+
-    (list +agents-service-name+ +goal-service-name+ +sessions-service-name+)
-  :test #'equalp
-  :documentation "The services the plugin reads: the live agents it drives, the goal domain it
-reserves rounds through, and the session store whose durability it checkpoints.
-
-A list rather than a vector: the inject resolver reads a list as service names
-and refuses anything else.  The order is the original's
-`['agents', 'goals', 'sessions']'.")
+(in-package #:eikonal.harness.native.goal-round-driver)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Scheduling state
@@ -121,37 +105,39 @@ identity but different text is still told apart."
   (princ-to-string value))
 
 ;;; ---------------------------------------------------------------------------
-;;; The plugin
-;;; ---------------------------------------------------------------------------
-
-(defplugin-class goal-round-driver () ()
-  :inject +goal-round-driver-inject+)
-
-;;; ---------------------------------------------------------------------------
 ;;; The driver object
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; Activation used to be one 398-line method whose LABELS closures captured a
-;;; dozen locals.  The services and the per-agent table are now a GOAL-DRIVER,
-;;; and each scheduling decision is a named function over it, so a REPL can call
-;;; one transition without activating the whole plugin.
+;;; dozen locals.  The service and the per-agent table are now a GOAL-DRIVER, and
+;;; each scheduling decision is a named function over it, so a REPL can call one
+;;; transition without activating the whole service.
 
 (defclass goal-driver ()
-  ((ctx :initarg :ctx :reader driver-ctx)
+  ((service :initarg :service :reader driver-service)
    ;; AGENT -> DRIVER-STATE, eq because the exact lifecycle object is the key.
-   (states :initarg :states :reader driver-states)
-   (agents :initarg :agents :reader driver-agents)
-   (goals :initarg :goals :reader driver-goals)
-   (sessions :initarg :sessions :reader driver-sessions))
+   (states :initarg :states :reader driver-states))
   (:documentation
-   "The live scheduling state of one goal-round-driver plugin activation.
+   "The live scheduling state of one goal-round-driver service activation.
 
-STATES holds one DRIVER-STATE per exact agent lifecycle.  The services are
-resolved once at activation, which is what the closures used to capture."))
+STATES holds one DRIVER-STATE per exact agent lifecycle.  The injected services
+are read from SERVICE, which is the object that owns this run's lifetime."))
+
+(defun driver-agents (driver)
+  "The agent registry DRIVER drives."
+  (goal-round-driver-service-agents (driver-service driver)))
+
+(defun driver-goals (driver)
+  "The goal service DRIVER reserves rounds through."
+  (goal-round-driver-service-goals (driver-service driver)))
+
+(defun driver-sessions (driver)
+  "The session store DRIVER checkpoints."
+  (goal-round-driver-service-sessions (driver-service driver)))
 
 (defun driver-warn (driver text)
-  "Report TEXT through the plugin's logger."
-  (logger-warn (context-logger (driver-ctx driver)) "~a" text))
+  "Report TEXT through the service's logger."
+  (logger-warn (goal-round-driver-service-logger (driver-service driver)) "~a" text))
 
 (defun driver-state-for (driver agent)
   "DRIVER's scheduling state for AGENT, created on first touch."
@@ -167,8 +153,10 @@ resolved once at activation, which is what the closures used to capture."))
 
 (defun driver-ready-p (driver state)
   "Whether this exact lifecycle is quiescent with no competing prompt."
-  (let ((agent (driver-state-agent state)))
-    (and (eq (fiber-state (context-fiber (driver-ctx driver))) :active)
+  (let ((agent (driver-state-agent state))
+        (service (driver-service driver)))
+    (and (service-active-p service)
+         (not (goal-round-driver-service-stopping service))
          (not (driver-state-stopping state))
          (eq (agent-registry-get (driver-agents driver) (agent-id agent)) agent)
          (eq (agent-status agent) :idle)
@@ -314,7 +302,8 @@ resolved once at activation, which is what the closures used to capture."))
   "Fail closed unless the queued prompt still owns the exact live revision."
   (let ((attempt (driver-state-attempt state))
         (goal (driver-current-goal driver state)))
-    (and (eq (fiber-state (context-fiber (driver-ctx driver))) :active)
+    (and (service-active-p (driver-service driver))
+         (not (goal-round-driver-service-stopping (driver-service driver)))
          (not (driver-state-stopping state))
          attempt
          (eq (round-attempt-phase attempt) :claimed)
@@ -532,65 +521,120 @@ resolved once at activation, which is what the closures used to capture."))
 ;;; Activation
 ;;; ---------------------------------------------------------------------------
 
-(defmethod cordis:activate ((plugin goal-round-driver) scope)
+(defun %register (service name handler)
+  "Register HANDLER on NAME through the listener capability and retain its disposer.
+
+Disposers are appended in registration order, so DEACTIVATE's reverse walk
+withdraws the listeners in the reverse of the order that installed them."
+  (setf (goal-round-driver-service-disposers service)
+        (append (goal-round-driver-service-disposers service)
+                (list (funcall (goal-round-driver-service-on service) name handler)))))
+
+(defun %shutdown (service)
+  "Mark every agent's scheduling state stopping and drop the retained attempts.
+
+This is the original's composite-effect close: it runs before the listeners are
+withdrawn, so a callback that a waterfall captured before disposal still meets a
+service that refuses to drive.  Answers NIL, which is what a disposer returns."
+  (setf (goal-round-driver-service-stopping service) t)
+  (let ((driver (goal-round-driver-service-driver service)))
+    (when driver
+      (maphash
+       (lambda (agent state)
+         (setf (driver-state-stopping state) t)
+         (driver-disarm driver state)
+         (let ((attempt (driver-state-attempt state)))
+           (when attempt
+             (setf (round-attempt-stale attempt) t)
+             (when (eq (agent-status agent) :running)
+               (agent-cancel agent (list :kind :parent))))))
+       (driver-states driver))
+      (clrhash (driver-states driver))
+      (setf (goal-round-driver-service-driver service) nil))
+  nil))
+
+(defun %install (service)
   "Install automatic same-session continuation and its race fences.
 
-The inject list makes activation conditional on the live agent registry, the goal
-domain, and the session store, which are the three seams the driver fences."
-  (declare (ignore scope))
-  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
-         (agents (context-get ctx +agents-service-name+))
-         (goals (context-get ctx +goal-service-name+))
-         (sessions (context-get ctx +sessions-service-name+))
-         (driver (make-instance 'goal-driver
-                                :ctx ctx
-                                :states (make-hash-table :test #'eq)
-                                :agents agents
-                                :goals goals
-                                :sessions sessions)))
-    ;; One composite effect keeps the step fence installed until this plugin's
-    ;; own scheduling tasks settle.  It is registered after its listeners so the
-    ;; fiber runs this close before withdrawing them.
-    (context-on ctx 'agent/error
-                (lambda (payload) (driver-on-agent-error driver payload)))
-    (context-on ctx 'agent/disposed
-                (lambda (payload) (driver-on-agent-disposed driver payload)))
-    (context-on ctx 'agent/created
-                (lambda (payload) (driver-on-agent-created driver payload)))
-    (context-on ctx 'agent/status
-                (lambda (payload) (driver-on-agent-status driver payload)))
-    (context-on ctx 'goal/changed
-                (lambda (payload) (driver-on-goal-changed driver payload)))
-    (context-on ctx 'agent/inbox/inserted
-                (lambda (payload) (driver-on-inbox-inserted driver payload)))
-    (context-on ctx 'agent/inbox/claimed
-                (lambda (payload) (driver-on-inbox-claimed driver payload)))
-    (context-on ctx 'agent/inbox/discarded
-                (lambda (payload) (driver-on-inbox-discarded driver payload)))
-    (context-on ctx 'session/event
-                (lambda (session event)
-                  (driver-on-session-event driver session event)))
-    (context-on ctx 'agent/pre-step
-                (lambda (payload next) (driver-pre-step driver payload next)))
-    (context-effect
-     ctx
-     (lambda ()
-       ;; Yielded after listener registration, so this close runs first.
-       (maphash
-        (lambda (agent state)
-          (setf (driver-state-stopping state) t)
-          (driver-disarm driver state)
-          (let ((attempt (driver-state-attempt state)))
-            (when attempt
-              (setf (round-attempt-stale attempt) t)
-              (when (eq (agent-status agent) :running)
-                (agent-cancel agent (list :kind :parent))))))
-        (driver-states driver))
-       (clrhash (driver-states driver))
-       nil)
-     "goal-round-driver lifecycle")
-    ;; Loading a lifecycle driver over existing agents never inherits hidden
-    ;; automatic authority from an earlier producer instance.
-    (dolist (agent (agent-registry-list agents))
+The listeners are registered first and the teardown last, so DEACTIVATE's reverse
+walk runs the teardown before withdrawing them — the order the original's
+yielded-after-registration close had.  Loading a lifecycle service over existing
+agents never inherits hidden automatic authority from an earlier producer."
+  (setf (goal-round-driver-service-disposers service) '())
+  (let ((driver (make-instance 'goal-driver
+                               :service service
+                               :states (make-hash-table :test #'eq))))
+    (setf (goal-round-driver-service-driver service) driver)
+    (%register service 'agent/error
+               (lambda (payload) (driver-on-agent-error driver payload)))
+    (%register service 'agent/disposed
+               (lambda (payload) (driver-on-agent-disposed driver payload)))
+    (%register service 'agent/created
+               (lambda (payload) (driver-on-agent-created driver payload)))
+    (%register service 'agent/status
+               (lambda (payload) (driver-on-agent-status driver payload)))
+    (%register service 'goal/changed
+               (lambda (payload) (driver-on-goal-changed driver payload)))
+    (%register service 'agent/inbox/inserted
+               (lambda (payload) (driver-on-inbox-inserted driver payload)))
+    (%register service 'agent/inbox/claimed
+               (lambda (payload) (driver-on-inbox-claimed driver payload)))
+    (%register service 'agent/inbox/discarded
+               (lambda (payload) (driver-on-inbox-discarded driver payload)))
+    (%register service 'session/event
+               (lambda (session event)
+                 (driver-on-session-event driver session event)))
+    (%register service 'agent/pre-step
+               (lambda (payload next) (driver-pre-step driver payload next)))
+    (setf (goal-round-driver-service-disposers service)
+          (append (goal-round-driver-service-disposers service)
+                  (list (lambda () (%shutdown service)))))
+    (dolist (agent (agent-registry-list (goal-round-driver-service-agents service)))
       (driver-disarm driver (driver-state-for driver agent)))
-    nil))
+    service))
+
+(define-service goal-round-driver-service
+    (:documentation
+     "The same-session goal-round lifecycle driver.
+
+AGENTS is the agent registry whose quiescent lifecycles it drives, GOALS the goal
+domain it reserves rounds through, and SESSIONS the session store whose durability
+it checkpoints.  ON is the host listener capability, so this system names no
+Cordis context; LOGGER carries the driver's warnings, and CONFIGURATION is the
+row's own configuration.  ACTIVATE installs the listeners and the teardown and
+keeps every disposer; DEACTIVATE withdraws them in reverse order.")
+  ((agents :initarg :agents :reader goal-round-driver-service-agents)
+   (goals :initarg :goals :reader goal-round-driver-service-goals)
+   (sessions :initarg :sessions :reader goal-round-driver-service-sessions)
+   (on :initarg :on :reader goal-round-driver-service-on)
+   (logger :initarg :logger :reader goal-round-driver-service-logger)
+   (configuration :initarg :configuration :initform nil
+                  :reader goal-round-driver-service-configuration)
+   (driver :initform nil :accessor goal-round-driver-service-driver)
+   (stopping :initform nil :accessor goal-round-driver-service-stopping)
+   (disposers :initform '() :accessor goal-round-driver-service-disposers)))
+
+(defmethod activate ((service goal-round-driver-service))
+  "Install automatic same-session continuation and its race fences.
+
+A failure part-way through the installation withdraws whatever listeners landed,
+so a refused activation leaves no half-registered driver behind."
+  (setf (goal-round-driver-service-stopping service) nil
+        (goal-round-driver-service-driver service) nil)
+  (let ((complete nil))
+    (unwind-protect
+         (progn
+           (%install service)
+           (setf complete t)
+           service)
+      (unless complete
+        (dolist (dispose (reverse (goal-round-driver-service-disposers service)))
+          (funcall dispose))
+        (setf (goal-round-driver-service-disposers service) '()
+              (goal-round-driver-service-driver service) nil)))))
+
+(defmethod deactivate ((service goal-round-driver-service))
+  (dolist (dispose (reverse (goal-round-driver-service-disposers service)))
+    (funcall dispose))
+  (setf (goal-round-driver-service-disposers service) '())
+  (values))
