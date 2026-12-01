@@ -74,6 +74,25 @@ service's own defaults."
   ((native :initform nil :accessor native-context-plugin-native))
   :inject nil)
 
+(defun %provide-pairs (provide native)
+  "The (value . key) pairs to provide for PROVIDE.
+
+PROVIDE is `:all', NIL, a list of service names, or an alist of
+`(native-name . cordis-key)' when the consumer's key is not the service's own name
+— which is the normal case for a ported service, whose key is a symbol from the
+package that names it."
+  (flet ((entry (name key)
+           (cons (context-service native name) key)))
+    (cond
+      ((eq provide :all)
+       (loop for name in (context-service-names native) collect (entry name name)))
+      ((null provide) '())
+      (t (loop for item in provide
+               if (consp item)
+                 collect (entry (car item) (cdr item))
+               else
+                 collect (entry item item))))))
+
 (defmethod cordis:activate ((plugin native-context-plugin) scope)
   "Mount the configured native services as cordis services.
 
@@ -98,13 +117,11 @@ the native side holds."
                                      services))))
       (setf (native-context-plugin-native plugin) native)
       (context-start native)
-      (let ((provide (if (member :provide config) (getf config :provide) :all)))
-        (dolist (name (case provide
-                        (:all (context-service-names native))
-                        ((nil) '())
-                        (t (remove-if-not (lambda (name) (member name provide))
-                                          (context-service-names native)))))
-          (cordis:context-provide ctx name (context-service native name))))
+      (dolist (pair (%provide-pairs (if (member :provide config)
+                                        (getf config :provide)
+                                        :all)
+                                    native))
+        (cordis:context-provide ctx (cdr pair) (car pair)))
       native)))
 
 (defmethod cordis:deactivate ((plugin native-context-plugin) scope)

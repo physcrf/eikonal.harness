@@ -74,6 +74,19 @@
     (is (equal '((:deactivate . :compat-todo) (:deactivate . :compat-store))
                (reverse *log*)))))
 
+(test a-service-can-be-provided-under-a-foreign-key
+  "A ported service is resolved by the symbol its package exports, not by the
+native class's keyword, so the row states a (service . key) pair."
+  (let* ((ctx (cordis:make-context))
+         (service (make-compat-store))
+         (fiber (cordis:context-plugin
+                 ctx 'native-context-plugin
+                 (list :services (list service)
+                       :provide (list (cons :compat-store 'storage))))))
+    (is (eq service (cordis:context-get ctx 'storage)))
+    (is (equal '("compat-store") (list (string-downcase (string :compat-store)))))
+    (cordis:fiber-dispose fiber)))
+
 (test an-empty-service-list-is-refused
   ;; Cordis records a plugin's activation error on its fiber; awaiting the fiber
   ;; is what re-signals it.

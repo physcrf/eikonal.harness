@@ -103,6 +103,8 @@
 > 第六个行 `session-checkpoint-policy` → `native/checkpoint-policy`：三个耐久边界
 > 原样，四个 inject 服务改由 row 级 `:inject` 把关，store/监听能力注入；移植的
 > 21 个行为用例改挂原生后全绿，driver 136 checks，移植系统删除。
+> 随后补 service 型行的前置：适配器 `:provide` 支持 `(:native-name . cordis-key)`
+> 映射（消费者按包符号解析服务），compat 27 checks。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

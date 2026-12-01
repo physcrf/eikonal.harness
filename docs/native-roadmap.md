@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 service 型行前置（2026-12-01）**：适配器的 `:provide` 支持
+`(:native-name . cordis-key)` 映射——service 型行的消费者按包符号解析服务，
+原生类的 keyword 不是那个符号。新增用例证明服务可以挂在外来 key 下并被
+`context-get` 取到（compat 27 checks）。这是 `storage`/`working-directory` 这类行
+迁移前必须有的能力。
+
 **P3 第六个行迁移（2026-12-01）**：`session-checkpoint-policy` →
 `native/checkpoint-policy`。三个耐久边界的逻辑、fail-closed 顺序与两个 restart
 原样保留；变化在接线——store 与监听能力注入，移植版 inject 的四个服务（llm、

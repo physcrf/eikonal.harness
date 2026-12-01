@@ -114,6 +114,8 @@ persistence 五层。
   会经过克隆/序列化，奇数长度的 list 会被当成 plist 补 `NIL`（实测坑）。
 - 需要宿主服务的行在 row 上声明 `:inject`（不是 config 里）：适配器没有 inject，
   否则会在服务就绪前激活；规则里用 `host-service`（先 host 再 root）解析服务。
+- service 型行用 `:provide ((:native-name . cordis-key) ...)`：移植服务的消费者按
+  它所在包导出的符号解析，和原生类的 keyword 不同名，必须显式映射。
 - 纯工具型原生服务用 `:provide nil`：它自己注册到 registry，不向树发布服务；
   preset 会拒绝未隔离 realm 里的服务。
 - 只注册监听器的插件（无 inject、无 provide）用宿主能力：`listener-capability`
