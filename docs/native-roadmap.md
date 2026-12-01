@@ -72,6 +72,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `turn/start` 清零）。投影的**注册**留给 boot 接线（P3），本切片不接。`native.wire`
 随 provider 切片出现。
 
+第二条纵切 `native.tool-fs` 落地（9 checks）：真实 `file-system` 能力作为构造参数
+注入原生工具，`fs_read` 的正常读取、`FS_NOT_FOUND`、超过配置上限的
+`FS_TOO_LARGE` 都由 registry 的 outcome 投影产生——切片里没有一个 `cordis:` 符号。
+与移植版 `read` 的差异（无行窗口、无流式阈值、无图片、不发 `fs/observed`）写在
+`native/tool-fs/src/index.lisp` 头部，工具名用 `fs_read`，避免被误认为已对齐。
+
 `native.wire` 也已落地：四个出口第一次成为具名对象（名称、encoder、可选
 decoder、文档），注册表拒绝重名、替换必须显式；`:event` 与 `:tool-result` 两个
 exit 用现有 codec 注册后，**逐字节重放 `fixtures/wire/` 的冻结样本**（17 checks）。

@@ -119,6 +119,7 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.native.compat"
                "eikonal.harness.native.config"
                "eikonal.harness.native.service"
+               "eikonal.harness.native.tool-fs"
                "eikonal.harness.native.tool-todo"
                "eikonal.harness.native.wire"
                ;; plan mode

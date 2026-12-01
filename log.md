@@ -63,6 +63,13 @@
 > 注册 → 执行 → 撤销，11 checks）；随后补齐会话记录与投影：`todo/write` 快照经
 > 可注入 recorder 写入 agent session（无 agent 拒绝），`todos` 投影 fold（last-wins、
 > `turn/start` 清零）与 state schema 作为值导出，21 checks 全绿；投影注册留给 boot 接线。
+> 同日原生运行时补恢复语义：`context-start` 在 `service-activation-failed` 上提供
+> `retry-service`/`skip-service`/`abort-start`，无 handler 时回滚后原样抛出
+> （`native/service` 33 checks）；`eikonal.harness.native.wire` 随后落地——出口成为
+> 具名 codec 对象，`:event`/`:tool-result` 逐字节重放 `fixtures/wire/`（17 checks）。
+> P2 第二条纵切 `eikonal.harness.native.tool-fs` 落地：真实 `file-system` 注入原生
+> 工具，`fs_read` 的读取/`FS_NOT_FOUND`/`FS_TOO_LARGE` 全走 registry 的 outcome
+> 投影，9 checks；差异（无窗口/流式/图片/observation emit）写在源码头。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。
