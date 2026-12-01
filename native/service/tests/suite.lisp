@@ -1,0 +1,160 @@
+;;;; suite.lisp --- the native service protocol's checks
+;;;;
+;;;; The cases pin the four promises the migration relies on: start order follows
+;;;; dependencies, a failed start rolls back, registration rejects the two graph
+;;;; mistakes (duplicate, cycle) at composition time, and a reload keeps object
+;;;; identity while running the migration hook between deactivate and activate.
+
+(in-package #:eikonal.harness.native.service/tests)
+
+(def-suite service-suite
+  :description "Native service objects, dependency order, and lifecycle.")
+
+(in-suite service-suite)
+
+(defvar *log* '()
+  "Lifecycle events, newest first, as (operation . service-name).")
+
+(defun log-event (operation service)
+  (push (cons operation (service-name service)) *log*))
+
+(defun log-order ()
+  "Lifecycle events in call order."
+  (reverse *log*))
+
+;;; ---------------------------------------------------------------------------
+;;; Fixture services
+;;; ---------------------------------------------------------------------------
+
+(define-service plain () ())
+
+(define-service leaf (:dependencies :plain)
+  ((plain :initarg :plain :reader leaf-plain)))
+
+(define-service root (:dependencies :leaf)
+  ((leaf :initarg :leaf :reader root-leaf)))
+
+(define-service failing (:dependencies :plain)
+  ((plain :initarg :plain :reader failing-plain)))
+
+(define-service cycle-a (:dependencies :cycle-b) ())
+(define-service cycle-b (:dependencies :cycle-a) ())
+
+(define-service migrator ()
+  ((migrations :initform 0 :accessor migrator-migrations)))
+
+(defmethod activate ((service plain)) (log-event :activate service))
+(defmethod deactivate ((service plain)) (log-event :deactivate service))
+
+(defmethod activate ((service leaf)) (log-event :activate service))
+(defmethod deactivate ((service leaf)) (log-event :deactivate service))
+
+(defmethod activate ((service root)) (log-event :activate service))
+(defmethod deactivate ((service root)) (log-event :deactivate service))
+
+(defmethod activate ((service failing))
+  (log-event :activate service)
+  (error "the failing service refuses to start"))
+
+(defmethod deactivate ((service failing)) (log-event :deactivate service))
+
+(defmethod activate ((service migrator)) (log-event :activate service))
+(defmethod deactivate ((service migrator)) (log-event :deactivate service))
+(defmethod migrate-state ((service migrator))
+  (log-event :migrate service)
+  (incf (migrator-migrations service)))
+
+(defun a-tree ()
+  "PLAIN <- LEAF <- ROOT, constructed bottom-up like a composition root does."
+  (let* ((plain (make-plain))
+         (leaf (make-leaf :plain plain))
+         (root (make-root :leaf leaf)))
+    (make-service-context :services (list plain leaf root))))
+
+;;; ---------------------------------------------------------------------------
+;;; The cases
+;;; ---------------------------------------------------------------------------
+
+(test define-service-states-name-and-dependencies
+  (let ((leaf (make-leaf :plain (make-plain))))
+    (is (eq :leaf (service-name leaf)))
+    (is (equal '(:plain) (service-dependencies leaf)))
+    (is (service-p leaf))
+    (is (typep leaf 'leaf))))
+
+(test start-activates-dependencies-first
+  (let ((context (a-tree)))
+    (setf *log* '())
+    (context-start context)
+    (is (equal '((:activate . :plain) (:activate . :leaf) (:activate . :root))
+               (log-order)))
+    (is (context-started-p context))
+    (is (every #'service-active-p
+               (mapcar (lambda (name) (context-service context name))
+                       '(:plain :leaf :root))))))
+
+(test stop-deactivates-in-reverse-order
+  (let ((context (a-tree)))
+    (context-start context)
+    (setf *log* '())
+    (context-stop context)
+    (is (equal '((:deactivate . :root) (:deactivate . :leaf) (:deactivate . :plain))
+               (log-order)))
+    (is (not (context-started-p context)))))
+
+(test dependencies-arrive-as-objects
+  (let* ((plain (make-plain))
+         (leaf (make-leaf :plain plain)))
+    (is (eq plain (leaf-plain leaf)))))
+
+(test missing-dependency-is-refused-at-start
+  ;; LEAF is registered, the PLAIN it depends on is not.
+  (let ((context (make-service-context :services (list (make-leaf :plain (make-plain))))))
+    (signals missing-dependency (context-start context))))
+
+(test duplicate-registration-is-refused
+  (let ((context (make-service-context :services (list (make-plain)))))
+    (signals duplicate-service (context-register context (make-plain)))))
+
+(test a-cycle-is-refused-at-start
+  (let ((context (make-service-context :services (list (make-cycle-a)
+                                                       (make-cycle-b)))))
+    (signals dependency-cycle (context-start context))))
+
+(test a-failed-start-rolls-back
+  (let* ((plain (make-plain))
+         (failing (make-failing :plain plain))
+         (context (make-service-context :services (list plain failing))))
+    (setf *log* '())
+    (signals error (context-start context))
+    (is (equal '((:activate . :plain) (:activate . :failing) (:deactivate . :plain))
+               (log-order)))
+    (is (not (service-active-p plain)))
+    (is (not (service-active-p failing)))
+    (is (not (context-started-p context)))))
+
+(test reload-keeps-identity-and-runs-the-migration
+  (let* ((service (make-migrator))
+         (context (make-service-context :services (list service))))
+    (context-start context)
+    (setf *log* '())
+    (let ((again (context-reload context :migrator)))
+      (is (eq service again))
+      (is (= 1 (migrator-migrations service)))
+      (is (equal '((:deactivate . :migrator)
+                   (:migrate . :migrator)
+                   (:activate . :migrator))
+                 (log-order))))))
+
+(test start-twice-is-refused
+  (let ((context (a-tree)))
+    (context-start context)
+    (signals context-already-started (context-start context))))
+
+(test unknown-service-answers-nil-when-asked
+  (let ((context (make-service-context)))
+    (signals unknown-service (context-service context :nope))
+    (is (null (context-service context :nope :errorp nil)))))
+
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests service-suite "Native service protocol")

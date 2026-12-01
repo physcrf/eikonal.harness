@@ -46,6 +46,11 @@
 新建 `native.service`、`native.lifecycle`、`native.config`、`native.wire`、
 `native.compat`；定义条件协议与 `with-recovery`。
 
+**进展（2026-12-01）**：`eikonal.harness.native.service` 落地——服务对象、构造
+注入、`activate`/`deactivate`/`migrate-state`/`reload-service`、依赖排序、
+失败回滚、reload 身份保持；24 checks 全绿。`native.compat` 适配器与叶子插件
+试点仍待做。
+
 **出口**：一个叶子插件在原生核上跑通（经适配器）；168 套件全绿。
 
 ### P2 三条代表性纵切（约 6 周）

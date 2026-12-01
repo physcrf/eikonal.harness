@@ -25,7 +25,7 @@ persistence 五层。
 | 1 | **冻结合同** | 该能力的 wire 形状写成 fixture（输入/输出各一份） | 旧实现跑 fixture 通过 |
 | 2 | **定义对象** | 能力自己的协议数据用 `defclass` 表达（参数、结果、错误） | 对象能被 `print-object` 读懂 |
 | 3 | **定义 condition** | 失败分类：哪些可恢复（给 restart）、哪些是边界投影 | 每个错误路径有名字 |
-| 4 | **原生插件类** | `defclass` + `:initarg` 注入依赖，替换 `defplugin-class` | 不出现 `cordis:` 符号 |
+| 4 | **原生服务/插件类** | `define-service` + `:initarg` 注入依赖，替换 `defplugin-class` | 不出现 `cordis:` 符号 |
 | 5 | **原生配置** | `defconfig` 生成 slot/默认值/校验，替换 schemastery | 配置视图是实例，不是 plist |
 | 6 | **接回旧容器** | 用 `native.compat` 适配器把它挂进现有树 | 168 套件全绿 |
 | 7 | **双跑与恢复** | 回放 fixture；在 REPL 里制造一次失败并原地恢复；跑 benchmark | 输出逐字节一致；恢复成功；有数字 |
@@ -54,23 +54,28 @@ persistence 五层。
 - 不可恢复：让条件冒到边界，由 `project-*` 转成 outcome。
 - 断言失败：`check-type` / `assert`，不新建条件类。
 
-### 2.4 原生插件类
+### 2.4 原生服务（P1 已可用）
 
 ```lisp
-(defclass todo-tool (native:plugin)
+(define-service todo-tool (:dependencies :store)
   ((store :initarg :store :reader todo-tool-store)
-   (config :initarg :config :reader todo-tool-config))
-  (:documentation "……"))
+   (config :initarg :config :reader todo-tool-config)))
 
-(defmethod native:activate ((plugin todo-tool))
-  (native:register-tool (todo-tool-store plugin) (make-todo-tool plugin)))
+(defmethod activate ((service todo-tool))
+  (register-todo-tool (todo-tool-store service) service))
 
-(defmethod native:deactivate ((plugin todo-tool))
-  (native:unregister-tool (todo-tool-store plugin) 'todo-write))
+(defmethod deactivate ((service todo-tool))
+  (unregister-todo-tool (todo-tool-store service)))
 ```
 
+- `define-service` 生成类、`make-todo-tool` 构造器、`:name`（keyword）与
+  `:dependencies` 默认值；实现见 `native/service`。
 - 依赖只从 `:initarg` 进来；类内不出现 `context-get`。
-- `activate` 只做注册/订阅，`deactivate` 只做撤销；状态迁移放 `migrate-state`。
+- 组合根构造并注册：`(make-service-context :services (list store todo))`；
+  `context-start` 按依赖顺序激活，失败回滚已启动的服务。
+- `activate` 只做注册/订阅；`deactivate` 只做撤销，且必须能处理“部分启动”；
+  状态迁移放 `migrate-state`，`context-reload` 保证对象身份不变。
+- 插件级的 `register-tool`/`register-plugin` 钩子随各能力切片出现；P1 只到服务层。
 
 ### 2.5 原生配置
 
