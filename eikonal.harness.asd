@@ -70,6 +70,7 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.deliverables.tool-present"
                ;; experimental
                "eikonal.harness.experimental.auto-review"
+               "eikonal.harness.experimental.native-probe"
                "eikonal.harness.experimental.tool-terminal"
                ;; extensions
                "eikonal.harness.extensions.tool-cordis"

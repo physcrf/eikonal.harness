@@ -1,7 +1,7 @@
 # Deepseek Harness 核心的 Common Lisp 移植
 
-> **2026-12-01 当前口径**：169 个生产系统 / 167 个测试系统 / 813 个生产文件 /
-> 167,126 行；这些数字以 [`tools/stats.py`](tools/stats.py) 为准，下面带日期的
+> **2026-12-01 当前口径**：170 个生产系统 / 168 个测试系统 / 815 个生产文件 /
+> 167,731 行；这些数字以 [`tools/stats.py`](tools/stats.py) 为准，下面带日期的
 > 数字都是当时快照，不要再引用为现状。
 >
 > **平台**：只支持 SBCL + Linux（见 [`README.md`](README.md)）。**上游**：不再
@@ -12,7 +12,12 @@
 >
 > 2026-12-01 D1 完成：`execution` 对象贯穿 scheduler → pipeline → body，生产
 > `(getf exec …)` 归零；审批 `decision` 与 runtime 的 `sandbox-outcome` 也各自
-> 成为对象。167/167 套件全绿，umbrella `--check` 通过。D2 探针是下一步。
+> 成为对象。168/168 套件全绿，umbrella `--check` 通过。
+>
+> 2026-12-01 D2 探针完成：`experimental/native-probe` 用 CLOS + context struct +
+> 宏展开期 schema/predicate 重写 `todo_write`，生产源行数 −58%、测试行数 −85%。
+> 决策门落在 **20–40% 档：只换 schema/authoring 层，保留 service 容器**；见
+> [`docs/native-probe.md`](docs/native-probe.md)。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

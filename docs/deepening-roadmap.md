@@ -1,6 +1,6 @@
 # 深入路线图：从「移植终态」到「Lisp 系统」
 
-> 状态：D1 完成（2026-12-01）；D2–D4 planned。本文接在
+> 状态：D1、D2 完成（2026-12-01）；D3、D4 planned。本文接在
 > [`lispification-status.md`](lispification-status.md) §11 之后，是门禁撤销、上游兼容
 > 取消之后的第一份主动计划；不恢复全局 Lisp 化运动，也不设 deadline。
 > 前置决定：[`upstream-strategy.md`](upstream-strategy.md) §6（不再兼容上游）、
@@ -50,7 +50,7 @@ service 与 48 个插件类绑住，只能先用一个垂直切片量出「框�
 
 ## 4. 阶段
 
-状态：D1 已完成；D2、D3、D4 仍为 planned。D4 不依赖 D2。
+状态：D1、D2 已完成；D3、D4 仍为 planned。D4 不依赖 D2。
 
 ### D1 内部协议对象化（已完成 2026-12-01）
 
@@ -77,7 +77,7 @@ definition 对象化）按 2026-12-01 的决定不做。
 `tools/post-execute` 两套**另外的** decision 形状，不是 D1.3 的审批决定；它们留给
 D3 的错误/恢复收口统一处理。工具作者看不到 execution plist；167 个套件全绿。
 
-### D2 探针：一个 500 行的垂直切片（2–3 天）
+### D2 探针：一个 500 行的垂直切片（已完成 2026-12-01）
 
 不重写，只测量。
 
@@ -123,6 +123,11 @@ D3 的错误/恢复收口统一处理。工具作者看不到 execution plist；
 | **<20%** | 停手：cordis 明确写成 foreign runtime，Lisp 化止于 L2；D1/D3/D4 照做 |
 
 决策记录写回本文 §6 与 `log.md`，不要只留在对话里。
+
+**D2 决策（2026-12-01）**：探针完成，结论为 **20–40% 档：只换 schema/authoring
+层，保留 service 容器**。工具作者面行数 −58%、概念 −57%，但探针没有覆盖注册、
+投影与生命周期，因此不满足「行为等价」的全量条件。完整测量与复跑见
+[`native-probe.md`](native-probe.md)。
 
 ## 6. 顺序与依赖
 
