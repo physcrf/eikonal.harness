@@ -22,13 +22,15 @@
 
 (defvar *recorded* '())
 
-(defun a-service (&key (max-items 100) (recorder (lambda (exec todos)
+(defun a-service (&key (max-items 100) (parallel nil) (recorder (lambda (exec todos)
                                                     (declare (ignore exec))
                                                     todos)))
   (multiple-value-bind (registry ctx) (a-registry)
     (values (make-todo-tool :registry registry
                             :context ctx
-                            :configuration (make-todo-config (list :max-items max-items))
+                            :configuration (make-todo-config
+                                            (list :max-items max-items
+                                                  :allow-parallel-in-progress parallel))
                             :recorder recorder)
             registry)))
 
@@ -139,6 +141,42 @@
         (is (= 1 (nth-value 0 (json-object-field counts "pending"))))
         (is (= 1 (nth-value 0 (json-object-field counts "inProgress"))))
         (is (= 1 (nth-value 0 (json-object-field counts "completed")))))
+      (context-stop context))))
+
+(test duplicate-content-is-refused
+  (multiple-value-bind (service registry) (a-service)
+    (let ((context (make-service-context :services (list service))))
+      (context-start context)
+      (let ((result (execute registry (vector (a-todo "same" "pending")
+                                              (a-todo "same" "completed")))))
+        (is (eq t (getf result :is-error))))
+      (context-stop context))))
+
+(test parallel-in-progress-follows-the-configuration
+  (multiple-value-bind (service registry) (a-service)
+    (let ((context (make-service-context :services (list service))))
+      (context-start context)
+      (is (eq t (getf (execute registry (vector (a-todo "a" "in_progress")
+                                                (a-todo "b" "in_progress")))
+                      :is-error)))
+      (context-stop context)))
+  (multiple-value-bind (service registry) (a-service :parallel t)
+    (let ((context (make-service-context :services (list service))))
+      (context-start context)
+      (is (not (getf (execute registry (vector (a-todo "a" "in_progress")
+                                               (a-todo "b" "in_progress")))
+                     :is-error)))
+      (context-stop context))))
+
+(test the-description-states-the-policy
+  (multiple-value-bind (service registry) (a-service)
+    (let ((context (make-service-context :services (list service))))
+      (context-start context)
+      (let ((description (loop for schema across
+                               (eikonal.harness.core.tools:tool-runtime-schemas registry)
+                               when (equal "todo_write" (getf schema :name))
+                                 return (getf schema :description))))
+        (is (search "AT MOST ONE" description)))
       (context-stop context))))
 
 (test the-argument-schema-refuses-an-unknown-status

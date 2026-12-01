@@ -32,3 +32,9 @@
 - `python3 tools/check-lisp-ification-buckets.py --loc` 应打印 `RETIRE 0 个系统 / 0 行`；
 - `RETIRE-LOC` 预算为 0，后续任何 RETIRE 分类都会让该检查变红；
 - 被删能力的替代/保留判断记录在各批次提交信息与 inventory §4。
+
+## 3. P3 退役候选（2026-12-01）
+
+| 系统 | 取代它的原生实现 | 阻塞 |
+|---|---|---|
+| `todo/tool-todo` | `native/tool-todo`（已挂进标准树，行为对齐：描述变体、trim/唯一/并行校验、present-call、会话记录、`todos` 投影） | `eikonal` 的 `eikonal.chat.harness.asd` 仍依赖本系统；先把消费方切到原生系统，再删目录与测试 |

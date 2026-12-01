@@ -78,6 +78,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 与移植版 `read` 的差异（无行窗口、无流式阈值、无图片、不发 `fs/observed`）写在
 `native/tool-fs/src/index.lisp` 头部，工具名用 `fs_read`，避免被误认为已对齐。
 
+**P3 进展（2026-12-01）**：原生 todo 已补齐行为对齐——描述随
+`allow-parallel-in-progress` 变化、trim/非空/去重/并行校验、`present-call` 卡片、
+会话记录与 `todos` 投影；`native.tool-todo` 25 checks。退役 `todo/tool-todo` 的
+阻塞已记录在 [`retire-candidates.md`](retire-candidates.md) §3：eikonal 的
+`eikonal.chat.harness.asd` 仍依赖它，先切消费方再删。
+
 **P3 第一刀（2026-12-01）**：标准驱动树的 `tool-todo` row 已换成原生服务——row 的
 `:services` 用 keyword 声明托管规则（`#(:todo-tool)`），适配器按 row 的 `:provide nil`
 不向树发布服务（工具自己注册到 registry 与投影表），`standard-driver` 套件 136 checks

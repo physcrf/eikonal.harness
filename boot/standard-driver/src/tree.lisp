@@ -399,7 +399,8 @@ service's configuration object."
              ;; service object from the surrounding tree, and a preset refuses
              ;; services that are not in an isolate realm.
              :provide nil
-             :config (list :max-items 100))))
+             :config (list :max-items 100
+                           :allow-parallel-in-progress t))))
 
 (defun agent-rows (config)
   "The agent face's rows for CONFIG.

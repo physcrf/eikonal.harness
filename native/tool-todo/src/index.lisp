@@ -14,7 +14,10 @@
 
 (defconfig todo-config
   ((max-items :type :positive-integer :default 100
-              :documentation "How many items one call may keep.")))
+              :documentation "How many items one call may keep.")
+   (allow-parallel-in-progress :type :boolean :default nil
+                               :documentation
+                               "Whether several items may be in_progress at once.")))
 
 (alexandria:define-constant +todo-write-tool-name+ "todo_write"
   :test #'equalp
@@ -23,6 +26,65 @@
 (alexandria:define-constant +todo-statuses+ #("pending" "in_progress" "completed")
   :test #'equalp
   :documentation "The three statuses, kept as the wire strings the model writes.")
+
+(defparameter +description-head+
+  (concatenate 'string
+               "Record and update a structured task list for the current work. Send the ENTIRE "
+               "list every call — it REPLACES the previous list (there are no partial updates, "
+               "no per-item edits). Use it to plan multi-step work and show progress: add one "
+               "todo per concrete step before you start. "))
+
+(defparameter +description-parallel+
+  (concatenate 'string
+               "Mark every todo being actively worked "
+               "on `in_progress` — several at once when work genuinely runs in parallel (e.g. "
+               "concurrent subagents or background commands), one for sequential work; while "
+               "work remains, at least one task should be `in_progress`. "))
+
+(defparameter +description-single+
+  (concatenate 'string
+               "Keep AT MOST ONE todo `in_progress` at a "
+               "time; while work remains, exactly one active task should be `in_progress`. "))
+
+(defparameter +description-tail+
+  (concatenate 'string
+               "Mark a todo "
+               "`completed` the moment it is done (do not batch completions), and allow no "
+               "`in_progress` item only once all work is complete. Skip the list for trivial "
+               "single-step tasks. Statuses: `pending` (not started), `in_progress` (being "
+               "worked on now), `completed` (finished)."))
+
+(defun %description (allow-parallel)
+  "The model-facing description; only the active-status clause varies."
+  (concatenate 'string +description-head+
+               (if allow-parallel +description-parallel+ +description-single+)
+               +description-tail+))
+
+(defun %canonicalize-todos (raw allow-parallel)
+  "The checked, trimmed, string-keyed item vector.
+
+The parameter schema already enforced the status enum and the item shape, so this
+adds only the constraints it cannot express: content is trimmed and must be
+non-empty and unique, and at most one item may be `in_progress' unless the
+deployment allows parallel work."
+  (let ((todos '())
+        (seen '())
+        (active 0))
+    (loop for item across raw
+          for content = (string-trim '(#\Space #\Tab #\Newline #\Return)
+                                     (or (nth-value 0 (json-object-field item "content")) ""))
+          do (when (zerop (length content))
+               (error "invalid todo: `content` must be a non-empty string"))
+             (when (member content seen :test #'equal)
+               (error "invalid todos: duplicate content ~a" content))
+             (push content seen)
+             (let ((status (nth-value 0 (json-object-field item "status"))))
+               (when (equal status "in_progress")
+                 (incf active))
+               (push (list "content" content "status" status) todos)))
+    (when (and (not allow-parallel) (> active 1))
+      (error "invalid todos: at most one task may be in_progress (got ~d)" active))
+    (coerce (nreverse todos) 'vector)))
 
 (defun %parameters ()
   "The `todo_write' argument contract, in the author value-schema DSL."
@@ -147,6 +209,9 @@ object to this system).  DEACTIVATE calls the disposer REGISTER answered.")
     (when (> (length todos) limit)
       (error "the todo list has ~d items; this deployment allows at most ~d"
              (length todos) limit))
+    (setf todos (%canonicalize-todos
+                 todos (todo-config-allow-parallel-in-progress
+                        (todo-tool-configuration service))))
     (setf (todo-tool-todos service) todos)
     (funcall (todo-tool-recorder service) exec todos)
     (list "todos" todos "counts" (%counts todos))))
@@ -155,9 +220,18 @@ object to this system).  DEACTIVATE calls the disposer REGISTER answered.")
   (let ((definition
           (define-tool
             (list :name +todo-write-tool-name+
-                  :description "Replace the whole task list and answer its status counts."
+                  :description (%description
+                                (todo-config-allow-parallel-in-progress
+                                 (todo-tool-configuration service)))
                   :parameters (%parameters)
                   :output (list :schema (%output-schema) :render #'%render)
+                  :present-call (lambda (arguments)
+                                  (list :card :generic
+                                        :title "Update todo list"
+                                        :kind :other
+                                        :raw-input (nth-value 0
+                                                              (json-object-field
+                                                               arguments "todos"))))
                   :execute (lambda (arguments exec)
                              (%execute service arguments exec))))))
     (setf (todo-tool-projection-handle service)
