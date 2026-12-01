@@ -59,6 +59,15 @@ flake 重试一次，不掩盖其它失败；`tools/ci-install-quicklisp.sh`、
 - [`docs/hotspots.md`](docs/hotspots.md)：19 个 >800 行文件与拆分候选
 - [`docs/decision-protocols.md`](docs/decision-protocols.md)：三套 decision 的边界决定
 - [`log.md`](log.md)：当前状态、已知边界、未修缺陷
+- [`docs/condition-outcome.md`](docs/condition-outcome.md)：condition / outcome / recovery 词汇
+- [`docs/error-projection.md`](docs/error-projection.md)：错误投影与重试边界
+- [`docs/plist-boundary.md`](docs/plist-boundary.md)：四个 plist 出口的边界
+- [`docs/recovery-policies.md`](docs/recovery-policies.md)：重启/重试/跳过与审批策略（D3）
+- [`docs/native-architecture.md`](docs/native-architecture.md)：Lisp 化的终态（七个不变量）
+- [`docs/native-roadmap.md`](docs/native-roadmap.md)：七阶段迁移路线与出口
+- [`docs/migration-playbook.md`](docs/migration-playbook.md)：一条纵切的做法
+- [`docs/bench-baseline.md`](docs/bench-baseline.md)：三条热路径的耗时基线
+- [`docs/handler-case-inventory.md`](docs/handler-case-inventory.md)：557 个 handler 站点的分桶清单
 - [`docs/lispification-status.md`](docs/lispification-status.md)：迁移终态与门禁撤销决定
 - [`docs/deepening-roadmap.md`](docs/deepening-roadmap.md)：协议对象化 → 框架探针 → 恢复 → REPL
 - [`docs/concurrency-contract.md`](docs/concurrency-contract.md)：单写者与锁规则

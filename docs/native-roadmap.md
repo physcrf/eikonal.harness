@@ -1,0 +1,116 @@
+# 原生路线图：从移植终态到 Lisp 原生系统
+
+> 状态：草案（2026-12-01）。目标见 [`native-architecture.md`](native-architecture.md)
+> 的七个不变量；每条纵切的做法见 [`migration-playbook.md`](migration-playbook.md)。
+>
+> 与 [`lispification-status.md`](lispification-status.md) §10 的关系：那一节按
+> **收益**停止全局迁移（2026-11-16）；本文按**终态**重开，前提是“终态正确，
+> 成本不是首要约束”。两条硬约束不变：每一步可回退，每一步 master 全绿。
+
+## 0. 一句话
+
+按依赖顺序分七段：**契约 → 原生运行时 → 代表性纵切 → 框架替换 → 条件收口 →
+类型与性能 → image 与热更新**。每段的产出是下一段的输入；每段有独立出口，
+不通过就停在那一段，不进入下一段。
+
+## 1. 顺序与理由
+
+| 顺序 | 阶段 | 为什么在这个位置 |
+|---|---|---|
+| 0 | 契约与基线 | 没有终态与度量，迁移会退化成数 `getf`（2026-11 的教训） |
+| 1 | 原生运行时地基 | 后面的替换需要一个可替换的“原生容器”，否则无处可迁 |
+| 2 | 三条纵切 | 在动 48 个插件前，先证明配方、发现缺失的原语 |
+| 3 | 框架替换 | 配方稳定后才可规模化；适配器让新旧共存 |
+| 4 | 条件收口 | 边界在 P2/P3 稳定后，restart 分类才有意义 |
+| 5 | 类型与性能 | 形状稳定后才值得加声明与基准 |
+| 6 | image 与热更新 | image 封装的是最终 boot，必须最后做 |
+
+条件**协议**在 P1 就定（`with-recovery` + 各域根类），P4 只做批量迁移；
+这样 P3 的替换有恢复网可用。
+
+## 2. 阶段表
+
+### P0 契约与基线（约 3 周）
+
+- `docs/native-architecture.md`（七不变量）、`docs/migration-playbook.md`（纵切配方）、
+  本文。
+- 基线：`tools/bench.lisp` 三条热路径 + `docs/bench-baseline.md`；启动时间；
+  `tools/classify-handler-case.py` + `docs/handler-case-inventory.md`。
+- 冻结 wire：`tests/fixtures/wire/` 的 golden fixture 与回放器。
+- 拍板：image 模型、线程模型、dev/prod image 划分、reload 状态迁移语义。
+
+**出口**：文档评审通过；基线有数字；fixture 回放绿。
+
+### P1 原生运行时地基（约 4 周）
+
+新建 `native.service`、`native.lifecycle`、`native.config`、`native.wire`、
+`native.compat`；定义条件协议与 `with-recovery`。
+
+**出口**：一个叶子插件在原生核上跑通（经适配器）；168 套件全绿。
+
+### P2 三条代表性纵切（约 6 周）
+
+`todo` 工具（authoring→registry→projection）、`fs` 工具族（沙箱→权限→outcome）、
+`session-title` 或 `compaction`（LLM 异步→持久化→fold）。
+
+**出口**：切片内零 `cordis:`；golden 回放一致；REPL 恢复演示；每 1000 行的
+迁移成本有实测。
+
+### P3 框架替换（约 8 周）
+
+按依赖顺序搬 48 个插件类；`cordis-loader` 的 YAML/JS 树换成 Lisp 数据；
+`schemastery` 被原生 schema 取代；删 `cordis` / `cordis-loader` / `schemastery`。
+
+**出口**：零 `cordis:` 引用；boot 树是数据；reload 测试通过；每个提交点全绿。
+
+### P4 条件系统收口（约 4 周，可与 P3 重叠）
+
+按 inventory 四分类批量处理；补故障注入套件（PTY 断连、JSONL 损坏、provider
+500、磁盘满、预算耗尽）；dev image 的 `:debug` 策略下 `invoke-debugger` + Slynk。
+
+**出口**：restart 覆盖表；注入故障全部可恢复或明确降级；协议层零裸 `handler-case`。
+
+### P5 类型与性能（约 4 周）
+
+`deftype` 域类型 + 边界 `check-type`；公共 API `ftype`；热循环声明；
+`sb-sprof` 前后对比；benchmark 进门禁。
+
+**出口**：可量化提速；行为不变；warning 0。
+
+### P6 image 与热更新（约 3 周）
+
+`save-lisp-and-die` prod 入口；dev image 带 Slynk；启动不编译；插件 reload +
+显式状态迁移。
+
+**出口**：启动时间达标；live session reload 不掉会话。
+
+### P7 收尾（约 2 周）
+
+`Port of` 头改写；文档刷新；死代码清理；七不变量逐条打勾。
+
+**出口**：`tools/audit-native.py` 的七项全部满足。
+
+合计约 6–7 个月单人全职，不含 eikonal 编辑器侧。
+
+## 3. 三条执行原则
+
+1. **Strangler，不大爆炸**：原生核 + 适配器并存，cordis 只缩不涨，最后一个提交删掉。
+2. **双跑回放**：录制真实会话 transcript，同一 fixture 喂新旧实现，逐事件比 JSON 文本。
+3. **master 只接受绿的切片**：每个切片自带 wire 测试、行为测试、benchmark。
+
+## 4. 风险与对策
+
+| 风险 | 对策 |
+|---|---|
+| 框架替换期的回归不可见 | 双跑回放 + 适配器 + 每提交全绿 |
+| 状态迁移（reload/image）丢会话 | 显式 `migrate-state` + 会话级状态注册表 + 测试 |
+| wire 格式被顺手改坏 | `session-format-*` 迁移 codec + fixture 往返 |
+| PTY/沙箱导致测试不可复现 | 故障注入用确定性 fake；PTY 套件单列 |
+| 范围蔓延到 eikonal 编辑器 | 本文只覆盖 harness；编辑器侧只配合接口 |
+| “终态”变成无限工程 | 七不变量是判据，七个观察面是唯一进度口径 |
+
+## 5. 进度口径
+
+`tools/audit-native.py` 每次打印七项：四出口外 `getf`、协议层 `handler-case`、
+`context-get`、`schemastery:`、`cordis:` 插件类、image 入口、benchmark 用例数。
+不设预算，只与上月对比。

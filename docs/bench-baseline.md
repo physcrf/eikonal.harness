@@ -1,0 +1,64 @@
+# Benchmark 基线（P0）
+
+> 由 `tools/bench.lisp` 生成，不要手改数字。重跑：
+> `HOME=$PWD/.scratch-home sbcl --non-interactive --load tools/bench.lisp`
+> （冷启动前先装 Quicklisp；产物位置见 `tools/ci-setup.lisp`。）
+>
+> 基线日期 2026-12-01，SBCL 2.6.0.debian，Linux 7.0.0-44-generic x86_64，
+> AMD Ryzen Threadripper 3990X。数字是**单线程、无 I/O、预编译 fasl** 的
+> 每调用耗时；不是端到端延迟。
+
+## 1. 三条用例
+
+| 用例 | 覆盖什么 | 为什么选它 |
+|---|---|---|
+| `tool-dispatch` | registry 查找 → scheduler → 原生 executor → result plumbing | 每次工具调用都走，迁移改动的公共路径 |
+| `event-codec` | `encode-event` / `decode-event` 往返（user message） | 四个 wire 出口之一，对象化与框架替换都会碰 |
+| `tool-result-codec` | `tool-result-to-plist` / `tool-result-from-plist` 往返 | D1 的对象化边界，值语义的回归会先在这里显形 |
+
+还没进基线：**turn step**（需要 fake provider 与 agent 树）和 **JSONL append**
+（需要 session store）。两者随 P2 的回放夹具一起加；在那之前，本表只代表
+“单次调用”成本，不代表一回合的成本。
+
+## 2. 方法
+
+- 每个用例先跑一次预热，再按 0.5 秒目标自动扩大迭代数（1 ms 时钟在
+  亚微秒调用上测不出，探针会倍增到可测为止）。
+- 每个用例独立运行，不复用上一个用例的堆状态。
+- 只报 `per-call-us`；`total-ms` 与 `iterations` 一起给出，便于判断时钟分辨率。
+- 数字可复现到 ±2% 以内（同一台机器、同一 fasl 缓存）。
+
+## 3. 2026-12-01 实测
+
+两次连跑：
+
+```text
+HEADER sbcl=2.6.0.debian date=2026-12-01T21:47:37 clock-cases=3
+BENCH tool-dispatch iterations=12820 total-ms=333.02 per-call-us=25.977
+BENCH event-codec iterations=1666667 total-ms=555.03 per-call-us=0.333
+BENCH tool-result-codec iterations=500000 total-ms=100.01 per-call-us=0.200
+---
+HEADER sbcl=2.6.0.debian date=2026-12-01T21:47:44 clock-cases=3
+BENCH tool-dispatch iterations=12820 total-ms=337.02 per-call-us=26.289
+BENCH event-codec iterations=1666667 total-ms=556.03 per-call-us=0.334
+BENCH tool-result-codec iterations=2500000 total-ms=506.03 per-call-us=0.202
+```
+
+| 用例 | 每调用（µs） | 判读 |
+|---|---:|---|
+| tool-dispatch | ~26.1 | 这里包含协议 waterfall、参数快照与结果物化；迁移后单项变化超过 ±20% 必须解释 |
+| event-codec | ~0.33 | 纯数据往返；对象化不应让它变慢，变慢说明多了拷贝 |
+| tool-result-codec | ~0.20 | 同上；`source` 快速路径应保持零拷贝 |
+
+## 4. 怎么用
+
+- **P1/P2 的每个切片**跑一遍，把新数字贴进切片 PR 描述；没有回归就不改本文件。
+- **框架替换（P3）**结束后整体重跑；tool-dispatch 是主指标。
+- **P5** 起，本表变成门禁输入：同一用例相对基线回退超过 20% 失败，需要写明原因。
+- 换机器时不要直接比较：先在同一台机器上重跑基线，再比较改动前后。
+
+## 5. 局限
+
+- 微基准测的是“一次调用”，不覆盖调度、线程、文件和 PTY；那些留给回放与端到端套件。
+- 没有统计学意义上的方差分析；两次连跑的差值就是噪声上界。
+- 数字依赖 fasl 缓存与 SBCL 版本，`HEADER` 行就是为此记录的。

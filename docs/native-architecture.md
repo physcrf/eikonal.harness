@@ -1,0 +1,137 @@
+# 原生架构：Lisp 化的终态
+
+> 状态：草案（2026-12-01）。本文定义「Lisp 化完成」的判据，不描述迁移步骤——
+> 步骤见 [`migration-playbook.md`](migration-playbook.md)，阶段见
+> [`native-roadmap.md`](native-roadmap.md)。
+>
+> 定位：2026-11-16 的「停止全局 Lisp 化」是**按收益**收口；本文是**按终态**
+> 重开。两者不矛盾：前者说“现在做不值”，后者说“如果要做，做到什么算完”。
+> 一旦按本文推进，[`lispification-status.md`](lispification-status.md) §10 的
+> 三件局部事被本文的七个不变量取代，§9.1 的「明确不做」条目仍有效。
+
+## 0. 一句话
+
+**Lisp 化不是把 plist 换成 CLOS，而是让系统用 Lisp 的四种原生设施表达自己：
+对象（协议边界）、condition/restart（失败）、宏（定义面）、image + 编译器
+（部署与性能）。** 判据是这四件事在系统里是否可观察，不是 `getf` 计数。
+
+## 1. 七个不变量
+
+完成态必须同时满足下面七条。每条都有可机器检查的观察面；检查脚本见
+[`migration-playbook.md`](migration-playbook.md) §5。
+
+### I1 边界只有两种表示
+
+- wire plist 只存在于四个出口：`tool-result`、`event`/JSONL、LLM
+  provider 请求/响应、config。
+- 四个出口之外，模块之间只传对象。
+- codec 是泛型函数（`encode-*` / `decode-*`），不是散落的 `getf`。
+- 值类型（`session-id`、`call-id`、`time`）**不做包装**：它们是 wire 契约，
+  用 `deftype` + 边界 `check-type` 表达，不引入 defstruct。
+
+### I2 失败是一等公民
+
+- 每个域有 condition 根类；错误码只是向外投影时的 slot。
+- 可恢复失败 signal condition，并提供具名 restart；策略用 `handler-bind` 组合。
+- `handler-case` 只允许出现在边界投影层；协议层出现裸 `handler-case` 即违规。
+- 断言失败用 `check-type` / `assert`，不伪装成业务 condition。
+
+### I3 服务是对象，依赖是构造参数
+
+- 服务 = `defclass`，依赖是 `:initarg`；`make-instance` 时注入，不在运行时
+  从全局 context 查找。
+- 组合根（boot）持有 context 对象，context 的 slot 就是服务表；没有
+  `context-get` 式的字符串查找。
+- 插件之间不通过名字互取；跨插件通信走显式协议对象或事件。
+
+### I4 配置是数据 + 类型
+
+- schema 是对象（`funcallable-standard-class`），可以组合、可以反射。
+- 配置视图是 CLOS 实例，slot 有类型、默认值、文档。
+- `defconfig` 一个宏同时生成：slot 定义、默认值、校验、文档、测试用的构造器。
+- 没有 resolver 字符串与运行期名称解析。
+
+### I5 插件是类 + 泛函生命周期
+
+- `activate` / `deactivate` / `reload` 是泛型函数；scope 是对象。
+- 状态迁移显式声明（`migrate-state`），reload 有测试。
+- 插件的依赖在类定义里声明，装载器据此排序；顺序错误在加载期报错。
+
+### I6 部署是 image
+
+- prod image 用 `save-lisp-and-die` 生成，启动不编译、不读 ASDF。
+- dev image 带 Slynk，可 attach 到运行中的 agent 进程。
+- 启动时间与 image 体积有基线（[`bench-baseline.md`](bench-baseline.md)）。
+
+### I7 热路径有类型与基准
+
+- `deftype` 域类型 + 公共 API `ftype`；热循环有 `(declare (type ...))`。
+- 三条热路径（turn step、tool dispatch、JSONL append）有 benchmark。
+- benchmark 有基线并进门禁（相对阈值，不追绝对数）。
+
+## 2. 分层
+
+依赖方向自上而下，禁止反向：
+
+```
+        ┌──────────────────────────────────────────────┐
+  boot  │ 组合根：数据树 + image 入口                   │
+        ├──────────────────────────────────────────────┤
+  core  │ agent-loop / session / tools（对象 + condition）│
+        ├──────────────────────────────────────────────┤
+ native │ service / lifecycle / config / wire（CLOS+MOP）│
+        ├──────────────────────────────────────────────┤
+  caps  │ fs / shell / terminal / llm wire / storage     │
+        └──────────────────────────────────────────────┘
+              ↑ 只有这里允许 plist（codec 内部）
+```
+
+- `native` 是替代 cordis/schemastery 的运行时，不是又一层 DSL。
+- `caps` 是能力实现，它们本来就说外部协议的语言（POSIX、HTTP、JSON），
+  不需要对象化内部形状。
+- `core` 只依赖 `native` 的对象协议，不依赖具体服务。
+- `boot` 是唯一允许知道全部服务的地方，它是数据不是代码。
+
+## 3. 允许与禁止
+
+| 做法 | 判断 | 理由 |
+|---|---|---|
+| 用 `defclass` 表示跨模块传递的协议数据 | 允许 | I1 |
+| 用 plist 表示 wire 行 | 允许 | I1，wire 就是 plist |
+| 用 `deftype` 表达 `session-id` 等域类型 | 允许 | 类型安全，零运行时成本 |
+| 把 `session-id` 包成 defstruct | 禁止 | 要穿 JSON/文件名/`equal`，行为不变收益为负 |
+| 用 `handler-case` 在边界把 condition 投影成 outcome | 允许 | I2 |
+| 用 `handler-case` 在协议层吞错后返回 nil | 禁止 | 丢失恢复点 |
+| 用宏消除定义面的样板（`defconfig`、`define-tool`） | 允许 | 定义面收益 |
+| 为减少行数加宏 | 禁止 | 提高 `macroexpand`/定位/审计成本 |
+| 服务之间用 `context-get` 取依赖 | 禁止 | I3，改成构造注入 |
+| 用 `find-symbol` / 字符串查插件 | 禁止 | I5，改成类引用 |
+| 用 MOP 实现 schema/可调用对象 | 允许 | I4，框架层本来就需要 |
+| 用 MOP 在运行期改插件类 | 禁止 | 不可预测；reload 走显式生命周期 |
+
+## 4. 与既有决定的关系
+
+- **wire 兼容**：[`upstream-strategy.md`](upstream-strategy.md) §6 仍然有效——
+  只保本仓自己的格式，不保 dsh 的。本仓格式的迁移走 `session-format-*` codec。
+- **平台**：SBCL + Linux 不变（[`README.md`](../README.md)）。I6/I7 正是钉在
+  SBCL 上才成立；不为可移植性做 shim。
+- **非目标**：流式、跨实现、跨 OS 不变。
+- **三套 decision**：[`decision-protocols.md`](decision-protocols.md) 的
+  「`agent/pre-step` 与 `tools/post-execute` 保留 plist」在 I1 下仍然成立——
+  它们是插件组合协议，不是模块间的普通数据；对象化会把每个 listener 边界变成
+  转换点。本文不推翻它。
+
+## 5. 完成判据（Definition of Done）
+
+七条全部可观察：
+
+1. 四个出口之外，生产代码的 `getf` 只出现在 codec 与显式标注的协议里；
+2. 协议层 `handler-case` 为 0，restart 覆盖表里每个可恢复失败都有测试；
+3. 零 `context-get`（除 `native` 兼容层，且兼容层在删除计划里）；
+4. 配置视图全是 CLOS 实例，`schemastery:` 引用为 0；
+5. 插件类零 `cordis:` 引用，reload 测试通过；
+6. `save-lisp-and-die` 入口存在，冷启动不编译；
+7. 三条热路径有基线，benchmark 门禁在 CI 脚本里。
+
+这七条以 [`tools/audit-native.py`](../tools/audit-native.py)一次
+跑完并打印，不设预算——只报告，作为迁移进度的唯一口径。

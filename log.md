@@ -43,6 +43,14 @@
 > 同时修掉 `check-asd-coverage.py`、`tools/bootstrap.lisp` 与伞生成器把
 > checkout 内 `.scratch-home` / `.ci-home` 的 Quicklisp 当作本仓源码扫描的问题。
 >
+> 2026-12-01 原生路线图 P0 开工：按 [`docs/native-roadmap.md`](docs/native-roadmap.md)
+> 的七阶段重开 Lisp 化，终态判据见 [`docs/native-architecture.md`](docs/native-architecture.md)。
+> 本轮交付：架构与迁移手册、`tools/bench.lisp` 三条热路径基线
+> （[`docs/bench-baseline.md`](docs/bench-baseline.md)）、`tools/classify-handler-case.py`
+> 与 557 个 handler 站点的四桶清单
+> （[`docs/handler-case-inventory.md`](docs/handler-case-inventory.md)）、
+> `tools/audit-native.py` 七项观察面。运行时尚未改动。
+>
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。
 >

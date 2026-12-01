@@ -1,0 +1,142 @@
+# 迁移手册：一条纵切怎么做
+
+> 状态：草案（2026-12-01）。配套 [`native-architecture.md`](native-architecture.md)
+> 的不变量与 [`native-roadmap.md`](native-roadmap.md) 的阶段。
+>
+> 本文只回答一个问题：**拿到一个系统/插件，从 cordis 形态改到原生形态，按什么
+> 顺序改、改完怎么算完。** 不解释为什么（见架构文档），不排期（见路线图）。
+
+## 0. 为什么是纵切
+
+横切（先整体换框架、再逐个搬插件）在 16.8 万行、168 套件、单人的条件下没有
+可回退点：框架换到一半，所有插件同时不可用。纵切是**一条能力链从作者面到
+部署面全部走通**，每切完一条就多一条可运行的原生路径，旧路径原样保留。
+
+纵切的最小单位不是“一个文件”，是**一条用户可见的能力**：例如“写 todo 并让
+模型看到结果”，它穿过 authoring → registry → execution → projection →
+persistence 五层。
+
+## 1. 一条纵切的固定步骤
+
+以 `todo` 工具为例。每一步都是一个可提交、可回退的提交。
+
+| # | 步骤 | 产出 | 判据 |
+|---|---|---|---|
+| 1 | **冻结合同** | 该能力的 wire 形状写成 fixture（输入/输出各一份） | 旧实现跑 fixture 通过 |
+| 2 | **定义对象** | 能力自己的协议数据用 `defclass` 表达（参数、结果、错误） | 对象能被 `print-object` 读懂 |
+| 3 | **定义 condition** | 失败分类：哪些可恢复（给 restart）、哪些是边界投影 | 每个错误路径有名字 |
+| 4 | **原生插件类** | `defclass` + `:initarg` 注入依赖，替换 `defplugin-class` | 不出现 `cordis:` 符号 |
+| 5 | **原生配置** | `defconfig` 生成 slot/默认值/校验，替换 schemastery | 配置视图是实例，不是 plist |
+| 6 | **接回旧容器** | 用 `native.compat` 适配器把它挂进现有树 | 168 套件全绿 |
+| 7 | **双跑与恢复** | 回放 fixture；在 REPL 里制造一次失败并原地恢复；跑 benchmark | 输出逐字节一致；恢复成功；有数字 |
+
+第 6 步是关键：**纵切完成时旧容器还在**。适配器让原生插件与 cordis 插件共存，
+直到 P3 才删容器。任何一步失败，回退该提交即可，不需要回退整条链。
+
+## 2. 每一步的检查清单
+
+### 2.1 冻结合同
+
+- fixture 存在 `tests/fixtures/wire/<能力>/`，JSON 文本 + 一个 `.sexp` 说明期望。
+- fixture 必须是**真实样本**：从一条录制会话或一次真实调用里取，不手写理想形状。
+- 旧实现对新 fixture 的通过是第 1 步的唯一判据；不通过说明 fixture 错了。
+
+### 2.2 定义对象
+
+- 类名 `能力-名词`，槽名与 wire 键一一对应，顺序稳定。
+- `print-object` 打印可读摘要，不打印整份 payload（`execution` 的先例）。
+- 不做值类型包装（`native-architecture.md` §3）。
+
+### 2.3 定义 condition
+
+- 每个域一个根类；具体条件带 `code` 槽，`code` 只给外部投影用。
+- 可恢复失败：`define-condition` + `restart-case` 具名 restart + `handler-bind` 策略。
+- 不可恢复：让条件冒到边界，由 `project-*` 转成 outcome。
+- 断言失败：`check-type` / `assert`，不新建条件类。
+
+### 2.4 原生插件类
+
+```lisp
+(defclass todo-tool (native:plugin)
+  ((store :initarg :store :reader todo-tool-store)
+   (config :initarg :config :reader todo-tool-config))
+  (:documentation "……"))
+
+(defmethod native:activate ((plugin todo-tool))
+  (native:register-tool (todo-tool-store plugin) (make-todo-tool plugin)))
+
+(defmethod native:deactivate ((plugin todo-tool))
+  (native:unregister-tool (todo-tool-store plugin) 'todo-write))
+```
+
+- 依赖只从 `:initarg` 进来；类内不出现 `context-get`。
+- `activate` 只做注册/订阅，`deactivate` 只做撤销；状态迁移放 `migrate-state`。
+
+### 2.5 原生配置
+
+```lisp
+(defconfig todo-config
+  ((max-items :type integer :default 100 :documentation "……")
+   (store-path :type pathname :default #p"todos.json")))
+```
+
+- `defconfig` 生成 `make-todo-config`、校验、默认值与文档。
+- 旧的 schemastery schema 在同一提交里删除；不允许两套配置并存。
+
+### 2.6 接回旧容器
+
+- 适配器只做两件事：把 cordis 的 `inject` 解析成构造参数；把插件的
+  `activate`/`deactivate` 转调原生泛函。
+- 适配器代码集中在 `native.compat`，不散落到业务系统。
+- 判据：`./run-tests.sh` 全绿，且新插件不在任何 `defplugin-class` 注册表里。
+
+### 2.7 双跑与恢复
+
+- 回放：同一 fixture 喂旧实现与新实现，逐事件比较 JSON 文本（不是对象相等）。
+- 恢复：制造该能力最典型的失败（磁盘满、并发写、provider 500），在 REPL 里
+  走 restart，确认会话没有中断。
+- benchmark：该能力的入口函数进 `tools/bench.lisp` 的用例表。
+
+## 3. 命名与形态约定
+
+- 包名 `eikonal.harness.<域>`；内部函数 `%` 前缀；导出面只放协议。
+- 泛型函数用名词（`encode-event`），不用 `do-`。
+- 宏只出现在定义面（`defconfig` / `define-tool` / `with-recovery`），并配
+  `macroexpand` 测试。
+- 类型：`deftype` 域类型放 `util/types`；`ftype` 只给导出函数。
+
+## 4. 提交与分支
+
+- 一条纵切一个分支，名字 `slice/<能力>`。
+- 每个提交必须 `./run-tests.sh` 全绿；第 6 步之前的提交可以带适配器，但不能红。
+- 合并前跑 `./check-warnings.sh`；`WARNING` 必须为 0。
+- 合并后更新 `docs/handler-case-inventory.md`（若该切片的 handler 状态变了）。
+
+## 5. 检查脚本（待建）
+
+| 脚本 | 查什么 | 进 CI |
+|---|---|---|
+| `tools/audit-native.py` | 七个不变量的可数观察面（§6） | 只报告 |
+| `tools/classify-handler-case.py` | 把 `handler-case` 分四类，产出 inventory | 只报告 |
+| `tools/bench.lisp` | 三条热路径的耗时基线 | 相对门禁（P5 起） |
+| `tools/wire-fixtures.lisp` | 回放 `tests/fixtures/wire/` 的往返 | 待建（P0 收尾） |
+
+## 6. 原生审计的七个观察面
+
+`tools/audit-native.py` 打印，不做判定：
+
+1. 四出口之外的 `getf` 数（按目录）；
+2. 协议层 `handler-case` 数（来自 inventory 的 protocol 桶）；
+3. `cordis:context-get` / `cordis:inject` 的生产引用数；
+4. `schemastery:` 引用数与 `defconfig` 数；
+5. `cordis:` 引用的插件类数；
+6. `save-lisp-and-die` 入口是否存在；
+7. benchmark 是否至少有 3 条用例。
+
+## 7. 常见陷阱
+
+- **把适配器当终态**：`native.compat` 的每个导出都要在 P3 的删除清单里。
+- **两条配置并存**：schemastery 与 `defconfig` 同时生效，后患比迁移本身大。
+- **对象只包一层**：`defclass` 里全是 plist slot，等于没对象化；槽必须是域类型。
+- **用宏收尾**：宏是定义面的工具，不是压缩行数的手段。
+- **跳过双跑**：只跑新实现的自测，回归会以“概率性”出现，而不是以失败出现。

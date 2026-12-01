@@ -1,0 +1,363 @@
+#!/usr/bin/env python3
+"""classify-handler-case.py --- inventory the checkout's handler sites.
+
+Phase 0 of docs/native-roadmap.md.  The 2026-11 decision to stop global
+lispification left ~560 `handler-case' forms in production code and no record of
+which are boundaries (keep) and which are recoverable failures (convert to
+condition + restart).  This script produces that record.
+
+    python3 tools/classify-handler-case.py            # write docs/handler-case-inventory.{md,tsv}
+    python3 tools/classify-handler-case.py --list     # print the TSV, write nothing
+
+The classification is heuristic.  It reads masked source (comments, strings and
+character literals blanked) so paren matching is sound, then buckets each site:
+
+    protocol   the handler invokes a restart, or the form is a handler-bind
+    boundary   the handler projects a value (outcome / plist / wire / build)
+    assertion  the handler only re-signals, or handles type/program errors
+    review     everything else; a human has to look
+
+Only `protocol' is actionable without review; the other three are input to the
+P4 pass, not a verdict.  The script never fails the build.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SKIP_TOP = {"docs", "tools", ".git", ".qlot", "vendor", "_reference",
+            ".scratch-home", "_harness-fasl", "__pycache__", "node_modules"}
+
+OCCURRENCE = re.compile(r"\((handler-case|handler-bind)\b", re.I)
+DEF_HEAD = re.compile(r"\((def[a-z-]+)\s+([^\s()\[\]]+)", re.I)
+KEYWORDS = re.compile(r"(?<![:#\w-])((?::[a-z][\w-]*)|([a-z][\w-]*:[\w-]+))", re.I)
+
+CASE_TYPES = {"type-error", "program-error", "simple-error", "simple-condition",
+              "error", "warning", "serious-condition", "control-error"}
+PROTOCOL = re.compile(
+    r"\(invoke-restart|\(find-restart|\(restart-case|\(retry-|\(resume-"
+    r"|\(continue-|\(signal |\(cerror ", re.I)
+BOUNDARY = re.compile(
+    r"project-|outcome-|to-outcome|to-plist|from-plist|tool-result|encode-|decode-"
+    r"|json-|wire|serialize|:is-error|to-wire|from-wire", re.I)
+ISOLATION = re.compile(
+    r"\((cordis:)?(logger-|log-|warn |format |note-|report-)", re.I)
+ASSERTION = re.compile(
+    r'\(assert |\(invoke-debugger|\(check-type |\(error[ )\'"]|\(error\)', re.I)
+
+
+@dataclass
+class Site:
+    path: str
+    line: int
+    kind: str
+    owner: str
+    conditions: list[str]
+    bucket: str
+    body: str
+
+
+def mask(text: str) -> str:
+    """TEXT with comments, strings and character literals blanked."""
+    out = list(text)
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == ";":
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            for k in range(i, j):
+                out[k] = " "
+            i = j
+        elif c == '"':
+            out[i] = " "
+            i += 1
+            while i < n:
+                if text[i] == "\\":
+                    out[i] = " "
+                    if i + 1 < n:
+                        out[i + 1] = " "
+                    i += 2
+                elif text[i] == '"':
+                    out[i] = " "
+                    i += 1
+                    break
+                else:
+                    if text[i] != "\n":
+                        out[i] = " "
+                    i += 1
+        elif text.startswith("#|", i):
+            depth = 1
+            out[i] = out[i + 1] = " "
+            i += 2
+            while i < n and depth:
+                if text.startswith("#|", i):
+                    depth += 1
+                    out[i] = out[i + 1] = " "
+                    i += 2
+                elif text.startswith("|#", i):
+                    depth -= 1
+                    out[i] = out[i + 1] = " "
+                    i += 2
+                else:
+                    if text[i] != "\n":
+                        out[i] = " "
+                    i += 1
+        elif c == "#" and i + 1 < n and text[i + 1] == "\\":
+            out[i] = out[i + 1] = " "
+            i += 2
+            if i < n:
+                out[i] = " "
+                i += 1
+        elif c == "#" and i + 1 < n and text[i + 1] == "'":
+            out[i] = out[i + 1] = " "
+            i += 2
+        else:
+            i += 1
+    return "".join(out)
+
+
+def match_close(m: str, open_index: int) -> int:
+    """Index of the paren closing the one at OPEN_INDEX, or -1."""
+    depth = 0
+    for i in range(open_index, len(m)):
+        if m[i] == "(":
+            depth += 1
+        elif m[i] == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def def_spans(m: str) -> list[tuple[int, int, str]]:
+    spans = []
+    for mo in DEF_HEAD.finditer(m):
+        start = mo.start()
+        end = match_close(m, start)
+        if end > start:
+            spans.append((start, end, mo.group(2)))
+    return spans
+
+
+def owner_of(spans: list[tuple[int, int, str]], pos: int) -> str:
+    best = None
+    for start, end, name in spans:
+        if start <= pos <= end and (best is None or start >= best[0]):
+            best = (start, end, name)
+    return best[2] if best else "(top-level)"
+
+
+def read_forms(m: str, start: int, end: int) -> list[tuple[int, int]]:
+    """Form spans (atoms and lists) inside the paren span [START, END]."""
+    forms = []
+    i = start + 1
+    while i < end:
+        c = m[i]
+        if c in " \t\r\n":
+            i += 1
+        elif c == "(":
+            close = match_close(m, i)
+            if close < 0 or close > end:
+                break
+            forms.append((i, close))
+            i = close + 1
+        elif c in "`)',#":
+            i += 1
+        elif c == ")":
+            break
+        else:
+            j = i
+            while j < end and m[j] not in "() \t\r\n":
+                j += 1
+            forms.append((i, j - 1))
+            i = j
+    return forms
+
+
+def clause_bodies(m: str, form_start: int, form_end: int) -> str:
+    """The handler bodies after the condition spec, for classification."""
+    forms = read_forms(m, form_start, form_end)
+    parts = []
+    for start, end in forms[2:]:
+        inner = read_forms(m, start, end)
+        if len(inner) > 2:
+            parts.append(m[inner[2][0]:end + 1])
+    return " ".join(parts)
+
+
+def names_in(text: str) -> list[str]:
+    return [n for n in re.findall(r"[A-Za-z][\w.-]*", text)
+            if n.lower() not in ("or", "and")]
+
+
+def conditions_of(m: str, form_start: int, form_end: int, kind: str) -> list[str]:
+    """Condition types the form names."""
+    forms = read_forms(m, form_start, form_end)
+    if kind.lower() == "handler-bind":
+        if len(forms) < 2:
+            return []
+        bindings = read_forms(m, forms[1][0], forms[1][1])
+        types: list[str] = []
+        for start, end in bindings:
+            inner = read_forms(m, start, end)
+            if inner:
+                types.extend(names_in(m[inner[0][0]:inner[0][1] + 1]))
+        return sorted(set(types))
+    types = []
+    for start, end in forms[2:]:
+        head = read_forms(m, start, end)
+        if not head:
+            continue
+        text = m[head[0][0]:head[0][1] + 1]
+        if text.startswith(":"):
+            continue  # :no-error
+        types.extend(names_in(text))
+    return sorted(set(types))
+
+
+def classify(kind: str, conditions: list[str], body: str) -> str:
+    if kind.lower() == "handler-bind":
+        return "restart"
+    if PROTOCOL.search(body):
+        return "restart"
+    if BOUNDARY.search(body):
+        return "codec"
+    lowered = {c.lower() for c in conditions}
+    if lowered and lowered <= CASE_TYPES and ASSERTION.search(body):
+        return "resignal"
+    if ISOLATION.search(body):
+        return "isolation"
+    return "review"
+
+
+def production_files() -> list[Path]:
+    files = []
+    for path in ROOT.rglob("*.lisp"):
+        rel = path.relative_to(ROOT)
+        if rel.parts[0] in SKIP_TOP or "tests" in rel.parts:
+            continue
+        files.append(path)
+    return sorted(files)
+
+
+def scan(path: Path) -> list[Site]:
+    text = path.read_text(encoding="utf-8", errors="replace")
+    masked = mask(text)
+    spans = def_spans(masked)
+    sites = []
+    for mo in OCCURRENCE.finditer(masked):
+        start = mo.start()
+        end = match_close(masked, start)
+        if end < 0:
+            continue
+        kind = mo.group(1).lower()
+        line = text.count("\n", 0, start) + 1
+        conditions = conditions_of(masked, start, end, kind)
+        clause_text = clause_bodies(masked, start, end)
+        slice_ = text[start:end + 1]
+        sites.append(Site(
+            path=str(path.relative_to(ROOT)),
+            line=line,
+            kind=kind,
+            owner=owner_of(spans, start),
+            conditions=sorted(set(conditions)),
+            bucket=classify(kind, conditions, clause_text),
+            body=" ".join(slice_.split())[:160],
+        ))
+    return sites
+
+
+def render(sites: list[Site]) -> tuple[str, str]:
+    buckets = Counter(s.bucket for s in sites)
+    by_dir = Counter(s.path.split("/")[0] for s in sites)
+    per_file = Counter(s.path for s in sites)
+    restart_files = defaultdict(int)
+    for s in sites:
+        if s.bucket == "restart":
+            restart_files[s.path] += 1
+
+    lines = [
+        "# handler-case 清单（生成物）",
+        "",
+        "> 由 `python3 tools/classify-handler-case.py` 生成，不要手改。",
+        "> 口径：生产 `.lisp`（去掉 `tests/`、`docs/`、`tools/` 与缓存目录）。",
+        "> 分类是启发式的，只有 `restart` 桶可直接排期；其余四桶是 P4 复核队列，",
+        "> 不是结论。复核以 `handler-case-inventory.tsv` 为准。",
+        "> 统计单位是 form：注释与字符串里的示例不计，同一行的两个 form 计两次，",
+        "> 所以和 `grep -c` 的行数不同。",
+        "",
+        "## 汇总",
+        "",
+        "| 桶 | 站点 | 含义 |",
+        "|---|---:|---|",
+        f"| restart | {buckets.get('restart', 0)} | 调用 restart 或 `handler-bind`：可恢复失败，P4 优先看 |",
+        f"| resignal | {buckets.get('resignal', 0)} | 处理体里重抛/包装 condition：断言与重抛的候选 |",
+        f"| codec | {buckets.get('codec', 0)} | 处理体构造/解析值：边界投影，保留 `handler-case` |",
+        f"| isolation | {buckets.get('isolation', 0)} | 只记日志后继续：有意的隔离，保留 |",
+        f"| review | {buckets.get('review', 0)} | 启发式判不出，需人工看 |",
+        f"| **合计** | **{len(sites)}** | |",
+        "",
+        f"其中 `handler-bind` {sum(1 for s in sites if s.kind == 'handler-bind')} 处"
+        f"（全部归 restart 桶），`handler-case` {sum(1 for s in sites if s.kind == 'handler-case')} 处。",
+        "",
+        "## 按目录",
+        "",
+        "| 目录 | 站点 |",
+        "|---|---:|",
+    ]
+    for d, n in by_dir.most_common():
+        lines.append(f"| `{d}` | {n} |")
+    lines += ["", "## restart 桶（P4 的排期对象）", ""]
+    if restart_files:
+        lines.append("| 文件 | 站点 |")
+        lines.append("|---|---:|")
+        for f, n in sorted(restart_files.items(), key=lambda kv: -kv[1]):
+            lines.append(f"| `{f}` | {n} |")
+    else:
+        lines.append("（为空）")
+    lines += ["", "## 站点最多的文件", "", "| 文件 | 站点 |", "|---|---:|"]
+    for f, n in per_file.most_common(15):
+        lines.append(f"| `{f}` | {n} |")
+    lines += ["", "## 完整清单", "",
+              "`docs/handler-case-inventory.tsv` 含每个站点的文件、行号、所属 def、"
+              "条件类型、桶和正文摘要；复核时以它为准。", ""]
+
+    tsv = ["file\tline\tkind\towner\tconditions\tbucket\tbody"]
+    for s in sites:
+        tsv.append("\t".join([
+            s.path, str(s.line), s.kind, s.owner,
+            ",".join(s.conditions), s.bucket, s.body.replace("\t", " "),
+        ]))
+    return "\n".join(lines), "\n".join(tsv) + "\n"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--list", action="store_true", help="print the TSV, write nothing")
+    args = parser.parse_args()
+
+    sites = []
+    for path in production_files():
+        sites.extend(scan(path))
+    sites.sort(key=lambda s: (s.path, s.line))
+
+    md, tsv = render(sites)
+    if args.list:
+        sys.stdout.write(tsv)
+        return 0
+    (ROOT / "docs" / "handler-case-inventory.md").write_text(md, encoding="utf-8")
+    (ROOT / "docs" / "handler-case-inventory.tsv").write_text(tsv, encoding="utf-8")
+    counts = Counter(s.bucket for s in sites)
+    print(f"sites={len(sites)} " + " ".join(f"{k}={v}" for k, v in sorted(counts.items())))
+    print("wrote docs/handler-case-inventory.{md,tsv}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
