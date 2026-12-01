@@ -67,7 +67,7 @@ CONFIG is the row's config, so a rule that states no CONFIGURATION gets the
 service's own defaults."
   `(defmethod instantiate-hosted-service ((name (eql ,(%hosted-name class)))
                                           ,host ,config)
-     (declare (ignore name))
+     (declare (ignore name) (ignorable ,config))
      (make-instance ',class ,@initargs)))
 
 (cordis:defplugin-class native-context-plugin ()
@@ -115,6 +115,28 @@ the native side holds."
       (context-stop native)
       (setf (native-context-plugin-native plugin) nil))
     (values)))
+
+;;; ---------------------------------------------------------------------------
+;;; Capabilities a native service takes from the host
+;;; ---------------------------------------------------------------------------
+;;; A native service that needs to observe the surrounding tree takes a function,
+;;; not the context: the composition root hands it `listener-capability' and the
+;;; service stays free of cordis symbols.  The capability answers the disposer,
+;;; which the service calls from DEACTIVATE — the same contract a plugin's
+;;; context effect has.
+
+(defun listener-capability (host)
+  "A function (NAME HANDLER) registering HANDLER on HOST for event NAME.
+
+The answer is the disposer CORDIS:CONTEXT-ON returned, so the service owns the
+listener's lifetime the way DEACTIVATE expects."
+  (lambda (name handler)
+    (cordis:context-on host name handler)))
+
+(defun emitter-capability (host)
+  "A function (NAME &REST ARGS) emitting event NAME from HOST."
+  (lambda (name &rest arguments)
+    (apply #'cordis:context-emit host name arguments)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Cordis plugins inside a native tree

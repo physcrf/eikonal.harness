@@ -114,6 +114,9 @@ persistence 五层。
   会经过克隆/序列化，奇数长度的 list 会被当成 plist 补 `NIL`（实测坑）。
 - 纯工具型原生服务用 `:provide nil`：它自己注册到 registry，不向树发布服务；
   preset 会拒绝未隔离 realm 里的服务。
+- 只注册监听器的插件（无 inject、无 provide）用宿主能力：`listener-capability`
+  交出 `(name handler) -> disposer`，`emitter-capability` 交出 emit；服务在
+  activate 里注册、deactivate 里调用 disposer。`listener-service` 是测试样板。
 - 判据：`./run-tests.sh` 全绿；被迁移的服务不再出现在 `defplugin-class`
   注册表里；两个方向各至少一条行为测试（`native.compat/tests` 是范例）。
 

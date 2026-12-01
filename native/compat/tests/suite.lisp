@@ -179,5 +179,45 @@ instance, and the tool it registers is live in the surrounding registry."
                                         (list :services (list 'unregistered-service)))))
       (signals error (cordis:fiber-await fiber)))))
 
+;;; ---------------------------------------------------------------------------
+;;; Effect-registering services: the listener capability
+;;; ---------------------------------------------------------------------------
+
+(defvar *pings* '())
+
+(define-service listener-service ()
+  ((on :initarg :on :reader listener-service-on)
+   (disposers :initform '() :accessor listener-service-disposers)))
+
+(defmethod activate ((service listener-service))
+  (push (funcall (listener-service-on service) 'demo/ping
+                 (lambda (argument)
+                   (push argument *pings*)))
+        (listener-service-disposers service))
+  service)
+
+(defmethod deactivate ((service listener-service))
+  (dolist (dispose (listener-service-disposers service))
+    (funcall dispose))
+  (setf (listener-service-disposers service) '())
+  (values))
+
+(define-hosted-service listener-service (host config)
+  :on (listener-capability host))
+
+(test a-native-service-registers-and-withdraws-a-listener
+  "A plugin that only registers listeners needs no service of its own; the
+capability hands it the host's disposer contract, and disposing the adapter's
+fiber runs DEACTIVATE, which withdraws the listener."
+  (let ((ctx (cordis:make-context)))
+    (let ((fiber (cordis:context-plugin ctx 'native-context-plugin
+                                        (list :services (list :listener-service)))))
+      (setf *pings* '())
+      (cordis:context-emit ctx 'demo/ping 1)
+      (is (equal '(1) *pings*))
+      (cordis:fiber-dispose fiber)
+      (cordis:context-emit ctx 'demo/ping 2)
+      (is (equal '(1) *pings*)))))
+
 (eikonal.harness.util.test-support:define-test-runner
     run-tests compat-suite "Native/cordis bridge")

@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 基础设施（2026-12-01）**：适配器补了宿主能力——`listener-capability` /
+`emitter-capability`。只注册监听器的插件（无 inject、无 provide）可以把
+`(name handler) -> disposer` 作为构造参数注入，activate 注册、deactivate 撤销，
+服务里不出现 cordis 符号；`listener-service` 测试证明 dispose fiber 后监听器确实
+不再触发（compat 24 checks）。下一个可迁的行是 `fs-observation-policy`。
+
 **P3 第一刀（2026-12-01）**：标准驱动树的 `tool-todo` row 已换成原生服务——row 的
 `:services` 用 keyword 声明托管规则（`#(:todo-tool)`），适配器按 row 的 `:provide nil`
 不向树发布服务（工具自己注册到 registry 与投影表），`standard-driver` 套件 136 checks

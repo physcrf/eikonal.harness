@@ -83,6 +83,9 @@
 > 记在 `docs/retire-candidates.md` §3。随后完成退役：先摘掉 eikonal 的依赖并
 > 验证 `eikonal.chat.harness` 可加载，再删除 `todo/tool-todo` 及其测试；`todo/write`
 > 事件字节先加入 `fixtures/wire/`（8 条），全量 172/173，唯一红仍是 fs-sandbox。
+> 随后 P3 基础设施补宿主能力：`listener-capability`/`emitter-capability`，让只注册
+> 监听器的原生服务以构造参数拿到 disposer；`listener-service` 断言 dispose fiber
+> 后监听器不再触发（compat 24 checks）。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。
