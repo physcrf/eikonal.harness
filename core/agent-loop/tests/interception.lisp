@@ -143,9 +143,9 @@ RAN is a cons, because a tool body is a closure and a case reads what it set."
            :parameters +empty-object+
            :execute (lambda (args exec)
                       (declare (ignore args))
-                      (funcall (getf exec :defer-context)
+                      (funcall (execution-defer-context exec)
                                (user-text "nested-a" :plugin "a"))
-                      (funcall (getf exec :defer-context)
+                      (funcall (execution-defer-context exec)
                                (user-text "nested-b" :plugin "b"))
                       (vector (list :type :text :text "outer result")))))))
 
@@ -586,7 +586,7 @@ RAN is a cons, because a tool body is a closure and a case reads what it set."
                     (append (funcall next)
                             (list :additional-contexts
                                   (vector (user-text (format nil "ctx-~a"
-                                                             (getf exec :call-id))
+                                                             (execution-call-id exec))
                                                      :plugin "p"))))))
       (agent-followup agent (user-text "go"))
       (let* ((types (event-types session))
@@ -652,7 +652,7 @@ RAN is a cons, because a tool body is a closure and a case reads what it set."
            (session (agent-session agent)))
       (context-on ctx 'tools/pre-execute
                   (lambda (exec next)
-                    (if (equal "danger" (getf exec :name))
+                    (if (equal "danger" (execution-name exec))
                         (list :kind :deny :reason "blocked dangerous tool")
                         (funcall next))))
       (agent-followup agent (user-text "go"))
@@ -686,7 +686,7 @@ RAN is a cons, because a tool body is a closure and a case reads what it set."
   ;; 3. PreToolUse: deny a dangerous tool by name.
   (context-on ctx 'tools/pre-execute
               (lambda (exec next)
-                (if (equal "danger" (getf exec :name))
+                (if (equal "danger" (execution-name exec))
                     (list :kind :deny :reason "danger tool denied")
                     (funcall next))))
   ;; 4. PostToolUse: attach context after a tool ran.

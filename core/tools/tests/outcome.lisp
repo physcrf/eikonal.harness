@@ -65,7 +65,11 @@
     (is (equal "c1" (execution-call-id execution)))
     (is (equal "echo" (execution-name execution)))
     (is (= 7 (execution-token execution)))
-    (is (eq plist (execution-to-plist execution)))
+    (is (equal (list :token 7 :call-id "c1" :root-call-id nil :name "echo"
+                     :retryable nil :signal nil :tool-set "s"
+                     :arguments (list :text "hi")
+                     :defer-context nil :conclude-turn nil)
+               (execution-to-plist execution)))
     (is (eq execution (execution-from-plist execution)))))
 
 (test prints-an-execution-as-its-tool-and-call
@@ -76,3 +80,21 @@
     (is (search "read" (princ-to-string execution)))
     (is (search "c1" (princ-to-string execution)))
     (is (not (search "/very/long/path.txt" (princ-to-string execution))))))
+
+(test normalizes-a-pre-execute-decision-into-an-object
+  "The waterfall still speaks a plist; the pipeline reads named slots."
+  (let ((decision (tool-decision-from-plist
+                   (list :kind :deny :reason "no" :info (list :code "NO")
+                         :source :listener))))
+    (is (tool-decision-p decision))
+    (is (eq :deny (tool-decision-kind decision)))
+    (is (equal "no" (tool-decision-reason decision)))
+    (is (equal '(:code "NO") (tool-decision-info decision)))
+    (is (eq :listener (tool-decision-source decision)))
+    (is (equal (list :kind :deny :reason "no" :info (list :code "NO")
+                     :source :listener)
+               (tool-decision-to-plist decision))))
+  (let ((allow (tool-decision-from-plist (list :kind :allow))))
+    (is (eq :allow (tool-decision-kind allow)))
+    (is (null (tool-decision-reason allow)))
+    (is (equal '(:kind :allow) (tool-decision-to-plist allow)))))

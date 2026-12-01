@@ -91,7 +91,15 @@
                 #:validate-escalation-args
                 #:approve-escalation
                 #:escalation-approver
-                #:escalation-approver-request)
+                #:escalation-approver-request
+                #:sandbox-outcome
+                #:sandbox-outcome-p
+                #:sandbox-outcome-mode
+                #:sandbox-outcome-denied
+                #:sandbox-outcome-enforcement
+                #:sandbox-outcome-runner-failed
+                #:sandbox-outcome-from-plist
+                #:sandbox-outcome-to-plist)
   (:import-from #:eikonal.harness.sandbox.sandbox-policy
                 #:+sandbox-policy-service-name+
                 #:sandbox-policy-resolve)
@@ -242,34 +250,58 @@
    #:execution
    #:execution-p
    #:execution-call-id
+   #:execution-root-call-id
    #:execution-name
    #:execution-arguments
    #:execution-agent
    #:execution-signal
    #:execution-tool-set
    #:execution-parent
+   #:execution-schema
    #:execution-token
+   #:execution-retryable
    #:execution-defer-context
    #:execution-conclude-turn
    #:execution-from-plist
    #:execution-to-plist
+   #:tool-decision
+   #:tool-decision-p
+   #:tool-decision-kind
+   #:tool-decision-reason
+   #:tool-decision-info
+   #:tool-decision-source
+   #:tool-decision-ask
+   #:tool-decision-from-plist
+   #:tool-decision-to-plist
    #:tool-outcome
    #:tool-result-error
    #:make-tool-result
    #:execution
    #:execution-p
    #:execution-call-id
+   #:execution-root-call-id
    #:execution-name
    #:execution-arguments
    #:execution-agent
    #:execution-signal
    #:execution-tool-set
    #:execution-parent
+   #:execution-schema
    #:execution-token
+   #:execution-retryable
    #:execution-defer-context
    #:execution-conclude-turn
    #:execution-from-plist
    #:execution-to-plist
+   #:tool-decision
+   #:tool-decision-p
+   #:tool-decision-kind
+   #:tool-decision-reason
+   #:tool-decision-info
+   #:tool-decision-source
+   #:tool-decision-ask
+   #:tool-decision-from-plist
+   #:tool-decision-to-plist
    #:tool-outcome
    #:tool-result-error-info
    #:tool-result-meta

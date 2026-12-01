@@ -71,4 +71,7 @@
    #:resolve-terminal-tools-config
    #:terminal-tool-builders
    #:register-terminal-tools
-   #:tool-terminal))
+   #:tool-terminal)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-signal))

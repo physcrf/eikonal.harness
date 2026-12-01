@@ -139,4 +139,7 @@
    #:empty-description-error
    #:empty-command-error
    #:missing-owner-error
-   #:shell-not-initialized-error))
+   #:shell-not-initialized-error)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-signal))

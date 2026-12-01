@@ -155,7 +155,7 @@
          :target (list :type "string" :required t
                        :description "this_session, new_once, or new."))
    (lambda (arguments exec)
-     (let ((agent (getf exec :agent)))
+     (let ((agent (execution-agent exec)))
        (%host-execute
         agent
         (lambda ()
@@ -178,7 +178,7 @@
          :offset (list :type "integer" :description "Tasks to skip.")
          :active (list :type "boolean" :description "Only active tasks when true."))
    (lambda (arguments exec)
-     (let ((agent (getf exec :agent)))
+     (let ((agent (execution-agent exec)))
        (%host-execute
         agent
         (lambda ()
@@ -195,7 +195,7 @@
    "schedule_view" +host-view-description+
    (list :id (list :type "string" :required t :description "The task id."))
    (lambda (arguments exec)
-     (let ((agent (getf exec :agent)))
+     (let ((agent (execution-agent exec)))
        (%host-execute
         agent
         (lambda ()
@@ -220,7 +220,7 @@
          :expected-revision (list :type "integer"
                                   :description "The revision the caller read."))
    (lambda (arguments exec)
-     (let ((agent (getf exec :agent)))
+     (let ((agent (execution-agent exec)))
        (%host-execute
         agent
         (lambda ()

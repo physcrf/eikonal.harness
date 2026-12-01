@@ -28,4 +28,6 @@
    #:schedule-host-create-tool
    #:schedule-host-list-tool
    #:schedule-host-view-tool
-   #:schedule-host-edit-tool))
+   #:schedule-host-edit-tool)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent))

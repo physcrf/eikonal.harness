@@ -106,4 +106,7 @@
                 #:json-object-field)
   (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:create-inbox-stub)
-  (:export #:run-tests))
+  (:export #:run-tests)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-arguments
+                #:execution-name))

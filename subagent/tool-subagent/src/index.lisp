@@ -581,12 +581,12 @@ the operation that creates the child."
         (error (concatenate
                 'string
                 "cannot resolve the selected child LLM route because the `llm` service is unavailable")))
-      (preflight-child-llm-route runtime-ctx parent-options requested (getf exec :signal)
+      (preflight-child-llm-route runtime-ctx parent-options requested (execution-signal exec)
                                  (null route-defaults))
       (unless (eq provider (subagent-runtime-get-provider subagents (getf config :provider)))
         (error "subagent provider \"~a\" changed while resolving the child LLM route; retry the delegation"
                (getf config :provider))))
-    (%throw-if-aborted (getf exec :signal))
+    (%throw-if-aborted (execution-signal exec))
     (let* ((max-depth (subagent-runtime-resolve-max-depth subagents
                                                           (configured-max-depth config)))
            (label (json-object-field arguments "description"))
@@ -597,7 +597,7 @@ the operation that creates the child."
         ((not (getf run :run-in-background))
          (settle-foreground-run
           (subagent-runtime-start subagents (getf config :provider)
-                                  (append request (list :signal (getf exec :signal))))))
+                                  (append request (list :signal (execution-signal exec))))))
         (continuation-mode
          ;; Resolves at inbox acceptance: the child owns its own turns from there,
          ;; so this call neither waits for nor collects a result.
@@ -607,7 +607,7 @@ the operation that creates the child."
                                    (list :provider (getf config :provider)
                                          :label label
                                          :request request
-                                         :signal (getf exec :signal)))
+                                         :signal (execution-signal exec)))
                                   :child-id)))
         (t
          (let ((jobs (%context-get-optional runtime-ctx +jobs-service-name+)))
@@ -633,7 +633,7 @@ the operation that creates the child."
      :slots ((runtime-ctx) (config) (provider) (policy) (route-defaults)
              (background-enabled) (continuation-mode) (filter)))
   ()
-  (let ((parent (getf exec :agent)))
+  (let ((parent (execution-agent exec)))
     (unless parent
       ;; Non-agent callers provide no parent for delegation ownership.
       (error (concatenate

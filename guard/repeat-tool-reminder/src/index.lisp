@@ -276,10 +276,10 @@ Counting happens here — in post-execute — because denied calls also flow thr
 this waterfall, and a model hammering a denied call is exactly the loop worth
 breaking.  A direct `tools execute' caller has no model to remind and no id to
 key on, so only agent-loop calls participate."
-  (let ((agent (getf exec :agent))
-        (name (getf exec :name)))
+  (let ((agent (execution-agent exec))
+        (name (execution-name exec)))
     (unless (or (null agent) (not (%tracked-p name include exclude)))
-      (let* ((canonical (canonicalize (getf exec :arguments)))
+      (let* ((canonical (canonicalize (execution-arguments exec)))
              (key (json-stringify (vector name canonical)))
              (previous (gethash agent chains))
              (count (if (and previous (equal (car previous) key))

@@ -139,4 +139,9 @@
    #:sandbox-policy-missing-error
    #:run-in-background-disabled-error
    #:jobs-unavailable-error
-   #:escalation-unavailable-error))
+   #:escalation-unavailable-error)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-call-id
+                #:execution-signal
+                #:execution-to-plist))

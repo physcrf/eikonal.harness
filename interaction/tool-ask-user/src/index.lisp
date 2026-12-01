@@ -154,9 +154,9 @@ seam would read as a chosen value."
 The agent is added only when EXEC holds one, exactly as the original spreads it,
 because an agentless call takes the seam's own agentless path."
   (append (list :questions (map 'vector #'%request-question (%wire args "questions")))
-          (when (getf exec :agent)
-            (list :agent (getf exec :agent)))
-          (list :signal (getf exec :signal))))
+          (when (execution-agent exec)
+            (list :agent (execution-agent exec)))
+          (list :signal (execution-signal exec))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Projecting the seam's answers onto the declared value

@@ -42,7 +42,7 @@
 ;;;;     both schemas are the one union of the null sentinel and the item array.
 ;;;;   Execution is synchronous
 ;;;;     `Promise.resolve(value)' is the value itself, and `exec.agent' is read
-;;;;     from the port's execution plist as `(getf exec :agent)'.
+;;;;     from the port's execution plist as `(execution-agent exec)'.
 ;;;;   The statuses stay upstream's strings, because the projection serves them
 ;;;;     Most ported folds spell an enum with keywords.  Here the wire view is the
 ;;;;     fold's own state and the state carries the item objects unchanged, so the
@@ -324,7 +324,7 @@ The value constraints are checked before the agent, so a malformed list is refus
 even by an agentless caller; a valid list from an agentless caller is refused
 because there is no session to own it."
   (let* ((todos (%to-todo-list (json-object-field args "todos") allow-parallel))
-         (agent (getf exec :agent)))
+         (agent (execution-agent exec)))
     (unless agent
       (error 'tool-todo-agent-required-error
              :message "todo_write requires an owning agent session"))

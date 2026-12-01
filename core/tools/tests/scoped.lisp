@@ -250,7 +250,7 @@
     (context-on (scope-ctx scope) 'tools/pre-execute
                 (lambda (exec next)
                   (declare (ignore next))
-                  (push (agent-id (getf exec :agent)) seen)
+                  (push (agent-id (execution-agent exec)) seen)
                   (list :kind :deny :reason "scoped veto")))
     (is (equal "Error: scoped veto" (ran ctx "t" :agent key)))
     ;; A subject-less call is never routed to an agent-scoped listener.
@@ -381,19 +381,19 @@
                                         "danger")))
     (tool-runtime-guard (registry-of ctx) (scope-ctx scope)
                         (lambda (execution)
-                          (if (equal "danger" (getf execution :name)) "danger denied" nil)))
+                          (if (equal "danger" (execution-name execution)) "danger denied" nil)))
     (context-on ctx 'tools/pre-execute
                 (lambda (exec next)
-                  (push (getf exec :token) tokens)
+                  (push (execution-token exec) tokens)
                   (funcall next)))
     (context-on ctx 'tools/execute
                 (lambda (exec next)
-                  (push (getf exec :token) tokens)
+                  (push (execution-token exec) tokens)
                   (funcall next)))
     (context-on ctx 'tools/post-execute
                 (lambda (exec result next)
                   (declare (ignore result))
-                  (push (getf exec :token) tokens)
+                  (push (execution-token exec) tokens)
                   (funcall next)))
     (context-on (scope-ctx scope) 'tools/result
                 (lambda (exec result)

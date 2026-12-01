@@ -397,7 +397,7 @@ An autonomous terminal update defers the wrap-up instruction."
                      (goal-service-block (%goal-service ctx) agent ref
                                          (list :code "model-reported" :message reason)))))
       (when (eq (getf authority :kind) :goal-round)
-        (funcall (getf exec :defer-context)
+        (funcall (execution-defer-context exec)
                  (create-user-message
                   (if (equal action "complete")
                       (render-wrapup-context (getf goal :objective))

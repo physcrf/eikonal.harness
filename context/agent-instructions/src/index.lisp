@@ -74,13 +74,14 @@
 
 (defun %file-path-from-execution (exec)
   "The trimmed absolute file path EXEC names, or NIL."
-  (when (member (getf exec :name) +file-touch-tool-names+ :test #'equal)
-    (let ((arguments (getf exec :arguments)))
+  (let ((execution (execution-from-plist exec)))
+  (when (member (execution-name execution) +file-touch-tool-names+ :test #'equal)
+    (let ((arguments (execution-arguments execution)))
       (when (%is-record arguments)
         (multiple-value-bind (value present) (json-object-field arguments "file_path")
           (when (and present (stringp value))
             (let ((trimmed (string-trim +trim-whitespace+ value)))
-              (when (plusp (length trimmed)) trimmed))))))))
+              (when (plusp (length trimmed)) trimmed)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Composing one desired context
@@ -411,23 +412,25 @@ AGENTS is the agent registry, which owns turn state (0.2.1-rc.3)."
                                                       append (list key value)))))))))))
     (cordis:context-on ctx 'tools/result
                        (lambda (exec result)
-                         (let ((touches (or (gethash (getf exec :token) execution-touches) (list))))
-                           (remhash (getf exec :token) execution-touches)
+                         (let* ((execution (execution-from-plist exec))
+                                (token (execution-token execution))
+                                (touches (or (gethash token execution-touches) (list))))
+                           (remhash token execution-touches)
                            (when (and (not (getf result :is-error))
-                                      (getf exec :agent)
+                                      (execution-agent execution)
                                       (not (eikonal.harness.util.timeout:abort-signal-aborted-p
-                                            (getf exec :signal))))
-                             (let ((own-path (%file-path-from-execution exec)))
+                                            (execution-signal execution))))
+                             (let ((own-path (%file-path-from-execution execution)))
                                (when own-path
-                                 (push (list :agent (getf exec :agent) :path own-path) touches))))
-                           (if (getf exec :parent)
+                                 (push (list :agent (execution-agent execution) :path own-path) touches))))
+                           (if (execution-parent execution)
                                (when touches
                                  (let ((parent-touches
-                                         (gethash (getf exec :parent) execution-touches)))
+                                         (gethash (execution-parent execution) execution-touches)))
                                    (if parent-touches
-                                       (setf (gethash (getf exec :parent) execution-touches)
+                                       (setf (gethash (execution-parent execution) execution-touches)
                                              (append parent-touches touches))
-                                       (setf (gethash (getf exec :parent) execution-touches)
+                                       (setf (gethash (execution-parent execution) execution-touches)
                                              touches))))
                                (dolist (touch touches)
                                  (%project-touch ctx resolved instruction-versions

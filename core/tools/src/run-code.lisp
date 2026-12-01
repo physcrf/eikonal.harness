@@ -191,12 +191,13 @@ The sandbox mode is a string enum, so the runtime seam's keyword mode is convert
 to its wire spelling at the one place the two vocabularies meet (see
 %SANDBOX-OUTPUT).")
 
-(defun %sandbox-output (sandbox)
+(defun %sandbox-output (outcome)
   "One run's file-policy outcome, in the declared output's wire spelling."
-  (list* "mode" (%mode-name (getf sandbox :mode))
-         "denied" (getf sandbox :denied)
-         (when (%stated-p sandbox :enforcement)
-           (list "enforcement" (%mode-name (getf sandbox :enforcement))))))
+  (let ((outcome (sandbox-outcome-from-plist outcome)))
+    (list* "mode" (%mode-name (sandbox-outcome-mode outcome))
+           "denied" (sandbox-outcome-denied outcome)
+           (when (sandbox-outcome-enforcement outcome)
+             (list "enforcement" (%mode-name (sandbox-outcome-enforcement outcome)))))))
 
 (defun %run-code-output (runtime result)
   "One run's canonical output, or the canonical code-run failure.
@@ -208,19 +209,20 @@ captured, which is what lets the model self-correct on the next attempt."
   (let ((failure (getf result :error)))
     (if failure
         (let* ((logs (getf result :logs))
-               (sandbox (getf result :sandbox))
+               (sandbox (let ((raw (getf result :sandbox)))
+                          (and raw (sandbox-outcome-from-plist raw))))
                (logs-text (if (plusp (length logs))
                               (format nil "~%Captured output:~%~{~a~^~%~}" (coerce logs 'list))
                               ""))
                (sandbox-text (if (null sandbox)
                                  ""
                                  (format nil "~%File sandbox: ~a~a~a."
-                                         (%mode-name (getf sandbox :mode))
-                                         (if (getf sandbox :enforcement)
+                                         (%mode-name (sandbox-outcome-mode sandbox))
+                                         (if (sandbox-outcome-enforcement sandbox)
                                              (format nil "; enforcement: ~a"
-                                                     (%mode-name (getf sandbox :enforcement)))
+                                                     (%mode-name (sandbox-outcome-enforcement sandbox)))
                                              "")
-                                         (if (getf sandbox :denied) "; operation denied" "")))))
+                                         (if (sandbox-outcome-denied sandbox) "; operation denied" "")))))
           (error (make-code-run-failed-error
                   (format nil "code run failed (~(~a~)): ~a~a~a~a"
                           ;; The kind is the original's lowercase closed vocabulary
@@ -230,7 +232,9 @@ captured, which is what lets the model self-correct on the next attempt."
                           (getf failure :message)
                           logs-text
                           sandbox-text
-                          (if (getf sandbox :denied) (escalation-guidance runtime) "")))))
+                          (if (and sandbox (sandbox-outcome-denied sandbox))
+                              (escalation-guidance runtime)
+                              "")))))
         (append (list "logs" (getf result :logs))
                 (when (getf result :sandbox)
                   (list "sandbox" (%sandbox-output (getf result :sandbox))))
@@ -250,13 +254,13 @@ text-only tool result."
     (when (and (not (tool-result-is-error-p result))
                (some (lambda (block) (eq :image (content-block-type block)))
                      (tool-result-content result)))
-      (funcall (execution-defer-context (execution-from-plist exec))
+      (funcall (execution-defer-context exec)
                (encode-message (create-user-message (tool-result-content result)
                                                     (list :kind :ptc-mode)))))
     (dolist (context (coerce (%contexts (tool-result-additional-contexts result)) 'list))
-      (funcall (execution-defer-context (execution-from-plist exec)) context))
+      (funcall (execution-defer-context exec) context))
     (when (tool-result-concludes-turn-p result)
-      (funcall (execution-conclude-turn (execution-from-plist exec))))))
+      (funcall (execution-conclude-turn exec)))))
 
 (defun %append-ptc-settle (parent agent name sub-call-id normalized result shape-dispatch-log)
   "Append the sub-dispatch's settle event, whose content the log waterfall may reshape.
@@ -276,8 +280,8 @@ received."
                                 :content (tool-result-content result)))))
     (session-append
      (agent-session agent) :tool/ptc-dispatch
-     (append (list :root-call-id (getf parent :root-call-id)
-                   :parent-call-id (getf parent :call-id)
+     (append (list :root-call-id (execution-root-call-id parent)
+                   :parent-call-id (execution-call-id parent)
                    :sub-call-id sub-call-id
                    :name name
                    :arguments (getf normalized :logged)
@@ -294,11 +298,11 @@ guards), then the body, then finalize or finish (post-execute and the content
 transform), then the settle append — in submission order.  What the original's
 driver lane additionally bought is overlap between the body stages, which a
 sequential host cannot have (see the file header)."
-  (let ((agent (getf parent :agent)))
+  (let ((agent (execution-agent parent)))
     (when agent
       (session-append (agent-session agent) :tool/ptc-dispatch-start
-                      (list :root-call-id (getf parent :root-call-id)
-                            :parent-call-id (getf parent :call-id)
+                      (list :root-call-id (execution-root-call-id parent)
+                            :parent-call-id (execution-call-id parent)
                             :sub-call-id sub-call-id
                             :name name
                             :arguments (getf normalized :logged))))
@@ -335,20 +339,20 @@ ended rather than handing the program a value from a run that no longer exists."
              :reason (abort-signal-reason run-signal) :name name))
     (let ((normalized (%json-normalize-args raw-args)))
       (incf (car counter))
-      (let* ((sub-call-id (format nil "~a:ptc:~d" (getf parent :call-id) (car counter)))
+      (let* ((sub-call-id (format nil "~a:ptc:~d" (execution-call-id parent) (car counter)))
              (input (append (list :call-id sub-call-id
-                                  :root-call-id (getf parent :root-call-id)
+                                  :root-call-id (execution-root-call-id parent)
                                   :name name
                                   :schema schema
                                   :arguments (getf normalized :dispatched))
-                            (when (getf parent :agent) (list :agent (getf parent :agent)))
+                            (when (execution-agent parent) (list :agent (execution-agent parent)))
                             ;; The program runs under the step's admission, so a
                             ;; sub-dispatch is admitted by the same set.  Without
                             ;; it a conditional tool's binding would be denied as
                             ;; unknown at dispatch after being offered in the SDK.
-                            (when (getf parent :tool-set)
-                              (list :tool-set (getf parent :tool-set)))
-                            (list :parent (getf parent :token)
+                            (when (execution-tool-set parent)
+                              (list :tool-set (execution-tool-set parent)))
+                            (list :parent (execution-token parent)
                                   :signal run-signal)))
              (result (%dispatch-ptc-sub-call scheduler input parent name
                                              sub-call-id normalized shape-dispatch-log)))
@@ -412,12 +416,12 @@ the budget must be one the runtime supports."
                                  :effective-mode (getf standing :mode)
                                  :subject "program")
                            (list :approver (funcall (getf options :peek-approver))
-                                 :agent (execution-agent (execution-from-plist exec))
-                                 :call-id (execution-call-id (execution-from-plist exec))
+                                 :agent (execution-agent exec)
+                                 :call-id (execution-call-id exec)
                                  :tool-name +run-code-name+
-                                 :signal (execution-signal (execution-from-plist exec)))))))
-      (%throw-if-aborted (execution-signal (execution-from-plist exec)))
-      (let* ((agent (execution-agent (execution-from-plist exec)))
+                                 :signal (execution-signal exec))))))
+      (%throw-if-aborted (execution-signal exec))
+      (let* ((agent (execution-agent exec))
              (scheduler (tool-runtime-scheduler registry))
              (shape-dispatch-log (getf options :shape-dispatch-log))
              (functions (make-hash-table :test #'equal))
@@ -426,7 +430,7 @@ the budget must be one the runtime supports."
         ;; agent's visible set, minus the transport itself.  A hash table has no
         ;; prototype chain, so a tool named `__proto__' is an ordinary key here,
         ;; which is what the original's null-prototype table buys.
-        (dolist (schema (coerce (tool-runtime-schemas registry agent (execution-tool-set (execution-from-plist exec)))
+        (dolist (schema (coerce (tool-runtime-schemas registry agent (execution-tool-set exec))
                                 'list))
           (let ((name (getf schema :name)))
             (unless (equal name +run-code-name+)
@@ -453,7 +457,7 @@ the budget must be one the runtime supports."
           ;; well-formed success value that settles under an aborted signal — so
           ;; answer the empty successful run and let the dispatcher supersede it.
           (if (and (eq (getf (getf result :error) :kind) :abort)
-                   (let ((signal (execution-signal (execution-from-plist exec))))
+                   (let ((signal (execution-signal exec)))
                      (and signal (abort-signal-aborted-p signal))))
               (list "logs" (vector))
               (%run-code-output runtime result)))))))
@@ -469,7 +473,7 @@ settled inside its own binding call — which is the one clause of the original'
 teardown this port cannot and need not reproduce."
   (let ((run-signal (make-abort-signal)))
     (let ((unlisten (abort-signal-listen
-                     (execution-signal (execution-from-plist exec))
+                     (execution-signal exec)
                      (lambda (reason) (abort-signal-abort run-signal reason)))))
       (unwind-protect
            (%run-code-program registry options args exec run-signal)

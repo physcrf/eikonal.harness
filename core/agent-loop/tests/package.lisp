@@ -71,4 +71,10 @@
                 #:tool-runtime-execute
                 #:make-native-tool-executor
                 #:tool-runtime-set-executor)
-  (:export #:run-tests))
+  (:export #:run-tests)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-call-id
+                #:execution-defer-context
+                #:execution-name
+                #:execution-signal))

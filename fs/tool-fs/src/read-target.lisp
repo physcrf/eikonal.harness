@@ -62,7 +62,7 @@ make the tool reject an argument its own schema admitted."
 
 (defun %execution-session (exec)
   "EXEC's session, from either a live agent or the structural plist a test passes."
-  (let ((agent (getf exec :agent)))
+  (let ((agent (execution-agent (execution-from-plist exec))))
     (cond ((typep agent 'agent) (agent-session agent))
           ((consp agent) (getf agent :session))
           (t nil))))
@@ -74,7 +74,7 @@ Preserves the cwd's spelling, so the filesystem provider resolves parent
 traversal and symlinks itself, exactly as the original does.  A live agent's
 session is a real object; the structural plist a direct caller passes is narrowed
 here rather than through the session seam's readers."
-  (let ((agent (getf exec :agent)))
+  (let ((agent (execution-agent (execution-from-plist exec))))
     (cond
       ((typep agent 'agent)
        (session-header-cwd (session-header (agent-session agent))))
@@ -91,7 +91,7 @@ POLICY-WORKSPACE-ROOT, when supplied, is the resolved per-call root a mutation
 carries; otherwise the session workspace applies.  The signal is always carried."
   (let ((cwd (or policy-workspace-root (session-cwd exec))))
     (append (when cwd (list :cwd cwd))
-            (list :signal (getf exec :signal)))))
+            (list :signal (execution-signal (execution-from-plist exec))))))
 
 (defun %actor (exec)
   "EXEC as the opaque actor the `fs/*' events carry.
@@ -99,14 +99,16 @@ carries; otherwise the session workspace applies.  The signal is always carried.
 The observed-state policy's owner seam reads `:AGENT' as a session plist, while
 the ambient tool execution carries a live AGENT object; the agent member is
 therefore the session plist, and every other execution member stays as it is."
-  (let ((agent (getf exec :agent)))
+  (let* ((execution (execution-from-plist exec))
+         (agent (execution-agent execution)))
     (if (typep agent 'agent)
-        (list* :agent (list :session (agent-session agent)) exec)
-        exec)))
+        (list* :agent (list :session (agent-session agent))
+               (execution-to-plist execution))
+        (execution-to-plist execution))))
 
 (defun %agent-options (exec)
   "EXEC's calling agent's options plist, or NIL."
-  (let ((agent (getf exec :agent)))
+  (let ((agent (execution-agent (execution-from-plist exec))))
     (cond ((typep agent 'agent) (agent-options agent))
           ((consp agent) (getf agent :options))
           (t nil))))
@@ -127,8 +129,8 @@ FS_NOT_REGULAR_FILE for anything that is not a regular file."
   (let* ((fs (cordis:context-get (cordis:context-root ctx) +fs-service-name+))
          (target (file-system-resolve fs requested-path
                                       :cwd (session-cwd exec)
-                                      :signal (getf exec :signal)))
-         (info (file-system-stat fs target (getf exec :signal))))
+                                      :signal (execution-signal (execution-from-plist exec))))
+         (info (file-system-stat fs target (execution-signal (execution-from-plist exec)))))
     (when (null info)
       (cordis:context-emit ctx 'fs/observed target (list :kind :absent) (%actor exec))
       (error (make-fs-error

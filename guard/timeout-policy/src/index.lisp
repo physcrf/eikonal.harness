@@ -106,14 +106,14 @@ runs on that result exactly as on a success."
     (cordis:context-on
      ctx 'tools/execute
      (lambda (exec next)
-       (let* ((definition (tool-runtime-get tools (getf exec :name) (getf exec :agent)))
+       (let* ((definition (tool-runtime-get tools (execution-name exec) (execution-agent exec)))
               (timeout-ms (and definition (%field definition "timeout-ms"))))
          ;; A tool that declares no budget: no deadline, delegate unchanged.
          (if (null timeout-ms)
              (funcall next)
-             (let* ((upstream (getf exec :signal))
+             (let* ((upstream (execution-signal exec))
                     (deadline (make-deadline upstream (/ timeout-ms 1000) +tool-timeout+)))
-               (setf (getf exec :signal) (deadline-signal deadline))
+               (setf (execution-signal exec) (deadline-signal deadline))
                (unwind-protect
                     (let ((result (funcall next)))
                       ;; If OUR timer fired — scoped by code, so a nested outer
@@ -123,7 +123,7 @@ runs on that result exactly as on a success."
                       (if (timeout-of (deadline-signal deadline) +tool-timeout+)
                           (%tool-timeout-result timeout-ms)
                           result))
-                 (setf (getf exec :signal) upstream)
+                 (setf (execution-signal exec) upstream)
                  (deadline-dispose deadline)))))))
     nil))
 

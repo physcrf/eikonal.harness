@@ -144,7 +144,7 @@ spaces; an empty object or array stays on one line."
 
 (defun %arguments-match-p (logged exec)
   (equal (json-stringify (%jsonable (parse-logged-arguments logged)))
-         (json-stringify (%jsonable (getf exec :arguments)))))
+         (json-stringify (%jsonable (execution-arguments exec)))))
 
 (defun review-snapshot (agent exec &key cwd (shown nil))
   "The reviewer snapshot for AGENT's pending native EXEC.
@@ -153,7 +153,7 @@ CWD is the Session's working directory; SHOWN is an optional table of schemas
 earlier reviews of the Session showed, keyed by scoped call identity.  Answers a
 string-keyed plist `(:provider … :model … :cwd … :history … :pending …)`."
   (declare (ignore shown))
-  (when (getf exec :parent)
+  (when (execution-parent exec)
     (auto-review-input-error
      "auto-review: PTC inner calls are not assembled by this port"))
   (let* ((session (agent-session agent))
@@ -166,13 +166,13 @@ string-keyed plist `(:provider … :model … :cwd … :history … :pending …
                  (stringp model) (plusp (length model)))
       (auto-review-input-error "no complete request-header route is available"))
     (let* ((step (%open-step events))
-           (call-id (or (getf exec :root-call-id) (getf exec :call-id)))
+           (call-id (or (execution-root-call-id exec) (execution-call-id exec)))
            (logged (%logged-native-call events step call-id)))
       (unless step
         (auto-review-input-error "the pending call has no open step in the session log"))
       (unless logged
         (auto-review-input-error "the pending root call is missing from the session log"))
-      (when (or (not (equal (tool-call-event-name logged) (getf exec :name)))
+      (when (or (not (equal (tool-call-event-name logged) (execution-name exec)))
                 (not (%arguments-match-p (tool-call-event-arguments logged)
                                          exec)))
         (auto-review-input-error "the pending native call disagrees with its logged action"))
@@ -223,12 +223,12 @@ string-keyed plist `(:provider … :model … :cwd … :history … :pending …
         (unless passed-root
           (auto-review-input-error "the pending root call is missing from the current surface"))
         (let* ((schemas (remove-if-not
-                         (lambda (schema) (equal (%schema-name schema) (getf exec :name)))
+                         (lambda (schema) (equal (%schema-name schema) (execution-name exec)))
                          (%header-tools header)))
                (schema (and schemas (first schemas))))
           (when (or (null schema) (cdr schemas))
             (auto-review-input-error "the pending native tool schema is missing or ambiguous"))
-          (let* ((pending-schema (%schema-entry schema (getf exec :name)))
+          (let* ((pending-schema (%schema-entry schema (execution-name exec)))
                  (key (format nil "native~c~a~c~a~c~a"
                               (code-char 0) (getf step :turn)
                               (code-char 0) (getf step :step)
@@ -239,7 +239,7 @@ string-keyed plist `(:provider … :model … :cwd … :history … :pending …
                   "history" (coerce (nreverse history) 'vector)
                   "pending" (list "key" key
                                   "schema" pending-schema
-                                  "name" (getf exec :name)
+                                  "name" (execution-name exec)
                                   "arguments" (tool-call-event-arguments logged)))))))))
 
 (defun review-messages (snapshot)

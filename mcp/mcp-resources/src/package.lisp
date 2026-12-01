@@ -60,4 +60,6 @@
    #:mcp-resources-error
    #:mcp-resources-error-code
    #:mcp-resource-server-registered-error
-   #:mcp-resource-server-unavailable-error))
+   #:mcp-resource-server-unavailable-error)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent))

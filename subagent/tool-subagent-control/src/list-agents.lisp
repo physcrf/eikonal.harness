@@ -160,7 +160,7 @@ always carries one and a children row never does."
            ;; The registry drains started tool bodies, so the scan observes the
            ;; call's own signal rather than finishing a slow catalog after
            ;; cancellation.
-           (signal (getf exec :signal)))
+           (signal (execution-signal exec)))
       (if (string= "descendants" (resolve-list-agents-request arguments))
           (%list-agents-entries
            agents

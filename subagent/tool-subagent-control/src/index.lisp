@@ -66,7 +66,7 @@
 
 Ancestor authority and durable sender attribution both need an exact live agent,
 so a non-agent caller is refused rather than guessed at."
-  (or (getf exec :agent)
+  (or (execution-agent exec)
       (error "~a requires a calling agent (exec.agent was undefined)" operation)))
 
 (defparameter +config-schema+
@@ -106,7 +106,7 @@ wrappers of its own.")
            sender
            (json-object-field arguments "agent_id")
            message
-           (list :signal (getf exec :signal))))))
+           (list :signal (execution-signal exec))))))
 
 (define-tool interrupt-agent
     (:name "interrupt_agent"

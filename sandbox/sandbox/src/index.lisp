@@ -232,3 +232,46 @@ rather than spawning unconfined.")
   (:method ((provider sandbox-provider) argv policy &optional signal)
     (declare (ignore argv policy signal))
     (%unimplemented provider 'confine)))
+
+;;; ---------------------------------------------------------------------------
+;;; The sandbox outcome a runtime reports
+;;; ---------------------------------------------------------------------------
+;;; A PTC runtime reports the facts of the confinement it actually applied:
+;;; which mode ran, whether a file effect was denied, how completely the runner
+;;; enforced the mode, and whether the runner itself failed.  The runtime seam is
+;;; a plain-value boundary, so the wire spelling is a plist; CONSUMERS read the
+;;; object this file returns instead of reaching into that plist by key.
+
+(defstruct (sandbox-outcome
+            (:constructor make-sandbox-outcome
+                (&key mode denied enforcement runner-failed)))
+  "One runtime-reported sandbox outcome.
+
+MODE is the mode the program ran under, DENIED says a file effect was denied,
+ENFORCEMENT is :FULL or :PARTIAL when the runtime reported it, and RUNNER-FAILED
+says the sandbox runner failed before the program could run."
+  (mode nil)
+  (denied nil)
+  (enforcement nil)
+  (runner-failed nil))
+
+(defun sandbox-outcome-from-plist (value)
+  "Read VALUE (a SANDBOX-OUTCOME or the runtime's plist) into a SANDBOX-OUTCOME."
+  (if (sandbox-outcome-p value)
+      value
+      (make-sandbox-outcome
+       :mode (getf value :mode)
+       :denied (getf value :denied)
+       :enforcement (getf value :enforcement)
+       :runner-failed (getf value :runner-failed))))
+
+(defun sandbox-outcome-to-plist (outcome)
+  "Answer OUTCOME as the runtime's wire plist."
+  (if (not (sandbox-outcome-p outcome))
+      outcome
+      (append (list :mode (sandbox-outcome-mode outcome)
+                    :denied (sandbox-outcome-denied outcome))
+              (when (sandbox-outcome-enforcement outcome)
+                (list :enforcement (sandbox-outcome-enforcement outcome)))
+              (when (sandbox-outcome-runner-failed outcome)
+                (list :runner-failed (sandbox-outcome-runner-failed outcome))))))

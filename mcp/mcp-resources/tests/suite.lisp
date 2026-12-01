@@ -410,7 +410,7 @@ signal reaches the provider."
                    :is-error)))
     (is (equal (list :method "resources/read" :uri "docs://guide")
                (third (provider-requests provider))))
-    (is (not (null (getf (third (provider-execs provider)) :signal))))
+    (is (not (null (execution-signal (third (provider-execs provider))))))
     (is (not (getf (call ctx "list_mcp_resource_templates"
                          (list "server" "docs" "cursor" "template-page"))
                    :is-error)))

@@ -73,7 +73,7 @@ open model turn, so there is no authority cut to read."
 The agent must be the exact instance the registry holds under its id — a fresh
 agent with the same id carries a different session — and it must be running with
 itself as the current initiator."
-  (let ((agent (getf exec :agent)))
+  (let ((agent (execution-agent exec)))
     (unless agent
       (%refuse "goal tools require a calling agent" 'goal-tool-agent-required-error))
     (let ((registry (%agents ctx)))

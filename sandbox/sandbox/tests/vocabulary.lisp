@@ -37,3 +37,18 @@
     (is (string= +sandbox-unavailable-code+ (harness.error.code error)))
     (is (search "Runner failure: landlock-run: landlock is not enforced by this kernel"
                 (harness.error.message error)))))
+
+(test the-runtime-sandbox-outcome-has-a-named-reader-and-a-wire-codec
+  ;; A PTC runtime reports plain data; the consumer reads named slots and the
+  ;; encoder answers the same plist the runtime seam documented.
+  (let ((outcome (sandbox-outcome-from-plist
+                  (list :mode :workspace-write :denied t :enforcement :partial))))
+    (is (sandbox-outcome-p outcome))
+    (is (eq :workspace-write (sandbox-outcome-mode outcome)))
+    (is (eq t (sandbox-outcome-denied outcome)))
+    (is (eq :partial (sandbox-outcome-enforcement outcome)))
+    (is (equal (list :mode :workspace-write :denied t :enforcement :partial)
+               (sandbox-outcome-to-plist outcome))))
+  (let ((outcome (make-sandbox-outcome :mode :danger-full-access :denied nil)))
+    (is (equal (list :mode :danger-full-access :denied nil)
+               (sandbox-outcome-to-plist outcome)))))

@@ -154,7 +154,7 @@
     (context-on ctx 'tools/post-execute
                 (lambda (exec result next)
                   (declare (ignore result))
-                  (if (equal (getf exec :name) "job_output")
+                  (if (equal (execution-name exec) "job_output")
                       (list :kind :accept
                             :content (vector (list :type :text
                                                    :text (repeat "p" 1000))))
@@ -184,7 +184,7 @@
                           (getf (producer :output-limit-bytes 64) :spec)))
     (context-on ctx 'tools/pre-execute
                 (lambda (exec next)
-                  (let ((job-id (field (getf exec :arguments) "job_id")))
+                  (let ((job-id (field (execution-arguments exec) "job_id")))
                     (cond ((equal job-id "bash-1")
                            (list :kind :deny :reason (repeat "d" 1000)))
                           ((equal job-id "bash-3")
@@ -192,7 +192,7 @@
                           (t (funcall next))))))
     (context-on ctx 'tools/execute
                 (lambda (exec next)
-                  (let ((job-id (field (getf exec :arguments) "job_id")))
+                  (let ((job-id (field (execution-arguments exec) "job_id")))
                     (cond ((equal job-id "bash-2")
                            (list :content (vector) :is-error nil
                                  :value (list "text" (repeat "a" 1000)
@@ -206,7 +206,7 @@
     (context-on ctx 'tools/post-execute
                 (lambda (exec result next)
                   (declare (ignore result))
-                  (if (equal (field (getf exec :arguments) "job_id") "bash-5")
+                  (if (equal (field (execution-arguments exec) "job_id") "bash-5")
                       (error (repeat "post failed: " 100))
                       (funcall next))))
     (let ((denied (call ctx "job_output" (list "job_id" "bash-1"))))
@@ -392,9 +392,9 @@
     (context-on ctx 'tools/post-execute
                 (lambda (exec result next)
                   (declare (ignore result))
-                  (if (not (equal (getf exec :name) "job_kill"))
+                  (if (not (equal (execution-name exec) "job_kill"))
                       (funcall next)
-                      (let ((reason (field (getf exec :arguments) "reason")))
+                      (let ((reason (field (execution-arguments exec) "reason")))
                         (cond ((equal reason "replace")
                                (list :kind :accept
                                      :content (vector (list :type :text

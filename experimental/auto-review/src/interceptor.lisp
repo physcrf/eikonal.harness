@@ -112,14 +112,14 @@ working-directory service, which is how a test reviews without mounting one."
   "The final denial of EXEC, with REASON when the reviewer gave one."
   (list :kind :deny
         :reason (format nil "Auto review rejected tool \"~a\"; its body was not executed"
-                        (getf exec :name))
+                        (execution-name exec))
         :info (append (list :name +auto-review-denied-error-name+
                             :code +auto-review-denied-code+)
                       (when reason (list :reason reason)))))
 
 (defun review-ask-user (exec &optional reason)
   "Ask the user to decide EXEC after the reviewer denied it."
-  (let ((denial (format nil "Auto review denied tool \"~a\"" (getf exec :name))))
+  (let ((denial (format nil "Auto review denied tool \"~a\"" (execution-name exec))))
     (list :kind :ask
           :reason (if reason (format nil "~a: ~a" denial reason) denial))))
 
@@ -127,7 +127,7 @@ working-directory service, which is how a test reviews without mounting one."
   "The failure decision for EXEC, naming the reviewer's error rather than denying it."
   (list :kind :deny
         :reason (format nil "Auto review of tool \"~a\" failed; its body was not executed: ~a"
-                        (getf exec :name) condition)
+                        (execution-name exec) condition)
         :info (list :name +auto-review-failed-error-name+
                     :code +auto-review-failed-code+)))
 
@@ -144,7 +144,7 @@ SERVICES is a plist:
   :APPROVAL-OVERRIDE (SESSION) -> :never / :ask / NIL
   :ACCEPTING-P a function answering whether the integration still admits calls
   :FUSE        how to fuse the caller signal with the lifecycle signal"
-  (let* ((agent (getf exec :agent))
+  (let* ((agent (execution-agent exec))
          (presets (getf services :presets))
          (lifecycle (getf services :lifecycle))
          (accepting (funcall (getf services :accepting-p)))
@@ -152,8 +152,8 @@ SERVICES is a plist:
                        (eikonal.harness.util.timeout:abort-signal-aborted-p lifecycle))))
     (cond
       ((or (null agent)
-           (and (null (getf exec :parent))
-                (equal (getf exec :name) +run-code-name+)))
+           (and (null (execution-parent exec))
+                (equal (execution-name exec) +run-code-name+)))
        (funcall next))
       ((not (equal (funcall (getf services :current-preset) (agent-session agent))
                    +auto-preset+))
@@ -195,7 +195,7 @@ SERVICES is a plist:
 
 (defun %fuse-review-signal (exec lifecycle)
   "EXEC's caller signal fused with LIFECYCLE, or whichever one exists."
-  (let ((signals (remove nil (list (getf exec :signal) lifecycle))))
+  (let ((signals (remove nil (list (execution-signal exec) lifecycle))))
     (cond ((null signals) nil)
           ((null (cdr signals)) (first signals))
           (t (eikonal.harness.util.timeout:fuse-abort-signals signals)))))

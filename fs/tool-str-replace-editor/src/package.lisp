@@ -115,4 +115,9 @@
    #:invalid-insert-line-error-lines
    #:sandbox-policy-missing-composition-error
    #:invalid-max-output-chars-error
-   #:empty-description-error))
+   #:empty-description-error)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-from-plist
+                #:execution-signal
+                #:execution-to-plist))

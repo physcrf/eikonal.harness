@@ -99,12 +99,12 @@ A call with no agent, or one whose parent is stated, is a nested dispatch that
 reuses its outer call's checkpoint and delegates immediately.  A call cancelled
 while the checkpoint was in flight answers the canonical aborted-before-dispatch
 result instead of running its body."
-  (let ((agent (getf exec :agent)))
-    (if (or (null agent) (getf exec :parent))
+  (let ((agent (execution-agent exec)))
+    (if (or (null agent) (execution-parent exec))
         (funcall next)
         (progn
           (session-store-flush store (agent-session agent))
-          (if (abort-signal-aborted-p (getf exec :signal))
+          (if (abort-signal-aborted-p (execution-signal exec))
               (tool-aborted-before-dispatch-result)
               (funcall next))))))
 

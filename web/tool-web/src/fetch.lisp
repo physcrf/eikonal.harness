@@ -77,7 +77,7 @@ budget is deployment policy, not a model argument."
          (result (web-runtime-fetch
                   (web-fetch-tool-runtime tool)
                   (make-web-fetch-request :url url)
-                  (getf exec :signal))))
+                  (execution-signal exec))))
     (make-fetch-value
      :url (web-fetch-result-url result)
      :status-code (web-fetch-result-status-code result)

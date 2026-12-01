@@ -165,8 +165,8 @@ exactly as this agent's composition sees it."
   (let ((name (%field args "name")))
     (unless (skill-name-p name)
       (error 'invalid-skill-argument-error :name name))
-    (let* ((agent (getf exec :agent))
-           (lookup (%lookup-options agent (getf exec :signal)))
+    (let* ((agent (execution-agent exec))
+           (lookup (%lookup-options agent (execution-signal exec)))
            (summary (find name (skill-registry-list registry lookup)
                           :key #'skill-summary-name :test #'equal)))
       ;; The summary is checked before the body is loaded, so a refusal costs no

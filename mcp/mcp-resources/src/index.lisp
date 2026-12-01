@@ -192,7 +192,7 @@ without MCP servers from mentioning them."
 The resolution happens before any operation, so an unknown or out-of-scope server
 is refused without touching a connection."
   (let* ((merged (scoped-layers-merge (mcp-resource-runtime-layers runtime)
-                                      (getf exec :agent)
+                                      (execution-agent exec)
                                       #'resource-layer-servers))
          (provider (cdr (assoc server merged :test #'equal))))
     (unless provider

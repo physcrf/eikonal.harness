@@ -1,6 +1,6 @@
 # 深入路线图：从「移植终态」到「Lisp 系统」
 
-> 状态：planned（2026-12-01）。本文接在
+> 状态：D1 完成（2026-12-01）；D2–D4 planned。本文接在
 > [`lispification-status.md`](lispification-status.md) §11 之后，是门禁撤销、上游兼容
 > 取消之后的第一份主动计划；不恢复全局 Lisp 化运动，也不设 deadline。
 > 前置决定：[`upstream-strategy.md`](upstream-strategy.md) §6（不再兼容上游）、
@@ -50,23 +50,32 @@ service 与 48 个插件类绑住，只能先用一个垂直切片量出「框�
 
 ## 4. 阶段
 
-状态：D1–D4 均为 planned；D1 与 D3 可并行，D4 不依赖 D2。
+状态：D1 已完成；D2、D3、D4 仍为 planned。D4 不依赖 D2。
 
-### D1 内部协议对象化（1–2 周）
+### D1 内部协议对象化（已完成 2026-12-01）
 
 把「每次工具调用都穿过、却不是 wire」的形状换成对象。
+
+实施记录：`execution` 由 `%MAKE-EXECUTION` 在 pipeline 入口铸成，scheduler、
+三段 policy waterfall、工具 body 都拿同一个对象；`EXECUTION-TO-PLIST` 只在
+`tools/result` / `tools/outcome` 观察者边界调用。生产代码 `(getf exec …)` 为 0
+（`tools/stats.py`：`exec getf 0`），47 个工具体改用访问器。pre-execute 的审批
+`decision` 由 `TOOL-DECISION` 对象承载（kind/reason/info/source/ask），
+runtime 报告的 sandbox 结果由 `SANDBOX-OUTCOME` 对象承载。D1.5（registry
+definition 对象化）按 2026-12-01 的决定不做。
 
 | 任务 | 内容 | 出口 |
 | --- | --- | --- |
 | D1.1 | `execution` 成为 scheduler → pipeline → body 的唯一形状；`execution-to-plist` 只留在结果/观察者边界 | `(getf exec …)` 只出现在边界 codec |
-| D1.2 | 47 个工具定义中用到 `(getf exec …)` 的 body 改为访问器 | 生产工具 0 处直接 `getf exec` |
-| D1.3 | approval 的 `decision` 换成类（kind / reason / source / ask） | `(getf decision …)` 归零 |
-| D1.4 | sandbox outcome 换成类（已有 struct 的收口） | 生产 0 处 `getf` sandbox outcome |
+| D1.2 | 47 个工具定义中用到 `(getf exec …)` 的 body 改为访问器（已完成） | 生产工具 0 处直接 `getf exec` ✅ |
+| D1.3 | approval 的 `decision` 换成类（kind / reason / source / ask）（已完成） | 审批路径不再 `getf` decision ✅（stats 的 44 是另外两套 decision） |
+| D1.4 | sandbox outcome 换成类（`SANDBOX-OUTCOME`，已完成） | 生产 0 处 `getf` sandbox outcome ✅ |
 | D1.5 | （可选）registry 的 definition 换成对象 | 仅当 D2 探针证明必要 |
 
-**判据**：`exec` / `decision` 的生产 `getf` 为 0；工具作者看不到 plist；`core.tools`、
-`fs`、`shell`、`web` 套件全绿。**风险**：这是 breaking 的工具作者 API——上游兼容已取消，
-代价可接受；47 个工具 + 167 个套件是安全网。
+**判据**：`exec` 的生产 `getf` 为 0（已达成）；审批 `decision` 为对象（已达成）。
+`tools/stats.py` 的 `decision getf` 仍计 44，来自 `agent/pre-step` 与
+`tools/post-execute` 两套**另外的** decision 形状，不是 D1.3 的审批决定；它们留给
+D3 的错误/恢复收口统一处理。工具作者看不到 execution plist；167 个套件全绿。
 
 ### D2 探针：一个 500 行的垂直切片（2–3 天）
 

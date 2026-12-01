@@ -69,7 +69,7 @@ when the route has no image pricing or the calculator answers a different
 occurrence count."
   (let ((costs (make-hash-table :test #'eq)))
     (when (plusp (length images))
-      (let* ((agent (getf exec :agent))
+      (let* ((agent (execution-agent exec))
              (header (and agent (session-request-header (agent-session agent))))
              (routed (getf header :config))
              (provider (or (getf routed :provider) (getf (getf agent :options) :provider)))
@@ -163,7 +163,7 @@ error — is logged and answers NIL so the caller keeps the inline content."
                (total (loop for block across content sum (funcall price block))))
           (when (<= total max-tokens)
             (return-from %bound nil))
-          (let* ((agent (getf exec :agent))
+          (let* ((agent (execution-agent exec))
                  (owner (and agent
                              (session-header-id (session-header (agent-session agent))))))
             (unless owner
@@ -227,16 +227,16 @@ disables the plugin, which is why no hook is registered at all."
                  ;; content, so retention must not touch it.
                  (and (member :value decision) t)
                  ;; The read tool owns its own result offloading.
-                 (equal (getf exec :name) "read"))
+                 (equal (execution-name exec) "read"))
              decision
              (let* ((content (or (getf decision :content) (getf result :content)))
-                    (parent (getf exec :parent))
+                    (parent (execution-parent exec))
                     (has-images (some #'image-block-p content)))
                (if (and parent (not has-images))
                    ;; A text-only PTC binding keeps its own log-only spill path.
                    decision
                    (let ((retained (%bound ctx exec content
-                                           (getf exec :name) (getf exec :call-id)
+                                           (execution-name exec) (execution-call-id exec)
                                            (if parent "dispatch" "result")
                                            cap)))
                      (if (null retained)

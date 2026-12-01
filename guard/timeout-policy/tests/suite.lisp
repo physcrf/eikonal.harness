@@ -126,7 +126,7 @@ delegation and derivation cases read."
           :timeout-ms timeout-ms
           :execute (lambda (args exec)
                      (declare (ignore args))
-                     (when capture (funcall capture (getf exec :signal)))
+                     (when capture (funcall capture (execution-signal exec)))
                      (vector (list :type :text :text "ok"))))))
 
 (defun cooperative-tool (name &key (timeout-ms 100))
@@ -138,7 +138,7 @@ delegation and derivation cases read."
           :timeout-ms timeout-ms
           :execute (lambda (args exec)
                      (declare (ignore args))
-                     (wait-for-abort (getf exec :signal))
+                     (wait-for-abort (execution-signal exec))
                      (vector (list :type :text :text "stopped cooperatively"))))))
 
 (defun abort-throwing-tool (name &key (timeout-ms 100))
@@ -151,7 +151,7 @@ web-provider shape the original's second replacement case models."
           :timeout-ms timeout-ms
           :execute (lambda (args exec)
                      (declare (ignore args))
-                     (wait-for-abort (getf exec :signal))
+                     (wait-for-abort (execution-signal exec))
                      (error (make-condition 'harness.error
                                             :message "web fetch aborted"
                                             :code "WEB_ABORTED"))))))
@@ -199,7 +199,7 @@ web-provider shape the original's second replacement case models."
     (context-on ctx 'tools/post-execute
                 (lambda (exec result next)
                   (declare (ignore result))
-                  (setf post (getf exec :signal))
+                  (setf post (execution-signal exec))
                   (funcall next)))
     (call ctx "fast" :signal upstream)
     (is (eq upstream post))))
@@ -263,7 +263,7 @@ web-provider shape the original's second replacement case models."
                       :timeout-ms 100
                       :execute (lambda (args exec)
                                  (declare (ignore args))
-                                 (wait-for-abort (getf exec :signal))
+                                 (wait-for-abort (execution-signal exec))
                                  (abort-signal-abort upstream 'too-late)
                                  (vector (list :type :text :text "cleanup complete"))))))
     (let ((result (call ctx "slow-cleanup" :signal upstream)))

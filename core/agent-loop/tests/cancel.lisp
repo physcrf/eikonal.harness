@@ -955,7 +955,7 @@ the terminal chunk must still leave a log a fresh instance can fold."
               :execute (lambda (args exec)
                          (declare (ignore args))
                          ;; The tool execution carries the turn's own signal.
-                         (is (not (null (getf exec :signal))))
+                         (is (not (null (execution-signal exec))))
                          (agent-cancel agent cause)
                          (vector (list :type :text :text "cancelled")))))))
     (setf agent (plugin-agent ctx (format nil "cooperative-~(~a~)" stage) adapter))

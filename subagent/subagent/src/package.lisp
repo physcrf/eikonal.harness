@@ -523,4 +523,10 @@
    #:control-refusal-error-details
    #:unimplemented-operation-error
    #:unimplemented-operation-error-object-class
-   #:unimplemented-operation-error-operation))
+   #:unimplemented-operation-error-operation)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-conclude-turn
+                #:execution-from-plist
+                #:execution-name
+                #:execution-parent
+                #:execution-token))

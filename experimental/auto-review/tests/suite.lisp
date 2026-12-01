@@ -291,7 +291,7 @@
         :shown (make-hash-table :test #'equal)
         :accepting accepting
         :lifecycle nil
-        :fuse (lambda (exec lifecycle) (declare (ignore lifecycle)) (getf exec :signal))
+        :fuse (lambda (exec lifecycle) (declare (ignore lifecycle)) (execution-signal exec))
         :current-preset (lambda (session) (declare (ignore session)) preset)
         :approval-override (lambda (session) (declare (ignore session)) override)
         :accepting-p (lambda () accepting)

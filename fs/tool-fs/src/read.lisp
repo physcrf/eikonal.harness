@@ -214,9 +214,9 @@ The window reflects the raw arguments, so an omitted limit keeps the title bare.
           (let* ((size (fs-info-size info))
                  (chunks (if (or (null size)
                                  (>= size (read-tool-stream-min-size tool)))
-                             (file-system-stream-text fs target (getf exec :signal))
+                             (file-system-stream-text fs target (execution-signal exec))
                              (vector (file-system-read-text
-                                      fs target (getf exec :signal)))))
+                                      fs target (execution-signal exec)))))
                  (window (build-window
                           chunks
                           (list :offset offset

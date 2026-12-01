@@ -17,7 +17,7 @@
 Tool and unknown-tool failures still receive post-execute; only a pipeline failure
 is already final."
   (handler-case
-      (let* ((carrier (scope-target (cordis:service-ctx registry) registry (execution-agent (execution-from-plist exec))))
+      (let* ((carrier (scope-target (cordis:service-ctx registry) registry (execution-agent exec)))
              (result (cordis:context-waterfall
                       carrier 'tools/execute exec
                       (lambda (inner next)
@@ -49,7 +49,7 @@ result but is discarded when the outer call is blocked: a block exposes only wha
 the blocking decision supplied."
   (let* ((result (tool-result-from-plist result))
          (result-wire (tool-result-to-plist result))
-         (carrier (scope-target (cordis:service-ctx registry) registry (execution-agent (execution-from-plist exec))))
+         (carrier (scope-target (cordis:service-ctx registry) registry (execution-agent exec)))
          (decision (cordis:context-waterfall
                     carrier 'tools/post-execute exec result-wire
                     (lambda (exec result next)
@@ -75,11 +75,11 @@ the blocking decision supplied."
               ((%stated-p decision :value)
                (when (tool-result-is-error-p result)
                  (error 'post-execute-replaces-failed-value-error))
-               (let ((tool (resolve-execution registry (execution-name (execution-from-plist exec)) (execution-agent (execution-from-plist exec))
-                                               (not (null (execution-parent (execution-from-plist exec))))
-                                               (execution-tool-set (execution-from-plist exec)))))
+               (let ((tool (resolve-execution registry (execution-name exec) (execution-agent exec)
+                                               (not (null (execution-parent exec)))
+                                               (execution-tool-set exec))))
                  (unless tool
-                   (error (make-tool-not-found-error (execution-name (execution-from-plist exec)))))
+                   (error (make-tool-not-found-error (execution-name exec))))
                  (let ((replaced (create-success-result registry exec tool (getf decision :value))))
                    (mark-canonical registry exec
                                    (if (plusp (length additional))
@@ -123,18 +123,20 @@ A NIL answer preserves the content, which is the original's `undefined'."
 Dispatched in parallel rather than by emit because the port's emit does not
 contain a throwing listener, and an observer failure must never fail the call; see
 the file header for the `internal/dispatch' mode this costs."
-  (deep-freeze exec)
-  (let* ((execution (execution-from-plist exec))
+  ;; The observer waterfalls are the wire boundary: LISTENERS see the plist the
+  ;; durable log's shape is written in, and the object stays inside the pipeline.
+  (let* ((wire (execution-to-plist exec))
          (ctx (cordis:service-ctx registry)))
+    (deep-freeze wire)
     (handler-case
         (progn
-          (cordis:context-parallel (scope-target ctx registry (execution-agent execution))
-                                   'tools/result exec result)
+          (cordis:context-parallel (scope-target ctx registry (execution-agent exec))
+                                   'tools/result wire result)
           ;; The wire result is what observers already receive; the outcome is
           ;; the same result read as status/code/recoveries, so a surface can
           ;; route without parsing a message.
-          (cordis:context-parallel (scope-target ctx registry (execution-agent execution))
-                                   'tools/outcome exec (tool-outcome result)))
+          (cordis:context-parallel (scope-target ctx registry (execution-agent exec))
+                                   'tools/outcome wire (tool-outcome result)))
       (error (condition)
         (dolist (inner (if (typep condition 'cordis:aggregate-error)
                            (cordis:aggregate-error-errors condition)
@@ -142,7 +144,7 @@ the file header for the `internal/dispatch' mode this costs."
           (cordis:logger-warn
            (cordis:context-logger ctx)
            "tool ~s (~a): tools/result observer failed: ~a"
-           (execution-name execution) (execution-call-id execution)
+           (execution-name exec) (execution-call-id exec)
            (%error-message inner)))))))
 
 (defun finalize-scheduled-execution (registry exec result)

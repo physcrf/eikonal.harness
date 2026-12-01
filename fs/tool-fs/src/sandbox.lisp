@@ -138,10 +138,10 @@ first, and a non-grant fails closed inside the shared choreography."
                                                           +approval-service-name+)))
                         (and approval
                              (make-instance '%approval-adapter :service approval)))
-            :agent (getf exec :agent)
-            :call-id (getf exec :call-id)
+            :agent (execution-agent exec)
+            :call-id (execution-call-id exec)
             :tool-name tool-name
-            :signal (getf exec :signal))))))
+            :signal (execution-signal exec))))))
 
 (defun fs-sandbox-controller-map-error (controller error policy)
   "Map a thrown provider error for the model.

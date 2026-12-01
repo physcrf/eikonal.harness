@@ -103,4 +103,7 @@
    #:goal-tool-invalid-update-error
    #:goal-tool-resume-paused-error
    #:goal-tool-block-threshold-error
-   #:goal-tool-config-error))
+   #:goal-tool-config-error)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-defer-context))

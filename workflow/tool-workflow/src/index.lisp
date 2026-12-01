@@ -137,8 +137,8 @@ wrong surface."
                           engine
                           (list :meta (json-object-field arguments "meta")
                                 :plan (json-object-field arguments "plan")
-                                :parent (getf exec :agent)
-                                :signal (getf exec :signal)))))
+                                :parent (execution-agent exec)
+                                :signal (execution-signal exec)))))
                (%workflow-text run config)))
            :present-call
            (lambda (arguments)

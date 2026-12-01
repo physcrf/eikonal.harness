@@ -200,7 +200,7 @@ automatic recovery entirely.
 
 A predicate that signals is treated as a decline: the replacement must never
 replace the tool's own failure with the predicate's."
-  (let ((declaration (getf exec :retryable)))
+  (let ((declaration (execution-retryable exec)))
     (when (and declaration
                ;; Invalid arguments are deterministic: the same call would be
                ;; refused identically, so a retry only burns the budget.

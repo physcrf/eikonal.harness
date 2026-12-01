@@ -114,4 +114,6 @@
                 #:json-object-field)
   (:import-from #:eikonal.harness.util.home-paths
                 #:normalize-path)
-  (:export #:run-tests))
+  (:export #:run-tests)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent))

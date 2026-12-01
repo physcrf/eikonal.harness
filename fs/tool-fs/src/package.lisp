@@ -209,4 +209,10 @@
    #:invalid-read-argument-error
    #:invalid-read-argument-error-message
    #:sandbox-escalation-unavailable-error
-   #:sandbox-policy-missing-composition-error))
+   #:sandbox-policy-missing-composition-error)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-call-id
+                #:execution-from-plist
+                #:execution-signal
+                #:execution-to-plist))

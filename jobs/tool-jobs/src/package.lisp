@@ -101,4 +101,9 @@
    ;; the refusals this module authors itself
    #:tool-jobs-error
    #:tool-jobs-error-code
-   #:invalid-job-id-error))
+   #:invalid-job-id-error)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-arguments
+                #:execution-name
+                #:execution-signal))

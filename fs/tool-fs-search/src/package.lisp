@@ -145,4 +145,10 @@
    #:parse-grep-matches
    #:present-grep-call
    #:present-grep-result
-   #:apply-grep-tool))
+   #:apply-grep-tool)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-call-id
+                #:execution-name
+                #:execution-parent
+                #:execution-signal))

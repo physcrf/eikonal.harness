@@ -568,7 +568,7 @@ order, before the review channel is consulted.  The channel
 (`@deepseek-ai/dsh-user-questions') is not ported and so is never composed; the
 call therefore degrades through upstream's own absence refusal rather than
 pretending a plan was reviewed."
-  (let ((agent (getf exec :agent)))
+  (let ((agent (execution-agent exec)))
     (unless agent
       (error 'exit-plan-mode-agent-required-error))
     (let* ((ctx (cordis:service-ctx controller))

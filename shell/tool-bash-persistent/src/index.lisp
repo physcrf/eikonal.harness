@@ -662,10 +662,10 @@ the previous send while its exit event is still in flight."
   (let ((command (persistent-bash-args-command args)))
     (when (blank-p command)
       (error 'empty-command-error))
-    (let ((owner (getf exec :agent)))
+    (let ((owner (execution-agent exec)))
       (unless owner
         (error 'missing-owner-error))
-      (let ((signal (getf exec :signal))
+      (let ((signal (execution-signal exec))
             (shells (persistent-bash-tool-shells tool))
             (config (persistent-bash-tool-config tool)))
         (call-serialized

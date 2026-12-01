@@ -47,4 +47,7 @@
    #:interrupt-agent-tool-definition
    #:list-agents-tool-definition
    #:apply-tool-subagent-control
-   #:apply-tool-subagent-list-agents))
+   #:apply-tool-subagent-list-agents)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-signal))

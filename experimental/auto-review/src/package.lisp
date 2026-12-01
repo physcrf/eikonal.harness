@@ -93,4 +93,12 @@
    #:review-failed
    #:+auto-review-failed-error-name+
    #:+auto-review-failed-code+
-   #:experimental-auto-review))
+   #:experimental-auto-review)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-arguments
+                #:execution-call-id
+                #:execution-name
+                #:execution-parent
+                #:execution-root-call-id
+                #:execution-signal))

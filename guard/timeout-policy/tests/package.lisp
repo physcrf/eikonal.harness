@@ -39,4 +39,6 @@
                 #:make-abort-signal)
   (:import-from #:eikonal.harness.llm.llm
                 #:harness.error)
-  (:export #:run-tests))
+  (:export #:run-tests)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-signal))

@@ -125,10 +125,10 @@ Answers a STRUCTURED-ATTACHMENT; read its captured value once the child settles.
                          ;; Two-phase commit, keyed by THIS execution: later
                          ;; waterfall stages may still turn the success into an
                          ;; error, so the value is only staged here.
-                         (setf (gethash exec staged) arguments)
+                         (setf (gethash (execution-token exec) staged) arguments)
                          ;; The execution carries the method: calling it is what
                          ;; records this deployment as concluding the turn.
-                         (let ((conclude (getf exec :conclude-turn)))
+                         (let ((conclude (execution-conclude-turn exec)))
                            (when conclude (funcall conclude)))
                          (list "recorded" t))))
       (system-prompt-section
@@ -145,35 +145,37 @@ Answers a STRUCTURED-ATTACHMENT; read its captured value once the child settles.
        (lambda (exec)
          (when (or captured-p pending-p)
            (format nil "structured output already recorded: the run is complete, so `~a` is not executed"
-                   (getf exec :name)))))
+                   (execution-name exec)))))
       ;; The commit observes the immutable, authoritative result after the whole
       ;; pipeline and the outer error normalization: this notification cannot
       ;; transform the outcome, so nothing is wrapped around the verdict.
       (cordis:context-on
        child-ctx 'tools/result
        (lambda (exec result)
+         (let* ((execution (execution-from-plist exec))
+                (token (execution-token execution)))
          (cond
-           ((equal (getf exec :name) +structured-output-tool+)
-            (multiple-value-bind (value present) (gethash exec staged)
+           ((equal (execution-name execution) +structured-output-tool+)
+            (multiple-value-bind (value present) (gethash token staged)
               (when present
-                (remhash exec staged)
+                (remhash token staged)
                 (unless (getf result :is-error)
-                  (if (null (getf exec :parent))
+                  (if (null (execution-parent execution))
                       (unless captured-p
                         (setf captured-p t
                               captured-value value))
                       (when (and (not captured-p) (not pending-p))
                         (setf pending-p t
-                              pending-parent (getf exec :token)
+                              pending-parent token
                               pending-value value)))))))
            ;; A successful nested capture waits for its enclosing transport to
            ;; commit, which is the PTC mode's outer execution.
-           ((and pending-p (eq pending-parent (getf exec :token)))
+           ((and pending-p (eq pending-parent token))
             (setf pending-p nil)
             (unless (getf result :is-error)
               (unless captured-p
                 (setf captured-p t
-                      captured-value pending-value)))))))
+                      captured-value pending-value))))))))
       (%make-structured-attachment
        (lambda () (values captured-p captured-value))
        (lambda ()

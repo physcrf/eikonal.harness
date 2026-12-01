@@ -31,4 +31,8 @@
 
    ;; the code this plugin owns, used both to classify its deadline and to stamp
    ;; the replacement result
-   #:+tool-timeout+))
+   #:+tool-timeout+)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-name
+                #:execution-signal))

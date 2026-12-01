@@ -163,7 +163,7 @@
          (cwd (session-cwd exec))
          (plan (plan-patch fs (or (getf sandbox-policy :workspace-root) cwd)
                            patch
-                           :signal (getf exec :signal)))
+                           :signal (execution-signal exec)))
          (report (commit-patch ctx fs exec plan
                                :sandbox-policy sandbox-policy)))
     (%apply-patch-value plan report)))

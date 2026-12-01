@@ -35,7 +35,8 @@
                 #:make-native-tool-executor
                 #:tool-runtime-set-executor
                 #:tool-runtime-execute
-                #:define-tool)
+                #:define-tool
+                #:execution-signal)
   (:import-from #:eikonal.harness.util.timeout
                 #:make-abort-signal)
   (:import-from #:eikonal.harness.util.values

@@ -39,4 +39,7 @@
    #:register-tool-ask-user
 
    ;; the plugin
-   #:tool-ask-user))
+   #:tool-ask-user)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-signal))

@@ -118,4 +118,7 @@
    #:tool-skill-aborted-error
    #:tool-skill-aborted-error-reason
    #:catalog-seq-error
-   #:catalog-seq-error-seq))
+   #:catalog-seq-error-seq)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-signal))

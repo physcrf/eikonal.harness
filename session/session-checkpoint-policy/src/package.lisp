@@ -39,4 +39,8 @@
 
    ;; the plugin and its installer
    #:apply-session-checkpoint-policy
-   #:session-checkpoint-policy))
+   #:session-checkpoint-policy)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-parent
+                #:execution-signal))

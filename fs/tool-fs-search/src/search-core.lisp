@@ -108,7 +108,7 @@ reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defun %agent-cwd (exec)
   "EXEC's calling agent's session cwd, or NIL, the original's `exec.agent?.session.header.cwd'."
-  (let ((agent (getf exec :agent)))
+  (let ((agent (execution-agent exec)))
     (when agent
       (session-header-cwd (session-header (agent-session agent))))))
 
@@ -185,7 +185,7 @@ ripgrep run an arbitrary preprocessor for every matched file.
 
 Answers `(:stdout TEXT :no-matches BOOL :workdir TEXT)'.  Exit 0 is success with
 results, exit 1 success with none, anything else a SEARCH-* failure."
-  (when (abort-signal-aborted-p (getf exec :signal))
+  (when (abort-signal-aborted-p (execution-signal exec))
     (error 'search-error :code +search-aborted+
                          :message (format nil "~a was aborted before completion (tool timeout or caller cancellation)"
                                           tool-name)))
@@ -207,11 +207,11 @@ results, exit 1 success with none, anything else a SEARCH-* failure."
                                    :stdout (list :max-bytes raw-output-max-bytes)
                                    :stderr (list :max-bytes stderr-max-bytes))
                       :grace-ms grace-ms
-                      :signal (getf exec :signal)))
+                      :signal (execution-signal exec)))
              (error (condition)
                ;; A synchronous spawn-creation throw, an abort racing the
                ;; pre-check, or a resolution failure: the command could not start.
-               (if (abort-signal-aborted-p (getf exec :signal))
+               (if (abort-signal-aborted-p (execution-signal exec))
                    (error 'search-error :code +search-aborted+
                                         :message (format nil "~a was aborted before completion (tool timeout or caller cancellation)"
                                                          tool-name))
@@ -234,7 +234,7 @@ results, exit 1 success with none, anything else a SEARCH-* failure."
                                                 tool-name)))
         (let ((stdout-read (subprocess-output-reader-read-from stdout-reader 0))
               (stderr-read (subprocess-output-reader-read-from stderr-reader 0)))
-          (when (abort-signal-aborted-p (getf exec :signal))
+          (when (abort-signal-aborted-p (execution-signal exec))
             (error 'search-error :code +search-aborted+
                                  :message (format nil "~a was aborted before completion (tool timeout or caller cancellation)"
                                                   tool-name)))
@@ -341,7 +341,7 @@ execution's identity.  A missing backend, a call with no session owner, or a
 storage failure logs a warning and answers NIL — the caller keeps the inline
 result.  Search success never turns into a failure because spill storage is
 unavailable."
-  (let* ((agent (getf exec :agent))
+  (let* ((agent (execution-agent exec))
          (session-id (and agent
                           (session-header-id (session-header (agent-session agent))))))
     (if (null session-id)
@@ -349,7 +349,7 @@ unavailable."
           (cordis:logger-warn
            (cordis:context-logger ctx)
            "tool-fs-search: no session owner for ~a result; complete result not saved"
-           (getf exec :name))
+           (execution-name exec))
           nil)
         (let ((store (cordis:context-get (cordis:context-root ctx) 'spill-store)))
           (if (null store)
@@ -357,12 +357,12 @@ unavailable."
                 (cordis:logger-warn
                  (cordis:context-logger ctx)
                  "tool-fs-search: no spillStore backend loaded; complete ~a result not saved"
-                 (getf exec :name))
+                 (execution-name exec))
                 nil)
               (let ((save (list :owner (list :session-id session-id)
                                 :source (list :kind :tool
-                                              :tool-name (getf exec :name)
-                                              :call-id (getf exec :call-id)
+                                              :tool-name (execution-name exec)
+                                              :call-id (execution-call-id exec)
                                               :label "result")
                                 :suggested-name suggested-name
                                 :content content)))
@@ -372,5 +372,5 @@ unavailable."
                     (cordis:logger-warn
                      (cordis:context-logger ctx)
                      "tool-fs-search: saveText failed for ~a: ~a; complete result not saved"
-                     (getf exec :name) condition)
+                     (execution-name exec) condition)
                     nil))))))))

@@ -492,7 +492,7 @@
                 (string-tool "concluding"
                              :execute (lambda (args exec)
                                         (declare (ignore args))
-                                        (funcall (getf exec :conclude-turn))
+                                        (funcall (execution-conclude-turn exec))
                                         "done")))
     (let ((result (call ctx "concluding")))
       (is (eq t (getf result :concludes-turn))))))
@@ -676,7 +676,7 @@ registry it sits on, so the seam mounts that first."
                                         ;; A failed attempt may already have
                                         ;; deferred a context; the retry must not
                                         ;; leave two copies of it.
-                                        (funcall (getf exec :defer-context)
+                                        (funcall (execution-defer-context exec)
                                                  (note "attempt"))
                                         (if (= attempts 1)
                                             (error "transient failure")
@@ -1014,7 +1014,7 @@ registry it sits on, so the seam mounts that first."
                 (string-tool "deferring"
                              :execute (lambda (args exec)
                                         (declare (ignore args))
-                                        (funcall (getf exec :defer-context) (note "from the body"))
+                                        (funcall (execution-defer-context exec) (note "from the body"))
                                         "ran")))
     (context-on ctx 'tools/execute
                 (lambda (exec next)
@@ -1039,7 +1039,7 @@ registry it sits on, so the seam mounts that first."
                 (string-tool "deferring-then-failing"
                              :execute (lambda (args exec)
                                         (declare (ignore args))
-                                        (funcall (getf exec :defer-context) (note "from the body"))
+                                        (funcall (execution-defer-context exec) (note "from the body"))
                                         (error "after deferring"))))
     (let ((result (call ctx "deferring-then-failing")))
       (is (getf result :is-error))
@@ -1049,7 +1049,7 @@ registry it sits on, so the seam mounts that first."
                   (string-tool "deferring-blocked"
                                :execute (lambda (args exec)
                                           (declare (ignore args))
-                                          (funcall (getf exec :defer-context) (note "from the body"))
+                                          (funcall (execution-defer-context exec) (note "from the body"))
                                           "ran")))
       (context-on ctx 'tools/post-execute
                   (lambda (exec result next)
@@ -1174,7 +1174,7 @@ registry it sits on, so the seam mounts that first."
                                         "ran")))
     (context-on ctx 'tools/execute
                 (lambda (exec next)
-                  (setf (getf exec :signal) (aborted-signal))
+                  (setf (execution-signal exec) (aborted-signal))
                   (funcall next)))
     (let ((result (call ctx "t")))
       (is (getf result :is-error))
@@ -1188,12 +1188,12 @@ registry it sits on, so the seam mounts that first."
     (registered ctx (string-tool "t"))
     (context-on ctx 'tools/execute
                 (lambda (exec next)
-                  (setf (getf exec :signal) replacement)
+                  (setf (execution-signal exec) replacement)
                   (funcall next)))
     (context-on ctx 'tools/post-execute
                 (lambda (exec result next)
                   (declare (ignore result next))
-                  (setf seen (getf exec :signal))
+                  (setf seen (execution-signal exec))
                   (list :kind :accept)))
     (call ctx "t")
     ;; A wrapper's replacement is scoped to the dispatch; the pipeline restores
@@ -1558,7 +1558,7 @@ registry it sits on, so the seam mounts that first."
                                         ;; The body drains its work and reports its
                                         ;; OWN failure, which outranks the
                                         ;; cancellation that arrived during it.
-                                        (abort-signal-abort (getf exec :signal) "caller gave up")
+                                        (abort-signal-abort (execution-signal exec) "caller gave up")
                                         (error "the work failed for its own reason"))))
     (let ((result (call ctx "uncooperative")))
       (is (getf result :is-error))

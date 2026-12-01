@@ -250,7 +250,7 @@ as the original spreads them."
 An explicit workdir wins, made session-workspace-relative when it is relative;
 otherwise the session cwd (the resolved sandbox-policy root when there is one) is
 used, leaving the executor to apply its own default when there is neither."
-  (let* ((agent (getf exec :agent))
+  (let* ((agent (execution-agent exec))
          (header-cwd (and agent (session-header-cwd (session-header (agent-session agent)))))
          (session-cwd (or policy-workspace-root header-cwd)))
     (cond ((null model-workdir) session-cwd)
@@ -282,7 +282,7 @@ gate stay in one owner."))
 (defun %resolve-sandbox-policy (sandbox-policy exec)
   "The complete standing policy for EXEC, or NIL when nothing confines."
   (when sandbox-policy
-    (let ((agent (getf exec :agent)))
+    (let ((agent (execution-agent exec)))
       (sandbox-policy-resolve sandbox-policy
                               (if agent (list :session (agent-session agent)) '())))))
 
@@ -301,10 +301,10 @@ APPROVE-ESCALATION's."
            :effective-mode (getf standing-policy :mode)
            :subject "command")
      (list :approver (and approval (make-instance '%approval-adapter :service approval))
-           :agent (getf exec :agent)
-           :call-id (getf exec :call-id)
+           :agent (execution-agent exec)
+           :call-id (execution-call-id exec)
            :tool-name +tool-name+
-           :signal (getf exec :signal)))))
+           :signal (execution-signal exec)))))
 
 (defun %with-mode (policy mode)
   "POLICY with its `:MODE' replaced by MODE, keeping every other member."
@@ -368,11 +368,11 @@ exit pill, so it leaves the output body."
   (let ((jobs (cordis:context-get (cordis:context-root ctx) +jobs-service-name+)))
     (unless jobs
       (error 'jobs-unavailable-error))
-    (if (abort-signal-aborted-p (getf exec :signal))
+    (if (abort-signal-aborted-p (execution-signal exec))
         ;; The caller owns cancellation until the registry commits ownership; the
         ;; pipeline's canonical ABORTED result supersedes this placeholder.
         (list "kind" "background" "jobId" "")
-        (let ((owner (getf exec :agent)))
+        (let ((owner (execution-agent exec)))
           (let ((id (job-registry-start
                      jobs
                      (append (list :kind "bash" :label command)
@@ -410,7 +410,9 @@ exit pill, so it leaves the output body."
                                    (and standing-policy (getf standing-policy :workspace-root))))
          (dsh-env (shell-env-registry-collect
                    (cordis:context-get (cordis:context-root ctx) +shell-env-service-name+)
-                   exec))
+                   ;; The env registry is a seam below the tool layer; it reads
+                   ;; the execution's wire shape, and this is the one conversion.
+                   (execution-to-plist exec)))
          (request (append (list :command (bash-args-command args))
                           (when workdir (list :workdir workdir))
                           (when (bash-args-timeout-ms-present-p args)
@@ -425,7 +427,7 @@ exit pill, so it leaves the output body."
                                (bash-args-command args) exec))
         (let ((result (shell-run shell (shell-resolve
                                         shell
-                                        (append request (list :signal (getf exec :signal)))))))
+                                        (append request (list :signal (execution-signal exec)))))))
           (list* "kind" "foreground" (canonical-bash-result result))))))
 
 ;;; ---------------------------------------------------------------------------

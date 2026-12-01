@@ -87,10 +87,12 @@ answers, so a call to it is idempotent."))
   (:documentation
    "Run TOOL on typed ARGUMENTS in EXECUTION.
 
-EXECUTION is the registry's execution plist (`:signal', the call's scope); it is the
-one wire-shaped value a body still reads, because cancellation is not a tool
-argument.  A DEFINE-TOOL form generates the only method: the body it was written
-with, with TOOL bound to the instance and ARGUMENTS to the decoded instance."))
+EXECUTION is the registry's EXECUTION object: the body reads its signal, agent,
+and call identity through the accessors.  A DEFINE-TOOL form generates the only
+method: the body it was written with, with TOOL bound to the instance, ARGUMENTS
+to the decoded instance, and EXECUTION to the object the scheduler minted.  A
+direct caller may hand this generic a plist; the generated method decodes it
+once through EXECUTION-FROM-PLIST so the body still sees the object."))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The definition codec
@@ -428,6 +430,6 @@ JSON, `(ARRAY TYPE)', or `(ENUM VALUE ...)'; OPTIONS are `:required', `:default'
                                            (execute-tool tool
                                                          (funcall (%typed-tool-args-decoder tool)
                                                                   arguments)
-                                                         execution))
+                                                         (execution-from-plist execution)))
                                 initargs))
                    tool))))))))

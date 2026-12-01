@@ -111,7 +111,7 @@
           :parameters (list "file_path" (list "type" "string"))
           :execute (lambda (args exec)
                      (let* ((path (json-object-field args "file_path"))
-                            (agent (getf exec :agent))
+                            (agent (execution-agent exec))
                             (cwd (and agent (session-header-cwd
                                              (session-header (agent-session agent)))))
                             (fs (cordis:context-get ctx +fs-service-name+))

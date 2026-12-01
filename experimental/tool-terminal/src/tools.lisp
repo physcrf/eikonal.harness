@@ -143,10 +143,10 @@ MAX-RESULT-BYTES must be a safe integer of at least +MIN-MAX-RESULT-BYTES+."
             (let ((type (nth-value 0 (json-object-field arguments "type"))))
               (unless (and (stringp type) (plusp (length type)))
                 (error "type must be a non-empty string"))
-              (let* ((owner (%require-agent (getf exec :agent)))
+              (let* ((owner (%require-agent (execution-agent exec)))
                      (cwd (working-directory-service-ensure
                            (%terminals-working-directory ctx) owner
-                           :signal (getf exec :signal)))
+                           :signal (execution-signal exec)))
                      (requested (nth-value 0 (json-object-field arguments "cwd")))
                      (spawn-result (terminal-spawn
                                     (%terminals ctx) owner
@@ -156,7 +156,7 @@ MAX-RESULT-BYTES must be a safe integer of at least +MIN-MAX-RESULT-BYTES+."
                                                    (uiop:subpathname* (uiop:parse-unix-namestring cwd)
                                                                       (uiop:parse-unix-namestring requested))
                                                    cwd))
-                                    (getf exec :signal))))
+                                    (execution-signal exec))))
                 (list "sessionId" (terminal-session-snapshot-session-id spawn-result)
                       "name" (terminal-session-snapshot-name spawn-result)
                       "type" (terminal-session-snapshot-type spawn-result)
@@ -214,7 +214,7 @@ MAX-RESULT-BYTES must be a safe integer of at least +MIN-MAX-RESULT-BYTES+."
           :finalize-content (%finalize-content (terminal-tools-config-max-result-bytes config))
           :execute
           (lambda (arguments exec)
-            (let* ((owner (%require-agent (getf exec :agent)))
+            (let* ((owner (%require-agent (execution-agent exec)))
                    (id (%session-id arguments))
                    (text (nth-value 0 (json-object-field arguments "text")))
                    (submit (let ((value (nth-value 0 (json-object-field arguments "submit"))))
@@ -226,10 +226,10 @@ MAX-RESULT-BYTES must be a safe integer of at least +MIN-MAX-RESULT-BYTES+."
               (let* ((operation (terminal-start-send
                                  (%terminals ctx) owner id
                                  (list :text (or text "") :submit submit
-                                       :signal (getf exec :signal))))
+                                       :signal (execution-signal exec))))
                      (result (terminal-send-operation-done operation)))
-                (when (and (getf exec :signal)
-                           (eikonal.harness.util.timeout:abort-signal-aborted-p (getf exec :signal)))
+                (when (and (execution-signal exec)
+                           (eikonal.harness.util.timeout:abort-signal-aborted-p (execution-signal exec)))
                   (error "terminal send aborted"))
                 (list "kind" "foreground"
                       "viewport" (terminal-send-result-viewport result)
@@ -271,7 +271,7 @@ MAX-RESULT-BYTES must be a safe integer of at least +MIN-MAX-RESULT-BYTES+."
           :execute
           (lambda (arguments exec)
             (let ((result (terminal-read
-                           (%terminals ctx) (%require-agent (getf exec :agent)) (%session-id arguments)
+                           (%terminals ctx) (%require-agent (execution-agent exec)) (%session-id arguments)
                            (list :offset (nth-value 0 (json-object-field arguments "offset"))
                                  :count (nth-value 0 (json-object-field arguments "count"))))))
               (list "text" (terminal-read-result-text result)
@@ -307,7 +307,7 @@ MAX-RESULT-BYTES must be a safe integer of at least +MIN-MAX-RESULT-BYTES+."
           :finalize-content (%finalize-content (terminal-tools-config-max-result-bytes config))
           :execute
           (lambda (arguments exec)
-            (let ((result (terminal-signal (%terminals ctx) (%require-agent (getf exec :agent))
+            (let ((result (terminal-signal (%terminals ctx) (%require-agent (execution-agent exec))
                                            (%session-id arguments)
                                            (nth-value 0 (json-object-field arguments "signal")))))
               (list "delivered" (terminal-signal-result-delivered result)
@@ -341,7 +341,7 @@ MAX-RESULT-BYTES must be a safe integer of at least +MIN-MAX-RESULT-BYTES+."
           :execute
           (lambda (arguments exec)
             (let* ((id (%session-id arguments))
-                   (closed (terminal-kill (%terminals ctx) (%require-agent (getf exec :agent)) id)))
+                   (closed (terminal-kill (%terminals ctx) (%require-agent (execution-agent exec)) id)))
               (list "sessionId" id
                     "outcome" (if closed "closed" "already-closing"))))
           :present-call (lambda (arguments)
@@ -375,7 +375,7 @@ MAX-RESULT-BYTES must be a safe integer of at least +MIN-MAX-RESULT-BYTES+."
           (lambda (arguments exec)
             (declare (ignore arguments))
             (coerce (loop for snapshot in (terminal-list (%terminals ctx)
-                                                         (%require-agent (getf exec :agent)))
+                                                         (%require-agent (execution-agent exec)))
                           collect (%snapshot-of snapshot))
                     'vector))
           :present-call (lambda (arguments)

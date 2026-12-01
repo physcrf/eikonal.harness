@@ -51,4 +51,6 @@
   (:import-from #:eikonal.harness.llm.llm
                 #:create-user-message
                 #:create-assistant-message)
-  (:export #:run-tests #:auto-review-suite))
+  (:export #:run-tests #:auto-review-suite)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-signal))

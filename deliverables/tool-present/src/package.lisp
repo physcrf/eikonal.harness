@@ -78,4 +78,10 @@
    #:tool-present-config-error
    #:tool-present-invalid-argument-error
    #:tool-present-aborted-error
-   #:tool-present-aborted-error-reason))
+   #:tool-present-aborted-error-reason)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-call-id
+                #:execution-from-plist
+                #:execution-signal
+                #:execution-token))

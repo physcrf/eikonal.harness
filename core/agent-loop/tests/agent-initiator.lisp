@@ -146,7 +146,7 @@ transport itself reads, never from an argument the model could have supplied."
              :execute (lambda (args exec)
                         (declare (ignore args))
                         ;; A tool body sees the turn's own explicit signal too.
-                        (push (getf exec :signal) signals)
+                        (push (execution-signal exec) signals)
                         (vector (list :type :text :text "observed"))))))
     (setf agent (plugin-agent ctx "signal-owner" adapter))
     (agent-followup agent (user-text "first"))
@@ -212,7 +212,7 @@ transport itself reads, never from an argument the model could have supplied."
              :execute
              (lambda (args exec)
                (declare (ignore args))
-               (let ((parent (getf exec :agent)))
+               (let ((parent (execution-agent exec)))
                  (unless parent (error "parent agent missing"))
                  (let* ((parent-ctx (agent-ctx parent))
                         (handle (agent-registry-create

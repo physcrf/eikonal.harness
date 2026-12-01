@@ -132,16 +132,16 @@ check, and still needs its own read."
            ;; while any other failure means there is nothing to anchor against.
            (handler-case (funcall thunk)
              (error (condition)
-               (if (and (getf exec :signal)
-                        (eikonal.harness.util.timeout:abort-signal-aborted-p (getf exec :signal)))
+               (if (and (execution-signal exec)
+                        (eikonal.harness.util.timeout:abort-signal-aborted-p (execution-signal exec)))
                    (error condition)
                    nil)))))
-    (let* ((info (observing (lambda () (file-system-stat fs target (getf exec :signal)))))
+    (let* ((info (observing (lambda () (file-system-stat fs target (execution-signal exec)))))
            (text (and info
                       (eq (fs-info-type info) :file)
                       (observing (lambda ()
                                    (file-system-read-text fs target
-                                                          (getf exec :signal)))))))
+                                                          (execution-signal exec)))))))
       (when (and text (search old-string text))
         (cordis:context-emit ctx 'fs/observed target
                              (list :kind :present
@@ -191,7 +191,7 @@ check, and still needs its own read."
                   fs (getf input :file-path)
                   :cwd (or (getf sandbox-policy :workspace-root)
                            (session-cwd exec))
-                  :signal (getf exec :signal))))
+                  :signal (execution-signal exec))))
     ;; The intent slot can itself signal FS_NOT_OBSERVED for an unread target, so
     ;; it sits inside the handler: both that refusal and the provider's
     ;; guarded-mutation failure get the model-facing remedy below — except for the
@@ -209,7 +209,7 @@ check, and still needs its own read."
                 (list :old-string (getf input :old-string)
                       :new-string (getf input :new-string)
                       :replace-all (getf input :replace-all))
-                intent (getf exec :signal) sandbox-policy)))
+                intent (execution-signal exec) sandbox-policy)))
            (refuse (condition)
              (error (remediate-fs-error
                      (fs-sandbox-controller-map-error

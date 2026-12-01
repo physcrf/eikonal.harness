@@ -522,7 +522,7 @@ PROJECTION, so that is what a case about a flavor reads."
       (context-on ctx 'tools/post-execute
                   (lambda (exec result next)
                     (declare (ignore result))
-                    (if (equal "pictured" (getf exec :name))
+                    (if (equal "pictured" (execution-name exec))
                         (funcall decision)
                         (funcall next))))
       (let ((result (call ctx +run-code-name+

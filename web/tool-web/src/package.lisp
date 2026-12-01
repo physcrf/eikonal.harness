@@ -110,4 +110,6 @@
    #:tool-web-error
    #:tool-web-error-code
    #:tool-web-config-error
-   #:tool-web-invalid-argument-error))
+   #:tool-web-invalid-argument-error)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-signal))

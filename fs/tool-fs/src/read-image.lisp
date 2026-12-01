@@ -128,7 +128,7 @@ resolved route to declare `image' input explicitly."
       (image-refusal "cannot read \"~a\" as an image: the current model route could not be resolved"
                      requested-path))
     (let* ((active (llm-resolve-model-info (cordis:context-root ctx) provider model
-                                           (getf exec :signal)))
+                                           (execution-signal exec)))
            (modalities (getf active :input-modalities)))
       ;; MODALITIES is the LLM seam's keyword vector (`#(:text :image)'), not a
       ;; list of the wire spellings: MEMBER cannot read it and STRING= would never
@@ -369,7 +369,7 @@ coordinates measured on the attached image back onto the original file."
                (limits (attachment-store-image-limits attachments))
                (byte-cap (min (image-attachment-limits-max-image-bytes limits)
                               (image-attachment-limits-max-message-image-bytes limits)))
-               (data (file-system-read-bytes fs target byte-cap (getf exec :signal)))
+               (data (file-system-read-bytes fs target byte-cap (execution-signal exec)))
                (media-type (or declared (sniff-image-media-type data))))
           (when (null media-type)
             (image-refusal

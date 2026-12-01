@@ -53,6 +53,17 @@
    #:escalation-cancelled-error
    #:escalation-cancelled-error-mode-name
 
+   ;; the runtime-reported sandbox outcome
+   #:sandbox-outcome
+   #:sandbox-outcome-p
+   #:sandbox-outcome-mode
+   #:sandbox-outcome-denied
+   #:sandbox-outcome-enforcement
+   #:sandbox-outcome-runner-failed
+   #:make-sandbox-outcome
+   #:sandbox-outcome-from-plist
+   #:sandbox-outcome-to-plist
+
    ;; the escalation vocabulary and choreography
    #:+wider-modes+
    #:+escalation-targets+

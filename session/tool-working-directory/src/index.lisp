@@ -70,7 +70,7 @@ The root object is implicit; `cd' is optional, so the model omits it to read."
 
 The service resolves a relative path against the current directory and refuses a
 missing one; this body adds only the agent requirement and the wire projection."
-  (let ((agent (getf exec :agent)))
+  (let ((agent (execution-agent exec)))
     (unless agent
       (error 'working-directory-agent-required-error))
     (multiple-value-bind (cd present)
@@ -78,9 +78,9 @@ missing one; this body adds only the agent requirement and the wire projection."
       (let ((directory
               (if present
                   (working-directory-service-set service agent cd
-                                                 :signal (getf exec :signal))
+                                                 :signal (execution-signal exec))
                   (working-directory-service-ensure service agent
-                                                    :signal (getf exec :signal)))))
+                                                    :signal (execution-signal exec)))))
         (list "cwd" directory)))))
 
 (defparameter +config-schema+

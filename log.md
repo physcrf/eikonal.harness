@@ -10,6 +10,10 @@
 > [`docs/lispification-status.md`](docs/lispification-status.md) §11）。**下一步**：
 > [`docs/deepening-roadmap.md`](docs/deepening-roadmap.md)。
 >
+> 2026-12-01 D1 完成：`execution` 对象贯穿 scheduler → pipeline → body，生产
+> `(getf exec …)` 归零；审批 `decision` 与 runtime 的 `sandbox-outcome` 也各自
+> 成为对象。167/167 套件全绿，umbrella `--check` 通过。D2 探针是下一步。
+>
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。
 >

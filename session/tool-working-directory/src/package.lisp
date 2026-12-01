@@ -20,4 +20,7 @@
    #:+tool-name+
    #:+config-schema+
    #:resolve-tool-name
-   #:+description+))
+   #:+description+)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-signal))

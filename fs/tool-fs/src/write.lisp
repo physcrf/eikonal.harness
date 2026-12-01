@@ -133,7 +133,7 @@ for a create, an unchanged overwrite, or malformed replay metadata."
                   fs (getf input :file-path)
                   :cwd (or (getf sandbox-policy :workspace-root)
                            (session-cwd exec))
-                  :signal (getf exec :signal)))
+                  :signal (execution-signal exec)))
          (intent (cordis:context-waterfall
                   ctx 'fs/write-intent target (%actor exec)
                   (lambda (&rest ignored)
@@ -143,7 +143,7 @@ for a create, an unchanged overwrite, or malformed replay metadata."
             (handler-case
                 (file-system-write-text
                  fs target (getf input :content)
-                 intent (getf exec :signal) sandbox-policy)
+                 intent (execution-signal exec) sandbox-policy)
               (fs-error (condition)
                 (error (remediate-fs-error
                         (fs-sandbox-controller-map-error

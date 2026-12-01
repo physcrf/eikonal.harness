@@ -116,7 +116,7 @@ the rest `:skipped' and sets `:stopped'.  Completed operations stay committed."
   (let ((operations (getf plan :operations))
         (outcomes '())
         (stopped nil)
-        (signal (getf exec :signal)))
+        (signal (execution-signal exec)))
     (dolist (operation operations)
       (cond
         (stopped

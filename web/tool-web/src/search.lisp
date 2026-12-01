@@ -414,7 +414,7 @@ batch signal and re-signals the first failure."
       :execute (lambda (args exec)
                  (let* ((queries (parse-search-args args max-queries))
                         (result (%run-search-queries runtime queries max-results
-                                                     (getf exec :signal)))
+                                                     (execution-signal exec)))
                         (content (web-search-result-content result)))
                    (append (when content (list "content" content))
                            (list "sources" (map 'vector #'%project-source

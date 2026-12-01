@@ -71,7 +71,7 @@ not this invoker, is the public extension point."
 (defun mark-canonical (registry exec result)
   "Mark RESULT as registry-normalized for EXEC's token only."
   (setf (gethash result (%canonical-results registry))
-        (execution-token (execution-from-plist exec)))
+        (execution-token exec))
   result)
 
 (defun materialize-final-result (result)
@@ -107,14 +107,14 @@ success carries the one the body produced rather than a copy of it."
           (error (make-tool-output-error name violations))))
       (let* ((value (deep-freeze detached))
              (content (nth-value 0 (%project name "render" (%output-render output)
-                                            (execution-arguments (execution-from-plist exec)) value)))
+                                            (execution-arguments exec) value)))
              (projector (%field output "presentation-meta"))
              ;; Presentation metadata is computed only for a TOP-LEVEL call: a
              ;; nested composite dispatch ferries its value, not its card.
-             (meta-present (and (null (execution-parent (execution-from-plist exec))) (not (null projector))))
+             (meta-present (and (null (execution-parent exec)) (not (null projector))))
              (meta (when meta-present
                      (nth-value 0 (%project name "presentationMeta" projector
-                                            (execution-arguments (execution-from-plist exec)) value))))
+                                            (execution-arguments exec) value))))
              (concludes (gethash exec (%concluding-executions registry))))
         (mark-canonical
          registry exec
@@ -125,8 +125,7 @@ success carries the one the body produced rather than a copy of it."
 
 (defun normalize-dispatch-result (registry exec result)
   "Normalize an around-dispatch wrapper's authored result through the output contract."
-  (let* ((execution (execution-from-plist exec))
-         (token (execution-token execution)))
+  (let ((token (execution-token exec)))
     (if (eq (gethash result (%canonical-results registry)) token)
         result
       (let ((result (tool-result-from-plist result)))
@@ -140,12 +139,12 @@ success carries the one the body produced rather than a copy of it."
                                     (when (tool-result-additional-contexts-present-p result)
                                       (list :additional-contexts
                                             (tool-result-additional-contexts result)))))
-            (let ((tool (resolve-execution registry (execution-name execution)
-                                           (execution-agent execution)
-                                           (not (null (execution-parent execution)))
-                                           (execution-tool-set execution))))
+            (let ((tool (resolve-execution registry (execution-name exec)
+                                           (execution-agent exec)
+                                           (not (null (execution-parent exec)))
+                                           (execution-tool-set exec))))
               (unless tool
-                (error (make-tool-not-found-error (execution-name execution))))
+                (error (make-tool-not-found-error (execution-name exec))))
               (let ((normalized (create-success-result registry exec tool
                                                        (tool-result-value result))))
                 (mark-canonical registry exec
@@ -171,25 +170,31 @@ agent there is no session to audit to and no UI to route to.  Otherwise the
 outcome maps one-to-one: `:ALLOWED-ONCE' proceeds, and the three non-grants deny
 with distinct reasons so the model can tell a human \"no\" from an absent
 approval channel."
-  (let* ((execution (execution-from-plist exec))
-         (approval (%peek-service (cordis:service-ctx registry) +approval-service-name+))
-         (name (execution-name execution)))
+  (let* ((approval (%peek-service (cordis:service-ctx registry) +approval-service-name+))
+         (name (execution-name exec))
+         (ask-reason (tool-decision-reason ask)))
     (cond
       ((null approval)
-       (list :decision (list :kind :deny
-                             :reason (or (getf ask :reason)
-                                         (format nil "tool ~s requires approval (not yet supported)" name)))
+       (list :decision (%make-tool-decision
+                        :kind :deny
+                        :reason (or ask-reason
+                                    (format nil "tool ~s requires approval (not yet supported)" name))
+                        :source :approval
+                        :ask ask)
              :approval-cancelled nil))
-      ((null (execution-agent execution))
-       (list :decision (list :kind :deny
-                             :reason (format nil "tool ~s requires approval, but the call has no agent to route it through" name))
+      ((null (execution-agent exec))
+       (list :decision (%make-tool-decision
+                        :kind :deny
+                        :reason (format nil "tool ~s requires approval, but the call has no agent to route it through" name)
+                        :source :approval
+                        :ask ask)
              :approval-cancelled nil))
       (t
-       (let ((request (append (list :agent (execution-agent execution)
+       (let ((request (append (list :agent (execution-agent exec)
                                     :tool-name name
-                                    :call-id (execution-call-id execution))
-                              (when (getf ask :reason) (list :reason (getf ask :reason)))
-                              (list :signal (execution-signal execution))))
+                                    :call-id (execution-call-id exec))
+                              (when ask-reason (list :reason ask-reason))
+                              (list :signal (execution-signal exec))))
              (last-outcome nil))
          (labels ((ask (attempt)
                     (restart-case
@@ -199,7 +204,7 @@ approval channel."
                             (signal 'tool-approval-refused
                                     :outcome outcome
                                     :tool-name name
-                                    :call-id (execution-call-id execution)
+                                    :call-id (execution-call-id exec)
                                     :attempt attempt))
                           outcome)
                       (retry-approval ()
@@ -212,60 +217,54 @@ approval channel."
                         :rejected))))
            (let ((outcome (ask 0)))
              (case outcome
-               (:allowed-once (list :decision (list :kind :allow) :approval-cancelled nil))
-               (:rejected (list :decision (list :kind :deny
-                                                :reason (format nil "the user rejected tool ~s" name))
+               (:allowed-once (list :decision (%make-tool-decision
+                                              :kind :allow :source :approval :ask ask)
+                                    :approval-cancelled nil))
+               (:rejected (list :decision (%make-tool-decision
+                                          :kind :deny
+                                          :reason (format nil "the user rejected tool ~s" name)
+                                          :source :approval :ask ask)
                                 :approval-cancelled nil))
-               (:cancelled (list :decision (list :kind :deny
-                                                 :reason (format nil "approval for tool ~s was cancelled" name))
+               (:cancelled (list :decision (%make-tool-decision
+                                           :kind :deny
+                                           :reason (format nil "approval for tool ~s was cancelled" name)
+                                           :source :approval :ask ask)
                                  :approval-cancelled t))
-               (:unavailable (list :decision (list :kind :deny
-                                                   :reason (format nil "tool ~s requires approval, but no approval channel is available" name))
+               (:unavailable (list :decision (%make-tool-decision
+                                             :kind :deny
+                                             :reason (format nil "tool ~s requires approval, but no approval channel is available" name)
+                                             :source :approval :ask ask)
                                    :approval-cancelled nil))
                (t (assert-never outcome "ApprovalOutcome"))))))))))
 
 (defun create-execution (registry input)
   "Materialize INPUT into a fresh execution, or the final result that ends it early.
 
-Two shortcuts bypass the policy pipeline.  A MISSING TOOL keeps the historical
-dispatch-stage UNKNOWN_TOOL path, so policy listeners still see every name that
-reaches the registry.  A MODE-COLLAPSED call is deterministically denied, so it
-terminates here: pre-execute listeners, approval `ask', and guards must never
-observe — let alone approve — a call that can only fail.  Its pre-dispatch abort
-still wins, because a collapse must not turn an already-cancelled call into a
-different failure."
+INPUT is still the plist the batch planner builds: it is the boundary this
+entry point consumes, and the single object below is what every later stage
+carries.  Two shortcuts bypass the policy pipeline.  A MISSING TOOL keeps the
+historical dispatch-stage UNKNOWN_TOOL path, so policy listeners still see every
+name that reaches the registry.  A MODE-COLLAPSED call is deterministically
+denied, so it terminates here: pre-execute listeners, approval `ask', and guards
+must never observe — let alone approve — a call that can only fail.  Its
+pre-dispatch abort still wins, because a collapse must not turn an
+already-cancelled call into a different failure."
   (let* ((token (make-symbol "eikonal.harness.tool.execution"))
          (call-id (getf input :call-id))
+         (root-call-id (or (getf input :root-call-id) call-id))
          (name (getf input :name))
          (agent (getf input :agent))
          (parent (getf input :parent))
          (signal (getf input :signal))
-         (visible (tool-runtime-executable registry name agent (getf input :tool-set)))
+         (tool-set (getf input :tool-set))
+         (schema (and (%stated-p input :schema) (getf input :schema)))
+         (visible (tool-runtime-executable registry name agent tool-set))
          (collapsed (and visible (%collapses-p registry name agent (not (null parent)))))
          (deferred (make-array 4 :adjustable t :fill-pointer 0))
-         ;; Every key is built here, so the two thunks below can be installed
-         ;; in place: SETF GETF rewrites the existing pair rather than
-         ;; prepending a second one.
-         (base (append (list :token token
-                             :call-id call-id
-                             :root-call-id (or (getf input :root-call-id) call-id)
-                             :name name
-                             ;; Snapshot the tool's own recovery declaration;
-                             ;; a later re-registration must not change what
-                             ;; this already-dispatched call retries.
-                             :retryable (and visible (%field visible "retryable"))
-                             :signal signal)
-                       (when agent (list :agent agent))
-                       (when parent (list :parent parent))
-                       ;; The step's admission follows the call through every
-                       ;; later stage: dispatch re-checks it, and a name the step
-                       ;; never admitted must read as unknown rather than run.
-                       (when (getf input :tool-set)
-                         (list :tool-set (getf input :tool-set)))
-                       (when (%stated-p input :schema) (list :schema (getf input :schema)))
-                       (list :arguments nil
-                             :defer-context nil
-                             :conclude-turn nil)))
+         ;; Snapshot the tool's own recovery declaration here: a later
+         ;; re-registration must not change what this already-dispatched call
+         ;; retries.
+         (retryable (and visible (%field visible "retryable")))
          ;; The finalizer is captured BEFORE argument materialization: the
          ;; contract snapshots the callback when the call starts, because an
          ;; arguments getter can replace or clear the registered callback while
@@ -274,7 +273,22 @@ different failure."
          ;; a live collapsed call (denied, or invalid-args) drops it.
          (captured (and visible (%tool-finalize-content visible)))
          (captured-projector (and visible (%tool-project-content visible))))
-    (flet ((finalizer-for ()
+    (flet ((make-execution (&key arguments)
+             (%make-execution
+              :token token
+              :call-id call-id
+              :root-call-id root-call-id
+              :name name
+              :retryable retryable
+              :signal signal
+              :agent agent
+              :parent parent
+              :tool-set tool-set
+              :schema schema
+              :arguments arguments
+              :defer-context nil
+              :conclude-turn nil))
+           (finalizer-for ()
              (if (and collapsed (not (abort-signal-aborted-p signal))) nil captured))
            (projector-for ()
              (if (and collapsed (not (abort-signal-aborted-p signal))) nil captured-projector)))
@@ -282,15 +296,15 @@ different failure."
           (multiple-value-bind (detached present) (snapshot-json-value (getf input :arguments))
             (unless present
               (error 'execution-arguments-not-lossless-error))
-            (let ((exec (%with-field base :arguments (deep-freeze detached))))
+            (let ((exec (make-execution :arguments (deep-freeze detached))))
               (setf (gethash exec (%deferred-contexts registry)) deferred)
               (setf (gethash exec (%content-finalizers registry)) (finalizer-for)
                     (gethash exec (%content-projectors registry)) (projector-for))
               (let ((state (%make-cancellation-state :caller-signal signal)))
                 (setf (gethash exec (%cancellation-states registry)) state))
-              (setf (getf exec :defer-context)
+              (setf (execution-defer-context exec)
                     (lambda (context) (vector-push-extend context deferred) nil))
-              (setf (getf exec :conclude-turn)
+              (setf (execution-conclude-turn exec)
                     (lambda ()
                       (setf (gethash exec (%concluding-executions registry)) t)
                       nil))
@@ -311,7 +325,7 @@ different failure."
                                                         +run-code-name+ name +run-code-name+))))))
                 (t (make-tool-stage :ready :exec exec)))))
         (error (condition)
-          (let ((exec (%with-field base :arguments nil)))
+          (let ((exec (make-execution :arguments nil)))
             (setf (gethash exec (%content-finalizers registry)) (finalizer-for)
                   (gethash exec (%content-projectors registry)) (projector-for))
             (make-tool-stage :final-result :exec exec
@@ -332,16 +346,17 @@ scheduler's PREPARE answers it unchanged."
           (funcall next (make-tool-stage :final-result :exec exec
                                          :result (tool-aborted-before-dispatch-result)))))
       (handler-case
-          (let* ((carrier (scope-target (cordis:service-ctx registry) registry (execution-agent (execution-from-plist exec))))
-                 (gate (cordis:context-waterfall
-                        carrier 'tools/pre-execute exec
-                        (lambda (exec next)
-                          (declare (ignore exec next))
-                          (list :kind :allow))))
-                 (resolution (if (eq (getf gate :kind) :ask)
+          (let* ((carrier (scope-target (cordis:service-ctx registry) registry (execution-agent exec)))
+                 (gate (tool-decision-from-plist
+                        (cordis:context-waterfall
+                         carrier 'tools/pre-execute exec
+                         (lambda (exec next)
+                           (declare (ignore exec next))
+                           (list :kind :allow :source :default)))))
+                 (resolution (if (eq (tool-decision-kind gate) :ask)
                                  (service-ask registry exec gate)
                                  (list :decision gate :approval-cancelled nil)))
-                 (decision (getf resolution :decision)))
+                 (decision (tool-decision-from-plist (getf resolution :decision))))
             (cond
               ;; An abort that overtook the approval question wins over it; an
               ;; abort observed after a decision that did not come from the
@@ -349,15 +364,15 @@ scheduler's PREPARE answers it unchanged."
               ((and (caller-cancelled-p registry exec) (getf resolution :approval-cancelled))
                (funcall next (make-tool-stage :post-result :exec exec
                                               :result (tool-aborted-before-dispatch-result))))
-              ((eq (getf decision :kind) :cancel)
+              ((eq (tool-decision-kind decision) :cancel)
                (funcall next (make-tool-stage :post-result :exec exec
                                               :result (tool-aborted-before-dispatch-result))))
               (t
-               (let ((reason (if (eq (getf decision :kind) :allow)
+               (let ((reason (if (eq (tool-decision-kind decision) :allow)
                                  (guard-reason registry exec)
-                                 (getf decision :reason)))
-                     (info (if (eq (getf decision :kind) :deny)
-                               (getf decision :info)
+                                 (tool-decision-reason decision)))
+                     (info (if (eq (tool-decision-kind decision) :deny)
+                               (tool-decision-info decision)
                                nil)))
                  (cond
                    (reason
@@ -389,19 +404,19 @@ RETRY-TOOL-CALL, CONTINUE-TOOL-CALL, and ABORT-TOOL-CALL.  With no handler the
 signal returns and the canonical error result is produced exactly as before; a
 handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
   (let* ((state (%cancellation-state registry exec))
-         (wrapper-signal (execution-signal (execution-from-plist exec)))
+         (wrapper-signal (execution-signal exec))
          (fused (%fuse-tool-signals (cancellation-state-caller-signal state)
                                     wrapper-signal))
          (signal (fused-signal-signal fused)))
     (when (abort-signal-aborted-p signal)
       (funcall (fused-signal-dispose fused))
       (return-from dispatch-tool-body (tool-aborted-before-dispatch-result)))
-    (setf (getf exec :signal) signal)
+    (setf (execution-signal exec) signal)
     (labels ((resolve-tool ()
-               (or (resolve-execution registry (execution-name (execution-from-plist exec)) (execution-agent (execution-from-plist exec))
-                                      (not (null (execution-parent (execution-from-plist exec))))
-                                      (execution-tool-set (execution-from-plist exec)))
-                   (error (make-tool-not-found-error (execution-name (execution-from-plist exec))))))
+               (or (resolve-execution registry (execution-name exec) (execution-agent exec)
+                                      (not (null (execution-parent exec)))
+                                      (execution-tool-set exec))
+                   (error (make-tool-not-found-error (execution-name exec)))))
              (succeed (tool value)
                (handler-case
                    (let ((result (create-success-result registry exec tool value)))
@@ -420,7 +435,7 @@ handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
                                (setf (cancellation-state-body-invoked-p state) t)
                                (setf returned
                                      (funcall (%tool-execute tool)
-                                              (execution-arguments (execution-from-plist exec)) exec)))
+                                              (execution-arguments exec) exec)))
                            (error (cause)
                              ;; The registry's policy is a real handler on the
                              ;; signalled condition: it sees the original cause
@@ -455,11 +470,11 @@ handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
                    (if (>= number (%max-retry-attempts registry))
                        (%error-result
                         (make-condition 'tool-retry-exhausted-error
-                                        :tool-name (execution-name (execution-from-plist exec))
+                                        :tool-name (execution-name exec)
                                         :attempts (1+ number)
                                         :message (format nil
                                                          "tool ~s still failed after ~d attempts"
-                                                         (execution-name (execution-from-plist exec))
+                                                         (execution-name exec)
                                                          (1+ number))))
                        (progn
                          ;; A failed attempt may already have deferred contexts;
@@ -482,5 +497,5 @@ handler that invokes a restart transfers control instead (see RECOVERY.LISP)."
       (unwind-protect
            (attempt 0)
         (funcall (fused-signal-dispose fused))
-        (setf (getf exec :signal) wrapper-signal)))))
+        (setf (execution-signal exec) wrapper-signal)))))
 

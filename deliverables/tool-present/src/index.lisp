@@ -214,8 +214,8 @@ TOOL-PRESENT-ABORTED-ERROR, the sibling tool-skill's reading."
 Nothing is read: each path is probed for existence and type through the filesystem
 seam, and the delivery is staged in PENDING until the `tools/result' observer
 sees the committed outcome."
-  (let ((agent (getf exec :agent))
-        (signal (getf exec :signal)))
+  (let ((agent (execution-agent exec))
+        (signal (execution-signal exec)))
     (unless agent
       (error 'tool-present-invalid-argument-error
              :message "present requires an agent Session"))
@@ -270,7 +270,7 @@ sees the committed outcome."
             (%throw-if-aborted signal)
             (let ((turn (getf boundary :last-turn))
                   (value-files (coerce accepted 'vector)))
-              (setf (gethash exec pending)
+              (setf (gethash (execution-token exec) pending)
                     (list :session session :turn turn :files value-files))
               (list "turn" turn "files" value-files))))))))
 
@@ -309,13 +309,15 @@ sees the committed outcome."
 
 The entry is dropped on every result, so a failed or blocked call leaves nothing
 behind even though the body staged a delivery before the pipeline decided."
-  (let ((delivery (gethash exec pending)))
-    (remhash exec pending)
+  (let* ((execution (execution-from-plist exec))
+         (token (execution-token execution))
+         (delivery (gethash token pending)))
+    (remhash token pending)
     (when (and delivery (not (getf result :is-error)))
       (session-append (getf delivery :session)
                       :deliverables/presented
                       (list :turn (getf delivery :turn)
-                            :call-id (getf exec :call-id)
+                            :call-id (execution-call-id execution)
                             :files (getf delivery :files)))))
   nil)
 

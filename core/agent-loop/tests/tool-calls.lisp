@@ -181,7 +181,7 @@
                            (note-tool "p" :journal journal :parallel t))
     (context-on ctx 'tools/pre-execute
                 (lambda (exec next)
-                  (when (equal (getf exec :call-id) "c1")
+                  (when (equal (execution-call-id exec) "c1")
                     (abort-signal-abort signal "user cancel"))
                   (funcall next)))
     (run-scheduled ctx session
@@ -214,7 +214,7 @@
                   ;; The first call's own result stage raises the cancellation, which
                   ;; is a moment the body has already run and its result is already
                   ;; settled; everything the group never started is what is skipped.
-                  (when (equal (getf exec :call-id) "c1")
+                  (when (equal (execution-call-id exec) "c1")
                     (abort-signal-abort signal "user cancel"))
                   (append (funcall next)
                           (list :additional-contexts
@@ -222,7 +222,7 @@
                                          (create-user-message
                                           (vector (list :type :text
                                                         :text (format nil "ctx-~a"
-                                                                      (getf exec :call-id))))
+                                                                      (execution-call-id exec))))
                                           (list :kind :plugin :plugin "p"))))))))
     (multiple-value-bind (result contexts)
         (run-scheduled ctx session
@@ -270,7 +270,7 @@
                                          (create-user-message
                                           (vector (list :type :text
                                                         :text (format nil "ctx-~a"
-                                                                      (getf exec :call-id))))
+                                                                      (execution-call-id exec))))
                                           (list :kind :plugin :plugin "p"))))))))
     (multiple-value-bind (result contexts)
         (run-scheduled ctx session
@@ -291,7 +291,7 @@
                            (note-tool "p" :journal journal :parallel t))
     (context-on ctx 'tools/pre-execute
                 (lambda (exec next)
-                  (let ((call-id (getf exec :call-id)))
+                  (let ((call-id (execution-call-id exec)))
                     (cond
                       ((equal call-id "c2")
                        (list :kind :deny
@@ -304,7 +304,7 @@
     (context-on ctx 'tools/post-execute
                 (lambda (exec result next)
                   (declare (ignore result))
-                  (push (getf exec :call-id) post)
+                  (push (execution-call-id exec) post)
                   (funcall next)))
     (run-scheduled ctx session
                    (vector (call-block "c1" "p" (list :id "1"))

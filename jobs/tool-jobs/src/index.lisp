@@ -440,11 +440,11 @@ next turn is not a decision to stop waiting now, while a chat steer is."
 
 Only the two reading tools carry a cap, and only when the model named a job the
 registry still lists."
-  (let ((name (getf exec :name)))
+  (let ((name (execution-name exec)))
     (when (or (equal name "job_output") (equal name "job_kill"))
-      (let ((job-id (%field (getf exec :arguments) "job_id")))
+      (let ((job-id (%field (execution-arguments exec) "job_id")))
         (when (and (stringp job-id) (plusp (length job-id)))
-          (loop for snapshot in (job-registry-list jobs (getf exec :agent))
+          (loop for snapshot in (job-registry-list jobs (execution-agent exec))
                 when (equal (job-snapshot-id snapshot) job-id)
                   return (job-snapshot-output-limit-bytes snapshot)))))))
 
@@ -458,7 +458,7 @@ policy left the default rendering intact."
                        (%visible-output-limit jobs exec))))
     (remhash exec output-limits)
     (when max-bytes
-      (when (and (equal (getf exec :name) "job_output")
+      (when (and (equal (execution-name exec) "job_output")
                  (not (getf result :is-error)))
         ;; The body owns and schema-validates the canonical value.  Preserve its
         ;; output/status split only while policy left the default rendering intact.
@@ -562,7 +562,7 @@ RAW-INPUT-P keeps a stated empty raw input from collapsing into an absent one."
       :execute
       (lambda (args exec)
         (let* ((id (validate-job-id (%field args "job_id")))
-               (agent (getf exec :agent))
+               (agent (execution-agent exec))
                (steered nil))
           (when (eq t (%field args "wait"))
             (let* ((timeout (min (or (%field args "timeout_ms") wait-default) wait-cap))
@@ -571,7 +571,7 @@ RAW-INPUT-P keeps a stated empty raw input from collapsing into an absent one."
                 (let* ((remaining (- deadline (%now-ms)))
                        (slice (max 1 (min +steer-poll-interval-ms+ remaining)))
                        (snapshot (job-registry-wait jobs id slice agent
-                                                    (getf exec :signal))))
+                                                    (execution-signal exec))))
                   (cond
                     ((%terminal-status-p (job-snapshot-status snapshot))
                      (return))
@@ -615,7 +615,7 @@ RAW-INPUT-P keeps a stated empty raw input from collapsing into an absent one."
           :execute
           (lambda (args exec)
             (declare (ignore args))
-            (coerce (loop for snapshot in (job-registry-list jobs (getf exec :agent))
+            (coerce (loop for snapshot in (job-registry-list jobs (execution-agent exec))
                           collect (public-job snapshot))
                     'vector))
           :present-call
@@ -657,9 +657,9 @@ RAW-INPUT-P keeps a stated empty raw input from collapsing into an absent one."
           :execute
           (lambda (args exec)
             (let* ((id (validate-job-id (%field args "job_id")))
-                   (result (job-registry-kill jobs id (getf exec :agent) (%field args "reason")))
+                   (result (job-registry-kill jobs id (execution-agent exec) (%field args "reason")))
                    ;; A snapshot describes current state without consuming pending output.
-                   (snapshot (public-job (job-registry-get jobs id (getf exec :agent)))))
+                   (snapshot (public-job (job-registry-get jobs id (execution-agent exec)))))
               (list "outcome" (if (eq result :already-finished)
                                   "already-finished"
                                   "cancellation-requested")

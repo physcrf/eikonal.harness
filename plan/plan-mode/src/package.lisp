@@ -86,4 +86,6 @@
    #:exit-plan-mode-agent-required-error
    #:exit-plan-mode-inactive-error
    #:exit-plan-mode-plan-shape-error
-   #:plan-review-unavailable-error))
+   #:plan-review-unavailable-error)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent))

@@ -40,4 +40,9 @@
    #:retained-content-omitted-images
    #:retain-content
    #:format-spill-notice
-   #:has-spill-notice))
+   #:has-spill-notice)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-call-id
+                #:execution-name
+                #:execution-parent))

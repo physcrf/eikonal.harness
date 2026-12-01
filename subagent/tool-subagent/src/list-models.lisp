@@ -160,7 +160,7 @@ model the Session's policy does not carry, and a `model' without its `provider'.
    (list-subagent-models-tool-ctx tool)
    (list-subagent-models-tool-policy tool)
    (delegation-model-request (tool-argument-raw args))
-   (getf exec :signal)))
+   (execution-signal exec)))
 
 (defun register-list-subagent-models (ctx policy)
   "Register `list_subagent_models' for the definition POLICY belongs to.

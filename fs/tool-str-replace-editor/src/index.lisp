@@ -137,10 +137,12 @@ The observed-state policy's owner seam reads `:AGENT' as a session plist, while
 the ambient execution carries a live AGENT object; the agent member is therefore
 the session plist, and every other execution member stays as it is.  An execution
 with no agent (or one already shaped as a plist) is returned unchanged."
-  (let ((agent (getf exec :agent)))
+  (let* ((execution (execution-from-plist exec))
+         (agent (execution-agent execution)))
     (if (typep agent 'agent)
-        (list* :agent (list :session (agent-session agent)) exec)
-        exec)))
+        (list* :agent (list :session (agent-session agent))
+               (execution-to-plist execution))
+        (execution-to-plist execution))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The mutation policy
@@ -175,7 +177,7 @@ The original spreads `{session: exec.agent.session}' only when an agent is
 present, so an agentless call takes the resolver's own default."
   (let ((service (mutation-policy-service policy)))
     (when service
-      (let ((agent (getf exec :agent)))
+      (let ((agent (execution-agent exec)))
         (sandbox-policy-resolve service
                                 (if agent (list :session (agent-session agent)) '()))))))
 
@@ -258,7 +260,7 @@ is re-signalled unchanged, which is what the original's `mapError' returns."
   "TARGET's metadata, recording confirmed absence and refusing a directory.
 
 COMMAND is the calling command, because only `view' accepts a directory."
-  (let ((info (file-system-stat fs target (getf exec :signal))))
+  (let ((info (file-system-stat fs target (execution-signal exec))))
     (when (null info)
       (cordis:context-emit ctx 'fs/observed target (list :kind :absent) (%actor exec))
       (error (make-fs-error
@@ -336,7 +338,7 @@ VIEW-RANGE, when supplied, is a two-element integer vector selecting lines."
   (declare (ignore ctx))
   (labels ((visit (dir depth)
              (let ((rows '()))
-               (loop for entry across (file-system-list-dir fs dir (getf exec :signal))
+               (loop for entry across (file-system-list-dir fs dir (execution-signal exec))
                      do (let ((name (fs-dir-entry-name entry)))
                    (when (and (or (zerop (length name)) (not (char= (char name 0) #\.)))
                               (not (equal name "node_modules"))
@@ -369,7 +371,7 @@ VIEW-RANGE, when supplied, is a two-element integer vector selecting lines."
 (defun view-path (ctx path view-range max-output-chars exec)
   "The `view' command's rendering for PATH."
   (let* ((fs (cordis:context-get ctx +fs-service-name+))
-         (signal (getf exec :signal))
+         (signal (execution-signal exec))
          (target (resolve-target fs path signal))
          (info (%stat-existing ctx fs target :view exec)))
     (cond
@@ -397,7 +399,7 @@ VIEW-RANGE, when supplied, is a two-element integer vector selecting lines."
   "The `create' command's rendering for PATH."
   (let* ((content (%required-for-command file-text "file_text" "create" t))
          (fs (cordis:context-get ctx +fs-service-name+))
-         (signal (getf exec :signal))
+         (signal (execution-signal exec))
          (sandbox-policy (mutation-policy-resolve policy exec))
          (target (resolve-target fs path signal)))
     (when (file-system-stat fs target signal)
@@ -423,7 +425,7 @@ deletes the match."
   (when (json-null-p new-str)
     (error 'replace-new-str-null-error))
   (let* ((fs (cordis:context-get ctx +fs-service-name+))
-         (signal (getf exec :signal))
+         (signal (execution-signal exec))
          (sandbox-policy (mutation-policy-resolve policy exec))
          (target (resolve-target fs path signal))
          (intent (cordis:context-waterfall
@@ -472,7 +474,7 @@ deletes the match."
     (error 'required-parameter-error :parameter "insert_line" :command "insert"))
   (let* ((value (%required-for-command new-str "new_str" "insert" t))
          (fs (cordis:context-get ctx +fs-service-name+))
-         (signal (getf exec :signal))
+         (signal (execution-signal exec))
          (sandbox-policy (mutation-policy-resolve policy exec))
          (target (resolve-target fs path signal))
          (intent (cordis:context-waterfall

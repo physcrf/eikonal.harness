@@ -24,4 +24,7 @@
    #:render-workflow-result
    #:stop-reason-error
    #:job-outcome-of
-   #:+workflow-stop-reasons+))
+   #:+workflow-stop-reasons+)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-signal))

@@ -65,4 +65,6 @@
    #:tool-todo-error
    #:tool-todo-error-code
    #:tool-todo-invalid-argument-error
-   #:tool-todo-agent-required-error))
+   #:tool-todo-agent-required-error)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent))

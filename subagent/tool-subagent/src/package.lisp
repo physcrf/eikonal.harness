@@ -155,4 +155,7 @@
    #:subagent-tool-definition
    #:apply-tool-subagent
    ;; the plugin itself, so a composition can mount it by name
-   #:tool-subagent))
+   #:tool-subagent)
+  (:import-from #:eikonal.harness.core.tools
+                #:execution-agent
+                #:execution-signal))
