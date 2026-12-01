@@ -21,7 +21,7 @@ rather than in a worker, and every operation is synchronous — there is no even
 loop, no in-flight tracking, and no `AbortSignal'."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cffi"
+  :depends-on ("alexandria" "cffi"
                "cordis"
                "schemastery"
                "eikonal.harness.util.json"

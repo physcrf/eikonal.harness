@@ -20,12 +20,13 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +first-prompt-plugin-name+ "session-title-first-prompt-llm"
-  "The plugin name recorded with generated titles and read back by a Loader row.")
+(alexandria:define-constant +first-prompt-plugin-name+ "session-title-first-prompt-llm"
+  :test #'equalp
+  :documentation "The plugin name recorded with generated titles and read back by a Loader row.")
 
-(defparameter +first-prompt-inject+
-  (list +session-title-service-name+ 'llm +sessions-service-name+)
-  "The services whose presence gates activation, in the original's own order.
+(alexandria:define-constant +first-prompt-inject+ (list +session-title-service-name+ 'llm +sessions-service-name+)
+  :test #'equalp
+  :documentation "The services whose presence gates activation, in the original's own order.
 
 The title service is where the provider registers, and the model runtime and the
 session store are what the shared policy's call and the request it runs over

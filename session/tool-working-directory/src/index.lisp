@@ -25,22 +25,23 @@
 ;;; Names and the description
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +tool-name+ "working_directory"
-  "The model-facing tool name.
-A parameter rather than a constant because SBCL compares a constant's new value
-with the old one by EQL when it reloads a fasl, and two equal strings are never EQL.")
+(alexandria:define-constant +tool-name+ "working_directory"
+  :test #'equalp
+  :documentation "The model-facing tool name.
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal string on
+reload without the EQL mismatch DEFCONSTANT would signal.")
 
-(defparameter +description+
-  "Read the current working directory, or change it with cd. Relative paths use the current directory. Existing shells and running processes keep their own directories."
-  "The tool description the model reads, the original's string verbatim.")
+(alexandria:define-constant +description+ "Read the current working directory, or change it with cd. Relative paths use the current directory. Existing shells and running processes keep their own directories."
+  :test #'equalp
+  :documentation "The tool description the model reads, the original's string verbatim.")
 
-(defparameter +cd-description+
-  "Existing directory to enter. Omit to read the current directory."
-  "The `cd' parameter's description, the original's string verbatim.")
+(alexandria:define-constant +cd-description+ "Existing directory to enter. Omit to read the current directory."
+  :test #'equalp
+  :documentation "The `cd' parameter's description, the original's string verbatim.")
 
-(defparameter +cwd-description+
-  "Current absolute working directory."
-  "The output field's description, the original's string verbatim.")
+(alexandria:define-constant +cwd-description+ "Current absolute working directory."
+  :test #'equalp
+  :documentation "The output field's description, the original's string verbatim.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The declared value

@@ -60,8 +60,9 @@
 ;;; The surface event types
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +surface-event-types+ '(:user/message :assistant/message :tool/result)
-  "The event types that extend or replace the current surface span.")
+(alexandria:define-constant +surface-event-types+ '(:user/message :assistant/message :tool/result)
+  :test #'equalp
+  :documentation "The event types that extend or replace the current surface span.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The compaction-start orphans
@@ -144,9 +145,9 @@ not let a turn boundary refuse to cross it."
 ;;; The exact TOOL_NOT_STARTED repair
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +tool-not-started-text+
-  "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed."
-  "The exact text a TOOL_NOT_STARTED repair block must carry.")
+(alexandria:define-constant +tool-not-started-text+ "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed."
+  :test #'equalp
+  :documentation "The exact text a TOOL_NOT_STARTED repair block must carry.")
 
 (defun %exact-tool-not-started-repair-p (event content error)
   "Answer whether a tool/result is the exact TOOL_NOT_STARTED repair pattern."

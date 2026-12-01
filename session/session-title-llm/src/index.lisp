@@ -36,13 +36,14 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +session-title-timeout-code+ "SESSION_TITLE_TIMEOUT"
-  "The capability-owned timeout reason code for auxiliary title requests.")
+(alexandria:define-constant +session-title-timeout-code+ "SESSION_TITLE_TIMEOUT"
+  :test #'equalp
+  :documentation "The capability-owned timeout reason code for auxiliary title requests.")
 
-(defparameter +config-keys+
-  '(:target-words :target-cjk-characters :max-input-bytes :max-output-tokens
+(alexandria:define-constant +config-keys+ '(:target-words :target-cjk-characters :max-input-bytes :max-output-tokens
     :timeout-ms :provider :model)
-  "The complete configuration key set, for direct-construction validation.")
+  :test #'equalp
+  :documentation "The complete configuration key set, for direct-construction validation.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The shared configuration

@@ -59,11 +59,13 @@
 ;;; The frozen chunk envelope
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +chunk-event-required+ '(:type :seq :time :data)
-  "The members an `assistant/chunk' v1 row must carry.")
+(alexandria:define-constant +chunk-event-required+ '(:type :seq :time :data)
+  :test #'equalp
+  :documentation "The members an `assistant/chunk' v1 row must carry.")
 
-(defparameter +chunk-event-optional+ '(:ignorable :source-event-seqs :surface-op)
-  "The members an `assistant/chunk' v1 row may add.")
+(alexandria:define-constant +chunk-event-optional+ '(:ignorable :source-event-seqs :surface-op)
+  :test #'equalp
+  :documentation "The members an `assistant/chunk' v1 row may add.")
 
 (defparameter +chunk-event-keys+ (append +chunk-event-required+ +chunk-event-optional+)
   "Every member an `assistant/chunk' v1 row may carry.")

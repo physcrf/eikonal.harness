@@ -78,8 +78,9 @@
 (defconstant +session-log-deepseek-name+ 'session-log-deepseek
   "The Cordis plugin name, for Loader diagnostics and the plugin spec.")
 
-(defparameter +session-log-field-name+ "dsh_session_log"
-  "The top-level request field this provider owns, spelled as the wire key it is.
+(alexandria:define-constant +session-log-field-name+ "dsh_session_log"
+  :test #'equalp
+  :documentation "The top-level request field this provider owns, spelled as the wire key it is.
 
 A string rather than a keyword: it is a JSON property name, and a keyword would
 be written as its downcased name.  A DEFPARAMETER and not a DEFCONSTANT, because a
@@ -97,10 +98,10 @@ event is a recognized log record rather than an opaque ignorable one.")
 A local copy of the bound EIKONAL.HARNESS.CORE.SESSION keeps private.  A format generation
 above it would arrive rounded at a JavaScript reader of the acceptance event.")
 
-(defparameter +session-log-deepseek-inject+
-  (list 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions
+(alexandria:define-constant +session-log-deepseek-inject+ (list 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions
         +sessions-service-name+)
-  "The services whose presence gates activation, in the original's own order.
+  :test #'equalp
+  :documentation "The services whose presence gates activation, in the original's own order.
 
 Both names have to be the very symbols their services were provided under: a
 context resolves a service by symbol identity, and two packages spelling

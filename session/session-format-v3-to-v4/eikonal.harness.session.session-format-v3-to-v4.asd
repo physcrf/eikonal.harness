@@ -32,7 +32,7 @@ which is why the export list grows with it rather than promising a surface that
 does not exist yet."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.util.json"
+  :depends-on ("alexandria" "eikonal.harness.util.json"
                "eikonal.harness.util.values"
                "eikonal.harness.util.home-paths"
                "eikonal.harness.session.session-format"

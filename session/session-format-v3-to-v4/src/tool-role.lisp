@@ -21,14 +21,16 @@
 
 (in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
-(defparameter +wrapper-fields+ '(:type :tool-call-id :content :is-error)
-  "The released `tool-result' wrapper's own members.
+(alexandria:define-constant +wrapper-fields+ '(:type :tool-call-id :content :is-error)
+  :test #'equalp
+  :documentation "The released `tool-result' wrapper's own members.
 
 Everything else a row carries is preserved under
 `:PLUGIN:RESULT:<member>', so an extension's field cannot collide with the
 message's own.")
-(defparameter +tool-message-fields+ '(:id :role :source :content)
-  "The released message members the promotion consumes.
+(alexandria:define-constant +tool-message-fields+ '(:id :role :source :content)
+  :test #'equalp
+  :documentation "The released message members the promotion consumes.
 
 Everything else is preserved under `:PLUGIN:MESSAGE:<member>'.")
 

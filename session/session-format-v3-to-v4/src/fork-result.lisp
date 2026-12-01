@@ -21,8 +21,9 @@
 
 (in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
-(defparameter +forked-result-prefix+ "forked-tool-result-"
-  "The generated identity's fixed prefix.")
+(alexandria:define-constant +forked-result-prefix+ "forked-tool-result-"
+  :test #'equalp
+  :documentation "The generated identity's fixed prefix.")
 
 (defun %all-digits-p (text)
   "Whether TEXT is a decimal integer with no sign and no leading zero (zero itself

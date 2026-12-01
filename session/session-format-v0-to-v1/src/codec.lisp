@@ -55,19 +55,21 @@
 ;;; The frozen member and tag lists
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +physical-header-required+ '(:type :version :id :created-at :delegation-depth)
-  "The physical header members a released generation always wrote.")
+(alexandria:define-constant +physical-header-required+ '(:type :version :id :created-at :delegation-depth)
+  :test #'equalp
+  :documentation "The physical header members a released generation always wrote.")
 
-(defparameter +physical-header-optional+
-  '(:cwd :parent-session :seed-length :origin :agent-preset)
-  "The physical header members a released generation wrote when it had them.
+(alexandria:define-constant +physical-header-optional+ '(:cwd :parent-session :seed-length :origin :agent-preset)
+  :test #'equalp
+  :documentation "The physical header members a released generation wrote when it had them.
 
 `seedLength' is the one member the physical header has and the logical header
 does not: it states the inherited cut, and its presence is what makes the header
 seeded.")
 
-(defparameter +packed-tags+ '(:text-chunks :reasoning-chunks :tool-call-chunks)
-  "The physical row types that stand for a run of `assistant/chunk' events.")
+(alexandria:define-constant +packed-tags+ '(:text-chunks :reasoning-chunks :tool-call-chunks)
+  :test #'equalp
+  :documentation "The physical row types that stand for a run of `assistant/chunk' events.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The packed Assistant run

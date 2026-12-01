@@ -180,7 +180,7 @@
                'session-already-owned-error))
     ;; ... and reclaimed once it is older than that.
     (is (exists-p path))
-    (let ((eikonal.harness.session.session-persistence-jsonl::+orphan-lock-grace-seconds+ -1))
+    (let ((eikonal.harness.session.session-persistence-jsonl::*orphan-lock-grace-seconds* -1))
       (let ((lease (session-write-lease-acquire dir "half")))
         (is (session-write-lease-p lease))
         (session-write-lease-release lease)))))

@@ -18,7 +18,8 @@
 
 (in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
-(defparameter +catalog-subject+ "subagent/catalog")
+(alexandria:define-constant +catalog-subject+ "subagent/catalog"
+  :test #'equalp)
 
 (defun %catalog-refuse (message)
   "Refuse a catalog fact or its evidence with MESSAGE."

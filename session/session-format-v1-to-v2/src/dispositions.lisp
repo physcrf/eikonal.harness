@@ -28,12 +28,12 @@
 
 (in-package #:eikonal.harness.session.session-format-v1-to-v2)
 
-(defparameter +released-v2-replaced-event-types+
-  '(:assistant/chunk
+(alexandria:define-constant +released-v2-replaced-event-types+ '(:assistant/chunk
     :assistant/message
     :session-log-deepseek/delivery-accepted
     :session/end-seed)
-  "The v0 entries the second generation restates, which its retained table drops.")
+  :test #'equalp
+  :documentation "The v0 entries the second generation restates, which its retained table drops.")
 
 (defparameter +released-v2-event-dispositions+
   (append

@@ -46,8 +46,7 @@ lists it passed cannot change a declaration already made."
         :optional (copy-list optional)
         :opaque (copy-list opaque)))
 
-(defparameter +released-v0-event-dispositions+
-  (list
+(defparameter +released-v0-event-dispositions+ (list
    (cons :agent-preset/selected
          (define-released-payload-disposition '(:agent-preset)))
    (cons :agent/inbox/spliced
@@ -172,6 +171,10 @@ lists it passed cannot change a declaration already made."
    (cons :web/deepseek-search-llm-request
          (define-released-payload-disposition '(:endpoint :api-version :body))))
   "The frozen released-v0 event and payload-member inventory.
+
+A parameter rather than a constant: the table is built by calling
+DEFINE-RELEASED-PAYLOAD-DISPOSITION at load time, which a DEFCONSTANT initializer
+would have to call at compile time, before the function exists.
 
 Every listed member is preserved by the identity edge.  A member named in a
 disposition's OPAQUE list stays lossless JSON with no nested Session-sequence

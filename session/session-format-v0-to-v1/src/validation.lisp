@@ -58,28 +58,34 @@
 ;;; The frozen member lists
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +header-required+ '(:version :id :created-at :is-seeded :delegation-depth)
-  "The logical header members every released generation wrote.")
+(alexandria:define-constant +header-required+ '(:version :id :created-at :is-seeded :delegation-depth)
+  :test #'equalp
+  :documentation "The logical header members every released generation wrote.")
 
-(defparameter +header-optional+ '(:cwd :parent-session :origin :agent-preset)
-  "The logical header members a released generation wrote when it had them.")
+(alexandria:define-constant +header-optional+ '(:cwd :parent-session :origin :agent-preset)
+  :test #'equalp
+  :documentation "The logical header members a released generation wrote when it had them.")
 
-(defparameter +event-required+ '(:type :seq :time :data)
-  "The event envelope members every released row carries.")
+(alexandria:define-constant +event-required+ '(:type :seq :time :data)
+  :test #'equalp
+  :documentation "The event envelope members every released row carries.")
 
-(defparameter +surface-event-types+ '(:user/message :assistant/message :tool/result)
-  "The event types a released generation let a surface reference point back at.")
+(alexandria:define-constant +surface-event-types+ '(:user/message :assistant/message :tool/result)
+  :test #'equalp
+  :documentation "The event types a released generation let a surface reference point back at.")
 
-(defparameter +surface-optional+ '(:ignorable :source-event-seqs :surface-op)
-  "The envelope members a surface event may add under the released layout.")
+(alexandria:define-constant +surface-optional+ '(:ignorable :source-event-seqs :surface-op)
+  :test #'equalp
+  :documentation "The envelope members a surface event may add under the released layout.")
 
-(defparameter +log-optional+ '(:ignorable)
-  "The envelope members a non-surface event may add when the envelope is frozen.")
+(alexandria:define-constant +log-optional+ '(:ignorable)
+  :test #'equalp
+  :documentation "The envelope members a non-surface event may add when the envelope is frozen.")
 
-(defparameter +legacy-source-types+
-  '(:steering/message :request/header-delta :mode/set
+(alexandria:define-constant +legacy-source-types+ '(:steering/message :request/header-delta :mode/set
     :compact/start :compact/summary :compact/end :compact/prune)
-  "The retired event names a v0 migration translates, and only a v0 migration.")
+  :test #'equalp
+  :documentation "The retired event names a v0 migration translates, and only a v0 migration.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The shared logical header

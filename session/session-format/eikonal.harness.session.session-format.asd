@@ -17,7 +17,7 @@ with it — a dependency the original does not have because JavaScript needs
 neither."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.util.values"
+  :depends-on ("alexandria" "eikonal.harness.util.values"
                "eikonal.harness.util.json")
   :serial t
   :components ((:module "src"

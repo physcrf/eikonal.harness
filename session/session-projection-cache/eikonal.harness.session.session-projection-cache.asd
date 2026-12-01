@@ -20,7 +20,7 @@ restart's JSON round-trip leaves them string-keyed) before the registry sees the
 The components load in the order PACKAGE, ERRORS, SPEC, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "cosmokit"
                "eikonal.harness.core.session"

@@ -22,8 +22,9 @@
 
 (in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
-(defparameter +v3-block-types+ '(:text :reasoning :image :file :tool-call :tool-result)
-  "The block tags released V3 defines; every other tag is namespaced.")
+(alexandria:define-constant +v3-block-types+ '(:text :reasoning :image :file :tool-call :tool-result)
+  :test #'equalp
+  :documentation "The block tags released V3 defines; every other tag is namespaced.")
 
 (defun %namespaced-tag (tag)
   "TAG as its V4 `plugin:' namespaced keyword."

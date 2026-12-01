@@ -36,14 +36,16 @@
 ;;; The domain's identity
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +projection-cache-domain-name+ "session_projcache"
-  "The domain name every record of this cache lives under.")
+(alexandria:define-constant +projection-cache-domain-name+ "session_projcache"
+  :test #'equalp
+  :documentation "The domain name every record of this cache lives under.")
 
 (defconstant +projection-cache-domain-version+ 7
   "The cache record generation this build writes.")
 
-(defparameter +projection-cache-compatible-versions+ '(3 4 5 6)
-  "Predecessor generations whose records stay structurally readable.
+(alexandria:define-constant +projection-cache-compatible-versions+ '(3 4 5 6)
+  :test #'equalp
+  :documentation "Predecessor generations whose records stay structurally readable.
 
 They are read-compatible only: a record admitted here still has to pass the
 per-row version guard and the lifecycle identity match before it can shortcut a

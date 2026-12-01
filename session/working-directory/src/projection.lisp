@@ -16,8 +16,9 @@
 
 (in-package #:eikonal.harness.session.working-directory)
 
-(defparameter +working-directory-projection-key+ "workingDirectory"
-  "The projection key the effective directory is served under.
+(alexandria:define-constant +working-directory-projection-key+ "workingDirectory"
+  :test #'equalp
+  :documentation "The projection key the effective directory is served under.
 
 A string, because it is an object key on the wire and a column in the durable
 projection cache; the port keeps the original's spelling.")

@@ -17,7 +17,7 @@ condition carrying the caller's reason, and the prompt contribution calls ENSURE
 from its own text function instead of a separate assemble listener."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.core.session"
+  :depends-on ("alexandria" "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
                "eikonal.harness.llm.llm"
                "eikonal.harness.fs.fs"

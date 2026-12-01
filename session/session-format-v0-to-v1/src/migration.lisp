@@ -50,8 +50,9 @@
 ;;; The migration's own small helpers
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +legacy-assistant-source-key+ :provenance
-  "The legacy `assistant/message' member the released-v0 source lived under.
+(alexandria:define-constant +legacy-assistant-source-key+ :provenance
+  :test #'equalp
+  :documentation "The legacy `assistant/message' member the released-v0 source lived under.
 
 Upstream spells the key by joining `['pro','venance']', which is how the
 generator once kept the retired name out of a text search; the member is the

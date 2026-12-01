@@ -16,11 +16,13 @@
 
 (in-package #:eikonal.harness.session.session-format)
 
-(defparameter +log-filename-prefix+ "session"
-  "The fixed head of every canonical raw log basename.")
+(alexandria:define-constant +log-filename-prefix+ "session"
+  :test #'equalp
+  :documentation "The fixed head of every canonical raw log basename.")
 
-(defparameter +log-filename-suffix+ ".jsonl"
-  "The fixed tail of every canonical raw log basename.")
+(alexandria:define-constant +log-filename-suffix+ ".jsonl"
+  :test #'equalp
+  :documentation "The fixed tail of every canonical raw log basename.")
 
 (defun session-format-log-filename (version)
   "Name the raw JSONL log of one immutable Session format generation.

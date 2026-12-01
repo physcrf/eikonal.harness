@@ -42,8 +42,9 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +session-projection-cache-service-name+ 'session-projection-cache
-  "The name the cache service registers under, as a context key.")
+(alexandria:define-constant +session-projection-cache-service-name+ 'session-projection-cache
+  :test #'equalp
+  :documentation "The name the cache service registers under, as a context key.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The configuration

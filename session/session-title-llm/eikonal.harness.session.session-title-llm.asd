@@ -15,7 +15,7 @@ and the deadline being this port's abort signal in seconds.
 The components load in the order PACKAGE, ERRORS, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.core.session"
                "eikonal.harness.session.session-title"

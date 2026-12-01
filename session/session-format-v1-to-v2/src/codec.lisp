@@ -45,18 +45,21 @@
 ;;; The frozen member lists
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +physical-header-required+
-  '(:type :version :id :created-at :is-seeded :delegation-depth)
-  "The physical header members the released-v2 writer always writes.")
+(alexandria:define-constant +physical-header-required+ '(:type :version :id :created-at :is-seeded :delegation-depth)
+  :test #'equalp
+  :documentation "The physical header members the released-v2 writer always writes.")
 
-(defparameter +physical-header-optional+ '(:cwd :parent-session :origin :agent-preset)
-  "The physical header members the released-v2 writer writes when it has them.")
+(alexandria:define-constant +physical-header-optional+ '(:cwd :parent-session :origin :agent-preset)
+  :test #'equalp
+  :documentation "The physical header members the released-v2 writer writes when it has them.")
 
-(defparameter +row-required+ '(:type :seq :time :data)
-  "The row members every released-v2 row carries.")
+(alexandria:define-constant +row-required+ '(:type :seq :time :data)
+  :test #'equalp
+  :documentation "The row members every released-v2 row carries.")
 
-(defparameter +row-optional+ '(:ignorable :source-event-seqs :surface-op)
-  "The row members a released-v2 row may add.")
+(alexandria:define-constant +row-optional+ '(:ignorable :source-event-seqs :surface-op)
+  :test #'equalp
+  :documentation "The row members a released-v2 row may add.")
 
 (defparameter +row-keys+ (append +row-required+ +row-optional+)
   "Every member a released-v2 row may carry.")

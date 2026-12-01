@@ -18,9 +18,9 @@
 
 (in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
-(defparameter +system-image-media-types+
-  '("image/png" "image/jpeg" "image/webp" "image/gif")
-  "The media types a system image attachment may declare.")
+(alexandria:define-constant +system-image-media-types+ '("image/png" "image/jpeg" "image/webp" "image/gif")
+  :test #'equalp
+  :documentation "The media types a system image attachment may declare.")
 
 (defun %system-record (value subject)
   "VALUE admitted as an object, naming SUBJECT."

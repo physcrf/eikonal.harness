@@ -15,7 +15,7 @@ selector named and exported so its empty-request refusal is testable.
 The components load in the order PACKAGE, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.core.session"
                "eikonal.harness.session.session-title"

@@ -16,7 +16,7 @@ JavaScript object that both reads and encodes into a codec and an encoder, so
 `restoreReleasedV3Artifact', and `sessionFormatV2ToV3'."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.session.session-format"
+  :depends-on ("alexandria" "eikonal.harness.session.session-format"
                "eikonal.harness.session.session-format-v0-to-v1"
                "eikonal.harness.session.session-format-v1-to-v2"
                "eikonal.harness.util.json"

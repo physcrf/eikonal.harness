@@ -60,8 +60,9 @@
 
 (in-package #:eikonal.harness.session.session-persistence-jsonl)
 
-(defparameter +lease-filename+ "session.lock"
-  "Base name of the exclusive lock file inside a session's directory.")
+(alexandria:define-constant +lease-filename+ "session.lock"
+  :test #'equalp
+  :documentation "Base name of the exclusive lock file inside a session's directory.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Private filesystem helpers
@@ -171,8 +172,11 @@ meaningful only where it was allocated."
 ;;; holder's pid, so the next write-open can ask the kernel whether the holder is
 ;;; still there and reclaim the file when it is not.
 
-(defparameter +orphan-lock-grace-seconds+ 300
+(defparameter *orphan-lock-grace-seconds* 300
   "How long a lock file without a readable holder pid must sit before it is reclaimed.
+
+A deployment setting rather than a constant: the write lease's tests rebind it to
+reach the expiry path without waiting five minutes.
 
 A holder creates the file and then writes its token; a file caught between the two
 carries no pid yet.  Reclaiming that immediately would hand a live holder's lock to
@@ -235,7 +239,7 @@ and is judged as local, which is the behaviour it had when written."
             (cond
               (pid (not (%pid-live-p pid)))
               (t (let ((age (%lock-age-seconds path)))
-                   (and age (> age +orphan-lock-grace-seconds+))))))))))
+                   (and age (> age *orphan-lock-grace-seconds*))))))))))
 
 (defun %reclaim-orphan-lock (path)
   "Remove PATH when it is an orphaned lock; answers T when PATH is gone afterwards.

@@ -20,7 +20,7 @@ metadata on the name symbol.
 The components load in the order PACKAGE, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "eikonal.harness.core.session"
                "eikonal.harness.session.session-persistence"
                "eikonal.harness.core.tools"

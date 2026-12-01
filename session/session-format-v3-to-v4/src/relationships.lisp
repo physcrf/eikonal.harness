@@ -27,14 +27,13 @@
 
 (in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
-(defparameter +surface-types+
-  '(:system/message :user/message :developer/message :assistant/message :tool/result))
+(alexandria:define-constant +surface-types+ '(:system/message :user/message :developer/message :assistant/message :tool/result)
+  :test #'equalp)
 
-(defparameter +step-event-types+
-  '(:system/message :developer/message :assistant/attempt))
+(alexandria:define-constant +step-event-types+ '(:system/message :developer/message :assistant/attempt)
+  :test #'equalp)
 
-(defparameter +relationship-types+
-  '(:system/message :user/message :developer/message :assistant/message :tool/result
+(alexandria:define-constant +relationship-types+ '(:system/message :user/message :developer/message :assistant/message :tool/result
     :assistant/attempt :turn/start :turn/end :step/start :step/end
     :tool/call :request/header :request/context
     :tool/ptc-dispatch-start :tool/ptc-dispatch
@@ -42,11 +41,12 @@
     :session/title :session/title-llm-request
     :command/run :command/done
     :compaction/start :compaction/summary :compaction/end :compaction/prune
-    :session/end-seed))
+    :session/end-seed)
+  :test #'equalp)
 
-(defparameter +not-started-text+
-  "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed."
-  "The exact text an interrupted-turn not-started result must carry.")
+(alexandria:define-constant +not-started-text+ "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed."
+  :test #'equalp
+  :documentation "The exact text an interrupted-turn not-started result must carry.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; State

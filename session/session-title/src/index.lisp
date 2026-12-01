@@ -46,23 +46,28 @@
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +session-title-service-name+ 'session-title
-  "The name the title service registers under, as a context key.
+(alexandria:define-constant +session-title-service-name+ 'session-title
+  :test #'equalp
+  :documentation "The name the title service registers under, as a context key.
 
 Spelled as a symbol every consumer imports rather than a string each spells; see
 EIKONAL.HARNESS.SHELL.SHELL's +SHELL-SERVICE-NAME+ for why.")
 
-(defparameter +title-projection-key+ "title"
-  "The client-visible projection key holding the accepted title string.")
+(alexandria:define-constant +title-projection-key+ "title"
+  :test #'equalp
+  :documentation "The client-visible projection key holding the accepted title string.")
 
-(defparameter +title-input-projection-key+ "titleInput"
-  "The host-only projection key holding the eligible title input aggregate.")
+(alexandria:define-constant +title-input-projection-key+ "titleInput"
+  :test #'equalp
+  :documentation "The host-only projection key holding the eligible title input aggregate.")
 
-(defparameter +first-prompt-mode+ :first-prompt
-  "Automatic cadence that titles a session from its first human message.")
+(alexandria:define-constant +first-prompt-mode+ :first-prompt
+  :test #'equalp
+  :documentation "Automatic cadence that titles a session from its first human message.")
 
-(defparameter +all-prompts-mode+ :all-prompts
-  "Automatic cadence that retitles on every human message.")
+(alexandria:define-constant +all-prompts-mode+ :all-prompts
+  :test #'equalp
+  :documentation "Automatic cadence that retitles on every human message.")
 
 (defconstant +max-safe-integer+ (1- (expt 2 53))
   "JavaScript's `Number.MAX_SAFE_INTEGER', the largest exact integer.")

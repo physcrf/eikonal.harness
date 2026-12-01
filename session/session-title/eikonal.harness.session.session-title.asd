@@ -18,7 +18,7 @@ counterpart because it needs DSH-INVARIANTS.
 The components load in the order PACKAGE, ERRORS, NORMALIZE, INDEX."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"

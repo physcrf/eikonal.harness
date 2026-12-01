@@ -51,8 +51,9 @@
 A symbol, per this port's convention (see EIKONAL.HARNESS.SHELL.SHELL's service-name
 constant): a consumer imports the name instead of each spelling it with a string.")
 
-(defparameter +working-directory-context-name+ "working-directory:current"
-  "The runtime-context contribution's name, the original's string verbatim.")
+(alexandria:define-constant +working-directory-context-name+ "working-directory:current"
+  :test #'equalp
+  :documentation "The runtime-context contribution's name, the original's string verbatim.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Configuration

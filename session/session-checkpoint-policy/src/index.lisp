@@ -63,12 +63,12 @@ is imported and given a local name here.  It has to be that very symbol: a conte
 resolves a service by the symbol it was provided under, and two packages spelling
 `llm' intern two different symbols.")
 
-(defparameter +session-checkpoint-policy-inject+
-  (list +llm-service-name+
+(alexandria:define-constant +session-checkpoint-policy-inject+ (list +llm-service-name+
         +session-persistence-service-name+
         +sessions-service-name+
         +tool-runtime-service-name+)
-  "The services whose presence gates activation, in the original's own order.
+  :test #'equalp
+  :documentation "The services whose presence gates activation, in the original's own order.
 
 The four are not all used: the persistence seam is named so the policy only
 activates where durability is deployed, and the store is the one every checkpoint

@@ -20,7 +20,7 @@ installed vocabulary, the projection list, and the Session constructor the
 current-artifact validators pass through."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.session.session-format"
+  :depends-on ("alexandria" "eikonal.harness.session.session-format"
                "eikonal.harness.session.session-format-v0-to-v1"
                "eikonal.harness.session.session-format-v1-to-v2"
                "eikonal.harness.session.session-format-v2-to-v3"

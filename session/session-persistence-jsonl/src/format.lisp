@@ -100,10 +100,10 @@ itself signal and must not replace the failure it describes."
   "OCTETS decoded as UTF-8 text."
   (sb-ext:octets-to-string octets :external-format :utf-8))
 
-(defparameter +discriminant-keys+
-  '(:type :kind :mode :operation :phase :rating :block-type :role
+(alexandria:define-constant +discriminant-keys+ '(:type :kind :mode :operation :phase :rating :block-type :role
     :surface-op :form :origin :op :reason :state :delivery :status :target)
-  "The member names whose string values this reader interns as keywords.
+  :test #'equalp
+  :documentation "The member names whose string values this reader interns as keywords.
 
 Upstream every discriminant is a string and TypeScript switches on it; this port
 spells a closed vocabulary with keywords, and `EIKONAL.HARNESS.CORE.SESSION' and `EIKONAL.HARNESS.LLM.LLM'
@@ -216,13 +216,13 @@ encoding fails loudly rather than silently writing a format nothing can read bac
 ;;; The physical header line
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +header-required-keys+
-  '(:type :version :id :created-at :is-seeded :delegation-depth)
-  "The physical header members a stored log must state.")
+(alexandria:define-constant +header-required-keys+ '(:type :version :id :created-at :is-seeded :delegation-depth)
+  :test #'equalp
+  :documentation "The physical header members a stored log must state.")
 
-(defparameter +header-optional-keys+
-  '(:cwd :parent-session :origin :agent-preset)
-  "The physical header members a stored log may state.")
+(alexandria:define-constant +header-optional-keys+ '(:cwd :parent-session :origin :agent-preset)
+  :test #'equalp
+  :documentation "The physical header members a stored log may state.")
 
 (defun %retired-policy-field-p (key)
   "Whether KEY names one retired policy baseline field.

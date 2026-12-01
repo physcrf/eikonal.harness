@@ -51,28 +51,34 @@
 ;;; The frozen member lists
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +header-required+ '(:version :id :created-at :is-seeded :delegation-depth)
-  "The logical header members the released-v2 writer always writes.")
+(alexandria:define-constant +header-required+ '(:version :id :created-at :is-seeded :delegation-depth)
+  :test #'equalp
+  :documentation "The logical header members the released-v2 writer always writes.")
 
-(defparameter +header-optional+ '(:cwd :parent-session :origin :agent-preset)
-  "The logical header members the released-v2 writer writes when it has them.")
+(alexandria:define-constant +header-optional+ '(:cwd :parent-session :origin :agent-preset)
+  :test #'equalp
+  :documentation "The logical header members the released-v2 writer writes when it has them.")
 
-(defparameter +event-required+ '(:type :seq :time :data)
-  "The event envelope members every released-v2 row carries.")
+(alexandria:define-constant +event-required+ '(:type :seq :time :data)
+  :test #'equalp
+  :documentation "The event envelope members every released-v2 row carries.")
 
-(defparameter +surface-event-types+ '(:user/message :assistant/message :tool/result)
-  "The event types a released-v2 surface reference may point back at.")
+(alexandria:define-constant +surface-event-types+ '(:user/message :assistant/message :tool/result)
+  :test #'equalp
+  :documentation "The event types a released-v2 surface reference may point back at.")
 
-(defparameter +surface-optional+ '(:ignorable :source-event-seqs :surface-op)
-  "The envelope members a surface event may add under the released-v2 layout.")
+(alexandria:define-constant +surface-optional+ '(:ignorable :source-event-seqs :surface-op)
+  :test #'equalp
+  :documentation "The envelope members a surface event may add under the released-v2 layout.")
 
-(defparameter +log-optional+ '(:ignorable)
-  "The envelope members a non-surface event may add when the envelope is frozen.")
+(alexandria:define-constant +log-optional+ '(:ignorable)
+  :test #'equalp
+  :documentation "The envelope members a non-surface event may add when the envelope is frozen.")
 
-(defparameter +released-v2-relationship-extensions+
-  (list :step-events (list :assistant/attempt)
+(alexandria:define-constant +released-v2-relationship-extensions+ (list :step-events (list :assistant/attempt)
         :preserved-source-title-request-text t)
-  "The later-generation roles the sibling relationship walk is told about.
+  :test #'equalp
+  :documentation "The later-generation roles the sibling relationship walk is told about.
 
 `assistant/attempt' is an event this generation added, so it must sit inside the
 current open step; and a v2 title request keeps its source-sequence text while

@@ -14,7 +14,7 @@ it normalises the retired vocabulary, the historical `assistant/message'
 provenance, and the request-header `messagePrefix' on the way through."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.session.session-format"
+  :depends-on ("alexandria" "eikonal.harness.session.session-format"
                "eikonal.harness.util.values"
                "eikonal.harness.util.json"
                "eikonal.harness.util.home-paths")

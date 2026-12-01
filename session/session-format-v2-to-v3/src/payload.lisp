@@ -41,17 +41,19 @@
 ;;; The frozen vocabularies
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +surface-types+ '(:system/message :user/message :assistant/message :tool/result)
-  "The event types that extend or replace the current surface span.")
+(alexandria:define-constant +surface-types+ '(:system/message :user/message :assistant/message :tool/result)
+  :test #'equalp
+  :documentation "The event types that extend or replace the current surface span.")
 
-(defparameter +source-kinds+
-  '(:user :plugin :model :tool :agent-instructions :session-reference
+(alexandria:define-constant +source-kinds+ '(:user :plugin :model :tool :agent-instructions :session-reference
     :team-message :goal :skill-invocation :skill-catalog :coordinator
     :subagent-report :subagent-settled :webhook :agent-message)
-  "The message-source kinds a V2 promotion can classify.")
+  :test #'equalp
+  :documentation "The message-source kinds a V2 promotion can classify.")
 
-(defparameter +content-kinds+ '(:text :reasoning :image :file :tool-call :tool-result)
-  "The content-block kinds a V2 promotion can classify.")
+(alexandria:define-constant +content-kinds+ '(:text :reasoning :image :file :tool-call :tool-result)
+  :test #'equalp
+  :documentation "The content-block kinds a V2 promotion can classify.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The shared shape checks

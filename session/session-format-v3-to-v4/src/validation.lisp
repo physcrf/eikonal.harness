@@ -21,8 +21,8 @@
 
 (in-package #:eikonal.harness.session.session-format-v3-to-v4)
 
-(defparameter +v4-required-header-fields+
-  '(:version :id :created-at :is-seeded :delegation-depth))
+(alexandria:define-constant +v4-required-header-fields+ '(:version :id :created-at :is-seeded :delegation-depth)
+  :test #'equalp)
 
 (defparameter +v4-allowed-header-fields+
   (append +v4-required-header-fields+

@@ -31,23 +31,23 @@
 ;;; Producer kinds
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +renamed-producers+
-  '(("compact" . :compact-checkpoint)
+(alexandria:define-constant +renamed-producers+ '(("compact" . :compact-checkpoint)
     ("tools-code-mode" . :ptc-mode)
     ("tools-ptc" . :ptc-mode)
     ("dsh-compaction-basic" . :compact-basic)
     ("@deepseek-ai/dsh-system-prompt" . :runtime-context))
-  "Released V3 plugin names whose current producer kind is not the plugin string.")
+  :test #'equalp
+  :documentation "Released V3 plugin names whose current producer kind is not the plugin string.")
 
-(defparameter +released-same-name-producers+
-  '("agent-instructions" "session-reference" "team-message" "goal"
+(alexandria:define-constant +released-same-name-producers+ '("agent-instructions" "session-reference" "team-message" "goal"
     "skill-invocation" "skill-catalog" "coordinator" "subagent-report"
     "subagent-settled" "webhook" "agent-message" "model-selection"
     "plan-mode" "time-context" "tmux-context" "user-approval"
     "repeat-tool-reminder" "tool-cordis" "cordis-host-runner" "tool-goal"
     "tool-jobs" "hooks-codex" "hooks-claude-code" "schedule"
     "dsh-session-title-llm")
-  "First-party V3 plugin identities that intentionally keep their current kind.")
+  :test #'equalp
+  :documentation "First-party V3 plugin identities that intentionally keep their current kind.")
 
 (defun %producer-kind (plugin role)
   "The current producer kind for the released V3 PLUGIN string and message ROLE."
