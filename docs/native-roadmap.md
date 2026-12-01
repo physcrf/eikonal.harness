@@ -84,6 +84,11 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 死代码清理（2026-12-01）**：`core/agent-tool-presentation` 没有任何 tree 行
+挂载、eikonal 也不用它（eikonal 的 `chat-tool-presentation` 是它自己的 UI 概念），
+按退役纪律删除。其余"无 inbound 依赖"的系统清单经核对大多是运行期按名字挂载的
+插件，不能据此删，扫描结论记在 `retire-candidates.md`。
+
 **P3 第五个行迁移（2026-12-01）**：`core/tool-executor-native` →
 `native/tool-executor`。standard 与 minimal 两个驱动都换 row；testkit 与四个工具族
 测试统一走 `mount-native-executor`。这一步逼出两个机制：

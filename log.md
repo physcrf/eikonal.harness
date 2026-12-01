@@ -98,6 +98,8 @@
 > 第五个行 `core/tool-executor-native` → `native/tool-executor`：standard/minimal
 > 两个驱动都换 row，testkit 与四个工具族改用 `mount-native-executor`；由此定下
 > row 级 `:inject` 与 `host-service` 两个机制，写进迁移手册。
+> 另清掉一个死系统：`core/agent-tool-presentation` 没有任何 tree 行挂载、eikonal
+> 也不用；按退役纪律删除（伞表重生成，全量 171/172）。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。
