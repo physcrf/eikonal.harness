@@ -24,7 +24,7 @@ the accessors are what a reader uses in place of a property read; see the source
 file headers for the shapes and for every deliberate difference."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.util.values" "eikonal.harness.util.crypto"
+  :depends-on ("alexandria" "eikonal.harness.util.values" "eikonal.harness.util.crypto"
                "eikonal.harness.util.timeout" "eikonal.harness.util.json" "cordis"
                "schemastery" "cl-ppcre")
   :serial t

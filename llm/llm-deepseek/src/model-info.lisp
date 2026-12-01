@@ -22,8 +22,7 @@
 
 (in-package #:eikonal.harness.llm.llm-deepseek)
 
-(defparameter +reasoning-effort-choices+
-  (vector (list :id "off" :name "Off"
+(alexandria:define-constant +reasoning-effort-choices+ (vector (list :id "off" :name "Off"
                 :description "Use for simple tasks that do not need reasoning.")
           (list :id "low" :name "Low"
                 :description "Prefer for routine or latency-sensitive tasks.")
@@ -31,7 +30,8 @@
                 :description "The default balance for most tasks.")
           (list :id "max" :name "Max"
                 :description "Reserve for the hardest quality-first tasks."))
-  "The reasoning choices a thinking-enabled deployment advertises.")
+  :test #'equalp
+  :documentation "The reasoning choices a thinking-enabled deployment advertises.")
 
 (defparameter +off-only-reasoning-efforts+
   (subseq +reasoning-effort-choices+ 0 1)

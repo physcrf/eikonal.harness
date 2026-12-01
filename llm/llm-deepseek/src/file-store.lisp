@@ -34,8 +34,9 @@
 
 32 MiB, which is the provider's own per-image bound for this route.")
 
-(defparameter +owned-file-prefix+ "dsh-"
-  "The filename prefix that marks a file this harness uploaded.")
+(alexandria:define-constant +owned-file-prefix+ "dsh-"
+  :test #'equalp
+  :documentation "The filename prefix that marks a file this harness uploaded.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Connection facts and the reference

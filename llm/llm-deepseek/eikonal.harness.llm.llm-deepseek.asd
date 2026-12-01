@@ -29,7 +29,7 @@ this system depends on EIKONAL.HARNESS.SETTINGS.SETTINGS, EIKONAL.HARNESS.CREDEN
 EIKONAL.HARNESS.IDENTITY.ANONYMOUS-USER-ID."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("eikonal.harness.util.values" "eikonal.harness.util.json" "eikonal.harness.util.timeout" "eikonal.harness.util.crypto"
+  :depends-on ("alexandria" "eikonal.harness.util.values" "eikonal.harness.util.json" "eikonal.harness.util.timeout" "eikonal.harness.util.crypto"
                "eikonal.harness.util.http"
                "eikonal.harness.util.atomic-write" "eikonal.harness.util.home-paths"
                "eikonal.harness.util.launch-environment" "eikonal.harness.llm.llm"

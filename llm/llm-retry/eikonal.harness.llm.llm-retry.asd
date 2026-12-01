@@ -22,7 +22,7 @@ durable-record invariant companion, which validates retry records through
 the source file headers and in log.md."
   :version "0.1.0"
   :license "MIT"
-  :depends-on ("cordis"
+  :depends-on ("alexandria" "cordis"
                "schemastery"
                "eikonal.harness.core.agent"
                "eikonal.harness.core.session"

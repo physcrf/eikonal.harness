@@ -68,17 +68,21 @@ MAX_TIMER_DELAY_MS upper bound at once; see the file header."
 ;;; The configuration schema
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +public-base-url+ "https://api.deepseek.com"
-  "Public API default; the internal endpoint comes from $DEEPSEEK_BASE_URL.")
+(alexandria:define-constant +public-base-url+ "https://api.deepseek.com"
+  :test #'equalp
+  :documentation "Public API default; the internal endpoint comes from $DEEPSEEK_BASE_URL.")
 
-(defparameter +messages-base-url+ "https://api.deepseek.com/anthropic"
-  "Official Messages protocol root.")
+(alexandria:define-constant +messages-base-url+ "https://api.deepseek.com/anthropic"
+  :test #'equalp
+  :documentation "Official Messages protocol root.")
 
-(defparameter +base-url-env+ "DEEPSEEK_BASE_URL"
-  "Environment variable naming this provider's endpoint.")
+(alexandria:define-constant +base-url-env+ "DEEPSEEK_BASE_URL"
+  :test #'equalp
+  :documentation "Environment variable naming this provider's endpoint.")
 
-(defparameter +default-api-key-env+ "DEEPSEEK_API_KEY"
-  "Credential reference resolved per request when the configuration states none.")
+(alexandria:define-constant +default-api-key-env+ "DEEPSEEK_API_KEY"
+  :test #'equalp
+  :documentation "Credential reference resolved per request when the configuration states none.")
 
 (defparameter +model-modalities+ #(:text :image)
   "The input modalities a catalog entry may declare.")

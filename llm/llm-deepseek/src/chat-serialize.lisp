@@ -44,8 +44,9 @@
 
 (in-package #:eikonal.harness.llm.llm-deepseek)
 
-(defparameter +tool-result-image-text+ "Attached image(s) from tool result:"
-  "The lead-in text of the user message that carries tool-result images.")
+(alexandria:define-constant +tool-result-image-text+ "Attached image(s) from tool result:"
+  :test #'equalp
+  :documentation "The lead-in text of the user message that carries tool-result images.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Thinking

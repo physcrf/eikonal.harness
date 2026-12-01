@@ -40,11 +40,13 @@
 ;;; Provider usage readings
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +token-usage-projection-key+ "tokenUsage"
-  "The cumulative provider usage projection key.")
+(alexandria:define-constant +token-usage-projection-key+ "tokenUsage"
+  :test #'equalp
+  :documentation "The cumulative provider usage projection key.")
 
-(defparameter +context-pressure-projection-key+ "contextPressure"
-  "The context occupancy projection key.")
+(alexandria:define-constant +context-pressure-projection-key+ "contextPressure"
+  :test #'equalp
+  :documentation "The context occupancy projection key.")
 
 (defun %zero-buckets ()
   "The four disjoint usage buckets at zero."

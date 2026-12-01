@@ -38,11 +38,11 @@
   "The repository home URL IDENTITY carries, used as the `User-Agent` comment."
   (getf identity :url))
 
-(defparameter +app-identity+
-  (list :product "deepseek-harness"
+(alexandria:define-constant +app-identity+ (list :product "deepseek-harness"
         :version (asdf:component-version (asdf:find-system "eikonal.harness.llm.llm"))
         :url "https://github.com/deepseek-ai/deepseek-harness")
-  "The harness's own identity, the default every adapter sends.
+  :test #'equalp
+  :documentation "The harness's own identity, the default every adapter sends.
 
 A deployment needing a white-label identity passes its own to USER-AGENT or
 ATTRIBUTION-HEADERS; omission falls back to this default, and nothing can

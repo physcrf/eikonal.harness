@@ -17,8 +17,9 @@
 
 (in-package #:eikonal.harness.llm.token-meter)
 
-(defparameter +context-breakdown-projection-key+ "contextBreakdown"
-  "The heuristic composition projection key.")
+(alexandria:define-constant +context-breakdown-projection-key+ "contextBreakdown"
+  :test #'equalp
+  :documentation "The heuristic composition projection key.")
 
 (defun %breakdown-nodes-schema ()
   "The retained-position array schema."

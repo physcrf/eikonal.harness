@@ -166,14 +166,17 @@ this adds the two facts a debugger session reaches for first."
 ;;; Canonical codes
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +context-window-exceeded-code+ "CONTEXT_WINDOW_EXCEEDED"
-  "Canonical code for a request rejected because its context window was exceeded.")
+(alexandria:define-constant +context-window-exceeded-code+ "CONTEXT_WINDOW_EXCEEDED"
+  :test #'equalp
+  :documentation "Canonical code for a request rejected because its context window was exceeded.")
 
-(defparameter +quota-exceeded-code+ "QUOTA"
-  "Canonical code for an exhausted account quota or balance.")
+(alexandria:define-constant +quota-exceeded-code+ "QUOTA"
+  :test #'equalp
+  :documentation "Canonical code for an exhausted account quota or balance.")
 
-(defparameter +empty-response-code+ "EMPTY_RESPONSE"
-  "Canonical code for a completion that carried no content blocks at all.
+(alexandria:define-constant +empty-response-code+ "EMPTY_RESPONSE"
+  :test #'equalp
+  :documentation "Canonical code for a completion that carried no content blocks at all.
 
 Providers occasionally emit a degenerate completion, a terminal stop with zero
 output.  An adapter classifies that as this failure instead of yielding an empty
@@ -181,15 +184,17 @@ assistant message, because an empty message silently ends the turn with nothing
 for the user or the loop to act on.  The attempt produced nothing durable, so
 retry policy treats it as safe to repeat.")
 
-(defparameter +invalid-credential-code+ "INVALID_CREDENTIAL"
-  "Canonical code for a credential supplied but unusable, malformed rather than absent.
+(alexandria:define-constant +invalid-credential-code+ "INVALID_CREDENTIAL"
+  :test #'equalp
+  :documentation "Canonical code for a credential supplied but unusable, malformed rather than absent.
 
 Distinct from a missing credential because the fix differs, correct the stored
 value rather than supply one.  Deliberately outside the default retryable set,
 since a malformed credential fails identically on every attempt.")
 
-(defparameter +image-offload-required-code+ "IMAGE_OFFLOAD_REQUIRED"
-  "Canonical code for a request an image-capable route cannot send yet.
+(alexandria:define-constant +image-offload-required-code+ "IMAGE_OFFLOAD_REQUIRED"
+  :test #'equalp
+  :documentation "Canonical code for a request an image-capable route cannot send yet.
 
 The failure's :OFFLOAD-IMAGES member names how many more of the oldest retained
 occurrences must be offloaded before the same request fits the route's exact byte

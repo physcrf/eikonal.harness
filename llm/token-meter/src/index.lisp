@@ -32,8 +32,9 @@
 ;;; The configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +token-meter-runtime-plugin-name+ "token-meter-runtime"
-  "The Cordis plugin name of this provider, for Loader diagnostics.")
+(alexandria:define-constant +token-meter-runtime-plugin-name+ "token-meter-runtime"
+  :test #'equalp
+  :documentation "The Cordis plugin name of this provider, for Loader diagnostics.")
 
 (defparameter +config-schema+
   (schemastery:schema-object '())

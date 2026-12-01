@@ -131,8 +131,9 @@ presented as opaque content."
 ;;; Bounding a notice summary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +context-summary-max-chars+ 120
-  "Bound for a notice summary, which rides a collapsed transcript row.
+(alexandria:define-constant +context-summary-max-chars+ 120
+  :test #'equalp
+  :documentation "Bound for a notice summary, which rides a collapsed transcript row.
 
 The account is committed to the durable log while its inputs — task labels, goal
 objectives, tool arguments — are caller text with no length of their own.")

@@ -62,8 +62,9 @@
 ;;; The cancellable wait
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +delay-slice-ms+ 25
-  "The longest single sleep one scheduled retry's wait may take.
+(alexandria:define-constant +delay-slice-ms+ 25
+  :test #'equalp
+  :documentation "The longest single sleep one scheduled retry's wait may take.
 
 The original suspends its event loop once and lets the abort event race the timer,
 so a cancellation is immediate.  A blocking wait cannot be woken from outside, so
@@ -92,8 +93,9 @@ retry wait cancellable by the request that owns it or by the plugin lifetime."
 ;;; The retry-count projection
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +llm-retry-projection-key+ "llmRetry"
-  "The key the retry-count projection is registered and read under.
+(alexandria:define-constant +llm-retry-projection-key+ "llmRetry"
+  :test #'equalp
+  :documentation "The key the retry-count projection is registered and read under.
 
 It is upstream's own `llmRetry', a string rather than a symbol because it is the
 key a projection value and its checkpoint row carry; see

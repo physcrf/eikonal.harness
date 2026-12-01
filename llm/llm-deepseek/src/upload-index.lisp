@@ -43,14 +43,16 @@
 (defconstant +index-format-version+ 3
   "The stored document's format version, which a read validates.")
 
-(defparameter +index-file-name+ "files-v3.json"
-  "The index file's name below the harness home.
+(alexandria:define-constant +index-file-name+ "files-v3.json"
+  :test #'equalp
+  :documentation "The index file's name below the harness home.
 
-A parameter rather than a constant, because SBCL compares a reloaded constant
-with EQL and two equal strings never are; see the log.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal string on
+reload without the EQL mismatch DEFCONSTANT would signal.")
 
-(defparameter +index-directory-name+ "llm-deepseek"
-  "The private directory the index file sits in.")
+(alexandria:define-constant +index-directory-name+ "llm-deepseek"
+  :test #'equalp
+  :documentation "The private directory the index file sits in.")
 
 (defconstant +index-file-mode+ #o600
   "Permission bits of the index file, which is owner-only.")

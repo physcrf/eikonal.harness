@@ -82,8 +82,7 @@ about.")
 ;;; The default catalog
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +default-models+
-  (vector
+(alexandria:define-constant +default-models+ (vector
    (list :id "deepseek-flash"
          :name "DeepSeek-V41-Flash"
          :context-window +default-context-window+
@@ -96,7 +95,8 @@ about.")
                       "Stronger agentic coding, knowledge, and difficult reasoning;"
                       " suited to complex or quality-critical tasks at higher cost.")
          :context-window +default-context-window+))
-  "Advisory official model entries; deployments may replace the catalog.
+  :test #'equalp
+  :documentation "Advisory official model entries; deployments may replace the catalog.
 
 The entry's `imageMaxBytes` is not stated here, because
 RESOLVE-ADAPTER-OPTIONS supplies the default for every image-capable entry as it
@@ -106,8 +106,9 @@ validates the catalog; see CONFIG.LISP.")
 ;;; The Messages endpoint policy
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +messages-files-beta+ "files-api-2025-04-14"
-  "Required opt-in for Messages file operations and file-referenced image requests.")
+(alexandria:define-constant +messages-files-beta+ "files-api-2025-04-14"
+  :test #'equalp
+  :documentation "Required opt-in for Messages file operations and file-referenced image requests.")
 
 (defun %url-pathname (url)
   "The path part of URL, which the original reads through `new URL`.

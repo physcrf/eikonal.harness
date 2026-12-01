@@ -63,11 +63,12 @@
 (defconstant +max-stored-file-bytes+ 26843545600
   "Current per-key storage quota, 25 GiB.")
 
-(defparameter +files-path+ "/files"
-  "The resource path every Files API operation hangs off.
+(alexandria:define-constant +files-path+ "/files"
+  :test #'equalp
+  :documentation "The resource path every Files API operation hangs off.
 
-A parameter rather than a constant, because SBCL compares a reloaded constant
-with EQL and two equal strings never are; see the log.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal string on
+reload without the EQL mismatch DEFCONSTANT would signal.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Failure

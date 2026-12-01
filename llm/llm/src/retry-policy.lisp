@@ -37,21 +37,25 @@
 ;;; Defaults
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +default-max-retries+ 5
-  "Eligible retries after the first request when a provider declares none.")
+(alexandria:define-constant +default-max-retries+ 5
+  :test #'equalp
+  :documentation "Eligible retries after the first request when a provider declares none.")
 
-(defparameter +default-initial-delay-ms+ 500
-  "First local exponential-backoff delay in milliseconds.")
+(alexandria:define-constant +default-initial-delay-ms+ 500
+  :test #'equalp
+  :documentation "First local exponential-backoff delay in milliseconds.")
 
-(defparameter +default-max-delay-ms+ 10000
-  "Largest locally scheduled or accepted provider delay in milliseconds.")
+(alexandria:define-constant +default-max-delay-ms+ 10000
+  :test #'equalp
+  :documentation "Largest locally scheduled or accepted provider delay in milliseconds.")
 
-(defparameter +default-jitter-ratio+ 0.1
-  "Symmetric random multiplier range around one.")
+(alexandria:define-constant +default-jitter-ratio+ 0.1
+  :test #'equalp
+  :documentation "Symmetric random multiplier range around one.")
 
-(defparameter +default-retryable-codes+
-  (vector +empty-response-code+ "RATE_LIMIT" "SERVER" "TIMEOUT" "TRANSPORT")
-  "The failure codes a provider retries when it declares none.
+(alexandria:define-constant +default-retryable-codes+ (vector +empty-response-code+ "RATE_LIMIT" "SERVER" "TIMEOUT" "TRANSPORT")
+  :test #'equalp
+  :documentation "The failure codes a provider retries when it declares none.
 
 The empty-response code leads because a degenerate completion produced nothing
 durable, so repeating it cannot duplicate an effect.")
@@ -107,18 +111,21 @@ switching modes back and forth possible.")
 ;;; Resolving one policy
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +normal-policy-keys+ '(:mode :max-retries :retryable-codes :backoff)
-  "The keys a normal policy states.")
+(alexandria:define-constant +normal-policy-keys+ '(:mode :max-retries :retryable-codes :backoff)
+  :test #'equalp
+  :documentation "The keys a normal policy states.")
 
-(defparameter +always-policy-keys+ '(:mode :max-retries :retryable-codes :backoff)
-  "The keys an always policy states.
+(alexandria:define-constant +always-policy-keys+ '(:mode :max-retries :retryable-codes :backoff)
+  :test #'equalp
+  :documentation "The keys an always policy states.
 
 Layered configuration can retain the normal-only fields after a switch to always
 mode, so they are admitted here and then ignored: a configuration that names them
 is not refused, and a configuration that names a key neither mode has is.")
 
-(defparameter +backoff-keys+ '(:initial-delay-ms :max-delay-ms :jitter-ratio)
-  "The keys a backoff object states.")
+(alexandria:define-constant +backoff-keys+ '(:initial-delay-ms :max-delay-ms :jitter-ratio)
+  :test #'equalp
+  :documentation "The keys a backoff object states.")
 
 (defun %validate-keys (value allowed path)
   "Signal when VALUE states a key outside ALLOWED.

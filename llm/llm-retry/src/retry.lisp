@@ -88,16 +88,18 @@
 
 (in-package #:eikonal.harness.llm.llm-retry)
 
-(defparameter +retry-event+ :llm/retry
-  "Name of the durable record written before one scheduled retry wait.
+(alexandria:define-constant +retry-event+ :llm/retry
+  :test #'equalp
+  :documentation "Name of the durable record written before one scheduled retry wait.
 
 It is the session format's own type, which EIKONAL.HARNESS.CORE.SESSION lists as known and
 EIKONAL.HARNESS.LLM.TOKEN-METER consumes.  Its data is :RETRY-ID, :TURN, :STEP, :PROVIDER,
 :MODE, :POLICY-KEY, :RETRY, :MAX-RETRIES in normal mode only, :DELAY-MS, and
 :FAILURE.")
 
-(defparameter +retry-started-event+ :llm/retry-started
-  "Name of the durable record written after one retry wait completes.
+(alexandria:define-constant +retry-started-event+ :llm/retry-started
+  :test #'equalp
+  :documentation "Name of the durable record written after one retry wait completes.
 
 It is the session format's own type, as +RETRY-EVENT+ is.  Its data is
 :RETRY-ID, :TURN, :STEP, and :RETRY.")

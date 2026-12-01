@@ -156,12 +156,12 @@ implicates every distinct mapping, which is the conservative reading."
             (getf version :width)
             (getf version :height))))
 
-(defparameter +normalized-image-tail+
-  "The provider rejected bytes already normalized by the harness; PNG, JPEG, WebP, and GIF remain supported input formats."
-  "The sentence every normalized-image diagnostic ends with.
+(alexandria:define-constant +normalized-image-tail+ "The provider rejected bytes already normalized by the harness; PNG, JPEG, WebP, and GIF remain supported input formats."
+  :test #'equalp
+  :documentation "The sentence every normalized-image diagnostic ends with.
 
-A parameter rather than a constant, because SBCL compares a reloaded constant
-with EQL and two equal strings never are; see the log.")
+A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal string on
+reload without the EQL mismatch DEFCONSTANT would signal.")
 
 (defun %normalized-image-diagnostic (files provider-message provider-detail)
   "Attribute one normalized-image rejection to the occurrences that produced it.

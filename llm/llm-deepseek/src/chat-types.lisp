@@ -29,11 +29,12 @@
 
 (in-package #:eikonal.harness.llm.llm-deepseek)
 
-(defparameter +done+ "[DONE]"
-  "The terminal payload DeepSeek and OpenAI send after the last chunk.
+(alexandria:define-constant +done+ "[DONE]"
+  :test #'equalp
+  :documentation "The terminal payload DeepSeek and OpenAI send after the last chunk.
 
-It is a string rather than a constant, because SBCL compares a reloaded constant
-with EQL and two equal strings never are.")
+It is a constant: the EQUALP test replaces the equal string on reload without the
+EQL mismatch DEFCONSTANT would signal.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; One streamed chunk

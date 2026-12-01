@@ -61,14 +61,16 @@
 ;;; Vocabulary
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +provider-id+ "deepseek-official"
-  "The provider route this plugin registers.
+(alexandria:define-constant +provider-id+ "deepseek-official"
+  :test #'equalp
+  :documentation "The provider route this plugin registers.
 
 Not exported: the route is a fact about the adapter, and a consumer reads it back
 from the LLM service rather than from this package.")
 
-(defparameter +settings-ns+ "llm-deepseek"
-  "The settings namespace this plugin's section is stored under.
+(alexandria:define-constant +settings-ns+ "llm-deepseek"
+  :test #'equalp
+  :documentation "The settings namespace this plugin's section is stored under.
 
 The plugin's own name, which is also the section key a user's settings document
 shows.  A DEFPARAMETER rather than a DEFCONSTANT because the value is a string.")

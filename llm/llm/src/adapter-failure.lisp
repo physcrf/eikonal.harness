@@ -37,8 +37,9 @@
 
 (in-package #:eikonal.harness.llm.llm)
 
-(defparameter +adapter-failure-fallback+ "LLM adapter failed"
-  "What an adapter failure renders as when the thrown value names nothing.")
+(alexandria:define-constant +adapter-failure-fallback+ "LLM adapter failed"
+  :test #'equalp
+  :documentation "What an adapter failure renders as when the thrown value names nothing.")
 
 (defgeneric %carried-failure (condition)
   (:documentation

@@ -72,9 +72,9 @@ exists to make."
 ;;; Per-call configuration
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +call-control-keys+
-  '(:reasoning-effort :temperature :max-tokens :stop)
-  "The sampling controls a caller may propose or an adapter may default.")
+(alexandria:define-constant +call-control-keys+ '(:reasoning-effort :temperature :max-tokens :stop)
+  :test #'equalp
+  :documentation "The sampling controls a caller may propose or an adapter may default.")
 
 (defun merge-call-controls (base over)
   "BASE's controls with OVER's stated fields replacing them.

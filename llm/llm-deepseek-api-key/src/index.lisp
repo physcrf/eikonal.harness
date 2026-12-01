@@ -18,14 +18,17 @@
 
 (in-package #:eikonal.harness.llm.llm-deepseek-api-key)
 
-(defparameter +provider+ "deepseek-official"
-  "The provider route this package authenticates.")
+(alexandria:define-constant +provider+ "deepseek-official"
+  :test #'equalp
+  :documentation "The provider route this package authenticates.")
 
-(defparameter +display-name+ "DeepSeek"
-  "The provider's model-facing name.")
+(alexandria:define-constant +display-name+ "DeepSeek"
+  :test #'equalp
+  :documentation "The provider's model-facing name.")
 
-(defparameter +plugin-name+ "llm-deepseek-api-key"
-  "The plugin's own name, which doubles as its settings namespace.")
+(alexandria:define-constant +plugin-name+ "llm-deepseek-api-key"
+  :test #'equalp
+  :documentation "The plugin's own name, which doubles as its settings namespace.")
 
 (defun plain-options (config)
   "CONFIG resolved to the detached inputs the adapter resolver takes.
