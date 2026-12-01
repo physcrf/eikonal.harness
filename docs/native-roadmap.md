@@ -84,12 +84,15 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
-**P3 tool-goal 探索（2026-12-01，未完成）**：`native/tool-goal` 已写出并让移植的
-182 个用例在扁平 context 下全绿，但**换行失败**：preset 内适配器激活时
-`mount-preset` 报 `cannot get property NIL as a required service in an inactive
-context`——宿主服务在 preset 的隔离域里解析不到。行已回退到移植插件，原生系统
-保留；下一步改成**实例注入**（registry、prompt、agents、goal、projections 都作为
-构造参数，tool body 不再 `context-get`）后重试。这条记录保留，避免下次重新踩。
+**P3 第十个行迁移（2026-12-01）**：`tool-goal` → `native/tool-goal`。第一版换行
+失败（`cannot get property NIL as a required service`）——原因是模块在 preset 内
+从适配器 context `context-get` 宿主服务。修正：五个服务（registry、prompts、
+agents、goal、projections）全部改为**实例注入**，tool body 不再查 context；row 的
+`:inject` 只保留 `tools`/`system-prompt` 两个门禁（5 个名字会在 preset 内解析出
+尾部 NIL，原因未定位，记在 retire-candidates）。182 个移植用例改挂后全绿，启动树
+注册出三个工具、`inactive=0`，移植系统删除。
+
+这条路径说明：**preset 内的原生行要靠实例注入，不要靠 context 查找**。
 
 **P3 第九个行迁移（2026-12-01）**：`command-goal` → `native/command-goal`。
 这是**第一个 agent face（preset 内）的服务型行**：命令 registry 由 row 级 `:inject`

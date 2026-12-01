@@ -85,7 +85,6 @@ beside its sources with its dependencies, version, license, and suite."
                ;; goals
                "eikonal.harness.goal.goal"
                "eikonal.harness.goal.goal-round-driver"
-               "eikonal.harness.goal.tool-goal"
                ;; credentials and identity
                "eikonal.harness.identity.anonymous-user-id"
                ;; human interaction

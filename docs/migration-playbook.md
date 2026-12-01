@@ -119,6 +119,8 @@ persistence 五层。
   `:allow-parallel-in-progress` 与 working-directory 的工具名静默失效）。
 - 需要宿主服务的行在 row 上声明 `:inject`（不是 config 里）：适配器没有 inject，
   否则会在服务就绪前激活；规则里用 `host-service`（先 host 再 root）解析服务。
+- preset 内的行：原生服务从 composition root 拿到的 context 可能解析不到宿主服务，
+  一律把需要的服务作为**实例**注入（构造参数），tool body 不要 `context-get`。
 - service 型行的原生类**不能**继承框架的 `cordis:service`：经 `context-provide`
   提供它会让框架把它当服务再激活一次（`CONTEXT-REFLECT NIL`）。要么用普通类实现
   协议泛函，要么先把它变成纯协议类。

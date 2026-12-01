@@ -120,6 +120,9 @@
 > 同日尝试 `tool-goal`：原生服务与 182 个移植用例完成，但 preset 内换行失败
 > （宿主服务解析为 NIL，`mount-preset` 报 required service NIL），行已回退、系统
 > 保留，阻塞与下一步（实例注入）写进 roadmap/retire-candidates。
+> 次日完成：五个服务改为实例注入，row 的 `:inject` 只留 tools/system-prompt；
+> 182 个移植用例全绿，启动树注册出三个 goal 工具、`inactive=0`，移植系统删除。
+> 教训：preset 内的原生行靠实例注入，不靠 context 查找。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

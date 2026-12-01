@@ -118,7 +118,11 @@ only the fields under test."
    (list :services
          (list (eikonal.harness.native.tool-goal:make-goal-tool-service
                 :context ctx
-                :lookup ctx
+                :services (list :agents (context-get ctx +agents-service-name+)
+                                :goal (context-get ctx +goal-service-name+)
+                                :projections (context-get ctx +session-projections-service-name+)
+                                :prompts (context-get ctx +system-prompt-service-name+)
+                                :tools (context-get ctx +tool-runtime-service-name+))
                 :configuration config))
          :provide nil)))
 

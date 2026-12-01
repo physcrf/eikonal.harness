@@ -291,11 +291,11 @@ collapsing into an absent one."
     (goal-value (goal-service-get (%goal-service (get-goal-tool-ctx tool))
                                   (goal-tool-run-agent execution)))))
 
-(defun %get-goal-tool (ctx lookup)
+(defun %get-goal-tool (ctx services)
   "Build the registry-ready `get_goal' tool bound to CTX."
   (tool-definition-plist
    (make-get-goal-tool
-    :ctx lookup
+    :ctx services
     :name "get_goal"
     :description +get-goal-description+
     :parameters +empty-object+
@@ -321,11 +321,11 @@ collapsing into an absent one."
                  (when (%stated-p args "max_goal_rounds")
                    (list :max-goal-rounds (%field args "max_goal_rounds"))))))))))
 
-(defun %create-goal-tool (ctx lookup)
+(defun %create-goal-tool (ctx services)
   "Build the registry-ready `create_goal' tool bound to CTX."
   (tool-definition-plist
    (make-create-goal-tool
-    :ctx lookup
+    :ctx services
     :name "create_goal"
     :description +create-goal-description+
     :parameters
@@ -434,11 +434,11 @@ An autonomous terminal update defers the wrap-up instruction."
        (%update-goal-section ctx execution args action ref))
       (t (%update-goal-terminal ctx exec execution args action ref blocked-after)))))
 
-(defun %update-goal-tool (ctx lookup blocked-after)
+(defun %update-goal-tool (ctx services blocked-after)
   "Build the registry-ready `update_goal' tool bound to CTX."
   (tool-definition-plist
    (make-update-goal-tool
-    :ctx lookup
+    :ctx services
     :blocked-after blocked-after
     :name "update_goal"
     :description +update-goal-description+
@@ -481,24 +481,27 @@ An autonomous terminal update defers the wrap-up instruction."
 ;;; Registration
 ;;; ---------------------------------------------------------------------------
 
-(defun register-tool-goal (ctx lookup config)
+(defun register-tool-goal (ctx services config)
   "Register the three goal tools and their shared policy section in CTX.
 
 The configuration is validated first, so a deployment with an unusable threshold
 registers nothing at all."
+  (dolist (key '(:agents :goal :projections :prompts :tools))
+    (unless (getf services key)
+      (error "goal tools: the ~a service was not supplied" key)))
   (let* ((resolved (resolve-tool-goal-config config))
          (blocked-after (getf resolved :blocked-after-consecutive-rounds))
-         (prompts (cordis:context-get lookup +system-prompt-service-name+))
-         (tools (cordis:context-get lookup +tool-runtime-service-name+)))
+         (prompts (getf services :prompts))
+         (tools (getf services :tools)))
     (list
      (system-prompt-section
       prompts ctx
       (list :name "tool:goal"
             :order (system-prompt-get-section-order prompts :tool-goal)
             :text (goal-tool-guidance blocked-after)))
-     (tool-runtime-register tools ctx (%get-goal-tool ctx lookup))
-     (tool-runtime-register tools ctx (%create-goal-tool ctx lookup))
-     (tool-runtime-register tools ctx (%update-goal-tool ctx lookup blocked-after)))))
+     (tool-runtime-register tools ctx (%get-goal-tool ctx services))
+     (tool-runtime-register tools ctx (%create-goal-tool ctx services))
+     (tool-runtime-register tools ctx (%update-goal-tool ctx services blocked-after)))))
 
 (define-service goal-tool-service
     (:documentation
@@ -508,14 +511,14 @@ CTX is the registration context; the five services the tools read are the row's
 `:inject` dependencies.  ACTIVATE registers the section and the three tools and
 keeps their disposers; DEACTIVATE withdraws them in reverse order.")
   ((context :initarg :context :reader goal-tool-service-context)
-   (lookup :initarg :lookup :reader goal-tool-service-lookup)
+   (services :initarg :services :reader goal-tool-service-services)
    (configuration :initarg :configuration :reader goal-tool-service-configuration)
    (disposers :initform '() :accessor goal-tool-service-disposers)))
 
 (defmethod activate ((service goal-tool-service))
   (setf (goal-tool-service-disposers service)
         (register-tool-goal (goal-tool-service-context service)
-                            (goal-tool-service-lookup service)
+                            (goal-tool-service-services service)
                             (goal-tool-service-configuration service)))
   service)
 

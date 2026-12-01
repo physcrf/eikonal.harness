@@ -39,17 +39,17 @@ OPEN-TURN-START-SEQ is the sequence number of the turn the call runs inside."
   (events nil :read-only t)
   (open-turn-start-seq 0 :read-only t))
 
-(defun %agents (ctx)
-  "The live agent registry CTX carries."
-  (cordis:context-get ctx +agents-service-name+))
+(defun %agents (services)
+  "The live agent registry SERVICES carries."
+  (getf services :agents))
 
-(defun %goal-service (ctx)
-  "The live goal service CTX carries."
-  (cordis:context-get ctx +goal-service-name+))
+(defun %goal-service (services)
+  "The live goal service SERVICES carries."
+  (getf services :goal))
 
-(defun %projections (ctx)
-  "The live session-projection registry CTX carries."
-  (cordis:context-get ctx +session-projections-service-name+))
+(defun %projections (services)
+  "The live session-projection registry SERVICES carries."
+  (getf services :projections))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The open turn

@@ -75,7 +75,7 @@
    #:goal-tool-guidance
    #:register-tool-goal
    #:goal-tool-service #:make-goal-tool-service
-   #:goal-tool-service-configuration #:goal-tool-service-lookup
+   #:goal-tool-service-configuration #:goal-tool-service-services
    #:goal-tool-service-disposer
 
    ;; the argument and value projections
