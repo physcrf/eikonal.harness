@@ -3,7 +3,7 @@
 ;;;; Port of the `workspace context inbox synchronization' and `workspace context
 ;;;; plugin export shape' describe blocks of agent-instructions.spec.ts.
 
-(in-package #:eikonal.harness.context.agent-instructions/tests)
+(in-package #:eikonal.harness.native.agent-instructions/tests)
 
 (in-suite agent-instructions-suite)
 
@@ -125,10 +125,23 @@
           (is (search "new claimed rule with more detail" (text-of (second messages)))))
         (is (null (pending-instructions agent)))))))
 
-(test has-the-namespace-plugin-export-shape
-  ;; The original checks that the module keeps `name'/`Config'/`apply' for the
-  ;; Loader; here the plugin is a named function with its schema and no stray
-  ;; second entry point.
-  (is (not (null (find-class 'eikonal.harness.context.agent-instructions:agent-instructions nil))))
-  (is (typep (symbol-value 'eikonal.harness.context.agent-instructions:+config-schema+)
-             'schemastery:schema)))
+(test mounts-as-a-native-service-without-publishing-a-tree-service
+  ;; The original's export-shape case inspected the plugin class and its schema;
+  ;; the native service is checked behaviorally instead: activation resolves the
+  ;; row's configuration and marks the instance active, and `:provide nil' means
+  ;; the surrounding tree gets no service key to resolve.
+  (let* ((ctx (make-context))
+         (home (scratch-dir)))
+    (plug ctx 'local-file-system (list :cwd "/"))
+    (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
+    (plug ctx 'agent-registry)
+    (multiple-value-bind (fiber service)
+        (mount-agent-instructions ctx (list :max-bytes 65536 :dsh-home home))
+      (unwind-protect
+           (progn
+             (is (and (typep service 'agent-instructions-service)
+                      (service-active-p service)
+                      (eql 65536 (getf (agent-instructions-service-resolved service)
+                                       :max-bytes))))
+             (is (null (context-get ctx :agent-instructions-service :strict nil))))
+        (fiber-dispose fiber)))))

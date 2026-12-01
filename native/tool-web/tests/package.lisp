@@ -41,7 +41,7 @@
                 #:scope-ctx
                 #:scope-of
                 #:scope-dispose)
-  (:import-from #:eikonal.harness.web.web
+  (:import-from #:eikonal.harness.native.web
                 #:+web-service-name+
                 #:web-runtime
                 #:web-runtime-register-search-provider

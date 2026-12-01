@@ -21,7 +21,7 @@
 
 (defpackage #:eikonal.harness.native.web-search-deepseek
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.web.web
+  (:import-from #:eikonal.harness.native.web
                 #:web-search-provider
                 #:web-search-provider-available-p
                 #:web-search-provider-search

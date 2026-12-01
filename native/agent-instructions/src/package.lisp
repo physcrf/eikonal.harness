@@ -8,11 +8,18 @@
 ;;;; reached through a package prefix: the harness home and the three path
 ;;;; helpers; the JSON object and deep-equality readers; the message factory and
 ;;;; its readers; the session log, surface, and event readers; the live agent and
-;;;; its inbox; the projection registry the turn boundary comes from; and the
-;;;; filesystem seam whose optional provider is read live.
+;;;; its inbox; the agent registry the turn boundary comes from; and the
+;;;; filesystem seam whose optional provider arrives as a constructor argument.
+;;;;
+;;;; The native service protocol is USEd because this module defines one service
+;;;; whose ACTIVATE/DEACTIVATE are specializations.  The plugin's two injected
+;;;; service names are not imported: the agent registry is a constructor
+;;;; argument, and the projection registry the original injected but never read
+;;;; is gone.  CORDIS appears only as the `validation-error' the configuration
+;;;; seam signals, the convention the sibling native packages follow.
 
-(defpackage #:eikonal.harness.context.agent-instructions
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.agent-instructions
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.home-paths
                 #:resolve-dsh-home
                 #:eikonal.harness.home-display
@@ -51,30 +58,30 @@
                 #:inbox-remove
                 #:inbox-prepend
                 #:inbox-replace)
-  (:import-from #:eikonal.harness.native.session-projection
-                #:+session-projections-service-name+
-                #:session-projection-registry-state-of)
   (:import-from #:eikonal.harness.fs.fs
-                #:+fs-service-name+
-                #:file-system
                 #:file-system-resolve
                 #:file-system-stat
-                #:file-system-read-text
                 #:file-system-stream-text
-                #:fs-target-target-key
-                #:fs-target-display-path
                 #:fs-info-version
                 #:fs-info-type
                 #:fs-info-size
-                #:make-fs-error
                 #:+fs-not-found-code+
                 #:fs-error)
   (:export
-   ;; the plugin and its configuration
-   #:agent-instructions
+   ;; the native service and its configuration
+   #:agent-instructions-service #:make-agent-instructions-service
+   #:agent-instructions-service-agents
+   #:agent-instructions-service-filesystem
+   #:agent-instructions-service-on
+   #:agent-instructions-service-warn
+   #:agent-instructions-service-configuration
+   #:agent-instructions-service-disposers
+   #:agent-instructions-service-resolved
+   #:+injects+
    #:+config-schema+
    #:validate-config
    #:resolve-config
+   #:resolve-service-config
    #:resolve-discovery-config
    #:workspace-baseline-identity
 

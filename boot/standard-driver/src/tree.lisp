@@ -360,8 +360,12 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :repeat-tool-reminder)
                 :provide nil))
      (row "ptc-runtime" "ptc-runtime")
-     (row "web" "web-runtime"
-          (list :search-provider "deepseek-official" :fetch-provider "http"))
+     (row "web" "native-context-plugin"
+          (list :services (vector :web-runtime)
+                :provide (list (cons :web-runtime
+                                     eikonal.harness.native.web:+web-service-name+))
+                :config (list :search-provider "deepseek-official"
+                              :fetch-provider "http")))
      (row "web-search-deepseek" "native-context-plugin"
           (list :services (vector :web-search-deepseek-service)
                 :provide nil
@@ -511,6 +515,25 @@ row, which is what shadows the deployment default inside the preset's scope."
     eikonal.harness.native.subagent-spawn-in-process:subagent-spawn-in-process-service (host config)
   :runtime (eikonal.harness.native.compat:host-service
             host eikonal.harness.subagent.subagent:+subagents-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.web:web-runtime (host config)
+  :context host
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.agent-instructions:agent-instructions-service (host config)
+  :agents (eikonal.harness.native.compat:host-service
+           host eikonal.harness.core.agent:+agents-service-name+)
+  :filesystem (handler-case
+                  (eikonal.harness.native.compat:host-service
+                   host eikonal.harness.fs.fs:+fs-service-name+)
+                (error () nil))
+  :on (eikonal.harness.native.compat:listener-capability host)
+  :warn (let ((logger (cordis:context-logger host)))
+          (lambda (control &rest arguments)
+            (apply #'cordis:logger-warn logger control arguments)))
   :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
@@ -1010,7 +1033,11 @@ CONFIG is accepted so a deployment-specific value has one home if a row ever nee
 one; every row of the standard preset is the same for every deployment."
   (declare (ignore config))
   (list
-   (row "agent-instructions" "agent-instructions" (list :max-bytes 65536))
+   (row "agent-instructions" "native-context-plugin"
+        (list :services (vector :agent-instructions-service)
+              :provide nil
+              :config (list :max-bytes 65536))
+        :inject eikonal.harness.native.agent-instructions:+injects+)
    (row "tool-bash" "native-context-plugin"
         (list :services (vector :tool-bash-service) :provide nil)
         :inject eikonal.harness.native.tool-bash:+tool-bash-inject+)

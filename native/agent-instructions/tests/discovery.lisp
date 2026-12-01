@@ -18,7 +18,7 @@
 ;;;;     symlink and directory cases cover, so the permission-bit spelling of the
 ;;;;     same rule is left out.
 
-(in-package #:eikonal.harness.context.agent-instructions/tests)
+(in-package #:eikonal.harness.native.agent-instructions/tests)
 
 (in-suite agent-instructions-suite)
 

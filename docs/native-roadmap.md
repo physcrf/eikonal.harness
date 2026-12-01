@@ -84,6 +84,10 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第五十一/五十二个行（2026-12-02）**：`agent-instructions` → 原生并**退役**（266 个
+用例；`:provide nil`）。`web` seam → 原生、**行已换**（33 个用例；消费者 import 与测试
+挂载切到原生，新增 `web-testkit`；legacy 留双向桥接锚点，未换行时 boot 仍可运行）。
+
 **P3 第四十九/五十个行（2026-12-02）**：`mcp-resources` → 原生并**退役**（91 个用例；
 tools 必需、prompts 可选，`:provide nil`）。`skill-filesystem` → 原生并**退役**（142 个
 用例；provider 注册进 skills registry）。两个 row 都换适配器。

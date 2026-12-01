@@ -178,6 +178,8 @@
 > 缺 runtime 的拒绝时机改为首次使用）。
 > 第四十七/四十八个行 `spill-local`（退役）与 `storage-domain`（行换、桥接锚点）。
 > 第四十九/五十个行 `mcp-resources`（退役）与 `skill-filesystem`（退役）。
+> 第五十一/五十二个行 `agent-instructions`（退役）与 `web` seam（行换、消费者 wave、
+> 双向桥接锚点）。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

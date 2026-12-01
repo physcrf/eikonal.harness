@@ -1,6 +1,6 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 
-(in-package #:eikonal.harness.context.agent-instructions/tests)
+(in-package #:eikonal.harness.native.agent-instructions/tests)
 
 (def-suite agent-instructions-suite
   :description "The workspace instruction loader: discovery, rendering, session state, and request injection.")
@@ -71,10 +71,50 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun plug (ctx plugin &optional config)
+  "Mount a legacy plugin, re-signalling a failed load, and answer its fiber."
   (let ((fiber (if config (context-plugin ctx plugin config) (context-plugin ctx plugin))))
     (when (eq :failed (fiber-state fiber))
       (fiber-await fiber))
     fiber))
+
+(defun optional-host-service (ctx name)
+  "The service NAME as CTX sees it, or NIL when this composition mounts none.
+
+The filesystem is the native loader's one optional dependency, and absence is a
+value here rather than a failed mount: a providerless deployment must be a no-op."
+  (handler-case (host-service ctx name)
+    (error () nil)))
+
+(defun warn-sink (ctx)
+  "A warning sink writing through CTX's logger.
+
+The loader takes the sink as a constructor argument instead of reading the
+context's logger at each warning site, so this fixture is the composition's one
+translation."
+  (let ((logger (cordis:context-logger ctx)))
+    (lambda (format-control &rest arguments)
+      (cordis:logger-warn logger (apply #'format nil format-control arguments)))))
+
+(defun mount-agent-instructions (ctx config)
+  "Mount the native loader over CTX's services.
+
+Answers (VALUES FIBER SERVICE).  The agent registry is required and read through
+HOST-SERVICE; the filesystem is optional.  The adapter provides nothing back to
+the tree: the loader only registers listeners, exactly like the plugin it
+replaces.  A refused configuration is re-signalled here, as PLUG does for a failed
+plugin load."
+  (let* ((service (make-agent-instructions-service
+                   :agents (host-service ctx +agents-service-name+)
+                   :filesystem (optional-host-service ctx +fs-service-name+)
+                   :on (listener-capability ctx)
+                   :warn (warn-sink ctx)
+                   :configuration config))
+         (fiber (context-plugin
+                 ctx 'eikonal.harness.native.compat:native-context-plugin
+                 (list :services (list service) :provide nil))))
+    (when (eq :failed (fiber-state fiber))
+      (fiber-await fiber))
+    (values fiber service)))
 
 (defclass test-agent (agent) ())
 
@@ -132,7 +172,7 @@ FS, when true, also mounts the local filesystem backend rooted at `/`."
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     ;; The agent registry owns the turn-boundary unit and registers it itself.
     (plug ctx 'agent-registry)
-    (plug ctx 'agent-instructions config)
+    (mount-agent-instructions ctx config)
     ctx))
 
 (defun inbox-instructions (agent)

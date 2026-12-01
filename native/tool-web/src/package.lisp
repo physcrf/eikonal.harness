@@ -37,7 +37,7 @@
                 #:+system-prompt-service-name+
                 #:system-prompt-get-section-order
                 #:system-prompt-section)
-  (:import-from #:eikonal.harness.web.web
+  (:import-from #:eikonal.harness.native.web
                 #:+web-service-name+
                 #:web-runtime-fetch-ready-p
                 #:make-web-fetch-request

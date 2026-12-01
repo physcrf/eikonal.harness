@@ -45,7 +45,6 @@ beside its sources with its dependencies, version, license, and suite."
                ;; computer use
                "eikonal.harness.computer-use.computer-use"
                ;; context injection
-               "eikonal.harness.context.agent-instructions"
                "eikonal.harness.context.time-context"
                ;; core
                "eikonal.harness.core.agent"
@@ -92,6 +91,7 @@ beside its sources with its dependencies, version, license, and suite."
                ;; MCP
                "eikonal.harness.mcp.mcp-client"
                ;; native
+               "eikonal.harness.native.agent-instructions"
                "eikonal.harness.native.attachment-local"
                "eikonal.harness.native.checkpoint-policy"
                "eikonal.harness.native.command-compact"
@@ -142,6 +142,7 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.native.tool-workflow"
                "eikonal.harness.native.tool-working-directory"
                "eikonal.harness.native.user-questions"
+               "eikonal.harness.native.web"
                "eikonal.harness.native.web-fetch-http"
                "eikonal.harness.native.web-search-deepseek"
                "eikonal.harness.native.wire"
@@ -215,6 +216,7 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.test-support.agent-loop-testkit"
                "eikonal.harness.test-support.commands-testkit"
                "eikonal.harness.test-support.session-projection-testkit"
+               "eikonal.harness.test-support.web-testkit"
                ;; utilities (port-owned)
                "eikonal.harness.util.atomic-write"
                "eikonal.harness.util.buffer"

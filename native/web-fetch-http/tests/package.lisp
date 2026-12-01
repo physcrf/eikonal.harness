@@ -2,7 +2,7 @@
 ;;;;
 ;;;; The native source package is used, because the provider, its constructor,
 ;;;; the constants, the policy functions, and the native service are resolved by
-;;;; the names a consumer would read.  EIKONAL.HARNESS.WEB.WEB is used too, because
+;;;; the names a consumer would read.  EIKONAL.HARNESS.NATIVE.WEB is used too, because
 ;;;; the fixtures mount the web seam and read its fetch request/result vocabulary.
 ;;;;
 ;;;; HARNESS.ERROR.CODE and HARNESS.ERROR.MESSAGE are imported because the ported
@@ -16,7 +16,7 @@
 ;;;; service is mounted inside a cordis tree.
 
 (defpackage #:eikonal.harness.native.web-fetch-http/tests
-  (:use #:cl #:fiveam #:cordis #:eikonal.harness.web.web
+  (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.web
         #:eikonal.harness.native.web-fetch-http)
   (:import-from #:eikonal.harness.llm.llm
                 #:harness.error.code

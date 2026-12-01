@@ -7,7 +7,7 @@
 ;;;; (`tools/result') cases this block also contains are ported in `nested.lisp'
 ;;;; and `sync.lisp' now that the agent-loop testkit exists.
 
-(in-package #:eikonal.harness.context.agent-instructions/tests)
+(in-package #:eikonal.harness.native.agent-instructions/tests)
 
 (in-suite agent-instructions-suite)
 
@@ -75,7 +75,8 @@
     (plug ctx 'local-file-system (list :cwd "/"))
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'agent-registry)
-    (let* ((fiber (plug ctx 'agent-instructions (list :max-bytes 65536 :dsh-home home)))
+    (let* ((fiber (mount-agent-instructions
+                   ctx (list :max-bytes 65536 :dsh-home home)))
            (agent (make-agent root)))
       (mkdirs (concatenate 'string root "/.git"))
       (write-file (concatenate 'string root "/AGENTS.md") "root rules")

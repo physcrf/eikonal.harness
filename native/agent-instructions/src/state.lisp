@@ -18,7 +18,7 @@
 ;;;;     The original iterates a `Set' in insertion order; a Common Lisp hash
 ;;;;     table has none, so the insertion order is kept beside it.
 
-(in-package #:eikonal.harness.context.agent-instructions)
+(in-package #:eikonal.harness.native.agent-instructions)
 
 (alexandria:define-constant +plugin-name+ "agent-instructions"
   :test #'equalp

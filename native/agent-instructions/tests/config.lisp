@@ -1,6 +1,6 @@
 ;;;; config.lisp --- the schema, the candidate filter, and the baseline identity
 
-(in-package #:eikonal.harness.context.agent-instructions/tests)
+(in-package #:eikonal.harness.native.agent-instructions/tests)
 
 (in-suite agent-instructions-suite)
 
@@ -15,7 +15,7 @@
                 (getf resolved :local-instruction-file-candidates)))))
 
 (test resolve-config-defaults-the-source-cap-and-resolves-the-home
-  (let ((resolved (eikonal.harness.context.agent-instructions:resolve-config (list :max-bytes 100 :dsh-home "/tmp/dsh-home"))))
+  (let ((resolved (eikonal.harness.native.agent-instructions:resolve-config (list :max-bytes 100 :dsh-home "/tmp/dsh-home"))))
     (is (eql 1048576 (getf resolved :max-source-bytes)))
     (is (string= "/tmp/dsh-home" (getf resolved :dsh-home)))))
 
@@ -29,11 +29,11 @@
                     :instruction-file-candidates))))
 
 (test the-baseline-identity-is-stable-and-tracks-the-candidates
-  (let* ((base (eikonal.harness.context.agent-instructions:resolve-config (list :max-bytes 100 :dsh-home "/tmp/dsh-home")))
+  (let* ((base (eikonal.harness.native.agent-instructions:resolve-config (list :max-bytes 100 :dsh-home "/tmp/dsh-home")))
          (first (workspace-baseline-identity base "/repo/pkg" "/repo"))
          (again (workspace-baseline-identity base "/repo/pkg" "/repo"))
          (other (workspace-baseline-identity
-                 (eikonal.harness.context.agent-instructions:resolve-config (list :max-bytes 100 :dsh-home "/tmp/dsh-home"
+                 (eikonal.harness.native.agent-instructions:resolve-config (list :max-bytes 100 :dsh-home "/tmp/dsh-home"
                                        :instruction-file-candidates (vector "AGENTS.md")))
                  "/repo/pkg" "/repo")))
     (is (string= first again))

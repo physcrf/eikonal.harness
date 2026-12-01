@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `context/agent-instructions` | `native/agent-instructions`（266 个用例与源码逐项对齐；agents 必需，fs/on/warn 注入） | **已退役（2026-12-02）**：row 换适配器（`:provide nil`），移植系统删除 |
+| `web/web` | `native/web`（33 个用例与源码逐项对齐；context/config/environment 注入，provide 回原 `web` key） | **行已换、系统保留（2026-12-02）**：消费者（tool-web、fetch/search provider）改 import；新增 `test-support/web-testkit` 挂载原生 seam；legacy 暂留作双向桥接锚点 |
 | `mcp/mcp-resources` | `native/mcp-resources`（91 个用例与源码逐项对齐；tools 必需，prompts 可选） | **已退役（2026-12-02）**：row 换适配器（`:provide nil`；源码没有 in-tree 消费者用该 key）；移植系统删除 |
 | `skill/skill-filesystem` | `native/skill-filesystem`（142 个用例与源码逐项对齐；skills 必需，fs/on/warn 可选） | **已退役（2026-12-02）**：row 换适配器，provider 注册进 skills registry；移植系统删除 |
 | `spill/spill-local` | `native/spill-local`（96 个用例 = 源码 94 + 生命周期 2；root/cleanup/warn 注入，sweep 在 activate 同步执行） | **已退役（2026-12-02）**：row 换适配器并把服务 provide 回 `spill-store` seam key；consumers（spill-policy、tool-fs-search）零改动；移植系统删除 |

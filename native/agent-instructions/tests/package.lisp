@@ -1,9 +1,17 @@
 ;;;; package.lisp --- package definition for the test suite
 
-(defpackage #:eikonal.harness.context.agent-instructions/tests
+(defpackage #:eikonal.harness.native.agent-instructions/tests
   (:use #:cl #:fiveam #:cordis)
-  (:import-from #:eikonal.harness.context.agent-instructions
-                #:agent-instructions
+  (:import-from #:eikonal.harness.native.agent-instructions
+                #:agent-instructions-service
+                #:make-agent-instructions-service
+                #:agent-instructions-service-agents
+                #:agent-instructions-service-filesystem
+                #:agent-instructions-service-on
+                #:agent-instructions-service-warn
+                #:agent-instructions-service-configuration
+                #:agent-instructions-service-disposers
+                #:agent-instructions-service-resolved
                 #:+config-schema+
                 #:validate-config
                 #:resolve-discovery-config
@@ -46,6 +54,7 @@
                 #:surface-manager-nodes
                 #:session-events)
   (:import-from #:eikonal.harness.core.agent
+                #:+agents-service-name+
                 #:agent
                 #:agent-session
                 #:agent-inbox
@@ -72,6 +81,11 @@
                 #:+session-projections-service-name+
                 #:session-projection-registry
                 #:session-projection-registry-register)
+  (:import-from #:eikonal.harness.native.compat
+                #:host-service
+                #:listener-capability)
+  (:import-from #:eikonal.harness.native.service
+                #:service-active-p)
   (:import-from #:eikonal.harness.fs.fs-local
                 #:local-file-system)
   (:import-from #:eikonal.harness.fs.fs

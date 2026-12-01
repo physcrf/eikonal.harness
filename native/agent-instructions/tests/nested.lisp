@@ -27,7 +27,7 @@
 ;;;;     sessions; the tombstone and resume cases here cover the same reconcile
 ;;;;     contract without the second session.
 
-(in-package #:eikonal.harness.context.agent-instructions/tests)
+(in-package #:eikonal.harness.native.agent-instructions/tests)
 
 (in-suite agent-instructions-suite)
 
@@ -138,7 +138,7 @@ Answers (VALUES CTX FS)."
   (let ((ctx (make-context)))
     (plug ctx 'recording-file-system)
     (setf *harness* (boot-base ctx))
-    (plug ctx 'agent-instructions config)
+    (mount-agent-instructions ctx config)
     (values ctx (cordis:context-get ctx +fs-service-name+))))
 
 (defun boot-local (config)
@@ -146,7 +146,7 @@ Answers (VALUES CTX FS)."
   (let ((ctx (make-context)))
     (plug ctx 'local-file-system (list :cwd "/"))
     (setf *harness* (boot-base ctx))
-    (plug ctx 'agent-instructions config)
+    (mount-agent-instructions ctx config)
     ctx))
 
 (defun stub-agent (cwd &key seed)
@@ -369,7 +369,8 @@ Answers (VALUES CTX FS)."
     (plug ctx 'local-file-system (list :cwd "/"))
     (setf *harness* (boot-base ctx))
     (let* ((root (scratch-dir))
-           (fiber (plug ctx 'agent-instructions (list :dsh-home (scratch-dir) :max-bytes 65536))))
+           (fiber (mount-agent-instructions
+                   ctx (list :dsh-home (scratch-dir) :max-bytes 65536))))
       (mkdirs (concatenate 'string root "/.git"))
       (write-file (concatenate 'string root "/pkg/AGENTS.md") "nested package rule")
       (write-file (concatenate 'string root "/pkg/deep/file.txt") "hello")
@@ -846,7 +847,7 @@ Answers (VALUES CTX FS)."
                       :surface-op :append)
       (let ((update (reconcile-instruction-context
                      agent
-                     (eikonal.harness.context.agent-instructions:resolve-config
+                     (eikonal.harness.native.agent-instructions:resolve-config
                       (list :dsh-home "/virtual-home" :max-bytes 65536
                             :instruction-file-candidates (vector "AGENTS.md")
                             :local-instruction-file-candidates (vector)))
@@ -866,7 +867,7 @@ Answers (VALUES CTX FS)."
     (let* ((agent (stub-agent "/virtual-repo"))
            (update (reconcile-instruction-context
                     agent
-                    (eikonal.harness.context.agent-instructions:resolve-config
+                    (eikonal.harness.native.agent-instructions:resolve-config
                      (list :dsh-home "/virtual-repo" :max-bytes 65536
                            :instruction-file-candidates (vector "AGENTS.md")
                            :local-instruction-file-candidates (vector)))

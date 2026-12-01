@@ -5,7 +5,7 @@
 ;;;; ported; they are the block's most portable half because they call the
 ;;;; renderer directly with plists.
 
-(in-package #:eikonal.harness.context.agent-instructions/tests)
+(in-package #:eikonal.harness.native.agent-instructions/tests)
 
 (in-suite agent-instructions-suite)
 

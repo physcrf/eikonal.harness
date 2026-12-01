@@ -4,8 +4,8 @@
 ;;;;
 ;;;; Baseline instructions enter durable context before the first request;
 ;;;; successful fs tool touches project nested, changed, and removed instructions
-;;;; into the inbox.  Plugin lifecycle reads use the optional `ctx.fs' provider, so
-;;;; a providerless product mounts it as a no-op.
+;;;; into the inbox.  The service takes the optional filesystem as a constructor
+;;;; argument, so a providerless product mounts it as a no-op.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -25,15 +25,32 @@
 ;;;;     `projectionLifecycle' is a `eikonal.harness.util.timeout' abort signal; disposal aborts
 ;;;;     it with the original's reason string, and a failure logs only while it is
 ;;;;     not aborted.
-;;;;   The optional filesystem is read from the root context
+;;;;   The optional filesystem arrives as a constructor argument
 ;;;;     `ctx.get('fs')' is a reflection-store read that answers NIL when nothing
-;;;;     provides the service; here it is a non-strict read of the root context
-;;;;     under the seam's own name.
+;;;;     provides the service; here the composition supplies the instance (or NIL
+;;;;     when it mounts none) to AGENT-INSTRUCTIONS-SERVICE, so no body looks a
+;;;;     service up.
+;;;;   The plugin tail is a native service
+;;;;     `defplugin-class' with an `:inject' list and a `CONFIG' validator becomes
+;;;;     AGENT-INSTRUCTIONS-SERVICE: the agent registry, the optional filesystem,
+;;;;     the listener capability, the warning sink, and the row's configuration
+;;;;     are constructor arguments.  ACTIVATE resolves the configuration, opens
+;;;;     the projection lifecycle, and registers the three listeners, keeping
+;;;;     every disposer; DEACTIVATE withdraws them in reverse and then aborts the
+;;;;     lifecycle.  The projection registry the original injected but never read
+;;;;     is gone with the plugin class.
 ;;;;   A change and a message are plists
 ;;;;     `baseline.changes' is a scope-keyed map with its insertion order beside
 ;;;;     it (see state.lisp); a message is the plist EIKONAL.HARNESS.LLM.LLM builds.
 
-(in-package #:eikonal.harness.context.agent-instructions)
+(in-package #:eikonal.harness.native.agent-instructions)
+
+(alexandria:define-constant +injects+ (list +agents-service-name+)
+  :test #'equalp
+  :documentation "The services the row's `:inject' states.
+
+The agent registry is the one required host service; the filesystem is optional,
+so the row does not wait on it and the hosted rule reads it with a fallback.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; Reading a message and an execution
@@ -96,14 +113,15 @@
            (when baseline-p (list :baseline-identity identity))
            (list :changes (coerce changes 'vector)))))
 
-(defun compose (ctx resolved instruction-versions baseline-preparations
+(defun compose (file-system resolved instruction-versions baseline-preparations
                 agent signal claimed pending &optional touched-paths)
   "Compose the desired workspace context for AGENT, or NIL when nothing is wanted.
 
-CTX is the plugin's context, RESOLVED the normalized configuration, and the two
-tables the session-isolated caches.  CLAIMED is the authoritative batch, PENDING
-the workspace-only inbox projection, and TOUCHED-PATHS the directories a file
-touch crossed."
+FILE-SYSTEM is the optional filesystem instance the composition supplied, or NIL
+when the deployment mounts none (a providerless product is a no-op).  RESOLVED is
+the normalized configuration, and the two tables are the session-isolated caches.
+CLAIMED is the authoritative batch, PENDING the workspace-only inbox projection,
+and TOUCHED-PATHS the directories a file touch crossed."
   (let ((max-bytes (getf resolved :max-bytes)))
     (when (or (not (plusp max-bytes))
               (and (floatp max-bytes)
@@ -111,7 +129,9 @@ touch crossed."
       (return-from compose nil)))
   (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
     (return-from compose nil))
-  (let ((file-system (cordis:context-get (cordis:context-root ctx) +fs-service-name+ :strict nil)))
+  ;; A binding-free block: the optional-filesystem check and the one big
+  ;; composition below share this scope, as they did under the removed CTX slot.
+  (let ()
     (when (null file-system)
       (return-from compose nil))
     (when (and (null touched-paths) (plusp (length pending)))
@@ -274,10 +294,10 @@ the pending projection as a list."
                         (inbox-replace inbox (message-id replaced) desired)))
                   (dolist (message (rest pending)) (inbox-remove inbox (message-id message))))))))))
 
-(defun %compose-and-sync (ctx resolved instruction-versions baseline-preparations
+(defun %compose-and-sync (file-system resolved instruction-versions baseline-preparations
                           agent signal claimed &optional touched-paths)
   "Compose for AGENT and install the result on its inbox."
-  (let ((desired (compose ctx resolved instruction-versions baseline-preparations
+  (let ((desired (compose file-system resolved instruction-versions baseline-preparations
                           agent signal claimed (%pending-instructions agent) touched-paths)))
     (when (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
       (return-from %compose-and-sync nil))
@@ -301,139 +321,245 @@ AGENTS is the agent registry, which owns turn state (0.2.1-rc.3)."
            (eq boundary-kind :start)
            (> boundary-seq open-seq)))))
 
-(defun %queue-projection (ctx resolved instruction-versions baseline-preparations
-                          lifecycle agent touched-path)
-  "Project one file touch and install the result, logging a failure."
+(defun %queue-projection (file-system resolved instruction-versions baseline-preparations
+                          lifecycle warn agent touched-path)
+  "Project one file touch and install the result, logging a failure through WARN."
   (handler-case
-      (%compose-and-sync ctx resolved instruction-versions baseline-preparations
+      (%compose-and-sync file-system resolved instruction-versions baseline-preparations
                          agent lifecycle '() (list touched-path))
     (error (condition)
       (unless (eikonal.harness.util.timeout:abort-signal-aborted-p lifecycle)
-        (cordis:logger-warn (cordis:context-logger ctx)
-                            "workspace instruction refresh failed: ~a" condition)))))
+        (funcall (or warn #'%ignore-warning)
+                 "workspace instruction refresh failed: ~a" condition)))))
 
-(defun %project-touch (ctx resolved instruction-versions baseline-preparations
-                       lifecycle agents step-touches touch)
+(defun %project-touch (file-system resolved instruction-versions baseline-preparations
+                       lifecycle warn agents step-touches touch)
   "Queue or defer one file-touch projection."
   (let ((session (agent-session (getf touch :agent))))
     (if (not (step-is-open agents session))
-        (%queue-projection ctx resolved instruction-versions baseline-preparations
-                           lifecycle (getf touch :agent) (getf touch :path))
+        (%queue-projection file-system resolved instruction-versions baseline-preparations
+                           lifecycle warn (getf touch :agent) (getf touch :path))
         (setf (gethash session step-touches)
               (append (gethash session step-touches) (list touch))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; The plugin
+;;; The listeners
+;;; ---------------------------------------------------------------------------
+;;; Each listener is a plain function of the service instance, so the closures
+;;; ACTIVATE registers read the slots the composition filled instead of resolving
+;;; a service from a context.  The projection lifecycle is the service's own abort
+;;; signal, exactly as the plugin's context effect owned one.
+
+(defun %ignore-warning (&rest arguments)
+  "A warning sink that discards its arguments.
+
+A direct construction need not carry a logger: losing a refresh failure's wording
+changes no behaviour, because the failed projection already left the inbox alone."
+  (declare (ignore arguments))
+  nil)
+
+(defun %session-event-listener (service session event)
+  "Flush the touches a closed step deferred, projecting each one."
+  (when (eq (event-type event) :step/end)
+    (let ((pending (gethash session (agent-instructions-service-step-touches service))))
+      (when pending
+        (remhash session (agent-instructions-service-step-touches service))
+        (dolist (touch pending)
+          (%queue-projection (agent-instructions-service-filesystem service)
+                             (agent-instructions-service-resolved service)
+                             (agent-instructions-service-instruction-versions service)
+                             (agent-instructions-service-baseline-preparations service)
+                             (agent-instructions-service-projection-lifecycle service)
+                             (agent-instructions-service-warn service)
+                             (getf touch :agent) (getf touch :path)))))))
+
+(defun %pre-step-listener (service payload next)
+  "Reconcile the pending workspace context with the step PAYLOAD claims."
+  (let* ((agent (getf payload :agent))
+         (messages (getf payload :messages))
+         (step (getf payload :step))
+         (signal (getf payload :signal))
+         (decision (funcall next))
+         (pending (%pending-instructions agent))
+         (desired (compose (agent-instructions-service-filesystem service)
+                           (agent-instructions-service-resolved service)
+                           (agent-instructions-service-instruction-versions service)
+                           (agent-instructions-service-baseline-preparations service)
+                           agent signal (coerce messages 'list) pending)))
+    ;; A cancelled reconciliation leaves the pending context exactly as it was:
+    ;; the original rejects the pre-step, and this port returns the decision
+    ;; untouched.
+    (if (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
+        decision
+        ;; An empty first entry owns a no-step turn; keep context pending instead
+        ;; of turning it into a standalone request.
+        (if (or (eq (getf decision :kind) :reject)
+                (and (eql step 1)
+                     (zerop (length (getf decision :messages)))))
+            (progn (%sync-inbox agent messages desired) decision)
+            (progn
+              (dolist (message pending)
+                (inbox-remove (agent-inbox agent) (message-id message)))
+              (if (or (null desired)
+                      (some (lambda (message)
+                              (%same-context-payload message desired))
+                            (coerce (getf decision :messages) 'list)))
+                  decision
+                  (let* ((decision-messages
+                           (coerce (getf decision :messages) 'list))
+                         (last-claimed-index
+                           (position-if (lambda (message)
+                                          (find message messages :test #'eq))
+                                        decision-messages :from-end t))
+                         (entered (append
+                                   (subseq decision-messages 0 (1+ last-claimed-index))
+                                   (list desired)
+                                   (subseq decision-messages (1+ last-claimed-index)))))
+                    (list* :kind (getf decision :kind)
+                           :messages (coerce entered 'vector)
+                           (loop for (key value) on decision by #'cddr
+                                 unless (member key '(:kind :messages))
+                                   append (list key value))))))))))
+
+(defun %tools-result-listener (service exec result)
+  "Project the files EXEC touched, or defer them to the enclosing step's end.
+
+The execution's parent chain is folded first, so a nested file result projects
+once on the outermost committed result, exactly as the original does."
+  (let* ((execution (execution-from-plist exec))
+         (token (execution-token execution))
+         (execution-touches (agent-instructions-service-execution-touches service))
+         (touches (or (gethash token execution-touches) (list))))
+    (remhash token execution-touches)
+    (when (and (not (getf result :is-error))
+               (execution-agent execution)
+               (not (eikonal.harness.util.timeout:abort-signal-aborted-p
+                     (execution-signal execution))))
+      (let ((own-path (%file-path-from-execution execution)))
+        (when own-path
+          (push (list :agent (execution-agent execution) :path own-path) touches))))
+    (if (execution-parent execution)
+        (when touches
+          (let ((parent-touches
+                  (gethash (execution-parent execution) execution-touches)))
+            (if parent-touches
+                (setf (gethash (execution-parent execution) execution-touches)
+                      (append parent-touches touches))
+                (setf (gethash (execution-parent execution) execution-touches)
+                      touches))))
+        (dolist (touch touches)
+          (%project-touch (agent-instructions-service-filesystem service)
+                          (agent-instructions-service-resolved service)
+                          (agent-instructions-service-instruction-versions service)
+                          (agent-instructions-service-baseline-preparations service)
+                          (agent-instructions-service-projection-lifecycle service)
+                          (agent-instructions-service-warn service)
+                          (agent-instructions-service-agents service)
+                          (agent-instructions-service-step-touches service)
+                          touch)))))
+
+(defun register-agent-instructions-listeners (service)
+  "Register the three listeners through SERVICE's ON capability; answer disposers.
+
+A registration that fails part way rolls its own listeners back, so a failed
+ACTIVATE leaves none behind — the context never calls DEACTIVATE for a service
+whose ACTIVATE signalled."
+  (let ((on (agent-instructions-service-on service))
+        (disposers '())
+        (success nil))
+    (unwind-protect
+         (progn
+           (push (funcall on 'session/event
+                          (lambda (session event)
+                            (%session-event-listener service session event)))
+                 disposers)
+           (push (funcall on 'agent/pre-step
+                          (lambda (payload next)
+                            (%pre-step-listener service payload next)))
+                 disposers)
+           (push (funcall on 'tools/result
+                          (lambda (exec result)
+                            (%tools-result-listener service exec result)))
+                 disposers)
+           (setf success t)
+           (nreverse disposers))
+      (unless success
+        (dolist (dispose disposers) (funcall dispose))))))
+
+;;; ---------------------------------------------------------------------------
+;;; The native service
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defplugin-class agent-instructions () ()
-  :inject (list +session-projections-service-name+ +agents-service-name+)
-  :config #'validate-config)
+(define-service agent-instructions-service
+    (:documentation
+     "The workspace instruction loader: discovery, rendering, and inbox injection.
 
-(defmethod cordis:activate ((plugin agent-instructions) scope)
-  "Load the workspace instruction loader."
-  (declare (ignore scope))
-  (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
-         (config (cordis:lifecycle-plugin-config plugin))
-         (resolved (resolve-config config))
-         (projections (cordis:context-get ctx +session-projections-service-name+))
-         (agents (cordis:context-get ctx +agents-service-name+))
-         (instruction-versions (instruction-version-cache))
-         (baseline-preparations (make-hash-table :test 'eq :weakness :key))
-         (step-touches (make-hash-table :test 'eq :weakness :key))
-         (execution-touches (make-hash-table :test 'eq))
-         (projection-lifecycle (eikonal.harness.util.timeout:make-abort-signal)))
-    (cordis:context-effect
-     ctx
-     (lambda ()
-       (lambda ()
-         (eikonal.harness.util.timeout:abort-signal-abort projection-lifecycle
-                                               "agent-instructions disposed")
-         (clrhash execution-touches)
-         nil))
-     "agent-instructions.projectionLifecycle"
-     )
-    ;; Emit listeners are not awaited, so each projection composes against the
-    ;; inbox produced by earlier file results for the same agent.
-    (cordis:context-on ctx 'session/event
-                       (lambda (session event)
-                         (when (eq (event-type event) :step/end)
-                           (let ((pending (gethash session step-touches)))
-                             (when pending
-                               (remhash session step-touches)
-                               (dolist (touch pending)
-                                 (%queue-projection ctx resolved instruction-versions
-                                                    baseline-preparations projection-lifecycle
-                                                    (getf touch :agent) (getf touch :path))))))))
-    (cordis:context-on ctx 'agent/pre-step
-                       (lambda (payload next)
-                         (let* ((agent (getf payload :agent))
-                                (messages (getf payload :messages))
-                                (step (getf payload :step))
-                                (signal (getf payload :signal))
-                                (decision (funcall next))
-                                (pending (%pending-instructions agent))
-                                (desired (compose ctx resolved instruction-versions
-                                                  baseline-preparations agent signal
-                                                  (coerce messages 'list) pending)))
-                           ;; A cancelled reconciliation leaves the pending context
-                           ;; exactly as it was: the original rejects the pre-step,
-                           ;; and this port returns the decision untouched.
-                           (if (and signal (eikonal.harness.util.timeout:abort-signal-aborted-p signal))
-                               decision
-                           ;; An empty first entry owns a no-step turn; keep context
-                           ;; pending instead of turning it into a standalone request.
-                           (if (or (eq (getf decision :kind) :reject)
-                                   (and (eql step 1)
-                                        (zerop (length (getf decision :messages)))))
-                               (progn (%sync-inbox agent messages desired) decision)
-                               (progn
-                                 (dolist (message pending)
-                                   (inbox-remove (agent-inbox agent) (message-id message)))
-                                 (if (or (null desired)
-                                         (some (lambda (message)
-                                                 (%same-context-payload message desired))
-                                               (coerce (getf decision :messages) 'list)))
-                                     decision
-                                     (let* ((decision-messages
-                                              (coerce (getf decision :messages) 'list))
-                                            (last-claimed-index
-                                              (position-if (lambda (message)
-                                                             (find message messages :test #'eq))
-                                                           decision-messages :from-end t))
-                                            (entered (append
-                                                      (subseq decision-messages 0 (1+ last-claimed-index))
-                                                      (list desired)
-                                                      (subseq decision-messages (1+ last-claimed-index)))))
-                                       (list* :kind (getf decision :kind)
-                                              :messages (coerce entered 'vector)
-                                              (loop for (key value) on decision by #'cddr
-                                                    unless (member key '(:kind :messages))
-                                                      append (list key value)))))))))))
-    (cordis:context-on ctx 'tools/result
-                       (lambda (exec result)
-                         (let* ((execution (execution-from-plist exec))
-                                (token (execution-token execution))
-                                (touches (or (gethash token execution-touches) (list))))
-                           (remhash token execution-touches)
-                           (when (and (not (getf result :is-error))
-                                      (execution-agent execution)
-                                      (not (eikonal.harness.util.timeout:abort-signal-aborted-p
-                                            (execution-signal execution))))
-                             (let ((own-path (%file-path-from-execution execution)))
-                               (when own-path
-                                 (push (list :agent (execution-agent execution) :path own-path) touches))))
-                           (if (execution-parent execution)
-                               (when touches
-                                 (let ((parent-touches
-                                         (gethash (execution-parent execution) execution-touches)))
-                                   (if parent-touches
-                                       (setf (gethash (execution-parent execution) execution-touches)
-                                             (append parent-touches touches))
-                                       (setf (gethash (execution-parent execution) execution-touches)
-                                             touches))))
-                               (dolist (touch touches)
-                                 (%project-touch ctx resolved instruction-versions
-                                                 baseline-preparations projection-lifecycle
-                                                 agents step-touches touch))))))
-    nil))
+AGENTS is the agent registry that owns turn state, which is how the loader tells
+whether a tool result landed inside an open step.  FILESYSTEM is the optional
+filesystem instance the composition supplies, or NIL for a providerless product;
+ON is the host listener capability `(NAME HANDLER)' and WARN the optional warning
+sink `(FORMAT-CONTROL &REST ARGUMENTS)'.  CONFIGURATION is the row's own config.
+
+ACTIVATE resolves the configuration (a missing required MAX-BYTES refuses before
+any registration), creates the session-isolated caches and the projection
+lifecycle, then registers the `session/event', `agent/pre-step', and `tools/result'
+listeners and keeps every disposer.  DEACTIVATE withdraws them in reverse, aborts
+the lifecycle, and drops the execution-touch table, which is what the original's
+one context effect did on disposal.  The projection registry the original
+injected but never read is not a constructor argument.")
+  ((agents :initarg :agents :reader agent-instructions-service-agents)
+   (filesystem :initarg :filesystem :initform nil
+               :reader agent-instructions-service-filesystem)
+   (on :initarg :on :reader agent-instructions-service-on)
+   (warn :initarg :warn :initform nil
+         :reader agent-instructions-service-warn)
+   (configuration :initarg :configuration :initform nil
+                  :reader agent-instructions-service-configuration)
+   (resolved :initform nil :accessor agent-instructions-service-resolved)
+   (instruction-versions :initform nil
+                         :accessor agent-instructions-service-instruction-versions)
+   (baseline-preparations :initform nil
+                          :accessor agent-instructions-service-baseline-preparations)
+   (step-touches :initform nil :accessor agent-instructions-service-step-touches)
+   (execution-touches :initform nil
+                      :accessor agent-instructions-service-execution-touches)
+   (projection-lifecycle :initform nil
+                         :accessor agent-instructions-service-projection-lifecycle)
+   (disposers :initform '() :accessor agent-instructions-service-disposers)))
+
+(defmethod activate ((service agent-instructions-service))
+  "Resolve the configuration, then start the loader's three listeners.
+
+The configuration is resolved before the caches exist, so a deployment the schema
+refuses registers nothing at all."
+  (setf (agent-instructions-service-resolved service)
+        (resolve-service-config (agent-instructions-service-configuration service))
+        (agent-instructions-service-instruction-versions service)
+        (instruction-version-cache)
+        (agent-instructions-service-baseline-preparations service)
+        (make-hash-table :test 'eq :weakness :key)
+        (agent-instructions-service-step-touches service)
+        (make-hash-table :test 'eq :weakness :key)
+        (agent-instructions-service-execution-touches service)
+        (make-hash-table :test 'eq)
+        (agent-instructions-service-projection-lifecycle service)
+        (eikonal.harness.util.timeout:make-abort-signal))
+  (setf (agent-instructions-service-disposers service)
+        (register-agent-instructions-listeners service))
+  service)
+
+(defmethod deactivate ((service agent-instructions-service))
+  "Withdraw the listeners in reverse, then abort the projection lifecycle.
+
+Safe after a partial ACTIVATE: the listener list only holds what landed, and a
+missing lifecycle is a no-op."
+  (dolist (dispose (reverse (agent-instructions-service-disposers service)))
+    (funcall dispose))
+  (setf (agent-instructions-service-disposers service) '())
+  (let ((lifecycle (agent-instructions-service-projection-lifecycle service)))
+    (when lifecycle
+      (eikonal.harness.util.timeout:abort-signal-abort lifecycle
+                                                       "agent-instructions disposed")))
+  (let ((touches (agent-instructions-service-execution-touches service)))
+    (when touches (clrhash touches)))
+  (values))

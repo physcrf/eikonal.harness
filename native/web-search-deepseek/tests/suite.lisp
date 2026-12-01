@@ -74,14 +74,14 @@
   "Whether THUNK signalled a HARNESS.ERROR carrying the code EXPECTED."
   (let ((condition (signalled-error thunk)))
     (and condition
-         (typep condition 'eikonal.harness.web.web:web-error)
+         (typep condition 'eikonal.harness.native.web:web-error)
          (equal (harness.error.code condition) expected))))
 
 (defun signals-message (expected thunk)
   "Whether THUNK signalled a harness error whose message contains EXPECTED."
   (let ((condition (signalled-error thunk)))
     (and condition
-         (typep condition 'eikonal.harness.web.web:web-error)
+         (typep condition 'eikonal.harness.native.web:web-error)
          (let ((message (harness.error.message condition)))
            (and message (search expected message))))))
 
@@ -552,7 +552,8 @@
 
 HOST-SERVICE asks CTX and falls back to its root, which is how the sibling native
 fixtures resolve an instance a composition provides."
-  (context-plugin ctx 'web-runtime (list :search-provider +deepseek-provider-id+))
+  (eikonal.harness.test-support.web-testkit:mount-native-web
+   ctx (list :search-provider +deepseek-provider-id+))
   (eikonal.harness.native.compat:host-service ctx +web-service-name+))
 
 (defun mount-web-search-deepseek (ctx &key configuration fetch credentials agents)

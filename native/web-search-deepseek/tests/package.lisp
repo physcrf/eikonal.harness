@@ -2,7 +2,7 @@
 ;;;;
 ;;;; The native source package is used, because the provider, its constructor,
 ;;;; the constants, the two response-mapping functions, and the native service
-;;;; are resolved by the names a consumer would read.  EIKONAL.HARNESS.WEB.WEB is
+;;;; are resolved by the names a consumer would read.  EIKONAL.HARNESS.NATIVE.WEB is
 ;;;; used too, because the fixtures mount the web seam and read its
 ;;;; request/result vocabulary.
 ;;;;
@@ -17,7 +17,7 @@
 ;;;; service is mounted inside a cordis tree.
 
 (defpackage #:eikonal.harness.native.web-search-deepseek/tests
-  (:use #:cl #:fiveam #:cordis #:eikonal.harness.web.web
+  (:use #:cl #:fiveam #:cordis #:eikonal.harness.native.web
         #:eikonal.harness.native.web-search-deepseek)
   (:import-from #:eikonal.harness.llm.llm
                 #:harness.error.code

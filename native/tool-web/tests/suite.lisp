@@ -271,7 +271,8 @@ providers, and the native web tools; answer a (:CTX :FIBER) list."
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
-    (plug ctx 'web-runtime (or web-config '()))
+    (eikonal.harness.test-support.web-testkit:mount-native-web
+     ctx (or web-config '()))
     (when search (web-runtime-register-search-provider (web-of ctx) ctx search))
     (when fetch-provider
       (web-runtime-register-fetch-provider (web-of ctx) ctx fetch-provider))
@@ -364,7 +365,7 @@ can find one; `getf' would compare two distinct string objects by identity."
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
-    (plug ctx 'web-runtime)
+    (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
     (let ((fiber (mount-tool-web ctx (list :search-summary-max-chars -1))))
       (is (eq :failed (fiber-state fiber)))
       (is (search "searchSummaryMaxChars"
@@ -375,7 +376,7 @@ can find one; `getf' would compare two distinct string objects by identity."
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
-    (plug ctx 'web-runtime)
+    (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
     ;; Zero is a count, not a refusal: it means "do not cap".
     (is (not (eq :failed
                  (fiber-state (mount-tool-web ctx
@@ -1078,7 +1079,7 @@ answer two"
               (declare (ignore request signal))
               (incf calls)
               (if (= calls 1)
-                  (error 'eikonal.harness.web.web:web-error
+                  (error 'eikonal.harness.native.web:web-error
                          :message "transport reset"
                          :code "WEB_PROVIDER_ERROR")
                   (make-web-fetch-result :url "https://a.test"
@@ -1178,7 +1179,7 @@ answer two"
       (plug ctx 'system-prompt)
       (plug ctx 'tool-runtime)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
-      (plug ctx 'web-runtime)
+      (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
       (let ((fiber (mount-tool-web ctx (list :search-max-results value))))
         (is (eq :failed (fiber-state fiber)))
         (is (search "tool-web: searchMaxResults must be a positive integer"
@@ -1215,7 +1216,7 @@ answer two"
       (plug ctx 'system-prompt)
       (plug ctx 'tool-runtime)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
-      (plug ctx 'web-runtime)
+      (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
       (let ((fiber (mount-tool-web ctx (list :search-max-queries value))))
         (is (eq :failed (fiber-state fiber)))
         (is (search "tool-web: searchMaxQueries must be a positive integer"
@@ -1245,7 +1246,7 @@ answer two"
       (plug ctx 'system-prompt)
       (plug ctx 'tool-runtime)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
-      (plug ctx 'web-runtime)
+      (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
       (let ((fiber (mount-tool-web ctx (list (first case) (second case)))))
         (is (eq :failed (fiber-state fiber)))
         (is (search (format nil "tool-web: ~a must be a positive integer" (third case))
@@ -1279,7 +1280,7 @@ answer two"
       (plug ctx 'system-prompt)
       (plug ctx 'tool-runtime)
       (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
-      (plug ctx 'web-runtime)
+      (eikonal.harness.test-support.web-testkit:mount-native-web ctx)
       (let ((fiber (mount-tool-web ctx (list :fetch-max-output-chars value))))
         (is (eq :failed (fiber-state fiber)))
         (is (search "tool-web: fetchMaxOutputChars must be a positive integer"
@@ -1346,9 +1347,10 @@ server up for upstream."
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
     (eikonal.harness.test-support.agent-loop-testkit:mount-native-executor ctx)
-    (plug ctx 'web-runtime (list* :fetch-provider +local-fetch-provider-id+
-                                  (when search-provider
-                                    (list :search-provider +deepseek-provider-id+))))
+    (eikonal.harness.test-support.web-testkit:mount-native-web
+     ctx (list* :fetch-provider +local-fetch-provider-id+
+                (when search-provider
+                  (list :search-provider +deepseek-provider-id+))))
     (when fetch-provider
       (web-runtime-register-fetch-provider (web-of ctx) ctx fetch-provider))
     (when search-provider

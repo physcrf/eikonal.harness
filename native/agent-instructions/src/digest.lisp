@@ -13,7 +13,7 @@
 ;;;;     JavaScript's `String.prototype.trim' removes the whole WhiteSpace set,
 ;;;;     which is exactly the characters Common Lisp's `STRING-TRIM' is given here.
 
-(in-package #:eikonal.harness.context.agent-instructions)
+(in-package #:eikonal.harness.native.agent-instructions)
 
 ;;; ---------------------------------------------------------------------------
 ;;; UTF-8, which both digests and the byte budgets count in

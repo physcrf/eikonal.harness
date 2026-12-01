@@ -24,7 +24,7 @@
 ;;;;     catch the throw at the read site.  The prompt-level cancellation the
 ;;;;     original reaches is therefore recorded, not reproduced.
 
-(in-package #:eikonal.harness.context.agent-instructions)
+(in-package #:eikonal.harness.native.agent-instructions)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Path helpers

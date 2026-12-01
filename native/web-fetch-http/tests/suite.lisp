@@ -352,7 +352,8 @@ the transport is always injected."
 
 HOST-SERVICE asks CTX and falls back to its root, which is how the sibling native
 fixtures resolve an instance a composition provides."
-  (context-plugin ctx 'web-runtime (list :fetch-provider +local-fetch-provider-id+))
+  (eikonal.harness.test-support.web-testkit:mount-native-web
+   ctx (list :fetch-provider +local-fetch-provider-id+))
   (eikonal.harness.native.compat:host-service ctx +web-service-name+))
 
 (defun mount-web-fetch-http (ctx &key configuration fetch)

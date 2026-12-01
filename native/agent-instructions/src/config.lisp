@@ -23,7 +23,7 @@
 ;;;;     compared with another computed by the same function, so the spelling is
 ;;;;     internal.
 
-(in-package #:eikonal.harness.context.agent-instructions)
+(in-package #:eikonal.harness.native.agent-instructions)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The defaults and the vocabulary
@@ -136,6 +136,17 @@ the original declares, and a stated empty array stays empty.")
          :max-source-bytes (or (getf config :max-source-bytes)
                                +default-max-source-bytes+)
          (resolve-discovery-config config)))
+
+(defun resolve-service-config (config)
+  "Validate CONFIG through the row's schema and answer its resolved plist.
+
+This is the native service's entry point, the counterpart of the plugin's `CONFIG'
+channel: the schema fills the declared defaults, and an issue set (a missing
+required `MAX-BYTES' above all) refuses before ACTIVATE registers anything."
+  (multiple-value-bind (value issues) (validate-config (or config '()))
+    (when issues
+      (error 'cordis:validation-error :issues issues))
+    (resolve-config value)))
 
 (defun workspace-baseline-identity (config cwd project-root)
   "Identify the discovery, precedence, and budget semantics of one baseline.

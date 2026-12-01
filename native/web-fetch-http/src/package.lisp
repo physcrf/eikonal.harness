@@ -21,7 +21,7 @@
 
 (defpackage #:eikonal.harness.native.web-fetch-http
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.web.web
+  (:import-from #:eikonal.harness.native.web
                 #:+web-service-name+
                 #:web-fetch-provider
                 #:web-fetch-provider-available-p

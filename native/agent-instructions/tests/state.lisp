@@ -8,7 +8,7 @@
 ;;;; reconciliation cases are reached here through the plugin's pre-step injection
 ;;;; cases (see injection.lisp).
 
-(in-package #:eikonal.harness.context.agent-instructions/tests)
+(in-package #:eikonal.harness.native.agent-instructions/tests)
 
 (in-suite agent-instructions-suite)
 
