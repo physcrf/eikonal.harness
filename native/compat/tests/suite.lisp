@@ -142,7 +142,7 @@ instance, and the tool it registers is live in the surrounding registry."
     (cordis:context-plugin ctx 'eikonal.harness.session.session-projection:session-projection-registry '())
     (let* ((fiber (cordis:context-plugin ctx 'native-context-plugin
                                          (list :services
-                                               (list 'eikonal.harness.native.tool-todo:todo-tool)
+                                               (list :todo-tool)
                                                :config (list :max-items 5))))
            (service (cordis:context-get ctx :todo-tool))
            (registry (cordis:context-get

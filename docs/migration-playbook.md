@@ -110,6 +110,10 @@ persistence 五层。
   服务的设置以数据形式写在树里，不要硬编码。
 - 有投影的服务把投影注册表也作为可选依赖注入，激活时注册、撤销时 dispose；
   `todo-tool` 是样板（投影 handle 的生命周期有测试）。
+- 树数据里只写 keyword（`#(:todo-tool)`），不要写需要 package 前缀的符号：配置
+  会经过克隆/序列化，奇数长度的 list 会被当成 plist 补 `NIL`（实测坑）。
+- 纯工具型原生服务用 `:provide nil`：它自己注册到 registry，不向树发布服务；
+  preset 会拒绝未隔离 realm 里的服务。
 - 判据：`./run-tests.sh` 全绿；被迁移的服务不再出现在 `defplugin-class`
   注册表里；两个方向各至少一条行为测试（`native.compat/tests` 是范例）。
 

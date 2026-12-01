@@ -75,6 +75,9 @@
 > 规则须从 `(cordis:context-root host)` 读兄弟服务，已写进迁移手册。随后规则
 > 拿到 row 的 `:config`，原生 `todo-tool` 也接上投影注册（激活注册、撤销 dispose，
 > handle 生命周期有测试），compat 22 checks。
+> P3 第一刀：标准驱动树的 `tool-todo` row 换成原生服务（`#(:todo-tool)` 托管规则、
+> `:provide nil` 不发布服务），`standard-driver` 136 checks 全绿；启动后的真实树里
+> `todo_write` 已在 21 个工具中，树数据只含 keyword、无需 package 前缀的符号。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

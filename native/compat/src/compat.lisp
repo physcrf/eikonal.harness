@@ -29,7 +29,7 @@
 ;;; Native services inside a cordis tree
 ;;; ---------------------------------------------------------------------------
 
-(defgeneric instantiate-hosted-service (class host config)
+(defgeneric instantiate-hosted-service (name host config)
   (:documentation
    "Construct the native service CLASS against HOST, a cordis context, from CONFIG.
 
@@ -37,27 +37,37 @@ CONFIG is the row's own configuration plist, so a tree can state the service's
 settings as data.  The adapter cannot know how a service wants its dependencies
 wired, so a service that needs host services states the rule once, next to the
 composition that mounts it.  HOST is the context the adapter is activating in.")
-  (:method ((class symbol) host config)
+  (:method ((name t) host config)
     (declare (ignore host config))
-    (error "no hosted instantiation rule for native service ~s" class)))
+    (error "no hosted instantiation rule for native service ~s" name)))
+
+(defun %hosted-name (class)
+  "The registry key for CLASS: a keyword, so tree data can spell it.
+
+The rule is written with the class symbol, because MAKE-INSTANCE needs it; the key
+a row states is the keyword, because a configuration file has no package and a
+symbol would have to be written with a package prefix."
+  (if (keywordp class)
+      class
+      (intern (symbol-name class) :keyword)))
 
 (defmacro define-hosted-service (class (host config) &body initargs)
-  "State how CLASS is constructed against HOST.
+  "State how CLASS is constructed against HOST from the row's CONFIG.
 
-    (define-hosted-service todo-tool (host)
-      :registry (cordis:context-get host +tool-runtime-service-name+)
+    (define-hosted-service todo-tool (host config)
+      :registry (cordis:context-get (cordis:context-root host) +tool-runtime-service-name+)
       :context host
-      :configuration (make-todo-config '(:max-items 50)))
+      :configuration (make-todo-config (getf config :config)))
 
-The adapter activates in the plugin's own child context, where sibling services
-are not readable, so a rule reads them from `(cordis:context-root host)'.  That is
-the one rule a composition author has to know.  CONFIG is the row's `:config', and
-a rule that states no `:configuration' gets a service with its own defaults.
-
-The macro lives beside INSTANTIATE-HOSTED-SERVICE because a rule that does not
-match the service's constructor is a load-time error, not a runtime surprise."
-  `(defmethod instantiate-hosted-service ((class (eql ',class)) ,host ,config)
-     (declare (ignore class))
+The rule is written with the class symbol because MAKE-INSTANCE needs it; the key
+a row states is the keyword of that name, because a configuration file has no
+package of its own.  The adapter activates in the plugin's child context, where
+sibling services are not readable, so a rule reads them from the root context.
+CONFIG is the row's config, so a rule that states no CONFIGURATION gets the
+service's own defaults."
+  `(defmethod instantiate-hosted-service ((name (eql ,(%hosted-name class)))
+                                          ,host ,config)
+     (declare (ignore name))
      (make-instance ',class ,@initargs)))
 
 (cordis:defplugin-class native-context-plugin ()
@@ -77,10 +87,10 @@ the native side holds."
   (let* ((ctx (cordis:lifecycle-plugin-ctx plugin))
          (config (cordis:lifecycle-plugin-config plugin))
          (services (getf config :services)))
-    (unless (and (listp services) services)
-      (error "native-context-plugin needs a non-empty :services list"))
+    (unless (and (typep services 'sequence) (plusp (length services)))
+      (error "native-context-plugin needs a non-empty :services sequence"))
     (let ((native (make-service-context
-                   :services (mapcar (lambda (entry)
+                   :services (map 'list (lambda (entry)
                                        (if (service-p entry)
                                            entry
                                            (instantiate-hosted-service
@@ -88,8 +98,13 @@ the native side holds."
                                      services))))
       (setf (native-context-plugin-native plugin) native)
       (context-start native)
-      (dolist (name (context-service-names native))
-        (cordis:context-provide ctx name (context-service native name)))
+      (let ((provide (if (member :provide config) (getf config :provide) :all)))
+        (dolist (name (case provide
+                        (:all (context-service-names native))
+                        ((nil) '())
+                        (t (remove-if-not (lambda (name) (member name provide))
+                                          (context-service-names native)))))
+          (cordis:context-provide ctx name (context-service native name))))
       native)))
 
 (defmethod cordis:deactivate ((plugin native-context-plugin) scope)

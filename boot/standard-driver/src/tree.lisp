@@ -367,6 +367,40 @@ row, which is what shadows the deployment default inside the preset's scope."
                                        (agent-rows config))
                                'vector)))))
 
+;;; ---------------------------------------------------------------------------
+;;; The native todo service
+;;; ---------------------------------------------------------------------------
+;;; The standard profile's `tool-todo' row mounts the native service through the
+;;; bridge instead of the cordis plugin.  The rule lives here because it is
+;;; composition knowledge: the driver knows which container provides the registry
+;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-todo:todo-tool (host config)
+  :registry (cordis:context-get
+             (cordis:context-root host)
+             eikonal.harness.core.tools:+tool-runtime-service-name+)
+  :projections (cordis:context-get
+                (cordis:context-root host)
+                eikonal.harness.session.session-projection:+session-projections-service-name+)
+  :context host
+  :configuration (eikonal.harness.native.tool-todo:make-todo-config
+                  (getf config :config)))
+
+(defun native-todo-row ()
+  "The `tool-todo' row: the native service mounted through the bridge.
+
+The row's config is the adapter's own: SERVICES names the class the bridge
+constructs through the hosted rule above, and CONFIG is what that rule hands the
+service's configuration object."
+  (row "tool-todo" "native-context-plugin"
+       (list :services (vector :todo-tool)
+             ;; The tool registers itself with the registries; nothing needs the
+             ;; service object from the surrounding tree, and a preset refuses
+             ;; services that are not in an isolate realm.
+             :provide nil
+             :config (list :max-items 100))))
+
 (defun agent-rows (config)
   "The agent face's rows for CONFIG.
 
@@ -398,6 +432,6 @@ one; every row of the standard preset is the same for every deployment."
           (list (cons +compaction-service-name+ t)
                 (cons +tool-result-pruner-service-name+ t)))
    (row "tool-ask-user" "tool-ask-user")
-   (row "tool-todo" "tool-todo" (list :allow-parallel-in-progress t))
+   (native-todo-row)
    (row "tool-web" "tool-web" (list :fetch t :search-timeout-ms 60000))
    (row "present" "tool-present")))

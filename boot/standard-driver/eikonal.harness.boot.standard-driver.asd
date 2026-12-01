@@ -105,7 +105,9 @@ stops."
                "eikonal.harness.compaction.command-compact"
                "eikonal.harness.compaction.compaction-tool-result-pruner"
                "eikonal.harness.interaction.tool-ask-user"
-               "eikonal.harness.todo.tool-todo"
+               "eikonal.harness.native.compat"
+               "eikonal.harness.native.tool-todo"
+               "eikonal.harness.session.session-projection"
                "eikonal.harness.web.tool-web"
                "eikonal.harness.deliverables.tool-present")
   :serial t
