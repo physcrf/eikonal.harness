@@ -169,7 +169,7 @@ needs no backend at all."
     (plug ctx 'agent-registry)
     (plug ctx 'session-store)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-    (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
+    (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess ctx)
     (plug ctx 'sandbox-policy (list :mode :danger-full-access
                                     :workspace-root "/tmp"))
     (plug ctx 'terminal-session-service)

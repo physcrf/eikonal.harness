@@ -55,8 +55,6 @@
                 #:+fs-service-name+
                 #:file-system-stat
                 #:file-system-read-bytes)
-  (:import-from #:eikonal.harness.fs.fs-local
-                #:local-file-system)
   (:import-from #:eikonal.harness.test-support.agent-loop-testkit
                 #:create-inbox-stub)
   (:import-from #:eikonal.harness.util.json

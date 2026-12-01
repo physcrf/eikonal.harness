@@ -487,7 +487,10 @@ PROJECTION, so that is what a case about a flavor reads."
            (ensure-directories-exist (concatenate 'string child "/"))
            (mount-ptc-executor ctx)
            (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
-           (load-plugin ctx 'eikonal.harness.fs.fs-local:local-file-system (list :cwd root))
+           (eikonal.harness.test-support.fs-testkit:mount-native-fs
+             ctx
+             (eikonal.harness.native.fs-local:make-local-file-system
+              :configuration (eikonal.harness.native.fs-local:validate-config (list :cwd root))))
            (load-plugin ctx 'eikonal.harness.session.working-directory:working-directory-service)
            (scripted-run ctx nil :sandbox nil)
            (let* ((scope (mint-scope ctx (list :agent "run-code-wd")))

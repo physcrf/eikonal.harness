@@ -45,7 +45,7 @@
 ;;;;     `util.inspect'.  It is called only by the two launches this port does not
 ;;;;     have; see SPAWN.LISP's header.
 
-(in-package #:eikonal.harness.subprocess.subprocess-local)
+(in-package #:eikonal.harness.native.subprocess-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The base condition

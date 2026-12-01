@@ -70,12 +70,23 @@
                 :configuration (make-working-directory-tool-config '())))
          :provide nil)))
 
+(defun mount-native-fs-local (ctx root)
+  "Mount a native local backend under the fs key."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.fs-local:make-local-file-system
+                :configuration (eikonal.harness.native.fs-local:validate-config
+                                (list :cwd root))))
+         :provide (list (cons :local-file-system
+                              eikonal.harness.native.fs:+fs-service-name+)))))
+
 (defun boot ()
   "Mount the fixture and answer a plist of CTX, ROOT, HARNESS, and SERVICE."
   (let* ((root (make-scratch-dir))
          (ctx (cordis:make-context)))
     (mount-agent-loop-test-dependencies ctx)
-    (plug ctx 'local-file-system (list :cwd root))
+    (mount-native-fs-local ctx root)
     (plug ctx 'working-directory-service)
     (mount-tool ctx)
     (let ((harness (mount-agent-loop-test-harness ctx)))

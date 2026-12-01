@@ -29,7 +29,7 @@
 ;;;;     Zsh launch appends its entry, and nothing else about the environment is
 ;;;;     rewritten here.  See CHILD-ENV for the layers below this one.
 
-(in-package #:eikonal.harness.subprocess.subprocess-local)
+(in-package #:eikonal.harness.native.subprocess-local)
 
 (alexandria:define-constant +shell-activity-directory-prefix+ "dsh-shell-"
   :test #'equalp

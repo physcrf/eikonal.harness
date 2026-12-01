@@ -84,7 +84,7 @@
 ;;;;     them, which stays inside the vocabulary the seam declares rather than
 ;;;;     inventing a spelling for SIGSEGV.
 
-(in-package #:eikonal.harness.subprocess.subprocess-local)
+(in-package #:eikonal.harness.native.subprocess-local)
 
 (alexandria:define-constant +read-poll-seconds+ 0.005
   :test #'equalp

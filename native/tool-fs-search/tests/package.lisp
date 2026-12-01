@@ -120,8 +120,6 @@
                 #:stdio-stdout
                 #:stdio-stderr
                 #:collect-max-bytes)
-  (:import-from #:eikonal.harness.subprocess.subprocess-local
-                #:local-subprocess-runtime)
   (:import-from #:eikonal.harness.spill.spill
                 #:spill-store
                 #:save-text)

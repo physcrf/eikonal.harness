@@ -132,14 +132,37 @@
 ;;; The recording filesystem
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice recording-file-system (local-file-system)
-    ((stat-override :initform nil :accessor recording-stat-override)
-     (read-bytes-count :initform 0 :accessor recording-read-bytes-count))
-  :documentation
-  "The local backend with its metadata answer and its byte reads observable.
+(defclass recording-file-system (eikonal.harness.native.fs-local:local-file-system)
+  ((stat-override :initform nil :accessor recording-stat-override)
+   (read-bytes-count :initform 0 :accessor recording-read-bytes-count))
+  (:documentation
+   "The local backend with its metadata answer and its byte reads observable.
 
 STAT-OVERRIDE scripts the one `stat' answer a case needs in place of the real
-probe; READ-BYTES-COUNT proves a declared file's contents were never read.")
+probe; READ-BYTES-COUNT proves a declared file's contents were never read."))
+
+(defun mount-local-file-system (ctx root)
+  "Mount a plain native local backend under the fs key."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (eikonal.harness.native.fs-local:make-local-file-system
+                :configuration (eikonal.harness.native.fs-local:validate-config
+                                (list :cwd root))))
+         :provide (list (cons :local-file-system
+                              eikonal.harness.native.fs:+fs-service-name+)))))
+
+(defun mount-recording-file-system (ctx root)
+  "Mount a recording backend under the fs key."
+  (cordis:context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (make-instance 'recording-file-system
+                              :name :recording-file-system
+                              :config (eikonal.harness.native.fs-local:validate-config
+                                       (list :cwd root))))
+         :provide (list (cons :recording-file-system
+                              eikonal.harness.native.fs:+fs-service-name+)))))
 
 (defmethod file-system-read-bytes ((filesystem recording-file-system)
                                    target max-bytes &optional signal)
@@ -225,7 +248,7 @@ a shadowing tool or a second plugin mount in the agent's own scope."
          (ctx (make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'recording-file-system (list :cwd root))
+    (mount-recording-file-system ctx root)
     (setf (recording-stat-override (fs-of ctx)) stat-override)
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     ;; The agent registry owns the turn-boundary unit and registers it itself.
@@ -433,7 +456,7 @@ value model."
     (let ((ctx (make-context)))
       (plug ctx 'system-prompt)
       (plug ctx 'tool-runtime)
-      (plug ctx 'local-file-system (list :cwd (make-scratch-dir)))
+      (mount-local-file-system ctx (make-scratch-dir))
       (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
       (plug ctx 'agent-registry)
       (let ((fiber (mount-present ctx (list :max-files value))))

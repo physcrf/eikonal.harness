@@ -119,9 +119,6 @@
                 #:local-bash-executor)
   (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+)
-  (:import-from #:eikonal.harness.subprocess.subprocess-local
-                #:local-subprocess-runtime
-                #:local-subprocess-runtime-internals)
   (:import-from #:eikonal.harness.jobs.jobs
                 #:+jobs-service-name+
                 #:job-registry-attach-controller

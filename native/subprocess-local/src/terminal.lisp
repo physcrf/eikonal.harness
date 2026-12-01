@@ -75,7 +75,7 @@
 ;;;;     Every failure here is a `throw new Error(…)' upstream, so the classes are
 ;;;;     this port's, on the pattern the rest of the module already follows.
 
-(in-package #:eikonal.harness.subprocess.subprocess-local)
+(in-package #:eikonal.harness.native.subprocess-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The terminal's own ioctls

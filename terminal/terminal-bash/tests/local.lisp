@@ -42,7 +42,7 @@ file, and a test must not touch the real home directory."))
 (defun boot-real-deployment ()
   "The deployment a real shell needs: no sandbox, the local subprocess provider."
   (let ((ctx (boot-deployment :mode :danger-full-access :workspace-root "/tmp")))
-    (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
+    (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess ctx)
     ctx))
 
 (defun local-backend-over (ctx home &rest overrides)

@@ -5,7 +5,7 @@
 ;;;; chunking arithmetic is what these cases pin: a real command's chunking is
 ;;;; the kernel's, and the original's specs drive the collector the same way.
 
-(in-package #:eikonal.harness.subprocess.subprocess-local/tests)
+(in-package #:eikonal.harness.native.subprocess-local/tests)
 
 (in-suite subprocess-local-suite)
 
@@ -20,7 +20,7 @@
 
 (defun seal-collector (collector)
   "Close COLLECTOR's spill file the way settlement does, so a case can read it."
-  (eikonal.harness.subprocess.subprocess-local::%seal-spill collector)
+  (eikonal.harness.native.subprocess-local::%seal-spill collector)
   collector)
 
 (defun directory-entries (directory)
@@ -77,7 +77,7 @@ parent's entries rather than DIRECTORY's."
   (let ((collector (make-collector 5 nil (make-scratch-dir))))
     (collector-push collector (octets "abcde"))
     (collector-push collector (octets "fghij"))
-    (is (= 10 (eikonal.harness.subprocess.subprocess-local::%collector-total collector)))
+    (is (= 10 (eikonal.harness.native.subprocess-local::%collector-total collector)))
     (let ((first (subprocess-output-reader-read-from collector 0)))
       (is (string= "fghij" (getf first :text)))
       (is (= 10 (getf first :next-offset)))
@@ -85,10 +85,10 @@ parent's entries rather than DIRECTORY's."
       ;; The settled truncation fact the original's `finalize' answers with its
       ;; private `dropped' flag is this read's `:lossy': a drop makes TOTAL
       ;; exceed the retained octet count, and nothing else can.
-      (is (= 5 (eikonal.harness.subprocess.subprocess-local::%collector-bytes collector)))
+      (is (= 5 (eikonal.harness.native.subprocess-local::%collector-bytes collector)))
       (is (eq (getf first :lossy)
-              (> (eikonal.harness.subprocess.subprocess-local::%collector-total collector)
-                 (eikonal.harness.subprocess.subprocess-local::%collector-bytes collector)))))
+              (> (eikonal.harness.native.subprocess-local::%collector-total collector)
+                 (eikonal.harness.native.subprocess-local::%collector-bytes collector)))))
     ;; a read inside the retained window loses nothing
     (let ((inside (subprocess-output-reader-read-from collector 5)))
       (is (string= "fghij" (getf inside :text)))
@@ -160,7 +160,7 @@ past the spill cap drops the file and keeps only the in-memory tail."
     (collector-push collector (octets "abc"))
     (collector-push collector (octets "defg"))
     (collector-push collector (octets "hi"))
-    (is (= 9 (eikonal.harness.subprocess.subprocess-local::%collector-total collector)))
+    (is (= 9 (eikonal.harness.native.subprocess-local::%collector-total collector)))
     (is (= 9 (getf (subprocess-output-reader-read-from collector 0) :next-offset)))))
 
 ;;; ---------------------------------------------------------------------------

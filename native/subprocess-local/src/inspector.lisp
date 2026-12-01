@@ -45,7 +45,7 @@
 ;;;;     immediately before signalling, which is the fence the original keeps for a
 ;;;;     pid that may have been recycled.
 
-(in-package #:eikonal.harness.subprocess.subprocess-local)
+(in-package #:eikonal.harness.native.subprocess-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; One process, as one scan read it

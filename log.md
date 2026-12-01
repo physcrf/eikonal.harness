@@ -186,6 +186,8 @@
 > 全量首次 184/184 全绿（原 fs-sandbox 环境红随 legacy 删除消失）。
 > 第五十七/五十八个行 `credentials-local`（退役）与 `fs-local`（原生；fs-sandbox base
 > 已切换，legacy 包待测试挂载点迁移后删除）。全量 185/185 绿。
+> 第五十九/六十个行：`fs-local` legacy 删除（测试挂载点清完）、`subprocess-local` 退役
+> （两个 driver 的 row 都换）。全量 183/183 绿。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

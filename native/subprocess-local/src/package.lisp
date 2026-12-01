@@ -1,10 +1,20 @@
 ;;;; package.lisp --- package definition
 ;;;;
-;;;; The names of the seam this backend implements are imported rather than
-;;;; package-prefixed, because a method's generic function and a condition's class
-;;;; are written far more often than a reader is; everything else is reached with
-;;;; its own package prefix, the way EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS reaches its
-;;;; dependencies.
+;;;; P3 migration of EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS-LOCAL.  The names of the
+;;;; seam this backend implements are imported rather than package-prefixed,
+;;;; because a method's generic function and a condition's class are written far
+;;;; more often than a reader is; everything else is reached with its own package
+;;;; prefix, the way EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS reaches its dependencies.
+;;;;
+;;;; The seam's abstract SUBPROCESS-RUNTIME class is deliberately NOT imported: it
+;;;; is a `cordis:service', and a native service that inherited it would be
+;;;; activated a second time by the adapter that provides it under the seam's key
+;;;; (docs/migration-playbook.md §2.6).  This module implements the seam's four
+;;;; protocol generics directly on its own native class, which is the same protocol
+;;;; a consumer calls.
+;;;;
+;;;; EIKONAL.HARNESS.NATIVE.SERVICE is USEd because this module defines one service
+;;;; whose ACTIVATE/DEACTIVATE are specializations.
 ;;;;
 ;;;; SBCL's POSIX layer is loaded here rather than assumed.  The port needs it for
 ;;;; the pipes, the descriptor flags, the process-group signals, the executable
@@ -21,10 +31,9 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:eikonal.harness.subprocess.subprocess-local
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.subprocess-local
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.subprocess.subprocess
-                #:subprocess-runtime
                 #:subprocess-resolve-executable
                 #:subprocess-terminal-environment
                 #:subprocess-spawn
@@ -73,8 +82,9 @@
                 #:+terminal-signals+
                 #:terminal-signal-p)
   (:export
-   ;; the backend, registered under the base class's `subprocess' name
+   ;; the backend, provided under the seam's `subprocess' key
    #:local-subprocess-runtime
+   #:make-local-subprocess-runtime
    #:local-subprocess-runtime-internals
    #:local-subprocess-handle
    ;; the process plumbing

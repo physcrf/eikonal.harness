@@ -8,7 +8,7 @@
 ;;;; owns a process group, normal disposal terminates and joins every live group,
 ;;;; and the host's own exit force-stops whatever is still running.
 ;;;;
-;;;; Six differences from the original:
+;;;; Seven differences from the original:
 ;;;;
 ;;;;   There is no containment selection, and no warning to issue
 ;;;;     `selectContainmentMode' probes for a Linux user scope or a Windows job and
@@ -31,11 +31,26 @@
 ;;;;     thread and a disposal can run at the same time, which a JavaScript Set
 ;;;;     would not need and a Lisp list does.
 ;;;;
-;;;;   The host-exit hook is registered and removed by the effect
+;;;;   The host-exit hook is registered and removed by the service lifecycle
 ;;;;     `process.prependListener("exit", onHostExit)' sits in the constructor and
-;;;;     the effect removes it after the async dispose.  Here the effect registers
-;;;;     SB-EXT's own exit hook, and the disposer it answers removes the hook after
-;;;;     the synchronous dispose.  See %REGISTER-EXIT-HOOK.
+;;;;     the plugin effect removes it after the async dispose.  Here ACTIVATE
+;;;;     registers SB-EXT's own exit hook and DEACTIVATE disposes the live
+;;;;     processes and then removes the hook, which is the same order the source's
+;;;;     effect has.  See %REGISTER-EXIT-HOOK.
+;;;;
+;;;;   The plugin tail is a native service
+;;;;     `cordis:defservice local-subprocess-runtime (subprocess-runtime)' becomes
+;;;;     a plain EIKONAL.HARNESS.NATIVE.SERVICE service.  The source inherits the
+;;;;     seam's abstract SUBPROCESS-RUNTIME, which is a `cordis:service': a native
+;;;;     class that inherited it would be activated a second time once the compat
+;;;;     adapter provides the instance under the seam's key.  This class therefore
+;;;;     implements SUBPROCESS-RESOLVE-EXECUTABLE, SUBPROCESS-TERMINAL-ENVIRONMENT,
+;;;;     SUBPROCESS-SPAWN, and SUBPROCESS-SPAWN-TERMINAL directly, and the
+;;;;     composition provides it under
+;;;;     EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS:+SUBPROCESS-SERVICE-NAME+ through
+;;;;     the adapter's `:provide' alist.  There is no configuration to inject
+;;;;     (the original has none); INTERNALS remains the one constructor argument,
+;;;;     and no body resolves a service through `cordis:context-get'.
 ;;;;
 ;;;;   Disposal is synchronous and does not destroy control channels
 ;;;;     `disposeManagedProcesses' awaits each handle's direct result and range
@@ -48,7 +63,7 @@
 ;;;;     AggregateError.  Here one failure is signalled unchanged and several
 ;;;;     arrive as SUBPROCESS-TEARDOWN-ERROR, so both readings survive.
 
-(in-package #:eikonal.harness.subprocess.subprocess-local)
+(in-package #:eikonal.harness.native.subprocess-local)
 
 (defconstant +executable-path-separator+ #\:
   "The character PATH entries are separated by on POSIX.
@@ -123,42 +138,53 @@ bit is not one either."
 ;;; The service
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice local-subprocess-runtime (subprocess-runtime)
-    ((internals :initform nil :accessor local-subprocess-runtime-internals)
-     (live :initform nil :accessor %runtime-live)
-     (lock :initform (eikonal.harness.threads:make-mutex :name "local subprocess live set")
-           :reader %runtime-lock))
-  :documentation
-  "The local subprocess backend, registered as the `subprocess' service.
+(define-service local-subprocess-runtime
+    (:documentation
+     "The local subprocess backend, the native implementation of the `subprocess'
+seam.
 
 Executables are resolved in the host's POSIX execution world and child processes
 run in process groups this backend owns.  No configuration is read: every
 disposition and limit arrives on the spec, so deployment-varying choices stay with
-the caller's config, and INTERNALS carries the one test seam.
+the caller's config, and INTERNALS carries the one test seam (`:SPILL-DIR').
 
-Disposing the service terminates every live managed process and waits for its
-range to empty, and the host's own exit force-stops whatever is left; see
-%REGISTER-EXIT-HOOK.")
+The class implements the seam's four protocol generics directly.  It does NOT
+inherit SUBPROCESS-RUNTIME, because that class is a `cordis:service'; the
+composition provides this instance under
+EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS:+SUBPROCESS-SERVICE-NAME+ through the compat
+adapter's `:provide' alist instead.
 
-(defmethod initialize-instance :after ((runtime local-subprocess-runtime)
-                                       &key &allow-other-keys)
-  "Register the teardown effect, which owns the host-exit hook.
+ACTIVATE registers the host-exit hook.  DEACTIVATE terminates every live managed
+process, waits for its range to empty, and then removes the hook — the order the
+source's context effect has; see %REGISTER-EXIT-HOOK.")
+  ((internals :initarg :internals :initform nil
+              :accessor local-subprocess-runtime-internals)
+   (live :initform nil :accessor %runtime-live)
+   (lock :initform (eikonal.harness.threads:make-mutex :name "local subprocess live set")
+         :reader %runtime-lock)
+   (exit-hook-unregister :initform nil :accessor %runtime-exit-hook-unregister)))
 
-The effect's body registers the hook and answers the disposer, so unloading the
-plugin disposes the live processes and then unregisters the hook — the order the
-original's own disposer has."
-  (let ((ctx (cordis:service-ctx runtime)))
-    (cordis:context-effect
-     ctx
-     (lambda ()
-       (let ((unregister
-               (%register-exit-hook
-                (lambda () (%terminate-all-for-host-exit runtime)))))
-         (lambda ()
-           (%dispose-managed-processes runtime)
-           (when unregister (funcall unregister))
-           nil)))
-     "local subprocess teardown")))
+(defmethod activate ((runtime local-subprocess-runtime))
+  "Register the host-exit hook that force-stops whatever is still running.
+
+The hook is the counterpart of the source's `process.prependListener(\"exit\",
+onHostExit)' and is registered for the service's whole active lifetime."
+  (setf (%runtime-exit-hook-unregister runtime)
+        (%register-exit-hook
+         (lambda () (%terminate-all-for-host-exit runtime))))
+  runtime)
+
+(defmethod deactivate ((runtime local-subprocess-runtime))
+  "Terminate and join every live managed process, then remove the host-exit hook.
+
+This is the source effect's disposer body.  It is safe after a partial ACTIVATE:
+the live set starts empty and the unregisterer starts NIL, so both steps are
+no-ops when activation never ran."
+  (%dispose-managed-processes runtime)
+  (let ((unregister (%runtime-exit-hook-unregister runtime)))
+    (when unregister (funcall unregister))
+    (setf (%runtime-exit-hook-unregister runtime) nil))
+  (values))
 
 (defun %add-live (runtime handle)
   (eikonal.harness.threads:with-mutex ((%runtime-lock runtime))

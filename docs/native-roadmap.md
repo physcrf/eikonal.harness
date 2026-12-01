@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第五十九/六十个行（2026-12-02）**：`fs-local` 的 legacy 包**删除**（423 个用例的
+原生实现；其余测试挂载点已迁移；同时删除未被任何组合使用的 `native/tool-str-replace-editor`）。
+`subprocess-local` → 原生并**退役**（226 个用例；standard + minimal 两个 driver 的 row 都换，
+6 个消费者 + `subprocess-testkit` 同步）。全量 **183/183 全绿**（系统数减少是因为删除了
+未使用系统与已退役系统的测试套件）。
+
 **P3 第五十七/五十八个行（2026-12-02）**：`credentials-local` → 原生并**退役**（157 个
 用例；row 换适配器）。`fs-local` → 原生（423 个用例），并且 native `fs-sandbox` 的 base
 已从 legacy 切到原生——fs 链路只剩 legacy `fs-local` 包本身（供若干测试挂载），

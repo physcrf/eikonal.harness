@@ -167,9 +167,8 @@ Answers (VALUES CTX BASH PROVIDER)."
     (eikonal.harness.test-support.session-projection-testkit:mount-native-session-projection ctx)
     (plug ctx 'fake-sandbox-provider (list :behavior behavior))
     (plug ctx 'sandbox-policy (list :mode mode :workspace-root workspace-root))
-    (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
-    (setf (local-subprocess-runtime-internals (subprocess-provider ctx))
-          (list :spill-dir *spill-dir*))
+    (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess
+     ctx :spill-dir *spill-dir*)
     (plug ctx 'sandbox-bash-executor config)
     (values ctx (shell-of ctx) (sandbox-provider-of-ctx ctx))))
 

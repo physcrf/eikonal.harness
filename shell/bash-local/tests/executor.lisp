@@ -319,11 +319,12 @@
 
 (test a-background-process-survives-executor-fiber-disposal-and-dies-with-the-service
   (let* ((ctx (cordis:make-context))
-         (manager (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)))
+         (manager (nth-value
+                   1
+                   (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess
+                    ctx :spill-dir *spill-dir*))))
     (unwind-protect
          (progn
-           (setf (local-subprocess-runtime-internals (subprocess-provider ctx))
-                 (list :spill-dir *spill-dir*))
            (let ((executor (plug ctx 'local-bash-executor (config))))
              (let* ((bash (shell-of ctx))
                     ;; The child prints its own pid ($$ = the detached bash group
@@ -348,11 +349,12 @@
 
 (test service-disposal-escalates-to-sigkill-for-term-trapping-children
   (let* ((ctx (cordis:make-context))
-         (manager (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)))
+         (manager (nth-value
+                   1
+                   (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess
+                    ctx :spill-dir *spill-dir*))))
     (unwind-protect
          (progn
-           (setf (local-subprocess-runtime-internals (subprocess-provider ctx))
-                 (list :spill-dir *spill-dir*))
            (plug ctx 'local-bash-executor (config))
            (let* ((bash (shell-of ctx))
                   (finished (shell-start bash (shell-resolve bash (list :command "echo done"))))

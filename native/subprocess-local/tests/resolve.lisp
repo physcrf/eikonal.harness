@@ -5,7 +5,7 @@
 ;;;; process's own PATH unless a case supplies one through the spec's explicit
 ;;;; environment, and every refusal is a condition of this backend's own.
 
-(in-package #:eikonal.harness.subprocess.subprocess-local/tests)
+(in-package #:eikonal.harness.native.subprocess-local/tests)
 
 (in-suite subprocess-local-suite)
 
@@ -26,10 +26,10 @@
   ;; `path.resolve(cwd, "/", command)' is `/command'; only an empty entry means
   ;; the working directory, so the root entry is not folded back onto the cwd.
   (is (string= "/tool"
-               (eikonal.harness.subprocess.subprocess-local::%resolve-candidate "/" "tool")))
+               (eikonal.harness.native.subprocess-local::%resolve-candidate "/" "tool")))
   (is (string= "/usr/bin/tool"
-               (eikonal.harness.subprocess.subprocess-local::%resolve-candidate "/usr/bin" "tool")))
-  (let ((here (eikonal.harness.subprocess.subprocess-local::%resolve-candidate "" "tool")))
+               (eikonal.harness.native.subprocess-local::%resolve-candidate "/usr/bin" "tool")))
+  (let ((here (eikonal.harness.native.subprocess-local::%resolve-candidate "" "tool")))
     (is (> (length here) 5))
     (is (string= "/tool" (subseq here (- (length here) 5))))))
 

@@ -37,8 +37,9 @@ from its own text function instead of a separate assemble listener."
 
 (defsystem "eikonal.harness.session.working-directory/tests"
   :description "FiveAM test suite for the harness working-directory Common Lisp port"
-  :depends-on ("eikonal.harness.session.working-directory"
-               "eikonal.harness.fs.fs-local"
+  :depends-on ("eikonal.harness.native.fs"
+               "eikonal.harness.native.fs-local"
+               "eikonal.harness.session.working-directory"
                "eikonal.harness.test-support.agent-loop-testkit"
                "eikonal.harness.util.json"
                "fiveam")

@@ -278,10 +278,8 @@ directory seam.  DSH-HOME, when supplied, is the shell-env registry's home."
     (when jobs
       (plug ctx 'local-job-registry)
       (job-registry-attach-controller (root-get ctx +jobs-service-name+) ctx "test-controller"))
-    (plug ctx 'local-subprocess-runtime)
-    (when spill-dir
-      (setf (local-subprocess-runtime-internals (root-get ctx +subprocess-service-name+))
-            (list :spill-dir spill-dir)))
+    (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess
+     ctx :spill-dir spill-dir)
     (mount-shell-env ctx (when dsh-home (list :dsh-home dsh-home)))
     (plug ctx 'local-bash-executor (or executor-config (list :timeout-ms 10000 :grace-ms 200)))
     (when register-tool

@@ -41,8 +41,6 @@
                 #:bash-local-current-directory)
   (:import-from #:eikonal.harness.subprocess.subprocess
                 #:+subprocess-service-name+)
-  (:import-from #:eikonal.harness.subprocess.subprocess-local
-                #:local-subprocess-runtime-internals)
   (:import-from #:eikonal.harness.sandbox.sandbox
                 #:+sandbox-service-name+
                 #:+sandbox-unavailable-code+

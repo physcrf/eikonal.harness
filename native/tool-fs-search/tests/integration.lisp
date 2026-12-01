@@ -22,7 +22,7 @@
   (let ((ctx (cordis:make-context)))
     (plug ctx 'system-prompt)
     (plug ctx 'tool-runtime)
-    (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
+    (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess ctx)
     (mount-tool-fs-search ctx (merge-config config))
     ctx))
 

@@ -188,7 +188,7 @@
     (unwind-protect
          (progn
            (mount-agent-loop-test-dependencies ctx)
-           (plug ctx 'local-file-system (list :cwd root))
+           (mount-native-fs-local ctx root)
            (is (signalled-with "defaultDirectory must be absolute"
                                (lambda ()
                                  (plug ctx 'working-directory-service

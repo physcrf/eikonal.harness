@@ -17,7 +17,7 @@
 
 Answers (VALUES CTX SETTINGS BASH SETTINGS-FIBER EXECUTOR-FIBER)."
   (let* ((ctx (cordis:make-context)))
-    (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
+    (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess ctx)
     (multiple-value-bind (provider settings-fiber)
         (if with-settings
             (eikonal.harness.test-support.settings-testkit:mount-native-settings ctx)

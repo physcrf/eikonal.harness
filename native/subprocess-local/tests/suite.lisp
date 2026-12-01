@@ -7,8 +7,16 @@
 ;;;; accessors its own service exports; the two test seams it does reach,
 ;;;; LOCAL-SUBPROCESS-RUNTIME-INTERNALS and the collector's own internals, are
 ;;;; the seams the original's specs reach as well.
+;;;;
+;;;; The backend is a native service: every fixture constructs it with an explicit
+;;;; `:INTERNALS' and mounts it through NATIVE-CONTEXT-PLUGIN, whose `:PROVIDE'
+;;;; alist puts the instance under
+;;;; EIKONAL.HARNESS.SUBPROCESS.SUBPROCESS:+SUBPROCESS-SERVICE-NAME+ — the key a
+;;;; consumer resolves.  A fixture reads it back with HOST-SERVICE, the same route
+;;;; production code takes, so a case never reaches through a Cordis plugin spec
+;;;; or a context config slot.
 
-(in-package #:eikonal.harness.subprocess.subprocess-local/tests)
+(in-package #:eikonal.harness.native.subprocess-local/tests)
 
 (def-suite subprocess-local-suite
   :description "The local subprocess backend: executable resolution, the spawn request and its handle, the bounded collector, and the service.")
@@ -230,15 +238,26 @@ depends on where a bare `sh' would land."
 ;;; ---------------------------------------------------------------------------
 
 (defun load-runtime (&key spill-dir)
-  "Load the local backend on a fresh context and answer (VALUES RUNTIME FIBER).
+  "Mount the native local backend on a fresh context and answer (VALUES RUNTIME FIBER).
 
-SPILL-DIR is written into the runtime's test seam, so a case that spills never
-writes below the process's own private directory."
+SPILL-DIR is the runtime's constructor-supplied test seam, so a case that spills
+never writes below the process's own private directory.  The service is constructed
+first and mounted through the compat adapter with a `:PROVIDE' alist mapping its
+native service key to the seam's own `subprocess' key; that mapping is what makes
+the instance reachable with HOST-SERVICE, exactly as the source's base class pinned
+its service name.  Disposing the fiber stops the native context, and with it the
+service's DEACTIVATE."
   (let* ((ctx (cordis:make-context))
-         (fiber (cordis:context-plugin ctx 'local-subprocess-runtime))
-         (runtime (cordis:context-get ctx +subprocess-service-name+)))
-    (setf (local-subprocess-runtime-internals runtime) (list :spill-dir spill-dir))
-    (values runtime fiber)))
+         (runtime (make-local-subprocess-runtime :internals (list :spill-dir spill-dir)))
+         (fiber (cordis:context-plugin
+                 ctx 'eikonal.harness.native.compat:native-context-plugin
+                 (list :services (list runtime)
+                       :provide (list (cons :local-subprocess-runtime
+                                            +subprocess-service-name+))))))
+    (when (eq :failed (cordis:fiber-state fiber))
+      (cordis:fiber-await fiber))
+    (values (eikonal.harness.native.compat:host-service ctx +subprocess-service-name+)
+            fiber)))
 
 (defmacro with-runtime ((runtime &key spill-dir) &body body)
   "Run BODY with RUNTIME bound to a freshly loaded backend, disposed afterwards."
@@ -248,7 +267,7 @@ writes below the process's own private directory."
 
 (defun live-handles (runtime)
   "The handles RUNTIME still owns."
-  (eikonal.harness.subprocess.subprocess-local::%live-handles runtime))
+  (eikonal.harness.native.subprocess-local::%live-handles runtime))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point
@@ -276,9 +295,9 @@ PRIVATE-SPILL-DIR memoizes."
            passed)
       (dolist (directory *scratch-dirs*)
         (unless (remove-scratch directory) (incf leaked)))
-      (let ((private eikonal.harness.subprocess.subprocess-local::*default-spill-dir*))
+      (let ((private eikonal.harness.native.subprocess-local::*default-spill-dir*))
         (when private
           (unless (remove-scratch private) (incf leaked))
-          (setf eikonal.harness.subprocess.subprocess-local::*default-spill-dir* nil))))
+          (setf eikonal.harness.native.subprocess-local::*default-spill-dir* nil))))
     (when (plusp leaked)
       (error "~d scratch dir(s) could not be removed" leaked))))

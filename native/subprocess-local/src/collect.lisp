@@ -64,7 +64,7 @@
 ;;;;     of replacement characters.  Everything a command actually prints is valid
 ;;;;     UTF-8 and decodes identically.
 
-(in-package #:eikonal.harness.subprocess.subprocess-local)
+(in-package #:eikonal.harness.native.subprocess-local)
 
 (defparameter +utf-8-lossy+
   (list :utf-8 :replacement (code-char #xFFFD))

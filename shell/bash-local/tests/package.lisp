@@ -72,9 +72,8 @@
                 #:subprocess-handle-terminate
                 #:subprocess-output-reader
                 #:subprocess-output-reader-read-from)
-  (:import-from #:eikonal.harness.subprocess.subprocess-local
-                #:local-subprocess-runtime
-                #:local-subprocess-runtime-internals)
+  (:import-from #:eikonal.harness.native.subprocess-local
+                #:local-subprocess-runtime)
   (:import-from #:eikonal.harness.native.settings
                 #:settings
                 #:settings-provider-writable-p

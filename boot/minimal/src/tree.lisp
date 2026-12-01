@@ -52,6 +52,12 @@
   :registry (eikonal.harness.native.compat:host-service
              host eikonal.harness.core.tools:+tool-runtime-service-name+))
 
+(defmethod eikonal.harness.native.compat:instantiate-hosted-service
+    ((name (eql :local-subprocess-runtime)) host config)
+  "The local subprocess backend has no configuration."
+  (declare (ignore name host config))
+  (eikonal.harness.native.subprocess-local:make-local-subprocess-runtime))
+
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-bash-persistent:tool-bash-persistent-service (host config)
   :context host
@@ -150,7 +156,10 @@ agent-loop injects all precede it."
                          eikonal.harness.native.session-projection:+session-projections-service-name+))
      (list :id "sandbox-policy" :name "sandbox-policy"
            :config (list :mode :danger-full-access :workspace-root workspace))
-     (list :id "subprocess-local" :name "local-subprocess-runtime")
+     (list :id "subprocess-local" :name "native-context-plugin"
+           :config (list :services (vector :local-subprocess-runtime)
+                         :provide (list (cons :local-subprocess-runtime
+                                              eikonal.harness.subprocess.subprocess:+subprocess-service-name+))))
      (list :id "terminal" :name "terminal-session-service")
      ;; Upstream's `sdk-minimal' row states `timeoutMs: 300000' (ten times this
      ;; plugin's own 30000 default); the backend type is also left at its default

@@ -121,9 +121,8 @@
 
 Answers (VALUES CTX BASH PROVIDER)."
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'eikonal.harness.subprocess.subprocess-local:local-subprocess-runtime)
-    (setf (local-subprocess-runtime-internals (subprocess-provider ctx))
-          (list :spill-dir *spill-dir*))
+    (eikonal.harness.test-support.subprocess-testkit:make-native-subprocess
+     ctx :spill-dir *spill-dir*)
     (plug ctx 'local-bash-executor (apply #'config overrides))
     (values ctx (shell-of ctx) (subprocess-provider ctx))))
 
@@ -201,10 +200,11 @@ the one the case built."))
 
 Answers (VALUES CTX BASH)."
   (let ((ctx (cordis:make-context)))
-    (plug ctx 'scripted-subprocess-runtime)
-    (let ((runtime (subprocess-provider ctx)))
-      (setf (scripted-runtime-forced runtime) handle
-            (local-subprocess-runtime-internals runtime) (list :spill-dir *spill-dir*)))
+    (let ((runtime (make-instance 'scripted-subprocess-runtime
+                                  :internals (list :spill-dir *spill-dir*))))
+      (setf (scripted-runtime-forced runtime) handle)
+      (eikonal.harness.test-support.subprocess-testkit:mount-native-subprocess
+       ctx runtime))
     (plug ctx 'local-bash-executor (apply #'config overrides))
     (values ctx (shell-of ctx))))
 

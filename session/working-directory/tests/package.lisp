@@ -12,8 +12,7 @@
                 #:session-id)
   (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
-  (:import-from #:eikonal.harness.fs.fs-local
-                #:local-file-system)
+
   (:import-from #:eikonal.harness.core.system-prompt
                 #:+system-prompt-service-name+
                 #:render-context-snapshot

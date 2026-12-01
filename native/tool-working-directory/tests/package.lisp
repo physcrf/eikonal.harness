@@ -4,8 +4,7 @@
   (:use #:cl #:fiveam #:eikonal.harness.native.tool-working-directory)
   (:import-from #:eikonal.harness.core.agent
                 #:agent-session)
-  (:import-from #:eikonal.harness.fs.fs-local
-                #:local-file-system)
+
   (:import-from #:eikonal.harness.core.tools
                 #:+tool-runtime-service-name+
                 #:tool-runtime-execute

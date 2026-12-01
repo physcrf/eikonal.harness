@@ -193,7 +193,10 @@ and route the upstream bundle computes with an expression is read from it here."
                 :config (list :backend "json"))
           :inject (list 'eikonal.harness.storage.storage:storage
                         (eikonal.harness.storage.storage:storage-backend-service-key "json")))
-     (row "subprocess" "local-subprocess-runtime")
+     (row "subprocess" "native-context-plugin"
+          (list :services (vector :local-subprocess-runtime)
+                :provide (list (cons :local-subprocess-runtime
+                                     eikonal.harness.subprocess.subprocess:+subprocess-service-name+))))
      ;; Upstream's `@deepseek-ai/dsh-sandbox-local' row.  The Linux/bwrap rung is
      ;; ported (EIKONAL.HARNESS.SANDBOX.SANDBOX-LOCAL); the row used to name the abstract
      ;; `sandbox-provider', which has no SANDBOX-CONFINE method at all, so every
@@ -544,6 +547,12 @@ provider did."
                     host
                     eikonal.harness.sandbox.sandbox-policy:+sandbox-policy-service-name+)
    :configuration config))
+
+(defmethod eikonal.harness.native.compat:instantiate-hosted-service
+    ((name (eql :local-subprocess-runtime)) host config)
+  "The local subprocess backend has no configuration."
+  (declare (ignore name host config))
+  (eikonal.harness.native.subprocess-local:make-local-subprocess-runtime))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.credentials-local:credentials-local-service (host config)
