@@ -258,8 +258,14 @@ and route the upstream bundle computes with an expression is read from it here."
           (list :services (vector :llm-retry-service) :provide nil)
           :inject (list eikonal.harness.core.agent:+agents-service-name+
                         eikonal.harness.session.session-projection:+session-projections-service-name+))
-     (row "session-projection-cache" "session-projection-cache"
-          (list :write-every-events 200 :write-interval-ms 5000))
+     (row "session-projection-cache" "native-context-plugin"
+          (list :services (vector :session-projection-cache-service)
+                :provide (list (cons :session-projection-cache-service
+                                     eikonal.harness.native.session-projection-cache:+session-projection-cache-service-name+))
+                :config (list :write-every-events 200 :write-interval-ms 5000))
+          :inject (list eikonal.harness.storage.storage-domain:+storage-domain-service-name+
+                        eikonal.harness.session.session-projection:+session-projections-service-name+
+                        eikonal.harness.core.session:+sessions-service-name+))
      (row "fs-observation-policy" "native-context-plugin"
           (list :services (vector :fs-observation)
                 :provide nil))
@@ -410,6 +416,20 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.session-projection-cache:session-projection-cache-service (host config)
+  :store (eikonal.harness.native.compat:host-service
+          host eikonal.harness.core.session:+sessions-service-name+)
+  :projections (eikonal.harness.native.compat:host-service
+                host eikonal.harness.session.session-projection:+session-projections-service-name+)
+  :facility (eikonal.harness.native.compat:host-service
+             host eikonal.harness.storage.storage-domain:+storage-domain-service-name+)
+  :on (eikonal.harness.native.compat:listener-capability host)
+  :warn (let ((logger (cordis:context-logger host)))
+          (lambda (control &rest arguments)
+            (apply #'cordis:logger-warn logger control arguments)))
+  :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.session-log-deepseek:session-log-deepseek-service (host config)

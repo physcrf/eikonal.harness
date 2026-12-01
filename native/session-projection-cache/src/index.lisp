@@ -35,16 +35,44 @@
 ;;;;     projection keys the strings the registry looks them up by, and canonicalizes
 ;;;;     each row's state the same way.  Without it a restart's record would read
 ;;;;     as unrelated, and a stale-but-valid value could not seed a fold.
+;;;;   The plugin tail is a native service
+;;;;     `cordis:defservice' with an `:inject' list becomes
+;;;;     SESSION-PROJECTION-CACHE-SERVICE.  The session store, the projection
+;;;;     registry, and the storage domain facility are constructor arguments, and
+;;;;     the host's listener registration, warning sink, and (through the two
+;;;;     disposers below) effect teardown arrive the same way, so no body resolves
+;;;;     a service through `cordis:context-get' and this module names no cordis
+;;;;     symbol.  ACTIVATE resolves the configuration first, then opens the domain
+;;;;     and keeps every listener's disposer; DEACTIVATE runs them in reverse.
+;;;;
+;;;; The two lifecycle effects the original registered on its fiber are disposers
+;;;; here: clearing the dirty table and closing the domain are just the last two
+;;;; entries of the same reversed list, which is what the plugin's effects did.
 
-(in-package #:eikonal.harness.session.session-projection-cache)
+(in-package #:eikonal.harness.native.session-projection-cache)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Names this module owns
 ;;; ---------------------------------------------------------------------------
 
-(alexandria:define-constant +session-projection-cache-service-name+ 'session-projection-cache
+(alexandria:define-constant +session-projection-cache-service-name+
+    'session-projection-cache
+  :test #'eq
+  :documentation "The cordis key the cache is provided under for its consumers.
+
+A symbol, not the native service's keyword: SESSION-QUERY's optional accelerator
+looks the cache up through this constant, so the provider and the consumer must
+share the exact symbol.  The row maps the native service name to it.")
+
+(alexandria:define-constant +session-projection-cache-inject+
+    (list +storage-domain-service-name+
+          +session-projections-service-name+
+          +sessions-service-name+)
   :test #'equalp
-  :documentation "The name the cache service registers under, as a context key.")
+  :documentation "The services the original plugin injected, in its own order.
+
+The native service takes the three instances as constructor arguments; this
+constant is the row's `:inject' and hosted-rule spelling.")
 
 ;;; ---------------------------------------------------------------------------
 ;;; The configuration
@@ -201,9 +229,9 @@ unit, while a supplied empty list means none."
   (let* ((rows (getf record :rows))
          (values (if keys-supplied-p
                      (session-projection-registry-view-checkpoint
-                      (%projections service) rows keys)
+                      (session-projection-cache-service-projections service) rows keys)
                      (session-projection-registry-view-checkpoint
-                      (%projections service) rows))))
+                      (session-projection-cache-service-projections service) rows))))
     (let ((served '()))
       (unless (eq values +empty-object+)
         (loop for (key) on values by #'cddr do (push key served)))
@@ -260,7 +288,7 @@ predecessor projection is exposed."
 The cache seeds matching rows and the supplied exact log advances every unit to the
 observation cut.  No checkpoint is written, because the observation may contain
 recovery events that are not yet durable."
-  (let* ((registry (%projections service))
+  (let* ((registry (session-projection-cache-service-projections service))
          (record (%record-for service (session-id session)
                               (%identity-of (session-header session)
                                             (session-inherited-event-count session)))))
@@ -292,7 +320,9 @@ recovery events that are not yet durable."
 The registry cut is snapshotted at this boundary, then the session's record is
 replaced on the domain's write chain.  NOT fail-soft: the fail-soft callers contain
 the refusal."
-  (let* ((rows (session-projection-registry-checkpoint (%projections service) session))
+  (let* ((rows (session-projection-registry-checkpoint
+                (session-projection-cache-service-projections service)
+                session))
          (id (session-id session))
          (identity (%identity-of (session-header session)
                                  (session-inherited-event-count session))))
@@ -300,8 +330,8 @@ the refusal."
     ;; Durability barrier: the cut was taken above, so flushing after it guarantees
     ;; every event inside the cut is durably logged before the cache row lands — a
     ;; crash can leave the cache behind the log, never ahead of it.
-    (when (eq (session-store-get (%store service) id) session)
-      (session-store-flush (%store service) session))
+    (when (eq (session-store-get (session-projection-cache-service-store service) id) session)
+      (session-store-flush (session-projection-cache-service-store service) session))
     (%put service id identity rows)))
 
 (defun session-projection-cache-cold-snapshot (service meta inherited-event-count events)
@@ -311,7 +341,7 @@ Each unit is seeded from the identity-checked cached rows, and the refreshed
 checkpoint is written back fail-soft, so the first cold read creates the cache row
 and later ones seed from it.  The caller supplies the complete log in seq order;
 this service never consults the persistence layer."
-  (let* ((registry (%projections service))
+  (let* ((registry (session-projection-cache-service-projections service))
          (identity (%identity-of meta inherited-event-count))
          (record (%record-for service (session-header-id meta) identity))
          (restored (session-projection-registry-restore
@@ -321,11 +351,10 @@ this service never consults the persistence layer."
     (handler-case
         (%put service (session-header-id meta) identity (getf restored :checkpoint))
       (error (condition)
-        (cordis:logger-warn
-         (cordis:context-logger (cordis:service-ctx service))
-         "session projection cache: cold-read write-back for \"~a\" failed (cache stays stale): ~a"
-         (session-header-id meta)
-         (princ-to-string condition))))
+        (funcall (session-projection-cache-service-warn service)
+                 "session projection cache: cold-read write-back for \"~a\" failed (cache stays stale): ~a"
+                 (session-header-id meta)
+                 (princ-to-string condition))))
     (getf restored :snapshot)))
 
 ;;; ---------------------------------------------------------------------------
@@ -350,10 +379,9 @@ this service never consults the persistence layer."
   (handler-case
       (session-projection-cache-write service session)
     (error (condition)
-      (cordis:logger-warn
-       (cordis:context-logger (cordis:service-ctx service))
-       "session projection cache: ~a write for \"~a\" failed (cache stays stale): ~a"
-       trigger (session-id session) (princ-to-string condition)))))
+      (funcall (session-projection-cache-service-warn service)
+               "session projection cache: ~a write for \"~a\" failed (cache stays stale): ~a"
+               trigger (session-id session) (princ-to-string condition)))))
 
 (defun %on-session-event (service session event)
   "Count one committed event and write when a throttle trigger has fired.
@@ -378,70 +406,111 @@ is the port's substitute for the original's timer."
              (%flush-soft service session "interval")))))))
 
 (defun %install-write-path (service)
-  "Install the throttled write-behind listeners and the disposal effect."
-  (let ((ctx (cordis:service-ctx service)))
-    (cordis:context-on ctx 'session/event
+  "Install the throttled write-behind listeners and answer their disposers.
+
+The listener capability is the whole of this module's host contact: each call
+registers one handler and answers the disposer that withdraws it.  A registration
+that fails part way rolls its own listeners back, so ACTIVATE can close the domain
+without leaving a handler naming a dead cache."
+  (let ((on (session-projection-cache-service-on service))
+        (disposers '())
+        (success nil))
+    (flet ((register (name handler)
+             (push (funcall on name handler) disposers)))
+      (unwind-protect
+           (progn
+             (register 'session/event
                        (lambda (session event)
                          (%on-session-event service session event)))
-    ;; Creation is the FIRST mandatory point: a session that never talks would
-    ;; otherwise get its first row only at detach, leaving its seed-derived values
-    ;; unreadable on a cold list.
-    (cordis:context-on ctx 'session/created
+             ;; Creation is the FIRST mandatory point: a session that never talks
+             ;; would otherwise get its first row only at detach, leaving its
+             ;; seed-derived values unreadable on a cold list.
+             (register 'session/created
                        (lambda (session) (%flush-soft service session "create")))
-    ;; Detach (the live-to-cold moment): the final mandatory point.
-    (cordis:context-on ctx 'session/disposed
+             ;; Detach (the live-to-cold moment): the final mandatory point.
+             (register 'session/disposed
                        (lambda (session)
                          (%flush-soft service session "detach")
                          (%mark-clean service session)
                          (remhash session (%dirty service))))
-    ;; With the plugin (their sessions outlive the cache): stop accepting new work.
-    ;; The domain-close effect registered in init runs after this disposer.
-    (cordis:context-effect ctx (lambda () (lambda () (clrhash (%dirty service))))
-                           "sessionProjectionCache.timers"))
-  nil)
+             (setf success t)
+             (nreverse disposers))
+        (unless success
+          (dolist (dispose disposers)
+            (funcall dispose)))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; The service
+;;; The native service
 ;;; ---------------------------------------------------------------------------
 
-(cordis:defservice session-projection-cache (cordis:service)
-    ((resolved :initform nil :accessor %resolved)
-     (projections :initform nil :accessor %projections)
-     (store :initform nil :accessor %store)
-     (domain :initform nil :accessor %domain)
-     (table :initform nil :accessor %table)
-     (dirty :initform nil :accessor %dirty))
-  :inject (list +storage-domain-service-name+
-                +session-projections-service-name+
-                +sessions-service-name+)
-  :provide +session-projection-cache-service-name+
-  :config +config-schema+
-  :documentation
-  "The persisted projection cache, registered as `sessionProjectionCache'.
+(define-service session-projection-cache-service
+    (:documentation
+     "The persisted projection cache: durable per-session projection checkpoints.
 
-The storage domain, the projection registry, and the session store are mandatory
-injections: the domain is where checkpoints live, the registry is what a checkpoint
-is taken from and restored through, and the store is what a live session's events
-are flushed through before a row lands.")
+STORE is the session store a live session's events are flushed through before a
+row lands; PROJECTIONS is the registry a checkpoint is taken from and restored
+through; FACILITY is the storage domain facility the `session_projcache' domain is
+opened on.  ON is the host's listener capability, WARN the host's warning sink, and
+CONFIGURATION the deployment policy, both throttle triggers required.
 
-(defmethod initialize-instance :after ((service session-projection-cache)
-                                       &key &allow-other-keys)
-  "Open the domain and install the write-behind listeners.
+ACTIVATE resolves the configuration before any side effect, opens the domain, and
+keeps every disposer: the three listeners, the dirty-table clear, and the domain
+close.  DEACTIVATE runs them in reverse, which is the plugin's two fiber effects
+plus its three listeners.")
+  ((store :initarg :store :reader session-projection-cache-service-store)
+   (projections :initarg :projections
+                :reader session-projection-cache-service-projections)
+   (facility :initarg :facility :reader session-projection-cache-service-facility)
+   (on :initarg :on :reader session-projection-cache-service-on)
+   (warn :initarg :warn :reader session-projection-cache-service-warn)
+   (configuration :initarg :configuration :initform nil
+                  :reader session-projection-cache-service-configuration)
+   (resolved :initform nil :accessor %resolved)
+   (domain :initform nil :accessor %domain)
+   (table :initform nil :accessor %table)
+   (dirty :initform nil :accessor %dirty)
+   (disposers :initform '() :accessor session-projection-cache-service-disposers)))
 
-Both lifecycle effects land on the service's own fiber, so unloading the plugin
-clears the dirty table and then closes the domain."
-  (let* ((ctx (cordis:service-ctx service))
-         (facility (cordis:context-get ctx +storage-domain-service-name+))
-         (domain (domain-facility-open facility +projection-cache-domain-spec+)))
-    (setf (%resolved service) (resolve-config (cordis:service-config service))
-          (%projections service) (cordis:context-get ctx +session-projections-service-name+)
-          (%store service) (cordis:context-get ctx +sessions-service-name+)
-          (%domain service) domain
-          (%table service) (domain-table domain "sessions")
-          (%dirty service) (make-hash-table :test #'eq))
-    (cordis:context-effect ctx
-                           (lambda ()
-                             (lambda () (domain-close domain)))
-                           "sessionProjectionCache.domainClose")
-    (%install-write-path service)
-    nil))
+(defmethod activate ((service session-projection-cache-service))
+  "Resolve the configuration, open the domain, and register the write-behind path.
+
+The configuration is resolved first, so a malformed throttle policy leaves the
+domain unopened and every listener unregistered.  The domain-close disposer is
+kept from the moment the domain opens, so a registration that fails half way still
+closes it through DEACTIVATE."
+  (let ((resolved (resolve-config
+                   (session-projection-cache-service-configuration service)))
+        (facility (session-projection-cache-service-facility service)))
+    (setf (%resolved service) resolved)
+    (let ((domain (domain-facility-open facility +projection-cache-domain-spec+)))
+      (setf (%domain service) domain
+            (%table service) (domain-table domain "sessions")
+            (%dirty service) (make-hash-table :test #'eq)
+            (session-projection-cache-service-disposers service)
+            (list (lambda () (domain-close domain))))
+      (handler-case
+          (progn
+            (setf (session-projection-cache-service-disposers service)
+                  (nconc (%install-write-path service)
+                         ;; Reverse order runs the domain close first, then the
+                         ;; dirty clear, then the three listeners — the plugin's
+                         ;; fiber effects followed by its listener registrations.
+                         (list (lambda () (clrhash (%dirty service)))
+                               (lambda () (domain-close domain)))))
+            service)
+        (error (condition)
+          (deactivate service)
+          (error condition))))))
+
+(defmethod deactivate ((service session-projection-cache-service))
+  "Withdraw the listeners, clear the dirty table, and close the domain.
+
+A failed ACTIVATE calls this too, so every step is safe after a partial start: a
+missing domain and an already-closed one are both harmless."
+  (dolist (dispose (reverse (session-projection-cache-service-disposers service)))
+    (funcall dispose))
+  (setf (session-projection-cache-service-disposers service) '()
+        (%domain service) nil
+        (%table service) nil
+        (%dirty service) nil)
+  (values))

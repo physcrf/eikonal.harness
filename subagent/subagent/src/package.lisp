@@ -210,12 +210,14 @@
                 #:+permission-presets-service-name+
                 #:permission-preset-service
                 #:permission-preset-service-current)
-  (:import-from #:eikonal.harness.session.session-projection-cache
+  (:import-from #:eikonal.harness.native.session-projection-cache
                 ;; Likewise for the durable projection cache.  Its READER is not
                 ;; imported: this package's own seam generic carries that name,
-                ;; so the forwarding method below spells it in full.
+                ;; so the forwarding method below spells it in full.  The NAME is
+                ;; the cordis key the cache is provided under, which the native
+                ;; row maps from its service keyword.
                 #:+session-projection-cache-service-name+
-                #:session-projection-cache)
+                #:session-projection-cache-service)
   (:import-from #:eikonal.harness.attachment.attachment
                 #:+attachments-service-name+
                 #:is-attachment-error

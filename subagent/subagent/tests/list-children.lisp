@@ -931,8 +931,8 @@ An absent ORIGIN is omitted rather than stated as NIL: the durable header's
   ;; made the optional lookup answer NIL forever: every cold candidate paid for an
   ;; authoritative Session observation instead of the cached row.
   (is (eq eikonal.harness.subagent.subagent:+session-projection-cache-service-name+
-          eikonal.harness.session.session-projection-cache:+session-projection-cache-service-name+))
+          eikonal.harness.native.session-projection-cache:+session-projection-cache-service-name+))
   (is (not (null (find-method #'eikonal.harness.subagent.subagent::session-projection-cache-cached-snapshot
                               nil
-                              (list (find-class 'eikonal.harness.session.session-projection-cache:session-projection-cache)
+                              (list (find-class 'eikonal.harness.native.session-projection-cache:session-projection-cache-service)
                                     (find-class 't) (find-class 't) (find-class 't)))))))

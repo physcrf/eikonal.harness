@@ -147,6 +147,8 @@
 > 分别 236/148 个用例与源码对齐），row 换适配器，移植系统删除。
 > 第二十个行 `subagent-fork-in-process` → 原生服务：标准树本就不挂（delegation
 > family 被裁），eikonal 的 extra-row 与 asd 依赖同步换成原生行，eikonal 实测可加载。
+> 第二十一个行 `session-projection-cache` → 原生服务：52 个用例对齐，服务 provide
+> 回原 cordis key，subagent 消费者/测试同步到原生类，移植系统删除。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

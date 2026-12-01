@@ -42,7 +42,7 @@ control surface's condition classes.  See src/index.lisp for the deviations."
                ;; The durable projection cache is ported too: its name and class
                ;; come from that package (a context resolves a service name by
                ;; identity), and this port adapts it onto its cache seam.
-               "eikonal.harness.session.session-projection-cache"
+               "eikonal.harness.native.session-projection-cache"
                "eikonal.harness.session.session-persistence"
                "eikonal.harness.settings.settings"
                "eikonal.harness.sandbox.sandbox"

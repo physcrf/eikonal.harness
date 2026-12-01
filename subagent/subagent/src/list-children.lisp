@@ -118,13 +118,13 @@ answers.  The default method refuses; an absent cache service is never asked.")
     (%peer-unimplemented cache 'session-projection-cache-cached-snapshot)))
 
 (defmethod session-projection-cache-cached-snapshot
-    ((cache session-projection-cache) header offset keys)
+    ((cache session-projection-cache-service) header offset keys)
   "Read the ported durable projection cache through its own reader.
 
 The generic is this port's seam so a test can stand in for the cache, and the
 service name the lookup uses is imported from that package: a symbol spelled here
 would never match the registration, and the lookup would answer NIL forever."
-  (eikonal.harness.session.session-projection-cache:session-projection-cache-cached-snapshot
+  (eikonal.harness.native.session-projection-cache:session-projection-cache-cached-snapshot
    cache header offset keys))
 
 ;;; ---------------------------------------------------------------------------

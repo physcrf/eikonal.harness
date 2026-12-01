@@ -1,6 +1,8 @@
 # 平台契约（E0）
 
-> 状态：draft v1（2026-10-31，按 **v0.2.0** 扫描）。E0 的交付物。
+> 状态：**historical draft v1（2026-10-31，按 v0.2.0 扫描）**；保留为当时的契约快照。
+> 当前工具/命令面以代码/测试与 [`lispification-status.md`](lispification-status.md) 为准。
+> E0 的交付物。
 > 配套规划：[`platform-introspection-plan.md`](platform-introspection-plan.md)（E0–E6）。
 > 目的：把「暴露 / 审批 / 回退」三件事的词汇、工具面、命令元数据与错误码固定下来，
 > 让 E1–E4 的实现只填内容、不改口径。
@@ -172,7 +174,7 @@
 
 ## 5. 首批白名单（14 条）
 
-扫描自 v0.2.0 核心 `eikonal.editor` 的 91 条运行时用户命令（九个包未加载）；全部满足「required args 可转换」且「命令体不读
+扫描自 v0.2.0 核心 `eikonal.editor` 的 91 条运行时用户命令（当时九个同级包未加载）；全部满足「required args 可转换」且「命令体不读
 迷你缓冲」。`source` 见附录表。
 
 | 命令 | safety | approval | undo | 备注 |
@@ -242,7 +244,7 @@
 ;; 来源用 command-source。
 ```
 
-结果：91 条运行时用户命令（只算 `eikonal.editor` 已加载的核心；九个包的命令未加载）；
+结果：91 条运行时用户命令（只算 `eikonal.editor` 已加载的核心；同级包的命令未加载，当时九个包）；
 7 条带必填参数——其中 3 条可转换（`set-mode`、`set-font-size`、`split-window`），
 4 条不可转换（见 §5）；其余 **84 条为零必填**。
 

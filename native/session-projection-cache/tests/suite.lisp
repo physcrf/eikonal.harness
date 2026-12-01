@@ -1,13 +1,35 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
 ;;;;
 ;;;; The durable medium is the `session_projcache` storage domain in per-record
-;;;; layout, so a fixture mounts the storage hub, the json backend at a scratch
-;;;; root, the domain form, the session store, the projection registry, and the
-;;;; cache.  Records are seeded and read as files, which is what makes the listing
-;;;; and cold-read ladders observable across a "restart": a second context opens
-;;;; the same root and reads what the first one wrote.
+;;;; layout, so a fixture mounts the native storage hub, the json backend at a
+;;;; scratch root, the domain form, the session store, the projection registry, and
+;;;; the cache.  Records are seeded and read as files, which is what makes the
+;;;; listing and cold-read ladders observable across a "restart": a second context
+;;;; opens the same root and reads what the first one wrote.
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   The cache is mounted as a native service
+;;;;     The original loads the Cordis plugin `session-projection-cache'.  Here
+;;;;     MOUNT-CACHE constructs SESSION-PROJECTION-CACHE-SERVICE from the three
+;;;;     service instances HOST-SERVICE resolves and the listener and warning
+;;;;     capabilities LISTENER-CAPABILITY and WARN-CAPABILITY hand it, then mounts
+;;;;     it through the compat bridge with `:provide nil': the cache registers its
+;;;;     listeners into the context and publishes no service back to the tree, so
+;;;;     a fixture keeps the instance in its own table instead of reading it from
+;;;;     a context key.
+;;;;
+;;;;   Disposal is the mounted fiber's
+;;;;     The original disposes the plugin fiber to prove the listeners die with
+;;;;     it.  The native service is stopped by the adapter's own fiber disposal,
+;;;;     whose DEACTIVATE withdraws the same three listeners, so the case drives
+;;;;     exactly the lifecycle a deployment does.
+;;;;
+;;;; Everything else — the mandatory and throttled write points, the listing read,
+;;;; the predecessor hint, the cold-read shortcut, and the fail-soft paths — is
+;;;; unchanged from the ported suite.
 
-(in-package #:eikonal.harness.session.session-projection-cache/tests)
+(in-package #:eikonal.harness.native.session-projection-cache/tests)
 
 (def-suite session-projection-cache-suite
   :description "The persisted projection cache: mandatory and throttled writes, the listing read, and the cold-read shortcut.")
@@ -243,16 +265,56 @@
 
 (defun store-of (ctx) (context-get ctx +sessions-service-name+))
 (defun registry-of (ctx) (context-get ctx +session-projections-service-name+))
-(defun cache-of (ctx) (context-get ctx +session-projection-cache-service-name+))
-(defun cache-fiber (ctx)
-  "The fiber the cache plugin is mounted on, which owning its disposers."
-  (context-fiber (service-ctx (cache-of ctx))))
 
+;;; The native cache publishes no service back to the tree (`:provide nil`), so
+;;; the fixture that mounts it remembers the instance and the fiber that owns its
+;;; lifecycle.  Both tables are keyed by the context, which is what a deployment
+;;; root would be.
+(defvar *caches* (make-hash-table :test #'eq))
+(defvar *cache-fibers* (make-hash-table :test #'eq))
+
+(defun cache-of (ctx) (gethash ctx *caches*))
+
+(defun cache-fiber (ctx)
+  "The fiber the native cache is mounted on, which owns its disposers."
+  (gethash ctx *cache-fibers*))
+
+(defun warn-capability (ctx)
+  "A function (CONTROL &REST ARGS) logging at WARN through CTX's logger.
+
+The service names no cordis symbol: this is the host's warning sink, exactly as
+LISTENER-CAPABILITY is the host's listener sink."
+  (let ((logger (context-logger ctx)))
+    (lambda (control &rest arguments)
+      (apply #'logger-warn logger control arguments))))
+
+(defun mount-cache (ctx config)
+  "Mount the native cache over CTX's store, registry, and domain facility.
+
+The three service instances arrive through HOST-SERVICE, which asks CTX and then
+its root, so the same helper covers a deployment mount and a preset's scope.  The
+bridge mounts the constructed instance with `:provide nil` and answers its fiber,
+whose disposal runs the service's DEACTIVATE."
+  (let ((cache (make-session-projection-cache-service
+                :store (host-service ctx +sessions-service-name+)
+                :projections (host-service ctx +session-projections-service-name+)
+                :facility (host-service ctx +storage-domain-service-name+)
+                :on (listener-capability ctx)
+                :warn (warn-capability ctx)
+                :configuration config)))
+    (setf (gethash ctx *caches*) cache)
+    (let ((fiber (context-plugin
+                  ctx 'native-context-plugin
+                  (list :services (list cache) :provide nil))))
+      (setf (gethash ctx *cache-fibers*) fiber)
+      (when (eq :failed (fiber-state fiber))
+        (fiber-await fiber))
+      fiber)))
 
 (defun mount-native-hub (ctx)
   "Mount the native storage hub under the consumer-visible `storage' symbol."
-  (cordis:context-plugin
-   ctx 'eikonal.harness.native.compat:native-context-plugin
+  (context-plugin
+   ctx 'native-context-plugin
    (list :services (list (eikonal.harness.native.storage:make-storage-hub))
          :provide (list (cons :storage-hub
                               'eikonal.harness.storage.storage:storage)))))
@@ -272,7 +334,7 @@
       (session-projection-registry-register (registry-of ctx) ctx
                                             (marks-unit state-version)))
     (when with-cache
-      (plug ctx 'session-projection-cache config))
+      (mount-cache ctx config))
     (values ctx root)))
 
 (defun header-of (id &key (created-at 0) cwd (is-seeded nil))
@@ -389,13 +451,11 @@
       (is (json= (list "marks" #("y"))
                  (row-field (stored-row root "fail-soft" "cache-test/marks") "val"))))))
 
-(test plugin-disposal-stops-further-writes
-  "The cache's listeners die with its fiber; nothing lands after disposal."
+(test service-disposal-stops-further-writes
+  "The cache's listeners die with its mounted fiber; nothing lands after disposal."
   (multiple-value-bind (ctx root) (harness :config (list :write-every-events 100
                                                          :write-interval-ms 5000))
-    (let ((session (session-store-create (store-of ctx) ctx "armed"))
-          (fiber (context-get ctx +session-projection-cache-service-name+)))
-      (declare (ignore fiber))
+    (let ((session (session-store-create (store-of ctx) ctx "armed")))
       (mark session "pending")
       (fiber-dispose (cache-fiber ctx))
       (end-turn session)
@@ -687,7 +747,7 @@ suite created is removed either way."
        (let* ((results (run 'session-projection-cache-suite))
               (passed (results-status results)))
          (explain! results)
-         (format t "~&~:[FAILED~;PASSED~]: Harness session-projection-cache Common Lisp port~%"
+         (format t "~&~:[FAILED~;PASSED~]: Harness native session-projection-cache Common Lisp port~%"
                  passed)
          (unless passed
            (error "The harness session-projection-cache test suite failed."))

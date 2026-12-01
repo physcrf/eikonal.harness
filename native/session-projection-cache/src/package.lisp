@@ -9,9 +9,16 @@
 ;;;; registry, the storage seam the domain facility and its table handles, the
 ;;;; json seam the wire-object reader and the empty object, and the values seam
 ;;;; the lossless snapshot.
+;;;;
+;;;; The native service protocol is USEd because this module defines one service
+;;;; whose ACTIVATE and DEACTIVATE are specializations.  The service takes the
+;;;; session store, the projection registry, and the domain facility as
+;;;; constructor arguments, plus the host's listener and warning capabilities, so
+;;;; no body resolves a service through `cordis:context-get' and this package
+;;;; needs no CORDIS import at all.
 
-(defpackage #:eikonal.harness.session.session-projection-cache
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.session-projection-cache
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.values
                 #:snapshot-json-value)
   (:import-from #:eikonal.harness.util.json
@@ -49,6 +56,7 @@
   (:export
    ;; protocol constants
    #:+session-projection-cache-service-name+
+   #:+session-projection-cache-inject+
    #:+projection-cache-domain-name+
    #:+projection-cache-domain-version+
    #:+projection-cache-domain-spec+
@@ -60,8 +68,16 @@
    #:+config-schema+
    #:resolve-config
 
-   ;; the service and its reads
-   #:session-projection-cache
+   ;; the native service and its reads
+   #:session-projection-cache-service
+   #:make-session-projection-cache-service
+   #:session-projection-cache-service-store
+   #:session-projection-cache-service-projections
+   #:session-projection-cache-service-facility
+   #:session-projection-cache-service-on
+   #:session-projection-cache-service-warn
+   #:session-projection-cache-service-configuration
+   #:session-projection-cache-service-disposers
    #:session-projection-cache-cached-snapshot
    #:session-projection-cache-cached-predecessor-title
    #:session-projection-cache-hydrate-prepared

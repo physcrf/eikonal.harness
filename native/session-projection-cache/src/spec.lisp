@@ -30,7 +30,7 @@
 ;;;;     upstream fixtures under the package's `tests/fixtures' are therefore not
 ;;;;     byte-readable here; see the suite header.
 
-(in-package #:eikonal.harness.session.session-projection-cache)
+(in-package #:eikonal.harness.native.session-projection-cache)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The domain's identity

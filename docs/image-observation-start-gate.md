@@ -1,7 +1,8 @@
 # image 观测面：启动门
 
-> 状态：**open（2026-10-31，v0.2.0 已发布）**。
+> 状态：**completed（2026-10-31）**；E0–E6 已落地，本文是历史 runbook。
 > 目的：把「等 0.2.0 完成后再开始」写成可检验的条件；门已开，本文件转为开工 runbook。
+> 当前平台面与工具面以代码和 [`platform-introspection-plan.md`](platform-introspection-plan.md) 的结果为准。
 > 配套规划：[`platform-introspection-plan.md`](platform-introspection-plan.md)（E0 → E1a → E1b → E1c 是第一批）。
 
 ---

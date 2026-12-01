@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第二十一个行迁移（2026-12-02）**：`session-projection-cache` →
+`native/session-projection-cache`。五条公开读取路径、三个节流监听、fail-soft 行为
+原样；store/projections/facility/on/warn 注入，52 个用例与源码逐项对齐。行把服务
+**provide 回原来的 cordis key 符号**，`subagent` 的可选加速按同一常量查找；subagent
+的方法特化与测试同步到原生类。移植系统删除。
+
 **P3 第二十个行迁移（2026-12-02）**：`subagent-fork-in-process` →
 `native/subagent-fork-in-process`。provider 行为原样、subagent-runtime 注入；31 个
 用例（源码 20 + 生命周期/配置 11）。该行不在标准树里（delegation family 被裁），

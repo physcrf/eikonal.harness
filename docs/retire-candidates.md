@@ -37,6 +37,7 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `session/session-projection-cache` | `native/session-projection-cache`（五条公开读取路径与三个节流监听原样；store/projections/facility/on/warn 注入） | **已退役（2026-12-02）**：52 个用例与源码套件逐项对齐；row 换适配器并把服务 **provide 回原来的 cordis key 符号**（`session-query` 的可选加速按该符号查找），subagent 的消费者与测试同步到原生类 |
 | `subagent/subagent-fork-in-process` | `native/subagent-fork-in-process`（provider 行为与 seed/continuable 语义原样；subagent-runtime 注入） | **已退役（2026-12-02）**：31 个用例（源码 20 + 生命周期/配置 11）；标准树本就行内省略（delegation family 被裁掉），**eikonal 的 extra-row 改为原生行**，harness 与 eikonal 均可加载 |
 | `web/tool-web` | `native/tool-web`（web search/fetch 工具与 guidance 原样；tools/web/prompts 实例注入） | **已退役（2026-12-02）**：236 个移植用例与源码套件逐项对齐（插件元数据断言换成注册/撤销行为用例）；row 换适配器，移植系统删除 |
 | `session/session-log-deepseek` | `native/session-log-deepseek`（请求字段 fold/wire 翻译原样；store 注入，字段注册 disposer 由服务持有） | **已退役（2026-12-02）**：148 个移植用例（源码 143 + 配置校验 5），row 换适配器，移植系统删除 |
