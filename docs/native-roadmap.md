@@ -84,6 +84,26 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**剩余清单（2026-12-02 扫描，HEAD 含 34 个迁移）**：还有 73 个系统在源码里出现
+`defplugin-class`/`defservice`，分三类：
+
+1. **seam（框架服务本身）**：`core/tools`（tool-runtime）、`llm/llm`、`core/session`、
+   `core/agent`、`core/agent-loop`、`core/system-prompt`、`fs/fs`、`compaction`、
+   `shell/shell`、`subprocess/subprocess`、`settings`、`sandbox`、`jobs`、`web`、
+   `attachment`、`session-persistence`、`preset/agent-preset-registry`、`interaction/*`、
+   `terminal/terminal`、`goal/goal`、`skill/skill`、`spill/spill`、`workflow/workflow-ptc`、
+   `mcp/mcp-resources`、`credentials/credentials`、`ptc-runtime`、`cordis-timer`。
+   替换它们等于替换框架本身，是 P3 的后半程。
+2. **仍未迁移的 provider/工具**：`llm-deepseek`、`session-persistence-jsonl`、`storage-json`、
+   `skill-filesystem`、`tool-fs-search`、`tool-str-replace-editor`、`tool-bash-persistent`、
+   `tool-subagent`/`-control`、`terminal-bash`、`agent-instructions`、`auto-review`、
+   `tool-terminal`、`goal-round-driver`、`spill-policy`、`command-feedback`、
+   `tool-workflow`、`tool-executor-ptc`、`shell-env`、`bash-sandbox`、`sandbox-local`、
+   `subprocess-local`、`fs-local`、`jobs-local`、`parent-*`、`web-*`、`mcp-*`、`ssh-*`。
+3. **保留的桥接锚点**（行已换、系统留作符号/泛函锚点）：`storage` 协议类、
+   `working-directory`、`compaction-basic`、`session-title`、`commands`、
+   `compaction-tool-result-pruner`。
+
 **P3 第三十三/三十四个行（2026-12-02）**：`web-fetch-http` → 原生并**退役**
 （78 个用例对齐；注册对象仍是 `http-fetch-provider`，seam 协议不变）。
 `subagent-spawn-in-process` → 原生（23 个用例）；标准树裁掉 delegation family，行由
