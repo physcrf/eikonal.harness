@@ -77,14 +77,12 @@
                 #:make-projection-definition
                 #:session-projection-registry
                 #:session-projection-registry-register)
-  (:import-from #:eikonal.harness.storage.storage
-                #:storage)
-
-  (:import-from #:eikonal.harness.storage.storage-domain
+  (:import-from #:eikonal.harness.native.storage-protocol
+                #:+storage-service-name+)
+  (:import-from #:eikonal.harness.native.storage-domain
                 #:+storage-domain-service-name+
                 #:domain-table
-                #:kv-table-get
-                #:storage-domain-plugin)
+                #:kv-table-get)
   (:import-from #:eikonal.harness.util.json
                 #:+empty-object+
                 #:json-object-field

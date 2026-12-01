@@ -12,13 +12,16 @@
 ;;;; already take.  `CORDIS' stays qualified: what the service reaches for is the
 ;;;; owning context of the injected LLM runtime, not the framework's registry.
 ;;;;
-;;;; Two seams are shared with the legacy package on purpose:
+;;;; Two seams are imported rather than re-authored:
 ;;;;
-;;;;   +COMPACTION-SERVICE-NAME+ is imported, not redefined
-;;;;     It is the key a consumer resolves the engine by, and two packages
-;;;;     spelling the same name intern two different symbols.  The composition
-;;;;     maps this native service to that exact symbol, so both sides must name
-;;;;     one symbol.
+;;;;   +COMPACTION-SERVICE-NAME+ and the protocol generics come from the native
+;;;;     seam, EIKONAL.HARNESS.NATIVE.COMPACTION.  The constant is imported, not
+;;;;     redefined, because it is the key a consumer resolves the engine by and
+;;;;     two packages spelling the same name intern two different symbols.  The
+;;;;     composition maps this native service to that exact symbol, so both sides
+;;;;     must name one symbol.  The generics are the native seam's own, so the
+;;;;     methods in INDEX.LISP specialize the same functions a native consumer
+;;;;     calls.
 ;;;;
 ;;;;   the token-meter vocabulary is imported, not redefined
 ;;;;     `@deepseek-ai/dsh-token-meter' is not ported; the substitute seam lives
@@ -34,7 +37,7 @@
 
 (defpackage #:eikonal.harness.native.compaction-basic
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.compaction.compaction
+  (:import-from #:eikonal.harness.native.compaction
                 #:+compaction-service-name+
                 #:compaction-engine-compact-if-needed
                 #:compaction-engine-compact-now

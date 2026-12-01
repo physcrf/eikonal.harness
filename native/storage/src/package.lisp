@@ -2,7 +2,7 @@
 
 (defpackage #:eikonal.harness.native.storage
   (:use #:cl #:eikonal.harness.native.service)
-  (:import-from #:eikonal.harness.storage.storage
+  (:import-from #:eikonal.harness.native.storage-protocol
                 #:+storage-service-name+
                 #:make-backend-registry
                 #:backend-registry

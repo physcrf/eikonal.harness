@@ -260,8 +260,8 @@ listeners themselves were registered on CTX by its ACTIVATE."
                      (lambda ()
                        (compaction-engine-compact-now engine (stub-agent (conversation 2))
                                                       (make-abort-signal))))))
-    (is (typep condition 'eikonal.harness.compaction.compaction:manual-compaction-error))
-    (is (eq :busy (eikonal.harness.compaction.compaction:manual-compaction-error-code condition)))))
+    (is (typep condition 'eikonal.harness.native.compaction:manual-compaction-error))
+    (is (eq :busy (eikonal.harness.native.compaction:manual-compaction-error-code condition)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The automatic listeners

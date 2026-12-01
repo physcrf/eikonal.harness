@@ -35,7 +35,7 @@
                 #:command-compact-service #:make-command-compact-service
                 #:command-compact-service-context #:command-compact-service-runtime
                 #:command-compact-service-compaction #:command-compact-service-disposers)
-  (:import-from #:eikonal.harness.compaction.compaction
+  (:import-from #:eikonal.harness.native.compaction
                 #:+compaction-service-name+
                 #:compaction-engine
                 #:compaction-engine-compact-if-needed

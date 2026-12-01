@@ -17,7 +17,7 @@
                 #:+commands-service-name+
                 #:command-definition-id
                 #:command-runtime-register)
-  (:import-from #:eikonal.harness.compaction.compaction
+  (:import-from #:eikonal.harness.native.compaction
                 #:+compaction-service-name+
                 #:compaction-engine-compact-now
                 #:compaction-result-shadowed-seqs

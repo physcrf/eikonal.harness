@@ -152,7 +152,7 @@ the original's harness creates a detached session too."
   (let* ((ctx (make-context))
          (_ (eikonal.harness.test-support.commands-testkit:mount-native-commands ctx))
          (engine (make-instance 'stub-compaction-engine
-                                :ctx ctx :result result :failure failure
+                                :result result :failure failure
                                 :operation operation))
          (fiber (mount-command-compact ctx engine))
          (session (session-create (format nil "command-compact-~d" (incf *session-counter*))))

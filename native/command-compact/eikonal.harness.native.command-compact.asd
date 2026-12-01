@@ -10,7 +10,7 @@ mapping are unchanged; the command registry and the compaction engine are inject
                "schemastery"
                "eikonal.harness.native.service"
                "eikonal.harness.native.commands"
-               "eikonal.harness.compaction.compaction"
+               "eikonal.harness.native.compaction"
                "eikonal.harness.util.timeout")
   :serial t
   :components ((:module "src"

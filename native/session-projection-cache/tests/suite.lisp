@@ -317,7 +317,7 @@ whose disposal runs the service's DEACTIVATE."
    ctx 'native-context-plugin
    (list :services (list (eikonal.harness.native.storage:make-storage-hub))
          :provide (list (cons :storage-hub
-                              'eikonal.harness.storage.storage:storage)))))
+                              +storage-service-name+)))))
 
 (defun mount-native-storage-json (ctx root)
   "Mount the native JSON backend over CTX's native storage hub."
@@ -326,7 +326,7 @@ whose disposal runs the service's DEACTIVATE."
    (list :services
          (list (eikonal.harness.native.storage-json:make-storage-json-service
                 :hub (eikonal.harness.native.compat:host-service
-                      ctx 'eikonal.harness.storage.storage:storage)
+                      ctx +storage-service-name+)
                 :configuration (list :root root)
                 :provide (lambda (key value) (cordis:context-provide ctx key value))))
          :provide nil)))
@@ -338,7 +338,7 @@ whose disposal runs the service's DEACTIVATE."
    (list :services
          (list (eikonal.harness.native.storage-domain:make-storage-domain-service
                 :hub (eikonal.harness.native.compat:host-service
-                      ctx 'eikonal.harness.storage.storage:storage)
+                      ctx +storage-service-name+)
                 :configuration (list :backend "json")
                 :provide (lambda (key value) (cordis:context-provide ctx key value))
                 :emit (eikonal.harness.native.compat:emitter-capability ctx)

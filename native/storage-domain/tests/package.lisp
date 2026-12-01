@@ -14,7 +14,7 @@
 (defpackage #:eikonal.harness.native.storage-domain/tests
   (:use #:cl
         #:fiveam
-        #:eikonal.harness.storage.storage
+        #:eikonal.harness.native.storage-protocol
         #:eikonal.harness.native.storage-domain)
   (:import-from #:eikonal.harness.native.compat
                 #:emitter-capability

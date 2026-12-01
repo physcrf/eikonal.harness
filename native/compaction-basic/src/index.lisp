@@ -19,12 +19,11 @@
 ;;;;     arguments, so no body resolves a service through `cordis:context-get'.
 ;;;;     ACTIVATE resolves the configuration and keeps every listener disposer;
 ;;;;     DEACTIVATE runs them in reverse.  The engine is not a subclass of the
-;;;;     seam's `compaction-engine' (that class is a Cordis service); instead the
-;;;;     compatibility methods in this file specialize the seam's
-;;;;     three generic functions on this class, so a consumer that still imports
-;;;;     `compaction-engine-compact-if-needed', `-compact-now', or
-;;;;     `-compact-region' from EIKONAL.HARNESS.COMPACTION.COMPACTION keeps
-;;;;     working with the object the composition provides under the shared
+;;;;     seam's `compaction-engine'; instead the compatibility methods in this file
+;;;;     specialize the native seam's three generic functions on this class, so a
+;;;;     consumer that imports `compaction-engine-compact-if-needed', `-compact-now',
+;;;;     or `-compact-region' from EIKONAL.HARNESS.NATIVE.COMPACTION keeps working
+;;;;     with the object the composition provides under the shared
 ;;;;     `compaction' name.
 ;;;;   `+COMPACTION-INJECT+' records the row's dependency spelling
 ;;;;     The original's `inject = ["llm", "tokenMeter", "sessions"]' is a list

@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第六十五/六十六个行（2026-12-02）**：`storage` 协议 → `native/storage-protocol`
+（24 个用例；backend/registry/unit/facet/条件；四个原生消费者切 import；legacy 留桥接
+锚点，boot 与原生 key 的符号统一留到退役时做）。`compaction` seam → 原生（72 个用例 =
+源码 55 + 桥接 17；双向桥接 + `compaction-testkit`；消费者 wave 完成，未换行，等
+`compaction-basic`/`pruner` provider 原生）。全量 **187/187 全绿**。
+
 **P3 第六十三/六十四个行（2026-12-02）**：`bash-sandbox` → 原生并**退役**（56 个用例；
 `shell` key 由此 provide 到原生 seam）；`jobs-local` → 原生并**退役**（214 个用例；
 `jobs` key provide 到原生 seam）。两条 seam 的行都由此**真正生效**。全量 **185/185 全绿**。

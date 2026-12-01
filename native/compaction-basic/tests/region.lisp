@@ -172,7 +172,7 @@
     (session-append locked :compaction/start (list :compaction-id "locked" :turn 2))
     (let ((condition (signalled-condition
                       (lambda () (run-region locked (first nodes) (second nodes))))))
-      (is (typep condition 'eikonal.harness.compaction.compaction:manual-compaction-error))
+      (is (typep condition 'eikonal.harness.native.compaction:manual-compaction-error))
       (is (search "already in progress" (princ-to-string condition))))))
 
 (test rejects-a-session-with-no-turn-boundary-at-all

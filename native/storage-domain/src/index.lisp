@@ -57,12 +57,13 @@
 ;;;;   The plugin function symbol was STORAGE-DOMAIN-PLUGIN; the service is
 ;;;;     STORAGE-DOMAIN-SERVICE
 ;;;;     The original exports `apply' and the plugin name `'storage-domain''.
-;;;;     EIKONAL.HARNESS.STORAGE.STORAGE already exports STORAGE-DOMAIN as its own
-;;;;     accessor for the mounted domain form, and one exported symbol cannot be
-;;;;     both that accessor and this service.  The native service therefore keeps
-;;;;     the `-service' suffix, while +STORAGE-DOMAIN-SERVICE-NAME+ stays the hub's
-;;;;     own `storage-domain' symbol — the key the old plugin provided the facility
-;;;;     under, so a consumer that switches imports keeps resolving the facility.
+;;;;     EIKONAL.HARNESS.NATIVE.STORAGE-PROTOCOL already exports STORAGE-DOMAIN as
+;;;;     its own accessor for the mounted domain form, and one exported symbol
+;;;;     cannot be both that accessor and this service.  The native service
+;;;;     therefore keeps the `-service' suffix, while
+;;;;     +STORAGE-DOMAIN-SERVICE-NAME+ stays the protocol's own `storage-domain'
+;;;;     symbol — the key the old plugin provided the facility under, so a consumer
+;;;;     that switches imports keeps resolving the facility.
 
 (in-package #:eikonal.harness.native.storage-domain)
 

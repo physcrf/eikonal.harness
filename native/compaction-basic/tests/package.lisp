@@ -1,7 +1,7 @@
 ;;;; package.lisp --- package definition for the test suite
 ;;;;
 ;;;; The tests reach the backend through its own package, the seam through
-;;;; EIKONAL.HARNESS.COMPACTION.COMPACTION, and the mount through the compat
+;;;; EIKONAL.HARNESS.NATIVE.COMPACTION, and the mount through the compat
 ;;;; bridge: NATIVE-CONTEXT-PLUGIN mounts the constructed service with
 ;;;; `:provide nil`, and HOST-SERVICE resolves the LLM runtime the fixture
 ;;;; injects.  The shared token-meter seam is reached through the re-exports this
@@ -67,7 +67,7 @@
                 #:basic-compaction-engine
                 #:compaction-engine-summarize
                 #:compaction-basic-error)
-  (:import-from #:eikonal.harness.compaction.compaction
+  (:import-from #:eikonal.harness.native.compaction
                 #:compaction-engine
                 #:compaction-engine-compact-if-needed
                 #:compaction-engine-compact-region

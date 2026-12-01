@@ -4,7 +4,7 @@
   (:use #:cl #:fiveam
         #:eikonal.harness.native.service
         #:eikonal.harness.native.storage)
-  (:import-from #:eikonal.harness.storage.storage
+  (:import-from #:eikonal.harness.native.storage-protocol
                 #:storage-error
                 #:storage-error-code
                 #:storage-mount-form

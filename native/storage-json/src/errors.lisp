@@ -14,8 +14,9 @@
 ;;;;     `unit '...' is already open', `does not declare table ...', `does not
 ;;;;     declare a global slot', and `... is not path-safe' each become a class
 ;;;;     carrying a stable `code', following `eikonal.harness.spill.spill' and
-;;;;     `eikonal.harness.storage.storage'.  A Common Lisp caller routes on the class, and
-;;;;     the code is what a caller that reads the discriminant instead gets.
+;;;;     `eikonal.harness.native.storage-protocol'.  A Common Lisp caller routes on
+;;;;     the class, and the code is what a caller that reads the discriminant
+;;;;     instead gets.
 ;;;;   The base inherits the hub's condition
 ;;;;     The hub documents STORAGE-ERROR as "the base for every refusal the
 ;;;;     storage hub and its backends author", and its `code' slot is exactly the

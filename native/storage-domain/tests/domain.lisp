@@ -75,7 +75,7 @@
   (cordis:context-plugin
    ctx 'native-context-plugin
    (list :services (list (make-storage-hub))
-         :provide (list (cons :storage-hub 'eikonal.harness.storage.storage:storage)))))
+         :provide (list (cons :storage-hub +storage-service-name+)))))
 
 (defun mount-native-storage-json (ctx root)
   "Mount the native JSON backend over CTX's native storage hub at ROOT.
@@ -643,10 +643,12 @@ HOST-SERVICE resolves it by."
   (let* ((harness (build-harness))
          (domain (domain-facility-open (domain-harness-facility harness) +spec+))
          (table (domain-table domain "items")))
-    ;; The service key is the same symbol both packages export, so a consumer
-    ;; that switches its import resolves the facility the service provided.
+    ;; The service key is the native protocol's route symbol, so a consumer
+    ;; that imports this package and the protocol resolves the facility the
+    ;; service provided.  The source hub's symbol is a different package, so the
+    ;; cross-package key identity the source suite pinned is not carried.
     (is (eq +storage-domain-service-name+
-            eikonal.harness.storage.storage-domain:+storage-domain-service-name+))
+            'eikonal.harness.native.storage-protocol:storage-domain))
     (is (string= "demo"
                  (eikonal.harness.storage.storage-domain:domain-name domain)))
     (is (eq table

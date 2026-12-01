@@ -64,7 +64,7 @@ A constant: ALEXANDRIA:DEFINE-CONSTANT's EQUALP test replaces the equal value on
   :test #'equalp
   :documentation "One human-only result text per expected manual-compaction failure class.
 
-The keys are exactly +EIKONAL.HARNESS.COMPACTION.COMPACTION:+MANUAL-COMPACTION-ERROR-CODES+;
+The keys are exactly +EIKONAL.HARNESS.NATIVE.COMPACTION:+MANUAL-COMPACTION-ERROR-CODES+;
 ASSERT-NEVER in EXPECTED-FAILURE is what keeps the two in step if the union ever
 grows.")
 
@@ -75,7 +75,7 @@ grows.")
 (defun expected-failure (error)
   "Convert one expected manual-compaction ERROR into a concise human-only result.
 
-ERROR is a EIKONAL.HARNESS.COMPACTION.COMPACTION:MANUAL-COMPACTION-ERROR whose `:CODE' names
+ERROR is a EIKONAL.HARNESS.NATIVE.COMPACTION:MANUAL-COMPACTION-ERROR whose `:CODE' names
 the failure class.  A class outside the closed union is a programming error, not a
 result, which is what the original's `assertNever' backstop buys."
   (let ((code (manual-compaction-error-code error)))

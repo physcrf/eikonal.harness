@@ -8,11 +8,11 @@ plain native service whose dependencies arrive as constructor arguments, whose
 activate keeps every listener disposer, and whose deactivate runs them in reverse.
 
 The native class deliberately does not subclass the seam's `compaction-engine':
-that class is a Cordis service.  Instead its methods specialize the seam's three
-generic functions -- compaction-engine-compact-if-needed, -compact-now, and
--compact-region -- so a consumer that still imports those from
-EIKONAL.HARNESS.COMPACTION.COMPACTION keeps working with the object the composition
-provides under the shared `compaction' name.
+that class is a plain native service, and the backend owns its own state.  Instead
+its methods specialize the native seam's three generic functions --
+compaction-engine-compact-if-needed, -compact-now, and -compact-region -- so a
+consumer that imports them from EIKONAL.HARNESS.NATIVE.COMPACTION keeps working
+with the object the composition provides under the shared `compaction' name.
 
 The conversation-meter seam is shared with the legacy port rather than copied:
 `@deepseek-ai/dsh-token-meter' is not ported, the substitute seam lives in
@@ -31,7 +31,7 @@ seam's generics."
   :depends-on ("alexandria"
                "cordis"
                "eikonal.harness.native.service"
-               "eikonal.harness.compaction.compaction"
+               "eikonal.harness.native.compaction"
                "eikonal.harness.compaction.compaction-basic"
                "eikonal.harness.native.compaction-tool-result-pruner"
                "eikonal.harness.core.session"
@@ -61,7 +61,7 @@ seam's generics."
                "eikonal.harness.core.session"
                "eikonal.harness.core.agent"
                "eikonal.harness.llm.llm"
-               "eikonal.harness.compaction.compaction"
+               "eikonal.harness.native.compaction"
                "eikonal.harness.util.values"
                "eikonal.harness.util.timeout"
                "fiveam")

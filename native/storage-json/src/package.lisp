@@ -23,7 +23,7 @@
 
 (defpackage #:eikonal.harness.native.storage-json
   (:use #:cl
-        #:eikonal.harness.storage.storage
+        #:eikonal.harness.native.storage-protocol
         #:eikonal.harness.util.json
         #:eikonal.harness.native.service)
   (:export

@@ -592,7 +592,7 @@ to a root that must be prepended by the caller."
    ctx 'eikonal.harness.native.compat:native-context-plugin
    (list :services (list (eikonal.harness.native.storage:make-storage-hub))
          :provide (list (cons :storage-hub
-                              'eikonal.harness.storage.storage:storage)))))
+                              +storage-service-name+)))))
 
 (defun mount-json-service (ctx root)
   "Mount the native JSON backend service over the hub already mounted on CTX.
@@ -604,7 +604,7 @@ adapter mounts the instance with `:provide nil' because the service owns that ke
 itself.  Answers (VALUES FIBER SERVICE)."
   (let ((service (make-storage-json-service
                   :hub (cordis:context-get
-                        ctx 'eikonal.harness.storage.storage:storage)
+                        ctx +storage-service-name+)
                   :configuration (list :root root)
                   :provide (lambda (key value)
                              (cordis:context-provide ctx key value)))))
@@ -620,7 +620,7 @@ itself.  Answers (VALUES FIBER SERVICE)."
     (mount-native-hub ctx)
     (multiple-value-bind (fiber service) (mount-json-service ctx root)
       (declare (ignore service))
-      (let* ((hub (cordis:context-get ctx 'eikonal.harness.storage.storage:storage))
+      (let* ((hub (cordis:context-get ctx +storage-service-name+))
              (backend (backend-registry-get (storage-backend-registry hub) "json")))
         (is (eq backend (cordis:context-get ctx (storage-backend-service-key "json"))))
         (let ((unit (open-unit-on backend (shape-descriptor))))

@@ -19,7 +19,7 @@
 
 (defpackage #:eikonal.harness.native.storage-domain
   (:use #:cl
-        #:eikonal.harness.storage.storage
+        #:eikonal.harness.native.storage-protocol
         #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.util.json
                 #:json-null-p)
