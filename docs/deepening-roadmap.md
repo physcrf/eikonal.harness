@@ -74,8 +74,8 @@ definition 对象化）按 2026-12-01 的决定不做。
 
 **判据**：`exec` 的生产 `getf` 为 0（已达成）；审批 `decision` 为对象（已达成）。
 `tools/stats.py` 的 `decision getf` 仍计 44，来自 `agent/pre-step` 与
-`tools/post-execute` 两套**另外的** decision 形状，不是 D1.3 的审批决定；它们留给
-D3 的错误/恢复收口统一处理。工具作者看不到 execution plist；168 个套件全绿。
+`tools/post-execute` 两套**另外的** decision 形状，不是 D1.3 的审批决定；D3 只做
+恢复点，没有改这两套，所以计数保留。工具作者看不到 execution plist；168 个套件全绿。
 
 ### D2 探针：一个 500 行的垂直切片（已完成 2026-12-01）
 
@@ -96,7 +96,7 @@ D3 的错误/恢复收口统一处理。工具作者看不到 execution plist；
 | 任务 | 内容 | 出口 |
 | --- | --- | --- |
 | D3.1 | 工具重试：边界 `handler-case` 保留做投影，内部改 `handler-bind` + restart | 生产 `handler-bind` ≥ 5 |
-| D3.2 | approval：`request-approval` restart 取代返回 decision plist | 审批路径不再靠返回值分派 |
+| D3.2 | approval：新增 `request-approval` restart，宿主可直接给出决定 | 拒绝路径有 restart，不再只有返回值一条路 |
 | D3.3 | 选一个 durable 失败点（压缩失败或会话日志损坏）加恢复策略 | 该点有 handler + 测试 |
 | D3.4 | `plan-mode` / `jobs` 的关键字 code 家族二选一：并回条件类型，或写明「内部 code 即投影」 | 错误家族只剩一套分类 |
 
