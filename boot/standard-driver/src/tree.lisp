@@ -232,7 +232,10 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "session-persistence-jsonl" "jsonl-session-persistence"
           (list :root (join-path home "sessions")))
      (row "attachment-local" "local-attachment-store")
-     (row "session-log-deepseek" "session-log-deepseek")
+     (row "session-log-deepseek" "native-context-plugin"
+          (list :services (vector :session-log-deepseek-service) :provide nil)
+          :inject (list 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions
+                        eikonal.harness.core.session:+sessions-service-name+))
      (row "session-title" "session-title"
           (list :fallback-max-words 5 :fallback-max-bytes 40 :max-title-bytes 80))
      (row "session-title-llm" "native-context-plugin"
@@ -407,6 +410,24 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.session-log-deepseek:session-log-deepseek-service (host config)
+  :context host
+  :store (eikonal.harness.native.compat:host-service
+          host eikonal.harness.core.session:+sessions-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.tool-web:tool-web-service (host config)
+  :context host
+  :services (list :tools (eikonal.harness.native.compat:host-service
+                          host eikonal.harness.core.tools:+tool-runtime-service-name+)
+                  :web (eikonal.harness.native.compat:host-service
+                        host eikonal.harness.web.web:+web-service-name+)
+                  :prompts (eikonal.harness.native.compat:host-service
+                            host eikonal.harness.core.system-prompt:+system-prompt-service-name+))
+  :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-skill:tool-skill-service (host config)
@@ -616,7 +637,12 @@ one; every row of the standard preset is the same for every deployment."
         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
                       eikonal.harness.interaction.user-questions:+user-questions-service-name+))
    (native-todo-row)
-   (row "tool-web" "tool-web" (list :fetch t :search-timeout-ms 60000))
+   (row "tool-web" "native-context-plugin"
+        (list :services (vector :tool-web-service) :provide nil
+              :config (list :fetch t :search-timeout-ms 60000))
+        :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
+                      eikonal.harness.web.web:+web-service-name+
+                      eikonal.harness.core.system-prompt:+system-prompt-service-name+))
    (row "present" "native-context-plugin"
         (list :services (vector :present-tool-service) :provide nil)
         :inject (list eikonal.harness.core.tools:+tool-runtime-service-name+
