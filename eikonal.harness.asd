@@ -117,7 +117,9 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.mcp.mcp-resources"
                ;; native
                "eikonal.harness.native.compat"
+               "eikonal.harness.native.config"
                "eikonal.harness.native.service"
+               "eikonal.harness.native.tool-todo"
                ;; plan mode
                "eikonal.harness.plan.plan-mode"
                ;; agent presets

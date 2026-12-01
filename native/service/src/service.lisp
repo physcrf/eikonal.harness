@@ -69,7 +69,7 @@ instance keeps working, and nothing has to re-resolve a name.")
     (activate service)
     service))
 
-(defmacro define-service (name (&key (dependencies '())) &body slots)
+(defmacro define-service (name (&key (dependencies '()) documentation) &body slots)
   "Define NAME as a SERVICE subclass, plus a MAKE-NAME constructor.
 
 DEPENDENCIES are the service names that must start first, written as one name or
@@ -100,10 +100,11 @@ through, so a dependency is injected like this:
          (:default-initargs :name ,(intern (symbol-name name) :keyword)
                             :dependencies ',names)
          (:documentation
-          ,(format nil "Native service ~a (dependencies: ~a)."
-                   name (if names
-                            (format nil "~{~a~^, ~}" names)
-                            "none"))))
+          ,(or documentation
+               (format nil "Native service ~a (dependencies: ~a)."
+                       name (if names
+                                (format nil "~{~a~^, ~}" names)
+                                "none")))))
        (defun ,constructor (&rest initargs)
          ,(format nil "Construct a ~a from INITARGS." name)
          (apply #'make-instance ',name initargs))

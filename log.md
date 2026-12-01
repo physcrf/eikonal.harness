@@ -58,6 +58,9 @@
 > 插件可在原生上下文里跑（真实叶子插件 `fs-observation-policy` 已通过行为
 > 检查），13 个 checks。这是 cordis 替代的第一个切片，见
 > [`docs/native-roadmap.md`](docs/native-roadmap.md) §P1。
+> P2 开工：`eikonal.harness.native.config`（`defconfig` + schema 对象 + 校验，
+> 14 checks）与第一条纵切 `eikonal.harness.native.tool-todo`（配置对象 → 服务 →
+> 注册 → 执行 → 撤销，11 checks）；session projection 不在本切片内。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

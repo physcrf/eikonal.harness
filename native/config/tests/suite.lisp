@@ -1,0 +1,60 @@
+;;;; suite.lisp --- the configuration object's checks
+
+(in-package #:eikonal.harness.native.config/tests)
+
+(def-suite config-suite
+  :description "Typed configuration: defaults, validation, and refusals.")
+
+(in-suite config-suite)
+
+(defconfig sample-config
+  ((max-items :type :positive-integer :default 3
+              :documentation "How many items a call may keep.")
+   (store-path :type :string :default "todos.json"
+               :documentation "Where the list is kept.")
+   (label :type :string :required t :documentation "A required name.")))
+
+(test defaults-fill-an-empty-plist
+  (let ((config (make-sample-config '(:label "ops"))))
+    (is (= 3 (sample-config-max-items config)))
+    (is (string= "todos.json" (sample-config-store-path config)))
+    (is (string= "ops" (sample-config-label config)))))
+
+(test stated-values-win
+  (let ((config (make-sample-config '(:max-items 9 :store-path "x.json" :label "ops"))))
+    (is (= 9 (sample-config-max-items config)))
+    (is (string= "x.json" (sample-config-store-path config)))))
+
+(test keys-match-by-name-not-by-symbol-identity
+  ;; The composition may write keywords; the macro's plists are often symbols.
+  (let ((config (make-sample-config '(max-items 4 label "ops"))))
+    (is (= 4 (sample-config-max-items config)))))
+
+(test a-required-field-is-mandatory
+  (signals config-missing-field (make-sample-config '(:max-items 1))))
+
+(test an-unknown-field-is-refused
+  (signals config-unknown-field (make-sample-config '(:label "ops" :nope 1))))
+
+(test a-wrong-type-is-refused-with-the-field-named
+  (handler-case (make-sample-config '(:label 42))
+    (config-type-error (condition)
+      (is (eq 'label (config-type-error-field condition)))
+      (is (equal 42 (config-type-error-value condition))))
+    (:no-error (&rest values)
+      (declare (ignore values))
+      (fail "expected a config-type-error"))))
+
+(test a-positive-integer-field-refuses-zero
+  (signals config-type-error (make-sample-config '(:label "ops" :max-items 0))))
+
+(test the-schema-object-is-inspectable
+  (let* ((schema sample-config-schema)
+         (fields (config-schema-fields schema)))
+    (is (eq 'sample-config (config-schema-name schema)))
+    (is (= 3 (length fields)))
+    (is (equal '(max-items store-path label)
+               (mapcar #'config-field-name fields)))))
+
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests config-suite "Typed configuration objects")
