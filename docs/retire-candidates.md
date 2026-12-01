@@ -37,6 +37,7 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `session/session-checkpoint-policy` | `native/checkpoint-policy`（三个边界与 fail-closed 顺序、`retry-checkpoint`/`skip-checkpoint` 原样；store 与监听能力注入，四个服务改由 row 级 `:inject` 把关） | **已退役（2026-12-01）**：移植的 21 个行为用例改挂原生服务后全绿（仅删掉 cordis 插件元数据那一例），`standard-driver` 136 checks |
 | `core/agent-tool-presentation` | 无（部署默认 presentation 已覆盖；本仓没有任何 tree 行挂载它） | **已退役（2026-12-01）**：两仓均无引用，仅伞表加载；删除系统与其测试 |
 | `core/tool-executor-native` | `native/tool-executor`（选择 native executor，dispose 恢复“未选择”） | **已退役（2026-12-01）**：standard 与 minimal 两个驱动的 row 都换成适配器；testkit 与四个工具族的测试改用 `mount-native-executor`；移植系统删除 |
 | `guard/repeat-tool-reminder` | `native/repeat-tool-reminder`（链计数、canonicalize、通配、两档提醒原样；监听能力注入） | **已退役（2026-12-01）**：row 换适配器，移植的整份行为套件（含 agent-loop 脚本化模型）改为挂原生服务后全绿；`standard-driver` 136 checks |

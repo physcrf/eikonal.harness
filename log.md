@@ -100,6 +100,9 @@
 > row 级 `:inject` 与 `host-service` 两个机制，写进迁移手册。
 > 另清掉一个死系统：`core/agent-tool-presentation` 没有任何 tree 行挂载、eikonal
 > 也不用；按退役纪律删除（伞表重生成，全量 171/172）。
+> 第六个行 `session-checkpoint-policy` → `native/checkpoint-policy`：三个耐久边界
+> 原样，四个 inject 服务改由 row 级 `:inject` 把关，store/监听能力注入；移植的
+> 21 个行为用例改挂原生后全绿，driver 136 checks，移植系统删除。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

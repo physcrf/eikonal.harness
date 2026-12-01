@@ -262,7 +262,12 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "goal-round-driver" "goal-round-driver")
      (row "token-meter" "token-meter-runtime")
      (row "image-offload" "compaction-image-offload")
-     (row "session-checkpoint-policy" "session-checkpoint-policy")
+     (row "session-checkpoint-policy" "native-context-plugin"
+          (list :services (vector :checkpoint-policy) :provide nil)
+          :inject (list 'eikonal.harness.llm.llm:llm
+                        eikonal.harness.session.session-persistence:+session-persistence-service-name+
+                        eikonal.harness.core.session:+sessions-service-name+
+                        eikonal.harness.core.tools:+tool-runtime-service-name+))
      ;; Upstream's `spill-local' row carries no config: the store then takes its
      ;; process-private temporary root, which that package's own comment gives as
      ;; the security default (a spilled tool result must not be readable by other
@@ -385,6 +390,12 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.checkpoint-policy:checkpoint-policy (host config)
+  :store (eikonal.harness.native.compat:host-service
+          host eikonal.harness.core.session:+sessions-service-name+)
+  :on (eikonal.harness.native.compat:listener-capability host))
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-executor:native-executor (host config)

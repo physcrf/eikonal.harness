@@ -30,7 +30,7 @@
 ;;;;     so the name, inject list, and callback are read from the plugin spec
 ;;;;     instead.
 
-(in-package #:eikonal.harness.session.session-checkpoint-policy/tests)
+(in-package #:eikonal.harness.native.checkpoint-policy/tests)
 
 (def-suite session-checkpoint-policy-suite
   :description "The semantic durability checkpoints: the request, tool, and step boundaries, their fail-closed behavior, and disposal.")
@@ -53,6 +53,17 @@
       (fiber-await fiber))
     fiber))
 
+
+(defun mount-policy (ctx)
+  "Mount the checkpoint policy as the native service, as the tree's row does."
+  (context-plugin
+   ctx 'eikonal.harness.native.compat:native-context-plugin
+   (list :services
+         (list (make-checkpoint-policy
+                :store (context-get ctx +sessions-service-name+)
+                :on (eikonal.harness.native.compat:listener-capability ctx)))
+         :provide nil)))
+
 (defun dependencies ()
   "A fresh context with the four services the policy injects, and no policy.
 
@@ -71,7 +82,7 @@ none opens a handle through it."
 (defun mounted ()
   "A fresh context with the four services and the checkpoint policy installed."
   (let ((ctx (dependencies)))
-    (load-plugin ctx 'session-checkpoint-policy)
+    (mount-policy ctx)
     ctx))
 
 (defun store-of (ctx)
@@ -327,7 +338,7 @@ which is what lets a case keep its `order' in a lexical variable."))
     (llm-register-adapter ctx (list "mock")
                           (make-instance 'recording-adapter
                                          :record (lambda (entry) (declare (ignore entry)))))
-    (let ((fiber (load-plugin ctx 'session-checkpoint-policy)))
+    (let ((fiber (mount-policy ctx)))
       (llm-stream ctx (list :provider "mock" :model "mock" :messages #()
                             :session-id (session-id session)))
       (is (eql 1 flushes))
@@ -339,18 +350,6 @@ which is what lets a case keep its `order' in a lexical variable."))
 ;;; ---------------------------------------------------------------------------
 ;;; The metadata
 ;;; ---------------------------------------------------------------------------
-
-(test keeps-its-name-inject-list-and-callback-in-the-plugin-spec
-  (let ((spec (find-plugin-by-name "session-checkpoint-policy")))
-    (is (equal "session-checkpoint-policy" (plugin-spec-name spec)))
-    (is (equal "session-checkpoint-policy"
-               (string-downcase (string +session-checkpoint-policy-name+))))
-    (is (equal '("LLM" "SESSION-PERSISTENCE" "SESSIONS" "TOOLS")
-               (mapcar (lambda (name) (string-upcase (string name)))
-                       +session-checkpoint-policy-inject+)))
-    (is (equal +session-checkpoint-policy-inject+ (plugin-spec-inject spec)))
-    (is (or (functionp (plugin-spec-callback spec))
-            (typep (plugin-spec-callback spec) 'class)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entry point

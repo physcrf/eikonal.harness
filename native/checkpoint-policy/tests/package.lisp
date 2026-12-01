@@ -7,8 +7,8 @@
 ;;;; because each mounted fixture or each case drives one of them; FIVEAM is used
 ;;;; for the suite itself.
 
-(defpackage #:eikonal.harness.session.session-checkpoint-policy/tests
-  (:use #:cl #:fiveam #:eikonal.harness.session.session-checkpoint-policy)
+(defpackage #:eikonal.harness.native.checkpoint-policy/tests
+  (:use #:cl #:fiveam #:eikonal.harness.native.checkpoint-policy)
   (:import-from #:cordis
                 #:make-context
                 #:context-plugin

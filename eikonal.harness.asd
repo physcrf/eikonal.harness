@@ -110,6 +110,7 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.mcp.mcp-client"
                "eikonal.harness.mcp.mcp-resources"
                ;; native
+               "eikonal.harness.native.checkpoint-policy"
                "eikonal.harness.native.compat"
                "eikonal.harness.native.config"
                "eikonal.harness.native.fs-observation"
@@ -141,7 +142,6 @@ beside its sources with its dependencies, version, license, and suite."
                ;; SDK wire protocol
                "eikonal.harness.sdk.protocol"
                ;; sessions
-               "eikonal.harness.session.session-checkpoint-policy"
                "eikonal.harness.session.session-format"
                "eikonal.harness.session.session-format-catalog"
                "eikonal.harness.session.session-format-v0-to-v1"

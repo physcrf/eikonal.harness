@@ -84,6 +84,12 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第六个行迁移（2026-12-01）**：`session-checkpoint-policy` →
+`native/checkpoint-policy`。三个耐久边界的逻辑、fail-closed 顺序与两个 restart
+原样保留；变化在接线——store 与监听能力注入，移植版 inject 的四个服务（llm、
+persistence、sessions、tools）改为 **row 级 `:inject`**，这正是上一个行逼出的机制
+第一次用于多服务门禁。移植的 21 个行为用例改挂原生服务后全绿。
+
 **P3 死代码清理（2026-12-01）**：`core/agent-tool-presentation` 没有任何 tree 行
 挂载、eikonal 也不用它（eikonal 的 `chat-tool-presentation` 是它自己的 UI 概念），
 按退役纪律删除。其余"无 inbound 依赖"的系统清单经核对大多是运行期按名字挂载的
