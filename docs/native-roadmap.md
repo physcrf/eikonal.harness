@@ -84,6 +84,13 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第三十三/三十四个行（2026-12-02）**：`web-fetch-http` → 原生并**退役**
+（78 个用例对齐；注册对象仍是 `http-fetch-provider`，seam 协议不变）。
+`subagent-spawn-in-process` → 原生（23 个用例）；标准树裁掉 delegation family，行由
+eikonal 的 extra-row 提供——**顺带修了一个 latent bug**：fork 行此前没有 hosted rule，
+eikonal 实际挂载会报 "no hosted instantiation rule"；已补 fork/spawn 两条规则，并加
+driver 回归测试（扫描 `instantiate-hosted-service` 的 eql 特化方法）防止再漏。
+
 **P3 第三十一/三十二个行（2026-12-02）**：`tool-bash` → 原生并**退役**（206 个用例
 逐项对齐）。`commands` → 原生、**行已换**（122 个用例；消费者 wave 改 import +
 `commands-testkit` 挂载；attachment store 用 per-execution thunk 保持原语义；legacy

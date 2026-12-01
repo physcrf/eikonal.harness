@@ -64,7 +64,7 @@
   (:import-from #:eikonal.harness.web.web-search-deepseek
                 #:make-deepseek-search-provider
                 #:+deepseek-provider-id+)
-  (:import-from #:eikonal.harness.web.web-fetch-http
+  (:import-from #:eikonal.harness.native.web-fetch-http
                 #:make-http-fetch-provider
                 #:+local-fetch-provider-id+)
   (:import-from #:eikonal.harness.util.json

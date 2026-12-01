@@ -159,6 +159,22 @@ pins the created set to the declared one — plus the loader's own include entry
              (is (equal (row-ids (tree-rows config)) (row-ids rows)))))
       (ignore-errors (delete-file path)))))
 
+(test every-native-row-a-deployment-can-add-has-a-hosted-rule
+  "Eikonal mounts the delegation rows through `:extra-rows'; the rule they resolve
+must exist in the driver's composition, not only in the harness tree.  A missing
+rule is silent until the mount, so this pins the ones no harness row exercises."
+  (flet ((rule-exists-p (name)
+           (some (lambda (method)
+                   (some (lambda (specializer)
+                           (and (typep specializer 'sb-mop:eql-specializer)
+                                (eql (sb-mop:eql-specializer-object specializer) name)))
+                         (sb-mop:method-specializers method)))
+                 (sb-mop:generic-function-methods
+                  #'eikonal.harness.native.compat:instantiate-hosted-service))))
+    (dolist (name '(:subagent-fork-in-process-service
+                    :subagent-spawn-in-process-service))
+      (is (rule-exists-p name)))))
+
 (test the-bash-sandbox-row-states-the-upstream-command-budget
   ;; The upstream bundle carries `timeoutMs: 60000' on this row; without it the
   ;; executor's own 120000 default applied, twice the profile's command budget.

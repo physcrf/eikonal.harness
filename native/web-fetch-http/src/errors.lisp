@@ -20,12 +20,12 @@
 ;;;;     the seam's error carries a machine-routable code that a configuration
 ;;;;     mistake has none of.
 
-(in-package #:eikonal.harness.web.web-fetch-http)
+(in-package #:eikonal.harness.native.web-fetch-http)
 
 (define-condition web-fetch-config-error (error)
   ((message :initarg :message :reader web-fetch-config-error-message))
   (:documentation
-   "A configuration value the plugin refuses at construction.
+   "A configuration value the service refuses at activation.
 MESSAGE names the offending field and the shape it must have.")
   (:report (lambda (condition stream)
              (write-string (web-fetch-config-error-message condition) stream))))

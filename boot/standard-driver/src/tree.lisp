@@ -331,7 +331,9 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "web" "web-runtime"
           (list :search-provider "deepseek-official" :fetch-provider "http"))
      (row "web-search-deepseek" "web-search-deepseek" (list :api-key-env api-key-env))
-     (row "web-fetch-http" "web-fetch-http")
+     (row "web-fetch-http" "native-context-plugin"
+          (list :services (vector :web-fetch-http-service) :provide nil)
+          :inject (list eikonal.harness.web.web:+web-service-name+))
      (row "mcp-resources" "mcp-resource-runtime")
      ;; The declarative preset registry.  Its default names the composition the
      ;; deployment ships; the preset rows themselves arrive with the split of the
@@ -440,6 +442,25 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.web-fetch-http:web-fetch-http-service (host config)
+  :context host
+  :web (eikonal.harness.native.compat:host-service
+        host eikonal.harness.web.web:+web-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.subagent-fork-in-process:subagent-fork-in-process-service (host config)
+  :runtime (eikonal.harness.native.compat:host-service
+            host eikonal.harness.subagent.subagent:+subagents-service-name+)
+  :configuration config)
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.subagent-spawn-in-process:subagent-spawn-in-process-service (host config)
+  :runtime (eikonal.harness.native.compat:host-service
+            host eikonal.harness.subagent.subagent:+subagents-service-name+)
+  :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.tool-bash:tool-bash-service (host config)

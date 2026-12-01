@@ -30,7 +30,7 @@
 ;;;;     matched to the same-named `babel' encoding, so the answer for
 ;;;;     `iso-8859-1' is `:iso-8859-1' rather than `windows-1252'.
 
-(in-package #:eikonal.harness.web.web-fetch-http)
+(in-package #:eikonal.harness.native.web-fetch-http)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The URL vocabulary

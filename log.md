@@ -165,6 +165,8 @@
 > 486 个用例对齐，取代 P2 的 fs_read 切片）。
 > 第三十一/三十二个行 `tool-bash`（退役，206 用例）与 `commands`（行换、消费者 wave、
 > legacy 桥接锚点）。
+> 第三十三/三十四个行 `web-fetch-http`（退役）与 `subagent-spawn-in-process`（原生，
+> eikonal 行）；补上 fork/spawn 的 hosted rule 并加回归测试。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

@@ -3,7 +3,7 @@
 ;;;; Port of the two specs beside `web-fetch-http': `fetch-http.spec.ts' and
 ;;;; `proxy.spec.ts'.  The cases follow the original's groups: the policy helpers,
 ;;;; the public-network policy, provider success, caps, redirects, invalid URLs
-;;;; and abort, and plugin registration.
+;;;; and abort, and native service registration.
 ;;;;
 ;;;; Differences from the original:
 ;;;;
@@ -40,11 +40,22 @@
 ;;;;     abort case are not ported.  What survives is a pre-aborted call, a
 ;;;;     resolver or transport that aborts synchronously, and a transport failure
 ;;;;     observed under an aborted signal.
+;;;;   The module is mounted as a native service
+;;;;     The original loads the Cordis plugin `web-fetch-http'.  Here
+;;;;     MOUNT-WEB-FETCH-HTTP constructs WEB-FETCH-HTTP-SERVICE from the web seam
+;;;;     instance the mount resolves with the compat bridge's HOST-SERVICE and the
+;;;;     transport capability the fixture supplies, then mounts it through
+;;;;     NATIVE-CONTEXT-PLUGIN with `:provide nil': the service's effect is the
+;;;;     provider registration inside the web seam, not a tree key.  The
+;;;;     plugin-lifecycle cases become behavioral: a disposed fiber unregisters the
+;;;;     provider, and a refused configuration fails activation with the original
+;;;;     message.  No plugin metadata is asserted, because a native service states
+;;;;     no plugin spec.
 
-(in-package #:eikonal.harness.web.web-fetch-http/tests)
+(in-package #:eikonal.harness.native.web-fetch-http/tests)
 
 (def-suite web-fetch-http-suite
-  :description "The public HTTP(S) fetch provider: URL and content policy, public addresses, caps, redirects, and refusal.")
+  :description "The native public HTTP(S) fetch provider: URL and content policy, caps, redirects, registration, and refusal.")
 
 (in-suite web-fetch-http-suite)
 
@@ -333,20 +344,41 @@ the transport is always injected."
                   (harness.error.message condition))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; Plugin registration
+;;; Native service registration
 ;;; ---------------------------------------------------------------------------
 
 (defun mount-web (ctx)
-  "Mount the web seam with the HTTP fetch provider configured."
+  "Mount the web seam with the HTTP fetch provider configured, and answer it.
+
+HOST-SERVICE asks CTX and falls back to its root, which is how the sibling native
+fixtures resolve an instance a composition provides."
   (context-plugin ctx 'web-runtime (list :fetch-provider +local-fetch-provider-id+))
-  (context-get ctx +web-service-name+))
+  (eikonal.harness.native.compat:host-service ctx +web-service-name+))
+
+(defun mount-web-fetch-http (ctx &key configuration fetch)
+  "Mount the native fetch provider over CTX's web seam, as the tree's row does.
+
+The instance is constructed from the web seam instance HOST-SERVICE resolves, the
+HTTP transport capability FETCH, and the row's own CONFIGURATION.  The compat
+bridge mounts it with `:provide nil', because the service publishes nothing under
+a tree key: its effect is the provider registration inside the seam.  Answers the
+plugin fiber, whose disposal stops the service and withdraws the registration."
+  (let ((service (make-web-fetch-http-service
+                  :context ctx
+                  :web (eikonal.harness.native.compat:host-service
+                        ctx +web-service-name+)
+                  :fetch fetch
+                  :configuration configuration)))
+    (context-plugin
+     ctx 'eikonal.harness.native.compat:native-context-plugin
+     (list :services (list service) :provide nil))))
 
 (test registers-the-provider-into-the-web-seam-hmr-safe
   (reset-requests)
   (let* ((ctx (make-context))
          (web (mount-web ctx))
-         (fiber (context-plugin ctx 'web-fetch-http
-                                (list :fetch (recording-transport (response :body "hello"))))))
+         (fiber (mount-web-fetch-http
+                 ctx :fetch (recording-transport (response :body "hello")))))
     (is (eq :active (fiber-state fiber)))
     (let ((result (web-runtime-fetch web (make-web-fetch-request :url "http://8.8.8.8/"))))
       (is (= 200 (web-fetch-result-status-code result)))
@@ -355,42 +387,42 @@ the transport is always injected."
     (is (signals-code "WEB_PROVIDER_CONFIGURED_MISSING"
                       (lambda () (web-runtime-fetch web (make-web-fetch-request :url "http://8.8.8.8/")))))))
 
-(test rejects-a-non-positive-resource-limit-at-plugin-construction
+(test rejects-a-non-positive-resource-limit-at-service-activation
   (let* ((ctx (make-context)))
     (mount-web ctx)
-    (let ((fiber (context-plugin ctx 'web-fetch-http (list :max-response-bytes -1))))
+    (let ((fiber (mount-web-fetch-http ctx :configuration (list :max-response-bytes -1))))
       (is (eq :failed (fiber-state fiber)))
       (is (search "maxResponseBytes must be a positive finite number"
                   (princ-to-string (fiber-error fiber)))))))
 
-(test rejects-a-zero-timeout-at-plugin-construction
+(test rejects-a-zero-timeout-at-service-activation
   (let* ((ctx (make-context)))
     (mount-web ctx)
-    (let ((fiber (context-plugin ctx 'web-fetch-http (list :timeout-ms 0))))
+    (let ((fiber (mount-web-fetch-http ctx :configuration (list :timeout-ms 0))))
       (is (eq :failed (fiber-state fiber)))
       (is (search "timeoutMs must be a positive finite number"
                   (princ-to-string (fiber-error fiber)))))))
 
-(test rejects-a-timeout-beyond-the-timer-range-at-plugin-construction
+(test rejects-a-timeout-beyond-the-timer-range-at-service-activation
   (let* ((ctx (make-context)))
     (mount-web ctx)
-    (let ((fiber (context-plugin ctx 'web-fetch-http (list :timeout-ms 2147483648))))
+    (let ((fiber (mount-web-fetch-http ctx :configuration (list :timeout-ms 2147483648))))
       (is (eq :failed (fiber-state fiber)))
       (is (search "timeoutMs must be no greater than 2147483647"
                   (princ-to-string (fiber-error fiber)))))))
 
-(test rejects-a-fractional-redirect-cap-at-plugin-construction
+(test rejects-a-fractional-redirect-cap-at-service-activation
   (let* ((ctx (make-context)))
     (mount-web ctx)
-    (let ((fiber (context-plugin ctx 'web-fetch-http (list :max-redirects 1.5))))
+    (let ((fiber (mount-web-fetch-http ctx :configuration (list :max-redirects 1.5))))
       (is (eq :failed (fiber-state fiber)))
       (is (search "maxRedirects must be a non-negative integer"
                   (princ-to-string (fiber-error fiber)))))))
 
-(test rejects-a-negative-redirect-cap-at-plugin-construction
+(test rejects-a-negative-redirect-cap-at-service-activation
   (let* ((ctx (make-context)))
     (mount-web ctx)
-    (let ((fiber (context-plugin ctx 'web-fetch-http (list :max-redirects -1))))
+    (let ((fiber (mount-web-fetch-http ctx :configuration (list :max-redirects -1))))
       (is (eq :failed (fiber-state fiber)))
       (is (search "maxRedirects must be a non-negative integer"
                   (princ-to-string (fiber-error fiber)))))))
@@ -398,9 +430,10 @@ the transport is always injected."
 (test accepts-a-zero-redirect-cap-as-valid-config
   (let* ((ctx (make-context)))
     (mount-web ctx)
-    (let ((fiber (context-plugin ctx 'web-fetch-http
-                                 (list :max-redirects 0
-                                       :fetch (recording-transport (response :body "ok"))))))
+    (let ((fiber (mount-web-fetch-http
+                  ctx
+                  :configuration (list :max-redirects 0)
+                  :fetch (recording-transport (response :body "ok")))))
       (is (eq :active (fiber-state fiber)))
       (fiber-dispose fiber))))
 
@@ -409,4 +442,4 @@ the transport is always injected."
 ;;; ---------------------------------------------------------------------------
 
 (eikonal.harness.util.test-support:define-test-runner
-    run-tests web-fetch-http-suite "Harness public HTTP(S) fetch provider Common Lisp port")
+    run-tests web-fetch-http-suite "Harness native public HTTP(S) fetch provider service")

@@ -14,13 +14,15 @@
 ;;;; content-type helpers; both are values this module exports, so the tests can
 ;;;; resolve them by the names a consumer would read.
 ;;;;
-;;;; CORDIS and SCHEMASTERY stay qualified in the source files, as the sibling
-;;;; service packages keep them, so the framework's shadowed names never reach
-;;;; this namespace.
+;;;; The native service protocol is USEd because this module defines one service
+;;;; whose ACTIVATE/DEACTIVATE are specializations.  CORDIS and SCHEMASTERY stay
+;;;; qualified in the source files, as the sibling native packages keep them, so
+;;;; the framework's shadowed names never reach this namespace.
 
-(defpackage #:eikonal.harness.web.web-fetch-http
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.web-fetch-http
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.web.web
+                #:+web-service-name+
                 #:web-fetch-provider
                 #:web-fetch-provider-available-p
                 #:web-fetch-provider-fetch
@@ -29,7 +31,6 @@
                 #:make-web-fetch-html
                 #:make-web-fetch-text
                 #:web-fetch-request-url
-                #:+web-service-name+
                 #:web-runtime-register-fetch-provider)
   (:import-from #:eikonal.harness.util.http
                 #:http-request)
@@ -40,8 +41,18 @@
                 #:string-size-in-octets
                 #:list-character-encodings)
   (:export
-   ;; the Cordis plugin, registered under this name
-   #:web-fetch-http
+   ;; the native service
+   #:web-fetch-http-service
+   #:make-web-fetch-http-service
+   #:web-fetch-http-service-context
+   #:web-fetch-http-service-web
+   #:web-fetch-http-service-fetch
+   #:web-fetch-http-service-configuration
+   #:web-fetch-http-service-provider
+   #:web-fetch-http-service-disposers
+   #:register-web-fetch-http
+   ;; the seam's dependency spelling, for a composition row
+   #:+web-fetch-http-inject+
    ;; the provider and its constructor
    #:http-fetch-provider
    #:make-http-fetch-provider
@@ -53,7 +64,7 @@
    #:+default-timeout-ms+
    #:+default-max-redirects+
    #:+max-node-timer-delay-ms+
-   ;; the plugin's configuration
+   ;; the service's configuration
    #:+config-schema+
    #:validate-config
    ;; the package-private configuration condition

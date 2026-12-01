@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `web/web-fetch-http` | `native/web-fetch-http`（78 个用例与源码逐项对齐；注册的仍是 `http-fetch-provider`，seam 协议无变化） | **已退役（2026-12-02）**：row 换适配器（`:provide nil`，效果是把 provider 注册进 web seam），移植系统删除 |
+| `subagent/subagent-spawn-in-process` | `native/subagent-spawn-in-process`（23 个用例 = 源码 12 + 生命周期/配置 11；runtime 注入） | **未挂载（标准树裁掉 delegation family）**：provider 已原生，eikonal 的 extra-row 与 asd 依赖已切到原生；driver 里补了 fork/spawn 的 hosted rule，并加回归测试防止再漏 |
 | `shell/tool-bash` | `native/tool-bash`（bash 工具、后台、渲染、sandbox 原样；tools/prompts/shell/shell-env 注入，sandbox-policy/jobs/approval 可选） | **已退役（2026-12-02）**：206 个用例与源码逐项对齐；row 换适配器，移植系统删除 |
 | `interaction/commands` | `native/commands`（122 个用例与源码逐项对齐；command registry 协议完整保留） | **行已换、系统保留（2026-12-02）**：row provide 回原 key；消费者（command-feedback、permission-presets、native command-compact/goal）改 import 并改用 `test-support/commands-testkit` 挂载；attachment store 改为 **per-execution thunk** 以保持源码的按执行查找语义；legacy 暂留作桥接锚点 |
 | `fs/tool-fs` | `native/tool-fs`（read/read_image/write/edit/apply_patch 五个工具与 sandbox、guidance、teardown 原样；tools/prompts/fs/working-directory 注入，attachments/sandbox-policy/approval/llm 可选） | **已退役（2026-12-02）**：486 个用例与源码逐项对齐；row 换适配器，P2 的 `fs_read` 切片被完整移植取代；移植系统删除 |

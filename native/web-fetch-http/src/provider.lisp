@@ -26,7 +26,7 @@
 ;;;;     the 3xx — and the provider has no dispatcher of its own to re-issue a
 ;;;;     hop, so every redirect status reaching this layer is refused with
 ;;;;     `WEB_REDIRECT_BLOCKED'.  `maxRedirects' is therefore validated but
-;;;;     unread, which the plugin header records.
+;;;;     unread, which the service header records.
 ;;;;   There is no byte stream, so the caps are applied to the decoded body
 ;;;;     The original rejects a declared `Content-Length' over the byte cap,
 ;;;;     cuts a growing stream at the cap, and truncates the decoded text to the
@@ -48,7 +48,7 @@
 ;;;;     raised; a caller's own cancellation is still observed at the checkpoints
 ;;;;     and reported as `WEB_ABORTED'.
 
-(in-package #:eikonal.harness.web.web-fetch-http)
+(in-package #:eikonal.harness.native.web-fetch-http)
 
 (alexandria:define-constant +local-fetch-provider-id+ "http"
   :test #'equalp
