@@ -1,6 +1,6 @@
 ;;;; service.lisp --- the mounted provider over the seam
 
-(in-package #:eikonal.harness.attachment.attachment-local/tests)
+(in-package #:eikonal.harness.native.attachment-local/tests)
 
 (in-suite attachment-local-suite)
 
@@ -40,27 +40,27 @@
       (is (= 3 (local-attachment-image-compression-concurrency store))))))
 
 (test a-configuration-outside-the-concurrency-range-is-refused
-  ;; Through the schema first: the mount fails and the fiber carries the reason.
-  (multiple-value-bind (ctx fiber) (boot-fiber (list :dsh-home (make-scratch-dir)
-                                                     :image-compression-concurrency 9))
-    (declare (ignore ctx))
+  ;; Through the lifecycle first: activation resolves the configuration, so the
+  ;; mount fails and the fiber carries the reason.
+  (multiple-value-bind (ctx store fiber) (boot-fiber (list :dsh-home (make-scratch-dir)
+                                                           :image-compression-concurrency 9))
+    (declare (ignore ctx store))
     (is (not (null (cordis:fiber-error fiber)))))
-  ;; And again in the constructor, so a programmatic construction that bypassed
-  ;; the schema cannot install an unusable bound.
-  (let ((ctx (cordis:make-context)))
-    (is (typep (handler-case
-                   (progn (make-instance 'local-attachment-store
-                                         :ctx ctx
-                                         :config (list :dsh-home (make-scratch-dir)
-                                                       :image-compression-concurrency 0))
-                          nil)
-                 (configuration-error (condition) condition))
-               'configuration-error))
-    (is (search "must be an integer from 1 through 8"
-                (error-text (lambda ()
-                              (make-instance 'local-attachment-store
-                                             :ctx ctx
-                                             :config (list :dsh-home (make-scratch-dir)
+  ;; And again in ACTIVATE, so a programmatic configuration that never went
+  ;; through a mount cannot install an unusable bound.
+  (is (typep (handler-case
+                 (progn (activate (make-instance 'local-attachment-store
+                                                 :configuration
+                                                 (list :dsh-home (make-scratch-dir)
+                                                       :image-compression-concurrency 0)))
+                        nil)
+               (configuration-error (condition) condition))
+             'configuration-error))
+  (is (search "must be an integer from 1 through 8"
+              (error-text (lambda ()
+                            (activate (make-instance 'local-attachment-store
+                                                     :configuration
+                                                     (list :dsh-home (make-scratch-dir)
                                                            :image-compression-concurrency 0))))))))
 
 ;;; ---------------------------------------------------------------------------

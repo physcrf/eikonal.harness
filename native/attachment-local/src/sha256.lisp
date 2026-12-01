@@ -18,7 +18,7 @@
 ;;;; in the state's own buffer, the schedule is expanded to 64 words, and the
 ;;;; eight working variables are folded back into the chaining value per block.
 
-(in-package #:eikonal.harness.attachment.attachment-local)
+(in-package #:eikonal.harness.native.attachment-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Constants

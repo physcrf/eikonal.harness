@@ -1,6 +1,22 @@
 ;;;; suite.lisp --- the suite, its fixtures, and its entry point
+;;;;
+;;;; Differences from the original:
+;;;;
+;;;;   The module is mounted as a native service
+;;;;     The original loads the Cordis plugin `local-attachment-store' with its
+;;;;     configuration.  Here BOOT-FIBER constructs LOCAL-ATTACHMENT-STORE from the
+;;;;     row's configuration and mounts it through the compat bridge with
+;;;;     `:provide nil': the provider publishes no service of its own, and the
+;;;;     attachment seam's key is the tree row's to map, so the fixture keeps the
+;;;;     instance it built.  A refused configuration fails the bridge's
+;;;;     activation, which is what the configuration case observes on the fiber.
+;;;;   The direct-construction case drives the lifecycle
+;;;;     The original constructs the class to prove the constructor's range check.
+;;;;     The native class resolves its configuration in ACTIVATE, so the case
+;;;;     calls ACTIVATE on the instance it built: the same programmatic path, with
+;;;;     the refusal in the lifecycle that a mount would run.
 
-(in-package #:eikonal.harness.attachment.attachment-local/tests)
+(in-package #:eikonal.harness.native.attachment-local/tests)
 
 (def-suite attachment-local-suite
   :description "The local attachment backend: digests, publication, files, and the service.")
@@ -125,7 +141,7 @@ it already compares pairwise."
         collect chunk))
 
 ;;; ---------------------------------------------------------------------------
-;;; Loading the provider
+;;; Mounting the native provider
 ;;; ---------------------------------------------------------------------------
 
 (defun attachment-root (directory)
@@ -133,23 +149,27 @@ it already compares pairwise."
   (format nil "~a/attachments/v1" (strip-slashes directory)))
 
 (defun boot-fiber (config)
-  "Load the provider with CONFIG and answer (VALUES CTX FIBER).
+  "Mount the native provider with CONFIG and answer (VALUES CTX STORE FIBER).
 
-A rejected configuration or a failing constructor leaves the fiber in the :FAILED
-state rather than signalling, so this is what a test uses when it expects a mount
-to go wrong."
-  (let ((ctx (cordis:make-context)))
-    (values ctx (cordis:context-plugin ctx 'local-attachment-store config))))
+The instance is constructed from the row's own configuration and mounted through
+the compat bridge with `:provide nil': the attachment seam's key is the tree
+row's to map through the adapter's `:provide' alist, so the fixture keeps the
+instance it built rather than reading it back from a context key.  A refused
+configuration fails the bridge's activation, so the fiber carries the reason and
+this answers it without signalling."
+  (let ((ctx (cordis:make-context))
+        (store (make-instance 'local-attachment-store :configuration config)))
+    (values ctx store
+            (cordis:context-plugin
+             ctx 'eikonal.harness.native.compat:native-context-plugin
+             (list :services (list store) :provide nil)))))
 
 (defun boot (config)
   "Load the provider with CONFIG and answer (VALUES CTX STORE)."
-  (multiple-value-bind (ctx fiber) (boot-fiber config)
+  (multiple-value-bind (ctx store fiber) (boot-fiber config)
     (when (cordis:fiber-error fiber)
       (error (cordis:fiber-error fiber)))
-    (let ((store (cordis:context-get ctx "attachments")))
-      (unless store
-        (error "the local attachment provider did not mount"))
-      (values ctx store))))
+    (values ctx store)))
 
 (defun boot-at (directory &rest config)
   "Load the provider over DIRECTORY and answer (VALUES CTX STORE)."

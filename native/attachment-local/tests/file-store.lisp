@@ -1,6 +1,6 @@
 ;;;; file-store.lisp --- verbatim file storage
 
-(in-package #:eikonal.harness.attachment.attachment-local/tests)
+(in-package #:eikonal.harness.native.attachment-local/tests)
 
 (in-suite attachment-local-suite)
 

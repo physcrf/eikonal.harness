@@ -231,7 +231,10 @@ and route the upstream bundle computes with an expression is read from it here."
      (row "credentials" "credentials-local-provider")
      (row "session-persistence-jsonl" "jsonl-session-persistence"
           (list :root (join-path home "sessions")))
-     (row "attachment-local" "local-attachment-store")
+     (row "attachment-local" "native-context-plugin"
+          (list :services (vector :local-attachment-store)
+                :provide (list (cons :local-attachment-store
+                                     eikonal.harness.attachment.attachment:+attachments-service-name+))))
      (row "session-log-deepseek" "native-context-plugin"
           (list :services (vector :session-log-deepseek-service) :provide nil)
           :inject (list 'eikonal.harness.llm.deepseek-llm-api-extensions:deepseek-llm-api-extensions
@@ -422,6 +425,10 @@ row, which is what shadows the deployment default inside the preset's scope."
 ;;; bridge instead of the cordis plugin.  The rule lives here because it is
 ;;; composition knowledge: the driver knows which container provides the registry
 ;;; and the projection registry, and the native service deliberately does not.
+
+(eikonal.harness.native.compat:define-hosted-service
+    eikonal.harness.native.attachment-local:local-attachment-store (host config)
+  :configuration config)
 
 (eikonal.harness.native.compat:define-hosted-service
     eikonal.harness.native.working-directory:working-directory-service (host config)

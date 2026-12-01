@@ -1,8 +1,22 @@
 ;;;; package.lisp --- package definition
 ;;;;
-;;;; The attachment seam is imported rather than used, so every name this file
-;;;; needs from it is visible in one place — except the service itself, which the
-;;;; base class pins a name for.
+;;;; The native port of EIKONAL.HARNESS.ATTACHMENT.ATTACHMENT-LOCAL.  The
+;;;; attachment seam is imported rather than used, so every name this file needs
+;;;; from it is visible in one place — the seam's protocol functions, its
+;;;; vocabulary, and the wire-form admission entry points the two base-class
+;;;; members delegate to.
+;;;;
+;;;; The seam's protocol functions are imported because this package supplies the
+;;;; compatibility methods for them: the legacy provider was an ATTACHMENT-STORE
+;;;; subclass, so it inherited those methods; the native class is a plain
+;;;; service, so INDEX.LISP specializes each one on it.  A consumer keeps calling
+;;;; the seam's functions with the object the tree provides under
+;;;; +ATTACHMENTS-SERVICE-NAME+ and sees no difference.
+;;;;
+;;;; The service protocol (DEFINE-SERVICE, ACTIVATE, DEACTIVATE) is USEd because
+;;;; this module defines one service whose lifecycle functions are
+;;;; specializations.  CORDIS stays qualified at the one site that needs its
+;;;; validation condition.
 ;;;;
 ;;;; SBCL's POSIX layer is loaded here rather than assumed: STORE.LISP publishes
 ;;;; immutable objects with `link', `fsync', and `chmod'.
@@ -10,14 +24,40 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (require :sb-posix))
 
-(defpackage #:eikonal.harness.attachment.attachment-local
-  (:use #:cl)
+(defpackage #:eikonal.harness.native.attachment-local
+  (:use #:cl #:eikonal.harness.native.service)
   (:import-from #:eikonal.harness.attachment.attachment
-                #:attachment-store
+                ;; the service name, re-exported for a consumer that switches
+                ;; its import to this package
+                #:+attachments-service-name+
+                ;; failures and their codes
                 #:attachment-error
                 #:attachment-error-code
                 #:attachment-error-message
                 #:is-attachment-error
+                ;; the protocol this provider implements
+                #:attachment-store-image-limits
+                #:attachment-store-validate-image
+                #:attachment-store-validate-image-batch
+                #:attachment-store-save-images
+                #:attachment-store-save-image
+                #:attachment-store-read-image
+                #:attachment-store-image-host-path
+                #:attachment-store-admit-prompt-content
+                #:attachment-store-admit-encoded-file
+                #:attachment-store-is-attachment-error
+                #:attachment-store-save-file
+                #:attachment-store-save-file-stream
+                #:attachment-store-read-file-stream
+                #:attachment-store-file-host-path
+                #:attachment-store-read-image-request
+                ;; the wire-form admission the base members delegate to
+                #:admit-encoded-images
+                #:admit-encoded-file
+                ;; the wire and durable shapes the provider reads
+                #:attachment-admission-part-type
+                #:attachment-admission-part-text
+                #:attachment-admission-part-attachment
                 #:request-image-dimensions
                 #:image-attachment-ref-attachment-id
                 #:image-attachment-ref-media-type
@@ -25,7 +65,6 @@
                 #:image-attachment-ref-width
                 #:image-attachment-ref-height
                 #:image-attachment-ref-name
-                #:image-attachment-ref-original-dimensions
                 #:file-attachment-ref-attachment-id
                 #:file-attachment-ref-name
                 #:file-attachment-ref-bytes
@@ -37,8 +76,6 @@
                 #:save-image-attachment-data
                 #:save-image-attachment-media-type
                 #:save-image-attachment-name
-                #:stored-image-attachment-ref
-                #:stored-image-attachment-data
                 #:image-attachment-limits-max-image-bytes
                 #:image-attachment-limits-max-images-per-message
                 #:image-attachment-limits-max-message-image-bytes
@@ -47,19 +84,7 @@
                 #:image-attachment-limits-media-types
                 #:image-request-target-width
                 #:image-request-target-height
-                #:image-request-target-max-bytes
-                #:attachment-store-image-limits
-                #:attachment-store-validate-image
-                #:attachment-store-validate-image-batch
-                #:attachment-store-save-images
-                #:attachment-store-save-image
-                #:attachment-store-read-image
-                #:attachment-store-image-host-path
-                #:attachment-store-save-file
-                #:attachment-store-save-file-stream
-                #:attachment-store-read-file-stream
-                #:attachment-store-file-host-path
-                #:attachment-store-read-image-request)
+                #:image-request-target-max-bytes)
   (:import-from #:eikonal.harness.util.atomic-write
                 #:ensure-directories)
   (:import-from #:eikonal.harness.util.crypto
@@ -74,7 +99,10 @@
                 #:abort-signal-aborted-p
                 #:abort-signal-reason)
   (:export
-   ;; deployment defaults, configurable through the plugin's schema
+   ;; the service name, the legacy package's key re-exported
+   #:+attachments-service-name+
+
+   ;; deployment defaults, configurable through the service's schema
    #:+default-max-image-bytes+
    #:+default-max-images-per-message+
    #:+default-max-message-image-bytes+
@@ -87,6 +115,7 @@
    #:+max-image-compression-concurrency+
    #:+config-schema+
    #:validate-config
+   #:resolve-configuration
    ;; failure
    #:native-image-unsupported-error
    #:configuration-error
@@ -163,9 +192,14 @@
    #:file-stream-chunks
    #:+read-chunk-bytes+
    #:throw-if-aborted
-   ;; the provider
+   ;; the native service
    #:local-attachment-store
+   #:make-local-attachment-store
+   #:local-attachment-configuration
    #:local-attachment-root
    #:local-attachment-cache-root
+   #:local-attachment-image-limits
    #:local-attachment-normalization-policy
-   #:local-attachment-image-compression-concurrency))
+   #:local-attachment-image-compression-concurrency
+   #:local-attachment-compression
+   #:local-attachment-disposers))

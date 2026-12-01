@@ -33,7 +33,6 @@ beside its sources with its dependencies, version, license, and suite."
   :depends-on (
                ;; attachments
                "eikonal.harness.attachment.attachment"
-               "eikonal.harness.attachment.attachment-local"
                ;; boot, profiles, and drivers
                "eikonal.harness.boot.app-boot"
                "eikonal.harness.boot.minimal"
@@ -102,9 +101,11 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.mcp.mcp-client"
                "eikonal.harness.mcp.mcp-resources"
                ;; native
+               "eikonal.harness.native.attachment-local"
                "eikonal.harness.native.checkpoint-policy"
                "eikonal.harness.native.command-compact"
                "eikonal.harness.native.command-goal"
+               "eikonal.harness.native.compaction-basic"
                "eikonal.harness.native.compat"
                "eikonal.harness.native.config"
                "eikonal.harness.native.fs-observation"

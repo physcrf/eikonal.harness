@@ -30,7 +30,7 @@
 ;;;;     survives; any other reason becomes an error carrying its text.  This is
 ;;;;     the same reading EIKONAL.HARNESS.ATTACHMENT.ATTACHMENT's own default members take.
 
-(in-package #:eikonal.harness.attachment.attachment-local)
+(in-package #:eikonal.harness.native.attachment-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The native image library
@@ -59,7 +59,11 @@ surface can say which capability is missing without quoting bytes or paths."))
 (define-condition configuration-error (error)
   ((detail :initarg :detail :reader configuration-error-detail))
   (:documentation
-   "The plugin configuration was rejected before the service was constructed.
+   "The service configuration was rejected before it could be resolved.
+
+The original's constructor threw this for an unusable concurrency bound; here
+ACTIVATE's RESOLVE-CONFIGURATION performs the same check, before the provider can
+serve one call.
 
 DETAIL is the sentence the original threw.")
   (:report (lambda (condition stream)

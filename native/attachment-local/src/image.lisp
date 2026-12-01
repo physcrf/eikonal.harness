@@ -26,7 +26,7 @@
 ;;;;     reports instead, and the module header for why no external binary is
 ;;;;     introduced.
 
-(in-package #:eikonal.harness.attachment.attachment-local)
+(in-package #:eikonal.harness.native.attachment-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The vocabulary

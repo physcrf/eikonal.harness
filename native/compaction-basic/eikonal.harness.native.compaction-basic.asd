@@ -1,0 +1,78 @@
+(defsystem "eikonal.harness.native.compaction-basic"
+  :description "The replay-aware basic compaction backend as a native service"
+  :long-description
+  "P3 migration of compaction/compaction-basic.  The replay-aware selection, the
+default one-shot summarizer and its checkpoint framing, the log-recorded
+transaction, and the routed-model policy are unchanged; the plugin tail becomes a
+plain native service whose dependencies arrive as constructor arguments, whose
+activate keeps every listener disposer, and whose deactivate runs them in reverse.
+
+The native class deliberately does not subclass the seam's `compaction-engine':
+that class is a Cordis service.  Instead its methods specialize the seam's three
+generic functions -- compaction-engine-compact-if-needed, -compact-now, and
+-compact-region -- so a consumer that still imports those from
+EIKONAL.HARNESS.COMPACTION.COMPACTION keeps working with the object the composition
+provides under the shared `compaction' name.
+
+The conversation-meter seam is shared with the legacy port rather than copied:
+`@deepseek-ai/dsh-token-meter' is not ported, the substitute seam lives in
+EIKONAL.HARNESS.COMPACTION.COMPACTION-BASIC's METER.LISP, and the real provider
+(EIKONAL.HARNESS.LLM.TOKEN-METER) subclasses that class and implements its two
+generic functions.  This system imports and re-exports those symbols, so a
+deployment meter dispatches unchanged; the meter itself is a constructor argument.
+
+The components load in the order PACKAGE, ERRORS, TYPES, CONFIG, SUMMARIZER,
+REGION, INDEX.  ERRORS is every refusal the package authors itself; CONFIG owns
+validation and policy resolution; SUMMARIZER is the default LLM call and framing;
+REGION prices and commits a span; INDEX is the service last and specializes the
+seam's generics."
+  :version "0.1.0"
+  :license "MIT"
+  :depends-on ("alexandria"
+               "cordis"
+               "eikonal.harness.native.service"
+               "eikonal.harness.compaction.compaction"
+               "eikonal.harness.compaction.compaction-basic"
+               "eikonal.harness.compaction.compaction-tool-result-pruner"
+               "eikonal.harness.core.session"
+               "eikonal.harness.core.agent"
+               "eikonal.harness.llm.llm"
+               "eikonal.harness.util.values"
+               "eikonal.harness.util.timeout"
+               "eikonal.harness.util.crypto")
+  :serial t
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "errors")
+                             (:file "types")
+                             (:file "config")
+                             (:file "summarizer")
+                             (:file "region")
+                             (:file "index"))))
+  :in-order-to ((test-op (test-op "eikonal.harness.native.compaction-basic/tests"))))
+
+(defsystem "eikonal.harness.native.compaction-basic/tests"
+  :description "FiveAM suite for the native basic compaction backend"
+  :depends-on ("eikonal.harness.native.compaction-basic"
+               "eikonal.harness.native.compat"
+               "eikonal.harness.util.test-support"
+               "cordis"
+               "eikonal.harness.core.session"
+               "eikonal.harness.core.agent"
+               "eikonal.harness.llm.llm"
+               "eikonal.harness.compaction.compaction"
+               "eikonal.harness.util.values"
+               "eikonal.harness.util.timeout"
+               "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :serial t
+                :components ((:file "package")
+                             (:file "suite")
+                             (:file "config")
+                             (:file "summarizer")
+                             (:file "region")
+                             (:file "engine"))))
+  :perform (test-op (operation component)
+             (symbol-call '#:eikonal.harness.native.compaction-basic/tests '#:run-tests)))

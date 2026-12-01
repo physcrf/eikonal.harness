@@ -25,7 +25,7 @@
 ;;;;     `:attachment-write-failed'; the source-describing sentence would name a
 ;;;;     depth this build never measured.
 
-(in-package #:eikonal.harness.attachment.attachment-local)
+(in-package #:eikonal.harness.native.attachment-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The policy

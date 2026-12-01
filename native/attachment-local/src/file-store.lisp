@@ -28,7 +28,7 @@
 ;;;;     The original tests `error.code === 'ENOENT''; here the path is probed, so
 ;;;;     a permission refusal surfaces as a read failure rather than as absence.
 
-(in-package #:eikonal.harness.attachment.attachment-local)
+(in-package #:eikonal.harness.native.attachment-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Display names

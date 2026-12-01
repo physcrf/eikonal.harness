@@ -27,7 +27,7 @@
 ;;;;     `checkedInteger' throws `AttachmentError(…, \'INVALID_ATTACHMENT_REF\')';
 ;;;;     the message reproduces the original's sentence.
 
-(in-package #:eikonal.harness.attachment.attachment-local)
+(in-package #:eikonal.harness.native.attachment-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The transform version

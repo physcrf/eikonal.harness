@@ -84,6 +84,13 @@ agent 时拒绝），`todos` 投影的 fold 与 state schema 作为值导出（l
 `eikonal.chat.harness` 可加载，再删系统与测试；`todo/write` 的字节先由新的
 fixture 钉住（[`retire-candidates.md`](retire-candidates.md) §3）。
 
+**P3 第二十四/二十五个行（2026-12-02）**：`attachment-local` → 原生并**退役**
+（211 个用例对齐，row 把服务 provide 回 `"attachments"`，消费者零改动）。
+`compaction-basic` 原生实现完成（247 个用例对齐），但**未换行**：row 位于
+compaction 隔离组，适配器 provide 的服务对同组兄弟行不可见，`command-compact` 的
+`compaction` 注入永远 pending。阻塞与两条修法（适配器支持组的 isolate 标签，或把
+provide 放到组上下文）记入 retire-candidates。
+
 **P3 第二十二/二十三个行（2026-12-02）**：`working-directory` → 原生服务，
 **行已换**并把服务 provide 回原 cordis key，39 个用例对齐、消费者一行未改
 （移植系统暂留作协议/符号锚点）。`session-projection` 原生实现完成、91 个用例对齐，

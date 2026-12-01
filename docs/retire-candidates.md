@@ -37,6 +37,8 @@
 
 | 系统 | 取代它的原生实现 | 状态 |
 |---|---|---|
+| `attachment/attachment-local` | `native/attachment-local`（provider 的 15 个 seam 方法重挂到原生类；配置注入） | **已退役（2026-12-02）**：211 个用例与源码逐项对齐；row 换适配器并把服务 provide 回 `"attachments"` key，消费者零改动，移植系统删除 |
+| `compaction/compaction-basic` | `native/compaction-basic`（247 个用例与源码逐项对齐；三个 `compaction-engine-*` 泛函在原生类上实现） | **未换行（阻塞）**：row 在 compaction **隔离组**内，适配器 provide 的服务对同组兄弟行不可见（command-compact 的 `compaction` 注入永远 pending，`required service in an inactive context`）。需要让适配器在组的 isolate 标签下 provide，或把 provide 放到组上下文 |
 | `session/working-directory` | `native/working-directory`（服务对象实现同一组协议函数，row 把服务 provide 回原 cordis key；`+working-directory-service-name+` 仍从旧包再导出） | **行已迁移、系统保留（2026-12-02）**：39 个用例与源码逐项对齐；移植系统暂留作协议/符号锚点（原生系统依赖它），消费者一行未改 |
 | `session/session-projection` | `native/session-projection`（91 个用例与源码逐项对齐；registry 协议函数泛函化） | **未换行（阻塞）**：39 个依赖系统仍按旧包符号/旧类调用；旧包的协议函数不是泛函，原生实例会 type-error。需要先做消费者迁移波次或给旧泛函加兼容方法，才可换行 |
 | `session/session-projection-cache` | `native/session-projection-cache`（五条公开读取路径与三个节流监听原样；store/projections/facility/on/warn 注入） | **已退役（2026-12-02）**：52 个用例与源码套件逐项对齐；row 换适配器并把服务 **provide 回原来的 cordis key 符号**（`session-query` 的可选加速按该符号查找），subagent 的消费者与测试同步到原生类 |

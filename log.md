@@ -152,6 +152,9 @@
 > 第二十二个行 `working-directory`：行换原生服务（provide 回原 key，39 用例对齐，
 > 消费者未改，移植系统暂留作锚点）。第二十三个 `session-projection`：原生实现与
 > 91 个用例完成，但换行被 39 个旧协议消费者阻塞，系统暂存、行未换。
+> 第二十四个行 `attachment-local` → 原生并退役（211 用例，消费者零改动）。第二十五个
+> `compaction-basic`：原生实现 247 用例完成，但隔离组内 provide 对兄弟行不可见，行
+> 未换、系统暂存。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

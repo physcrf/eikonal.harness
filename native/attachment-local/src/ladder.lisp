@@ -31,7 +31,7 @@
 ;;;;     "non-Error value." — the port has one place to look, and no consumer
 ;;;;     matches the sentence.
 
-(in-package #:eikonal.harness.attachment.attachment-local)
+(in-package #:eikonal.harness.native.attachment-local)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The ladder
