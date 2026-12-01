@@ -30,13 +30,16 @@
 
 (in-package #:eikonal.harness.llm.llm)
 
-(defparameter +agent-loop-requests+
+(defparameter *agent-loop-requests*
   (make-hash-table :test #'eq :weakness :key)
   "The request objects this process's agent loop assembled.
 
 Identity is the point: the marker distinguishes a request the loop built, whose
 content is a pure function of the session log, from a hand-built one-shot that
-merely looks the same.")
+merely looks the same.
+
+A special variable rather than a constant: the table is written when a request is
+assembled and read when it is identified, so it is mutable process-local state.")
 
 (defun call-config-equals (a b)
   "Whether A and B state the same call configuration.
@@ -58,7 +61,7 @@ change worth a logged header snapshot or the held one restated."
 
 (defun mark-agent-loop-request (request)
   "Record REQUEST as assembled by this process's agent loop, and return it."
-  (setf (gethash request +agent-loop-requests+) t)
+  (setf (gethash request *agent-loop-requests*) t)
   request)
 
 (defun is-agent-loop-request (request)
@@ -66,7 +69,7 @@ change worth a logged header snapshot or the held one restated."
 
 A copy with the same content is not one, which is the distinction the marker
 exists to make."
-  (and (gethash request +agent-loop-requests+) t))
+  (and (gethash request *agent-loop-requests*) t))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Per-call configuration

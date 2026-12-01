@@ -71,11 +71,14 @@ CTX is refreshed on every spawn, so a fence installed by one plugin load keeps
 watching whatever services a later load provides."
   (ctx nil))
 
-(defparameter +sandbox-mode-fence-states+ (make-hash-table :test #'eq :weakness :key)
+(defparameter *sandbox-mode-fence-states* (make-hash-table :test #'eq :weakness :key)
   "Every owner the fence was armed for, keyed weakly.
 
 An owner nothing else holds is not remembered, which is the original's `WeakMap'
-and the same statement the terminal registry makes of its disposed owners.")
+and the same statement the terminal registry makes of its disposed owners.
+
+A special variable rather than a constant: this is a process-local weak table that
+the fence arms and reads, so it is mutable state, not a fixed value.")
 
 (defun ensure-sandbox-mode-fence (ctx owner)
   "Arm OWNER's sandbox-mode fence, or refresh the one already armed.
@@ -83,12 +86,12 @@ and the same statement the terminal registry makes of its disposed owners.")
 The fence belongs to the owner's own scope and not to the plugin's, so unloading
 the provider cannot take it away: an owner that switched modes while its shell was
 open would otherwise be able to do so after a reload."
-  (let ((state (gethash owner +sandbox-mode-fence-states+)))
+  (let ((state (gethash owner *sandbox-mode-fence-states*)))
     (if state
         (setf (sandbox-mode-fence-state-ctx state) ctx)
         (progn
           (setf state (make-sandbox-mode-fence-state :ctx ctx)
-                (gethash owner +sandbox-mode-fence-states+) state)
+                (gethash owner *sandbox-mode-fence-states*) state)
           (cordis:context-on
            (agent-ctx owner) 'internal/dispatch
            (lambda (mode name args this-ctx)

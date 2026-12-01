@@ -194,7 +194,7 @@
 
    ;; the sandbox-mode fence
    #:ensure-sandbox-mode-fence
-   #:sandbox-mode-fence-states
+   #:*sandbox-mode-fence-states*
 
    ;; failures
    #:terminal-bash-error

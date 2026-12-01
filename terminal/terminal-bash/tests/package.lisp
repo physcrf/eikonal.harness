@@ -91,7 +91,7 @@
                 #:operation-started-at
                 #:operation-output-buffer
                 #:ensure-sandbox-mode-fence
-                #:sandbox-mode-fence-states
+                #:*sandbox-mode-fence-states*
                 #:terminal-bash-error
                 #:terminal-bash-error-code
                 #:empty-backend-type-error
