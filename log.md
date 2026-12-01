@@ -53,8 +53,11 @@
 > 把 event 与 tool-result 两个出口的字节钉住（7 条 fixture，见
 > [`docs/wire-fixtures.md`](docs/wire-fixtures.md)）。
 > 同日 P1 开工：`eikonal.harness.native.service`（服务对象、构造注入、生命周期、
-> 依赖排序、失败回滚、reload 身份保持）与它的 24 个 checks；这是 cordis 替代
-> 的第一个切片，见 [`docs/native-roadmap.md`](docs/native-roadmap.md) §P1。
+> 依赖排序、失败回滚、reload 身份保持）与它的 24 个 checks；同日
+> `eikonal.harness.native.compat` 落地——原生服务可挂进 cordis 树、cordis
+> 插件可在原生上下文里跑（真实叶子插件 `fs-observation-policy` 已通过行为
+> 检查），13 个 checks。这是 cordis 替代的第一个切片，见
+> [`docs/native-roadmap.md`](docs/native-roadmap.md) §P1。
 >
 > 2026-10-19：ASDF 系统名与包名已统一为 `eikonal.harness.*`（总入口
 > `eikonal.harness`）；下文历史记录里的 `dsh.*` / `dsh` 是旧名。

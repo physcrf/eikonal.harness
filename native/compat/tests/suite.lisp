@@ -1,0 +1,120 @@
+;;;; suite.lisp --- the bridge's checks, in both directions
+;;;;
+;;;; Direction A (native inside cordis): the surrounding tree resolves the native
+;;;; services by name, and disposing the plugin's fiber stops them.
+;;;; Direction B (cordis inside native): a real leaf plugin from this tree mounts
+;;;; in a native context, its listener is registered, and stopping the service
+;;;; disposes the context.
+
+(in-package #:eikonal.harness.native.compat/tests)
+
+(def-suite compat-suite
+  :description "Native services in cordis, cordis plugins in native.")
+
+(in-suite compat-suite)
+
+;;; ---------------------------------------------------------------------------
+;;; Fixtures
+;;; ---------------------------------------------------------------------------
+
+(defvar *log* '())
+
+(defun log-event (operation service)
+  (push (cons operation (service-name service)) *log*))
+
+(define-service compat-store () ())
+(define-service compat-todo (:dependencies :compat-store)
+  ((store :initarg :store :reader compat-todo-store)))
+
+(defmethod activate ((service compat-store)) (log-event :activate service))
+(defmethod deactivate ((service compat-store)) (log-event :deactivate service))
+(defmethod activate ((service compat-todo)) (log-event :activate service))
+(defmethod deactivate ((service compat-todo)) (log-event :deactivate service))
+
+;; A cordis plugin that records its own lifecycle, so direction B can tell
+;; "mounted" from "mounted and activated" without depending on a capability.
+(cordis:defplugin-class marker-plugin () ())
+
+(defmethod cordis:activate ((plugin marker-plugin) scope)
+  (declare (ignore scope))
+  (push :activate *log*)
+  nil)
+
+(defmethod cordis:deactivate ((plugin marker-plugin) scope)
+  (declare (ignore scope))
+  (push :deactivate *log*)
+  nil)
+
+;;; ---------------------------------------------------------------------------
+;;; Direction A: native services inside a cordis tree
+;;; ---------------------------------------------------------------------------
+
+(test native-services-become-cordis-services
+  (let* ((store (make-compat-store))
+         (todo (make-compat-todo :store store))
+         (ctx (cordis:make-context))
+         (fiber (cordis:context-plugin ctx 'native-context-plugin
+                                       (list :services (list store todo)))))
+    (is (eq store (cordis:context-get ctx :compat-store)))
+    (is (eq todo (cordis:context-get ctx :compat-todo)))
+    (is (service-active-p store))
+    (is (service-active-p todo))
+    (cordis:fiber-dispose fiber)
+    (is (not (service-active-p store)))
+    (is (not (service-active-p todo)))))
+
+(test disposing-the-cordis-fiber-stops-in-reverse-order
+  (let* ((store (make-compat-store))
+         (todo (make-compat-todo :store store))
+         (ctx (cordis:make-context))
+         (fiber (cordis:context-plugin ctx 'native-context-plugin
+                                       (list :services (list store todo)))))
+    (setf *log* '())
+    (cordis:fiber-dispose fiber)
+    (is (equal '((:deactivate . :compat-todo) (:deactivate . :compat-store))
+               (reverse *log*)))))
+
+(test an-empty-service-list-is-refused
+  ;; Cordis records a plugin's activation error on its fiber; awaiting the fiber
+  ;; is what re-signals it.
+  (let* ((ctx (cordis:make-context))
+         (fiber (cordis:context-plugin ctx 'native-context-plugin
+                                       (list :services '()))))
+    (signals error (cordis:fiber-await fiber))))
+
+;;; ---------------------------------------------------------------------------
+;;; Direction B: cordis plugins inside a native tree
+;;; ---------------------------------------------------------------------------
+
+(test a-cordis-plugin-mounts-and-activates-in-a-native-context
+  (let* ((service (make-cordis-context-service :plugins (list 'marker-plugin)))
+         (context (make-service-context :services (list service))))
+    (setf *log* '())
+    (context-start context)
+    (is (equal '(:activate) (reverse *log*)))
+    (is (cordis:context-p (cordis-context-service-context service)))
+    (context-stop context)
+    (is (member :deactivate *log*))))
+
+(test a-real-leaf-plugin-registers-its-listener
+  "FS-OBSERVATION-POLICY injects nothing, so it is the smallest real plugin in
+this tree.  Once mounted, the unchanged waterfall must meet its decision instead
+of the continuation: the listener vetoes an unobserved write."
+  (let* ((service (make-cordis-context-service
+                   :plugins (list 'eikonal.harness.fs.fs-observation-policy:fs-observation-policy)))
+         (context (make-service-context :services (list service))))
+    (context-start context)
+    (let* ((ctx (cordis-context-service-context service))
+           (answer (handler-case
+                       (cordis:context-waterfall
+                        ctx 'fs/write-intent "target" nil
+                        (lambda (&rest arguments)
+                          (declare (ignore arguments))
+                          :continuation))
+                     (error () :refused))))
+      (is (not (eq :continuation answer))))
+    (context-stop context)
+    (is (null (cordis-context-service-context service)))))
+
+(eikonal.harness.util.test-support:define-test-runner
+    run-tests compat-suite "Native/cordis bridge")

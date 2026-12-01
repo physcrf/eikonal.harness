@@ -116,6 +116,7 @@ beside its sources with its dependencies, version, license, and suite."
                "eikonal.harness.mcp.mcp-client"
                "eikonal.harness.mcp.mcp-resources"
                ;; native
+               "eikonal.harness.native.compat"
                "eikonal.harness.native.service"
                ;; plan mode
                "eikonal.harness.plan.plan-mode"

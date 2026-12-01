@@ -11,6 +11,13 @@ here=$(cd "$(dirname "$0")" && pwd)
 checkout=$(cd "$here/.." && pwd)
 log=${CI_TEST_LOG:-"$checkout/ci-tests.log"}
 
+# The fs-sandbox suite makes its scratch base beside the temp area; a sandboxed
+# run whose /tmp is read-only fails 29 checks that have nothing to do with the
+# code.  Give the wrapper a writable TMPDIR inside the checkout, which is where
+# every other scratch path already lives.
+mkdir -p "$checkout/.scratch-home/tmp"
+export TMPDIR="${TMPDIR:-$checkout/.scratch-home/tmp}"
+
 set +e
 "$checkout/run-tests.sh" 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}

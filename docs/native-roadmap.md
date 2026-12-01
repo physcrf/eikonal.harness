@@ -48,8 +48,11 @@
 
 **进展（2026-12-01）**：`eikonal.harness.native.service` 落地——服务对象、构造
 注入、`activate`/`deactivate`/`migrate-state`/`reload-service`、依赖排序、
-失败回滚、reload 身份保持；24 checks 全绿。`native.compat` 适配器与叶子插件
-试点仍待做。
+失败回滚、reload 身份保持；24 checks 全绿。`eikonal.harness.native.compat`
+落地——两个方向都通了：原生服务作为 cordis 插件挂进现有树（`native-context-plugin`），
+cordis 插件在原生上下文里跑（`cordis-context-service`）；真实叶子插件
+`fs-observation-policy` 已在原生核上挂载并通过行为检查；13 checks 全绿。
+`native.config` 与 `native.wire` 仍待做。
 
 **出口**：一个叶子插件在原生核上跑通（经适配器）；168 套件全绿。
 

@@ -90,10 +90,19 @@ persistence 五层。
 
 ### 2.6 接回旧容器
 
-- 适配器只做两件事：把 cordis 的 `inject` 解析成构造参数；把插件的
-  `activate`/`deactivate` 转调原生泛函。
-- 适配器代码集中在 `native.compat`，不散落到业务系统。
-- 判据：`./run-tests.sh` 全绿，且新插件不在任何 `defplugin-class` 注册表里。
+`native.compat` 提供两个方向的适配器（P1 已可用）：
+
+- `native-context-plugin`：把一组原生服务作为 cordis 插件挂进现有树；服务名
+  成为 cordis 服务，`context-get` 拿到的就是原生对象。dispose 插件的 fiber
+  会按依赖逆序停止原生上下文。
+- `cordis-context-service`：一个原生服务，内部起一个 cordis context 并按列表
+  挂载插件；`cordis-context-service-context` 把 context 交回原生消费者。
+
+规则：
+
+- 适配器只做两件事：解析配置、转发生命周期；不承载业务逻辑。
+- 判据：`./run-tests.sh` 全绿；被迁移的服务不再出现在 `defplugin-class`
+  注册表里；两个方向各至少一条行为测试（`native.compat/tests` 是范例）。
 
 ### 2.7 双跑与恢复
 
